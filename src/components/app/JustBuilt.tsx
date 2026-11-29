@@ -7,7 +7,8 @@ import type { Block, Entry, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { GLITCH, Piece } from '@/components/Piece';
 import { browserClient } from '@/lib/supabase/browser';
-import { dropWords, newSince, shelfOf, type BuiltRow, type Drop } from '@/lib/just-built';
+import { ScrollRow } from '@/components/ScrollRow';
+import { buildersOf, dropWords, newSince, shelfOf, type BuiltRow, type Drop } from '@/lib/just-built';
 import { EntryIcon } from './EntryPanel';
 import { EntryLink } from './Peek';
 import { initials } from './entries';
@@ -60,7 +61,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
     const db = browserClient();
     if (!db) return;
     let live = true;
-    db.from('drafts').select('id, action, block_key, decided_at, base_revision_id, card:cards(slug)')
+    db.from('drafts').select('id, action, block_key, decided_at, base_revision_id, card:cards(slug), author:profiles!drafts_author_id_fkey(display_name, username)')
       .eq('game_id', gameId).eq('status', 'stable').order('decided_at', { ascending: false }).limit(60)
       .then(({ data }) => { if (live) setRows((data ?? []) as unknown as BuiltRow[]); });
     return () => { live = false; };
@@ -86,6 +87,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
   // Snap from the front, where the eye is: the newest first, then along the shelf (some may be off-screen).
   const order = drops.flatMap((d) => d.items).filter((i) => fresh.has(i.key));
   const words = dropWords(drops[0].items, (b) => where.get(b)?.page.title);
+  const builders = buildersOf(drops[0].items);
 
   return (
     <section aria-labelledby="just-built" className="surface rounded-2xl p-3 sm:p-4">
@@ -97,8 +99,18 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
           <span className="text-xs font-bold" style={{ color: GLITCH.violet }}>{fresh.size} {fresh.size === 1 ? 'change' : 'changes'} since your last visit</span>
         )}
       </div>
-      <p className="mt-1 px-2 text-sm text-muted"><span className="font-bold text-ink">{drops[0].day}</span> · {words}</p>
-      <ul className="chip-strip mt-3 flex items-start gap-3 overflow-x-auto px-2 pb-1">
+      <p className="mt-1 px-2 text-sm text-muted">
+        <span className="font-bold text-ink">{drops[0].day}</span> · {words} · built by{' '}
+        {builders.slice(0, 2).map((b, n) => (
+          <Fragment key={b.name}>
+            {n > 0 && (builders.length === 2 ? ' and ' : ', ')}
+            {b.username ? <Link href={`/u/${b.username}`} className="font-bold text-ink hover:underline">{b.name}</Link> : <span className="font-bold text-ink">{b.name}</span>}
+          </Fragment>
+        ))}
+        {builders.length > 2 && ` and ${builders.length - 2} more`}
+      </p>
+      {/* ScrollRow: a mouse wheel moves it sideways and arrows show at the end with more (a phone swipes). */}
+      <ScrollRow as="ul" label="Just built" className="mt-3 flex items-start gap-3 px-2 pb-1">
         {drops.map((d, di) => (
           <Fragment key={d.day}>
             {di > 0 && (
@@ -117,19 +129,22 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
               const body = (
                 <>
                   <BuiltPiece entry={entry} block={w.block} color={`var(--${w.page.tint})`} delay={n < 0 ? null : 400 + n * STEP} />
-                  <span className="line-clamp-2 w-[4.75rem] text-center text-xs font-bold leading-tight">{entry.name}</span>
+                  <span className="w-[5.5rem] text-center leading-tight">
+                    <span className="line-clamp-2 text-xs font-bold">{entry.name}</span>
+                    <span className="mt-0.5 block truncate text-[0.6875rem] text-muted">by {i.by.name}</span>
+                  </span>
                 </>
               );
               const cls = 'flex flex-col items-center gap-1.5 rounded-xl p-1 hover:bg-card-2';
               return (
-                <li key={i.key} className="shrink-0" title={`${i.fresh ? 'New' : 'Updated'} in ${w.page.title} · ${dayOf(i.at)}`}>
+                <li key={i.key} className="shrink-0" title={`${i.fresh ? 'New' : 'Updated'} in ${w.page.title} by ${i.by.name} · ${dayOf(i.at)}`}>
                   {page ? <Link href={href} className={cls}>{body}</Link> : <EntryLink href={href} className={cls}>{body}</EntryLink>}
                 </li>
               );
             })}
           </Fragment>
         ))}
-      </ul>
+      </ScrollRow>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dropWords, newSince, shelfOf, type BuiltRow } from './just-built.ts';
+import { buildersOf, dropWords, newSince, shelfOf, type BuiltRow } from './just-built.ts';
 
 const row = (slug: string, at: string, more: Partial<BuiltRow> = {}): BuiltRow =>
   ({ id: `${slug}-${at}`, action: 'edit', block_key: 'places', decided_at: at, base_revision_id: 1, card: { slug }, ...more });
@@ -28,6 +28,17 @@ test('a batch in words, by Page', () => {
   const pageOf = (b: string) => ({ places: 'World', units: 'Units' } as Record<string, string>)[b];
   assert.equal(dropWords(d.items, pageOf), '2 updated in World · 1 new in Units');
   assert.equal(dropWords([...d.items, { ...d.items[0], blockId: 'items', key: 'i' }], (b) => b), '2 updated in places · 1 new in units and more');
+});
+
+test('each entry credits who built it; a batch lists each builder once', () => {
+  const [d] = shelfOf([
+    row('a', '2026-11-15T10:00:00Z', { author: [{ display_name: 'Stormy', username: 'stormyreigns' }] }),
+    row('b', '2026-11-15T09:00:00Z', { author: { display_name: null, username: 'wren' } }),
+    row('c', '2026-11-15T08:00:00Z', { author: { display_name: 'Stormy', username: 'stormyreigns' } }),
+    row('d', '2026-11-15T07:00:00Z'),
+  ], all, day);
+  assert.deepEqual(d.items.map((i) => i.by.name), ['Stormy', 'wren', 'Stormy', 'a villager']);
+  assert.deepEqual(buildersOf(d.items), [{ name: 'Stormy', username: 'stormyreigns' }, { name: 'wren', username: 'wren' }, { name: 'a villager' }]);
 });
 
 test('new since the last look; nothing on a first visit', () => {

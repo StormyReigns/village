@@ -130,6 +130,12 @@ once: the newest time is remembered as soon as the shelf shows. A first visit ha
 snaps; with reduced motion the pieces are simply solid. (Pieces with a picture snap as their initials or symbol,
 then the picture shows: the slice can't be seen under a picture.)
 
+**Scrolling and credit** (Matt, 2026-11-29: "I can't scroll the timeline. would be cool to give credit to the
+builder too"): the shelf is a `ScrollRow`, so a mouse wheel moves it sideways and arrows show at the end with more
+(it had no scrollbar, so only a phone could swipe it). Each piece says "by <name>" under its name (the Draft's
+author), and the newest day's line ends "built by stormyreigns" (two names, then "and N more"), each linked to
+their profile.
+
 The "New lately" line left the "Help build" box ("Made and checked by players. Anyone can add what they know.").
 Code: `src/components/app/JustBuilt.tsx`, the rules in `src/lib/just-built.ts` (tested). No SQL: published Drafts
 were already readable.

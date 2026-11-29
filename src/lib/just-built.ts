@@ -10,10 +10,28 @@ export interface BuiltRow {
   /** Null when the Draft made the card (a new entry); set when it changed one. */
   base_revision_id: number | null;
   card: { slug: string } | null;
+  /** Who built it: the Draft's author (the database may hand a one-row join back as a list). */
+  author?: Builder | Builder[] | null;
 }
+interface Builder { display_name?: string | null; username?: string | null }
+
+/** Who built an entry, for its credit: the name they go by, and their profile address when they have one. */
+export interface Credit { name: string; username?: string }
 
 /** One entry on the shelf. `fresh`: the Draft made it (new), rather than changed it (updated). */
-export interface BuiltItem { key: string; blockId: string; entryId: string; at: string; fresh: boolean }
+export interface BuiltItem { key: string; blockId: string; entryId: string; at: string; fresh: boolean; by: Credit }
+
+const creditOf = (a: BuiltRow['author']): Credit => {
+  const p = Array.isArray(a) ? a[0] : a;
+  return { name: p?.display_name || p?.username || 'a villager', ...(p?.username ? { username: p.username } : {}) };
+};
+
+/** The different people who built a batch, in shelf order. */
+export function buildersOf(items: BuiltItem[]): Credit[] {
+  const seen = new Map<string, Credit>();
+  for (const i of items) if (!seen.has(i.by.name)) seen.set(i.by.name, i.by);
+  return [...seen.values()];
+}
 
 /** A day's batch. */
 export interface Drop { day: string; items: BuiltItem[] }
@@ -32,7 +50,7 @@ export function shelfOf(rows: BuiltRow[], exists: (blockId: string, entryId: str
     const key = `${r.block_key}.${r.card.slug}`;
     if (seen.has(key) || !exists(r.block_key, r.card.slug)) continue;
     seen.add(key);
-    const item = { key, blockId: r.block_key, entryId: r.card.slug, at: r.decided_at!, fresh: r.base_revision_id == null };
+    const item = { key, blockId: r.block_key, entryId: r.card.slug, at: r.decided_at!, fresh: r.base_revision_id == null, by: creditOf(r.author) };
     const day = dayOf(item.at);
     const last = drops[drops.length - 1];
     if (last?.day === day) last.items.push(item); else drops.push({ day, items: [item] });
