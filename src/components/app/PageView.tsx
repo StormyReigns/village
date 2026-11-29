@@ -285,13 +285,9 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
   // instead of "Coming up", whose first last chance is often chapters away for someone just starting.
   const newcomer = ready && !newHereHidden && recent.length < 3 && prefs.route === 'all' && ticks.size === 0;
 
-  // How filled in each Page is: the Workshop's "78 of 148 filled in" (src/lib/completeness.ts).
-  const progress = useMemo(() => new Map(pages.map((p) => {
-    let done = 0, total = 0;
-    for (const b of p.blocks) { const c = completeness(b); done += c.done; total += c.total; }
-    return [p.id, { done, total }] as const;
-  })), [pages]);
-  const filled = [...progress.values()].reduce((a, c) => ({ done: a.done + c.done, total: a.total + c.total }), { done: 0, total: 0 });
+  // How filled in the game is: the Workshop's "78 of 148 filled in" (src/lib/completeness.ts).
+  const filled = useMemo(() => pages.flatMap((p) => p.blocks).map(completeness)
+    .reduce((a, c) => ({ done: a.done + c.done, total: a.total + c.total }), { done: 0, total: 0 }), [pages]);
   // A game still being built shows it on its front page, so early Builders see where to help.
   const building = game.building || filled.total < BUILT_COUNT || filled.done / filled.total < BUILT_SHARE;
 
@@ -331,7 +327,7 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-bold uppercase tracking-wide" style={{ color: GLITCH.violet }}>Still being built</span>
             <span className="block font-bold leading-tight">{filled.total ? `${filled.done} of ${filled.total} filled in` : 'Nothing added yet'}</span>
-            <span className="block text-sm text-muted">{`Players are building ${game.shortTitle}. Help in the Workshop; each Page below says what needs it.`}</span>
+            <span className="block text-sm text-muted">{`Players are building ${game.shortTitle}. Help in the Workshop: it shows what each Page needs.`}</span>
           </span>
           <ArrowRight size={18} className="mt-1 text-muted" aria-hidden="true" />
         </Link>
@@ -339,35 +335,7 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
 
       {ready && !newcomer && <NextForYou gameId={game.id} pages={pages} route={prefs.route} spoilers={prefs.spoilers} hasRoutes={game.routes.length > 0} noun={noun} />}
 
-      {/* Every Page, small: browsing is one tap away, not the whole screen. A computer's sidebar already lists every
-          Page, so there the tiles show only while the game is being built, for what each Page needs. */}
-      <section aria-labelledby="browse-everything" className={building ? undefined : 'lg:hidden'}>
-        <h2 id="browse-everything" className="px-1 text-xs font-bold uppercase tracking-wide text-muted">Browse everything</h2>
-        <ul className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-6">
-          {pages.map((p) => {
-            const t = TINT[p.tint];
-            const pr = progress.get(p.id) ?? { done: 0, total: 0 };
-            const needy = pr.total - pr.done;
-            // A Party (Planner) or Tier list Page holds players' own plans and rankings, not entries to add.
-            const holdsEntries = p.blocks.some((b) => b.type !== 'planner' && b.type !== 'tierlist');
-            return (
-              <li key={p.id}>
-                <Link href={`/g/${game.id}/${p.id}`} title={p.blurb}
-                  className={`lift flex h-full flex-col items-center gap-1.5 rounded-2xl px-1.5 py-3 text-center ${t.soft}`}
-                  style={{ boxShadow: `inset 0 0 0 1px color-mix(in srgb, var(--${p.tint}) 22%, var(--line))` }}>
-                  <Piece size={40} color={`var(--${p.tint})`}><BlockIcon name={p.icon} size={13} strokeWidth={2.4} /></Piece>
-                  <span className="text-sm font-bold leading-tight">{p.title}</span>
-                  {building && (needy > 0 || (pr.total === 0 && holdsEntries)) && (
-                    <span className="text-xs font-bold leading-tight" style={{ color: GLITCH.violet }}>
-                      {pr.total === 0 ? 'Add the first' : `${needy} need${needy === 1 ? 's' : ''} help`}
-                    </span>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      {/* No Page tiles (Matt, 2026-11-29): the bottom bar and the computer's sidebar already list every Page. */}
 
       {/* Where players hang out (docs/blocks/discord.md), once one is listed; until then "Help build" asks for one. */}
       <CommunitiesCard gameId={game.id} gameName={game.shortTitle} hideEmpty />

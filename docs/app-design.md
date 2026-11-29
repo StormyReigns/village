@@ -56,7 +56,8 @@ Top to bottom on a phone:
 5. **Next for you**: one card with the next last chance on your route (with Done, the same tick as on its
    Page, and "Done: … · Undo" for a mis-tap) and your party's next steps (from the Planner), at most three, then
    "Your party · 1 more to do". An empty party gets "Plan your party".
-6. **Browse everything**: every Page as a small tile (its piece and name), three to a row on a phone.
+6. **Browse everything**: every Page as a small tile (its piece and name), three to a row on a phone. (Dropped
+   2026-11-29; see slice 1c.)
 7. Open questions, new in Village, communities, the credit line (unchanged, moved down).
 
 The big dark banner with the title and route radio buttons is gone: the top bar already names the game.
@@ -104,6 +105,11 @@ Workshop, "You choose in Chapter 8. Until you pick, you'll see every Flame Lord.
    ("Started from a fan codex…") named one game's history in code; it's gone.
 6. **On a computer** the Page tiles are hidden, since the sidebar lists every Page; they come back while a game is
    being built, for what each Page needs.
+
+**Then no Page tiles at all** (Matt, 2026-11-29: "I'd prefer to just drop them entirely"). They were the old
+table-of-contents cards shrunk in slice 1, and on a phone they repeated the bottom bar, which is always on screen.
+Gone for games being built too: their "Add the first" / "3 need help" now live only in the Workshop's "In the app"
+tab, which the "Still being built" card links to ("Help in the Workshop: it shows what each Page needs").
 
 **Checked** on a local production build: phone (375 px) with the quiet Workshop outline, the box with three rows,
 "Got a Discord" opening the listing sheet, no console errors; computer, no tiles beside the sidebar. Not checked:

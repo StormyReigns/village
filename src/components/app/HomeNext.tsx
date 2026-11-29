@@ -34,7 +34,7 @@ export function NewHere({ gameId, shortTitle, pages, spoilers, onHide }: {
         <div className="min-w-0 flex-1 pt-1">
           <h2 id="new-here" className="font-display text-lg leading-tight">New to {shortTitle}?</h2>
           <p className="mt-1 text-sm text-muted">
-            {`A guide to the game, made by players. Type any name you see in the game into the search above, or ${guides.length ? 'start with these:' : 'browse everything below.'}`}
+            {`A guide to the game, made by players. Type any name you see in the game into the search above, or ${guides.length ? 'start with these:' : 'open any Page.'}`}
           </p>
         </div>
         <button onClick={onHide} aria-label="Hide this" className="grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
