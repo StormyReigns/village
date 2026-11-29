@@ -308,7 +308,7 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
             <span className="flex h-7 shrink-0 items-center gap-1 text-xs font-bold text-muted"><Clock size={13} aria-hidden="true" /> Recent</span>
             {/* ml-3: room for the left arrow, which sits just outside the row, so it doesn't cover the label. */}
             <div className="ml-3 min-w-0 flex-1">
-              <ScrollRow label="Recent" touchArrows progress className="flex items-center gap-1.5 py-0.5 pr-1">
+              <ScrollRow label="Recent" className="flex items-center gap-1.5 py-0.5 pr-1">
                 {recent.slice(0, 6).map((r) => (
                   <EntryLink key={r.href} href={r.href} title={r.where}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card py-0.5 pl-1 pr-2.5 text-sm font-bold ring-1 ring-line hover:ring-ink">

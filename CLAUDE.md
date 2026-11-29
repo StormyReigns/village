@@ -111,6 +111,10 @@ Integrations (phone app, Discord, Spreadsheets, wiki links) have specs there too
   piece with plain SVG and use the Rubik files in `src/lib/og-fonts` (next/og can't use
   the variable font) and the logo in `src/lib/og-art`. The tab and phone icons are the
   plain files `src/app/icon.png` and `apple-icon.png`.
+- **Side scrolling** (standard from 2026-11-29, modeled on "Just built"): anything that scrolls
+  sideways is a `ScrollRow` (`src/components/ScrollRow.tsx`): mouse wheel, faded edges, arrows and
+  a thin "how far along" bar, on phones too. Never a bare `overflow-x-auto` strip. Exceptions: the
+  phone's looping Page bar (`AppNav`, no ends) and wide tables (`StatTable`).
 
 ## Working notes
 

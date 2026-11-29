@@ -6,6 +6,7 @@ import { SignInPrompt } from '@/components/SignInPrompt';
 import { useInbox } from '@/components/inbox/useInbox';
 import { InboxRow } from '@/components/inbox/InboxRow';
 import { GROUPS, groupOf, type Group } from '@/lib/inbox';
+import { ScrollRow } from '@/components/ScrollRow';
 
 const PAGE = 40;
 const pill = (on: boolean) => 'shrink-0 rounded-full px-3 py-1.5 text-sm font-bold ring-1 ' + (on ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink');
@@ -101,7 +102,7 @@ export function InboxPage() {
       </header>
 
       {list.length > 0 && (
-        <div className="chip-strip -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        <ScrollRow label="Filter" className="-mx-4 flex items-center gap-2 px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
           <button aria-pressed={group === 'all'} onClick={() => setGroup('all')} className={pill(group === 'all')}>All</button>
           {groups.map((g) => (
             <button key={g.key} aria-pressed={group === g.key} onClick={() => setGroup(group === g.key ? 'all' : g.key)} className={pill(group === g.key)}>{g.label}</button>
@@ -113,7 +114,7 @@ export function InboxPage() {
               {games.map((g) => <option key={g} value={g}>{ctx.games.get(g) ?? g}</option>)}
             </select>
           )}
-        </div>
+        </ScrollRow>
       )}
 
       {list.length === 0 ? (

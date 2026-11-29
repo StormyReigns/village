@@ -17,6 +17,7 @@ import { contentOf } from './EntryForm';
 import { uploadPicture, type LiveDraft, type NewDraft } from './useWorkshop';
 import type { NewBatch } from './useBatches';
 import { setupContent } from '@/lib/setup-draft';
+import { ScrollRow } from '@/components/ScrollRow';
 
 const input = 'w-full rounded-xl bg-card px-2.5 py-1.5 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-sky';
 
@@ -380,7 +381,8 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   {places.length > 8 && findBox('w-36 shrink-0 sm:w-52')}
-                  <ul className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+                  <div className="min-w-0 flex-1">
+                  <ScrollRow as="ul" label="Places" className="-mx-1 flex gap-1.5 px-1 pb-1">
                   {!shown.length && <li className="py-1 text-sm text-muted">No match</li>}
                   {shown.map((e) => {
                     const on = Boolean(spotHere(e));
@@ -396,7 +398,8 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
                       </li>
                     );
                   })}
-                  </ul>
+                  </ScrollRow>
+                  </div>
                 </div>
                 <p className="mt-1 text-xs text-muted">Close the map (X) when you&apos;re done, then Submit sends your pins for votes.</p>
               </div>

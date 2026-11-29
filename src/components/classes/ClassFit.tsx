@@ -11,6 +11,7 @@ import { initials } from '@/components/app/entries';
 import { classesFor, inClass, whoSuits, type Kin, type KinRow } from '@/lib/class-fit';
 import { useKin } from './kin';
 import { statAbbr } from '@/lib/stats';
+import { ScrollRow } from '@/components/ScrollRow';
 
 // Units and classes, linked both ways (docs/blocks/classes.md, slice 2): on a unit's card, the
 // classes that suit them; on a class's card, the units it suits and any unit's numbers in it. Shown
@@ -89,12 +90,12 @@ function ClassesFor({ kin, rows, routed, entry, cast, color }: { kin: Kin; rows:
         </label>
       </div>
       {bands.length > 1 && (
-        <div className="-mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Band">
+        <ScrollRow className="-mx-1 mt-2 flex gap-1.5 px-1 pb-1" role="group" label="Band">
           {bands.map((b) => (
             <button key={b} type="button" onClick={() => { setBand(b); setAll(false); }} aria-pressed={b === band}
               className={'shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ' + (b === band ? 'bg-signal text-ink ring-signal' : 'bg-card ring-line hover:ring-ink')}>{b}</button>
           ))}
-        </div>
+        </ScrollRow>
       )}
       {fits.length === 0 ? (
         // A band that's all spoilers just shows its bar, below.

@@ -111,7 +111,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
       </p>
       {/* ScrollRow: a mouse wheel moves it sideways, and the arrows and the little "how far along" bar show on
           phones too, like the Items shelves (Matt, 2026-11-29: on a phone it wasn't clear the row scrolls). */}
-      <ScrollRow as="ul" label="Just built" touchArrows progress className="mt-3 flex items-start gap-3 px-2 pb-1">
+      <ScrollRow as="ul" label="Just built" className="mt-3 flex items-start gap-3 px-2 pb-1">
         {drops.map((d, di) => (
           <Fragment key={d.day}>
             {di > 0 && (

@@ -535,7 +535,8 @@ export function Workshop({ game, pages, routes }: {
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 bottom-0 h-0.5"
           style={{ background: chip === 'all' ? 'var(--ink)' : chip === 'notice' ? 'var(--muted)' : `var(--${pages.find((p) => p.id === chip)?.tint ?? 'ink'})` }} />
         <div className="min-w-0 flex-1">
-          <ScrollRow as="nav" label="Pages">
+          {/* No "how far along" bar: the tabs stand flush on the Page-colored edge below. */}
+          <ScrollRow as="nav" label="Pages" progress={false}>
             <div ref={tabs} className="flex w-max min-w-full items-end gap-1">
               {/* A game with no Pages yet shows only the "+", to add the first. */}
               {pages.length > 0 && <>

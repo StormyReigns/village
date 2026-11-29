@@ -207,18 +207,18 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
                 </ul>
               ) : density === 'cards' ? (
                 // One row of cards that scrolls sideways (Matt, 2026-11-16).
-                <ScrollRow as="ul" label={g.name || block.title} touchArrows progress className="-mx-1 grid grid-flow-col auto-cols-[9.5rem] gap-3 px-1 pb-1">
+                <ScrollRow as="ul" label={g.name || block.title} className="-mx-1 grid grid-flow-col auto-cols-[9.5rem] gap-3 px-1 pb-1">
                   {g.items.map((e) => <ItemTile key={e.id} e={e} block={block} among={shown} color={color} got={got(e)} route={ctx.route} hide={g.name ? filter : undefined} badge={badges.size ? badges.get(e.id) ?? '' : undefined} lead={statDef?.key} onOpen={() => open(e)} />)}
                 </ScrollRow>
               ) : density === 'tiles' ? (
                 // Three rows that scroll sideways, striped white, the set's shade, white, so each
                 // row reads across (Matt, 2026-11-16).
-                <ScrollRow as="ul" label={g.name || block.title} touchArrows progress className="grid grid-flow-col grid-rows-3 auto-cols-[6.75rem] rounded-xl">
+                <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-3 auto-cols-[6.75rem] rounded-xl">
                   {g.items.map((e, i) => <SmallTile key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} got={got(e)} shade={stripe(i, STRIP_ROWS.tiles, color)} onOpen={() => open(e)} />)}
                 </ScrollRow>
               ) : (
                 // Long sets as rows: eight high, striped, scrolling sideways.
-                <ScrollRow as="ul" label={g.name || block.title} touchArrows progress className="grid grid-flow-col grid-rows-[repeat(8,auto)] auto-cols-[min(21rem,88%)] rounded-xl">
+                <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-[repeat(8,auto)] auto-cols-[min(21rem,88%)] rounded-xl">
                   {g.items.map((e, i) => <ItemLine key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} tag={rowTag} got={got(e)} shade={stripe(i, STRIP_ROWS.rows, color)} onOpen={() => open(e)} />)}
                 </ScrollRow>
               )}

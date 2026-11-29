@@ -11,6 +11,7 @@ import { Piece } from '@/components/Piece';
 import { useAccount, hasPowers } from '@/components/useVillager';
 import { avatarOf } from '@/lib/avatar';
 import { browserClient } from '@/lib/supabase/browser';
+import { ScrollRow } from '@/components/ScrollRow';
 
 // The Staff room (docs/staff.md, Matt 2026-11-22): three panels like the Workshop. Left: tools, the site's
 // numbers, what's waiting in each game, and links. Middle: the staff chat. Right: the site feed, everything
@@ -367,12 +368,12 @@ function SiteFeed({ games }: { games: Map<string, GameRow> }) {
     <>
       <div className="border-b border-line px-4 py-3">
         <h2 className="font-display text-lg leading-tight">Site feed</h2>
-        <div className="chip-strip mt-2 flex gap-1.5 overflow-x-auto">
+        <ScrollRow label="Filter" className="mt-2 flex gap-1.5">
           {FILTERS.map((f) => (
             <button key={f.key} onClick={() => setFilter(f.key)} aria-pressed={filter === f.key}
               className={'shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ' + (filter === f.key ? 'bg-ink text-white ring-ink' : 'ring-line hover:ring-ink')}>{f.label}</button>
           ))}
-        </div>
+        </ScrollRow>
       </div>
       <ol className="thin-scroll min-h-0 flex-1 divide-y divide-line overflow-y-auto">
         {shown.length === 0 && <li className="px-4 py-10 text-center text-sm text-muted">Nothing here yet.</li>}

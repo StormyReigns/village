@@ -11,6 +11,7 @@ import { GameActivity } from './GameActivity';
 import { Tip } from './Tip';
 import { initials } from './app/entries';
 import { rank } from '@/lib/search';
+import { ScrollRow } from '@/components/ScrollRow';
 
 type Order = 'az' | 'genre';
 
@@ -102,13 +103,13 @@ export function GameBrowser({ games, entries = [] }: { games: Game[]; entries?: 
                 {popular.map((g) => <GameTile key={g.id} game={g} />)}
               </div>
             ) : (
-              <div className="swipe -mx-4 mt-4 flex gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6">
+              <ScrollRow label="Popular games" className="swipe -mx-4 mt-4 flex gap-4 px-4 pb-2 sm:-mx-6 sm:px-6">
                 {popular.map((g) => (
                   <div key={g.id} className="w-[85%] shrink-0 sm:w-[340px]">
                     <GameTile game={g} />
                   </div>
                 ))}
-              </div>
+              </ScrollRow>
             )}
           </section>
 
