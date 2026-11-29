@@ -8,6 +8,7 @@ import type { Block, Entry, Page, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { GLITCH, Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
+import { ScrollRow } from '@/components/ScrollRow';
 import { usePlayerPrefs } from '@/components/usePlayerPrefs';
 import { BlockView, type BlockContext } from './Blocks';
 import { TextLinksProvider, type TextLinkData } from './TextLinks';
@@ -301,14 +302,21 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
       <div className="grid grid-cols-1 gap-2.5">
         <AppSearch gameId={game.id} pages={pages} route={ready ? prefs.route : 'all'} routes={game.routes} noun={noun} />
         {recent.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto px-1 chip-strip">
-            <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-muted"><Clock size={13} aria-hidden="true" /> Recent</span>
-            {recent.slice(0, 6).map((r) => (
-              <EntryLink key={r.href} href={r.href} title={r.where}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card py-0.5 pl-1 pr-2.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
-                <Piece size={22} color={colorFor(r.name)} />{r.name}
-              </EntryLink>
-            ))}
+          // Scrolls like "Just built": a mouse wheel moves it sideways, and the arrows and the "how far along" bar show on
+          // phones too (Matt, 2026-11-29: Recent couldn't be scrolled). The label stays put while the chips move.
+          <div className="flex items-start gap-1.5 px-1">
+            <span className="flex h-7 shrink-0 items-center gap-1 text-xs font-bold text-muted"><Clock size={13} aria-hidden="true" /> Recent</span>
+            {/* ml-3: room for the left arrow, which sits just outside the row, so it doesn't cover the label. */}
+            <div className="ml-3 min-w-0 flex-1">
+              <ScrollRow label="Recent" touchArrows progress className="flex items-center gap-1.5 py-0.5 pr-1">
+                {recent.slice(0, 6).map((r) => (
+                  <EntryLink key={r.href} href={r.href} title={r.where}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card py-0.5 pl-1 pr-2.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
+                    <Piece size={22} color={colorFor(r.name)} />{r.name}
+                  </EntryLink>
+                ))}
+              </ScrollRow>
+            </div>
           </div>
         )}
       </div>
