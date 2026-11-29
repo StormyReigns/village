@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, ChevronLeft, ChevronRight, Hammer, LayoutList, Search, SquareUser } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Hammer, LayoutList, SquareUser } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
 import { ShareButton } from '@/components/ShareButton';
@@ -17,7 +17,7 @@ import { allStatDefs, besideText, isCategory, shownFields, spotOf, valueOf } fro
 import { CharacterCard, TagPick } from './CharacterCard';
 import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
-import { FilterChip, HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
+import { FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { statSort } from './StatTable';
 
 type View = 'profiles' | 'list';
@@ -31,7 +31,7 @@ type Dir = -1 | 0 | 1;
 export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, offRoute, spoilers } = useVisible(block, ctx);
   const [view, setView] = useStored<View>(`village:${ctx.gameId}:${block.id}:view`, 'profiles');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useBlockSearch(`Search ${block.title.toLowerCase()}`); // the box is in the Block's header
   const [pick, setPick] = useState<string | null>(null);
   const [sort, setSort] = useState('az');
   const { open, set } = useOpenEntry();
@@ -102,11 +102,6 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   return (
     <TagPick.Provider value={showTag}>
       <div ref={top} className="mt-3 flex scroll-mt-20 flex-wrap items-center gap-2">
-        <label className="flex h-9 min-w-40 flex-1 items-center gap-2 rounded-full bg-card-2 px-3 ring-1 ring-line focus-within:ring-2 focus-within:ring-sky">
-          <Search size={16} className="text-muted" aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${block.title.toLowerCase()}`}
-            aria-label={`Search ${block.title}`} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" />
-        </label>
         {/* Yellow marks the player's own choice. */}
         <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
           {([['profiles', 'Profiles', SquareUser], ['list', 'List', LayoutList]] as const).map(([v, label, Icon]) => (

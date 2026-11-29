@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, Pencil, Search, StickyNote, TriangleAlert, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, Pencil, StickyNote, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
 import { ShareButton } from '@/components/ShareButton';
@@ -18,7 +18,7 @@ import { symbolFor } from './symbols';
 import { entryText, onRoute, rememberEntry, useOpenEntry } from './entries';
 import { RichText, useEntryNames } from './TextLinks';
 import { AskFromSearch } from '@/components/questions/Questions';
-import { FilterChip, HiddenNote, useVisible, type BlockContext } from './blockParts';
+import { FilterChip, HiddenNote, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
 
 /** What a guide card needs from its Block (a Workshop sample has no entries or id). */
@@ -51,7 +51,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { open, set, close } = useOpenEntry();
   const [blockId, entryId] = open?.split('.') ?? [];
   const entry = blockId === block.id ? block.entries.find((e) => e.id === entryId) : undefined;
-  const [query, setQuery] = useState('');
+  const [query] = useBlockSearch('What are you stuck on?'); // the box is in the Block's header
   const [pick, setPick] = useState<string | null>(null);
   const fields = shownFields(block);
   // A tag with two or more values here (Kind, Difficulty...) gives chips to narrow the list.
@@ -154,15 +154,6 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   );
   return (
     <div className="mt-3">
-      {shown.length > 3 && (
-        <label className="flex items-center gap-2 rounded-full bg-card px-3 py-2 ring-1 ring-line focus-within:ring-2 focus-within:ring-ink">
-          <Search size={16} className="shrink-0 text-muted" aria-hidden="true" />
-          {/* The browser's own clear button is hidden: ours is the one X. */}
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="What are you stuck on?"
-            aria-label={`Search ${block.title}`} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:appearance-none" />
-          {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear the search" className="text-muted hover:text-ink"><X size={16} aria-hidden="true" /></button>}
-        </label>
-      )}
       {chips.length > 1 && (
         <ScrollRow className="-mx-1 mt-1 flex gap-1.5 px-1 py-1" role="group" label={tag?.label ?? 'Filter'}>
           <FilterChip on={!pick} tint={ctx.tint} onClick={() => setPick(null)}>All</FilterChip>

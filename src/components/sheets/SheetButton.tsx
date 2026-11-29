@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, ClipboardCopy, ClipboardPaste, FileSpreadsheet, FileText, Sheet as SheetIcon, X } from 'lucide-react';
+import { Check, ClipboardCopy, ClipboardPaste, Download, FileSpreadsheet, FileText, X } from 'lucide-react';
 import type { Block } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
 import { useGame } from '@/components/GamesProvider';
@@ -109,7 +109,7 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
   const trigger = (
     <button ref={btn} type="button" onClick={toggle} aria-expanded={open} aria-haspopup="dialog" aria-label={`Download ${block.title} as a spreadsheet`}
       className={'grid size-8 place-items-center rounded-full ring-1 transition ' + (open ? 'text-ink ring-ink' : 'text-muted ring-line hover:text-ink hover:ring-ink')}>
-      <SheetIcon size={15} aria-hidden="true" />
+      <Download size={15} aria-hidden="true" />
     </button>
   );
   const choice = 'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-card-2 focus-visible:bg-card-2';

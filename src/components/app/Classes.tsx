@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ChevronDown, EyeOff, LayoutGrid, LayoutList, Lock, Search, Table2 } from 'lucide-react';
+import { ChevronDown, EyeOff, LayoutGrid, LayoutList, Lock, Table2 } from 'lucide-react';
 import type { Block, Choice, Entry, Route } from '@/data/pages';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Piece } from '@/components/Piece';
@@ -11,7 +11,7 @@ import { byStat } from '@/lib/stats';
 import { aboutParts, allStatDefs, isCategory, shownFields, valueOf } from '@/lib/fields';
 import { bandOf, bandOrder, choiceFor, classShape, rankLine } from '@/lib/classes';
 import { entryText, initials, useOpenEntry } from './entries';
-import { FilterChip, OpenPanel, type BlockContext } from './blockParts';
+import { FilterChip, OpenPanel, useBlockSearch, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
 
 type View = 'ladder' | 'list' | 'compare';
@@ -37,7 +37,7 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const defs = useMemo(() => allStatDefs(block), [block]);
   const [stored, setView] = useStored<View>(`village:${ctx.gameId}:${block.id}:view`, 'ladder');
   const view: View = stored === 'compare' && !defs.length ? 'ladder' : stored;
-  const [query, setQuery] = useState('');
+  const [query] = useBlockSearch('Search classes, skills or weapons'); // the box is in the Block's header
   const [pick, setPick] = useState<string | null>(null);
   const [sort, setSort] = useStored(`village:${ctx.gameId}:${block.id}:sort`, 'az');
   const { set } = useOpenEntry();
@@ -86,11 +86,6 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
   return (
     <>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <label className="flex h-9 min-w-40 flex-1 items-center gap-2 rounded-full bg-card-2 px-3 ring-1 ring-line focus-within:ring-2 focus-within:ring-sky">
-          <Search size={16} className="text-muted" aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search classes, skills or weapons"
-            aria-label={`Search ${block.title}`} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" />
-        </label>
         {/* Yellow marks the player's own choice. */}
         <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
           {views.map(([v, label, Icon]) => (

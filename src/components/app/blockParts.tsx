@@ -6,7 +6,7 @@
 
 import type { Roster } from '@/lib/planner';
 import type { QPage } from '@/components/questions/Questions';
-import { useEffect, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo } from 'react';
 import type { Block, Entry, Page, Route, Tint } from '@/data/pages';
 import { sharePath, type Mention } from '@/data/pages/links';
 import { EntryPanel, type RouteOption } from './EntryPanel';
@@ -35,6 +35,27 @@ export interface BlockContext {
   onPickRoute?: (route: Route) => void;
   /** Every Page in the game, for "Ask the village" and saying which Page a found entry is on. */
   pages?: QPage[];
+}
+
+/**
+ * A Block's search lives in its header, as a magnifying glass that opens into a box (Matt,
+ * 2026-11-29: no search bar taking up room all the time). The header owns the words typed; a
+ * Block that can be searched says so with `useBlockSearch`, giving the box's hint, and filters
+ * by what comes back. A Block that never calls it shows no magnifying glass.
+ */
+export interface BlockSearchState { query: string; setQuery: (q: string) => void; setHint: (hint: string | null) => void }
+export const BlockSearchContext = createContext<BlockSearchState | null>(null);
+
+/** Turns on the header's search with this hint (null turns it off for now) and returns what's typed. */
+export function useBlockSearch(hint: string | null): [string, (q: string) => void] {
+  const s = useContext(BlockSearchContext);
+  const setHint = s?.setHint;
+  useEffect(() => {
+    if (!setHint) return;
+    setHint(hint);
+    return () => setHint(null);
+  }, [setHint, hint]);
+  return [s?.query ?? '', s?.setQuery ?? (() => {})];
 }
 
 /** Entries the player can see: on their route, and no spoilers unless they asked. */

@@ -115,6 +115,11 @@ Integrations (phone app, Discord, Spreadsheets, wiki links) have specs there too
   sideways is a `ScrollRow` (`src/components/ScrollRow.tsx`): mouse wheel, faded edges, arrows and
   a thin "how far along" bar, on phones too. Never a bare `overflow-x-auto` strip. Exceptions: the
   phone's looping Page bar (`AppNav`, no ends) and wide tables (`StatTable`).
+- **Block header** (standard from 2026-11-29): every Block has the one header in `BlockView`
+  (`Blocks.tsx`): symbol and name, then Search (a magnifying glass that opens a box in place of
+  the name), Download, Share, Add. No search bar inside a Block: it calls `useBlockSearch(hint)`
+  (`blockParts.tsx`) and filters by what comes back. Share is on every Block. Download only where
+  there are rows (not Guides, Tier lists, Planners); Add not on Tier lists or Planners.
 
 ## Working notes
 

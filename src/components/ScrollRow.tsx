@@ -46,7 +46,10 @@ export function ScrollRow({ as: Tag = 'div', className = '', label, role, progre
     el.addEventListener('wheel', onWheel, { passive: false });
     const seen = new ResizeObserver(update);
     seen.observe(el);
-    return () => { el.removeEventListener('scroll', update); el.removeEventListener('wheel', onWheel); seen.disconnect(); };
+    // What's in the row changes too (a search or a filter): measure again then.
+    const changed = new MutationObserver(update);
+    changed.observe(el, { childList: true, subtree: true });
+    return () => { el.removeEventListener('scroll', update); el.removeEventListener('wheel', onWheel); seen.disconnect(); changed.disconnect(); };
   }, []);
 
   const go = (dir: 1 | -1) => {

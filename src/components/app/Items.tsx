@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, LayoutGrid, LayoutList, Search, Table2 } from 'lucide-react';
+import { Check, LayoutGrid, LayoutList, Table2 } from 'lucide-react';
 import type { Block, Entry, FieldDef } from '@/data/pages';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Piece } from '@/components/Piece';
@@ -13,7 +13,7 @@ import { allStatDefs, besideText, chartDefs, isCategory, shownFields, tileFields
 import { densityFor, foldSmall, groupOrder, standouts, type Density } from '@/lib/items';
 import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
-import { FilterChip, HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
+import { FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
 
 type View = 'tiles' | 'list' | 'compare';
@@ -51,7 +51,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const defs = useMemo(() => allStatDefs(block), [block]);
   const [stored, setView] = useStored<View>(`village:${ctx.gameId}:${block.id}:view`, 'tiles');
   const view: View = stored === 'compare' && !defs.length ? 'tiles' : stored;
-  const [query, setQuery] = useState('');
+  const [query] = useBlockSearch(`Search ${block.title.toLowerCase()} or where to find them`); // the box is in the Block's header
   const [pick, setPick] = useState<string | null>(null);
   const [sort, setSort] = useStored(`village:${ctx.gameId}:${block.id}:sort`, 'az');
   const { set } = useOpenEntry();
@@ -115,11 +115,6 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   return (
     <>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <label className="flex h-9 min-w-40 flex-1 items-center gap-2 rounded-full bg-card-2 px-3 ring-1 ring-line focus-within:ring-2 focus-within:ring-sky">
-          <Search size={16} className="text-muted" aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${block.title.toLowerCase()}, or where to find them`}
-            aria-label={`Search ${block.title}`} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" />
-        </label>
         {/* Yellow marks the player's own choice. */}
         <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
           {views.map(([v, label, Icon]) => (

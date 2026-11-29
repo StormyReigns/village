@@ -6,7 +6,7 @@ import { Ring } from './Ring';
 import { planKey } from '@/lib/planner';
 import { usePartyIndex } from '@/components/planner/PartyMark';
 import Link from 'next/link';
-import { Check, ChevronDown, Hourglass, Plus, Search, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, Hourglass, Plus, Search, Sparkles, X } from 'lucide-react';
 import type { Block, Entry, Route } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
 import { ShareButton } from '@/components/ShareButton';
@@ -29,7 +29,7 @@ import { Guides } from './Guides';
 import { TierList } from '@/components/tiers/TierList';
 import { Planner } from '@/components/planner/Planner';
 import { SheetButton } from '@/components/sheets/SheetButton';
-import { FilterChip, HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
+import { BlockSearchContext, FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 
 export type { BlockContext } from './blockParts';
 import { byStat } from '@/lib/stats';
@@ -50,21 +50,51 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   // step aside so there's one share button and the guide starts higher.
   const { open } = useOpenEntry();
   const reading = block.type === 'guide' && Boolean(open?.startsWith(`${block.id}.`));
-  const tools = block.entries.length > 0 && !reading;
+  // The same header on every Block (Matt, 2026-11-29): the name, then Search, Download, Share and Add.
+  // Search shows where the Block can be searched (useBlockSearch). Download only where there are rows to
+  // put in a sheet (not Guides, Tier lists or Planners). Add only where entries are added (Tier lists
+  // and Planners are made from another Block's). Share always.
+  const [query, setQuery] = useState('');
+  const [hint, setHint] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
+  const search = useMemo(() => ({ query: hint ? query : '', setQuery, setHint }), [query, hint]);
+  const boxOpen = Boolean(hint) && (searching || query !== '');
+  const closeSearch = () => { setQuery(''); setSearching(false); };
+  const sheet = block.entries.length > 0 && block.type !== 'guide' && block.type !== 'tierlist' && block.type !== 'planner';
+  const add = block.type !== 'tierlist' && block.type !== 'planner';
   return (
     <section id={block.id} aria-labelledby={`${block.id}-title`} className="app-block min-w-0 scroll-mt-20 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
       {/* One slim row: the Block's name and its tools. Its intro is read out but not shown, to keep
-          the entries near the top. */}
+          the entries near the top. While searching, the box takes the name's place. */}
       <div className="flex items-center gap-2">
         <BlockIcon name={block.icon} size={18} className={`shrink-0 ${t.text}`} />
-        <div className="min-w-0 flex-1">
+        <div className={boxOpen ? 'sr-only' : 'min-w-0 flex-1'}>
           <h2 id={`${block.id}-title`} className="truncate font-display text-lg leading-tight">{block.title}</h2>
           {intro && <p className="sr-only">{intro}</p>}
         </div>
-        {/* Download as a spreadsheet (docs/blocks/spreadsheets.md); not for Guides or Tier lists. */}
-        {tools && block.type !== 'guide' && block.type !== 'tierlist' && <SheetButton block={block} ctx={ctx} />}
-        {tools && <ShareButton path={sharePath(ctx.gameId, ctx.page, block)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint} />}
-        {tools && (
+        {boxOpen && (
+          <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-card-2 pl-3 pr-1 ring-1 ring-line focus-within:ring-2 focus-within:ring-sky">
+            <Search size={15} className="shrink-0 text-muted" aria-hidden="true" />
+            <input type="search" autoFocus enterKeyHint="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') closeSearch(); }} placeholder={hint ?? ''} aria-label={`Search ${block.title}`}
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
+            <button type="button" onClick={closeSearch} aria-label="Close search" className="grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
+              <X size={14} aria-hidden="true" />
+            </button>
+          </label>
+        )}
+        {hint && !boxOpen && !reading && (
+          <Tip text={`Search ${block.title}`} tint={ctx.tint} className="shrink-0">
+            <button type="button" onClick={() => setSearching(true)} aria-label={`Search ${block.title}`}
+              className="grid size-8 place-items-center rounded-full text-muted ring-1 ring-line transition hover:text-ink hover:ring-ink">
+              <Search size={15} aria-hidden="true" />
+            </button>
+          </Tip>
+        )}
+        {/* Download as a spreadsheet (docs/blocks/spreadsheets.md). */}
+        {sheet && !reading && <SheetButton block={block} ctx={ctx} />}
+        {!reading && <ShareButton path={sharePath(ctx.gameId, ctx.page, block)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint} />}
+        {add && !reading && (
           <Tip text={`Know something missing from ${block.title}? Add it in the Workshop`} tint={ctx.tint} className="shrink-0">
             <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
               className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
@@ -83,7 +113,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
             <Plus size={15} aria-hidden="true" /> Add the first one
           </Link>
         </div>
-      ) : <Cmp block={block} ctx={ctx} />}
+      ) : <BlockSearchContext.Provider value={search}><Cmp block={block} ctx={ctx} /></BlockSearchContext.Provider>}
     </section>
   );
 }
@@ -126,7 +156,7 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const [ticks, toggle] = useTicks(ctx.gameId);
   const recruited = shown.filter((e) => ticks.has(`recruited:${block.id}.${e.id}`)).length;
   const { set } = useOpenEntry();
-  const [query, setQuery] = useState('');
+  const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}`);
   const [sort, setSort] = useState(block.statName ? 'stat' : 'az');
   const [pick, setPick] = useState<string | null>(null);
   const filter = block.filters?.[0];
@@ -172,11 +202,6 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
     <>
       {block.entries.length > 8 && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <label className="flex h-9 min-w-40 flex-1 items-center gap-2 rounded-full bg-card-2 px-3 ring-1 ring-line focus-within:ring-2 focus-within:ring-sky">
-            <Search size={16} className="text-muted" aria-hidden="true" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${block.title.toLowerCase()}`}
-              aria-label={`Search ${block.title}`} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" />
-          </label>
           {isMap && (
             <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
               {([[false, 'Map'], [true, 'List']] as const).map(([v, label]) => (
@@ -305,7 +330,10 @@ function Slot({ e, color, symbol, filter, onOpen }: { e: Entry; color: string; s
 /** The story as a path of chapter cards. */
 function Timeline({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, offRoute, spoilers } = useVisible(block, ctx);
-  const steps = [...shown].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name));
+  const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}`);
+  // Searching keeps the story's order, showing only the chapters that match.
+  const found = query.trim() ? rank(shown, query, entryText) : shown;
+  const steps = [...found].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name));
   const name = (r: Route) => ctx.routes.find((o) => o.key === r)?.label ?? r;
   const t = TINT[ctx.tint];
   // Fields from Set up (Boss, You get...): short lines under the title. None until a Builder sets them up.
@@ -337,6 +365,7 @@ function Timeline({ block, ctx }: { block: Block; ctx: BlockContext }) {
           );
         })}
       </ol>
+      {!steps.length && query.trim() && <p className="mt-3 text-center text-sm text-muted">Nothing matches “{query.trim()}”.</p>}
       <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
     </>
   );
@@ -388,12 +417,18 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   };
   // In the order the deadlines come, so "Next up" really is next (src/lib/deadline.ts). With All
   // picked, an entry whose deadline differs by route goes by its earliest one.
-  const ordered = byDeadline(shown, ctx.route);
+  // Searching narrows the lists below; the ring still counts everything.
+  const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}`);
+  const matches = useMemo(() => (query.trim() ? new Set(rank(shown, query, entryText)) : null), [shown, query]);
+  const ordered = byDeadline(shown, ctx.route).filter((e) => !matches || matches.has(e));
   // For a choose-one last chance: what each option gives, and who in your party it helps (this route's plan).
   const index = usePartyIndex(ctx.gameId);
   const here = ctx.route !== 'all' ? index?.byRoute[planKey(ctx.route)] : undefined;
   const todo = ordered.filter((e) => !ticks.has(key(e)) || key(e) === snapped);
   const done = ordered.filter((e) => ticks.has(key(e)) && key(e) !== snapped);
+  // The ring and its words count the whole list, searching or not.
+  const doneAll = shown.filter((e) => ticks.has(key(e)) && key(e) !== snapped).length;
+  const todoAll = shown.length - doneAll;
   // Fields from Set up on each row (two at most), and groups by a place or tag when nothing has a deadline
   // ("Deku Tree · 1 of 3 left"). With no Set up, the list is as it always was.
   const chips = rowFields(block);
@@ -432,15 +467,16 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   return (
     <>
       <div className="mt-4 flex items-center gap-3 rounded-2xl bg-card-2 p-3">
-        <Ring done={done.length} total={shown.length} tint={ctx.tint} />
+        <Ring done={doneAll} total={shown.length} tint={ctx.tint} />
         <p className="text-sm">
-          <span className="block font-bold">{todo.length ? `${todo.length} still to do` : 'All done. Nothing missed!'}</span>
+          <span className="block font-bold">{todoAll ? `${todoAll} still to do` : 'All done. Nothing missed!'}</span>
           <span className="text-muted">
             {me ? 'Tick things off as you go. Your ticks are saved to your account.' : <>Tick things off as you go. <Link href={`/signin?next=${encodeURIComponent(`/g/${ctx.gameId}/${ctx.page.id}`)}`} className="font-bold text-leaf underline">Sign in</Link> to keep your ticks on every device.</>}
           </span>
         </p>
       </div>
       {groups ? groups.map((g) => {
+        if (matches && !g.items.some((e) => matches.has(e))) return null; // searching: only groups with a match
         const left = g.items.filter((e) => todo.includes(e));
         return (
           <section key={g.name} className="mt-4" aria-label={g.name}>
