@@ -115,6 +115,29 @@ tab, which the "Still being built" card links to ("Help in the Workshop: it show
 "Got a Discord" opening the listing sheet, no console errors; computer, no tiles beside the sidebar. Not checked:
 the yellow button when signed in (no sign-in on the local build).
 
+## Slice 1d: "Just built" (Matt, 2026-11-29: "a creative display for the most recent updates … since people may be
+using it as it gets built"; he picked the shelf over notice-board notes and a one-line summary)
+
+A shelf under "Coming up": the last 12 entries that reached the app (published Drafts that made or changed an entry;
+removals, Page, Block, setup and game-settings Drafts left out), newest first, as their pieces in the Page color
+with the name under each, and a thin date marker between days. Above it: the newest day and its batch in words
+("Nov 15 · 7 updated in World"). Tapping a piece opens its card over the home (guides and timeline entries go to their
+Page). Spoiler entries stay off unless spoilers are on.
+
+**The snap:** whatever reached the app since this device last looked (`village:<game>:seen-built`) arrives as a split
+outline and snaps solid, front first, a quarter second apart, with "12 changes since your last visit". It plays
+once: the newest time is remembered as soon as the shelf shows. A first visit has nothing to compare, so nothing
+snaps; with reduced motion the pieces are simply solid. (Pieces with a picture snap as their initials or symbol,
+then the picture shows: the slice can't be seen under a picture.)
+
+The "New lately" line left the "Help build" box ("Made and checked by players. Anyone can add what they know.").
+Code: `src/components/app/JustBuilt.tsx`, the rules in `src/lib/just-built.ts` (tested). No SQL: published Drafts
+were already readable.
+
+**Checked** on a local production build, phone and computer: pieces arriving as outlines and snapping solid from the
+front, "12 changes since your last visit", a reload showing them solid with no line, Stoppered Shrine opening its card
+over the home, no console errors.
+
 ## Later
 
 - **Slice 2: every Page's top.** One search and a route bar that stay at the top while scrolling; builder

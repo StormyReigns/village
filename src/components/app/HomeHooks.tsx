@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ChevronRight, CircleHelp, Hammer, Pencil, Users, X } from 'lucide-react';
 import type { Page } from '@/data/pages';
-import { browserClient } from '@/lib/supabase/browser';
 import { MarketDay } from '@/components/Countdown';
 import { useStored } from '@/components/useStored';
 import { useVillager } from '@/components/useVillager';
@@ -31,31 +30,16 @@ function Ask({ icon, title, sub }: { icon: React.ReactNode; title: string; sub: 
   );
 }
 
-/** The last few changes that reached the app, newest first. */
-function useFound(gameId: string) {
-  const [found, setFound] = useState<{ id: string; title: string }[]>([]);
-  useEffect(() => {
-    const db = browserClient();
-    if (!db) return;
-    let live = true;
-    db.from('drafts').select('id, title')
-      .eq('game_id', gameId).eq('status', 'stable').order('decided_at', { ascending: false }).limit(3)
-      .then(({ data }) => { if (live) setFound((data ?? []) as { id: string; title: string }[]); });
-    return () => { live = false; };
-  }, [gameId]);
-  return found;
-}
-
 /**
  * Every way to help, in one quiet box at the very end (newcomer review, 2026-11-28): open questions, the first
- * community while none is listed, and fixing a mistake, with what other players added lately. It used to be four
- * separate asks down the page (open questions, "New in the village" with Market Day, an empty Communities card,
- * "Fix it"), which read to a newcomer as "this place isn't finished". Market Day shows only to someone signed in.
+ * community while none is listed, and fixing a mistake. It used to be four separate asks down the page (open
+ * questions, "New in the village" with Market Day, an empty Communities card, "Fix it"), which read to a newcomer
+ * as "this place isn't finished". Market Day shows only to someone signed in. What was added lately is the
+ * "Just built" shelf above (JustBuilt.tsx).
  */
 export function HelpBuild({ gameId, shortTitle, pages }: { gameId: string; shortTitle: string; pages: Page[] }) {
   const me = useVillager();
   const questions = useQuestions(gameId, me?.id);
-  const found = useFound(gameId);
   const open = questions.state === 'ready' ? oldestFirst(questions.questions.filter((q) => q.status === 'open')) : [];
   const example = open.find((q) => !q.spoiler);
   const listPage = questionsPage(pages)?.id;
@@ -68,7 +52,7 @@ export function HelpBuild({ gameId, shortTitle, pages }: { gameId: string; short
         {me && <span className="ml-auto rounded-full bg-sun-soft px-2 py-0.5 text-xs font-bold text-sun"><MarketDay /></span>}
       </div>
       <p className="mt-1 px-2 text-sm text-muted">
-        Made and checked by players.{found.length > 0 && <> New lately: {found.map((f) => f.title).join(', ')}.</>}
+        Made and checked by players. Anyone can add what they know.
       </p>
       <ul className="mt-2 grid grid-cols-1 gap-0.5">
         {open.length > 0 && (

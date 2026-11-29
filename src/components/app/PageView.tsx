@@ -19,6 +19,7 @@ import { EntryLink, PeekProvider } from './Peek';
 import { NewHere, NextForYou, RouteLine, routeNoun } from './HomeNext';
 import { useStored } from '@/components/useStored';
 import { HelpBuild, Welcome } from './HomeHooks';
+import { JustBuilt } from './JustBuilt';
 import { GLOSSARY, IN_GAME_DATES } from '@/data/glossary';
 import type { Mention } from '@/data/pages/links';
 import { EntryIcon, type RouteOption } from './EntryPanel';
@@ -334,6 +335,9 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
       )}
 
       {ready && !newcomer && <NextForYou gameId={game.id} pages={pages} route={prefs.route} spoilers={prefs.spoilers} hasRoutes={game.routes.length > 0} noun={noun} />}
+
+      {/* What reached the app lately, as pieces; new since your last visit snaps solid (slice 1d). */}
+      <JustBuilt gameId={game.id} pages={pages} spoilers={prefs.spoilers} />
 
       {/* No Page tiles (Matt, 2026-11-29): the bottom bar and the computer's sidebar already list every Page. */}
 
