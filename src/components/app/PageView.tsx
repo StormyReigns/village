@@ -16,12 +16,13 @@ import type { Kin } from '@/lib/class-fit';
 import type { BlockLinks } from '@/lib/entry-links';
 import { LinksProvider } from './EntryLinks';
 import { EntryLink, PeekProvider } from './Peek';
-import { NextForYou, RouteLine } from './HomeNext';
+import { NewHere, NextForYou, RouteLine, routeNoun } from './HomeNext';
+import { useStored } from '@/components/useStored';
 import { HelpSolve, NewInVillage, Welcome } from './HomeHooks';
 import { GLOSSARY, IN_GAME_DATES } from '@/data/glossary';
 import type { Mention } from '@/data/pages/links';
 import { EntryIcon, type RouteOption } from './EntryPanel';
-import { colorFor, entryText, onRoute, useRecent } from './entries';
+import { colorFor, entryText, onRoute, useRecent, useTicks } from './entries';
 import { closest, rank } from '@/lib/search';
 import { entriesOf } from '@/lib/fields';
 import { completeness } from '@/lib/completeness';
@@ -44,19 +45,14 @@ export interface AppGame {
   routes: RouteOption[];
   /** "Which Flame Lord are you playing?" */
   routeQuestion?: string;
+  /** When in the game players choose: "You choose in Chapter 8" (set by builders in the game's settings). */
+  routeWhen?: string;
   /** Started by a Builder and not launched for players yet (docs/games.md). */
   building?: boolean;
   /** Who started it (they can't vote to launch their own game). */
   createdBy?: string;
 }
 
-/**
- * What a game calls its routes, from its question: "Which Flame Lord are you playing?" is "Flame Lord".
- * Plain "Route" when the question doesn't say.
- */
-export function routeNoun(question?: string) {
-  return question?.match(/^Which (.{1,24}?) (?:are|is|do|did|will)\b/i)?.[1] ?? 'Route';
-}
 
 /**
  * Pick your route on a Page: one small chip that opens the phone's own picker. Yellow once a
@@ -283,6 +279,11 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
   const recent = useRecent(game.id);
   const noun = routeNoun(game.routeQuestion);
   const stand = useMemo(() => homePage(game), [game]);
+  const [ticks] = useTicks(game.id);
+  const [newHereHidden, hideNewHere] = useStored(`village:${game.id}:new-here-hidden`, false);
+  // A first visit (newcomer review, 2026-11-28): nothing much opened, no route, nothing ticked. "New to …?" shows
+  // instead of "Coming up", whose first last chance is often chapters away for someone just starting.
+  const newcomer = ready && !newHereHidden && recent.length < 3 && prefs.route === 'all' && ticks.size === 0;
 
   // How filled in each Page is: the Workshop's "78 of 148 filled in" (src/lib/completeness.ts).
   const progress = useMemo(() => new Map(pages.map((p) => {
@@ -315,8 +316,10 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
         )}
       </div>
 
+      {newcomer && <NewHere gameId={game.id} shortTitle={game.shortTitle} pages={pages} spoilers={prefs.spoilers} onHide={() => hideNewHere(true)} />}
+
       {game.routes.length > 0 && (ready
-        ? <RouteLine noun={noun} question={game.routeQuestion} routes={game.routes} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
+        ? <RouteLine noun={noun} question={game.routeQuestion} when={game.routeWhen} routes={game.routes} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
         : <span className="block h-12 animate-pulse rounded-2xl bg-card ring-1 ring-line" aria-hidden="true" />)}
 
       {/* Not launched yet: the votes that launch it (docs/games.md, slice 3). */}
@@ -334,7 +337,7 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
         </Link>
       )}
 
-      {ready && <NextForYou gameId={game.id} pages={pages} route={prefs.route} spoilers={prefs.spoilers} hasRoutes={game.routes.length > 0} noun={noun} />}
+      {ready && !newcomer && <NextForYou gameId={game.id} pages={pages} route={prefs.route} spoilers={prefs.spoilers} hasRoutes={game.routes.length > 0} noun={noun} />}
 
       {/* Every Page, small: browsing is one tap away, not the whole screen. */}
       <section aria-labelledby="browse-everything">

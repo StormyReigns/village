@@ -2,45 +2,108 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Check, ChevronDown, Hourglass, Signpost } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Hourglass, Signpost, X } from 'lucide-react';
 import type { Page, Route } from '@/data/pages';
+import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
 import { PartySteps } from '@/components/planner/PartyHome';
 import { byDeadline, deadlineText } from '@/lib/deadline';
 import type { RouteOption } from './EntryPanel';
+import { gist } from './Guides';
 import { onRoute, useTicks } from './entries';
 import { TINT } from './tint';
 
-// The game home's route line and "Next for you" card (docs/app-design.md, slice 1). Everything here comes
-// from what builders set up: the game's routes and route question, checklists and the Planner.
+// The game home's route line, "New to …?" card and "Coming up" card (docs/app-design.md, slices 1 and 1b).
+// Everything here comes from what builders set up: the game's routes, route question and when players choose,
+// guides, checklists and the Planner.
+
+/**
+ * For a first visit: what this is, and the first guides to read. The guides are the first few in the game's
+ * guide Blocks, in the order builders keep them, so builders decide what a new player reads first. Hidden for
+ * good with the X; the home also stops showing it once someone has opened a few cards, picked a route or ticked
+ * something (AppHome).
+ */
+export function NewHere({ gameId, shortTitle, pages, spoilers, onHide }: {
+  gameId: string; shortTitle: string; pages: Page[]; spoilers: boolean; onHide: () => void;
+}) {
+  const guides = pages.flatMap((p) => p.blocks.filter((b) => b.type === 'guide')
+    .flatMap((b) => b.entries.filter((e) => !e.header && (spoilers || !e.spoiler)).map((e) => ({ p, b, e })))).slice(0, 3);
+  return (
+    <section aria-labelledby="new-here" className="surface rounded-2xl p-3 sm:p-4">
+      <div className="flex items-start gap-2 pl-2">
+        <div className="min-w-0 flex-1 pt-1">
+          <h2 id="new-here" className="font-display text-lg leading-tight">New to {shortTitle}?</h2>
+          <p className="mt-1 text-sm text-muted">
+            {`A guide to the game, made by players. Type any name you see in the game into the search above, or ${guides.length ? 'start with these:' : 'browse everything below.'}`}
+          </p>
+        </div>
+        <button onClick={onHide} aria-label="Hide this" className="grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
+      {guides.length > 0 && (
+        <ul className="mt-2 grid grid-cols-1 gap-0.5">
+          {guides.map(({ p, b, e }) => {
+            const line = gist(e);
+            return (
+              <li key={`${b.id}.${e.id}`}>
+                <Link href={`/g/${gameId}/${p.id}?e=${b.id}.${e.id}`} className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-card-2">
+                  <Piece size={40} color={`var(--${p.tint})`}><BlockIcon name={b.icon} size={13} strokeWidth={2.4} /></Piece>
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="block font-bold">{e.name}</span>
+                    {line && <span className="block truncate text-sm text-muted">{line}</span>}
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/**
+ * What a game calls its routes, from its question: "Which Flame Lord are you playing?" is "Flame Lord".
+ * Plain "Route" when the question doesn't say.
+ */
+export function routeNoun(question?: string) {
+  return question?.match(/^Which (.{1,24}?) (?:are|is|do|did|will)\b/i)?.[1] ?? 'Route';
+}
 
 /** The game's word for a route inside a sentence: its own capitals ("Flame Lord"), but plain "route" for the default. */
 const inText = (noun: string) => (noun === 'Route' ? 'route' : noun);
 
 /**
  * Your route, always in view on the home: "Flame Lord: Theodora · Change", opening the phone's own picker.
- * Yellow when none is picked yet (act on this). `noun` is the game's own word for a route.
+ * `noun` is the game's own word for a route. With none picked it stays quiet, not yellow: a new player often
+ * hasn't chosen yet, so "Not chosen yet" is a fine answer, and `when` (the builders' "You choose in Chapter 8")
+ * says they can wait (newcomer review, 2026-11-28).
  */
-export function RouteLine({ noun, question, routes, route, onPick }: {
-  noun: string; question?: string; routes: RouteOption[]; route: Route | 'all'; onPick: (r: Route | 'all') => void;
+export function RouteLine({ noun, question, when, routes, route, onPick }: {
+  noun: string; question?: string; when?: string; routes: RouteOption[]; route: Route | 'all'; onPick: (r: Route | 'all') => void;
 }) {
   const picked = route !== 'all' ? routes.find((r) => r.key === route) : undefined;
+  const wait = when ? `${when.trim().replace(/[.!]+$/, '')}. Until you pick, you'll see every ${inText(noun)}.`
+    : `Pick one for your deadlines and party. Until then, you'll see every ${inText(noun)}.`;
   return (
-    <label className={'relative flex min-h-12 cursor-pointer items-center gap-2.5 rounded-2xl px-4 py-2 ring-1 focus-within:ring-2 focus-within:ring-sky '
-      + (picked ? 'bg-card ring-line hover:ring-ink' : 'bg-signal text-ink ring-signal')}>
-      <Signpost size={18} className="shrink-0" aria-hidden="true" />
+    <label className="relative flex min-h-12 cursor-pointer items-center gap-2.5 rounded-2xl bg-card px-4 py-2 ring-1 ring-line hover:ring-ink focus-within:ring-2 focus-within:ring-sky">
+      <Signpost size={18} className="shrink-0 text-muted" aria-hidden="true" />
       <span className="min-w-0 flex-1 leading-tight">
         {picked ? (
           <><span className="text-muted">{noun}: </span><span className="font-bold">{picked.label}</span></>
         ) : (
           <><span className="block font-bold">{question ?? `Pick your ${inText(noun)}`}</span>
-            <span className="block text-sm">For your deadlines and party. Search always shows every {inText(noun)}.</span></>
+            <span className="mt-0.5 block text-sm text-muted">{wait}</span></>
         )}
       </span>
-      <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold">{picked ? 'Change' : 'Pick'}<ChevronDown size={14} aria-hidden="true" /></span>
+      <span className={'inline-flex shrink-0 items-center gap-1 text-sm font-bold' + (picked ? '' : ' rounded-full px-3 py-1.5 ring-1 ring-line')}>
+        {picked ? 'Change' : 'Pick'}<ChevronDown size={14} aria-hidden="true" />
+      </span>
       <select value={route} onChange={(e) => onPick(e.target.value as Route | 'all')} aria-label={question ?? noun}
         className="absolute inset-0 cursor-pointer opacity-0">
-        <option value="all">All</option>
+        <option value="all">Not chosen yet</option>
         {routes.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
       </select>
     </label>
@@ -75,7 +138,9 @@ export function NextForYou({ gameId, pages, route, spoilers, hasRoutes, noun }: 
   const t = next ? TINT[next.p.tint] : null;
   return (
     <section aria-labelledby="next-for-you" className="surface rounded-2xl p-3 sm:p-4">
-      <h2 id="next-for-you" className="px-2 text-xs font-bold uppercase tracking-wide text-muted">Next for you</h2>
+      {/* "Coming up", not "Next for you": to someone in chapter 1, "Next for you: Last chance … (Ch 8)" read as already
+          behind (newcomer review, 2026-11-28). */}
+      <h2 id="next-for-you" className="px-2 text-xs font-bold uppercase tracking-wide text-muted">Coming up</h2>
       <ul className="mt-1.5 grid grid-cols-1 gap-0.5">
         {next && t && (
           <li className="flex items-center gap-3 rounded-xl px-2 py-1.5">

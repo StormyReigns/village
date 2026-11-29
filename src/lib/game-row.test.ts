@@ -28,6 +28,12 @@ test('a game the database has and games.ts does not (started by a Builder) stand
   assert.equal(g?.popularity, 100);
 });
 
+test('routes keep the line on when players choose, and drop one that is too long', () => {
+  const paths = { question: 'Which knight?', when: 'You choose in Chapter 3', options: [{ key: 'ash', label: 'Ash' }, { key: 'iris', label: 'Iris' }] };
+  assert.equal(gameFromRow({ id: 'x', title: 'X', status: 'live', paths })?.paths?.when, 'You choose in Chapter 3');
+  assert.equal(gameFromRow({ id: 'x', title: 'X', status: 'live', paths: { ...paths, when: 'x'.repeat(121) } })?.paths?.when, undefined);
+});
+
 test("what isn't ours falls back; a game being built is 'building', and an archived one isn't shown", () => {
   const odd = gameFromRow({ id: 'fortunes-weave', title: fw.title, status: 'live', shade: 'neon', hue: 'pink', cover: 'https://evil.example/x.png',
     paths: { question: 'Which?', options: [{ key: 'Bad Key', label: 'A' }] }, moved_pages: { 'Old Page': 'units' } }, fw);

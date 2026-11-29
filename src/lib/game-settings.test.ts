@@ -27,6 +27,16 @@ test('what a Draft changes, in words', () => {
     ['The route question: "Which knight are you?"', 'Renames the route Ash to Ash the Bold', 'Adds the route Rook']);
 });
 
+test('routes the database handed back with their keys reordered are not a change; a new "when" is', () => {
+  const asSaved = { question: 'Which knight?', options: [{ key: 'ash', label: 'Ash', note: '' }, { key: 'iris', label: 'Iris', note: '' }] };
+  const fromDb = { options: [{ key: 'ash', note: '', label: 'Ash' }, { key: 'iris', note: '', label: 'Iris' }], question: 'Which knight?' };
+  const base = settingsOfRow({ ...row, paths: fromDb });
+  assert.deepEqual(changedSettings(base, { ...base, paths: asSaved }), {});
+  const later = { ...asSaved, when: 'You choose in Chapter 3' };
+  assert.deepEqual(changedSettings(base, { ...base, paths: later }), { paths: later });
+  assert.deepEqual(settingsChanges({ paths: asSaved }, { paths: later }), ['When players choose: "You choose in Chapter 3"']);
+});
+
 test("a new route's key is plain and never one already there", () => {
   assert.equal(routeKey('Ash the Bold', []), 'ash-the-bold');
   assert.equal(routeKey('Ash', ['ash']), 'ash-2');

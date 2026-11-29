@@ -11,6 +11,8 @@ import { browserClient } from '@/lib/supabase/browser';
 import { gamesChanged } from '@/app/actions';
 import { LOOKS, lookOf } from '@/lib/game-looks';
 import { changedSettings, routeKey, settingsContent, settingsOfRow, type GameSettings, type PathsRow } from '@/lib/game-settings';
+import type { Route } from '@/data/pages';
+import { RouteLine, routeNoun } from '@/components/app/HomeNext';
 import { EditorShell } from './EditorShell';
 import { uploadPicture, type NewDraft } from './useWorkshop';
 
@@ -38,6 +40,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
   const [s, setS] = useState<GameSettings | null>(null);
   const [routes, setRoutes] = useState<EditRoute[]>([]);
   const [question, setQuestion] = useState('');
+  const [when, setWhen] = useState('');
   const [hasRoutes, setHasRoutes] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<'save' | 'upload' | null>(null);
@@ -54,6 +57,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
       setS(row);
       setHasRoutes(Boolean(row.paths));
       setQuestion(row.paths?.question ?? '');
+      setWhen(row.paths?.when ?? '');
       setRoutes((row.paths?.options ?? []).map((o) => ({ ...o, note: o.note ?? '' })));
     });
   }, [gameId]);
@@ -63,6 +67,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
     const taken = routes.filter((r) => !r.isNew).map((r) => r.key);
     return {
       question: question.trim(),
+      ...(when.trim() ? { when: when.trim() } : {}),
       options: routes.map((r) => {
         const key = r.isNew ? routeKey(r.label, taken) : r.key;
         if (r.isNew) taken.push(key);
@@ -215,6 +220,11 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
                   <span className="text-sm font-bold">The question players answer</span>
                   <input value={question} onChange={(e) => { setQuestion(e.target.value); setNote(''); }} maxLength={120} placeholder="Which house are you playing?" className={box} />
                 </label>
+                <label className="grid gap-1">
+                  <span className="text-sm font-bold">When players choose <span className="font-normal text-muted">(optional)</span></span>
+                  <input value={when} onChange={(e) => { setWhen(e.target.value); setNote(''); }} maxLength={120} placeholder="You choose in Chapter 3" className={box} />
+                  <span className="text-xs text-muted">Shown under the question on the app&apos;s home, so a new player knows they can wait.</span>
+                </label>
                 <ul className="grid gap-2">
                   {routes.map((r, i) => (
                     <li key={i} className="flex flex-wrap items-center gap-2">
@@ -237,7 +247,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
                     </button>
                   )}
                   {!was?.paths && (
-                    <button type="button" onClick={() => { setHasRoutes(false); setRoutes([]); setQuestion(''); }} className="rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:text-ink">No routes after all</button>
+                    <button type="button" onClick={() => { setHasRoutes(false); setRoutes([]); setQuestion(''); setWhen(''); }} className="rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:text-ink">No routes after all</button>
                   )}
                 </div>
                 {was?.paths && <p className="text-xs text-muted">Routes the game has stay: entries depend on them. Rename one instead, or add more.</p>}
@@ -255,15 +265,10 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
               <p className="text-sm text-muted">{[preview.genre, preview.platform].filter(Boolean).join(' · ')}</p>
             </div>
           </div>
+          {/* Exactly the line on the app's home, before a player picks (previews look like the app). */}
           {now?.paths && (
-            <div className="rounded-2xl bg-ink p-4 text-white">
-              <p className="text-sm font-bold text-white/85">{now.paths.question || 'The route question'}</p>
-              <div className="mt-2 flex flex-wrap gap-1 rounded-full bg-card p-1 text-sm font-bold text-ink">
-                {['All', ...now.paths.options.map((o) => o.label || 'Route')].map((l, i) => (
-                  <span key={i} className={'rounded-full px-3 py-1.5 ' + (i === 0 ? 'bg-signal' : '')}>{l}</span>
-                ))}
-              </div>
-            </div>
+            <RouteLine noun={routeNoun(now.paths.question)} question={now.paths.question || 'The route question'} when={now.paths.when}
+              routes={now.paths.options.map((o) => ({ key: o.key as Route, label: o.label || 'Route' }))} route="all" onPick={() => {}} />
           )}
         </div>
       )}

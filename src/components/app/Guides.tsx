@@ -32,8 +32,8 @@ export function pictureUrl(path: string) {
 /** A field's text for the player's route: their route's own, else the shared text. */
 const forRoute = (v: FieldValue, route: Route | 'all') => (route !== 'all' ? v.byRoute.find(([r]) => r === route)?.[1] : undefined) ?? v.text ?? '';
 
-/** The first line of a guide's answer, for its row in the list. */
-function gist(e: EntryContent) {
+/** The first line of a guide's answer, for its row in the list (and the home's "New to …?" card). */
+export function gist(e: EntryContent) {
   const first = (t?: string) => t?.split('\n').find((l) => l.trim())?.trim();
   const section = (label: string) => e.sections.find((x) => x.label === label)?.text;
   return first(e.description)

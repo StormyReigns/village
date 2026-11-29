@@ -22,7 +22,8 @@ function pathsOf(v: unknown): Game['paths'] | undefined {
     return typeof x?.key === 'string' && /^[a-z0-9-]{1,30}$/.test(x.key) && text(x.label, 40)
       ? [{ key: x.key as Route, label: text(x.label, 40)!, note: text(x.note, 80) ?? '' }] : [];
   });
-  return options.length >= 2 ? { question: text(p.question, 120)!, options } as Game['paths'] : undefined;
+  const when = text((p as { when?: unknown }).when, 120);
+  return options.length >= 2 ? { question: text(p.question, 120)!, ...(when ? { when } : {}), options } as Game['paths'] : undefined;
 }
 
 function movesOf(v: unknown): Record<string, string> | undefined {

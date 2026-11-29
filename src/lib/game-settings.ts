@@ -6,7 +6,8 @@ import type { Shade } from './shades.ts';
 
 /** One route: its key never changes (entries keep it), its name and note can. */
 export interface RouteOptionRow { key: string; label: string; note: string }
-export interface PathsRow { question: string; options: RouteOptionRow[] }
+/** `when`: when in the game players choose ("You choose in Chapter 8"), optional; kept inside paths, so no new column. */
+export interface PathsRow { question: string; when?: string; options: RouteOptionRow[] }
 
 /** A game's settings, as the games table keeps them (the Draft's "before" is exactly this). */
 export interface GameSettings {
@@ -39,10 +40,18 @@ export function settingsOfRow(r: Record<string, unknown>): GameSettings {
   };
 }
 
+/** Two values alike, whatever order their keys are in: the database hands routes back with their keys reordered
+ *  (jsonb), so a plain JSON.stringify saw routes nobody touched as changed. */
+function same(a: unknown, b: unknown): boolean {
+  const norm = (v: unknown): unknown => (Array.isArray(v) ? v.map(norm)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => x.localeCompare(y)).map(([k, x]) => [k, norm(x)])) : v);
+  return JSON.stringify(norm(a ?? null)) === JSON.stringify(norm(b ?? null));
+}
+
 /** The settings that differ, each as the Draft sends it. */
 export function changedSettings(was: GameSettings, now: GameSettings): Partial<GameSettings> {
   const out: Partial<GameSettings> = {};
-  for (const k of SETTING_KEYS) if (JSON.stringify(was[k] ?? null) !== JSON.stringify(now[k] ?? null)) (out as Record<string, unknown>)[k] = now[k];
+  for (const k of SETTING_KEYS) if (!same(was[k], now[k])) (out as Record<string, unknown>)[k] = now[k];
   return out;
 }
 
@@ -78,6 +87,7 @@ export function settingsChanges(before: Partial<GameSettings>, game: Partial<Gam
     if (!before.paths) out.push(`Routes: "${game.paths.question}" ${game.paths.options.map((o) => o.label).join(', ')}`);
     else {
       if (before.paths.question !== game.paths.question) out.push(`The route question: "${game.paths.question}"`);
+      if ((before.paths.when ?? '') !== (game.paths.when ?? '')) out.push(game.paths.when ? `When players choose: "${game.paths.when}"` : 'No line on when players choose');
       for (const o of game.paths.options) {
         const w = was.get(o.key);
         if (!w) out.push(`Adds the route ${o.label}`);

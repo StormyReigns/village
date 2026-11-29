@@ -1,6 +1,6 @@
 # The game app's feel (app-wide)
 
-**Status:** Slice 1 (the home) built 2026-11-22 · **Chat:** `Village · App design` · **Code:** `AppHome` in
+**Status:** Slice 1 (the home) built 2026-11-22; slice 1b (newcomers) 2026-11-28 · **Chat:** `Village · App design` · **Code:** `AppHome` in
 `src/components/app/PageView.tsx`, `src/components/app/HomeNext.tsx`
 
 How every game's app feels to a player, across Blocks: the home, the top of each Page, and how routes are
@@ -66,7 +66,37 @@ showing "Flame Lord: Leda only" and opening its card over the home, Back returni
 from a pop-up, the yellow route line with none picked, Done and Undo moving the last chance on, three party steps
 with "1 more to do", eight Page tiles, no sideways scroll, no console errors. Not checked: a real phone's touch.
 
+## Slice 1b: newcomers (Matt: "Newcomer fixes 1–3", 2026-11-28)
+
+A review of the home as someone just starting the game found it was built only for players already into it. A
+first-time player was asked, in yellow, "Which Flame Lord are you playing?" (chosen in chapter 8), with no "not
+yet" answer, and "Next for you: Last chance … (Ch 8)" read as already behind. Nothing said what the site was.
+
+1. **The route line is quiet** (white, not yellow) until a route is picked, and the picker's first answer is
+   **"Not chosen yet"** (was "All"). Under the question: the builders' **when players choose** line, then "Until
+   you pick, you'll see every Flame Lord." Without one: "Pick one for your deadlines and party. Until then…".
+   The line is `paths.when` on the game (inside the routes JSON, so no new column or SQL), set in the Workshop's
+   game settings ("When players choose", optional, 120 characters), whose preview is now the home's own line.
+2. **"New to Fortune's Weave?"** under the search on a first visit: "A guide to the game, made by players. Type
+   any name you see in the game into the search above, or start with these:" and the first three guides from the
+   game's guide Blocks, in the builders' order (so builders choose what a new player reads first), each opening
+   that guide. It shows while fewer than three cards have been opened, no route is picked and nothing is ticked;
+   the X hides it for good on that device (`village:<game>:new-here-hidden`).
+3. **"Next for you" is "Coming up"**, and it waits while "New to …?" shows.
+
+Also fixed on the way: game settings compared routes as text, and the database hands them back with their keys
+reordered, so routes nobody touched counted as changed (`changedSettings` now ignores key order).
+
+**Checked** on a local production build, phone (375 px): the card with three guides, Recruitment opening its guide,
+the X hiding it across a reload, "Coming up" then showing, the picker reading "Not chosen yet, Cai, Dietrich,
+Theodora, Leda", no console errors. Not checked: the "when" line on screen (Fortune's Weave has none yet; a
+moderator adds it in the Workshop's game settings).
+
 ## Later
+
+- **The rest of the newcomer review** (2026-11-28): a quiet Workshop button for visitors; one "Help build this"
+  box at the bottom instead of four asks (open questions, Market Day, an empty Communities card, "Fix it"); no
+  Page tiles on a computer, where the sidebar already lists them.
 
 - **Slice 2: every Page's top.** One search and a route bar that stay at the top while scrolling; builder
   tools (spreadsheet, share, add) behind one "⋯"; the first entry in the top quarter of a phone screen; each
