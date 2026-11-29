@@ -134,13 +134,18 @@ function Votes({ c, data, meId, mod }: { c: Community; data: CommunitiesData; me
 }
 
 /** The card on a game's home: the top three, "See all", and "List yours". */
-export function CommunitiesCard({ gameId, gameName }: { gameId: string; gameName: string }) {
+export function CommunitiesCard({ gameId, gameName, hideEmpty }: {
+  gameId: string; gameName: string;
+  /** Nothing at all until one is listed: the game home asks for one in its "Help build" box instead (ListCommunityRow). */
+  hideEmpty?: boolean;
+}) {
   const me = useVillager();
   const meId = me?.id ?? null;
   const data = useCommunities(gameId, meId);
   const [sheet, setSheet] = useState<'all' | 'list' | null>(null);
   if (!data.ready || data.missing) return null;
   const top = data.shown.slice(0, 3);
+  if (hideEmpty && !top.length) return null;
 
   return (
     <section aria-label="Communities" className="surface rounded-2xl p-4">
@@ -168,6 +173,24 @@ export function CommunitiesCard({ gameId, gameName }: { gameId: string; gameName
       {sheet === 'all' && <AllSheet data={data} gameId={gameId} gameName={gameName} meId={meId} mod={canModerate(me, gameId)} onList={() => setSheet('list')} onClose={() => setSheet(null)} />}
       {sheet === 'list' && <ListSheet data={data} gameName={gameName} meId={meId} onClose={() => setSheet(null)} />}
     </section>
+  );
+}
+
+/** A row asking for the first community, only while none is listed: `children` is the row's look, inside a button
+ *  that opens the listing sheet. For the game home's "Help build" box. */
+export function ListCommunityRow({ gameId, gameName, className, children }: {
+  gameId: string; gameName: string; className?: string; children: React.ReactNode;
+}) {
+  const me = useVillager();
+  const meId = me?.id ?? null;
+  const data = useCommunities(gameId, meId);
+  const [open, setOpen] = useState(false);
+  if (!data.ready || data.missing || data.shown.length) return null;
+  return (
+    <li>
+      <button type="button" onClick={() => setOpen(true)} className={className}>{children}</button>
+      {open && <ListSheet data={data} gameName={gameName} meId={meId} onClose={() => setOpen(false)} />}
+    </li>
   );
 }
 

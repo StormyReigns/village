@@ -92,11 +92,24 @@ the X hiding it across a reload, "Coming up" then showing, the picker reading "N
 Theodora, Leda", no console errors. Live (4474853): the same, and after Matt set Fortune's Weave's line in the
 Workshop, "You choose in Chapter 8. Until you pick, you'll see every Flame Lord." under the question.
 
-## Later
+## Slice 1c: the rest of the newcomer review (Matt: "Yes, do 4–6", 2026-11-28)
 
-- **The rest of the newcomer review** (2026-11-28): a quiet Workshop button for visitors; one "Help build this"
-  box at the bottom instead of four asks (open questions, Market Day, an empty Communities card, "Fix it"); no
-  Page tiles on a computer, where the sidebar already lists them.
+4. **The Workshop button** in the ink bar is yellow only for someone signed in; a visitor gets a quiet white
+   outline (`WorkshopButton` in `src/components/PageLinks.tsx`). Still labelled "Workshop".
+5. **One "Help build Fortune's Weave" box** at the very end replaces four separate asks: "Made and checked by
+   players. New lately: …" (the last three changes to reach the app, no names), then rows for the open questions
+   ("6 open questions · Like "…""), "Got a Discord or a subreddit?" (only while none is listed; opens the listing
+   sheet, `ListCommunityRow`) and "Spot something wrong? Fix it in the Workshop". Market Day shows only to someone
+   signed in. The Communities card shows only once a community is listed (`hideEmpty`). The old credit line
+   ("Started from a fan codex…") named one game's history in code; it's gone.
+6. **On a computer** the Page tiles are hidden, since the sidebar lists every Page; they come back while a game is
+   being built, for what each Page needs.
+
+**Checked** on a local production build: phone (375 px) with the quiet Workshop outline, the box with three rows,
+"Got a Discord" opening the listing sheet, no console errors; computer, no tiles beside the sidebar. Not checked:
+the yellow button when signed in (no sign-in on the local build).
+
+## Later
 
 - **Slice 2: every Page's top.** One search and a route bar that stay at the top while scrolling; builder
   tools (spreadsheet, share, add) behind one "⋯"; the first entry in the top quarter of a phone screen; each

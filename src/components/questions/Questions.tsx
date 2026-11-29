@@ -470,29 +470,3 @@ function AskWith({ gameId, meId, pages, links, start, onClose }: { gameId: strin
   return <AskSheet gameId={gameId} pages={pages} startPage={start.pageKey} start={start} links={links} data={data} onClose={onClose} />;
 }
 
-/**
- * The app's front page: the oldest open question and how many are waiting, to pull in people
- * who know. `fallback` shows until the database has questions (today's Mysteries card).
- */
-export function HelpAnswer({ gameId, pages, listPage, fallback }: { gameId: string; pages: QPage[]; /** The Page listing every open question. */ listPage?: string; fallback: React.ReactNode }) {
-  const me = useVillager();
-  const data = useQuestions(gameId, me?.id);
-  if (data.state !== 'ready') return <>{fallback}</>;
-  const open = oldestFirst(data.questions.filter((q) => q.status === 'open'));
-  if (!open.length) return null;
-  const first = open.find((q) => !q.spoiler) ?? open[0];
-  const page = pages.find((p) => p.id === first.pageKey) ?? pages.find((p) => p.id === listPage) ?? pages[0];
-  return (
-    <Link href={listPage ? `/g/${gameId}/${listPage}#questions` : `/g/${gameId}/workshop?tab=questions`} className="lift flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line">
-      <span className={`grid size-14 shrink-0 place-items-center rounded-full ${page ? TINT[page.tint].soft : 'bg-card-2'}`}>
-        <CircleHelp size={22} strokeWidth={2.4} className={page ? TINT[page.tint].text : ''} aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-bold uppercase tracking-wide text-muted">Help answer · {open.length} open {open.length === 1 ? 'question' : 'questions'}</span>
-        <span className="block font-bold leading-tight">{first.spoiler ? 'Spoiler · tap to show' : first.body}</span>
-        <span className="block text-sm text-muted">Know the answer? Answer it in the Workshop, and the asker hears back.</span>
-      </span>
-      <ChevronRight size={18} className="text-muted" aria-hidden="true" />
-    </Link>
-  );
-}

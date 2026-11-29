@@ -2,82 +2,93 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { CircleHelp, Sparkles, X } from 'lucide-react';
+import { ChevronRight, CircleHelp, Hammer, Pencil, Users, X } from 'lucide-react';
 import type { Page } from '@/data/pages';
 import { browserClient } from '@/lib/supabase/browser';
 import { MarketDay } from '@/components/Countdown';
 import { useStored } from '@/components/useStored';
-import { Piece } from '@/components/Piece';
-import { HelpAnswer } from '@/components/questions/Questions';
-import { questionsPage } from '@/lib/questions';
+import { useVillager } from '@/components/useVillager';
+import { useQuestions } from '@/components/questions/useQuestions';
+import { ListCommunityRow } from '@/components/communities/Communities';
+import { oldestFirst, questionsPage } from '@/lib/questions';
 
-// Reasons to come back to a game's app: questions nobody has answered yet, and what other
-// players found lately.
+// The game home's last box, and the note for someone arriving from a shared link.
 
-/**
- * Open questions (docs/blocks/questions.md), oldest first, to pull in people who know. Until the
- * Questions SQL is run, today's open Mysteries show instead, so the card never goes blank.
- */
-export function HelpSolve({ gameId, pages }: { gameId: string; pages: Page[] }) {
-  const qpages = pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint }));
-  return <HelpAnswer gameId={gameId} pages={qpages} listPage={questionsPage(pages)?.id} fallback={<OpenMysteries gameId={gameId} pages={pages} />} />;
+const row = 'flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-card-2';
+const dot = 'grid size-9 shrink-0 place-items-center rounded-full bg-card-2 text-muted';
+
+/** One way to help: an icon, what it is, the next step in plain words. */
+function Ask({ icon, title, sub }: { icon: React.ReactNode; title: string; sub: string }) {
+  return (
+    <>
+      <span className={dot}>{icon}</span>
+      <span className="min-w-0 flex-1 leading-snug">
+        <span className="block font-bold">{title}</span>
+        <span className="block truncate text-sm text-muted">{sub}</span>
+      </span>
+      <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
+    </>
+  );
 }
 
-/** Open Mysteries (status Open or Theory), with one example question. Goes once questions are live. */
-function OpenMysteries({ gameId, pages }: { gameId: string; pages: Page[] }) {
-  for (const p of pages) for (const b of p.blocks) {
-    const open = b.entries.filter((e) => !e.spoiler && ['Open', 'Theory'].includes(e.categories.Status ?? ''));
-    if (!open.length) continue;
-    return (
-      <Link href={`/g/${gameId}/${p.id}#${b.id}`} className="lift flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line">
-        <Piece size={56} color={`var(--${p.tint})`}><CircleHelp size={17} strokeWidth={2.4} aria-hidden="true" /></Piece>
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold uppercase tracking-wide text-muted">Help solve · {open.length} open {open.length === 1 ? 'mystery' : 'mysteries'}</span>
-          <span className="block font-bold leading-tight">{open[0].name}</span>
-          <span className="block text-sm text-muted">Know the answer, or have a theory? Say so in the Workshop.</span>
-        </span>
-      </Link>
-    );
-  }
-  return null;
-}
-
-interface Found { id: string; title: string; when: string; who: string }
-
-/** The last few changes that reached the app, who found them, and the next Market Day. */
-export function NewInVillage({ gameId }: { gameId: string }) {
-  const [found, setFound] = useState<Found[] | null>(null);
+/** The last few changes that reached the app, newest first. */
+function useFound(gameId: string) {
+  const [found, setFound] = useState<{ id: string; title: string }[]>([]);
   useEffect(() => {
     const db = browserClient();
     if (!db) return;
     let live = true;
-    db.from('drafts')
-      .select('id, title, decided_at, author:profiles!drafts_author_id_fkey(display_name, username)')
+    db.from('drafts').select('id, title')
       .eq('game_id', gameId).eq('status', 'stable').order('decided_at', { ascending: false }).limit(3)
-      .then(({ data }) => {
-        if (!live) return;
-        setFound((data ?? []).map((d) => {
-          const a = (Array.isArray(d.author) ? d.author[0] : d.author) as { display_name?: string; username?: string } | null;
-          return { id: d.id, title: d.title, when: d.decided_at ?? '', who: a?.display_name || a?.username || 'a villager' };
-        }));
-      });
+      .then(({ data }) => { if (live) setFound((data ?? []) as { id: string; title: string }[]); });
     return () => { live = false; };
   }, [gameId]);
+  return found;
+}
 
-  // Only shown once something has landed, so the home page has no empty boxes.
-  if (!found?.length) return null;
+/**
+ * Every way to help, in one quiet box at the very end (newcomer review, 2026-11-28): open questions, the first
+ * community while none is listed, and fixing a mistake, with what other players added lately. It used to be four
+ * separate asks down the page (open questions, "New in the village" with Market Day, an empty Communities card,
+ * "Fix it"), which read to a newcomer as "this place isn't finished". Market Day shows only to someone signed in.
+ */
+export function HelpBuild({ gameId, shortTitle, pages }: { gameId: string; shortTitle: string; pages: Page[] }) {
+  const me = useVillager();
+  const questions = useQuestions(gameId, me?.id);
+  const found = useFound(gameId);
+  const open = questions.state === 'ready' ? oldestFirst(questions.questions.filter((q) => q.status === 'open')) : [];
+  const example = open.find((q) => !q.spoiler);
+  const listPage = questionsPage(pages)?.id;
   return (
-    <div className="surface rounded-2xl p-4">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold uppercase tracking-wide text-muted">
-        <span className="flex items-center gap-1.5"><Sparkles size={13} aria-hidden="true" /> New in the village</span>
-        <span className="ml-auto rounded-full bg-sun-soft px-2 py-0.5 normal-case tracking-normal text-sun"><MarketDay /></span>
+    <section aria-labelledby="help-build" className="surface rounded-2xl p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2">
+        <h2 id="help-build" className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted">
+          <Hammer size={13} aria-hidden="true" /> Help build {shortTitle}
+        </h2>
+        {me && <span className="ml-auto rounded-full bg-sun-soft px-2 py-0.5 text-xs font-bold text-sun"><MarketDay /></span>}
+      </div>
+      <p className="mt-1 px-2 text-sm text-muted">
+        Made and checked by players.{found.length > 0 && <> New lately: {found.map((f) => f.title).join(', ')}.</>}
       </p>
-      <ul className="mt-2 grid gap-1 text-sm">
-        {found.map((f) => (
-          <li key={f.id}><span className="font-bold">{f.title}</span> <span className="text-muted">· found by {f.who}</span></li>
-        ))}
+      <ul className="mt-2 grid grid-cols-1 gap-0.5">
+        {open.length > 0 && (
+          <li>
+            <Link href={listPage ? `/g/${gameId}/${listPage}#questions` : `/g/${gameId}/workshop?tab=questions`} className={row}>
+              <Ask icon={<CircleHelp size={17} aria-hidden="true" />} title={`${open.length} open ${open.length === 1 ? 'question' : 'questions'}`}
+                sub={example ? `Like “${example.body}”` : 'Know an answer? The asker hears back.'} />
+            </Link>
+          </li>
+        )}
+        <ListCommunityRow gameId={gameId} gameName={shortTitle} className={row}>
+          <Ask icon={<Users size={17} aria-hidden="true" />} title="Got a Discord or a subreddit?" sub="List it for other players" />
+        </ListCommunityRow>
+        <li>
+          <Link href={`/g/${gameId}/workshop`} className={row}>
+            <Ask icon={<Pencil size={16} aria-hidden="true" />} title="Spot something wrong?" sub="Fix it in the Workshop" />
+          </Link>
+        </li>
       </ul>
-    </div>
+    </section>
   );
 }
 

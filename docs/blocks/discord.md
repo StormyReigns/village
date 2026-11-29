@@ -181,7 +181,7 @@ New tables, so Matt runs SQL (reviewed by the hub first). Checked in
   listing, and turning on `pg_net` and `pg_cron` (Matt runs the SQL).
 - **The Workshop**: the Discord card on the Notice Board, and waiting listings there
   (`Workshop.tsx`, `useWorkshop.ts`).
-- **The game home**: the Communities card in `AppHome` (`src/components/app/PageView.tsx`).
+- **The game home**: the Communities card in `AppHome` (`src/components/app/PageView.tsx`), shown once one is listed; until then a "Got a Discord or a subreddit?" row in the home's "Help build" box (`ListCommunityRow`, 2026-11-28).
 
 ## Build plan
 

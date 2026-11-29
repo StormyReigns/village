@@ -118,7 +118,7 @@ Built in `Village · Block: Questions`, one shippable step at a time (2026-11-08
    "me too"s an hour, 20 answers an hour. Plain helpers in `src/lib/questions.ts`.
 2. **The bar and Ask** (done, `src/components/questions/`): the bar under every Page's title, the
    Page's questions sheet, the Ask sheet (also from a search that found nothing), every open
-   question on the first Page with a guide Block, and "Help answer" on the app's front page.
+   question on the first Page with a guide Block, and the open questions in the app front page's "Help build" box (was its own "Help answer" card until 2026-11-28).
 3. **Workshop tab** (done, `workshop/Questions.tsx`): a third tab beside Drafts and "In the app",
    oldest first, with each question's open Drafts and how long each has been open; `?tab=questions`
    opens it. Question reports go on the Notice Board with the others (a "Reported" mark here).

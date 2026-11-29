@@ -3,7 +3,7 @@
 import type { Roster } from '@/lib/planner';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, Clock, Eye, EyeOff, Info, Search, Signpost } from 'lucide-react';
+import { ArrowRight, ChevronDown, Clock, Eye, EyeOff, Search, Signpost } from 'lucide-react';
 import type { Block, Entry, Page, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { GLITCH, Piece } from '@/components/Piece';
@@ -18,7 +18,7 @@ import { LinksProvider } from './EntryLinks';
 import { EntryLink, PeekProvider } from './Peek';
 import { NewHere, NextForYou, RouteLine, routeNoun } from './HomeNext';
 import { useStored } from '@/components/useStored';
-import { HelpSolve, NewInVillage, Welcome } from './HomeHooks';
+import { HelpBuild, Welcome } from './HomeHooks';
 import { GLOSSARY, IN_GAME_DATES } from '@/data/glossary';
 import type { Mention } from '@/data/pages/links';
 import { EntryIcon, type RouteOption } from './EntryPanel';
@@ -339,8 +339,9 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
 
       {ready && !newcomer && <NextForYou gameId={game.id} pages={pages} route={prefs.route} spoilers={prefs.spoilers} hasRoutes={game.routes.length > 0} noun={noun} />}
 
-      {/* Every Page, small: browsing is one tap away, not the whole screen. */}
-      <section aria-labelledby="browse-everything">
+      {/* Every Page, small: browsing is one tap away, not the whole screen. A computer's sidebar already lists every
+          Page, so there the tiles show only while the game is being built, for what each Page needs. */}
+      <section aria-labelledby="browse-everything" className={building ? undefined : 'lg:hidden'}>
         <h2 id="browse-everything" className="px-1 text-xs font-bold uppercase tracking-wide text-muted">Browse everything</h2>
         <ul className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-6">
           {pages.map((p) => {
@@ -368,19 +369,11 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
         </ul>
       </section>
 
-      {/* Reasons to come back: open questions and what other players found lately. */}
-      <div className="grid gap-3 md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
-        <HelpSolve gameId={game.id} pages={pages} />
-        <NewInVillage gameId={game.id} />
-      </div>
+      {/* Where players hang out (docs/blocks/discord.md), once one is listed; until then "Help build" asks for one. */}
+      <CommunitiesCard gameId={game.id} gameName={game.shortTitle} hideEmpty />
 
-      {/* Where players hang out: Discord servers and other communities (docs/blocks/discord.md). */}
-      <CommunitiesCard gameId={game.id} gameName={game.shortTitle} />
-
-      <p className="flex gap-2 text-sm text-muted">
-        <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-        <span>Started from a fan codex and improved by players. Spot something? <Link href={`/g/${game.id}/workshop`} className="font-bold text-ink underline">Fix it</Link>.</span>
-      </p>
+      {/* Every way to help, in one quiet box at the very end. */}
+      <HelpBuild gameId={game.id} shortTitle={game.shortTitle} pages={pages} />
     </div>
     </PeekProvider>
   );
