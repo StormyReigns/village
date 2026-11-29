@@ -89,8 +89,8 @@ reordered, so routes nobody touched counted as changed (`changedSettings` now ig
 
 **Checked** on a local production build, phone (375 px): the card with three guides, Recruitment opening its guide,
 the X hiding it across a reload, "Coming up" then showing, the picker reading "Not chosen yet, Cai, Dietrich,
-Theodora, Leda", no console errors. Not checked: the "when" line on screen (Fortune's Weave has none yet; a
-moderator adds it in the Workshop's game settings).
+Theodora, Leda", no console errors. Live (4474853): the same, and after Matt set Fortune's Weave's line in the
+Workshop, "You choose in Chapter 8. Until you pick, you'll see every Flame Lord." under the question.
 
 ## Later
 
