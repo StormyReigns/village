@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { LogOut, UserPen, X } from 'lucide-react';
 import { hasPowers, seenAs, signOut, useAccount, type Villager } from './useVillager';
-import { useViewAsSetting, type ViewAs } from './viewAs';
+import { setViewAs, useViewAsSetting, type ViewAs } from './viewAs';
 import { ModPowers, ViewAsReminder } from './ModPowers';
 import { SignInForm } from './SignInForm';
 import { Avatar } from './Avatar';
@@ -49,9 +49,11 @@ function Account({ villager, quiet, dark, powers }: { villager: Villager | null 
   if (villager === undefined) return <span className={'inline-block h-9 w-20 rounded-full ' + (dark ? 'bg-white/10' : 'bg-card-2')} aria-hidden="true" />;
 
   if (!villager) {
+    // A moderator seeing the site as a visitor is still signed in: "Sign in" just brings them back.
+    const signIn = () => (powers === 'visitor' ? setViewAs('self') : setOpen(true));
     return (
       <>
-        <button onClick={() => setOpen(true)} className={quiet ? 'shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-sm font-bold ' + (dark ? 'text-white/85 hover:text-white' : 'text-muted hover:text-ink') : 'btn-primary rounded-full px-4 py-2 text-sm font-bold'}>Sign in</button>
+        <button onClick={signIn} className={quiet ? 'shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-sm font-bold ' + (dark ? 'text-white/85 hover:text-white' : 'text-muted hover:text-ink') : 'btn-primary rounded-full px-4 py-2 text-sm font-bold'}>Sign in</button>
         {open && (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={() => setOpen(false)}>
             <div role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}
