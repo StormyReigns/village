@@ -10,11 +10,11 @@ this game" moments, in the order they came up. The data notes are at the end.
   Equipment, Upgrade, Song, Quest item, Mask, Trade item, Bottle). Added fields: **Age** (Child, Adult, Both; on
   the tile), **Ocarina notes** (on the tile, songs only), **Holds** (on the tile, upgrades only), and **Next in the
   trade** (links to items, shown as "Comes from" on the other side). Upgrades to is on, Made from is off.
-  **106 items** sent as one batch, waiting for votes in Drafts.
+  **106 items** sent as one batch and published (Matt's go-ahead).
 - **Collectibles** (Hearts and Skulltulas): set up with **Area** (31 areas in game order; the list is grouped by
   it), **Kind** and **Who and when** on each row, plus **You need**, **How to get it** and **Reward** when tapped.
   Deadline, Where and Description are off. **160 rows** ready: 36 Pieces of Heart, 8 Heart Containers, 100 Gold
-  Skulltulas, 6 Great Fairies, 10 Big Poes. They couldn't be pasted until the first gap below was fixed.
+  Skulltulas, 6 Great Fairies, 10 Big Poes, sent as one batch after the first gap below was fixed; waiting in Drafts.
 
 ## Gaps, worst first
 
@@ -63,7 +63,19 @@ this game" moments, in the order they came up. The data notes are at the end.
     - The paste screen's credit becomes the batch title, so a full credit makes a very long title ("106 new from
       Ocarina remake item list by … and 100% Guides"). A short title and a separate credit would fix it.
     - The chat thread stays "Setting up Items" after you leave Set up and open Paste.
-14. **Group order needs a tag.** Where is a Place field, but places have no order, so the list would group A to Z.
+14. **Seen in the app once published:**
+    - **Items ignore the Type list's order.** I listed the types in the game's menu order, but the shelf shows
+      Item, Equipment, Upgrade, Quest item, Trade item, Song, Bottle, Mask (the order they first turn up).
+      Checklists do follow their list's order.
+    - **No "game order" sort.** Inside a type it's A to Z, so Bombchu comes before Bombs and the songs aren't in
+      the order you learn them. A Builder-set order (like a Timeline's) would match the in-game menu.
+    - **Small tiles drop the tile fields.** Item (21) and Upgrade (20) show as small tiles, which only show
+      numbers, so Age and Holds vanish there. Only the card sections (16 or fewer) show them.
+    - A batch's rows show in a jumbled order in Drafts (the collectibles opened on "Great Fairy by Ganondorf's
+      Castle", then "Tombstone chest"), not the sheet's order or by Area, so spot-checking one area is hard.
+    - Publishing posted "Setting up Items: 106 new from … is now in the app." in the chat: the stale thread name
+      and the long title together.
+15. **Group order needs a tag.** Where is a Place field, but places have no order, so the list would group A to Z.
     I used an Area tag to get the game's order. A place list with an order, linked to the World map, would do
     both.
 
@@ -72,6 +84,9 @@ this game" moments, in the order they came up. The data notes are at the end.
 - Paste matched every Items column by name on its own, showed "106 new", and previewed each card before sending.
 - Set up's live preview made the tile choices obvious, and the tile limit message is clear.
 - The choice list editor ("Enter adds it and keeps you here") made 31 areas quick.
+- On Items, players can group and filter by my own Age tag ("Group and filter by Age"), with no extra setup.
+- The custom trade link reads well both ways: Cojiro shows "Next in the trade: Odd Mushroom" and "Comes from:
+  Pocket Cucco".
 
 ## Data notes (for whoever checks the batch)
 
