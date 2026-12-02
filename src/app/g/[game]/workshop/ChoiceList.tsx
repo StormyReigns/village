@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, ListPlus, Plus, Trash2, X } from 'lucide-react';
 import type { Choice } from '@/data/pages';
 import { choicesOf } from '@/lib/fields';
 
-interface Row { id: number; name: string; about: string; was: string }
+interface Row { id: number; name: string; about: string; was: string; rewards: { at: string; what: string }[]; every: string; makes: string }
 
 /**
  * A tag's list of choices, made in a panel that slides out from Set up (Matt, 2026-11-15): the
@@ -17,17 +17,22 @@ interface Row { id: number; name: string; about: string; was: string }
  * Quick to fill: Enter adds the next one, and pasting several lines adds each ("Beginner: Level 5"
  * puts what's after the colon in the info). The values entries already use are one tap away.
  */
-export function ChoiceList({ label, choices, used, bands, onDone, onClose }: {
+export function ChoiceList({ label, choices, used, bands, counted = false, onDone, onClose }: {
   label: string; choices?: Choice[];
   /** What entries already have in this tag, and how many use each. */
   used: [string, number][];
   /** This tag is a Classes Block's bands, so the order and info shape the ladder. */
   bands: boolean;
+  /** A Checklist's counted tag: each choice can have rewards along the way and come in sets (docs/blocks/checklist.md, the board). */
+  counted?: boolean;
   onDone: (choices: Choice[]) => void; onClose: () => void;
 }) {
   const next = useRef(0);
-  const row = (name: string, about = ''): Row => ({ id: next.current++, name, about, was: name });
-  const [rows, setRows] = useState<Row[]>(() => choicesOf({ choices }).map((c) => row(c.name, c.about ?? '')));
+  const row = (name: string, about = '', c?: Choice): Row => ({
+    id: next.current++, name, about, was: name,
+    rewards: (c?.rewards ?? []).map((r) => ({ at: String(r.at), what: r.what })), every: c?.every ? String(c.every) : '', makes: c?.makes ?? '',
+  });
+  const [rows, setRows] = useState<Row[]>(() => choicesOf({ choices }).map((c) => row(c.name, c.about ?? '', c)));
   const [adding, setAdding] = useState('');
   const [focusId, setFocusId] = useState<number | null>(null);
   const addRef = useRef<HTMLInputElement>(null);
@@ -67,7 +72,15 @@ export function ChoiceList({ label, choices, used, bands, onDone, onClose }: {
     [n[i], n[j]] = [n[j], n[i]];
     setRows(n);
   };
-  const done = () => onDone(rows.map((r) => ({ name: r.name.trim(), ...(r.about.trim() ? { about: r.about.trim() } : {}) })).filter((c) => c.name));
+  const done = () => onDone(rows.map((r): Choice => {
+    const rewards = r.rewards.map((x) => ({ at: Math.floor(Number(x.at)), what: x.what.trim() })).filter((x) => x.at > 0 && x.what).sort((a, b) => a.at - b.at);
+    const every = Math.floor(Number(r.every));
+    return {
+      name: r.name.trim(), ...(r.about.trim() ? { about: r.about.trim() } : {}),
+      ...(rewards.length ? { rewards } : {}), ...(every > 1 && r.makes.trim() ? { every, makes: r.makes.trim() } : {}),
+    };
+  }).filter((c) => c.name));
+  const setReward = (r: Row, i: number, p: Partial<{ at: string; what: string }>) => patch(r.id, { rewards: r.rewards.map((x, j) => (j === i ? { ...x, ...p } : x)) });
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={`Choices for ${label}`}>
@@ -109,6 +122,27 @@ export function ChoiceList({ label, choices, used, bands, onDone, onClose }: {
                       aria-label={`Info about ${r.name || `choice ${i + 1}`}`}
                       placeholder={bands ? 'Optional: what it takes, e.g. Level 20 · Renown 4\nMore lines open with a tap' : 'Optional info about it'}
                       className="rounded-xl px-2.5 py-1.5 text-sm outline-none" />
+                    {counted && (
+                      <div className="grid gap-1.5 rounded-xl bg-card-2 p-2 text-xs">
+                        <span className="font-bold">Rewards along the way</span>
+                        {r.rewards.map((x, j) => (
+                          <div key={j} className="flex items-center gap-1.5">
+                            <span className="text-muted">At</span>
+                            <input value={x.at} onChange={(e) => setReward(r, j, { at: e.target.value.replace(/[^0-9]/g, '') })} inputMode="numeric" aria-label={`Reward ${j + 1} for ${r.name}: at how many`} placeholder="10" className="w-14 rounded-lg bg-card px-2 py-1 text-sm outline-none ring-1 ring-line" />
+                            <span className="text-muted">you get</span>
+                            <input value={x.what} onChange={(e) => setReward(r, j, { what: e.target.value })} maxLength={60} aria-label={`Reward ${j + 1} for ${r.name}: what you get`} placeholder="e.g. a bigger wallet" className="min-w-0 flex-1 rounded-lg bg-card px-2 py-1 text-sm outline-none ring-1 ring-line" />
+                            <button type="button" onClick={() => patch(r.id, { rewards: r.rewards.filter((_, k) => k !== j) })} aria-label={`Remove reward ${j + 1}`} className="grid size-7 place-items-center rounded-full text-muted hover:text-berry"><Trash2 size={13} aria-hidden="true" /></button>
+                          </div>
+                        ))}
+                        <button type="button" onClick={() => patch(r.id, { rewards: [...r.rewards, { at: '', what: '' }] })} className="inline-flex items-center gap-1 justify-self-start font-bold"><Plus size={13} aria-hidden="true" /> Add a reward</button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-muted">Every</span>
+                          <input value={r.every} onChange={(e) => patch(r.id, { every: e.target.value.replace(/[^0-9]/g, '') })} inputMode="numeric" aria-label={`${r.name}: how many make a set`} placeholder="4" className="w-12 rounded-lg bg-card px-2 py-1 text-sm outline-none ring-1 ring-line" />
+                          <span className="text-muted">make one</span>
+                          <input value={r.makes} onChange={(e) => patch(r.id, { makes: e.target.value })} maxLength={30} aria-label={`${r.name}: what a set makes`} placeholder="e.g. Heart (optional)" className="min-w-0 flex-1 rounded-lg bg-card px-2 py-1 text-sm outline-none ring-1 ring-line" />
+                        </div>
+                      </div>
+                    )}
                     {n > 0 && (
                       <p className="text-xs text-muted">
                         {renamed ? <>{n} {n === 1 ? 'entry still says' : 'entries still say'} “{r.was}”. They show it as not on the list until they&apos;re fixed.</> : <>Used by {n} {n === 1 ? 'entry' : 'entries'}.</>}

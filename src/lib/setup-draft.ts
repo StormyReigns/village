@@ -73,7 +73,17 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
       if (Boolean(b.spoiler) !== Boolean(f.spoiler)) out.push(f.spoiler ? `${f.label} is now a spoiler` : `${f.label} is no longer a spoiler`);
       if (Boolean(b.tile) !== Boolean(f.tile)) out.push(f.tile ? `Shows ${f.label} on tiles` : `Takes ${f.label} off tiles`);
       if (Boolean(b.beside) !== Boolean(f.beside)) out.push(f.beside ? `Moves ${f.label} beside the name` : `Moves ${f.label} back from beside the name`);
-      if (!same(b.choices, f.choices)) out.push(f.choices?.length ? `Choices for ${f.label}: ${f.choices.map((c) => c.name).join(', ')}` : `Removes the list of choices for ${f.label}`);
+      if (Boolean(b.group) !== Boolean(f.group)) out.push(f.group ? `Groups the list by ${f.label}` : `Stops grouping the list by ${f.label}`);
+      if (f.group && (b.board ?? '') !== (f.board ?? '')) out.push(`Shows the list as a board ${f.board === 'always' ? 'always' : f.board === 'never' ? 'never' : 'when it is long'}`);
+      if (Boolean(b.count) !== Boolean(f.count)) out.push(f.count ? `Counts by ${f.label} at the top of the board` : `Stops counting by ${f.label}`);
+      const names = (cs?: FieldDef['choices']) => (cs ?? []).map((c) => c.name).join('|');
+      if (names(b.choices) !== names(f.choices)) out.push(f.choices?.length ? `Choices for ${f.label}: ${f.choices.map((c) => c.name).join(', ')}` : `Removes the list of choices for ${f.label}`);
+      else for (const c of f.choices ?? []) {
+        const old = (b.choices ?? []).find((x) => x.name === c.name);
+        if (!same(old?.rewards, c.rewards)) out.push(c.rewards?.length ? `Rewards for ${c.name}: ${c.rewards.map((r) => `${r.at} ${r.what}`).join(', ')}` : `Removes the rewards for ${c.name}`);
+        if ((old?.every ?? 0) !== (c.every ?? 0) || (old?.makes ?? '') !== (c.makes ?? '')) out.push(c.every ? `Every ${c.every} ${c.name} make one ${c.makes}` : `${c.name} no longer comes in sets`);
+        if ((old?.about ?? '') !== (c.about ?? '')) out.push(`Changes the info for ${c.name}`);
+      }
       if (!same(b.to, f.to) && f.to) out.push(`${f.label} links to ${name(f.to)}`);
       if (f.kind === 'chart' && f.key !== '@stats' && statNames(b.stats) !== statNames(f.stats)) out.push(`${f.label}: ${statNames(f.stats) || 'no stats'}`);
       if (!same(b.options, f.options) && f.options) out.push(`${f.label}: ${f.options[0]} or ${f.options[1]}`);

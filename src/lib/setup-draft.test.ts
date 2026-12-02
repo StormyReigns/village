@@ -44,6 +44,24 @@ test('field changes read as a Builder would say them', () => {
   ]);
 });
 
+test('a Checklist board: grouping, the board, counting, and rewards and sets read in words', () => {
+  const area: FieldDef = { key: 'Area', label: 'Area', kind: 'tag' };
+  const kind: FieldDef = { key: 'Kind', label: 'Kind', kind: 'tag', choices: [{ name: 'Gold Skulltula' }, { name: 'Piece of Heart' }] };
+  const list = { type: 'checklist' as const, fields: [area, kind] };
+  assert.deepEqual(setupChanges(list, {
+    fields: [{ ...area, group: true, board: 'always' }, { ...kind, count: true, choices: [
+      { name: 'Gold Skulltula', rewards: [{ at: 10, what: "Adult's Wallet" }, { at: 50, what: 'Piece of Heart' }] },
+      { name: 'Piece of Heart', every: 4, makes: 'Heart' },
+    ] }],
+  }), [
+    'Groups the list by Area',
+    'Shows the list as a board always',
+    'Counts by Kind at the top of the board',
+    "Rewards for Gold Skulltula: 10 Adult's Wallet, 50 Piece of Heart",
+    'Every 4 Piece of Heart make one Heart',
+  ]);
+});
+
 test('a removed field and an unchanged setup', () => {
   assert.deepEqual(setupChanges(block, { fields: [KIND], stats: block.stats }), ['Removes Level']);
   assert.deepEqual(setupChanges(block, { fields: [KIND, LEVEL], stats: block.stats }), []);

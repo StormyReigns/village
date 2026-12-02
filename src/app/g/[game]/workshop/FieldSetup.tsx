@@ -18,6 +18,7 @@ import { ItemTile } from '@/components/app/Items';
 import { FROM } from '@/lib/fields';
 import { classShape } from '@/lib/classes';
 import { ChoiceList } from './ChoiceList';
+import { SampleMeter } from '@/components/app/CollectBoard';
 import { useDragSort } from './useDragSort';
 import { backOf, bothOf, incomingFields, pointsAway, withFromRows } from '@/lib/entry-links';
 import { setupContent, type SetupPart } from '@/lib/setup-draft';
@@ -97,7 +98,9 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   const sample = johnDoe(draft);
   const onTile = fields.filter((f) => !f.off && f.tile && canTile(f)).length;
   // A Checklist groups by one field at most: picking one clears the others.
-  const groupBy = (i: number, on: boolean) => { setFields(fields.map((f, j) => ({ ...f, group: j === i && on ? true : undefined }))); setNote(''); };
+  const groupBy = (i: number, on: boolean) => { setFields(fields.map((f, j) => ({ ...f, group: j === i && on ? true : undefined, board: j === i && on ? f.board : undefined }))); setNote(''); };
+  // The board counts by one tag at most: picking one clears the others.
+  const countBy = (i: number, on: boolean) => { setFields(fields.map((f, j) => ({ ...f, count: j === i && on ? true : undefined }))); setNote(''); };
   // What the Block has now, to tell whether anything would be lost by closing.
   const [baseline, setBaseline] = useState(() => JSON.stringify({ fields: start(), stats: block.stats ?? [] }));
   // A suggestion being looked at has nothing of yours to lose.
@@ -293,10 +296,30 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               )}
               {/* Checklists: group the list by a place or tag when nothing in it has a deadline. */}
               {check && (f.kind === 'place' || f.kind === 'tag') && !f.off && (
-                <label className="flex items-center gap-1.5 pl-[70px] text-xs text-muted">
-                  <input type="checkbox" checked={Boolean(f.group)} onChange={(e) => groupBy(i, e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
-                  Group the list by {f.label} when nothing on it has a deadline
-                </label>
+                <div className="grid gap-1.5 pl-[70px] text-xs text-muted">
+                  <label className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={Boolean(f.group)} onChange={(e) => groupBy(i, e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
+                    Group the list by {f.label} when nothing on it has a deadline
+                  </label>
+                  {/* Grouped: a long list shows as a board of tiles, one per choice (docs/blocks/checklist.md, the board). */}
+                  {f.group && (
+                    <label className="flex flex-wrap items-center gap-1.5">
+                      Show it as a board of {f.label} tiles
+                      <select value={f.board ?? ''} onChange={(e) => patch(i, { board: (e.target.value || undefined) as FieldDef['board'] })}
+                        className="rounded-full bg-card px-2 py-0.5 font-bold text-ink ring-1 ring-line">
+                        <option value="">when it&apos;s long (over 40)</option>
+                        <option value="always">always</option>
+                        <option value="never">never</option>
+                      </select>
+                    </label>
+                  )}
+                  {f.kind === 'tag' && (
+                    <label className="flex items-center gap-1.5">
+                      <input type="checkbox" checked={Boolean(f.count)} onChange={(e) => countBy(i, e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
+                      Count by {f.label} at the top of the board: a meter for each choice{f.count ? '. Rewards and sets go in its list' : ''}
+                    </label>
+                  )}
+                </div>
               )}
               {(f.kind === 'list' || f.kind === 'links' || f.kind === 'place') && !f.off && !guide && !list && (
                 <LinkSetup f={f} block={block} blocks={blocks} onChange={(p) => patch(i, p)} />
@@ -367,6 +390,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
             return (
               <ChoiceList label={f.label} choices={f.choices} used={[...counts]}
                 bands={block.type === 'classes' && classShape({ ...draft, entries: block.entries }).band === f.key}
+                counted={check && Boolean(f.count)}
                 onClose={() => setListing(null)}
                 onDone={(choices) => { patch(listing, { choices: choices.length ? choices : undefined }); setListing(null); }} />
             );
@@ -431,6 +455,7 @@ function SampleChecklistRow({ sample, draft, color }: { sample: ReturnType<typeo
   const by = groupField(draft);
   return (
     <div className="grid gap-2">
+      <SampleMeter block={draft} color={color} soft="bg-card" />
       {by && <p className="px-1 text-sm"><span className="font-bold">{fieldText(sample, by) || by.label}</span> <span className="text-muted">1 of 3 left (when nothing has a deadline)</span></p>}
       <div className="flex items-start gap-3 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
         <Piece size={44} color={color} outline />

@@ -1,8 +1,11 @@
 # Block: Checklist
 
-**Status:** Live, first version; Set up added 2026-11-21 · **Chat:** none yet (started from the Builder-readiness
-chat) · **Code:** `Checklist` in `src/components/app/Blocks.tsx`, `src/components/app/ListFields.tsx`,
-`CHECKLIST_FIELDS` / `rowFields` / `groupField` in `src/lib/fields.ts`, `src/lib/deadline.ts`
+**Status:** Live, first version; Set up added 2026-11-21; the board for long collections built 2026-12-01 ·
+**Chat:** none yet (started from the Builder-readiness chat) · **Code:** `Checklist` in
+`src/components/app/Blocks.tsx`, `src/components/app/ListFields.tsx`, `CHECKLIST_FIELDS` / `rowFields` /
+`groupField` in `src/lib/fields.ts`, `src/lib/deadline.ts`; the board: `src/components/app/CollectBoard.tsx` and
+`src/lib/collect.ts` (tested) · **Mockup:** the "Collect Block: board mockup" canvas
+(https://claude.ai/artifact/YREKMASh8Mm9iN3R5FsMjn)
 
 ## What it's for
 
@@ -21,6 +24,46 @@ in under 30 seconds.
 - With no deadlines and a group field set: grouped by it, in the field's own order of choices, each group
   saying "1 of 3 left".
 - Ticked ones go to "Done". Tapping a row opens every field.
+
+## The board (long collections)
+
+From filling Ocarina's Collect Page (2026-12-01): 160 collectibles as one grouped list read as a long, dull wall,
+and the remake's own map already says which areas still hide something. What players come for is "which one am I
+missing here, and how do I get it?", "what opens up now?" and the pleasure of filling a set. Matt's four feelings
+for it: easy to find and add to (it guides you); progress you feel with every tick; victory when something is
+complete, and when scrolling past what's done; and one Block that works for any game.
+
+A Checklist becomes a **board** when it's grouped (a tag or place in Set up), nothing has a deadline, and it holds
+more than 40 entries (Set up can say always or never). Searching still shows plain rows.
+
+- **Meters at the top**, one per choice of the field it's **counted by** (Kind: "Gold Skulltula 47 / 100"),
+  instead of one ring. A choice can have **rewards along the way** (10: Adult's Wallet, 20: Echo Gem...), drawn as
+  notches on its bar with the next one spelled out ("3 more: Piece of Heart"), and a **set** ("every 4 make a
+  Heart"), shown as "5 × Heart · 1 of 4 to the next". A finished kind's meter turns solid.
+- **Next up for you**: of the areas you've started, the one closest to finished (fewest left, then the list's
+  order); before you've started any, the first area ("Start with Kokiri Forest"), not the smallest. Its first
+  things left and a yellow "Show me".
+- **Tiles**, one per group, in its list's order: the name, a small square per entry (solid when ticked, the split
+  outline when not) and "3 of 5". A complete area turns solid in the Page color with "Complete", so a late save
+  reads as a wall of solid tiles.
+- **An area** opens in place: its name and count, a piece per entry (solid or split outline), what's left as the
+  usual rows (with their fields, so a player who never ticked can still pick out the one the game says is
+  missing), then what's found, solid and plain, never crossed out. "All areas" goes back.
+- **Every tick says what it did**: the piece snaps, the area fills, and a bar at the bottom shows the kind's count
+  and the next reward or set ("2 more and you get a Piece of Heart"). The last one turns the area's header solid:
+  "Zora River complete!", with the closest area next.
+
+Set up (all optional, kept in the Block's fields, so no database change):
+
+| Where | Option | Kept as |
+|---|---|---|
+| The group field | Show as a board: when over 40 (default), always, never | `board` on the field: `'always'` or `'never'` |
+| A tag (one at most) | Count by it at the top: a meter for each choice | `count: true` on the field |
+| Each choice of that tag | Rewards along the way (at how many, what you get) | `rewards: [{ at, what }]` on the choice |
+| Each choice of that tag | Every N make a ... (4 make a Heart) | `every` and `makes` on the choice |
+
+Later (slice 2): "Show what I can get" (filters on a tag such as Who and when, and "With what I have" from Items'
+Got it ticks, which needs a list field to point at Items), and "what a new item opens up" in Next up.
 
 ## Fields
 
@@ -50,10 +93,15 @@ nothing on it has a deadline" (one at most). Moderators save; anyone else signed
   a list with no deadlines groups by a place or tag; starters Deadline, Where, How to get it, Reward (Matt
   picked all four suggestions). Why: Collectibles have no deadlines, only places, and "the ones in this
   dungeon" is the question. Rows stay quick to scan.
+- 2026-12-01: the board for long collections (Matt: "a very long, kinda dull list"; his four feelings above). Tiles
+  per group, meters per kind with rewards and sets, Next up, an area view, and a progress bar after each tick. It
+  works for any game: the Builder names what to group by, what to count and what each kind rewards. Filters and
+  links to Items come next. Mockup: the canvas named at the top.
 
 ## Open questions
 
-- Grouped lists have no "Next up". Should the player's current place come first (from the map, or a pick)?
+- Grouped lists that aren't a board have no "Next up". The board's is the area closest to finished; should the
+  player's current place win instead (from the map, or a pick)?
 
 ## Later
 

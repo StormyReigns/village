@@ -72,6 +72,12 @@ export interface FieldDef {
   /** Checklists: a tag or place the list is grouped by when nothing in it has a deadline ("Deku Tree · 1 of
    *  3 left"). One field at most; a list with deadlines keeps deadline order (docs/blocks/checklist.md). */
   group?: boolean;
+  /** Checklists, on the group field: show the list as a board of tiles always or never. Missing: when it holds
+   *  more than 40 entries (docs/blocks/checklist.md, the board). */
+  board?: 'always' | 'never';
+  /** Checklists: a tag counted at the top of the board, one meter per choice ("Gold Skulltula 47 / 100").
+   *  One field at most. */
+  count?: boolean;
   /** Links: the Block it points at (a Block id in this game). Missing: the Block it's on, as every
    *  links field before 2026-11-12 (docs/blocks/entry-links.md). */
   to?: string;
@@ -85,7 +91,15 @@ export interface FieldDef {
 
 /** One choice in a tag's list: its name (the value entries keep), and optional info about it.
  *  The info's first line is the short version (a band's header shows it). */
-export interface Choice { name: string; about?: string }
+export interface Choice {
+  name: string; about?: string;
+  /** A Checklist's counted tag (`count` on its field): what you get on the way, at how many found
+   *  ("10: Adult's Wallet"), drawn as notches on the choice's meter (docs/blocks/checklist.md, the board). */
+  rewards?: { at: number; what: string }[];
+  /** A counted choice that comes in sets: every `every` found make one `makes` ("4 make a Heart"). */
+  every?: number;
+  makes?: string;
+}
 
 /** A "+" section on an entry: a label the Builder chose, and its text. Lines become a list. */
 export interface Section { label: string; text: string }

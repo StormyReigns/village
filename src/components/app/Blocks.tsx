@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { byDeadline, choiceOptions, helpsWho } from '@/lib/deadline';
 import { Ring } from './Ring';
 import { planKey } from '@/lib/planner';
@@ -35,6 +35,8 @@ export type { BlockContext } from './blockParts';
 import { byStat } from '@/lib/stats';
 import { DEADLINE, extraFields, groupField, rowFields } from '@/lib/fields';
 import { FieldChips, FieldLines, groupsBy, hasDeadlines } from './ListFields';
+import { CollectBoard } from './CollectBoard';
+import { showsBoard } from '@/lib/collect';
 
 export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContext }) {
   const Cmp = { collection: Collection, timeline: Timeline, checklist: Checklist, guide: Guides, characters: Characters, items: Items, classes: Classes, tierlist: TierList, planner: Planner }[block.type];
@@ -405,9 +407,13 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const key = (e: Entry) => `${block.id}.${e.id}`;
   // A box just ticked stays put for a moment, so the snap can play before it moves to Done.
   const [snapped, setSnapped] = useState<string | null>(null);
+  // The last box ticked on, for the board's "what that did" bar.
+  const [lastTick, setLastTick] = useState<{ key: string; at: number } | null>(null);
+  const tickCount = useRef(0);
   const tick = (k: string) => {
     toggle(k);
     setSnapped(ticks.has(k) ? null : k);
+    setLastTick(ticks.has(k) ? null : { key: k, at: ++tickCount.current });
     setTimeout(() => setSnapped((s) => (s === k ? null : s)), 700);
   };
   const t = TINT[ctx.tint];
@@ -435,11 +441,12 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const by = groupField(block);
   const groups = by && !hasDeadlines(block, DEADLINE) ? groupsBy(shown, by) : null;
 
-  const row = (e: Entry, i: number) => {
+  // On the board, found rows stay plain and solid: no strike-through, no fading.
+  const row = (e: Entry, i: number, plain = false) => {
     const on = ticks.has(key(e));
     const next = !on && i === 0 && !groups;
     return (
-      <li key={e.id} className={'flex items-start gap-3 rounded-2xl p-3 ring-1 ' + (next ? 'bg-signal/15 ring-signal' : 'bg-card-2 ring-line') + (on ? ' opacity-60' : '')}>
+      <li key={e.id} className={'flex items-start gap-3 rounded-2xl p-3 ring-1 ' + (next ? 'bg-signal/15 ring-signal' : 'bg-card-2 ring-line') + (on && !plain ? ' opacity-60' : '')}>
         <Tip text={on ? 'Done. Tap to untick' : 'Tick it once it\'s done'} tint={ctx.tint} className="shrink-0">
           <button onClick={() => tick(key(e))} role="checkbox" aria-checked={on} aria-label={`Done: ${e.name}`} className="shrink-0">
             {/* The tick box is a piece: solid with a check when done, the split outline when not. */}
@@ -450,7 +457,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
         <div className="min-w-0 flex-1">
           <button onClick={() => set(key(e))} className="block w-full text-left">
             {next && <span className="block text-[11px] font-bold uppercase tracking-wide text-ink">Next up</span>}
-            <span className={'block font-bold leading-tight ' + (on ? 'line-through' : '')}>{e.name}</span>
+            <span className={'block font-bold leading-tight ' + (on && !plain ? 'line-through' : '')}>{e.name}</span>
           </button>
           {deadline(e) && !on && (
             <span className="mt-1 inline-flex items-start gap-1 rounded-lg bg-card px-2 py-0.5 text-sm ring-1 ring-line">
@@ -463,6 +470,16 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
       </li>
     );
   };
+
+  // A long grouped list is a board of tiles (docs/blocks/checklist.md, "The board"); searching shows rows.
+  if (groups && !matches && showsBoard(block, shown.length, false)) return (
+    <>
+      {!me && <p className="mt-3 text-sm text-muted"><Link href={`/signin?next=${encodeURIComponent(`/g/${ctx.gameId}/${ctx.page.id}`)}`} className="font-bold text-leaf underline">Sign in</Link> to keep your ticks on every device.</p>}
+      <CollectBoard block={block} ctx={ctx} shown={shown} ticks={ticks} snapped={snapped} lastTick={lastTick} row={(e) => row(e, -1, true)} />
+      <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
+      <OpenPanel block={block} list={shown} ctx={ctx} />
+    </>
+  );
 
   return (
     <>
@@ -487,7 +504,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
             {left.length > 0 && <ul className="mt-2 grid gap-2">{left.map((e) => row(e, -1))}</ul>}
           </section>
         );
-      }) : <ul className="mt-3 grid gap-2">{todo.map(row)}</ul>}
+      }) : <ul className="mt-3 grid gap-2">{todo.map((e, i) => row(e, i))}</ul>}
       {done.length > 0 && (
         <>
           <button onClick={() => setShowDone(!showDone)} aria-expanded={showDone} className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink">
