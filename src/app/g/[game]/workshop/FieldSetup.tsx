@@ -320,7 +320,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                       Count by {f.label} at the top of the board: a meter for each choice{f.count ? '. Rewards and sets go in its list' : ''}
                     </label>
                   )}
-                  {f.kind === 'tag' && (
+                  {f.kind === 'tag' && !f.group && (
                     <label className="flex items-center gap-1.5">
                       <input type="checkbox" checked={Boolean(f.filter)} onChange={(e) => patch(i, { filter: e.target.checked || undefined })} className="size-3.5 accent-[var(--color-ink)]" />
                       Players can filter the board by {f.label}{f.filter ? ': a chip for each choice. In its list, a choice can count as others (Either age as Child and Adult)' : ''}

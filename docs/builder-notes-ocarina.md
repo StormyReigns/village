@@ -39,11 +39,15 @@ this game" moments, in the order they came up. The data notes are at the end.
 5. **Child and adult is this game's main split, and nothing is built for it.** It isn't a Route (one playthrough
    has both), so I made it a tag. The question players ask is "what can I get here *as a child, right now*?", and
    a Checklist can't filter by a tag. Items have "Who can use it" built in, but as short text, so it can't be a
-   filter either; I added my own Age tag instead.
+   filter either; I added my own Age tag instead. *Built 2026-12-02: a Checklist tag can be a filter on the board,
+   and a choice can count as others, so Ocarina's "Who and when" shows [Child] [Adult] chips, with "Either age" and
+   the night choices under the right one.*
 6. **Night-only had no home.** Many Skulltulas only appear at night. With two chips per row, I folded it into one
    tag ("Child, at night"). A third small chip, or a moon on the row, would read better.
 7. **Checklist lists can't link to Items.** On Items, a list or links field can point at another Block ("Names
    point at"). On a Checklist it can't, so "You need: Hookshot" is plain text instead of opening the Hookshot.
+   *Built 2026-12-02: "You need" points at Items, shows as pieces, the Hookshot lists the 24 collectibles it's
+   "Needed for", and "With what I have" filters by the items marked Got it.*
 8. **No symbol per Type.** Builders can't choose symbols for tag choices, so all 106 items show initials (DS, DN,
    BB...). A sword, shield, music note, mask, bottle and so on would make the shelf readable at a glance. (Already
    an open question in the Items spec.)
@@ -60,6 +64,12 @@ this game" moments, in the order they came up. The data notes are at the end.
     makes the link the same in both directions. I ticked it expecting "show it on both items, with a different name"
     and nearly made the trade chain point backwards.
 13. **Small bugs:**
+    - The Workshop lists all 160 collectibles as "Needs a description", though Description is switched off in the
+      Block's Set up, so "160 need help" is noise.
+    - Pointing a Checklist's "You need" at Items swaps its Set up example to "Jane Doe: Friend" (a Characters
+      example) instead of an item.
+    - On the board, a "Not yet" group is headed by the entry's raw value ("Child, at night"); "As a child" or
+      "Not for an adult" would read better.
     - After changing Items' type, Set up didn't appear until a reload.
     - In Collectibles' Set up, "Where" was switched off but still took one of the two row places ("The row is full").
     - The paste screen's credit becomes the batch title, so a full credit makes a very long title ("106 new from
