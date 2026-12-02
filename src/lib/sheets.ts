@@ -4,7 +4,11 @@
 // sheet becomes an .xlsx (src/lib/xlsx.ts), a CSV, or rows copied for pasting into Excel or Sheets.
 
 import type { Block, Entry, EntryContent, Route, Section } from '@/data/pages/types';
-import { DESCRIPTION, byFields, chartDefs, entriesOf, isCategory, shownFields, STATS, toggleOptions } from './fields.ts';
+import { DESCRIPTION, FROM, byFields, chartDefs, entriesOf, isCategory, listLook, shownFields, STATS, toggleOptions } from './fields.ts';
+
+/** A Block whose columns are its fields: the fields Blocks, and a Checklist or Timeline once a Builder has set it up
+ *  (docs/blocks/checklist.md). Before that, a Checklist or Timeline keeps the older columns. */
+const fieldColumns = (block: Block) => byFields(block) || (listLook(block) && (block.fields ?? []).some((f) => !f.key.startsWith(FROM)));
 
 /** A cell: text, a number, or empty. */
 export type Cell = string | number | null;
@@ -87,6 +91,14 @@ function setStat(c: EntryContent, key: string, label: string, v: string): string
 const setDescription = (c: EntryContent, v: string) => { if ((c.description?.trim() ?? '') !== v) c.description = v ? lines(v) : undefined; };
 const YES = /^(yes|y|true)$/i, NO = /^(no|n|false)$/i;
 
+/** A Timeline's chapter order, as a number. */
+const orderColumn: Column = { header: 'Order', numeric: true, get: (e) => e.order ?? null, put: (c, v) => {
+  if (!v) { if (c.order != null) c.order = undefined; return; }
+  const n = Number(v);
+  if (!Number.isFinite(n)) return `Order isn't a number: "${v}"`;
+  if (c.order !== n) c.order = n;
+} };
+
 /** The columns a Block's sheet has, in order. */
 function columnsOf(block: Block, entries: Entry[], o: SheetOptions): Column[] {
   const cols: Column[] = [{
@@ -96,7 +108,7 @@ function columnsOf(block: Block, entries: Entry[], o: SheetOptions): Column[] {
   const nameOf = new Map<string, string>();
   const hidden = new Set<string>();
 
-  if (byFields(block)) {
+  if (fieldColumns(block)) {
     for (const f of shownFields(block)) {
       if (f.kind === 'tier') continue;
       if (f.spoiler && !o.spoilers) { hidden.add(f.key); continue; }
@@ -131,6 +143,7 @@ function columnsOf(block: Block, entries: Entry[], o: SheetOptions): Column[] {
         cols.push({ header: f.label, aliases, get: (e) => sectionText(e, f.key), put: (c, v) => setSection(c, f.key, v) });
       }
     }
+    if (block.type === 'timeline') cols.push(orderColumn);
   } else {
     // Collections, Checklists and Timelines: their filters (and any other tags), the key fact,
     // their stats, the description, then each "+" section by its label.
@@ -140,14 +153,7 @@ function columnsOf(block: Block, entries: Entry[], o: SheetOptions): Column[] {
       cols.push({ header: block.statName ?? 'Key fact', get: (e) => asNumber(e.stat), put: (c, v) => { if ((c.stat?.trim() ?? '') !== v) c.stat = v || undefined; } });
     }
     for (const d of block.stats ?? []) cols.push({ header: d.label, numeric: true, aliases: [d.key], get: (e) => e.stats?.[d.key] ?? null, put: (c, v) => setStat(c, d.key, d.label, v) });
-    if (block.type === 'timeline' && (o.all || entries.some((e) => e.order != null))) {
-      cols.push({ header: 'Order', numeric: true, get: (e) => e.order ?? null, put: (c, v) => {
-        if (!v) { if (c.order != null) c.order = undefined; return; }
-        const n = Number(v);
-        if (!Number.isFinite(n)) return `Order isn't a number: "${v}"`;
-        if (c.order !== n) c.order = n;
-      } });
-    }
+    if (block.type === 'timeline' && (o.all || entries.some((e) => e.order != null))) cols.push(orderColumn);
     if (o.all || entries.some((e) => blank(e.description))) cols.push({ header: 'Description', get: (e) => blank(e.description), put: setDescription });
     for (const label of [...new Set(entries.flatMap((e) => e.sections.map((s) => s.label)))]) cols.push({ header: label, get: (e) => sectionText(e, label), put: (c, v) => setSection(c, label, v) });
   }
@@ -231,7 +237,7 @@ export function blockSheet(block: Block, o: SheetOptions): Sheet {
 }
 
 /** How many entries a Block's sheet leaves out as spoilers. */
-export const spoilerCount = (block: Block) => entriesOf(block).filter((e) => e.spoiler).length + (byFields(block) ? shownFields(block).filter((f) => f.spoiler).length : 0);
+export const spoilerCount = (block: Block) => entriesOf(block).filter((e) => e.spoiler).length + (fieldColumns(block) ? shownFields(block).filter((f) => f.spoiler).length : 0);
 
 /** Text a spreadsheet would run as a formula (=, +, -, @) gets a ' in front, so a cell someone
  *  typed in the Workshop can never run in Excel. Pasting back in removes it again. */

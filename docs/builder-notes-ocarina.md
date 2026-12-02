@@ -1,0 +1,90 @@
+# Builder notes: filling Ocarina of Time's Items and Collect (2026-12-01)
+
+Claude worked as a Builder on Matt's account, for the Switch 2 remake (released 2026-11-05), using only what the
+Workshop offers: Type, Set up, and Paste. These are the "I wish it worked more like this" and "this doesn't suit
+this game" moments, in the order they came up. The data notes are at the end.
+
+## What got built
+
+- **Items** (was an old Collection): now an Items Block. Type is a list in the game's own menu order (Item,
+  Equipment, Upgrade, Song, Quest item, Mask, Trade item, Bottle). Added fields: **Age** (Child, Adult, Both; on
+  the tile), **Ocarina notes** (on the tile, songs only), **Holds** (on the tile, upgrades only), and **Next in the
+  trade** (links to items, shown as "Comes from" on the other side). Upgrades to is on, Made from is off.
+  **106 items** sent as one batch, waiting for votes in Drafts.
+- **Collectibles** (Hearts and Skulltulas): set up with **Area** (31 areas in game order; the list is grouped by
+  it), **Kind** and **Who and when** on each row, plus **You need**, **How to get it** and **Reward** when tapped.
+  Deadline, Where and Description are off. **160 rows** ready: 36 Pieces of Heart, 8 Heart Containers, 100 Gold
+  Skulltulas, 6 Great Fairies, 10 Big Poes. They couldn't be pasted until the first gap below was fixed.
+
+## Gaps, worst first
+
+1. **Pasting into a set-up Checklist ignored its fields.** The paste screen offered only Name, Key fact and
+   Description, so Area, Kind, How to get it and the rest all came up "Leave out". Download had the same gap. Only
+   Characters, Items, Classes and Guides read their fields; an empty Checklist or Timeline fell back to the old
+   Collection columns. *Fixed in `src/lib/sheets.ts` (a set-up Checklist or Timeline now uses its fields), with a
+   test.*
+2. **Batches are invisible in two places that say "nothing is waiting".** The Workshop's "Start here" says "Vote on
+   something waiting: Nothing is waiting right now" while a 106-row batch waits, and the Staff room says "Nothing
+   waiting in your games". Both count Drafts, not batches. After a reload the Workshop also reopened on "In the
+   app", where the batch doesn't show at all, so for a minute it looked lost.
+3. **A Builder can't rename a Block or a Page.** I wanted "Collectibles" to become "Gold Skulltulas" with a second
+   Block for Pieces of Heart (the game counts them separately). Without renaming, everything stays in one Block
+   called Collectibles, on a Page called "Hearts and Skulltulas" that also holds Great Fairies and Big Poes.
+4. **One count for the whole checklist.** Ocarina players think in "42 of 100 Skulltulas" and "pieces toward the
+   next heart". The ring counts all 160 together, and a list groups by one field only. Grouping by Area answers
+   "did I miss anything here?" (the right first question), but I'd like per-Kind counts too, or Kind chips like the
+   type chips on Items.
+5. **Child and adult is this game's main split, and nothing is built for it.** It isn't a Route (one playthrough
+   has both), so I made it a tag. The question players ask is "what can I get here *as a child, right now*?", and
+   a Checklist can't filter by a tag. Items have "Who can use it" built in, but as short text, so it can't be a
+   filter either; I added my own Age tag instead.
+6. **Night-only had no home.** Many Skulltulas only appear at night. With two chips per row, I folded it into one
+   tag ("Child, at night"). A third small chip, or a moon on the row, would read better.
+7. **Checklist lists can't link to Items.** On Items, a list or links field can point at another Block ("Names
+   point at"). On a Checklist it can't, so "You need: Hookshot" is plain text instead of opening the Hookshot.
+8. **No symbol per Type.** Builders can't choose symbols for tag choices, so all 106 items show initials (DS, DN,
+   BB...). A sword, shield, music note, mask, bottle and so on would make the shelf readable at a glance. (Already
+   an open question in the Items spec.)
+9. **Songs want buttons, not letters.** "Y X A Y X A" works, but the notes are the whole reason someone opens a
+   song, and they'd read faster as button icons. They also change by platform (Switch 2 buttons vs the N64's
+   C-buttons).
+10. **Tile fields are per Block, but Ocarina's types want different things.** Songs need their notes, upgrades
+    their capacity, gear the age. Empty fields hide, so it works, but all three tile places went to fields that each
+    only one type uses.
+11. **Chains have no shape.** The adult trade (11 steps to the Biggoron Sword) and the mask shop both needed a
+    custom "Next in the trade" link. It works item to item, but a chain view (Pocket Egg → … → Biggoron Sword in one
+    strip) is what a player at step 6 wants.
+12. **"Both ways" on a link field is easy to misread.** Ticking it hides the "called on the other side" box and
+    makes the link the same in both directions. I ticked it expecting "show it on both items, with a different name"
+    and nearly made the trade chain point backwards.
+13. **Small bugs:**
+    - After changing Items' type, Set up didn't appear until a reload.
+    - In Collectibles' Set up, "Where" was switched off but still took one of the two row places ("The row is full").
+    - The paste screen's credit becomes the batch title, so a full credit makes a very long title ("106 new from
+      Ocarina remake item list by … and 100% Guides"). A short title and a separate credit would fix it.
+    - The chat thread stays "Setting up Items" after you leave Set up and open Paste.
+14. **Group order needs a tag.** Where is a Place field, but places have no order, so the list would group A to Z.
+    I used an Area tag to get the game's order. A place list with an order, linked to the World map, would do
+    both.
+
+## What worked well
+
+- Paste matched every Items column by name on its own, showed "106 new", and previewed each card before sending.
+- Set up's live preview made the tile choices obvious, and the tile limit message is clear.
+- The choice list editor ("Enter adds it and keeps you here") made 31 areas quick.
+
+## Data notes (for whoever checks the batch)
+
+- **Sources:** Questfern's remake guides (items and upgrades, songs, masks, bottles, Biggoron trade, Heart
+  Pieces, Gold Skulltulas, Great Fairies, Big Poes, 100% checklist), Gamertag Mythras (what changed, citing Zelda
+  Wiki), 100% Guides and Gaming Reinvented's preview. Game8, Zelda Wiki and Zelda Dungeon refused automated reads.
+  Everything is in our own words; each entry names its source.
+- **Names follow Questfern**, which drops apostrophes the N64 had (Zora Domain, Goron Ruby, Biggoron Sword,
+  Scarecrow Song) and uses the remake's renames (Gerudo Proving Grounds, Mirage Desert, Evil Desert Colossus,
+  Ganondorf's Castle). Worth checking against the game.
+- **Weaker spots, marked in their text or source:** the 25 temple Skulltulas came from a summary of Questfern's
+  page (it cut off), and one Forest Temple spot has no location yet; Age on items is the N64's where remake guides
+  don't say; guides disagree on a few things (the fifth bottle, the moat scrub's grotto, Horseback Archery's score,
+  the Lost Woods target), and each entry says so.
+- **Missing:** the child trade (Weird Egg) chain, the remake's two amiibo masks, where Business Scrub Seeds are,
+  dungeon maps, compasses and keys, and Fairy thoughts and grottos.

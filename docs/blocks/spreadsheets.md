@@ -283,6 +283,11 @@ once. Moderators can unlink it.
   strips the hint Excel needs to keep a line break in its cell, so lists split into extra rows.
   Checked by pasting into Excel: 56 rows by 30 columns, numbers as numbers.
 
+- 2026-12-01: a Checklist or Timeline that has been set up uses its fields as columns, for Download and pasting
+  (`fieldColumns` in `src/lib/sheets.ts`). Why: filling Ocarina's empty Collectibles, the paste screen offered
+  only Name, Key fact and Description, since an empty Block had no entries to read columns from
+  (docs/builder-notes-ocarina.md).
+
 ### Checked (2026-11-09, production build)
 
 - Excel on this PC opens the Units, Weapons and magic and Last chances workbooks with no

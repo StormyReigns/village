@@ -71,6 +71,24 @@ test('older Blocks (Checklists, Timelines) still make a sheet', () => {
   }
 });
 
+test('a Checklist that has been set up: its fields are the columns, so pasting fills them', () => {
+  const list: Block = {
+    id: 'collectibles', type: 'checklist', title: 'Collectibles', icon: 'Trophy',
+    fields: [
+      { key: 'Before', label: 'Deadline', kind: 'when', off: true },
+      { key: 'Area', label: 'Area', kind: 'tag', choices: [{ name: 'Kokiri Forest' }] },
+      { key: 'You need', label: 'You need', kind: 'list' },
+      { key: 'How to get it', label: 'How to get it', kind: 'longtext' },
+    ],
+    entries: [{ id: 'soil', name: 'Soft soil behind the shop', sections: [{ label: 'You need', text: 'Bug' }, { label: 'How to get it', text: 'Let a bug go.' }], categories: { Area: 'Kokiri Forest' } }],
+  };
+  const s = blockSheet(list, opts);
+  assert.deepEqual(s.columns, ['Name', 'Area', 'You need', 'How to get it', 'Source', 'Link', 'id']);
+  assert.deepEqual(s.rows[0].slice(0, 4), ['Soft soil behind the shop', 'Kokiri Forest', 'Bug', 'Let a bug go.']);
+  // Still empty, a Builder's first paste: the columns come from Set up, not from entries it doesn't have yet.
+  assert.deepEqual(blockSheet({ ...list, entries: [] }, opts).columns, s.columns);
+});
+
 test('CSV: Excel\'s mark, quoting, and nothing that could run as a formula', () => {
   const csv = toCsv({ name: 'x', columns: ['Name', 'Note', 'N'], numeric: [false, false, true], rows: [['A, B', 'Say "hi"\nthere', -3], ['=SUM(A1)', null, null]] });
   assert.ok(csv.startsWith('\uFEFFName,Note,N\r\n'));
