@@ -14,7 +14,7 @@ this game" moments, in the order they came up. The data notes are at the end.
 - **Collectibles** (Hearts and Skulltulas): set up with **Area** (31 areas in game order; the list is grouped by
   it), **Kind** and **Who and when** on each row, plus **You need**, **How to get it** and **Reward** when tapped.
   Deadline, Where and Description are off. **160 rows** ready: 36 Pieces of Heart, 8 Heart Containers, 100 Gold
-  Skulltulas, 6 Great Fairies, 10 Big Poes, sent as one batch after the first gap below was fixed; waiting in Drafts.
+  Skulltulas, 6 Great Fairies, 10 Big Poes, sent as one batch after the first gap below was fixed, and published (Matt's go-ahead).
 
 ## Gaps, worst first
 
@@ -73,6 +73,10 @@ this game" moments, in the order they came up. The data notes are at the end.
       numbers, so Age and Holds vanish there. Only the card sections (16 or fewer) show them.
     - A batch's rows show in a jumbled order in Drafts (the collectibles opened on "Great Fairy by Ganondorf's
       Castle", then "Tombstone chest"), not the sheet's order or by Area, so spot-checking one area is hard.
+    - Publishing the 160-row batch gave no sign it was done: the card stayed up and no "now in the app" line came
+      for 15 seconds, though the database had all 160 published.
+    - A checklist row's details say "154 of 160" for a row near the top: the back and next arrows follow a
+      different order than the list grouped by Area, so they jump around instead of walking through an area.
     - Publishing posted "Setting up Items: 106 new from … is now in the app." in the chat: the stale thread name
       and the long title together.
 15. **Group order needs a tag.** Where is a Place field, but places have no order, so the list would group A to Z.
