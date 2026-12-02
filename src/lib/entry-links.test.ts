@@ -80,13 +80,13 @@ const href = (p: Page, b: Block, x: Entry) => `/g/test/${p.id}/${x.id}`;
 
 test('links across Blocks: the entries a field points at, and the other side worked out there', () => {
   const onItems = blockLinks(pages, pages[0], href);
-  assert.deepEqual(onItems.targets, { places: { title: 'Places', tint: 'teal', rows: [{ name: 'Nemea Cavern', href: '/g/test/world/nemea', routes: ['leda'] }] } }, 'spoiler places left out');
+  assert.deepEqual(onItems.targets, { places: { title: 'Places', tint: 'teal', type: 'collection', rows: [{ name: 'Nemea Cavern', id: 'nemea', href: '/g/test/world/nemea', routes: ['leda'] }] } }, 'spoiler places left out');
   assert.deepEqual(onItems.incoming, {});
   const onWorld = blockLinks(pages, pages[1], href);
   assert.deepEqual(onWorld.targets, {});
   assert.deepEqual(onWorld.incoming.places, [{
     key: 'items.Where to get it', label: 'Items here', where: 'Items', tint: 'sun',
-    byName: { 'nemea cavern': [{ name: 'Fire Gem', href: '/g/test/items/fire-gem', note: 'in a chest' }, { name: 'Ice Gem', href: '/g/test/items/ice-gem', note: '' }] },
+    byName: { 'nemea cavern': [{ name: 'Fire Gem', id: 'fire-gem', href: '/g/test/items/fire-gem', note: 'in a chest' }, { name: 'Ice Gem', id: 'ice-gem', href: '/g/test/items/ice-gem', note: '' }] },
   }], 'spoiler items stay out, names match whatever their case, a name that is no place is skipped');
 });
 

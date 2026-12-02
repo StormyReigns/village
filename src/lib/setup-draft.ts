@@ -83,7 +83,9 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
         if (!same(old?.rewards, c.rewards)) out.push(c.rewards?.length ? `Rewards for ${c.name}: ${c.rewards.map((r) => `${r.at} ${r.what}`).join(', ')}` : `Removes the rewards for ${c.name}`);
         if ((old?.every ?? 0) !== (c.every ?? 0) || (old?.makes ?? '') !== (c.makes ?? '')) out.push(c.every ? `Every ${c.every} ${c.name} make one ${c.makes}` : `${c.name} no longer comes in sets`);
         if ((old?.about ?? '') !== (c.about ?? '')) out.push(`Changes the info for ${c.name}`);
+        if (!same(old?.also, c.also)) out.push(c.also?.length ? `${c.name} counts as ${c.also.join(' and ')} when filtering` : `${c.name} no longer counts as another choice`);
       }
+      if (Boolean(b.filter) !== Boolean(f.filter)) out.push(f.filter ? `Players can filter by ${f.label}` : `Players can no longer filter by ${f.label}`);
       if (!same(b.to, f.to) && f.to) out.push(`${f.label} links to ${name(f.to)}`);
       if (f.kind === 'chart' && f.key !== '@stats' && statNames(b.stats) !== statNames(f.stats)) out.push(`${f.label}: ${statNames(f.stats) || 'no stats'}`);
       if (!same(b.options, f.options) && f.options) out.push(`${f.label}: ${f.options[0]} or ${f.options[1]}`);

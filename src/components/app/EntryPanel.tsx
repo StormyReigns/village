@@ -19,7 +19,8 @@ import { GuideCard } from './Guides';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { EntryLink } from './Peek';
-import { DESCRIPTION, fieldsOf, listLook } from '@/lib/fields';
+import { DESCRIPTION, fieldsOf, listItems, listLook } from '@/lib/fields';
+import { LinkChip, LinkRow, useBlockLinks } from './EntryLinks';
 
 interface OpenFix { id: string; theory: boolean; text: string; who: string }
 type Profile = { display_name?: string; username?: string } | null;
@@ -288,6 +289,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   /** Characters: open someone named in Relationships. */
   onGo?: (e: Entry) => void;
 }) {
+  const { targets } = useBlockLinks();
   // Characters, Items and Classes lay themselves out by their Block's fields (an item's or class's picture is smaller).
   if (block.type === 'characters') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} size={136} />;
   if (block.type === 'items' || block.type === 'classes') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} size={96} />;
@@ -297,6 +299,8 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   // and switched-off fields stay out (docs/blocks/checklist.md). Without a Set up, as before.
   const setUp = block.type && listLook({ type: block.type }) && block.fields?.length ? fieldsOf({ type: block.type, fields: block.fields }) : null;
   const labelOf = (key: string) => setUp?.find((f) => f.key === key)?.label ?? key;
+  // A Checklist field whose names point at another Block (You need → Items) shows them as pieces that open them.
+  const linkedTo = (key: string) => { const f = setUp?.find((x) => x.key === key); return f?.kind === 'links' && f.to ? targets[f.to] : undefined; };
   const sections = setUp
     ? [...setUp.filter((f) => !f.off && f.key !== DESCRIPTION).flatMap((f) => entry.sections.filter((s) => s.label === f.key)),
        ...entry.sections.filter((s) => !setUp.some((f) => f.key === s.label))]
@@ -373,7 +377,12 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
             <h3 className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">{labelOf(s.label)}</h3>
             {fixHref && <FixPencil href={fixHref(`section:${s.label}`)} what={s.label} />}
           </div>
-          <div className="mt-1"><Lines text={s.text} skip={entry.name} /></div>
+          {(() => {
+            const t = linkedTo(s.label);
+            return t
+              ? <LinkRow items={listItems(s.text).map((it, i) => ({ key: `${i}.${it.name}`, node: <LinkChip name={it.name} note={it.note} color={`var(--${t.tint})`} row={t.rows.find((r) => r.name.toLowerCase() === it.name.toLowerCase())} /> }))} />
+              : <div className="mt-1"><Lines text={s.text} skip={entry.name} /></div>;
+          })()}
         </section>
       ))}
 

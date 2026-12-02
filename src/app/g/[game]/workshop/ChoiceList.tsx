@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, ListPlus, Plus, Trash2, X } from 'lucide-react';
 import type { Choice } from '@/data/pages';
 import { choicesOf } from '@/lib/fields';
 
-interface Row { id: number; name: string; about: string; was: string; rewards: { at: string; what: string }[]; every: string; makes: string }
+interface Row { id: number; name: string; about: string; was: string; rewards: { at: string; what: string }[]; every: string; makes: string; also: string[] }
 
 /**
  * A tag's list of choices, made in a panel that slides out from Set up (Matt, 2026-11-15): the
@@ -17,7 +17,7 @@ interface Row { id: number; name: string; about: string; was: string; rewards: {
  * Quick to fill: Enter adds the next one, and pasting several lines adds each ("Beginner: Level 5"
  * puts what's after the colon in the info). The values entries already use are one tap away.
  */
-export function ChoiceList({ label, choices, used, bands, counted = false, onDone, onClose }: {
+export function ChoiceList({ label, choices, used, bands, counted = false, filtering = false, onDone, onClose }: {
   label: string; choices?: Choice[];
   /** What entries already have in this tag, and how many use each. */
   used: [string, number][];
@@ -25,12 +25,14 @@ export function ChoiceList({ label, choices, used, bands, counted = false, onDon
   bands: boolean;
   /** A Checklist's counted tag: each choice can have rewards along the way and come in sets (docs/blocks/checklist.md, the board). */
   counted?: boolean;
+  /** A Checklist filter tag: each choice can count as others ("Either age" as Child and Adult). */
+  filtering?: boolean;
   onDone: (choices: Choice[]) => void; onClose: () => void;
 }) {
   const next = useRef(0);
   const row = (name: string, about = '', c?: Choice): Row => ({
     id: next.current++, name, about, was: name,
-    rewards: (c?.rewards ?? []).map((r) => ({ at: String(r.at), what: r.what })), every: c?.every ? String(c.every) : '', makes: c?.makes ?? '',
+    rewards: (c?.rewards ?? []).map((r) => ({ at: String(r.at), what: r.what })), every: c?.every ? String(c.every) : '', makes: c?.makes ?? '', also: c?.also ?? [],
   });
   const [rows, setRows] = useState<Row[]>(() => choicesOf({ choices }).map((c) => row(c.name, c.about ?? '', c)));
   const [adding, setAdding] = useState('');
@@ -78,6 +80,8 @@ export function ChoiceList({ label, choices, used, bands, counted = false, onDon
     return {
       name: r.name.trim(), ...(r.about.trim() ? { about: r.about.trim() } : {}),
       ...(rewards.length ? { rewards } : {}), ...(every > 1 && r.makes.trim() ? { every, makes: r.makes.trim() } : {}),
+      // Counts as: only other choices still on the list, by their names now.
+      ...(() => { const also = r.also.filter((a) => a !== r.was && rows.some((x) => x.was === a)).map((a) => rows.find((x) => x.was === a)!.name.trim()).filter(Boolean); return also.length ? { also } : {}; })(),
     };
   }).filter((c) => c.name));
   const setReward = (r: Row, i: number, p: Partial<{ at: string; what: string }>) => patch(r.id, { rewards: r.rewards.map((x, j) => (j === i ? { ...x, ...p } : x)) });
@@ -122,6 +126,18 @@ export function ChoiceList({ label, choices, used, bands, counted = false, onDon
                       aria-label={`Info about ${r.name || `choice ${i + 1}`}`}
                       placeholder={bands ? 'Optional: what it takes, e.g. Level 20 · Renown 4\nMore lines open with a tap' : 'Optional info about it'}
                       className="rounded-xl px-2.5 py-1.5 text-sm outline-none" />
+                    {filtering && rows.length > 1 && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="text-muted">Also counts as</span>
+                        {rows.filter((x) => x.id !== r.id && x.name.trim()).map((x) => {
+                          const on = r.also.includes(x.was);
+                          return (
+                            <button key={x.id} type="button" aria-pressed={on} onClick={() => patch(r.id, { also: on ? r.also.filter((a) => a !== x.was) : [...r.also, x.was] })}
+                              className={'rounded-full px-2.5 py-1 font-bold ring-1 ' + (on ? 'bg-signal ring-ink' : 'bg-card ring-line hover:ring-ink')}>{x.name}</button>
+                          );
+                        })}
+                      </div>
+                    )}
                     {counted && (
                       <div className="grid gap-1.5 rounded-xl bg-card-2 p-2 text-xs">
                         <span className="font-bold">Rewards along the way</span>

@@ -79,10 +79,10 @@ export const linesOf = (items: Linked[]) => items.map((i) => (i.note ? `${i.name
 // ---- Across Blocks and Pages (worked out on the server, handed to the cards) ----
 
 /** One entry of another Block, as much as a card needs to show and open it. */
-export interface LinkRow { name: string; href: string; icon?: string; routes?: Route[] }
+export interface LinkRow { name: string; href: string; icon?: string; routes?: Route[]; /** The entry's id in its Block, for marks like an item's Got it. */ id?: string }
 
 /** A Block that links on this Page point at, with its entries (spoilers and band headers left out). */
-export interface LinkTarget { title: string; tint: Tint; rows: LinkRow[] }
+export interface LinkTarget { title: string; tint: Tint; rows: LinkRow[]; /** The Block's type: Items have Got it marks. */ type?: Block['type'] }
 
 /** An other side shown on a Block here, from a links field of a Block elsewhere. */
 export interface Incoming {
@@ -118,14 +118,14 @@ function awayFields(pages: Page[]): (Placed & { f: FieldDef })[] {
  */
 export function blockLinks(pages: Page[], page: Page, href: (p: Page, b: Block, e: BlockEntry) => string): BlockLinks {
   const all = pages.flatMap((p) => p.blocks.map((b) => ({ p, b })));
-  const rowOf = (x: Placed, e: BlockEntry): LinkRow => ({ name: e.name, href: href(x.p, x.b, e), ...(e.icon ? { icon: e.icon } : {}), ...(e.routes?.length ? { routes: e.routes } : {}) });
+  const rowOf = (x: Placed, e: BlockEntry): LinkRow => ({ name: e.name, id: e.id, href: href(x.p, x.b, e), ...(e.icon ? { icon: e.icon } : {}), ...(e.routes?.length ? { routes: e.routes } : {}) });
   const seen = (b: Block) => entriesOf(b).filter((e) => !e.spoiler);
   const away = awayFields(pages);
 
   const targets: Record<string, LinkTarget> = {};
   for (const { f } of away.filter((x) => x.p.id === page.id)) {
     const t = all.find((x) => x.b.id === f.to);
-    if (t && !targets[t.b.id]) targets[t.b.id] = { title: t.b.title, tint: t.p.tint, rows: seen(t.b).map((e) => rowOf(t, e)) };
+    if (t && !targets[t.b.id]) targets[t.b.id] = { title: t.b.title, tint: t.p.tint, type: t.b.type, rows: seen(t.b).map((e) => rowOf(t, e)) };
   }
 
   const incoming: Record<string, Incoming[]> = {};

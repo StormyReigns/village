@@ -62,8 +62,24 @@ Set up (all optional, kept in the Block's fields, so no database change):
 | Each choice of that tag | Rewards along the way (at how many, what you get) | `rewards: [{ at, what }]` on the choice |
 | Each choice of that tag | Every N make a ... (4 make a Heart) | `every` and `makes` on the choice |
 
-Later (slice 2): "Show what I can get" (filters on a tag such as Who and when, and "With what I have" from Items'
-Got it ticks, which needs a list field to point at Items), and "what a new item opens up" in Next up.
+### Show what I can get (slice 2, 2026-12-01)
+
+The board's second job: "what can I grab right now, as I am?" Under the meters, a row of chips:
+
+- **Filters on a tag** the Builder picks ("Players can filter by it"): a chip per choice, one picked at a time (tap
+  again for all). A choice can **count as** others: in Ocarina, "Either age" counts as Child and as Adult, and
+  "Adult, at night" as Adult, so picking Adult shows all of them. Only choices that count as nothing else get a chip,
+  so a combined tag like Who and when shows just [Child] [Adult]. Entries with no value always show.
+- **With what I have**: when a list field's names point at an Items Block (Set up's "Names point at", now on
+  Checklists too), the items a player marked "Got it" count as had; the chip keeps only what needs nothing they
+  lack. Names that aren't items (a Cucco) don't count against it.
+- With any chip on, each tile says "3 now", Next up picks among what you can get, and an area splits into **You can
+  get now** and **Not yet**, each with why ("Needs Hookshot", "As a child"). Each device remembers its chips.
+- The item side: an item named in "You need" shows "Needed for" on its card (the links field's other side), so the
+  Hookshot lists the 20 collectibles it opens up.
+
+Set up adds: on a tag, "Players can filter by it" (`filter: true`); in its list, "Also counts as" per choice
+(`also: [names]` on the choice); on a list field, "Names point at" (it becomes a links field with `to`).
 
 ## Fields
 

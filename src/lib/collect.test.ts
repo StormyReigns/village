@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Block, Entry } from '../data/pages/types.ts';
-import { BOARD_AT, areasOf, closestArea, countField, meter, meterLine, metersOf, showsBoard } from './collect.ts';
+import { BOARD_AT, areasOf, chipsOf, closestArea, countField, filterFields, meter, meterLine, metersOf, missing, namesIn, needField, passes, showsBoard } from './collect.ts';
 
 const area = { key: 'Area', label: 'Area', kind: 'tag' as const, group: true, choices: [{ name: 'Kokiri Forest' }, { name: 'Lost Woods' }, { name: 'Zora River' }] };
 const kind = {
@@ -58,4 +58,28 @@ test('meters: one per kind in list order, rewards as notches with the next spell
   assert.equal(meterLine(meter('Big Poe', 3, 10)), '7 left to find.');
   assert.equal(meterLine(meter('Gold Skulltula', 35, 100, { name: 'x', rewards: [{ at: 40, what: '20 Bombchus' }] })), '5 more and you get 20 Bombchus.');
   assert.equal(meterLine(meter('x', 0, 9, { name: 'x', rewards: [{ at: 3, what: 'Echo Gem' }] })), '3 more and you get an Echo Gem.');
+});
+
+test('filters: a chip per choice that counts as nothing else; a choice that counts as others shows under each', () => {
+  const who = {
+    key: 'Who', label: 'Who and when', kind: 'tag' as const, filter: true,
+    choices: [{ name: 'Child' }, { name: 'Adult' }, { name: 'Adult, at night', also: ['Adult'] }, { name: 'Either age', also: ['Child', 'Adult'] }],
+  };
+  assert.deepEqual(chipsOf(who), ['Child', 'Adult']);
+  const x = (v: string): Entry => ({ id: v, name: v, sections: [], categories: v ? { Who: v } : {} });
+  const asAdult = ['Child', 'Adult', 'Adult, at night', 'Either age', ''].filter((v) => passes(x(v), who, 'Adult'));
+  assert.deepEqual(asAdult, ['Adult', 'Adult, at night', 'Either age', ''], 'no value always shows');
+  assert.deepEqual(['Child', 'Adult, at night', 'Either age'].filter((v) => passes(x(v), who, 'Child')), ['Child', 'Either age']);
+  assert.equal(filterFields({ type: 'checklist', fields: [who, { ...area, filter: true, kind: 'place' }] }).length, 1, 'only tags filter');
+});
+
+test('With what I have: what an entry needs that is not marked Got it; names that are not items never count', () => {
+  const need = { key: 'You need', label: 'You need', kind: 'links' as const, to: 'items' };
+  const rows = [{ name: 'Hookshot', id: 'hookshot' }, { name: 'Bug', id: 'bug' }, { name: 'Longshot', id: 'longshot' }];
+  const entry: Entry = { id: 'x', name: 'x', categories: {}, sections: [{ label: 'You need', text: 'Hookshot\nBug: any\nCucco' }] };
+  assert.deepEqual(namesIn('Hookshot\nBug: any\n\nCucco'), ['Hookshot', 'Bug', 'Cucco']);
+  assert.deepEqual(missing(entry, need, rows, (r) => r.id === 'bug').map((r) => r.name), ['Hookshot']);
+  assert.deepEqual(missing(entry, need, rows, () => true), []);
+  assert.equal(needField({ type: 'checklist', fields: [need] }, (b) => b === 'items')?.key, 'You need');
+  assert.equal(needField({ type: 'checklist', fields: [need] }, () => false), undefined);
 });

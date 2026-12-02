@@ -106,3 +106,34 @@ function withArticle(what: string) {
   if (/^(a|an|the|\d|[0-9,]+)\b/i.test(what) || /^\d/.test(what)) return what;
   return (/^[aeiou]/i.test(what) ? 'an ' : 'a ') + what;
 }
+
+// ------------------------------------------------------------------ Show what I can get (slice 2)
+
+/** The tags players can filter the board by. */
+export const filterFields = (block: Pick<Block, 'fields' | 'type'>) => extraFields(block).filter((f) => f.filter && f.kind === 'tag');
+
+/** A filter's chips: the choices that count as nothing else ("Child", "Adult"; not "Either age"). */
+export const chipsOf = (f: Pick<FieldDef, 'choices'>) => choicesOf(f).filter((c) => !c.also?.length).map((c) => c.name);
+
+/** Whether an entry shows with this chip picked: it has no value, the picked one, or one that counts as it. */
+export function passes(e: EntryContent, f: FieldDef, pick: string) {
+  const v = valueIn(e, f);
+  if (!v || v.toLowerCase() === pick.toLowerCase()) return true;
+  const c = choicesOf(f).find((x) => x.name.toLowerCase() === v.toLowerCase());
+  return Boolean(c?.also?.some((a) => a.toLowerCase() === pick.toLowerCase()));
+}
+
+/** A list or links field's names: the part before a colon on each line ("Hookshot", "Bug: any"). */
+export const namesIn = (text: string) => text.split('\n').map((l) => l.split(':')[0].trim()).filter(Boolean);
+
+/** The field whose names point at an Items Block (Set up's "Names point at"), for "With what I have". */
+export const needField = (block: Pick<Block, 'fields' | 'type'>, isItems: (blockId: string) => boolean) =>
+  extraFields(block).find((f) => f.kind === 'links' && !!f.to && isItems(f.to));
+
+/** What an entry needs that the player hasn't marked Got it: names matched to the items they mean.
+ *  Names that aren't items (a Cucco) don't count against it. */
+export function missing<R extends { name: string; id?: string }>(e: EntryContent, f: FieldDef, rows: R[], have: (r: R) => boolean): R[] {
+  const text = e.sections.find((s) => s.label === f.key)?.text ?? '';
+  const byName = new Map(rows.map((r) => [r.name.toLowerCase(), r]));
+  return namesIn(text).map((n) => byName.get(n.toLowerCase())).filter((r): r is R => !!r && !have(r));
+}

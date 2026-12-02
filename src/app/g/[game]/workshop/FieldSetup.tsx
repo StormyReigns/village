@@ -320,9 +320,15 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                       Count by {f.label} at the top of the board: a meter for each choice{f.count ? '. Rewards and sets go in its list' : ''}
                     </label>
                   )}
+                  {f.kind === 'tag' && (
+                    <label className="flex items-center gap-1.5">
+                      <input type="checkbox" checked={Boolean(f.filter)} onChange={(e) => patch(i, { filter: e.target.checked || undefined })} className="size-3.5 accent-[var(--color-ink)]" />
+                      Players can filter the board by {f.label}{f.filter ? ': a chip for each choice. In its list, a choice can count as others (Either age as Child and Adult)' : ''}
+                    </label>
+                  )}
                 </div>
               )}
-              {(f.kind === 'list' || f.kind === 'links' || f.kind === 'place') && !f.off && !guide && !list && (
+              {(f.kind === 'list' || f.kind === 'links' || f.kind === 'place') && !f.off && !guide && (!list || check) && (
                 <LinkSetup f={f} block={block} blocks={blocks} onChange={(p) => patch(i, p)} />
               )}
               {f.kind === 'tag' && !f.off && (() => {
@@ -392,6 +398,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               <ChoiceList label={f.label} choices={f.choices} used={[...counts]}
                 bands={block.type === 'classes' && classShape({ ...draft, entries: block.entries }).band === f.key}
                 counted={check && Boolean(f.count)}
+                filtering={check && Boolean(f.filter)}
                 onClose={() => setListing(null)}
                 onDone={(choices) => { patch(listing, { choices: choices.length ? choices : undefined }); setListing(null); }} />
             );

@@ -5,8 +5,11 @@ import { ArrowLeft, Check, ChevronRight, Sparkles, Trophy } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
 import { groupField } from '@/lib/fields';
-import { areasOf, closestArea, countField, meter, meterLine, metersOf, type Area, type Meter } from '@/lib/collect';
+import { areasOf, chipsOf, closestArea, countField, filterFields, meter, meterLine, metersOf, missing, needField, passes, type Area, type Meter } from '@/lib/collect';
+import { useStored } from '@/components/useStored';
+import type { LinkRow } from '@/lib/entry-links';
 import { TINT } from './tint';
+import { useBlockLinks } from './EntryLinks';
 import type { BlockContext } from './blockParts';
 
 /**
@@ -34,8 +37,37 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
   const t = TINT[ctx.tint];
   const areas = useMemo(() => areasOf(shown, by, (e) => ticks.has(`${block.id}.${e.id}`)), [shown, by, ticks, block.id]);
   const meters = useMemo(() => (counted ? metersOf(shown, counted, (e) => ticks.has(`${block.id}.${e.id}`)) : []), [shown, counted, ticks, block.id]);
-  const next = closestArea(areas);
   const doneAreas = areas.filter((a) => a.done).length;
+
+  // Show what I can get (docs/blocks/checklist.md): a chip per filter choice, and "With what I have" when a
+  // list's names point at an Items Block, counting the items a player marked Got it. Remembered on the device.
+  const filters = filterFields(block);
+  const [picks, setPicks] = useStored<Record<string, string>>(`village:${ctx.gameId}:${block.id}:picks`, {});
+  const [haveOn, setHaveOn] = useStored<boolean>(`village:${ctx.gameId}:${block.id}:have`, false);
+  const { targets } = useBlockLinks();
+  const need = needField(block, (id) => targets[id]?.type === 'items');
+  const rows = need ? targets[need.to!].rows : [];
+  const has = (r: LinkRow) => ticks.has(`got:${need?.to}.${r.id}`);
+  const gotCount = need ? rows.filter(has).length : 0;
+  const picked = filters.filter((f) => picks[f.key] && chipsOf(f).includes(picks[f.key]));
+  const active = picked.length > 0 || (Boolean(need) && haveOn);
+  /** Why an entry isn't for you right now ("Needs Hookshot", "Child"), or null when it is. */
+  const whyNot = (e: Entry): string | null => {
+    const reasons: string[] = [];
+    for (const f of picked) if (!passes(e, f, picks[f.key])) reasons.push(e.categories[f.key]?.trim() || f.label);
+    if (need && haveOn) { const lack = missing(e, need, rows, has); if (lack.length) reasons.push(`Needs ${lack.map((r) => r.name).join(', ')}`); }
+    return reasons.length ? reasons.join(' · ') : null;
+  };
+  const nowOf = (a: Area<Entry>) => (active ? a.left.filter((e) => !whyNot(e)) : a.left);
+  // Next up: with chips on, an area you can finish right now (fewest left), else the one with most you can get;
+  // with none, the started area closest to finished.
+  const next = active
+    ? areas.map((a) => ({ a, now: nowOf(a) })).filter((x) => x.now.length)
+      .sort((p, q) => Number(p.now.length < p.a.left.length) - Number(q.now.length < q.a.left.length) || (p.now.length === p.a.left.length ? p.a.left.length - q.a.left.length : q.now.length - p.now.length))[0]?.a
+    : closestArea(areas);
+  const nextNow = next ? nowOf(next) : [];
+  const pick = (f: string, c: string) => setPicks({ ...picks, [f]: picks[f] === c ? '' : c });
+  const itemsPage = rows[0]?.href.split('?')[0];
   const [open, setOpen] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const go = (name: string | null) => { setOpen(name); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); };
@@ -71,6 +103,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
     <div ref={top} className="scroll-mt-28">
       {area ? (
         <AreaView area={area} block={block} color={color} tint={ctx.tint} isDone={isDone} snapped={snapped} row={row}
+          whyNot={active ? whyNot : undefined}
           onBack={() => go(null)} next={closestArea(areas.filter((a) => a !== area))} onNext={(n) => go(n)} />
       ) : (
         <>
@@ -80,13 +113,44 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
             </div>
           )}
 
+          {(filters.length > 0 || need) && (
+            <div className="mt-4 grid gap-2">
+              <p className="px-1 text-xs font-bold uppercase tracking-wide text-muted">Show what I can get</p>
+              <div className="flex flex-wrap gap-1.5">
+                {filters.map((f) => chipsOf(f).map((c) => (
+                  <button key={`${f.key}.${c}`} onClick={() => pick(f.key, c)} aria-pressed={picks[f.key] === c}
+                    className={'min-h-10 rounded-full px-3.5 text-sm font-bold ring-1 ' + (picks[f.key] === c ? 'bg-signal text-ink ring-ink' : 'bg-card ring-line hover:ring-ink')}>
+                    {c}
+                  </button>
+                )))}
+                {need && (
+                  <button onClick={() => setHaveOn(!haveOn)} aria-pressed={haveOn}
+                    className={'inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-sm font-bold ring-1 ' + (haveOn ? 'bg-signal text-ink ring-ink' : 'bg-card ring-line hover:ring-ink')}>
+                    <Check size={14} strokeWidth={3} aria-hidden="true" /> With what I have
+                  </button>
+                )}
+              </div>
+              {need && haveOn && gotCount === 0 && (
+                <p className="px-1 text-sm text-muted">
+                  Nothing is marked Got it yet. {itemsPage ? <a href={itemsPage} className="font-bold text-ink underline">Mark what you have</a> : 'Mark what you have'} on {targets[need.to!].title}.
+                </p>
+              )}
+            </div>
+          )}
+
+          {active && !next && (
+            <p className="mt-4 rounded-2xl bg-card-2 p-3.5 text-sm">Nothing left you can get with these. Come back with something new, or change the chips above.</p>
+          )}
+
           {next && (
             <div className="mt-4 grid gap-2 rounded-2xl p-3.5 ring-2 ring-ink">
               <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted"><Sparkles size={14} className="text-ink" aria-hidden="true" /> Next up for you</p>
               <p className="font-display text-lg leading-tight">
-                {next.got === 0 ? `Start with ${next.name}: ${next.items.length} to find` : `${next.name}: ${next.left.length === 1 ? '1 left' : `${next.left.length} left`} to finish it`}
+                {active
+                  ? nextNow.length === next.left.length ? `${next.name}: you can finish it now` : `${next.name}: ${nextNow.length} you can get now`
+                  : next.got === 0 ? `Start with ${next.name}: ${next.items.length} to find` : `${next.name}: ${next.left.length === 1 ? '1 left' : `${next.left.length} left`} to finish it`}
               </p>
-              <p className="text-sm text-muted">{next.left.slice(0, 2).map((e) => e.name).join(' · ')}</p>
+              <p className="text-sm text-muted">{(active ? nextNow : next.left).slice(0, 2).map((e) => e.name).join(' · ')}</p>
               <button onClick={() => go(next.name)} className="btn-primary inline-flex min-h-11 items-center gap-1 justify-self-start rounded-full px-5 font-bold ring-2 ring-ink">
                 Show me <ChevronRight size={18} aria-hidden="true" />
               </button>
@@ -105,7 +169,12 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
                   <span className="font-bold leading-tight">{a.name}</span>
                   <Pips area={a} isDone={isDone} color={a.done ? '#fff' : color} />
                   <span className="mt-auto text-xs">
-                    {a.done ? <span className="inline-flex items-center gap-1 font-bold"><Check size={14} strokeWidth={3} aria-hidden="true" /> Complete</span> : <span className="text-muted">{a.got} of {a.items.length}</span>}
+                    {a.done ? <span className="inline-flex items-center gap-1 font-bold"><Check size={14} strokeWidth={3} aria-hidden="true" /> Complete</span> : (
+                      <span className="flex items-center gap-1.5">
+                        <span className="flex-1 text-muted">{a.got} of {a.items.length}</span>
+                        {active && nowOf(a).length > 0 && <span className="rounded-full bg-card px-2 py-0.5 font-bold" style={{ color, boxShadow: `inset 0 0 0 1px ${color}` }}>{nowOf(a).length} now</span>}
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>
@@ -163,13 +232,20 @@ function Pips({ area, isDone, color }: { area: Area<Entry>; isDone: (e: Entry) =
 }
 
 /** One area, opened from its tile: its pieces, what's left as the usual rows, then what's found. */
-function AreaView({ area, block, color, tint, isDone, snapped, row, onBack, next, onNext }: {
+function AreaView({ area, block, color, tint, isDone, snapped, row, whyNot, onBack, next, onNext }: {
   area: Area<Entry>; block: Block; color: string; tint: BlockContext['tint']; isDone: (e: Entry) => boolean; snapped: string | null;
-  row: (e: Entry) => ReactNode; onBack: () => void; next?: Area<Entry>; onNext: (name: string) => void;
+  row: (e: Entry) => ReactNode;
+  /** With chips on: why an entry isn't for the player right now, or null when it is. */
+  whyNot?: (e: Entry) => string | null;
+  onBack: () => void; next?: Area<Entry>; onNext: (name: string) => void;
 }) {
   const t = TINT[tint];
   const key = (e: Entry) => `${block.id}.${e.id}`;
-  const left = area.items.filter((e) => !isDone(e) || key(e) === snapped);
+  const all = area.items.filter((e) => !isDone(e) || key(e) === snapped);
+  // With chips on, what's left splits: what you can get now first, then the rest under why ("Needs Hookshot").
+  const left = whyNot ? all.filter((e) => !whyNot(e)) : all;
+  const later = new Map<string, Entry[]>();
+  if (whyNot) for (const e of all) { const w = whyNot(e); if (w) later.set(w, [...(later.get(w) ?? []), e]); }
   const found = area.items.filter((e) => isDone(e) && key(e) !== snapped);
   return (
     <div className="mt-3">
@@ -196,9 +272,20 @@ function AreaView({ area, block, color, tint, isDone, snapped, row, onBack, next
         )}
       </div>
       {left.length > 0 && (
-        <section className="mt-4" aria-label="Left to find">
-          <h4 className="px-1 text-xs font-bold uppercase tracking-wide text-muted">Left to find · {left.length}</h4>
+        <section className="mt-4" aria-label={whyNot ? 'You can get now' : 'Left to find'}>
+          <h4 className="px-1 text-xs font-bold uppercase tracking-wide text-muted">{whyNot ? 'You can get now' : 'Left to find'} · {left.length}</h4>
           <ul className="mt-2 grid gap-2">{left.map((e) => row(e))}</ul>
+        </section>
+      )}
+      {later.size > 0 && (
+        <section className="mt-5" aria-label="Not yet">
+          <h4 className="px-1 text-xs font-bold uppercase tracking-wide text-muted">Not yet · {[...later.values()].flat().length}</h4>
+          {[...later.entries()].map(([why, es]) => (
+            <div key={why} className="mt-2">
+              <p className="px-1 text-sm font-bold">{why}</p>
+              <ul className="mt-1.5 grid gap-2 opacity-80">{es.map((e) => row(e))}</ul>
+            </div>
+          ))}
         </section>
       )}
       {found.length > 0 && (

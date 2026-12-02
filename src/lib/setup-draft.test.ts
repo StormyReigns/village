@@ -62,6 +62,13 @@ test('a Checklist board: grouping, the board, counting, and rewards and sets rea
   ]);
 });
 
+test('a Checklist filter: who can filter, and a choice that counts as others', () => {
+  const who: FieldDef = { key: 'Who', label: 'Who and when', kind: 'tag', choices: [{ name: 'Child' }, { name: 'Adult' }, { name: 'Either age' }] };
+  assert.deepEqual(setupChanges({ type: 'checklist' as const, fields: [who] }, {
+    fields: [{ ...who, filter: true, choices: [{ name: 'Child' }, { name: 'Adult' }, { name: 'Either age', also: ['Child', 'Adult'] }] }],
+  }), ['Either age counts as Child and Adult when filtering', 'Players can filter by Who and when']);
+});
+
 test('a removed field and an unchanged setup', () => {
   assert.deepEqual(setupChanges(block, { fields: [KIND], stats: block.stats }), ['Removes Level']);
   assert.deepEqual(setupChanges(block, { fields: [KIND, LEVEL], stats: block.stats }), []);

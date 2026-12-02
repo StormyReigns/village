@@ -78,6 +78,8 @@ export interface FieldDef {
   /** Checklists: a tag counted at the top of the board, one meter per choice ("Gold Skulltula 47 / 100").
    *  One field at most. */
   count?: boolean;
+  /** Checklists: players can filter the board by this tag, a chip per choice (docs/blocks/checklist.md). */
+  filter?: boolean;
   /** Links: the Block it points at (a Block id in this game). Missing: the Block it's on, as every
    *  links field before 2026-11-12 (docs/blocks/entry-links.md). */
   to?: string;
@@ -99,6 +101,9 @@ export interface Choice {
   /** A counted choice that comes in sets: every `every` found make one `makes` ("4 make a Heart"). */
   every?: number;
   makes?: string;
+  /** A Checklist filter tag: the other choices this one also counts as when a player filters ("Either age" counts
+   *  as Child and Adult). A choice that counts as others gets no chip of its own. */
+  also?: string[];
 }
 
 /** A "+" section on an entry: a label the Builder chose, and its text. Lines become a list. */
