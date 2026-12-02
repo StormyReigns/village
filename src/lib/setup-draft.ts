@@ -83,6 +83,7 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
         if (!same(old?.rewards, c.rewards)) out.push(c.rewards?.length ? `Rewards for ${c.name}: ${c.rewards.map((r) => `${r.at} ${r.what}`).join(', ')}` : `Removes the rewards for ${c.name}`);
         if ((old?.every ?? 0) !== (c.every ?? 0) || (old?.makes ?? '') !== (c.makes ?? '')) out.push(c.every ? `Every ${c.every} ${c.name} make one ${c.makes}` : `${c.name} no longer comes in sets`);
         if ((old?.about ?? '') !== (c.about ?? '')) out.push(`Changes the info for ${c.name}`);
+        if ((old?.symbol ?? '') !== (c.symbol ?? '')) out.push(c.symbol ? `Gives ${c.name} the ${c.symbol} symbol` : `Takes the symbol off ${c.name}`);
         if (!same(old?.also, c.also)) out.push(c.also?.length ? `${c.name} counts as ${c.also.join(' and ')} when filtering` : `${c.name} no longer counts as another choice`);
       }
       if (Boolean(b.filter) !== Boolean(f.filter)) out.push(f.filter ? `Players can filter by ${f.label}` : `Players can no longer filter by ${f.label}`);

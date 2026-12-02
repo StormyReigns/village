@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ListPlus, Plus, Trash2, X } from 'lucide-react';
 import type { Choice } from '@/data/pages';
 import { choicesOf } from '@/lib/fields';
+import { SYMBOLS } from '@/lib/block-types';
+import { BlockIcon } from '@/components/Icon';
 
-interface Row { id: number; name: string; about: string; was: string; rewards: { at: string; what: string }[]; every: string; makes: string; also: string[] }
+interface Row { id: number; name: string; about: string; was: string; rewards: { at: string; what: string }[]; every: string; makes: string; also: string[]; symbol: string }
 
 /**
  * A tag's list of choices, made in a panel that slides out from Set up (Matt, 2026-11-15): the
@@ -32,7 +34,7 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
   const next = useRef(0);
   const row = (name: string, about = '', c?: Choice): Row => ({
     id: next.current++, name, about, was: name,
-    rewards: (c?.rewards ?? []).map((r) => ({ at: String(r.at), what: r.what })), every: c?.every ? String(c.every) : '', makes: c?.makes ?? '', also: c?.also ?? [],
+    rewards: (c?.rewards ?? []).map((r) => ({ at: String(r.at), what: r.what })), every: c?.every ? String(c.every) : '', makes: c?.makes ?? '', also: c?.also ?? [], symbol: c?.symbol ?? '',
   });
   const [rows, setRows] = useState<Row[]>(() => choicesOf({ choices }).map((c) => row(c.name, c.about ?? '', c)));
   const [adding, setAdding] = useState('');
@@ -80,6 +82,7 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
     return {
       name: r.name.trim(), ...(r.about.trim() ? { about: r.about.trim() } : {}),
       ...(rewards.length ? { rewards } : {}), ...(every > 1 && r.makes.trim() ? { every, makes: r.makes.trim() } : {}),
+      ...(counted && r.symbol ? { symbol: r.symbol } : {}),
       // Counts as: only other choices still on the list, by their names now.
       ...(() => { const also = r.also.filter((a) => a !== r.was && rows.some((x) => x.was === a)).map((a) => rows.find((x) => x.was === a)!.name.trim()).filter(Boolean); return also.length ? { also } : {}; })(),
     };
@@ -140,6 +143,15 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
                     )}
                     {counted && (
                       <div className="grid gap-1.5 rounded-xl bg-card-2 p-2 text-xs">
+                        <span className="font-bold">Symbol on its counter</span>
+                        <div role="radiogroup" aria-label={`Symbol for ${r.name}`} className="flex flex-wrap gap-0.5">
+                          {SYMBOLS.map((sym) => (
+                            <button key={sym} type="button" role="radio" aria-checked={r.symbol === sym} aria-label={sym} onClick={() => patch(r.id, { symbol: r.symbol === sym ? '' : sym })}
+                              className={'grid size-7 place-items-center rounded-full ' + (r.symbol === sym ? 'bg-ink text-paper' : 'text-muted hover:bg-card hover:text-ink')}>
+                              <BlockIcon name={sym} size={14} />
+                            </button>
+                          ))}
+                        </div>
                         <span className="font-bold">Rewards along the way</span>
                         {r.rewards.map((x, j) => (
                           <div key={j} className="flex items-center gap-1.5">

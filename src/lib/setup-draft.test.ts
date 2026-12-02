@@ -67,6 +67,9 @@ test('a Checklist filter: who can filter, and a choice that counts as others', (
   assert.deepEqual(setupChanges({ type: 'checklist' as const, fields: [who] }, {
     fields: [{ ...who, filter: true, choices: [{ name: 'Child' }, { name: 'Adult' }, { name: 'Either age', also: ['Child', 'Adult'] }] }],
   }), ['Either age counts as Child and Adult when filtering', 'Players can filter by Who and when']);
+  const kind: FieldDef = { key: 'Kind', label: 'Kind', kind: 'tag', count: true, choices: [{ name: 'Gold Skulltula' }] };
+  assert.deepEqual(setupChanges({ type: 'checklist' as const, fields: [kind] }, { fields: [{ ...kind, choices: [{ name: 'Gold Skulltula', symbol: 'Skull' }] }] }),
+    ['Gives Gold Skulltula the Skull symbol']);
 });
 
 test('a removed field and an unchanged setup', () => {

@@ -442,11 +442,11 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const groups = by && !hasDeadlines(block, DEADLINE) ? groupsBy(shown, by) : null;
 
   // On the board, found rows stay plain and solid: no strike-through, no fading.
-  const row = (e: Entry, i: number, plain = false) => {
+  const row = (e: Entry, i: number, plain = false, note?: string) => {
     const on = ticks.has(key(e));
     const next = !on && i === 0 && !groups;
     return (
-      <li key={e.id} className={'flex items-start gap-3 rounded-2xl p-3 ring-1 ' + (next ? 'bg-signal/15 ring-signal' : 'bg-card-2 ring-line') + (on && !plain ? ' opacity-60' : '')}>
+      <li key={e.id} className={'flex items-start gap-3 rounded-2xl p-3 ring-1 ' + (next ? 'bg-signal/15 ring-signal' : 'bg-card-2 ring-line') + (on && !plain ? ' opacity-60' : '') + (note ? ' opacity-70' : '')}>
         <Tip text={on ? 'Done. Tap to untick' : 'Tick it once it\'s done'} tint={ctx.tint} className="shrink-0">
           <button onClick={() => tick(key(e))} role="checkbox" aria-checked={on} aria-label={`Done: ${e.name}`} className="shrink-0">
             {/* The tick box is a piece: solid with a check when done, the split outline when not. */}
@@ -465,6 +465,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
             </span>
           )}
           {chips.length > 0 && !on && <div className="flex flex-wrap gap-x-1.5"><FieldChips entry={e} fields={chips} route={ctx.route} tint={`var(--${ctx.tint})`} /></div>}
+          {note && <span className="mt-1 block text-xs font-bold text-muted">{note}</span>}
           {!on && <Options e={e} bands={here?.bands} items={here?.items} />}
         </div>
       </li>
@@ -475,7 +476,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   if (groups && !matches && showsBoard(block, shown.length, false)) return (
     <>
       {!me && <p className="mt-3 text-sm text-muted"><Link href={`/signin?next=${encodeURIComponent(`/g/${ctx.gameId}/${ctx.page.id}`)}`} className="font-bold text-leaf underline">Sign in</Link> to keep your ticks on every device.</p>}
-      <CollectBoard block={block} ctx={ctx} shown={shown} ticks={ticks} snapped={snapped} lastTick={lastTick} row={(e) => row(e, -1, true)} />
+      <CollectBoard block={block} ctx={ctx} shown={shown} ticks={ticks} snapped={snapped} lastTick={lastTick} row={(e, note) => row(e, -1, true, note)} />
       <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
       <OpenPanel block={block} list={shown} ctx={ctx} />
     </>

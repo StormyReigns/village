@@ -36,22 +36,29 @@ complete, and when scrolling past what's done; and one Block that works for any 
 A Checklist becomes a **board** when it's grouped (a tag or place in Set up), nothing has a deadline, and it holds
 more than 40 entries (Set up can say always or never). Searching still shows plain rows.
 
-- **Meters at the top**, one per choice of the field it's **counted by** (Kind: "Gold Skulltula 47 / 100"),
-  instead of one ring. A choice can have **rewards along the way** (10: Adult's Wallet, 20: Echo Gem...), drawn as
-  notches on its bar with the next one spelled out ("3 more: Piece of Heart"), and a **set** ("every 4 make a
-  Heart"), shown as "5 × Heart · 1 of 4 to the next". A finished kind's meter turns solid.
-- **Next up for you**: of the areas you've started, the one closest to finished (fewest left, then the list's
-  order); before you've started any, the first area ("Start with Kokiri Forest"), not the smallest. Its first
-  things left and a yellow "Show me".
-- **Tiles**, one per group, in its list's order: the name, a small square per entry (solid when ticked, the split
-  outline when not) and "3 of 5". A complete area turns solid in the Page color with "Complete", so a late save
-  reads as a wall of solid tiles.
-- **An area** opens in place: its name and count, a piece per entry (solid or split outline), what's left as the
-  usual rows (with their fields, so a player who never ticked can still pick out the one the game says is
-  missing), then what's found, solid and plain, never crossed out. "All areas" goes back.
-- **Every tick says what it did**: the piece snaps, the area fills, and a bar at the bottom shows the kind's count
-  and the next reward or set ("2 more and you get a Piece of Heart"). The last one turns the area's header solid:
-  "Zora River complete!", with the closest area next.
+Redone 2026-12-02 (Matt: the first board's meters "look really bad", it was clumsy to get around, and it took a
+minute to see how to raise a meter). Built from the "Redo" prototype on the mockup canvas. The rule: the counters
+are the way in, and you tick right on the board.
+
+- **Counters**, one row like the game's own pause screen: one per choice of the field it's **counted by**, each a
+  piece with the choice's symbol (Set up picks it; else initials), its count and its name ("13 / 100 Gold
+  Skulltula"). **Tap a counter** and the board shows only that kind: the areas that have it, and how many are left
+  in each. Tap again for everything. With more than five kinds, the row scrolls sideways.
+- **The picked kind's track**: its **rewards along the way** as stops (a solid piece once reached, the split
+  outline before, the reward named under each), filling toward the next ("7 more and you get an Echo Gem"); or
+  its **set** as slots filling in parts ("every 4 make a Heart": hearts filling a quarter at a time); or, for a
+  small total (12 or fewer), one piece per thing. With no counter picked, one line instead: "78 of 160 found ·
+  4 of 30 areas done. Tap a counter to see where the rest are."
+- **Next up**: one line with an "Open" button that opens that area's drawer and scrolls to it. Of the areas you've
+  started, the one closest to finished; before you've started any, the first in the list ("Start here").
+- **Areas** as one list of rows (not tiles): the name, a small dot per entry (filled when found, an outline when
+  not) and "3 left". A finished area's row turns solid in the Page color ("Complete", or "All found" for the
+  picked kind), so scrolling past what's done reads as a shelf of solid rows.
+- **An area opens as a drawer under its row**, so the list never jumps: what's left as the usual rows (tick box,
+  name, fields; tap the name for every field), then what's found, solid and plain, never crossed out.
+- **Every tick says what it did**: the piece snaps, its counter bumps, and a bar at the bottom shows the kind's
+  count and the next reward or set. The last one in an area turns its row solid, and the bar says "Zora River
+  complete!".
 
 Set up (all optional, kept in the Block's fields, so no database change):
 
@@ -61,13 +68,14 @@ Set up (all optional, kept in the Block's fields, so no database change):
 | A tag (one at most) | Count by it at the top: a meter for each choice | `count: true` on the field |
 | Each choice of that tag | Rewards along the way (at how many, what you get) | `rewards: [{ at, what }]` on the choice |
 | Each choice of that tag | Every N make a ... (4 make a Heart) | `every` and `makes` on the choice |
+| Each choice of that tag | Symbol on its counter (from the Block symbols, now with Heart, HeartPlus and Ghost) | `symbol` on the choice |
 
 ### Show what I can get (slice 2, 2026-12-01)
 
-The board's second job: "what can I grab right now, as I am?" Under the meters, a row of chips:
+The board's second job: "what can I grab right now, as I am?" Under the counters:
 
-- **Filters on a tag** the Builder picks ("Players can filter by it"): a chip per choice, one picked at a time (tap
-  again for all). A choice can **count as** others: in Ocarina, "Either age" counts as Child and as Adult, and
+- **Filters on a tag** the Builder picks ("Players can filter by it"): a switch named after the tag, "Who and when:
+  Any | Child | Adult" (since the redo; it was a loose row of chips). The counted tag gets none: its counters pick it. A choice can **count as** others: in Ocarina, "Either age" counts as Child and as Adult, and
   "Adult, at night" as Adult, so picking Adult shows all of them. Only choices that count as nothing else get a chip,
   so a combined tag like Who and when shows just [Child] [Adult]. Entries with no value always show.
 - **With what I have**: when a list field's names point at an Items Block (Set up's "Names point at", now on
@@ -113,6 +121,10 @@ nothing on it has a deadline" (one at most). Moderators save; anyone else signed
   per group, meters per kind with rewards and sets, Next up, an area view, and a progress bar after each tick. It
   works for any game: the Builder names what to group by, what to count and what each kind rewards. Filters and
   links to Items come next. Mockup: the canvas named at the top.
+- 2026-12-02: the board redone from a clickable prototype (Matt: the meters looked bad, it was clumsy to navigate,
+  and it wasn't clear how to raise a meter). Counters you tap replace the stack of bars; each kind's rewards or set
+  show on a track only when picked; areas are rows that open as drawers you tick inside; one switch per filter tag
+  replaces the chips. Counters get a symbol per choice in Set up.
 
 ## Open questions
 
