@@ -136,7 +136,7 @@ function MeterRow({ m, color, soft }: { m: Meter; color: string; soft: string })
     <div className="grid gap-1.5">
       <div className="flex items-baseline gap-2">
         <span className="flex-1 font-bold">{m.name}</span>
-        {m.set && !m.done && <span className="text-xs text-muted">{m.set.whole} × {m.set.makes} · {m.set.part} of {m.set.every}</span>}
+        {m.set && !m.done && m.got > 0 && <span className="text-xs text-muted">{m.set.whole} × {m.set.makes} · {m.set.part} of {m.set.every}</span>}
         <span className="font-display text-lg">{m.got}</span><span className="text-sm text-muted">/ {m.total}</span>
       </div>
       <div className="relative h-3 rounded-full bg-card" role="img" aria-label={`${m.got} of ${m.total}`}>

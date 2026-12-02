@@ -33,7 +33,9 @@ this game" moments, in the order they came up. The data notes are at the end.
 4. **One count for the whole checklist.** Ocarina players think in "42 of 100 Skulltulas" and "pieces toward the
    next heart". The ring counts all 160 together, and a list groups by one field only. Grouping by Area answers
    "did I miss anything here?" (the right first question), but I'd like per-Kind counts too, or Kind chips like the
-   type chips on Items.
+   type chips on Items. *Built 2026-12-01: long grouped Checklists are now a board, with a meter per kind (rewards
+   and sets included), Next up and tiles that turn solid (docs/blocks/checklist.md, "The board"). Filters for age,
+   night and what you have come next.*
 5. **Child and adult is this game's main split, and nothing is built for it.** It isn't a Route (one playthrough
    has both), so I made it a tag. The question players ask is "what can I get here *as a child, right now*?", and
    a Checklist can't filter by a tag. Items have "Who can use it" built in, but as short text, so it can't be a

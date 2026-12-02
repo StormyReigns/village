@@ -313,7 +313,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                       </select>
                     </label>
                   )}
-                  {f.kind === 'tag' && (
+                  {/* Counting by the field the tiles group by would only repeat the tiles. */}
+                  {f.kind === 'tag' && !f.group && (
                     <label className="flex items-center gap-1.5">
                       <input type="checkbox" checked={Boolean(f.count)} onChange={(e) => countBy(i, e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
                       Count by {f.label} at the top of the board: a meter for each choice{f.count ? '. Rewards and sets go in its list' : ''}
