@@ -95,6 +95,35 @@ this game" moments, in the order they came up. The data notes are at the end.
     I used an Area tag to get the game's order. A place list with an order, linked to the World map, would do
     both.
 
+## Adding a Characters Page (2026-12-03)
+
+Built as a Builder on Matt's account: a **Characters** Page (short name People, plum) with two Characters Blocks.
+**People** (38): Role (Sage, Royal family, Ally, Shopkeeper, Trader, Game host, Helper, Villain), Met as, Where,
+What they give you, About, and "Later in the story" as a spoiler field (who turns out to be a Sage, who Sheik is).
+**Great Fairies** (6): Who can reach her, Where, Offering, Gift and You need, the last two pointing at Items, so
+Din's Fire now says "Given by: Great Fairy at the summit". Facts from Questfern's remake guides; published with
+Matt's go-ahead.
+
+1. **Characters assumes a party game.** Five starting fields didn't fit Ocarina (Stats, Community tier, Time of
+   arrival, How to recruit, Relationships), and every card has a **"Mark as recruited"** button, which reads oddly
+   on a Great Fairy or the Bean Seller. The tick's wording should come from the Block ("Mark as met", "Found").
+2. **The standard Page color clashes.** Characters' standard color is berry, but Collect already uses berry here,
+   so the Characters Page is plum. A game with both Pages can't follow the one-color-per-Page rule.
+3. **A new Page lands at the end**, after Guides, and I didn't find a way to move it next to Items.
+4. **A to Z isn't the game's order.** People opens on the Bean Seller. Story order (or grouping by Role first) would
+   put Navi, Saria and the Deku Tree up front.
+5. **Spoilers inside a tag.** Role "Sage" would give away who becomes a Sage, so those allies say "Ally" and the
+   truth sits in a spoiler field. A spoiler on a single tag value would be cleaner.
+6. **Great Fairies live in two places.** They're on the Collect checklist (to tick) and on this Page (to read), with
+   nothing linking the two entries, so a fix to one won't reach the other.
+7. **A list can't link only the names that match.** "What they give you" mixes items (Fairy Ocarina) with other
+   things ("A ride from the summit"); pointing it at Items would draw initials pieces for the rest, so it stays
+   plain text.
+8. **Set up quirks:** a new field silently becomes Short text if you don't pick a kind first, and the Workshop's
+   tabs turned into unlabeled icons once the pane got narrow.
+9. **No home for the remake's Hall of Fallen Foes** (boss rematches run by the owl). World's Foes Block is still
+   empty; that's the natural next step.
+
 ## What worked well
 
 - Paste matched every Items column by name on its own, showed "106 new", and previewed each card before sending.
