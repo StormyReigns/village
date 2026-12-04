@@ -121,8 +121,40 @@ Matt's go-ahead.
    plain text.
 8. **Set up quirks:** a new field silently becomes Short text if you don't pick a kind first, and the Workshop's
    tabs turned into unlabeled icons once the pane got narrow.
-9. **No home for the remake's Hall of Fallen Foes** (boss rematches run by the owl). World's Foes Block is still
-   empty; that's the natural next step.
+9. **No home for the remake's Hall of Fallen Foes** (boss rematches run by the owl). *Done the same day: see Foes
+   below.*
+
+## Filling World's Foes (2026-12-03)
+
+World's **Foes** Block was an empty old Collection. I made it a Characters Block (the closest fit; there's no
+bestiary Block) and set it up: **Fought as** (beside the name), **Kind** (Boss, Mini-boss, Enemy), **Where**,
+**Weak to** (links to Items, "Works on" on the other side), **How to beat it**, **About**, **Leaves you** (links to
+Items, "Won from") and **Hall of Fallen Foes** (a tag with the remake's four trials). **45 foes**: 10 bosses, 13
+mini-bosses and 22 enemies, from Questfern's remake guides, published with Matt's go-ahead. Every Weak to and Leaves
+you name matched an item, so the Longshot now says "Works on: Morpha" and "Won from: Dark Link".
+
+1. **Characters assumes a party, again.** Five of its starting fields went off, "How to recruit" became "How to beat
+   it", and Ganon's card has a **"Mark as recruited"** button. A foe wants "Mark as beaten", and the Hall of Fallen
+   Foes wants a tick per rematch.
+2. **The Kind chips ignore the list's order**: Mini-boss, Enemy, Boss (the order they first turn up), not Boss,
+   Mini-boss, Enemy as listed. Same as Items' types.
+3. **A to Z opens on Anubis.** Bosses in dungeon order (Gohma first, Ganon last) is how players think of them; the
+   Boss chip helps, but inside it Barinade still comes first.
+4. **An empty Block sits on top.** World's Places is empty, so on a phone a big "Nothing here yet" fills the first
+   screen and Foes starts below it.
+5. **One item, several names for "you use it here".** The Megaton Hammer now shows "Needed for" (Collect), "Needed to
+   reach" (Great Fairies) and "Works on" (Foes): each Builder named their own side. Set up could show the names other
+   Blocks already use, so similar links read alike.
+6. **Where is plain text.** "Fire Temple" doesn't open the Fire Temple on the Dungeons Page; a place field that links
+   to places would tie Foes, Collect and Dungeons together.
+7. **Age can't filter here either.** I made "Fought as" short text beside the name, so the filter only offers Kind and
+   Hall of Fallen Foes. For "what will I meet as a child?", it should have been a tag.
+8. **The stale chat thread again**: publishing posted "Setting up Foes: 45 new from … is now in the app."
+
+Data notes: Questfern disagrees with itself on Ganon's tail (Biggoron Sword vs Megaton Hammer), and both entries say
+so. The Hall counts Wolfos as a mini-boss while the enemy guide calls it a regular foe. Missing so far: Tektites,
+Guays, Shell Blades, Stingers, Torch Slugs, Biri and Bari, Tailpasaran, Spikes, Poes (the enemy, not the Big Poes
+to collect) and the Gerudo guards who catch you.
 
 ## What worked well
 
@@ -132,6 +164,9 @@ Matt's go-ahead.
 - On Items, players can group and filter by my own Age tag ("Group and filter by Age"), with no extra setup.
 - The custom trade link reads well both ways: Cojiro shows "Next in the trade: Odd Mushroom" and "Comes from:
   Pocket Cucco".
+- Paste matched all ten Foes columns by name, links included, and every foe got a Zelda Wiki link on its own.
+- The Profiles view with Kind chips reads like a bestiary: tap Boss and swipe through ten cards, each with what it's
+  weak to as item pieces.
 
 ## Data notes (for whoever checks the batch)
 
