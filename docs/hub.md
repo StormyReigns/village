@@ -100,7 +100,7 @@ Since 2026-11-12:
   in Fortune's Weave's chat as taken back by him (hidden, not deleted; moderators can Restore). Data only, run by Matt 2026-12-10.
 - **Ocarina's card line** (the 2026-12-10 review, fix 5): 20261207000000 replaces "help build it before launch"
   (written before its Nov 5 release) with "Out now on Switch 2. The Workshop is open: help build its app", only
-  while the old words are there. Data only, waits on Matt's run, then an empty commit to rebuild. The same review
+  while the old words are there. Data only, run by Matt 2026-12-10. The same review
   dropped spoilers from the sidebar's Page counts and the count from Tier list and Planner tabs.
 
 Open, waiting on Matt:
