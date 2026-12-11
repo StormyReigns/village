@@ -96,8 +96,10 @@ What this means for the design:
   Slack: "Iron Sword · Fortune's Weave", one line ("D-rank Sword · MT 9 · HIT 90 · WT 4 · CRT 0 ·
   Where to get it: Sold at Dagsion Armorer", `previewLine` in `src/data/pages/links.ts`) and its own
   picture. That holds for the Share button's address (`/items/iron-sword`) and for the address
-  bar's (`/items?e=weapons-and-magic.iron-sword`): `src/proxy.ts` sends link-preview robots on to the
-  entry's own address, and people stay on the Page as before. The picture
+  bar's (`/items?e=weapons-and-magic.iron-sword`): `src/proxy.ts` sends any visit to such a link on to the
+  entry's own address, which shows the same Page with the entry open (the address bar goes back to `?e=`).
+  Moving around inside the app isn't redirected. (First it sent only known preview robots, which missed
+  every service and checker not on the list.) The picture
   (`[page]/[item]/opengraph-image.tsx`): the entry's portrait inside the piece when it has one; a
   ranked item without one gets the rank card (`rankCard` in `src/lib/og-card.tsx`): its rank's color,
   bronze for E up to gold for S (`src/lib/rank-colors.ts`), the rank letter big, the type's symbol in
