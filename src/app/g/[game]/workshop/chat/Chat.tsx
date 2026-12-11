@@ -1181,7 +1181,8 @@ export function Stream({ topic, onAll, onFold, bar, className = '', messages, me
               </Fragment>
             );
           })}
-          {messages.length < 4 && (
+          {/* Counts people, not the app's own notices, so a chat of only updates still invites a first word. */}
+          {messages.filter((m) => m.kind !== 'system' && !m.removed).length < 4 && (
             <li className="mx-3 mt-3 rounded-xl bg-card-2 px-3 py-2.5 text-sm text-muted">
               It&apos;s quiet in here. Ask where something is, share something you found, or just say hi. Everyone here sees it right away.
             </li>
