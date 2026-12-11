@@ -52,6 +52,11 @@ What this means for the design:
   - **17 to 60: small icon tiles**, in three rows that scroll sideways (striped white, the set's shade, white): the plain symbol (or
     picture) in the Page color, the name under it, and its numbers (the tile's first chart, up
     to four) as small heat-colored boxes, the one being sorted by outlined;
+    **ranked items** (weapons with a letter rank and no picture; 2026-12-10 review) are **rank tiles**
+    instead: each its own tile with a gap, in its rank's color, bronze for E up to gold for S
+    (`src/lib/rank-colors.ts`), the rank letter big, the type's symbol small in the corner, the name,
+    the first number big (or the one being sorted by) and the rest as a thin labeled row
+    (`RankTile`). Rows show the rank as a small chip in its color;
   - **over 60: icon rows**, in eight rows that scroll sideways, striped white and shade in turn: symbol, name, the tile's
     first other tag (a rank) and the same small numbers.
   The header names the small numbers once ("Might · Hit · Weight · Crit"). One Block can mix
@@ -68,7 +73,9 @@ What this means for the design:
   along you are. Any tag can be
   the grouping, as in Characters. Letter ranks group best first (S, A, B... with a range like
   "B–A" by its best letter). Sorts: A to Z, Z to A, and "Best <stat>" for each stat (a sort by
-  a stat drops the headers and ranks every item). A tag the items are grouped by isn't
+  a stat drops the headers and ranks every item). A Block with letter ranks also has "By rank, E
+  to S", its default (2026-12-10): weakest first, then by the first number, so each type reads as
+  a ladder (Bronze, Iron, Silver). A tag the items are grouped by isn't
   repeated on them.
 - **Type chips**: each with its symbol and count ("Sword · 42"); tapping one shows only that
   type, and All brings the whole shelf back (Matt, 2026-11-16; they jumped to sections before).

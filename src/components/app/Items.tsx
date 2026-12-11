@@ -11,6 +11,7 @@ import { closest, rank } from '@/lib/search';
 import { byStat, heatFill, statFacts, statAbbr } from '@/lib/stats';
 import { allStatDefs, besideText, chartDefs, isCategory, shownFields, tileFields, toggleOptions, valueOf } from '@/lib/fields';
 import { densityFor, foldSmall, groupOrder, standouts, type Density } from '@/lib/items';
+import { isRank, rankColor, rankStep } from '@/lib/rank-colors';
 import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
 import { FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
@@ -53,11 +54,14 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const view: View = stored === 'compare' && !defs.length ? 'tiles' : stored;
   const [query] = useBlockSearch(`Search ${block.title.toLowerCase()} or where to find them`); // the box is in the Block's header
   const [pick, setPick] = useState<string | null>(null);
-  const [sort, setSort] = useStored(`village:${ctx.gameId}:${block.id}:sort`, 'az');
+  const fields = shownFields(block);
+  // A letter rank (E to S) on the items: weapons. Its tiles take the rank's color and the shelf
+  // reads as a ladder, weakest first (the 2026-12-10 review: Bronze, Iron, Silver...).
+  const rankKey = useMemo(() => fields.find((f) => isCategory(f) && !f.spoiler && /rank/i.test(f.key) && shown.some((e) => isRank(e.categories[f.key])))?.key, [fields, shown]);
+  const [sort, setSort] = useStored(`village:${ctx.gameId}:${block.id}:sort`, rankKey ? 'rank' : 'az');
   const { set } = useOpenEntry();
   const [ticks] = useTicks(ctx.gameId);
   const color = `var(--${ctx.tint})`;
-  const fields = shownFields(block);
   // Any tag with two or more values here can group and filter the items (Type, Rank...).
   const tags = useMemo(() => fields.filter((f) => isCategory(f) && !f.spoiler)
     .filter((f) => new Set(shown.map((e) => e.categories[f.key]).filter(Boolean)).size > 1), [fields, shown]);
@@ -87,8 +91,14 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
     const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
     if (sort === 'za') return found.sort((a, b) => byName(b, a));
     if (statDef) return found.sort((a, b) => byStat(statDef, sort.endsWith(':worst'))(a, b) || byName(a, b));
+    if (sort === 'rank' && rankKey) {
+      // Weakest rank first, then the first number low to high (Might), so each type climbs.
+      const first = defs[0];
+      const num = (e: Entry) => (first ? e.stats?.[first.key] ?? Infinity : 0);
+      return found.sort((a, b) => rankStep(a.categories[rankKey]) - rankStep(b.categories[rankKey]) || num(a) - num(b) || byName(a, b));
+    }
     return found.sort(byName);
-  }, [shown, pick, filter, query, sort, statDef]);
+  }, [shown, pick, filter, query, sort, statDef, rankKey, defs]);
 
   // Grouped under headers when nothing is typed, picked or ranked, like the game's own
   // inventory tabs. Items without the tag, and types with fewer than five items, go last,
@@ -132,6 +142,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
               // Sorting by a tag groups by it.
               if (e.target.value.startsWith('group:')) { chooseGroup(e.target.value.slice(6)); setSort('az'); }
             }} className="rounded-full bg-card-2 px-3 py-2 text-sm font-bold ring-1 ring-line">
+              {rankKey && <option value="rank">By rank, E to S</option>}
               <option value="az">A to Z</option>
               <option value="za">Z to A</option>
               {tags.filter((t) => t.key !== filter).map((t) => <option key={t.key} value={`group:${t.key}`}>Group by {t.label.toLowerCase()}</option>)}
@@ -208,9 +219,16 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
               ) : density === 'tiles' ? (
                 // Three rows that scroll sideways, striped white, the set's shade, white, so each
                 // row reads across (Matt, 2026-11-16).
-                <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-3 auto-cols-[6.75rem] rounded-xl">
-                  {g.items.map((e, i) => <SmallTile key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} got={got(e)} shade={stripe(i, STRIP_ROWS.tiles, color)} onOpen={() => open(e)} />)}
-                </ScrollRow>
+                // Ranked items (weapons) are tiles of their own, colored by rank, with a gap between.
+                ranked(g.items, rankKey) ? (
+                  <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-3 auto-cols-[6.75rem] gap-1.5 p-0.5">
+                    {g.items.map((e) => <RankTile key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} rank={rankKey ? e.categories[rankKey] : undefined} got={got(e)} onOpen={() => open(e)} />)}
+                  </ScrollRow>
+                ) : (
+                  <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-3 auto-cols-[6.75rem] rounded-xl">
+                    {g.items.map((e, i) => <SmallTile key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} got={got(e)} shade={stripe(i, STRIP_ROWS.tiles, color)} onOpen={() => open(e)} />)}
+                  </ScrollRow>
+                )
               ) : (
                 // Long sets as rows: eight high, striped, scrolling sideways.
                 <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-[repeat(8,auto)] auto-cols-[min(21rem,88%)] rounded-xl">
@@ -353,13 +371,60 @@ function MiniStats({ e, defs, among, color, lead, className = '' }: { e: Entry; 
 }
 
 /** One item in a medium section: its symbol, its name under it, and its numbers, small. */
-function SmallTile({ e, block, among, color, defs, lead, got, shade, onOpen }: { e: Entry; block: TileBlock; among: Entry[]; color: string; defs: StatDefLike[]; lead?: string; got: boolean; shade: string; onOpen: () => void }) {
+function SmallTile({ e, block, among, color, defs, lead, got, shade, onOpen, round = false }: { e: Entry; block: TileBlock; among: Entry[]; color: string; defs: StatDefLike[]; lead?: string; got: boolean; shade: string; onOpen: () => void; round?: boolean }) {
   return (
-    <li className="min-w-0" style={{ background: shade }}>
+    <li className={'min-w-0 ' + (round ? 'overflow-hidden rounded-xl ring-1 ring-line' : '')} style={{ background: shade }}>
       <button type="button" onClick={onOpen} className="grid h-full w-full content-start justify-items-center gap-1 px-1 py-2 text-center hover:bg-ink/5">
         <Glyph e={e} block={block} color={color} px={26} />
         <span className="line-clamp-2 w-full text-xs font-bold leading-tight">{got && <span className="mr-0.5 inline-block align-[-2px]"><GotMark size={12} /></span>}{e.name}</span>
         <MiniStats e={e} defs={defs} among={among} color={color} lead={lead} className="justify-center" />
+      </button>
+    </li>
+  );
+}
+
+/** Whether a section's tiles are drawn as rank tiles: most of its items have a letter rank and
+ *  no picture of their own. */
+function ranked(items: Entry[], rankKey?: string) {
+  if (!rankKey) return false;
+  return items.filter((e) => !e.icon && isRank(e.categories[rankKey])).length * 2 > items.length;
+}
+
+/**
+ * A ranked item without a picture (a weapon) in a medium section (the 2026-12-10 review): the
+ * tile in its rank's color, bronze for E up to gold for S, the rank letter big with the type's
+ * symbol small in the corner, the name, the first number big (or the one being sorted by) and
+ * the rest as a thin labeled row. An item with a picture or no rank keeps the plain look, on white.
+ */
+function RankTile({ e, block, among, color, defs, lead, rank, got, onOpen }: { e: Entry; block: TileBlock; among: Entry[]; color: string; defs: StatDefLike[]; lead?: string; rank?: string; got: boolean; onOpen: () => void }) {
+  if (e.icon || !isRank(rank)) {
+    return <SmallTile e={e} block={block} among={among} color={color} defs={defs} lead={lead} got={got} shade="var(--card)" onOpen={onOpen} round />;
+  }
+  const { bg, ink } = rankColor(rank!);
+  const symbol = symbolFor(e, block);
+  const have = defs.filter((d) => typeof e.stats?.[d.key] === 'number');
+  const big = have.find((d) => d.key === lead) ?? have[0];
+  const rest = have.filter((d) => d !== big);
+  return (
+    <li className="min-w-0">
+      <button type="button" onClick={onOpen} aria-label={`${e.name}, rank ${rank}${have.length ? ', ' + have.map((d) => `${d.label} ${e.stats?.[d.key]}`).join(', ') : ''}`}
+        className="grid h-full w-full content-start gap-0.5 rounded-xl px-2 py-1.5 text-left transition hover:-translate-y-0.5 hover:ring-2 hover:ring-ink" style={{ background: bg, color: ink }}>
+        <span className="flex items-start justify-between">
+          <span className="text-2xl font-black leading-none">{rank!.trim().toUpperCase()}</span>
+          {symbol && <BlockIcon name={symbol} size={15} strokeWidth={2.4} className="mt-0.5 opacity-80" />}
+        </span>
+        <span className="line-clamp-2 min-h-[2lh] text-xs font-bold leading-tight">{got && <span className="mr-0.5 inline-block align-[-2px]"><GotMark size={12} /></span>}{e.name}</span>
+        {big && (
+          <span className={'flex items-baseline gap-1 ' + (big.key === lead ? 'underline decoration-2 underline-offset-2' : '')}>
+            <span className="text-[10px] font-bold uppercase opacity-80">{statAbbr(big.label)}</span>
+            <span className="text-lg font-black leading-none tabular-nums">{e.stats?.[big.key]}</span>
+          </span>
+        )}
+        {rest.length > 0 && (
+          <span className="flex gap-1.5 text-[10px] leading-tight tabular-nums">
+            {rest.map((d) => <span key={d.key} className={d.key === lead ? 'font-black underline' : ''}><span className="opacity-75">{statAbbr(d.label)}</span> <b>{e.stats?.[d.key]}</b></span>)}
+          </span>
+        )}
       </button>
     </li>
   );
@@ -374,7 +439,9 @@ function ItemLine({ e, block, among, color, defs, lead, tag, got, shade, onOpen 
         <Glyph e={e} block={block} color={color} px={20} />
         <span className="min-w-0 flex-1 truncate text-sm font-bold">{e.name}</span>
         {got && <GotMark size={14} />}
-        {t && <span className="max-w-12 shrink-0 truncate text-[11px] text-muted">{t}</span>}
+        {t && (isRank(t)
+          ? <span className="grid size-5 shrink-0 place-items-center rounded text-[11px] font-black" style={{ background: rankColor(t).bg, color: rankColor(t).ink }} title={`Rank ${t}`}>{t}</span>
+          : <span className="max-w-12 shrink-0 truncate text-[11px] text-muted">{t}</span>)}
         <MiniStats e={e} defs={defs} among={among} color={color} lead={lead} className="shrink-0" />
       </button>
     </li>
