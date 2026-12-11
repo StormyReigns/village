@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChartBarBig, Check, CornerUpLeft, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ChartBarBig, Check, ChevronDown, CornerUpLeft, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon, type RouteOption } from '@/components/app/EntryPanel';
@@ -11,7 +11,7 @@ import { Avatar } from '@/components/Avatar';
 import { Tip } from '@/components/Tip';
 import type { Villager } from '@/components/useVillager';
 import { sharePath } from '@/data/pages/links';
-import { blockThread, buildStream, draftThread, entryThread, resolveThread, threadOf, type ThreadKey } from '@/lib/threads';
+import { blockThread, buildStream, draftThread, entryThread, marketDayOf, resolveThread, streamAt, threadOf, type ThreadKey } from '@/lib/threads';
 import { encodeRefs, insertPick, mentionsIn, mentionToken, plainRefs, refsIn as refs, refToken, splitRefs, typedMark } from '@/lib/refs';
 import { findLinks, linksIn, messageLink, messagePath, VILLAGE_HOSTS, villagePath, youTube } from '@/lib/links';
 import { resolveItem } from '@/data/pages/links';
@@ -613,6 +613,44 @@ function SystemLine({ m, me, live }: { m: ChatMessage; me: Villager | null | und
   );
 }
 
+/** What a notice names: "Eshmel" from "Eshmel is now in the app." (a batch's names a batch, not an entry). */
+const noticeName = (m: ChatMessage) => (m.event?.type === 'batch_published' ? null : m.body.replace(/ (is now in|was updated in|is new in|was removed from|is back in) the app\.?$/, '').trim() || null);
+
+/**
+ * A week's notices from the app as one line (the 2026-12-10 review: a hundred "was updated" lines
+ * made the chat read like a log). "Market Day, Dec 7: 12 updated, 3 new · Eshmel, Iron Sword and
+ * 13 more"; the current week says "so far". Tapping it opens the week's lines, each as before.
+ */
+function WeekLine({ marketDay, notes, me, live }: { marketDay: string; notes: ChatMessage[]; me: Villager | null | undefined; live: WorkshopData }) {
+  const [open, setOpen] = useState(false);
+  const day = new Date(`${marketDay}T12:00:00`);
+  const current = marketDay >= marketDayOf(new Date().toISOString());
+  const batches = notes.filter((m) => m.event?.type === 'batch_published').length;
+  const added = notes.filter((m) => m.event?.type !== 'batch_published' && m.event?.isNew).length;
+  const gone = notes.filter((m) => m.event?.removed).length;
+  const updated = notes.length - batches - added - gone;
+  const counts = [updated && `${updated} updated`, added && `${added} new`, gone && `${gone} removed`, batches && `${batches} ${batches === 1 ? 'batch' : 'batches'} added`].filter(Boolean).join(', ');
+  const names = [...new Set(notes.slice().reverse().map(noticeName).filter((n): n is string => Boolean(n)))];
+  const named = names.slice(0, 3);
+  const last = notes.at(-1)!;
+  return (
+    <li className="px-3 py-1">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+        className="flex w-full items-start gap-2.5 rounded-lg text-left [@media(hover:hover)]:hover:bg-ink/[0.03]">
+        <span className="grid w-8 shrink-0 justify-items-center pt-0.5"><SystemMark size={20} /></span>
+        <span className="min-w-0 flex-1 text-[13px] text-muted">
+          <b className="text-ink">{current ? 'This week' : `Market Day, ${day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`}</b>
+          {': '}{counts} in the app{current ? ' so far' : ''}
+          {named.length > 0 && <> · {named.join(', ')}{names.length > named.length ? ` and ${names.length - named.length} more` : ''}</>}
+          <time dateTime={last.createdAt} title={fullTime(last.createdAt)} className="ml-1.5 text-xs">{timeOf(last.createdAt)}</time>
+        </span>
+        <ChevronDown size={16} className={'mt-0.5 shrink-0 text-muted transition-transform ' + (open ? 'rotate-180' : '')} aria-hidden="true" />
+      </button>
+      {open && <ul className="mt-1 border-l-2 border-line pl-1">{notes.map((m) => <SystemLine key={m.id} m={m} me={me} live={live} />)}</ul>}
+    </li>
+  );
+}
+
 /**
  * A system note in a thread, in detail: what happened, who wrote it and who approved it, and
  * for something published, what changed. Marked as the Village's, never a person's.
@@ -1099,7 +1137,8 @@ export function Stream({ topic, onAll, onFold, bar, className = '', messages, me
   me: Villager | null | undefined; live: WorkshopData; threads: Threads;
   onOpen: (key: ThreadKey) => void;
 }) {
-  const items = useMemo(() => buildStream(messages, threads.byId), [messages, threads.byId]);
+  // A week's "was updated in the app" notices are one line, by Market Day (the 2026-12-10 review).
+  const items = useMemo(() => buildStream(messages, threads.byId, marketDayOf), [messages, threads.byId]);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const last = messages.at(-1);
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
@@ -1127,16 +1166,17 @@ export function Stream({ topic, onAll, onFold, bar, className = '', messages, me
       ) : (
         <ul ref={list} onScroll={onScroll} aria-live="polite" className={WALL_LIST} style={PLAIN}>
           {items.map((x, i) => {
-            const at = x.kind === 'thread' ? x.at : x.m.createdAt;
+            const at = streamAt(x);
             const prev = items[i - 1];
-            const prevAt = prev ? (prev.kind === 'thread' ? prev.at : prev.m.createdAt) : null;
-            const key = x.kind === 'thread' ? x.key : x.m.id;
+            const prevAt = prev ? streamAt(prev) : null;
+            const key = x.kind === 'thread' ? x.key : x.kind === 'week' ? `week:${x.marketDay}` : x.m.id;
             const grouped = x.kind === 'message' && prev?.kind === 'message' && carriesOn(prev.m, x.m);
             return (
               <Fragment key={key}>
                 {(!prevAt || !sameDay(prevAt, at)) ? <DayDivider iso={at} /> : !grouped && <TurnLine />}
                 {x.kind === 'message' ? <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} />
                   : x.kind === 'system' ? <SystemLine m={x.m} me={me} live={live} />
+                  : x.kind === 'week' ? <WeekLine marketDay={x.marketDay} notes={x.notes} me={me} live={live} />
                   : <ThreadCard info={threads.info(x.key)} messages={x.messages} onOpen={() => onOpen(x.key)} />}
               </Fragment>
             );

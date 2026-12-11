@@ -96,6 +96,9 @@ Since 2026-11-12:
   and a site feed read from what the database already records. 20261205000000 (run 2026-11-22; tests:
   supabase/tests/staff-check.mjs).
 
+- **Hiding Matt's test posts** (the 2026-12-10 review, fix 3): 20261206000000 marks 19 of Matt's own test messages
+  in Fortune's Weave's chat as taken back by him (hidden, not deleted; moderators can Restore). Data only, waits on Matt's run.
+
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
   - the new bottom bar and the slim Page top on a real phone, and the iPhone home-swipe gap;

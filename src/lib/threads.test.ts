@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStream, draftThread, entryThread, threadOf } from './threads.ts';
+import { buildStream, draftThread, entryThread, marketDayOf, threadOf } from './threads.ts';
 
 const drafts = new Map([
   ['d-new', { id: 'd-new', cardId: null }],
@@ -28,7 +28,7 @@ test('a publish note is its own line in the chat; a decline note stays in its th
   const published = { ...msg(2, '02', 'card:c-eshmel'), kind: 'system' as const, event: { type: 'published' } };
   const declined = { ...msg(3, '03', 'card:c-eshmel'), kind: 'system' as const, event: { type: 'declined' } };
   const stream = buildStream([msg(1, '01'), published, declined, msg(4, '04', 'card:c-eshmel')], drafts);
-  assert.deepEqual(stream.map((x) => (x.kind === 'thread' ? x.key : `${x.kind}:${x.m.id}`)), ['message:1', 'system:2', 'card:c-eshmel']);
+  assert.deepEqual(stream.map((x) => ('m' in x ? `${x.kind}:${x.m.id}` : x.kind === 'thread' ? x.key : x.kind)), ['message:1', 'system:2', 'card:c-eshmel']);
   const card = stream[2];
   assert.equal(card.kind === 'thread' && card.messages.length, 1);
 });
@@ -37,7 +37,21 @@ test('one card per thread, at its newest message', () => {
   const stream = buildStream([
     msg(1, '01'), msg(2, '02', 'card:c-eshmel'), msg(3, '03'), msg(4, '04', null, 'd-fix'), msg(5, '05'),
   ], drafts);
-  assert.deepEqual(stream.map((x) => (x.kind === 'thread' ? x.key : x.m.id)), [1, 3, 'card:c-eshmel', 5]);
+  assert.deepEqual(stream.map((x) => ('m' in x ? x.m.id : x.kind === 'thread' ? x.key : x.kind)), [1, 3, 'card:c-eshmel', 5]);
   const card = stream[2];
   assert.equal(card.kind === 'thread' && card.messages.length, 2);
+});
+
+test("a week's update notices roll into one line, placed at the newest", () => {
+  const note = (id: number, at: string) => ({ ...msg(id, at), kind: 'system' as const, event: { type: 'published' } });
+  const weekOf = (iso: string) => (iso < '2026-11-01T10:05' ? 'w1' : 'w2');
+  const stream = buildStream([note(1, '01'), msg(2, '02'), note(3, '03'), note(4, '06'), msg(5, '07')], drafts, weekOf);
+  assert.deepEqual(stream.map((x) => ('m' in x ? `${x.kind}:${x.m.id}` : x.kind === 'week' ? `week:${x.notes.length}` : x.key)), ['message:2', 'week:2', 'system:4', 'message:5']);
+});
+
+test('Market Day is the Sunday that ends the week', () => {
+  // Noon, so the reader's time zone can't move the day.
+  assert.equal(marketDayOf('2026-12-10T12:00:00'), '2026-12-13'); // a Thursday
+  assert.equal(marketDayOf('2026-12-13T12:00:00'), '2026-12-13'); // the Sunday itself
+  assert.equal(marketDayOf('2026-12-14T12:00:00'), '2026-12-20'); // the Monday after
 });

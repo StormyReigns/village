@@ -228,6 +228,12 @@ in the app.
     "Declined"), who wrote the Draft and who approved it, and what changed, field by field;
   - in the game's main chat, published ones only, as one ink line: "Eshmel was updated in the
     app · 3:42 PM", which opens the thread.
+    **Rolled up by week** (the 2026-12-10 review: about a hundred of these buried the talk): a week's
+    lines (Monday to Market Day Sunday, in the reader's time zone) are one line, "Market Day, Nov 15:
+    102 updated, 5 removed, 2 batches added in the app · Stoppered Shrine, Aditi's Cave, Nemea Cavern
+    and 101 more", placed at the week's newest; the current week says "This week ... so far". Tapping
+    it opens the week's lines as before. A week with one notice keeps it as it is. (`buildStream`
+    with `marketDayOf` in `src/lib/threads.ts`, `WeekLine` in `chat/Chat.tsx`.)
   Both carry the Village mark (yellow sparkle on ink) instead of a picture. Villagers can't post
   system notes; they don't count toward rate limits or thread message counts.
 - **Before the SQL is run** the chat reads as before: no reactions (trying one says the database

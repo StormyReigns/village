@@ -47,14 +47,37 @@ export function threadOf(m: MessageLike, drafts: Map<string, DraftLike>): Thread
 export type StreamItem<M> =
   | { kind: 'message'; m: M }
   | { kind: 'system'; m: M }
-  | { kind: 'thread'; key: ThreadKey; messages: M[]; at: string };
+  | { kind: 'thread'; key: ThreadKey; messages: M[]; at: string }
+  /** A week's "was updated in the app" notices, rolled into one line (one per Market Day). */
+  | { kind: 'week'; marketDay: string; notes: M[]; at: string };
 
-export function buildStream<M extends MessageLike>(messages: M[], drafts: Map<string, DraftLike>): StreamItem<M>[] {
+/** When an item sits in the chat: its newest message. */
+export const streamAt = <M extends MessageLike>(x: StreamItem<M>) => (x.kind === 'thread' || x.kind === 'week' ? x.at : x.m.createdAt);
+
+/**
+ * The Market Day a moment belongs to: the Sunday that ends its week (Monday to Sunday), as
+ * "YYYY-MM-DD" in the reader's own time zone (Market Day is each Sunday: Countdown.tsx).
+ */
+export function marketDayOf(iso: string): string {
+  const d = new Date(iso);
+  d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function buildStream<M extends MessageLike>(messages: M[], drafts: Map<string, DraftLike>, weekOf?: (iso: string) => string): StreamItem<M>[] {
   const threads = new Map<ThreadKey, M[]>();
+  const weeks = new Map<string, M[]>();
   const items: StreamItem<M>[] = [];
   for (const m of messages) {
     if (m.kind === 'system') {
-      if (m.event?.type === 'published' || m.event?.type === 'batch_published') items.push({ kind: 'system', m });
+      if (m.event?.type !== 'published' && m.event?.type !== 'batch_published') continue;
+      // With weekOf, a week's notices become one line (the 2026-12-10 review: a hundred
+      // "was updated" lines buried the talk). A week with only one keeps it as it is.
+      if (!weekOf) { items.push({ kind: 'system', m }); continue; }
+      const w = weekOf(m.createdAt);
+      const list = weeks.get(w);
+      if (list) list.push(m);
+      else weeks.set(w, [m]);
       continue;
     }
     const key = threadOf(m, drafts);
@@ -64,6 +87,7 @@ export function buildStream<M extends MessageLike>(messages: M[], drafts: Map<st
     else threads.set(key, [m]);
   }
   for (const [key, list] of threads) items.push({ kind: 'thread', key, messages: list, at: list.at(-1)!.createdAt });
-  const last = (x: StreamItem<M>) => (x.kind === 'thread' ? x.messages.at(-1)! : x.m);
+  for (const [marketDay, notes] of weeks) items.push(notes.length === 1 ? { kind: 'system', m: notes[0] } : { kind: 'week', marketDay, notes, at: notes.at(-1)!.createdAt });
+  const last = (x: StreamItem<M>) => (x.kind === 'thread' ? x.messages.at(-1)! : x.kind === 'week' ? x.notes.at(-1)! : x.m);
   return items.sort((a, b) => last(a).createdAt.localeCompare(last(b).createdAt) || last(a).id - last(b).id);
 }
