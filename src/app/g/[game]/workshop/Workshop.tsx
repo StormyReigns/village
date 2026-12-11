@@ -893,7 +893,7 @@ export function Workshop({ game, pages, routes }: {
                     onAnswer={(a) => setForm({ blockId: a.blockId, entryId: a.entryId, question: a.question })} onOpenDraft={setDetail} />
                 ) : (
                   <AppContents pages={current ? [current] : pages} drafts={drafts} query={query} onReorder={live.mod ? reorderBlocks : undefined} focus={form?.entryId ? `${form.blockId}.${form.entryId}` : undefined}
-                    onFix={(blockId, entryId) => setForm({ blockId, entryId })} onAdd={(blockId) => setForm({ blockId })} onSetup={setSetup} onRetype={setRetyping} onPaste={setPasting} onWiki={setWikiFor}
+                    onFix={(blockId, entryId, field) => setForm({ blockId, entryId, field })} onAdd={(blockId) => setForm({ blockId })} onSetup={setSetup} onRetype={setRetyping} onPaste={setPasting} onWiki={setWikiFor}
                     onDrafts={(cardId) => { const d = drafts.find((x) => x.cardId === cardId && isOpen(x)); if (d) setDetail(d.id); }} />
                 )}
               </>
@@ -1538,7 +1538,8 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
   pages: Page[]; drafts: LiveDraft[]; query: string; focus?: string;
   /** Moderators: saves a new order for a Page's Blocks, dragged by the grip at each Block's top left. */
   onReorder?: (pageId: string, blockIds: string[]) => void;
-  onFix: (blockId: string, entryId: string) => void; onAdd: (blockId: string) => void; onDrafts: (cardId: string) => void;
+  /** `field`: open the form on that part (what the entry still needs), the rest folded. */
+  onFix: (blockId: string, entryId: string, field?: string) => void; onAdd: (blockId: string) => void; onDrafts: (cardId: string) => void;
   /** Characters and Items Blocks: open their field setup. Places Blocks: their map. */
   onSetup: (blockId: string) => void;
   /** An empty Block: change its type (ChangeType.tsx). */
@@ -1707,7 +1708,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                         const done = miss.length === 0;
                         return (
                           <li key={e.id}>
-                            <button onClick={() => onFix(b.id, e.id)} aria-label={`Fix ${e.name}${done ? '' : `: needs ${miss.join(', ')}`}`}
+                            <button onClick={() => onFix(b.id, e.id, done ? undefined : c.gap.get(e.id))} aria-label={`Fix ${e.name}${done ? '' : `: needs ${miss.join(', ')}`}`}
                               className={'group flex w-full items-center gap-2.5 rounded-2xl px-2 py-1 text-left hover:bg-card-2 ' + (on ? 'bg-card-2 ring-2 ring-ink' : '')}>
                               <RowPiece entry={e} block={b} color={`var(--${p.tint})`} done={done} />
                               <span className="min-w-0 flex-1">

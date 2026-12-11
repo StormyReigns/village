@@ -7,7 +7,7 @@
 // type's core fields, or when most of the Block's entries already have it.
 
 import type { Block, BlockType, EntryContent, FieldDef } from '../data/pages/types.ts';
-import { DESCRIPTION, FROM, byFields, entriesOf, hasValue, shownFields } from './fields.ts';
+import { DESCRIPTION, FROM, STATS, byFields, entriesOf, hasValue, isCategory, shownFields } from './fields.ts';
 import { STEPS, WRITEUP } from './guides.ts';
 
 /** Each type's core fields. Every group is one need; any field in it meets it. Matched by key or name. */
@@ -59,16 +59,30 @@ export function missingOf(block: Pick<Block, 'type' | 'fields' | 'stats' | 'entr
   return [];
 }
 
-/** Every entry's missing fields, by entry id, and how many are filled in. Header cards aren't counted. */
+/** The entry form's name for the part of the form a field is typed in (EntryForm, CharacterInputs). */
+export function formPart(f: FieldDef): string {
+  if (f.kind === 'chart') return f.key === STATS ? 'stats' : `chart:${f.key}`;
+  if (f.key === DESCRIPTION) return 'description';
+  return isCategory(f) ? `cat:${f.key}` : `section:${f.key}`;
+}
+
+/**
+ * Every entry's missing fields, by entry id, and how many are filled in. Header cards aren't counted.
+ * `gap` is the form part of the first thing missing, so "Needs How to recruit" opens the form right
+ * there with the rest folded away (the 2026-12-10 review).
+ */
 export function completeness(block: Pick<Block, 'type' | 'fields' | 'stats' | 'entries'>) {
   const needs = needsFor(block);
   const missing = new Map<string, string[]>();
+  const gap = new Map<string, string>();
   let done = 0;
   const entries = entriesOf(block) as (EntryContent & { id: string })[];
   for (const e of entries) {
     const m = missingOf(block, needs, e);
     missing.set(e.id, m);
-    if (!m.length) done++;
+    if (!m.length) { done++; continue; }
+    const first = byFields(block) ? needs.find((n) => !n.fields.some((f) => filled(e, f)))?.fields[0] : undefined;
+    gap.set(e.id, first ? formPart(first) : 'description');
   }
-  return { done, total: entries.length, missing };
+  return { done, total: entries.length, missing, gap };
 }

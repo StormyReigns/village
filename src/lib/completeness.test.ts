@@ -19,6 +19,10 @@ test('items need what they do and where to get them, not rare fields like Made f
   assert.equal(c.done, 1);
   assert.deepEqual(c.missing.get('herb'), ['Where to get it']);
   assert.deepEqual(c.missing.get('ore'), ['What it does', 'Where to get it']);
+  // "Needs ..." opens the form on the first thing missing.
+  assert.equal(c.gap.get('herb'), 'section:Where to get it');
+  assert.equal(c.gap.get('ore'), 'section:What it does');
+  assert.equal(c.gap.has('potion'), false);
 });
 
 test('a guide needs Steps or a Write-up, either one', () => {
@@ -41,11 +45,12 @@ test('a field most entries have counts too, and one few have does not', () => {
   assert.ok(labels.includes('Role or class'), 'four of five have a role');
   assert.ok(!labels.includes('Birthday'), 'one of five has a birthday');
   assert.deepEqual(completeness(block).missing.get('e'), ['Role or class']);
+  assert.equal(completeness(block).gap.get('e'), 'cat:Role or class', 'a tag is typed in its own part');
 });
 
 test('checklists need a description, collections a description or any section, and headers are not counted', () => {
   const list: Block = { id: 'l', type: 'checklist', title: 'Last chances', icon: 'Hourglass', entries: [e('x', { description: 'Before chapter 5' }), e('y')] };
-  assert.deepEqual(completeness(list), { done: 1, total: 2, missing: new Map([['x', []], ['y', ['A description']]]) });
+  assert.deepEqual(completeness(list), { done: 1, total: 2, missing: new Map([['x', []], ['y', ['A description']]]), gap: new Map([['y', 'description']]) });
   const places: Block = { id: 'p', type: 'collection', title: 'Places', icon: 'MapPin', entries: [e('cave', { sections: sec({ Loot: 'Gold' }) }), e('band', { header: true })] };
   assert.equal(completeness(places).total, 1);
   assert.equal(completeness(places).done, 1);

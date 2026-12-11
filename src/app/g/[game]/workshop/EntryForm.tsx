@@ -144,7 +144,10 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   const [showAll, setShowAll] = useState(!start.field || !fixing);
   const [focusSection] = useState(() => start.field?.startsWith('section:') ? content.sections.findIndex((s) => s.label === start.field!.slice(8)) : -1);
   const [renamingRoutes, setRenamingRoutes] = useState(false);
-  const show = (part: string) => showAll || start.field === part;
+  // A section kept per route (a unit's Recruit for each lord) brings the Routes part along with it.
+  const perRoute = (part: string) => part === 'routes' && Boolean(start.field?.startsWith('section:'))
+    && Boolean(block?.entries.some((e) => Object.values(e.perRoute ?? {}).flat().some((s) => `section:${s?.label}` === start.field)));
+  const show = (part: string) => showAll || start.field === part || perRoute(part);
   // The part being fixed is highlighted, and is where the form scrolls to.
   const hl = (part: string) => (!showAll && start.field === part ? ' rounded-2xl bg-sun-soft/50 p-2.5 ring-2 ring-sun' : '');
   const fid = (part: string) => (!showAll && start.field === part ? 'fix-focus' : undefined);
