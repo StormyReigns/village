@@ -62,7 +62,9 @@ async function Nav({ params }: { params: LayoutProps<'/g/[game]'>['params'] }) {
   const [game] = withCovers([found]);
   const pages = (await getApp(id)).map((p) => ({
     id: p.id, title: p.title, short: p.short, icon: p.icon, tint: p.tint,
-    count: p.blocks.reduce((n, b) => n + entriesOf(b).length, 0),
+    // What the Page shows at first: spoilers start hidden there ("12 hidden as spoilers"), so they
+    // aren't counted here either (the 2026-12-10 review: Units said 67 here and 55 on the Page).
+    count: p.blocks.reduce((n, b) => n + entriesOf(b).filter((e) => !e.spoiler).length, 0),
   }));
   return <AppNav game={{ id: game.id, shortTitle: game.shortTitle, cover: game.cover }} pages={pages} />;
 }

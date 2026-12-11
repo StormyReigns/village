@@ -146,7 +146,9 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
             {page.blocks.length > 1 && page.blocks.map((b) => (
               <a key={b.id} href={`#${b.id}`} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-card/80 px-2.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
                 {/* Icons only on wider screens, so a phone fits tabs, route and spoilers on one row. */}
-                <span className="hidden sm:inline-flex"><BlockIcon name={b.icon} size={14} /></span>{b.title} {(ready || !b.byRoute) && <span className="text-muted">{entriesOf(b).filter((e) => onRoute(e, ctx.route) && (prefs.spoilers || !e.spoiler)).length}</span>}
+                {/* No count on a Tier list or Planner: it ranks or picks another Block's entries and holds none
+                    itself, so it always said 0 (the 2026-12-10 review: "Unit tiers 0" beside "A, Tier so far"). */}
+                <span className="hidden sm:inline-flex"><BlockIcon name={b.icon} size={14} /></span>{b.title} {(ready || !b.byRoute) && b.type !== 'tierlist' && b.type !== 'planner' && <span className="text-muted">{entriesOf(b).filter((e) => onRoute(e, ctx.route) && (prefs.spoilers || !e.spoiler)).length}</span>}
               </a>
             ))}
             <span className="ml-auto flex items-center gap-1.5">

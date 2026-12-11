@@ -73,7 +73,7 @@ export const STARTER_GAMES: Game[] = [
     platform: 'Nintendo Switch 2',
     releaseDate: '2026-11-05',
     status: 'prelaunch',
-    next: 'The Workshop is open: help build it before launch',
+    next: 'Out now on Switch 2. The Workshop is open: help build its app',
     hue: 'leaf',
     genre: 'Action-adventure',
     shade: 'fantasy',
