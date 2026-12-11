@@ -9,7 +9,7 @@ import { shadeHex, type Shade } from './shades';
 import { PIECE_PATH, PIECE_SPOT, PIECE_VIEWBOX as V } from './piece';
 import { PIECE_CUTOUT_PATH } from './piece-cutout';
 import { OG_ICONS } from './og-icons';
-import { rankColor } from './rank-colors';
+import { metalGradient, metalOf } from './rank-colors';
 
 // The picture Discord (and Messages, Slack...) shows under a shared link: a bold poster in
 // the Page's color with a big faint piece behind it and the Village mark. Discord shows it about a
@@ -192,12 +192,16 @@ export interface RankCardContent {
  * the numbers labeled, so a shared Iron Sword reads at a glance next to a Silver one.
  */
 export async function rankCard({ rank, type, symbol, kicker, title, stats, where }: RankCardContent) {
-  const { bg, ink } = rankColor(rank);
+  // The tile's metal (the same colors as the app's tiles), and a deep tone of it for the symbol and
+  // labels on white, so silver and gold stay readable there too.
+  const metal = metalOf(rank);
+  const ink = metal.ink;
+  const accent = shade(metal.to, ink === '#ffffff' ? -0.1 : -0.5);
   const { fonts, logo } = await ogAssets();
   const [lead, ...rest] = stats;
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', fontFamily: 'Rubik', background: bg, padding: '50px 64px', position: 'relative', color: ink }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', fontFamily: 'Rubik', backgroundImage: metalGradient(metal), padding: '50px 64px', position: 'relative', color: ink }}>
         <div style={{ position: 'absolute', right: -130, bottom: -110, display: 'flex', opacity: 0.12 }}>
           <svg width={640} height={Math.round(640 * V.height / V.width)} viewBox={VIEWBOX}><path d={PIECE_CUTOUT_PATH} fill={ink} /></svg>
         </div>
@@ -210,10 +214,10 @@ export async function rankCard({ rank, type, symbol, kicker, title, stats, where
 
         <div style={{ display: 'flex', alignItems: 'center', marginTop: 30, paddingRight: 230 }}>
           <div style={{ display: 'flex', position: 'relative', flexShrink: 0, marginRight: 40 }}>
-            <OgPiece width={210} fill="white" label={symbol && OG_ICONS[symbol] ? undefined : initials(title)} labelColor={bg} fontSize={56} />
+            <OgPiece width={210} fill="white" label={symbol && OG_ICONS[symbol] ? undefined : initials(title)} labelColor={accent} fontSize={56} />
             {symbol && OG_ICONS[symbol] && (
               <div style={{ display: 'flex', position: 'absolute', left: PIECE_SPOT.x * 210 - 46, top: PIECE_SPOT.y * Math.round(210 * V.height / V.width) - 46 }}>
-                <OgIcon name={symbol} size={92} color={bg} stroke={2.2} />
+                <OgIcon name={symbol} size={92} color={accent} stroke={2.2} />
               </div>
             )}
           </div>
@@ -226,12 +230,12 @@ export async function rankCard({ rank, type, symbol, kicker, title, stats, where
         {lead && (
           <div style={{ display: 'flex', alignItems: 'flex-end', marginTop: 34 }}>
             <div style={{ display: 'flex', flexDirection: 'column', background: 'white', color: INK, borderRadius: 30, padding: '12px 30px', marginRight: 18 }}>
-              <div style={{ display: 'flex', fontSize: 24, fontWeight: 800, color: shade(bg, -0.35) }}>{lead.label.toUpperCase()}</div>
+              <div style={{ display: 'flex', fontSize: 24, fontWeight: 800, color: accent }}>{lead.label.toUpperCase()}</div>
               <div style={{ display: 'flex', fontSize: 84, fontWeight: 800, lineHeight: 1 }}>{lead.value}</div>
             </div>
             {rest.slice(0, 5).map((st) => (
               <div key={st.short} style={{ display: 'flex', flexDirection: 'column', background: 'rgba(255,255,255,0.88)', color: INK, borderRadius: 24, padding: '10px 22px', marginRight: 14 }}>
-                <div style={{ display: 'flex', fontSize: 22, fontWeight: 800, color: shade(bg, -0.35) }}>{st.short}</div>
+                <div style={{ display: 'flex', fontSize: 22, fontWeight: 800, color: accent }}>{st.short}</div>
                 <div style={{ display: 'flex', fontSize: 48, fontWeight: 800, lineHeight: 1 }}>{st.value}</div>
               </div>
             ))}

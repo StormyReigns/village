@@ -11,7 +11,7 @@ import { closest, rank } from '@/lib/search';
 import { byStat, heatFill, statFacts, statAbbr } from '@/lib/stats';
 import { allStatDefs, besideText, chartDefs, isCategory, shownFields, tileFields, toggleOptions, valueOf } from '@/lib/fields';
 import { densityFor, foldSmall, groupOrder, standouts, type Density } from '@/lib/items';
-import { isRank, rankColor, rankStep } from '@/lib/rank-colors';
+import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
 import { FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
@@ -219,16 +219,13 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
               ) : density === 'tiles' ? (
                 // Three rows that scroll sideways, striped white, the set's shade, white, so each
                 // row reads across (Matt, 2026-11-16).
-                // Ranked items (weapons) are tiles of their own, colored by rank, with a gap between.
-                ranked(g.items, rankKey) ? (
-                  <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-3 auto-cols-[6.75rem] gap-1.5 p-0.5">
-                    {g.items.map((e) => <RankTile key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} rank={rankKey ? e.categories[rankKey] : undefined} got={got(e)} onOpen={() => open(e)} />)}
-                  </ScrollRow>
-                ) : (
-                  <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-3 auto-cols-[6.75rem] rounded-xl">
-                    {g.items.map((e, i) => <SmallTile key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} got={got(e)} shade={stripe(i, STRIP_ROWS.tiles, color)} onOpen={() => open(e)} />)}
-                  </ScrollRow>
-                )
+                // Every tile is its own metal tile with a gap between (the 2026-12-11 review): ranked items
+                // (weapons) in their rank's metal, the rest in the neutral one.
+                <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-3 auto-cols-[6.75rem] gap-1.5 p-1">
+                  {ranked(g.items, rankKey)
+                    ? g.items.map((e, i) => <RankTile key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} rank={rankKey ? e.categories[rankKey] : undefined} got={got(e)} order={i} onOpen={() => open(e)} />)
+                    : g.items.map((e) => <SmallTile key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} got={got(e)} onOpen={() => open(e)} />)}
+                </ScrollRow>
               ) : (
                 // Long sets as rows: eight high, striped, scrolling sideways.
                 <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-[repeat(8,auto)] auto-cols-[min(21rem,88%)] rounded-xl">
@@ -371,10 +368,15 @@ function MiniStats({ e, defs, among, color, lead, className = '' }: { e: Entry; 
 }
 
 /** One item in a medium section: its symbol, its name under it, and its numbers, small. */
-function SmallTile({ e, block, among, color, defs, lead, got, shade, onOpen, round = false }: { e: Entry; block: TileBlock; among: Entry[]; color: string; defs: StatDefLike[]; lead?: string; got: boolean; shade: string; onOpen: () => void; round?: boolean }) {
+/** A metal tile's focus mark: an outline, since the tile's own shadows carry its depth. */
+const METAL_FOCUS = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+
+function SmallTile({ e, block, among, color, defs, lead, got, onOpen }: { e: Entry; block: TileBlock; among: Entry[]; color: string; defs: StatDefLike[]; lead?: string; got: boolean; onOpen: () => void }) {
   return (
-    <li className={'min-w-0 ' + (round ? 'overflow-hidden rounded-xl ring-1 ring-line' : '')} style={{ background: shade }}>
-      <button type="button" onClick={onOpen} className="grid h-full w-full content-start justify-items-center gap-1 px-1 py-2 text-center hover:bg-ink/5">
+    <li className="min-w-0">
+      {/* The neutral metal: the same tile as a ranked item's, for items with no rank (Black Magic...). */}
+      <button type="button" onClick={onOpen} data-metal="n" className={'metal grid h-full w-full content-start justify-items-center gap-1 rounded-xl px-1 py-2 text-center ' + METAL_FOCUS}>
+        <span className="metal-shine" aria-hidden="true" />
         <Glyph e={e} block={block} color={color} px={26} />
         <span className="line-clamp-2 w-full text-xs font-bold leading-tight">{got && <span className="mr-0.5 inline-block align-[-2px]"><GotMark size={12} /></span>}{e.name}</span>
         <MiniStats e={e} defs={defs} among={among} color={color} lead={lead} className="justify-center" />
@@ -396,11 +398,10 @@ function ranked(items: Entry[], rankKey?: string) {
  * symbol small in the corner, the name, the first number big (or the one being sorted by) and
  * the rest as a thin labeled row. An item with a picture or no rank keeps the plain look, on white.
  */
-function RankTile({ e, block, among, color, defs, lead, rank, got, onOpen }: { e: Entry; block: TileBlock; among: Entry[]; color: string; defs: StatDefLike[]; lead?: string; rank?: string; got: boolean; onOpen: () => void }) {
+function RankTile({ e, block, among, color, defs, lead, rank, got, order, onOpen }: { e: Entry; block: TileBlock; among: Entry[]; color: string; defs: StatDefLike[]; lead?: string; rank?: string; got: boolean; order: number; onOpen: () => void }) {
   if (e.icon || !isRank(rank)) {
-    return <SmallTile e={e} block={block} among={among} color={color} defs={defs} lead={lead} got={got} shade="var(--card)" onOpen={onOpen} round />;
+    return <SmallTile e={e} block={block} among={among} color={color} defs={defs} lead={lead} got={got} onOpen={onOpen} />;
   }
-  const { bg, ink } = rankColor(rank!);
   const symbol = symbolFor(e, block);
   const have = defs.filter((d) => typeof e.stats?.[d.key] === 'number');
   const big = have.find((d) => d.key === lead) ?? have[0];
@@ -408,7 +409,10 @@ function RankTile({ e, block, among, color, defs, lead, rank, got, onOpen }: { e
   return (
     <li className="min-w-0">
       <button type="button" onClick={onOpen} aria-label={`${e.name}, rank ${rank}${have.length ? ', ' + have.map((d) => `${d.label} ${e.stats?.[d.key]}`).join(', ') : ''}`}
-        className="grid h-full w-full content-start gap-0.5 rounded-xl px-2 py-1.5 text-left transition hover:-translate-y-0.5 hover:ring-2 hover:ring-ink" style={{ background: bg, color: ink }}>
+        data-metal={metalKey(rank)} className={'metal grid h-full w-full content-start gap-0.5 rounded-xl px-2 py-1.5 text-left ' + METAL_FOCUS}
+        // Gold and sheen shimmer now and then, each tile at its own moment.
+        style={{ '--shimmer-delay': `${(order * 1.3) % 7}s` } as React.CSSProperties}>
+        <span className="metal-shine" aria-hidden="true" />
         <span className="flex items-start justify-between">
           <span className="text-2xl font-black leading-none">{rank!.trim().toUpperCase()}</span>
           {symbol && <BlockIcon name={symbol} size={15} strokeWidth={2.4} className="mt-0.5 opacity-80" />}
@@ -440,7 +444,8 @@ function ItemLine({ e, block, among, color, defs, lead, tag, got, shade, onOpen 
         <span className="min-w-0 flex-1 truncate text-sm font-bold">{e.name}</span>
         {got && <GotMark size={14} />}
         {t && (isRank(t)
-          ? <span className="grid size-5 shrink-0 place-items-center rounded text-[11px] font-black" style={{ background: rankColor(t).bg, color: rankColor(t).ink }} title={`Rank ${t}`}>{t}</span>
+          ? <span className="grid size-5 shrink-0 place-items-center rounded text-[11px] font-black" title={`Rank ${t}`}
+              style={{ background: `linear-gradient(135deg, var(--metal-${metalKey(t)}-from), var(--metal-${metalKey(t)}-to))`, color: `var(--metal-${metalKey(t)}-ink)` }}>{t}</span>
           : <span className="max-w-12 shrink-0 truncate text-[11px] text-muted">{t}</span>)}
         <MiniStats e={e} defs={defs} among={among} color={color} lead={lead} className="shrink-0" />
       </button>

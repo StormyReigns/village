@@ -53,10 +53,16 @@ What this means for the design:
     picture) in the Page color, the name under it, and its numbers (the tile's first chart, up
     to four) as small heat-colored boxes, the one being sorted by outlined;
     **ranked items** (weapons with a letter rank and no picture; 2026-12-10 review) are **rank tiles**
-    instead: each its own tile with a gap, in its rank's color, bronze for E up to gold for S
-    (`src/lib/rank-colors.ts`), the rank letter big, the type's symbol small in the corner, the name,
-    the first number big (or the one being sorted by) and the rest as a thin labeled row
-    (`RankTile`). Rows show the rank as a small chip in its color;
+    instead: the rank letter big, the type's symbol small in the corner, the name, the first number big
+    (or the one being sorted by) and the rest as a thin labeled row (`RankTile`). **Metal tiles**
+    (2026-12-11 review): every tile in this look is its own tile with a gap, in a metal: E bronze,
+    D iron, C steel, B silver, A gold, S a pale gold to violet sheen, and items with no rank (Black
+    Magic, materials) a neutral one, so the shelf has one tile style. Each is a diagonal gradient
+    with a light top edge, a soft bottom shadow and a faint brushed grain; pointing at one (or tapping
+    on a phone) lifts it 2px and sweeps a shine across, and A and S shimmer every 7 seconds. Nothing
+    moves under reduced motion. Colors: `src/lib/rank-colors.ts` and the `--metal-*` variables and
+    `metal` style in `globals.css` (a test keeps them equal and checks AA contrast); the share
+    picture uses the same metals. Rows show the rank as a small chip in its metal;
   - **over 60: icon rows**, in eight rows that scroll sideways, striped white and shade in turn: symbol, name, the tile's
     first other tag (a rank) and the same small numbers.
   The header names the small numbers once ("Might · Hit · Weight · Crit"). One Block can mix
