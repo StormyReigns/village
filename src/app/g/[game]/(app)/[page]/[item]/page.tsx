@@ -5,7 +5,7 @@ import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { classKin } from '@/lib/class-fit';
 import { PageView } from '@/components/app/PageView';
-import { clip, entryLinks, findItem, itemParam, mapMentions, resolveItem, shareAnswer, sharePath } from '@/data/pages/links';
+import { clip, entryLinks, findItem, itemParam, mapMentions, previewLine, resolveItem, sharePath } from '@/data/pages/links';
 import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { shadeHex } from '@/lib/shades';
 
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]/[
   // item's where-and-what). A whole Block lists what's inside.
   const names = hit.block.entries.filter((e) => !e.spoiler).map((e, i) => (hit.block.type === 'guide' ? `${i + 1}. ${e.name}` : e.name));
   const description = hit.entry
-    ? shareAnswer(hit.block, hit.entry, routes).text
+    ? previewLine(hit.block, hit.entry, routes)
     : clip([hit.block.intro, `${hit.block.type === 'guide' ? '' : `${hit.block.entries.length} entries: `}${names.join(hit.block.type === 'guide' ? '  ' : ', ')}`].filter(Boolean).join(' '), 300);
   const title = `${name} · ${game.shortTitle}`;
   return {

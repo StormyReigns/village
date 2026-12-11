@@ -85,6 +85,18 @@ What this means for the design:
   one tap. The same button is on the heatmap a stat opens from an item's full view (under the
   ticked "Selected items").
 - The address holds the item, so links and share cards open straight to it.
+- **Shared links** (2026-12-10): a link to one item previews as that item in Discord, Messages and
+  Slack: "Iron Sword · Fortune's Weave", one line ("D-rank Sword · MT 9 · HIT 90 · WT 4 · CRT 0 ·
+  Where to get it: Sold at Dagsion Armorer", `previewLine` in `src/data/pages/links.ts`) and its own
+  picture. That holds for the Share button's address (`/items/iron-sword`) and for the address
+  bar's (`/items?e=weapons-and-magic.iron-sword`): `src/proxy.ts` sends link-preview robots on to the
+  entry's own address, and people stay on the Page as before. The picture
+  (`[page]/[item]/opengraph-image.tsx`): the entry's portrait inside the piece when it has one; a
+  ranked item without one gets the rank card (`rankCard` in `src/lib/og-card.tsx`): its rank's color,
+  bronze for E up to gold for S (`src/lib/rank-colors.ts`), the rank letter big, the type's symbol in
+  the piece, the numbers labeled with the first biggest, and where to get it. Symbols come from
+  `src/lib/og-icons.ts`, made by `node scripts/build-og-icons.ts` (rerun it after adding one to
+  `Icon.tsx`).
 - Each device remembers the view, the grouping and the sort, per Block.
 
 ## The tile

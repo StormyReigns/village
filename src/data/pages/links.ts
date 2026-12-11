@@ -1,5 +1,5 @@
 import type { Block, Entry, Page } from './types';
-import { placeText, statFacts } from '../../lib/stats.ts';
+import { placeText, statAbbr, statFacts } from '../../lib/stats.ts';
 import { STEPS, TIP, WRITEUP, parseSteps, parseWriteup } from '../../lib/guides.ts';
 
 // Clean, shareable addresses for a Block or an entry:
@@ -62,21 +62,23 @@ export function movedPagePath(gameId: string, pages: Page[], moved: Record<strin
 /** A short plain-words summary of an entry, for link previews. Spoilers stay hidden. */
 export function summarize(block: Block, entry: Entry, routeNames: Record<string, string> = {}): { label: string; text: string }[] {
   if (entry.spoiler) return [{ label: 'Spoiler', text: 'Open it in the app to read.' }];
-  const facts: { label: string; text: string }[] = [];
-  if (entry.stat) facts.push({ label: block.statName ?? 'Key fact', text: entry.stat });
+  const numbers: { label: string; text: string }[] = [];
+  if (entry.stat) numbers.push({ label: block.statName ?? 'Key fact', text: entry.stat });
   for (const d of block.stats ?? []) {
     const f = statFacts(d, entry, block.entries);
-    if (f) facts.push({ label: d.label, text: [f.value, placeText(f)].filter(Boolean).join(' · ') });
+    if (f) numbers.push({ label: d.label, text: [f.value, placeText(f)].filter(Boolean).join(' · ') });
   }
-  for (const [k, v] of Object.entries(entry.categories)) facts.push({ label: k, text: v });
+  const words: { label: string; text: string }[] = [];
+  for (const [k, v] of Object.entries(entry.categories)) words.push({ label: k, text: v });
   if (entry.perRoute) {
     for (const [r, ss] of Object.entries(entry.perRoute)) {
       const s = ss?.[0];
-      if (s) facts.push({ label: `${s.label} as ${routeNames[r] ?? r}`, text: s.text });
+      if (s) words.push({ label: `${s.label} as ${routeNames[r] ?? r}`, text: s.text });
     }
   }
-  for (const s of entry.sections) facts.push({ label: s.label, text: s.text.split('\n')[0] });
-  return facts;
+  for (const s of entry.sections) words.push({ label: s.label, text: s.text.split('\n')[0] });
+  // A character is how to get them before their numbers (the share picture shows the first two).
+  return block.type === 'characters' ? [...words, ...numbers] : [...numbers, ...words];
 }
 
 export const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
@@ -136,6 +138,41 @@ export function shareAnswer(block: Block, entry: Entry, routeNames: Record<strin
   const facts = answers.length ? answers : all;
   const text = [answers.length && entry.description ? flat(entry.description) : '', ...facts.map((f) => `${f.label}: ${flat(f.text)}`)];
   return { facts, steps: [], text: clip(text.filter(Boolean).join(' · '), 300) };
+}
+
+/** A list's most useful line: "Also sold by travelling merchants" says less than the shop. */
+const firstLine = (text: string) => {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  return lines.find((l) => !/^also\b/i.test(l)) ?? lines[0] ?? '';
+};
+
+/**
+ * The line under a shared link's title, the words Discord shows above the picture: what it is,
+ * its numbers and its first useful words, without the rankings the app puts beside numbers.
+ *   a weapon: "D-rank Sword · MT 9 · HIT 90 · WT 4 · CRT 0 · Where to get it: Sold at Dagsion Armorer"
+ *   a unit:   "Clan leader · Recruit as Cai: Support 2, Renown 7 · ... · Appears around 5/29. · HP 30 ..."
+ * Every route's line shows, never just one (a link is read by people on all of them).
+ * Guides and spoilers keep shareAnswer's text.
+ */
+export function previewLine(block: Block, entry: Entry, routeNames: Record<string, string> = {}): string {
+  if (entry.spoiler || block.type === 'guide') return shareAnswer(block, entry, routeNames).text;
+  const flat = (s: string) => s.replace(/\s*\n\s*/g, ' ').trim();
+  const cats = entry.categories;
+  const kind = cats.Rank && cats['Weapon type'] ? `${cats.Rank}-rank ${cats['Weapon type']}` : '';
+  const tags = [kind, ...Object.entries(cats)
+    // A yes-or-no tag ("Playable: Playable") says little in a preview.
+    .filter(([k, v]) => k !== v && (!kind || (k !== 'Rank' && k !== 'Weapon type')))
+    .map(([k, v]) => (k === 'Rank' ? `Rank ${v}` : v))];
+  const numbers = [entry.stat ?? '', ...(block.stats ?? []).flatMap((d) => {
+    const v = entry.stats?.[d.key];
+    return typeof v === 'number' ? [`${statAbbr(d.label)} ${v}`] : [];
+  })];
+  const routes = Object.entries(entry.perRoute ?? {}).flatMap(([r, ss]) => (ss?.[0] ? [`${ss[0].label} as ${routeNames[r] ?? r}: ${flat(ss[0].text)}`] : []));
+  const words = [...routes, ...entry.sections.filter((s) => s.text.trim()).slice(0, 3).map((s) => `${s.label}: ${firstLine(s.text)}`)];
+  const about = entry.description ? flat(entry.description) : '';
+  // A character is who they are and how to get them first; a thing is its numbers first.
+  const parts = block.type === 'characters' ? [...tags, ...words, about, ...numbers] : [...tags, ...numbers, ...words, about];
+  return clip(parts.filter(Boolean).join(' · '), 300);
 }
 
 /** Every entry a player can see, as a name and a link, for linking names inside entry text. */

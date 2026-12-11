@@ -1,11 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createElement } from 'react';
 import { ImageResponse } from 'next/og';
+import sharp from 'sharp';
 import type { Tint } from '@/data/pages';
 import { clip } from '@/data/pages/links';
 import { shadeHex, type Shade } from './shades';
 import { PIECE_PATH, PIECE_SPOT, PIECE_VIEWBOX as V } from './piece';
 import { PIECE_CUTOUT_PATH } from './piece-cutout';
+import { OG_ICONS } from './og-icons';
+import { rankColor } from './rank-colors';
 
 // The picture Discord (and Messages, Slack...) shows under a shared link: a bold poster in
 // the Page's color with a big faint piece behind it and the Village mark. Discord shows it about a
@@ -54,6 +58,50 @@ export const logoFile = () => readFile(join(process.cwd(), 'src/lib/og-art', 'lo
 // gives up on slow pictures, and keeps its own copy anyway.
 export const CACHE = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800';
 
+// Entry pictures live in our own storage, often as WebP, which next/og can't draw. They're fetched
+// from there only (no outside sites), with a short wait, and turned into a PNG of the size needed.
+const pictureHosts = () => [process.env.NEXT_PUBLIC_SUPABASE_URL].flatMap((u) => { try { return u ? [new URL(u).host] : []; } catch { return []; } });
+
+/** An entry's picture cut to the piece's outline, on white, as a PNG next/og can draw; or null
+ *  (the piece shows initials instead). next/og can't clip, so sharp does the cutting. */
+export async function pictureData(url: string | undefined, width = 560): Promise<string | null> {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || !pictureHosts().includes(u.host)) return null;
+    const res = await fetch(u, { signal: AbortSignal.timeout(4000) });
+    if (!res.ok || Number(res.headers.get('content-length') ?? 0) > 8_000_000) return null;
+    const height = Math.round(width * V.height / V.width);
+    const outline = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${VIEWBOX}"><path d="${PIECE_PATH}" fill="#fff"/></svg>`);
+    const png = await sharp(Buffer.from(await res.arrayBuffer()))
+      .resize({ width, height, fit: 'cover', position: 'top' })
+      .flatten({ background: '#ffffff' })
+      .composite([{ input: outline, blend: 'dest-in' }])
+      .png().toBuffer();
+    return `data:image/png;base64,${png.toString('base64')}`;
+  } catch {
+    return null;
+  }
+}
+
+/** One of the app's symbols (a weapon type, a faction), as plain SVG for next/og. */
+export function OgIcon({ name, size, color, stroke = 2 }: { name: string; size: number; color: string; stroke?: number }) {
+  const parts = OG_ICONS[name];
+  if (!parts) return null;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+      {parts.map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
+    </svg>
+  );
+}
+
+/** A picture already cut to the piece (pictureData): an entry with its portrait, as in the app. */
+export function OgPicturePiece({ width, image }: { width: number; image: string }) {
+  const height = Math.round(width * V.height / V.width);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={image} width={width} height={height} alt="" style={{ flexShrink: 0 }} />;
+}
+
 export interface Row { name: string; tint: Tint }
 
 export interface CardContent {
@@ -63,6 +111,8 @@ export interface CardContent {
   title: string;
   /** Entries get an icon tile beside the name. */
   icon?: boolean;
+  /** The entry's picture (from pictureData), drawn in the piece instead of initials. */
+  image?: string | null;
   line?: string;
   /** Entries: up to two answers, in white boxes. */
   facts?: { label: string; text: string }[];
@@ -97,17 +147,112 @@ const titleSize = (t: string, icon: boolean) => {
   return n <= 12 ? 120 : n <= 18 ? 96 : n <= 26 ? 76 : 62;
 };
 
-export async function villageCard({ tint, shade: genre, kicker, title, icon = false, line, facts = [], steps = [], tip, rows = [], more = 0 }: CardContent) {
-  const color = shadeHex(tint, genre);
-  const dark = shade(color, -0.3);
-  const shown = rows.slice(0, 4);
-  const stepsShown = steps.length === 4 ? steps : steps.slice(0, 3);
-  const extra = more + rows.length - shown.length;
+async function ogAssets() {
   const [body, bold, logo] = await Promise.all([fontFile('Rubik-Bold.ttf'), fontFile('Rubik-ExtraBold.ttf'), logoFile()]);
   const fonts = [
     body && { name: 'Rubik', data: body, weight: 700 as const },
     bold && { name: 'Rubik', data: bold, weight: 800 as const },
   ].filter((f): f is NonNullable<typeof f> => Boolean(f));
+  return { fonts, logo };
+}
+
+/** The top line of every picture: what it is on the left, the Village mark on the right. */
+function TopLine({ kicker, logo, color = 'white' }: { kicker: string; logo: string | null; color?: string }) {
+  return (
+    <div style={{ display: 'flex', flexShrink: 0, alignItems: 'center', fontSize: 34, fontWeight: 800, color }}>
+      <div style={{ display: 'flex', flexGrow: 1, opacity: 0.85 }}>{clip(kicker, 48)}</div>
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <div style={{ display: 'flex', width: 64, height: 64, borderRadius: 16, background: 'white', alignItems: 'center', justifyContent: 'center', marginRight: 14 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {logo && <img src={logo} width={54} height={49} alt="" />}
+        </div>
+        <div style={{ display: 'flex', fontSize: 32 }}>Village</div>
+      </div>
+    </div>
+  );
+}
+
+export interface RankCardContent {
+  /** E to S. */
+  rank: string;
+  /** "Sword": a word under the name, and its symbol (symbol) in the piece. */
+  type?: string;
+  symbol?: string;
+  kicker: string;
+  title: string;
+  /** The numbers, in the Block's order: the first is drawn biggest (a weapon's Might). */
+  stats: { label: string; short: string; value: number }[];
+  /** One more line in a white box: where to get it. */
+  where?: string;
+}
+
+/**
+ * The picture for a ranked item with no picture of its own (a weapon): the card takes its rank's
+ * color, bronze for E to gold for S, with the rank letter big, the type's symbol in the piece and
+ * the numbers labeled, so a shared Iron Sword reads at a glance next to a Silver one.
+ */
+export async function rankCard({ rank, type, symbol, kicker, title, stats, where }: RankCardContent) {
+  const { bg, ink } = rankColor(rank);
+  const { fonts, logo } = await ogAssets();
+  const [lead, ...rest] = stats;
+  return new ImageResponse(
+    (
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', fontFamily: 'Rubik', background: bg, padding: '50px 64px', position: 'relative', color: ink }}>
+        <div style={{ position: 'absolute', right: -130, bottom: -110, display: 'flex', opacity: 0.12 }}>
+          <svg width={640} height={Math.round(640 * V.height / V.width)} viewBox={VIEWBOX}><path d={PIECE_CUTOUT_PATH} fill={ink} /></svg>
+        </div>
+        {/* The rank, big, top right under the Village mark. */}
+        <div style={{ position: 'absolute', right: 70, top: 118, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ display: 'flex', fontSize: 30, fontWeight: 800, opacity: 0.8, letterSpacing: 4 }}>RANK</div>
+          <div style={{ display: 'flex', fontSize: 230, fontWeight: 800, lineHeight: 0.9 }}>{rank}</div>
+        </div>
+        <TopLine kicker={kicker} logo={logo} color={ink} />
+
+        <div style={{ display: 'flex', alignItems: 'center', marginTop: 30, paddingRight: 230 }}>
+          <div style={{ display: 'flex', position: 'relative', flexShrink: 0, marginRight: 40 }}>
+            <OgPiece width={210} fill="white" label={symbol && OG_ICONS[symbol] ? undefined : initials(title)} labelColor={bg} fontSize={56} />
+            {symbol && OG_ICONS[symbol] && (
+              <div style={{ display: 'flex', position: 'absolute', left: PIECE_SPOT.x * 210 - 46, top: PIECE_SPOT.y * Math.round(210 * V.height / V.width) - 46 }}>
+                <OgIcon name={symbol} size={92} color={bg} stroke={2.2} />
+              </div>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', fontWeight: 800, fontSize: titleSize(title, true), lineHeight: 1.02, letterSpacing: -1 }}>{clip(title, 30)}</div>
+            {type && <div style={{ display: 'flex', fontSize: 40, fontWeight: 800, opacity: 0.85, marginTop: 8 }}>{rank}-rank {type}</div>}
+          </div>
+        </div>
+
+        {lead && (
+          <div style={{ display: 'flex', alignItems: 'flex-end', marginTop: 34 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', background: 'white', color: INK, borderRadius: 30, padding: '12px 30px', marginRight: 18 }}>
+              <div style={{ display: 'flex', fontSize: 24, fontWeight: 800, color: shade(bg, -0.35) }}>{lead.label.toUpperCase()}</div>
+              <div style={{ display: 'flex', fontSize: 84, fontWeight: 800, lineHeight: 1 }}>{lead.value}</div>
+            </div>
+            {rest.slice(0, 5).map((st) => (
+              <div key={st.short} style={{ display: 'flex', flexDirection: 'column', background: 'rgba(255,255,255,0.88)', color: INK, borderRadius: 24, padding: '10px 22px', marginRight: 14 }}>
+                <div style={{ display: 'flex', fontSize: 22, fontWeight: 800, color: shade(bg, -0.35) }}>{st.short}</div>
+                <div style={{ display: 'flex', fontSize: 48, fontWeight: 800, lineHeight: 1 }}>{st.value}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {where && (
+          <div style={{ display: 'flex', alignSelf: 'flex-start', marginTop: 22, fontSize: 32, fontWeight: 700, background: 'rgba(255,255,255,0.22)', borderRadius: 999, padding: '10px 24px' }}>{wclip(where, 60)}</div>
+        )}
+      </div>
+    ),
+    { ...OG_SIZE, fonts: fonts.length ? fonts : undefined, headers: { 'Cache-Control': CACHE } },
+  );
+}
+
+export async function villageCard({ tint, shade: genre, kicker, title, icon = false, image, line, facts = [], steps = [], tip, rows = [], more = 0 }: CardContent) {
+  const color = shadeHex(tint, genre);
+  const dark = shade(color, -0.3);
+  const shown = rows.slice(0, 4);
+  const stepsShown = steps.length === 4 ? steps : steps.slice(0, 3);
+  const extra = more + rows.length - shown.length;
+  const { fonts, logo } = await ogAssets();
 
   return new ImageResponse(
     (
@@ -118,21 +263,10 @@ export async function villageCard({ tint, shade: genre, kicker, title, icon = fa
         </div>
 
         {/* The top line, with the Village mark on the right so a shared card says where it's from. */}
-        <div style={{ display: 'flex', flexShrink: 0, alignItems: 'center', fontSize: 34, fontWeight: 800 }}>
-          <div style={{ display: 'flex', flexGrow: 1, opacity: 0.85 }}>{clip(kicker, 48)}</div>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            {/* On a white tile, so the logo's colors hold up on any Page color. */}
-            <div style={{ display: 'flex', width: 64, height: 64, borderRadius: 16, background: 'white', alignItems: 'center', justifyContent: 'center', marginRight: 14 }}>
-              {/* next/og draws plain <img> only. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {logo && <img src={logo} width={54} height={49} alt="" />}
-            </div>
-            <div style={{ display: 'flex', fontSize: 32 }}>Village</div>
-          </div>
-        </div>
+        <TopLine kicker={kicker} logo={logo} />
         <div style={{ display: 'flex', flexShrink: 0, alignItems: 'center', marginTop: icon ? 28 : 18 }}>
           {icon && (
-            <div style={{ display: 'flex', marginRight: 44 }}><OgPiece width={260} fill="white" label={initials(title)} labelColor={color} fontSize={64} /></div>
+            <div style={{ display: 'flex', marginRight: 44 }}>{image ? <OgPicturePiece width={260} image={image} /> : <OgPiece width={260} fill="white" label={initials(title)} labelColor={color} fontSize={64} />}</div>
           )}
           <div style={{ display: 'flex', fontWeight: 800, fontSize: titleSize(title, icon), lineHeight: 1.02, letterSpacing: -1 }}>{clip(title, 44)}</div>
         </div>
