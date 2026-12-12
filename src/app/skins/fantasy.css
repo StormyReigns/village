@@ -159,8 +159,8 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, [style*="display: no
   --ink: var(--fx-ink-dark);
   --muted: #5b4d2e;
 }
-/* Glass inside a dark bar has light words again. */
-[data-skin="fantasy"] :is(.bg-ink, .bg-ink\/80, .bg-ink\/85, .bg-ink\/90, .bg-ink\/95) :is(.bg-card, .bg-card-2, .surface, .pop, .btn-quiet) { --ink: var(--fx-ink); }
+/* Glass inside a dark bar, or on the dim behind a sheet (an entry's panel), has light words again. */
+[data-skin="fantasy"] :is(.bg-ink, .bg-ink\/20, .bg-ink\/25, .bg-ink\/30, .bg-ink\/45, .bg-ink\/50, .bg-ink\/60, .bg-ink\/70, .bg-ink\/80, .bg-ink\/85, .bg-ink\/90, .bg-ink\/95) :is(.bg-card, .bg-card-2, .surface, .pop, .btn-quiet) { --ink: var(--fx-ink); }
 
 /* Words and lines in a Page's color take its light shade, so they read on the dark. */
 [data-skin="fantasy"] .text-berry { color: var(--berry-lit); }

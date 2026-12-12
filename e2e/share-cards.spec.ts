@@ -67,3 +67,31 @@ test('every Block page has a real, dated share card', async ({ request }, info) 
   }
   expect(problems, problems.join('\n')).toEqual([]);
 });
+
+// "Copy as image": a literal picture of the entry, copied where the browser allows it, else saved as a file.
+test('Copy as image puts a real PNG on the clipboard', async ({ page, context }, info) => {
+  test.skip(info.project.name !== 'desktop', 'computers copy; phones download (the next test)');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/g/fortunes-weave/units/alexandra');
+  await page.getByRole('button', { name: 'Share Alexandra' }).first().click();
+  await page.getByRole('button', { name: 'Copy as image' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Copied, paste it in Discord' })).toBeVisible({ timeout: 30_000 });
+  const size = await page.evaluate(async () => {
+    const items = await navigator.clipboard.read();
+    const item = items.find((i) => i.types.includes('image/png'));
+    return item ? (await item.getType('image/png')).size : 0;
+  });
+  expect(size, 'PNG bytes on the clipboard').toBeGreaterThan(20_000);
+});
+
+test('Download image saves a real PNG where pictures can’t be copied', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'once, at phone width');
+  await page.goto('/g/fortunes-weave/items/bakul');
+  await page.getByRole('button', { name: 'Share Bakul' }).first().click();
+  const download = page.waitForEvent('download', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Download image' }).click();
+  const file = await (await download).path();
+  const bytes = (await import('node:fs')).readFileSync(file);
+  expect(bytes.subarray(1, 4).toString(), 'a PNG file').toBe('PNG');
+  expect(bytes.length, 'PNG bytes').toBeGreaterThan(20_000);
+});

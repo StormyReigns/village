@@ -1,5 +1,6 @@
 'use client';
 
+import { useCapturing } from '@/components/capture/capturing';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -52,7 +53,9 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   const me = useVillager();
   const data = useVideos(cardId, me?.id);
   const dock = useDock();
-  const [more, setMore] = useState(false);
+  const [shownMore, setMore] = useState(false);
+  // A picture of it (Copy as image) shows every video.
+  const more = useCapturing() || shownMore;
   const [adding, setAdding] = useState(false);
   const infos = useVideoInfos(data.videos.map((v) => v.youtubeId));
   if (!cardId || data.state === 'missing' || data.state === 'offline') return null;
@@ -86,7 +89,8 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   const hidden = rest.length - shownRest.length;
 
   return (
-    <section aria-label={heading} className={'grid gap-2 ' + className}>
+    // With no videos yet it only offers "Add a video": a picture of the card (Copy as image) leaves it out.
+    <section aria-label={heading} data-capture-hide={videos.length ? undefined : true} className={'grid gap-2 ' + className}>
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted" style={color ? { color: wordColor(color) } : undefined}>{heading}</h3>
       {size === 'big' && top && <VideoCard v={top} {...shared} />}
       {shownRest.length > 0 && (
@@ -98,7 +102,7 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-capture-hide className="flex flex-wrap items-center gap-2">
         {hidden > 0 && (
           <button type="button" onClick={() => setMore(true)} className="btn-quiet rounded-full px-3 py-1.5 text-sm font-bold">
             {hidden} more {hidden === 1 ? 'video' : 'videos'}
@@ -261,7 +265,7 @@ function VideoCard({ v, me, data, canRemove, onClose }: Shared & { v: LiveVideo;
                 onClick={async () => say((await data.vote(v.id, -1)) ?? '')} />
             </>
           )}
-          <a href={watchUrl(v.youtubeId, v.start)} target="_blank" rel="noopener noreferrer"
+          <a data-capture-hide href={watchUrl(v.youtubeId, v.start)} target="_blank" rel="noopener noreferrer"
             className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-bold text-muted hover:text-ink">
             Watch on YouTube <ExternalLink size={13} aria-hidden="true" />
           </a>
@@ -352,9 +356,9 @@ function useMinutesLeft(createdAt: string | null): number {
 function Vote({ on, signedIn, label, icon, onClick }: { on: boolean; signedIn: boolean; label: string; icon: React.ReactNode; onClick: () => void }) {
   const cls = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold ' + (on ? 'bg-signal text-ink' : 'btn-quiet');
   if (!signedIn) {
-    return <SignInLink className={cls} what="vote on videos">{icon} {label}</SignInLink>;
+    return <span data-capture-hide className="contents"><SignInLink className={cls} what="vote on videos">{icon} {label}</SignInLink></span>;
   }
-  return <button type="button" aria-pressed={on} onClick={onClick} className={cls}>{icon} {label}</button>;
+  return <button data-capture-hide type="button" aria-pressed={on} onClick={onClick} className={cls}>{icon} {label}</button>;
 }
 
 /** "Sign in" that comes back to this exact spot (the open entry is in the address). */

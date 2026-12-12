@@ -71,7 +71,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   const sheet = block.entries.length > 0 && block.type !== 'guide' && block.type !== 'tierlist' && block.type !== 'planner';
   const add = block.type !== 'tierlist' && block.type !== 'planner';
   return (
-    <section id={block.id} aria-labelledby={`${block.id}-title`} className="app-block min-w-0 scroll-mt-20 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
+    <section id={block.id} data-capture aria-labelledby={`${block.id}-title`} className="app-block min-w-0 scroll-mt-20 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
       {/* One slim row: the Block's name and its tools. Its intro is read out but not shown, to keep
           the entries near the top. While searching, the box takes the name's place. */}
       <div className="flex items-center gap-2">
@@ -81,7 +81,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
           {intro && <p className="sr-only">{intro}</p>}
         </div>
         {boxOpen && (
-          <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-card-2 pl-3 pr-1 ring-1 ring-line focus-within:ring-2 focus-within:ring-sky">
+          <label data-capture-hide className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-card-2 pl-3 pr-1 ring-1 ring-line focus-within:ring-2 focus-within:ring-sky">
             <Search size={15} className="shrink-0 text-muted" aria-hidden="true" />
             <input type="search" autoFocus enterKeyHint="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Escape') closeSearch(); }} placeholder={hint ?? ''} aria-label={`Search ${block.title}`}
@@ -92,23 +92,23 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
           </label>
         )}
         {hint && !boxOpen && !reading && (
-          <Tip text={`Search ${block.title}`} tint={ctx.tint} className="shrink-0">
+          <span data-capture-hide className="contents"><Tip text={`Search ${block.title}`} tint={ctx.tint} className="shrink-0">
             <button type="button" onClick={() => setSearching(true)} aria-label={`Search ${block.title}`}
               className="grid size-8 place-items-center rounded-full text-muted ring-1 ring-line transition hover:text-ink hover:ring-ink">
               <Search size={15} aria-hidden="true" />
             </button>
-          </Tip>
+          </Tip></span>
         )}
         {/* Download as a spreadsheet (docs/blocks/spreadsheets.md). */}
         {sheet && !reading && <SheetButton block={block} ctx={ctx} />}
         {!reading && <ShareButton path={withVersion(sharePath(ctx.gameId, ctx.page, block), version)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint} />}
         {add && !reading && (
-          <Tip text={`Know something missing from ${block.title}? Add it in the Workshop`} tint={ctx.tint} className="shrink-0">
+          <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it in the Workshop`} tint={ctx.tint} className="shrink-0">
             <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
               className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
               <Plus size={15} aria-hidden="true" /><span className="hidden sm:inline">Add</span>
             </Link>
-          </Tip>
+          </Tip></span>
         )}
       </div>
       {updatedSince && <p role="status" className="mt-1 text-xs font-bold text-muted">Updated since this link was shared</p>}
@@ -356,7 +356,7 @@ function Timeline({ block, ctx }: { block: Block; ctx: BlockContext }) {
           return (
             <li key={e.id} id={`${block.id}-${e.id}`} className="relative scroll-mt-20">
               <span className="absolute -left-12 top-3"><Piece size={44} color={`var(--${ctx.tint})`}>{e.order === 0 ? '★' : e.order}</Piece></span>
-              <article className="group rounded-2xl bg-card-2 p-4 ring-1 ring-line">
+              <article data-capture className="group rounded-2xl bg-card-2 p-4 ring-1 ring-line">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     {part && <p className={`text-xs font-bold uppercase tracking-wide ${t.text}`}>{part}</p>}

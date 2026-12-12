@@ -1,5 +1,6 @@
 'use client';
 
+import { useCapturing } from '@/components/capture/capturing';
 import { useMemo, useState } from 'react';
 import { ChevronDown, EyeOff, LayoutGrid, LayoutList, Lock, Table2 } from 'lucide-react';
 import type { Block, Choice, Entry, Route } from '@/data/pages';
@@ -155,7 +156,9 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
  *  the rest a tap away. Before tags had lists, a band's own header card did this, and tapping
  *  opened it; a Block that still has one keeps working. */
 function BandHeader({ tier, header, choice, block, count, tint, onOpen }: { tier: string; header?: Entry; choice?: Choice; block: Block; count: number; tint: BlockContext['tint']; onOpen: (e: Entry) => void }) {
-  const [more, setMore] = useState(false);
+  const [opened, setMore] = useState(false);
+  // A picture of it (Copy as image) shows each band's details.
+  const more = useCapturing() || opened;
   // The header card's first filled field in the card's order (Fortune's Weave: "Level 20 · Renown 4 ·
   // Specialty License"), else its description.
   const first = header && shownFields(block).filter((f) => !isCategory(f) && f.kind !== 'chart' && f.kind !== 'tier').map((f) => valueOf(header, f).text).find(Boolean);

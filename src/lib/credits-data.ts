@@ -28,6 +28,16 @@ export async function entryCredits(gameId: string, cardId: string | undefined): 
   return error ? [] : cardBuilders((data ?? []) as unknown as CreditRow[]);
 }
 
+/** Everyone whose change to any of these entries reached the app (a whole Block), the latest first. */
+export async function blockCredits(gameId: string, cardIds: string[]): Promise<Credit[]> {
+  'use cache';
+  cacheTag(appTag(gameId));
+  cacheLife('hours');
+  if (!supabaseConfigured || !cardIds.length) return [];
+  const { data, error } = await db().from('drafts').select(AUTHOR).in('card_id', cardIds.slice(0, 300)).eq('status', 'stable').limit(1000);
+  return error ? [] : cardBuilders((data ?? []) as unknown as CreditRow[]);
+}
+
 /** Founding Builder numbers, as [profile id, number] pairs. */
 export async function foundingNumbers(gameIds: string[]): Promise<[string, number][]> {
   'use cache';

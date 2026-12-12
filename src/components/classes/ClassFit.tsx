@@ -1,5 +1,6 @@
 'use client';
 
+import { useCapturing } from '@/components/capture/capturing';
 import { useMemo, useState } from 'react';
 import { EntryLink } from '@/components/app/Peek';
 import { EyeOff } from 'lucide-react';
@@ -71,7 +72,9 @@ function ClassesFor({ kin, rows, routed, entry, cast, color }: { kin: Kin; rows:
   const [opened, setOpened] = useState<Set<string>>(() => new Set());
   const inBand = (opened.has(band) ? routed : rows).filter((r) => !band || r.band === band);
   const fits = classesFor(entry.stats, cast, inBand, kin.defs, by);
-  const shown = all ? fits : fits.slice(0, 3);
+  // A picture of it (Copy as image) shows them all.
+  const capturing = useCapturing();
+  const shown = all || capturing ? fits : fits.slice(0, 3);
   const name = entry.name || 'them';
   const stat = by.startsWith('stat:') ? kin.defs.find((d) => `stat:${d.key}` === by) : undefined;
   // Classes in this band the player can't see yet: spoilers on their route.
@@ -81,7 +84,7 @@ function ClassesFor({ kin, rows, routed, entry, cast, color }: { kin: Kin; rows:
     <section className="mt-4" aria-label={`${kin.title} for ${name}`}>
       <div className="flex flex-wrap items-center gap-2">
         <Heading color={color}>{kin.title} for {name}</Heading>
-        <label className="ml-auto">
+        <label data-capture-hide className="ml-auto">
           <span className="sr-only">Rank by</span>
           <select value={stat ? by : 'strengths'} onChange={(e) => { setBy(e.target.value); setAll(false); }}
             className="rounded-full bg-card-2 px-2.5 py-1 text-xs font-bold ring-1 ring-line">
@@ -121,7 +124,7 @@ function ClassesFor({ kin, rows, routed, entry, cast, color }: { kin: Kin; rows:
         </ul>
       )}
       {fits.length > 3 && (
-        <button type="button" onClick={() => setAll(!all)} className="mt-2 text-xs font-bold text-muted underline underline-offset-2 hover:text-ink">
+        <button data-capture-hide type="button" onClick={() => setAll(!all)} className="mt-2 text-xs font-bold text-muted underline underline-offset-2 hover:text-ink">
           {all ? 'Show the top 3' : `Show all ${fits.length} in ${band || kin.title}`}
         </button>
       )}

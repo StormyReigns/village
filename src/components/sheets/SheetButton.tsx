@@ -116,7 +116,7 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
   );
   const choice = 'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-card-2 focus-visible:bg-card-2';
   return (
-    <div ref={box} className="relative shrink-0">
+    <div ref={box} data-capture-hide className="relative shrink-0">
       {/* No tooltip while the menu is open: it would sit over the menu's title. */}
       {open ? trigger : <Tip text={`Download ${block.title} as a spreadsheet`} tint={ctx.tint}>{trigger}</Tip>}
       {open && (

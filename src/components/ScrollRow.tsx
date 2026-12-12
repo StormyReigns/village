@@ -62,10 +62,10 @@ export function ScrollRow({ as: Tag = 'div', className = '', label, role, progre
     // min-w-0: inside a grid or flex column the row scrolls, rather than widening the column.
     <div className="relative min-w-0">
       <Tag ref={ref as never} aria-label={label} role={role} className={'chip-strip overflow-x-auto ' + className} style={fadeMask('horizontal', more.left, more.right)}>{children}</Tag>
-      {more.left && <button type="button" onClick={() => go(-1)} aria-label="Scroll left" className={arrow + ' -left-2'}><ChevronLeft size={18} aria-hidden="true" /></button>}
-      {more.right && <button type="button" onClick={() => go(1)} aria-label="Scroll right" className={arrow + ' -right-2'}><ChevronRight size={18} aria-hidden="true" /></button>}
+      {more.left && <button data-capture-hide type="button" onClick={() => go(-1)} aria-label="Scroll left" className={arrow + ' -left-2'}><ChevronLeft size={18} aria-hidden="true" /></button>}
+      {more.right && <button data-capture-hide type="button" onClick={() => go(1)} aria-label="Scroll right" className={arrow + ' -right-2'}><ChevronRight size={18} aria-hidden="true" /></button>}
       {progress && along.seen < 1 && (
-        <div aria-hidden="true" className="mx-auto mt-1.5 h-0.75 w-20 overflow-hidden rounded-full bg-ink/10">
+        <div data-capture-hide aria-hidden="true" className="mx-auto mt-1.5 h-0.75 w-20 overflow-hidden rounded-full bg-ink/10">
           <div className="h-full rounded-full bg-ink/45" style={{ width: `${along.seen * 100}%`, marginLeft: `${along.at * (1 - along.seen) * 100}%` }} />
         </div>
       )}

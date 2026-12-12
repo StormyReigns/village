@@ -9,7 +9,7 @@ moderators' queue), `src/app/api/discord-invite/[code]/route.ts` (asks Discord a
 kept for a day) · **Database:** `supabase/migrations/20261111000000_discord_posts.sql` (run) and
 `20261111120000_communities.sql`, both reviewed by the hub. Share cards (Part 3): `src/lib/share-card.ts`,
 `og-share.tsx`, `share-facts.ts`, `og-answer.tsx`, `answer-layout.ts`, `share-version.ts`, `discord-embed.ts`, `share-embed.ts`,
-`src/app/og/`, `ShareButton.tsx`.
+`src/app/og/`, `ShareButton.tsx`, `src/components/capture/`.
 
 Not a Block: two parts that connect a game's app to the Discord servers its players already
 use. Written up here with the Blocks because it's built like one.
@@ -213,10 +213,26 @@ great. What a shared link shows:
   `/embed/page|tiers|plans/…` (`src/lib/share-more.ts`). Linked from the head (`discordEmbedIcons` in
   `src/lib/site.ts`), since Next.js only writes meta and link tags there. Under 3,000 bytes; the Open
   Graph tags stay as the fallback.
-- **Share image**: every Block's and entry's share button opens a small menu, "Copy link" (phones:
-  "Share link") and "Share image". Phones share the card picture as a file with the link as text;
-  computers copy the picture ("Image copied. Paste it in Discord"); where neither works, it opens
-  in a new tab. The picture is fetched when the menu opens, so the share stays inside the tap.
+- **The share menu** on every Block and entry: "Copy link" (phones: "Share link"), "Copy as image" (phones,
+  and browsers that can't copy pictures: "Download image"), and "Share card" (the summary card picture: shared as
+  a file on phones, copied on computers, else opened in a new tab).
+- **Copy as image** (Matt, 2026-12-12: "a full, literal picture of it"; `src/components/capture/capture.ts`, with
+  modern-screenshot): the real component the page shows, in the current skin, copied into a hidden frame 800px
+  wide that loads the site's own styles, so phones and computers make the same picture; drawn at 2x. The element
+  is the nearest `data-capture` around the button (a Block's panel, a character's card, an entry's sheet, an open
+  guide). Controls are left out (`data-capture-hide`: share and nav buttons, counters, Suggest a fix, votes,
+  Mark as got...). Folded parts open while it's taken (`useCapturing` in `capturing.ts`: See all, more videos,
+  a band's details, all the classes that fit), then fold back; spoilers stay covered. Scrolling parts are let out
+  to full length; sideways rows of chips wrap; sideways grids keep the page's fade. Over 2,400px, it's cut with a
+  fade and "Continued in Village". A slim footer: the Village mark, the game, "Built by …" and "Updated …"
+  (`/api/share-footer/…`, the same as the share card). Fonts and pictures are waited for. Pictures from other
+  sites load with CORS (our storage and YouTube thumbnails allow it), else through `/api/picture`, our own proxy
+  for a short list of picture hosts (YouTube, Discord's CDN, Google avatars, our storage); any that still fail are
+  named in the message. A playing YouTube video (an iframe) is left out. Says "Copied, paste it in Discord", or
+  what failed. About 2 to 4 seconds. Checked in `e2e/share-cards.spec.ts` (a PNG on the clipboard on a computer,
+  a saved PNG on a phone).
+  - Known gap: a picture's layout follows the 800px frame, but parts that are drawn by measuring the screen in
+    code (not CSS) keep their on-screen size.
 - **Speed**: Discord allows 10 seconds for the page and pictures together. Portraits are small
   (72 to 170 px), fetched together with a 2.5 s deadline, cached for days; the whole card has 6 s
   before it falls back. A card takes about 0.1 to 0.4 s once portraits are cached, under 2 s cold.

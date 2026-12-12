@@ -85,17 +85,17 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
     const go = (e: Entry) => set(`${block.id}.${e.id}`, 'replace');
     const hidden = entry.spoiler && !ctx.spoilers;
     return (
-      <div ref={top} className="mt-3 scroll-mt-16">
+      <div ref={top} data-capture className="mt-3 scroll-mt-16">
         <div className="flex items-center gap-1">
-          <button type="button" onClick={close} className="-ml-1 inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-bold text-muted hover:bg-card-2 hover:text-ink">
+          <button data-capture-hide type="button" onClick={close} className="-ml-1 inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-bold text-muted hover:bg-card-2 hover:text-ink">
             <ArrowLeft size={16} aria-hidden="true" /> All guides
           </button>
-          <span className="ml-auto text-xs font-bold text-muted">{along.length > 1 && `${at + 1} of ${along.length}`}</span>
+          <span data-capture-hide className="ml-auto text-xs font-bold text-muted">{along.length > 1 && `${at + 1} of ${along.length}`}</span>
           {/* This guide's own link, always in view: it's what gets pasted in Discord or attached elsewhere. */}
           <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, entry)} title={entry.name} what="guide" tint={ctx.tint} />
-          <button type="button" onClick={() => prev && go(prev)} disabled={!prev} aria-label={prev ? `Previous: ${prev.name}` : 'Previous'}
+          <button data-capture-hide type="button" onClick={() => prev && go(prev)} disabled={!prev} aria-label={prev ? `Previous: ${prev.name}` : 'Previous'}
             className="grid size-10 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronLeft size={20} aria-hidden="true" /></button>
-          <button type="button" onClick={() => next && go(next)} disabled={!next} aria-label={next ? `Next: ${next.name}` : 'Next'}
+          <button data-capture-hide type="button" onClick={() => next && go(next)} disabled={!next} aria-label={next ? `Next: ${next.name}` : 'Next'}
             className="grid size-10 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={20} aria-hidden="true" /></button>
         </div>
         <article className="mt-2 rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5">
@@ -109,7 +109,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
             <GuideCard entry={entry} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} spoilers={ctx.spoilers} videoAddTo={after} />
           )}
         </article>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <div data-capture-hide className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <Link href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${entry.id}`}
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
             <Pencil size={14} aria-hidden="true" /> Fix this guide

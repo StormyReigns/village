@@ -76,8 +76,8 @@ export function HiddenNote({ offRoute, spoilers, ctx }: { offRoute: number; spoi
       {offRoute > 0 && <>{offRoute} more on other routes than {lord}&apos;s. </>}
       {spoilers > 0 && (
         <>
-          {spoilers} hidden as spoilers. <button onClick={ctx.onShowSpoilers} className="font-bold text-leaf underline underline-offset-2">Show them</button>
-          {ctx.onShowAllSpoilers && <> · <button onClick={ctx.onShowAllSpoilers} className="font-bold text-muted underline underline-offset-2 hover:text-ink">Show spoilers everywhere</button></>}
+          {spoilers} hidden as spoilers. <button data-capture-hide onClick={ctx.onShowSpoilers} className="font-bold text-leaf underline underline-offset-2">Show them</button>
+          {ctx.onShowAllSpoilers && <span data-capture-hide> · <button onClick={ctx.onShowAllSpoilers} className="font-bold text-muted underline underline-offset-2 hover:text-ink">Show spoilers everywhere</button></span>}
         </>
       )}
     </p>

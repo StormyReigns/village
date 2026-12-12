@@ -273,18 +273,18 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
   return (
     // Clipped, so a card on its way out never widens the page.
     <div className="-mx-1 mt-3 overflow-hidden px-1 py-px">
-    <div ref={card} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+    <div ref={card} data-capture onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       className={'touch-pan-y rounded-2xl bg-card p-4 ring-1 ring-line ' + (enter === 1 ? 'card-in-right' : enter === -1 ? 'card-in-left' : 'card-in')}>
       <div className="flex items-center gap-1">
-        <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">{n} of {of}</p>
+        <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted"><span data-capture-hide>{n} of {of}</span></p>
         {/* Always shown: "quiet" hides it on computers until you point at a card, which suits lists, not one profile. */}
         <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="character" tint={ctx.tint} />
-        <button type="button" onClick={() => onGo(prev!, -1)} disabled={!prev} aria-label={prev ? `Back to ${prev.name}` : 'Back'} className={arrow}><ChevronLeft size={18} aria-hidden="true" /></button>
-        <button type="button" onClick={() => onGo(next!, 1)} disabled={!next} aria-label={next ? `On to ${next.name}` : 'Next'} className={arrow}><ChevronRight size={18} aria-hidden="true" /></button>
+        <button data-capture-hide type="button" onClick={() => onGo(prev!, -1)} disabled={!prev} aria-label={prev ? `Back to ${prev.name}` : 'Back'} className={arrow}><ChevronLeft size={18} aria-hidden="true" /></button>
+        <button data-capture-hide type="button" onClick={() => onGo(next!, 1)} disabled={!next} aria-label={next ? `On to ${next.name}` : 'Next'} className={arrow}><ChevronRight size={18} aria-hidden="true" /></button>
       </div>
       <div className="mx-auto mt-1 max-w-xl">
         <CharacterCard entry={e} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} />
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        <div data-capture-hide className="mt-5 flex flex-wrap items-center gap-2">
           {recruited !== undefined && (
             <button type="button" onClick={onRecruit} aria-pressed={recruited}
               className={'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1 ' + (recruited ? 'bg-leaf text-white ring-leaf' : 'ring-line hover:ring-leaf')}>

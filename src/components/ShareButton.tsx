@@ -1,10 +1,26 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, ImageIcon, Link2, Share2, X } from 'lucide-react';
+import { Camera, Check, Download, ImageIcon, Link2, Share2, X } from 'lucide-react';
 import { Tip } from './Tip';
 import { SkinPortal } from './SkinPortal';
 import { cardImagePath } from '@/lib/share-version';
+import type { CaptureFooter } from '@/components/capture/capture';
+
+/** Where a share path's picture footer comes from: /g/a/b/c?v=x → /api/share-footer/a/b/c. */
+const footerPath = (path: string) => cardImagePath(path)?.replace(/^\/og\//, '/api/share-footer/').replace(/\?.*$/, '') ?? null;
+
+/** Saves a picture as a file: the fallback where pictures can't be copied (phones, some browsers). */
+function saveFile(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 
 /**
  * Shares a link to a place on the site: the phone's own share menu on phones, a copied link on
@@ -65,13 +81,15 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
   const image = cardImagePath(path);
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const footer = useRef<Promise<CaptureFooter> | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const png = useRef<Blob | null>(null);
   const loading = useRef<Promise<Blob> | null>(null);
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
+    const t = setTimeout(() => setToast(null), toast.startsWith('!') ? 6000 : 2600);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -95,6 +113,12 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
       png.current = null;
       loading.current = fetch(image).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); });
       loading.current.then((b) => { png.current = b; }).catch(() => { loading.current = null; });
+      // And the picture's footer (who built it, when it changed), and the capture code, ready for Copy as image.
+      const fp = footerPath(path);
+      footer.current = (fp ? fetch(fp).then((r) => (r.ok ? r.json() : null)) : Promise.resolve(null))
+        .then((f) => ({ game: f?.game ?? '', builtBy: f?.builtBy ?? null, updated: f?.updated ?? null }))
+        .catch(() => ({ game: '' }));
+      import('@/components/capture/capture').catch(() => undefined);
     }
     setOpen(!open);
   };
@@ -109,8 +133,43 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
     if (done === 'copied') setToast('Image copied. Paste it in Discord');
   };
 
+  // Copy as image: a literal picture of the Block or entry around this button, as the page shows it.
+  const canCopyImage = () => typeof ClipboardItem !== 'undefined' && Boolean(navigator.clipboard?.write) && !window.matchMedia('(pointer: coarse)').matches;
+  const asImage = async () => {
+    setOpen(false);
+    const target = box.current?.closest<HTMLElement>('[data-capture]');
+    if (!target) { setToast('!Couldn’t find what to picture here'); return; }
+    setBusy(true);
+    setToast('Making the picture…');
+    const name = `${(title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'village')}-village.png`;
+    const made = (async () => {
+      const { captureElement } = await import('@/components/capture/capture');
+      return captureElement(target, await (footer.current ?? Promise.resolve({ game: '' })));
+    })();
+    try {
+      if (canCopyImage()) {
+        // Started inside the tap, with the picture to follow (Safari needs it this way).
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': made.then((r) => r.blob) })]);
+      } else {
+        saveFile((await made).blob, name);
+      }
+      const r = await made;
+      const copied = canCopyImage();
+      const missing = r.failed.length ? ` Pictures from ${r.failed.join(', ')} couldn’t be included.` : '';
+      setToast((copied ? 'Copied, paste it in Discord' : 'Image saved. Attach it in Discord') + (r.cut ? ' (cut short, it’s very long)' : '') + missing);
+      if (r.failed.length) console.warn('[copy as image] pictures left out:', r.failed);
+    } catch (err) {
+      const why = err instanceof DOMException && err.name === 'NotAllowedError' ? 'this browser didn’t allow copying a picture. Try Download image on your phone, or another browser'
+        : err instanceof Error ? err.message : 'something went wrong';
+      console.warn('[copy as image]', err);
+      setToast(`!Couldn’t make the picture: ${why}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const phone = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-  const copied = Boolean(toast);
+  const copied = Boolean(toast) && !busy && !toast?.startsWith('!');
   const choice = 'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-card-2 focus-visible:bg-card-2';
   const trigger = (
     <button type="button" onClick={toggle} aria-label={`Share ${title}`} aria-expanded={image ? open : undefined} aria-haspopup={image ? 'dialog' : undefined}
@@ -120,7 +179,7 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
   );
 
   return (
-    <div ref={box} className={'relative shrink-0 ' + className}>
+    <div ref={box} data-capture-hide className={'relative shrink-0 ' + className}>
       {open ? trigger : <Tip text={`Share this ${what}. It shows a preview card where you paste it`} tint={tint}>{trigger}</Tip>}
       {open && image && (
         <>
@@ -136,15 +195,19 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
               <Link2 size={20} className="mt-0.5 shrink-0 text-sky" aria-hidden="true" />
               <span><span className="block font-bold">{phone ? 'Share link' : 'Copy link'}</span><span className="block text-xs text-muted">Shows a preview card where you paste it</span></span>
             </button>
+            <button type="button" onClick={asImage} disabled={busy} className={choice}>
+              {canCopyImage() ? <Camera size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" /> : <Download size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" />}
+              <span><span className="block font-bold">{canCopyImage() ? 'Copy as image' : 'Download image'}</span><span className="block text-xs text-muted">A picture of it exactly as it looks here</span></span>
+            </button>
             <button type="button" onClick={picture} className={choice}>
               <ImageIcon size={20} className="mt-0.5 shrink-0 text-plum" aria-hidden="true" />
-              <span><span className="block font-bold">Share image</span><span className="block text-xs text-muted">{phone ? 'Send the card picture to an app' : 'Copies the card picture, to paste in Discord'}</span></span>
+              <span><span className="block font-bold">Share card</span><span className="block text-xs text-muted">{phone ? 'Send the summary card to an app' : 'Copies the summary card, to paste in Discord'}</span></span>
             </button>
           </div>
         </>
       )}
       {/* Drawn over the whole page, so a card or sheet around the button can't clip or move it. */}
-      {toast && <SkinPortal><span role="status" className="pop fixed bottom-24 left-1/2 z-[95] -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-4 py-2 text-sm font-bold text-white shadow-lg sm:bottom-8">{toast}</span></SkinPortal>}
+      {toast && <SkinPortal><span role="status" className={'pop fixed bottom-24 left-1/2 z-[95] w-max max-w-[min(90vw,32rem)] -translate-x-1/2 rounded-2xl px-4 py-2 text-center text-sm font-bold text-white shadow-lg sm:bottom-8 ' + (toast.startsWith('!') ? 'bg-berry' : 'bg-ink')}>{toast.replace(/^!/, '')}</span></SkinPortal>}
     </div>
   );
 }

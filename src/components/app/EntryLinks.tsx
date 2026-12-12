@@ -1,5 +1,6 @@
 'use client';
 
+import { useCapturing } from '@/components/capture/capturing';
 import { createContext, useContext, useState } from 'react';
 import { EntryLink } from './Peek';
 import type { Route } from '@/data/pages';
@@ -30,11 +31,13 @@ export const LINKS_SHOWN = 8;
 /** A row of linked pieces, the first few and then "See all 40" (and back to fewer). */
 export function LinkRow({ items }: { items: { key: string; node: React.ReactNode }[] }) {
   const [all, setAll] = useState(false);
-  const shown = all ? items : items.slice(0, LINKS_SHOWN);
+  // A picture of it (Copy as image) shows them all.
+  const capturing = useCapturing();
+  const shown = all || capturing ? items : items.slice(0, LINKS_SHOWN);
   return (
     <ul className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
       {shown.map((x) => <li key={x.key}>{x.node}</li>)}
-      {items.length > LINKS_SHOWN && (
+      {items.length > LINKS_SHOWN && !capturing && (
         <li>
           <button type="button" onClick={() => setAll(!all)} aria-expanded={all}
             className="rounded-full px-3 py-1 text-xs font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">

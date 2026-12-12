@@ -192,16 +192,16 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
-      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={entry.name} onClick={(e) => e.stopPropagation()}
+      <div ref={box} data-capture tabIndex={-1} role="dialog" aria-modal="true" aria-label={entry.name} onClick={(e) => e.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
-        <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
+        <div data-capture-hide className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <div className="flex items-center gap-1 px-4 pt-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted">{block.title}{at >= 0 && ` · ${at + 1} of ${list.length}`}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-muted">{block.title}{at >= 0 && <span data-capture-hide>{` · ${at + 1} of ${list.length}`}</span>}</p>
           <span className="ml-auto" />
           <ShareButton path={sharePath} title={entry.name} what="entry" className="mr-1" />
-          <button onClick={() => prev && onGo(prev)} disabled={!prev} aria-label="Previous" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronLeft size={18} aria-hidden="true" /></button>
-          <button onClick={() => next && onGo(next)} disabled={!next} aria-label="Next" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={18} aria-hidden="true" /></button>
-          <button onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
+          <button data-capture-hide onClick={() => prev && onGo(prev)} disabled={!prev} aria-label="Previous" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronLeft size={18} aria-hidden="true" /></button>
+          <button data-capture-hide onClick={() => next && onGo(next)} disabled={!next} aria-label="Next" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={18} aria-hidden="true" /></button>
+          <button data-capture-hide onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
         </div>
 
         <div className="thin-scroll min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-3">
@@ -239,7 +239,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
           )}
 
           {gotKey && (
-            <button type="button" onClick={() => { toggleTick(gotKey); setSnapGot(!got); }} role="checkbox" aria-checked={got}
+            <button data-capture-hide type="button" onClick={() => { toggleTick(gotKey); setSnapGot(!got); }} role="checkbox" aria-checked={got}
               className="mt-4 inline-flex items-center gap-2.5 rounded-full py-1 pl-1 pr-4 text-sm font-bold ring-1 ring-line hover:ring-leaf">
               {/* A piece as the tick box: solid with a check once you have it, the split outline until then. */}
               <Piece size={34} color="var(--leaf)" outline={!got} snap={got && snapGot}>{got ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : null}</Piece>
@@ -248,7 +248,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
           )}
 
           {people && (
-            <button type="button" onClick={() => toggleTick(recruitKey)} aria-pressed={ticks.has(recruitKey)}
+            <button data-capture-hide type="button" onClick={() => toggleTick(recruitKey)} aria-pressed={ticks.has(recruitKey)}
               className={'mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1 ' + (ticks.has(recruitKey) ? 'bg-leaf text-white ring-leaf' : 'ring-line hover:ring-leaf')}>
               <Check size={15} aria-hidden="true" /> {ticks.has(recruitKey) ? 'Recruited' : 'Mark as recruited'}
             </button>
@@ -257,7 +257,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
           {entry.source && <p className="mt-6 text-xs text-muted">Source: {entry.source}</p>}
           <BuiltBy builders={builders} />
           <Tip text="Opens a Draft with this entry filled in. Change what's wrong; villagers check it" tint="leaf" className="mt-4">
-            <Link href={`/g/${gameId}/workshop?fix=${block.id}.${entry.id}`} className="btn-primary inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
+            <Link data-capture-hide href={`/g/${gameId}/workshop?fix=${block.id}.${entry.id}`} className="btn-primary inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
               <Hammer size={15} aria-hidden="true" /> Suggest a fix
             </Link>
           </Tip>
