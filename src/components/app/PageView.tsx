@@ -33,7 +33,6 @@ import { TINT } from './tint';
 import { AllQuestions, AskFromSearch, QuestionBar, type QPage } from '@/components/questions/Questions';
 import { CommunitiesCard } from '@/components/communities/Communities';
 import { LaunchCard } from './LaunchCard';
-import { SkinSwitch } from '@/components/SkinSwitch';
 
 /**
  * A game counts as still being built (its front page says so, with what needs help) until it has this
@@ -363,9 +362,6 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
       <Link href={`/g/${game.id}/credits`} className="mx-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card hover:text-ink">
         <Users size={14} aria-hidden="true" /> Credits: who built this app
       </Link>
-
-      {/* The look (docs/skins.md). Computers have it under the sidebar. */}
-      <SkinSwitch gameId={game.id} className="justify-center pb-2 lg:hidden" />
     </div>
     </PeekProvider>
   );

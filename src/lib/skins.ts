@@ -6,8 +6,8 @@ export type Skin = 'clean' | 'pixel' | 'fantasy';
 
 export const SKINS: { id: Skin; label: string; hint: string }[] = [
   { id: 'clean', label: 'Clean', hint: 'The standard look' },
-  { id: 'pixel', label: 'Pixel', hint: 'Framed windows, pixel pieces and headings, for pixel-art games' },
-  { id: 'fantasy', label: 'Fantasy', hint: 'Enchanted glass under a night sky, gem pieces and engraved names, for fantasy adventures' },
+  { id: 'pixel', label: 'Pixel', hint: 'A wooden menu over a pixel sky, for pixel-art games' },
+  { id: 'fantasy', label: 'Fantasy', hint: 'Enchanted glass under a night sky, for fantasy adventures' },
 ];
 
 const IDS = SKINS.map((s) => s.id) as string[];

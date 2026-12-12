@@ -7,6 +7,7 @@ import { AppNav } from '@/components/app/AppNav';
 import { AccountButton } from '@/components/AccountButton';
 import { TopBar } from '@/components/Logo';
 import { GameShade } from '@/components/GameShade';
+import { LookMenu } from '@/components/LookMenu';
 import { WorkshopButton } from '@/components/PageLinks';
 import { withCovers } from '@/lib/pictures';
 import { entriesOf } from '@/lib/fields';
@@ -35,7 +36,8 @@ export default function AppLayout({ children, params }: LayoutProps<'/g/[game]'>
   );
 }
 
-/** The ink bar: the game's name (back to the app's front page), the Workshop and your account. */
+/** The ink bar: the game's name (back to the app's front page) with the Look menu beside it, the Workshop and your
+ *  account. */
 async function Bar({ params }: { params: LayoutProps<'/g/[game]'>['params'] }) {
   const { game: id } = await params;
   const game = await findGame(id);
@@ -52,8 +54,11 @@ async function Bar({ params }: { params: LayoutProps<'/g/[game]'>['params'] }) {
       {game && (
         <>
           <span className="hidden h-6 w-px bg-white/20 sm:block" aria-hidden="true" />
-          {/* Two short lines on a phone rather than "Fortu…" (review, 2026-11-20). */}
-          <Link href={`/g/${id}`} className="game-name line-clamp-2 min-w-0 text-sm font-bold leading-tight sm:truncate sm:text-base">{game.shortTitle}</Link>
+          {/* Two short lines on a phone rather than "Fortu…" (review, 2026-11-20). The chevron beside it opens
+              Look, this device's skin for the game (docs/skins.md). */}
+          <LookMenu gameId={id}>
+            <Link href={`/g/${id}`} className="game-name min-w-0 sm:truncate">{game.shortTitle}</Link>
+          </LookMenu>
         </>
       )}
     </TopBar>

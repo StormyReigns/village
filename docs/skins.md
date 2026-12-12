@@ -4,7 +4,7 @@
 whole world after the Valley Almanac · **Chat:** `Village · Skins` ·
 **Code:** the `[data-skin="pixel"]` section at the end of `src/app/globals.css`, `src/lib/skins.ts` (the list and the
 device's choice), `src/components/GameShade.tsx` (puts the skin on a game's screens before they're drawn),
-`src/components/SkinSwitch.tsx` and `useSkin.ts`, the pixel piece in `src/lib/piece-pixel.ts` (made by
+`src/components/LookMenu.tsx` and `useSkin.ts`, the pixel piece in `src/lib/piece-pixel.ts` (made by
 `scripts/build-pixel-piece.ts`, drawn by `Piece.tsx`), tooltips in `Tip.tsx`. Pixel pieces at every size: `/lab/brand`.
 Tests: `src/lib/skins.test.ts`
 
@@ -23,13 +23,14 @@ Page's accent), reading text in Rubik, the layout and every behaviour.
 `--line`, `--paper`, the Page tints and the corner sizes) at its world, so every screen changes at once, then
 styles the few shared pieces of the frame: windows (`.app-block`, `.surface`, `.pop`), buttons, the top bar
 (`.top-bar`), the Page bar and sidebar, tooltips, and Items' metal tiles. A new skin is one more
-`[data-skin="..."]` section in `globals.css` and one line in `SKINS` (`src/lib/skins.ts`).
+`[data-skin="..."]` section (in `globals.css`, or its own file in `src/app/skins/` as Fantasy does) and one line in
+`SKINS` (`src/lib/skins.ts`). The second skin, Fantasy, has its own spec: `docs/skins-fantasy.md`.
 
 ## The moment
 
 | | Playing a pixel-art game (primary) | Trying it out |
 |---|---|---|
-| **Trigger** | Game paused mid-session, looking something up | Spots "Look: Pixel" at the end of the app home or in the sidebar |
+| **Trigger** | Game paused mid-session, looking something up | Spots the chevron beside the game's name in the top bar |
 | **State** | Curious, wants back to the game; the app should feel like part of it | Playful |
 | **Done looks like** | The answer, found as fast as in the clean look, in a screen that matches the game | Sees the whole app change at once, and can switch back in one tap |
 | **Time** | 10 to 30 seconds | A few seconds |
@@ -98,9 +99,11 @@ script if the piece's outline changes.
 
 ## How it's chosen
 
-- **Slice 1 (built):** each player picks for each game, on their device: "Look: Clean · Pixel" at the end of the app
-  home (phones) and under the sidebar (computers). Remembered as `village:<game>:skin`. A tiny script in the page
-  puts the choice on the game's screens before they're drawn, so there's no flash of the clean look.
+- **Slice 1 (built):** each player picks for each game, on their device, from "Look" (Clean, Pixel, Fantasy): a
+  chevron beside the game's name in the top bar, on every screen of the app, phones and computers alike (moved there
+  2026-12-12 from the end of the app home and the sidebar). The menu stays open while you try the looks. Remembered
+  as `village:<game>:skin`. A tiny script in the page puts the choice on the game's screens before they're drawn, so
+  there's no flash of the clean look.
 - **Slice 2 (needs SQL, not built):** a game's Builders set its default look in Game settings ("Pixel suits
   pixel-art games"), sent as a setup Draft like the rest. A `skin` column on `games` (checked against our list),
   `ship_game` taught to accept it, and the Workshop's previews drawn in it. A player's own pick still wins.

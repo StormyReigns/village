@@ -2,12 +2,12 @@
 
 **Status:** built 2026-12-12 · **Code:** `src/app/skins/fantasy.css` (loaded by the game app's layout), its
 drawings made by `scripts/build-fantasy-art.ts`, `wordColor()` in `src/lib/skins.ts`, the gem facets in
-`src/components/Piece.tsx`, pop-ups that keep the skin in `src/components/SkinPortal.tsx`, Cinzel in
-`src/app/layout.tsx`. Smoke test: `e2e/smoke.spec.ts` ("the fantasy skin is on before the app starts").
-How skins work in general: `docs/skins.md`.
+`src/components/Piece.tsx`, pop-ups that keep the skin in `src/components/SkinPortal.tsx`, the glints on
+headings in `src/components/FantasySparks.tsx`, Cinzel in `src/app/layout.tsx`, the Look menu in
+`src/components/LookMenu.tsx`. Smoke test: `e2e/smoke.spec.ts`. How skins work in general: `docs/skins.md`.
 
-An optional look for players of fantasy adventures and RPGs (Skyrim, Zelda, FFXIV, Fire Emblem): "Look: Clean ·
-Pixel · Fantasy". Its world is **a mage's codex under a night sky**.
+An optional look for players of fantasy adventures and RPGs (Skyrim, Zelda, FFXIV, Fire Emblem): "Look" (Clean,
+Pixel, Fantasy), the chevron beside the game's name in the top bar. Its world is **a mage's codex under a night sky**.
 
 ## What fantasy menus taught us (review, 2026-12-12)
 
@@ -31,8 +31,8 @@ Pixel · Fantasy". Its world is **a mage's codex under a night sky**.
 | Ink, cards, lines become moonlit parchment on night glass (text 13:1, muted 7:1) | Each Page's hue (lifted for words) |
 | Pieces are gems: a lit facet, a shaded facet, a rim of light, a glow in their color; ink pieces are obsidian | Reading text in Rubik |
 | Top bar: deepest night with a gold rule; sidebar and Page bar: lit slab plus a star for the current Page | Reduced motion means no motion |
-| Spoilers lie under drifting mist; tooltips are dark glass with a gold roof | |
-| Motion: stars twinkle, a piece turning solid flares with light | |
+| Spoilers lie under drifting mist (two seamless layers drifting against each other); tooltips are dark glass with a gold roof | |
+| Motion: stars twinkle, a piece turning solid flares with light, and now and then a heading catches a glint | |
 
 **Words in Page colors.** On the dark, Page colors are too deep for words, so the skin sets `--words-lift: 50%` and
 lifts them halfway to white (`text-berry` and friends, and any inline color through `wordColor()`). In the clean
@@ -47,7 +47,15 @@ canvas (what a phone shows when it over-scrolls) turns night only while a game's
 no text below 4.5:1 and no icon below 3:1, except disabled arrows and the outlined tier letters C and D (2.4 to
 2.8:1 by the formula, but drawn with a thick dark outline, so they read).
 
+**Rare magic on headings** (`src/components/FantasySparks.tsx`, Matt 2026-12-12: "subtle, almost at random, low
+frequency"): every 8 to 18 seconds, at no set time, light lands on one heading on screen: a little gold star that
+blooms and turns, or four motes that rise off the letters. One at a time, gone in under two seconds, drawn in a layer
+of its own so the headings are never touched; never with reduced motion or in a hidden tab.
+
+**The mist** (2026-12-12): the first version showed hard seams across a wide spoiler bar (the Classes Block), three or
+four sections moving together. The noise was drawn over a region 20% bigger than its tile, so it repeated out of step
+with the tile. Each mist tile now draws its noise over exactly the tile, stitched to meet itself at the edges.
+
 ## Open
 
 - A game-wide default (Builders pick "Fantasy suits this game") waits for skins slice 2.
-- A one-line pointer to this file belongs in `docs/skins.md` once the Pixel chat is done with it.

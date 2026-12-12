@@ -44,13 +44,17 @@ const stars = (w: number, count: number, sparkles: number) => {
   return s + '</svg>';
 };
 
-// Mist: soft noise in moonlit lavender, thin in places so the dark shows through. Tiles sideways as it drifts.
-const mist = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='120'>
-  <filter id='m' x='0' y='0'>
-    <feTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='3' seed='4' stitchTiles='stitch'/>
-    <feColorMatrix values='0 0 0 0 .78 0 0 0 0 .74 0 0 0 0 .95 0 0 0 1.4 -.45'/>
+// Mist: soft noise in moonlit lavender, thin in places so the dark shows through, stretched into sideways wisps.
+// It tiles as it drifts, so the noise must wrap: the filter's region is exactly the tile (by default it's 20% bigger,
+// and the noise then repeats out of step with the tile, which showed as hard seams across a wide spoiler bar), and
+// stitchTiles bends the noise to meet itself at the tile's edges. Two layers of different sizes drift against each
+// other, so no repeat lines up.
+const mist = (w: number, h: number, seed: number, alpha: number) => `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>
+  <filter id='m' filterUnits='userSpaceOnUse' x='0' y='0' width='${w}' height='${h}'>
+    <feTurbulence type='fractalNoise' baseFrequency='.006 .028' numOctaves='3' seed='${seed}' stitchTiles='stitch'/>
+    <feColorMatrix values='0 0 0 0 .78 0 0 0 0 .74 0 0 0 0 .95 0 0 0 ${alpha} -.45'/>
   </filter>
-  <rect width='240' height='120' filter='url(#m)'/>
+  <rect width='${w}' height='${h}' filter='url(#m)'/>
 </svg>`;
 
 const star = `<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='-6 -6 12 12'>
@@ -67,7 +71,8 @@ const art: Record<string, string> = {
   'fx-corner-br': corner('translate(26 26) scale(-1 -1)'),
   'fx-stars-a': stars(320, 26, 2),
   'fx-stars-b': stars(460, 30, 3),
-  'fx-mist': mist,
+  'fx-mist': mist(600, 80, 4, 1),
+  'fx-mist-2': mist(420, 64, 11, 0.8),
   'fx-star': star,
   'fx-gem': shape(PIECE_PATH),
 };
