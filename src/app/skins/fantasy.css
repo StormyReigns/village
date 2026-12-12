@@ -209,10 +209,10 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, [style*="display: no
   background-image: linear-gradient(180deg, #08061a, #130e30);
   box-shadow: inset 0 -1px 0 var(--gold-line), 0 1px 0 rgb(0 0 0 / 0.5), 0 10px 30px -12px rgb(0 0 0 / 0.7);
 }
+/* No glow on the name: its box cuts it to two lines on phones (one on computers) and would crop a glow into a box. */
 [data-skin="fantasy"] .top-bar .game-name {
   color: var(--gold-hi);
   letter-spacing: 0.03em;
-  text-shadow: 0 0 14px rgb(246 223 164 / 0.35);
 }
 
 /* ---- Navigation. The sidebar's Pages are a list of sigils; the one you're on is a lit slab of its realm's
