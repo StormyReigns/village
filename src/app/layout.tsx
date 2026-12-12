@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Rubik } from "next/font/google";
+import { Pixelify_Sans, Rubik } from "next/font/google";
 import "./globals.css";
 import { VideoDock } from "@/components/videos/VideoDock";
 import { ServiceWorker } from "@/components/ServiceWorker";
@@ -8,6 +8,9 @@ import { getGames } from "@/lib/games-data";
 
 // One family for everything (brand rules in CLAUDE.md): heavy for names, regular for reading.
 const rubik = Rubik({ variable: "--font-rubik", subsets: ["latin"] });
+// The Pixel skin's headings and names (docs/skins.md), the one exception. Not preloaded: the browser only
+// fetches it when a page in that skin shows it.
+const pixel = Pixelify_Sans({ variable: "--font-pixel", subsets: ["latin"], preload: false });
 
 export const metadata: Metadata = {
   // Previews (Discord, Messages) need full addresses for their images.
@@ -31,7 +34,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Every game, from the database (docs/games.md), for the parts of the site that run in the browser. Cached.
   const games = await getGames();
   return (
-    <html lang="en" className={`${rubik.variable} h-full antialiased`}>
+    <html lang="en" className={`${rubik.variable} ${pixel.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <GamesProvider games={games}>
         {children}

@@ -52,3 +52,16 @@ test('the fix form opens from a "Needs ..." prompt', async ({ page }) => {
   await shoot(page, 'fix-form');
   expect(errors, 'console errors in the Workshop').toEqual([]);
 });
+
+test('the pixel skin is on before the app starts, with no console errors', async ({ page }) => {
+  const errors = watch(page);
+  // This device picked Pixel for the game earlier (docs/skins.md).
+  await page.addInitScript(() => localStorage.setItem('village:fortunes-weave:skin', JSON.stringify('pixel')));
+  await page.goto('/g/fortunes-weave/units');
+  await expect(page.locator('#units')).toBeVisible();
+  await expect(page.locator('[data-skin="pixel"]')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Pixel', pressed: true, includeHidden: true }).first()).toBeAttached();
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await shoot(page, 'units-pixel');
+  expect(errors, 'console errors in the pixel skin').toEqual([]);
+});

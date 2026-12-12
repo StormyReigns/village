@@ -9,6 +9,7 @@ import type { Tint } from '@/data/pages';
 import { NavSymbol } from '@/components/Icon';
 import { TINT } from './tint';
 import { Piece } from '@/components/Piece';
+import { SkinSwitch } from '@/components/SkinSwitch';
 import { initials } from './entries';
 
 export interface NavPage { id: string; title: string; short: string; icon: string; tint: Tint; count: number }
@@ -62,6 +63,7 @@ export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
             <Link href="/" className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
               <ArrowLeft size={16} aria-hidden="true" /> Village square
             </Link>
+            <SkinSwitch gameId={game.id} className="px-2 pt-2" />
           </div>
         </div>
       </aside>

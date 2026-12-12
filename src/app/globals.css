@@ -336,3 +336,168 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
     12.1%, 100% { transform: translateX(330%) skewX(-14deg); opacity: 0; }
   }
 }
+
+/* ===== Skins (docs/skins.md) =====
+   A skin changes how a game's app is drawn, never what it says or where things are. The game app's
+   wrapper (GameShade) carries data-skin; everything below applies inside it only. Pieces carry both
+   drawings (components/Piece.tsx), and the skin shows one. */
+.px-only { display: none; }
+
+/* Pixel: the menus of pixel-art games. Framed windows with stepped corners, a pointer, chunky buttons
+   with a lip, bevelled slots, stepped motion, pixel headings. One pixel size, --px, for every edge, step,
+   lip and shadow (pixels of different sizes side by side are the genre's best-known mistake). Reading
+   text stays in Rubik and every color keeps its hue. Last in the file, so it wins over the clean look. */
+[data-skin="pixel"] {
+  --px: 2px;
+  --font-pixel-stack: var(--font-pixel), var(--font-rubik), system-ui, sans-serif;
+  --piece-mask-skin-16: var(--piece-mask-pixel-16);
+  --piece-mask-skin-24: var(--piece-mask-pixel-24);
+  --piece-mask-skin-32: var(--piece-mask-pixel-32);
+  --shadow: 0 var(--px) 0 0 rgb(21 23 28 / 0.14);
+  --shadow-lift: calc(2 * var(--px)) calc(2 * var(--px)) 0 0 rgb(21 23 28 / 0.28);
+  /* Ground, not a grid (dots mean the Workbench): a few dark specks, each with a light one beside it. */
+  --speckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' shape-rendering='crispEdges'%3E%3Cg fill='%2315171c' fill-opacity='.06'%3E%3Crect x='4' y='6' width='2' height='2'/%3E%3Crect x='24' y='2' width='2' height='2'/%3E%3Crect x='14' y='20' width='2' height='2'/%3E%3Crect x='32' y='28' width='2' height='2'/%3E%3Crect x='8' y='34' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.55'%3E%3Crect x='6' y='6' width='2' height='2'/%3E%3Crect x='26' y='2' width='2' height='2'/%3E%3Crect x='16' y='20' width='2' height='2'/%3E%3Crect x='34' y='28' width='2' height='2'/%3E%3Crect x='10' y='34' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* The ground under the game's screens, and each Page's field. */
+[data-skin="pixel"]:not(.tip), [data-skin="pixel"] .page-field { background-image: var(--speckle); }
+[data-skin="pixel"]:not(.tip) { background-color: var(--paper); }
+[data-skin="pixel"] .px-only { display: inline; }
+[data-skin="pixel"] .px-hide { display: none; }
+
+/* No curves in pixel art. Corners are square; framed things get a stepped corner from their frame. */
+[data-skin="pixel"], [data-skin="pixel"] *, [data-skin="pixel"] *::before, [data-skin="pixel"] *::after,
+.tip[data-skin="pixel"] { border-radius: 0; }
+
+/* The frame: one --px line on each side, leaving each corner pixel empty, which is how pixel art rounds a
+   box. Each framed thing sets --edge, its line's color. */
+[data-skin="pixel"] :is(.app-block, .btn-primary, .btn-quiet, .surface, .pop, .lift, .ring, .ring-1, .ring-2),
+.tip[data-skin="pixel"] {
+  --frame: 0 calc(-1 * var(--px)) 0 0 var(--edge), 0 var(--px) 0 0 var(--edge),
+    calc(-1 * var(--px)) 0 0 0 var(--edge), var(--px) 0 0 0 var(--edge);
+}
+/* Every hairline ring (chips, rows, boxes) becomes a frame in its own color. */
+[data-skin="pixel"] :is(.ring, .ring-1, .ring-2) {
+  --edge: var(--tw-ring-color, currentcolor);
+  --tw-ring-shadow: var(--frame);
+}
+[data-skin="pixel"] :is(.border, .border-t, .border-b, .border-l, .border-r, .border-x, .border-y) { border-width: 0; }
+[data-skin="pixel"] .border { border-width: var(--px); }
+[data-skin="pixel"] :is(.border-t, .border-y) { border-top-width: var(--px); }
+[data-skin="pixel"] :is(.border-b, .border-y) { border-bottom-width: var(--px); }
+[data-skin="pixel"] :is(.border-l, .border-x) { border-left-width: var(--px); }
+[data-skin="pixel"] :is(.border-r, .border-x) { border-right-width: var(--px); }
+[data-skin="pixel"] :is(.shadow-sm, .shadow, .shadow-md, .shadow-lg) { --tw-shadow: 0 var(--px) 0 0 rgb(21 23 28 / 0.14); }
+
+/* A Block is a window: framed in a deep shade of its Page color, a light band at its foot, and a hard
+   shadow under it. */
+[data-skin="pixel"] .app-block {
+  --edge: color-mix(in srgb, var(--tint) 60%, var(--ink));
+  box-shadow: var(--frame),
+    0 calc(3 * var(--px)) 0 0 color-mix(in srgb, var(--tint) 30%, transparent),
+    inset 0 calc(-1 * var(--px)) 0 0 color-mix(in srgb, var(--tint) 14%, var(--card));
+}
+[data-skin="pixel"] .surface { --edge: var(--line); box-shadow: var(--frame); }
+/* Menus and pop-ups really sit above the page: ink frame, hard shadow down and right. */
+[data-skin="pixel"] .pop {
+  --edge: var(--ink);
+  box-shadow: var(--frame), calc(3 * var(--px)) calc(3 * var(--px)) 0 0 rgb(21 23 28 / 0.25);
+}
+[data-skin="pixel"] .lift:hover { --edge: var(--ink); box-shadow: var(--frame); }
+
+/* The main button: ink frame, a darker lip that it sinks into when pressed, a light line on top. */
+[data-skin="pixel"] .btn-primary {
+  --edge: var(--ink);
+  box-shadow: var(--frame), inset 0 calc(-1 * var(--px)) 0 0 #d18c0f, inset 0 var(--px) 0 0 #ffe08a;
+}
+[data-skin="pixel"] .btn-primary:hover { filter: none; background-color: #ffd15c; }
+[data-skin="pixel"] .btn-primary:active:not(:disabled) {
+  transform: translateY(var(--px));
+  box-shadow: var(--frame), inset 0 var(--px) 0 0 #d18c0f;
+}
+[data-skin="pixel"] .btn-quiet {
+  --edge: var(--line);
+  box-shadow: var(--frame), inset 0 calc(-1 * var(--px)) 0 0 var(--card-2);
+}
+[data-skin="pixel"] .btn-quiet:hover { --edge: color-mix(in srgb, var(--ink) 45%, var(--line)); }
+
+/* The ink bar stands on a ledge. */
+[data-skin="pixel"] .top-bar { box-shadow: 0 var(--px) 0 0 rgb(21 23 28 / 0.3); }
+/* The phone's Page bar: a solid shelf with an ink edge. */
+[data-skin="pixel"] nav.fixed[aria-label="Pages"] { background-color: var(--card); border-top-color: var(--ink); backdrop-filter: none; }
+
+/* Pixel type for what you'd find on a sign: headings, names, initials, the main button, the game's name.
+   What you read stays in Rubik (players often ask games to turn pixel fonts off). */
+[data-skin="pixel"] :is(h1, h2, h3, .font-display, .piece-label, .btn-primary, .game-name) {
+  font-family: var(--font-pixel-stack);
+  letter-spacing: 0;
+}
+[data-skin="pixel"] ::selection { background-color: var(--signal); color: var(--ink); }
+[data-skin="pixel"] :focus-visible { outline-width: calc(2 * var(--px)); outline-offset: var(--px); }
+
+/* Pictures keep square pixels. Not the logo: it never changes with the skin. */
+[data-skin="pixel"] img:not(.top-bar img) { image-rendering: pixelated; }
+
+/* The pointer: a pixel arrow beside the Page you're on in the sidebar, and beside the one you point at. */
+[data-skin="pixel"] aside nav[aria-label="Pages"] a { position: relative; }
+[data-skin="pixel"] aside nav[aria-label="Pages"] a::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  width: 8px;
+  height: 14px;
+  margin-top: -7px;
+  background-color: var(--ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='14'%3E%3Cpath d='M0 0h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2z'/%3E%3C/svg%3E") no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='14'%3E%3Cpath d='M0 0h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2z'/%3E%3C/svg%3E") no-repeat;
+  opacity: 0;
+}
+[data-skin="pixel"] aside nav[aria-label="Pages"] a[aria-current="page"]::before { opacity: 1; }
+[data-skin="pixel"] aside nav[aria-label="Pages"] a:not([aria-current]):hover::before { opacity: 0.35; }
+
+/* Item slots: flat metal in three hard bands, edged inside (so neighbouring slots keep their gap), lit at the
+   top left, shaded at the bottom right, and a hard glint in place of the soft shine. */
+[data-skin="pixel"] .metal {
+  --edge: color-mix(in srgb, var(--m-to) 65%, var(--ink));
+  background-image: linear-gradient(var(--m-from) 0 45%, color-mix(in srgb, var(--m-from), var(--m-to)) 45% 75%, var(--m-to) 75%);
+  box-shadow: inset 0 0 0 var(--px) var(--edge),
+    inset calc(2 * var(--px)) calc(2 * var(--px)) 0 0 rgb(255 255 255 / 0.45),
+    inset calc(-2 * var(--px)) calc(-2 * var(--px)) 0 0 rgb(0 0 0 / 0.22);
+}
+[data-skin="pixel"] .metal::before { box-shadow: 0 calc(2 * var(--px)) 0 0 rgb(16 24 40 / 0.35); }
+[data-skin="pixel"] .metal-shine::after { width: 14%; background: rgb(255 255 255 / 0.55); }
+
+/* Spoilers: a checkerboard until tapped. */
+[data-skin="pixel"] .spoiler-cover { background: repeating-conic-gradient(var(--card-2) 0 25%, var(--card) 0 50%) 0 0 / 8px 8px; }
+
+/* Tooltips are drawn outside the game's screens and bring the skin along (components/Tip.tsx). */
+.tip[data-skin="pixel"] {
+  --edge: color-mix(in srgb, var(--tint) 60%, var(--ink));
+  box-shadow: var(--frame), calc(2 * var(--px)) calc(2 * var(--px)) 0 0 rgb(21 23 28 / 0.2);
+}
+.tip[data-skin="pixel"] .tip-roof {
+  top: -12px;
+  height: 10px;
+  clip-path: polygon(9px 0, 13px 0, 13px 2px, 15px 2px, 15px 4px, 17px 4px, 17px 6px, 19px 6px, 19px 8px, 21px 8px, 21px 10px,
+    1px 10px, 1px 8px, 3px 8px, 3px 6px, 5px 6px, 5px 4px, 7px 4px, 7px 2px, 9px 2px);
+}
+.tip[data-skin="pixel"] .tip-roof-down {
+  top: auto;
+  bottom: -12px;
+  clip-path: polygon(1px 0, 21px 0, 21px 2px, 19px 2px, 19px 4px, 17px 4px, 17px 6px, 15px 6px, 15px 8px, 13px 8px, 13px 10px,
+    9px 10px, 9px 8px, 7px 8px, 7px 6px, 5px 6px, 5px 4px, 3px 4px, 3px 2px, 1px 2px);
+}
+
+/* Motion in a few frames, like sprites. The snap jumps band by band: out, past home, home. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-skin="pixel"], [data-skin="pixel"] *, .tip[data-skin="pixel"] { transition-timing-function: steps(3, end); }
+  [data-skin="pixel"] *, .tip[data-skin="pixel"] { animation-timing-function: steps(4, end); }
+  [data-skin="pixel"] .animate-spin { animation-timing-function: steps(8, end); }
+  [data-skin="pixel"] .metal-shine::after { animation-timing-function: steps(5, end) !important; }
+  [data-skin="pixel"] .px-snap { animation: px-snap 0.42s steps(1, end); }
+  @keyframes px-snap {
+    from { d: var(--slice-from); }
+    45% { d: var(--slice-over); }
+    to { d: var(--slice-to); }
+  }
+}

@@ -18,7 +18,7 @@ Community-built companion apps for games, with a village theme. Two layers:
 What each Block does, and where it's used: the roadmap, `docs/blocks/README.md`, and one spec per
 Block in `docs/blocks/` (the source of truth: read the Block's spec before working on it).
 Integrations (phone app, Discord, Spreadsheets, wiki links) have specs there too. The front page (the
-village square) has its own: `docs/home.md`.
+village square) has its own: `docs/home.md`. Skins (optional looks for the game app, first Pixel): `docs/skins.md`.
 
 ## How we work (leaner from 2026-11-12)
 
@@ -104,7 +104,9 @@ village square) has its own: `docs/home.md`.
   frame is `EditorShell.tsx` (main action and X pinned at the top; closing with unsaved
   changes asks Save draft or Discard). Built into Set up and the character form first; the
   rest of the Workshop follows.
-- **Type**: Rubik only, heavy for names, regular for reading.
+- **Type**: Rubik only, heavy for names, regular for reading. One exception: the optional Pixel skin
+  (`docs/skins.md`, 2026-12-11) sets headings, names, initials and the main button in Pixelify Sans; reading
+  text stays Rubik there too.
 - **In code**: `Piece` (any width or `size="fill"`, `outline`, `image`), `NavSymbol` and
   `EntryIcon` for Page symbols and entries, `LogoMark`, `Wordmark` and `TopBar` in `Logo.tsx`, colors
   as CSS variables in `globals.css` (`--signal` is the yellow, `btn-primary` the main
@@ -132,7 +134,7 @@ village square) has its own: `docs/home.md`.
   against another copy, such as the live site.
 - `npm run db:seed-app` builds `supabase/seed-app.sql` from the starter Pages; `npm run db:check`
   checks the site can reach Supabase and the schema and starter data are in. Made once, rerun when
-  their source changes: `node scripts/build-cutout.ts`, `build-og-icons.ts`, `build-icons.mjs`.
+  their source changes: `node scripts/build-cutout.ts`, `build-pixel-piece.ts`, `build-og-icons.ts`, `build-icons.mjs`.
 - Folders: `src/app` (pages and routes: the game app in `src/app/g/[game]/(app)`, the Workshop in
   `src/app/g/[game]/workshop`), `src/components` (the game app's Blocks in `src/components/app`),
   `src/lib` (logic, tests beside it), `src/data` (games and starter Pages), `supabase/migrations`

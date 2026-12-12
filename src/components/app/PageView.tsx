@@ -32,6 +32,7 @@ import { TINT } from './tint';
 import { AllQuestions, AskFromSearch, QuestionBar, type QPage } from '@/components/questions/Questions';
 import { CommunitiesCard } from '@/components/communities/Communities';
 import { LaunchCard } from './LaunchCard';
+import { SkinSwitch } from '@/components/SkinSwitch';
 
 /**
  * A game counts as still being built (its front page says so, with what needs help) until it has this
@@ -125,7 +126,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
 
   return (
     // A Page is a field of its color; its Blocks sit on it as white panels (brand rules in CLAUDE.md).
-    <div className={`-mx-4 -mt-4 px-4 pb-6 pt-6 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`}>
+    <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-6 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`}>
       {(openOnLoad || scrollTo) && <Welcome game={game} />}
       {/* Kept small so a player reaches the entries fast: the title row (with the questions bar
           beside it on wider screens), then one row of Block tabs, route and spoilers. */}
@@ -356,6 +357,9 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
 
       {/* Every way to help, in one quiet box at the very end. */}
       <HelpBuild gameId={game.id} shortTitle={game.shortTitle} pages={pages} />
+
+      {/* The look (docs/skins.md). Computers have it under the sidebar. */}
+      <SkinSwitch gameId={game.id} className="justify-center pb-2 lg:hidden" />
     </div>
     </PeekProvider>
   );

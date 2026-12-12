@@ -16,8 +16,8 @@ import { RememberGame } from '@/components/home/RememberGame';
 // top; computers get a sidebar, phones a bottom tab bar.
 export default function AppLayout({ children, params }: LayoutProps<'/g/[game]'>) {
   return (
-    // Everything in the game's app takes its genre shade.
-    <GameShade className="thin-scroll flex flex-1 flex-col">
+    // Everything in the game's app takes its genre shade, and this device's skin (docs/skins.md).
+    <GameShade skin className="thin-scroll flex flex-1 flex-col">
       {/* For the front page's "Back to …". */}
       <RememberGame />
       <Suspense fallback={<TopBar compact />}>
@@ -51,7 +51,7 @@ async function Bar({ params }: { params: LayoutProps<'/g/[game]'>['params'] }) {
         <>
           <span className="hidden h-6 w-px bg-white/20 sm:block" aria-hidden="true" />
           {/* Two short lines on a phone rather than "Fortu…" (review, 2026-11-20). */}
-          <Link href={`/g/${id}`} className="line-clamp-2 min-w-0 text-sm font-bold leading-tight sm:truncate sm:text-base">{game.shortTitle}</Link>
+          <Link href={`/g/${id}`} className="game-name line-clamp-2 min-w-0 text-sm font-bold leading-tight sm:truncate sm:text-base">{game.shortTitle}</Link>
         </>
       )}
     </TopBar>

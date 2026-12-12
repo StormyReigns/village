@@ -14,7 +14,7 @@ export function Tip({ text, tint = 'ink', className = '', children }: { text: Re
   const bubble = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState<{ x: number; y: number; below: boolean; nose: number } | null>(null);
+  const [place, setPlace] = useState<{ x: number; y: number; below: boolean; nose: number; skin?: string } | null>(null);
 
   const show = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(true), 350); };
   const hide = () => { clearTimeout(timer.current); setOpen(false); setPlace(null); };
@@ -50,7 +50,9 @@ export function Tip({ text, tint = 'ink', className = '', children }: { text: Re
     const below = t.bottom + b.height + 16 < window.innerHeight;
     const center = t.left + t.width / 2;
     const x = Math.min(Math.max(8, center - b.width / 2), window.innerWidth - b.width - 8);
-    setPlace({ x, y: below ? t.bottom + 12 : t.top - b.height - 12, below, nose: center - x });
+    // Drawn outside the game's screens, so it takes their skin along (docs/skins.md).
+    const skin = wrap.current.closest('[data-skin]')?.getAttribute('data-skin') ?? undefined;
+    setPlace({ x, y: below ? t.bottom + 12 : t.top - b.height - 12, below, nose: center - x, skin });
   }, [open]);
 
   const trigger = isValidElement<{ 'aria-describedby'?: string }>(children)
@@ -61,7 +63,7 @@ export function Tip({ text, tint = 'ink', className = '', children }: { text: Re
     <span ref={wrap} className={'inline-flex ' + className} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} onPointerDown={touched}>
       {trigger}
       {open && createPortal(
-        <div ref={bubble} id={id} role="tooltip"
+        <div ref={bubble} id={id} role="tooltip" data-skin={place?.skin}
           style={{ '--tint': `var(--${tint})`, left: place?.x ?? -9999, top: place?.y ?? -9999 } as React.CSSProperties}
           className={'tip pointer-events-none fixed z-[70] max-w-60 rounded-2xl px-3 py-2 text-xs font-bold leading-snug ' + (place ? 'tip-in' : 'opacity-0')}>
           <span aria-hidden="true" className={'tip-roof ' + (place?.below === false ? 'tip-roof-down' : '')} style={{ left: place?.nose ?? 0 }} />

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ArrowLeft, Backpack, BookOpen, Check, Flag, Hourglass, House, MapPin, Plus, Users, type LucideIcon, Shield } from 'lucide-react';
-import { Piece, pieceHeight } from '@/components/Piece';
+import { PIXEL_MASKS, Piece, pieceHeight } from '@/components/Piece';
 import { Wordmark } from '@/components/Logo';
 
 export const metadata: Metadata = { title: 'Brand samples', robots: { index: false } };
@@ -138,6 +138,23 @@ export default function BrandLab() {
           <Piece size={160} color="var(--berry)" />
           <Piece size={160} color="var(--sun)" />
           <Piece size={160} outline ink="#fff" />
+        </div>
+      </Section>
+
+      <Section title="Pixel skin" note="The same piece on a pixel grid (docs/skins.md): 16 pixels wide under 40px, 24 under 100px, 32 above. A blank piece has a pixel v cut out; the split outline's copies sit one pixel to each side.">
+        <div data-skin="pixel" style={PIXEL_MASKS as React.CSSProperties} className="grid gap-4 p-4">
+          <div className="flex flex-wrap items-end gap-6 bg-card p-6 ring-1 ring-line">
+            {SIZES.map((s) => <Piece key={s} size={s} color={INK} label={`${s} pixels wide, pixel skin`} />)}
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-4 p-6" style={{ background: 'var(--berry-soft)' }}>
+            {UNITS.map((u) => <Entry key={u} name={u} color="var(--berry)" size={96} />)}
+          </div>
+          <div className="flex flex-wrap items-center gap-8 bg-card p-6 ring-1 ring-line">
+            <Piece size={46} color="var(--plum)" label="Done"><Check size={16} strokeWidth={3} /></Piece>
+            <Piece size={46} outline ink={INK} label="Not done" />
+            <Piece size={120} outline ink={INK}><Plus size={22} strokeWidth={2.6} aria-hidden="true" /></Piece>
+            <button type="button" className="btn-primary px-4 py-2 text-sm font-bold">Main button</button>
+          </div>
         </div>
       </Section>
     </main>
