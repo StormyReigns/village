@@ -33,7 +33,9 @@ export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
     <>
       {/* Computers: sidebar */}
       <aside className="hidden lg:col-start-1 lg:row-start-1 lg:block">
-        <div className="sticky top-20 grid gap-4">
+        {/* One column the sidebar's width, so nothing inside can push it under the Blocks (the Look
+            switch did, 2026-12-12). */}
+        <div className="sticky top-20 grid grid-cols-[minmax(0,1fr)] gap-4">
           <Link href={home} className={'flex items-center gap-3 rounded-2xl p-2 hover:bg-card ' + (!current ? 'bg-card ring-1 ring-line' : '')}>
             <GameMark game={game} />
             <span className="min-w-0">
