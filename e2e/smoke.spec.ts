@@ -23,6 +23,7 @@ const PAGES: { name: string; path: string; ready: (page: Page) => Promise<void> 
   { name: 'items', path: '/g/fortunes-weave/items', ready: async (p) => { await expect(p.locator('section[aria-label="Sword"]')).toBeVisible(); } },
   { name: 'unit', path: '/g/fortunes-weave/units/alexandra', ready: async (p) => { await expect(p.getByRole('heading', { name: 'Alexandra' }).first()).toBeVisible(); } },
   { name: 'item', path: '/g/fortunes-weave/items/weapons-and-magic.iron-sword', ready: async (p) => { await expect(p.getByRole('dialog', { name: 'Iron Sword' })).toBeVisible(); } },
+  { name: 'credits', path: '/g/fortunes-weave/credits', ready: async (p) => { await expect(p.getByRole('heading', { name: 'Builders' })).toBeVisible(); } },
 ];
 
 for (const pg of PAGES) {

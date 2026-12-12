@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
-import { ArrowRight, Hammer, MessageCircle, Plus, Share2, Megaphone, Play, BadgeCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Award, Hammer, MessageCircle, Plus, Share2, Megaphone, Play, BadgeCheck, Sparkles } from 'lucide-react';
 import type { Game } from '@/data/games';
 import type { Shade } from '@/lib/shades';
 import { shadeHex, shadeRadius, shadeTint } from '@/lib/shades';
@@ -233,7 +233,12 @@ const STEPS = [
  * it is (three steps) and how they're recognized (names, titles, badges). On ink, the frame's
  * color, with the yellow buttons into each game's Workshop.
  */
-export function HelpBuild({ games, credit }: { games: Game[]; credit?: { peek: Peek; game: string; by: { name: string; username?: string } } }) {
+export function HelpBuild({ games, credit, spots }: {
+  games: Game[]; credit?: { peek: Peek; game: string; by: { name: string; username?: string } };
+  /** Founding Builder numbers taken so far (docs/rewards.md), or null before there are any to count. */
+  spots?: { taken: number; of: number } | null;
+}) {
+  const left = spots ? Math.max(0, spots.of - spots.taken) : 0;
   return (
     <section className="mt-16 bg-ink text-white" aria-labelledby="help-build">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
@@ -272,7 +277,7 @@ export function HelpBuild({ games, credit }: { games: Game[]; credit?: { peek: P
               <BadgeCheck size={20} className="mt-0.5 shrink-0 text-signal" aria-hidden="true" />
               <span>
                 <span className="block font-bold">Your name on everything you build</span>
-                <span className="block text-sm text-white/70">On the entry, on the game&apos;s home when it&apos;s new, and on your profile.</span>
+                <span className="block text-sm text-white/70">On the entry and every share of it, on the game&apos;s home when it&apos;s new, and on your profile.</span>
                 {credit && (
                   // A real one: the newest entry to reach an app, and who built it.
                   <Link href={credit.peek.href} className="mt-3 flex w-fit items-center gap-3 rounded-2xl bg-white p-2.5 pr-4 text-ink">
@@ -285,6 +290,20 @@ export function HelpBuild({ games, credit }: { games: Game[]; credit?: { peek: P
                 )}
               </span>
             </li>
+            {spots && (
+              // The recruiting line: the first 100 builders are numbered, for good.
+              <li className="flex gap-3">
+                <Award size={20} className="mt-0.5 shrink-0 text-signal" aria-hidden="true" />
+                <span>
+                  <span className="block font-bold">Founding Builder, numbered #1 to #{spots.of}</span>
+                  <span className="block text-sm text-white/70">
+                    {left > 0
+                      ? <>The first {spots.of} players whose work reaches an app get a numbered badge, theirs for good. <span className="font-bold text-signal">{left} {left === 1 ? 'number' : 'numbers'} left.</span></>
+                      : <>All {spots.of} numbers are taken. Thank you, founders.</>}
+                  </span>
+                </span>
+              </li>
+            )}
             <li className="flex gap-3">
               <Sparkles size={20} className="mt-0.5 shrink-0 text-signal" aria-hidden="true" />
               <span className="min-w-0">

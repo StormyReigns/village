@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Hammer, Hourglass, Pencil, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
@@ -21,6 +21,8 @@ import { WikiLink } from '@/components/wiki/WikiLink';
 import { EntryLink } from './Peek';
 import { DESCRIPTION, fieldsOf, listItems, listLook } from '@/lib/fields';
 import { LinkChip, LinkRow, useBlockLinks } from './EntryLinks';
+import { cardBuilders, namesShown, type CreditRow } from '@/lib/credits';
+import type { Credit } from '@/lib/just-built';
 
 interface OpenFix { id: string; theory: boolean; text: string; who: string }
 type Profile = { display_name?: string; username?: string } | null;
@@ -47,22 +49,38 @@ function useOpenFixes(cardId?: string) {
   return cardId ? fixes : [];
 }
 
-/** Who wrote the change that's in the app now, if it came from a Draft. */
-function useImprovedBy(revision?: number) {
-  const [who, setWho] = useState<string | null>(null);
+/** Everyone whose change to this entry reached the app, the latest first (docs/rewards.md). */
+function useBuilders(cardId?: string) {
+  const [who, setWho] = useState<Credit[]>([]);
   useEffect(() => {
     const db = browserClient();
-    if (!db || !revision) return;
+    if (!db || !cardId) return;
     let live = true;
-    db.from('card_revisions').select('draft_id').eq('id', revision).maybeSingle().then(({ data }) => {
-      const draft = data?.draft_id as string | undefined;
-      if (!draft || !live) return;
-      db.from('drafts').select('author:profiles!drafts_author_id_fkey(display_name, username)').eq('id', draft).maybeSingle()
-        .then(({ data: d }) => { if (live && d) setWho(nameOf(d.author)); });
-    });
+    db.from('drafts').select('author_id, action, decided_at, author:profiles!drafts_author_id_fkey(display_name, username)')
+      .eq('card_id', cardId).eq('status', 'stable').limit(200)
+      .then(({ data }) => { if (live) setWho(cardBuilders((data ?? []) as unknown as CreditRow[])); });
     return () => { live = false; };
-  }, [revision]);
-  return revision ? who : null;
+  }, [cardId]);
+  return cardId ? who : [];
+}
+
+/** "Built by Ana, Ben and 3 more", each name opening their profile. */
+function BuiltBy({ builders }: { builders: Credit[] }) {
+  const { names, more } = namesShown(builders, 3);
+  if (!names.length) return null;
+  return (
+    // Names take the panel's own text color (not text-ink): a skin can darken "ink" under the panel's scrim.
+    <p className="mt-1 text-xs">
+      <span className="text-muted">Built by </span>
+      {names.map((b, i) => (
+        <Fragment key={`${b.username ?? b.name}-${i}`}>
+          {i > 0 && <span className="text-muted">{i === names.length - 1 && !more ? ' and ' : ', '}</span>}
+          {b.username ? <Link href={`/u/${b.username}`} className="font-bold hover:underline">{b.name}</Link> : <span className="font-bold">{b.name}</span>}
+        </Fragment>
+      ))}
+      {more > 0 && <span className="text-muted"> and {more} more</span>}
+    </p>
+  );
 }
 
 /** Parts most entries in this Block have, which this one is missing: invitations to add them. */
@@ -132,7 +150,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   const prev = at > 0 ? list[at - 1] : undefined;
   const next = at >= 0 && at < list.length - 1 ? list[at + 1] : undefined;
   const fixes = useOpenFixes(entry.ref?.card);
-  const improvedBy = useImprovedBy(entry.ref?.revision);
+  const builders = useBuilders(entry.ref?.card);
   const [ticks, toggleTick] = useTicks(gameId);
   const people = (block.look ?? 'slots') === 'portraits' || (block.type === 'characters' && (block.fields ?? []).some((f) => !f.off && /recruit/i.test(`${f.key} ${f.label}`)));
   const recruitKey = `recruited:${block.id}.${entry.id}`;
@@ -237,7 +255,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
           )}
 
           {entry.source && <p className="mt-6 text-xs text-muted">Source: {entry.source}</p>}
-          {improvedBy && <p className="mt-1 text-xs text-muted">Last improved by {improvedBy}</p>}
+          <BuiltBy builders={builders} />
           <Tip text="Opens a Draft with this entry filled in. Change what's wrong; villagers check it" tint="leaf" className="mt-4">
             <Link href={`/g/${gameId}/workshop?fix=${block.id}.${entry.id}`} className="btn-primary inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
               <Hammer size={15} aria-hidden="true" /> Suggest a fix

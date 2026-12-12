@@ -5,6 +5,8 @@ import { OG_SIZE, pictureData, rankCard, tintFor, villageCard } from '@/lib/og-c
 import { statAbbr } from '@/lib/stats';
 import { isRank } from '@/lib/rank-colors';
 import { OG_ICONS } from '@/lib/og-icons';
+import { entryCredits } from '@/lib/credits-data';
+import { builtByWords } from '@/lib/credits';
 
 // The preview picture for a shared Block or entry.
 export const alt = 'A Village card for this Block or entry';
@@ -23,7 +25,9 @@ export default async function Image({ params }: { params: Promise<{ game: string
     // The entry's type goes up top; below it, the answer itself (a guide's steps, or the
     // where-and-what), so people get it without opening the link.
     const type = Object.values(entry.categories)[0];
-    const image = entry.spoiler ? null : await pictureData(entry.icon);
+    // Who built it, on the bottom line: every share credits its builders and Village at once.
+    const [image, credits] = await Promise.all([entry.spoiler ? null : pictureData(entry.icon), entryCredits(gameId, entry.ref?.card)]);
+    const by = builtByWords(credits) || undefined;
 
     // A ranked item without a picture (a weapon): its rank's color, its numbers labeled.
     const rank = entry.categories.Rank;
@@ -33,7 +37,7 @@ export default async function Image({ params }: { params: Promise<{ game: string
       return rankCard({
         rank: rank.trim().toUpperCase(), type: entry.categories['Weapon type'], symbol: Object.values(entry.categories).map((v) => block.symbols?.[v]).find((n) => n && OG_ICONS[n]),
         kicker: `${game.shortTitle} · ${block.title}`, title: entry.name, stats: numbers,
-        where: where?.find((l) => !/^also\b/i.test(l)) ?? where?.[0],
+        where: where?.find((l) => !/^also\b/i.test(l)) ?? where?.[0], by,
       });
     }
 
@@ -42,7 +46,7 @@ export default async function Image({ params }: { params: Promise<{ game: string
     const textFirst = answer.steps.length > 0 || answer.wide;
     return villageCard({
       tint: page.tint, shade: game.shade, kicker: `${game.shortTitle} · ${type ?? block.title}`, title: entry.name, icon: !textFirst, image,
-      facts: answer.facts, steps: answer.steps, tip: answer.tip,
+      facts: answer.facts, steps: answer.steps, tip: answer.tip, by,
     });
   }
 

@@ -11,6 +11,8 @@ import { Piece } from '@/components/Piece';
 import { withCovers } from '@/lib/pictures';
 import { getApp } from '@/lib/app-data';
 import { recentBuilds, recentVideos } from '@/lib/home-data';
+import { foundingSpots, recentThanks } from '@/lib/credits-data';
+import { MarketDayThanks } from '@/components/home/MarketDayThanks';
 import { examplesOf, pageLinksOf, peekOf, peeksOf, shown, showcaseOf, type Peek } from '@/lib/home';
 import { shelfOf } from '@/lib/just-built';
 import { sharePath } from '@/data/pages/links';
@@ -94,7 +96,9 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month
 async function Square({ games }: { games: Game[] }) {
   const apps = await Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) })));
   const ids = games.map((g) => g.id);
-  const [builds, videos] = await Promise.all([recentBuilds(ids), recentVideos(ids)]);
+  const [builds, videos, thanks, spots] = await Promise.all([
+    recentBuilds(ids), recentVideos(ids), recentThanks(games.map((g) => ({ id: g.id, shortTitle: g.shortTitle }))), foundingSpots(ids),
+  ]);
 
   // The search also looks inside every game's app. Spoilers stay out.
   const hits = apps.flatMap(({ game: g, pages }) => pages.flatMap((p) => p.blocks.flatMap((b) => b.entries.filter((e) => !e.spoiler).map((e): EntryHit => ({
@@ -140,10 +144,12 @@ async function Square({ games }: { games: Game[] }) {
         {games.length >= 6 && <AllGames games={games} />}
 
         <JustBuiltSquare drops={drops} peeks={byKey} />
+        {/* The builders of the last Market Day, by name (docs/rewards.md). */}
+        <MarketDayThanks days={thanks} />
         <BlockShowcase cards={showcaseOf(apps, symbolFor)} />
       </main>
 
-      <HelpBuild games={games} credit={credit} />
+      <HelpBuild games={games} credit={credit} spots={spots} />
 
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <WherePlayersAre videos={videos} entries={byCard} />

@@ -8,6 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { Tip } from '@/components/Tip';
 import { useVillager } from '@/components/useVillager';
 import { GameBadges, TitleChip, draftHref, titleOf, useStanding, type Standing, type TheirDraft } from '@/components/profile/standing';
+import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/profile/VillageBadges';
 import { browserClient } from '@/lib/supabase/browser';
 import { AVATAR_BUCKET, avatarOf } from '@/lib/avatar';
 
@@ -108,6 +109,7 @@ export function PublicProfile({ username }: { username: string }) {
   const person = usePerson(username);
   const me = useVillager();
   const [data] = useStanding(person?.id);
+  const badges = useVillageBadges(person?.id);
   const [joined, setJoined] = useState('');
   // A moderator just took their picture down.
   const [takenDown, setTakenDown] = useState(false);
@@ -150,6 +152,7 @@ export function PublicProfile({ username }: { username: string }) {
                 <span className="rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun">Founder</span>
               </Tip>
             )}
+            <BadgeChips badges={badges} />
           </p>
         </div>
         {you && (
@@ -180,7 +183,7 @@ export function PublicProfile({ username }: { username: string }) {
       <section className="surface rounded-2xl p-5 sm:p-6">
         <h2 className="font-display text-2xl">Badges</h2>
         {!data ? <p className="mt-3 text-sm text-muted">Loading…</p>
-          : <div className="mt-3"><GameBadges data={data} planted={showWaiting} only you={you} /></div>}
+          : <div className="mt-3"><VillageBadgeTiles badges={badges} /><GameBadges data={data} planted={showWaiting} only you={you} /></div>}
         {data && !data.drafts.some((d) => d.status !== 'removed') && (
           <p className="mt-3 text-sm text-muted">{you ? 'You haven’t' : `${person.name} hasn’t`} added to a game yet.</p>
         )}

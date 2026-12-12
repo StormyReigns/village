@@ -35,6 +35,7 @@ News is written only by the database. Kinds (`type`), and the filter each sits u
 | `batch_*` | your batch published, declined, or a row set aside | Your Drafts |
 | `question_answered` | a question you asked or said "me too" to was answered | Questions |
 | `title_up` / `badge_up` | your title moved up (tenure or role, Keeper stars); a game badge got its color or a leaf | Titles and badges |
+| `badge_new` | a village badge was given to you, e.g. "You're Founding Builder #12" (docs/rewards.md) | Titles and badges |
 | `community_*` | a community you listed was approved or declined | (All) |
 
 - Items carry ids, not words: a message's or question's text is read from it, so removed things
@@ -43,6 +44,9 @@ News is written only by the database. Kinds (`type`), and the filter each sits u
   steps someone has heard about, so clearing the inbox never repeats them. The migration marks
   everyone's current standing silently: only steps reached after it make news.
 - A badge's first color comes with the "You're a Builder" news, so it isn't sent twice.
+- **"Your fix is live"** (docs/rewards.md, 2026-12-12): `draft_published` reads "Your fix to Iron Sword is live" ("… is in
+  the app" for a new entry, its `fresh` flag) and has a Share button. When one arrives, a card drops from the bell once
+  (`src/components/inbox/LiveNotice.tsx`) with Share up front; closing, sharing or opening it marks it read.
 - **The bell** is the quick look: the newest 12, opening it reads them, "See all" goes to the page.
 - **The page** (`/inbox`): New, then Earlier; filters by kind, and by game once there's news from
   more than one. "Keep as new" puts the bell's dot back; "Clear" deletes, with five seconds to undo.

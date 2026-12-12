@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { AtSign, Award, CircleCheck, CircleHelp, CircleX, Layers, Leaf, Megaphone, MessageCircle, Users, type LucideIcon } from 'lucide-react';
 import { ago, describe, type Icon, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
+import { ShareButton } from '@/components/ShareButton';
 
 const ICONS: Record<Icon, { icon: LucideIcon; tint: string }> = {
   question: { icon: CircleHelp, tint: 'sky' },
@@ -43,6 +44,7 @@ export function InboxRow({ item, ctx, plain, fresh, game, onOpen, actions }: {
           {d.href && <> · <Link href={d.href} onClick={onOpen} className="font-bold text-ink underline">{d.link ?? 'open'}</Link></>}
         </span>
       </span>
+      {d.share && <ShareButton path={d.share.path} title={d.share.title} what="entry" tint="leaf" className="mt-0.5" />}
       {actions}
     </li>
   );

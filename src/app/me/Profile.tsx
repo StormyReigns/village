@@ -9,6 +9,7 @@ import { SignInPrompt } from '@/components/SignInPrompt';
 import { Tip } from '@/components/Tip';
 import { PicturePicker } from '@/components/profile/PicturePicker';
 import { GameBadges, TitleChip, draftHref, titleOf, useStanding } from '@/components/profile/standing';
+import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/profile/VillageBadges';
 import { signOut, useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 import { ROLE, TENURE, pips, standing, type Step } from '@/lib/ranks';
@@ -65,6 +66,7 @@ export function Profile() {
   const games = useGames();
   const me = useVillager();
   const [data, setData] = useStanding(me?.id);
+  const badges = useVillageBadges(me?.id);
 
   if (me === undefined) return <div className="mt-6 h-64 animate-pulse rounded-2xl bg-card" />;
   if (me === null) {
@@ -104,6 +106,7 @@ export function Profile() {
                 <span className="rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun">Founder</span>
               </Tip>
             )}
+            <BadgeChips badges={badges} />
           </p>
         </div>
       </section>
@@ -137,7 +140,8 @@ export function Profile() {
 
       <Section title="Badges">
         <p className="text-sm text-muted">One badge per game. It&apos;s gray once something of yours reaches the Workshop, colored once something reaches the app, and glows while it&apos;s live there now.</p>
-        <div className="mt-4"><GameBadges data={data} planted={!data?.hidePlanted} /></div>
+        <div className="mt-4"><VillageBadgeTiles badges={badges} /></div>
+        <div className={badges.length ? 'mt-2' : 'mt-4'}><GameBadges data={data} planted={!data?.hidePlanted} /></div>
       </Section>
 
       <Section title="What you've added">

@@ -78,7 +78,7 @@ export function DiscordCard({ gameId, gameName }: { gameId: string; gameName: st
         )}
       </div>
       <p className="mt-1 text-sm text-muted">
-        When Drafts are published, Village posts one short list to a channel you choose, with links back to the {gameName} app. It waits until things go quiet, so a busy Market Day is one post. It never pings anyone.
+        When Drafts are published, Village posts one short list to a channel you choose, with links back to the {gameName} app. It waits until things go quiet, so a busy Market Day is one post. On Sunday evening it thanks that week&apos;s builders by name. It never pings anyone.
       </p>
 
       {hook && (

@@ -30,6 +30,8 @@ export function checkWebhook(raw: string): WebhookCheck {
 /** What gets posted. Keys match public.discord_hooks.kinds. */
 export const POST_KINDS = [
   { key: 'published', label: 'New in the app', hint: 'Published Drafts, gathered into one post when things go quiet' },
+  // docs/rewards.md: the week's builders by name, Sunday evening (Monday 04:00 UTC). Nothing is posted in a quiet week.
+  { key: 'spotlight', label: 'Market Day thanks', hint: 'Once a week, Sunday evening: the players who built the app that week' },
 ] as const;
 
 export type PostKind = (typeof POST_KINDS)[number]['key'];

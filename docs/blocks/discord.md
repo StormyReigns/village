@@ -75,6 +75,7 @@ One post from "Village" (with the Village logo as its picture), as a card in Vil
 | **New in the app** | Drafts that were published, gathered into one post | Yes |
 | **New videos** | "New video on Goliath: *title* by *channel*", only once it's been live an hour (the adder's delete window) and not taken down | No |
 | **Help wanted** | Saturday: "Market Day is tomorrow: 6 Drafts need votes, 3 questions need answers" with a link to the Workshop | No |
+| **Market Day thanks** (`spotlight`, built 2026-12-12, docs/rewards.md) | Sunday evening (Monday 04:00 UTC): "Market Day thanks · Fortune's Weave", that week's builders by name with their counts, names linked to profiles, the title to the game's credits page. Nothing in a quiet week | Yes |
 
 Answered questions are already covered: an answer that updates the app is a published Draft.
 
@@ -213,6 +214,9 @@ New tables, so Matt runs SQL (reviewed by the hub first). Checked in
 - 2026-11-09 (Matt): moderators can tick "New in the app" (on by default), "New videos" and
   "Help wanted" (both off by default). No separate Market Day roundup. Why: Market Day is when
   moderators publish, so its changes already arrive as one "New in the app" post.
+  **Changed 2026-12-12** by Matt's rewards plan: a weekly "Market Day thanks" post names that week's builders
+  (docs/rewards.md). It's a thank-you, not a list of changes, so "New in the app" is unchanged. On by default, and
+  turned on once for channels already connected; moderators can untick it.
 - 2026-11-09 (Matt): Communities lists Discord servers and plain links (subreddits, forums).
   Discord ones show Discord's own name, icon and counts; links show a typed name and the address.
 - 2026-11-09 (Matt): every listing needs a moderator's approval, with no cap per game. Players

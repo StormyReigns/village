@@ -125,6 +125,8 @@ export interface CardContent {
   more?: number;
   /** The game's genre shade (src/lib/shades.ts), so the picture matches its app. */
   shade?: Shade;
+  /** Who built it ("Ana and Ben"), on the bottom line: a share credits its builders (docs/rewards.md). */
+  by?: string;
 }
 
 const VIEWBOX = `${V.x} ${V.y} ${V.width} ${V.height}`;
@@ -172,6 +174,22 @@ function TopLine({ kicker, logo, color = 'white' }: { kicker: string; logo: stri
   );
 }
 
+/** The bottom line of an entry's picture: who built it, so every share credits them and Village at once. */
+function BuiltBy({ by, color = 'white', tint = 'rgba(0,0,0,0.18)', under = false }: {
+  by: string; color?: string; tint?: string;
+  /** Under the name, beside the piece (where an entry with a piece has room), rather than at the bottom. */
+  under?: boolean;
+}) {
+  return (
+    <div style={{ display: 'flex', flexShrink: 0, marginTop: under ? 14 : 'auto', paddingTop: under ? 0 : 14, color }}>
+      <div style={{ display: 'flex', alignItems: 'center', fontSize: under ? 28 : 30, background: tint, borderRadius: 999, padding: under ? '6px 22px' : '8px 24px' }}>
+        <div style={{ display: 'flex', fontWeight: 700, opacity: 0.85, marginRight: 10 }}>Built by</div>
+        <div style={{ display: 'flex', fontWeight: 800 }}>{clip(by, 44)}</div>
+      </div>
+    </div>
+  );
+}
+
 export interface RankCardContent {
   /** E to S. */
   rank: string;
@@ -184,6 +202,8 @@ export interface RankCardContent {
   stats: { label: string; short: string; value: number }[];
   /** One more line in a white box: where to get it. */
   where?: string;
+  /** Who built it, on the bottom line. */
+  by?: string;
 }
 
 /**
@@ -191,7 +211,7 @@ export interface RankCardContent {
  * color, bronze for E to gold for S, with the rank letter big, the type's symbol in the piece and
  * the numbers labeled, so a shared Iron Sword reads at a glance next to a Silver one.
  */
-export async function rankCard({ rank, type, symbol, kicker, title, stats, where }: RankCardContent) {
+export async function rankCard({ rank, type, symbol, kicker, title, stats, where, by }: RankCardContent) {
   // The tile's metal (the same colors as the app's tiles), and a deep tone of it for the symbol and
   // labels on white, so silver and gold stay readable there too.
   const metal = metalOf(rank);
@@ -212,7 +232,7 @@ export async function rankCard({ rank, type, symbol, kicker, title, stats, where
         </div>
         <TopLine kicker={kicker} logo={logo} color={ink} />
 
-        <div style={{ display: 'flex', alignItems: 'center', marginTop: 30, paddingRight: 230 }}>
+        <div style={{ display: 'flex', alignItems: 'center', marginTop: by ? 14 : 30, paddingRight: 230 }}>
           <div style={{ display: 'flex', position: 'relative', flexShrink: 0, marginRight: 40 }}>
             <OgPiece width={210} fill="white" label={symbol && OG_ICONS[symbol] ? undefined : initials(title)} labelColor={accent} fontSize={56} />
             {symbol && OG_ICONS[symbol] && (
@@ -224,11 +244,12 @@ export async function rankCard({ rank, type, symbol, kicker, title, stats, where
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', fontWeight: 800, fontSize: titleSize(title, true), lineHeight: 1.02, letterSpacing: -1 }}>{clip(title, 30)}</div>
             {type && <div style={{ display: 'flex', fontSize: 40, fontWeight: 800, opacity: 0.85, marginTop: 8 }}>{rank}-rank {type}</div>}
+            {by && <BuiltBy by={by} under color={ink} tint={ink === '#ffffff' ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.35)'} />}
           </div>
         </div>
 
         {lead && (
-          <div style={{ display: 'flex', alignItems: 'flex-end', marginTop: 34 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-end', marginTop: by ? 16 : 34 }}>
             <div style={{ display: 'flex', flexDirection: 'column', background: 'white', color: INK, borderRadius: 30, padding: '12px 30px', marginRight: 18 }}>
               <div style={{ display: 'flex', fontSize: 24, fontWeight: 800, color: accent }}>{lead.label.toUpperCase()}</div>
               <div style={{ display: 'flex', fontSize: 84, fontWeight: 800, lineHeight: 1 }}>{lead.value}</div>
@@ -242,7 +263,7 @@ export async function rankCard({ rank, type, symbol, kicker, title, stats, where
           </div>
         )}
         {where && (
-          <div style={{ display: 'flex', alignSelf: 'flex-start', marginTop: 22, fontSize: 32, fontWeight: 700, background: 'rgba(255,255,255,0.22)', borderRadius: 999, padding: '10px 24px' }}>{wclip(where, 60)}</div>
+          <div style={{ display: 'flex', alignSelf: 'flex-start', flexShrink: 0, marginTop: by ? 14 : 22, fontSize: 32, fontWeight: 700, background: 'rgba(255,255,255,0.22)', borderRadius: 999, padding: '10px 24px' }}>{wclip(where, 60)}</div>
         )}
       </div>
     ),
@@ -250,11 +271,12 @@ export async function rankCard({ rank, type, symbol, kicker, title, stats, where
   );
 }
 
-export async function villageCard({ tint, shade: genre, kicker, title, icon = false, image, line, facts = [], steps = [], tip, rows = [], more = 0 }: CardContent) {
+export async function villageCard({ tint, shade: genre, kicker, title, icon = false, image, line, facts = [], steps = [], tip, rows = [], more = 0, by }: CardContent) {
   const color = shadeHex(tint, genre);
   const dark = shade(color, -0.3);
   const shown = rows.slice(0, 4);
-  const stepsShown = steps.length === 4 ? steps : steps.slice(0, 3);
+  // Four steps fill the card; with a credit line under them, three show and the rest are counted.
+  const stepsShown = steps.length === 4 && !(by && !icon) ? steps : steps.slice(0, 3);
   const extra = more + rows.length - shown.length;
   const { fonts, logo } = await ogAssets();
 
@@ -272,7 +294,11 @@ export async function villageCard({ tint, shade: genre, kicker, title, icon = fa
           {icon && (
             <div style={{ display: 'flex', marginRight: 44 }}>{image ? <OgPicturePiece width={260} image={image} /> : <OgPiece width={260} fill="white" label={initials(title)} labelColor={color} fontSize={64} />}</div>
           )}
-          <div style={{ display: 'flex', fontWeight: 800, fontSize: titleSize(title, icon), lineHeight: 1.02, letterSpacing: -1 }}>{clip(title, 44)}</div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', fontWeight: 800, fontSize: titleSize(title, icon), lineHeight: 1.02, letterSpacing: -1 }}>{clip(title, 44)}</div>
+            {/* Beside the piece there's room under the name; the boxes below fill the rest of the card. */}
+            {by && icon && <BuiltBy by={by} under />}
+          </div>
         </div>
         {line && <div style={{ display: 'flex', flexShrink: 0, fontSize: 36, opacity: 0.9, marginTop: 14, lineHeight: 1.25 }}>{wclip(line, 70)}</div>}
 
@@ -320,6 +346,7 @@ export async function villageCard({ tint, shade: genre, kicker, title, icon = fa
             {extra > 0 && <div style={{ display: 'flex', width: '100%', fontSize: 32, fontWeight: 800, opacity: 0.85 }}>and {extra} more</div>}
           </div>
         )}
+        {by && !icon && <BuiltBy by={by} />}
       </div>
     ),
     { ...OG_SIZE, fonts: fonts.length ? fonts : undefined, headers: { 'Cache-Control': CACHE } },

@@ -30,7 +30,7 @@ export function groupOf(type: string): Group {
   if (type === 'mention' || type === 'draft_activity') return 'talk';
   if (type.startsWith('draft_') || type.startsWith('batch_')) return 'drafts';
   if (type.startsWith('question_')) return 'questions';
-  if (type === 'title_up' || type === 'badge_up') return 'titles';
+  if (type === 'title_up' || type === 'badge_up' || type === 'badge_new') return 'titles';
   return 'other';
 }
 
@@ -45,7 +45,17 @@ export interface InboxContext {
   games: Map<string, string>;
 }
 
-export interface Described { icon: Icon; title: string; body?: string; href?: string; link?: string; quote?: boolean }
+export interface Described {
+  icon: Icon; title: string; body?: string; href?: string; link?: string; quote?: boolean;
+  /** Something of yours worth sharing (a fix that went live): its share address, which shows a card with your name on it. */
+  share?: { path: string; title: string };
+}
+
+/** The share address of an entry an item points at (its Page, Block and slug), or undefined. */
+export function sharePathOf(gameId: string | null, p: Record<string, unknown>): string | undefined {
+  if (!gameId || typeof p.page !== 'string' || typeof p.block !== 'string' || typeof p.slug !== 'string') return undefined;
+  return `/g/${gameId}/${p.page}/${p.block}.${p.slug}`;
+}
 
 const n = (v: unknown) => Number(v ?? 0) || 0;
 const s = (v: unknown) => (v == null ? undefined : String(v));
@@ -96,9 +106,16 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
     }
     case 'draft_published': {
       const app = g && p.page ? answerHref(g, p as AnswerPlace) ?? undefined : undefined;
-      return p.removed
-        ? { icon: 'shipped', title: `Your request to remove ${s(p.title)} was approved`, body: 'It’s out of the app now.', href: draftLink, link: 'see the Draft' }
-        : { icon: 'shipped', title: `${s(p.title)} is in the app`, body: `Approved by ${who(p.by)}. That’s a harvest.`, href: app ?? draftLink, link: app ? `see ${s(p.entry) ?? 'it'}` : 'see the Draft' };
+      if (p.removed) return { icon: 'shipped', title: `Your request to remove ${s(p.title)} was approved`, body: 'It’s out of the app now.', href: draftLink, link: 'see the Draft' };
+      // A fix that went live is worth sharing: its share card carries the builder's name (docs/rewards.md).
+      const share = sharePathOf(g, p);
+      return {
+        icon: 'shipped',
+        title: !p.entry ? `${s(p.title)} is in the app` : p.fresh ? `${s(p.entry)} is in the app` : `Your fix to ${s(p.entry)} is live`,
+        body: `Approved by ${who(p.by)}. That’s a harvest.${share ? ' Share it: your name is on it.' : ''}`,
+        href: app ?? draftLink, link: app ? `see ${s(p.entry) ?? 'it'}` : 'see the Draft',
+        ...(share ? { share: { path: share, title: s(p.entry) ?? s(p.title) ?? 'it' } } : {}),
+      };
     }
     case 'draft_declined':
       return { icon: 'declined', title: `${s(p.title)} wasn’t published`, body: s(p.reason) ? `“${s(p.reason)}”` : `Declined by ${who(p.by)}.`, href: draftLink, link: 'see the Draft' };
@@ -120,6 +137,16 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
         body: `${plural(n(p.harvests), 'change')} of yours in this game’s app.`, href: '/me', link: 'your badges',
       };
     }
+  }
+  if (item.type === 'badge_new') {
+    // A village badge (docs/rewards.md). Founding Builder is numbered: the first 100 builders.
+    const num = n(p.number), of = n(p.of);
+    return {
+      icon: 'badge',
+      title: num ? `You’re ${s(p.name) ?? 'a badge holder'} #${num}` : `A new badge: ${s(p.name) ?? 'a village badge'}`,
+      body: p.badge === 'founding-builder' ? `One of the first ${of || 100} villagers whose work reached a game’s app. It’s on your profile for good.` : 'It’s on your profile now.',
+      href: '/me', link: 'your badges',
+    };
   }
   if (item.type === 'picture_removed') {
     return { icon: 'news', title: 'A moderator took down your profile picture', body: s(p.reason) ? `“${s(p.reason)}”` : undefined, href: '/me', link: 'choose another' };

@@ -48,12 +48,16 @@ essay.
    or more add **All games** (A–Z or genre) under the grid.
 4. **Just built**: the newest entries to reach every app, by day, each with "by <name>" linking to their profile. Hidden
    until something is published.
+   Then **Market Day thanks** (docs/rewards.md, 2026-12-12): the builders of the last Market Day across every game, with
+   their changes, games and Founding Builder numbers, linking to their profiles. Hidden until the weekly job has kept a
+   week, and when the newest is over three weeks old.
 5. **Answers, not wiki pages**: one card per kind of Block (the Workshop's list in `src/lib/block-types.ts`), headed by
    the player's question it answers, with the fullest real Block of that kind and its first pieces. Two to a row on a
    phone, four on a computer. Kinds no game has yet are left out.
 6. **Know a game? Help build its app.** (on ink): three steps whose pieces fill in (outline, outline, solid), a yellow
    button into each game's Workshop, How it works, and **Credit where it's due**: your name on what you build (with the
-   newest real one), the title ladder from `src/lib/ranks.ts`, a badge per game.
+   newest real one), **Founding Builder, numbered #1 to #100** with the numbers left (the recruiting line; hidden until
+   the rewards SQL is run), the title ladder from `src/lib/ranks.ts`, a badge per game.
 7. **Goes where players already are**: the newest videos on entries with the creator's name across the top (from
    YouTube, never from whoever added it; "Videos from N creators so far"), each opening the entry it's on; and three
    lines on Discord (Share cards, posts when an app gets better, servers listed on a game's app).

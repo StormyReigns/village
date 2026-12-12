@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Bell, Inbox as InboxIcon } from 'lucide-react';
 import { useInbox } from './inbox/useInbox';
 import { InboxRow } from './inbox/InboxRow';
+import { LiveNotice } from './inbox/LiveNotice';
 
 // Your inbox: news written for you by the database (docs/inbox.md, src/lib/inbox.ts), shown
 // behind a bell in the top bar with a dot while anything is unread. The bell is the quick look;
@@ -13,7 +14,7 @@ import { InboxRow } from './inbox/InboxRow';
 
 /** The bell and its list. Signed-out visitors don't have an inbox, so they see nothing. */
 export function InboxBell({ dark = false }: { dark?: boolean }) {
-  const { me, items, ctx, plain, markAllRead } = useInbox(20);
+  const { me, items, ctx, plain, markAllRead, markRead } = useInbox(20);
   const [open, setOpen] = useState(false);
   // Unread when the list was opened, so they stay marked while you read them.
   const [fresh, setFresh] = useState<Set<number>>(new Set());
@@ -50,6 +51,8 @@ export function InboxBell({ dark = false }: { dark?: boolean }) {
           <span aria-hidden="true" className={'absolute right-2.5 top-2.5 size-2.5 rounded-full bg-signal ring-2 ' + (dark ? 'ring-ink' : 'ring-card')} />
         )}
       </button>
+      {/* A fix of yours went live: a moment to share it, once (docs/rewards.md). Not on the inbox page, which lists it. */}
+      {!open && !onInboxPage && <LiveNotice items={items} ctx={ctx} plain={plain} onSeen={markRead} />}
       {open && (
         <div className="surface pop absolute right-0 top-full z-40 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-2xl p-2 text-sm text-ink">
           <p className="flex items-center gap-1.5 px-2 pb-1.5 pt-1 text-xs font-bold uppercase tracking-wide text-muted">

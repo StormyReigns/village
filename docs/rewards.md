@@ -1,0 +1,108 @@
+# Rewards for builders
+
+**Status:** Items 1 to 4 built 2026-12-12, with a general badges table. The SQL
+(`supabase/migrations/20261212000000_rewards.sql`) waits on the hub's review and Matt's run; until then the parts
+that read it stay hidden. · **From:** the "Village Rewards" doc
+(https://claude.ai/code/artifact/441b94bc-cc93-46a7-952d-da63d5684254) and Matt's plan of 2026-12-12 · **Code:**
+`src/lib/credits.ts` (wording, ordering, the creator note, which Market Day to show; tested),
+`src/lib/credits-data.ts` (server reads, cached), `src/lib/og-card.tsx` (`BuiltBy`),
+`src/components/inbox/LiveNotice.tsx`, `src/components/profile/VillageBadges.tsx`,
+`src/components/home/MarketDayThanks.tsx`, `src/app/g/[game]/(app)/credits/page.tsx`,
+`src/components/credits/CreatorNotes.tsx` · **Tests:** `src/lib/credits.test.ts`, `src/lib/inbox.test.ts`,
+`supabase/tests/rewards-check.mjs`, and the credits page in the smoke test.
+
+## The plan, in order
+
+| # | Reward | Build | State |
+|---|---|---|---|
+| 1 | Credit on shared cards, and a "your fix is live" notice with a share link | Small | Built |
+| 2 | Founding Builder badge, numbered #1 to #100 | Small | Built |
+| 3 | Market Day thanks on the front page and posted to Discord each Sunday | Small | Built |
+| 4 | Creator credits page in each app, and a note to each featured creator | Small | Built |
+| 5 | Impact counts ("your Iron Sword entry was viewed 140 times"), private at first | Medium | Later |
+| 6 | Limited event badges (Launch Crew for a new game's first two weeks, expansion week) | Medium | Later: one `badges` row each |
+| 7 | Leaderboard of top builders, once there are about 20 monthly builders | Small | Later |
+| 8 | Discord role sync (badge becomes a server role); each server adds a bot | Large | Later |
+
+## Who it's for, and when
+
+**Primary: the moment a fix goes live.** A builder's Draft was published (usually on Market Day). Trigger: the
+pop-up under the bell, or the inbox. State: proud, a few seconds to spare. Done: they shared it to their Discord or
+friends, and the card that shows there carries their name and Village's. Time: one tap.
+
+**Secondary**
+- **A player seeing a shared card** in Discord: who built it is on the picture, so Village reads as made by people.
+- **A first-time visitor on the front page**: real names thanked last Sunday, and "88 Founding Builder numbers left".
+- **A creator** whose video is featured: a thank-you note from a moderator, and a page they can link to.
+
+## 1. Credit on shared cards, and "your fix is live"
+
+- **Share pictures** of an entry say "Built by Ana and Ben" (`BuiltBy` in `og-card.tsx`): under the name when the card
+  has a piece (characters, places, weapons), else at the bottom (guides). Names are everyone whose change to that
+  entry reached the app, the latest first, two then "and N more" (one extra name rather than "and 1 more"). Removals
+  aren't building it. Starter content has no Drafts, so it shows no credit (nothing made up).
+- **The entry panel** says the same ("Built by …", three names, each opening their profile), replacing "Last improved
+  by". Names take the panel's own text color: the Fantasy skin darkens "ink" under the panel's scrim.
+- **"Your fix is live"**: the inbox's `draft_published` now reads "Your fix to Iron Sword is live" (or "Iron Sword is
+  in the app" for a new entry, from the new `fresh` flag) and has a Share button. When one arrives, a card drops from
+  the bell once (`LiveNotice`), with Share up front and "See it"; several at once (Market Day) are one card. Closing,
+  sharing or opening it marks the news read. It isn't shown on the inbox page, which lists it.
+- Share addresses are `/g/<game>/<page>/<block>.<slug>`, which always opens the entry with its preview card.
+
+## 2. Founding Builder
+
+- The first 100 villagers whose change reached any app, numbered in that order, for good. Village-wide, not per game.
+- Builders from before the SQL are numbered by their first change in the app, quietly. **The Founder isn't counted**
+  (he has his own Founder mark); 100 numbers go to the community. Matt can change this: one line in the SQL.
+- New ones: a trigger on Drafts reaching the app gives the next number and sends `badge_new` news ("You're Founding
+  Builder #12"). It never blocks a publish; at 100 it stops.
+- Shown on `/me` and `/u/<name>` (a chip beside the title, and a tile with the game badges), beside names on Market Day
+  thanks and the credits page ("#12"), and as the recruiting line on the front page: "Founding Builder, numbered #1
+  to #100 … 88 numbers left", or "All 100 numbers are taken" once full.
+
+## 3. Market Day thanks
+
+- Each Monday at 04:00 UTC (Sunday evening in the Americas), `market_day_thanks()` keeps, per game, every builder whose
+  changes reached the app in the week before (Monday 04:00 to Monday 04:00 UTC), with their count. That week's Market
+  Day is the Sunday in between. A week is kept once, so it posts once.
+- **Front page**: "Market Day thanks", after Just built: the builders of the newest kept week across every game, each
+  once with their changes added up and their games, linking to their profiles. Hidden when it's over three weeks old,
+  worked out in the browser so the page still prerenders.
+- **Discord**: a new kind of post, "Market Day thanks" (`spotlight`), on by default for new channels and turned on once
+  for channels already connected; moderators untick it on the Discord card. One post per game, names linked to
+  profiles, the title linking to the game's credits page. Nothing is posted in a quiet week. It never pings anyone.
+- The SQL fills in the last finished week (no post), so the front page has something from day one.
+
+## 4. Credits page, and a note to each creator
+
+- `/g/<game>/credits`, linked from the bottom of the app's home ("Credits: who built this app").
+- **Creators**: every channel whose videos are on the app's entries, most videos first, each with an anchor creators
+  can link to (`#creator-<handle>`), its videos (thumbnail, title, the entry it's on). Names and titles come from
+  YouTube, never from whoever added the video. Spoiler entries are named "a spoiler".
+- **Builders**: everyone whose changes reached the app, most first, with Founding numbers; then "Add your name: help
+  build it".
+- **The note**: Village can't message a YouTube creator, so the game's moderators see "Copy a thank-you note" on each
+  creator. It names the video and entry, links to their anchor, and says how to have it taken down. They send it as a
+  comment or email, then tap "I sent it"; `creator_notes` remembers, so nobody sends two ("Not sent after all" undoes).
+- "credits" is reserved: a Page called Credits gets the key `credits-page` (TS and SQL).
+
+## The badges table
+
+`badges` (key, name, note, game or null, numbered, cap, an event's start and end) and `badge_awards` (one per
+villager per badge, its number, the Draft that earned it). Public to read; only `award_badge()` writes (players can't
+call it). A Launch Crew badge is one row with `starts_at`/`ends_at` and a trigger or job that calls `award_badge`;
+profiles show it with no new code.
+
+## Decisions
+
+- 2026-12-12 (building, for Matt to confirm): the Founder isn't a Founding Builder; numbers go by first change in the
+  app; removals and Page or setup changes count as changes (as they do for titles).
+- 2026-12-12 (building): the weekly thanks run Monday 04:00 UTC, so a Sunday evening of publishing in the Americas
+  lands in that week. Change the time with `cron.schedule('village-market-day', …)`.
+- 2026-12-12: this supersedes the Discord decision of 2026-11-09, "No separate Market Day roundup": Matt's rewards plan
+  asks for Sunday thanks. "New in the app" posts are unchanged.
+
+## Open questions (for Matt)
+
+- Should the Founder have a Founding Builder number (#1)? Today he doesn't.
+- Is Monday 04:00 UTC a good time for the Discord thanks?

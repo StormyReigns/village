@@ -1,0 +1,45 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { describe, groupOf, sharePathOf, type InboxContext, type InboxItem } from './inbox.ts';
+
+const ctx: InboxContext = { questions: new Map(), messages: new Map(), people: new Map([['m', 'Matt']]), games: new Map([['fw', 'Fortune’s Weave']]) };
+const item = (type: string, payload: Record<string, unknown>): InboxItem => ({ id: 1, gameId: 'fw', type, payload, readAt: null, createdAt: '2026-12-12T10:00:00Z' });
+const plain = (s: string) => s;
+const place = { page: 'items', block: 'weapons', slug: 'iron-sword', blockType: 'items', entry: 'Iron Sword', by: 'm' };
+
+test('a fix that went live says so, and can be shared with your name on it', () => {
+  const d = describe(item('draft_published', { title: 'Iron Sword: Might is 5', ...place }), ctx, plain);
+  assert.equal(d.title, 'Your fix to Iron Sword is live');
+  assert.match(d.body ?? '', /Approved by Matt\. That’s a harvest\. Share it: your name is on it\./);
+  assert.deepEqual(d.share, { path: '/g/fw/items/weapons.iron-sword', title: 'Iron Sword' });
+  assert.equal(d.href, '/g/fw/items?e=weapons.iron-sword');
+});
+
+test('a new entry is "in the app"', () => {
+  assert.equal(describe(item('draft_published', { title: 'Add Iron Sword', fresh: true, ...place }), ctx, plain).title, 'Iron Sword is in the app');
+});
+
+test('a change that isn’t an entry (a Page, a setup) has nothing to share', () => {
+  const d = describe(item('draft_published', { title: 'A Bosses Page', by: 'm' }), ctx, plain);
+  assert.equal(d.title, 'A Bosses Page is in the app');
+  assert.equal(d.share, undefined);
+  assert.doesNotMatch(d.body ?? '', /Share/);
+});
+
+test('an approved removal has nothing to share', () => {
+  assert.equal(describe(item('draft_published', { title: 'Old thing', removed: true, ...place }), ctx, plain).share, undefined);
+});
+
+test('a share address needs a Page, a Block and a slug', () => {
+  assert.equal(sharePathOf('fw', { page: 'items', block: 'weapons' }), undefined);
+  assert.equal(sharePathOf(null, place), undefined);
+});
+
+test('a numbered badge tells you your number', () => {
+  const d = describe(item('badge_new', { badge: 'founding-builder', name: 'Founding Builder', number: 12, of: 100 }), ctx, plain);
+  assert.equal(d.title, 'You’re Founding Builder #12');
+  assert.match(d.body ?? '', /first 100 villagers/);
+  assert.equal(d.href, '/me');
+  assert.equal(groupOf('badge_new'), 'titles');
+  assert.equal(describe(item('badge_new', { badge: 'launch-crew-fw', name: 'Launch Crew' }), ctx, plain).title, 'A new badge: Launch Crew');
+});

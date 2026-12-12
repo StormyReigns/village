@@ -103,6 +103,13 @@ Since 2026-11-12:
   while the old words are there. Data only, run by Matt 2026-12-10. The same review
   dropped spoilers from the sidebar's Page counts and the count from Tier list and Planner tabs.
 
+- **Rewards for builders** (Matt's plan, 2026-12-12; docs/rewards.md): 20261212000000 adds `badges` and `badge_awards`
+  (a general table, so event badges are one row), Founding Builder #1 to #100 (a trigger on Drafts reaching the app,
+  wrapped; past Builders numbered quietly, the Founder left out), `market_day_builders` and a Monday 04:00 UTC pg_cron job
+  that keeps each week's builders and posts them to Discord (new kind `spotlight`), `creator_notes` (moderators only),
+  `fresh` on `draft_published`, and `key_from` giving a Page called Credits the key `credits-page`. **Waits on the hub's
+  review and Matt's run.** Tests: `supabase/tests/rewards-check.mjs`.
+
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
   - the new bottom bar and the slim Page top on a real phone, and the iPhone home-swipe gap;

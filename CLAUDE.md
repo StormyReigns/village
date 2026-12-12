@@ -45,7 +45,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - **AI-drafted cards** always need the author's "yes" before posting.
 - **Rewards**: the "Village Rewards" doc
   (https://claude.ai/code/artifact/441b94bc-cc93-46a7-952d-da63d5684254). Two-part
-  titles (tenure plus role), gray/colored/glowing badges, weekly Market Day.
+  titles (tenure plus role), gray/colored/glowing badges, weekly Market Day. What's built (credit on
+  share cards, Founding Builder #1 to #100, Market Day thanks, each app's credits page, the badges
+  table) and what's next: `docs/rewards.md`.
 - **Launch mode** starts open and tightens as needed. From day one: an AI spam check,
   a report button, spoiler tags, rate limits, and a "Theory" label on unconfirmed finds.
 - **Look** (agreed 2026-10-25; replaces "soft and illustrated"): clean and slightly goofy,

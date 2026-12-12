@@ -3,7 +3,7 @@
 import type { Roster } from '@/lib/planner';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, Clock, Eye, EyeOff, Search, Signpost } from 'lucide-react';
+import { ArrowRight, ChevronDown, Clock, Eye, EyeOff, Search, Signpost, Users } from 'lucide-react';
 import type { Block, Entry, Page, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { GLITCH, Piece } from '@/components/Piece';
@@ -358,6 +358,11 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
 
       {/* Every way to help, in one quiet box at the very end. */}
       <HelpBuild gameId={game.id} shortTitle={game.shortTitle} pages={pages} />
+
+      {/* Who built it, and the creators whose videos are in it (docs/rewards.md). */}
+      <Link href={`/g/${game.id}/credits`} className="mx-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card hover:text-ink">
+        <Users size={14} aria-hidden="true" /> Credits: who built this app
+      </Link>
 
       {/* The look (docs/skins.md). Computers have it under the sidebar. */}
       <SkinSwitch gameId={game.id} className="justify-center pb-2 lg:hidden" />
