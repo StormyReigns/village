@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Check, ChevronDown, Hourglass } from 'lucide-react';
 import type { Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
+import { wordColor } from '@/lib/skins';
 import type { BlockContext } from '@/components/app/blockParts';
 import { EntryLink } from '@/components/app/Peek';
 import { onRoute } from '@/components/app/entries';
@@ -127,7 +128,7 @@ export function MyRun({ roster, ctx, members, plan, setPlan, ladder, recruits, r
   const body = (it: Item, big?: boolean) => (
     <>
       <span className={(big ? 'block font-display text-xl leading-tight ' : 'block font-bold leading-tight ') + (it.done ? 'line-through' : '')}>{it.name}</span>
-      {it.needs && <span className="mt-0.5 flex items-start gap-1 text-sm leading-snug text-muted">{it.rank !== undefined && <Hourglass size={13} className="mt-1 shrink-0" style={{ color }} aria-hidden="true" />}{it.needs}</span>}
+      {it.needs && <span className="mt-0.5 flex items-start gap-1 text-sm leading-snug text-muted">{it.rank !== undefined && <Hourglass size={13} className="mt-1 shrink-0" style={{ color: wordColor(color) }} aria-hidden="true" />}{it.needs}</span>}
     </>
   );
   const opener = (it: Item, big?: boolean) => 'href' in it.open

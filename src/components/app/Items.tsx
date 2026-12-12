@@ -5,6 +5,7 @@ import { Check, LayoutGrid, LayoutList, Table2 } from 'lucide-react';
 import type { Block, Entry, FieldDef } from '@/data/pages';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Piece } from '@/components/Piece';
+import { wordColor } from '@/lib/skins';
 import { BlockIcon } from '@/components/Icon';
 import { useStored } from '@/components/useStored';
 import { closest, rank } from '@/lib/search';
@@ -340,9 +341,9 @@ function Glyph({ e, block, color, px }: { e: Entry; block: TileBlock; color: str
   // eslint-disable-next-line @next/next/no-img-element -- a small uploaded picture, already sized
   if (e.icon) return <img src={e.icon} alt="" loading="lazy" className="shrink-0 rounded-md object-cover" style={{ width: px, height: px }} />;
   const symbol = symbolFor(e, block);
-  if (symbol) return <BlockIcon name={symbol} size={px} strokeWidth={2} className="shrink-0" style={{ color }} />;
+  if (symbol) return <BlockIcon name={symbol} size={px} strokeWidth={2} className="shrink-0" style={{ color: wordColor(color) }} />;
   return (
-    <span className="grid shrink-0 place-items-center rounded-md text-[10px] font-bold" style={{ width: px, height: px, background: `color-mix(in srgb, ${color} 14%, white)`, color }}>
+    <span className="grid shrink-0 place-items-center rounded-md text-[10px] font-bold" style={{ width: px, height: px, background: `color-mix(in srgb, ${color} 14%, var(--card))`, color: wordColor(color) }}>
       {initials(e.name)}
     </span>
   );
@@ -472,7 +473,7 @@ export function ItemTile({ e, block, among, color, got, route, hide, badge, lead
         {/* Where any card has a badge, the badge row keeps its height on every card, so the
             pieces line up along a shelf. */}
         {badge !== undefined && <span className="flex h-5 items-center">
-          {badge && <span className="rounded-full px-2 text-[11px] font-bold leading-5" style={{ background: `color-mix(in srgb, ${color} 16%, white)`, color }}>{badge}</span>}
+          {badge && <span className="rounded-full px-2 text-[11px] font-bold leading-5" style={{ background: `color-mix(in srgb, ${color} 16%, var(--card))`, color: wordColor(color) }}>{badge}</span>}
         </span>}
         <Piece size={72} color={color} image={e.icon}><Mark e={e} block={block} px={72} big /></Piece>
         {/* Got it sits by the name, clear of the item's piece (pieces never touch). */}

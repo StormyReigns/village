@@ -1,12 +1,13 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isSkin, skinKey, skinScript } from './skins.ts';
+import { isSkin, skinKey, skinScript, wordColor } from './skins.ts';
 import { PIXEL_PIECES } from './piece-pixel.ts';
 
 test('only our skins count', () => {
   assert.ok(isSkin('pixel'));
   assert.ok(isSkin('clean'));
+  assert.ok(isSkin('fantasy'));
   assert.ok(!isSkin('dark'));
   assert.ok(!isSkin(null));
 });
@@ -49,4 +50,8 @@ test('pixel pieces are closed outlines on whole pixels, with the v as a second l
     assert.equal(p.path.split('M').length - 1, 1, `${p.cols}: the piece is one shape`);
     assert.equal(p.cutout.split('M').length - 1, 2, `${p.cols}: the cutout adds one hole`);
   }
+});
+
+test('words in a Page color are lifted only where a skin sets --words-lift', () => {
+  assert.equal(wordColor('var(--berry)'), 'color-mix(in oklab, var(--berry), white var(--words-lift, 0%))');
 });

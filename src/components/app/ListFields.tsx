@@ -3,6 +3,7 @@
 import { Clock, MapPin } from 'lucide-react';
 import type { Block, EntryContent, FieldDef, Route } from '@/data/pages';
 import { valueOf } from '@/lib/fields';
+import { wordColor } from '@/lib/skins';
 import { RichText } from './TextLinks';
 import { tintFor } from './entries';
 
@@ -29,8 +30,8 @@ export function FieldChips({ entry, fields, route, tint }: { entry: EntryContent
         <span key={f.key} className={'mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-bold ' + tintFor(text)}>{text}</span>
       ) : (
         <span key={f.key} className="mt-1 inline-flex max-w-full items-start gap-1 rounded-lg bg-card px-2 py-0.5 text-sm ring-1 ring-line">
-          {f.kind === 'place' ? <MapPin size={13} className="mt-1 shrink-0" style={{ color: tint }} aria-label={f.label} />
-            : f.kind === 'when' ? <Clock size={13} className="mt-1 shrink-0" style={{ color: tint }} aria-label={f.label} />
+          {f.kind === 'place' ? <MapPin size={13} className="mt-1 shrink-0" style={{ color: wordColor(tint) }} aria-label={f.label} />
+            : f.kind === 'when' ? <Clock size={13} className="mt-1 shrink-0" style={{ color: wordColor(tint) }} aria-label={f.label} />
             : <span className="shrink-0 font-bold">{f.label}:</span>}
           <span className="min-w-0"><RichText text={text} /></span>
         </span>

@@ -52,7 +52,8 @@ export const pieceHeight = (size: number) => Math.round(size * ASPECT * 10) / 10
  * A solid piece is never blank: with no children and no picture, "village" is cut out of it
  * (a lone "v" under 64px), so the letters show whatever is behind.
  * In the Pixel skin (docs/skins.md) the same piece is drawn on a pixel grid: both are in the page, and the skin's
- * styles show one (px-hide, px-only), so pieces need no idea which skin is on.
+ * styles show one (px-hide, px-only), so pieces need no idea which skin is on. In the Fantasy skin
+ * (docs/skins-fantasy.md) a solid piece is cut as a gem: facets drawn over it (fx-only) and a glow in its color.
  */
 export function Piece({ size, color = 'var(--ink)', outline = false, glitch = false, snap = false, ink = 'var(--ink)', image, label, className = '', style, children }: {
   size: number | 'fill';
@@ -87,9 +88,11 @@ export function Piece({ size, color = 'var(--ink)', outline = false, glitch = fa
   const box: CSSProperties = fill
     ? { width: '100%', aspectRatio: `${V.width} / ${V.height}`, containerType: 'inline-size' }
     : { width: size, height: pieceHeight(size) };
+  // For skins that light a solid piece in its own color (Fantasy's glow).
+  const gem = outline ? undefined : { '--piece-color': color, '--piece-w': `${fill ? 80 : size}px` } as CSSProperties;
   return (
-    <span role={label ? 'img' : undefined} aria-label={label} className={`relative inline-block shrink-0 align-middle ${className}`}
-      style={{ ...box, ...style }}>
+    <span role={label ? 'img' : undefined} aria-label={label} className={`piece ${outline ? '' : 'piece-solid '}relative inline-block shrink-0 align-middle ${className}`}
+      style={{ ...box, ...gem, ...style }}>
       <svg viewBox={VIEWBOX} width="100%" height="100%" aria-hidden="true" className="absolute inset-0 overflow-visible">
         <g className="px-hide">
         {outline ? (
@@ -136,6 +139,8 @@ export function Piece({ size, color = 'var(--ink)', outline = false, glitch = fa
         <img {...pieceImage(image, size)} alt="" decoding="async" loading={size !== 'fill' && size <= 64 ? 'lazy' : undefined} className="absolute inset-0 size-full object-cover"
           style={{ maskImage: maskFor(px.cols), WebkitMaskImage: maskFor(px.cols), maskSize: '100% 100%', WebkitMaskSize: '100% 100%' }} />
       )}
+      {/* The Fantasy skin's gem facets, cut to the piece's shape by its stylesheet. */}
+      {!outline && !image && !cutout && <span aria-hidden="true" className="fx-only piece-gem pointer-events-none absolute inset-0" />}
       {children != null && (
         <span aria-hidden={label ? true : undefined}
           className="piece-label absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center whitespace-nowrap font-extrabold leading-none"

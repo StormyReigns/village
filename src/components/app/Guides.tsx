@@ -20,6 +20,7 @@ import { RichText, useEntryNames } from './TextLinks';
 import { AskFromSearch } from '@/components/questions/Questions';
 import { FilterChip, HiddenNote, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
+import { wordColor } from '@/lib/skins';
 
 /** What a guide card needs from its Block (a Workshop sample has no entries or id). */
 type GuideBlock = Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'type' | 'fields' | 'symbols' | 'filters' | 'entries'>>;
@@ -289,7 +290,7 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers }: {
   if (f.key === DESCRIPTION) {
     return (
       <section className="rounded-2xl px-4 py-3" style={{ background: `color-mix(in srgb, ${color} 14%, var(--card))` }}>
-        <h4 className="text-xs font-bold uppercase tracking-wide" style={{ color: `color-mix(in srgb, ${color} 70%, var(--ink))` }}>{f.label}</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(`color-mix(in srgb, ${color} 70%, var(--ink))`) }}>{f.label}</h4>
         <Covered f={f} on={spoilers}><p className="mt-1 text-[1.05rem] leading-relaxed"><RichText text={text} skip={name} /></p></Covered>
       </section>
     );

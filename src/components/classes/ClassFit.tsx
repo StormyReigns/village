@@ -5,6 +5,7 @@ import { EntryLink } from '@/components/app/Peek';
 import { EyeOff } from 'lucide-react';
 import type { EntryContent, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
+import { wordColor } from '@/lib/skins';
 import { useStored } from '@/components/useStored';
 import { usePlayerPrefs } from '@/components/usePlayerPrefs';
 import { initials } from '@/components/app/entries';
@@ -51,7 +52,7 @@ const hereText = (d: StatDef, unit: Stats, mods: Stats) => {
 const and = (ds: StatDef[]) => ds.map((d) => d.label).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 function Heading({ children, color }: { children: React.ReactNode; color: string }) {
-  return <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color }}>{children}</h3>;
+  return <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }}>{children}</h3>;
 }
 
 /** The other side's entry as a small piece, in its own Page's color (a class is indigo on a unit's card). */
@@ -180,7 +181,7 @@ function UnitsFor({ kin, rows, entry, color }: { kin: Kin; rows: KinRow[]; entry
                   <span key={d.key} className="grid gap-0.5 text-center" title={hereText(d, picked.stats, entry.stats)}>
                     <span className="text-[10px] font-bold uppercase text-muted">{statAbbr(d.label)}</span>
                     <span className="rounded-lg py-1 text-sm font-bold tabular-nums ring-1 ring-line"
-                      style={{ background: mod > 0 ? `color-mix(in srgb, ${color} ${Math.min(45, 10 + mod)}%, white)` : 'var(--card-2)' }}>
+                      style={{ background: mod > 0 ? `color-mix(in srgb, ${color} ${Math.min(45, 10 + mod)}%, var(--card))` : 'var(--card-2)' }}>
                       {inClass(picked.stats, entry.stats, d.key) ?? '–'}
                     </span>
                     <span className="text-[10px] tabular-nums text-muted">{picked.stats[d.key] ?? '–'} {mod < 0 ? '−' : '+'} {Math.abs(mod)}</span>

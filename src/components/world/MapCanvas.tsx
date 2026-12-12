@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { Check, Maximize2, Minus, Plus, Scan, X, ZoomIn } from 'lucide-react';
 import { pieceHeight } from '@/components/Piece';
+import { SkinPortal } from '@/components/SkinPortal';
 import { PIECE_PATH, PIECE_SPOT, PIECE_VIEWBOX } from '@/lib/piece';
 import { centerOn, clampView, fitView, frameToSpot, groupPins, spotToFrame, zoomAt, type Size, type View } from '@/lib/world-map';
 
@@ -384,7 +384,7 @@ export function MapCanvas({ src, pic, alt, pins, selected, onPin, onSpot, credit
       {credit && <p className={'px-1 pt-1.5 text-xs ' + (full ? 'px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-white/70' : 'text-muted')}>{credit}</p>}
     </div>
   );
-  return full ? createPortal(content, document.body) : content;
+  return full ? <SkinPortal>{content}</SkinPortal> : content;
 }
 
 /** A pin: the piece in yellow with an ink edge (cleared: ink with a white edge), its symbol in the

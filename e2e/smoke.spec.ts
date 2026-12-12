@@ -65,3 +65,18 @@ test('the pixel skin is on before the app starts, with no console errors', async
   await shoot(page, 'units-pixel');
   expect(errors, 'console errors in the pixel skin').toEqual([]);
 });
+
+test('the fantasy skin is on before the app starts, with no console errors', async ({ page }) => {
+  const errors = watch(page);
+  // This device picked Fantasy for the game earlier (docs/skins-fantasy.md).
+  await page.addInitScript(() => localStorage.setItem('village:fortunes-weave:skin', JSON.stringify('fantasy')));
+  await page.goto('/g/fortunes-weave/units');
+  await expect(page.locator('#units')).toBeVisible();
+  await expect(page.locator('[data-skin="fantasy"]')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Fantasy', pressed: true, includeHidden: true }).first()).toBeAttached();
+  // The skin's own stylesheet arrived: Blocks are dark glass, not the clean look's white.
+  await expect(page.locator('#units')).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await shoot(page, 'units-fantasy');
+  expect(errors, 'console errors in the fantasy skin').toEqual([]);
+});

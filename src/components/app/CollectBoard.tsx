@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Sparkles, Trophy } from 'lucide-react';
 import type { Block, Choice, Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
+import { wordColor } from '@/lib/skins';
 import { BlockIcon, hasIcon } from '@/components/Icon';
 import { ScrollRow } from '@/components/ScrollRow';
 import { useStored } from '@/components/useStored';
@@ -194,7 +195,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
                   : (
                     <span className="grid justify-items-end gap-1 text-sm">
                       <b>{a.left.length} left</b>
-                      {active && now > 0 && <span className="rounded-full bg-card px-2 text-xs font-bold" style={{ color, boxShadow: `inset 0 0 0 1px ${color}` }}>{now} now</span>}
+                      {active && now > 0 && <span className="rounded-full bg-card px-2 text-xs font-bold" style={{ color: wordColor(color), boxShadow: `inset 0 0 0 1px ${color}` }}>{now} now</span>}
                     </span>
                   )}
                 <ChevronDown size={18} className={'shrink-0 transition-transform ' + (isOpen ? 'rotate-180' : '')} aria-hidden="true" />
@@ -275,8 +276,8 @@ function Track({ m, c, color, soft }: { m: Meter; c?: Choice; color: string; sof
             const whole = i < m.set!.whole, partial = i === m.set!.whole && m.set!.part > 0;
             return (
               <span key={i} className="flex flex-col items-center gap-0.5">
-                <span style={{ color }}><BlockIcon name={c?.symbol && hasIcon(c.symbol) ? c.symbol : 'Heart'} size={26} strokeWidth={1.8}
-                  fill={whole ? color : partial ? `color-mix(in srgb, ${color} 35%, white)` : 'white'} /></span>
+                <span style={{ color: wordColor(color) }}><BlockIcon name={c?.symbol && hasIcon(c.symbol) ? c.symbol : 'Heart'} size={26} strokeWidth={1.8}
+                  fill={whole ? color : partial ? `color-mix(in srgb, ${color} 35%, var(--card))` : 'var(--card)'} /></span>
                 <span className="h-3 text-[10px] leading-none text-muted">{partial ? `${m.set!.part}/${m.set!.every}` : ''}</span>
               </span>
             );

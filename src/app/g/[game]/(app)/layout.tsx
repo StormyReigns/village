@@ -11,6 +11,8 @@ import { WorkshopButton } from '@/components/PageLinks';
 import { withCovers } from '@/lib/pictures';
 import { entriesOf } from '@/lib/fields';
 import { RememberGame } from '@/components/home/RememberGame';
+// The Fantasy skin (docs/skins-fantasy.md): only the game app can wear it, so only the game app loads it.
+import '@/app/skins/fantasy.css';
 
 // The game app: Pages made of Blocks, read from the database. The ink bar runs across the
 // top; computers get a sidebar, phones a bottom tab bar.

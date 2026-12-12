@@ -1,11 +1,12 @@
 'use client';
 
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Check, Clock, EyeOff, MapPin, Pencil, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
+import { SkinPortal } from '@/components/SkinPortal';
+import { wordColor } from '@/lib/skins';
 import { BlockIcon } from '@/components/Icon';
 import { RichText } from './TextLinks';
 import { initials } from './entries';
@@ -95,7 +96,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
     .filter((x) => x.rows.length);
   const awaySection = ({ inc, rows }: (typeof fromAway)[number]) => (
     <section key={inc.key} className="mt-4">
-      <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color }}>{inc.label}</h3>
+      <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }}>{inc.label}</h3>
       <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note={r.note} row={r} color={`var(--${inc.tint})`} /> }))} />
     </section>
   );
@@ -172,7 +173,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
                   {/* A yes shows with a tick, so it reads as "yes, this one is" rather than a tag. */}
                   <Pill onPick={pickTag && f.kind === 'tag' && v ? () => pickTag(f.key, v) : undefined} what={v}
                     className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold"
-                    style={f === firstTag ? { background: `color-mix(in srgb, ${color} 14%, white)`, color } : { background: 'var(--card-2)' }}>
+                    style={f === firstTag ? { background: `color-mix(in srgb, ${color} 14%, var(--card))`, color: wordColor(color) } : { background: 'var(--card-2)' }}>
                     {f.kind === 'yesno' ? <><Check size={12} strokeWidth={3} aria-hidden="true" />{f.label}</> : v}
                   </Pill>
                 </Spoiler>
@@ -192,7 +193,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
               return (
                 <Spoiler key={f.key} f={f} on={spoilers} small>
                   <span className="inline-flex items-center gap-1" title={f.label}>
-                    <Icon size={14} style={{ color }} aria-label={f.label} />{' '}
+                    <Icon size={14} style={{ color: wordColor(color) }} aria-label={f.label} />{' '}
                     {row && one ? <><EntryLink href={row.href} className="font-bold underline decoration-line underline-offset-2 hover:decoration-current">{one.name}</EntryLink>{one.note && <span className="text-muted">{one.note}</span>}</>
                       : <RichText text={text} skip={entry.name} />}
                   </span>
@@ -218,7 +219,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
         return (
           <section key={f.key} className="mt-4">
             <div className="flex items-center">
-              <h3 className="flex-1 text-xs font-bold uppercase tracking-wide" style={{ color }}>{f.label}</h3>
+              <h3 className="flex-1 text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }}>{f.label}</h3>
               {fixHref && <Fix href={fixHref(f.key === STATS ? 'stats' : `chart:${f.key}`)} what={f.label} />}
             </div>
             <Spoiler f={f} on={spoilers}>
@@ -248,7 +249,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
               <section className="mt-4">
                 {spotOf(f) === 'section' && (
                   <div className="flex items-center">
-                    <h3 className="flex-1 text-xs font-bold uppercase tracking-wide" style={{ color }}>{f.label}</h3>
+                    <h3 className="flex-1 text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }}>{f.label}</h3>
                     {fixHref && <Fix href={fixHref(`section:${f.key}`)} what={f.label} />}
                   </div>
                 )}
@@ -259,7 +260,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
             )}
             {from.map((d) => (
               <section key={d.key} className="mt-4">
-                <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color }}>{d.label}</h3>
+                <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }}>{d.label}</h3>
                 <FieldBody f={{ ...d, kind: 'links' }} v={{ text: d.text, byRoute: [] }} route={route} routeName={routeName} name={entry.name} block={block} onGo={onGo} color={color} />
               </section>
             ))}
@@ -478,7 +479,8 @@ function HeatMap({ label, defs, entry, among, block, color, sort, pinLabel, onSo
   // Drawn over the whole page, and its touches stop here: the card underneath swipes between
   // characters, and a sideways drag across the table must only scroll the table.
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-  return createPortal(
+  return (
+    <SkinPortal>
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}
       onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} onPointerCancel={stop}>
       <div role="dialog" aria-modal="true" aria-label={`${label}: everyone`} onClick={(e) => e.stopPropagation()}
@@ -492,7 +494,7 @@ function HeatMap({ label, defs, entry, among, block, color, sort, pinLabel, onSo
             onOpen={(e) => { onClose(); if (e.name !== entry.name) onGo?.(e); }} />
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
+    </SkinPortal>
   );
 }

@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Check, ChevronRight, ChevronUp, X } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
+import { SkinPortal } from '@/components/SkinPortal';
 import { EntryDetails } from '@/components/app/EntryPanel';
 import { useTicks } from '@/components/app/entries';
 import type { BlockContext } from '@/components/app/blockParts';
@@ -115,8 +115,8 @@ export function PlaceSheet({ entry, block, ctx, clearKey, open, onOpenChange, on
     else if (!open && (dy > 40 || speed > 0.5)) onClose();
   };
 
-  return createPortal(
-    <>
+  return (
+    <SkinPortal>
       {/* All the way up, the rest of the screen dims; a tap there tucks it away again. */}
       {open && <div className="fixed inset-0 z-[89] bg-ink/25" onClick={() => onOpenChange(false)} aria-hidden="true" />}
       {/* One smooth glide, no overshoot: the curve phones use for sheets. The shell keeps the
@@ -174,7 +174,6 @@ export function PlaceSheet({ entry, block, ctx, clearKey, open, onOpenChange, on
         </div>
       </div>
       </div>
-    </>,
-    document.body,
+    </SkinPortal>
   );
 }

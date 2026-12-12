@@ -2,6 +2,7 @@
 
 import { Check, Hourglass } from 'lucide-react';
 import { Piece } from '@/components/Piece';
+import { wordColor } from '@/lib/skins';
 import { EntryLink } from '@/components/app/Peek';
 import type { TieCandidate } from '@/lib/ties';
 
@@ -27,7 +28,7 @@ export function TieChips({ ties, ticks, toggle, color, label }: {
             <button type="button" onClick={() => toggle(t.key)} role="checkbox" aria-checked={done} aria-label={`${t.name}: ${word}`} title={word} className="shrink-0">
               <Piece size={20} color={color} outline={!done}>{done ? <Check size={9} strokeWidth={3} aria-hidden="true" /> : null}</Piece>
             </button>
-            {t.kind === 'deadline' && <Hourglass size={12} className="shrink-0" style={{ color }} aria-hidden="true" />}
+            {t.kind === 'deadline' && <Hourglass size={12} className="shrink-0" style={{ color: wordColor(color) }} aria-hidden="true" />}
             <EntryLink href={t.href} className={'min-w-0 truncate font-bold hover:underline ' + (done ? 'line-through' : 'text-ink')}>{t.name}</EntryLink>
             {t.due && !done && <span className="shrink-0 truncate text-muted">· {t.due}</span>}
           </span>

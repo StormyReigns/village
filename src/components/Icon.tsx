@@ -8,6 +8,7 @@ import {
   createLucideIcon, type LucideIcon, type LucideProps,
 } from 'lucide-react';
 import { Piece, pieceHeight } from './Piece';
+import { wordColor } from '@/lib/skins';
 
 /** A spear, which Lucide doesn't have, drawn in its style: a shaft corner to corner, a
  *  leaf-shaped head and a small guard. */
@@ -51,7 +52,7 @@ export function NavSymbol({ name, color, on, size = 40 }: { name: string; color:
   const icon = Math.round(size * 0.4);
   if (on) return <Piece size={size} color={color}><BlockIcon name={name} size={icon} strokeWidth={2.4} /></Piece>;
   return (
-    <span className="grid shrink-0 place-items-center" style={{ width: size, height: pieceHeight(size), color }}>
+    <span className="grid shrink-0 place-items-center" style={{ width: size, height: pieceHeight(size), color: wordColor(color) }}>
       <BlockIcon name={name} size={icon + 4} />
     </span>
   );

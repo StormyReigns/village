@@ -9,6 +9,7 @@ import { canModerate, useVillager } from '@/components/useVillager';
 import { REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, parseVideoLink, tallyText, thumbUrl, watchUrl, type VideoInfo, type VideoLink } from '@/lib/videos';
 import { fetchVideoInfo, useVideoInfo, useVideoInfos, useVideos, type LiveVideo } from './useVideos';
 import { addSlot, play, removeSlot, setMode, stop, useDock } from './dock';
+import { wordColor } from '@/lib/skins';
 
 // Videos on an entry (docs/blocks/videos.md). They play in YouTube's own privacy-enhanced
 // player, only after a tap, and every one says who made it, as YouTube says. Two sizes:
@@ -86,7 +87,7 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
 
   return (
     <section aria-label={heading} className={'grid gap-2 ' + className}>
-      <h3 className="text-xs font-bold uppercase tracking-wide text-muted" style={color ? { color } : undefined}>{heading}</h3>
+      <h3 className="text-xs font-bold uppercase tracking-wide text-muted" style={color ? { color: wordColor(color) } : undefined}>{heading}</h3>
       {size === 'big' && top && <VideoCard v={top} {...shared} />}
       {shownRest.length > 0 && (
         <ul className="grid gap-2">

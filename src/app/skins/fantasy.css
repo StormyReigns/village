@@ -1,0 +1,315 @@
+/* ===== Fantasy skin (docs/skins-fantasy.md) =====
+   A mage's codex under a night sky, after the menus of fantasy adventures and RPGs: windows of dark
+   enchanted glass edged in gold leaf with gilded corners, each Page's color glowing from inside its
+   windows like a realm's light, pieces cut as gems, engraved capitals for names, and arcane light for
+   focus. Every rule applies inside [data-skin="fantasy"] only (the game app's wrapper, GameShade, and
+   tooltips that carry the skin), so the rest of Village never sees it.
+   What stays (docs/skins.md): the logo, yellow for "act on this", each Page's hue, reading text in Rubik,
+   the layout and every behaviour. Re-pointing Village's own color tokens turns every screen at once; the
+   rules after that dress the frame. Imported by the game app's layout, after globals.css. */
+
+/* Shown only in this skin (the gem's facets on a piece, components/Piece.tsx). */
+.fx-only { display: none; }
+
+[data-skin="fantasy"] {
+  /* The world. */
+  --night-0: #070516;
+  --night-1: #100c28;
+  --night-2: #1c1442;
+  --glass: rgb(24 20 52 / 0.9);
+  --gold: #d9b56c;
+  --gold-hi: #f6dfa4;
+  --gold-dk: #8a6a34;
+  --gold-line: rgb(217 181 108 / 0.5);
+  --arcane: #8be8ff;
+  --obsidian: #2b2454;
+  /* Words: moonlit parchment on the dark, and a deep brown-black on gold and other light things. */
+  --fx-ink: #f2ead9;
+  --fx-ink-dark: #1d1606;
+  --fx-ink-night: #0b0920;
+
+  /* Village's tokens, pointed at the night. Body text passes 13:1 on the glass, muted text 7:1. */
+  --ink: var(--fx-ink);
+  --muted: #b9b1cf;
+  --paper: var(--night-1);
+  --card: #231e45;
+  --card-2: #18143a;
+  --line: #3d3566;
+  --shadow: 0 12px 30px -14px rgb(0 0 0 / 0.75);
+  --shadow-lift: 0 22px 50px -18px rgb(0 0 0 / 0.85);
+  /* Modest corners, like carved panels. Important: a game's shade sets its corners on this same element. */
+  --radius-xl: 0.55rem !important; --radius-2xl: 0.7rem !important; --radius-3xl: 1rem !important;
+  /* Each Page's tint: its hue, deep in the night. */
+  --berry-soft: color-mix(in srgb, var(--berry) 26%, var(--card-2)) !important;
+  --sun-soft: color-mix(in srgb, var(--sun) 26%, var(--card-2)) !important;
+  --plum-soft: color-mix(in srgb, var(--plum) 26%, var(--card-2)) !important;
+  --sky-soft: color-mix(in srgb, var(--sky) 26%, var(--card-2)) !important;
+  --teal-soft: color-mix(in srgb, var(--teal) 26%, var(--card-2)) !important;
+  --leaf-soft: color-mix(in srgb, var(--leaf) 26%, var(--card-2)) !important;
+  --indigo-soft: color-mix(in srgb, var(--indigo) 26%, var(--card-2)) !important;
+  --slate-soft: color-mix(in srgb, var(--slate) 26%, var(--card-2)) !important;
+  /* Each Page's color as light, for words and lines on the dark: the same hue, lifted halfway to white (6:1 or
+     more on the glass). Components that color words inline use wordColor() (src/lib/skins.ts), which reads the
+     same lift. */
+  --words-lift: 50%;
+  --berry-lit: color-mix(in oklab, var(--berry), white var(--words-lift));
+  --sun-lit: color-mix(in oklab, var(--sun), white var(--words-lift));
+  --plum-lit: color-mix(in oklab, var(--plum), white var(--words-lift));
+  --sky-lit: color-mix(in oklab, var(--sky), white var(--words-lift));
+  --teal-lit: color-mix(in oklab, var(--teal), white var(--words-lift));
+  --leaf-lit: color-mix(in oklab, var(--leaf), white var(--words-lift));
+  --indigo-lit: color-mix(in oklab, var(--indigo), white var(--words-lift));
+  --slate-lit: color-mix(in oklab, var(--slate), white var(--words-lift));
+  /* Items with no rank: a slot of dark glass. */
+  --metal-n-from: #2e2860; --metal-n-to: #1b1740; --metal-n-ink: var(--fx-ink);
+  --font-fantasy-stack: var(--font-fantasy), Georgia, "Times New Roman", serif;
+
+  /* The skin's drawings, made by scripts/build-fantasy-art.ts (rerun it to change them, or if the piece's
+     outline changes): a gilded corner for each corner of a window, two fields of stars, mist, a little star,
+     and the piece's shape (the mask for its gem facets). */
+  /* fantasy-art:start */
+  --fx-corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform=''%3E%3Cpath d='M4.5 21V13.5Q4.5 4.5 13.5 4.5H21' fill='none' stroke='%23e2bf78' stroke-width='1.1' stroke-opacity='.9'/%3E%3Cpath d='M4.5 21v4M21 4.5h4' fill='none' stroke='%23e2bf78' stroke-width='1.1' stroke-opacity='.35'/%3E%3Cpath d='M7.1 3.1L11.1 7.1 7.1 11.1 3.1 7.1z' fill='%23f6dfa4'/%3E%3Cpath d='M7.1 3.1L11.1 7.1 7.1 7.1z' fill='%23fff7dc'/%3E%3Cpath d='M7.1 11.1L3.1 7.1 7.1 7.1z' fill='%238a6a34'/%3E%3C/g%3E%3C/svg%3E");
+  --fx-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform='translate(26 0) scale(-1 1)'%3E%3Cpath d='M4.5 21V13.5Q4.5 4.5 13.5 4.5H21' fill='none' stroke='%23e2bf78' stroke-width='1.1' stroke-opacity='.9'/%3E%3Cpath d='M4.5 21v4M21 4.5h4' fill='none' stroke='%23e2bf78' stroke-width='1.1' stroke-opacity='.35'/%3E%3Cpath d='M7.1 3.1L11.1 7.1 7.1 11.1 3.1 7.1z' fill='%23f6dfa4'/%3E%3Cpath d='M7.1 3.1L11.1 7.1 7.1 7.1z' fill='%23fff7dc'/%3E%3Cpath d='M7.1 11.1L3.1 7.1 7.1 7.1z' fill='%238a6a34'/%3E%3C/g%3E%3C/svg%3E");
+  --fx-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform='translate(0 26) scale(1 -1)'%3E%3Cpath d='M4.5 21V13.5Q4.5 4.5 13.5 4.5H21' fill='none' stroke='%23e2bf78' stroke-width='1.1' stroke-opacity='.9'/%3E%3Cpath d='M4.5 21v4M21 4.5h4' fill='none' stroke='%23e2bf78' stroke-width='1.1' stroke-opacity='.35'/%3E%3Cpath d='M7.1 3.1L11.1 7.1 7.1 11.1 3.1 7.1z' fill='%23f6dfa4'/%3E%3Cpath d='M7.1 3.1L11.1 7.1 7.1 7.1z' fill='%23fff7dc'/%3E%3Cpath d='M7.1 11.1L3.1 7.1 7.1 7.1z' fill='%238a6a34'/%3E%3C/g%3E%3C/svg%3E");
+  --fx-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg transform='translate(26 26) scale(-1 -1)'%3E%3Cpath d='M4.5 21V13.5Q4.5 4.5 13.5 4.5H21' fill='none' stroke='%23e2bf78' stroke-width='1.1' stroke-opacity='.9'/%3E%3Cpath d='M4.5 21v4M21 4.5h4' fill='none' stroke='%23e2bf78' stroke-width='1.1' stroke-opacity='.35'/%3E%3Cpath d='M7.1 3.1L11.1 7.1 7.1 11.1 3.1 7.1z' fill='%23f6dfa4'/%3E%3Cpath d='M7.1 3.1L11.1 7.1 7.1 7.1z' fill='%23fff7dc'/%3E%3Cpath d='M7.1 11.1L3.1 7.1 7.1 7.1z' fill='%238a6a34'/%3E%3C/g%3E%3C/svg%3E");
+  --fx-stars-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Ccircle cx='0.0' cy='294.6' r='0.67' fill='%23fff' fill-opacity='0.47'/%3E%3Ccircle cx='170.5' cy='105.4' r='1.01' fill='%23fff' fill-opacity='0.77'/%3E%3Ccircle cx='219.0' cy='203.5' r='1.06' fill='%23fff' fill-opacity='0.48'/%3E%3Ccircle cx='226.5' cy='223.4' r='0.49' fill='%23fff' fill-opacity='0.73'/%3E%3Ccircle cx='295.2' cy='258.4' r='0.54' fill='%23fff' fill-opacity='0.63'/%3E%3Ccircle cx='220.3' cy='206.0' r='0.88' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='119.1' cy='107.3' r='1.08' fill='%23ffe9b8' fill-opacity='0.53'/%3E%3Ccircle cx='95.2' cy='137.1' r='0.67' fill='%23fff' fill-opacity='0.87'/%3E%3Ccircle cx='233.4' cy='280.9' r='0.49' fill='%23fff' fill-opacity='0.50'/%3E%3Ccircle cx='162.8' cy='134.9' r='0.59' fill='%23ffe9b8' fill-opacity='0.85'/%3E%3Ccircle cx='116.9' cy='110.1' r='0.95' fill='%23fff' fill-opacity='0.86'/%3E%3Ccircle cx='53.0' cy='129.8' r='0.66' fill='%23fff' fill-opacity='0.55'/%3E%3Ccircle cx='106.4' cy='170.1' r='0.91' fill='%23fff' fill-opacity='0.48'/%3E%3Ccircle cx='146.5' cy='276.2' r='0.93' fill='%23fff' fill-opacity='0.70'/%3E%3Ccircle cx='161.6' cy='220.5' r='1.15' fill='%23fff' fill-opacity='0.57'/%3E%3Ccircle cx='80.4' cy='187.8' r='0.71' fill='%23fff' fill-opacity='0.53'/%3E%3Ccircle cx='254.3' cy='280.8' r='0.53' fill='%23ffe9b8' fill-opacity='0.80'/%3E%3Ccircle cx='130.2' cy='49.1' r='0.51' fill='%23fff' fill-opacity='0.90'/%3E%3Ccircle cx='202.4' cy='46.2' r='0.79' fill='%23ffe9b8' fill-opacity='0.68'/%3E%3Ccircle cx='295.0' cy='283.1' r='1.12' fill='%23fff' fill-opacity='0.84'/%3E%3Ccircle cx='243.6' cy='88.1' r='0.46' fill='%23ffe9b8' fill-opacity='0.49'/%3E%3Ccircle cx='0.5' cy='197.4' r='0.62' fill='%23fff' fill-opacity='0.76'/%3E%3Ccircle cx='220.0' cy='76.2' r='1.11' fill='%23fff' fill-opacity='0.48'/%3E%3Ccircle cx='286.2' cy='37.9' r='0.82' fill='%23fff' fill-opacity='0.35'/%3E%3Ccircle cx='203.8' cy='295.1' r='0.47' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='310.0' cy='180.9' r='0.96' fill='%23fff' fill-opacity='0.50'/%3E%3Cpath transform='translate(66.9 180.6) scale(0.58)' d='M0-4L.8-.8 4 0 .8.8 0 4-.8.8-4 0-.8-.8z' fill='%23d9ccff' fill-opacity='0.83'/%3E%3Cpath transform='translate(224.2 228.5) scale(0.80)' d='M0-4L.8-.8 4 0 .8.8 0 4-.8.8-4 0-.8-.8z' fill='%23fff4d6' fill-opacity='0.61'/%3E%3C/svg%3E");
+  --fx-stars-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='460'%3E%3Ccircle cx='50.7' cy='422.8' r='0.55' fill='%23fff' fill-opacity='0.73'/%3E%3Ccircle cx='17.0' cy='406.2' r='1.10' fill='%23fff' fill-opacity='0.90'/%3E%3Ccircle cx='351.8' cy='193.0' r='0.64' fill='%23fff' fill-opacity='0.75'/%3E%3Ccircle cx='183.2' cy='108.0' r='0.75' fill='%23fff' fill-opacity='0.84'/%3E%3Ccircle cx='161.7' cy='285.9' r='1.00' fill='%23fff' fill-opacity='0.53'/%3E%3Ccircle cx='194.5' cy='91.4' r='0.68' fill='%23fff' fill-opacity='0.89'/%3E%3Ccircle cx='290.9' cy='401.2' r='1.14' fill='%23fff' fill-opacity='0.46'/%3E%3Ccircle cx='62.3' cy='228.8' r='0.87' fill='%23fff' fill-opacity='0.77'/%3E%3Ccircle cx='221.8' cy='86.1' r='0.79' fill='%23fff' fill-opacity='0.44'/%3E%3Ccircle cx='240.0' cy='258.3' r='0.83' fill='%23fff' fill-opacity='0.77'/%3E%3Ccircle cx='345.4' cy='12.0' r='0.67' fill='%23fff' fill-opacity='0.65'/%3E%3Ccircle cx='332.5' cy='133.8' r='0.63' fill='%23fff' fill-opacity='0.71'/%3E%3Ccircle cx='34.6' cy='355.5' r='1.07' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='313.2' cy='441.1' r='0.47' fill='%23fff' fill-opacity='0.77'/%3E%3Ccircle cx='333.1' cy='413.2' r='0.48' fill='%23ffe9b8' fill-opacity='0.42'/%3E%3Ccircle cx='49.8' cy='39.0' r='0.46' fill='%23fff' fill-opacity='0.68'/%3E%3Ccircle cx='88.3' cy='61.5' r='0.60' fill='%23fff' fill-opacity='0.72'/%3E%3Ccircle cx='209.9' cy='457.2' r='0.77' fill='%23fff' fill-opacity='0.72'/%3E%3Ccircle cx='182.6' cy='191.6' r='0.50' fill='%23fff' fill-opacity='0.48'/%3E%3Ccircle cx='448.2' cy='70.1' r='1.14' fill='%23ffe9b8' fill-opacity='0.63'/%3E%3Ccircle cx='96.7' cy='277.2' r='0.58' fill='%23fff' fill-opacity='0.39'/%3E%3Ccircle cx='297.4' cy='255.8' r='0.81' fill='%23ffe9b8' fill-opacity='0.90'/%3E%3Ccircle cx='190.2' cy='144.6' r='0.45' fill='%23fff' fill-opacity='0.35'/%3E%3Ccircle cx='42.0' cy='107.8' r='1.14' fill='%23fff' fill-opacity='0.78'/%3E%3Ccircle cx='200.9' cy='393.3' r='1.17' fill='%23fff' fill-opacity='0.79'/%3E%3Ccircle cx='263.2' cy='160.1' r='0.76' fill='%23fff' fill-opacity='0.62'/%3E%3Ccircle cx='261.0' cy='332.0' r='0.95' fill='%23fff' fill-opacity='0.70'/%3E%3Ccircle cx='406.9' cy='388.8' r='1.19' fill='%23fff' fill-opacity='0.59'/%3E%3Ccircle cx='440.3' cy='448.5' r='0.72' fill='%23fff' fill-opacity='0.39'/%3E%3Ccircle cx='406.0' cy='325.9' r='1.00' fill='%23fff' fill-opacity='0.88'/%3E%3Cpath transform='translate(95.3 109.6) scale(0.95)' d='M0-4L.8-.8 4 0 .8.8 0 4-.8.8-4 0-.8-.8z' fill='%23d9ccff' fill-opacity='0.63'/%3E%3Cpath transform='translate(421.2 368.1) scale(0.87)' d='M0-4L.8-.8 4 0 .8.8 0 4-.8.8-4 0-.8-.8z' fill='%23fff4d6' fill-opacity='0.81'/%3E%3Cpath transform='translate(246.5 203.8) scale(0.99)' d='M0-4L.8-.8 4 0 .8.8 0 4-.8.8-4 0-.8-.8z' fill='%23d9ccff' fill-opacity='0.77'/%3E%3C/svg%3E");
+  --fx-mist: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cfilter id='m' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .74 0 0 0 0 .95 0 0 0 1.4 -.45'/%3E%3C/filter%3E%3Crect width='240' height='120' filter='url(%23m)'/%3E%3C/svg%3E");
+  --fx-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='-6 -6 12 12'%3E%3Cpath d='M0-6L1.2-1.2 6 0 1.2 1.2 0 6-1.2 1.2-6 0-1.2-1.2z' fill='%23f6dfa4'/%3E%3C/svg%3E");
+  --fx-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1772 1610' preserveAspectRatio='none'%3E%3Cpath d='M1295 74 L1278 72 L1250 78 L1146 136 L1087 93 L1035 76 L1002 75 L970 80 L906 107 L904 68 L898 54 L886 42 L872 34 L850 29 L825 30 L803 37 L784 52 L775 72 L774 334 L765 340 L762 334 L762 240 L752 216 L741 206 L523 82 L499 73 L483 72 L463 77 L212 210 L170 236 L153 260 L89 506 L87 539 L103 605 L111 620 L128 636 L217 685 L250 699 L265 697 L276 689 L293 645 L300 637 L314 637 L330 646 L329 658 L278 705 L275 796 L258 804 L246 802 L237 788 L230 748 L220 740 L206 739 L112 784 L90 806 L83 825 L75.4 860 L75.4 860 L45 1000 L45 1000 L30 1069 L31 1088 L45 1134 L59 1159 L90 1184 L354 1346 L382 1348 L392 1345 L466 1298 L474 1355 L486 1374 L501 1388 L825 1570 L850 1575 L878 1572 L901 1562 L1210 1387 L1236 1358 L1243 1334 L1246 1298 L1340 1359 L1356 1363 L1385 1360 L1695 1170 L1711 1151 L1732 1090 L1733 1064 L1719.3 1000 L1719.3 1000 L1689.5 860 L1689.5 860 L1682 825 L1675 808 L1650 785 L1550 742 L1539 743 L1528 752 L1520 797 L1512 807 L1499 810 L1481 802 L1478 717 L1473 709 L1432 680 L1431 659 L1449 649 L1459 648 L1469 656 L1477 681 L1486 693 L1499 699 L1514 698 L1635 633 L1659 605 L1676 535 L1675 510 L1608 257 L1600 243 L1579 225 Z'/%3E%3C/svg%3E");
+  /* fantasy-art:end */
+
+  color-scheme: dark;
+  color: var(--ink);
+}
+
+/* ---- The world: a night sky, deep indigo into violet, with a moon's glow and a thread of aurora. Two fields
+   of stars sit on fixed layers behind everything and twinkle on their own beats (motion, at the end). */
+[data-skin="fantasy"]:not(.tip, .skin-portal) {
+  isolation: isolate;
+  background-color: var(--night-1);
+  background-image:
+    radial-gradient(70rem 30rem at 88% -6rem, rgb(132 96 255 / 0.3), transparent 70%),
+    radial-gradient(54rem 24rem at 4% -5rem, rgb(64 200 210 / 0.16), transparent 70%),
+    linear-gradient(180deg, var(--night-0) 0, var(--night-1) 26rem, var(--night-2) 68rem, var(--night-1) 110rem);
+  background-attachment: fixed;
+}
+[data-skin="fantasy"]:not(.tip, .skin-portal)::before,
+[data-skin="fantasy"]:not(.tip, .skin-portal)::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-skin="fantasy"]:not(.tip, .skin-portal)::before { background-image: var(--fx-stars-a); }
+[data-skin="fantasy"]:not(.tip, .skin-portal)::after { background-image: var(--fx-stars-b); background-position: 130px 70px; opacity: 0.7; }
+
+/* The page's own canvas (what a phone shows past either end when it over-scrolls) and its scrollbar join the night
+   while a game's screens are showing in this skin. Next keeps a screen you've left in the page, hidden
+   (display: none), so a hidden one doesn't count. */
+html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, [style*="display: none"])) {
+  background-color: var(--fx-canvas, #100c28);
+  color-scheme: dark;
+  scrollbar-color: rgb(242 234 217 / 0.25) transparent;
+}
+
+/* A Page is a realm: its color rises from the top of its field like light over the horizon, and its title is
+   lit in that color. The field itself is the sky. */
+[data-skin="fantasy"] .page-field {
+  background: radial-gradient(120% 17rem at 50% 0, color-mix(in srgb, var(--tint, var(--plum)) 34%, transparent), transparent 75%) no-repeat;
+}
+[data-skin="fantasy"] .page-field h1 {
+  color: color-mix(in oklab, var(--tint, var(--gold)) 45%, white);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--tint, var(--gold)) 70%, transparent);
+}
+
+/* ---- Windows. A Block (and a card set straight on the sky, like the app home's) is a pane of enchanted glass:
+   a gold-leaf edge, a gilded bracket in each corner, its Page's color glowing down from the top (violet where
+   there's no Page), and a deep shadow beneath. */
+[data-skin="fantasy"] :is(.app-block, section.surface:not(.app-block *, .pop *, .surface *)) {
+  border-radius: 14px;
+  background-color: var(--glass);
+  background-image: var(--fx-corner-tl), var(--fx-corner-tr), var(--fx-corner-bl), var(--fx-corner-br),
+    radial-gradient(85% 8.5rem at 50% 0, color-mix(in srgb, var(--tint, #7c5cff) 32%, transparent), transparent 85%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 30%);
+  background-position: 0 0, 100% 0, 0 100%, 100% 100%, 0 0, 0 0;
+  background-size: 26px 26px, 26px 26px, 26px 26px, 26px 26px, 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px var(--gold-line), inset 0 1px 0 1px rgb(255 255 255 / 0.04),
+    0 0 0 1px rgb(0 0 0 / 0.35), 0 18px 44px -22px rgb(0 0 0 / 0.9);
+}
+/* Panels inside the windows: darker glass with a faint gold edge. */
+[data-skin="fantasy"] .surface:is(.app-block *, .pop *, .surface *, :not(section)) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 28%, var(--line)), inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+/* Menus, pop-ups and dialogs float above: a gold edge, a deep shadow and a faint violet aura. */
+[data-skin="fantasy"] :is(.pop, [role="dialog"].bg-card) {
+  box-shadow: inset 0 0 0 1px var(--gold-line), 0 24px 60px -18px rgb(0 0 0 / 0.9), 0 0 36px -12px rgb(139 108 255 / 0.45);
+}
+[data-skin="fantasy"] .lift:hover { box-shadow: inset 0 0 0 1px var(--gold), 0 0 22px -8px rgb(246 223 164 / 0.45); }
+[data-skin="fantasy"] :is(.shadow-sm, .shadow, .shadow-md, .shadow-lg) { --tw-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.7); }
+
+/* ---- Surfaces that were ink in the clean look (bars, headers, scrims, dark chips) stay dark: the night's
+   deepest blue, with white words as before. Light surfaces (yellow, pale metals) keep dark words. */
+[data-skin="fantasy"] :is(.bg-ink, .bg-ink\/20, .bg-ink\/25, .bg-ink\/30, .bg-ink\/45, .bg-ink\/50, .bg-ink\/60, .bg-ink\/70,
+  .bg-ink\/80, .bg-ink\/85, .bg-ink\/90, .bg-ink\/95, .hover\:bg-ink:hover) { --ink: var(--fx-ink-night); }
+[data-skin="fantasy"] .bg-ink:not(.top-bar) { box-shadow: inset 0 0 0 1px var(--gold-line); }
+[data-skin="fantasy"] :is(.bg-signal, .btn-primary, .bg-white, .metal[data-metal="b"], .metal[data-metal="a"], .metal[data-metal="s"]) {
+  --ink: var(--fx-ink-dark);
+  --muted: #5b4d2e;
+}
+/* Glass inside a dark bar has light words again. */
+[data-skin="fantasy"] :is(.bg-ink, .bg-ink\/80, .bg-ink\/85, .bg-ink\/90, .bg-ink\/95) :is(.bg-card, .bg-card-2, .surface, .pop, .btn-quiet) { --ink: var(--fx-ink); }
+
+/* Words and lines in a Page's color take its light shade, so they read on the dark. */
+[data-skin="fantasy"] .text-berry { color: var(--berry-lit); }
+[data-skin="fantasy"] .text-sun { color: var(--sun-lit); }
+[data-skin="fantasy"] .text-plum { color: var(--plum-lit); }
+[data-skin="fantasy"] .text-sky { color: var(--sky-lit); }
+[data-skin="fantasy"] .text-teal { color: var(--teal-lit); }
+[data-skin="fantasy"] .text-leaf { color: var(--leaf-lit); }
+[data-skin="fantasy"] .text-indigo { color: var(--indigo-lit); }
+[data-skin="fantasy"] .text-slate { color: var(--slate-lit); }
+/* Lines that were ink become gold leaf; a box being typed in is ringed in arcane light, like keyboard focus. */
+[data-skin="fantasy"] :is(.ring-ink, .hover\:ring-ink:hover) { --tw-ring-color: color-mix(in srgb, var(--gold) 85%, transparent); }
+[data-skin="fantasy"] :is(.focus-within\:ring-sky:focus-within, .focus\:ring-sky:focus) { --tw-ring-color: var(--arcane); }
+[data-skin="fantasy"] .ring-berry { --tw-ring-color: var(--berry-lit); }
+[data-skin="fantasy"] .ring-sun { --tw-ring-color: var(--sun-lit); }
+[data-skin="fantasy"] .ring-sky { --tw-ring-color: var(--sky-lit); }
+[data-skin="fantasy"] .ring-leaf { --tw-ring-color: var(--leaf-lit); }
+[data-skin="fantasy"] .ring-slate { --tw-ring-color: var(--slate-lit); }
+[data-skin="fantasy"] .decoration-sky { text-decoration-color: var(--sky-lit); }
+[data-skin="fantasy"] .decoration-berry { text-decoration-color: var(--berry-lit); }
+/* Words that were the page color on an ink bar (the video credit). */
+[data-skin="fantasy"] .text-paper { color: var(--fx-ink); }
+
+/* ---- Buttons. The main one is gilded: signal yellow struck like a gold coin, with a warm glow. */
+[data-skin="fantasy"] .btn-primary {
+  background-image: linear-gradient(180deg, #ffe39a, var(--signal) 48%, #e8a423);
+  color: var(--fx-ink-dark);
+  text-shadow: 0 1px 0 rgb(255 246 214 / 0.45);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 -1px 0 rgb(120 70 0 / 0.35), 0 0 0 1px #a8741c,
+    0 0 18px -5px rgb(255 197 61 / 0.6);
+}
+[data-skin="fantasy"] .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(120 70 0 / 0.35), 0 0 0 1px #b8822a,
+    0 0 26px -3px rgb(255 197 61 / 0.8);
+}
+[data-skin="fantasy"] .btn-quiet {
+  background-color: rgb(255 255 255 / 0.04);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--gold-line);
+}
+[data-skin="fantasy"] .btn-quiet:hover { box-shadow: inset 0 0 0 1px var(--gold), 0 0 16px -6px rgb(246 223 164 / 0.5); }
+
+/* ---- The top bar: the deepest night, a gold rule beneath, the game's name engraved in gold. */
+[data-skin="fantasy"] .top-bar {
+  background-image: linear-gradient(180deg, #08061a, #130e30);
+  box-shadow: inset 0 -1px 0 var(--gold-line), 0 1px 0 rgb(0 0 0 / 0.5), 0 10px 30px -12px rgb(0 0 0 / 0.7);
+}
+[data-skin="fantasy"] .top-bar .game-name {
+  color: var(--gold-hi);
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 14px rgb(246 223 164 / 0.35);
+}
+
+/* ---- Navigation. The sidebar's Pages are a list of sigils; the one you're on is a lit slab of its realm's
+   color, edged in gold, with a little star beside it. On a phone the Page bar is a band of dark glass under
+   a gold rule, and the current Page wears the star above its sigil. */
+[data-skin="fantasy"] aside nav[aria-label="Pages"] a { position: relative; }
+[data-skin="fantasy"] aside nav[aria-label="Pages"] a[aria-current="page"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent), 0 0 20px -8px var(--gold);
+}
+[data-skin="fantasy"] :is(aside nav[aria-label="Pages"], nav.fixed[aria-label="Pages"]) a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--fx-star) center / contain no-repeat;
+  filter: drop-shadow(0 0 4px rgb(246 223 164 / 0.9));
+  pointer-events: none;
+}
+[data-skin="fantasy"] aside nav[aria-label="Pages"] a[aria-current="page"]::before { left: -16px; top: calc(50% - 6px); }
+[data-skin="fantasy"] nav.fixed[aria-label="Pages"] {
+  background-color: rgb(14 11 34 / 0.94);
+  border-top-color: var(--gold-line);
+  box-shadow: 0 -12px 30px -12px rgb(0 0 0 / 0.7);
+}
+[data-skin="fantasy"] nav.fixed[aria-label="Pages"] a { position: relative; }
+[data-skin="fantasy"] nav.fixed[aria-label="Pages"] a[aria-current="page"]::before { left: calc(50% - 6px); top: -7px; }
+
+/* ---- Type: engraved capitals for what you'd find carved on a door: headings, names, initials, the main
+   button, the game's name. Everything you read stays in Rubik. */
+[data-skin="fantasy"] :is(h1, h2, h3, .font-display, .piece-label, .btn-primary, .game-name) {
+  font-family: var(--font-fantasy-stack);
+  letter-spacing: 0.01em;
+}
+[data-skin="fantasy"] :is(h1, h2, h3, .font-display) { font-weight: 700; }
+[data-skin="fantasy"] ::selection { background-color: rgb(246 223 164 / 0.9); color: var(--fx-ink-dark); }
+[data-skin="fantasy"] :focus-visible { outline-color: var(--arcane); }
+[data-skin="fantasy"] :is(input, textarea) { caret-color: var(--gold-hi); }
+
+/* ---- Pieces are gems: a lit facet at the top left, a shaded one at the bottom right, a hairline of light
+   around the edge, and a glow in their own color (components/Piece.tsx sets --piece-color and --piece-w).
+   A piece in the ink is obsidian with a gold glow. */
+[data-skin="fantasy"] .piece-solid {
+  filter: drop-shadow(0 0 0.6px rgb(255 240 210 / 0.55))
+    drop-shadow(0 0 calc(var(--piece-w, 48px) * 0.09) color-mix(in srgb, var(--piece-color, transparent) 60%, transparent))
+    brightness(1);
+}
+[data-skin="fantasy"] .piece-solid:has(> svg path[fill="var(--ink)"]) { --piece-color: var(--gold) !important; }
+[data-skin="fantasy"] .piece path[fill="var(--ink)"] { fill: var(--obsidian); }
+[data-skin="fantasy"] .fx-only { display: block; }
+[data-skin="fantasy"] .piece-gem {
+  -webkit-mask: var(--fx-gem) 0 0 / 100% 100% no-repeat;
+  mask: var(--fx-gem) 0 0 / 100% 100% no-repeat;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.42) 0%, rgb(255 255 255 / 0.12) 33%, rgb(255 255 255 / 0) 33.4%),
+    linear-gradient(315deg, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0) 42%),
+    radial-gradient(55% 45% at 50% 56%, rgb(255 255 255 / 0.12), transparent 70%);
+}
+[data-skin="fantasy"] .piece-label { text-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
+
+/* ---- Items: the metals stay (they're the items' own), set into dark glass slots. Gold (A) and the S sheen
+   carry a rarity aura, as treasure does in RPG inventories. */
+[data-skin="fantasy"] .metal[data-metal="n"] {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px color-mix(in srgb, var(--gold) 22%, var(--line));
+}
+[data-skin="fantasy"] .metal[data-metal="a"] {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -10px 14px -10px rgb(0 0 0 / 0.28), 0 0 16px -4px rgb(246 200 90 / 0.6);
+}
+[data-skin="fantasy"] .metal[data-metal="s"] {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -10px 14px -10px rgb(0 0 0 / 0.28), 0 0 18px -3px rgb(190 150 255 / 0.7);
+}
+
+/* ---- Spoilers lie under a drifting mist until tapped. */
+[data-skin="fantasy"] .spoiler-cover {
+  background: var(--fx-mist) 0 0 / 240px 120px, linear-gradient(135deg, #2c2656, #1d1840);
+}
+
+/* ---- Tooltips are drawn outside the game's screens and bring the skin along (components/Tip.tsx): a slip of
+   dark glass with a gold edge and a gold roof. */
+.tip[data-skin="fantasy"] {
+  --edge: var(--gold);
+  background-color: #1b1638;
+  color: var(--fx-ink);
+  box-shadow: inset 0 0 0 1px rgb(217 181 108 / 0.6), 0 14px 30px -12px rgb(0 0 0 / 0.8), 0 0 20px -8px rgb(139 108 255 / 0.5);
+}
+
+/* ---- Motion: stars twinkle, mist drifts, and a piece turning solid (a tick, something shipping) flares with
+   light as its slice snaps home. Nothing moves for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-skin="fantasy"]:not(.tip, .skin-portal)::before { animation: fx-twinkle 7s ease-in-out infinite alternate; }
+  [data-skin="fantasy"]:not(.tip, .skin-portal)::after { animation: fx-twinkle 5s ease-in-out -2.5s infinite alternate; }
+  @keyframes fx-twinkle { from { opacity: 0.35; } to { opacity: 0.95; } }
+  [data-skin="fantasy"] .spoiler-cover { animation: fx-mist 28s linear infinite; }
+  @keyframes fx-mist { to { background-position: 240px 0, 0 0; } }
+  [data-skin="fantasy"] .piece-solid:has(.slice-snap) { animation: fx-flare 0.9s ease-out; }
+  @keyframes fx-flare {
+    0% { filter: drop-shadow(0 0 0.6px rgb(255 240 210 / 0.55)) drop-shadow(0 0 0 rgb(255 236 180 / 0)) brightness(1); }
+    25% { filter: drop-shadow(0 0 1px rgb(255 248 225 / 0.9)) drop-shadow(0 0 calc(var(--piece-w, 48px) * 0.28) rgb(255 236 180 / 0.95)) brightness(1.55); }
+    100% { filter: drop-shadow(0 0 0.6px rgb(255 240 210 / 0.55)) drop-shadow(0 0 calc(var(--piece-w, 48px) * 0.09) color-mix(in srgb, var(--piece-color, transparent) 60%, transparent)) brightness(1); }
+  }
+}

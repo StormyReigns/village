@@ -6,6 +6,7 @@ import { Hammer } from 'lucide-react';
 import type { Block, Entry, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { GLITCH, Piece } from '@/components/Piece';
+import { wordColor } from '@/lib/skins';
 import { browserClient } from '@/lib/supabase/browser';
 import { ScrollRow } from '@/components/ScrollRow';
 import { buildersOf, dropWords, newSince, shelfOf, type BuiltRow, type Drop } from '@/lib/just-built';
@@ -96,7 +97,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
           <Hammer size={13} aria-hidden="true" /> Just built
         </h2>
         {fresh.size > 0 && (
-          <span className="text-xs font-bold" style={{ color: GLITCH.violet }}>{fresh.size} {fresh.size === 1 ? 'change' : 'changes'} since your last visit</span>
+          <span className="text-xs font-bold" style={{ color: wordColor(GLITCH.violet) }}>{fresh.size} {fresh.size === 1 ? 'change' : 'changes'} since your last visit</span>
         )}
       </div>
       <p className="mt-1 px-2 text-sm text-muted">

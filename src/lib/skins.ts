@@ -1,15 +1,24 @@
 // Skins (docs/skins.md): how a game's app is drawn, picked by each player for each game on their device. The
-// clean look is the default; a skin's styles live in globals.css under [data-skin="..."]. Pure, so the server and
-// tests can use it.
+// clean look is the default; a skin's styles live under [data-skin="..."], in globals.css (Pixel) or its own file in
+// src/app/skins/ (Fantasy, docs/skins-fantasy.md). Pure, so the server and tests can use it.
 
-export type Skin = 'clean' | 'pixel';
+export type Skin = 'clean' | 'pixel' | 'fantasy';
 
 export const SKINS: { id: Skin; label: string; hint: string }[] = [
   { id: 'clean', label: 'Clean', hint: 'The standard look' },
   { id: 'pixel', label: 'Pixel', hint: 'Framed windows, pixel pieces and headings, for pixel-art games' },
+  { id: 'fantasy', label: 'Fantasy', hint: 'Enchanted glass under a night sky, gem pieces and engraved names, for fantasy adventures' },
 ];
 
 const IDS = SKINS.map((s) => s.id) as string[];
+
+/**
+ * A color for words and small marks (a heading, an icon, a chip's text) given as a Page color or any CSS color.
+ * The clean look shows it as it is; a dark skin sets --words-lift to lift it toward white, the way it lifts its own
+ * text-berry and friends, so it still reads on the dark (Fantasy, docs/skins-fantasy.md). Use it wherever a
+ * component colors words inline with a Page color.
+ */
+export const wordColor = (color: string) => `color-mix(in oklab, ${color}, white var(--words-lift, 0%))`;
 
 export const isSkin = (v: unknown): v is Skin => typeof v === 'string' && IDS.includes(v);
 
