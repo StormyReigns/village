@@ -81,3 +81,11 @@ export function shadeVars(shade?: Shade): Record<string, string> {
 export function shadeHex(tint: Tint, shade?: Shade): string {
   return (!shade || shade === 'standard' ? STANDARD : SHADES[shade].colors)[tint][0];
 }
+
+/** A Page's light tint as plain hex in a game's shade: the field behind its Blocks. */
+export function shadeTint(tint: Tint, shade?: Shade): string {
+  return (!shade || shade === 'standard' ? STANDARD : SHADES[shade].colors)[tint][1];
+}
+
+/** A shade's corner size for Blocks (rounded-2xl), for showing a game's look outside its own screens. */
+export const shadeRadius = (shade?: Shade) => (!shade || shade === 'standard' ? '1rem' : SHADES[shade].radius['2xl']);

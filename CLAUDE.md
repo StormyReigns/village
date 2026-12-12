@@ -17,7 +17,8 @@ Community-built companion apps for games, with a village theme. Two layers:
 
 What each Block does, and where it's used: the roadmap, `docs/blocks/README.md`, and one spec per
 Block in `docs/blocks/` (the source of truth: read the Block's spec before working on it).
-Integrations (phone app, Discord, Spreadsheets, wiki links) have specs there too.
+Integrations (phone app, Discord, Spreadsheets, wiki links) have specs there too. The front page (the
+village square) has its own: `docs/home.md`.
 
 ## How we work (leaner from 2026-11-12)
 
