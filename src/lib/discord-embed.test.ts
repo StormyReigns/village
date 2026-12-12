@@ -68,7 +68,7 @@ test('an entry: its portrait beside the heading, one block per answer, numbers i
   const c = e.component.components;
   assert.deepEqual(c.map((x) => x.type), [9, 10, 10, 10, 10, 1]);
   assert.equal(c[0].accessory?.type, 11);
-  assert.equal(c[1].content, '**Recruit**\nCai: Support 2, Renown 7\nLeda: Support 3, Renown 10');
+  assert.equal(c[1].content, '**Recruit**\n**Cai**: Support 2, Renown 7\n**Leda**: Support 3, Renown 10');
   assert.match(c[3].content!, /^\*\*Stat Growths\*\*\n```/);
 });
 

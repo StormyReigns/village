@@ -10,7 +10,7 @@ import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { getShareInfo } from '@/lib/share-card';
 import { withVersion } from '@/lib/share-version';
 import { cardPath } from '@/lib/share-embed';
-import { SITE_URL } from '@/lib/site';
+import { discordEmbedIcons } from '@/lib/site';
 
 // A shared Block or entry: /g/fortunes-weave/items/paradise-fish. It shows the Page with
 // that entry open (or that Block in view), and gives Discord and other apps a proper
@@ -49,13 +49,8 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]/[
     // so the page can still be prerendered.
     other: { 'theme-color': info.color },
     // Discord's component embed (a custom card, docs/blocks/discord.md), linked rather than inline
-    // because Next.js only writes <meta> and <link> into the head; Discord wants a full address. The
-    // tags above stay as the fallback. Setting icons here replaces the site's, so they're named again.
-    icons: {
-      icon: [{ url: '/icon.png', sizes: '64x64', type: 'image/png' }],
-      apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
-      other: [{ rel: 'discord:component-embed', type: 'application/json', url: new URL(withVersion(`/og/${gameId}/${pageId}/${encodeURIComponent(item)}/embed`, info.version), SITE_URL).toString() }],
-    },
+    // because Next.js only writes <meta> and <link> into the head. The tags above stay as the fallback.
+    icons: discordEmbedIcons(withVersion(`/og/${gameId}/${pageId}/${encodeURIComponent(item)}/embed`, info.version)),
   };
 }
 

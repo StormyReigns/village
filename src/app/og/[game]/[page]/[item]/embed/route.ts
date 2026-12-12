@@ -13,7 +13,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<'/og/[game]/[page]
   try {
     const info = await getShareInfo(game, page, item);
     if (!info) return Response.json({ error: 'Not found' }, { status: 404 });
-    const embed = embedFor(info, item, req.nextUrl.origin);
+    const embed = embedFor(info, req.nextUrl.origin);
     const problems = embedProblems(embed);
     if (problems.length) {
       // Better no embed (Discord shows the Open Graph preview) than one Discord rejects.

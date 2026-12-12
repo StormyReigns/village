@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { discordEmbedIcons } from '@/lib/site';
 import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { findGame, getGames } from '@/lib/games-data';
@@ -30,6 +31,8 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]'>
     // Discord colors the edge of the preview with this. It lives here, not in the viewport,
     // so the page can still be prerendered.
     other: { 'theme-color': shadeHex(p.tint, g.shade) },
+    // Discord's component embed: the Page's Blocks in a few tidy lines (docs/blocks/discord.md).
+    icons: discordEmbedIcons(`/embed/page/${g.id}/${p.id}`),
   };
 }
 

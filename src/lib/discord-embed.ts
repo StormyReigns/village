@@ -51,6 +51,9 @@ export function statGrid(items: { short: string; value: number }[], perRow = 3):
   return '```\n' + rows.join('\n') + '\n```';
 }
 
+/** A line's lead in bold, like a label: "**Cai**: Support 2, Renown 7", "**S** · Eshmel, Cai". */
+export const boldLead = (line: string) => line.replace(/^([^:·*_\n]{1,44})(: | · )/, '**$1**$2');
+
 interface Parts { lines: string[]; fields: { label: string; lines: string[] }[]; images: EmbedInput['images'] }
 
 function build(input: EmbedInput, { lines, fields, images }: Parts): Json {
@@ -65,7 +68,7 @@ function build(input: EmbedInput, { lines, fields, images }: Parts): Json {
     });
   } else components.push({ type: 10, content: head });
   if (lines.length) components.push({ type: 10, content: lines.join('\n') });
-  for (const f of fields) components.push({ type: 10, content: [`**${f.label}**`, ...f.lines].join('\n') });
+  for (const f of fields) components.push({ type: 10, content: [`**${f.label}**`, ...f.lines.map(boldLead)].join('\n') });
   if (input.stats?.items.length) components.push({ type: 10, content: `**${input.stats.label}**\n${statGrid(input.stats.items)}` });
   const updated = updatedLine(input.updatedAt);
   if (updated) components.push({ type: 10, content: updated });

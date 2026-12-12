@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { discordEmbedIcons } from '@/lib/site';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -37,6 +38,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     openGraph: { title, description, siteName: 'Village', type: 'article' },
     twitter: { card: 'summary_large_image', title, description },
     other: { 'theme-color': shadeHex(shared.page.tint, game.shade) },
+    // Discord's component embed: each unit and their classes (docs/blocks/discord.md).
+    icons: discordEmbedIcons(`/embed/plans/${game.id}/${plan}`),
   };
 }
 

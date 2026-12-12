@@ -201,14 +201,18 @@ great. What a shared link shows:
   and the embed carry the same version and are kept for a year; other copies for five minutes.
   Opening a link whose version is older than now shows "Updated since this link was shared" under
   the Block's header. Other `?v=` values (`?v=2`) are ignored.
-- **Discord's component embed** (`src/lib/discord-embed.ts`, built and checked in one place;
-  `src/lib/share-embed.ts` fills it): one Container in the Page's color, a heading ("Unit tiers ·
-  Fortune's Weave"), a few lines (the tiers, or the summary and some names, or an entry's key
-  facts), "Updated <t:…:R>", the card picture and up to three portraits, and two link buttons
-  ("See latest in Village" and "Add your list", "Add something missing" or "Suggest a fix"). Under
-  3,000 bytes. It's linked from the head (`<link rel="discord:component-embed">`, at
-  `/og/…/embed?v=`) rather than inline, because Next.js only writes meta and link tags there. The
-  Open Graph tags stay as the fallback.
+- **Discord's component embed**, one shape for everything shared (Matt, 2026-12-12: the Alexandra embed
+  "is perfect, apply everywhere"): the heading and one short line with a small picture beside them (a
+  Section with a Thumbnail), the answer as tidy text blocks with bold labels and bold line leads
+  ("**Cai**: Support 2", "**S** · Eshmel"), "Updated <t:…:R>", and two link buttons. No gallery of cropped
+  pictures. Built and checked in `src/lib/discord-embed.ts`; `factsEmbed` in `src/lib/share-embed.ts` fills it
+  from the key facts (`src/lib/share-facts.ts`): entries (above), Blocks (a sentence, then entries grouped by
+  the Block's first filter, numbered for guides and timelines), tier list Blocks ("Community list", one line
+  per tier), whole Pages (each Block in a line), a player's shared tier list and a shared party (each unit
+  and its planned classes). Blocks and entries at `/og/…/embed?v=`; Pages, shared lists and parties at
+  `/embed/page|tiers|plans/…` (`src/lib/share-more.ts`). Linked from the head (`discordEmbedIcons` in
+  `src/lib/site.ts`), since Next.js only writes meta and link tags there. Under 3,000 bytes; the Open
+  Graph tags stay as the fallback.
 - **Share image**: every Block's and entry's share button opens a small menu, "Copy link" (phones:
   "Share link") and "Share image". Phones share the card picture as a file with the link as text;
   computers copy the picture ("Image copied. Paste it in Discord"); where neither works, it opens

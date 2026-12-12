@@ -3,7 +3,8 @@ import { test, expect } from '@playwright/test';
 
 // Share cards (docs/blocks/discord.md): every Fortune's Weave Block page, fetched signed out like
 // Discord does, must have a title, a dated description that isn't "0 entries", and a card picture
-// that is a real PNG and not a plain fallback card. Runs with the smoke test (npm run smoke), once.
+// that is a real PNG and not a plain fallback card, and a Discord embed in the one tidy shape. Runs
+// with the smoke test (npm run smoke), once.
 
 const GAME = 'fortunes-weave';
 
@@ -55,6 +56,14 @@ test('every Block page has a real, dated share card', async ({ request }, info) 
     // A plain fallback card is kept for a minute only; a real card for the current version for a year.
     if (!/immutable/.test(pic.headers()['cache-control'] ?? '')) problems.push(`${path}: og:image is a plain fallback card (cache-control ${pic.headers()['cache-control']})`);
     if (ms > 8000) problems.push(`${path}: og:image took ${ms} ms`);
+    // Discord's embed: linked from the head, a full address, JSON in one Container, no cropped gallery.
+    const embed = html.match(/<link rel="discord:component-embed" href="([^"]+)"/)?.[1]?.replace(/&amp;/g, '&');
+    if (!embed || !/^https?:\/\//.test(embed)) { problems.push(`${path}: no Discord embed link (${embed})`); continue; }
+    const ej = await request.get(new URL(embed).pathname + new URL(embed).search);
+    const body = ej.ok() ? await ej.text() : '';
+    if (!ej.ok() || !body.includes('"type":17')) problems.push(`${path}: embed answered ${ej.status()}`);
+    if (body.includes('"type":12')) problems.push(`${path}: embed still has a picture gallery`);
+    if (new TextEncoder().encode(body).length > 3000) problems.push(`${path}: embed is over 3,000 bytes`);
   }
   expect(problems, problems.join('\n')).toEqual([]);
 });

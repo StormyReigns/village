@@ -65,3 +65,23 @@ test('spoilers and guides', () => {
   const g = shareFacts(guides, { id: 'x', name: 'Beat the boss', categories: {}, sections: [{ label: 'Steps', text: 'Level up\n||Use Fabio||' }] });
   assert.deepEqual(g.steps, ['Level up', 'A spoiler: open it in the app to read']);
 });
+
+test('a whole Block: one sentence, then its entries grouped the way it groups them', async () => {
+  const { blockFacts, tierFacts, partyFacts, pageFacts } = await import('./share-facts.ts');
+  const people = ['Ana', 'Ben', 'Cai', 'Dee', 'Eve', 'Fay', 'Gus'].map((n, i) => ({ ...alexandra, id: n, name: n, icon: i === 1 ? 'https://x/b.webp' : undefined, categories: { Group: i < 4 ? 'Clan leader' : 'Mercenary' } }));
+  const f = blockFacts({ ...units, filters: ['Group'], intro: 'Pick your Flame Lord to see who joins.' }, people, 'Fortune’s Weave');
+  assert.equal(f.line, 'Who\'s who in Fortune’s Weave, and how to get them on your side.');
+  assert.deepEqual(f.fields, [{ label: '7 units', lines: ['Clan leader (4): Ana, Ben, Cai, Dee', 'Mercenary (3): Eve, Fay, Gus'] }]);
+  assert.equal(f.picture?.name, 'Ben');
+  const guides = blockFacts({ ...units, type: 'guide', title: 'How to', intro: 'Short answers.' }, people.slice(0, 2), 'X');
+  assert.deepEqual(guides.fields[0].lines, ['1. Ana', '2. Ben']);
+  assert.equal(guides.line, 'Short answers.');
+
+  const t = tierFacts([{ label: 'S', names: ['Ana', 'Ben'] }, { label: 'A', names: [] }, { label: 'B', names: ['Cai'] }], 1, 'Community list');
+  assert.deepEqual(t, { line: '1 list so far', fields: [{ label: 'Community list', lines: ['S · Ana, Ben', 'B · Cai'] }] });
+  assert.equal(tierFacts([{ label: 'S', names: [] }], 0, 'Community list').line, 'No lists yet. Add yours.');
+
+  assert.deepEqual(partyFacts([{ name: 'Ana', classes: ['Noble', 'Paladin'] }, { name: 'Ben', classes: [] }]).fields[0].lines, ['Ana: Noble → Paladin', 'Ben']);
+  const p = pageFacts('Everyone you can recruit.', [{ block: units, shown: people.slice(0, 2) }, { block: { ...units, id: 't', type: 'tierlist', title: 'Unit tiers' }, shown: [] }]);
+  assert.deepEqual(p.fields[0].lines, ['Units · 2 units: Ana, Ben', 'Unit tiers · the community tier list']);
+});

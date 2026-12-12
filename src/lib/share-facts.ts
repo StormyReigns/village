@@ -147,3 +147,97 @@ export function factsText(f: ShareFacts): string {
     f.stats?.items.map((s) => `${s.short} ${s.value}`).join(' · '),
   ].filter(Boolean).join(' · ');
 }
+
+// ---------------------------------------------------------------------------- Blocks, lists, Pages
+
+/** "55 units", "1 unit", "3 entries": the Block's own word when its title is one plural word. */
+export function countWords(block: Pick<Block, 'title'>, n: number) {
+  const t = block.title.trim();
+  const plural = /^[A-Za-z]+s$/.test(t) ? t.toLowerCase() : 'entries';
+  const one = plural === 'entries' ? 'entry' : plural.replace(/(ss|sh|ch|x)es$/, '$1').replace(/([^s])s$/, '$1');
+  return `${n} ${n === 1 ? one : plural}`;
+}
+
+/** A Block's summary when its intro doesn't make one: what it answers, in a player's words. */
+const TYPE_SENTENCE: Partial<Record<BlockType, (game: string, title: string) => string>> = {
+  characters: (g) => `Who's who in ${g}, and how to get them on your side.`,
+  items: (g) => `What each one is for in ${g}, and where to get it.`,
+  classes: (g) => `What your characters can become in ${g}.`,
+  guide: (g) => `How to do it in ${g}, step by step.`,
+  checklist: (g) => `What you can still miss in ${g}.`,
+  timeline: (g) => `What happens when in ${g}.`,
+  collection: (g, t) => `${t} in ${g}, and where to find them.`,
+  planner: (g) => `Plan who you’ll take in ${g}, and what they’ll become.`,
+  tierlist: (g, t) => `${t} in ${g}: everyone ranks, and the lists add up.`,
+};
+
+/** One sentence about a Block: its intro's first, unless that's an instruction ("Pick your Flame Lord…"). */
+export function blockSentence(block: Pick<Block, 'intro' | 'type' | 'title'>, game: string) {
+  const intro = (block.intro ?? '').trim().match(/^.*?[.!?](?=\s|$)/)?.[0] ?? (block.intro ?? '').trim();
+  return intro && !/^(pick|tap|choose|select|open)\b/i.test(intro) ? intro
+    : TYPE_SENTENCE[block.type]?.(game, block.title) ?? `${block.title} in ${game}, built by its players.`;
+}
+
+/** Names in a line, the first n then "+N": "Eshmel, Cai, Troy +12". */
+export const nameLine = (names: string[], n: number) => (names.length > n ? `${names.slice(0, n).join(', ')} +${names.length - n}` : names.join(', '));
+
+/** Blocks whose entries usually have portraits or art, so a share can show one beside the heading. */
+const PICTURED = new Set<BlockType>(['characters', 'classes', 'items']);
+
+/**
+ * A whole Block's key facts: one sentence, then what's in it, grouped the way the Block groups them
+ * ("Clan leader (6)": names), numbered for guides and timelines. `shown` is what a visitor sees.
+ */
+export function blockFacts(block: Block, shown: Entry[], game: string): ShareFacts & { picture?: Entry } {
+  const line = blockSentence(block, game);
+  if (!shown.length) return { line, fields: [] };
+  const picture = PICTURED.has(block.type) ? shown.find((e) => e.icon) : undefined;
+  if (block.type === 'guide' || block.type === 'timeline') {
+    const list = shown.slice(0, 10).map((e, i) => `${i + 1}. ${e.name}`);
+    return { line, picture, fields: [{ label: countWords(block, shown.length), lines: shown.length > 10 ? [...list, `+${shown.length - 10} more`] : list }] };
+  }
+  // Grouped by the Block's first filter (Group, Weapon type...), biggest groups first.
+  const by = block.filters?.[0];
+  const groups = new Map<string, string[]>();
+  if (by) for (const e of shown) { const g = e.categories[by]?.trim(); if (g) groups.set(g, [...(groups.get(g) ?? []), e.name]); }
+  if (groups.size > 1) {
+    const sorted = [...groups].sort((a, b) => b[1].length - a[1].length);
+    const top = sorted.slice(0, 6).map(([g, names]) => `${g} (${names.length}): ${nameLine(names, 5)}`);
+    const rest = sorted.length - 6;
+    return { line, picture, fields: [{ label: countWords(block, shown.length), lines: rest > 0 ? [...top, `+${rest} more groups`] : top }] };
+  }
+  return { line, picture, fields: [{ label: countWords(block, shown.length), lines: [nameLine(shown.map((e) => e.name), 12)] }] };
+}
+
+/** A tier list as facts: one line per tier ("S · Eshmel, Cai…"), and how many lists make it. */
+export function tierFacts(rows: { label: string; names: string[] }[], lists: number | null, label: string): ShareFacts {
+  const used = rows.filter((r) => r.names.length);
+  if (!used.length) return { line: lists === 0 ? 'No lists yet. Add yours.' : 'Nothing placed yet.', fields: [] };
+  return {
+    line: lists === null ? '' : lists === 1 ? '1 list so far' : `From ${lists} lists`,
+    fields: [{ label, lines: used.slice(0, 7).map((r) => `${r.label} · ${nameLine(r.names, 7)}`) }],
+  };
+}
+
+/** A party plan as facts: each unit and the classes planned for them ("Alexandra: Noble → Paladin"). */
+export function partyFacts(members: { name: string; classes: string[] }[]): ShareFacts {
+  if (!members.length) return { line: 'Nobody in this party yet.', fields: [] };
+  return {
+    line: `${members.length} ${members.length === 1 ? 'unit' : 'units'}, with their classes and gear`,
+    fields: [{ label: 'The party', lines: members.slice(0, 12).map((m) => (m.classes.length ? `${m.name}: ${m.classes.join(' → ')}` : m.name)).concat(members.length > 12 ? [`+${members.length - 12} more`] : []) }],
+  };
+}
+
+/** What a Block with no entries of its own is, in a few words. */
+const EMPTY_WORDS: Partial<Record<BlockType, string>> = { tierlist: 'the community tier list', planner: 'plan your party' };
+
+/** A whole Page as facts: its blurb, then each Block in a line ("Units · 55 units: Eshmel, Cai…"). */
+export function pageFacts(blurb: string, blocks: { block: Block; shown: Entry[] }[]): ShareFacts {
+  return {
+    line: blurb,
+    fields: [{
+      label: 'On this Page',
+      lines: blocks.slice(0, 8).map(({ block, shown }) => (shown.length ? `${block.title} · ${countWords(block, shown.length)}: ${nameLine(shown.map((e) => e.name), 4)}` : `${block.title} · ${EMPTY_WORDS[block.type] ?? 'nothing yet'}`)),
+    }],
+  };
+}

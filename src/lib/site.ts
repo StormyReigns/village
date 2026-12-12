@@ -1,2 +1,13 @@
 /** The site's own address, for full links in previews (Discord, Messages need them). */
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://village-tawny-beta.vercel.app';
+
+/**
+ * The head links for a page with a Discord component embed (docs/blocks/discord.md): Next.js only
+ * writes <meta> and <link> tags into the head, so the embed is linked, with a full address. Setting
+ * icons on a page replaces the site's tab icons, so they're named again here.
+ */
+export const discordEmbedIcons = (embedPath: string) => ({
+  icon: [{ url: '/icon.png', sizes: '64x64', type: 'image/png' }],
+  apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
+  other: [{ rel: 'discord:component-embed', type: 'application/json', url: new URL(embedPath, SITE_URL).toString() }],
+});

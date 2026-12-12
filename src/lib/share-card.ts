@@ -6,11 +6,13 @@ import type { Game } from '@/data/games';
 import { findGame } from './games-data';
 import { getApp } from './app-data';
 import { resolveItem, sharePath } from '@/data/pages/links';
-import { factsText, shareFacts, type ShareFacts } from './share-facts';
+import { blockFacts, countWords, factsText, shareFacts, tierFacts, type ShareFacts } from './share-facts';
+
+export { countWords };
 import { shadeHex } from './shades';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
 import { communityTier, countsByCard, inLimits, tiersOf, type Tier } from './tiers';
-import { blockVersion, clipBytes, entryVersion, firstSentence, newest, shortDate, shownEntries, tierLine, tierVersion } from './share-version';
+import { blockVersion, clipBytes, entryVersion, newest, shortDate, shownEntries, tierLine, tierVersion } from './share-version';
 
 // Everything a shared Block or entry needs for its preview (docs/blocks/discord.md): the share
 // card picture, the page's title and description, and Discord's component embed all read this, so
@@ -59,8 +61,10 @@ export interface ShareInfo {
   page: Page;
   block: Block;
   entry?: Entry;
-  /** Entries: the key facts (src/lib/share-facts.ts), the answer every share format shows. */
-  facts?: ShareFacts;
+  /** The key facts (src/lib/share-facts.ts): the answer every share format shows. */
+  facts: ShareFacts;
+  /** An entry whose picture can sit beside the heading in Discord (the entry itself, a Block's first portrait, the top of a tier list). */
+  picture?: Entry;
   kind: 'entry' | 'block' | 'tier';
   /** What the card may show: the Block's entries (or the ranked Block's, for a tier list) a visitor sees. */
   shown: Entry[];
@@ -82,27 +86,7 @@ export interface ShareInfo {
   color: string;
 }
 
-/** "55 units", "1 unit", "3 entries": the Block's own word when its title is one plural word. */
-export function countWords(block: Pick<Block, 'title'>, n: number) {
-  const t = block.title.trim();
-  const plural = /^[A-Za-z]+s$/.test(t) ? t.toLowerCase() : 'entries';
-  const one = plural === 'entries' ? 'entry' : plural.replace(/(ss|sh|ch|x)es$/, '$1').replace(/([^s])s$/, '$1');
-  return `${n} ${n === 1 ? one : plural}`;
-}
-
 const dated = (at: string | null, rest: string) => clipBytes(at ? `Updated ${shortDate(at)} · ${rest}` : rest, 300);
-
-/** A Block's summary when its intro doesn't make one: what it answers, in a player's words. */
-const TYPE_SENTENCE: Partial<Record<Block['type'], (game: string, title: string) => string>> = {
-  characters: (g) => `Who's who in ${g}, and how to get them on your side.`,
-  items: (g) => `What each one is for in ${g}, and where to get it.`,
-  classes: (g) => `What your characters can become in ${g}.`,
-  guide: (g) => `How to do it in ${g}, step by step.`,
-  checklist: (g) => `What you can still miss in ${g}.`,
-  timeline: (g) => `What happens when in ${g}.`,
-  collection: (g, t) => `${t} in ${g}, and where to find them.`,
-  planner: (g) => `Plan who you’ll take in ${g}, and what they’ll become.`,
-};
 
 /** Everything about a shared Block or entry, or null when the link points at nothing. */
 export async function getShareInfo(gameId: string, pageId: string, item: string): Promise<ShareInfo | null> {
@@ -125,7 +109,7 @@ export async function getShareInfo(gameId: string, pageId: string, item: string)
     const summary = factsText(facts);
     const updatedAt = entry.ref?.at ?? null;
     return {
-      game, page, block, entry, facts, kind: 'entry', shown: shownEntries(block), updatedAt, version: entryVersion(entry), path,
+      game, page, block, entry, facts, picture: entry.spoiler ? undefined : entry, kind: 'entry', shown: shownEntries(block), updatedAt, version: entryVersion(entry), path,
       title: `${entry.name} · ${game.shortTitle}`, summary, description: dated(updatedAt, summary), color,
     };
   }
@@ -147,7 +131,8 @@ export async function getShareInfo(gameId: string, pageId: string, item: string)
     const prefix = updatedAt ? `Updated ${shortDate(updatedAt)} · ` : '';
     const line = data.total ? tierLine(rows.map((r) => ({ label: r.tier.label, names: r.entries.map((x) => x.entry.name) })), data.total, 300 - new TextEncoder().encode(prefix).length) : 'No lists yet. Add yours.';
     return {
-      game, page, block, kind: 'tier', shown, tiers: { rows, all, total: data.total, ranked: ranked ?? block }, updatedAt, version, path,
+      game, page, block, kind: 'tier', shown, facts: tierFacts(rows.map((r) => ({ label: r.tier.label, names: r.entries.map((x) => x.entry.name) })), data.ok ? data.total : null, 'Community list'),
+      picture: rows.flatMap((r) => r.entries.map((x) => x.entry)).find((e) => e.icon), tiers: { rows, all, total: data.total, ranked: ranked ?? block }, updatedAt, version, path,
       title: `${block.title} · ${game.shortTitle}`, summary: line, description: clipBytes(prefix + line, 300), color,
     };
   }
@@ -155,12 +140,11 @@ export async function getShareInfo(gameId: string, pageId: string, item: string)
   const shown = shownEntries(block);
   const updatedAt = newest(shown.map((e) => e.ref?.at)) ?? pageNewest;
   // The intro's first sentence, unless it's an instruction for the page ("Pick your Flame Lord…").
-  const intro = firstSentence(block.intro);
-  const sentence = intro && !/^(pick|tap|choose|select|open)\b/i.test(intro) ? intro
-    : TYPE_SENTENCE[block.type]?.(game.shortTitle, block.title) ?? `${block.title} in ${game.shortTitle}, built by its players.`;
+  const { picture, ...facts } = blockFacts(block, shown, game.shortTitle);
+  const sentence = facts.line;
   const summary = shown.length ? `${clipBytes(sentence, 200)} · ${countWords(block, shown.length)}` : clipBytes(sentence, 240);
   return {
-    game, page, block, kind: 'block', shown, updatedAt, version: blockVersion(block), path,
+    game, page, block, kind: 'block', shown, facts, picture, updatedAt, version: blockVersion(block), path,
     title: `${block.title} · ${game.shortTitle}`, summary, description: dated(updatedAt, summary), color,
   };
 }
