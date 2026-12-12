@@ -68,21 +68,28 @@ export function formPart(f: FieldDef): string {
 
 /**
  * Every entry's missing fields, by entry id, and how many are filled in. Header cards aren't counted.
- * `gap` is the form part of the first thing missing, so "Needs How to recruit" opens the form right
- * there with the rest folded away (the 2026-12-10 review).
+ * `gaps` are the form parts of everything missing, in the card's order, so "Needs How to recruit" opens
+ * the form right there with the rest folded away (the 2026-12-10 and 12-11 reviews).
  */
 export function completeness(block: Pick<Block, 'type' | 'fields' | 'stats' | 'entries'>) {
-  const needs = needsFor(block);
+  // In the card's order (the Block's fields as set up), so "Needs ..." and the form both list what's
+  // missing in the order it shows on the card.
+  const order = new Map(shownFields(block).map((f, i) => [f.key, i]));
+  const at = (n: Need) => order.get(n.fields[0].key) ?? 0;
+  const needs = needsFor(block).sort((a, b) => at(a) - at(b));
   const missing = new Map<string, string[]>();
-  const gap = new Map<string, string>();
+  const gaps = new Map<string, string[]>();
   let done = 0;
   const entries = entriesOf(block) as (EntryContent & { id: string })[];
   for (const e of entries) {
     const m = missingOf(block, needs, e);
     missing.set(e.id, m);
     if (!m.length) { done++; continue; }
-    const first = byFields(block) ? needs.find((n) => !n.fields.some((f) => filled(e, f)))?.fields[0] : undefined;
-    gap.set(e.id, first ? formPart(first) : 'description');
+    // Each need not met, by the first field that would meet it ("Steps or Write-up": Steps).
+    const open = byFields(block)
+      ? needs.filter((n) => !n.fields.some((f) => filled(e, f))).map((n) => formPart(n.fields[0]))
+      : ['description'];
+    gaps.set(e.id, open);
   }
-  return { done, total: entries.length, missing, gap };
+  return { done, total: entries.length, missing, gaps };
 }

@@ -26,10 +26,16 @@ import { pinMark } from '@/components/world/PictureMap';
 import { cleanSpot, mapOf } from '@/lib/world-map';
 import { WikiOpen, WikiPageInput, WikiSourceChip } from '@/components/wiki/WikiTools';
 
-/** Where the form opens: a Block to add to, optionally the entry being fixed, and the one
- *  part of it to fix ("description", "routes", "section:Where to get it") from an app pencil. */
+/** "How to recruit", "How to recruit and Description", "A, B and C". */
+const listOf = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+
+/** Where the form opens: a Block to add to, optionally the entry being fixed, and the part of it to
+ *  fix ("description", "routes", "section:Where to get it") from an app pencil, or the parts it still
+ *  needs from a "Needs ..." prompt ("section:Recruit|description", in the card's order). */
 export interface FormStart {
   blockId: string; entryId?: string; field?: string; theory?: boolean;
+  /** From a "Needs ..." prompt: what's missing, by name, for "Add How to recruit for Anatolia". */
+  need?: string[];
   /** A new entry's name, filled in: from a link's "Add it" (docs/blocks/entry-links.md). */
   name?: string;
   /** From the wiki list's "Which one?" picks: the page to link, filled in (docs/blocks/wiki-links.md). */
@@ -127,9 +133,11 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   const [content, setContent] = useState<EntryContent>(() => {
     if (restore) return restore.content;
     const c = fixing ? contentOf(fixing) : blank();
-    // From an "Add it" invitation: start the missing part, empty, ready to fill in.
-    const label = start.field?.startsWith('section:') ? start.field.slice(8) : null;
-    if (label && !c.sections.some((s) => s.label === label)) c.sections = [...c.sections, { label, text: '' }];
+    // From an "Add it" invitation or a "Needs ..." prompt: start each missing part, empty, ready to fill in.
+    for (const part of (start.field ?? '').split('|')) {
+      const label = part.startsWith('section:') ? part.slice(8) : null;
+      if (label && !c.sections.some((s) => s.label === label)) c.sections = [...c.sections, { label, text: '' }];
+    }
     // From "Share a theory": it's marked as not confirmed yet.
     if (start.theory) c.flag = 'unconfirmed';
     if (start.wiki) c.wiki = start.wiki;
@@ -140,24 +148,32 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   // The question this Draft answers, and the short reply the asker gets when it ships.
   const question = start.question ?? restore?.question;
   const [reply, setReply] = useState(() => restore?.reply ?? (fixing ? `Updated ${fixing.name} for you` : ''));
-  // From an app pencil: show just that part, with the rest folded under "Edit other parts".
+  // From an app pencil or a "Needs ..." prompt: show just those parts, the rest folded under "Edit other
+  // fields" (still in the Draft as they are, and sent with it). The first is focused and scrolled to.
   const [showAll, setShowAll] = useState(!start.field || !fixing);
-  const [focusSection] = useState(() => start.field?.startsWith('section:') ? content.sections.findIndex((s) => s.label === start.field!.slice(8)) : -1);
+  const focusParts = (start.field ?? '').split('|').filter(Boolean);
+  const firstPart = focusParts[0];
+  const [focusSections] = useState(() => focusParts.filter((p) => p.startsWith('section:')).map((p) => content.sections.findIndex((s) => s.label === p.slice(8))).filter((i) => i >= 0));
+  const focusSection = focusSections[0] ?? -1;
   const [renamingRoutes, setRenamingRoutes] = useState(false);
   // A section kept per route (a unit's Recruit for each lord) brings the Routes part along with it.
-  const perRoute = (part: string) => part === 'routes' && Boolean(start.field?.startsWith('section:'))
-    && Boolean(block?.entries.some((e) => Object.values(e.perRoute ?? {}).flat().some((s) => `section:${s?.label}` === start.field)));
-  const show = (part: string) => showAll || start.field === part || perRoute(part);
+  const perRoute = (part: string) => part === 'routes'
+    && Boolean(block?.entries.some((e) => Object.values(e.perRoute ?? {}).flat().some((s) => focusParts.includes(`section:${s?.label}`))));
+  const show = (part: string) => showAll || focusParts.includes(part) || perRoute(part);
   // The part being fixed is highlighted, and is where the form scrolls to.
-  const hl = (part: string) => (!showAll && start.field === part ? ' rounded-2xl bg-sun-soft/50 p-2.5 ring-2 ring-sun' : '');
-  const fid = (part: string) => (!showAll && start.field === part ? 'fix-focus' : undefined);
+  const hl = (part: string) => (!showAll && focusParts.includes(part) ? ' rounded-2xl bg-sun-soft/50 p-2.5 ring-2 ring-sun' : '');
+  const fid = (part: string) => (!showAll && part === firstPart ? 'fix-focus' : undefined);
   useEffect(() => {
     // Bring the part being fixed (or, coming back from signing in, the submit button) into view.
     const id = restore ? 'entry-actions' : !showAll ? 'fix-focus' : null;
     if (!id) return;
     const t = setTimeout(() => {
       const el = document.getElementById(id);
-      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      // From a "Needs ..." prompt, its "Add ... for ..." line leads, just under the pinned header (it
+      // stays in view on a phone too); otherwise the part being fixed is centered.
+      const lead = !restore ? document.getElementById('fix-label') : null;
+      if (lead) lead.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      else el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       if (!restore) el?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
     }, 150);
     return () => clearTimeout(t);
@@ -315,6 +331,10 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
             </label>
           </div>
         )}
+        {/* From a "Needs ..." prompt: say what's being added, and for whom. */}
+        {fixing && !showAll && start.need?.length ? (
+          <p id="fix-label" className="mt-2 scroll-mt-24 text-sm font-bold">Add {listOf(start.need)} for {fixing.name}</p>
+        ) : null}
         {me === null && !restore && (
               <p className="mt-2 rounded-2xl bg-sky-soft px-3 py-2 text-sm">
                 Write as much as you like. You&apos;ll sign in when you submit, and nothing you write here is lost.
@@ -473,9 +493,9 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
       )}
 
       <div className="grid gap-2">
-        {content.sections.map((s, i) => (fieldKeys.has(s.label) || (!showAll && i !== focusSection) ? null : (
+        {content.sections.map((s, i) => (fieldKeys.has(s.label) || (!showAll && !focusSections.includes(i)) ? null : (
           <div key={i} id={!showAll && i === focusSection ? 'fix-focus' : undefined}
-            className={'grid gap-1.5 rounded-2xl bg-card-2 p-2.5 ring-1 ' + (!showAll && i === focusSection ? 'ring-2 ring-sun' : 'ring-line')}>
+            className={'grid gap-1.5 rounded-2xl bg-card-2 p-2.5 ring-1 ' + (!showAll && focusSections.includes(i) ? 'ring-2 ring-sun' : 'ring-line')}>
             <div className="flex gap-2">
               <input value={s.label} onChange={(e) => setSection(i, { label: e.target.value })} list="section-labels" placeholder="Label, e.g. Tips"
                 aria-label="Section label" className="min-w-0 flex-1 rounded-xl bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line outline-none focus:ring-2 focus:ring-sky" />
@@ -495,7 +515,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
         ) : (
           <button type="button" onClick={() => setShowAll(true)}
             className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
-            Edit other parts
+            Edit other fields
           </button>
         )}
       </div>

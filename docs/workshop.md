@@ -26,10 +26,13 @@ How the Workshop itself works, apart from any one Block. Each Block's own editor
   filled-in ones are solid. A field counts when it's one of its type's core fields or most entries have
   it (`src/lib/completeness.ts`, tested). Lists over 12 are grouped by the tag the app filters by, in
   the tag's order (letter ranks best first). The repeated "Fix" became a pencil on hover.
-  Tapping an entry that needs something opens its form on the first thing missing, highlighted, with
-  the rest folded under "Edit other parts" (the 2026-12-10 review: Anatolia's "Needs How to recruit"
-  opened about 20 fields with that one far down). A field kept per route (a unit's Recruit for each
-  lord) brings the Routes part along. (`gap` and `formPart` in `completeness.ts`.)
+  Tapping an entry that needs something opens its form on everything it's missing, in the card's order,
+  highlighted, under a line like "Add Stat Growths and How to recruit for Castor", with the first field
+  focused and the rest folded under "Edit other fields" (the 2026-12-10 and 12-11 reviews: Anatolia's
+  "Needs How to recruit" opened about 20 fields with that one far down). Folded fields keep their
+  values and go with the Draft. A field kept per route (a unit's Recruit for each lord) brings the
+  Routes part along. "Needs ..." lists the fields in the card's order too. A plain Fix (an entry that
+  needs nothing) opens the whole form as before. (`gaps` and `formPart` in `completeness.ts`.)
 - **Arranging Blocks** (Matt, 2026-11-15): with one Page open in "In the app", moderators drag a Block by
   the grip at its top left (or use the arrow keys on it) to move it up or down the Page. Saving swaps
   the shown Blocks among the places they hold, so Tier lists (not listed in the Workshop) keep theirs.
