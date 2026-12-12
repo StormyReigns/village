@@ -114,6 +114,14 @@ Since 2026-11-12:
   empty. No policy, trigger or RLS change: reading and editing games stay as they were. The site works before and after
   (until it runs, the two games' aliases come from src/data/games.ts). **Run by Matt 2026-12-12**, then a rebuild
   commit to refresh the cached games; both games read their aliases from the database.
+- **Tier list "Updated" date** (share cards for Discord, 2026-12-12; docs/blocks/discord.md, Part 3): 20261212120000 adds
+  one read-only function, `tier_list_stamp(game, block)`: the newest `updated_at` among a Tier list Block's submitted
+  lists, as a date only (no names, no lists). `stable security definer`, `search_path = public`, execute granted to anon
+  and authenticated, like `tier_list_count`. No table, policy, trigger or RLS change. Runs on its own, in any order. The
+  site works before and after: until it runs, a Tier list's share card date is the newest edit among the entries it
+  ranks; after, its next card (within a few minutes) shows when the community list last changed. A withdrawn newest
+  list moves the date back to the one before. Tests: two checks in `supabase/tests/schema-check.mjs`. **Waits on the
+  hub's review and Matt's run.**
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
