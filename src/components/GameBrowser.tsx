@@ -4,27 +4,41 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Plus, Search, X } from 'lucide-react';
 import type { Game } from '@/data/games';
-import { GameCover } from './GameCover';
 import { initials } from './app/entries';
 import { rank } from '@/lib/search';
-import { Continue } from './home/Continue';
+import { isShort, matchGames, nameStartsWith } from '@/lib/game-search';
+import { Continue, useLastGame } from './home/Continue';
+import { GamePicture } from './home/GamePicture';
 
 /** Something inside a game's app that the home search can find ("goliath" → Fortune's Weave › Goliath). */
 export interface EntryHit { key: string; game: string; name: string; where: string; href: string; text: string }
 
-const gameText = (g: Game) => ({ name: `${g.title} ${g.shortTitle}`, text: `${g.genre} ${g.platform}` });
+const gameText = (g: Game) => ({ name: `${g.title} ${g.shortTitle} ${(g.aliases ?? []).join(' ')}`, text: `${g.genre} ${g.platform}` });
 
 /**
- * The front page's search: games by name or genre, and everything inside their apps. Under it,
- * "Back to …" for a returning player, and a few real names to try, so a first-time visitor sees
- * at once that it reaches inside the games. Results sit above the rest of the page, which stays put.
+ * The front page's search (docs/home.md): finding your game comes first. A game its names, aliases or initials match
+ * ("oot", "fire emblem") is the first result; then what's inside the games. Searches of 3 letters or fewer only show
+ * entries whose name starts with them, so near-misses don't crowd the game out. With the box empty, the row under it
+ * has "Back to …" for a returning player and the other games' names, each opening its app.
  */
-export function GameBrowser({ games, entries = [], examples = [] }: { games: Game[]; entries?: EntryHit[]; examples?: string[] }) {
+export function GameBrowser({ games, entries = [] }: { games: Game[]; entries?: EntryHit[] }) {
   const [q, setQ] = useState('');
   const [going, setGoing] = useState<string | null>(null);
-  const found = useMemo(() => (q.trim() ? rank(games, q, gameText) : []), [games, q]);
-  const inside = useMemo(() => (q.trim().length >= 2 ? rank(entries, q, (h) => h).slice(0, 8) : []), [entries, q]);
-  const short = useMemo(() => games.map((g) => ({ id: g.id, shortTitle: g.shortTitle })), [games]);
+  const short = isShort(q);
+  const found = useMemo(() => {
+    if (!q.trim()) return [];
+    const named = matchGames(games, q);
+    // A longer search may also mean a genre or a game's name misspelled ("tactics", "ocarna").
+    return short ? named : [...named, ...rank(games, q, gameText).filter((g) => !named.includes(g))];
+  }, [games, q, short]);
+  const inside = useMemo(() => {
+    if (q.trim().length < 2) return [];
+    return rank(short ? entries.filter((h) => nameStartsWith(h.name, q)) : entries, q, (h) => h).slice(0, 8);
+  }, [entries, q, short]);
+  const shortGames = useMemo(() => games.map((g) => ({ id: g.id, shortTitle: g.shortTitle })), [games]);
+  const last = useLastGame(shortGames);
+  // The games to try: the most popular, leaving out the one "Back to" already offers.
+  const tries = games.filter((g) => g.id !== last?.id).slice(0, 4);
 
   return (
     <>
@@ -45,15 +59,14 @@ export function GameBrowser({ games, entries = [], examples = [] }: { games: Gam
         )}
       </label>
 
-      {/* One row under the search, so nothing below jumps when "Back to …" fills in. */}
+      {/* One row under the search, kept at its height so nothing below jumps when "Back to …" fills in. */}
       <div className="mt-3 flex min-h-9 flex-wrap items-center justify-center gap-2 text-sm">
-        <Continue games={short} />
-        {examples.length > 0 && (
+        <Continue last={last} />
+        {!q && tries.length > 0 && (
           <>
             <span className="text-muted">Try</span>
-            {examples.map((x) => (
-              <button key={x} type="button" onClick={() => setQ(x)}
-                className="rounded-full bg-card px-3 py-1.5 font-bold ring-1 ring-line hover:ring-ink">{x}</button>
+            {tries.map((g) => (
+              <Link key={g.id} href={`/g/${g.id}`} className="rounded-full bg-card px-3 py-1.5 font-bold ring-1 ring-line hover:ring-ink">{g.shortTitle}</Link>
             ))}
           </>
         )}
@@ -63,14 +76,15 @@ export function GameBrowser({ games, entries = [], examples = [] }: { games: Gam
         <section className="mt-6" aria-live="polite">
           <h2 className="font-display text-2xl">Results</h2>
           {found.length > 0 && (
-            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {found.map((g) => (
                 <li key={g.id}>
                   <Link href={`/g/${g.id}`} className="surface lift flex items-center gap-4 rounded-2xl p-3">
-                    <GameCover game={g} compact className="w-24 shrink-0 !rounded-xl" />
+                    <GamePicture game={g} size="sm" className="aspect-[16/9] w-36 shrink-0 rounded-xl sm:w-40" />
                     <span className="min-w-0">
                       <span className="block font-display text-lg leading-tight">{g.shortTitle}</span>
                       <span className="block text-sm text-muted">{g.genre} · {g.platform}</span>
+                      <span className="mt-1.5 inline-flex text-sm font-bold">Open the app</span>
                     </span>
                   </Link>
                 </li>

@@ -32,6 +32,13 @@ function movesOf(v: unknown): Record<string, string> | undefined {
   return Object.keys(out).length ? (out as Record<string, string>) : undefined;
 }
 
+/** Other names players search by: up to 12 short ones, lowercase, each once. Null when there are none. */
+export function aliasesOf(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out = [...new Set(v.flatMap((a) => (typeof a === 'string' && a.trim() && a.length <= 40 ? [a.trim().toLowerCase()] : [])))].slice(0, 12);
+  return out.length ? out : undefined;
+}
+
 /** A row as a Game, or null when it can't be shown (archived, or no title at all). A game being built (the table's
  *  'draft') is 'building': its Workshop and app work by their address, and it isn't listed (`listed` in games.ts). */
 export function gameFromRow(r: Row, starter?: Game): Game | null {
@@ -57,6 +64,8 @@ export function gameFromRow(r: Row, starter?: Game): Game | null {
     popularity: typeof r.popularity === 'number' ? r.popularity : starter?.popularity ?? 100,
     paths: pathsOf(r.paths) ?? starter?.paths,
     movedPages: movesOf(r.moved_pages) ?? starter?.movedPages,
+    // Until 20261212100000_game_aliases.sql is run there's no column, and the starter game's aliases are used.
+    ...((aliasesOf(r.aliases) ?? starter?.aliases) ? { aliases: aliasesOf(r.aliases) ?? starter?.aliases } : {}),
     ...(typeof r.created_by === 'string' ? { createdBy: r.created_by } : {}),
   };
 }

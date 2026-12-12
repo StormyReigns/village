@@ -13,7 +13,7 @@ import { getApp } from '@/lib/app-data';
 import { recentBuilds, recentVideos } from '@/lib/home-data';
 import { foundingSpots, recentThanks } from '@/lib/credits-data';
 import { MarketDayThanks } from '@/components/home/MarketDayThanks';
-import { examplesOf, pageLinksOf, peekOf, peeksOf, shown, showcaseOf, type Peek } from '@/lib/home';
+import { pageLinksOf, peekOf, peeksOf, shown, showcaseOf, type Peek } from '@/lib/home';
 import { shelfOf } from '@/lib/just-built';
 import { sharePath } from '@/data/pages/links';
 import { symbolFor } from '@/components/app/symbols';
@@ -46,7 +46,7 @@ export default async function VillageSquare() {
             <Link href="/" aria-label="Village square" className="flex items-center">
               <LogoMark height={110} className="relative z-10 -ml-2 h-[80px] w-[88px] drop-shadow-[0_4px_6px_rgb(0_0_0/0.25)] sm:h-[110px] sm:w-[121px]" />
               <span className="-ml-7 rounded-2xl bg-card py-1.5 pl-8 pr-4 shadow-sm">
-                <Wordmark className="text-[30px] text-ink sm:text-[34px]" />
+                <Wordmark slice={false} className="text-[30px] text-ink sm:text-[34px]" />
               </span>
             </Link>
             <div className="ml-auto flex items-center gap-1 rounded-full bg-ink/85 p-1">
@@ -69,7 +69,7 @@ export default async function VillageSquare() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <Link href="/" aria-label="Village square" className="flex items-center gap-1">
             <LogoMark height={36} className="h-9 w-10" />
-            <Wordmark className="text-[22px] text-ink" />
+            <Wordmark slice={false} className="text-[22px] text-ink" />
           </Link>
           <p className="max-w-xl sm:text-right">
             Made by players, for players. What villagers write is shared under CC BY-SA, with sources cited.
@@ -126,7 +126,7 @@ async function Square({ games }: { games: Game[] }) {
   return (
     <>
       <main className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <GameBrowser games={games} entries={hits} examples={examplesOf(apps)} />
+        <GameBrowser games={games} entries={hits} />
 
         <section className="mt-10" aria-labelledby="games">
           <SectionHead id="games" title="Pick your game"

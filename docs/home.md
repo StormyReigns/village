@@ -36,24 +36,38 @@ essay.
 ## Top to bottom
 
 1. **The banner**, unchanged: logo, Market Day, your account, the one line on the sky. Nothing else goes over the
-   players on the hill.
-2. **The search**, half over the banner's edge: "Find a game, or anything in one". Under it, one row: **Back to <game>**
-   (yellow, the last game this device opened; `village:recent-games`, written by the game app's layout) and **Try**
-   chips with real names, one character from each game then a guide, which fill the search. The row keeps its height
-   so nothing jumps when "Back to" fills in.
-3. **Pick your game**: a tile per game (the five most popular), then **Your game next?** as a split-outline tile ("not
-   built yet"). A tile without a cover shows four real entries from its app, one per Page, pictures first, as pieces
-   with names under them on the game's color, each opening its entry. Then the title, status, the next thing coming,
-   the first four Pages with their counts ("+4 more"), signs of life, **Open the app** and **Help build it**. Six games
-   or more add **All games** (A–Z or genre) under the grid.
+   players on the hill. The wordmark here and in the footer is drawn whole, without the slice (`slice={false}`; Matt,
+   2026-12-12: the band read as a line crossing the name out). The top bar on other screens still has it.
+2. **The search**, half over the banner's edge: "Find a game, or anything in one". **Finding your game comes first**
+   (Matt, 2026-12-12: "finding the game you're after should be the easiest thing in the world"). A game is found by its
+   title, short title, each part of its title ("Fire Emblem", "Fortune's Weave"), its **aliases** ("oot", "zelda", "fe";
+   `aliases` on the game, from the database once 20261212100000_game_aliases.sql is run, until then from
+   `src/data/games.ts`) and the initials of those ("fw", "loz"), so a game with no aliases still answers to them. A game
+   that matches is always the first result, with its picture (rules in `src/lib/game-search.ts`, tested). Searches of
+   **3 letters or fewer** only show entries whose name, or a word of it, starts with what was typed ("oot" is no longer
+   Hover Boots and Iron Boots); longer ones match loosely as before. Under the box, one row: **Back to <game>** (yellow,
+   the last game this device opened; `village:recent-games`, written by the game app's layout) and, while the box is
+   empty, **Try** chips with the other games' names, each opening that game's app. The row keeps its height so nothing
+   jumps when "Back to" fills in.
+3. **Pick your game**: a card per game (the five most popular), then **Your game next?** as a split-outline tile ("not
+   built yet"). Each card (Matt, 2026-12-12: "games look like games") starts with the game's **name and picture**: its
+   own cover or key art, else a tile in its theme color with its **full name**, never initials (`GamePicture`, also in
+   the search results and All games). Under it, four real entries from its app, one per Page, pictures first, as pieces
+   with names under them on the game's tint, each opening its entry. Then genre and platform, the next thing coming, the
+   first four Pages with their counts ("+4 more"), signs of life, **Open the app** and **Help build it**. Six games or
+   more add **All games** (A–Z or genre) under the grid. No game has a picture yet (2026-12-12): one goes in
+   `public/games/<id>/cover.webp` or the game's settings, and every card and result picks it up.
 4. **Just built**: the newest entries to reach every app, by day, each with "by <name>" linking to their profile. Hidden
    until something is published.
    Then **Market Day thanks** (docs/rewards.md, 2026-12-12): the builders of the last Market Day across every game, with
    their changes, games and Founding Builder numbers, linking to their profiles. Hidden until the weekly job has kept a
    week, and when the newest is over three weeks old.
 5. **Answers, not wiki pages**: one card per kind of Block (the Workshop's list in `src/lib/block-types.ts`), headed by
-   the player's question it answers, with the fullest real Block of that kind and its first pieces. Two to a row on a
-   phone, four on a computer. Kinds no game has yet are left out.
+   the player's question it answers, with the fullest real Block of that kind and its first pieces. It names that
+   Block's Page with the Page's count and opens the Page, exactly like the Page's link on the game card (`pageCount`,
+   one count for both: Fortune's Weave Items once read 372 on its card, the Items and Weapons Blocks together, and 224
+   here, the Items Block alone). Tier lists and Planners hold no entries, so they name their Block and show no count.
+   Two to a row on a phone, four on a computer. Kinds no game has yet are left out.
 6. **Know a game? Help build its app.** (on ink): three steps whose pieces fill in (outline, outline, solid), a yellow
    button into each game's Workshop, How it works, and **Credit where it's due**: your name on what you build (with the
    newest real one), **Founding Builder, numbered #1 to #100** with the numbers left (the recruiting line; hidden until
@@ -78,3 +92,7 @@ essay.
 2026-12-11, local dev server against the live database: computer (1366 px) and phone (375 px), every section with real
 data, "Dead Hand" from Try filling the search with results, "Back to Fortune's Weave" after opening the game, no sideways
 scroll on the phone, no console errors.
+
+2026-12-12, the search pass: "oot", "zelda", "fe" and "fire emblem" each put the right game first ("oot" and "fe" show
+nothing else), "iro" still finds the Iron items, Items reads 372 on both cards, the wordmark is whole, computer and phone
+signed out.

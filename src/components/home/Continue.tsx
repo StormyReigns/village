@@ -5,9 +5,11 @@ import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { RECENT_GAMES } from './RememberGame';
 
-/** "Back to Fortune's Weave": one tap back into the game this device opened last. Nothing on a first visit. */
-export function Continue({ games }: { games: { id: string; shortTitle: string }[] }) {
-  const [last, setLast] = useState<{ id: string; shortTitle: string } | null>(null);
+type Short = { id: string; shortTitle: string };
+
+/** The listed game this device opened last, read after the page loads (null on a first visit). */
+export function useLastGame(games: Short[]) {
+  const [last, setLast] = useState<Short | null>(null);
   useEffect(() => {
     try {
       const ids = JSON.parse(localStorage.getItem(RECENT_GAMES) ?? '[]') as unknown;
@@ -16,6 +18,11 @@ export function Continue({ games }: { games: { id: string; shortTitle: string }[
       setLast(games.find((g) => g.id === id) ?? null);
     } catch { /* storage unavailable */ }
   }, [games]);
+  return last;
+}
+
+/** "Back to Fortune's Weave": one tap back into the game this device opened last. Nothing on a first visit. */
+export function Continue({ last }: { last: Short | null }) {
   if (!last) return null;
   return (
     <Link href={`/g/${last.id}`} className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-bold">

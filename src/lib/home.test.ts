@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { examplesOf, pageLinksOf, peeksOf, showcaseOf } from './home.ts';
+import { pageLinksOf, peeksOf, showcaseOf } from './home.ts';
 import type { Block, Entry, Page } from '../data/pages/types.ts';
 
 const entry = (id: string, more: Partial<Entry> = {}): Entry => ({ id, name: id[0].toUpperCase() + id.slice(1), sections: [], categories: {}, ...more });
@@ -15,7 +15,10 @@ const pages = [
     block('units', 'characters', [entry('ann'), entry('bo', { icon: 'https://x/bo.png' }), entry('secret', { spoiler: true })]),
     block('tiers', 'tierlist', [], { tierSetup: { ranks: 'units', tiers: [] } }),
   ]),
-  page('items', 'sun', [block('items', 'items', [entry('band', { header: true }), entry('sword'), entry('shield'), entry('bow')])]),
+  page('items', 'sun', [
+    block('items', 'items', [entry('band', { header: true }), entry('sword'), entry('shield'), entry('bow')]),
+    block('magic', 'items', [entry('fire'), entry('wind')]),
+  ]),
   page('guides', 'leaf', [block('how-to', 'guide', [entry('recruiting')])]),
 ];
 
@@ -28,7 +31,15 @@ test('the glance takes one entry from each Page in turn, pictures first, no spoi
 });
 
 test('Page links count only what a visitor sees', () => {
-  assert.deepEqual(pageLinksOf(game, pages).map((p) => [p.id, p.count]), [['units', 2], ['items', 3], ['guides', 1]]);
+  assert.deepEqual(pageLinksOf(game, pages).map((p) => [p.id, p.count]), [['units', 2], ['items', 5], ['guides', 1]]);
+});
+
+test('a Block card shows its Page with the same count and link as the game card', () => {
+  const items = showcaseOf([{ game, pages }], none).find((c) => c.type === 'items')!;
+  const link = pageLinksOf(game, pages).find((p) => p.id === 'items')!;
+  assert.equal(items.count, link.count);
+  assert.equal(items.href, link.href);
+  assert.equal(items.where, 'items');
 });
 
 test('one card per kind of Block a game has; a Tier list shows what it ranks but no count of its own', () => {
@@ -38,8 +49,4 @@ test('one card per kind of Block a game has; a Tier list shows what it ranks but
   assert.equal(tiers.count, 0);
   assert.deepEqual(tiers.pieces.map((p) => p.name), ['Bo', 'Ann']);
   assert.equal(tiers.href, '/g/g/units/tiers');
-});
-
-test('names to try: a character from each game, then a guide', () => {
-  assert.deepEqual(examplesOf([{ pages }]), ['Bo', 'Recruiting']);
 });

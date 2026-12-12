@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { Game } from '@/data/games';
-import { GameCover } from '../GameCover';
+import { GamePicture } from './GamePicture';
 
 type Order = 'az' | 'genre';
 
@@ -39,7 +39,7 @@ export function AllGames({ games }: { games: Game[] }) {
               {list.map((g) => (
                 <li key={g.id}>
                   <Link href={`/g/${g.id}`} className="surface lift flex items-center gap-4 rounded-2xl p-3">
-                    <GameCover game={g} compact className="w-28 shrink-0 !rounded-xl" />
+                    <GamePicture game={g} size="sm" className="aspect-[16/9] w-32 shrink-0 rounded-xl" />
                     <span className="min-w-0">
                       <span className="block font-display text-lg leading-tight">{g.title}</span>
                       <span className="block text-sm text-muted">{g.genre} · {g.platform}</span>

@@ -66,11 +66,15 @@ export function peeksOf(game: Pick<Game, 'id' | 'shade'>, pages: Page[], symbolO
   return out;
 }
 
+/** How many entries a Page holds across its Blocks: the one count the front page shows for a Page, on the game cards
+ *  and the Block cards alike (it once showed Items as 372 on one and 224, its first Block, on the other). */
+export const pageCount = (page: Page) => page.blocks.reduce((n, b) => n + shown(b).length, 0);
+
 /** The game's Pages in the builders' order, each with how many entries it holds. */
 export function pageLinksOf(game: Pick<Game, 'id' | 'shade'>, pages: Page[]): PageLink[] {
   return pages.map((p) => ({
     id: p.id, title: p.title, icon: p.icon, color: shadeHex(p.tint, game.shade),
-    count: p.blocks.reduce((n, b) => n + shown(b).length, 0), href: `/g/${game.id}/${p.id}`,
+    count: pageCount(p), href: `/g/${game.id}/${p.id}`,
   }));
 }
 
@@ -102,36 +106,17 @@ export function showcaseOf(apps: { game: Pick<Game, 'id' | 'shortTitle' | 'shade
     if (!best) continue;
     const { game, pages, page, block } = best;
     const src = sourceOf(pages, page, block);
+    // A Tier list or Planner holds no entries of its own, so it names its Block and shows no count. Any other kind
+    // names its Page with the Page's count and opens the Page, exactly like the Page's link on the game's card.
+    const own = src.block === block;
     out.push({
       type: kind.type, name: kind.name, question: kind.question, icon: block.icon || kind.icon,
-      game: game.shortTitle, where: page.title === block.title ? page.title : `${page.title} · ${block.title}`,
-      // A Tier list or Planner holds no entries of its own: what it ranks or plans from isn't its count.
-      count: src.block === block ? best.count : 0,
-      color: shadeHex(page.tint, game.shade), tint: shadeTint(page.tint, game.shade), href: hrefOf(game.id, page, block),
+      game: game.shortTitle, where: own || page.title === block.title ? page.title : `${page.title} · ${block.title}`,
+      count: own ? pageCount(page) : 0,
+      color: shadeHex(page.tint, game.shade), tint: shadeTint(page.tint, game.shade),
+      href: own ? `/g/${game.id}/${page.id}` : hrefOf(game.id, page, block),
       pieces: picturesFirst(shown(src.block)).slice(0, 3).map((e) => peekOf(game, src.page, src.block, e, symbolOf)),
     });
   }
   return out;
-}
-
-/**
- * A few names to try in the front page's search, one from each game (its first Characters
- * Block, pictures first), so a visitor sees the search reaches inside the games.
- */
-export function examplesOf(apps: { pages: Page[] }[], max = 3): string[] {
-  const out: string[] = [];
-  for (const { pages } of apps) {
-    const blocks = pages.flatMap((p) => p.blocks);
-    const block = blocks.find((b) => b.type === 'characters' && shown(b).length) ?? blocks.find((b) => shown(b).length);
-    const pick = block && picturesFirst(shown(block))[0];
-    if (pick && !out.includes(pick.name)) out.push(pick.name);
-  }
-  // Fewer games than names: a guide's title, since "how do I…" is the other way players search.
-  for (const { pages } of apps) {
-    for (const b of pages.flatMap((p) => p.blocks)) {
-      const g = b.type === 'guide' ? shown(b)[0] : undefined;
-      if (g && out.length < max && !out.includes(g.name)) { out.push(g.name); break; }
-    }
-  }
-  return out.slice(0, max);
 }

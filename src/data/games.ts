@@ -38,6 +38,9 @@ export interface Game {
   createdBy?: string;
   /** Page addresses that have moved, old → new, so old links and bookmarks still land. */
   movedPages?: Record<string, string>;
+  /** Other names players search by ("oot", "zelda"), lowercase. The front page's search puts the game first when one
+   *  of these, its names or their initials match (src/lib/game-search.ts). */
+  aliases?: string[];
 }
 
 /** The two launch games, as they were before games moved to the database: the fallback, never the list to read. */
@@ -65,6 +68,7 @@ export const STARTER_GAMES: Game[] = [
     popularity: 1,
     // Classes got a Page of its own (2026-11-11); class entries are found wherever they are now.
     movedPages: { 'units-and-classes': 'units' },
+    aliases: ['fe', 'fire emblem', 'fefw'],
   },
   {
     id: 'ocarina-of-time',
@@ -78,6 +82,7 @@ export const STARTER_GAMES: Game[] = [
     genre: 'Action-adventure',
     shade: 'fantasy',
     popularity: 2,
+    aliases: ['oot', 'zelda', 'loz', 'tloz', 'legend of zelda'],
   },
 ];
 

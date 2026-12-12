@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 import { ArrowRight, Award, Hammer, MessageCircle, Plus, Share2, Megaphone, Play, BadgeCheck, Sparkles } from 'lucide-react';
@@ -10,8 +9,8 @@ import type { Drop } from '@/lib/just-built';
 import type { CreditedVideo } from '@/lib/home-data';
 import { thumbUrl } from '@/lib/videos';
 import { ROLE } from '@/lib/ranks';
-import { coverSrc } from '@/lib/cover';
 import { Piece } from '@/components/Piece';
+import { GamePicture } from './GamePicture';
 import { BlockIcon } from '@/components/Icon';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Countdown } from '@/components/Countdown';
@@ -48,48 +47,40 @@ export function PeekPiece({ look, size }: { look: PieceLook; size: number }) {
 
 // ------------------------------------------------------------------------------------- the games
 
-/** One game's app, as a tile: a glance at what's inside, its Pages, signs of life, and the two ways in. */
+/**
+ * One game's app, as a card (Matt, 2026-12-12: "games look like games"): its name and picture at the top, four real
+ * entries from its app under them, then its Pages, signs of life, and the two ways in.
+ */
 export function GameTile({ game, peeks, pages }: { game: Game; peeks: Peek[]; pages: PageLink[] }) {
   const field = shadeTint(game.hue, game.shade);
   const shown = pages.slice(0, 4);
   const more = pages.length - shown.length;
   return (
     <article className="surface lift flex h-full flex-col overflow-hidden rounded-3xl">
-      {game.cover ? (
-        <Link href={`/g/${game.id}`} aria-label={`Open ${game.shortTitle}`} className="relative block aspect-[16/7]">
-          <Image src={coverSrc(game.cover)} alt="" fill sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
-        </Link>
-      ) : (
+      {/* The game's own picture, or its theme color with its full name; the name is the card's heading. */}
+      <Link href={`/g/${game.id}`} className="relative block">
+        <GamePicture game={game} name className="aspect-[16/7]" />
+        <span className="absolute right-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-bold" style={{ color: shadeHex(game.hue, game.shade) }}>
+          {game.status === 'prelaunch' ? <Countdown date={game.releaseDate} before="Out" after="Out now" /> : 'Live'}
+        </span>
+      </Link>
+      {peeks.length > 0 && (
         // The app at a glance: real entries from its Pages, as pieces with their names under them,
-        // on the game's own color (the same three levels as inside the app).
-        <div className="px-3 pb-3 pt-5 sm:px-4" style={{ background: field }}>
-          {peeks.length ? (
-            <ul className="grid grid-cols-4 gap-2" aria-label={`From the ${game.shortTitle} app`}>
-              {peeks.map((p) => (
-                <li key={p.key} className="min-w-0">
-                  <Link href={p.href} className="group flex flex-col items-center gap-1.5 text-center">
-                    <span className="transition-transform group-hover:-translate-y-0.5"><PeekPiece look={p} size={52} /></span>
-                    <span className="w-full truncate text-xs font-bold text-ink">{p.name}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="grid h-[74px] place-items-center"><Piece size={56} color={shadeHex(game.hue, game.shade)}>{game.shortTitle.slice(0, 1)}</Piece></div>
-          )}
-        </div>
+        // on the game's own tint (the same three levels as inside the app).
+        <ul className="grid grid-cols-4 gap-2 px-3 pb-3 pt-4 sm:px-4" style={{ background: field }} aria-label={`From the ${game.shortTitle} app`}>
+          {peeks.map((p) => (
+            <li key={p.key} className="min-w-0">
+              <Link href={p.href} className="group flex flex-col items-center gap-1.5 text-center">
+                <span className="transition-transform group-hover:-translate-y-0.5"><PeekPiece look={p} size={52} /></span>
+                <span className="w-full truncate text-xs font-bold text-ink">{p.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
       <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="font-display text-2xl leading-tight"><Link href={`/g/${game.id}`} className="hover:underline">{game.shortTitle}</Link></h3>
-            <p className="text-sm text-muted">{game.genre} · {game.platform}</p>
-          </div>
-          <span className="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: field, color: shadeHex(game.hue, game.shade) }}>
-            {game.status === 'prelaunch' ? <Countdown date={game.releaseDate} before="Out" after="Out now" /> : 'Live'}
-          </span>
-        </div>
-        {game.next && <p className="mt-2 text-sm">{game.next}</p>}
+        <p className="text-sm text-muted">{game.genre} · {game.platform}</p>
+        {game.next && <p className="mt-1.5 text-sm">{game.next}</p>}
         {shown.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={`${game.shortTitle} Pages`}>
             {shown.map((p) => (

@@ -14,12 +14,17 @@ export function LogoMark({ height, className = '' }: { height: number; className
  * The word "village" in Rubik at its heaviest, with the same slice as the piece: one band
  * through the middle of the letters slides right. Drawn as three clipped copies of the
  * word, so it stays real text in the site's font. Set the size and color with className.
+ * `slice={false}` draws the word whole: the front page uses it, where the band read as a line crossing the name out
+ * (Matt, 2026-12-12).
  */
-export function Wordmark({ className = '', glitch = false }: { className?: string; glitch?: boolean }) {
+export function Wordmark({ className = '', glitch = false, slice = true }: { className?: string; glitch?: boolean; slice?: boolean }) {
   // The band sits across the middle of the lowercase letters (Rubik, line height 1).
   const copy = 'absolute inset-0';
   // The loud version: yellow and violet copies just off the letters, like the glitch piece.
   const split = glitch ? { textShadow: '0.045em -0.02em 0 var(--signal), -0.045em 0.02em 0 #8b3dff' } : undefined;
+  if (!slice) {
+    return <span role="img" aria-label="Village" style={split} className={`inline-block font-extrabold leading-none tracking-[-0.03em] ${className}`}><span aria-hidden="true">village</span></span>;
+  }
   return (
     <span role="img" aria-label="Village" style={split} className={`relative inline-block font-extrabold leading-none tracking-[-0.03em] ${className}`}>
       <span aria-hidden="true" className="invisible">village</span>
