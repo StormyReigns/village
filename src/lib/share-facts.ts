@@ -1,0 +1,149 @@
+// The key facts of a shared entry (docs/blocks/discord.md), in one place: the share card picture,
+// Discord's embed and the preview text all draw from this, so a link gives the answer without a
+// visit. It works from the Block's own field setup (src/lib/fields.ts), so a new kind of Block gets
+// a good card by default; a short recipe per Block type only says what comes first and what a
+// field is called on a share ("Time of arrival" becomes "Joins" for a character).
+
+import type { Block, BlockType, Entry, FieldDef } from '../data/pages/types.ts';
+import { DESCRIPTION, STATS, TIER, fieldsOf, valueOf } from './fields.ts';
+import { STEPS, TIP, WRITEUP, parseSteps, parseWriteup } from './guides.ts';
+import { statAbbr } from './stats.ts';
+
+/** One answer: a label and its lines ("Recruit": "Cai: Support 2, Renown 7", one route per line). */
+export interface ShareField { label: string; lines: string[] }
+
+export interface ShareFacts {
+  /** One short line under the name: what it is ("Clan leader", "D-rank Sword"). */
+  line: string;
+  /** The answers, most useful first. */
+  fields: ShareField[];
+  /** The entry's numbers, compact ("Stat growths": HP 30, STR 35...). */
+  stats?: { label: string; items: { short: string; value: number }[] };
+  /** A guide's numbered steps and tip. */
+  steps?: string[];
+  tip?: string;
+  /** Text-first entries (a guide's write-up, a question) that read best across the whole width. */
+  wide?: boolean;
+}
+
+type Match = (f: FieldDef) => boolean;
+
+interface Recipe {
+  /** Fields that go first, in this order; the rest follow in the Block's own order. */
+  first?: Match[];
+  /** What a field is called on a share, when the Block's own label says less. */
+  rename?: { match: Match; label: string }[];
+  /** A description that's really a time ("Appears around 5/29.") is shown as this field, when nothing else says when. */
+  timing?: string;
+}
+
+const named = (re: RegExp): Match => (f) => re.test(`${f.key} ${f.label}`);
+const kind = (k: FieldDef['kind']): Match => (f) => f.kind === k;
+
+/** What comes first for each kind of Block. A type without one shows its fields in the Block's order. */
+export const SHARE_RECIPES: Partial<Record<BlockType, Recipe>> = {
+  // "How do I get them on my side?" first, then when and where they turn up.
+  characters: {
+    first: [named(/recruit|unlock|how to get/i), kind('when'), kind('place')],
+    rename: [{ match: kind('when'), label: 'Joins' }, { match: named(/recruit/i), label: 'Recruit' }],
+    timing: 'Joins',
+  },
+  // "Where do I get it?" first.
+  items: { first: [named(/where|get it|found|sold|drop/i), kind('place'), named(/made from/i)] },
+  // "What does it take?" first.
+  classes: { first: [named(/exam|requires|unlock|license|how to/i)] },
+  checklist: { first: [kind('when'), kind('place')] },
+  timeline: { first: [kind('when'), kind('place')] },
+};
+
+const TIMING = /^(appears|joins|arrives|available|shows up|from|after|before|around|chapter|ch\.?\s*\d)|\b\d{1,2}\/\d{1,2}\b/i;
+const flat = (s: string) => s.replace(/\s*\n\s*/g, ' ').trim();
+const linesOf = (s: string) => s.split('\n').map((l) => l.trim().replace(/^[-•*]\s*/, '')).filter(Boolean);
+
+/** An entry's key facts, for sharing. Spoilers (the entry, or a spoiler field) stay hidden. */
+export function shareFacts(block: Block, entry: Entry, routeNames: Record<string, string> = {}): ShareFacts {
+  if (entry.spoiler) return { line: 'Spoiler', fields: [{ label: 'Spoiler', lines: ['Open it in the app to read.'] }] };
+  const tip = entry.sections.find((s) => s.label === TIP)?.text.trim();
+
+  // Guides: the steps, or a write-up's sections.
+  const steps = block.type === 'guide' ? entry.sections.find((s) => s.label === STEPS) : undefined;
+  if (steps) {
+    return {
+      line: entry.description ? flat(entry.description) : '', fields: [], tip,
+      steps: parseSteps(steps.text).map((x) => (x.spoiler ? 'A spoiler: open it in the app to read' : x.text || 'See the picture in the app')),
+    };
+  }
+  const writeup = block.type === 'guide' ? entry.sections.find((s) => s.label === WRITEUP) : undefined;
+  if (writeup) {
+    return {
+      line: entry.description ? flat(entry.description) : '', tip, wide: true,
+      fields: parseWriteup(writeup.text).map((s) => (s.spoiler ? { label: 'Spoiler', lines: ['Open it in the app to read.'] } : { label: s.heading || 'Guide', lines: [flat(s.text) || 'See the picture in the app.'] })),
+    };
+  }
+
+  const recipe = SHARE_RECIPES[block.type] ?? {};
+  const cats = entry.categories;
+  const about = entry.description?.trim() ?? '';
+
+  // The line: its tags ("Clan leader"), or a weapon's rank and type ("D-rank Sword").
+  // A Block that never set up its fields gets its type's common ones, all counted as on: it never chose.
+  const fields = block.fields?.length ? fieldsOf(block) : fieldsOf(block).map((f) => ({ ...f, off: false }));
+  // Its own tag fields, or every tag when it never set fields up.
+  const tagKeys = block.fields?.length ? fields.filter((f) => !f.off && !f.spoiler && f.kind === 'tag').map((f) => f.key) : [];
+  const weapon = cats.Rank && cats['Weapon type'] ? `${cats.Rank.trim()}-rank ${cats['Weapon type'].trim()}` : '';
+  const tags = Object.entries(cats).filter(([k, v]) => v && k !== v && (!weapon || (k !== 'Rank' && k !== 'Weapon type')) && (!tagKeys.length || tagKeys.includes(k)) && !fields.some((f) => f.key === k && f.spoiler));
+  const line = [weapon, ...tags.map(([, v]) => v)].filter(Boolean).join(' · ');
+
+  // A question ("Who is the masked knight?"): what's known is the answer, across the whole width.
+  if (entry.name.trim().endsWith('?') && about) return { line, wide: true, fields: [{ label: 'What we know so far', lines: [flat(about)] }] };
+
+  // The answers, from the Block's own fields: text everywhere, then one line per route.
+  const answerFields = fields.filter((f) => !f.off && !f.spoiler && !['tag', 'playable', 'yesno', 'tier', 'chart'].includes(f.kind) && f.key !== DESCRIPTION && f.key !== TIER);
+  const order = (f: FieldDef) => { const i = (recipe.first ?? []).findIndex((m) => m(f)); return i < 0 ? 99 : i; };
+  answerFields.sort((a, b) => order(a) - order(b));
+  const routeName = (r: string) => routeNames[r] ?? r[0].toUpperCase() + r.slice(1);
+  const out: ShareField[] = [];
+  // Every field the Block defines counts as handled, so one switched off or made a spoiler never comes back below.
+  const seen = new Set<string>(fields.map((f) => f.key));
+  for (const f of answerFields) {
+    seen.add(f.key);
+    const v = valueOf(entry, f);
+    const lines = [...(v.text ? linesOf(v.text) : []), ...v.byRoute.map(([r, t]) => `${routeName(r)}: ${flat(t)}`)];
+    if (lines.length) out.push({ label: recipe.rename?.find((x) => x.match(f))?.label ?? f.label, lines });
+  }
+  // Anything written before the Block had fields for it (or that its setup leaves out) still shows.
+  const extra = new Map<string, string[]>();
+  for (const s of entry.sections) if (!seen.has(s.label) && s.label !== TIP && s.text.trim()) extra.set(s.label, [...(extra.get(s.label) ?? []), ...linesOf(s.text)]);
+  for (const [r, ss] of Object.entries(entry.perRoute ?? {})) {
+    for (const s of ss ?? []) if (!seen.has(s.label) && s.text.trim()) extra.set(s.label, [...(extra.get(s.label) ?? []), `${routeName(r)}: ${flat(s.text)}`]);
+  }
+  for (const [label, lines] of extra) out.push({ label, lines });
+  // A key fact ("Lv 12") that isn't just its type again.
+  if (entry.stat && !Object.values(cats).includes(entry.stat)) out.unshift({ label: block.statName ?? 'Key fact', lines: [entry.stat] });
+
+  // The description: a time ("Appears around 5/29.") when nothing else says when; else who or what it is.
+  if (about) {
+    const timing = recipe.timing && TIMING.test(about) && !out.some((f) => f.label === recipe.timing);
+    if (timing) out.splice(Math.min(1, out.length), 0, { label: recipe.timing!, lines: [flat(about)] });
+    else out.push({ label: 'About', lines: [flat(about)] });
+  }
+  if (tip) out.push({ label: 'Tip', lines: [flat(tip)] });
+
+  // The numbers, labeled as the Block labels its chart ("Stat Growths").
+  // Shown as the app shows them, unless the Block switched its chart off or made it a spoiler.
+  const chart = fields.find((f) => f.key === STATS);
+  const items = (chart && (chart.off || chart.spoiler) ? [] : block.stats ?? []).flatMap((d) => (typeof entry.stats?.[d.key] === 'number' ? [{ short: statAbbr(d.label), value: entry.stats[d.key] }] : []));
+  const stats = items.length ? { label: chart?.label ?? block.statName ?? 'Stats', items } : undefined;
+
+  return { line, fields: out, stats };
+}
+
+/** The facts as one plain line, for the text under a link's title: "Clan leader · Recruit: Cai: Support 2...; Leda: ... · HP 30 · STR 35". */
+export function factsText(f: ShareFacts): string {
+  if (f.steps) return [f.line, f.steps.map((s, i) => `${i + 1}. ${s.replace(/[.!]$/, '')}.`).join(' '), f.tip && `Tip: ${f.tip}`].filter(Boolean).join(' ');
+  return [
+    f.line,
+    ...f.fields.filter((x) => x.label !== 'Tip').map((x) => (x.label === 'Guide' || x.label === 'About' ? x.lines.join(' ') : `${x.label}: ${x.lines.join('; ')}`)),
+    f.stats?.items.map((s) => `${s.short} ${s.value}`).join(' · '),
+  ].filter(Boolean).join(' · ');
+}

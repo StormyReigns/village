@@ -5,7 +5,8 @@ import type { Block, Entry, Page } from '@/data/pages';
 import type { Game } from '@/data/games';
 import { findGame } from './games-data';
 import { getApp } from './app-data';
-import { previewLine, resolveItem, sharePath } from '@/data/pages/links';
+import { resolveItem, sharePath } from '@/data/pages/links';
+import { factsText, shareFacts, type ShareFacts } from './share-facts';
 import { shadeHex } from './shades';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
 import { communityTier, countsByCard, inLimits, tiersOf, type Tier } from './tiers';
@@ -58,6 +59,8 @@ export interface ShareInfo {
   page: Page;
   block: Block;
   entry?: Entry;
+  /** Entries: the key facts (src/lib/share-facts.ts), the answer every share format shows. */
+  facts?: ShareFacts;
   kind: 'entry' | 'block' | 'tier';
   /** What the card may show: the Block's entries (or the ranked Block's, for a tier list) a visitor sees. */
   shown: Entry[];
@@ -118,10 +121,11 @@ export async function getShareInfo(gameId: string, pageId: string, item: string)
 
   if (entry) {
     const routes = Object.fromEntries((game.paths?.options ?? []).map((o) => [o.key, o.label]));
-    const summary = previewLine(block, entry, routes);
+    const facts = shareFacts(block, entry, routes);
+    const summary = factsText(facts);
     const updatedAt = entry.ref?.at ?? null;
     return {
-      game, page, block, entry, kind: 'entry', shown: shownEntries(block), updatedAt, version: entryVersion(entry), path,
+      game, page, block, entry, facts, kind: 'entry', shown: shownEntries(block), updatedAt, version: entryVersion(entry), path,
       title: `${entry.name} · ${game.shortTitle}`, summary, description: dated(updatedAt, summary), color,
     };
   }

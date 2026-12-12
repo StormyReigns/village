@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { ImageResponse } from 'next/og';
 import { cacheLife } from 'next/cache';
 import type { Entry } from '@/data/pages';
-import { clip, shareAnswer } from '@/data/pages/links';
+import { clip } from '@/data/pages/links';
+import { answerCard } from './og-answer';
 import { statAbbr } from './stats';
 import { isRank } from './rank-colors';
 import { OG_ICONS } from './og-icons';
@@ -72,7 +73,7 @@ async function entryCard(info: ShareInfo, updated?: string) {
   const entry = info.entry!;
   const type = Object.values(entry.categories)[0];
   // Who built it, on the bottom line: every share credits its builders and Village at once.
-  const [image, credits] = await Promise.all([entry.spoiler ? null : pictureData(entry.icon, 560, PICTURE_BUDGET), entryCredits(game.id, entry.ref?.card)]);
+  const [image, credits] = await Promise.all([entry.spoiler ? null : pictureData(entry.icon, 300, PICTURE_BUDGET), entryCredits(game.id, entry.ref?.card)]);
   const by = builtByWords(credits) || undefined;
 
   // A ranked item without a picture (a weapon): its rank's color, its numbers labeled.
@@ -87,13 +88,11 @@ async function entryCard(info: ShareInfo, updated?: string) {
     });
   }
 
-  const routes = Object.fromEntries((game.paths?.options ?? []).map((o) => [o.key, o.label]));
-  const answer = shareAnswer(block, entry, routes);
-  const textFirst = answer.steps.length > 0 || answer.wide;
-  return villageCard({
-    tint: page.tint, shade: game.shade, kicker: `${game.shortTitle} · ${type ?? block.title}`, title: entry.name, icon: !textFirst, image,
-    facts: answer.facts, steps: answer.steps, tip: answer.tip, by, updated,
-  });
+  // A spoiler says so and no more; everything else shows its whole answer (src/lib/share-facts.ts).
+  if (entry.spoiler) {
+    return villageCard({ tint: page.tint, shade: game.shade, kicker: `${game.shortTitle} · ${type ?? block.title}`, title: entry.name, icon: true, image: null, facts: info.facts!.fields.map((f) => ({ label: f.label, text: f.lines.join(' ') })), by, updated });
+  }
+  return answerCard({ color: info.color, kicker: `${game.shortTitle} · ${block.title}`, title: entry.name, image, facts: info.facts!, by, updated });
 }
 
 // ---------------------------------------------------------------------------- tier lists

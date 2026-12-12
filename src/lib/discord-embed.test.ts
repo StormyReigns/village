@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EMBED_MAX_BYTES, discordEmbed, embedProblems, updatedLine } from './discord-embed.ts';
+import { EMBED_MAX_BYTES, discordEmbed, embedProblems, statGrid, updatedLine } from './discord-embed.ts';
 
 const size = (o: unknown) => new TextEncoder().encode(JSON.stringify(o)).length;
 const site = 'https://village-tawny-beta.vercel.app';
@@ -20,9 +20,9 @@ test('an embed is one Container with text, pictures and link buttons, and passes
   assert.deepEqual(embedProblems(e), []);
   assert.equal(e.component.type, 17);
   assert.equal(e.component.accent_color, 0xb81f4a);
-  assert.deepEqual(e.component.components.map((c) => c.type), [10, 12, 1]);
+  assert.deepEqual(e.component.components.map((c) => c.type), [10, 10, 10, 12, 1]);
   assert.match(e.component.components[0].content!, /^## Unit tiers/);
-  assert.match(e.component.components[0].content!, /-# Updated <t:\d+:R>$/);
+  assert.match(e.component.components[2].content!, /^-# Updated <t:\d+:R>$/);
 });
 
 test('a long embed is cut to fit under 3,000 bytes, keeping the card picture', () => {
@@ -54,4 +54,31 @@ test('the checks catch what Discord would reject', () => {
 test('the date becomes a Discord timestamp that keeps ageing', () => {
   assert.equal(updatedLine('2026-12-12T00:00:00Z'), `-# Updated <t:${Date.parse('2026-12-12T00:00:00Z') / 1000}:R>`);
   assert.equal(updatedLine(null), '');
+});
+
+test('an entry: its portrait beside the heading, one block per answer, numbers in a grid, no card picture', () => {
+  const e = discordEmbed({
+    color: '#b81f4a', heading: 'Alexandra · Fortune’s Weave', line: 'Clan leader', lines: [], updatedAt: '2026-11-10T00:00:00Z', images: [],
+    thumbnail: { url: `${site}/p/alexandra.webp`, description: 'Alexandra' },
+    fields: [{ label: 'Recruit', lines: ['Cai: Support 2, Renown 7', 'Leda: Support 3, Renown 10'] }, { label: 'Joins', lines: ['Appears around 5/29.'] }],
+    stats: { label: 'Stat Growths', items: [{ short: 'HP', value: 30 }, { short: 'STR', value: 35 }, { short: 'MAG', value: 5 }, { short: 'SPD', value: 55 }] },
+    buttons: base.buttons,
+  }) as { component: { components: { type: number; content?: string; accessory?: { type: number } }[] } };
+  assert.deepEqual(embedProblems(e), []);
+  const c = e.component.components;
+  assert.deepEqual(c.map((x) => x.type), [9, 10, 10, 10, 10, 1]);
+  assert.equal(c[0].accessory?.type, 11);
+  assert.equal(c[1].content, '**Recruit**\nCai: Support 2, Renown 7\nLeda: Support 3, Renown 10');
+  assert.match(c[3].content!, /^\*\*Stat Growths\*\*\n```/);
+});
+
+test('numbers line up in the grid', () => {
+  assert.equal(statGrid([{ short: 'HP', value: 30 }, { short: 'STR', value: 5 }, { short: 'MAG', value: 35 }, { short: 'SPD', value: 55 }]), '```\nHP  30   STR  5   MAG 35\nSPD 55\n```');
+});
+
+test('a long answer loses its last lines first, and says how many', () => {
+  const e = discordEmbed({ ...base, images: [base.images[0]], fields: [{ label: 'Recruit', lines: Array.from({ length: 60 }, (_, i) => `Route ${i}: ${'Support 3, Renown 10 '.repeat(3)}`) }] });
+  assert.ok(size(e) <= EMBED_MAX_BYTES);
+  assert.deepEqual(embedProblems(e), []);
+  assert.match(JSON.stringify(e), /\+\d+ more/);
 });

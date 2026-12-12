@@ -85,12 +85,13 @@ test('the live guides fit the Guides fields: every part they have is a field tha
 });
 
 test('a share card never shows a spoiler step or a picture mark', async () => {
-  const { shareAnswer } = await import('../data/pages/links.ts');
+  const { shareFacts, factsText } = await import('./share-facts.ts');
   const block = { id: 'how-to', type: 'guide' as const, title: 'How to', icon: 'BookOpen', entries: [] };
   const entry = { id: 'x', name: 'Beat the fort', categories: {}, sections: [{ label: 'Steps', text: `Go to the bridge [picture:${A}]\n||The boss is a dragon||` }] };
-  const a = shareAnswer(block, entry);
+  const a = shareFacts(block, entry);
   assert.deepEqual(a.steps, ['Go to the bridge', 'A spoiler: open it in the app to read']);
-  assert.ok(!a.text.includes('dragon') && !a.text.includes('[picture'));
+  const text = factsText(a);
+  assert.ok(!text.includes('dragon') && !text.includes('[picture'));
 });
 
 test('a write-up reads as sections: heading, words, spoiler and picture', async () => {
@@ -128,11 +129,12 @@ test('switching versions keeps everything that was written', async () => {
 });
 
 test('a write-up share card covers spoiler sections and never shows marks', async () => {
-  const { shareAnswer } = await import('../data/pages/links.ts');
+  const { shareFacts, factsText } = await import('./share-facts.ts');
   const block = { id: 'how-to', type: 'guide' as const, title: 'How to', icon: 'BookOpen', entries: [] };
   const entry = { id: 'y', name: 'Best classes for Fabio', description: 'Sage, then Archsage.', categories: {},
     sections: [{ label: 'Write-up', text: `## Early game\nTake Sage.\n[picture:${A}]\n## The twist\n[spoiler]\nHe was the king all along.` }] };
-  const a = shareAnswer(block, entry);
-  assert.deepEqual(a.facts, [{ label: 'Early game', text: 'Take Sage.' }, { label: 'Spoiler', text: 'Open it in the app to read.' }]);
-  for (const bad of ['king', 'twist', '[picture', '##', '[spoiler]']) assert.ok(!a.text.includes(bad), bad);
+  const a = shareFacts(block, entry);
+  assert.deepEqual(a.fields, [{ label: 'Early game', lines: ['Take Sage.'] }, { label: 'Spoiler', lines: ['Open it in the app to read.'] }]);
+  const text = factsText(a);
+  for (const bad of ['king', 'twist', '[picture', '##', '[spoiler]']) assert.ok(!text.includes(bad), bad);
 });

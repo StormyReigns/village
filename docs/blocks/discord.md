@@ -8,7 +8,8 @@ answer, the order; tested), `src/components/communities/` (the home card, the sh
 moderators' queue), `src/app/api/discord-invite/[code]/route.ts` (asks Discord about an invite,
 kept for a day) · **Database:** `supabase/migrations/20261111000000_discord_posts.sql` (run) and
 `20261111120000_communities.sql`, both reviewed by the hub. Share cards (Part 3): `src/lib/share-card.ts`,
-`og-share.tsx`, `share-version.ts`, `discord-embed.ts`, `share-embed.ts`, `src/app/og/`, `ShareButton.tsx`.
+`og-share.tsx`, `share-facts.ts`, `og-answer.tsx`, `answer-layout.ts`, `share-version.ts`, `discord-embed.ts`, `share-embed.ts`,
+`src/app/og/`, `ShareButton.tsx`.
 
 Not a Block: two parts that connect a game's app to the Discord servers its players already
 use. Written up here with the Blocks because it's built like one.
@@ -170,9 +171,24 @@ great. What a shared link shows:
   (14 at most, the last "+N"), with a weapon type's symbol where there's no picture and initials
   only where there's neither. Places, guides and events get two columns of rows. A Tier list gets
   the community list: S, A, B... rows in the tier colors, up to 9 portraits a row then "+N", and
-  "1 list so far" or "N lists"; with no lists, "No lists yet. Add yours." Entries keep their card.
+  "1 list so far" or "N lists"; with no lists, "No lists yet. Add yours."
   Every card says "Updated Dec 12, 2026": when the content last changed (the newest published
   edit, or the newest submitted list for a Tier list), never when the picture was drawn.
+- **An entry gives the whole answer** (Matt, 2026-12-12: "give viewers the answer without visiting the
+  site"). Its key facts are defined in one place, `src/lib/share-facts.ts`: built from the Block's own field
+  setup (so a new kind of Block gets a good card by default), with a short recipe per Block type saying
+  what comes first and what a field is called on a share. A unit: its role ("Clan leader") as the line,
+  then "Recruit" (one route per line), "Joins" (a When field, or a description that reads as a time, like
+  "Appears around 5/29."), and its numbers under the chart's own name ("Stat Growths"). Items lead with
+  where to get them, classes with what they take, guides with their steps. Spoiler fields never show.
+  - The card picture (`src/lib/og-answer.tsx`, laid out by `src/lib/answer-layout.ts`): portrait, name,
+    line, Built by and Updated, then every answer as white boxes and the numbers as small tiles, in one to
+    three columns with the text as large as fits. Only when even the smallest text can't fit does the
+    longest answer end in "+N more". A weapon without a picture keeps its rank card.
+  - The embed: the portrait beside the heading and line (a Section with a Thumbnail), each answer as its
+    own text block with a bold label, the numbers as a small grid in a code block, "Updated", and both
+    buttons. No card picture (Discord would show two cropped pictures). Discord's component embeds have no
+    classic "fields" or inline columns, so this is the closest match.
 - **Never "Not found".** A link whose Block can't be found, an error or a slow database still
   draws a plain card with the best name we have, and logs `[share card]` on the server.
 - **Spoiler-safe.** Only what a signed-out visitor sees by default is named, pictured or counted

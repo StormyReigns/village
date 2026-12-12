@@ -12,13 +12,21 @@ export const EMBED_MAX_GALLERY = 10;
 export interface EmbedInput {
   /** The Page's color, "#b81f4a". */
   color: string;
-  /** "Unit tiers · Fortune's Weave", shown as a heading. */
+  /** "Alexandra · Fortune's Weave", shown as a heading. */
   heading: string;
+  /** One short line under the heading: what it is ("Clan leader"). */
+  line?: string;
   /** Markdown lines under it, most important first: the last ones are dropped if it's too long. */
   lines: string[];
+  /** The answers, each its own block with a bold label: "**Recruit**" and one route per line. */
+  fields?: { label: string; lines: string[] }[];
+  /** Numbers as a compact grid ("Stat Growths": HP 30, STR 35...). */
+  stats?: { label: string; items: { short: string; value: number }[] };
+  /** A picture beside the heading (an entry's portrait). Absolute https address. */
+  thumbnail?: { url: string; description?: string };
   /** When the content last changed (ISO): "Updated 3 days ago", which keeps ageing in Discord. */
   updatedAt: string | null;
-  /** Pictures, the share card first: at most 4 show. Absolute https addresses. */
+  /** Pictures under the text, the share card first: at most 4 show. Absolute https addresses. */
   images: { url: string; description?: string }[];
   /** Link buttons, the main one first: at most 2. */
   buttons: { label: string; url: string }[];
@@ -34,9 +42,33 @@ export const updatedLine = (iso: string | null) => {
   return Number.isFinite(t) ? `-# Updated <t:${t}:R>` : '';
 };
 
-function build(input: EmbedInput, lines: string[], images: EmbedInput['images']): Json {
-  const content = [`## ${input.heading}`, ...lines, updatedLine(input.updatedAt)].filter(Boolean).join('\n');
-  const components: Json[] = [{ type: 10, content }];
+/** Numbers as a small grid in a code block, three to a row, so they line up: "HP   30   STR  35   MAG  35". */
+export function statGrid(items: { short: string; value: number }[], perRow = 3): string {
+  const w = Math.max(...items.map((i) => i.short.length));
+  const v = Math.max(...items.map((i) => String(i.value).length));
+  const rows: string[] = [];
+  for (let i = 0; i < items.length; i += perRow) rows.push(items.slice(i, i + perRow).map((x) => `${x.short.padEnd(w)} ${String(x.value).padStart(v)}`).join('   '));
+  return '```\n' + rows.join('\n') + '\n```';
+}
+
+interface Parts { lines: string[]; fields: { label: string; lines: string[] }[]; images: EmbedInput['images'] }
+
+function build(input: EmbedInput, { lines, fields, images }: Parts): Json {
+  const head = [`## ${input.heading}`, input.line].filter(Boolean).join('\n');
+  const components: Json[] = [];
+  // Discord's component embeds have no "fields" or thumbnail of their own: a Section puts the
+  // picture beside the heading, and each answer is its own text block with a bold label.
+  if (input.thumbnail) {
+    components.push({
+      type: 9, components: [{ type: 10, content: head }],
+      accessory: { type: 11, media: { url: input.thumbnail.url }, ...(input.thumbnail.description ? { description: input.thumbnail.description.slice(0, 1024) } : {}) },
+    });
+  } else components.push({ type: 10, content: head });
+  if (lines.length) components.push({ type: 10, content: lines.join('\n') });
+  for (const f of fields) components.push({ type: 10, content: [`**${f.label}**`, ...f.lines].join('\n') });
+  if (input.stats?.items.length) components.push({ type: 10, content: `**${input.stats.label}**\n${statGrid(input.stats.items)}` });
+  const updated = updatedLine(input.updatedAt);
+  if (updated) components.push({ type: 10, content: updated });
   if (images.length) {
     components.push({
       type: 12,
@@ -49,14 +81,33 @@ function build(input: EmbedInput, lines: string[], images: EmbedInput['images'])
   return { component: { type: 17, ...(Number.isFinite(accent) ? { accent_color: accent } : {}), components } };
 }
 
-/** The embed, made to fit: summary lines are dropped from the end, then extra pictures, until it's under 3,000 bytes. */
+/**
+ * The embed, made to fit under 3,000 bytes and 40 components: extra pictures go first, then the
+ * last answer's last lines (an answer that loses lines says "+N more"), then summary lines.
+ */
 export function discordEmbed(input: EmbedInput): Json {
-  let lines = input.lines.filter(Boolean);
-  let images = input.images.filter((im) => /^https?:\/\//.test(im.url) && im.url.length <= 2048).slice(0, 4);
-  let out = build(input, lines, images);
-  while (bytes(out) > EMBED_MAX_BYTES && lines.length) { lines = lines.slice(0, -1); out = build(input, lines, images); }
-  while (bytes(out) > EMBED_MAX_BYTES && images.length > 1) { images = images.slice(0, -1); out = build(input, lines, images); }
-  return out;
+  const http = (u: string) => /^https?:\/\//.test(u) && u.length <= 2048;
+  if (input.thumbnail && !http(input.thumbnail.url)) input = { ...input, thumbnail: undefined };
+  const parts: Parts = {
+    lines: input.lines.filter(Boolean),
+    fields: (input.fields ?? []).filter((f) => f.lines.length).slice(0, 30).map((f) => ({ label: f.label, lines: [...f.lines] })),
+    images: input.images.filter((im) => http(im.url)).slice(0, 4),
+  };
+  const fits = () => { const o = build(input, parts); return bytes(o) <= EMBED_MAX_BYTES ? o : null; };
+  let out = fits();
+  while (!out && parts.images.length > 1) { parts.images.pop(); out = fits(); }
+  while (!out && parts.fields.length) {
+    const last = parts.fields[parts.fields.length - 1];
+    const real = last.lines.filter((l) => !/^\+\d+ more$/.test(l));
+    if (real.length > 1) {
+      const hidden = (last.lines.length - real.length ? Number(last.lines[last.lines.length - 1].slice(1, -5)) : 0) + 1;
+      last.lines = [...real.slice(0, -1), `+${hidden} more`];
+    } else parts.fields.pop();
+    out = fits();
+  }
+  while (!out && parts.lines.length) { parts.lines.pop(); out = fits(); }
+  while (!out && parts.images.length) { parts.images.pop(); out = fits(); }
+  return out ?? build(input, parts);
 }
 
 // ---------------------------------------------------------------------------- checking
@@ -68,6 +119,8 @@ const KEYS: Record<number, string[]> = {
   1: ['type', 'id', 'components'],
   2: ['id', 'type', 'url', 'style', 'label', 'emoji', 'disabled'],
   14: ['type', 'id', 'divider', 'spacing'],
+  9: ['type', 'id', 'components', 'accessory'],
+  11: ['type', 'id', 'media', 'description', 'spoiler'],
 };
 
 /** What's wrong with an embed by Discord's rules, or [] when it's fine. */
@@ -99,6 +152,17 @@ export function embedProblems(embed: Json): string[] {
         const media = it.media as Json | undefined;
         if (!media || Object.keys(media).join() !== 'url' || !/^https?:\/\//.test(String(media.url))) out.push('a gallery item needs media: { url }');
       }
+    }
+    if (type === 9) {
+      const kids = (c.components as Json[] | undefined) ?? [];
+      if (!kids.length || kids.length > 3 || kids.some((k) => k.type !== 10)) out.push('a Section holds 1 to 3 Text Displays');
+      const acc = c.accessory as Json | undefined;
+      if (!acc || (acc.type !== 11 && acc.type !== 2)) out.push('a Section needs a Thumbnail or Button beside it');
+      else walk(acc, depth + 1);
+    }
+    if (type === 11) {
+      const media = c.media as Json | undefined;
+      if (!media || Object.keys(media).join() !== 'url' || !/^https?:\/\//.test(String(media.url))) out.push('a Thumbnail needs media: { url }');
     }
     for (const child of (c.components as Json[] | undefined) ?? []) walk(child, depth + 1);
   };

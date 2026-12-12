@@ -21,10 +21,18 @@ export function embedFor(info: ShareInfo, item: string, origin: string) {
   let action: { label: string; url: string } | null;
 
   if (info.kind === 'entry') {
+    // The answer itself, as Discord's text: a short line, one block per answer, the numbers in a grid,
+    // the portrait beside the heading, and no card picture (Discord would show two cropped pictures).
     const entry = info.entry!;
-    lines = [info.summary];
-    pictures = entry.spoiler ? [] : [entry.icon];
-    action = { label: 'Suggest a fix', url: at(`/g/${info.game.id}/workshop?fix=${info.block.id}.${entry.id}`) };
+    const f = info.facts!;
+    const portrait = !entry.spoiler && entry.icon && /^https:\/\//.test(entry.icon) ? { url: entry.icon, description: entry.name } : undefined;
+    const steps = f.steps?.map((s, i) => `${i + 1}. ${s}`);
+    return discordEmbed({
+      color: info.color, heading: info.title, line: f.line || undefined, lines: [],
+      fields: [...(steps ? [{ label: 'Steps', lines: steps }] : []), ...f.fields, ...(f.steps && f.tip ? [{ label: 'Tip', lines: [f.tip] }] : [])],
+      stats: f.stats, thumbnail: portrait, updatedAt: info.updatedAt, images: [],
+      buttons: [latest, { label: 'Suggest a fix', url: at(`/g/${info.game.id}/workshop?fix=${info.block.id}.${entry.id}`) }],
+    });
   } else if (info.kind === 'tier') {
     const t = info.tiers!;
     const used = t.rows.filter((r) => r.entries.length);
