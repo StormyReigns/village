@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Flag, MessageSquareText, Plus, Send, Share2, Sparkles, Undo2, Users, UserRound, X } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
+import { entrySharePath, publishVersion, tierKey } from '@/components/shareVersions';
+import { withVersion } from '@/lib/share-version';
 import { Piece } from '@/components/Piece';
 import { BlockIcon } from '@/components/Icon';
 import {
@@ -68,6 +70,8 @@ function Board({ block, ranked, ctx }: { block: Block; ranked: Block; ctx: Block
     }
   }, [asked, block.id]);
   const community = useMemo(() => new Map(shown.map((e) => [e.id, communityTier(data.counts.get(e.id), tiers)])), [shown, data.counts, tiers]);
+  // The community list's share version, for the Block header's Share button (?v=).
+  useEffect(() => { publishVersion(tierKey(ctx.gameId, block.id), data.version); }, [ctx.gameId, block.id, data.version]);
   const sheetEntry = shown.find((e) => e.id === sheet);
   const { open, set, close } = useOpenEntry();
   const [ob, oid] = open?.split('.') ?? [];
@@ -86,7 +90,7 @@ function Board({ block, ranked, ctx }: { block: Block; ranked: Block; ctx: Block
       </div>
 
       {tab === 'community'
-        ? <CommunityView title={title} shareUrl={sharePath(ctx.gameId, ctx.page, block)} tiers={tiers} shown={shown} community={community} data={data} color={color} ranked={ranked} onOpen={setSheet} onTier={setTierSheet} onMine={toMine} />
+        ? <CommunityView title={title} shareUrl={withVersion(sharePath(ctx.gameId, ctx.page, block), data.version)} tiers={tiers} shown={shown} community={community} data={data} color={color} ranked={ranked} onOpen={setSheet} onTier={setTierSheet} onMine={toMine} />
         : <MineView title={title} tiers={tiers} shown={shown} data={data} community={community} color={color} ranked={ranked} block={block} ctx={ctx} />}
 
       {tierSheet && tiers.some((t) => t.key === tierSheet) && (
@@ -102,7 +106,7 @@ function Board({ block, ranked, ctx }: { block: Block; ranked: Block; ctx: Block
       )}
       {opened && (
         <EntryPanel entry={opened} block={ranked} list={shown} route={ctx.route} routes={ctx.routes} gameId={ctx.gameId}
-          sharePath={sharePath(ctx.gameId, ctx.page, ranked, opened)} color={color}
+          sharePath={entrySharePath(ctx.gameId, ctx.page, ranked, opened)} color={color}
           onGo={(e) => set(`${block.id}.${e.id}`, 'replace')} onClose={close} />
       )}
     </>

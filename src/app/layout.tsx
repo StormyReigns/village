@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SITE_URL } from '@/lib/site';
 import { Cinzel, Pixelify_Sans, Rubik } from "next/font/google";
 import "./globals.css";
 import { VideoDock } from "@/components/videos/VideoDock";
@@ -16,7 +17,7 @@ const fantasy = Cinzel({ variable: "--font-fantasy", subsets: ["latin"], preload
 
 export const metadata: Metadata = {
   // Previews (Discord, Messages) need full addresses for their images.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://village-tawny-beta.vercel.app'),
+  metadataBase: new URL(SITE_URL),
   title: { default: "Village", template: "%s · Village" },
   description: "Community-built companion apps for the games you love.",
   openGraph: { siteName: "Village", title: "Village", description: "Community-built companion apps for the games you love." },

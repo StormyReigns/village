@@ -1,0 +1,57 @@
+// Run with: npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EMBED_MAX_BYTES, discordEmbed, embedProblems, updatedLine } from './discord-embed.ts';
+
+const size = (o: unknown) => new TextEncoder().encode(JSON.stringify(o)).length;
+const site = 'https://village-tawny-beta.vercel.app';
+
+const base = {
+  color: '#b81f4a',
+  heading: 'Unit tiers · Fortune’s Weave',
+  lines: ['**S** · Eshmel, Cai, Dietrich', '**A** · Tialla, Esmeralda', '1 list so far'],
+  updatedAt: '2026-12-09T10:00:00Z',
+  images: [{ url: `${site}/og/fortunes-weave/units/unit-tiers?v=abc1234`, description: 'The community tier list' }, { url: `${site}/p/eshmel.webp` }],
+  buttons: [{ label: 'See latest in Village', url: `${site}/g/fortunes-weave/units/unit-tiers?v=abc1234` }, { label: 'Add your list', url: `${site}/g/fortunes-weave/units/unit-tiers?mine=unit-tiers` }],
+};
+
+test('an embed is one Container with text, pictures and link buttons, and passes the checks', () => {
+  const e = discordEmbed(base) as { component: { type: number; accent_color: number; components: { type: number; content?: string }[] } };
+  assert.deepEqual(embedProblems(e), []);
+  assert.equal(e.component.type, 17);
+  assert.equal(e.component.accent_color, 0xb81f4a);
+  assert.deepEqual(e.component.components.map((c) => c.type), [10, 12, 1]);
+  assert.match(e.component.components[0].content!, /^## Unit tiers/);
+  assert.match(e.component.components[0].content!, /-# Updated <t:\d+:R>$/);
+});
+
+test('a long embed is cut to fit under 3,000 bytes, keeping the card picture', () => {
+  const long = { ...base, lines: Array.from({ length: 80 }, (_, i) => `**Tier ${i}** · ${'Théodora, '.repeat(8)}`), images: Array.from({ length: 12 }, (_, i) => ({ url: `${site}/p/${'x'.repeat(200)}${i}.png`, description: 'd'.repeat(300) })) };
+  const e = discordEmbed(long);
+  assert.ok(size(e) <= EMBED_MAX_BYTES, `${size(e)} bytes`);
+  assert.deepEqual(embedProblems(e), []);
+  const gallery = (e.component as { components: { type: number; items?: { media: { url: string } }[] }[] }).components.find((c) => c.type === 12)!;
+  assert.ok(gallery.items!.length >= 1 && gallery.items!.length <= 4);
+  assert.match(gallery.items![0].media.url, /x{200}0\.png$/);
+});
+
+test('the checks catch what Discord would reject', () => {
+  const bad = { component: { type: 17, components: [
+    { type: 10, content: 'hi', extra: 1 },
+    { type: 1, components: [{ type: 2, style: 1, label: 'Go', custom_id: 'x' }] },
+    { type: 3, options: [] },
+    { type: 17, components: [] },
+  ] } };
+  const p = embedProblems(bad);
+  assert.ok(p.some((x) => x.includes('"extra"')));
+  assert.ok(p.some((x) => x.includes('style 5')));
+  assert.ok(p.some((x) => x.includes('"custom_id"')));
+  assert.ok(p.some((x) => x.includes("type 3 isn't allowed")));
+  assert.ok(p.some((x) => x.includes('only be at the top')));
+  assert.deepEqual(embedProblems({ components: [] }).slice(0, 1), ['the top level must be { component }']);
+});
+
+test('the date becomes a Discord timestamp that keeps ageing', () => {
+  assert.equal(updatedLine('2026-12-12T00:00:00Z'), `-# Updated <t:${Date.parse('2026-12-12T00:00:00Z') / 1000}:R>`);
+  assert.equal(updatedLine(null), '');
+});

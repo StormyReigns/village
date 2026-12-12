@@ -146,7 +146,9 @@ export interface Entry {
    *  isn't checked by the database: read it with `wikiFixOf` in src/lib/wiki.ts. */
   wiki?: string | false;
   /** Where it lives in the database: the entry and its Stable revision. Drafts edit these. */
-  ref?: { card: string; revision: number };
+  ref?: { card: string; revision: number;
+    /** When that revision went live (its Stable pointer moved): the share card's "Updated" date. */
+    at?: string };
 }
 
 /** A Block's map picture (docs/blocks/world.md): a path in the map-pictures bucket (never a web

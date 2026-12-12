@@ -343,6 +343,10 @@ JSON.stringify(await tallies()) === JSON.stringify([{ card_id: CARD, tier_key: '
   ? ok('submitted lists make the totals') : bad('tier tallies ' + JSON.stringify(await tallies()));
 const cnt = await asUser(C, `select public.tier_list_count('fortunes-weave', 'unit-tiers') as n`);
 cnt.rows[0].n === 2 ? ok('"From 2 lists" counts submitted lists') : bad('list count ' + JSON.stringify(cnt.rows));
+const stamp = await asUser(C, `select public.tier_list_stamp('fortunes-weave', 'unit-tiers') as t`);
+stamp.rows[0].t ? ok('the community list has an "Updated" date') : bad('tier list stamp ' + JSON.stringify(stamp.rows));
+const noStamp = await asUser(C, `select public.tier_list_stamp('fortunes-weave', 'people') as t`);
+noStamp.rows[0].t === null ? ok('no lists, no date') : bad('stamp without lists ' + JSON.stringify(noStamp.rows));
 await expectOk(C, save([{ card: CARD, tier: 'b' }]), 'villager edits their list after submitting');
 JSON.stringify((await tallies()).filter((r) => r.card_id === CARD).map((r) => r.tier_key)) === JSON.stringify(['a', 's'])
   ? ok('an edit counts only once submitted again') : bad('edit counted early ' + JSON.stringify(await tallies()));

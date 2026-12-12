@@ -8,7 +8,8 @@ import type { Roster } from '@/lib/planner';
 import type { QPage } from '@/components/questions/Questions';
 import { createContext, useContext, useEffect, useMemo } from 'react';
 import type { Block, Entry, Page, Route, Tint } from '@/data/pages';
-import { sharePath, type Mention } from '@/data/pages/links';
+import { type Mention } from '@/data/pages/links';
+import { entrySharePath } from '@/components/shareVersions';
 import { EntryPanel, type RouteOption } from './EntryPanel';
 import { onRoute, rememberEntry, useOpenEntry } from './entries';
 import { clearKey } from './MapBlock';
@@ -95,7 +96,7 @@ export function OpenPanel({ block, list, ctx }: { block: Block; list: Entry[]; c
 
   if (!entry) return null;
   return (
-    <EntryPanel entry={entry} block={block} list={list} route={ctx.route} routes={ctx.routes} gameId={ctx.gameId} sharePath={sharePath(ctx.gameId, ctx.page, block, entry)} color={`var(--${ctx.tint})`}
+    <EntryPanel entry={entry} block={block} list={list} route={ctx.route} routes={ctx.routes} gameId={ctx.gameId} sharePath={entrySharePath(ctx.gameId, ctx.page, block, entry)} color={`var(--${ctx.tint})`}
       place={block.look === 'map' ? { clearKey: clearKey(block, entry), here: ctx.mentions?.[entry.name.toLowerCase()] ?? [] } : undefined}
       onGo={(e) => set(`${block.id}.${e.id}`, 'replace')} onClose={close} />
   );

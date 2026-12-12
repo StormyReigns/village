@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Entry } from '@/data/pages';
 import { browserClient } from '@/lib/supabase/browser';
+import { tierVersion } from '@/lib/share-version';
 import { useVillager } from '@/components/useVillager';
 import { EMPTY_LIST, countsByCard, fromPlacements, placedCount, readList, tidy, toPieces, type Counts, type MyList, type Tier } from '@/lib/tiers';
 
@@ -264,8 +265,11 @@ export function useTierList(gameId: string, blockKey: string, entries: Entry[], 
     if (active === 'main') setMainShared(false); else setUniques((us) => us.map((u) => (u.id === id ? { ...u, shared: false } : u)));
   }, [me, active, mainId]);
 
+  // The community list's share version (?v=), the same one the server puts on its card.
+  const version = useMemo(() => (state === 'ready' ? tierVersion(counts, total) : null), [state, counts, total]);
+
   return {
-    me, counts: byEntry, total, state, cardOf, save, error,
+    me, counts: byEntry, total, state, cardOf, save, error, version,
     // Your lists
     active, choose, list, setList, main, uniques, unique, createUnique, renameUnique, deleteUnique,
     shared: unique ? unique.shared : mainShared, listId: unique ? unique.id : mainId, share, unshare,

@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, ChevronLeft, ChevronRight, Hammer, LayoutList, SquareUser } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
-import { sharePath } from '@/data/pages/links';
 import { ShareButton } from '@/components/ShareButton';
+import { entrySharePath } from '@/components/shareVersions';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Piece } from '@/components/Piece';
 import { BlockIcon } from '@/components/Icon';
@@ -278,7 +278,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
       <div className="flex items-center gap-1">
         <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">{n} of {of}</p>
         {/* Always shown: "quiet" hides it on computers until you point at a card, which suits lists, not one profile. */}
-        <ShareButton path={sharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="character" tint={ctx.tint} />
+        <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="character" tint={ctx.tint} />
         <button type="button" onClick={() => onGo(prev!, -1)} disabled={!prev} aria-label={prev ? `Back to ${prev.name}` : 'Back'} className={arrow}><ChevronLeft size={18} aria-hidden="true" /></button>
         <button type="button" onClick={() => onGo(next!, 1)} disabled={!next} aria-label={next ? `On to ${next.name}` : 'Next'} className={arrow}><ChevronRight size={18} aria-hidden="true" /></button>
       </div>

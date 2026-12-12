@@ -1,5 +1,6 @@
 'use client';
 
+import { entryVersion, withVersion } from '@/lib/share-version';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, GripVertical, MoreHorizontal, Plus, Search, Share2, Swords, X } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
@@ -251,7 +252,7 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
 
       {opened && (
         <EntryPanel entry={opened} block={rb} list={members.includes(opened) ? members : [opened]} route={ctx.route} routes={ctx.routes} gameId={ctx.gameId}
-          sharePath={`/g/${ctx.gameId}/${roster.page.id}/${rb.id}.${opened.id}`} color={color}
+          sharePath={withVersion(`/g/${ctx.gameId}/${roster.page.id}/${rb.id}.${opened.id}`, entryVersion(opened))} color={color}
           lead={(ladder || slots.length > 0) && plan.party.includes(opened.id) ? <BuildPlan unit={opened} roster={roster} setup={setup} ladder={ladder} plan={plan} setPlan={setPlan} ctx={ctx} classTiesOf={classTiesOf} /> : undefined}
           onGo={(e) => set(`${rb.id}.${e.id}`, 'replace')} onClose={close} />
       )}

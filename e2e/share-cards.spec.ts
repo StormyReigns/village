@@ -1,0 +1,60 @@
+import { readFileSync } from 'node:fs';
+import { test, expect } from '@playwright/test';
+
+// Share cards (docs/blocks/discord.md): every Fortune's Weave Block page, fetched signed out like
+// Discord does, must have a title, a dated description that isn't "0 entries", and a card picture
+// that is a real PNG and not a plain fallback card. Runs with the smoke test (npm run smoke), once.
+
+const GAME = 'fortunes-weave';
+
+/** The site's Supabase address and public key, from the environment or .env.local. */
+function supabase() {
+  let env = '';
+  try { env = readFileSync('.env.local', 'utf8'); } catch { /* none */ }
+  const read = (k: string) => process.env[k] ?? env.match(new RegExp(`^${k}=(.*)$`, 'm'))?.[1]?.trim().replace(/^["']|["']$/g, '');
+  return { url: read('NEXT_PUBLIC_SUPABASE_URL'), key: read('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY') ?? read('NEXT_PUBLIC_SUPABASE_ANON_KEY') };
+}
+
+const meta = (html: string, prop: string) => {
+  const m = html.match(new RegExp(`<meta[^>]+(?:property|name)="${prop}"[^>]+content="([^"]*)"`));
+  return m?.[1].replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+};
+
+test('every Block page has a real, dated share card', async ({ request }, info) => {
+  test.skip(info.project.name !== 'desktop', 'fetches only; once is enough');
+  test.setTimeout(240_000);
+  const { url, key } = supabase();
+  test.skip(!url || !key, 'needs the Supabase address and key in .env.local');
+  const res = await request.get(`${url}/rest/v1/game_blocks?select=page_key,block_key,type&game_id=eq.${GAME}&page_key=not.is.null`, { headers: { apikey: key!, Authorization: `Bearer ${key}` } });
+  expect(res.ok()).toBeTruthy();
+  const blocks = (await res.json()) as { page_key: string; block_key: string; type: string }[];
+  expect(blocks.length).toBeGreaterThan(3);
+
+  const problems: string[] = [];
+  for (const b of blocks) {
+    const path = `/g/${GAME}/${b.page_key}/${b.block_key}`;
+    const page = await request.get(path, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' } });
+    if (!page.ok()) { problems.push(`${path}: page answered ${page.status()}`); continue; }
+    const html = await page.text();
+    const title = meta(html, 'og:title');
+    const description = meta(html, 'og:description') ?? '';
+    const image = meta(html, 'og:image');
+    if (!title || /not found/i.test(title)) problems.push(`${path}: og:title is "${title}"`);
+    if (!description.startsWith('Updated')) problems.push(`${path}: description doesn't start with "Updated": "${description}"`);
+    if (/\b0 entries\b/.test(description)) problems.push(`${path}: description says 0 entries`);
+    if (new TextEncoder().encode(description).length > 300) problems.push(`${path}: description is over 300 bytes`);
+    if (!image) { problems.push(`${path}: no og:image`); continue; }
+    if (!/[?&]v=[0-9a-z]{7}\b/.test(image)) problems.push(`${path}: og:image has no version: ${image}`);
+    // The picture from this copy of the site, wherever the page says the site lives.
+    const local = new URL(image).pathname + new URL(image).search;
+    const started = Date.now();
+    const pic = await request.get(local);
+    const ms = Date.now() - started;
+    if (pic.status() !== 200) problems.push(`${path}: og:image answered ${pic.status()}`);
+    if (!pic.headers()['content-type']?.startsWith('image/png')) problems.push(`${path}: og:image is ${pic.headers()['content-type']}`);
+    // A plain fallback card is kept for a minute only; a real card for the current version for a year.
+    if (!/immutable/.test(pic.headers()['cache-control'] ?? '')) problems.push(`${path}: og:image is a plain fallback card (cache-control ${pic.headers()['cache-control']})`);
+    if (ms > 8000) problems.push(`${path}: og:image took ${ms} ms`);
+  }
+  expect(problems, problems.join('\n')).toEqual([]);
+});

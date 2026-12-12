@@ -10,6 +10,8 @@ import { Check, ChevronDown, Hourglass, Plus, Search, Sparkles, X } from 'lucide
 import type { Block, Entry, Route } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
 import { ShareButton } from '@/components/ShareButton';
+import { entrySharePath, useBlockVersion, useUpdatedSince } from '@/components/shareVersions';
+import { withVersion } from '@/lib/share-version';
 import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
@@ -58,6 +60,10 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   // and Planners are made from another Block's). Share always.
   const [query, setQuery] = useState('');
   const [hint, setHint] = useState<string | null>(null);
+  // Share links carry the content version, so a share after an edit gets a fresh preview card; a
+  // link from before the latest change says so (docs/blocks/discord.md).
+  const version = useBlockVersion(ctx.gameId, block);
+  const updatedSince = useUpdatedSince(ctx.gameId, ctx.page, block, version);
   const [searching, setSearching] = useState(false);
   const search = useMemo(() => ({ query: hint ? query : '', setQuery, setHint }), [query, hint]);
   const boxOpen = Boolean(hint) && (searching || query !== '');
@@ -95,7 +101,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
         )}
         {/* Download as a spreadsheet (docs/blocks/spreadsheets.md). */}
         {sheet && !reading && <SheetButton block={block} ctx={ctx} />}
-        {!reading && <ShareButton path={sharePath(ctx.gameId, ctx.page, block)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint} />}
+        {!reading && <ShareButton path={withVersion(sharePath(ctx.gameId, ctx.page, block), version)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint} />}
         {add && !reading && (
           <Tip text={`Know something missing from ${block.title}? Add it in the Workshop`} tint={ctx.tint} className="shrink-0">
             <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
@@ -105,6 +111,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
           </Tip>
         )}
       </div>
+      {updatedSince && <p role="status" className="mt-1 text-xs font-bold text-muted">Updated since this link was shared</p>}
       {/* A Tier list has no entries of its own: it ranks another Block's. A Planner picks from one. */}
       {block.entries.length === 0 && block.type !== 'tierlist' && block.type !== 'planner' ? (
         <div className="mt-4 grid justify-items-center gap-2 rounded-2xl bg-card-2 px-4 py-8 text-center">
@@ -358,7 +365,7 @@ function Timeline({ block, ctx }: { block: Block; ctx: BlockContext }) {
                       {e.routes?.length ? <span className={'rounded-full px-2 py-0.5 font-sans text-xs font-bold ' + tintFor(e.routes[0])}>{e.routes.map(name).join(', ')}</span> : null}
                     </h3>
                   </div>
-                  <ShareButton path={sharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="entry" tint={ctx.tint} quiet />
+                  <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="entry" tint={ctx.tint} quiet />
                 </div>
                 <FieldLines entry={e} fields={extra} route={ctx.route} />
                 {e.description && <div className="mt-1.5 leading-relaxed"><Lines text={e.description} /></div>}

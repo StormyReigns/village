@@ -26,7 +26,7 @@ export async function getApp(gameId: string): Promise<Page[]> {
     db.from('game_blocks').select('*')
       .eq('game_id', gameId).not('page_key', 'is', null).order('position'),
     db.from('card_pointers')
-      .select('card:cards!inner(id, game_id, block_key, slug, position), revision:card_revisions(id, content)')
+      .select('updated_at, card:cards!inner(id, game_id, block_key, slug, position), revision:card_revisions(id, content)')
       .eq('channel', 'stable').eq('card.game_id', gameId).limit(1000),
   ]);
   const err = p.error ?? b.error ?? e.error;
@@ -39,7 +39,7 @@ export async function getApp(gameId: string): Promise<Page[]> {
     list.push({
       ...(rev.content as EntryContent),
       id: card.slug as string,
-      ref: { card: card.id as string, revision: rev.id as number },
+      ref: { card: card.id as string, revision: rev.id as number, at: (r.updated_at as string) ?? undefined },
       position: card.position as number,
     });
     entries.set(card.block_key as string, list);

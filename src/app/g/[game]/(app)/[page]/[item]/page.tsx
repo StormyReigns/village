@@ -5,13 +5,16 @@ import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { classKin } from '@/lib/class-fit';
 import { PageView } from '@/components/app/PageView';
-import { clip, entryLinks, findItem, itemParam, mapMentions, previewLine, resolveItem, sharePath } from '@/data/pages/links';
+import { entryLinks, findItem, itemParam, mapMentions, resolveItem, sharePath } from '@/data/pages/links';
 import { blockLinks, withLinkMentions } from '@/lib/entry-links';
-import { shadeHex } from '@/lib/shades';
+import { getShareInfo } from '@/lib/share-card';
+import { withVersion } from '@/lib/share-version';
+import { cardPath } from '@/lib/share-embed';
+import { SITE_URL } from '@/lib/site';
 
 // A shared Block or entry: /g/fortunes-weave/items/paradise-fish. It shows the Page with
 // that entry open (or that Block in view), and gives Discord and other apps a proper
-// preview: a title, a short summary, the Page's color, and a picture (opengraph-image).
+// preview: a title, a short summary, the Page's color, and a picture (src/app/og/…/route.tsx).
 
 export async function generateStaticParams() {
   const all = await Promise.all((await getGames()).map(async (g) => (await getApp(g.id)).flatMap((p) =>
@@ -29,28 +32,32 @@ async function find(params: PageProps<'/g/[game]/[page]/[item]'>['params']) {
 }
 
 export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]/[item]'>): Promise<Metadata> {
-  const { game, page, hit } = await find(params);
-  if (!game || !page || !hit) return { title: 'Not found' };
-  const routes = Object.fromEntries((game.paths?.options ?? []).map((o) => [o.key, o.label]));
-  const name = hit.entry ? hit.entry.name : hit.block.title;
-  // The answer itself, so people in Discord don't need to click (a guide's steps, an
-  // item's where-and-what). A whole Block lists what's inside.
-  const names = hit.block.entries.filter((e) => !e.spoiler).map((e, i) => (hit.block.type === 'guide' ? `${i + 1}. ${e.name}` : e.name));
-  const description = hit.entry
-    ? previewLine(hit.block, hit.entry, routes)
-    : clip([hit.block.intro, `${hit.block.type === 'guide' ? '' : `${hit.block.entries.length} entries: `}${names.join(hit.block.type === 'guide' ? '  ' : ', ')}`].filter(Boolean).join(' '), 300);
-  const title = `${name} · ${game.shortTitle}`;
+  const { game: gameId, page: pageId, item } = await params;
+  // Everything the preview says comes from one place (src/lib/share-card.ts), shared with the card
+  // picture and Discord's embed: spoiler-safe, dated, and under Discord's length limit.
+  const info = await getShareInfo(gameId, pageId, item);
+  if (!info) return { title: 'Not found' };
+  const { title, description } = info;
+  // The card picture carries the content version, so a share after an edit gets a fresh picture.
+  const image = { url: cardPath(info, item), width: 1200, height: 630, alt: `A Village card for ${title}`, type: 'image/png' };
   return {
     title,
     description,
-    openGraph: { title, description, siteName: 'Village', type: 'article' },
-    twitter: { card: 'summary_large_image', title, description },
+    openGraph: { title, description, siteName: 'Village', type: 'article', url: withVersion(info.path, info.version), images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
     // Discord colors the edge of the preview with this. It lives here, not in the viewport,
     // so the page can still be prerendered.
-    other: { 'theme-color': shadeHex(page.tint, game.shade) },
+    other: { 'theme-color': info.color },
+    // Discord's component embed (a custom card, docs/blocks/discord.md), linked rather than inline
+    // because Next.js only writes <meta> and <link> into the head; Discord wants a full address. The
+    // tags above stay as the fallback. Setting icons here replaces the site's, so they're named again.
+    icons: {
+      icon: [{ url: '/icon.png', sizes: '64x64', type: 'image/png' }],
+      apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
+      other: [{ rel: 'discord:component-embed', type: 'application/json', url: new URL(withVersion(`/og/${gameId}/${pageId}/${encodeURIComponent(item)}/embed`, info.version), SITE_URL).toString() }],
+    },
   };
 }
-
 
 export default function SharedItem({ params }: PageProps<'/g/[game]/[page]/[item]'>) {
   return (

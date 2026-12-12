@@ -18,7 +18,7 @@ import { metalGradient, metalOf } from './rank-colors';
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-const INK = '#15171c';
+export const INK = '#15171c';
 const TINTS: Tint[] = ['leaf', 'sky', 'berry', 'sun', 'plum', 'teal'];
 
 /** The same steady color per word as the app's icon tiles (tintFor in entries.ts). */
@@ -43,7 +43,7 @@ export function shade(hex: string, amount: number) {
 }
 
 /** Cut at a word, so facts never end mid-word. */
-const wclip = (t: string, n: number) => (t.length <= n ? t : t.slice(0, Math.max(t.lastIndexOf(' ', n - 1), n / 2)).replace(/[,.;:]$/, '') + '…');
+export const wclip = (t: string, n: number) => (t.length <= n ? t : t.slice(0, Math.max(t.lastIndexOf(' ', n - 1), n / 2)).replace(/[,.;:]$/, '') + '…');
 
 // The site's own fonts, kept in the project (src/lib/og-fonts, from Google Fonts, free to
 // use) so drawing a picture never waits on a download. If one is missing, the picture
@@ -64,12 +64,12 @@ const pictureHosts = () => [process.env.NEXT_PUBLIC_SUPABASE_URL].flatMap((u) =>
 
 /** An entry's picture cut to the piece's outline, on white, as a PNG next/og can draw; or null
  *  (the piece shows initials instead). next/og can't clip, so sharp does the cutting. */
-export async function pictureData(url: string | undefined, width = 560): Promise<string | null> {
+export async function pictureData(url: string | undefined, width = 560, wait = 4000): Promise<string | null> {
   if (!url) return null;
   try {
     const u = new URL(url);
     if (u.protocol !== 'https:' || !pictureHosts().includes(u.host)) return null;
-    const res = await fetch(u, { signal: AbortSignal.timeout(4000) });
+    const res = await fetch(u, { signal: AbortSignal.timeout(wait) });
     if (!res.ok || Number(res.headers.get('content-length') ?? 0) > 8_000_000) return null;
     const height = Math.round(width * V.height / V.width);
     const outline = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${VIEWBOX}"><path d="${PIECE_PATH}" fill="#fff"/></svg>`);
@@ -127,9 +127,11 @@ export interface CardContent {
   shade?: Shade;
   /** Who built it ("Ana and Ben"), on the bottom line: a share credits its builders (docs/rewards.md). */
   by?: string;
+  /** "Dec 12, 2026": when the content last changed, bottom right. */
+  updated?: string;
 }
 
-const VIEWBOX = `${V.x} ${V.y} ${V.width} ${V.height}`;
+export const VIEWBOX = `${V.x} ${V.y} ${V.width} ${V.height}`;
 
 /** The brand's piece for pictures: next/og draws plain SVG paths. */
 export function OgPiece({ width, fill, label, labelColor, fontSize = 24 }: { width: number; fill: string; label?: string; labelColor?: string; fontSize?: number }) {
@@ -149,7 +151,7 @@ const titleSize = (t: string, icon: boolean) => {
   return n <= 12 ? 120 : n <= 18 ? 96 : n <= 26 ? 76 : 62;
 };
 
-async function ogAssets() {
+export async function ogAssets() {
   const [body, bold, logo] = await Promise.all([fontFile('Rubik-Bold.ttf'), fontFile('Rubik-ExtraBold.ttf'), logoFile()]);
   const fonts = [
     body && { name: 'Rubik', data: body, weight: 700 as const },
@@ -159,7 +161,7 @@ async function ogAssets() {
 }
 
 /** The top line of every picture: what it is on the left, the Village mark on the right. */
-function TopLine({ kicker, logo, color = 'white' }: { kicker: string; logo: string | null; color?: string }) {
+export function TopLine({ kicker, logo, color = 'white' }: { kicker: string; logo: string | null; color?: string }) {
   return (
     <div style={{ display: 'flex', flexShrink: 0, alignItems: 'center', fontSize: 34, fontWeight: 800, color }}>
       <div style={{ display: 'flex', flexGrow: 1, opacity: 0.85 }}>{clip(kicker, 48)}</div>
@@ -190,6 +192,15 @@ function BuiltBy({ by, color = 'white', tint = 'rgba(0,0,0,0.18)', under = false
   );
 }
 
+/** "Updated Dec 12, 2026", small in the bottom right corner of a card: when its content last changed. */
+export function Updated({ text, color = 'white' }: { text: string; color?: string }) {
+  return (
+    <div style={{ position: 'absolute', right: 40, bottom: 26, display: 'flex', fontSize: 24, fontWeight: 700, color, opacity: 0.9, background: 'rgba(0,0,0,0.16)', borderRadius: 999, padding: '4px 16px' }}>
+      Updated {text}
+    </div>
+  );
+}
+
 export interface RankCardContent {
   /** E to S. */
   rank: string;
@@ -204,6 +215,8 @@ export interface RankCardContent {
   where?: string;
   /** Who built it, on the bottom line. */
   by?: string;
+  /** "Dec 12, 2026": when it last changed, bottom right. */
+  updated?: string;
 }
 
 /**
@@ -211,7 +224,7 @@ export interface RankCardContent {
  * color, bronze for E to gold for S, with the rank letter big, the type's symbol in the piece and
  * the numbers labeled, so a shared Iron Sword reads at a glance next to a Silver one.
  */
-export async function rankCard({ rank, type, symbol, kicker, title, stats, where, by }: RankCardContent) {
+export async function rankCard({ rank, type, symbol, kicker, title, stats, where, by, updated }: RankCardContent) {
   // The tile's metal (the same colors as the app's tiles), and a deep tone of it for the symbol and
   // labels on white, so silver and gold stay readable there too.
   const metal = metalOf(rank);
@@ -265,13 +278,14 @@ export async function rankCard({ rank, type, symbol, kicker, title, stats, where
         {where && (
           <div style={{ display: 'flex', alignSelf: 'flex-start', flexShrink: 0, marginTop: by ? 14 : 22, fontSize: 32, fontWeight: 700, background: 'rgba(255,255,255,0.22)', borderRadius: 999, padding: '10px 24px' }}>{wclip(where, 60)}</div>
         )}
+        {updated && <Updated text={updated} color={ink} />}
       </div>
     ),
     { ...OG_SIZE, fonts: fonts.length ? fonts : undefined, headers: { 'Cache-Control': CACHE } },
   );
 }
 
-export async function villageCard({ tint, shade: genre, kicker, title, icon = false, image, line, facts = [], steps = [], tip, rows = [], more = 0, by }: CardContent) {
+export async function villageCard({ tint, shade: genre, kicker, title, icon = false, image, line, facts = [], steps = [], tip, rows = [], more = 0, by, updated }: CardContent) {
   const color = shadeHex(tint, genre);
   const dark = shade(color, -0.3);
   const shown = rows.slice(0, 4);
@@ -347,6 +361,7 @@ export async function villageCard({ tint, shade: genre, kicker, title, icon = fa
           </div>
         )}
         {by && !icon && <BuiltBy by={by} />}
+        {updated && <Updated text={updated} />}
       </div>
     ),
     { ...OG_SIZE, fonts: fonts.length ? fonts : undefined, headers: { 'Cache-Control': CACHE } },

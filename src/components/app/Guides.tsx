@@ -4,8 +4,8 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, Pencil, StickyNote, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route } from '@/data/pages';
-import { sharePath } from '@/data/pages/links';
 import { ShareButton } from '@/components/ShareButton';
+import { entrySharePath } from '@/components/shareVersions';
 import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
@@ -92,7 +92,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
           </button>
           <span className="ml-auto text-xs font-bold text-muted">{along.length > 1 && `${at + 1} of ${along.length}`}</span>
           {/* This guide's own link, always in view: it's what gets pasted in Discord or attached elsewhere. */}
-          <ShareButton path={sharePath(ctx.gameId, ctx.page, block, entry)} title={entry.name} what="guide" tint={ctx.tint} />
+          <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, entry)} title={entry.name} what="guide" tint={ctx.tint} />
           <button type="button" onClick={() => prev && go(prev)} disabled={!prev} aria-label={prev ? `Previous: ${prev.name}` : 'Previous'}
             className="grid size-10 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronLeft size={20} aria-hidden="true" /></button>
           <button type="button" onClick={() => next && go(next)} disabled={!next} aria-label={next ? `Next: ${next.name}` : 'Next'}

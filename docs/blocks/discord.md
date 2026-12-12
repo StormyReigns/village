@@ -7,7 +7,8 @@ SQL run by Matt) · **Chat:** `Village · Discord` · **Mockup:** none yet ·
 answer, the order; tested), `src/components/communities/` (the home card, the sheets, the
 moderators' queue), `src/app/api/discord-invite/[code]/route.ts` (asks Discord about an invite,
 kept for a day) · **Database:** `supabase/migrations/20261111000000_discord_posts.sql` (run) and
-`20261111120000_communities.sql`, both reviewed by the hub.
+`20261111120000_communities.sql`, both reviewed by the hub. Share cards (Part 3): `src/lib/share-card.ts`,
+`og-share.tsx`, `share-version.ts`, `discord-embed.ts`, `share-embed.ts`, `src/app/og/`, `ShareButton.tsx`.
 
 Not a Block: two parts that connect a game's app to the Discord servers its players already
 use. Written up here with the Blocks because it's built like one.
@@ -158,6 +159,53 @@ that goes to the lister's inbox). Approved, it shows on the game's home.
 - If Discord says the invite no longer works, the listing hides itself, moderators see "Invite
   stopped working", and the lister gets an inbox note asking for a new link.
 - Listings can be reported with the flag, like everything else; moderators can take one down.
+
+## Part 3: Shared links in Discord (share cards, 2026-12-12)
+
+Matt (2026-12-12): "a critical feature of the site": a Block or entry pasted in Discord should look
+great. What a shared link shows:
+
+- **The card picture** (`src/app/og/[game]/[page]/[item]/route.tsx`, drawn by `src/lib/og-share.tsx`):
+  a layout per kind of Block. People and things (Characters, Classes, Items) get a portrait grid
+  (14 at most, the last "+N"), with a weapon type's symbol where there's no picture and initials
+  only where there's neither. Places, guides and events get two columns of rows. A Tier list gets
+  the community list: S, A, B... rows in the tier colors, up to 9 portraits a row then "+N", and
+  "1 list so far" or "N lists"; with no lists, "No lists yet. Add yours." Entries keep their card.
+  Every card says "Updated Dec 12, 2026": when the content last changed (the newest published
+  edit, or the newest submitted list for a Tier list), never when the picture was drawn.
+- **Never "Not found".** A link whose Block can't be found, an error or a slow database still
+  draws a plain card with the best name we have, and logs `[share card]` on the server.
+- **Spoiler-safe.** Only what a signed-out visitor sees by default is named, pictured or counted
+  (the Units card says 55, not 67).
+- **The description**: "Updated Dec 12 · " then one sentence and a count ("· 55 units"), or the
+  tiers as text ("S: Eshmel, Cai · A: ... · 1 list so far"), under 300 bytes (Discord cuts at 350).
+- **Versioned links.** Share buttons copy a link ending in `?v=<7 letters>`, a fingerprint of what
+  the card shows (`src/lib/share-version.ts`): an edit or a new list changes it, so a share after a
+  change gets a fresh card instead of Discord's cached one (about 30 minutes). The card picture
+  and the embed carry the same version and are kept for a year; other copies for five minutes.
+  Opening a link whose version is older than now shows "Updated since this link was shared" under
+  the Block's header. Other `?v=` values (`?v=2`) are ignored.
+- **Discord's component embed** (`src/lib/discord-embed.ts`, built and checked in one place;
+  `src/lib/share-embed.ts` fills it): one Container in the Page's color, a heading ("Unit tiers ·
+  Fortune's Weave"), a few lines (the tiers, or the summary and some names, or an entry's key
+  facts), "Updated <t:…:R>", the card picture and up to three portraits, and two link buttons
+  ("See latest in Village" and "Add your list", "Add something missing" or "Suggest a fix"). Under
+  3,000 bytes. It's linked from the head (`<link rel="discord:component-embed">`, at
+  `/og/…/embed?v=`) rather than inline, because Next.js only writes meta and link tags there. The
+  Open Graph tags stay as the fallback.
+- **Share image**: every Block's and entry's share button opens a small menu, "Copy link" (phones:
+  "Share link") and "Share image". Phones share the card picture as a file with the link as text;
+  computers copy the picture ("Image copied. Paste it in Discord"); where neither works, it opens
+  in a new tab. The picture is fetched when the menu opens, so the share stays inside the tap.
+- **Speed**: Discord allows 10 seconds for the page and pictures together. Portraits are small
+  (72 to 170 px), fetched together with a 2.5 s deadline, cached for days; the whole card has 6 s
+  before it falls back. A card takes about 0.1 to 0.4 s once portraits are cached, under 2 s cold.
+- **Checked by** `e2e/share-cards.spec.ts` (runs with `npm run smoke`): every Fortune's Weave
+  Block page, signed out: its title, a dated description that isn't "0 entries", and a card that's
+  a real PNG for the current version, not a fallback.
+- **Database**: `20261212120000_tier_list_stamp.sql` adds `tier_list_stamp(game, block)`, when the
+  community list last changed (a date only). Until it's run, a Tier list's date is the newest
+  edit among what it ranks.
 
 ## Data (planned)
 
