@@ -112,8 +112,8 @@ Since 2026-11-12:
 - **Game aliases** (the front page search pass, 2026-12-12; docs/home.md): 20261212100000 adds `games.aliases` (text[],
   up to 12, 1 to 40 characters, lowercase, checked by `game_aliases_ok`) and fills Fortune's Weave's and Ocarina's while
   empty. No policy, trigger or RLS change: reading and editing games stay as they were. The site works before and after
-  (until it runs, the two games' aliases come from src/data/games.ts). **Waits on the hub's review and Matt's run**, then
-  an empty commit to refresh the cached games.
+  (until it runs, the two games' aliases come from src/data/games.ts). **Run by Matt 2026-12-12**, then a rebuild
+  commit to refresh the cached games; both games read their aliases from the database.
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
