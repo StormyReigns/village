@@ -204,8 +204,8 @@ great. What a shared link shows:
   Block page, signed out: its title, a dated description that isn't "0 entries", and a card that's
   a real PNG for the current version, not a fallback.
 - **Database**: `20261212120000_tier_list_stamp.sql` adds `tier_list_stamp(game, block)`, when the
-  community list last changed (a date only). Until it's run, a Tier list's date is the newest
-  edit among what it ranks.
+  community list last changed (a date only). Run by Matt 2026-12-12. (Without it, a Tier list's
+  date falls back to the newest edit among what it ranks.)
 
 ## Data (planned)
 

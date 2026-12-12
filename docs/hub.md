@@ -120,8 +120,8 @@ Since 2026-11-12:
   and authenticated, like `tier_list_count`. No table, policy, trigger or RLS change. Runs on its own, in any order. The
   site works before and after: until it runs, a Tier list's share card date is the newest edit among the entries it
   ranks; after, its next card (within a few minutes) shows when the community list last changed. A withdrawn newest
-  list moves the date back to the one before. Tests: two checks in `supabase/tests/schema-check.mjs`. **Waits on the
-  hub's review and Matt's run.**
+  list moves the date back to the one before. Tests: two checks in `supabase/tests/schema-check.mjs`. **Run by Matt
+  2026-12-12**; the live Unit tiers card now says "Updated Nov 20" (the newest submitted list).
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
