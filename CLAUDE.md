@@ -121,8 +121,30 @@ Integrations (phone app, Discord, Spreadsheets, wiki links) have specs there too
   (`blockParts.tsx`) and filters by what comes back. Share is on every Block. Download only where
   there are rows (not Guides, Tier lists, Planners); Add not on Tier lists or Planners.
 
+## Commands and folders
+
+- `npm run dev`: the site on http://localhost:3000. Also `npm run build`, `npm run start`, `npm run lint`.
+- `npm test`: unit tests (`src/**/*.test.ts`, Node's own runner) and database checks
+  (`supabase/tests/*.mjs`, on an in-memory Postgres).
+- `npm run smoke`: the Playwright smoke test (`e2e/smoke.spec.ts`): the main pages at computer and
+  phone width, no console errors, screenshots in `test-results/smoke/`. `SMOKE_URL=<site>` runs it
+  against another copy, such as the live site.
+- `npm run db:seed-app` builds `supabase/seed-app.sql` from the starter Pages; `npm run db:check`
+  checks the site can reach Supabase and the schema and starter data are in. Made once, rerun when
+  their source changes: `node scripts/build-cutout.ts`, `build-og-icons.ts`, `build-icons.mjs`.
+- Folders: `src/app` (pages and routes: the game app in `src/app/g/[game]/(app)`, the Workshop in
+  `src/app/g/[game]/workshop`), `src/components` (the game app's Blocks in `src/components/app`),
+  `src/lib` (logic, tests beside it), `src/data` (games and starter Pages), `supabase/migrations`
+  (SQL Matt runs, in order) and `supabase/tests`, `scripts`, `docs` (specs), `public` (served
+  files), `art` (full-size originals, not served), `e2e` (the smoke test).
+- Styling: Tailwind v4 classes in the components, and one stylesheet, `src/app/globals.css`, for the
+  colors (CSS variables) and the few shared styles (`workbench`, `metal`, `tip`...).
+
 ## Working notes
 
+- **Before calling any change done, run `npm run smoke`** (it starts the dev server if needed; after a
+  deploy, `SMOKE_URL=https://village-tawny-beta.vercel.app npm run smoke` checks the live site) and
+  fix anything it flags.
 - Next.js 16 with Cache Components: `params` are promises. Read URL data inside
   `<Suspense>`. Compute dates in client components so pages can prerender.
 - Run `npm test` after changing the schema or Standouts; `npm run build` before committing.
