@@ -343,42 +343,87 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
    drawings (components/Piece.tsx), and the skin shows one. */
 .px-only { display: none; }
 
-/* Pixel: the menus of pixel-art games. Framed windows with stepped corners, a pointer, chunky buttons
-   with a lip, bevelled slots, stepped motion, pixel headings. One pixel size, --px, for every edge, step,
-   lip and shadow (pixels of different sizes side by side are the genre's best-known mistake). Reading
-   text stays in Rubik and every color keeps its hue. Last in the file, so it wins over the clean look. */
+/* Pixel: a wooden menu over a pixel sky, after the menus of farming and adventure games (and the Valley
+   Almanac): a plank bar on top, parchment windows framed in wood, a hotbar of slots, brown ink, pixel
+   pieces and pixel headings. Each skin is a whole world, with its own materials and palette, not the
+   clean look with different corners (Matt, 2026-12-12). What stays: the logo, yellow for "act on this",
+   each Page's hue (now its accent), reading text in Rubik, the layout and every behaviour. Edges are
+   whole pixels of --px (2px). Last in the file, so it wins over the clean look. */
 [data-skin="pixel"] {
   --px: 2px;
+  /* The world. */
+  --sky-top: #a7d6e6; --sky-bot: #dcefd9;
+  --parchment: #fce6b4; --parchment-2: #f4cf8d; --parchment-line: #dfae63;
+  --wood: #8a4b1c; --wood-hi: #d48a3b; --wood-dk: #4b240b; --plank-ink: #fff1d2;
+  --slot-sel: #d33b2c;
+  /* Items with no rank get parchment slots instead of white ones. */
+  --metal-n-from: #fff4d8; --metal-n-to: #efd39c;
+  /* Village's own colors, pointed at the world, so every screen takes it at once. Brown ink passes
+     contrast on parchment, the darker parchment and the sky. */
+  --ink: #3b200c;
+  --muted: #74512d;
+  --paper: var(--sky-bot);
+  --card: var(--parchment);
+  --card-2: var(--parchment-2);
+  --line: var(--parchment-line);
+  /* Small corners, like a game's menus. Important: a game's shade sets its corners on this same element. */
+  --radius-xs: 2px; --radius-sm: 3px; --radius-md: 3px; --radius-lg: 4px;
+  --radius-xl: 4px !important; --radius-2xl: 5px !important; --radius-3xl: 6px !important;
+  /* Each Page's tint becomes its color washed into parchment. */
+  --berry-soft: color-mix(in srgb, var(--berry) 16%, var(--parchment)) !important;
+  --sun-soft: color-mix(in srgb, var(--sun) 16%, var(--parchment)) !important;
+  --plum-soft: color-mix(in srgb, var(--plum) 16%, var(--parchment)) !important;
+  --sky-soft: color-mix(in srgb, var(--sky) 16%, var(--parchment)) !important;
+  --teal-soft: color-mix(in srgb, var(--teal) 16%, var(--parchment)) !important;
+  --leaf-soft: color-mix(in srgb, var(--leaf) 16%, var(--parchment)) !important;
+  --indigo-soft: color-mix(in srgb, var(--indigo) 16%, var(--parchment)) !important;
+  --slate-soft: color-mix(in srgb, var(--slate) 16%, var(--parchment)) !important;
+  --shadow: 0 var(--px) 0 0 rgb(75 36 11 / 0.25);
+  --shadow-lift: calc(2 * var(--px)) calc(2 * var(--px)) 0 0 rgb(75 36 11 / 0.3);
   --font-pixel-stack: var(--font-pixel), var(--font-rubik), system-ui, sans-serif;
   --piece-mask-skin-16: var(--piece-mask-pixel-16);
   --piece-mask-skin-24: var(--piece-mask-pixel-24);
   --piece-mask-skin-32: var(--piece-mask-pixel-32);
-  --shadow: 0 var(--px) 0 0 rgb(21 23 28 / 0.14);
-  --shadow-lift: calc(2 * var(--px)) calc(2 * var(--px)) 0 0 rgb(21 23 28 / 0.28);
-  /* Ground, not a grid (dots mean the Workbench): a few dark specks, each with a light one beside it. */
-  --speckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' shape-rendering='crispEdges'%3E%3Cg fill='%2315171c' fill-opacity='.06'%3E%3Crect x='4' y='6' width='2' height='2'/%3E%3Crect x='24' y='2' width='2' height='2'/%3E%3Crect x='14' y='20' width='2' height='2'/%3E%3Crect x='32' y='28' width='2' height='2'/%3E%3Crect x='8' y='34' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.55'%3E%3Crect x='6' y='6' width='2' height='2'/%3E%3Crect x='26' y='2' width='2' height='2'/%3E%3Crect x='16' y='20' width='2' height='2'/%3E%3Crect x='34' y='28' width='2' height='2'/%3E%3Crect x='10' y='34' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E");
+  color: var(--ink);
 }
-/* The ground under the game's screens, and each Page's field. */
-[data-skin="pixel"]:not(.tip), [data-skin="pixel"] .page-field { background-image: var(--speckle); }
-[data-skin="pixel"]:not(.tip) { background-color: var(--paper); }
+/* The sky: pale blue into meadow green, with a few pixel clouds drifting along the top. */
+[data-skin="pixel"]:not(.tip) {
+  background-color: var(--sky-bot);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='96' viewBox='0 0 160 24' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' fill-opacity='.85' d='M10 4h4v1h-4zM8 5h8v1h-8zM17 5h3v1h-3zM7 6h14v1h-14zM6 7h15v1h-15zM73 12h3v1h-3zM71 13h7v1h-7zM70 14h10v1h-10zM125 2h3v1h-3zM122 3h8v1h-8zM121 4h11v1h-11z'/%3E%3Cpath fill='%23cfe6ee' d='M7 8h13v1h-13zM71 15h8v1h-8zM120 5h13v1h-13z'/%3E%3C/svg%3E"), linear-gradient(180deg, var(--sky-top) 0, var(--sky-bot) 520px);
+  background-repeat: repeat-x, no-repeat;
+  background-position: 0 84px, 0 0;
+  background-attachment: fixed;
+}
+/* A Page's field is the sky itself; the Page's color moves to its title and the band on each window. */
+[data-skin="pixel"] .page-field { background: transparent; }
+[data-skin="pixel"] .page-field h1 { color: var(--tint, var(--ink)); }
 [data-skin="pixel"] .px-only { display: inline; }
 [data-skin="pixel"] .px-hide { display: none; }
+[data-skin="pixel"] :is(.rounded-full, [class*="rounded-["]) { border-radius: var(--radius-lg); }
 
-/* No curves in pixel art. Corners are square; framed things get a stepped corner from their frame. */
-[data-skin="pixel"], [data-skin="pixel"] *, [data-skin="pixel"] *::before, [data-skin="pixel"] *::after,
-.tip[data-skin="pixel"] { border-radius: 0; }
-
-/* The frame: one --px line on each side, leaving each corner pixel empty, which is how pixel art rounds a
-   box. Each framed thing sets --edge, its line's color. */
-[data-skin="pixel"] :is(.app-block, .btn-primary, .btn-quiet, .surface, .pop, .lift, .ring, .ring-1, .ring-2),
-.tip[data-skin="pixel"] {
-  --frame: 0 calc(-1 * var(--px)) 0 0 var(--edge), 0 var(--px) 0 0 var(--edge),
-    calc(-1 * var(--px)) 0 0 0 var(--edge), var(--px) 0 0 0 var(--edge);
+/* Windows: parchment framed in wood, a light inner edge, and the frame's dark foot. A Block also wears
+   its Page's color as a band across the top. */
+[data-skin="pixel"] :is(.app-block, .surface) {
+  background-color: var(--parchment);
+  border-radius: 5px;
+  box-shadow: 0 0 0 calc(2 * var(--px)) var(--wood), inset 0 0 0 var(--px) var(--wood-hi),
+    0 calc(2 * var(--px)) 0 calc(2 * var(--px)) var(--wood-dk);
 }
-/* Every hairline ring (chips, rows, boxes) becomes a frame in its own color. */
-[data-skin="pixel"] :is(.ring, .ring-1, .ring-2) {
-  --edge: var(--tw-ring-color, currentcolor);
-  --tw-ring-shadow: var(--frame);
+[data-skin="pixel"] .app-block {
+  background-image: linear-gradient(var(--tint), var(--tint));
+  background-size: 100% calc(4 * var(--px));
+  background-repeat: no-repeat;
+}
+/* Menus and pop-ups sit above the page: a dark wood edge and a hard shadow down and right. */
+[data-skin="pixel"] .pop {
+  box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 var(--px) var(--wood-hi),
+    calc(2 * var(--px)) calc(2 * var(--px)) 0 var(--px) rgb(75 36 11 / 0.3);
+}
+[data-skin="pixel"] .lift:hover { box-shadow: 0 0 0 var(--px) var(--wood-dk); }
+
+/* Hairline rings (chips, rows, boxes) become one whole pixel in their own color. */
+[data-skin="pixel"] :is(.ring, .ring-1) {
+  --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 var(--px) var(--tw-ring-color, currentcolor);
 }
 [data-skin="pixel"] :is(.border, .border-t, .border-b, .border-l, .border-r, .border-x, .border-y) { border-width: 0; }
 [data-skin="pixel"] .border { border-width: var(--px); }
@@ -386,44 +431,75 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 [data-skin="pixel"] :is(.border-b, .border-y) { border-bottom-width: var(--px); }
 [data-skin="pixel"] :is(.border-l, .border-x) { border-left-width: var(--px); }
 [data-skin="pixel"] :is(.border-r, .border-x) { border-right-width: var(--px); }
-[data-skin="pixel"] :is(.shadow-sm, .shadow, .shadow-md, .shadow-lg) { --tw-shadow: 0 var(--px) 0 0 rgb(21 23 28 / 0.14); }
-
-/* A Block is a window: framed in a deep shade of its Page color, a light band at its foot, and a hard
-   shadow under it. */
-[data-skin="pixel"] .app-block {
-  --edge: color-mix(in srgb, var(--tint) 60%, var(--ink));
-  box-shadow: var(--frame),
-    0 calc(3 * var(--px)) 0 0 color-mix(in srgb, var(--tint) 30%, transparent),
-    inset 0 calc(-1 * var(--px)) 0 0 color-mix(in srgb, var(--tint) 14%, var(--card));
+[data-skin="pixel"] :is(.shadow-sm, .shadow, .shadow-md, .shadow-lg) { --tw-shadow: 0 var(--px) 0 0 rgb(75 36 11 / 0.2); }
+/* Typing boxes are set into the parchment: a shade along their top edge. */
+[data-skin="pixel"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent), textarea:not(.bg-transparent)) {
+  box-shadow: inset 0 var(--px) 0 var(--parchment-2);
 }
-[data-skin="pixel"] .surface { --edge: var(--line); box-shadow: var(--frame); }
-/* Menus and pop-ups really sit above the page: ink frame, hard shadow down and right. */
-[data-skin="pixel"] .pop {
-  --edge: var(--ink);
-  box-shadow: var(--frame), calc(3 * var(--px)) calc(3 * var(--px)) 0 0 rgb(21 23 28 / 0.25);
-}
-[data-skin="pixel"] .lift:hover { --edge: var(--ink); box-shadow: var(--frame); }
 
-/* The main button: ink frame, a darker lip that it sinks into when pressed, a light line on top. */
+/* Buttons have a dark wood edge and a darker foot they press into. */
 [data-skin="pixel"] .btn-primary {
-  --edge: var(--ink);
-  box-shadow: var(--frame), inset 0 calc(-1 * var(--px)) 0 0 #d18c0f, inset 0 var(--px) 0 0 #ffe08a;
+  box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 calc(-1.5 * var(--px)) 0 rgb(0 0 0 / 0.18);
 }
 [data-skin="pixel"] .btn-primary:hover { filter: none; background-color: #ffd15c; }
-[data-skin="pixel"] .btn-primary:active:not(:disabled) {
-  transform: translateY(var(--px));
-  box-shadow: var(--frame), inset 0 var(--px) 0 0 #d18c0f;
+[data-skin="pixel"] :is(.btn-primary, .btn-quiet):active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 var(--px) 0 rgb(0 0 0 / 0.15);
 }
 [data-skin="pixel"] .btn-quiet {
-  --edge: var(--line);
-  box-shadow: var(--frame), inset 0 calc(-1 * var(--px)) 0 0 var(--card-2);
+  box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 calc(-1.5 * var(--px)) 0 var(--parchment-2);
 }
-[data-skin="pixel"] .btn-quiet:hover { --edge: color-mix(in srgb, var(--ink) 45%, var(--line)); }
+[data-skin="pixel"] .btn-quiet:hover { background-color: #fff0cc; }
 
-/* The ink bar stands on a ledge. */
-[data-skin="pixel"] .top-bar { box-shadow: 0 var(--px) 0 0 rgb(21 23 28 / 0.3); }
-/* The phone's Page bar: a solid shelf with an ink edge. */
-[data-skin="pixel"] nav.fixed[aria-label="Pages"] { background-color: var(--card); border-top-color: var(--ink); backdrop-filter: none; }
+/* The top bar is a wooden plank. Its own buttons are parchment, or yellow when they're the main one. */
+[data-skin="pixel"] .top-bar {
+  background-color: var(--wood);
+  background-image: repeating-linear-gradient(0deg, transparent 0 9px, rgb(0 0 0 / 0.09) 9px 10px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(0 0 0 / 0.12));
+  border-bottom: calc(2 * var(--px)) solid var(--wood-dk);
+  box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--wood-hi);
+  color: var(--plank-ink);
+}
+[data-skin="pixel"] .top-bar .game-name { color: var(--plank-ink); text-shadow: 0 var(--px) 0 var(--wood-dk); }
+[data-skin="pixel"] .top-bar :is(a, button).ring-1:not(.btn-primary) {
+  background-color: var(--parchment);
+  color: var(--ink);
+  --tw-ring-color: var(--wood-dk);
+  box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 calc(-1.5 * var(--px)) 0 var(--parchment-2);
+}
+[data-skin="pixel"] .top-bar :is(a, button).ring-1:not(.btn-primary):hover { background-color: #fff0cc; }
+[data-skin="pixel"] .top-bar :is(a, button)[class*="text-white"]:not(.ring-1) { color: var(--plank-ink); }
+
+/* The hotbar: on a phone, the Page bar is a wooden shelf of parchment slots; the one you're on is ringed
+   in red. On a computer the sidebar's Pages are the same slots. */
+[data-skin="pixel"] nav.fixed[aria-label="Pages"] {
+  background-color: var(--wood);
+  border-top: calc(2 * var(--px)) solid var(--wood-dk);
+  box-shadow: inset 0 var(--px) 0 var(--wood-hi);
+  backdrop-filter: none;
+}
+[data-skin="pixel"] nav.fixed[aria-label="Pages"] .app-tabs { padding-top: 6px; padding-bottom: 2px; }
+[data-skin="pixel"] nav.fixed[aria-label="Pages"] a {
+  margin-inline: 3px;
+  padding-block: 4px 3px;
+  border-radius: 3px;
+  background-color: var(--parchment-2);
+  box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 var(--px) var(--parchment-line);
+}
+[data-skin="pixel"] nav.fixed[aria-label="Pages"] a[aria-current="page"] {
+  background-color: var(--parchment);
+  box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 3px var(--slot-sel);
+}
+[data-skin="pixel"] aside nav[aria-label="Pages"] { gap: 8px; }
+[data-skin="pixel"] aside nav[aria-label="Pages"] a {
+  background-color: var(--parchment-2);
+  box-shadow: 0 0 0 var(--px) var(--wood), inset 0 0 0 var(--px) var(--parchment-line), 0 var(--px) 0 var(--px) var(--wood-dk);
+}
+[data-skin="pixel"] aside nav[aria-label="Pages"] a:hover { background-color: var(--parchment); }
+[data-skin="pixel"] aside nav[aria-label="Pages"] a[aria-current="page"] {
+  background-color: var(--parchment);
+  box-shadow: 0 0 0 var(--px) var(--wood), inset 0 0 0 3px var(--slot-sel), 0 var(--px) 0 var(--px) var(--wood-dk);
+}
 
 /* Pixel type for what you'd find on a sign: headings, names, initials, the main button, the game's name.
    What you read stays in Rubik (players often ask games to turn pixel fonts off). */
@@ -432,48 +508,36 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   letter-spacing: 0;
 }
 [data-skin="pixel"] ::selection { background-color: var(--signal); color: var(--ink); }
-[data-skin="pixel"] :focus-visible { outline-width: calc(2 * var(--px)); outline-offset: var(--px); }
 
 /* Pictures keep square pixels. Not the logo: it never changes with the skin. */
 [data-skin="pixel"] img:not(.top-bar img) { image-rendering: pixelated; }
 
-/* The pointer: a pixel arrow beside the Page you're on in the sidebar, and beside the one you point at. */
-[data-skin="pixel"] aside nav[aria-label="Pages"] a { position: relative; }
-[data-skin="pixel"] aside nav[aria-label="Pages"] a::before {
-  content: "";
-  position: absolute;
-  left: -14px;
-  top: 50%;
-  width: 8px;
-  height: 14px;
-  margin-top: -7px;
-  background-color: var(--ink);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='14'%3E%3Cpath d='M0 0h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2z'/%3E%3C/svg%3E") no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='14'%3E%3Cpath d='M0 0h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2z'/%3E%3C/svg%3E") no-repeat;
-  opacity: 0;
-}
-[data-skin="pixel"] aside nav[aria-label="Pages"] a[aria-current="page"]::before { opacity: 1; }
-[data-skin="pixel"] aside nav[aria-label="Pages"] a:not([aria-current]):hover::before { opacity: 0.35; }
-
 /* Item slots: flat metal in three hard bands, edged inside (so neighbouring slots keep their gap), lit at the
-   top left, shaded at the bottom right, and a hard glint in place of the soft shine. */
+   top left and shaded at the bottom right, with a hard glint in place of the soft shine. What's inside keeps
+   clear of the bevel: four or more little values sit two to a row, each edged inside itself. */
 [data-skin="pixel"] .metal {
-  --edge: color-mix(in srgb, var(--m-to) 65%, var(--ink));
+  --edge: color-mix(in srgb, var(--m-to) 65%, #15171c);
   background-image: linear-gradient(var(--m-from) 0 45%, color-mix(in srgb, var(--m-from), var(--m-to)) 45% 75%, var(--m-to) 75%);
   box-shadow: inset 0 0 0 var(--px) var(--edge),
     inset calc(2 * var(--px)) calc(2 * var(--px)) 0 0 rgb(255 255 255 / 0.45),
     inset calc(-2 * var(--px)) calc(-2 * var(--px)) 0 0 rgb(0 0 0 / 0.22);
 }
+[data-skin="pixel"] .metal[data-metal="n"] { padding-inline: 6px; }
+[data-skin="pixel"] .metal :is(.ring-1, .ring-2) { --tw-ring-shadow: inset 0 0 0 1px var(--tw-ring-color, currentcolor); }
+[data-skin="pixel"] .metal .mini-stats:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--px); }
 [data-skin="pixel"] .metal::before { box-shadow: 0 calc(2 * var(--px)) 0 0 rgb(16 24 40 / 0.35); }
 [data-skin="pixel"] .metal-shine::after { width: 14%; background: rgb(255 255 255 / 0.55); }
 
-/* Spoilers: a checkerboard until tapped. */
+/* Spoilers: a parchment checkerboard until tapped. */
 [data-skin="pixel"] .spoiler-cover { background: repeating-conic-gradient(var(--card-2) 0 25%, var(--card) 0 50%) 0 0 / 8px 8px; }
 
-/* Tooltips are drawn outside the game's screens and bring the skin along (components/Tip.tsx). */
+/* Tooltips are drawn outside the game's screens and bring the skin along (components/Tip.tsx): a parchment
+   note edged in dark wood, its roof stepped. */
 .tip[data-skin="pixel"] {
-  --edge: color-mix(in srgb, var(--tint) 60%, var(--ink));
-  box-shadow: var(--frame), calc(2 * var(--px)) calc(2 * var(--px)) 0 0 rgb(21 23 28 / 0.2);
+  --edge: var(--wood-dk);
+  background-color: var(--parchment);
+  color: var(--ink);
+  box-shadow: 0 0 0 var(--px) var(--wood-dk), calc(2 * var(--px)) calc(2 * var(--px)) 0 0 rgb(75 36 11 / 0.25);
 }
 .tip[data-skin="pixel"] .tip-roof {
   top: -12px;

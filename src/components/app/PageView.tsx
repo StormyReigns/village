@@ -126,7 +126,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
 
   return (
     // A Page is a field of its color; its Blocks sit on it as white panels (brand rules in CLAUDE.md).
-    <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-6 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`}>
+    <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-6 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`} style={{ '--tint': `var(--${page.tint})` } as React.CSSProperties}>
       {(openOnLoad || scrollTo) && <Welcome game={game} />}
       {/* Kept small so a player reaches the entries fast: the title row (with the questions bar
           beside it on wider screens), then one row of Block tabs, route and spoilers. */}

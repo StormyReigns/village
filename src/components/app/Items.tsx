@@ -355,7 +355,7 @@ type StatDefLike = { key: string; label: string; better: 'high' | 'low' };
 function MiniStats({ e, defs, among, color, lead, className = '' }: { e: Entry; defs: StatDefLike[]; among: Entry[]; color: string; lead?: string; className?: string }) {
   if (!defs.some((d) => typeof e.stats?.[d.key] === 'number')) return null;
   return (
-    <span className={'flex gap-0.5 ' + className} aria-label={defs.map((d) => `${d.label} ${e.stats?.[d.key] ?? 'none'}`).join(', ')}>
+    <span className={'mini-stats flex gap-0.5 ' + className} aria-label={defs.map((d) => `${d.label} ${e.stats?.[d.key] ?? 'none'}`).join(', ')}>
       {defs.map((d) => {
         const facts = typeof e.stats?.[d.key] === 'number' ? statFacts(d, e, among) : null;
         return (

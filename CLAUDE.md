@@ -107,6 +107,10 @@ village square) has its own: `docs/home.md`. Skins (optional looks for the game 
 - **Type**: Rubik only, heavy for names, regular for reading. One exception: the optional Pixel skin
   (`docs/skins.md`, 2026-12-11) sets headings, names, initials and the main button in Pixelify Sans; reading
   text stays Rubik there too.
+- **Skins** (`docs/skins.md`): optional looks for the game app, picked per game on each device. Each skin is a whole
+  world (Matt, 2026-12-12): its own materials for the frame (top bar, windows, navigation), so inside a skin the ink
+  bar and white panels give way to it. Every skin keeps the logo, yellow for "act on this", each Page's hue and
+  Rubik for reading. Pixel is the Valley Almanac's wooden menu over a pixel sky.
 - **In code**: `Piece` (any width or `size="fill"`, `outline`, `image`), `NavSymbol` and
   `EntryIcon` for Page symbols and entries, `LogoMark`, `Wordmark` and `TopBar` in `Logo.tsx`, colors
   as CSS variables in `globals.css` (`--signal` is the yellow, `btn-primary` the main

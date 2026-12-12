@@ -1,6 +1,7 @@
 # Skins: the pixel look
 
-**Status:** Slice 1 built 2026-12-11 (the skin, and a player's switch on this device) · **Chat:** `Village · Skins` ·
+**Status:** Slice 1 built 2026-12-11 (the skin, and a player's switch on this device); reworked 2026-12-12 into a
+whole world after the Valley Almanac · **Chat:** `Village · Skins` ·
 **Code:** the `[data-skin="pixel"]` section at the end of `src/app/globals.css`, `src/lib/skins.ts` (the list and the
 device's choice), `src/components/GameShade.tsx` (puts the skin on a game's screens before they're drawn),
 `src/components/SkinSwitch.tsx` and `useSkin.ts`, the pixel piece in `src/lib/piece-pixel.ts` (made by
@@ -11,6 +12,18 @@ A skin changes how a game's app is drawn, not what it says or where things are. 
 optional look for players of pixel-art games, so the companion app feels like the game's own menus. The clean
 look stays the default. Skins are for the game app only; the village square, the Workshop and share pictures keep
 the clean look.
+
+**Each skin is a whole world** (Matt, 2026-12-12, after the first version: "so that each skin feels more
+distinctive"). A skin brings its own materials and palette for the frame (top bar, windows, navigation), not the
+clean look with different corners. Pixel's world is the Valley Almanac's (https://claude.ai/artifact/8GfGJQL6MizZrEUqGhzqzU):
+a wooden menu over a pixel sky. What every skin keeps: the logo, yellow for "act on this", each Page's hue (as that
+Page's accent), reading text in Rubik, the layout and every behaviour.
+
+**How a skin is made.** It re-points Village's own color tokens (`--ink`, `--muted`, `--card`, `--card-2`,
+`--line`, `--paper`, the Page tints and the corner sizes) at its world, so every screen changes at once, then
+styles the few shared pieces of the frame: windows (`.app-block`, `.surface`, `.pop`), buttons, the top bar
+(`.top-bar`), the Page bar and sidebar, tooltips, and Items' metal tiles. A new skin is one more
+`[data-skin="..."]` section in `globals.css` and one line in `SKINS` (`src/lib/skins.ts`).
 
 ## The moment
 
@@ -32,18 +45,19 @@ rather than any one game's look:
 
 - **Window frames.** Classic console RPGs draw every menu as a framed window: a dark outline, a light inner line, a
   flat fill, corners stepped by one pixel. Farming and life sims do the same in warm wood and parchment; minimalist
-  games use a plain white frame on black. → Blocks, menus and pop-ups become framed windows with stepped corners.
+  games use a plain white frame on black. → Blocks, home cards, menus and pop-ups become parchment windows framed
+  in wood.
 - **A pointer.** Menus show what's selected with a small pointer beside the choice (a hand, an arrow, a heart).
-  → The current Page in the sidebar gets a pixel arrow; pointing at another Page shows it there.
+  → The Page you're on is ringed in red in the hotbar and the sidebar, like a selected inventory slot.
 - **Chunky buttons with a lip.** Modern pixel games give buttons a darker band underneath that squashes when pressed.
-  → The yellow main button gets an ink frame and a darker lip, and sinks one pixel when pressed.
+  → The yellow main button gets a dark wood edge and a darker foot, and sinks a pixel when pressed.
 - **Bevelled item slots.** Inventories are grids of slots lit from the top left and shaded at the bottom right.
   → Items' metal tiles become flat, bevelled slots with a hard glint instead of a soft sheen.
 - **Limited frames of motion.** Pixel art moves in a few frames, not smooth tweens. → Every animation and transition
   steps (CSS `steps()`), and the piece's snap jumps band by band.
 - **One pixel size.** The genre's best-known mistake is "mixels": pixels of different sizes side by side, or art
   scaled by uneven amounts so some pixels come out wider than others. Pixel artists keep every outline the same
-  thickness. → One unit, `--px` (2px), for every edge, step, lip and shadow.
+  thickness. → Edges are whole pixels of one unit, `--px` (2px).
 - **Pixel fonts are loved and hard to read.** Players often ask for a way to turn them off; Xbox's accessibility
   guidelines ask for a plain sans-serif option, and small pixel text is harder for dyslexic readers.
   → Pixelify Sans only for headings, names, initials and the main button. Everything you read stays in Rubik. And the
@@ -60,15 +74,21 @@ Sources: [MDN, crisp pixel art](https://developer.mozilla.org/docs/Games/Techniq
 
 | Changes in Pixel | Stays |
 |---|---|
-| Corners: square, with frames stepped at the corners | Layout, sizes, what's where |
-| Edges: every hairline becomes one `--px` (2px) | Page colors and their hues; the game's genre shade |
-| Blocks: framed windows with a hard shadow below | Ink top bar and signal yellow ("act on this") |
-| Pop-ups and menus: ink-framed windows with a hard drop shadow | The logo and the "village" wordmark |
-| The piece: the same silhouette drawn on a pixel grid (16, 24 or 32 pixels wide by size) | Reading text in Rubik |
-| Headings, names, initials, the main button: Pixelify Sans | Search, routes, spoilers, every behaviour |
-| Motion: stepped; the snap jumps band by band | Reduced motion still means no motion |
-| Page fields: a faint speckle (ground, not a grid: dots mean the Workbench) | |
-| Pictures: drawn with square pixels | |
+| The top bar is a wooden plank (grain lines, a dark foot, a light edge); its buttons are parchment | The logo and the "village" wordmark |
+| Behind everything, a sky: pale blue into meadow green, with pixel clouds | Signal yellow for the main action, now with a dark wood edge |
+| Windows (Blocks, home cards): parchment framed in wood, a light inner edge, the frame's dark foot | Layout, sizes, what's where |
+| A Page's color moves from its field to its title and a band across the top of each of its Blocks | Each Page's hue; the game's genre shade |
+| Ink, muted text, cards, rows and lines become browns and parchment | Reading text in Rubik |
+| The Page bar is a wooden hotbar of parchment slots, the current one ringed in red; the sidebar's Pages are the same slots | Search, routes, spoilers, every behaviour |
+| Small corners (2 to 6px), like a game's menus | Reduced motion still means no motion |
+| The piece: the same silhouette on a pixel grid (16, 24 or 32 pixels wide by size) | |
+| Headings, names, initials, the main button: Pixelify Sans | |
+| Items: bevelled metal slots, parchment for items with no rank; four or more values sit two to a row inside the bevel | |
+| Tooltips: parchment notes edged in dark wood, with a stepped roof | |
+| Motion: stepped; the snap jumps band by band. Pictures: square pixels | |
+
+Dropped from the first version (2026-12-11): square corners with stepped frames, the faint speckle on Page fields,
+and the pixel arrow beside the current Page (the red slot ring does that job now).
 
 **The pixel piece.** `scripts/build-pixel-piece.ts` lays the logo's silhouette on a grid (a cell is filled when
 more than half of it is inside), tidies lone pixels and notches, and traces the result into one outline per size.
@@ -89,4 +109,6 @@ script if the piece's outline changes.
 
 - Should pictures be pixelated on purpose (shrunk and drawn big) for games whose art isn't pixel art? Fun, but it can
   make faces hard to recognise.
-- More skins later (a dark one is already waiting in CLAUDE.md)? The `data-skin` mechanism takes any number.
+- More skins later, each its own world (a dark one is already waiting in CLAUDE.md)? The `data-skin` mechanism
+  takes any number.
+- Should Pixel follow the Almanac further: its pixel icons in place of the line icons, and a night version?
