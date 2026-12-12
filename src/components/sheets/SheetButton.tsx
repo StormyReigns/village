@@ -50,11 +50,13 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
   const box = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const hidden = spoilerCount(block);
-  // The button swaps in and out of its tooltip (see below), so keep focus on it either way.
-  const touched = useRef(false);
+  // The button swaps in and out of its tooltip (see below), so keep focus on it either way: only when
+  // the menu really opened or closed, never on the first render (React runs effects twice while
+  // developing, and a "first time" flag let that pull focus here on every page load: the smoke test).
+  const was = useRef(open);
   useEffect(() => {
-    if (touched.current) btn.current?.focus({ preventScroll: true });
-    touched.current = true;
+    if (was.current !== open) btn.current?.focus({ preventScroll: true });
+    was.current = open;
   }, [open]);
 
   // Opening starts from the page's spoiler choice, with no message.
