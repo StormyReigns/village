@@ -13,7 +13,7 @@ import { GROUP, MAP_PICTURES, basePicture, groupSymbol, groupsOf, inGroups, inZo
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip } from '@/components/ViewSelect';
 import { EntryLink } from '@/components/app/Peek';
-import { ALL_LAYERS, MapCanvas, type CanvasPin } from './MapCanvas';
+import { MapCanvas, PLAYER_LAYERS, type CanvasPin } from './MapCanvas';
 import { PlaceSheet } from './PlaceSheet';
 import { ScrollRow } from '@/components/ScrollRow';
 
@@ -60,8 +60,9 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }
   // always shows everything, so no place is ever missing without the player knowing why (Matt).
   const [only, setOnly] = useState<string[]>([]);
   const src = useMemo(() => sample ?? mapSrc(map), [sample, map]);
-  // Which layers show (pins, labels, zones): a view setting, so every visit starts with all of them.
-  const [layers, setLayers, layersMeta] = useViewSetting(`${ctx.gameId}:${block.id}:layers`, ALL_LAYERS);
+  // Which layers show (pins and labels; zones all the time or only under the mouse): a view setting, so every
+  // visit starts with pins and labels, and zones showing only under the mouse.
+  const [layers, setLayers, layersMeta] = useViewSetting(`${ctx.gameId}:${block.id}:layers`, PLAYER_LAYERS);
   const zones = map.zones ?? [];
   // A tapped zone's card, and "pins in this zone", a filter like the groups (never remembered either).
   const [zonePick, setZonePick] = useState<string | null>(null);
@@ -161,9 +162,10 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }
         <span className="inline-flex items-center gap-1 font-bold text-ink"><MapPin size={12} aria-hidden="true" /> {cleared} of {places.length} cleared</span>
         {filtered ? (
           <span className="font-bold text-ink">Showing {showing.length} of {places.length}: <button type="button" onClick={showAll} className="underline underline-offset-2">show all</button></span>
-        ) : <span>Tap a pin to see the place{zones.length ? ', or a zone for its name' : ''}.</span>}
+        ) : <span>Tap a pin to see the place{zones.length ? '. Point at an area (or tap it) for its name' : ''}.</span>}
         {!layersMeta.isDefault && (
-          <ResetChip label={`Hidden: ${(['pins', 'labels', 'zones'] as const).filter((k) => !layers[k]).join(', ')}`} onReset={layersMeta.reset} />
+          <ResetChip label={[layers.zones ? 'All zones shown' : '', ...(['pins', 'labels'] as const).filter((k) => !layers[k]).map((k) => `${k[0].toUpperCase()}${k.slice(1)} hidden`)].filter(Boolean).join(' · ')}
+            onReset={layersMeta.reset} />
         )}
         {missing > 0 && (
           <Link href={`/g/${ctx.gameId}/workshop?pins=${block.id}`} prefetch={false} className="font-bold text-ink underline underline-offset-2">

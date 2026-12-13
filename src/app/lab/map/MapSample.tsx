@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Crop, RotateCcw } from 'lucide-react';
-import type { Block, BlockMap, Entry, MapCrop, MapLabel, MapZone, Page } from '@/data/pages';
+import type { Block, BlockMap, Entry, MapCrop, MapLabel, MapPinStyle, MapZone, Page } from '@/data/pages';
 import type { BlockContext } from '@/components/app/blockParts';
 import { PictureMap } from '@/components/world/PictureMap';
 import { MapCanvas, type CanvasPin } from '@/components/world/MapCanvas';
 import { PIXEL_MASKS } from '@/components/Piece';
 import { MapFramer, type StraightSetting } from '@/app/g/[game]/workshop/MapFramer';
-import { useMapLayerEditor } from '@/app/g/[game]/workshop/MapLayerEditor';
-import { applyM, cleanCrop, cleanLabels, cleanZones, spotOf, squareToQuad } from '@/lib/world-map';
+import { PinLook, useMapLayerEditor } from '@/app/g/[game]/workshop/MapLayerEditor';
+import { applyM, cleanCrop, cleanLabels, cleanPinStyle, cleanZones, spotOf, squareToQuad } from '@/lib/world-map';
 import { flatten } from '@/lib/straighten';
 import { TABLE_CORNERS, TABLE_SIZE } from './table';
 
@@ -49,12 +49,12 @@ const SAMPLES = {
 type SampleKey = keyof typeof SAMPLES;
 
 /** What the sample keeps on this device, like a saved map: straightening, framing, labels and zones. */
-interface Kept { straight?: StraightSetting; crop?: MapCrop; labels?: MapLabel[]; zones?: MapZone[] }
+interface Kept { straight?: StraightSetting; crop?: MapCrop; labels?: MapLabel[]; zones?: MapZone[]; pinStyle?: MapPinStyle }
 const keyOf = (s: SampleKey) => `village:lab:map:${s}`;
 const read = (s: SampleKey): Kept => {
   try {
     const v = JSON.parse(localStorage.getItem(keyOf(s)) ?? '{}') as Kept;
-    return { straight: v.straight, crop: cleanCrop(v.crop), labels: cleanLabels(v.labels), zones: cleanZones(v.zones) };
+    return { straight: v.straight, crop: cleanCrop(v.crop), labels: cleanLabels(v.labels), zones: cleanZones(v.zones), pinStyle: cleanPinStyle(v.pinStyle) };
   } catch { return {}; }
 };
 
@@ -99,6 +99,7 @@ export function MapSample() {
     picture: 'lab/sample.svg', w: S.w, h: S.h, credit: S.credit,
     ...(kept.straight && flat ? { straight: { corners: kept.straight.corners, picture: 'lab/flat.webp', w: flat.w, h: flat.h } } : {}),
     ...(kept.crop ? { crop: kept.crop } : {}), ...(kept.labels?.length ? { labels: kept.labels } : {}), ...(kept.zones?.length ? { zones: kept.zones } : {}),
+    ...(kept.pinStyle ? { pinStyle: kept.pinStyle } : {}),
   } : null;
   const src = kept?.straight && flat ? flat.url : S.src;
   const block: Block = useMemo(() => ({ id: 'places', type: 'collection', look: 'map', title: 'Places', icon: 'MapPin', filters: ['Region', 'Group'], statName: 'Level', entries: S.places as Entry[] }), [S]);
@@ -106,9 +107,9 @@ export function MapSample() {
   const shown = (spoilers ? S.places : S.places.filter((e) => !e.spoiler)) as Entry[];
 
   const [framing, setFraming] = useState(false);
-  const [tab, setTab] = useState<'labels' | 'zones'>('labels');
+  const [tab, setTab] = useState<'pins' | 'labels' | 'zones'>('labels');
   const layerEdit = useMapLayerEditor({
-    map: map ?? { picture: '', w: 1, h: 1 }, kind: tab,
+    map: map ?? { picture: '', w: 1, h: 1 }, kind: tab === 'pins' ? null : tab,
     onChange: (m) => kept && save({ ...kept, labels: m.labels, zones: m.zones }),
     links: [{ page: 'world', block: 'places', blockTitle: 'Places', entry: 'old-wood-shrine', name: 'Old Wood Shrine' }, { page: 'world', block: 'places', blockTitle: 'Places', entry: 'sand-tomb', name: 'Sand Tomb' }],
   });
@@ -151,15 +152,15 @@ export function MapSample() {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-bold">Edit</h2>
                 <div role="tablist" aria-label="On the map" className="flex gap-1.5">
-                  {(['labels', 'zones'] as const).map((k) => (
-                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={chip(tab === k)}>{k === 'labels' ? 'Labels' : 'Zones'}</button>
+                  {(['pins', 'labels', 'zones'] as const).map((k) => (
+                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={chip(tab === k)}>{k[0].toUpperCase() + k.slice(1)}</button>
                   ))}
                 </div>
               </div>
               <div className="flex items-start gap-2">{layerEdit.prompt}</div>
               <div className="grid gap-3 md:grid-cols-[1fr_16rem]">
                 <MapCanvas src={src} pic={map} alt="Map: edit labels and zones" pins={pins} frameClass="h-80" {...layerEdit.canvas} />
-                <div className="workbench grid content-start gap-2 rounded-2xl p-2">{layerEdit.panel}</div>
+                <div className="workbench grid content-start gap-2 rounded-2xl p-2">{tab === 'pins' ? <PinLook value={kept?.pinStyle} onChange={(ps) => kept && save({ ...kept, pinStyle: ps })} /> : layerEdit.panel}</div>
               </div>
             </section>
           )}

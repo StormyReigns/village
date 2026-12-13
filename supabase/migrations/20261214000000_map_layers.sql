@@ -3,8 +3,11 @@
 -- kept beside the untouched original), and carry two more layers: labels (words at a spot) and zones (named areas
 -- with an outline, optionally about an entry). All of it lives in the Block's map, beside the framing:
 --   map.straight { corners: four {x, y} in percent of the upload, picture: the flat copy's path, w, h }
---   map.labels   [{ id, text, x, y, size: s|m|l, angle?, color? }]                 up to 200
+--   map.labels   [{ id, text, x, y, size: xs|s|m|l|xl, angle?, color?, font?, effect?, caps? }]   up to 200
 --   map.zones    [{ id, name, points: [{x, y}] (3 to 80), color?, link?: { page, block, entry } }]   up to 60
+--   map.pinStyle { color?, size?: s|l }: how the map's pins look (yellow and medium when unset)
+-- Colors come from the map palette (MAP_PALETTE in world-map.ts: red, orange, yellow, ...); the first names (ink,
+-- paper and the Page colors) are still accepted, and the app reads each as its nearest palette color.
 -- Moderators already save the map directly (the app reads it through mapOf in src/lib/world-map.ts, which tidies
 -- it). This keeps all three when a Builder's map Draft is published: ship_setup rebuilt the map from the parts it
 -- knew, so they were dropped. Each is tidied the way mapOf does: the flat copy must be one of ours, uploaded by
@@ -54,7 +57,9 @@ declare
   sc       jsonb;
   lb       jsonb;
   zn       jsonb;
-  colors   text[] := array['ink', 'paper', 'berry', 'sun', 'plum', 'sky', 'teal', 'leaf', 'indigo', 'slate'];
+  ps       jsonb;
+  colors   text[] := array['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'brown', 'gray', 'black', 'white',
+                           'ink', 'paper', 'berry', 'sun', 'plum', 'sky', 'leaf', 'indigo', 'slate'];
   uuid_re  text := '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
   nt       text;
 begin
@@ -276,17 +281,21 @@ begin
     else sg := null;
     end if;
 
-    -- Labels (cleanLabels): an id, words, a spot inside the picture, a size, an angle and a color.
+    -- Labels (cleanLabels): an id, words, a spot inside the picture, a size, an angle, a color, and its own font,
+    -- effect and capitals.
     lb := m -> 'labels';
     if jsonb_typeof(lb) = 'array' then
       if jsonb_array_length(lb) > 200 then raise exception 'A map has 200 labels at most.'; end if;
       select coalesce(jsonb_agg(
                jsonb_build_object('id', l ->> 'id', 'text', left(btrim(regexp_replace(l ->> 'text', '\s+', ' ', 'g')), 60),
                                   'x', round(least(100, greatest(0, (l ->> 'x')::numeric)), 1), 'y', round(least(100, greatest(0, (l ->> 'y')::numeric)), 1),
-                                  'size', case when l ->> 'size' in ('s', 'l') then l ->> 'size' else 'm' end)
+                                  'size', case when l ->> 'size' in ('xs', 's', 'l', 'xl') then l ->> 'size' else 'm' end)
                || case when jsonb_typeof(l -> 'angle') = 'number' and round((l ->> 'angle')::numeric) <> 0
                        then jsonb_build_object('angle', least(180, greatest(-180, round((l ->> 'angle')::numeric)))::int) else '{}'::jsonb end
                || case when l ->> 'color' = any(colors) then jsonb_build_object('color', l ->> 'color') else '{}'::jsonb end
+               || case when l ->> 'font' in ('clean', 'classic', 'fantasy', 'pixel') then jsonb_build_object('font', l ->> 'font') else '{}'::jsonb end
+               || case when l ->> 'effect' in ('shadow', 'glow', 'none') then jsonb_build_object('effect', l ->> 'effect') else '{}'::jsonb end
+               || case when l -> 'caps' = 'true'::jsonb then jsonb_build_object('caps', true) else '{}'::jsonb end
              order by i), '[]'::jsonb)
       into lb
       from jsonb_array_elements(lb) with ordinality as t(l, i)
@@ -329,12 +338,22 @@ begin
     else zn := null;
     end if;
 
+    -- The pin look (cleanPinStyle): a palette color and a size; yellow at medium is no pin look.
+    ps := m -> 'pinStyle';
+    if jsonb_typeof(ps) = 'object' then
+      ps := case when ps ->> 'color' = any(colors) and ps ->> 'color' not in ('yellow', 'sun') then jsonb_build_object('color', ps ->> 'color') else '{}'::jsonb end
+         || case when ps ->> 'size' in ('s', 'l') then jsonb_build_object('size', ps ->> 'size') else '{}'::jsonb end;
+      if ps = '{}'::jsonb then ps := null; end if;
+    else ps := null;
+    end if;
+
     update public.game_blocks
     set map = jsonb_build_object('picture', pic, 'w', w, 'h', h) || case when credit <> '' then jsonb_build_object('credit', credit) else '{}'::jsonb end
       || case when sg is not null then jsonb_build_object('straight', sg) else '{}'::jsonb end
       || case when cr is not null then jsonb_build_object('crop', cr) else '{}'::jsonb end
       || case when lb is not null then jsonb_build_object('labels', lb) else '{}'::jsonb end
       || case when zn is not null then jsonb_build_object('zones', zn) else '{}'::jsonb end
+      || case when ps is not null then jsonb_build_object('pinStyle', ps) else '{}'::jsonb end
     where game_id = d.game_id and block_key = d.block_key;
   end if;
 

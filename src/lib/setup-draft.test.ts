@@ -109,7 +109,7 @@ test('a map Draft names its straightening, labels and zones', () => {
   const now = {
     picture: 'a', w: 1, h: 1, straight: { corners: [...corners] as never, picture: 'f', w: 800, h: 600 },
     labels: [{ id: 'l-1', text: 'The Ashpeaks', x: 1, y: 1, size: 'l' as const }, { id: 'l-3', text: 'Gull Isle', x: 5, y: 5, size: 'm' as const }],
-    zones: [{ ...zone, name: 'Greenmere Vale', color: 'leaf' as const, link: { page: 'world', block: 'regions', entry: 'greenmere' } }, { ...zone, id: 'z-2', name: 'Dunelands' }],
+    zones: [{ ...zone, name: 'Greenmere Vale', color: 'green' as const, link: { page: 'world', block: 'regions', entry: 'greenmere' } }, { ...zone, id: 'z-2', name: 'Dunelands' }],
   };
   assert.deepEqual(setupChanges({ type: 'collection', map: was }, { map: now }), [
     'Straightens the map',

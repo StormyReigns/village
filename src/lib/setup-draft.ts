@@ -6,6 +6,7 @@ import type { Block, BlockMap, BlockType, FieldDef, StatDef } from '../data/page
 import type { PlanSetup } from './planner.ts';
 import { FIELD_KINDS, FROM, fieldsOf } from './fields.ts';
 import { typeName } from './block-types.ts';
+import { MAP_PALETTE } from './world-map.ts';
 
 /** What a setup Draft holds: the setup it suggests, and the Block's setup when it was sent. Publishing
  *  refuses if the Block's setup has changed since, rather than overwrite someone else's. */
@@ -139,6 +140,10 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
       if ((b.color ?? '') !== (z.color ?? '')) out.push(`Recolors the zone “${z.name}”`);
     }
     for (const [id, z] of wasZ) if (!nowZ.some((x) => x.id === id)) out.push(`Removes the zone “${z.name}”`);
+    if (!same(block.map?.pinStyle, setup.map.pinStyle)) {
+      const p = setup.map.pinStyle;
+      out.push(p ? `Pin look: ${[p.color ? MAP_PALETTE[p.color]?.name : 'Yellow', p.size === 's' ? 'small' : p.size === 'l' ? 'large' : 'medium'].join(', ')}` : 'Pins back to yellow, medium');
+    }
   }
   return out;
 }

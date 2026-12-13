@@ -206,6 +206,32 @@ zone …". A new picture of the same area keeps its labels and zones (like pins)
 on the flat map (within 2%), add a label and a zone, reload, everything is where it was, tap the zone, then the Fantasy
 skin. Not yet checked on a real iPhone, or with a real photo of a game's map.
 
+### After Matt tried it (2026-12-13, same day)
+
+- **Zones show only under the mouse** ("I don't want them to show until I mouseover them"). A zone appears, with its name
+  on its top edge, while the mouse is over it, and stays once tapped (phones have no mouse: a tap shows it and its card). A
+  **Show all zones** button (the shapes symbol, under the magnifier) shows every zone; it's a view setting, so each visit
+  starts with zones hidden, and a chip under the map says "All zones shown · Reset" while it's on. The Layers button now
+  covers pins and labels only. The editor always shows every zone.
+- **A real map palette** ("a basic yellow and red aren't really there"): twelve fixed colors (red, orange, yellow, green,
+  teal, blue, purple, pink, brown, gray, black, white, `MAP_PALETTE`), the same in every skin, for labels, zones and pins.
+  The first names (ink, paper and the Page colors, used by Ocarina's seven zones) are read as their nearest new color.
+- **Map changes are a Draft for everyone** ("it wouldn't show in my drafts or on the app"): the picture, framing, labels,
+  zones and pin look go in with **Submit map** as one Draft, moderators too, who publish it from Drafts. There's no direct
+  save any more (it changed the map with no Draft, and its refresh could miss).
+- **Pins never take the skin's colors** (a yellow pin turned white on yellow in a skin): fixed colors, ink edge and symbol
+  on light colors, white on dark. **Pin look** (Pins tab): a palette color and Small / Medium / Large for every pin on the
+  map, seen at once under Players see, saved with the map (`map.pinStyle`).
+- **New places from the Pins tab** ("rather than going back and forth between the 2 block editors"): **New place** asks
+  for a name and, optionally, its region and group, picks it, and the next tap places it. It's kept on the device with the
+  pins and sent with them (in the same batch), as a new entry for votes; its card can be filled in later. A new place not
+  sent yet can be removed from the list.
+- **Labels have their own look, never the skin's** ("the font in What Players See doesn't match"): a font (Classic, a
+  serif; Clean, Rubik; Fantasy, Cinzel; Pixel), a size (Tiny to Huge), an effect (Outline, Shadow, Glow, Plain), Capitals,
+  an angle and a palette color, with a preview in the editor. A new label starts like the last one, so a set of region
+  names match. Labels from before read as Classic with an Outline.
+- The migration (`20261214000000_map_layers.sql`, not run yet) keeps the pin look, the label options and the palette too.
+
 ## Checked (2026-11-09)
 
 On the production build, with the sample page (`/lab/map`), at desktop and phone (375 px) sizes:
@@ -270,6 +296,9 @@ Drafts, and the place form's "Where on the map".
   drawing it live, so it's sharp on a phone and works in "Copy as image" and share cards; pins, labels and zones stay in
   percent of the original upload, so moving a corner never moves them. Labels have no outline of their own but a halo;
   zones sit under pins and labels; tapping a zone offers "Only pins here", built since it's a small filter.
+- 2026-12-13: after trying straightening, labels and zones (Matt): zones show under the mouse with a Show all toggle; a fixed
+  map palette for labels, zones and pins; every map change is a Draft, moderators' too; pins and labels never take the
+  skin's fonts or colors; a pin look per map; new places can be added from the map editor's Pins tab.
 
 ## Open questions (for Matt)
 

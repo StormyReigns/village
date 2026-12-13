@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basePicture, cleanCrop, cleanLabels, cleanSpot, cleanStraight, cleanZones, clampView, fitView, flatSize, frameToSpot, fromShown, goodQuad, groupPins, groupSymbol, groupsOf, guessRatio, inGroups, inZone, mapOf, offMap, onMap, shownSize, spotChange, spotOf, spotToFrame, straightener, toShown, turnRect, WHOLE_CORNERS, zoneArea, zoomAt } from './world-map.ts';
+import { basePicture, cleanCrop, cleanPinStyle, cleanLabels, cleanSpot, cleanStraight, cleanZones, clampView, fitView, flatSize, frameToSpot, fromShown, goodQuad, groupPins, groupSymbol, groupsOf, guessRatio, inGroups, inZone, mapOf, offMap, onMap, shownSize, spotChange, spotOf, spotToFrame, straightener, toShown, turnRect, WHOLE_CORNERS, zoneArea, zoomAt } from './world-map.ts';
 
 const U = '0b8d7c5e-1f2a-4b3c-9d4e-5f6a7b8c9d0e';
 const PATH = `fortunes-weave/${U}/${U}.webp`;
@@ -168,13 +168,24 @@ test('labels and zones are kept sensible, and a spot can be found inside a zone'
     { id: 'BAD ID', text: 'x', x: 1, y: 1 },
     { id: 'l-3', text: 'Note', x: 5, y: 5, size: 'huge', angle: 0, color: 'neon' },
   ]), [
-    { id: 'l-1', text: 'The Ashpeaks', x: 100, y: 40, size: 'l', angle: 13, color: 'berry' },
+    // An old color name is read as its nearest new one (berry: red).
+    { id: 'l-1', text: 'The Ashpeaks', x: 100, y: 40, size: 'l', angle: 13, color: 'red' },
     { id: 'l-3', text: 'Note', x: 5, y: 5, size: 'm' },
   ]);
-  const zone = { id: 'z-1', name: 'Greenmere', points: [{ x: 10, y: 10 }, { x: 50, y: 10 }, { x: 50, y: 50 }, { x: 10, y: 50 }], color: 'leaf', link: { page: 'world', block: 'regions', entry: 'greenmere' } };
+  // A label's own look: font, effect, capitals; the usual ones (Outline) aren't kept.
+  assert.deepEqual(cleanLabels([{ id: 'l-4', text: 'Kokiri', x: 1, y: 1, size: 'xl', font: 'fantasy', effect: 'glow', caps: true, color: 'yellow' },
+    { id: 'l-5', text: 'Plain', x: 1, y: 1, size: 'xs', font: 'comic', effect: 'outline', caps: 'yes' }]), [
+    { id: 'l-4', text: 'Kokiri', x: 1, y: 1, size: 'xl', color: 'yellow', font: 'fantasy', effect: 'glow', caps: true },
+    { id: 'l-5', text: 'Plain', x: 1, y: 1, size: 'xs' },
+  ]);
+  assert.deepEqual(cleanPinStyle({ color: 'red', size: 'l' }), { color: 'red', size: 'l' });
+  assert.equal(cleanPinStyle({ color: 'yellow', size: 'm' }), undefined);
+  assert.equal(cleanPinStyle({ color: 'sun' }), undefined);
+  const zone = { id: 'z-1', name: 'Greenmere', points: [{ x: 10, y: 10 }, { x: 50, y: 10 }, { x: 50, y: 50 }, { x: 10, y: 50 }], color: 'green', link: { page: 'world', block: 'regions', entry: 'greenmere' } };
   assert.deepEqual(cleanZones([zone, { id: 'z-2', name: 'Two points', points: [{ x: 1, y: 1 }, { x: 2, y: 2 }] },
     { ...zone, id: 'z-3', link: { page: '../x', block: 'b', entry: 'e' } }]), [zone, { ...zone, id: 'z-3', link: undefined }].map((z) => { const c = { ...z }; if (!c.link) delete (c as { link?: unknown }).link; return c; }));
   assert.equal(inZone({ x: 30, y: 30 }, zone), true);
   assert.equal(inZone({ x: 60, y: 30 }, zone), false);
   assert.equal(zoneArea(zone), 1600);
+  assert.equal(cleanZones([{ ...zone, color: 'leaf' }])[0].color, 'green');
 });

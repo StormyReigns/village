@@ -5,7 +5,7 @@
 // `map` directly, and an entry's content is free-form), so everything that shows them reads
 // them through `mapOf` and `spotOf` here.
 
-import type { Block, BlockMap, EntryContent, MapColor, MapCrop, MapLabel, MapLink, MapSpot, MapStraight, MapZone } from '../data/pages/types.ts';
+import type { Block, BlockMap, EntryContent, MapColor, MapCrop, MapLabel, MapLink, MapPinStyle, MapSpot, MapStraight, MapZone } from '../data/pages/types.ts';
 import { isPicturePath } from './guides.ts';
 
 /** Where map pictures live (supabase/migrations/20261110000000_world_map.sql). */
@@ -31,9 +31,11 @@ export function mapOf(block: Pick<Block, 'map'>): BlockMap | null {
   const straight = cleanStraight(m.straight);
   const labels = cleanLabels(m.labels);
   const zones = cleanZones(m.zones);
+  const pinStyle = cleanPinStyle(m.pinStyle);
   return {
     picture: m.picture, w: Math.round(m.w as number), h: Math.round(m.h as number), ...(credit ? { credit } : {}),
     ...(straight ? { straight } : {}), ...(crop ? { crop } : {}), ...(labels.length ? { labels } : {}), ...(zones.length ? { zones } : {}),
+    ...(pinStyle ? { pinStyle } : {}),
   };
 }
 
@@ -401,23 +403,75 @@ export function offMap(s: MapSpot, m: Pick<BlockMap, 'crop' | 'straight'>): MapS
 // names, landmarks, notes), zones are named areas with an outline. Both keep their spots in percent of the
 // original upload, like pins.
 
-/** The colors a label or zone can take: ink and white, then the Page colors. */
-export const MAP_COLORS: MapColor[] = ['ink', 'paper', 'berry', 'sun', 'plum', 'sky', 'teal', 'leaf', 'indigo', 'slate'];
-export const MAP_COLOR_NAMES: Record<MapColor, string> = { ink: 'Ink', paper: 'White', berry: 'Berry', sun: 'Sun', plum: 'Plum', sky: 'Sky', teal: 'Teal', leaf: 'Leaf', indigo: 'Indigo', slate: 'Slate' };
-/** The color itself. Ink and white are fixed, since the map picture doesn't change with the skin; a Page color
- *  is the skin's shade of it. */
-export const mapColor = (c: MapColor | undefined) => (c === 'paper' ? '#ffffff' : !c || c === 'ink' ? '#15171c' : `var(--${c})`);
-/** Light colors get a dark halo, the rest a white one, so words read on any picture. */
-export const isLightColor = (c: MapColor | undefined) => c === 'paper' || c === 'sun';
+/** The map palette (Matt, 2026-12-13: "a basic yellow and red aren't really there"): plain, strong colors that read
+ *  on a map picture, fixed in every skin. */
+export const MAP_PALETTE: Record<MapColor, { name: string; hex: string; light?: true }> = {
+  red: { name: 'Red', hex: '#e5383b' }, orange: { name: 'Orange', hex: '#f77f00' }, yellow: { name: 'Yellow', hex: '#ffd60a', light: true },
+  green: { name: 'Green', hex: '#2b9348' }, teal: { name: 'Teal', hex: '#0f9d9a' }, blue: { name: 'Blue', hex: '#1e6fd9' },
+  purple: { name: 'Purple', hex: '#7b2cbf' }, pink: { name: 'Pink', hex: '#e0559a' }, brown: { name: 'Brown', hex: '#8d5524' },
+  gray: { name: 'Gray', hex: '#6c757d' }, black: { name: 'Black', hex: '#15171c' }, white: { name: 'White', hex: '#ffffff', light: true },
+};
+export const MAP_COLORS = Object.keys(MAP_PALETTE) as MapColor[];
+/** The first labels and zones (2026-12-13) used ink, white and the Page colors: each is read as its nearest new color. */
+const OLD_COLORS: Record<string, MapColor> = { ink: 'black', paper: 'white', berry: 'red', sun: 'yellow', plum: 'purple', sky: 'blue', leaf: 'green', indigo: 'purple', slate: 'gray' };
+/** The color itself, as a hex. */
+export const mapColor = (c: MapColor | undefined, fallback: MapColor = 'black') => MAP_PALETTE[c ?? fallback]?.hex ?? MAP_PALETTE[fallback].hex;
+/** Light colors get dark edges and halos, the rest white ones, so they read on any picture. */
+export const isLightColor = (c: MapColor | undefined) => Boolean(c && MAP_PALETTE[c]?.light);
 
 export const LABEL_MAX = 60, LABELS_MAX = 200, ZONES_MAX = 60, ZONE_POINTS_MAX = 80;
 export const LABEL_SIZES: { size: MapLabel['size']; name: string; px: number }[] = [
-  { size: 's', name: 'Small', px: 11 }, { size: 'm', name: 'Medium', px: 14 }, { size: 'l', name: 'Large', px: 20 },
+  { size: 'xs', name: 'Tiny', px: 10 }, { size: 's', name: 'Small', px: 12 }, { size: 'm', name: 'Medium', px: 15 },
+  { size: 'l', name: 'Large', px: 20 }, { size: 'xl', name: 'Huge', px: 28 },
 ];
+/** Label fonts: never the skin's, so a label looks the same to every player and in the editor. All four are loaded
+ *  on every page (src/app/layout.tsx), except Classic, which every device has. */
+export const LABEL_FONTS: { font: NonNullable<MapLabel['font']>; name: string; family: string; weight: number }[] = [
+  { font: 'classic', name: 'Classic', family: "Georgia, 'Times New Roman', serif", weight: 700 },
+  { font: 'clean', name: 'Clean', family: 'var(--font-rubik), system-ui, sans-serif', weight: 800 },
+  { font: 'fantasy', name: 'Fantasy', family: "var(--font-fantasy), Georgia, serif", weight: 700 },
+  { font: 'pixel', name: 'Pixel', family: 'var(--font-pixel), monospace', weight: 600 },
+];
+export const LABEL_EFFECTS: { effect: NonNullable<MapLabel['effect']>; name: string }[] = [
+  { effect: 'outline', name: 'Outline' }, { effect: 'shadow', name: 'Shadow' }, { effect: 'glow', name: 'Glow' }, { effect: 'none', name: 'Plain' },
+];
+/** How a label is drawn: its font, size, color and effect, as CSS. `k` grows it with the map's zoom. */
+export function labelStyle(l: Pick<MapLabel, 'size' | 'color' | 'font' | 'effect' | 'caps'>, k = 1) {
+  const px = (LABEL_SIZES.find((s) => s.size === l.size)?.px ?? 15) * k;
+  const f = LABEL_FONTS.find((x) => x.font === (l.font ?? 'classic')) ?? LABEL_FONTS[0];
+  const light = isLightColor(l.color);
+  const edge = light ? 'rgb(21 23 28 / .92)' : 'rgb(255 255 255 / .95)';
+  const r = Math.max(1, px / 10);
+  const effect = l.effect ?? 'outline';
+  const shadow = effect === 'outline'
+    ? [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r], [r, -r], [-r, r]].map(([a, b]) => `${a.toFixed(1)}px ${b.toFixed(1)}px 0 ${edge}`).join(', ')
+    : effect === 'shadow' ? `${(r * 1.2).toFixed(1)}px ${(r * 1.6).toFixed(1)}px ${(r * 2).toFixed(1)}px rgb(0 0 0 / .75)`
+    : effect === 'glow' ? `0 0 ${(r * 3).toFixed(1)}px ${edge}, 0 0 ${(r * 6).toFixed(1)}px ${edge}, 0 0 ${(r * 1.5).toFixed(1)}px ${edge}`
+    : 'none';
+  return {
+    fontFamily: f.family, fontWeight: f.weight, fontSize: px, lineHeight: 1, color: mapColor(l.color),
+    textShadow: shadow, letterSpacing: l.caps ? '0.08em' : '0.01em', textTransform: l.caps ? 'uppercase' : 'none',
+    fontStyle: 'normal', fontVariant: 'normal',
+  } as const;
+}
+
+/** Pins: a color and a size for the whole map. */
+export const PIN_SIZES: { size: NonNullable<MapPinStyle['size']>; name: string; px: number }[] = [
+  { size: 's', name: 'Small', px: 26 }, { size: 'm', name: 'Medium', px: 32 }, { size: 'l', name: 'Large', px: 40 },
+];
+/** A map's pin look, kept sensible: none when it's the usual yellow at medium. */
+export function cleanPinStyle(v: unknown): MapPinStyle | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  const color = colorOf(o.color);
+  const size = o.size === 's' || o.size === 'l' ? o.size : undefined;
+  if ((!color || color === 'yellow') && !size) return undefined;
+  return { ...(color && color !== 'yellow' ? { color } : {}), ...(size ? { size } : {}) };
+}
 const ID = /^[a-z0-9-]{1,40}$/;
 const KEY = /^[A-Za-z0-9_.-]{1,120}$/;
 const words = (t: unknown) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, LABEL_MAX) : '');
-const colorOf = (c: unknown) => (MAP_COLORS as unknown[]).includes(c) ? (c as MapColor) : undefined;
+const colorOf = (c: unknown): MapColor | undefined => (typeof c !== 'string' ? undefined : c in MAP_PALETTE ? (c as MapColor) : OLD_COLORS[c]);
 
 /** A short id for a new label or zone. */
 export const newMapId = (kind: 'l' | 'z') => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
@@ -433,10 +487,12 @@ export function cleanLabels(v: unknown): MapLabel[] {
     const text = words(o.text), at = cleanSpot(o);
     if (!id || !text || !at) return [];
     seen.add(id);
-    const size = o.size === 's' || o.size === 'l' ? o.size : 'm';
+    const size = LABEL_SIZES.some((s) => s.size === o.size) ? (o.size as MapLabel['size']) : 'm';
     const angle = typeof o.angle === 'number' && Number.isFinite(o.angle) ? Math.round(Math.min(180, Math.max(-180, o.angle))) : 0;
     const color = colorOf(o.color);
-    return [{ id, text, ...at, size, ...(angle ? { angle } : {}), ...(color ? { color } : {}) }];
+    const font = LABEL_FONTS.some((f) => f.font === o.font) ? (o.font as MapLabel['font']) : undefined;
+    const effect = LABEL_EFFECTS.some((f) => f.effect === o.effect) && o.effect !== 'outline' ? (o.effect as MapLabel['effect']) : undefined;
+    return [{ id, text, ...at, size, ...(angle ? { angle } : {}), ...(color ? { color } : {}), ...(font ? { font } : {}), ...(effect ? { effect } : {}), ...(o.caps === true ? { caps: true } : {}) }];
   });
 }
 

@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Link2, MapPin, PenLine, Plus, Shapes, Trash2, Type, Undo2, X } from 'lucide-react';
-import type { BlockMap, MapColor, MapLabel, MapLink, MapSpot, MapZone } from '@/data/pages';
+import type { BlockMap, MapColor, MapLabel, MapLink, MapPinStyle, MapSpot, MapZone } from '@/data/pages';
 import {
-  LABEL_MAX, LABEL_SIZES, LABELS_MAX, MAP_COLOR_NAMES, MAP_COLORS, ZONE_POINTS_MAX, ZONES_MAX, cleanSpot, inZone, mapColor, newMapId, zoneArea,
+  LABEL_EFFECTS, LABEL_FONTS, LABEL_MAX, LABEL_SIZES, LABELS_MAX, MAP_COLORS, MAP_PALETTE, PIN_SIZES, ZONE_POINTS_MAX, ZONES_MAX, cleanSpot, inZone, isLightColor,
+  labelStyle, mapColor, newMapId, zoneArea,
 } from '@/lib/world-map';
 import type { MapCanvas } from '@/components/world/MapCanvas';
 
@@ -60,7 +61,9 @@ export function useMapLayerEditor({ map, onChange, kind, links = [] }: {
     if (!at) return;
     if (pickedLabel) { editLabel(pickedLabel.id, at); return; }
     if (labels.length >= LABELS_MAX) return;
-    const l: MapLabel = { id: newMapId('l'), text: 'New label', ...at, size: 'm' };
+    // A new label starts like the last one made, so a set of region names match without setting each.
+    const like = labels.at(-1);
+    const l: MapLabel = { id: newMapId('l'), text: 'New label', ...at, size: like?.size ?? 'm', ...(like ? { font: like.font, effect: like.effect, color: like.color, caps: like.caps } : { font: 'classic' }) };
     setLabels([...labels, l]);
     setLabel(l.id);
     setFresh(l.id);
@@ -76,7 +79,7 @@ export function useMapLayerEditor({ map, onChange, kind, links = [] }: {
     if (!sketch || sketch.length < 3) return;
     if (redraw) editZone(redraw, { points: sketch });
     else if (zones.length < ZONES_MAX) {
-      const z: MapZone = { id: newMapId('z'), name: 'New zone', points: sketch, color: 'leaf' };
+      const z: MapZone = { id: newMapId('z'), name: 'New zone', points: sketch, color: 'green' };
       setZones([...zones, z]);
       setZone(z.id);
       setFresh(z.id);
@@ -125,7 +128,7 @@ export function useMapLayerEditor({ map, onChange, kind, links = [] }: {
                 className={'flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left ' + (l.id === label ? 'bg-signal' : 'hover:bg-card-2')}>
                 <span className="size-3 shrink-0 rounded-full ring-1 ring-ink/30" style={{ background: mapColor(l.color) }} />
                 <span className="min-w-0 flex-1 truncate text-sm font-bold">{l.text}</span>
-                <span className="shrink-0 text-xs text-muted">{LABEL_SIZES.find((s) => s.size === l.size)?.name}</span>
+                <span className="shrink-0 text-xs text-muted">{LABEL_FONTS.find((f) => f.font === (l.font ?? 'classic'))?.name} · {LABEL_SIZES.find((s) => s.size === l.size)?.name}</span>
               </button>
             </li>
           ))}
@@ -186,20 +189,60 @@ function tidy(m: BlockMap): BlockMap {
   return out;
 }
 
-function Colors({ value, onChange, label }: { value?: MapColor; onChange: (c: MapColor) => void; label: string }) {
+/** The map palette (MAP_PALETTE): fixed colors, the same in every skin. */
+export function Colors({ value, fallback = 'black', onChange, label }: { value?: MapColor; fallback?: MapColor; onChange: (c: MapColor) => void; label: string }) {
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
       {MAP_COLORS.map((c) => {
-        const on = (value ?? 'ink') === c;
+        const on = (value ?? fallback) === c;
         return (
-          <button key={c} type="button" role="radio" aria-checked={on} aria-label={MAP_COLOR_NAMES[c]} onClick={() => onChange(c)}
+          <button key={c} type="button" role="radio" aria-checked={on} aria-label={MAP_PALETTE[c].name} title={undefined} onClick={() => onChange(c)}
             className={'grid size-7 place-items-center rounded-full ring-1 ' + (on ? 'ring-2 ring-ink ring-offset-2 ring-offset-card' : 'ring-ink/25 hover:ring-ink')}
             style={{ background: mapColor(c) }}>
-            {on && <Check size={13} strokeWidth={3} className={c === 'paper' || c === 'sun' ? 'text-ink' : 'text-white'} aria-hidden="true" />}
+            {on && <Check size={13} strokeWidth={3} style={{ color: isLightColor(c) ? '#15171c' : '#fff' }} aria-hidden="true" />}
           </button>
         );
       })}
     </div>
+  );
+}
+
+/** Choices shown as a row of pills. */
+function Pills<T extends string>({ label, value, options, onChange, render }: {
+  label: string; value: T; options: { value: T; name: string }[]; onChange: (v: T) => void; render?: (o: { value: T; name: string }, on: boolean) => ReactNode;
+}) {
+  return (
+    <div className="grid gap-1">
+      <span className="text-sm font-bold">{label}</span>
+      <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
+        {options.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
+            className={'rounded-full px-3 py-1 text-sm ring-1 ' + (value === o.value ? 'bg-ink text-white ring-ink' : 'ring-line hover:ring-ink')}>
+            {render ? render(o, value === o.value) : <span className="font-bold">{o.name}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** How a map's pins look (MapSetup's Pins tab): a color and a size, seen at once in the map beside it. */
+export function PinLook({ value, onChange }: { value?: MapPinStyle; onChange: (s: MapPinStyle | undefined) => void }) {
+  const set = (c: Partial<MapPinStyle>) => {
+    const next = { ...value, ...c };
+    if (next.color === 'yellow') delete next.color;
+    if (next.size === 'm') delete next.size;
+    onChange(next.color || next.size ? next : undefined);
+  };
+  return (
+    <section className="grid gap-2.5 rounded-2xl bg-card p-3 ring-1 ring-line" aria-label="Pin look">
+      <h3 className="font-bold">Pin look <span className="text-sm font-normal text-muted">(every pin on this map)</span></h3>
+      <div className="grid gap-1">
+        <span className="text-sm font-bold">Color</span>
+        <Colors value={value?.color} fallback="yellow" onChange={(c) => set({ color: c })} label="Pin color" />
+      </div>
+      <Pills label="Size" value={value?.size ?? 'm'} options={PIN_SIZES.map((s) => ({ value: s.size, name: s.name }))} onChange={(v) => set({ size: v })} />
+    </section>
   );
 }
 
@@ -215,14 +258,21 @@ function LabelFields({ label, autoFocus, onChange, onDelete, onDone }: {
         <input ref={text} value={label.text} maxLength={LABEL_MAX} onChange={(e) => onChange({ text: e.target.value })}
           onBlur={(e) => { if (!e.target.value.trim()) onChange({ text: 'Label' }); }} onKeyDown={(e) => { if (e.key === 'Enter') onDone(); }} className={input} />
       </label>
+      {/* Its look: a font, a size, an effect, capitals. Each choice shows in its own look. Never the skin's. */}
+      <Pills label="Font" value={label.font ?? 'classic'} options={LABEL_FONTS.map((f) => ({ value: f.font, name: f.name }))} onChange={(v) => onChange({ font: v })}
+        render={(o) => { const f = LABEL_FONTS.find((x) => x.font === o.value)!; return <span style={{ fontFamily: f.family, fontWeight: f.weight }}>{o.name}</span>; }} />
+      <Pills label="Size" value={label.size} options={LABEL_SIZES.map((s) => ({ value: s.size, name: s.name }))} onChange={(v) => onChange({ size: v })} />
       <div className="grid gap-1">
-        <span className="text-sm font-bold">Size</span>
-        <div role="radiogroup" aria-label="Size" className="flex gap-1.5">
-          {LABEL_SIZES.map((s) => (
-            <button key={s.size} type="button" role="radio" aria-checked={label.size === s.size} onClick={() => onChange({ size: s.size })}
-              className={'rounded-full px-3 py-1 text-sm font-bold ring-1 ' + (label.size === s.size ? 'bg-ink text-white ring-ink' : 'ring-line hover:ring-ink')}>{s.name}</button>
-          ))}
-        </div>
+        <Pills label="Effect" value={label.effect ?? 'outline'} options={LABEL_EFFECTS.map((e) => ({ value: e.effect, name: e.name }))}
+          onChange={(v) => onChange({ effect: v === 'outline' ? undefined : v })} />
+        <label className="mt-1 flex w-fit cursor-pointer items-center gap-2 text-sm font-bold">
+          <input type="checkbox" checked={Boolean(label.caps)} onChange={(e) => onChange({ caps: e.target.checked || undefined })} className="size-4 accent-[var(--ink)]" />
+          Capitals
+        </label>
+      </div>
+      {/* How it looks, on a plain map color. */}
+      <div aria-hidden="true" className="grid h-14 place-items-center overflow-hidden rounded-xl" style={{ background: 'repeating-linear-gradient(135deg, #cfe3c3 0 14px, #b8d4ec 14px 28px)' }}>
+        <span className="whitespace-nowrap" style={{ ...labelStyle(label), transform: `rotate(${label.angle ?? 0}deg)` }}>{label.text || 'Label'}</span>
       </div>
       <label className="grid gap-1">
         <span className="flex items-center justify-between text-sm font-bold">Angle <span className="font-normal text-muted">{label.angle ? `${label.angle}°` : 'Level'}</span></span>
@@ -231,7 +281,7 @@ function LabelFields({ label, autoFocus, onChange, onDelete, onDone }: {
       </label>
       <div className="grid gap-1">
         <span className="text-sm font-bold">Color</span>
-        <Colors value={label.color} onChange={(c) => onChange({ color: c === 'ink' ? undefined : c })} label="Label color" />
+        <Colors value={label.color} onChange={(c) => onChange({ color: c === 'black' ? undefined : c })} label="Label color" />
       </div>
       <div className="flex flex-wrap gap-2 pt-1">
         <button type="button" onClick={onDone} className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold"><Check size={14} aria-hidden="true" /> Done</button>
@@ -258,7 +308,7 @@ function ZoneFields({ zone, links, autoFocus, onChange, onRedraw, onDelete, onDo
       </label>
       <div className="grid gap-1">
         <span className="text-sm font-bold">Color</span>
-        <Colors value={zone.color} onChange={(c) => onChange({ color: c })} label="Zone color" />
+        <Colors value={zone.color} fallback="black" onChange={(c) => onChange({ color: c })} label="Zone color" />
       </div>
       <label className="grid gap-1">
         <span className="text-sm font-bold">About <span className="font-normal text-muted">(optional: an entry it opens, like the region&apos;s page)</span></span>

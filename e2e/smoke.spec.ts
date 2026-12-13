@@ -226,6 +226,10 @@ test('a map photographed on a table can be straightened, labelled and zoned, and
   await editor.locator('[data-sketch-start]').click();
   await page.keyboard.type('Old Wood');
   await page.locator('[data-lab-editor]').getByRole('button', { name: 'Done' }).click();
+  // Players see a zone only under the mouse (or once tapped), unless "Show all zones" is on.
+  await expect(app.locator('[data-zone]')).toHaveCount(0);
+  const showZones = page.locator('[data-lab-app]').getByRole('button', { name: 'Show all zones' });
+  await showZones.click();
   await expect(app.locator('[data-zone]')).toHaveCount(1);
 
   const before = { shrine: await at(app, 'button[aria-label="Old Wood Shrine"]'), label: await at(app, '[data-map-label]'), zone: await at(app, '[data-zone] polygon') };
@@ -233,6 +237,15 @@ test('a map photographed on a table can be straightened, labelled and zoned, and
   await expect(page.locator('[data-lab-straight="yes"]')).toBeAttached({ timeout: 30_000 });
   await expect.poll(() => app.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   await app.scrollIntoViewIfNeeded();
+  // A fresh visit: zones under the mouse only again. Pointing at it shows it, with its name.
+  await expect(app.locator('[data-zone]')).toHaveCount(0);
+  if (test.info().project.name === 'desktop') {
+    const pic = (await app.locator('img').boundingBox())!;
+    await page.mouse.move(pic.x + 0.39 * pic.width, pic.y + 0.49 * pic.height);
+    await expect(app.locator('[data-zone-name]')).toHaveText('Old Wood');
+    await shoot(page, 'map-zone-hover');
+  }
+  await showZones.click();
   const after = { shrine: await at(app, 'button[aria-label="Old Wood Shrine"]'), label: await at(app, '[data-map-label]'), zone: await at(app, '[data-zone] polygon') };
   for (const k of ['shrine', 'label', 'zone'] as const) expect(near(before[k], after[k]), `${k}: ${JSON.stringify(before[k])} then ${JSON.stringify(after[k])}`).toBe(true);
   await expect(app.locator('[data-map-label]')).toHaveText('The Flats');

@@ -1,15 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, Layers, Maximize2, Minus, Plus, Scan, X, ZoomIn } from 'lucide-react';
+import { Check, Layers, Maximize2, Minus, Plus, Scan, Shapes, X, ZoomIn } from 'lucide-react';
 import { pieceHeight } from '@/components/Piece';
 import { SkinPortal } from '@/components/SkinPortal';
 import { PIECE_PATH, PIECE_SPOT, PIECE_VIEWBOX } from '@/lib/piece';
 import {
-  LABEL_SIZES, centerOn, clampView, fitScale, fitView, frameToSpot, groupPins, inZone, isLightColor, mapColor, offMap, onMap, onMapLoose, shownSize,
-  spotToFrame, zoneArea, zoomAt, type Size, type View,
+  PIN_SIZES, centerOn, clampView, fitScale, fitView, frameToSpot, groupPins, inZone, isLightColor, mapColor, offMap, onMap, onMapLoose, shownSize,
+  labelStyle, spotToFrame, zoneArea, zoomAt, type Size, type View,
 } from '@/lib/world-map';
-import type { MapCrop, MapLabel, MapSpot, MapStraight, MapZone } from '@/data/pages';
+import type { MapCrop, MapLabel, MapPinStyle, MapSpot, MapStraight, MapZone } from '@/data/pages';
 import { Tip } from '@/components/Tip';
 
 // A map picture in a frame that fits the Block it's in (docs/blocks/world.md, "Usable inside the
@@ -35,22 +35,27 @@ export interface CanvasPin {
   ring?: boolean;
 }
 
-/** Which layers show over the picture. */
+/** Which layers show over the picture. `zones`: every zone all the time; otherwise a zone shows only under the
+ *  mouse, or once tapped (Matt, 2026-12-13: "I don't want them to show until I mouseover them"). */
 export interface MapLayers { pins: boolean; labels: boolean; zones: boolean }
-export const ALL_LAYERS: MapLayers = { pins: true, labels: true, zones: true };
+/** What players start with. */
+export const PLAYER_LAYERS: MapLayers = { pins: true, labels: true, zones: false };
+/** The editor shows everything. */
+export const EDIT_LAYERS: MapLayers = { pins: true, labels: true, zones: true };
 
-const PIN = 32;
-const GAP = PIN + 6;
+/** Pins never take the skin's colors: a map picture doesn't change with the skin, so they're fixed (Matt,
+ *  2026-12-13: a yellow pin turned white on yellow in a skin). */
+const INK = '#15171c';
 /** How far past its edges the map can be dragged, so a pin under the tools can come out. */
 const PAD = 52;
 
 export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpot, credit, focus, bar, overlay, tray, fullRequest, exitRequest, onFullChange, frameClass,
-  labels = [], zones = [], layers = ALL_LAYERS, onLayers, pickedZone, pickedLabel, onLabel, onZone, sketch, onCloseSketch }: {
+  labels = [], zones = [], layers = EDIT_LAYERS, onLayers, pickedZone, pickedLabel, onLabel, onZone, sketch, onCloseSketch }: {
   /** The picture it shows: the flat copy when the map is straightened. */
   src: string;
   /** The upload's size, its straightening and its framing (src/lib/world-map.ts). Pins, labels and zones are
    *  in percent of the upload. */
-  pic: Size & { crop?: MapCrop; straight?: MapStraight };
+  pic: Size & { crop?: MapCrop; straight?: MapStraight; pinStyle?: MapPinStyle };
   alt: string;
   pins: CanvasPin[];
   selected?: string | null;
@@ -99,6 +104,12 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
   // out in percent of the whole picture.
   const crop = picture.crop;
   const straight = picture.straight;
+  // The pins' look: the map's own color and size.
+  const pinPx = PIN_SIZES.find((s) => s.size === picture.pinStyle?.size)?.px ?? 32;
+  const GAP = pinPx + 6;
+  const pinColor = picture.pinStyle?.color ?? 'yellow';
+  // The zone under the mouse, shown while it's there.
+  const [hoverZone, setHoverZone] = useState<string | null>(null);
   // The picture drawn: the flat copy when straightened.
   const base = straight ?? picture;
   const cropKey = (crop ? [crop.x, crop.y, crop.w, crop.h, crop.turn ?? 0].join() : '') + (straight ? `|${straight.w}x${straight.h}|${straight.corners.map((p) => `${p.x},${p.y}`).join(';')}` : '');
@@ -267,6 +278,14 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const d = drag.current;
+    // No button down: which zone is under the mouse (when zones show only that way).
+    if (!d && e.pointerType === 'mouse' && zones.length && !layers.zones && view && !sketch) {
+      const r = frame.current!.getBoundingClientRect();
+      const spot = frameToSpot({ x: e.clientX - r.left, y: e.clientY - r.top }, view, pic);
+      const at = spot ? offMap(spot, geo) : null;
+      const hit = at ? zones.filter((z) => inZone(at, z)).sort((a, b) => zoneArea(a) - zoneArea(b))[0] : undefined;
+      if ((hit?.id ?? null) !== hoverZone) setHoverZone(hit?.id ?? null);
+    }
     if (!d || !size) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (Math.hypot(dx, dy) > 4) moved.current = true;
@@ -282,7 +301,7 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
     const spot = frameToSpot({ x: e.clientX - r.left, y: e.clientY - r.top }, view, pic);
     if (onSpot) { if (spot) onSpot(offMap(spot, geo)); return; }
     if (!onZone) return;
-    if (!spot || !layers.zones) { onZone(null); return; }
+    if (!spot) { onZone(null); return; }
     const at = offMap(spot, geo);
     const hit = zones.filter((z) => inZone(at, z)).sort((a, b) => zoneArea(a) - zoneArea(b))[0];
     onZone(hit?.id ?? null);
@@ -361,8 +380,8 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
   const pinButton = (p: (typeof onScreen)[number]) => (
     <button key={p.id} type="button" data-map-ui onClick={() => onPin?.(p.id)} aria-label={p.name} aria-pressed={p.id === selected} tabIndex={onPin ? undefined : -1}
       className={(onPin ? '' : 'pointer-events-none ') + "group absolute grid place-items-center outline-none hover:z-10 focus-visible:z-10 focus-visible:[filter:drop-shadow(0_0_2px_var(--signal))_drop-shadow(0_0_2px_var(--signal))]"}
-      style={{ left: p.x, top: p.y, width: PIN + 12, height: pieceHeight(PIN) + 12, transform: 'translate(-50%, -50%)' }}>
-      <MapPinShape done={p.done} big={p.id === selected} halo={p.ring || p.id === selected}>{p.done ? <Check size={13} strokeWidth={3.5} aria-hidden="true" /> : p.mark}</MapPinShape>
+      style={{ left: p.x, top: p.y, width: pinPx + 12, height: pieceHeight(pinPx) + 12, transform: 'translate(-50%, -50%)' }}>
+      <MapPinShape px={pinPx} color={pinColor} done={p.done} big={p.id === selected} halo={p.ring || p.id === selected}>{p.done ? <Check size={13} strokeWidth={3.5} aria-hidden="true" /> : p.mark}</MapPinShape>
       {/* The name under the pin: always for the picked one, and on mouseover (or keyboard focus)
           for the rest. Hover only counts with a mouse, so a tap on a phone doesn't leave it stuck. */}
       <span className={'pointer-events-none absolute top-full mt-0.5 max-w-40 truncate whitespace-nowrap rounded-full bg-card px-2 py-0.5 text-xs font-bold text-ink shadow-soft ring-1 ring-line '
@@ -377,8 +396,9 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
       <div ref={frame} role="application" aria-label={alt} aria-roledescription="map"
         style={full || frameClass ? undefined : { height: `clamp(15rem, calc(100cqw * ${pic.h / pic.w}), min(66dvh, 40rem))` }}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}
+        onPointerLeave={() => setHoverZone(null)}
         className={'relative isolate select-none overflow-hidden ' + (full ? 'min-h-0 flex-1 bg-ink [touch-action:none]' : `${frameClass ?? 'w-full'} rounded-2xl bg-card-2 ring-1 ring-line [touch-action:pan-x_pan-y]`)
-          + (onSpot ? ' cursor-crosshair' : ' cursor-grab active:cursor-grabbing')}>
+          + (onSpot ? ' cursor-crosshair' : hoverZone && onZone ? ' cursor-pointer' : ' cursor-grab active:cursor-grabbing')}>
         {view && (() => {
           // Drawn at its size on screen, placed with left and top, not moved and scaled with a CSS
           // transform: on iPhones a big transformed picture inside a rounded box sometimes isn't
@@ -409,8 +429,9 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
             </p>
           </div>
         )}
-        {view && size && (layers.zones || sketch) && (zones.length > 0 || sketch) && (
-          <ZoneLayer zones={layers.zones ? zones : []} picked={pickedZone} sketch={sketch} onClose={onCloseSketch}
+        {view && size && (zones.length > 0 || sketch) && (
+          <ZoneLayer zones={layers.zones ? zones : zones.filter((z) => z.id === hoverZone || z.id === pickedZone)} picked={pickedZone}
+            named={layers.zones ? null : hoverZone} sketch={sketch} onClose={onCloseSketch}
             at={(p) => { const s = onMapLoose(p, geo); return s ? spotToFrame(s, view, pic) : null; }} />
         )}
         {view && size && layers.labels && labels.map((l) => {
@@ -423,8 +444,8 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
         })}
         {groups.map((g) => g.ids.length === 1 ? pinButton(byId.get(g.ids[0])!) : (
           <button key={g.ids.join()} type="button" data-map-ui onClick={() => zoomToGroup(g.ids)} aria-label={`${g.ids.length} places here: zoom in`}
-            className="absolute grid size-9 place-items-center rounded-full bg-ink text-sm font-black text-white shadow-soft ring-2 ring-white"
-            style={{ left: g.x, top: g.y, transform: 'translate(-50%, -50%)' }}>{g.ids.length}</button>
+            className="absolute grid size-9 place-items-center rounded-full text-sm font-black text-white shadow-soft ring-2 ring-white"
+            style={{ left: g.x, top: g.y, transform: 'translate(-50%, -50%)', background: INK }}>{g.ids.length}</button>
         ))}
         {picked && pinButton(picked)}
 
@@ -438,9 +459,13 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
             <Tip bare text="Zoom and full screen"><button type="button" onClick={() => setTools(!tools)} aria-expanded={tools} aria-label="Zoom and full screen"
               className={tool + (tools ? ' !bg-signal' : '')}><ZoomIn size={18} aria-hidden="true" /></button></Tip>
           </div>
-          {onLayers && (labels.length > 0 || zones.length > 0) && (
-            <LayerSwitch layers={layers} onLayers={onLayers} tool={tool} hasLabels={labels.length > 0} hasZones={zones.length > 0} />
+          {onLayers && zones.length > 0 && (
+            <Tip bare text={layers.zones ? 'Show zones only under the mouse' : 'Show all zones'}>
+              <button type="button" data-capture-hide onClick={() => onLayers({ ...layers, zones: !layers.zones })} aria-pressed={layers.zones} aria-label="Show all zones"
+                className={tool + (layers.zones ? ' !bg-signal' : '')}><Shapes size={17} aria-hidden="true" /></button>
+            </Tip>
           )}
+          {onLayers && labels.length > 0 && <LayerSwitch layers={layers} onLayers={onLayers} tool={tool} />}
           {tools && (
             <div className="flex flex-col gap-1.5">
               <Tip bare text="Zoom in"><button type="button" onClick={() => zoomBy(1.6)} aria-label="Zoom in" className={tool}><Plus size={18} aria-hidden="true" /></button></Tip>
@@ -466,8 +491,13 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
 /** A pin: the piece in yellow with an ink edge (cleared: ink with a white edge), its symbol in the
  *  middle. The picked one is bigger with a white glow. Drawn here rather than with Piece, whose
  *  outline is the split "not built yet" look, which doesn't read on a busy picture. */
-function MapPinShape({ done, big, halo, children }: { done?: boolean; big?: boolean; halo?: boolean; children?: ReactNode }) {
-  const w = big ? Math.round(PIN * 1.25) : PIN;
+function MapPinShape({ px, color, done, big, halo, children }: { px: number; color: Parameters<typeof mapColor>[0]; done?: boolean; big?: boolean; halo?: boolean; children?: ReactNode }) {
+  const w = big ? Math.round(px * 1.25) : px;
+  // Light pins get an ink edge and symbol, dark ones white. Cleared: ink, with a white edge and a tick in the pin's color.
+  const fill = done ? INK : mapColor(color, 'yellow');
+  const light = isLightColor(color);
+  const stroke = done ? '#fff' : light ? INK : '#fff';
+  const mark = done ? (color === 'black' ? '#fff' : mapColor(color, 'yellow')) : light ? INK : '#fff';
   const h = pieceHeight(w);
   // An edge about 2px wide at any size, outside the shape (the fill is drawn over its inner half).
   const edge = (2.4 * PIECE_VIEWBOX.width) / w * 2;
@@ -475,18 +505,20 @@ function MapPinShape({ done, big, halo, children }: { done?: boolean; big?: bool
     <span className="relative block transition-[width,height] duration-150" style={{ width: w, height: h,
       filter: halo ? 'drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 1px 3px rgb(0 0 0 / .5))' : 'drop-shadow(0 1px 2px rgb(0 0 0 / .45))' }}>
       <svg viewBox={`${-edge} ${-edge} ${PIECE_VIEWBOX.width + edge * 2} ${PIECE_VIEWBOX.height + edge * 2}`} className="absolute inset-0 size-full overflow-visible" aria-hidden="true">
-        <path d={PIECE_PATH} fill={done ? 'var(--ink)' : 'var(--signal)'} stroke={done ? '#fff' : 'var(--ink)'} strokeWidth={edge} strokeLinejoin="round" style={{ paintOrder: 'stroke' }} />
+        <path d={PIECE_PATH} fill={fill} stroke={stroke} strokeWidth={edge} strokeLinejoin="round" style={{ paintOrder: 'stroke' }} />
       </svg>
-      <span className={'absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center text-[10px] font-black leading-none ' + (done ? 'text-signal' : 'text-ink')}
-        style={{ left: `${PIECE_SPOT.x * 100}%`, top: `${PIECE_SPOT.y * 100}%` }}>{children}</span>
+      <span className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center font-black leading-none"
+        style={{ left: `${PIECE_SPOT.x * 100}%`, top: `${PIECE_SPOT.y * 100}%`, color: mark, fontSize: Math.round(w * 0.31), fontFamily: 'var(--font-rubik), system-ui, sans-serif' }}>{children}</span>
     </span>
   );
 }
 
 /** Zones: each a tinted area with an edge in its color over a faint white one, so it reads on any picture.
  *  Under the pins and labels. A zone being drawn shows as a dashed line with its points. */
-function ZoneLayer({ zones, picked, sketch, onClose, at }: {
+function ZoneLayer({ zones, picked, named, sketch, onClose, at }: {
   zones: MapZone[]; picked?: string | null; sketch?: MapSpot[]; onClose?: () => void;
+  /** A zone under the mouse: its name shows in its middle. */
+  named?: string | null;
   at: (p: MapSpot) => { x: number; y: number } | null;
 }) {
   const poly = (pts: MapSpot[]) => pts.map(at).filter((p): p is { x: number; y: number } => Boolean(p)).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -507,12 +539,23 @@ function ZoneLayer({ zones, picked, sketch, onClose, at }: {
         {sk.length > 0 && (
           <g>
             <polyline points={sk.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#fff" strokeWidth={4} strokeOpacity={0.8} strokeLinejoin="round" />
-            <polyline points={sk.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="var(--ink)" strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" />
-            {sk.slice(1).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={4.5} fill="var(--signal)" stroke="var(--ink)" strokeWidth={2} />)}
+            <polyline points={sk.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={INK} strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" />
+            {sk.slice(1).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={4.5} fill="#ffc53d" stroke={INK} strokeWidth={2} />)}
           </g>
         )}
       </svg>
-      {/* The first point: bigger, and once there are three points, a button that closes the zone. */}
+      {(() => {
+        const z = named ? zones.find((x) => x.id === named) : undefined;
+        const pts = z ? z.points.map(at).filter((p): p is { x: number; y: number } => Boolean(p)) : [];
+        if (!z || !pts.length) return null;
+        const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+        return (
+          <span data-zone-name className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold text-white shadow-[0_1px_4px_rgb(0_0_0/.4)]"
+            style={{ left: (Math.min(...xs) + Math.max(...xs)) / 2, top: Math.min(...ys), background: INK, fontFamily: 'var(--font-rubik), system-ui, sans-serif' }}>{z.name}</span>
+        );
+      })()}
+      {/* (The name sits on the zone's top edge, clear of the pins inside it.) The first point of a zone being drawn: bigger,
+          and once there are three points, a button that closes the zone. */}
       {sk.length > 0 && (
         <button type="button" data-map-ui data-sketch-start onClick={() => onClose?.()} disabled={sk.length < 3 || !onClose}
           aria-label={sk.length < 3 ? 'The zone starts here' : 'Close the zone here'}
@@ -524,18 +567,11 @@ function ZoneLayer({ zones, picked, sketch, onClose, at }: {
   );
 }
 
-/** A label: its words in its color with a halo (dark for light colors, white for the rest), turned to its
- *  angle, centered on its spot. A button only where labels can be picked. */
+/** A label: its words in its own font, size, color and effect (never the skin's), turned to its angle, centered on
+ *  its spot. A button only where labels can be picked. */
 function MapWords({ label, x, y, k, picked, onPick }: { label: MapLabel; x: number; y: number; k: number; picked?: boolean; onPick?: (id: string) => void }) {
-  const px = (LABEL_SIZES.find((s) => s.size === label.size)?.px ?? 14) * k;
-  const halo = isLightColor(label.color) ? 'rgb(21 23 28 / .9)' : 'rgb(255 255 255 / .95)';
-  const r = Math.max(1, px / 9);
-  const shadow = [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r], [r, -r], [-r, r]].map(([a, b]) => `${a.toFixed(1)}px ${b.toFixed(1)}px 0 ${halo}`).join(', ') + `, 0 0 ${(r * 3).toFixed(1)}px ${halo}`;
-  const style: React.CSSProperties = {
-    left: x, top: y, transform: `translate(-50%, -50%) rotate(${label.angle ?? 0}deg)`,
-    fontSize: px, color: mapColor(label.color), textShadow: shadow, letterSpacing: label.size === 'l' ? '0.08em' : '0.02em',
-  };
-  const cls = 'absolute whitespace-nowrap font-display font-black leading-none ' + (label.size === 'l' ? 'uppercase ' : '');
+  const style: React.CSSProperties = { left: x, top: y, transform: `translate(-50%, -50%) rotate(${label.angle ?? 0}deg)`, ...labelStyle(label, k) };
+  const cls = 'map-label absolute whitespace-nowrap ';
   if (!onPick) return <span data-map-label={label.id} className={'pointer-events-none select-none ' + cls} style={style}>{label.text}</span>;
   return (
     <button type="button" data-map-ui data-map-label={label.id} onClick={() => onPick(label.id)} aria-pressed={picked}
@@ -545,14 +581,14 @@ function MapWords({ label, x, y, k, picked, onPick }: { label: MapLabel; x: numb
   );
 }
 
-/** The layer switch: pins, labels and zones, each shown or hidden. */
-function LayerSwitch({ layers, onLayers, tool, hasLabels, hasZones }: { layers: MapLayers; onLayers: (l: MapLayers) => void; tool: string; hasLabels: boolean; hasZones: boolean }) {
+/** The layer switch: pins and labels, each shown or hidden (zones have their own button). */
+function LayerSwitch({ layers, onLayers, tool }: { layers: MapLayers; onLayers: (l: MapLayers) => void; tool: string }) {
   const [open, setOpen] = useState(false);
-  const hidden = !layers.pins || (hasLabels && !layers.labels) || (hasZones && !layers.zones);
-  const rows: [keyof MapLayers, string][] = [['pins', 'Pins'], ...(hasLabels ? [['labels', 'Labels'] as [keyof MapLayers, string]] : []), ...(hasZones ? [['zones', 'Zones'] as [keyof MapLayers, string]] : [])];
+  const hidden = !layers.pins || !layers.labels;
+  const rows: [keyof MapLayers, string][] = [['pins', 'Pins'], ['labels', 'Labels']];
   return (
     <div className="relative" data-capture-hide>
-      <Tip bare text="Show or hide pins, labels and zones">
+      <Tip bare text="Show or hide pins and labels">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Layers" className={tool + (open || hidden ? ' !bg-signal' : '')}>
           <Layers size={17} aria-hidden="true" />
         </button>

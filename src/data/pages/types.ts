@@ -167,6 +167,8 @@ export interface BlockMap { picture: string; w: number; h: number; credit?: stri
   crop?: MapCrop;
   /** Words written on the map: region names, landmarks, notes. */
   labels?: MapLabel[];
+  /** How the pins look on this map: their color and size (yellow and medium when unset). */
+  pinStyle?: MapPinStyle;
   /** Named areas drawn on the map. */
   zones?: MapZone[];
 }
@@ -183,11 +185,20 @@ export interface MapSpot { x: number; y: number }
  *  bottom right, bottom left), and the flat copy made from them, kept beside the untouched original. */
 export interface MapStraight { corners: [MapSpot, MapSpot, MapSpot, MapSpot]; picture: string; w: number; h: number }
 
-/** A color for a label or a zone: ink, white, or one of the Page colors (the skin may shade them). */
-export type MapColor = 'ink' | 'paper' | Tint;
+/** A color on a map (labels, zones, pins): a fixed palette, the same in every skin, since the map picture
+ *  doesn't change with the skin. The old names (the Page colors, ink, paper) are still read, as their nearest
+ *  new color (`colorOf` in src/lib/world-map.ts). */
+export type MapColor = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink' | 'brown' | 'gray' | 'black' | 'white';
 
-/** Words at a spot on the map. `angle` in degrees, as it reads on screen. */
-export interface MapLabel { id: string; text: string; x: number; y: number; size: 's' | 'm' | 'l'; angle?: number; color?: MapColor }
+/** The pins on a map: their color (the edge and symbol follow it, dark on light colors) and size. */
+export interface MapPinStyle { color?: MapColor; size?: 's' | 'm' | 'l' }
+
+/** Words at a spot. `angle` in degrees, as it reads on screen. Its font and effect are its own, never the skin's,
+ *  so a label looks the same to every player. */
+export interface MapLabel {
+  id: string; text: string; x: number; y: number; size: 'xs' | 's' | 'm' | 'l' | 'xl'; angle?: number; color?: MapColor;
+  font?: 'clean' | 'classic' | 'fantasy' | 'pixel'; effect?: 'outline' | 'shadow' | 'glow' | 'none'; caps?: boolean;
+}
 
 /** A named area: its outline's points, a color, and optionally an entry it's about (a region's page). */
 export interface MapZone { id: string; name: string; points: MapSpot[]; color?: MapColor; link?: MapLink }

@@ -176,9 +176,11 @@ const corners = [{ x: 30, y: 20.04 }, { x: 70, y: 20 }, { x: 120, y: 90 }, { x: 
 const layered = await send('places', { map: {
   picture: pic('fw', B), w: 400, h: 200, crop: { x: 10, y: 10, w: 80, h: 80 },
   straight: { corners, picture: pic('fw', B), w: 1000.4, h: 700, extra: 1 },
+  pinStyle: { color: 'red', size: 'l', extra: 1 },
   labels: [
     { id: 'l-1', text: '  The   Ashpeaks ', x: 50, y: 140, size: 'l', angle: 12.6, color: 'berry', extra: 1 },
-    { id: 'l-2', text: 'Note', x: 5, y: 5, size: 'huge', angle: 0, color: 'neon' },
+    { id: 'l-2', text: 'Note', x: 5, y: 5, size: 'huge', angle: 0, color: 'neon', font: 'comic', effect: 'outline', caps: 'yes' },
+    { id: 'l-4', text: 'Kokiri', x: 9, y: 9, size: 'xl', color: 'yellow', font: 'fantasy', effect: 'glow', caps: true },
     { id: 'BAD ID', text: 'x', x: 1, y: 1 }, { id: 'l-3', text: '   ', x: 1, y: 1 },
   ],
   zones: [
@@ -192,9 +194,11 @@ const lm = (await block('places')).map;
 JSON.stringify(lm.straight && { w: lm.straight.w, h: lm.straight.h, corners: lm.straight.corners, picture: lm.straight.picture }) === JSON.stringify({ w: 1000, h: 700, corners: [{ x: 30, y: 20 }, { x: 70, y: 20 }, { x: 100, y: 90 }, { x: 5, y: 90 }], picture: pic('fw', B) })
   ? ok("a map Draft's straightening is kept, its corners inside the picture") : bad('straight ' + JSON.stringify(lm.straight));
 lm.crop?.w === 80 ? ok('and its framing with it') : bad('crop with straight ' + JSON.stringify(lm.crop));
+JSON.stringify(lm.pinStyle) === JSON.stringify({ size: 'l', color: 'red' }) ? ok("and its pin look, tidied") : bad('pin look ' + JSON.stringify(lm.pinStyle));
 JSON.stringify(lm.labels) === JSON.stringify([
   { x: 50, y: 100, id: 'l-1', size: 'l', text: 'The Ashpeaks', angle: 13, color: 'berry' },
   { x: 5, y: 5, id: 'l-2', size: 'm', text: 'Note' },
+  { x: 9, y: 9, id: 'l-4', caps: true, font: 'fantasy', size: 'xl', text: 'Kokiri', color: 'yellow', effect: 'glow' },
 ]) ? ok('labels are kept, tidied (words, spot, size, angle, color), and broken ones left out') : bad('labels ' + JSON.stringify(lm.labels));
 const z1 = lm.zones?.[0];
 lm.zones?.length === 2 && z1.name === 'Greenmere' && z1.points[2].y === 100 && z1.color === 'leaf' && z1.link?.page === 'world' && z1.link.entry === 'greenmere'
