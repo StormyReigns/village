@@ -188,4 +188,5 @@ test('labels and zones are kept sensible, and a spot can be found inside a zone'
   assert.equal(inZone({ x: 60, y: 30 }, zone), false);
   assert.equal(zoneArea(zone), 1600);
   assert.equal(cleanZones([{ ...zone, color: 'leaf' }])[0].color, 'green');
+  for (const c of ['constructor', 'toString', '__proto__']) assert.equal(cleanZones([{ ...zone, color: c }])[0].color, undefined, c);
 });

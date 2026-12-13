@@ -471,7 +471,8 @@ export function cleanPinStyle(v: unknown): MapPinStyle | undefined {
 const ID = /^[a-z0-9-]{1,40}$/;
 const KEY = /^[A-Za-z0-9_.-]{1,120}$/;
 const words = (t: unknown) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, LABEL_MAX) : '');
-const colorOf = (c: unknown): MapColor | undefined => (typeof c !== 'string' ? undefined : c in MAP_PALETTE ? (c as MapColor) : OLD_COLORS[c]);
+// Own keys only, so a name like 'constructor' or 'toString' is never taken for a color.
+const colorOf = (c: unknown): MapColor | undefined => (typeof c !== 'string' ? undefined : Object.hasOwn(MAP_PALETTE, c) ? (c as MapColor) : Object.hasOwn(OLD_COLORS, c) ? OLD_COLORS[c] : undefined);
 
 /** A short id for a new label or zone. */
 export const newMapId = (kind: 'l' | 'z') => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
