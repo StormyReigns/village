@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { Avatar } from '@/components/Avatar';
-import { Tip } from '@/components/Tip';
+import { BuilderName } from '@/components/BuilderName';
 import { marketDayWords, thankedPeople, thanksToShow, type MarketDayThanks as Thanks } from '@/lib/credits';
 
 const SHOWN = 8;
@@ -46,14 +46,8 @@ export function MarketDayThanks({ days }: { days: Thanks[] }) {
             <>
               <Avatar name={p.name} url={p.avatar} size={44} />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="truncate font-bold">{p.name}</span>
-                  {p.founding && (
-                    <Tip text={`Founding Builder #${p.founding}: one of the first 100 villagers whose work reached an app`}>
-                      <span className="shrink-0 rounded-full bg-ink px-1.5 py-0.5 text-[11px] font-bold leading-none text-signal">#{p.founding}</span>
-                    </Tip>
-                  )}
-                </span>
+                {/* The name, title and Founding number (BuilderName); the card itself opens their profile. */}
+                <BuilderName person={p} link={false} className="flex" />
                 <span className="block truncate text-sm text-muted">
                   {p.changes} {p.changes === 1 ? 'change' : 'changes'} · {p.games.join(', ')}
                 </span>

@@ -1,5 +1,7 @@
 'use client';
 
+import { BuilderName } from '@/components/BuilderName';
+import type { CreditPerson } from '@/lib/builder-credit';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, GripVertical, Hourglass, Info, LayoutGrid, Link2, ListPlus, Plus, Rows3, Trash2 } from 'lucide-react';
@@ -48,7 +50,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   postDraft?: (d: NewDraft) => Promise<{ error?: string; id?: string }>;
   onSubmitted?: (draftId: string) => void;
   /** A setup Draft being looked at: its fields and stats, and who suggested it. */
-  proposal?: { setup: SetupPart; author: string };
+  proposal?: { setup: SetupPart; author: CreditPerson };
   onClose: () => void;
 }) {
   const incoming = incomingFields(blocks, block.id);
@@ -188,7 +190,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
         </button>
       ) : undefined}
       note={note ? <p role="status" className={/^(Saved|Picked)/.test(note) ? 'text-leaf' : 'text-berry'}>{note}</p>
-        : proposal ? <p className="text-muted">{proposal.author}&apos;s suggestion, with its preview. Vote on it in Drafts.</p> : undefined}
+        : proposal ? <p className="text-muted">A suggestion by <BuilderName person={proposal.author} className="text-ink" />, with its preview. Vote on it in Drafts.</p> : undefined}
       onClose={onClose}
       dirty={dirty}
       onSaveDraft={() => { writeDraft(draftKey, { fields, names }); onClose(); }}

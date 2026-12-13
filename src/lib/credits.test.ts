@@ -14,7 +14,7 @@ test('an entry credits everyone who built it, the latest first, each once', () =
 });
 
 test('a builder without a profile name is "a villager", with no profile link', () => {
-  assert.deepEqual(cardBuilders([{ author_id: 'x', decided_at: '2026-12-01', author: null }]), [{ name: 'a villager' }]);
+  assert.deepEqual(cardBuilders([{ author_id: 'x', decided_at: '2026-12-01', author: null }]), [{ id: 'x', name: 'a villager' }]);
 });
 
 test('credit words: one, two, three names, then "and N more"', () => {

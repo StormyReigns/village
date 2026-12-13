@@ -16,7 +16,7 @@ export interface BuiltRow {
 interface Builder { display_name?: string | null; username?: string | null }
 
 /** Who built an entry, for its credit: the name they go by, and their profile address when they have one. */
-export interface Credit { name: string; username?: string }
+export interface Credit { name: string; username?: string; /** Their profile id, where known: how their title is found. */ id?: string }
 
 /** One entry on the shelf. `fresh`: the Draft made it (new), rather than changed it (updated). */
 export interface BuiltItem { key: string; blockId: string; entryId: string; at: string; fresh: boolean; by: Credit }

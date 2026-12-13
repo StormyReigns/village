@@ -1,5 +1,7 @@
 'use client';
 
+import { BuilderName } from '@/components/BuilderName';
+import type { CreditPerson } from '@/lib/builder-credit';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, Info, Plus, Trash2, X } from 'lucide-react';
@@ -40,7 +42,7 @@ export function PlannerSetup({ gameId, block, blocks, canSave, signedIn = false,
   postDraft?: (d: NewDraft) => Promise<{ error?: string; id?: string }>;
   onSubmitted?: (draftId: string) => void;
   /** A setup Draft being looked at, and who suggested it. */
-  proposal?: { plan: PlanSetup; author: string };
+  proposal?: { plan: PlanSetup; author: CreditPerson };
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -110,7 +112,7 @@ export function PlannerSetup({ gameId, block, blocks, canSave, signedIn = false,
         </button>
       ) : undefined}
       note={note ? <p role="status" className={note.startsWith('Saved') ? 'text-leaf' : 'text-berry'}>{note}</p>
-        : proposal ? <p className="text-muted">{proposal.author}&apos;s suggestion, with its preview. Vote on it in Drafts.</p>
+        : proposal ? <p className="text-muted">A suggestion by <BuilderName person={proposal.author} className="text-ink" />, with its preview. Vote on it in Drafts.</p>
         : !canSave ? <p className="text-muted">{signedIn ? 'A setup changes it for everyone. Submit yours for votes, and a moderator puts it in the app.' : 'Try changes here and see them in the preview. Sign in to submit yours for votes.'}</p> : undefined}
       onClose={onClose}
       dirty={dirty}

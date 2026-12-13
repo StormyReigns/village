@@ -1,5 +1,6 @@
 'use client';
 
+import { EntryBuiltBy } from './EntryBuiltBy';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, Pencil, StickyNote, TriangleAlert, X } from 'lucide-react';
@@ -110,6 +111,8 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
             <GuideCard entry={entry} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} spoilers={ctx.spoilers} videoAddTo={after} />
           )}
         </article>
+        {/* Who built this guide, each with their title (docs/rewards.md). */}
+        <EntryBuiltBy cardId={entry.ref?.card} className="mt-2 px-1" />
         <div data-capture-hide className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <Link href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${entry.id}`}
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">

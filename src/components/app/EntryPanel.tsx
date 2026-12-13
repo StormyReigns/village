@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Hammer, Hourglass, Pencil, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
@@ -21,7 +21,8 @@ import { WikiLink } from '@/components/wiki/WikiLink';
 import { EntryLink } from './Peek';
 import { DESCRIPTION, fieldsOf, listItems, listLook } from '@/lib/fields';
 import { LinkChip, LinkRow, useBlockLinks } from './EntryLinks';
-import { cardBuilders, namesShown, type CreditRow } from '@/lib/credits';
+import { BuiltByLine } from '@/components/BuilderName';
+import { useBuilders } from './EntryBuiltBy';
 import type { Credit } from '@/lib/just-built';
 
 interface OpenFix { id: string; theory: boolean; text: string; who: string }
@@ -49,38 +50,10 @@ function useOpenFixes(cardId?: string) {
   return cardId ? fixes : [];
 }
 
-/** Everyone whose change to this entry reached the app, the latest first (docs/rewards.md). */
-function useBuilders(cardId?: string) {
-  const [who, setWho] = useState<Credit[]>([]);
-  useEffect(() => {
-    const db = browserClient();
-    if (!db || !cardId) return;
-    let live = true;
-    db.from('drafts').select('author_id, action, decided_at, author:profiles!drafts_author_id_fkey(display_name, username)')
-      .eq('card_id', cardId).eq('status', 'stable').limit(200)
-      .then(({ data }) => { if (live) setWho(cardBuilders((data ?? []) as unknown as CreditRow[])); });
-    return () => { live = false; };
-  }, [cardId]);
-  return cardId ? who : [];
-}
-
-/** "Built by Ana, Ben and 3 more", each name opening their profile. */
+/** "Built by Ana · Keeper, Ben and Cai +3 more": each name with its title, opening their profile (BuilderName).
+ *  Left out of "Copy as image" pictures, whose footer credits them as plain words. */
 function BuiltBy({ builders }: { builders: Credit[] }) {
-  const { names, more } = namesShown(builders, 3);
-  if (!names.length) return null;
-  return (
-    // Names take the panel's own text color (not text-ink): a skin can darken "ink" under the panel's scrim.
-    <p className="mt-1 text-xs">
-      <span className="text-muted">Built by </span>
-      {names.map((b, i) => (
-        <Fragment key={`${b.username ?? b.name}-${i}`}>
-          {i > 0 && <span className="text-muted">{i === names.length - 1 && !more ? ' and ' : ', '}</span>}
-          {b.username ? <Link href={`/u/${b.username}`} className="font-bold hover:underline">{b.name}</Link> : <span className="font-bold">{b.name}</span>}
-        </Fragment>
-      ))}
-      {more > 0 && <span className="text-muted"> and {more} more</span>}
-    </p>
-  );
+  return <BuiltByLine people={builders} className="mt-1" />;
 }
 
 /** Parts most entries in this Block have, which this one is missing: invitations to add them. */

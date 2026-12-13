@@ -86,6 +86,29 @@ friends, and the card that shows there carries their name and Village's. Time: o
   comment or email, then tap "I sent it"; `creator_notes` remembers, so nobody sends two ("Not sent after all" undoes).
 - "credits" is reserved: a Page called Credits gets the key `credits-page` (TS and SQL).
 
+## Builder credit everywhere (2026-12-12)
+
+One component, `BuilderName` (`src/components/BuilderName.tsx`), wherever a builder is credited: the name (opening
+`/u/<name>`), their title as a small pill and their Founding Builder number as a small badge ("Kai · Keeper · FB #12"),
+each with the standard tooltip (what it means, what the next title takes). The Founder shows "Founder" in the badge's
+place. A Villager (no change in the app yet) shows just their name. `BuiltByLine` is a row of them: up to 3, then "+N more".
+
+- **Where**: the game home ("Built by", the top 3 builders, "+N more" opening the credits page), each Block under its
+  header, each entry (its panel, a Characters profile, an open guide), Just built, the front page's credit example and
+  Market Day thanks, the credits page, and in the Workshop: Draft and batch rows, "A suggestion by …" in Set up, the
+  posted-Draft lines and the published, declined and removed notes.
+- **Pictures**: share cards and the Copy as image footer say it in plain words, no pills (`fitBuiltBy` in
+  `src/lib/builder-credit.ts`): "Kai · Keeper · FB #12", or "Kai (Keeper · FB #12) and 3 more" when two names won't
+  fit. The pill line is left out of Copy as image pictures (`data-capture-hide`), since their footer credits builders.
+- **Data**: titles come from the role ladder in `ranks.ts`, counted the same way as profiles (each published Draft,
+  village-wide); numbers from `badge_awards`, the same read as the front page. `builderRanks` and `gameCredits`
+  (`credits-data.ts`) are cached and refreshed when a game publishes; the browser reads them once a visit from
+  `/api/builders` and `/api/builders/<game>`. No SQL change.
+- **Left as plain names, on purpose**: Workshop chat speakers, replies and quotes (conversation, not credit); Just
+  built's small tiles ("by Ana", no room; their tooltip has the title); the maker of a shared tier list or party plan
+  (a player's own list, not the app); profile pages, which already show the full title; the staff room.
+- **Sample**: `/lab/brand` (dev only) shows made-up builders with numbers in each skin.
+
 ## The badges table
 
 `badges` (key, name, note, game or null, numbered, cap, an event's start and end) and `badge_awards` (one per

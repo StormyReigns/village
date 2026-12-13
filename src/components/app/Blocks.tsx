@@ -41,6 +41,7 @@ import { CollectBoard } from './CollectBoard';
 import { showsBoard } from '@/lib/collect';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
+import { BuiltByLine, useGameCredits } from '@/components/BuilderName';
 
 export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContext }) {
   const Cmp = { collection: Collection, timeline: Timeline, checklist: Checklist, guide: Guides, characters: Characters, items: Items, classes: Classes, tierlist: TierList, planner: Planner }[block.type];
@@ -72,6 +73,8 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   const closeSearch = () => { setQuery(''); setSearching(false); };
   const sheet = block.entries.length > 0 && block.type !== 'guide' && block.type !== 'tierlist' && block.type !== 'planner';
   const add = block.type !== 'tierlist' && block.type !== 'planner';
+  // Who built this Block: everyone whose change to it reached the app, the latest first (docs/rewards.md).
+  const builtBy = useGameCredits(ctx.gameId)?.blocks[block.id] ?? [];
   return (
     <section id={block.id} data-capture aria-labelledby={`${block.id}-title`} className="app-block min-w-0 scroll-mt-20 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
       {/* One slim row: the Block's name and its tools. Its intro is read out but not shown, to keep
@@ -113,6 +116,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
           </Tip></span>
         )}
       </div>
+      {!reading && <BuiltByLine people={builtBy} className="mt-1.5" />}
       {updatedSince && <p role="status" className="mt-1 text-xs font-bold text-muted">Updated since this link was shared</p>}
       {/* A Tier list has no entries of its own: it ranks another Block's. A Planner picks from one. */}
       {block.entries.length === 0 && block.type !== 'tierlist' && block.type !== 'planner' ? (

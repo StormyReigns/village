@@ -8,6 +8,7 @@ import { BlockIcon } from '@/components/Icon';
 import { EntryIcon, type RouteOption } from '@/components/app/EntryPanel';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { Avatar } from '@/components/Avatar';
+import { BuilderName } from '@/components/BuilderName';
 import { Tip } from '@/components/Tip';
 import type { Villager } from '@/components/useVillager';
 import { sharePath } from '@/data/pages/links';
@@ -674,7 +675,7 @@ function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | unde
       <div className="px-3 py-2 text-sm">
         <p>{m.body}</p>
         <p className="mt-0.5 text-muted">
-          {published ? <>Approved by <b className="text-ink">{m.author.name}</b>: {ev.shipped ?? 0} published{ev.aside ? `, ${ev.aside} set aside as Drafts of their own` : ''}.</> : <>Declined by <b className="text-ink">{m.author.name}</b>.</>}
+          {published ? <>Approved by <BuilderName person={m.author} className="text-ink" />: {ev.shipped ?? 0} published{ev.aside ? `, ${ev.aside} set aside as Drafts of their own` : ''}.</> : <>Declined by <BuilderName person={m.author} className="text-ink" />.</>}
         </p>
         <div className="mt-1 flex items-start gap-1">
           <div className="min-w-0 flex-1"><Reactions m={m} me={me} live={live} /></div>
@@ -706,7 +707,9 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
   const removed = published && !restored && (ev?.removed || draft?.action === 'remove');
   const changes = published && !removed && !restored && draft && info.block && before !== undefined && links
     ? changesBetween(before ?? undefined, draft.content, info.block, links.routes) : [];
-  const writer = draft?.author.name;
+  // Who wrote it, credited with their title (BuilderName). Worded "by X" so no possessive follows the marks.
+  const writer = draft ? <BuilderName person={draft.author} /> : null;
+  const mod = <BuilderName person={m.author} />;
   return (
     <li className="mx-3 my-0.5 overflow-hidden rounded-xl bg-card ring-1 ring-ink/70">
       <div className="flex items-center gap-2 bg-ink py-1 pl-1 pr-3 text-xs font-bold text-paper">
@@ -716,17 +719,17 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
       </div>
       <div className="px-3 py-2 text-sm">
         {restored ? (
-          <p><b>{m.author.name}</b> brought {draft?.content.name ?? 'this entry'} back to the app.</p>
+          <p>{mod} brought {draft?.content.name ?? 'this entry'} back to the app.</p>
         ) : removed ? (
           <p>
-            {writer ? <><b>{writer}</b>&apos;s request</> : 'A request'} to remove {draft?.content.name ?? 'this entry'} was approved by <b>{m.author.name}</b>.
+            {writer ? <>A request by {writer}</> : 'A request'} to remove {draft?.content.name ?? 'this entry'} was approved by {mod}.
           </p>
         ) : published ? (
           <p>
-            {writer ? <><b>{writer}</b>&apos;s {ev?.isNew ? 'new entry' : 'fix'}</> : 'A Draft'} was approved by <b>{m.author.name}</b> and is now in the app.
+            {writer ? <>{ev?.isNew ? 'A new entry' : 'A fix'} by {writer}</> : 'A Draft'} was approved by {mod} and is now in the app.
           </p>
         ) : (
-          <p><b>{m.author.name}</b> declined {writer ? <><b>{writer}</b>&apos;s Draft</> : 'a Draft'}{ev?.reason ? <>: “{ev.reason}”</> : '.'}</p>
+          <p>{mod} declined {writer ? <>a Draft by {writer}</> : 'a Draft'}{ev?.reason ? <>: “{ev.reason}”</> : '.'}</p>
         )}
         {changes.length > 0 && <ChangeList changes={changes} />}
         <div className="mt-1 flex items-start gap-1">
@@ -1303,7 +1306,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
           <li className="mx-3 my-0.5 flex items-center gap-2.5 rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-line">
             <FileText size={16} className="shrink-0 text-muted" aria-hidden="true" />
             <span className="min-w-0 flex-1">
-              <span className="font-bold">{x.d.author.name}</span> posted {x.d.action === 'add_page' ? 'a new Page' : x.d.action === 'add_block' ? 'a new Block' : x.d.action === 'remove' ? 'a request to remove it' : x.d.action === 'setup' ? 'a new setup' : x.d.action === 'game' ? 'new game settings' : x.d.cardId ? 'a fix' : 'a new entry'}
+              <BuilderName person={x.d.author} /> posted {x.d.action === 'add_page' ? 'a new Page' : x.d.action === 'add_block' ? 'a new Block' : x.d.action === 'remove' ? 'a request to remove it' : x.d.action === 'setup' ? 'a new setup' : x.d.action === 'game' ? 'new game settings' : x.d.cardId ? 'a fix' : 'a new entry'}
               <span className="text-muted"> · {ago(x.d.createdAt)} · {DRAFT_STATUS[x.d.status] ?? x.d.status}</span>
             </span>
             <button onClick={() => onDraft(x.d.id)} className="shrink-0 rounded-full bg-card px-2.5 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">

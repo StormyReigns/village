@@ -4,7 +4,8 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
 import { appTag } from './app-data';
 import { isVideoId, oembedUrl, toVideoInfo } from './videos';
-import { cardBuilders, type CreditRow, type MarketDayThanks } from './credits';
+import { cardBuilders, gameBuilders, type CreditRow, type MarketDayThanks } from './credits';
+import { rankTable, type RankTable } from './builder-credit';
 import { avatarOf } from './avatar';
 import type { Credit } from './just-built';
 
@@ -71,6 +72,62 @@ export async function gameCreditRows(gameId: string): Promise<CreditRow[]> {
   if (!supabaseConfigured) return [];
   const { data, error } = await db().from('drafts').select(AUTHOR).eq('game_id', gameId).eq('status', 'stable').limit(5000);
   return error ? [] : (data ?? []) as unknown as CreditRow[];
+}
+
+/** Every row a query gives, a page of 1000 at a time (Supabase sends at most 1000 per request). */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>, max = 20000): Promise<T[] | null> {
+  const out: T[] = [];
+  for (let from = 0; from < max; from += 1000) {
+    const { data, error } = await page(from, from + 999);
+    if (error) return null;
+    out.push(...((data ?? []) as T[]));
+    if ((data ?? []).length < 1000) break;
+  }
+  return out;
+}
+
+/**
+ * Every builder's rank, village-wide (docs/rewards.md, "Builder credit everywhere"): their changes in any app (each
+ * published Draft, as titles count them), Founding Builder number and the Founder's mark, by profile id. Titles are
+ * worked out from these by `roleTitle`, the same ladder profiles use. Cached, and refreshed when any game publishes,
+ * so a game page never counts Drafts while it loads.
+ */
+export async function builderRanks(gameIds: string[]): Promise<RankTable> {
+  'use cache';
+  for (const id of gameIds) cacheTag(appTag(id));
+  cacheLife('hours');
+  if (!supabaseConfigured) return {};
+  const [rows, founding, founders] = await Promise.all([
+    allRows<{ author_id: string; author: { username: string | null } | { username: string | null }[] | null }>((from, to) =>
+      db().from('drafts').select('author_id, author:profiles!drafts_author_id_fkey(username)').eq('status', 'stable').order('id').range(from, to)),
+    foundingNumbers(gameIds),
+    db().from('profiles').select('id').eq('is_founder', true).limit(10),
+  ]);
+  if (!rows) return {};
+  const flat = rows.map((r) => ({ author_id: r.author_id, username: (Array.isArray(r.author) ? r.author[0] : r.author)?.username ?? null }));
+  return rankTable(flat, founding, founders.error ? [] : ((founders.data ?? []) as { id: string }[]).map((p) => p.id));
+}
+
+/** A game's credit: its top builders (most changes first), how many there are, and each Block's builders (latest first). */
+export interface GameCredits { top: Credit[]; total: number; blocks: Record<string, Credit[]> }
+
+/** Who built a game and each of its Blocks, from its published Drafts. Cached like the app. */
+export async function gameCredits(gameId: string): Promise<GameCredits> {
+  'use cache';
+  cacheTag(appTag(gameId));
+  cacheLife('hours');
+  const none = { top: [], total: 0, blocks: {} };
+  if (!supabaseConfigured) return none;
+  type Row = CreditRow & { block_key: string | null };
+  const rows = await allRows<Row>((from, to) => db().from('drafts')
+    .select('author_id, action, decided_at, block_key, author:profiles!drafts_author_id_fkey(username, display_name)')
+    .eq('game_id', gameId).eq('status', 'stable').order('id').range(from, to));
+  if (!rows) return none;
+  const everyone = gameBuilders(rows).map(({ id, name, username }) => ({ id, name, ...(username ? { username } : {}) }));
+  const byBlock = new Map<string, Row[]>();
+  for (const r of rows) if (r.block_key) byBlock.set(r.block_key, [...(byBlock.get(r.block_key) ?? []), r]);
+  const blocks = Object.fromEntries([...byBlock].map(([key, rs]) => [key, cardBuilders(rs).slice(0, 12)]));
+  return { top: everyone.slice(0, 12), total: everyone.length, blocks };
 }
 
 /** A video on one of the game's entries, credited as YouTube credits it. */

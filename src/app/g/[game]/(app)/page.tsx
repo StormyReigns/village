@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
+import { builderRanks, gameCredits } from '@/lib/credits-data';
 import { AppHome } from '@/components/app/PageView';
 
 export async function generateStaticParams() {
@@ -30,11 +31,13 @@ export default function AppHomePage({ params }: PageProps<'/g/[game]'>) {
 async function Home({ params }: { params: PageProps<'/g/[game]'>['params'] }) {
   const found = await findGame((await params).game);
   if (!found) notFound();
-  const pages = await getApp(found.id);
+  // The game's top builders, each with their title, for the "Built by" line (docs/rewards.md). Both reads are cached.
+  const [pages, credits, ranks] = await Promise.all([getApp(found.id), gameCredits(found.id), getGames().then((gs) => builderRanks(gs.map((g) => g.id)))]);
+  const builtBy = { people: credits.top.slice(0, 3).map((p) => ({ ...p, ...(p.id && ranks[p.id] ? { rank: ranks[p.id] } : {}) })), total: credits.total };
   const game = found;
   const routes = game.paths?.options.map((o) => ({ key: o.key, label: o.label })) ?? [];
   return (
     <AppHome game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question, routeWhen: game.paths?.when, building: game.status === 'building', createdBy: game.createdBy }}
-      pages={pages} />
+      pages={pages} builtBy={builtBy} />
   );
 }

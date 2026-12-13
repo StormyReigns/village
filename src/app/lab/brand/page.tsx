@@ -4,6 +4,8 @@ import type { Metadata } from 'next';
 import { ArrowLeft, Backpack, BookOpen, Check, Flag, Hourglass, House, MapPin, Plus, Users, type LucideIcon, Shield } from 'lucide-react';
 import { PIXEL_MASKS, Piece, pieceHeight } from '@/components/Piece';
 import { Wordmark } from '@/components/Logo';
+import { BuilderName, BuiltByLine } from '@/components/BuilderName';
+import type { CreditPerson } from '@/lib/builder-credit';
 
 export const metadata: Metadata = { title: 'Brand samples', robots: { index: false } };
 
@@ -31,6 +33,14 @@ const TABS: { label: string; color: string; Icon: LucideIcon; on?: boolean }[] =
   { label: 'Units', color: 'var(--berry)', Icon: Users, on: true },
   { label: 'Items', color: 'var(--sun)', Icon: Backpack },
   { label: 'Missables', color: 'var(--plum)', Icon: Hourglass },
+];
+
+// Made-up builders for the credit sample: a numbered Keeper, a new Builder, the Founder, a Villager (no title).
+const SAMPLE_BUILDERS: CreditPerson[] = [
+  { name: 'Kai', rank: { changes: 52, founding: 12 } },
+  { name: 'Ben', rank: { changes: 2, founding: 87 } },
+  { name: 'Matt', rank: { changes: 537, founder: true } },
+  { name: 'Ana', rank: { changes: 0 } },
 ];
 
 function Section({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
@@ -156,6 +166,16 @@ export default function BrandLab() {
             <button type="button" className="btn-primary px-4 py-2 text-sm font-bold">Main button</button>
           </div>
         </div>
+      </Section>
+
+      <Section title="Builder credit" note="BuilderName (docs/rewards.md): the name, the title as a pill, the Founding Builder number as a badge, each with a tooltip. A Villager shows just their name. Made-up builders, in each skin.">
+        {(['clean', 'pixel', 'fantasy'] as const).map((skin) => (
+          <div key={skin} data-skin={skin === 'clean' ? undefined : skin} className="app-block grid gap-2 rounded-2xl bg-card p-4 ring-1 ring-line">
+            <p className="text-xs font-bold uppercase tracking-wide text-muted">{skin}</p>
+            <p className="flex flex-wrap gap-x-4 gap-y-2 text-sm">{SAMPLE_BUILDERS.map((b) => <BuilderName key={b.name} person={b} />)}</p>
+            <BuiltByLine people={SAMPLE_BUILDERS} total={9} moreHref="#" />
+          </div>
+        ))}
       </Section>
     </main>
   );

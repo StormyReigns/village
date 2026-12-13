@@ -1,6 +1,8 @@
 'use client';
 
 import type { Roster } from '@/lib/planner';
+import { BuiltByLine } from '@/components/BuilderName';
+import type { CreditPerson } from '@/lib/builder-credit';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ChevronDown, Clock, Eye, EyeOff, Search, Signpost, Users } from 'lucide-react';
@@ -279,7 +281,7 @@ function homePage(game: AppGame): Page {
  * The app's front page, built around looking something up (docs/app-design.md, slice 1): one big search,
  * what you opened lately, your route, the next thing to do, then every Page as a small tile.
  */
-export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
+export function AppHome({ game, pages, builtBy }: { game: AppGame; pages: Page[]; builtBy?: { people: CreditPerson[]; total: number } }) {
   const [prefs, setPrefs, ready] = usePlayerPrefs(game.id);
   const recent = useRecent(game.id);
   const noun = routeNoun(game.routeQuestion);
@@ -322,6 +324,8 @@ export function AppHome({ game, pages }: { game: AppGame; pages: Page[] }) {
             </div>
           </div>
         )}
+        {/* Who built this app: its top builders with their titles, then how many more (docs/rewards.md). */}
+        {builtBy && <BuiltByLine people={builtBy.people} total={builtBy.total} moreHref={`/g/${game.id}/credits`} className="px-1" />}
       </div>
 
       {newcomer && <NewHere gameId={game.id} shortTitle={game.shortTitle} pages={pages} spoilers={prefs.spoilers} onHide={() => hideNewHere(true)} />}

@@ -15,6 +15,8 @@ import { EntryLink } from './Peek';
 import { initials } from './entries';
 import { symbolFor } from './symbols';
 import { Tip } from '@/components/Tip';
+import { BuilderName, rankFor, useBuilderRanks } from '@/components/BuilderName';
+import { creditText } from '@/lib/builder-credit';
 
 // "Just built" on the game home (docs/app-design.md, slice 1d; Matt, 2026-11-29: people use the app while it's being
 // built). The entries that reached the app lately, as their pieces, newest first. Anything new since this device last
@@ -50,6 +52,7 @@ function BuiltPiece({ entry, block, color, delay }: { entry: Entry; block: Block
 export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: Page[]; spoilers: boolean }) {
   const [rows, setRows] = useState<BuiltRow[] | null>(null);
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
+  const ranks = useBuilderRanks();
 
   // Where each Block's entries live, to find a Draft's entry and its Page.
   const where = useMemo(() => {
@@ -106,7 +109,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
         {builders.slice(0, 2).map((b, n) => (
           <Fragment key={b.name}>
             {n > 0 && (builders.length === 2 ? ' and ' : ', ')}
-            {b.username ? <Link href={`/u/${b.username}`} className="font-bold text-ink hover:underline">{b.name}</Link> : <span className="font-bold text-ink">{b.name}</span>}
+            <BuilderName person={b} className="text-ink" />
           </Fragment>
         ))}
         {builders.length > 2 && ` and ${builders.length - 2} more`}
@@ -141,7 +144,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
               const cls = 'flex flex-col items-center gap-1.5 rounded-xl p-1 hover:bg-card-2';
               return (
                 <li key={i.key} className="shrink-0">
-                  <Tip bare text={`${i.fresh ? 'New' : 'Updated'} in ${w.page.title} by ${i.by.name} · ${dayOf(i.at)}`}>
+                  <Tip bare text={`${i.fresh ? 'New' : 'Updated'} in ${w.page.title} by ${creditText(i.by, rankFor(i.by, ranks))} · ${dayOf(i.at)}`}>
                     {page ? <Link href={href} className={cls}>{body}</Link> : <EntryLink href={href} className={cls}>{body}</EntryLink>}
                   </Tip>
                 </li>

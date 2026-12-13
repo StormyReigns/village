@@ -9,8 +9,9 @@ import { answerCard } from './og-answer';
 import { statAbbr } from './stats';
 import { isRank } from './rank-colors';
 import { OG_ICONS } from './og-icons';
-import { entryCredits } from './credits-data';
-import { builtByWords } from './credits';
+import { builderRanks, entryCredits } from './credits-data';
+import { fitBuiltBy } from './builder-credit';
+import { getGames } from './games-data';
 import { PIECE_CUTOUT_PATH } from './piece-cutout';
 import { PIECE_SPOT, PIECE_VIEWBOX as V } from './piece';
 import { CACHE, OG_SIZE, OgIcon, OgPicturePiece, OgPiece, TopLine, Updated, VIEWBOX, initials, ogAssets, pictureData, rankCard, villageCard } from './og-card';
@@ -74,8 +75,9 @@ async function entryCard(info: ShareInfo, updated?: string) {
   const entry = info.entry!;
   const type = Object.values(entry.categories)[0];
   // Who built it, on the bottom line: every share credits its builders and Village at once.
-  const [image, credits] = await Promise.all([entry.spoiler ? null : pictureData(entry.icon, 300, PICTURE_BUDGET, entry.iconFrame), entryCredits(game.id, entry.ref?.card)]);
-  const by = builtByWords(credits) || undefined;
+  // As plain words with each builder's title and Founding number (docs/rewards.md), shortened to fit the pill.
+  const [image, credits, ranks] = await Promise.all([entry.spoiler ? null : pictureData(entry.icon, 300, PICTURE_BUDGET, entry.iconFrame), entryCredits(game.id, entry.ref?.card), getGames().then((gs) => builderRanks(gs.map((g) => g.id)))]);
+  const by = fitBuiltBy(credits, (p) => (p.id ? ranks[p.id] : undefined)) || undefined;
 
   // A ranked item without a picture (a weapon): its rank's color, its numbers labeled.
   const rank = entry.categories.Rank;

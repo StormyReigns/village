@@ -17,6 +17,7 @@ import { Countdown } from '@/components/Countdown';
 import { GameActivity } from '@/components/GameActivity';
 import { Tip } from '@/components/Tip';
 import { HowItWorksButton } from '@/components/HowItWorks';
+import { BuilderName } from '@/components/BuilderName';
 
 // The village square's sections, top to bottom (src/app/page.tsx). Each one answers one of the
 // reasons someone lands here: find my game, see what an app is, see that it's alive and who
@@ -275,7 +276,7 @@ export function HelpBuild({ games, credit, spots }: {
                     <PeekPiece look={credit.peek} size={40} />
                     <span className="min-w-0 text-sm leading-tight">
                       <span className="block font-bold">{credit.peek.name}</span>
-                      <span className="block text-muted">{credit.game} · by <span className="font-bold text-ink">{credit.by.name}</span></span>
+                      <span className="block text-muted">{credit.game} · by <BuilderName person={credit.by} link={false} className="text-ink" /></span>
                     </span>
                   </Link>
                 )}

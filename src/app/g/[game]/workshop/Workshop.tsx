@@ -22,6 +22,7 @@ import { useStored } from '@/components/useStored';
 import { GLITCH, Piece } from '@/components/Piece';
 import { HOW_IT_WORKS_PING, HowItWorksButton, MarketDayButton } from '@/components/HowItWorks';
 import { Avatar } from '@/components/Avatar';
+import { BuilderName } from '@/components/BuilderName';
 import { useVillager, type Villager } from '@/components/useVillager';
 import { useViewAsSetting } from '@/components/viewAs';
 import { sortStandouts } from '@/lib/standouts';
@@ -656,13 +657,13 @@ export function Workshop({ game, pages, routes }: {
                   onFix={(entryId, wiki) => setForm({ blockId: wikiBlock!.id, entryId, field: 'wiki', wiki })} />
               ) : setupBlock!.type === 'planner' ? (
                 <PlannerSetup gameId={game.id} block={setupBlock!} blocks={blocks} canSave={live.mod} signedIn={Boolean(me)} postDraft={live.postDraft} onSubmitted={setupSent}
-                  proposal={tried?.setup.plan && trying ? { plan: tried.setup.plan, author: trying.author.name } : undefined} onClose={closeSetup} />
+                  proposal={tried?.setup.plan && trying ? { plan: tried.setup.plan, author: trying.author } : undefined} onClose={closeSetup} />
               ) : setupBlock!.look === 'map' ? (
                 <MapSetup gameId={game.id} block={setupBlock!} me={me} mod={live.mod} drafts={drafts} postDraft={live.postDraft} sendBatch={batchData.send}
                   onBatch={(id) => { const page = setupBlock!.page.id; setSetup(null); setChip(page); setTab('drafts'); setOpenBatch(id); }} onSubmitted={setupSent} onClose={closeSetup} />
               ) : (
                 <FieldSetup gameId={game.id} block={setupBlock!} blocks={blocks} routes={routes} canSave={live.mod} signedIn={Boolean(me)} postDraft={live.postDraft} onSubmitted={setupSent}
-                  proposal={tried?.setup.fields && trying ? { setup: tried.setup, author: trying.author.name } : undefined} onClose={closeSetup} />
+                  proposal={tried?.setup.fields && trying ? { setup: tried.setup, author: trying.author } : undefined} onClose={closeSetup} />
               )}
             </EditorChat.Provider>
           ) : (
@@ -1158,7 +1159,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Avatar name={draft.author.name} url={draft.author.avatarUrl} size={18} />
-            {block.page.title === block.title ? block.title : `${block.page.title} · ${block.title}`} · {draft.author.name} · {ago(draft.createdAt)} · {STATUS[draft.status] ?? draft.status}
+            {block.page.title === block.title ? block.title : `${block.page.title} · ${block.title}`} · <BuilderName person={draft.author} link={false} /> · {ago(draft.createdAt)} · {STATUS[draft.status] ?? draft.status}
           </span>
           {draft.questionId && (
             <span className="mt-1 flex items-start gap-1.5 text-sm">
@@ -1252,7 +1253,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Avatar name={draft.author.name} url={draft.author.avatarUrl} size={18} />
-            {sub} · {draft.author.name} · {ago(draft.createdAt)} · {STATUS[draft.status] ?? draft.status}
+            {sub} · <BuilderName person={draft.author} link={false} /> · {ago(draft.createdAt)} · {STATUS[draft.status] ?? draft.status}
           </span>
         </span>
       </button>

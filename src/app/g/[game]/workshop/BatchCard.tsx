@@ -6,6 +6,7 @@ import type { Villager } from '@/components/useVillager';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { Tip } from '@/components/Tip';
 import { Avatar } from '@/components/Avatar';
+import { BuilderName } from '@/components/BuilderName';
 import { EntryDetails, EntryIcon, type RouteOption } from '@/components/app/EntryPanel';
 import type { Entry } from '@/data/pages';
 import type { Placed } from './chat/Chat';
@@ -64,7 +65,7 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Avatar name={batch.author.name} url={batch.author.avatarUrl} size={18} />
-            {block.page.title === block.title ? block.title : `${block.page.title} · ${block.title}`} · {batch.author.name} · {ago(batch.createdAt)} · {STATUS[batch.status]}
+            {block.page.title === block.title ? block.title : `${block.page.title} · ${block.title}`} · <BuilderName person={batch.author} link={false} /> · {ago(batch.createdAt)} · {STATUS[batch.status]}
           </span>
           <span className="mt-0.5 block text-sm"><span className="font-bold">From:</span> {batch.source}</span>
         </span>

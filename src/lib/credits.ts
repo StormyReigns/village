@@ -26,7 +26,7 @@ const creditOf = (r: CreditRow): Credit => {
 export function cardBuilders(rows: CreditRow[]): Credit[] {
   const seen = new Map<string, Credit>();
   const sorted = rows.filter((r) => r.action !== 'remove').sort((a, b) => (b.decided_at ?? '').localeCompare(a.decided_at ?? ''));
-  for (const r of sorted) if (!seen.has(r.author_id)) seen.set(r.author_id, creditOf(r));
+  for (const r of sorted) if (!seen.has(r.author_id)) seen.set(r.author_id, { id: r.author_id, ...creditOf(r) });
   return [...seen.values()];
 }
 

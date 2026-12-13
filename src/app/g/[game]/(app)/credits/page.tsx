@@ -6,11 +6,11 @@ import { ArrowUpRight, Hammer, Play, Users } from 'lucide-react';
 import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { sharePath } from '@/data/pages/links';
-import { foundingNumbers, gameCreditRows, gameVideos } from '@/lib/credits-data';
+import { builderRanks, foundingNumbers, gameCreditRows, gameVideos } from '@/lib/credits-data';
+import { BuilderName } from '@/components/BuilderName';
 import { creatorsOf, gameBuilders, type FeaturedVideo } from '@/lib/credits';
 import { thumbUrl } from '@/lib/videos';
 import { Avatar } from '@/components/Avatar';
-import { Tip } from '@/components/Tip';
 import { CreatorNote, CreatorNotesProvider } from '@/components/credits/CreatorNotes';
 
 // A game app's credits (docs/rewards.md): the creators whose videos it features, each with an anchor
@@ -44,7 +44,7 @@ async function Credits({ params }: { params: PageProps<'/g/[game]/credits'>['par
   const { game: id } = await params;
   const game = await findGame(id);
   if (!game) notFound();
-  const [pages, rows, founding, videos] = await Promise.all([getApp(id), gameCreditRows(id), foundingNumbers([id]), gameVideos(id)]);
+  const [pages, rows, founding, videos, ranks] = await Promise.all([getApp(id), gameCreditRows(id), foundingNumbers([id]), gameVideos(id), getGames().then((gs) => builderRanks(gs.map((g) => g.id)))]);
 
   // Each entry a video is on, by its card. A spoiler is named as one, so the page stays spoiler-free.
   const entries = new Map<string, { name: string; href: string }>();
@@ -131,14 +131,8 @@ async function Credits({ params }: { params: PageProps<'/g/[game]/credits'>['par
                   <>
                     <Avatar name={b.name} url={b.avatar} size={36} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5">
-                        <span className="truncate font-bold">{b.name}</span>
-                        {b.founding && (
-                          <Tip text={`Founding Builder #${b.founding}: one of the first 100 villagers whose work reached an app`}>
-                            <span className="shrink-0 rounded-full bg-ink px-1.5 py-0.5 text-[11px] font-bold leading-none text-signal">#{b.founding}</span>
-                          </Tip>
-                        )}
-                      </span>
+                      {/* Name, title and Founding number; the row itself opens their profile. */}
+                      <BuilderName person={{ id: b.id, name: b.name, username: b.username, rank: ranks[b.id] ?? { changes: 0, ...(b.founding ? { founding: b.founding } : {}) } }} link={false} className="flex" />
                       <span className="block text-xs text-muted">{b.changes} {b.changes === 1 ? 'change' : 'changes'}</span>
                     </span>
                   </>
