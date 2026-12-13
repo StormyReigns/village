@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { Route } from '@/data/content/types';
 
 export interface PlayerPrefs {
@@ -9,28 +9,40 @@ export interface PlayerPrefs {
 }
 const DEFAULTS: PlayerPrefs = { route: 'all', spoilers: false };
 
+// The saved choice is read straight from the device whenever a screen draws, except while the
+// server's HTML is being taken over (it can't know it, so screens wait one moment, as before). A
+// jump from one Page to another draws with it at once: before, every jump drew a placeholder first
+// and then the Block, which pushed everything under it down the screen. Every screen that uses
+// it follows a change at once, here and in other tabs.
+const CHANGED = 'village:prefs';
+const memory = new Map<string, string>(); // when the device won't store it
+function read(key: string): string | null {
+  try { return localStorage.getItem(key) ?? memory.get(key) ?? null; } catch { return memory.get(key) ?? null; }
+}
+function listen(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  window.addEventListener(CHANGED, onChange);
+  return () => { window.removeEventListener('storage', onChange); window.removeEventListener(CHANGED, onChange); };
+}
+const noChanges = () => () => {};
+
 /** The player's route and spoiler choice for one game, remembered on this device. */
 export function usePlayerPrefs(gameId: string) {
   const key = `village:${gameId}:prefs`;
-  const [prefs, setPrefs] = useState<PlayerPrefs>(DEFAULTS);
-  // False until this device's choice is read, so screens can wait instead of flashing "All".
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading device storage after hydration
-      if (saved) setPrefs({ ...DEFAULTS, ...saved });
-    } catch { /* storage unavailable: keep defaults */ }
-    setReady(true);
-  }, [key]);
+  const saved = useSyncExternalStore(listen, () => read(key), () => null);
+  // False only while the server's HTML is on screen, so screens can wait instead of flashing "All".
+  const ready = useSyncExternalStore(noChanges, () => true, () => false);
+  const prefs = useMemo<PlayerPrefs>(() => {
+    try { return saved ? { ...DEFAULTS, ...JSON.parse(saved) } : DEFAULTS; } catch { return DEFAULTS; }
+  }, [saved]);
 
   const update = useCallback((patch: Partial<PlayerPrefs>) => {
-    setPrefs((p) => {
-      const next = { ...p, ...patch };
-      try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* ignore */ }
-      return next;
-    });
+    let now = DEFAULTS;
+    try { now = { ...DEFAULTS, ...JSON.parse(read(key) ?? 'null') }; } catch { /* keep the defaults */ }
+    const next = JSON.stringify({ ...now, ...patch });
+    memory.set(key, next);
+    try { localStorage.setItem(key, next); } catch { /* remembered until the page closes */ }
+    window.dispatchEvent(new Event(CHANGED));
   }, [key]);
 
   return [prefs, update, ready] as const;

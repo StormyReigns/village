@@ -26,14 +26,20 @@ export function ScrollBox({ as: Tag = 'div', className = '', children }: {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => setMore({ up: el.scrollTop > 2, down: el.scrollTop + el.clientHeight < el.scrollHeight - 2 });
-    update();
-    el.addEventListener('scroll', update, { passive: true });
+    // Measured at most once a frame, and first when the box has been laid out (ScrollRow says why).
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const up = el.scrollTop > 2, down = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+      setMore((m) => (m.up === up && m.down === down ? m : { up, down }));
+    };
+    const later = () => { if (!frame) frame = requestAnimationFrame(update); };
+    el.addEventListener('scroll', later, { passive: true });
     const sized = new ResizeObserver(update);
     sized.observe(el);
-    const changed = new MutationObserver(update);
+    const changed = new MutationObserver(later);
     changed.observe(el, { childList: true, subtree: true });
-    return () => { el.removeEventListener('scroll', update); sized.disconnect(); changed.disconnect(); };
+    return () => { cancelAnimationFrame(frame); el.removeEventListener('scroll', later); sized.disconnect(); changed.disconnect(); };
   }, []);
 
   return (

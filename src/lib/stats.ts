@@ -6,10 +6,32 @@ import type { Entry, StatDef } from '@/data/pages/types';
 
 export interface Range { min: number; max: number }
 
+// A stat's values among a list of entries, sorted low to high, worked out once per list and stat.
+// A Block draws one small heat-colored number per entry per stat, each asking for its range and
+// place among all the others: without this, a few hundred items meant a few hundred full passes
+// over the list per stat on every draw (the Items page froze for half a second on a phone).
+const sortedCache = new WeakMap<Entry[], Map<string, number[]>>();
+function sortedValues(entries: Entry[], key: string): number[] {
+  let byKey = sortedCache.get(entries);
+  if (!byKey) { byKey = new Map(); sortedCache.set(entries, byKey); }
+  let n = byKey.get(key);
+  if (!n) {
+    n = entries.map((e) => e.stats?.[key]).filter((v): v is number => typeof v === 'number').sort((a, b) => a - b);
+    byKey.set(key, n);
+  }
+  return n;
+}
+/** How many sorted values are below v (lower) or at most v (upper). */
+function bound(n: number[], v: number, upper: boolean) {
+  let lo = 0, hi = n.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (upper ? n[m] <= v : n[m] < v) lo = m + 1; else hi = m; }
+  return lo;
+}
+
 /** The lowest and highest value of a stat among these entries, or null if none have it. */
 export function rangeOf(entries: Entry[], key: string): Range | null {
-  const n = entries.map((e) => e.stats?.[key]).filter((v): v is number => typeof v === 'number');
-  return n.length ? { min: Math.min(...n), max: Math.max(...n) } : null;
+  const n = sortedValues(entries, key);
+  return n.length ? { min: n[0], max: n[n.length - 1] } : null;
 }
 
 /** How good a value is next to the others: 0 the worst, 1 the best, 0.5 when they're all the same. */
@@ -21,9 +43,10 @@ export function goodness(def: StatDef, v: number, r: Range): number {
 
 /** Its place among the entries that have the stat: 1 is the best. Ties share a place. */
 export function placeOf(def: StatDef, v: number, entries: Entry[]): { place: number; of: number; tied: boolean } {
-  const n = entries.map((e) => e.stats?.[def.key]).filter((x): x is number => typeof x === 'number');
-  const beats = (x: number) => (def.better === 'high' ? x > v : x < v);
-  return { place: n.filter(beats).length + 1, of: n.length, tied: n.filter((x) => x === v).length > 1 };
+  const n = sortedValues(entries, def.key);
+  const below = bound(n, v, false), atMost = bound(n, v, true);
+  const better = def.better === 'high' ? n.length - atMost : below;
+  return { place: better + 1, of: n.length, tied: atMost - below > 1 };
 }
 
 export function ordinal(n: number) {

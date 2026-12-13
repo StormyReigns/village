@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useTrayDrag } from '@/components/useTrayDrag';
 
 // On a phone, builder screens split in two: what you're filling in on top (on the Workbench,
 // see globals.css), and the preview underneath on a sheet that looks exactly like the app.
@@ -79,35 +80,36 @@ export function useBeside() {
  * the whole screen isn't redrawn on every finger movement.
  */
 export function SheetHandle({ pct, onChange, children }: { pct: number; onChange: (pct: number) => void; children?: React.ReactNode }) {
-  const drag = useRef<{ y: number; moved: boolean; box: DOMRect; sheet: HTMLElement | null; pct: number; frame: number } | null>(null);
   // Kept to a tenth of a percent, so the sheet follows the finger pixel by pixel.
   const clamp = (n: number) => Math.round(Math.min(SHEET.max, Math.max(SHEET.min, n)) * 10) / 10;
-  const down = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button:not([data-handle])')) return;
-    const box = e.currentTarget.closest('[data-split]')?.getBoundingClientRect();
-    if (!box) return;
-    drag.current = { y: e.clientY, moved: false, box, sheet: e.currentTarget.closest<HTMLElement>('[data-sheet]'), pct, frame: 0 };
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the drag still works without it */ }
-  };
-  const move = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    if (Math.abs(e.clientY - d.y) > 4) d.moved = true;
-    if (!d.moved) return;
-    d.pct = clamp(((d.box.bottom - e.clientY) / d.box.height) * 100);
-    if (!d.sheet) { onChange(d.pct); return; }
-    cancelAnimationFrame(d.frame);
-    d.frame = requestAnimationFrame(() => { if (d.sheet) d.sheet.style.height = `${d.pct}%`; });
-  };
-  const up = () => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d) return;
-    cancelAnimationFrame(d.frame);
-    onChange(d.moved ? d.pct : pct <= SHEET.min + 2 ? SHEET.start : SHEET.min);
-  };
+  // The sheet splits the screen with the editor, so here the drag does change its height (both
+  // halves must resize), but straight on the element, once a frame, never through React; the size
+  // is kept on release. useTrayDrag grabs the finger even while a page still glides.
+  const live = useRef<{ box: DOMRect; sheet: HTMLElement | null; pct: number } | null>(null);
+  const handle = useTrayDrag<HTMLDivElement>({
+    ignore: 'button:not([data-handle])',
+    // On wide screens the handle is hidden (display: contents) and the preview sits beside the form.
+    active: (el) => getComputedStyle(el).display !== 'contents',
+    onStart: (el) => {
+      const box = el.closest('[data-split]')?.getBoundingClientRect();
+      if (!box) return false;
+      live.current = { box, sheet: el.closest<HTMLElement>('[data-sheet]'), pct };
+    },
+    onMove: (dy) => {
+      const l = live.current;
+      if (!l) return;
+      l.pct = clamp(pct - (dy / l.box.height) * 100);
+      if (l.sheet) l.sheet.style.height = `${l.pct}%`; else onChange(l.pct);
+    },
+    onEnd: ({ moved }) => {
+      const l = live.current;
+      live.current = null;
+      if (moved && !l) return;
+      onChange(moved && l ? l.pct : pct <= SHEET.min + 2 ? SHEET.start : SHEET.min);
+    },
+  });
   return (
-    <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }}
+    <div ref={handle}
       className="flex shrink-0 touch-none select-none flex-col gap-1.5 px-4 pb-2 pt-1.5 @3xl:contents">
       <button type="button" data-handle role="separator" aria-orientation="horizontal" aria-label="Preview size: drag, or use the arrow keys"
         aria-valuenow={Math.round(pct)} aria-valuemin={SHEET.min} aria-valuemax={SHEET.max}

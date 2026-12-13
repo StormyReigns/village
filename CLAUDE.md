@@ -155,6 +155,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - `npm run smoke`: the Playwright smoke test (`e2e/smoke.spec.ts`): the main pages at computer and
   phone width, no console errors, screenshots in `test-results/smoke/`. `SMOKE_URL=<site>` runs it
   against another copy, such as the live site.
+- `node scripts/perf-phone.mjs [label]`: the phone speed check (Pixel 7 screen, CPU slowed 4x) against a
+  production build on port 3100 (`npm run build`, then `npx next start -p 3100`): page-jump time, long tasks,
+  dropped frames, layout shift, and tray drag delay and redraws. `PERF_ONLY=trays|navs`, `PERF_URL=<site>`.
 - `npm run db:seed-app` builds `supabase/seed-app.sql` from the starter Pages; `npm run db:check`
   checks the site can reach Supabase and the schema and starter data are in. Made once, rerun when
   their source changes: `node scripts/build-cutout.ts`, `build-pixel-piece.ts`, `build-fantasy-art.ts`, `build-og-icons.ts`,

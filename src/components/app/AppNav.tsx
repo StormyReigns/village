@@ -35,7 +35,7 @@ export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
         {/* One column the sidebar's width, so nothing inside can push it under the Blocks (the Look
             switch did, 2026-12-12). */}
         <div className="sticky top-20 grid grid-cols-[minmax(0,1fr)] gap-4">
-          <Link href={home} className={'flex items-center gap-3 rounded-2xl p-2 hover:bg-card ' + (!current ? 'bg-card ring-1 ring-line' : '')}>
+          <Link href={home} prefetch className={'flex items-center gap-3 rounded-2xl p-2 hover:bg-card ' + (!current ? 'bg-card ring-1 ring-line' : '')}>
             <GameMark game={game} />
             <span className="min-w-0">
               <span className="block truncate font-display text-lg leading-tight">{game.shortTitle}</span>
@@ -47,7 +47,7 @@ export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
               const on = p.id === current?.id;
               const t = TINT[p.tint];
               return (
-                <Link key={p.id} href={`${home}/${p.id}`} aria-current={on ? 'page' : undefined}
+                <Link key={p.id} href={`${home}/${p.id}`} prefetch aria-current={on ? 'page' : undefined}
                   className={'flex items-center gap-3 rounded-2xl px-2 py-1.5 transition ' + (on ? `${t.soft} font-extrabold` : 'font-bold hover:bg-card-2')}>
                   <NavSymbol name={p.icon} color={`var(--${p.tint})`} on={on} />
                   <span className="min-w-0 flex-1 truncate text-ink">{p.title}</span>
@@ -157,8 +157,10 @@ function TabBar({ home, pages, path, current }: { home: string; pages: NavPage[]
     live.current = true;
     const slid = !fresh && tapped.current === current;
     tapped.current = null;
-    const el = !r ? null : fresh ? r.querySelector<HTMLElement>('[aria-current="page"]') : nearest(r, current);
-    if (r && el && !slid) centre(r, el, !fresh);
+    // A tapped tab is already sliding: nothing to measure, so the new Page isn't laid out early here.
+    if (!r || slid) return;
+    const el = fresh ? r.querySelector<HTMLElement>('[aria-current="page"]') : nearest(r, current);
+    if (el) centre(r, el, !fresh);
   }, [current]);
 
   // When the bar changes width (the phone turned sideways), the current tab goes straight
@@ -267,7 +269,7 @@ function TabLink({ tab, on, copy, edge, onTap }: {
   return (
     <li data-tab={tab.id} aria-hidden={copy || undefined}
       className={`${TAB_WIDTH} shrink-0 snap-center ${copy ? 'app-tab-copy' : ''} ${edge === 'first' ? 'ml-auto' : edge === 'last' ? 'mr-auto' : ''}`}>
-      <Link href={tab.href} tabIndex={copy ? -1 : undefined} aria-current={on && !copy ? 'page' : undefined}
+      <Link href={tab.href} prefetch={!copy} tabIndex={copy ? -1 : undefined} aria-current={on && !copy ? 'page' : undefined}
         onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) onTap(tab.id, e.currentTarget.parentElement!); }}
         className={'flex flex-col items-center gap-0.5 rounded-2xl px-0.5 py-1 text-center text-xs font-bold leading-tight ' + (on ? 'text-ink' : 'text-muted')}>
         <NavSymbol name={tab.icon} color={on ? tab.color : 'var(--muted)'} on={on} size={44} />

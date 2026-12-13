@@ -144,7 +144,7 @@ function Player({ v, title, underBar = false }: { v: LiveVideo; title: string; u
           {dock.mode !== 'inline' && (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail, shown as YouTube serves it */}
-              <img src={thumbUrl(v.youtubeId)} alt="" className="size-full object-cover opacity-30" />
+              <img src={thumbUrl(v.youtubeId)} alt="" loading="lazy" decoding="async" className="size-full object-cover opacity-30" />
               <span className="absolute inset-0 grid place-content-center justify-items-center gap-2 p-3 text-center text-paper">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold"><PictureInPicture2 size={16} aria-hidden="true" /> Playing in the corner</span>
                 <button type="button" onClick={() => setMode('inline')} className="btn-primary rounded-full px-3 py-1.5 text-sm font-bold">Bring it back</button>
@@ -488,7 +488,7 @@ function AddVideo({ name, signedIn, already, onAdd, onClose }: {
                 <CreatorBar info={info} small />
                 <div className="flex items-center gap-3 rounded-b-xl bg-card p-2 ring-1 ring-inset ring-line">
                   {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail */}
-                  <img src={thumbUrl(link.id)} alt="" className="aspect-video w-[120px] shrink-0 rounded-xl object-cover" />
+                  <img src={thumbUrl(link.id)} alt="" loading="lazy" decoding="async" className="aspect-video w-[120px] shrink-0 rounded-xl object-cover" />
                   <p className="line-clamp-2 min-w-0 text-sm font-bold leading-snug">{info.title}</p>
                 </div>
               </div>

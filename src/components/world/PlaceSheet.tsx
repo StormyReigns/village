@@ -3,6 +3,7 @@
 import { entrySharePath } from '@/components/shareVersions';
 import { ShareButton } from '@/components/ShareButton';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { Check, ChevronRight, ChevronUp, X } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
@@ -11,6 +12,7 @@ import { SkinPortal } from '@/components/SkinPortal';
 import { EntryDetails } from '@/components/app/EntryPanel';
 import { useTicks } from '@/components/app/entries';
 import type { BlockContext } from '@/components/app/blockParts';
+import { reducedMotion, useTrayDrag } from '@/components/useTrayDrag';
 
 // The place's tray (docs/blocks/world.md): tapping a pin slides it up from the bottom of the
 // screen, mostly tucked away (name, where, level, Cleared). Drag it up, tap it, or tap the pin
@@ -38,14 +40,13 @@ export function PlaceSheet({ entry, block, ctx, clearKey, open, onOpenChange, on
   // Lined up with the map's Block on wider screens (the app column isn't the middle of the
   // screen when the window is wider than the app).
   const [lane, setLane] = useState<{ left: number; width: number } | null>(null);
-  // Dragging: how far the finger has moved from where the sheet sat, in px (down is positive).
-  const [drag, setDrag] = useState<number | null>(null);
-  const from = useRef<{ y: number; t: number; moved: boolean } | null>(null);
+  // The tray itself: while dragging, the finger's travel goes straight onto it as --drag (no redraw).
+  const sheet = useRef<HTMLDivElement>(null);
   // Slides in from below the first time it shows: the browser's own animation, which ends in
   // place even if it never gets to play (a tab in the background).
   const shell = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion()) return;
     shell.current?.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)' });
   }, []);
   useLayoutEffect(() => {
@@ -92,30 +93,28 @@ export function PlaceSheet({ entry, block, ctx, clearKey, open, onOpenChange, on
   // Where it sits: tucked with only its top showing, or all the way up; a drag adds to that, kept
   // between all the way up and all the way down.
   const base = open ? '0px' : `calc(100% - ${peek}px)`;
-  const y = `clamp(0px, calc(${base} + ${drag ?? 0}px), 100%)`;
+  const y = `clamp(0px, calc(${base} + var(--drag, 0px)), 100%)`;
 
-  const down = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('button, a')) return;
-    from.current = { y: e.clientY, t: performance.now(), moved: false };
-    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
-  };
-  const move = (e: React.PointerEvent) => {
-    if (!from.current) return;
-    const dy = e.clientY - from.current.y;
-    if (Math.abs(dy) > 5) from.current.moved = true;
-    if (from.current.moved) setDrag(dy);
-  };
-  const up = (e: React.PointerEvent) => {
-    const f = from.current;
-    from.current = null;
-    setDrag(null);
-    if (!f) return;
-    if (!f.moved) { onOpenChange(!open); return; } // a tap on the top toggles it
-    const dy = e.clientY - f.y, speed = dy / Math.max(1, performance.now() - f.t); // px per ms
-    if (dy < -40 || speed < -0.5) onOpenChange(true);
-    else if (open && (dy > 60 || speed > 0.5)) onOpenChange(false);
-    else if (!open && (dy > 40 || speed > 0.5)) onClose();
-  };
+  // Drag the top (useTrayDrag): it follows the finger at once, even while the page still glides,
+  // and nothing redraws until the finger lifts. Then it glides from the finger to where it settles.
+  useTrayDrag<HTMLDivElement>({
+    ignore: 'button, a',
+    threshold: 5,
+    onStart: () => { sheet.current?.setAttribute('data-dragging', ''); },
+    onMove: (dy) => { sheet.current?.style.setProperty('--drag', `${dy}px`); },
+    onEnd: ({ dy, speed, moved }) => {
+      // The new place goes into state and the drag lets go in the same frame, so the glide starts
+      // from the finger rather than from where the drag began.
+      flushSync(() => {
+        if (!moved) onOpenChange(!open); // a tap on the top toggles it
+        else if (dy < -40 || speed < -0.5) onOpenChange(true);
+        else if (open && (dy > 60 || speed > 0.5)) onOpenChange(false);
+        else if (!open && (dy > 40 || speed > 0.5)) onClose();
+      });
+      const el = sheet.current;
+      if (el) { el.style.removeProperty('--drag'); el.removeAttribute('data-dragging'); }
+    },
+  }, top);
 
   return (
     <SkinPortal>
@@ -125,12 +124,11 @@ export function PlaceSheet({ entry, block, ctx, clearKey, open, onOpenChange, on
           tray's full height while the tray slides down inside it, so only the tray takes taps:
           the map shows (and works) through the rest. */}
       <div ref={shell} className={'pointer-events-none fixed bottom-0 z-[90] ' +(lane ? '' : 'inset-x-0 mx-auto w-full max-w-xl')} style={lane ? { left: lane.left, width: lane.width } : undefined}>
-      <div role="dialog" data-capture aria-label={entry.name} aria-modal={open}
-        className={'pointer-events-auto flex max-h-[85dvh] flex-col rounded-t-[1.75rem] bg-card shadow-[0_-6px_24px_rgb(0_0_0/.22)] ring-1 ring-line '
-          + (drag == null ? 'transition-transform duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none' : '')}
+      <div ref={sheet} role="dialog" data-capture aria-label={entry.name} aria-modal={open}
+        className="pointer-events-auto flex max-h-[85dvh] flex-col rounded-t-[1.75rem] bg-card shadow-[0_-6px_24px_rgb(0_0_0/.22)] ring-1 ring-line transition-transform duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] will-change-transform data-dragging:transition-none motion-reduce:transition-none"
         style={{ transform: `translateY(${y})` }}>
         {/* The top: drag it, or tap it. */}
-        <div ref={top} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { from.current = null; setDrag(null); }}
+        <div ref={top}
           className="shrink-0 cursor-grab touch-none select-none px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 active:cursor-grabbing">
           <div data-capture-hide className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line" aria-hidden="true" />
           <div className="flex items-center gap-3">

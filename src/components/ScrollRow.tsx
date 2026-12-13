@@ -27,10 +27,19 @@ export function ScrollRow({ as: Tag = 'div', className = '', label, role, progre
     const el = ref.current;
     if (!el) return;
     const update = () => {
-      setMore({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+      frame = 0;
+      const left = el.scrollLeft > 2, right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+      // Only a real change redraws the row.
+      setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
       const room = el.scrollWidth - el.clientWidth;
-      setAlong({ seen: Math.min(1, el.clientWidth / Math.max(1, el.scrollWidth)), at: room > 0 ? el.scrollLeft / room : 0 });
+      const seen = Math.min(1, el.clientWidth / Math.max(1, el.scrollWidth)), at = room > 0 ? el.scrollLeft / room : 0;
+      setAlong((a) => (Math.abs(a.seen - seen) < 0.001 && Math.abs(a.at - at) < 0.001 ? a : { seen, at }));
     };
+    // Measured at most once a frame, never in the middle of the page changing: measuring right after
+    // every change made the browser lay out the whole page again for each row (a long Items Page
+    // froze for half a second on arrival).
+    let frame = 0;
+    const later = () => { if (!frame) frame = requestAnimationFrame(update); };
     // A vertical wheel moves the row sideways. Only once the row is at its end in that
     // direction does the wheel go back to scrolling the page.
     const onWheel = (e: WheelEvent) => {
@@ -41,15 +50,15 @@ export function ScrollRow({ as: Tag = 'div', className = '', label, role, progre
       e.preventDefault();
       el.scrollLeft += step;
     };
-    update();
-    el.addEventListener('scroll', update, { passive: true });
+    el.addEventListener('scroll', later, { passive: true });
     el.addEventListener('wheel', onWheel, { passive: false });
+    // The first measure comes from here too, once the browser has laid the row out anyway.
     const seen = new ResizeObserver(update);
     seen.observe(el);
     // What's in the row changes too (a search or a filter): measure again then.
-    const changed = new MutationObserver(update);
+    const changed = new MutationObserver(later);
     changed.observe(el, { childList: true, subtree: true });
-    return () => { el.removeEventListener('scroll', update); el.removeEventListener('wheel', onWheel); seen.disconnect(); changed.disconnect(); };
+    return () => { cancelAnimationFrame(frame); el.removeEventListener('scroll', later); el.removeEventListener('wheel', onWheel); seen.disconnect(); changed.disconnect(); };
   }, []);
 
   const go = (dir: 1 | -1) => {

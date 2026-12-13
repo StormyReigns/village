@@ -194,7 +194,9 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
           return (
             // Each type is its own band, a light wash of the Page color with a faint edge and a
             // gap between, so on a phone it's clear where one type ends and the next begins.
-            <section key={key} className={g.name ? 'mt-3 rounded-2xl p-2 sm:p-3' : 'mt-4'} aria-label={g.name || undefined}
+            // Sections off screen aren't laid out or drawn until they're scrolled near (a long Items
+            // Page was laid out all at once on arrival); each keeps its last size so the page doesn't jump.
+            <section key={key} className={(g.name ? 'mt-3 rounded-2xl p-2 sm:p-3' : 'mt-4') + ' [contain-intrinsic-size:auto_20rem] [content-visibility:auto]'} aria-label={g.name || undefined}
               style={g.name ? { background: band(color), boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color} 30%, transparent)` } : undefined}>
               {/* Pinned under the top bar while its section scrolls past, so you know where you are. */}
               {(g.name || legend) && (

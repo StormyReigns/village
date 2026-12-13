@@ -2,6 +2,7 @@
 
 import { ShareButton } from '@/components/ShareButton';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Flag, MessageSquareText, Plus, Send, Share2, Sparkles, Undo2, Users, UserRound, X } from 'lucide-react';
@@ -23,6 +24,7 @@ import { BoardCard, BoardHead, TierRow } from './BoardParts';
 import { reportReason, useReasons, useTierList } from './useTierList';
 import { useViewSetting } from '@/components/useViewSetting';
 import { Tip } from '@/components/Tip';
+import { useTrayDrag } from '@/components/useTrayDrag';
 
 type Tab = 'community' | 'mine';
 
@@ -475,19 +477,40 @@ function useTrayHeight() {
  * or use the arrow keys.
  */
 function TrayHandle({ height, onHeight }: { height: number; onHeight: (h: number) => void }) {
-  const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null);
   const tall = () => Math.round(window.innerHeight * 0.6);
+  const limit = (h: number) => Math.round(Math.max(TRAY_MIN, Math.min(h, window.innerHeight * 0.75)));
+  // While dragging (useTrayDrag), the tray is made its tallest once and then only slid up and down
+  // by transform, with the part below the bottom clipped away: the board behind isn't redrawn on
+  // every finger movement. The new height is kept (and remembered) when the finger lifts.
+  const live = useRef<{ tray: HTMLElement; wrap: HTMLElement; max: number } | null>(null);
+  const handle = useTrayDrag<HTMLDivElement>({
+    onStart: (el) => {
+      const tray = el.closest<HTMLElement>('[data-tray]');
+      const wrap = tray?.parentElement;
+      if (!tray || !wrap) return false;
+      const max = Math.round(window.innerHeight * 0.75);
+      wrap.style.clipPath = 'inset(-48px -8px 0 -8px)';
+      Object.assign(tray.style, { height: `${max}px`, transform: `translateY(${max - height}px)`, willChange: 'transform' });
+      live.current = { tray, wrap, max };
+    },
+    onMove: (dy) => {
+      const l = live.current;
+      if (l) l.tray.style.transform = `translateY(${l.max - limit(height - dy)}px)`;
+    },
+    onEnd: ({ dy, moved }) => {
+      const l = live.current;
+      live.current = null;
+      if (!l && moved) return;
+      const next = moved ? limit(height - dy) : height < tall() - 20 ? tall() : TRAY_START;
+      flushSync(() => onHeight(next));
+      if (l) {
+        Object.assign(l.tray.style, { height: `${next}px`, transform: '', willChange: '' });
+        l.wrap.style.clipPath = '';
+      }
+    },
+  });
   return (
-    <div className="flex shrink-0 cursor-ns-resize touch-none justify-center pb-1.5 pt-2"
-      onPointerDown={(e) => { drag.current = { y: e.clientY, h: height, moved: false }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* still works */ } }}
-      onPointerMove={(e) => {
-        const d = drag.current;
-        if (!d) return;
-        if (Math.abs(e.clientY - d.y) > 4) d.moved = true;
-        if (d.moved) onHeight(d.h + (d.y - e.clientY));
-      }}
-      onPointerUp={() => { const d = drag.current; drag.current = null; if (d && !d.moved) onHeight(height < tall() - 20 ? tall() : TRAY_START); }}
-      onPointerCancel={() => { drag.current = null; }}>
+    <div ref={handle} className="flex shrink-0 cursor-ns-resize touch-none justify-center pb-1.5 pt-2">
       <button type="button" role="separator" aria-orientation="horizontal" aria-label="Tray size: drag, tap, or use the arrow keys"
         onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); onHeight(height + 40); } if (e.key === 'ArrowDown') { e.preventDefault(); onHeight(height - 40); } }}
         className="grid h-4 w-16 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-signal">
@@ -664,7 +687,7 @@ function MineView({ title, tiers, shown, data, community, color, ranked, block, 
       {(inView || pickedEntry) && (
         <div data-tier="" className="fixed inset-x-0 z-40 px-2 lg:px-0" style={trayPlace}
           onClick={(ev) => { if (picked && pickedTier && !(ev.target as HTMLElement).closest('[data-id],button,input')) drop(null); }}>
-          <div className={'rise mx-auto flex max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-card shadow-[0_-10px_30px_rgba(21,23,28,0.18)] ring-1 transition-colors lg:max-w-none ' + (over === '' ? 'ring-2 ring-signal' : 'ring-line')}
+          <div data-tray className={'rise mx-auto flex max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-card shadow-[0_-10px_30px_rgba(21,23,28,0.18)] ring-1 transition-colors lg:max-w-none ' + (over === '' ? 'ring-2 ring-signal' : 'ring-line')}
             style={{ height: trayHeight }}>
             <TrayHandle height={trayHeight} onHeight={setTrayHeight} />
             <div className="px-2.5 pb-1.5">
