@@ -364,10 +364,11 @@ end $$;
 
 revoke all on function public.ship_setup(public.drafts) from public, anon, authenticated;
 
--- What to read: publishing a map Draft keeps its straightening, framing, labels and zones, and setups still publish.
+-- What to read: publishing a map Draft keeps its straightening, framing, labels, zones and pin look, and setups still publish.
 select
   (select pg_get_functiondef('public.ship_setup(public.drafts)'::regprocedure) like '%jsonb_build_object(''straight'', sg)%') as map_straightening_kept,
   (select pg_get_functiondef('public.ship_setup(public.drafts)'::regprocedure) like '%jsonb_build_object(''zones'', zn)%') as map_labels_and_zones_kept,
+  (select pg_get_functiondef('public.ship_setup(public.drafts)'::regprocedure) like '%jsonb_build_object(''pinStyle'', ps)%') as map_pin_look_kept,
   (select pg_get_functiondef('public.ship_setup(public.drafts)'::regprocedure) like '%jsonb_build_object(''crop'', cr)%') as map_framing_kept,
   (select pg_get_functiondef('public.ship_setup(public.drafts)'::regprocedure) like '%Change the type on its own%') as types_can_still_change,
   (select pg_get_functiondef('public.ship_draft(uuid)'::regprocedure) like '%ship_setup%') as publishing_writes_setups;

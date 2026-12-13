@@ -230,7 +230,7 @@ skin. Not yet checked on a real iPhone, or with a real photo of a game's map.
   serif; Clean, Rubik; Fantasy, Cinzel; Pixel), a size (Tiny to Huge), an effect (Outline, Shadow, Glow, Plain), Capitals,
   an angle and a palette color, with a preview in the editor. A new label starts like the last one, so a set of region
   names match. Labels from before read as Classic with an Outline.
-- The migration (`20261214000000_map_layers.sql`, not run yet) keeps the pin look, the label options and the palette too.
+- The migration (`20261214000000_map_layers.sql`, changed after its first run; the new version waits on Matt's rerun) keeps the pin look, the label options and the palette too.
 
 ## Checked (2026-11-09)
 

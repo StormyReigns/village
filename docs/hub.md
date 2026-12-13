@@ -138,7 +138,12 @@ Since 2026-11-12:
   game in that Block, its Page taken from the Block's own `page_key`). Same `security definer`, `search_path`, checks and
   revoke; no table, policy or RLS change. Moderators already save all three directly, so the site works before and after;
   until it runs, a Builder's published map Draft loses them. If 20261213000000 (or 20261127/28/29) is ever rerun, rerun this
-  after. Tests: ten checks in `supabase/tests/setup-check.mjs`. Reviewed by the hub 2026-12-13 (two small notes, neither blocking: a straightened map sent without its size gets size 1 rather than a refusal, as the picture does; a label or zone name of only tabs or line breaks is kept as blank and the app then hides it). **Run by Matt 2026-12-13.**
+  after. Tests: ten checks in `supabase/tests/setup-check.mjs`. Reviewed by the hub 2026-12-13 (two small notes, neither blocking: a straightened map sent without its size gets size 1 rather than a refusal, as the picture does; a label or zone name of only tabs or line breaks is kept as blank and the app then hides it). **Run by Matt 2026-12-13.** Changed after Matt tried the feature (03c5935): it also keeps the map's
+  pin look (`pinStyle`: a palette color other than yellow, size s or l), labels keep font, effect and capitals and take sizes
+  xs to xl, and colors are the 12-color map palette plus the first names. Reviewed again by the hub 2026-12-13; the
+  readout gained `map_pin_look_kept`. Map changes now go in as a setup Draft for everyone, moderators included (no more
+  direct save), so until this version runs, publishing one drops the straightening, labels, zones and pin look.
+  **Waits on Matt's rerun of the new version.**
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
