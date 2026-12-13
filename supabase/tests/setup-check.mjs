@@ -31,6 +31,7 @@ for (const f of files) {
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('setup_drafts'))), 'utf8'));
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('list_setups'))), 'utf8'));
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('block_type_drafts'))), 'utf8'));
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('map_framing'))), 'utf8'));
 ok('migrations applied, and the setup Drafts SQL runs twice (re-running it after 20261128000000 too, so that comes again)');
 
 const B = '22222222-2222-2222-2222-222222222222', C = '44444444-4444-4444-4444-444444444444', FWMOD = '77777777-7777-7777-7777-777777777777';
@@ -157,6 +158,15 @@ await refused('places', { map: { picture: pic('oot', B), w: 100, h: 100 } }, "an
 await refused('places', { map: { picture: 'https://example.com/map.png', w: 100, h: 100 } }, 'a web address is never a map picture', 'isn');
 await refused('places', { map: { picture: pic('fw', B), w: 'big', h: 100 } }, 'a map needs its size', 'size');
 await refused('units', { map: { picture: pic('fw', B), w: 100, h: 100 } }, 'only a map Block takes a map', 'no map');
+// Its framing (20261213000000_map_framing.sql): kept, tidied; the whole picture is no framing.
+const framed = await send('places', { map: { picture: pic('fw', B), w: 400, h: 200, crop: { x: -3, y: 10.04, w: 250, h: 50, turn: 90, extra: 1 } } });
+await ship(framed);
+const fc = (await block('places')).map.crop;
+(fc && fc.x === 0 && fc.y === 10 && fc.w === 100 && fc.h === 50 && fc.turn === 90 && Object.keys(fc).length === 5)
+  ? ok("a map Draft's framing is kept when it's published, kept inside the picture") : bad('crop ' + JSON.stringify(fc));
+const unframed = await send('places', { map: { picture: pic('fw', B), w: 400, h: 200, crop: { x: 0, y: 0, w: 100, h: 100, turn: 45 } } });
+await ship(unframed);
+(await block('places')).map.crop === undefined ? ok('the whole picture, not turned, is no framing') : bad('whole ' + JSON.stringify((await block('places')).map));
 
 // Checklists and Timelines take a Set up too (20261128000000) -----------------------------------------------
 const lc = await send('chances', { fields: [{ key: 'Before', label: 'Deadline', kind: 'when' }, { key: 'Where', label: 'Where', kind: 'place', tile: true, group: true }] });

@@ -120,6 +120,30 @@ As in Characters and Items: **Set up** on a Places or Foes Block opens the field
 Workbench, with a sample place ("Old Mine") or foe ("Cave Troll") as the preview. Adding or
 fixing a place or foe uses the same entry form. Moderators save setups; anyone else signed in sends one as a Draft for votes (2026-11-21, docs/workshop.md).
 
+## Framing the map (2026-12-13)
+
+Matt: "I just tried to upload a map to Zelda and had no options." A map picture now gets a framing step, like an
+entry's picture (docs/workshop.md, "Framing a picture"), shaped for a map: it opens right after an upload, and
+again from **Adjust framing** in the map editor. The whole picture shows with a box over it, the rest dimmed:
+drag the box's edges or corners to trim it, drag inside it to move it (arrow keys too), **Turn left** and
+**Turn right** a quarter at a time, **Reset**. The pins already placed show as dots, and the view says how many
+fall outside the box. Code: `src/app/g/[game]/workshop/MapFramer.tsx`; it can be tried without signing in on
+`/lab/map` ("Adjust framing"), which the smoke test uses.
+
+- **Kept as settings, never cut.** The Block's map keeps `crop: { x, y, w, h, turn }` beside the picture (percent of
+  the picture as uploaded; turn 90, 180 or 270), read through `cleanCrop` in `src/lib/world-map.ts`. The whole
+  picture, not turned, is no framing.
+- **Pins never move.** They stay in percent of the whole picture (unchanged, as agreed). The map draws the framed
+  part (`MapCanvas` turns pins in with `toShown` and taps out with `fromShown`), so reframing never shifts a
+  pin on the world; a pin outside the box just doesn't show until the box takes it in again.
+- **Why no zoom or free turn**, unlike an entry's picture: a map is its own frame and players zoom it themselves;
+  only trimming edges and righting a map on its side are needed.
+- Moderators save it with the map; a Builder's map Draft carries it, and publishing keeps it once
+  `20261213000000_map_framing.sql` has run (before that, a published Draft drops the framing). "What changes"
+  says "Map framing".
+- A turned map is drawn with a CSS turn (only then). The 2026-11-14 iPhone note below is about big transformed
+  pictures, so a turned map on an iPhone is still to check.
+
 ## Checked (2026-11-09)
 
 On the production build, with the sample page (`/lab/map`), at desktop and phone (375 px) sizes:

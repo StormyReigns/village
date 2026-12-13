@@ -157,7 +157,14 @@ export interface Entry {
 /** A Block's map picture (docs/blocks/world.md): a path in the map-pictures bucket (never a web
  *  address), its size in pixels, and who to credit ("Map: Game8"). Moderators write it directly,
  *  so read it with `mapOf` in src/lib/world-map.ts, which checks it. */
-export interface BlockMap { picture: string; w: number; h: number; credit?: string }
+export interface BlockMap { picture: string; w: number; h: number; credit?: string;
+  /** How the picture is framed (docs/blocks/world.md, "Framing the map"): the part shown, in percent of
+   *  the original, and a quarter turn. The picture itself is never cut, and pins stay where they are on it. */
+  crop?: MapCrop }
+
+/** The part of a map picture that shows, in percent of the original picture (x, y: its top-left corner),
+ *  turned clockwise by `turn` degrees. Read it with `cleanCrop` in src/lib/world-map.ts. */
+export interface MapCrop { x: number; y: number; w: number; h: number; turn?: 90 | 180 | 270 }
 
 /** What a Draft proposes for an entry: everything except its address. */
 export type EntryContent = Omit<Entry, 'id' | 'ref'>;

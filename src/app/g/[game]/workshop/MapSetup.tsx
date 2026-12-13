@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, ImagePlus, Info, MapPin, MapPinOff, Maximize2, Search, Undo2 } from 'lucide-react';
+import { Check, Crop, ImagePlus, Info, MapPin, MapPinOff, Maximize2, Search, Undo2 } from 'lucide-react';
 import type { Block, BlockMap, Entry, Page } from '@/data/pages';
 import type { Villager } from '@/components/useVillager';
 import { Piece } from '@/components/Piece';
@@ -13,6 +13,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { appChanged } from '@/app/actions';
 import { CREDIT_MAX, MAP_MAX_SIDE, cleanSpot, mapOf, spotOf } from '@/lib/world-map';
 import { EditorShell } from './EditorShell';
+import { MapFramer } from './MapFramer';
 import { contentOf } from './EntryForm';
 import { uploadPicture, type LiveDraft, type NewDraft } from './useWorkshop';
 import type { NewBatch } from './useBatches';
@@ -52,6 +53,8 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   const [busy, setBusy] = useState<'upload' | 'save' | 'send' | null>(null);
   const [note, setNote] = useState('');
   const file = useRef<HTMLInputElement>(null);
+  // Framing the picture (trim and turn): opens after an upload, and from "Adjust framing".
+  const [framing, setFraming] = useState(false);
 
   // Pins placed here and not sent yet, by place. Kept on the device.
   const movesKey = `village:pins:${gameId}:${block.id}`;
@@ -68,7 +71,8 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   // What was there before each change made here, newest last, for Undo (and Ctrl+Z).
   const [history, setHistory] = useState<{ id: string; before: Move | undefined }[]>([]);
 
-  const pictureDirty = Boolean(picture) && (picture?.picture !== saved?.picture || credit.trim() !== (saved?.credit ?? ''));
+  const cropKey = (m: BlockMap | null | undefined) => JSON.stringify(m?.crop ?? null);
+  const pictureDirty = Boolean(picture) && (picture?.picture !== saved?.picture || credit.trim() !== (saved?.credit ?? '') || cropKey(picture) !== cropKey(saved));
   const pending = block.entries.filter((e) => e.id in moves && !same(moves[e.id], live(e)));
   const openPins = useMemo(() => new Set(drafts.filter((d) => d.cardId && (d.status === 'open' || d.status === 'checking') && d.blockKey === block.id).map((d) => d.cardId!)), [drafts, block.id]);
 
@@ -127,6 +131,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
     if (typeof res === 'string') { setNote(!mod && /security|policy|permission/i.test(res) ? 'Suggesting a map is almost ready: the database needs one more update.' : res); return; }
     if (!res.w || !res.h) { setNote("That picture couldn't be read. Try a PNG, JPEG or WebP."); return; }
     setPicture({ picture: res.path, w: res.w, h: res.h });
+    setFraming(true);
     const use = mod ? 'Save map to use it.' : 'Submit it for votes to use it.';
     setNote(saved ? `New picture ready. Pins keep their place as a share of the picture, so use one of the same area. ${use}` : `Picture ready. ${use}`);
   };
@@ -135,7 +140,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
     const db = browserClient();
     if (!db || !picture) return;
     setBusy('save');
-    const value: BlockMap = { picture: picture.picture, w: picture.w, h: picture.h, ...(credit.trim() ? { credit: credit.trim().slice(0, CREDIT_MAX) } : {}) };
+    const value = mapValue(picture, credit);
     const { error } = await db.from('game_blocks').update({ map: value }).eq('game_id', gameId).eq('block_key', block.id);
     if (!error) { await appChanged(gameId); router.refresh(); }
     setBusy(null);
@@ -146,7 +151,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   const submitMap = async () => {
     if (!picture) return;
     setBusy('save');
-    const value: BlockMap = { picture: picture.picture, w: picture.w, h: picture.h, ...(credit.trim() ? { credit: credit.trim().slice(0, CREDIT_MAX) } : {}) };
+    const value = mapValue(picture, credit);
     const content = setupContent(block, { map: value });
     const res = await postDraft({ blockKey: block.id, kind: 'opinion', title: content.name, content: content as never, source: '', theory: false, action: 'setup' });
     setBusy(null);
@@ -261,6 +266,17 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   const src = picture ? mapPictureUrl(picture.picture) : '';
 
   return (
+    <>
+    {framing && picture && (
+      <MapFramer src={src} pic={picture} crop={picture.crop}
+        pins={block.entries.flatMap((e) => { const s = spotHere(e); return s ? [s] : []; })}
+        onDone={(c) => {
+          setPicture({ picture: picture.picture, w: picture.w, h: picture.h, ...(c ? { crop: c } : {}) });
+          setFraming(false);
+          if (cropKey(c ? { ...picture, crop: c } : picture) !== cropKey(saved) || picture.picture !== saved?.picture) setNote(mod ? 'Framing ready. Save map to use it.' : 'Framing ready. Submit it for votes to use it.');
+        }}
+        onCancel={() => setFraming(false)} />
+    )}
     <EditorShell
       label={`Map of ${block.title}`}
       title={`Map: ${block.title}`}
@@ -276,7 +292,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
           {busy === 'send' ? 'Sending…' : pending.length ? `Submit ${pending.length} pin${pending.length === 1 ? '' : 's'}` : 'Submit pins'}
         </button>
       }
-      note={note && <p role="status" className={/^(Saved|Picture ready|New picture|\d+ pins? sent)/.test(note) && !/wait|isn't|Slow|Couldn't/.test(note) ? 'text-leaf' : 'text-berry'}>{note}</p>}
+      note={note && <p role="status" className={/^(Saved|Picture ready|New picture|Framing ready|\d+ pins? sent)/.test(note) && !/wait|isn't|Slow|Couldn't/.test(note) ? 'text-leaf' : 'text-berry'}>{note}</p>}
       onClose={onClose}
       dirty={pictureDirty}
       onSaveDraft={onClose}
@@ -299,7 +315,13 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
                     className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink disabled:opacity-60">
                     <ImagePlus size={15} aria-hidden="true" /> {busy === 'upload' ? 'Uploading…' : picture ? 'Replace picture' : 'Upload a picture'}
                   </button>
-                  {picture && <span className="text-xs text-muted">{picture.w} × {picture.h}</span>}
+                  {picture && busy !== 'upload' && (
+                    <button type="button" onClick={() => setFraming(true)} disabled={busy !== null}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink disabled:opacity-60">
+                      <Crop size={15} aria-hidden="true" /> Adjust framing
+                    </button>
+                  )}
+                  {picture && <span className="text-xs text-muted">{picture.w} × {picture.h}{picture.crop ? ' · framed' : ''}</span>}
                 </div>
                 <label className="grid gap-1">
                   <span className="text-sm font-bold">Credit</span>
@@ -409,7 +431,17 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
         <p className="rounded-2xl bg-card p-4 text-sm text-muted ring-1 ring-line">The map shows here once it has a picture. Until then players see the region tiles.</p>
       )}
     />
+    </>
   );
+}
+
+/** The map as it's saved: the picture, its size and framing, and the credit. */
+function mapValue(picture: BlockMap, credit: string): BlockMap {
+  return {
+    picture: picture.picture, w: picture.w, h: picture.h,
+    ...(credit.trim() ? { credit: credit.trim().slice(0, CREDIT_MAX) } : {}),
+    ...(picture.crop ? { crop: picture.crop } : {}),
+  };
 }
 
 function readMoves(key: string): Record<string, Move> {

@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Maximize2, Minus, Plus, Scan, X, ZoomIn } from 'lucide-react';
 import { pieceHeight } from '@/components/Piece';
 import { SkinPortal } from '@/components/SkinPortal';
 import { PIECE_PATH, PIECE_SPOT, PIECE_VIEWBOX } from '@/lib/piece';
-import { centerOn, clampView, fitView, frameToSpot, groupPins, spotToFrame, zoomAt, type Size, type View } from '@/lib/world-map';
+import { centerOn, clampView, fitView, frameToSpot, fromShown, groupPins, shownSize, spotToFrame, toShown, zoomAt, type Size, type View } from '@/lib/world-map';
+import type { MapCrop } from '@/data/pages';
 import { Tip } from '@/components/Tip';
 
 // A map picture in a frame that fits the Block it's in (docs/blocks/world.md, "Usable inside the
@@ -36,9 +37,10 @@ const GAP = PIN + 6;
 /** How far past its edges the map can be dragged, so a pin under the tools can come out. */
 const PAD = 52;
 
-export function MapCanvas({ src, pic, alt, pins, selected, onPin, onSpot, credit, focus, bar, overlay, tray, fullRequest, exitRequest, onFullChange, frameClass }: {
+export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpot, credit, focus, bar, overlay, tray, fullRequest, exitRequest, onFullChange, frameClass }: {
   src: string;
-  pic: Size;
+  /** The picture's size, and its framing (src/lib/world-map.ts, "Framing the map"). */
+  pic: Size & { crop?: MapCrop };
   alt: string;
   pins: CanvasPin[];
   selected?: string | null;
@@ -68,6 +70,12 @@ export function MapCanvas({ src, pic, alt, pins, selected, onPin, onSpot, credit
    *  screen, so a wide map has few empty bands on a phone. */
   frameClass?: string;
 }) {
+  // Everything here works on the map as it shows: its framed part, turned. Pins come in and taps go
+  // out in percent of the whole picture.
+  const crop = picture.crop;
+  const cropKey = crop ? [crop.x, crop.y, crop.w, crop.h, crop.turn ?? 0].join() : '';
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the same size and framing is the same map
+  const pic = useMemo(() => shownSize(picture), [picture.w, picture.h, cropKey]);
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size | null>(null);
   const [view, setView] = useState<View | null>(null);
@@ -140,16 +148,17 @@ export function MapCanvas({ src, pic, alt, pins, selected, onPin, onSpot, credit
   // zoomed in a little.
   const focusKey = focus?.key;
   useEffect(() => {
-    if (!focus) return;
+    const shown = focus ? toShown(focus, crop) : null;
+    if (!focus || !shown) return;
     const v = viewRef.current, s = sizeRef.current;
     if (!v || !s) return;
-    if (focus.zoom) { glideTo(centerOn(focus, Math.max(v.scale, fitView(s, pic).scale * 2), s, pic, PAD)); return; }
-    const at = spotToFrame(focus, v, pic);
+    if (focus.zoom) { glideTo(centerOn(shown, Math.max(v.scale, fitView(s, pic).scale * 2), s, pic, PAD)); return; }
+    const at = spotToFrame(shown, v, pic);
     const bottom = s.h - (fullRef.current ? 150 : 40);
     if (at.x > 48 && at.x < s.w - 48 && at.y > 56 && at.y < bottom) return;
     // Centered in the part of the map that's in view (above the tray in full screen).
     const shift = fullRef.current ? 55 : 0;
-    const c = centerOn(focus, v.scale, s, pic, PAD);
+    const c = centerOn(shown, v.scale, s, pic, PAD);
     glideTo(clampView({ ...c, y: c.y - shift }, s, pic, PAD));
     // Only when the spot asked for changes.
   }, [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -241,7 +250,7 @@ export function MapCanvas({ src, pic, alt, pins, selected, onPin, onSpot, credit
     if (!onSpot || !view || (e.target as HTMLElement).closest('button, a, input, [data-map-ui]')) return;
     const r = frame.current!.getBoundingClientRect();
     const spot = frameToSpot({ x: e.clientX - r.left, y: e.clientY - r.top }, view, pic);
-    if (spot) onSpot(spot);
+    if (spot) onSpot(fromShown(spot, crop));
   };
 
   // Full screen: the page under it stays still, Escape or Back closes it.
@@ -293,7 +302,11 @@ export function MapCanvas({ src, pic, alt, pins, selected, onPin, onSpot, credit
   const fitted = view && size ? Math.abs(view.scale - fitView(size, pic).scale) < 1e-6 : true;
 
   // Pins on screen, grouped where they'd touch. The picked one never hides in a group.
-  const onScreen = view ? pins.map((p) => ({ ...p, ...spotToFrame(p, view, pic), sx: p.x, sy: p.y })) : [];
+  // A pin outside the framing doesn't show.
+  const onScreen = view ? pins.flatMap((p) => {
+    const s = toShown(p, crop);
+    return s ? [{ ...p, ...spotToFrame(s, view, pic), sx: s.x, sy: s.y }] : [];
+  }) : [];
   const picked = onScreen.find((p) => p.id === selected);
   const groups = groupPins(onScreen.filter((p) => p.id !== selected), GAP);
   const byId = new Map(onScreen.map((p) => [p.id, p]));
@@ -331,16 +344,28 @@ export function MapCanvas({ src, pic, alt, pins, selected, onPin, onSpot, credit
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}
         className={'relative isolate select-none overflow-hidden ' + (full ? 'min-h-0 flex-1 bg-ink [touch-action:none]' : `${frameClass ?? 'w-full'} rounded-2xl bg-card-2 ring-1 ring-line [touch-action:pan-x_pan-y]`)
           + (onSpot ? ' cursor-crosshair' : ' cursor-grab active:cursor-grabbing')}>
-        {view && (
+        {view && (() => {
           // Drawn at its size on screen, placed with left and top, not moved and scaled with a CSS
           // transform: on iPhones a big transformed picture inside a rounded box sometimes isn't
           // drawn at all (Matt, 2026-11-14: the map went blank on his phone and stayed blank).
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={tries} src={tries ? `${src}${src.includes('?') ? '&' : '?'}try=${tries}` : src} alt="" draggable={false} width={pic.w} height={pic.h}
-            decoding="async" onError={() => setBroken(true)} onLoad={() => setBroken(false)}
-            className="pointer-events-none absolute max-w-none select-none"
-            style={{ left: view.x, top: view.y, width: pic.w * view.scale, height: pic.h * view.scale }} />
-        )}
+          const img = (style: React.CSSProperties) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={tries} src={tries ? `${src}${src.includes('?') ? '&' : '?'}try=${tries}` : src} alt="" draggable={false} width={picture.w} height={picture.h}
+              decoding="async" onError={() => setBroken(true)} onLoad={() => setBroken(false)}
+              className="pointer-events-none absolute max-w-none select-none" style={style} />
+          );
+          if (!crop) return img({ left: view.x, top: view.y, width: pic.w * view.scale, height: pic.h * view.scale });
+          // Framed: the whole picture in a box the size of its framed part, the part's middle in the
+          // box's middle, turned about it. Only a turned map uses a transform.
+          const s = view.scale, W = picture.w * s, H = picture.h * s;
+          const cx = ((crop.x + crop.w / 2) / 100) * W, cy = ((crop.y + crop.h / 2) / 100) * H;
+          return (
+            <div className="pointer-events-none absolute overflow-hidden" style={{ left: view.x, top: view.y, width: pic.w * s, height: pic.h * s }}>
+              {img({ left: (pic.w * s) / 2 - cx, top: (pic.h * s) / 2 - cy, width: W, height: H,
+                ...(crop.turn ? { transform: `rotate(${crop.turn}deg)`, transformOrigin: `${cx}px ${cy}px` } : {}) })}
+            </div>
+          );
+        })()}
         {broken && (
           <div data-map-ui className="absolute inset-0 grid place-items-center p-4">
             <p className="grid justify-items-center gap-2 rounded-2xl bg-card px-4 py-3 text-center text-sm shadow-soft ring-1 ring-line">

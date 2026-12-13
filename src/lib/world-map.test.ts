@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanSpot, clampView, fitView, frameToSpot, groupPins, groupSymbol, groupsOf, inGroups, mapOf, spotChange, spotOf, spotToFrame, zoomAt } from './world-map.ts';
+import { cleanCrop, cleanSpot, clampView, fitView, frameToSpot, fromShown, groupPins, groupSymbol, groupsOf, inGroups, mapOf, shownSize, spotChange, spotOf, spotToFrame, toShown, turnRect, zoomAt } from './world-map.ts';
 
 const U = '0b8d7c5e-1f2a-4b3c-9d4e-5f6a7b8c9d0e';
 const PATH = `fortunes-weave/${U}/${U}.webp`;
@@ -77,4 +77,34 @@ test('groups: most places first, "No group" last, symbols from the name or the B
   assert.equal(inGroups(p('Cave'), []), true);
   assert.equal(inGroups(p('Cave'), ['Fort']), false);
   assert.equal(inGroups(p(), ['']), true);
+});
+
+test("a map's framing is kept sensible, and the whole picture is no framing", () => {
+  assert.equal(cleanCrop({ x: 0, y: 0, w: 100, h: 100 }), undefined);
+  assert.equal(cleanCrop('crop'), undefined);
+  assert.deepEqual(cleanCrop({ x: 0, y: 0, w: 100, h: 100, turn: 90 }), { x: 0, y: 0, w: 100, h: 100, turn: 90 });
+  assert.deepEqual(cleanCrop({ x: -5, y: 98, w: 200, h: 1, turn: 45 }), { x: 0, y: 95, w: 100, h: 5 });
+  assert.deepEqual(cleanCrop({ x: 10.04, y: 20, w: 50.06, h: 30 }), { x: 10, y: 20, w: 50.1, h: 30 });
+  assert.deepEqual(mapOf({ map: { picture: PATH, w: 400, h: 200, crop: { x: 10, y: 0, w: 50, h: 100, turn: 270 } } })?.crop, { x: 10, y: 0, w: 50, h: 100, turn: 270 });
+  assert.equal(mapOf({ map: { picture: PATH, w: 400, h: 200, crop: { x: 0, y: 0, w: 100, h: 100 } } })?.crop, undefined);
+});
+
+test('a framed map shows its part, turned, and pins keep their place on the picture', () => {
+  const crop = { x: 25, y: 0, w: 50, h: 100, turn: 90 as const };
+  assert.deepEqual(shownSize({ w: 400, h: 200, crop }), { w: 200, h: 200 });
+  assert.deepEqual(shownSize({ w: 400, h: 200, crop: { ...crop, turn: undefined } }), { w: 200, h: 200 });
+  assert.deepEqual(shownSize({ w: 400, h: 300, crop: { x: 0, y: 0, w: 100, h: 100, turn: 270 } }), { w: 300, h: 400 });
+  // The framing's top-left corner turns to the top right.
+  assert.deepEqual(toShown({ x: 25, y: 0 }, crop), { x: 100, y: 0 });
+  assert.deepEqual(toShown({ x: 50, y: 50 }, crop), { x: 50, y: 50 });
+  assert.equal(toShown({ x: 10, y: 50 }, crop), null);
+  for (const turn of [undefined, 90, 180, 270] as const) {
+    const c = { x: 10, y: 20, w: 60, h: 50, ...(turn ? { turn } : {}) };
+    const back = fromShown(toShown({ x: 33, y: 41 }, c)!, c);
+    assert.ok(Math.abs(back.x - 33) < 1e-9 && Math.abs(back.y - 41) < 1e-9, `turn ${turn}`);
+    // A box turned and turned back is itself.
+    const r = { x: 10, y: 20, w: 60, h: 50 };
+    assert.deepEqual(turnRect(turnRect(r, turn ?? 0), (360 - (turn ?? 0)) % 360), r);
+  }
+  assert.deepEqual(turnRect({ x: 10, y: 20, w: 60, h: 50 }, 90), { x: 30, y: 10, w: 50, h: 60 });
 });

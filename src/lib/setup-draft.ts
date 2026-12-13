@@ -115,6 +115,7 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
   }
   if (setup.map) {
     if (block.map?.picture !== setup.map.picture) out.push(block.map ? 'A new map picture' : 'Adds a map picture');
+    if (JSON.stringify(block.map?.crop ?? null) !== JSON.stringify(setup.map.crop ?? null)) out.push(setup.map.crop ? 'Map framing' : 'Shows the whole map picture');
     if ((block.map?.credit ?? '') !== (setup.map.credit ?? '')) out.push(setup.map.credit ? `Credit: ${setup.map.credit}` : 'No credit');
   }
   return out;

@@ -1,9 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import type { Block, Entry, Page } from '@/data/pages';
+import { Crop } from 'lucide-react';
+import type { Block, Entry, MapCrop, Page } from '@/data/pages';
 import type { BlockContext } from '@/components/app/blockParts';
 import { PictureMap } from '@/components/world/PictureMap';
+import { MapFramer } from '@/app/g/[game]/workshop/MapFramer';
+import { spotOf } from '@/lib/world-map';
 
 const place = (id: string, name: string, region: string, lv: number, spot?: { x: number; y: number }, spoiler?: boolean): Entry => {
   const group = /Hollow|Camp/.test(name) ? 'Town' : /Cave/.test(name) ? 'Cave' : /Fort/.test(name) ? 'Fort' : /Mine/.test(name) ? 'Mine'
@@ -32,17 +35,27 @@ const BLOCK: Block = { id: 'places', type: 'collection', look: 'map', title: 'Pl
 export function MapSample() {
   const [spoilers, setSpoilers] = useState(false);
   const [opened, setOpened] = useState('');
+  // The Workshop's framing view, on the sample picture (docs/blocks/world.md, "Framing the map").
+  const [crop, setCrop] = useState<MapCrop | undefined>(undefined);
+  const [framing, setFraming] = useState(false);
+  const map = { ...BLOCK.map!, ...(crop ? { crop } : {}) };
   const ctx: BlockContext = { gameId: 'lab', page: PAGE, pageTitle: 'World', tint: 'teal', route: 'all', routes: [], spoilers, onShowSpoilers: () => setSpoilers(true) };
   const shown = spoilers ? PLACES : PLACES.filter((e) => !e.spoiler);
   return (
     <div className="mt-4 rounded-3xl p-3" style={{ background: 'var(--teal-soft)' }}>
       <section className="rounded-2xl bg-card p-3 ring-1 ring-line">
         <h2 className="font-bold">Places</h2>
-        <PictureMap block={BLOCK} ctx={ctx} map={BLOCK.map!} places={shown} onOpenPlace={(e) => setOpened(e.name)} src="/lab/sample-map.svg" />
+        <PictureMap block={BLOCK} ctx={ctx} map={map} places={shown} onOpenPlace={(e) => setOpened(e.name)} src="/lab/sample-map.svg" />
         <p className="mt-2 text-sm">
           {opened ? <>Opened: <b>{opened}</b>. </> : null}
           <button type="button" onClick={() => setSpoilers(!spoilers)} className="font-bold underline">{spoilers ? 'Hide spoilers' : 'Show spoilers'}</button>
+          {' '}<button type="button" onClick={() => setFraming(true)} className="inline-flex items-center gap-1 font-bold underline"><Crop size={13} aria-hidden="true" /> Adjust framing</button>
+          {crop && <span data-lab-crop className="text-muted"> · framed {crop.w}% × {crop.h}%{crop.turn ? `, turned ${crop.turn}°` : ''}</span>}
         </p>
+        {framing && (
+          <MapFramer src="/lab/sample-map.svg" pic={BLOCK.map!} crop={crop} pins={PLACES.flatMap((e) => { const s = spotOf(e); return s ? [s] : []; })}
+            onDone={(c) => { setCrop(c); setFraming(false); }} onCancel={() => setFraming(false)} />
+        )}
       </section>
       <div className="h-[60vh]" aria-hidden="true" />
     </div>

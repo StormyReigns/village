@@ -5,7 +5,7 @@
 // `map` directly, and an entry's content is free-form), so everything that shows them reads
 // them through `mapOf` and `spotOf` here.
 
-import type { Block, BlockMap, EntryContent } from '../data/pages/types.ts';
+import type { Block, BlockMap, EntryContent, MapCrop } from '../data/pages/types.ts';
 import { isPicturePath } from './guides.ts';
 
 /** Where map pictures live (supabase/migrations/20261110000000_world_map.sql). */
@@ -27,7 +27,75 @@ export function mapOf(block: Pick<Block, 'map'>): BlockMap | null {
   if (!m || typeof m !== 'object' || typeof m.picture !== 'string' || !isPicturePath(m.picture)) return null;
   if (!whole(m.w) || !whole(m.h)) return null;
   const credit = typeof m.credit === 'string' ? m.credit.replace(/\s+/g, ' ').trim().slice(0, CREDIT_MAX) : '';
-  return { picture: m.picture, w: Math.round(m.w as number), h: Math.round(m.h as number), ...(credit ? { credit } : {}) };
+  const crop = cleanCrop(m.crop);
+  return { picture: m.picture, w: Math.round(m.w as number), h: Math.round(m.h as number), ...(credit ? { credit } : {}), ...(crop ? { crop } : {}) };
+}
+
+// ---------------------------------------------------------------- Framing the map
+// A Builder can trim a map picture's edges and turn it a quarter at a time (docs/blocks/world.md,
+// "Framing the map"). The picture is kept whole and pins stay in percent of it, so reframing never moves
+// a pin on the world: the map shows the framed part, and a pin outside it just doesn't show.
+
+/** The smallest part of a picture that can be shown, in percent of each side. */
+export const CROP_MIN = 5;
+const TURNS = [90, 180, 270] as const;
+const tenth = (n: number) => Math.round(n * 10) / 10;
+
+/** A map's framing, kept sensible: inside the picture, at least CROP_MIN each way, a quarter turn.
+ *  The whole picture, not turned, is no framing (undefined). */
+export function cleanCrop(c: unknown): MapCrop | undefined {
+  if (!c || typeof c !== 'object') return undefined;
+  const v = c as Record<string, unknown>;
+  const num = (n: unknown, d: number) => (typeof n === 'number' && Number.isFinite(n) ? n : d);
+  const x = tenth(Math.min(100 - CROP_MIN, Math.max(0, num(v.x, 0))));
+  const y = tenth(Math.min(100 - CROP_MIN, Math.max(0, num(v.y, 0))));
+  const w = tenth(Math.min(100 - x, Math.max(CROP_MIN, num(v.w, 100))));
+  const h = tenth(Math.min(100 - y, Math.max(CROP_MIN, num(v.h, 100))));
+  const turn = TURNS.find((t) => t === v.turn);
+  if (!x && !y && w === 100 && h === 100 && !turn) return undefined;
+  return { x, y, w, h, ...(turn ? { turn } : {}) };
+}
+
+/** The whole picture, as framing. */
+const WHOLE: MapCrop = { x: 0, y: 0, w: 100, h: 100 };
+
+/** The size the framed map shows at, in the picture's own pixels. */
+export function shownSize(map: Size & { crop?: MapCrop }): Size {
+  const c = map.crop ?? WHOLE;
+  const w = Math.max(1, Math.round((c.w / 100) * map.w)), h = Math.max(1, Math.round((c.h / 100) * map.h));
+  return c.turn === 90 || c.turn === 270 ? { w: h, h: w } : { w, h };
+}
+
+type Spot = { x: number; y: number };
+/** Turns a point (percent of a box) a quarter turn clockwise `turn` degrees, within the box. */
+function turnPoint(p: Spot, turn: number): Spot {
+  if (turn === 90) return { x: 100 - p.y, y: p.x };
+  if (turn === 180) return { x: 100 - p.x, y: 100 - p.y };
+  if (turn === 270) return { x: p.y, y: 100 - p.x };
+  return p;
+}
+
+/** Where a pin (percent of the picture) shows on the framed map, or null when it's outside the framing. */
+export function toShown(s: Spot, crop?: MapCrop): Spot | null {
+  if (!crop) return { x: s.x, y: s.y };
+  const u = ((s.x - crop.x) / crop.w) * 100, v = ((s.y - crop.y) / crop.h) * 100;
+  if (u < -0.05 || u > 100.05 || v < -0.05 || v > 100.05) return null;
+  return turnPoint({ x: u, y: v }, crop.turn ?? 0);
+}
+
+/** The pin (percent of the picture) under a spot of the framed map. */
+export function fromShown(s: Spot, crop?: MapCrop): Spot {
+  if (!crop) return { x: s.x, y: s.y };
+  const p = turnPoint(s, (360 - (crop.turn ?? 0)) % 360);
+  return { x: crop.x + (p.x / 100) * crop.w, y: crop.y + (p.y / 100) * crop.h };
+}
+
+/** A box (percent of a picture) as it sits once the picture is turned `turn` degrees clockwise. */
+export function turnRect(r: Omit<MapCrop, 'turn'>, turn: number): Omit<MapCrop, 'turn'> {
+  if (turn === 90) return { x: 100 - (r.y + r.h), y: r.x, w: r.h, h: r.w };
+  if (turn === 180) return { x: 100 - (r.x + r.w), y: 100 - (r.y + r.h), w: r.w, h: r.h };
+  if (turn === 270) return { x: r.y, y: 100 - (r.x + r.w), w: r.h, h: r.w };
+  return { x: r.x, y: r.y, w: r.w, h: r.h };
 }
 
 /** A pin's spot, kept to the picture: two finite numbers, each 0 to 100. Anything else is no pin. */

@@ -130,3 +130,34 @@ test('a picture\'s framing is kept, and survives a reload', async ({ page }) => 
   await expect(page.locator('#entry-form .piece-frame img').first()).toHaveAttribute('style', style!);
   expect(errors, 'console errors while framing').toEqual([]);
 });
+
+test('a map can be trimmed and turned, and its pins stay on their places', async ({ page }) => {
+  const errors = watch(page);
+  // The map sample (signing in isn't needed there): the same framing view the Workshop's map editor opens.
+  await page.goto('/lab/map');
+  const pins = page.locator('[aria-roledescription="map"] button[aria-label="Old Wood Shrine"]');
+  await expect(pins).toBeAttached();
+  await page.getByRole('button', { name: 'Adjust framing' }).click();
+  const framer = page.getByRole('dialog', { name: 'Frame the map' });
+  const box = framer.locator('[aria-roledescription="framing box"]');
+  await expect(box).toHaveAttribute('aria-label', /100% wide and 100% tall/);
+  // Trim the top-left corner with the mouse (a finger on a phone sends the same pointer events).
+  // Once the dialog has finished rising into place.
+  await framer.locator('[data-handle="nw"]').hover();
+  const corner = (await framer.locator('[data-handle="nw"]').boundingBox())!;
+  await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(corner.x + 60, corner.y + 40, { steps: 6 });
+  await page.mouse.up();
+  await expect(box).not.toHaveAttribute('aria-label', /100% wide and 100% tall/);
+  await framer.getByRole('button', { name: 'Turn right' }).click();
+  await expect(framer).toContainText('turned 90°');
+  await shoot(page, 'map-framer');
+  await framer.getByRole('button', { name: 'Use this framing' }).click();
+  await expect(framer).toHaveCount(0);
+  await expect(page.locator('[data-lab-crop]')).toContainText('turned 90°');
+  // Old Wood Shrine is in the middle of the map, so it's still in the framing, on its place.
+  await expect(pins).toBeAttached();
+  await shoot(page, 'map-framed');
+  expect(errors, 'console errors while framing a map').toEqual([]);
+});

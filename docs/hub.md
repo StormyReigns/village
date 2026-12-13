@@ -122,6 +122,13 @@ Since 2026-11-12:
   ranks; after, its next card (within a few minutes) shows when the community list last changed. A withdrawn newest
   list moves the date back to the one before. Tests: two checks in `supabase/tests/schema-check.mjs`. **Run by Matt
   2026-12-12**; the live Unit tiers card now says "Updated Nov 20" (the newest submitted list).
+- **Map framing** (Matt, 2026-12-13; docs/blocks/world.md, "Framing the map"): 20261213000000 replaces `ship_setup` with the
+  20261129000000 version plus one part: a map Draft's `crop` ({ x, y, w, h, turn }, percent of the picture, turn 90/180/270)
+  is tidied like `cleanCrop` and kept on the Block's map; the whole picture unturned is dropped. Same `security definer`,
+  `search_path`, checks and revoke as before; no table, policy or RLS change. Moderators already save the framing directly,
+  so the site works before and after; until it runs, a Builder's published map Draft loses its framing. If 20261127/28/29
+  is ever rerun, rerun this after. Tests: two checks in `supabase/tests/setup-check.mjs`. Reviewed by the hub (this chat).
+  **Waits on Matt's run.**
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
