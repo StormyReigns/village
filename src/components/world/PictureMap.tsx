@@ -126,7 +126,7 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }
           <span className="font-bold text-ink">Showing {showing.length} of {places.length}: <button type="button" onClick={() => setOnly([])} className="underline underline-offset-2">show all</button></span>
         ) : <span>Tap a pin to see the place.</span>}
         {missing > 0 && (
-          <Link href={`/g/${ctx.gameId}/workshop?pins=${block.id}`} className="font-bold text-ink underline underline-offset-2">
+          <Link href={`/g/${ctx.gameId}/workshop?pins=${block.id}`} prefetch={false} className="font-bold text-ink underline underline-offset-2">
             {missing} not on the map yet: place {missing === 1 ? 'it' : 'them'}
           </Link>
         )}
