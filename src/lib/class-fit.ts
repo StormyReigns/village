@@ -8,12 +8,13 @@
 // never see any of this.
 
 import type { Block, EntryContent, Page, Route, StatDef, Tint } from '../data/pages/types.ts';
+import type { Frame } from './framing.ts';
 import { allStatDefs, entriesOf } from './fields.ts';
 import { bandOf, bandOrder, classShape } from './classes.ts';
 
 /** One entry of the other Block, as much as a card needs to show and link it. Routes it's on (none:
  *  every route), so a card can follow the route switcher. */
-export interface KinRow { id: string; name: string; icon?: string; stats: Record<string, number>; band?: string; spoiler?: boolean; routes?: Route[] }
+export interface KinRow { id: string; name: string; icon?: string; iconFrame?: Frame; stats: Record<string, number>; band?: string; spoiler?: boolean; routes?: Route[] }
 
 /** What a card on this Page gets about the other side. */
 export interface Kin {
@@ -61,7 +62,7 @@ export function classKin(game: string, pages: Page[], page: Page): Kin[] {
       out.push({
         game, forBlock: here.id, side: here.type === 'characters' ? 'classes' : 'units', page: p.id, block: b.id, title: b.title, tint: p.tint, defs,
         bands: here.type === 'characters' ? bandOrder(classes.entries, shape.band, shape.choices) : [],
-        rows: entriesOf(b).map((e) => ({ id: e.id, name: e.name, icon: e.icon, stats: statsOf(e, defs), spoiler: e.spoiler, routes: e.routes?.length ? e.routes : undefined,
+        rows: entriesOf(b).map((e) => ({ id: e.id, name: e.name, icon: e.icon, iconFrame: e.iconFrame, stats: statsOf(e, defs), spoiler: e.spoiler, routes: e.routes?.length ? e.routes : undefined,
           band: here.type === 'characters' ? bandOf(e, shape.band) || undefined : undefined }))
           .filter((r) => Object.keys(r.stats).length >= MIN_SHARED),
       });

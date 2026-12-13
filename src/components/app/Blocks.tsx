@@ -306,7 +306,7 @@ function Portrait({ e, color, symbol, note, strong, onOpen, recruited, onRecruit
   return (
     <div className="flex flex-col items-center gap-1 text-center">
       <button onClick={onOpen} aria-label={e.name} className="group w-full">
-        <Piece size="fill" color={color} image={e.icon} className="transition-transform group-hover:-translate-y-0.5"><PieceMark e={e} symbol={symbol} /></Piece>
+        <Piece size="fill" color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5"><PieceMark e={e} symbol={symbol} /></Piece>
       </button>
       <span className="flex w-full items-center justify-center gap-1">
         {onRecruit && (
@@ -327,7 +327,7 @@ function Slot({ e, color, symbol, filter, onOpen }: { e: Entry; color: string; s
   const kind = filter ? e.categories[filter] : undefined;
   return (
     <button onClick={onOpen} className="group flex w-full flex-col items-center gap-1 text-center">
-      <Piece size="fill" color={color} image={e.icon} className="transition-transform group-hover:-translate-y-0.5"><PieceMark e={e} symbol={symbol} /></Piece>
+      <Piece size="fill" color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5"><PieceMark e={e} symbol={symbol} /></Piece>
       <span className="line-clamp-2 text-xs font-bold leading-tight">{e.name}</span>
       {kind && <span className="-mt-0.5 text-[11px] leading-tight text-muted">{kind}</span>}
     </button>

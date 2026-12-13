@@ -1527,7 +1527,7 @@ function groupsOf(b: Page['blocks'][number], list: Entry[]) {
 function RowPiece({ entry, block, color, done }: { entry: Entry; block: Page['blocks'][number]; color: string; done: boolean }) {
   const symbol = symbolFor(entry, block);
   const inner = done && entry.icon ? null : symbol ? <BlockIcon name={symbol} size={8} strokeWidth={2.6} /> : initials(entry.name) || <BlockIcon name={block.icon} size={8} />;
-  return <Piece size={38} color={color} outline={!done} image={done ? entry.icon : undefined}>{inner}</Piece>;
+  return <Piece size={38} color={color} outline={!done} image={done ? entry.icon : undefined} frame={done ? entry.iconFrame : undefined}>{inner}</Piece>;
 }
 
 /**

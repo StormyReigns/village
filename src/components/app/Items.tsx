@@ -13,6 +13,7 @@ import { byStat, heatFill, statFacts, statAbbr } from '@/lib/stats';
 import { allStatDefs, besideText, chartDefs, isCategory, shownFields, tileFields, toggleOptions, valueOf } from '@/lib/fields';
 import { densityFor, foldSmall, groupOrder, standouts, type Density } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
+import { frameStyle } from '@/lib/framing';
 import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
 import { FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
@@ -338,6 +339,15 @@ function GotMark({ size = 20 }: { size?: number }) {
  * (no piece: Matt, 2026-11-15, pieces belong to cards and the full view), else its initials.
  */
 function Glyph({ e, block, color, px }: { e: Entry; block: TileBlock; color: string; px: number }) {
+  if (e.icon && e.iconFrame) {
+    // A framed picture keeps its framing in the small square too (src/lib/framing.ts).
+    return (
+      <span className="relative shrink-0 overflow-hidden rounded-md" style={{ width: px, height: px }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small uploaded picture */}
+        <img src={e.icon} alt="" loading="lazy" style={frameStyle(e.iconFrame, 1)} />
+      </span>
+    );
+  }
   // eslint-disable-next-line @next/next/no-img-element -- a small uploaded picture, already sized
   if (e.icon) return <img src={e.icon} alt="" loading="lazy" className="shrink-0 rounded-md object-cover" style={{ width: px, height: px }} />;
   const symbol = symbolFor(e, block);
@@ -475,7 +485,7 @@ export function ItemTile({ e, block, among, color, got, route, hide, badge, lead
         {badge !== undefined && <span className="flex h-5 items-center">
           {badge && <span className="rounded-full px-2 text-[11px] font-bold leading-5" style={{ background: `color-mix(in srgb, ${color} 16%, var(--card))`, color: wordColor(color) }}>{badge}</span>}
         </span>}
-        <Piece size={72} color={color} image={e.icon}><Mark e={e} block={block} px={72} big /></Piece>
+        <Piece size={72} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={72} big /></Piece>
         {/* Got it sits by the name, clear of the item's piece (pieces never touch). */}
         <span className="line-clamp-2 w-full text-[13px] font-bold leading-tight">{got && <span className="mr-1 inline-block align-[-3px]"><GotMark size={14} /></span>}{e.name}</span>
         <span className="w-full min-w-0"><TileBits e={e} block={block} among={among} color={color} route={route} hide={hide} lead={lead} /></span>
@@ -492,7 +502,7 @@ function Row({ e, block, among, color, first, got, route, hide, onOpen }: { e: E
   return (
     <li className={first ? '' : 'border-t border-line'}>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-card-2">
-        <Piece size={46} color={color} image={e.icon}><Mark e={e} block={block} px={46} /></Piece>
+        <Piece size={46} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={46} /></Piece>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="flex items-center gap-2">
             <span className="truncate font-bold">{e.name}</span>

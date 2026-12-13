@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { PIECE_MASK, PIECE_PATH, PIECE_SPOT, PIECE_VIEWBOX as V, SNAP_PATHS } from '@/lib/piece';
 import { CUTOUT_WORD_FROM, PIECE_CUTOUT_PATH, PIECE_CUTOUT_SMALL_PATH } from '@/lib/piece-cutout';
 import { PIXEL_PIECES } from '@/lib/piece-pixel';
+import { frameStyle, type Frame } from '@/lib/framing';
 
 // The Village piece, the one shape of the brand (rules in CLAUDE.md, "Brand rules").
 // Works in server and client components: no hooks, no clip masks, no ids.
@@ -55,7 +56,7 @@ export const pieceHeight = (size: number) => Math.round(size * ASPECT * 10) / 10
  * styles show one (px-hide, px-only), so pieces need no idea which skin is on. In the Fantasy skin
  * (docs/skins-fantasy.md) a solid piece is cut as a gem: facets drawn over it (fx-only) and a glow in its color.
  */
-export function Piece({ size, color = 'var(--ink)', outline = false, glitch = false, snap = false, ink = 'var(--ink)', image, label, className = '', style, children }: {
+export function Piece({ size, color = 'var(--ink)', outline = false, glitch = false, snap = false, ink = 'var(--ink)', image, frame, label, className = '', style, children }: {
   size: number | 'fill';
   color?: string;
   outline?: boolean;
@@ -65,6 +66,8 @@ export function Piece({ size, color = 'var(--ink)', outline = false, glitch = fa
   snap?: boolean;
   ink?: string;
   image?: string;
+  /** How the picture sits in the shape (src/lib/framing.ts). None: centered, filling the piece. */
+  frame?: Frame;
   /** Read out instead of the picture, when the piece means something on its own. */
   label?: string;
   className?: string;
@@ -134,10 +137,20 @@ export function Piece({ size, color = 'var(--ink)', outline = false, glitch = fa
           )}
         </g>
       </svg>
-      {image && (
+      {image && !frame && (
         // eslint-disable-next-line @next/next/no-img-element -- community pictures, sized small
         <img {...pieceImage(image, size)} alt="" decoding="async" loading={size !== 'fill' && size <= 64 ? 'lazy' : undefined} className="absolute inset-0 size-full object-cover"
           style={{ maskImage: maskFor(px.cols), WebkitMaskImage: maskFor(px.cols), maskSize: '100% 100%', WebkitMaskSize: '100% 100%' }} />
+      )}
+      {image && frame && (
+        // Framed: the shape clips a box, and the picture sits in it where its framing says, so the same
+        // framing suits every skin's shape (the focal point stays in the middle).
+        <span className="piece-frame absolute inset-0 overflow-hidden"
+          style={{ maskImage: maskFor(px.cols), WebkitMaskImage: maskFor(px.cols), maskSize: '100% 100%', WebkitMaskSize: '100% 100%' }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- community pictures, sized small */}
+          <img {...pieceImage(image, typeof size === 'number' ? Math.round(size * Math.max(1, frame.zoom)) : size)} alt="" decoding="async" draggable={false}
+            loading={size !== 'fill' && size <= 64 ? 'lazy' : undefined} style={frameStyle(frame, V.width / V.height)} />
+        </span>
       )}
       {/* The Fantasy skin's gem facets, cut to the piece's shape by its stylesheet. */}
       {!outline && !image && !cutout && <span aria-hidden="true" className="fx-only piece-gem pointer-events-none absolute inset-0" />}

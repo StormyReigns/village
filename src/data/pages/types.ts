@@ -116,6 +116,9 @@ export interface Entry {
   name: string;
   /** A picture, once uploads exist. Until then the tile shows initials. */
   icon?: string;
+  /** How the picture sits in its shape: focal point, zoom, turn and fit, kept beside the original
+   *  (src/lib/framing.ts). None: centered, filling the shape. */
+  iconFrame?: import('../../lib/framing.ts').Frame;
   description?: string;
   sections: Section[];
   /** Filter values, keyed by the Block's filter names, e.g. { Group: 'Fiery Mane' }. */

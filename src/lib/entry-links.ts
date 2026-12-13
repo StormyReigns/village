@@ -7,6 +7,7 @@
 // ("Used to make"). Nobody types both sides.
 
 import type { Block, Entry, EntryContent, FieldDef, Page, Route, Tint } from '../data/pages/types.ts';
+import type { Frame } from './framing.ts';
 import { FROM, LEADS_TO, MADE_FROM, UPGRADES_TO, entriesOf, listItems, shownFields, spotOf } from './fields.ts';
 
 type BlockEntry = Entry;
@@ -79,7 +80,7 @@ export const linesOf = (items: Linked[]) => items.map((i) => (i.note ? `${i.name
 // ---- Across Blocks and Pages (worked out on the server, handed to the cards) ----
 
 /** One entry of another Block, as much as a card needs to show and open it. */
-export interface LinkRow { name: string; href: string; icon?: string; routes?: Route[]; /** The entry's id in its Block, for marks like an item's Got it. */ id?: string }
+export interface LinkRow { name: string; href: string; icon?: string; iconFrame?: Frame; routes?: Route[]; /** The entry's id in its Block, for marks like an item's Got it. */ id?: string }
 
 /** A Block that links on this Page point at, with its entries (spoilers and band headers left out). */
 export interface LinkTarget { title: string; tint: Tint; rows: LinkRow[]; /** The Block's type: Items have Got it marks. */ type?: Block['type'] }
@@ -118,7 +119,7 @@ function awayFields(pages: Page[]): (Placed & { f: FieldDef })[] {
  */
 export function blockLinks(pages: Page[], page: Page, href: (p: Page, b: Block, e: BlockEntry) => string): BlockLinks {
   const all = pages.flatMap((p) => p.blocks.map((b) => ({ p, b })));
-  const rowOf = (x: Placed, e: BlockEntry): LinkRow => ({ name: e.name, id: e.id, href: href(x.p, x.b, e), ...(e.icon ? { icon: e.icon } : {}), ...(e.routes?.length ? { routes: e.routes } : {}) });
+  const rowOf = (x: Placed, e: BlockEntry): LinkRow => ({ name: e.name, id: e.id, href: href(x.p, x.b, e), ...(e.icon ? { icon: e.icon, ...(e.iconFrame ? { iconFrame: e.iconFrame } : {}) } : {}), ...(e.routes?.length ? { routes: e.routes } : {}) });
   const seen = (b: Block) => entriesOf(b).filter((e) => !e.spoiler);
   const away = awayFields(pages);
 

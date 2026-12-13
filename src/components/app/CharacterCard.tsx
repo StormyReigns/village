@@ -121,7 +121,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
     <article className="relative min-w-0">
       {sample && <span className="absolute right-0 top-0 rounded-full bg-card-2 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">Sample</span>}
       <div className="relative flex w-fit">
-        <Piece size={size} color={portrait} image={entry.icon}>
+        <Piece size={size} color={portrait} image={entry.icon} frame={entry.iconFrame}>
           {entry.icon ? null : symbol ? <BlockIcon name={symbol} size={Math.round(size * 0.2)} strokeWidth={2.4} /> : initials(entry.name) || <BlockIcon name={block.icon} size={Math.round(size * 0.2)} />}
         </Piece>
         {/* The community tier: a big letter on the portrait's corner, when Set up has it on. The sample shows a

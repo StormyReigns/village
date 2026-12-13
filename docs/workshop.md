@@ -125,3 +125,28 @@ nothing in it yet can become another type: Characters, Items, Classes, Guides, C
 - Set up for a fields Block is a separate step after adding. Starting from the type's usual fields
   keeps that short for most Builders.
 - The Workshop hides Tier list Blocks (nothing to edit there), so a new one shows in the app only.
+
+## Framing a picture (2026-12-12)
+
+Matt: some Class pictures were cut off by the piece's shape. Now a picture can be framed:
+- **The framing view** (`workshop/Framer.tsx`) opens right after an upload, and from "Adjust framing" beside
+  any picture in the entry form (anyone who can edit the entry, no new upload). It shows the picture in the
+  entry's own shape, in the page's skin, with the part the shape cuts off faint around it, and small
+  previews in both shapes a skin can cut it to (Clean and Fantasy: the smooth piece; Pixel: the stepped one).
+  Drag to move (one finger), pinch or scroll to zoom, a zoom slider, a turn slider with 90° buttons, Reset,
+  and "Fit whole image" (the whole picture inside the shape, with room around). Built on plain pointer
+  events, no library, so it works the same with a mouse and on phones.
+- **Kept as settings, not a cut file**: the original upload stays as it is, and the entry keeps
+  `iconFrame` beside `icon`: the focal point (x, y, percent across and down the picture), zoom, turn, fit
+  (cover or contain) and the picture's aspect, so sizes can be worked out before it loads
+  (`src/lib/framing.ts`, tested). The focal point always sits in the middle of the shape, so the same
+  framing suits every skin's shape. Centered framing isn't kept, so pictures nobody framed look exactly
+  as before. A reframe shows in the Draft's changes as "Picture framing".
+- **Drawn the same way everywhere**: `Piece` takes `frame` (every entry picture: cards, tiles, rows,
+  links, class fits, tier lists, parties, the Workshop), Items' small squares, share pictures (sharp places
+  the picture by the same math before cutting the piece, `pictureData` in `og-card.tsx`), and "Copy as
+  image", which copies the page as drawn. No database change: entry content keeps whatever keys it has.
+- **Map pins** were checked at the same time: they're already kept as percentages of the map picture
+  (`cleanSpot` in `src/lib/world-map.ts`), not pixels.
+- The smoke test frames Diviner (Fit whole image, turned 90°) and checks the framing is still there after
+  a reload, through the unsent Draft kept on the device.

@@ -195,7 +195,7 @@ function Tile({ e, sub, color, routes, onOpen }: { e: Entry; sub: string; color:
     <li className="min-w-0">
       <button type="button" onClick={onOpen} className="group grid w-full justify-items-center gap-1 rounded-2xl p-1.5 text-center hover:bg-card-2">
         <span className="transition group-hover:-translate-y-0.5">
-          <Piece size={56} color={color} image={e.icon}>{e.icon ? null : initials(e.name)}</Piece>
+          <Piece size={56} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</Piece>
         </span>
         <span className="line-clamp-2 w-full text-xs font-bold leading-tight">{e.name}</span>
         {/* Skill ranks are the tile's answer ("can she take it?"), so they get room for three skills on a phone. */}
@@ -211,7 +211,7 @@ function Row({ e, sub, color, first, routes, tag, onOpen }: { e: Entry; sub: str
   return (
     <li className={first ? '' : 'border-t border-line'}>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-card-2">
-        <Piece size={44} color={color} image={e.icon}>{e.icon ? null : initials(e.name)}</Piece>
+        <Piece size={44} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</Piece>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2">
             <span className="truncate font-bold">{e.name}</span>

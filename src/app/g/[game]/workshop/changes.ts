@@ -19,6 +19,11 @@ export function changesBetween(before: EntryContent | undefined, after: EntryCon
 
   add('Name', before?.name, after.name);
   if ((before?.icon ?? '') !== (after.icon ?? '')) out.push({ label: 'Picture', before: before?.icon ? 'A picture' : undefined, after: after.icon ? (before?.icon ? 'A new picture' : 'A picture') : undefined });
+  // The same picture, framed differently (src/lib/framing.ts).
+  else if (after.icon && JSON.stringify(before?.iconFrame ?? null) !== JSON.stringify(after.iconFrame ?? null)) {
+    const say = (f?: { fit: string }) => (!f ? 'Centered' : f.fit === 'contain' ? 'Whole picture, fitted' : 'Framed');
+    out.push({ label: 'Picture framing', before: say(before?.iconFrame), after: say(after.iconFrame) });
+  }
   add(block.statName ?? 'Key fact', before?.stat, after.stat);
   // Characters and Items can have several charts (Base stats, Growths), each with its own stats.
   for (const d of block.type === 'characters' || block.type === 'items' || block.type === 'classes' ? allStatDefs(block) : block.stats ?? []) add(d.label, before?.stats?.[d.key]?.toString(), after.stats?.[d.key]?.toString());

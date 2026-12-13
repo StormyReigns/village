@@ -207,7 +207,7 @@ function Strip({ block, list, cur, color, onPick }: { block: Block; list: Entry[
             <li key={e.id} className="shrink-0">
               <button type="button" onClick={() => onPick(e)} aria-current={on} aria-label={e.name} className="group flex w-14 flex-col items-center gap-1">
                 <span className={'rounded-lg p-0.5 transition ' + (on ? 'bg-signal' : 'group-hover:-translate-y-0.5')}>
-                  <Piece size={46} color={color} image={e.icon}><Mark e={e} block={block} px={46} /></Piece>
+                  <Piece size={46} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={46} /></Piece>
                 </span>
                 <span className={'w-full truncate text-center text-[11px] leading-tight ' + (on ? 'font-bold text-ink' : 'text-muted')}>{e.name}</span>
               </button>
@@ -316,7 +316,7 @@ function Row({ e, block, color, first, onOpen, recruited }: { e: Entry; block: B
   return (
     <li className={first ? '' : 'border-t border-line'}>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-card-2">
-        <Piece size={46} color={color} image={e.icon}><Mark e={e} block={block} px={46} /></Piece>
+        <Piece size={46} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={46} /></Piece>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className="truncate font-bold">{e.name}</span>

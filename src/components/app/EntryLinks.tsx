@@ -54,7 +54,7 @@ export function LinkChip({ name, note, row, color, amounts = false }: { name: st
   const text = amounts ? amountText(note) : note;
   const inner = (
     <>
-      <Piece size={34} color={color} image={row?.icon}>{row?.icon ? null : initials(name)}</Piece>
+      <Piece size={34} color={color} image={row?.icon} frame={row?.iconFrame}>{row?.icon ? null : initials(name)}</Piece>
       <span className="grid text-left leading-tight"><span className="text-sm font-bold">{name}</span>{text && <span className="text-xs text-muted">{text}</span>}</span>
     </>
   );

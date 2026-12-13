@@ -124,7 +124,7 @@ export function EntryIcon({ entry, block, size = 'md', color }: {
   const px = size === 'lg' ? 136 : size === 'sm' ? 46 : 64;
   const symbol = symbolFor(entry, block);
   return (
-    <Piece size={px} color={color ?? colorFor(Object.values(entry.categories)[0] ?? block.title)} image={entry.icon}>
+    <Piece size={px} color={color ?? colorFor(Object.values(entry.categories)[0] ?? block.title)} image={entry.icon} frame={entry.iconFrame}>
       {entry.icon ? null : symbol ? <BlockIcon name={symbol} size={Math.round(px * 0.2)} strokeWidth={2.4} />
         : initials(entry.name) || <BlockIcon name={block.icon} size={Math.round(px * 0.2)} />}
     </Piece>

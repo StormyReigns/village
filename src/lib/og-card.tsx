@@ -10,6 +10,7 @@ import { PIECE_PATH, PIECE_SPOT, PIECE_VIEWBOX as V } from './piece';
 import { PIECE_CUTOUT_PATH } from './piece-cutout';
 import { OG_ICONS } from './og-icons';
 import { metalGradient, metalOf } from './rank-colors';
+import { frameBox, type Frame } from './framing';
 
 // The picture Discord (and Messages, Slack...) shows under a shared link: a bold poster in
 // the Page's color with a big faint piece behind it and the Village mark. Discord shows it about a
@@ -64,7 +65,7 @@ const pictureHosts = () => [process.env.NEXT_PUBLIC_SUPABASE_URL].flatMap((u) =>
 
 /** An entry's picture cut to the piece's outline, on white, as a PNG next/og can draw; or null
  *  (the piece shows initials instead). next/og can't clip, so sharp does the cutting. */
-export async function pictureData(url: string | undefined, width = 560, wait = 4000): Promise<string | null> {
+export async function pictureData(url: string | undefined, width = 560, wait = 4000, frame?: Frame): Promise<string | null> {
   if (!url) return null;
   try {
     const u = new URL(url);
@@ -73,8 +74,11 @@ export async function pictureData(url: string | undefined, width = 560, wait = 4
     if (!res.ok || Number(res.headers.get('content-length') ?? 0) > 8_000_000) return null;
     const height = Math.round(width * V.height / V.width);
     const outline = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${VIEWBOX}"><path d="${PIECE_PATH}" fill="#fff"/></svg>`);
-    const png = await sharp(Buffer.from(await res.arrayBuffer()))
-      .resize({ width, height, fit: 'cover', position: 'top' })
+    const original = Buffer.from(await res.arrayBuffer());
+    // Framed (src/lib/framing.ts): the picture placed, zoomed and turned in the piece's box the same way
+    // the app does it, drawn as a small SVG; else centered at the top, as before.
+    const placed = frame ? await framedPicture(original, frame, width, height) : await sharp(original).resize({ width, height, fit: 'cover', position: 'top' }).toBuffer();
+    const png = await sharp(placed)
       .flatten({ background: '#ffffff' })
       .composite([{ input: outline, blend: 'dest-in' }])
       .png().toBuffer();
@@ -82,6 +86,17 @@ export async function pictureData(url: string | undefined, width = 560, wait = 4
   } catch {
     return null;
   }
+}
+
+/** A picture placed in a width by height box by its framing, on white (the piece's shape is cut after). */
+async function framedPicture(original: Buffer, frame: Frame, width: number, height: number): Promise<Buffer> {
+  const b = frameBox(frame, width / height);
+  const [x, y, w, h] = [b.left * width / 100, b.top * height / 100, b.width * width / 100, b.height * height / 100];
+  // Shrunk first, so the SVG stays small: never more than twice the size it's drawn at.
+  const src = await sharp(original).resize({ width: Math.max(1, Math.round(Math.min(w * 2, 2400))), withoutEnlargement: true }).png().toBuffer();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#fff"/>`
+    + `<g transform="rotate(${frame.rotate} ${width / 2} ${height / 2})"><image href="data:image/png;base64,${src.toString('base64')}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/></g></svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
 }
 
 /** One of the app's symbols (a weapon type, a faction), as plain SVG for next/og. */

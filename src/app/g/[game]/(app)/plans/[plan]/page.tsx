@@ -78,7 +78,7 @@ async function Loaded({ params }: { params: Params }) {
             {members.map(({ unit, classes, gear }) => (
               <li key={unit.id} className="flex gap-3 px-3 py-3">
                 <Link href={cardOf(roster.page.id, roster.block.id, unit.id)} aria-label={`Open ${unit.name}`} className="shrink-0">
-                  <Piece size={48} color={unitColor} image={unit.icon}><Mark e={unit} block={roster.block} px={48} /></Piece>
+                  <Piece size={48} color={unitColor} image={unit.icon} frame={unit.iconFrame}><Mark e={unit} block={roster.block} px={48} /></Piece>
                 </Link>
                 <div className="min-w-0 flex-1">
                   <Link href={cardOf(roster.page.id, roster.block.id, unit.id)} className="font-bold leading-tight hover:underline">{unit.name}</Link>

@@ -58,7 +58,7 @@ function Heading({ children, color }: { children: React.ReactNode; color: string
 
 /** The other side's entry as a small piece, in its own Page's color (a class is indigo on a unit's card). */
 function Mini({ r, kin }: { r: KinRow; kin: Kin }) {
-  return <Piece size={36} color={`var(--${kin.tint})`} image={r.icon}>{r.icon ? null : initials(r.name)}</Piece>;
+  return <Piece size={36} color={`var(--${kin.tint})`} image={r.icon} frame={r.iconFrame}>{r.icon ? null : initials(r.name)}</Piece>;
 }
 
 /** On a unit's card: "Classes for Fabio", a band at a time, by their strengths or by one stat. */

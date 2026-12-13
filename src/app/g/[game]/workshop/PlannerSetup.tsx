@@ -254,7 +254,7 @@ function Preview({ setup, roster, classes, itemBlocks, tint }: { setup: PlanSetu
               return (
                 <li key={e.id} className="flex items-center gap-3 px-3 py-2.5">
                   {step.kind === 'recruit' ? <Piece size={44} outline>{initials(e.name)}</Piece>
-                    : <Piece size={44} color={color} image={e.icon}>{e.icon ? null : initials(e.name)}</Piece>}
+                    : <Piece size={44} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</Piece>}
                   <span className="min-w-0">
                     <span className="block font-bold leading-tight">{e.name}</span>
                     {step.text && <span className="mt-0.5 block text-sm leading-snug text-muted">{STEP_LABEL[step.kind] && <span className="font-bold text-ink">{STEP_LABEL[step.kind]}: </span>}{step.text}</span>}

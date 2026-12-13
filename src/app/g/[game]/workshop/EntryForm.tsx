@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { cleanFrame } from '@/lib/framing';
 import { CircleHelp, Plus, Search, Trash2 } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page, Route, Section } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
@@ -102,6 +103,8 @@ function clean(c: EntryContent): EntryContent {
     ...c,
     name: c.name.trim(),
     icon: t(c.icon),
+    // How the picture sits in its shape, only with a picture, and none when it's centered.
+    iconFrame: t(c.icon) ? cleanFrame(c.iconFrame) : undefined,
     description: t(c.description),
     stat: t(c.stat),
     stats: c.stats && Object.keys(c.stats).length ? c.stats : undefined,
@@ -401,7 +404,8 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
         </label>
       )}
       {PICTURES.has(block.type) && (show('name') || show('icon')) && (
-        <PictureInput value={content.icon} name={content.name} symbol={symbolFor(content, block)} color={`var(--${page.tint})`} onChange={(icon) => set({ icon })}
+        <PictureInput value={content.icon} frame={content.iconFrame} name={content.name} symbol={symbolFor(content, block)} color={`var(--${page.tint})`}
+          onChange={(icon) => set({ icon, iconFrame: undefined })} onFrame={(iconFrame) => set({ iconFrame })}
           upload={me ? (file) => uploadPicture('guide-pictures', gameId, me.id, file, 512) : undefined} />
       )}
       {block.type === 'timeline' && show('order') && (

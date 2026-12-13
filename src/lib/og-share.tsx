@@ -1,5 +1,6 @@
 import 'server-only';
 import type { ReactNode } from 'react';
+import type { Frame } from './framing';
 import { ImageResponse } from 'next/og';
 import { cacheLife } from 'next/cache';
 import type { Entry } from '@/data/pages';
@@ -31,17 +32,17 @@ import type { Shade } from './shades';
 /** How long the pictures may take, all together, before the card draws without the slow ones. */
 const PICTURE_BUDGET = 2500;
 
-async function cachedThumb(url: string, width: number): Promise<string> {
+async function cachedThumb(url: string, width: number, frame?: Frame): Promise<string> {
   'use cache';
   cacheLife('days');
-  const data = await pictureData(url, width, PICTURE_BUDGET);
+  const data = await pictureData(url, width, PICTURE_BUDGET, frame);
   // Thrown, not cached: a picture that failed once is tried again next time.
   if (!data) throw new Error('no picture');
   return data;
 }
 
 /** An entry's picture cut to the piece, small, cached for days; or null. */
-export const thumb = (url: string | undefined, width: number) => (url ? cachedThumb(url, width).catch(() => null) : Promise.resolve(null));
+export const thumb = (url: string | undefined, width: number, frame?: Frame) => (url ? cachedThumb(url, width, frame).catch(() => null) : Promise.resolve(null));
 
 /** Waits for the pictures, but no longer than the budget: late ones come back as null. */
 function withBudget<T>(jobs: Promise<T | null>[], ms = PICTURE_BUDGET): Promise<(T | null)[]> {
@@ -73,7 +74,7 @@ async function entryCard(info: ShareInfo, updated?: string) {
   const entry = info.entry!;
   const type = Object.values(entry.categories)[0];
   // Who built it, on the bottom line: every share credits its builders and Village at once.
-  const [image, credits] = await Promise.all([entry.spoiler ? null : pictureData(entry.icon, 300, PICTURE_BUDGET), entryCredits(game.id, entry.ref?.card)]);
+  const [image, credits] = await Promise.all([entry.spoiler ? null : pictureData(entry.icon, 300, PICTURE_BUDGET, entry.iconFrame), entryCredits(game.id, entry.ref?.card)]);
   const by = builtByWords(credits) || undefined;
 
   // A ranked item without a picture (a weapon): its rank's color, its numbers labeled.
@@ -105,7 +106,7 @@ async function tierShare(info: ShareInfo, updated?: string) {
   // Only the pieces the card shows get pictures: at most 9 a row (the rest are "+N"), 5 rows.
   const used = t.rows.filter((r) => r.entries.length).slice(0, 5);
   const wanted = used.map((r) => r.entries.slice(0, r.entries.length > PER_ROW ? PER_ROW - 1 : PER_ROW).map((x) => x.entry));
-  const pics = await withBudget(wanted.flat().map((e) => thumb(e?.icon, 100)));
+  const pics = await withBudget(wanted.flat().map((e) => thumb(e?.icon, 100, e?.iconFrame)));
   let k = 0;
   const picOf = new Map<Entry, string | null>();
   for (const row of wanted) for (const e of row) { const p = pics[k++]; if (e) picOf.set(e, p); }
@@ -165,7 +166,7 @@ async function gridCard(info: ShareInfo, updated?: string) {
   const slots = few ? 5 : 14;
   const list = info.shown.slice(0, info.shown.length > slots ? slots - 1 : slots);
   const extra = info.shown.length - list.length;
-  const pics = await withBudget(list.map((e) => thumb(e.icon, size)));
+  const pics = await withBudget(list.map((e) => thumb(e.icon, size, e.iconFrame)));
   const h = Math.round(size * V.height / V.width);
   const cell = few ? 214 : 152;
   return frame(info, (
@@ -189,7 +190,7 @@ async function gridCard(info: ShareInfo, updated?: string) {
 async function rowsCard(info: ShareInfo, updated?: string) {
   const list = info.shown.slice(0, 8);
   const extra = info.shown.length - list.length;
-  const pics = await withBudget(list.map((e) => thumb(e.icon, 72)));
+  const pics = await withBudget(list.map((e) => thumb(e.icon, 72, e.iconFrame)));
   const numbered = info.block.type === 'guide' || info.block.type === 'timeline';
   return frame(info, (
     <div style={{ display: 'flex', flexWrap: 'wrap', marginTop: 26 }}>

@@ -100,3 +100,33 @@ test('the Look menu beside the game\'s name changes the look at once', async ({ 
   await expect(page.getByRole('group', { name: 'Look' })).toHaveCount(0);
   expect(errors, 'console errors switching the look').toEqual([]);
 });
+
+test('a picture\'s framing is kept, and survives a reload', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/workshop');
+  // A class with a picture (Diviner's full-body sprite was cut off by the shape: docs/workshop.md).
+  const row = page.locator('button[aria-label^="Fix Diviner"]');
+  await expect(row).toBeAttached();
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  await expect(page.locator('#entry-form')).toBeVisible();
+  const more = page.getByRole('button', { name: 'Edit other fields' });
+  if (await more.isVisible()) await more.click();
+  await page.getByRole('button', { name: 'Adjust framing' }).click();
+  const framer = page.getByRole('dialog', { name: /^Frame the picture/ });
+  await expect(framer.getByRole('slider', { name: 'Zoom' })).toBeVisible();
+  await framer.getByText('Fit whole image').click();
+  await framer.getByRole('button', { name: 'Turn 90 degrees right' }).click();
+  await shoot(page, 'framer');
+  await framer.getByRole('button', { name: 'Use this framing' }).click();
+  await expect(framer).toHaveCount(0);
+  const framed = page.locator('#entry-form .piece-frame img').first();
+  await expect(framed).toHaveAttribute('style', /rotate\(90deg\)/);
+  const style = await framed.getAttribute('style');
+
+  // Kept on this device as an unsent Draft (signing in comes at submit): it comes back after a reload.
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('#entry-form .piece-frame img').first()).toHaveAttribute('style', style!);
+  expect(errors, 'console errors while framing').toEqual([]);
+});

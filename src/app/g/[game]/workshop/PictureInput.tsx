@@ -1,19 +1,25 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ImagePlus, Trash2 } from 'lucide-react';
+import { Crop, ImagePlus, Trash2 } from 'lucide-react';
 import { Piece } from '@/components/Piece';
 import { BlockIcon } from '@/components/Icon';
 import { initials } from '@/components/app/entries';
 import { pictureUrl } from '@/components/app/Guides';
+import type { Frame } from '@/lib/framing';
+import { Framer } from './Framer';
 
 /**
  * An entry's picture: it fills the entry's piece everywhere in the app, in place of its
  * symbol or initials. Uploads go to the same public bucket as guide pictures (game/you/file),
- * redrawn small, and the entry keeps the picture's web address as its `icon`.
+ * redrawn small, and the entry keeps the picture's web address as its `icon`. Framing it (where it sits
+ * in the shape) opens right after an upload, and again from "Adjust framing"; it's kept as settings,
+ * `iconFrame`, so the picture itself is never cut (src/lib/framing.ts).
  */
-export function PictureInput({ value, name, symbol, color, upload, onChange, className = '' }: {
+export function PictureInput({ value, frame, name, symbol, color, upload, onChange, onFrame, className = '' }: {
   value?: string; name: string; color: string; className?: string;
+  frame?: Frame;
+  onFrame: (frame: Frame | undefined) => void;
   /** The group symbol the piece shows without a picture, as in the app. */
   symbol?: string;
   /** Missing until you're signed in. */
@@ -23,6 +29,7 @@ export function PictureInput({ value, name, symbol, color, upload, onChange, cla
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [framing, setFraming] = useState(false);
 
   const pick = async (f?: File) => {
     if (!f || !upload) return;
@@ -30,12 +37,12 @@ export function PictureInput({ value, name, symbol, color, upload, onChange, cla
     const res = await upload(f);
     setBusy(false);
     if (typeof res === 'string') setNote(res);
-    else onChange(pictureUrl(res.path));
+    else { onChange(pictureUrl(res.path)); setFraming(true); }
   };
 
   return (
     <div role="group" aria-labelledby="picture-label" className={'flex items-center gap-3 ' + className}>
-      <Piece size={64} color={color} image={value} outline={busy} ink={color}>{value ? null : symbol ? <BlockIcon name={symbol} size={13} strokeWidth={2.4} /> : initials(name) || null}</Piece>
+      <Piece size={64} color={color} image={value} frame={frame} outline={busy} ink={color}>{value ? null : symbol ? <BlockIcon name={symbol} size={13} strokeWidth={2.4} /> : initials(name) || null}</Piece>
       <div className="grid min-w-0 flex-1 gap-1">
         <span id="picture-label" className="text-sm font-bold">Picture <span className="font-normal text-muted">(optional)</span></span>
         <div className="flex flex-wrap items-center gap-2">
@@ -43,6 +50,12 @@ export function PictureInput({ value, name, symbol, color, upload, onChange, cla
             className="btn-quiet inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold disabled:opacity-50">
             <ImagePlus size={15} aria-hidden="true" /> {busy ? 'Uploading…' : value ? 'Replace' : 'Upload a picture'}
           </button>
+          {value && !busy && (
+            // Anyone who can edit the entry can reframe it, without uploading again.
+            <button type="button" onClick={() => setFraming(true)} className="btn-quiet inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold">
+              <Crop size={15} aria-hidden="true" /> Adjust framing
+            </button>
+          )}
           {value && !busy && (
             <button type="button" onClick={() => onChange(undefined)} className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-sm font-bold text-muted hover:text-berry">
               <Trash2 size={14} aria-hidden="true" /> Remove
@@ -53,6 +66,10 @@ export function PictureInput({ value, name, symbol, color, upload, onChange, cla
           {note || (upload ? 'A portrait or icon, cut to the piece. Game art is fine: say where it came from in Source.' : 'You can add a picture once you’re signed in.')}
         </span>
       </div>
+      {framing && value && (
+        <Framer src={value} frame={frame} color={color} name={name}
+          onDone={(f) => { onFrame(f); setFraming(false); }} onCancel={() => setFraming(false)} />
+      )}
       <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
     </div>
   );
