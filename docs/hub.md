@@ -128,7 +128,7 @@ Since 2026-11-12:
   `search_path`, checks and revoke as before; no table, policy or RLS change. Moderators already save the framing directly,
   so the site works before and after; until it runs, a Builder's published map Draft loses its framing. If 20261127/28/29
   is ever rerun, rerun this after. Tests: two checks in `supabase/tests/setup-check.mjs`. Reviewed by the hub (this chat).
-  **Waits on Matt's run.**
+  **Run by Matt 2026-12-13.**
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**

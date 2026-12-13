@@ -138,8 +138,8 @@ fall outside the box. Code: `src/app/g/[game]/workshop/MapFramer.tsx`; it can be
   pin on the world; a pin outside the box just doesn't show until the box takes it in again.
 - **Why no zoom or free turn**, unlike an entry's picture: a map is its own frame and players zoom it themselves;
   only trimming edges and righting a map on its side are needed.
-- Moderators save it with the map; a Builder's map Draft carries it, and publishing keeps it once
-  `20261213000000_map_framing.sql` has run (before that, a published Draft drops the framing). "What changes"
+- Moderators save it with the map; a Builder's map Draft carries it, and publishing keeps it
+  (`20261213000000_map_framing.sql`, run by Matt 2026-12-13). "What changes"
   says "Map framing".
 - A turned map is drawn with a CSS turn (only then). The 2026-11-14 iPhone note below is about big transformed
   pictures, so a turned map on an iPhone is still to check.
