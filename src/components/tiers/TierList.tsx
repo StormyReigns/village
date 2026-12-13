@@ -1,5 +1,6 @@
 'use client';
 
+import { ShareButton } from '@/components/ShareButton';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -99,7 +100,7 @@ function Board({ block, ranked, ctx }: { block: Block; ranked: Block; ctx: Block
       )}
       {sheetEntry && (
         <PieceSheet e={sheetEntry} ranked={ranked} tiers={tiers} counts={data.counts.get(sheetEntry.id)} c={community.get(sheetEntry.id)!} color={color}
-          gameId={ctx.gameId} blockKey={block.id} meId={data.me?.id} mine={tierOf(data.list, sheetEntry.id)}
+          gameId={ctx.gameId} blockKey={block.id} meId={data.me?.id} mine={tierOf(data.list, sheetEntry.id)} sharePath={entrySharePath(ctx.gameId, ctx.page, ranked, sheetEntry)}
           onClose={() => { setSheet(null); if (asked) { const url = new URL(window.location.href); url.searchParams.delete('t'); window.history.replaceState({ villageEntry: Boolean(window.history.state?.villageEntry) }, '', url); } }}
           onCard={() => { setSheet(null); set(`${block.id}.${sheetEntry.id}`); }}
           onPlace={(t) => { data.setList(place(data.list, sheetEntry.id, t)); setSheet(null); setTab('mine'); }} />
@@ -217,8 +218,8 @@ function HowItWorks({ empty, placed, signedIn, onMine }: { empty: boolean; place
 }
 
 /** A piece from the community list: its tier, how the lists split, and why people put it there. */
-function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId, mine, onClose, onCard, onPlace }: {
-  e: Entry; ranked: Block; tiers: Tier[]; counts?: Counts; c: Community; color: string; gameId: string; blockKey: string; meId?: string;
+function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId, mine, sharePath, onClose, onCard, onPlace }: {
+  e: Entry; ranked: Block; tiers: Tier[]; counts?: Counts; c: Community; color: string; gameId: string; blockKey: string; meId?: string; sharePath: string;
   mine: string | null; onClose: () => void; onCard: () => void; onPlace: (tier: string) => void;
 }) {
   const reasons = useReasons(gameId, blockKey, e.ref?.card);
@@ -231,7 +232,7 @@ function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={`${e.name} in the community tiers`} onClick={(ev) => ev.stopPropagation()}
+      <div role="dialog" data-capture aria-modal="true" aria-label={`${e.name} in the community tiers`} onClick={(ev) => ev.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-2 pt-5">
           <Piece size={52} color={color} image={e.icon}><Mark e={e} block={ranked} px={52} /></Piece>
@@ -239,7 +240,9 @@ function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId
             <h2 className="truncate text-xl font-extrabold leading-tight">{e.name}</h2>
             <p className="text-sm text-muted">{text ? <>Community tier: <span className="font-bold text-ink">{text}</span>{c.settled && <> · {c.lists} lists</>}</> : 'Nobody has placed it yet'}</p>
           </div>
-          <button type="button" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
+          {/* The unit's own link, and a picture of this sheet: its community tier, the spread and the reasons. */}
+          <ShareButton path={sharePath} title={e.name} what="unit" />
+          <button data-capture-hide type="button" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="grid min-h-0 gap-4 overflow-y-auto px-5 pb-5">
           {/* How the lists split; only once there are 5, like every opinion count. */}
@@ -250,7 +253,7 @@ function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId
               : reasons.length === 0 ? <p className="mt-1 text-sm text-muted">No reasons yet. Add one when you place it in your list.</p>
               : <ul className="mt-1 grid gap-1.5">{reasons.map((r) => <ReasonRow key={r.id} r={r} label={label(r.tier)} meId={meId} />)}</ul>}
           </section>
-          <div>
+          <div data-capture-hide>
             <p className="text-xs font-bold uppercase tracking-wide text-muted">{mine ? `In your list: ${label(mine)}. Move it to` : 'Put it in your list'}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {tiers.map((t) => (
@@ -259,7 +262,7 @@ function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId
               ))}
             </div>
           </div>
-          <button type="button" onClick={onCard} className="justify-self-start rounded-full px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Open {e.name}</button>
+          <button data-capture-hide type="button" onClick={onCard} className="justify-self-start rounded-full px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Open {e.name}</button>
         </div>
       </div>
     </div>
@@ -365,7 +368,7 @@ function ReasonRow({ r, label, meId }: { r: { id: string; text: string; mine: bo
         <span className="shrink-0 rounded-md bg-card px-1.5 text-xs font-extrabold ring-1 ring-line">{label}</span>
         <span className="min-w-0 flex-1 break-words">{r.text}</span>
         {r.mine ? <span className="shrink-0 text-xs text-muted">Yours</span> : meId && !note && (
-          <button type="button" onClick={() => setReporting(!reporting)} aria-label="Report this reason" aria-expanded={reporting}
+          <button data-capture-hide type="button" onClick={() => setReporting(!reporting)} aria-label="Report this reason" aria-expanded={reporting}
             className="grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card hover:text-ink"><Flag size={13} aria-hidden="true" /></button>
         )}
       </div>

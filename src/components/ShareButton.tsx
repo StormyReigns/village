@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Check, Download, ImageIcon, Link2, Share2, X } from 'lucide-react';
+import { Camera, Check, Download, Link2, Share2, X } from 'lucide-react';
 import { Tip } from './Tip';
 import { SkinPortal } from './SkinPortal';
 import { cardImagePath } from '@/lib/share-version';
@@ -43,34 +43,8 @@ export async function shareLink(path: string, title: string): Promise<'shared' |
 }
 
 /**
- * Shares a Block's or entry's card picture (docs/blocks/discord.md): on phones, the phone's share
- * menu with the picture as a file and the link as text; on computers, the picture copied, to paste
- * into Discord. Where neither works, the picture opens in a new tab. `png` is the picture, fetched
- * when the menu opened, so the phone's share call stays inside the tap.
- */
-async function shareImage(image: string, link: string, title: string, png: Blob | null, loading: Promise<Blob> | null): Promise<'shared' | 'copied' | 'opened'> {
-  const phone = window.matchMedia('(pointer: coarse)').matches;
-  if (phone && png && navigator.canShare) {
-    const file = new File([png], `${title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'village'}.png`, { type: 'image/png' });
-    if (navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], text: `${title} ${window.location.origin + link}` }); } catch { /* closed the share menu */ }
-      return 'shared';
-    }
-  }
-  if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-    try {
-      // The promise form works in Safari, which wants the write started inside the tap.
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png ?? loading ?? fetch(image).then((r) => r.blob()) })]);
-      return 'copied';
-    } catch { /* not allowed here: open it instead */ }
-  }
-  window.open(image, '_blank', 'noopener');
-  return 'opened';
-}
-
-/**
  * A small share button. Blocks and entries get a menu: their link (the phone's own share menu, or
- * copied on a computer) or their card picture. Other links share straight away. The link opens
+ * copied on a computer) or a picture of them (Copy as image). Other links share straight away. The link opens
  * straight to the Block or entry, and shows a preview card where it's pasted.
  */
 export function ShareButton({ path, title, what, tint = 'ink', className = '', quiet = false }: {
@@ -78,14 +52,19 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
   /** For lists of cards: small and borderless, and on computers it shows when you point at the card. */
   quiet?: boolean;
 }) {
-  const image = cardImagePath(path);
+  // Blocks and entries (/g/<game>/<page>/<item>) get the menu; other links share straight away.
+  const menu = cardImagePath(path) !== null;
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Near the bottom of the screen (a map place's sheet), the menu opens upward instead.
+  const [up, setUp] = useState(false);
+  // On a phone the menu is a sheet over the whole page, drawn outside the card: a card that slides (a map
+  // place's sheet) would otherwise carry it along, out of view.
+  const [sheet, setSheet] = useState(false);
+  const menuBox = useRef<HTMLDivElement>(null);
   const footer = useRef<Promise<CaptureFooter> | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const png = useRef<Blob | null>(null);
-  const loading = useRef<Promise<Blob> | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -97,23 +76,21 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    const onDown = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const onDown = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node) && !menuBox.current?.contains(e.target as Node)) setOpen(false); };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onDown);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown); };
   }, [open]);
 
   const toggle = async () => {
-    if (!image) {
+    if (!menu) {
       if ((await shareLink(path, title)) === 'copied') setToast('Link copied. Paste it in Discord or anywhere');
       return;
     }
     if (!open) {
-      // Fetch the picture now, so sharing it later happens right inside the tap.
-      png.current = null;
-      loading.current = fetch(image).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); });
-      loading.current.then((b) => { png.current = b; }).catch(() => { loading.current = null; });
-      // And the picture's footer (who built it, when it changed), and the capture code, ready for Copy as image.
+      setUp((box.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight - 220);
+      setSheet(!window.matchMedia('(min-width: 640px)').matches);
+      // The picture's footer (who built it, when it changed) and the capture code, ready for Copy as image.
       const fp = footerPath(path);
       footer.current = (fp ? fetch(fp).then((r) => (r.ok ? r.json() : null)) : Promise.resolve(null))
         .then((f) => ({ game: f?.game ?? '', builtBy: f?.builtBy ?? null, updated: f?.updated ?? null }))
@@ -126,11 +103,6 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
   const link = async () => {
     setOpen(false);
     if ((await shareLink(path, title)) === 'copied') setToast('Link copied. Paste it in Discord or anywhere');
-  };
-  const picture = async () => {
-    setOpen(false);
-    const done = await shareImage(image!, path, title, png.current, loading.current);
-    if (done === 'copied') setToast('Image copied. Paste it in Discord');
   };
 
   // Copy as image: a literal picture of the Block or entry around this button, as the page shows it.
@@ -172,7 +144,7 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
   const copied = Boolean(toast) && !busy && !toast?.startsWith('!');
   const choice = 'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-card-2 focus-visible:bg-card-2';
   const trigger = (
-    <button type="button" onClick={toggle} aria-label={`Share ${title}`} aria-expanded={image ? open : undefined} aria-haspopup={image ? 'dialog' : undefined}
+    <button type="button" onClick={toggle} aria-label={`Share ${title}`} aria-expanded={menu ? open : undefined} aria-haspopup={menu ? 'dialog' : undefined}
       className={(quiet ? 'grid size-7 place-items-center rounded-full transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 ' : 'grid size-8 place-items-center rounded-full ring-1 transition ') + (copied ? 'bg-leaf text-white ring-leaf opacity-100' : open ? 'text-ink ring-ink opacity-100' : quiet ? 'text-muted/70 hover:text-ink' : 'text-muted ring-line hover:text-ink hover:ring-ink')}>
       {copied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
     </button>
@@ -181,15 +153,13 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
   return (
     <div ref={box} data-capture-hide className={'relative shrink-0 ' + className}>
       {open ? trigger : <Tip text={`Share this ${what}. It shows a preview card where you paste it`} tint={tint}>{trigger}</Tip>}
-      {open && image && (
-        <>
-          {/* On a phone the menu is a sheet from the bottom over a dimmed page. */}
-          <div className="fixed inset-0 z-40 bg-ink/30 sm:hidden" aria-hidden="true" onClick={() => setOpen(false)} />
-          <div role="dialog" aria-label={`Share ${title}`}
-            className="pop rise fixed inset-x-0 bottom-0 z-50 rounded-t-[2rem] bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-10 sm:w-72 sm:rounded-2xl sm:p-2">
-            <div className="flex items-start gap-2 px-3 pb-1 pt-1 sm:pt-2">
+      {open && menu && (() => {
+        const list = (
+          <div ref={menuBox} role="dialog" aria-label={`Share ${title}`}
+            className={'pop rise bg-card text-ink ' + (sheet ? 'fixed inset-x-0 bottom-0 z-[97] rounded-t-[2rem] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]' : 'absolute right-0 z-50 w-72 rounded-2xl p-2 ' + (up ? 'bottom-10' : 'top-10'))}>
+            <div className={'flex items-start gap-2 px-3 pb-1 ' + (sheet ? 'pt-1' : 'pt-2')}>
               <p className="min-w-0 flex-1 truncate font-display text-lg leading-tight">Share {title}</p>
-              <button type="button" onClick={() => setOpen(false)} className="grid size-8 shrink-0 place-items-center rounded-full bg-card-2 sm:hidden" aria-label="Close"><X size={16} aria-hidden="true" /></button>
+              <button type="button" onClick={() => setOpen(false)} className={'grid size-8 shrink-0 place-items-center rounded-full bg-card-2' + (sheet ? '' : ' hidden')} aria-label="Close"><X size={16} aria-hidden="true" /></button>
             </div>
             <button type="button" onClick={link} className={choice}>
               <Link2 size={20} className="mt-0.5 shrink-0 text-sky" aria-hidden="true" />
@@ -199,13 +169,10 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
               {canCopyImage() ? <Camera size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" /> : <Download size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" />}
               <span><span className="block font-bold">{canCopyImage() ? 'Copy as image' : 'Download image'}</span><span className="block text-xs text-muted">A picture of it exactly as it looks here</span></span>
             </button>
-            <button type="button" onClick={picture} className={choice}>
-              <ImageIcon size={20} className="mt-0.5 shrink-0 text-plum" aria-hidden="true" />
-              <span><span className="block font-bold">Share card</span><span className="block text-xs text-muted">{phone ? 'Send the summary card to an app' : 'Copies the summary card, to paste in Discord'}</span></span>
-            </button>
           </div>
-        </>
-      )}
+        );
+        return sheet ? <SkinPortal><div className="fixed inset-0 z-[96] bg-ink/30" aria-hidden="true" onClick={() => setOpen(false)} />{list}</SkinPortal> : list;
+      })()}
       {/* Drawn over the whole page, so a card or sheet around the button can't clip or move it. */}
       {toast && <SkinPortal><span role="status" className={'pop fixed bottom-24 left-1/2 z-[95] w-max max-w-[min(90vw,32rem)] -translate-x-1/2 rounded-2xl px-4 py-2 text-center text-sm font-bold text-white shadow-lg sm:bottom-8 ' + (toast.startsWith('!') ? 'bg-berry' : 'bg-ink')}>{toast.replace(/^!/, '')}</span></SkinPortal>}
     </div>

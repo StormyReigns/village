@@ -1,5 +1,7 @@
 'use client';
 
+import { entrySharePath } from '@/components/shareVersions';
+import { ShareButton } from '@/components/ShareButton';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, ChevronRight, ChevronUp, X } from 'lucide-react';
@@ -123,32 +125,34 @@ export function PlaceSheet({ entry, block, ctx, clearKey, open, onOpenChange, on
           tray's full height while the tray slides down inside it, so only the tray takes taps:
           the map shows (and works) through the rest. */}
       <div ref={shell} className={'pointer-events-none fixed bottom-0 z-[90] ' +(lane ? '' : 'inset-x-0 mx-auto w-full max-w-xl')} style={lane ? { left: lane.left, width: lane.width } : undefined}>
-      <div role="dialog" aria-label={entry.name} aria-modal={open}
+      <div role="dialog" data-capture aria-label={entry.name} aria-modal={open}
         className={'pointer-events-auto flex max-h-[85dvh] flex-col rounded-t-[1.75rem] bg-card shadow-[0_-6px_24px_rgb(0_0_0/.22)] ring-1 ring-line '
           + (drag == null ? 'transition-transform duration-[260ms] ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none' : '')}
         style={{ transform: `translateY(${y})` }}>
         {/* The top: drag it, or tap it. */}
         <div ref={top} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { from.current = null; setDrag(null); }}
           className="shrink-0 cursor-grab touch-none select-none px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 active:cursor-grabbing">
-          <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line" aria-hidden="true" />
+          <div data-capture-hide className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line" aria-hidden="true" />
           <div className="flex items-center gap-3">
             {/* Cleared, like a checklist tick: the split outline until it's done. */}
-            <button type="button" onClick={() => { toggle(clearKey); setSnapped(true); }} role="checkbox" aria-checked={on} aria-label={`Cleared: ${entry.name}`} className="shrink-0">
+            <button data-capture-hide type="button" onClick={() => { toggle(clearKey); setSnapped(true); }} role="checkbox" aria-checked={on} aria-label={`Cleared: ${entry.name}`} className="shrink-0">
               <Piece size={44} color={`var(--${ctx.tint})`} outline={!on} snap={on && snapped}>{on ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : null}</Piece>
             </button>
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-lg leading-tight">{entry.name}</p>
               <p className="truncate text-xs text-muted">{[group, region, entry.stat, on ? 'Cleared' : null].filter(Boolean).join(' · ')}</p>
             </div>
-            <button type="button" onClick={() => onOpenChange(!open)} aria-label={open ? 'Tuck it away' : 'Show the whole place'} aria-expanded={open}
+            {/* This place's own link, and a picture of it (the whole place, even while the sheet is tucked away). */}
+            <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, entry)} title={entry.name} what="place" tint={ctx.tint} />
+            <button data-capture-hide type="button" onClick={() => onOpenChange(!open)} aria-label={open ? 'Tuck it away' : 'Show the whole place'} aria-expanded={open}
               className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line hover:ring-ink">
               <ChevronUp size={18} className={'transition-transform ' + (open ? 'rotate-180' : '')} aria-hidden="true" />
             </button>
-            <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><X size={18} aria-hidden="true" /></button>
+            <button data-capture-hide type="button" onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><X size={18} aria-hidden="true" /></button>
           </div>
         </div>
         {/* The whole place, scrolling on its own once it's all the way up. */}
-        <div ref={body} className={'thin-scroll min-h-0 flex-1 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] ' + (open ? 'overflow-y-auto' : 'overflow-hidden')}>
+        <div ref={body} data-capture-open className={'thin-scroll min-h-0 flex-1 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] ' + (open ? 'overflow-y-auto' : 'overflow-hidden')}>
           <EntryDetails entry={entry} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} />
           {here.length > 0 && (
             <>
@@ -168,8 +172,9 @@ export function PlaceSheet({ entry, block, ctx, clearKey, open, onOpenChange, on
               </ul>
             </>
           )}
-          <button type="button" onClick={onFull} className="btn-quiet mt-6 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">
-            Share or fix this place <ChevronRight size={15} aria-hidden="true" />
+          {/* The full card, where it can be fixed. Sharing is the button at the top now. */}
+          <button data-capture-hide type="button" onClick={onFull} className="btn-quiet mt-6 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">
+            Open the full card to fix it <ChevronRight size={15} aria-hidden="true" />
           </button>
         </div>
       </div>

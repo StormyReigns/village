@@ -213,9 +213,13 @@ great. What a shared link shows:
   `/embed/page|tiers|plans/…` (`src/lib/share-more.ts`). Linked from the head (`discordEmbedIcons` in
   `src/lib/site.ts`), since Next.js only writes meta and link tags there. Under 3,000 bytes; the Open
   Graph tags stay as the fallback.
-- **The share menu** on every Block and entry: "Copy link" (phones: "Share link"), "Copy as image" (phones,
-  and browsers that can't copy pictures: "Download image"), and "Share card" (the summary card picture: shared as
-  a file on phones, copied on computers, else opened in a new tab).
+- **The share menu** on every Block and entry: "Copy link" (phones: "Share link") and "Copy as image" (phones,
+  and browsers that can't copy pictures: "Download image"). "Share card" (the summary card picture as a file) was
+  taken out (Matt, 2026-12-12: "not useful"); the card still shows under every pasted link. Near the bottom of the
+  screen the menu opens upward; on a phone it's a sheet over the whole page, above any sheet the button sits in.
+  Every card that opens has one (audit 2026-12-12): a Block's header, entry panels, character cards, open guides,
+  Timeline entries, a map place's sheet, and a unit's sheet in a tier list. A map region's sheet has none: a
+  region is a group of places, with no address of its own.
 - **Copy as image** (Matt, 2026-12-12: "a full, literal picture of it"; `src/components/capture/capture.ts`, with
   modern-screenshot): the real component the page shows, in the current skin, copied into a hidden frame 800px
   wide that loads the site's own styles, so phones and computers make the same picture; drawn at 2x. The element

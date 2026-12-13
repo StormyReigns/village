@@ -156,8 +156,9 @@ Drafts, and the place form's "Where on the map".
 - 2026-11-09: the pin's card is now the place's tray (Matt): it slides up from the bottom of the
   screen showing only its top (name, group, region, level, Cleared); drag it up, tap it, or tap
   the pin again for the whole place (its details, videos, what's here), drag down to tuck it away
-  or further to close. The map stays usable while it peeks. "Share or fix this place" opens the
-  usual panel. Code: `src/components/world/PlaceSheet.tsx`.
+  or further to close. The map stays usable while it peeks. "Open the full card to fix it" opens the
+  usual panel. Code: `src/components/world/PlaceSheet.tsx`. 2026-12-12 (Matt): the sheet's top has its own
+  Share (Copy link, Copy as image of the whole place, even while it's tucked away; docs/blocks/discord.md).
 - 2026-11-14: the map picture is drawn at its size on screen (left, top, width, height), not moved
   and scaled with a CSS transform. Why: on Matt's phone the picture sometimes went blank and stayed
   blank through refreshes, a known iPhone Safari problem with big transformed pictures in rounded

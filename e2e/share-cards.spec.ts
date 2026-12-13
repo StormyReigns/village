@@ -95,3 +95,13 @@ test('Download image saves a real PNG where pictures can’t be copied', async (
   expect(bytes.subarray(1, 4).toString(), 'a PNG file').toBe('PNG');
   expect(bytes.length, 'PNG bytes').toBeGreaterThan(20_000);
 });
+
+test('a map place and a tier list piece have their own Share', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'once');
+  await page.goto('/g/fortunes-weave/world');
+  await page.locator('#dungeons-and-places button[aria-label="Collapsed Fort"]').first().dispatchEvent('click');
+  await page.getByRole('button', { name: 'Share Collapsed Fort' }).click();
+  await expect(page.getByRole('button', { name: 'Copy as image' })).toBeInViewport();
+  await page.goto('/g/fortunes-weave/units/unit-tiers?t=unit-tiers.eshmel');
+  await expect(page.getByRole('button', { name: 'Share Eshmel' })).toBeVisible();
+});
