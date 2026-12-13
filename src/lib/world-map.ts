@@ -5,7 +5,7 @@
 // `map` directly, and an entry's content is free-form), so everything that shows them reads
 // them through `mapOf` and `spotOf` here.
 
-import type { Block, BlockMap, EntryContent, MapCrop } from '../data/pages/types.ts';
+import type { Block, BlockMap, EntryContent, MapColor, MapCrop, MapLabel, MapLink, MapSpot, MapStraight, MapZone } from '../data/pages/types.ts';
 import { isPicturePath } from './guides.ts';
 
 /** Where map pictures live (supabase/migrations/20261110000000_world_map.sql). */
@@ -28,7 +28,13 @@ export function mapOf(block: Pick<Block, 'map'>): BlockMap | null {
   if (!whole(m.w) || !whole(m.h)) return null;
   const credit = typeof m.credit === 'string' ? m.credit.replace(/\s+/g, ' ').trim().slice(0, CREDIT_MAX) : '';
   const crop = cleanCrop(m.crop);
-  return { picture: m.picture, w: Math.round(m.w as number), h: Math.round(m.h as number), ...(credit ? { credit } : {}), ...(crop ? { crop } : {}) };
+  const straight = cleanStraight(m.straight);
+  const labels = cleanLabels(m.labels);
+  const zones = cleanZones(m.zones);
+  return {
+    picture: m.picture, w: Math.round(m.w as number), h: Math.round(m.h as number), ...(credit ? { credit } : {}),
+    ...(straight ? { straight } : {}), ...(crop ? { crop } : {}), ...(labels.length ? { labels } : {}), ...(zones.length ? { zones } : {}),
+  };
 }
 
 // ---------------------------------------------------------------- Framing the map
@@ -59,10 +65,11 @@ export function cleanCrop(c: unknown): MapCrop | undefined {
 /** The whole picture, as framing. */
 const WHOLE: MapCrop = { x: 0, y: 0, w: 100, h: 100 };
 
-/** The size the framed map shows at, in the picture's own pixels. */
-export function shownSize(map: Size & { crop?: MapCrop }): Size {
+/** The size the framed map shows at, in the picture's own pixels (the straightened copy's, when there is one). */
+export function shownSize(map: Size & { crop?: MapCrop; straight?: Pick<MapStraight, 'w' | 'h'> }): Size {
   const c = map.crop ?? WHOLE;
-  const w = Math.max(1, Math.round((c.w / 100) * map.w)), h = Math.max(1, Math.round((c.h / 100) * map.h));
+  const base = map.straight ?? map;
+  const w = Math.max(1, Math.round((c.w / 100) * base.w)), h = Math.max(1, Math.round((c.h / 100) * base.h));
   return c.turn === 90 || c.turn === 270 ? { w: h, h: w } : { w, h };
 }
 
@@ -245,3 +252,240 @@ export function groupsOf(places: Pick<EntryContent, 'categories'>[]): { name: st
 /** Whether a place shows with these groups picked (none picked: every place). '' is "No group". */
 export const inGroups = (e: Pick<EntryContent, 'categories'>, picked: string[]) =>
   !picked.length || picked.includes(e.categories[GROUP]?.trim() || '');
+
+// ---------------------------------------------------------------- Straightening
+// A map photographed lying on a table narrows as it goes away from the camera. A Builder drags four
+// handles onto the map's own corners, and the four-sided shape between them is made flat, a rectangle
+// (a perspective transform, or homography). The flat copy is saved beside the original (made once, in the
+// browser, by src/lib/straighten.ts), so every screen, share picture and "Copy as image" shows an ordinary
+// picture. Pins, labels and zones stay in percent of the original upload and go through the same math, so
+// moving a corner later never moves them off their places. Order: straighten, then trim, then turn.
+
+type M3 = [number, number, number, number, number, number, number, number, number];
+
+/** The transform from the unit square (0..1 each way) onto a four-sided shape (top left, top right, bottom
+ *  right, bottom left). Heckbert's square-to-quad mapping. */
+export function squareToQuad(q: readonly MapSpot[]): M3 {
+  const [p0, p1, p2, p3] = q;
+  const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
+  const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
+  const den = dx1 * dy2 - dx2 * dy1;
+  const g = den ? (dx3 * dy2 - dx2 * dy3) / den : 0, h = den ? (dx1 * dy3 - dx3 * dy1) / den : 0;
+  return [p1.x - p0.x + g * p1.x, p3.x - p0.x + h * p3.x, p0.x, p1.y - p0.y + g * p1.y, p3.y - p0.y + h * p3.y, p0.y, g, h, 1];
+}
+
+/** Applies a transform to a point; null when the point lies past the horizon (no sensible place). */
+export function applyM(m: M3, x: number, y: number): MapSpot | null {
+  const w = m[6] * x + m[7] * y + m[8];
+  if (!(w > 1e-9)) return null;
+  return { x: (m[0] * x + m[1] * y + m[2]) / w, y: (m[3] * x + m[4] * y + m[5]) / w };
+}
+
+/** The inverse transform. */
+export function invertM(m: M3): M3 {
+  const [a, b, c, d, e, f, g, h, i] = m;
+  const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+  const det = a * A + b * B + c * C || 1e-12;
+  const k = 1 / det;
+  return [A * k, -(b * i - c * h) * k, (b * f - c * e) * k, B * k, (a * i - c * g) * k, -(a * f - c * d) * k, C * k, -(a * h - b * g) * k, (a * e - b * d) * k];
+}
+
+/** Whether four corners make a sensible shape to flatten: each turn the same way (convex, not twisted) and
+ *  not too small. */
+export function goodQuad(q: readonly MapSpot[]): boolean {
+  if (q.length !== 4 || q.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return false;
+  let sign = 0, area = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+    if (Math.abs(cross) < 1e-6) return false;
+    if (sign && Math.sign(cross) !== sign) return false;
+    sign = Math.sign(cross);
+    area += a.x * b.y - b.x * a.y;
+  }
+  return sign > 0 && Math.abs(area / 2) >= 25; // at least 25 square percent (a fortieth of the picture)
+}
+
+/** The corners when nothing is straightened: the picture's own. */
+export const WHOLE_CORNERS: [MapSpot, MapSpot, MapSpot, MapSpot] = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
+
+/** The two ways between the original upload and its flat copy, both in percent. */
+export interface Straightener { toFlat: (p: MapSpot) => MapSpot | null; toOrig: (p: MapSpot) => MapSpot }
+const straighteners = new Map<string, Straightener>();
+export function straightener(corners: readonly MapSpot[]): Straightener {
+  const key = corners.map((p) => `${p.x},${p.y}`).join(';');
+  let s = straighteners.get(key);
+  if (!s) {
+    const m = squareToQuad(corners), inv = invertM(m);
+    s = {
+      toOrig: (p) => applyM(m, p.x / 100, p.y / 100) ?? { x: -1, y: -1 },
+      toFlat: (p) => { const u = applyM(inv, p.x, p.y); return u ? { x: u.x * 100, y: u.y * 100 } : null; },
+    };
+    if (straighteners.size > 50) straighteners.clear();
+    straighteners.set(key, s);
+  }
+  return s;
+}
+
+/**
+ * How wide the map really is for its height, guessed from where its corners are on a photo of size w × h.
+ * Zhang and He's whiteboard method: it works out the camera's focal length from the four corners (taking the
+ * middle of the photo as where the camera points), then the rectangle's true sides. When the photo is taken
+ * straight on (no slant to work from) it falls back to the average lengths of the sides.
+ */
+export function guessRatio(corners: readonly MapSpot[], w: number, h: number): number {
+  const px = corners.map((p) => [((p.x - 50) / 100) * w, ((p.y - 50) / 100) * h, 1] as const);
+  const [m1, m2, m4, m3] = px; // top left, top right, bottom right, bottom left (the paper's names)
+  const cross = (a: readonly number[], b: readonly number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const c14 = cross(m1, m4);
+  const k2 = dot(c14, m3) / dot(cross(m2, m4), m3);
+  const k3 = dot(c14, m2) / dot(cross(m3, m4), m2);
+  const n2 = [k2 * m2[0] - m1[0], k2 * m2[1] - m1[1], k2 * m2[2] - m1[2]];
+  const n3 = [k3 * m3[0] - m1[0], k3 * m3[1] - m1[1], k3 * m3[2] - m1[2]];
+  const len = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(((a.x - b.x) / 100) * w, ((a.y - b.y) / 100) * h);
+  const simple = (len(corners[0], corners[1]) + len(corners[3], corners[2])) / ((len(corners[0], corners[3]) + len(corners[1], corners[2])) || 1);
+  const f2 = -(n2[0] * n3[0] + n2[1] * n3[1]) / (n2[2] * n3[2]);
+  let r = simple;
+  if (Number.isFinite(f2) && f2 > 0 && Math.abs(n2[2]) > 1e-9 && Math.abs(n3[2]) > 1e-9) {
+    const q2 = (n2[0] ** 2 + n2[1] ** 2) / f2 + n2[2] ** 2, q3 = (n3[0] ** 2 + n3[1] ** 2) / f2 + n3[2] ** 2;
+    const est = Math.sqrt(q2 / q3);
+    // A guess far from the plain one means the corners are nearly straight on, where the method is unsteady.
+    if (Number.isFinite(est) && est > simple / 3 && est < simple * 3) r = est;
+  }
+  return clampRatio(r);
+}
+
+export const RATIO_MIN = 0.2, RATIO_MAX = 5;
+export const clampRatio = (r: number) => Math.round(Math.min(RATIO_MAX, Math.max(RATIO_MIN, Number.isFinite(r) ? r : 1)) * 1000) / 1000;
+
+/** The flat copy's size: the ratio chosen, its longer side about as long as the map is on the photo, at most `max`. */
+export function flatSize(corners: readonly MapSpot[], w: number, h: number, ratio: number, max: number): Size {
+  const len = (a: MapSpot, b: MapSpot) => Math.hypot(((a.x - b.x) / 100) * w, ((a.y - b.y) / 100) * h);
+  const longest = Math.max(len(corners[0], corners[1]), len(corners[3], corners[2]), len(corners[0], corners[3]), len(corners[1], corners[2]));
+  const side = Math.min(max, Math.max(64, Math.round(longest)));
+  return ratio >= 1 ? { w: side, h: Math.max(1, Math.round(side / ratio)) } : { w: Math.max(1, Math.round(side * ratio)), h: side };
+}
+
+/** Straightening, kept sensible: four corners inside the picture making a proper shape, one of our uploads
+ *  for the flat copy, and its size. Anything else is no straightening. */
+export function cleanStraight(v: unknown): MapStraight | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const s = v as Partial<MapStraight>;
+  if (!Array.isArray(s.corners) || s.corners.length !== 4 || typeof s.picture !== 'string' || !isPicturePath(s.picture)) return undefined;
+  if (!whole(s.w) || !whole(s.h)) return undefined;
+  const corners = s.corners.map((p) => cleanSpot(p));
+  if (corners.some((p) => !p) || !goodQuad(corners as MapSpot[])) return undefined;
+  return { corners: corners as MapStraight['corners'], picture: s.picture, w: Math.round(s.w as number), h: Math.round(s.h as number) };
+}
+
+/** The picture a map shows: the flat copy when it's straightened, else the upload. */
+export const basePicture = (m: Pick<BlockMap, 'picture' | 'w' | 'h' | 'straight'>) =>
+  m.straight ? { picture: m.straight.picture, w: m.straight.w, h: m.straight.h } : { picture: m.picture, w: m.w, h: m.h };
+
+/** Where a spot of the original upload shows on the map as it shows (straightened, trimmed, turned), in percent,
+ *  or null when it's outside. */
+export function onMap(p: MapSpot, m: Pick<BlockMap, 'crop' | 'straight'>): MapSpot | null {
+  const flat = m.straight ? straightener(m.straight.corners).toFlat(p) : p;
+  return flat ? toShown(flat, m.crop) : null;
+}
+
+/** The spot of the original upload under a spot of the map as it shows. */
+export function offMap(s: MapSpot, m: Pick<BlockMap, 'crop' | 'straight'>): MapSpot {
+  const flat = fromShown(s, m.crop);
+  return m.straight ? straightener(m.straight.corners).toOrig(flat) : flat;
+}
+
+// ---------------------------------------------------------------- Labels and zones
+// Two layers over the picture, set up by Builders with the map (MapSetup): labels are words at a spot (region
+// names, landmarks, notes), zones are named areas with an outline. Both keep their spots in percent of the
+// original upload, like pins.
+
+/** The colors a label or zone can take: ink and white, then the Page colors. */
+export const MAP_COLORS: MapColor[] = ['ink', 'paper', 'berry', 'sun', 'plum', 'sky', 'teal', 'leaf', 'indigo', 'slate'];
+export const MAP_COLOR_NAMES: Record<MapColor, string> = { ink: 'Ink', paper: 'White', berry: 'Berry', sun: 'Sun', plum: 'Plum', sky: 'Sky', teal: 'Teal', leaf: 'Leaf', indigo: 'Indigo', slate: 'Slate' };
+/** The color itself. Ink and white are fixed, since the map picture doesn't change with the skin; a Page color
+ *  is the skin's shade of it. */
+export const mapColor = (c: MapColor | undefined) => (c === 'paper' ? '#ffffff' : !c || c === 'ink' ? '#15171c' : `var(--${c})`);
+/** Light colors get a dark halo, the rest a white one, so words read on any picture. */
+export const isLightColor = (c: MapColor | undefined) => c === 'paper' || c === 'sun';
+
+export const LABEL_MAX = 60, LABELS_MAX = 200, ZONES_MAX = 60, ZONE_POINTS_MAX = 80;
+export const LABEL_SIZES: { size: MapLabel['size']; name: string; px: number }[] = [
+  { size: 's', name: 'Small', px: 11 }, { size: 'm', name: 'Medium', px: 14 }, { size: 'l', name: 'Large', px: 20 },
+];
+const ID = /^[a-z0-9-]{1,40}$/;
+const KEY = /^[A-Za-z0-9_.-]{1,120}$/;
+const words = (t: unknown) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, LABEL_MAX) : '');
+const colorOf = (c: unknown) => (MAP_COLORS as unknown[]).includes(c) ? (c as MapColor) : undefined;
+
+/** A short id for a new label or zone. */
+export const newMapId = (kind: 'l' | 'z') => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
+
+/** Labels, kept sensible (the database does the same when a Builder's Draft is published). */
+export function cleanLabels(v: unknown): MapLabel[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  return v.slice(0, LABELS_MAX).flatMap((l): MapLabel[] => {
+    if (!l || typeof l !== 'object') return [];
+    const o = l as Record<string, unknown>;
+    const id = typeof o.id === 'string' && ID.test(o.id) && !seen.has(o.id) ? o.id : '';
+    const text = words(o.text), at = cleanSpot(o);
+    if (!id || !text || !at) return [];
+    seen.add(id);
+    const size = o.size === 's' || o.size === 'l' ? o.size : 'm';
+    const angle = typeof o.angle === 'number' && Number.isFinite(o.angle) ? Math.round(Math.min(180, Math.max(-180, o.angle))) : 0;
+    const color = colorOf(o.color);
+    return [{ id, text, ...at, size, ...(angle ? { angle } : {}), ...(color ? { color } : {}) }];
+  });
+}
+
+/** Zones, kept sensible: a name, 3 to 80 points, a color, and a link to an entry. */
+export function cleanZones(v: unknown): MapZone[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  return v.slice(0, ZONES_MAX).flatMap((z): MapZone[] => {
+    if (!z || typeof z !== 'object') return [];
+    const o = z as Record<string, unknown>;
+    const id = typeof o.id === 'string' && ID.test(o.id) && !seen.has(o.id) ? o.id : '';
+    const name = words(o.name);
+    const points = Array.isArray(o.points) ? o.points.slice(0, ZONE_POINTS_MAX).flatMap((p) => { const c = cleanSpot(p); return c ? [c] : []; }) : [];
+    if (!id || !name || points.length < 3) return [];
+    seen.add(id);
+    const color = colorOf(o.color);
+    const l = o.link as Partial<MapLink> | undefined;
+    const link = l && typeof l === 'object' && [l.page, l.block, l.entry].every((k) => typeof k === 'string' && KEY.test(k)) ? { page: l.page!, block: l.block!, entry: l.entry! } : undefined;
+    return [{ id, name, points, ...(color ? { color } : {}), ...(link ? { link } : {}) }];
+  });
+}
+
+/** Whether a spot is inside a zone (both in percent of the original upload). */
+export function inZone(p: MapSpot, zone: Pick<MapZone, 'points'>): boolean {
+  const pts = zone.points;
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const a = pts[i], b = pts[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/** A zone's area in square percent (to pick the smallest of zones that overlap). */
+export function zoneArea(zone: Pick<MapZone, 'points'>): number {
+  let a = 0;
+  const pts = zone.points;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += pts[j].x * pts[i].y - pts[i].x * pts[j].y;
+  return Math.abs(a / 2);
+}
+
+/** Like onMap, but a spot outside the framing still gets a place (past the edge), so a zone that runs off
+ *  the trimmed map keeps its shape. Null only past the horizon of a straightened map. */
+export function onMapLoose(p: MapSpot, m: Pick<BlockMap, 'crop' | 'straight'>): MapSpot | null {
+  const flat = m.straight ? straightener(m.straight.corners).toFlat(p) : p;
+  if (!flat) return null;
+  const c = m.crop;
+  if (!c) return flat;
+  const u = ((flat.x - c.x) / c.w) * 100, v = ((flat.y - c.y) / c.h) * 100;
+  const t = c.turn ?? 0;
+  return t === 90 ? { x: 100 - v, y: u } : t === 180 ? { x: 100 - u, y: 100 - v } : t === 270 ? { x: v, y: 100 - u } : { x: u, y: v };
+}

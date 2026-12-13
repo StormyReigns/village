@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanCrop, cleanSpot, clampView, fitView, frameToSpot, fromShown, groupPins, groupSymbol, groupsOf, inGroups, mapOf, shownSize, spotChange, spotOf, spotToFrame, toShown, turnRect, zoomAt } from './world-map.ts';
+import { basePicture, cleanCrop, cleanLabels, cleanSpot, cleanStraight, cleanZones, clampView, fitView, flatSize, frameToSpot, fromShown, goodQuad, groupPins, groupSymbol, groupsOf, guessRatio, inGroups, inZone, mapOf, offMap, onMap, shownSize, spotChange, spotOf, spotToFrame, straightener, toShown, turnRect, WHOLE_CORNERS, zoneArea, zoomAt } from './world-map.ts';
 
 const U = '0b8d7c5e-1f2a-4b3c-9d4e-5f6a7b8c9d0e';
 const PATH = `fortunes-weave/${U}/${U}.webp`;
@@ -107,4 +107,74 @@ test('a framed map shows its part, turned, and pins keep their place on the pict
     assert.deepEqual(turnRect(turnRect(r, turn ?? 0), (360 - (turn ?? 0)) % 360), r);
   }
   assert.deepEqual(turnRect({ x: 10, y: 20, w: 60, h: 50 }, 90), { x: 30, y: 10, w: 50, h: 60 });
+});
+
+test('straightening maps the four corners onto the flat copy and back, and leaves maps without corners as they were', () => {
+  const corners = [{ x: 30, y: 20 }, { x: 70, y: 20 }, { x: 95, y: 90 }, { x: 5, y: 90 }];
+  const s = straightener(corners);
+  const flatCorners = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
+  corners.forEach((c, i) => {
+    const f = s.toFlat(c)!;
+    assert.ok(Math.abs(f.x - flatCorners[i].x) < 1e-6 && Math.abs(f.y - flatCorners[i].y) < 1e-6, `corner ${i}`);
+  });
+  // A spot goes there and back to itself.
+  const back = s.toOrig(s.toFlat({ x: 41, y: 63 })!);
+  assert.ok(Math.abs(back.x - 41) < 1e-9 && Math.abs(back.y - 63) < 1e-9);
+  // The middle of the real map sits nearer the far (narrow) edge than halfway, as it does in a photo.
+  const mid = s.toOrig({ x: 50, y: 50 });
+  assert.ok(mid.y > 20 && mid.y < 55, `perspective middle ${mid.y}`);
+  // No corners: a pin shows exactly where it did.
+  assert.deepEqual(onMap({ x: 12, y: 34 }, {}), { x: 12, y: 34 });
+  assert.deepEqual(offMap({ x: 12, y: 34 }, {}), { x: 12, y: 34 });
+  // Straightened and framed: there and back.
+  const m = { straight: { corners: corners as never, picture: PATH, w: 1000, h: 700 }, crop: { x: 10, y: 10, w: 80, h: 80, turn: 90 as const } };
+  const shown = onMap({ x: 50, y: 60 }, m)!;
+  const again = offMap(shown, m);
+  assert.ok(Math.abs(again.x - 50) < 1e-6 && Math.abs(again.y - 60) < 1e-6);
+  // Outside the map's corners: not on the map.
+  assert.equal(onMap({ x: 2, y: 5 }, m), null);
+  assert.deepEqual(shownSize({ w: 4000, h: 3000, straight: { w: 1000, h: 700 } }), { w: 1000, h: 700 });
+});
+
+test('straightening is only kept for a proper shape and one of our uploads', () => {
+  const corners = [{ x: 30, y: 20 }, { x: 70, y: 20 }, { x: 95, y: 90 }, { x: 5, y: 90 }];
+  assert.deepEqual(cleanStraight({ corners, picture: PATH, w: 1000.4, h: 700 }), { corners, picture: PATH, w: 1000, h: 700 });
+  assert.equal(cleanStraight({ corners, picture: 'https://x.example/a.png', w: 10, h: 10 }), undefined);
+  // Twisted (corners in the wrong order) or flat: no.
+  assert.equal(goodQuad([corners[0], corners[2], corners[1], corners[3]]), false);
+  assert.equal(goodQuad([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 0 }, { x: 0, y: 1 }]), false);
+  assert.equal(goodQuad(WHOLE_CORNERS), true);
+  const map = mapOf({ map: { picture: PATH, w: 4000, h: 3000, straight: { corners, picture: PATH, w: 1000, h: 700 } } as never })!;
+  assert.deepEqual(map.straight?.corners, corners);
+  assert.deepEqual(basePicture(map), { picture: PATH, w: 1000, h: 700 });
+});
+
+test('the guessed shape of a straightened map', () => {
+  // Straight on, the plain side lengths.
+  assert.equal(guessRatio(WHOLE_CORNERS, 1600, 1000), 1.6);
+  // A square photographed at a slant, symmetric about the middle: the guess comes out near square, where the
+  // plain lengths would make it far too wide.
+  const r = guessRatio([{ x: 35, y: 30 }, { x: 65, y: 30 }, { x: 80, y: 70 }, { x: 20, y: 70 }], 1000, 1000);
+  assert.ok(r > 0.6 && r < 1.6, `ratio ${r}`);
+  assert.deepEqual(flatSize(WHOLE_CORNERS, 3000, 2000, 1.5, 4096), { w: 3000, h: 2000 });
+  assert.deepEqual(flatSize(WHOLE_CORNERS, 8000, 2000, 2, 4096), { w: 4096, h: 2048 });
+});
+
+test('labels and zones are kept sensible, and a spot can be found inside a zone', () => {
+  assert.deepEqual(cleanLabels([
+    { id: 'l-1', text: '  The   Ashpeaks ', x: 120, y: 40.04, size: 'l', angle: 12.6, color: 'berry', extra: 1 },
+    { id: 'l-1', text: 'Same id again', x: 1, y: 1 },
+    { id: 'l-2', text: '', x: 1, y: 1 },
+    { id: 'BAD ID', text: 'x', x: 1, y: 1 },
+    { id: 'l-3', text: 'Note', x: 5, y: 5, size: 'huge', angle: 0, color: 'neon' },
+  ]), [
+    { id: 'l-1', text: 'The Ashpeaks', x: 100, y: 40, size: 'l', angle: 13, color: 'berry' },
+    { id: 'l-3', text: 'Note', x: 5, y: 5, size: 'm' },
+  ]);
+  const zone = { id: 'z-1', name: 'Greenmere', points: [{ x: 10, y: 10 }, { x: 50, y: 10 }, { x: 50, y: 50 }, { x: 10, y: 50 }], color: 'leaf', link: { page: 'world', block: 'regions', entry: 'greenmere' } };
+  assert.deepEqual(cleanZones([zone, { id: 'z-2', name: 'Two points', points: [{ x: 1, y: 1 }, { x: 2, y: 2 }] },
+    { ...zone, id: 'z-3', link: { page: '../x', block: 'b', entry: 'e' } }]), [zone, { ...zone, id: 'z-3', link: undefined }].map((z) => { const c = { ...z }; if (!c.link) delete (c as { link?: unknown }).link; return c; }));
+  assert.equal(inZone({ x: 30, y: 30 }, zone), true);
+  assert.equal(inZone({ x: 60, y: 30 }, zone), false);
+  assert.equal(zoneArea(zone), 1600);
 });

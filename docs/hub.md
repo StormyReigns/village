@@ -129,6 +129,16 @@ Since 2026-11-12:
   so the site works before and after; until it runs, a Builder's published map Draft loses its framing. If 20261127/28/29
   is ever rerun, rerun this after. Tests: two checks in `supabase/tests/setup-check.mjs`. Reviewed by the hub (this chat).
   **Run by Matt 2026-12-13.**
+- **Map straightening, labels and zones** (Matt, 2026-12-13; docs/blocks/world.md, "Straightening, labels and zones"):
+  20261214000000 replaces `ship_setup` with the 20261213000000 version plus three parts of a map Draft, each tidied like
+  `mapOf` in src/lib/world-map.ts: `straight` (four corners in percent of the upload, kept 0 to 100; the flat copy's path
+  checked exactly like the picture's: ours, this game's, uploaded by the author or a moderator; its size), `labels` (up to
+  200: id, words trimmed to 60, spot, size s/m/l, angle -180 to 180, color from a fixed list; broken ones left out, two with
+  one id refused) and `zones` (up to 60: id, name, 3 to 80 points, color, and a link kept only when it names a card of this
+  game in that Block, its Page taken from the Block's own `page_key`). Same `security definer`, `search_path`, checks and
+  revoke; no table, policy or RLS change. Moderators already save all three directly, so the site works before and after;
+  until it runs, a Builder's published map Draft loses them. If 20261213000000 (or 20261127/28/29) is ever rerun, rerun this
+  after. Tests: ten checks in `supabase/tests/setup-check.mjs`. **Waits on the hub's review, then Matt's run.**
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**

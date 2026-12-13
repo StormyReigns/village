@@ -124,11 +124,11 @@ fixing a place or foe uses the same entry form. Moderators save setups; anyone e
 
 Matt: "I just tried to upload a map to Zelda and had no options." A map picture now gets a framing step, like an
 entry's picture (docs/workshop.md, "Framing a picture"), shaped for a map: it opens right after an upload, and
-again from **Adjust framing** in the map editor. The whole picture shows with a box over it, the rest dimmed:
+again from **Straighten and frame** (first called "Adjust framing") in the map editor. The whole picture shows with a box over it, the rest dimmed:
 drag the box's edges or corners to trim it, drag inside it to move it (arrow keys too), **Turn left** and
 **Turn right** a quarter at a time, **Reset**. The pins already placed show as dots, and the view says how many
 fall outside the box. Code: `src/app/g/[game]/workshop/MapFramer.tsx`; it can be tried without signing in on
-`/lab/map` ("Adjust framing"), which the smoke test uses.
+`/lab/map` ("Straighten and frame"), which the smoke test uses.
 
 - **Kept as settings, never cut.** The Block's map keeps `crop: { x, y, w, h, turn }` beside the picture (percent of
   the picture as uploaded; turn 90, 180 or 270), read through `cleanCrop` in `src/lib/world-map.ts`. The whole
@@ -143,6 +143,68 @@ fall outside the box. Code: `src/app/g/[game]/workshop/MapFramer.tsx`; it can be
   says "Map framing".
 - A turned map is drawn with a CSS turn (only then). The 2026-11-14 iPhone note below is about big transformed
   pictures, so a turned map on an iPhone is still to check.
+
+## Straightening, labels and zones (2026-12-13)
+
+Matt: maps need two more tools, "straightening a skewed map, and adding labels and zones. No AI." Built on the framing
+above, not instead of it. Try it without signing in on `/lab/map`: "On a table" is the sample map photographed at a
+slant (`public/lab/table-map.jpg`, made by `scripts/build-lab-table-map.ts`), with a Clean, Pixel and Fantasy switch; the
+sample keeps what you do on this device, and the smoke test uses it.
+
+**Straighten** (the first step of the framing view, before trim and turn; `MapFramer.tsx`). Four yellow handles start
+on the picture's corners; a Builder drags each onto the map's own corner, with a magnifier above the finger (four times
+closer, a cross on the exact spot) so a corner lands precisely on a phone. Arrow keys nudge a corner. The shape between
+them is made flat (a perspective transform: `squareToQuad`, `straightener` in `src/lib/world-map.ts`). Its
+width-to-height is guessed from the corners (`guessRatio`: Zhang and He's whiteboard method, which works out the camera
+from the slant; the plain side lengths when it's straight on) and a **Shape** slider adjusts it, with "Shape from the
+corners" to go back to the guess. A small "Made flat" preview updates as the corners move. A straight scan leaves the
+corners where they are, which is no straightening, so existing maps look exactly as before.
+
+- **Kept as**: `map.straight = { corners, picture, w, h }`: the four corners in percent of the original upload (top left,
+  top right, bottom right, bottom left), and a flat copy beside the original, which is never touched. Order: straighten,
+  then trim, then turn; `map.crop` is in percent of the flat copy when there is one.
+- **Why a saved flat copy, not drawn live** (Matt asked). Drawing it live means either a CSS 3D transform on the big
+  picture or redrawing it on a canvas on every visit. The 3D transform is the kind of transformed picture iPhones
+  sometimes don't draw at all (the 2026-11-14 blank map), goes soft when zoomed, and isn't carried into "Copy as image"
+  (which redraws the page as a picture) or a share card (drawn on the server). A canvas redraw costs every player's
+  phone a second or more on each visit. So the flat copy is made once, in the Builder's browser when the map is saved
+  (`src/lib/straighten.ts`: each pixel read from inside the corners, smoothly between its four neighbours, up to 4096 px on
+  its longer side, WebP), and uploaded to map-pictures. Everywhere else it's an ordinary picture: sharp on a phone,
+  copied as is, usable by a share card. The cost is one more picture in storage per straightening.
+- **Pins, labels and zones never move**: all of them stay in percent of the original upload and go through the corner
+  math (`onMap`, `offMap`). Moving a corner later keeps every one on its place on the world; one outside the corners
+  just doesn't show. (Straight lines stay straight under this math, so a zone's outline keeps its shape.)
+
+**Labels** (`map.labels`, up to 200): words at a spot, like a pin: region names, landmarks, notes. Each has words (60
+characters), a size (Small 11px, Medium 14px, Large 20px in capitals, growing a little as the map is zoomed in, up to
+about twice), an angle (-90° to 90° in the editor, as it reads on screen, so turning the map doesn't tilt the words), and a
+color: Ink, White, or a Page color (the skin's shade of it). Every label has a halo, white behind dark colors and ink behind
+White and Sun, so it reads on any map. Players see them as words, not buttons.
+
+**Zones** (`map.zones`, up to 60): named areas. "Draw a zone", tap its corners on the map, then tap the first point (it
+pulses once there are three) or Finish; Undo point and Cancel while drawing. Each has a name, a color, and optionally an
+entry it's about (any entry in the game, picked from a list grouped by Block: a region's page, a place). Zones are drawn
+under the pins and labels: a light wash of their color with a dashed edge over a faint white one. A player who taps a zone
+(not a pin) gets a small card over the map: its name, **Open** (the entry, in a pop-up on top, like other links) and **Only
+pins here**, which filters the pins to those inside it, shown in the yellow filter banner with Show all, like groups.
+
+**The layer switch**: a Layers button under the magnifier (only when a map has labels or zones) shows or hides Pins,
+Labels and Zones. A view setting: every visit starts with all three, and while one is hidden a "Hidden: labels · Reset"
+chip says so under the map.
+
+**Editing** (the Workshop's map editor, `MapSetup.tsx`): tabs **Pins · Labels · Zones** decide what a tap on the map
+does (`MapLayerEditor.tsx`). Labels: tap the map to add one (its words ready to type), pick one on the map or in the list
+to change it, tap again to move it. Zones as above; pick one by tapping it. Labels and zones save with the map, like the
+framing: moderators **Save map**, Builders **Submit map for votes** (a setup Draft), and publishing keeps them
+(`20261214000000_map_layers.sql`, waits on the hub's review and Matt's run). "What changes" names each: "Straightens the
+map", "Adds the label “The Ashpeaks”", "Renames the zone “Greenmere” to …", "Links the zone … to an entry", "Removes the
+zone …". A new picture of the same area keeps its labels and zones (like pins); its straightening and framing start over.
+
+**Checked** (2026-12-13): unit tests for the corner math, the shape guess, and tidying labels and zones
+(`world-map.test.ts`); What changes (`setup-draft.test.ts`); ten database checks (`setup-check.mjs`); and the smoke test
+"a map photographed on a table…" at computer and phone width: straighten by dragging the corners, a pin lands on its place
+on the flat map (within 2%), add a label and a zone, reload, everything is where it was, tap the zone, then the Fantasy
+skin. Not yet checked on a real iPhone, or with a real photo of a game's map.
 
 ## Checked (2026-11-09)
 
@@ -204,6 +266,10 @@ Drafts, and the place form's "Where on the map".
   names what it undoes (Ctrl+Z too); "Take it off" removes a pin. Submit sends two or more pins as
   one batch, which counts as one Draft, and opens it in Drafts. Each pin is still its own Draft
   inside the batch, so anyone can set a wrong one aside.
+- 2026-12-13: straightening, labels and zones (Matt). Straightening saves a flat copy beside the original rather than
+  drawing it live, so it's sharp on a phone and works in "Copy as image" and share cards; pins, labels and zones stay in
+  percent of the original upload, so moving a corner never moves them. Labels have no outline of their own but a halo;
+  zones sit under pins and labels; tapping a zone offers "Only pins here", built since it's a small filter.
 
 ## Open questions (for Matt)
 

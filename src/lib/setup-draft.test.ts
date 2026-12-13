@@ -101,3 +101,22 @@ test('a new type: its title, what it changes, and what it started from', () => {
   assert.ok(setupOf({ setup: { type: 'items' } }));
   assert.deepEqual(setupChanges({ type: 'collection' }, { type: 'items' }), ["Makes it an Items Block (it was a Collection). Set it up once it's in"]);
 });
+
+test('a map Draft names its straightening, labels and zones', () => {
+  const corners = [{ x: 30, y: 20 }, { x: 70, y: 20 }, { x: 95, y: 90 }, { x: 5, y: 90 }] as const;
+  const zone = { id: 'z-1', name: 'Greenmere', points: [{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 9, y: 9 }] };
+  const was = { picture: 'a', w: 1, h: 1, labels: [{ id: 'l-1', text: 'Ashpeaks', x: 1, y: 1, size: 'm' as const }, { id: 'l-2', text: 'Old note', x: 2, y: 2, size: 's' as const }], zones: [zone] };
+  const now = {
+    picture: 'a', w: 1, h: 1, straight: { corners: [...corners] as never, picture: 'f', w: 800, h: 600 },
+    labels: [{ id: 'l-1', text: 'The Ashpeaks', x: 1, y: 1, size: 'l' as const }, { id: 'l-3', text: 'Gull Isle', x: 5, y: 5, size: 'm' as const }],
+    zones: [{ ...zone, name: 'Greenmere Vale', color: 'leaf' as const, link: { page: 'world', block: 'regions', entry: 'greenmere' } }, { ...zone, id: 'z-2', name: 'Dunelands' }],
+  };
+  assert.deepEqual(setupChanges({ type: 'collection', map: was }, { map: now }), [
+    'Straightens the map',
+    'Renames the label “Ashpeaks” to “The Ashpeaks”', 'Adds the label “Gull Isle”', 'Removes the label “Old note”',
+    'Renames the zone “Greenmere” to “Greenmere Vale”', 'Links the zone “Greenmere Vale” to an entry', 'Recolors the zone “Greenmere Vale”', 'Adds the zone “Dunelands”',
+  ]);
+  // The same corners in a new flat copy are the same straightening; taking it off says so.
+  assert.deepEqual(setupChanges({ type: 'collection', map: now }, { map: { ...now, straight: { ...now.straight, picture: 'g' } } }), []);
+  assert.deepEqual(setupChanges({ type: 'collection', map: now }, { map: { ...now, straight: undefined } }), ['No longer straightened']);
+});

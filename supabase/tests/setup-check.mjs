@@ -32,6 +32,7 @@ await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('s
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('list_setups'))), 'utf8'));
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('block_type_drafts'))), 'utf8'));
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('map_framing'))), 'utf8'));
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('map_layers'))), 'utf8'));
 ok('migrations applied, and the setup Drafts SQL runs twice (re-running it after 20261128000000 too, so that comes again)');
 
 const B = '22222222-2222-2222-2222-222222222222', C = '44444444-4444-4444-4444-444444444444', FWMOD = '77777777-7777-7777-7777-777777777777';
@@ -167,6 +168,45 @@ const fc = (await block('places')).map.crop;
 const unframed = await send('places', { map: { picture: pic('fw', B), w: 400, h: 200, crop: { x: 0, y: 0, w: 100, h: 100, turn: 45 } } });
 await ship(unframed);
 (await block('places')).map.crop === undefined ? ok('the whole picture, not turned, is no framing') : bad('whole ' + JSON.stringify((await block('places')).map));
+// Straightening, labels and zones (20261214000000_map_layers.sql): kept and tidied when a map Draft is published.
+await db.exec(`insert into public.app_pages (game_id, page_key, title, short, icon, tint, blurb, position) values ('fw', 'world', 'World', 'World', 'Map', 'teal', '', 1);
+  insert into public.game_blocks (game_id, block_key, title, page_key, type, position) values ('fw', 'regions', 'Regions', 'world', 'collection', 8);
+  insert into public.cards (game_id, block_key, slug) values ('fw', 'regions', 'greenmere');`);
+const corners = [{ x: 30, y: 20.04 }, { x: 70, y: 20 }, { x: 120, y: 90 }, { x: 5, y: 90, extra: 1 }];
+const layered = await send('places', { map: {
+  picture: pic('fw', B), w: 400, h: 200, crop: { x: 10, y: 10, w: 80, h: 80 },
+  straight: { corners, picture: pic('fw', B), w: 1000.4, h: 700, extra: 1 },
+  labels: [
+    { id: 'l-1', text: '  The   Ashpeaks ', x: 50, y: 140, size: 'l', angle: 12.6, color: 'berry', extra: 1 },
+    { id: 'l-2', text: 'Note', x: 5, y: 5, size: 'huge', angle: 0, color: 'neon' },
+    { id: 'BAD ID', text: 'x', x: 1, y: 1 }, { id: 'l-3', text: '   ', x: 1, y: 1 },
+  ],
+  zones: [
+    { id: 'z-1', name: 'Greenmere', points: [{ x: 10, y: 10 }, { x: 50, y: 10 }, { x: 50, y: 150 }], color: 'leaf', link: { page: 'units', block: 'regions', entry: 'greenmere' } },
+    { id: 'z-2', name: 'Nowhere', points: [{ x: 1, y: 1 }, { x: 2, y: 2 }, { x: 3, y: 1 }], link: { page: 'world', block: 'regions', entry: 'not-there' } },
+    { id: 'z-3', name: 'Two points', points: [{ x: 1, y: 1 }, { x: 2, y: 2 }] },
+  ],
+} });
+await ship(layered);
+const lm = (await block('places')).map;
+JSON.stringify(lm.straight && { w: lm.straight.w, h: lm.straight.h, corners: lm.straight.corners, picture: lm.straight.picture }) === JSON.stringify({ w: 1000, h: 700, corners: [{ x: 30, y: 20 }, { x: 70, y: 20 }, { x: 100, y: 90 }, { x: 5, y: 90 }], picture: pic('fw', B) })
+  ? ok("a map Draft's straightening is kept, its corners inside the picture") : bad('straight ' + JSON.stringify(lm.straight));
+lm.crop?.w === 80 ? ok('and its framing with it') : bad('crop with straight ' + JSON.stringify(lm.crop));
+JSON.stringify(lm.labels) === JSON.stringify([
+  { x: 50, y: 100, id: 'l-1', size: 'l', text: 'The Ashpeaks', angle: 13, color: 'berry' },
+  { x: 5, y: 5, id: 'l-2', size: 'm', text: 'Note' },
+]) ? ok('labels are kept, tidied (words, spot, size, angle, color), and broken ones left out') : bad('labels ' + JSON.stringify(lm.labels));
+const z1 = lm.zones?.[0];
+lm.zones?.length === 2 && z1.name === 'Greenmere' && z1.points[2].y === 100 && z1.color === 'leaf' && z1.link?.page === 'world' && z1.link.entry === 'greenmere'
+  ? ok("zones are kept with their points inside the picture, and a link takes its entry's real Page") : bad('zones ' + JSON.stringify(lm.zones));
+lm.zones?.[1] && !lm.zones[1].link ? ok("a link to an entry that isn't in the game is dropped") : bad('zone link ' + JSON.stringify(lm.zones?.[1]));
+await refused('places', { map: { picture: pic('fw', B), w: 400, h: 200, straight: { corners, picture: pic('fw', C), w: 10, h: 10 } } }, "someone else's flat copy can't be used", 'someone else');
+await refused('places', { map: { picture: pic('fw', B), w: 400, h: 200, straight: { corners: corners.slice(0, 3), picture: pic('fw', B), w: 10, h: 10 } } }, 'straightening needs four corners', 'four corners');
+await refused('places', { map: { picture: pic('fw', B), w: 400, h: 200, labels: [{ id: 'l-1', text: 'a', x: 1, y: 1 }, { id: 'l-1', text: 'b', x: 1, y: 1 }] } }, 'two labels with one id are refused', 'same id');
+const plain = await send('places', { map: { picture: pic('fw', B), w: 400, h: 200 } });
+await ship(plain);
+const pm = (await block('places')).map;
+!pm.straight && !pm.labels && !pm.zones ? ok('a map without them has none') : bad('plain ' + JSON.stringify(pm));
 
 // Checklists and Timelines take a Set up too (20261128000000) -----------------------------------------------
 const lc = await send('chances', { fields: [{ key: 'Before', label: 'Deadline', kind: 'when' }, { key: 'Where', label: 'Where', kind: 'place', tile: true, group: true }] });

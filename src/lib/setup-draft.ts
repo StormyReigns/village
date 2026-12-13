@@ -115,8 +115,30 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
   }
   if (setup.map) {
     if (block.map?.picture !== setup.map.picture) out.push(block.map ? 'A new map picture' : 'Adds a map picture');
+    // Straightening: by its corners (a new flat copy of the same corners is the same straightening).
+    const corners = (m?: BlockMap | null) => JSON.stringify(m?.straight ? [m.straight.corners, Math.round((m.straight.w / m.straight.h) * 100)] : null);
+    if (corners(block.map) !== corners(setup.map)) out.push(!setup.map.straight ? 'No longer straightened' : block.map?.straight ? 'Straightens the map differently' : 'Straightens the map');
     if (JSON.stringify(block.map?.crop ?? null) !== JSON.stringify(setup.map.crop ?? null)) out.push(setup.map.crop ? 'Map framing' : 'Shows the whole map picture');
     if ((block.map?.credit ?? '') !== (setup.map.credit ?? '')) out.push(setup.map.credit ? `Credit: ${setup.map.credit}` : 'No credit');
+    // Labels and zones, each by its name.
+    const wasL = new Map((block.map?.labels ?? []).map((l) => [l.id, l])), nowL = setup.map.labels ?? [];
+    for (const l of nowL) {
+      const b = wasL.get(l.id);
+      if (!b) { out.push(`Adds the label “${l.text}”`); continue; }
+      if (b.text !== l.text) out.push(`Renames the label “${b.text}” to “${l.text}”`);
+      else if (!same({ ...b, text: 0 }, { ...l, text: 0 })) out.push(`Changes the label “${l.text}”`);
+    }
+    for (const [id, l] of wasL) if (!nowL.some((x) => x.id === id)) out.push(`Removes the label “${l.text}”`);
+    const wasZ = new Map((block.map?.zones ?? []).map((z) => [z.id, z])), nowZ = setup.map.zones ?? [];
+    for (const z of nowZ) {
+      const b = wasZ.get(z.id);
+      if (!b) { out.push(`Adds the zone “${z.name}”`); continue; }
+      if (b.name !== z.name) out.push(`Renames the zone “${b.name}” to “${z.name}”`);
+      if (!same(b.points, z.points)) out.push(`Redraws the zone “${z.name}”`);
+      if (!same(b.link, z.link)) out.push(z.link ? `Links the zone “${z.name}” to an entry` : `Unlinks the zone “${z.name}”`);
+      if ((b.color ?? '') !== (z.color ?? '')) out.push(`Recolors the zone “${z.name}”`);
+    }
+    for (const [id, z] of wasZ) if (!nowZ.some((x) => x.id === id)) out.push(`Removes the zone “${z.name}”`);
   }
   return out;
 }

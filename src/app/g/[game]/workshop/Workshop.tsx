@@ -47,7 +47,8 @@ import { gameSettingsOf, settingsChanges, type GameSettingsContent } from '@/lib
 import { coverSrc } from '@/lib/cover';
 import { TypePreview } from './AddBlock';
 import { retypeProblem } from '@/lib/block-types';
-import { mapPictureUrl } from '@/components/world/PictureMap';
+import { mapSrc } from '@/components/world/PictureMap';
+import { cleanStraight } from '@/lib/world-map';
 import { useDragSort } from './useDragSort';
 import { browserClient } from '@/lib/supabase/browser';
 import { appChanged } from '@/app/actions';
@@ -88,6 +89,10 @@ export function Workshop({ game, pages, routes }: {
 }) {
   const params = useSearchParams();
   const blocks: Placed[] = useMemo(() => pages.flatMap((p) => p.blocks.map((b) => ({ ...b, page: p }))), [pages]);
+  // What a map zone can be about: any entry in the game (a region's page, a place), by Block.
+  const mapLinks = useMemo(() => blocks.flatMap((b) => b.entries.filter((e) => !e.header).map((e) => ({
+    page: b.page.id, block: b.id, blockTitle: b.page.title === b.title ? b.title : `${b.page.title} · ${b.title}`, entry: e.id, name: e.name,
+  }))), [blocks]);
   const placeOf = (blockKey: string) => blocks.find((b) => b.id === blockKey);
 
   // Arriving from the app: "Suggest a fix" (?fix=block.entry) or "Add" (?add=block).
@@ -660,7 +665,7 @@ export function Workshop({ game, pages, routes }: {
                   proposal={tried?.setup.plan && trying ? { plan: tried.setup.plan, author: trying.author } : undefined} onClose={closeSetup} />
               ) : setupBlock!.look === 'map' ? (
                 <MapSetup gameId={game.id} block={setupBlock!} me={me} mod={live.mod} drafts={drafts} postDraft={live.postDraft} sendBatch={batchData.send}
-                  onBatch={(id) => { const page = setupBlock!.page.id; setSetup(null); setChip(page); setTab('drafts'); setOpenBatch(id); }} onSubmitted={setupSent} onClose={closeSetup} />
+                  onBatch={(id) => { const page = setupBlock!.page.id; setSetup(null); setChip(page); setTab('drafts'); setOpenBatch(id); }} onSubmitted={setupSent} onClose={closeSetup} links={mapLinks} />
               ) : (
                 <FieldSetup gameId={game.id} block={setupBlock!} blocks={blocks} routes={routes} canSave={live.mod} signedIn={Boolean(me)} postDraft={live.postDraft} onSubmitted={setupSent}
                   proposal={tried?.setup.fields && trying ? { setup: tried.setup, author: trying.author } : undefined} onClose={closeSetup} />
@@ -1366,7 +1371,7 @@ function SetupDraftCard({ setup, place, ...props }: ProposalProps & { setup: Set
       ) : <p className="text-sm text-muted">Nothing changes from the setup it started from.</p>}
       {kind === 'map' && setup.setup.map?.picture && (
         // eslint-disable-next-line @next/next/no-img-element -- a community upload of any size, shown as it is
-        <img src={mapPictureUrl(setup.setup.map.picture)} alt={`The suggested map for ${place?.title ?? 'this Block'}`} className="max-h-64 w-fit max-w-full rounded-xl ring-1 ring-line" />
+        <img src={mapSrc({ ...setup.setup.map, straight: cleanStraight(setup.setup.map.straight) })} alt={`The suggested map for ${place?.title ?? 'this Block'}`} className="max-h-64 w-fit max-w-full rounded-xl ring-1 ring-line" />
       )}
       {kind === 'type' && setup.setup.type && place && (
         <div className="rounded-2xl p-3" style={{ background: `var(--${tint}-soft)` }}>

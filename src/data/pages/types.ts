@@ -158,13 +158,40 @@ export interface Entry {
  *  address), its size in pixels, and who to credit ("Map: Game8"). Moderators write it directly,
  *  so read it with `mapOf` in src/lib/world-map.ts, which checks it. */
 export interface BlockMap { picture: string; w: number; h: number; credit?: string;
+  /** A map photographed at a slant, made flat (docs/blocks/world.md, "Straightening, labels and zones").
+   *  Straightening comes first, then the framing. */
+  straight?: MapStraight;
   /** How the picture is framed (docs/blocks/world.md, "Framing the map"): the part shown, in percent of
-   *  the original, and a quarter turn. The picture itself is never cut, and pins stay where they are on it. */
-  crop?: MapCrop }
+   *  the picture (the straightened copy when there is one), and a quarter turn. Nothing is ever cut, and
+   *  pins stay where they are on the picture. */
+  crop?: MapCrop;
+  /** Words written on the map: region names, landmarks, notes. */
+  labels?: MapLabel[];
+  /** Named areas drawn on the map. */
+  zones?: MapZone[];
+}
 
-/** The part of a map picture that shows, in percent of the original picture (x, y: its top-left corner),
+/** The part of a map picture that shows, in percent of the picture (x, y: its top-left corner),
  *  turned clockwise by `turn` degrees. Read it with `cleanCrop` in src/lib/world-map.ts. */
 export interface MapCrop { x: number; y: number; w: number; h: number; turn?: 90 | 180 | 270 }
+
+/** A spot on a map, in percent across and down the original upload. Pins, labels and zones all use it, so
+ *  straightening, trimming and turning the map never moves them off their places. */
+export interface MapSpot { x: number; y: number }
+
+/** Straightening: where the map's own four corners are on the original upload (top left, top right,
+ *  bottom right, bottom left), and the flat copy made from them, kept beside the untouched original. */
+export interface MapStraight { corners: [MapSpot, MapSpot, MapSpot, MapSpot]; picture: string; w: number; h: number }
+
+/** A color for a label or a zone: ink, white, or one of the Page colors (the skin may shade them). */
+export type MapColor = 'ink' | 'paper' | Tint;
+
+/** Words at a spot on the map. `angle` in degrees, as it reads on screen. */
+export interface MapLabel { id: string; text: string; x: number; y: number; size: 's' | 'm' | 'l'; angle?: number; color?: MapColor }
+
+/** A named area: its outline's points, a color, and optionally an entry it's about (a region's page). */
+export interface MapZone { id: string; name: string; points: MapSpot[]; color?: MapColor; link?: MapLink }
+export interface MapLink { page: string; block: string; entry: string }
 
 /** What a Draft proposes for an entry: everything except its address. */
 export type EntryContent = Omit<Entry, 'id' | 'ref'>;
