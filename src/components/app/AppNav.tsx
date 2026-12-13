@@ -246,11 +246,13 @@ function TabBar({ home, pages, path, current }: { home: string; pages: NavPage[]
 
   return (
     <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] backdrop-blur lg:hidden">
-      {/* While it loops, both edges fade (there's always more). Once every tab fits, the copies go. */}
-      {loops && <style>{`.app-tabs{mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}@media (min-width:${fitsFrom}px){.app-tab-copy{display:none}.app-tabs{mask-image:none}}`}</style>}
+      {/* While it loops, both edges fade (there's always more), and a seam stands where the loop
+          joins, just before Home: a short upright line in the gap between two tabs, so as the row
+          turns you can see where it starts over. Once every tab fits, the copies and the seam go. */}
+      {loops && <style>{`.app-tabs{mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}.app-tab-seam{position:relative}.app-tab-seam::before{content:"";position:absolute;left:-1px;top:8px;height:30px;width:2px;border-radius:2px;background:color-mix(in srgb,var(--muted) 45%,transparent)}@media (min-width:${fitsFrom}px){.app-tab-copy{display:none}.app-tabs{mask-image:none}.app-tab-seam::before{display:none}}`}</style>}
       <ul ref={row} className="app-tabs chip-strip flex snap-x snap-proximity overflow-x-auto pt-1.5 pointer-fine:snap-none">
         {Array.from({ length: copies }, (_, c) => tabs.map((t, i) => (
-          <TabLink key={`${c}:${t.id}`} tab={t} on={on === t.id} copy={c !== mid}
+          <TabLink key={`${c}:${t.id}`} tab={t} on={on === t.id} copy={c !== mid} seam={loops && i === 0}
             edge={c !== mid ? undefined : i === 0 ? 'first' : i === tabs.length - 1 ? 'last' : undefined} onTap={tap} />
         )))}
       </ul>
@@ -260,19 +262,23 @@ function TabBar({ home, pages, path, current }: { home: string; pages: NavPage[]
 }
 
 /**
- * A tab: the Page's symbol in gray, or in a piece of its color when you're on it. The loop's
- * copies are hidden from screen readers and the keyboard, which get the one real row.
+ * A tab: the Page's symbol in gray, or in a piece of its color when you're on it. Home is the
+ * row's landmark: its house is drawn in ink, darker than the gray Pages, so it's easy to spot
+ * as the row turns, while its label stays gray and only the tab you're on gets a piece, so it
+ * never looks picked. The loop's copies are hidden from screen readers and the keyboard, which
+ * get the one real row.
  */
-function TabLink({ tab, on, copy, edge, onTap }: {
-  tab: Tab; on: boolean; copy: boolean; edge?: 'first' | 'last'; onTap: (id: string, el: HTMLElement) => void;
+function TabLink({ tab, on, copy, seam, edge, onTap }: {
+  tab: Tab; on: boolean; copy: boolean; seam: boolean; edge?: 'first' | 'last'; onTap: (id: string, el: HTMLElement) => void;
 }) {
+  const rest = tab.id === '' ? 'var(--ink)' : 'var(--muted)';
   return (
     <li data-tab={tab.id} aria-hidden={copy || undefined}
-      className={`${TAB_WIDTH} shrink-0 snap-center ${copy ? 'app-tab-copy' : ''} ${edge === 'first' ? 'ml-auto' : edge === 'last' ? 'mr-auto' : ''}`}>
+      className={`${TAB_WIDTH} shrink-0 snap-center ${copy ? 'app-tab-copy' : ''} ${seam ? 'app-tab-seam' : ''} ${edge === 'first' ? 'ml-auto' : edge === 'last' ? 'mr-auto' : ''}`}>
       <Link href={tab.href} prefetch={!copy} tabIndex={copy ? -1 : undefined} aria-current={on && !copy ? 'page' : undefined}
         onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) onTap(tab.id, e.currentTarget.parentElement!); }}
         className={'flex flex-col items-center gap-0.5 rounded-2xl px-0.5 py-1 text-center text-xs font-bold leading-tight ' + (on ? 'text-ink' : 'text-muted')}>
-        <NavSymbol name={tab.icon} color={on ? tab.color : 'var(--muted)'} on={on} size={44} />
+        <NavSymbol name={tab.icon} color={on ? tab.color : rest} on={on} size={44} />
         <span className="w-full truncate">{tab.label}</span>
       </Link>
     </li>

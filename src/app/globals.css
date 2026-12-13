@@ -526,6 +526,11 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   background-color: var(--parchment);
   box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 3px var(--slot-sel);
 }
+/* The loop's seam before Home (AppNav): a light peg standing in a wider gap of dark wood. */
+[data-skin="pixel"] nav.fixed[aria-label="Pages"] .app-tab-seam > a { margin-left: 11px; }
+[data-skin="pixel"] nav.fixed[aria-label="Pages"] .app-tab-seam::before {
+  left: 3px; top: 14px; height: 26px; border-radius: 0; background: var(--parchment);
+}
 [data-skin="pixel"] aside nav[aria-label="Pages"] { gap: 8px; }
 [data-skin="pixel"] aside nav[aria-label="Pages"] a {
   background-color: var(--parchment-2);
