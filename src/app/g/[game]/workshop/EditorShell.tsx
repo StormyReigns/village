@@ -5,6 +5,7 @@ import { MessageCircle, PenLine, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { SheetHandle, useBeside, useSheetSize, useWideBox } from './split';
 import { Resizer } from './chat/Resizer';
 import { useStored } from '@/components/useStored';
+import { Tip } from '@/components/Tip';
 
 /** The width a preview is drawn at before it's shrunk to fit its column. On a wide screen the app's Blocks
  *  use their roomier sm: sizes, which need about 430px; a phone shows the narrower ones. */
@@ -141,12 +142,11 @@ export function EditorShell({ label, title, titleExtra, actions, note, onClose, 
               <div className="flex items-center gap-2">
                 <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">Players see</p>
                 {narrow && (
-                  <button type="button" onClick={() => setFit(!fit)} aria-pressed={!fit}
-                    title={fit ? 'Shrunk to fit. Show it at actual size' : 'At actual size. Shrink it to fit'}
+                  <Tip bare text={fit ? 'Shrunk to fit. Show it at actual size' : 'At actual size. Shrink it to fit'}><button type="button" onClick={() => setFit(!fit)} aria-pressed={!fit}
                     className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-0.5 text-[11px] font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
                     {fit ? <ZoomIn size={13} aria-hidden="true" /> : <ZoomOut size={13} aria-hidden="true" />}
                     {fit ? 'Actual size' : 'Fit'}
-                  </button>
+                  </button></Tip>
                 )}
                 {sheetExtra}
               </div>

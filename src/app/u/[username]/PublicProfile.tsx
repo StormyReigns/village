@@ -148,7 +148,7 @@ export function PublicProfile({ username }: { username: string }) {
           <p className="mt-2 flex flex-wrap items-center gap-2">
             <TitleChip data={data} tip="Their title: how long they've been around, then what they've built" />
             {person.isFounder && (
-              <Tip text="Matt, who started the village. He earns his title like everyone else" tint="sun">
+              <Tip text="Matt, who started the village. He earns his title like everyone else">
                 <span className="rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun">Founder</span>
               </Tip>
             )}
@@ -194,7 +194,7 @@ export function PublicProfile({ username }: { username: string }) {
           <h2 className="font-display text-2xl">In the app</h2>
           <p className="text-sm text-muted">Their newest changes that reached a game&apos;s app.</p>
           <DraftList drafts={shipped.slice(0, 10)} data={data} tag={(d) => data?.live.has(d.id) && (
-            <Tip text="This version is the one in the app right now" tint="leaf"><span className="shrink-0 rounded-full bg-leaf-soft px-2 py-0.5 text-xs font-bold text-leaf">Live</span></Tip>
+            <Tip text="This version is the one in the app right now"><span className="shrink-0 rounded-full bg-leaf-soft px-2 py-0.5 text-xs font-bold text-leaf">Live</span></Tip>
           )} />
         </section>
       )}

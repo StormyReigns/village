@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { Block, Entry, StatDef } from '@/data/pages';
 import { heatFill, placeText, statFacts } from '@/lib/stats';
+import { Tip } from '@/components/Tip';
 
 // The "table" look for a Collection: every entry's stats side by side, each column colored
 // from worse (gray) to better (the Page's color) like the heatmaps players make. Tap a column
@@ -86,12 +87,12 @@ export function StatTable({ block, entries, among, sort, onSort, onOpen, filter,
     const inRow = focus?.row === e.name, inCol = focus?.col === d.key;
     const ring = inRow && inCol ? 'var(--ink)' : inRow || inCol ? 'color-mix(in srgb, var(--ink) 35%, transparent)' : '';
     return (
-      <td key={d.key} title={f ? `${d.label} ${f.value}: ${placeText(f)}` : `No ${d.label.toLowerCase()} yet`}
-        onClick={compare ? () => tap(e.name, d.key) : undefined} className="bg-card p-px">
+      <td key={d.key} onClick={compare ? () => tap(e.name, d.key) : undefined} className="bg-card p-px">
+        <Tip bare text={f ? `${d.label} ${f.value}: ${placeText(f)}` : `No ${d.label.toLowerCase()} yet`}>
         <div style={{ ...(f ? { background: heatFill(f.goodness, color) } : {}), ...(ring ? { boxShadow: `inset 0 0 0 2px ${ring}` } : {}) }}
           className={'min-w-11 rounded-md px-1 py-1.5 text-center tabular-nums sm:min-w-12 sm:px-2 ' + (f ? (f.place === 1 ? 'font-extrabold' : '') : 'bg-card-2 text-muted')}>
           {f ? f.value : '–'}
-        </div>
+        </div></Tip>
       </td>
     );
   };

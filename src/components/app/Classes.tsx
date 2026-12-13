@@ -6,7 +6,8 @@ import { ChevronDown, EyeOff, LayoutGrid, LayoutList, Lock, Table2 } from 'lucid
 import type { Block, Choice, Entry, Route } from '@/data/pages';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Piece } from '@/components/Piece';
-import { useStored } from '@/components/useStored';
+import { useViewSetting } from '@/components/useViewSetting';
+import { ResetChip, ViewSelect } from '@/components/ViewSelect';
 import { closest, rank } from '@/lib/search';
 import { byStat } from '@/lib/stats';
 import { aboutParts, allStatDefs, isCategory, shownFields, valueOf } from '@/lib/fields';
@@ -36,11 +37,12 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const [opened, setOpened] = useState<Set<string>>(() => new Set());
   const shown = useMemo(() => (ctx.spoilers ? classes : classes.filter((e) => !e.spoiler || opened.has(bandOf(e, shape.band)))), [classes, ctx.spoilers, opened, shape.band]);
   const defs = useMemo(() => allStatDefs(block), [block]);
-  const [stored, setView] = useStored<View>(`village:${ctx.gameId}:${block.id}:view`, 'ladder');
+  // View settings: the default on every visit (useViewSetting).
+  const [stored, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, 'ladder');
   const view: View = stored === 'compare' && !defs.length ? 'ladder' : stored;
   const [query] = useBlockSearch('Search classes, skills or weapons'); // the box is in the Block's header
-  const [pick, setPick] = useState<string | null>(null);
-  const [sort, setSort] = useStored(`village:${ctx.gameId}:${block.id}:sort`, 'az');
+  const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null);
+  const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, 'az');
   const { set } = useOpenEntry();
   const color = `var(--${ctx.tint})`;
   const open = (e: Entry) => set(`${block.id}.${e.id}`);
@@ -84,6 +86,8 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const views: [View, string, typeof LayoutGrid][] = [['ladder', 'Ladder', LayoutGrid], ['list', 'List', LayoutList], ...(defs.length ? [['compare', 'Compare', Table2] as [View, string, typeof LayoutGrid]] : [])];
   const routeNames = (rs?: Route[]) => (rs ?? []).map((r) => ctx.routes.find((o) => o.key === r)?.label ?? r).join(', ');
 
+  const sortOptions = [{ value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' }, ...defs.map((d) => ({ value: statSort(d.key), label: `Best ${d.label}` })),
+    ...(sort.endsWith(':worst') ? [{ value: sort, label: `Worst ${statDef?.label} first` }] : [])];
   return (
     <>
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -96,16 +100,11 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
             </button>
           ))}
         </div>
-        {view !== 'compare' && (
-          <label>
-            <span className="sr-only">Sort</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value)} className="rounded-full bg-card-2 px-3 py-2 text-sm font-bold ring-1 ring-line">
-              <option value="az">A to Z</option>
-              <option value="za">Z to A</option>
-              {defs.map((d) => <option key={d.key} value={statSort(d.key)}>Best {d.label}</option>)}
-              {sort.endsWith(':worst') && <option value={sort}>Worst {statDef?.label} first</option>}
-            </select>
-          </label>
+        {view !== 'compare' ? (
+          <ViewSelect value={sort} onChange={setSort} meta={sortMeta} label="Sort" chip="Sorted by" options={sortOptions} />
+        ) : !sortMeta.isDefault && (
+          // Compare sorts by its column headings; the chip still says so, and resets it.
+          <ResetChip label={`Sorted by ${sortOptions.find((o) => o.value === sort)?.label ?? 'a column'}`} onReset={sortMeta.reset} />
         )}
       </div>
       {chipTag && chipValues.length > 1 && (

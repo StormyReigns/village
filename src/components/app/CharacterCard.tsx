@@ -25,6 +25,7 @@ import { CommunityTier } from '@/components/tiers/CommunityTier';
 import { PartyMark } from '@/components/planner/PartyMark';
 import { ClassFit } from '@/components/classes/ClassFit';
 import { groupOrder } from '@/lib/items';
+import { Tip } from '@/components/Tip';
 
 /**
  * Set by the Characters Block: tapping a tag on a card (a group, a class, Playable or NPC)
@@ -192,8 +193,8 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
               const row = one && targets[f.to!]?.rows.find((r) => r.name.toLowerCase() === one.name.toLowerCase());
               return (
                 <Spoiler key={f.key} f={f} on={spoilers} small>
-                  <span className="inline-flex items-center gap-1" title={f.label}>
-                    <Icon size={14} style={{ color: wordColor(color) }} aria-label={f.label} />{' '}
+                  <span className="inline-flex items-center gap-1">
+                    <Tip text={f.label}><Icon size={14} style={{ color: wordColor(color) }} aria-label={f.label} /></Tip>{' '}
                     {row && one ? <><EntryLink href={row.href} className="font-bold underline decoration-line underline-offset-2 hover:decoration-current">{one.name}</EntryLink>{one.note && <span className="text-muted">{one.note}</span>}</>
                       : <RichText text={text} skip={entry.name} />}
                   </span>
@@ -284,8 +285,8 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
 function Pill({ onPick, what, className, style, children }: { onPick?: () => void; what: string; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
   if (!onPick) return <span className={className} style={style}>{children}</span>;
   return (
-    <button type="button" onClick={onPick} aria-label={`Show everyone with ${what}`} title={`Show everyone with ${what}`}
-      className={className + ' hover:ring-1 hover:ring-current'} style={style}>{children}</button>
+    <Tip bare text={`Show everyone with ${what}`}><button type="button" onClick={onPick} aria-label={`Show everyone with ${what}`}
+      className={className + ' hover:ring-1 hover:ring-current'} style={style}>{children}</button></Tip>
   );
 }
 
@@ -434,12 +435,13 @@ function StatBoxes({ defs, entry, among, color, signed = false, onOpen }: { defs
       {defs.map((d) => {
         const f = statFacts(d, me, among);
         return (
-          <button key={d.key} type="button" onClick={() => onOpen(d)} title={f && !few ? `${d.label} ${f.value}: ${placeText(f)}. Tap to compare` : `${d.label}. Tap to compare`}
+          <Tip key={d.key} bare text={f && !few ? `${d.label} ${f.value}: ${placeText(f)}. Tap to compare` : `${d.label}. Tap to compare`}>
+          <button type="button" onClick={() => onOpen(d)}
             className="grid gap-0.5 text-center hover:opacity-80">
             <span className="text-[10px] font-bold uppercase text-muted">{statAbbr(d.label)}</span>
             <span className="rounded-lg py-1 text-sm font-bold tabular-nums ring-1 ring-line"
               style={{ background: f && !few ? heatFill(f.goodness, color) : 'var(--card-2)' }}>{signed ? signedText(entry.stats?.[d.key]) : entry.stats?.[d.key]}</span>
-          </button>
+          </button></Tip>
         );
       })}
     </div>

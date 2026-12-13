@@ -8,12 +8,15 @@ import type { EntryContent, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
 import { wordColor } from '@/lib/skins';
 import { useStored } from '@/components/useStored';
+import { useViewSetting } from '@/components/useViewSetting';
+import { ViewSelect } from '@/components/ViewSelect';
 import { usePlayerPrefs } from '@/components/usePlayerPrefs';
 import { initials } from '@/components/app/entries';
 import { classesFor, inClass, whoSuits, type Kin, type KinRow } from '@/lib/class-fit';
 import { useKin } from './kin';
 import { statAbbr } from '@/lib/stats';
 import { ScrollRow } from '@/components/ScrollRow';
+import { Tip } from '@/components/Tip';
 
 // Units and classes, linked both ways (docs/blocks/classes.md, slice 2): on a unit's card, the
 // classes that suit them; on a class's card, the units it suits and any unit's numbers in it. Shown
@@ -64,9 +67,10 @@ function Mini({ r, kin }: { r: KinRow; kin: Kin }) {
 /** On a unit's card: "Classes for Fabio", a band at a time, by their strengths or by one stat. */
 function ClassesFor({ kin, rows, routed, entry, cast, color }: { kin: Kin; rows: KinRow[]; routed: KinRow[]; entry: EntryContent; cast: Stats[]; color: string }) {
   const bands = kin.bands.filter((b) => routed.some((r) => r.band === b));
-  const [stored, setBand] = useStored<string>(`village:${kin.game}:classfit:band`, bands[0] ?? '');
+  // View settings: the default on every visit (useViewSetting).
+  const [stored, setBand] = useViewSetting<string>(`${kin.game}:classfit:band`, bands[0] ?? '');
   const band = bands.includes(stored) ? stored : bands[0] ?? '';
-  const [by, setBy] = useStored<string>(`village:${kin.game}:classfit:by`, 'strengths');
+  const [by, setBy, byMeta] = useViewSetting<string>(`${kin.game}:classfit:by`, 'strengths');
   const [all, setAll] = useState(false);
   // Spoiler classes open a band at a time, here on this card (the Page's spoiler switch shows them all).
   const [opened, setOpened] = useState<Set<string>>(() => new Set());
@@ -84,14 +88,10 @@ function ClassesFor({ kin, rows, routed, entry, cast, color }: { kin: Kin; rows:
     <section className="mt-4" aria-label={`${kin.title} for ${name}`}>
       <div className="flex flex-wrap items-center gap-2">
         <Heading color={color}>{kin.title} for {name}</Heading>
-        <label data-capture-hide className="ml-auto">
-          <span className="sr-only">Rank by</span>
-          <select value={stat ? by : 'strengths'} onChange={(e) => { setBy(e.target.value); setAll(false); }}
-            className="rounded-full bg-card-2 px-2.5 py-1 text-xs font-bold ring-1 ring-line">
-            <option value="strengths">Their strengths</option>
-            {kin.defs.map((d) => <option key={d.key} value={`stat:${d.key}`}>Best {d.label}</option>)}
-          </select>
-        </label>
+        <ViewSelect noCapture className="ml-auto justify-end" label="Rank by" chip="Ranked by"
+          value={stat ? by : 'strengths'} onChange={(v) => { setBy(v); setAll(false); }} meta={byMeta}
+          options={[{ value: 'strengths', label: 'Their strengths' }, ...kin.defs.map((d) => ({ value: `stat:${d.key}`, label: `Best ${d.label}` }))]}
+          selectClass="rounded-full bg-card-2 px-2.5 py-1 text-xs font-bold ring-1 ring-line" />
       </div>
       {bands.length > 1 && (
         <ScrollRow className="-mx-1 mt-2 flex gap-1.5 px-1 pb-1" role="group" label="Band">
@@ -181,14 +181,14 @@ function UnitsFor({ kin, rows, entry, color }: { kin: Kin; rows: KinRow[]; entry
               {kin.defs.map((d) => {
                 const mod = entry.stats?.[d.key] ?? 0;
                 return (
-                  <span key={d.key} className="grid gap-0.5 text-center" title={hereText(d, picked.stats, entry.stats)}>
+                  <Tip key={d.key} bare text={hereText(d, picked.stats, entry.stats)}><span className="grid gap-0.5 text-center">
                     <span className="text-[10px] font-bold uppercase text-muted">{statAbbr(d.label)}</span>
                     <span className="rounded-lg py-1 text-sm font-bold tabular-nums ring-1 ring-line"
                       style={{ background: mod > 0 ? `color-mix(in srgb, ${color} ${Math.min(45, 10 + mod)}%, var(--card))` : 'var(--card-2)' }}>
                       {inClass(picked.stats, entry.stats, d.key) ?? '–'}
                     </span>
                     <span className="text-[10px] tabular-nums text-muted">{picked.stats[d.key] ?? '–'} {mod < 0 ? '−' : '+'} {Math.abs(mod)}</span>
-                  </span>
+                  </span></Tip>
                 );
               })}
             </div>

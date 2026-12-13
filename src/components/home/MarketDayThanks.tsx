@@ -49,7 +49,7 @@ export function MarketDayThanks({ days }: { days: Thanks[] }) {
                 <span className="flex items-center gap-1.5">
                   <span className="truncate font-bold">{p.name}</span>
                   {p.founding && (
-                    <Tip text={`Founding Builder #${p.founding}: one of the first 100 villagers whose work reached an app`} tint="sun">
+                    <Tip text={`Founding Builder #${p.founding}: one of the first 100 villagers whose work reached an app`}>
                       <span className="shrink-0 rounded-full bg-ink px-1.5 py-0.5 text-[11px] font-bold leading-none text-signal">#{p.founding}</span>
                     </Tip>
                   )}

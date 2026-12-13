@@ -9,6 +9,7 @@ import { pictureUrl } from '@/components/app/Guides';
 import { pointsAway } from '@/lib/entry-links';
 import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
+import { Tip } from '@/components/Tip';
 
 /** A Block a link field points at, as the form needs it (docs/blocks/entry-links.md). */
 export interface LinkTarget { title: string; names: string[]; add: (name: string) => string }
@@ -136,9 +137,8 @@ export function CharacterInputs({ block, content, set, setField, setStat, show, 
                 <span className="font-bold">Written as</span>
                 <span className="flex rounded-full bg-card p-0.5 font-bold ring-1 ring-line">
                   {options.map(({ v, label }) => (
-                    <button key={v} type="button" role="radio" aria-checked={version === v} onClick={() => switchTo(v)}
-                      title={version === v ? undefined : `Switch to ${label}. Everything written so far comes along`}
-                      className={'rounded-full px-3 py-1 ' + (version === v ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>{label}</button>
+                    <Tip key={v} bare text={version === v ? undefined : `Switch to ${label}. Everything written so far comes along`}><button type="button" role="radio" aria-checked={version === v} onClick={() => switchTo(v)}
+                      className={'rounded-full px-3 py-1 ' + (version === v ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>{label}</button></Tip>
                   ))}
                 </span>
               </div>
@@ -236,13 +236,12 @@ export function CharacterInputs({ block, content, set, setField, setStat, show, 
               <span className="text-sm font-bold">{f.label}</span>
               <div className="flex flex-wrap gap-1.5">
                 {choices.map((c) => (
-                  <button key={c.name} type="button" role="radio" aria-checked={picked === c} onClick={() => put(picked === c ? '' : c.name)}
-                    title={aboutParts(c.about).short || undefined}
-                    className={'rounded-full px-3 py-1 text-sm font-bold ring-1 ' + (picked === c ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>{c.name}</button>
+                  <Tip key={c.name} bare text={aboutParts(c.about).short || undefined}><button type="button" role="radio" aria-checked={picked === c} onClick={() => put(picked === c ? '' : c.name)}
+                    className={'rounded-full px-3 py-1 text-sm font-bold ring-1 ' + (picked === c ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>{c.name}</button></Tip>
                 ))}
                 {v.trim() && !listed && (
-                  <button type="button" role="radio" aria-checked onClick={() => put('')} title="Not on the list. Tap to clear it"
-                    className="rounded-full border border-dashed border-ink bg-card px-3 py-1 text-sm font-bold text-muted">{v} <span className="font-normal">(not on the list)</span></button>
+                  <Tip bare text="Not on the list. Tap to clear it"><button type="button" role="radio" aria-checked onClick={() => put('')}
+                    className="rounded-full border border-dashed border-ink bg-card px-3 py-1 text-sm font-bold text-muted">{v} <span className="font-normal">(not on the list)</span></button></Tip>
                 )}
               </div>
               {picked?.about && <span className="text-xs text-muted">{aboutParts(picked.about).short}</span>}
@@ -401,10 +400,10 @@ function StepRows({ text, onChange, label, upload }: { text: string; onChange: (
                 className={'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ' + (r.spoiler ? 'bg-ink text-paper' : 'text-muted hover:bg-card-2 hover:text-ink')}>
                 <EyeOff size={13} aria-hidden="true" /> Spoiler
               </button>
-              <button type="button" onClick={() => pick(i)} disabled={!upload || busy !== null} title={upload ? undefined : 'Sign in to add pictures'}
+              <Tip bare text={upload ? undefined : 'Sign in to add pictures'}><button type="button" onClick={() => pick(i)} disabled={!upload || busy !== null}
                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink disabled:opacity-40">
                 <ImagePlus size={13} aria-hidden="true" /> {busy === i ? 'Adding…' : r.picture ? 'Change picture' : upload ? 'Picture' : 'Picture (sign in)'}
-              </button>
+              </button></Tip>
               <button type="button" onClick={() => write(rows.length > 1 ? rows.filter((_, j) => j !== i) : [{ text: '', spoiler: false }])} aria-label={`Remove step ${i + 1}`}
                 className={small + ' ml-auto hover:text-berry'}><X size={15} aria-hidden="true" /></button>
             </div>
@@ -484,10 +483,10 @@ function WriteupRows({ text, onChange, label, upload }: { text: string; onChange
               className={'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ' + (r.spoiler ? 'bg-ink text-paper' : 'text-muted hover:bg-card-2 hover:text-ink')}>
               <EyeOff size={13} aria-hidden="true" /> Spoiler
             </button>
-            <button type="button" onClick={() => pick(i)} disabled={!upload || busy !== null} title={upload ? undefined : 'Sign in to add pictures'}
+            <Tip bare text={upload ? undefined : 'Sign in to add pictures'}><button type="button" onClick={() => pick(i)} disabled={!upload || busy !== null}
               className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink disabled:opacity-40">
               <ImagePlus size={13} aria-hidden="true" /> {busy === i ? 'Adding…' : r.picture ? 'Change picture' : upload ? 'Picture' : 'Picture (sign in)'}
-            </button>
+            </button></Tip>
             <button type="button" onClick={() => write(rows.length > 1 ? rows.filter((_, j) => j !== i) : [blank()])} aria-label={`Remove section ${i + 1}`}
               className={small + ' ml-auto hover:text-berry'}><X size={15} aria-hidden="true" /></button>
           </div>

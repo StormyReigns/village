@@ -38,7 +38,7 @@ function Ladder({ ladder, value, unit, tint, extra }: { ladder: Step[]; value: n
           const reached = value >= s.at, here = s === now;
           return (
             <li key={s.name}>
-              <Tip text={s.note} tint={tint} className="w-full">
+              <Tip text={s.note} className="w-full">
                 <span style={here ? { background: `var(--${tint})` } : undefined}
                   className={'flex w-full flex-col rounded-xl px-3 py-2 ' + (here ? 'text-white' : reached ? 'bg-card ring-1 ring-line' : 'bg-card-2 opacity-70')}>
                   <span className="font-bold">{s.name}</span>
@@ -102,7 +102,7 @@ export function Profile() {
           <p className="mt-2 flex flex-wrap items-center gap-2">
             <TitleChip data={data} tip="Your title: how long you've been around, then what you've built" />
             {me.isFounder && (
-              <Tip text="Matt, who started the village. He earns his title like everyone else" tint="sun">
+              <Tip text="Matt, who started the village. He earns his title like everyone else">
                 <span className="rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun">Founder</span>
               </Tip>
             )}
@@ -129,7 +129,7 @@ export function Profile() {
         <div className="mt-2">
           <Ladder ladder={ROLE} value={harvests} unit="harvests" tint="leaf"
             extra={pips(role, harvests).length > 0 && (
-              <Tip text="Pips fill on the way to your next role" tint="leaf">
+              <Tip text="Pips fill on the way to your next role">
                 <span className="flex gap-1">{pips(role, harvests).map((p) => (
                   <span key={p.at} className={'size-2.5 rounded-full ring-1 ring-leaf ' + (p.filled ? 'bg-leaf' : 'bg-card')} />
                 ))}</span>

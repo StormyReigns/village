@@ -271,13 +271,13 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
                 <span className={label}>Color</span>
                 <div role="radiogroup" aria-label="Page color" className="flex flex-wrap gap-2">
                   {TINTS.map((t) => (
-                    <button key={t} type="button" role="radio" aria-checked={form.tint === t} onClick={() => set({ tint: t })}
-                      aria-label={`${TINT_NAMES[t]}${usedTints.has(t) ? ', used by another Page' : ''}`} title={`${TINT_NAMES[t]}${usedTints.has(t) ? ' (used by another Page)' : ''}`}
+                    <Tip key={t} bare text={`${TINT_NAMES[t]}${usedTints.has(t) ? ' (used by another Page)' : ''}`}><button type="button" role="radio" aria-checked={form.tint === t} onClick={() => set({ tint: t })}
+                      aria-label={`${TINT_NAMES[t]}${usedTints.has(t) ? ', used by another Page' : ''}`}
                       className={'relative grid size-9 place-items-center rounded-full ring-offset-2 ' + (form.tint === t ? 'ring-2 ring-ink' : 'hover:ring-2 hover:ring-line')}
                       style={{ background: `var(--${t})` }}>
                       {form.tint === t && <Check size={16} className="text-white" aria-hidden="true" />}
                       {usedTints.has(t) && form.tint !== t && <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-card ring-2 ring-card" style={{ boxShadow: 'inset 0 0 0 3px var(--muted)' }} />}
-                    </button>
+                    </button></Tip>
                   ))}
                 </div>
                 <span className="text-xs text-muted">Each Page has its own color. A dot means another Page has it already.</span>

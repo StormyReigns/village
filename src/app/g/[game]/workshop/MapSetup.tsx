@@ -243,10 +243,10 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
         </button>
       )}
       {last && (
-        <button type="button" onClick={undoLast} title="Undo (Ctrl+Z)"
+        <Tip bare text="Undo (Ctrl+Z)"><button type="button" onClick={undoLast}
           className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-line hover:ring-ink">
           <Undo2 size={12} className="shrink-0" aria-hidden="true" /> <span className="truncate">Undo{lastName ? ` ${lastName}` : ''}</span>
-        </button>
+        </button></Tip>
       )}
     </div>
   );
@@ -348,8 +348,8 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
                         <button type="button" onClick={() => undo(e.id)} aria-label={`Undo the change to ${e.name}`}
                           className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink"><Undo2 size={13} aria-hidden="true" /> Undo</button>
                       ) : on && (
-                        <button type="button" onClick={() => takeOff(e)} aria-label={`Take ${e.name} off the map`} title="Take it off the map"
-                          className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><MapPinOff size={15} aria-hidden="true" /></button>
+                        <Tip bare text="Take it off the map"><button type="button" onClick={() => takeOff(e)} aria-label={`Take ${e.name} off the map`}
+                          className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><MapPinOff size={15} aria-hidden="true" /></button></Tip>
                       )}
                     </li>
                   );

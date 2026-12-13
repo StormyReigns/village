@@ -289,7 +289,7 @@ function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
       </div>
       {more && (
         <div className="grid gap-1 border-t border-line pt-1">
-          <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search: heart, yes, fire" aria-label="Search reactions"
+          <input data-find autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search: heart, yes, fire" aria-label="Search reactions"
             className="rounded-full bg-card-2 px-3 py-1.5 text-sm outline-none ring-1 ring-line placeholder:text-muted focus:ring-2 focus:ring-sky" />
           <div className="grid max-h-44 grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] gap-0.5 overflow-y-auto overscroll-contain">
             {found.map((e) => (
@@ -472,7 +472,7 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
         <div className="min-w-0 flex-1 text-sm">
           <p className="flex flex-wrap items-baseline gap-x-2">
             <span className="font-bold">{system ? 'Village' : own ? 'You' : m.author.name}</span>
-            <time dateTime={m.createdAt} title={fullTime(m.createdAt)} className="text-xs text-muted">{clock(m.createdAt)}</time>
+            <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{clock(m.createdAt)}</time></Tip>
           </p>
           {m.spoiler ? <p className="text-muted">Spoiler · open the thread to read it</p>
             : <p className={'line-clamp-2 break-words ' + (system ? 'text-muted' : '')}>{m.poll && <b>Poll: </b>}<MessageText body={m.body} /></p>}
@@ -496,7 +496,7 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
       style={mentionsYou ? { background: 'color-mix(in srgb, var(--signal) 14%, transparent)', boxShadow: 'inset 3px 0 0 var(--signal)' } : undefined}>
       <div className="w-8 shrink-0">
         {grouped
-          ? <time dateTime={m.createdAt} title={fullTime(m.createdAt)} className="hidden pt-0.5 text-[10px] leading-5 text-muted group-hover:block">{timeOf(m.createdAt)}</time>
+          ? <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="hidden pt-0.5 text-[10px] leading-5 text-muted group-hover:block">{timeOf(m.createdAt)}</time></Tip>
           : <Avatar name={m.author.name} url={m.author.avatarUrl} size={small ? 28 : 32} />}
       </div>
       <div className="min-w-0 flex-1 [@media(hover:none)]:pr-20">
@@ -505,7 +505,7 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
             {/* A name opens that villager's public page (/u/name). */}
             {own ? <span className={'font-extrabold ' + (small ? 'text-[13px]' : 'text-sm')}>You</span>
               : <Link href={`/u/${m.author.username}`} className={'font-extrabold hover:underline ' + (small ? 'text-[13px]' : 'text-sm')}>{m.author.name}</Link>}
-            <time dateTime={m.createdAt} title={fullTime(m.createdAt)} className="text-xs text-muted">{timeOf(m.createdAt)}</time>
+            <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{timeOf(m.createdAt)}</time></Tip>
             {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">Removed · only moderators see it</span>}
           </p>
         )}
@@ -601,7 +601,7 @@ function SystemLine({ m, me, live }: { m: ChatMessage; me: Villager | null | und
             : m.event?.removed || m.event?.restored ? <><b className="text-ink">{m.body.replace(/ (was removed from|is back in) the app\.$/, '')}</b> {m.event.restored ? 'is back in the app' : 'was removed from the app'}</>
             : title ? <><b className="text-ink">{title}</b> {m.event?.isNew ? 'is new in the app' : 'was updated in the app'}</> : m.body}
         </button>
-        <time dateTime={m.createdAt} title={fullTime(m.createdAt)} className="ml-1.5 text-xs">{timeOf(m.createdAt)}</time>
+        <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="ml-1.5 text-xs">{timeOf(m.createdAt)}</time></Tip>
         <Reactions m={m} me={me} live={live} />
       </div>
       {me && (
@@ -642,7 +642,7 @@ function WeekLine({ marketDay, notes, me, live }: { marketDay: string; notes: Ch
           <b className="text-ink">{current ? 'This week' : `Market Day, ${day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`}</b>
           {': '}{counts} in the app{current ? ' so far' : ''}
           {named.length > 0 && <> · {named.join(', ')}{names.length > named.length ? ` and ${names.length - named.length} more` : ''}</>}
-          <time dateTime={last.createdAt} title={fullTime(last.createdAt)} className="ml-1.5 text-xs">{timeOf(last.createdAt)}</time>
+          <Tip bare text={fullTime(last.createdAt)}><time dateTime={last.createdAt} className="ml-1.5 text-xs">{timeOf(last.createdAt)}</time></Tip>
         </span>
         <ChevronDown size={16} className={'mt-0.5 shrink-0 text-muted transition-transform ' + (open ? 'rotate-180' : '')} aria-hidden="true" />
       </button>
@@ -669,7 +669,7 @@ function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | unde
       <div className="flex items-center gap-2 bg-ink py-1 pl-1 pr-3 text-xs font-bold text-paper">
         <SystemMark />
         <span>{published ? 'A batch from a sheet is in the app' : 'A batch was declined'}</span>
-        <time dateTime={m.createdAt} title={fullTime(m.createdAt)} className="ml-auto font-normal opacity-70">{clock(m.createdAt)}</time>
+        <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="ml-auto font-normal opacity-70">{clock(m.createdAt)}</time></Tip>
       </div>
       <div className="px-3 py-2 text-sm">
         <p>{m.body}</p>
@@ -712,7 +712,7 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
       <div className="flex items-center gap-2 bg-ink py-1 pl-1 pr-3 text-xs font-bold text-paper">
         <SystemMark />
         <span>{restored ? 'Back in the app' : removed ? 'Removed from the app' : published ? (ev?.isNew ? 'New in the app' : 'Updated in the app') : 'Declined'}</span>
-        <time dateTime={m.createdAt} title={fullTime(m.createdAt)} className="ml-auto font-normal opacity-70">{clock(m.createdAt)}</time>
+        <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="ml-auto font-normal opacity-70">{clock(m.createdAt)}</time></Tip>
       </div>
       <div className="px-3 py-2 text-sm">
         {restored ? (
@@ -1065,7 +1065,7 @@ function ThreadCard({ info, messages, onOpen, as: Box = 'li' }: {
   // latest words, and Open. Its Page color runs down the left edge.
   return (
     <Box className={Box === 'li' ? 'py-1 pl-[54px] pr-3' : 'mt-1.5'}>
-      <button type="button" onClick={onOpen} title="Open this thread"
+      <Tip bare text="Open this thread"><button type="button" onClick={onOpen}
         className="flex w-full min-w-0 items-center gap-2 rounded-lg border-l-[3px] bg-card-2/60 px-2 py-1.5 text-left ring-1 ring-line hover:bg-card hover:ring-ink"
         style={{ borderLeftColor: info.block ? `var(--${info.block.page.tint})` : 'var(--ink)' }}>
         <ThreadIcon info={info} tiny />
@@ -1078,7 +1078,7 @@ function ThreadCard({ info, messages, onOpen, as: Box = 'li' }: {
         </span>
         {last && <time dateTime={last.createdAt} className="shrink-0 text-xs text-muted">{clock(last.createdAt)}</time>}
         <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-sky">Open<PanelRight size={13} aria-hidden="true" /></span>
-      </button>
+      </button></Tip>
     </Box>
   );
 }
@@ -1258,10 +1258,10 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
         {onBack && <span aria-hidden="true" className="-mx-1 shrink-0 text-paper/50">›</span>}
         <div className="flex min-w-0 flex-1 items-center gap-2 max-lg:order-last max-lg:basis-full">
           <ThreadIcon info={info} tiny />
-          <h2 className="min-w-0 flex-1 truncate text-sm" title={`${info.title} · ${info.where}`}>
+          <Tip bare text={`${info.title} · ${info.where}`}><h2 className="min-w-0 flex-1 truncate text-sm">
             <span className="font-display">{info.title}</span>
             <span className="text-xs text-paper/60">{' · '}{info.where}{people ? ` · ${people} ${people === 1 ? 'person' : 'people'}` : ''}</span>
-          </h2>
+          </h2></Tip>
           {onEdit && (
             <button onClick={onEdit} className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-bold text-signal hover:bg-white/10">
               <PenLine size={13} aria-hidden="true" />{info.kind === 'setup' ? 'Set up' : 'Fix'}

@@ -154,14 +154,14 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
             ))}
             <span className="ml-auto flex items-center gap-1.5">
               {byRoute && (
-                <Tip text={`Pick your ${routeNoun(game.routeQuestion).replace(/^Route$/, 'route')} to see only what fits your playthrough`} tint={page.tint}>
+                <Tip text={`Pick your ${routeNoun(game.routeQuestion).replace(/^Route$/, 'route')} to see only what fits your playthrough`}>
                   {/* Until this device's route is read, a quiet placeholder rather than a flash of "All". */}
                   {ready ? <RouteMenu game={game} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
                     : <span className="inline-block h-8 w-24 animate-pulse rounded-full bg-card ring-1 ring-line" aria-hidden="true" />}
                 </Tip>
               )}
               {hasSpoilers && (
-                <Tip text={prefs.spoilers ? 'Spoilers are showing. Tap to hide them again' : 'Spoilers are hidden. Tap to show story secrets'} tint={page.tint}>
+                <Tip text={prefs.spoilers ? 'Spoilers are showing. Tap to hide them again' : 'Spoilers are hidden. Tap to show story secrets'}>
                   <button onClick={() => setPrefs({ spoilers: !prefs.spoilers })} aria-pressed={prefs.spoilers}
                     aria-label={prefs.spoilers ? 'Spoilers shown' : 'Spoilers hidden'}
                     className={'grid size-8 shrink-0 place-items-center rounded-full ring-1 ' + (prefs.spoilers ? 'bg-signal text-ink ring-signal' : 'bg-card text-muted ring-line hover:text-ink hover:ring-ink')}>

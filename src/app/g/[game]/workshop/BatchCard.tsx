@@ -59,7 +59,7 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-display text-lg leading-tight">{batch.title}</span>
-            <Tip text={pins ? 'Pins placed on the map, reviewed together' : 'Rows pasted from a spreadsheet, reviewed together'} tint="plum"><span className="rounded-full bg-plum-soft px-2 py-0.5 text-xs font-bold text-plum">batch</span></Tip>
+            <Tip text={pins ? 'Pins placed on the map, reviewed together' : 'Rows pasted from a spreadsheet, reviewed together'}><span className="rounded-full bg-plum-soft px-2 py-0.5 text-xs font-bold text-plum">batch</span></Tip>
             {needsVote && <span className="rounded-full px-2 py-0.5 text-xs font-bold text-ink ring-1 ring-ink">Needs your vote</span>}
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
@@ -105,8 +105,8 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
           </>
         ) : isOpen ? (
           <>
-            <Tip text="You've spot-checked rows you know, and they're right" tint="leaf"><Vote on={batch.myVote === 1} onClick={() => cast(batch.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>I can confirm</Vote></Tip>
-            <Tip text="Rows here don't match your game. Set the wrong ones aside, or say why in the chat" tint="berry"><Vote on={batch.myVote === -1} onClick={() => cast(batch.myVote === -1 ? 0 : -1)} icon={<TriangleAlert size={15} aria-hidden="true" />}>Seems wrong</Vote></Tip>
+            <Tip text="You've spot-checked rows you know, and they're right"><Vote on={batch.myVote === 1} onClick={() => cast(batch.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>I can confirm</Vote></Tip>
+            <Tip text="Rows here don't match your game. Set the wrong ones aside, or say why in the chat"><Vote on={batch.myVote === -1} onClick={() => cast(batch.myVote === -1 ? 0 : -1)} icon={<TriangleAlert size={15} aria-hidden="true" />}>Seems wrong</Vote></Tip>
             <span className="text-sm text-muted">{total >= 5 ? `${batch.ups} yes · ${batch.downs} no` : leaning}</span>
           </>
         ) : null}
@@ -148,7 +148,7 @@ function BatchRowLine({ row, block, routes, color, canSetAside, data, onChanged 
               <button disabled={busy || why.trim().length < 3} className="rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-paper disabled:opacity-50">Set aside</button>
             </form>
           ) : (
-            <Tip text="Takes this row out of the batch as a Draft of its own, to be settled by itself" tint="berry" className="justify-self-start">
+            <Tip text="Takes this row out of the batch as a Draft of its own, to be settled by itself" className="justify-self-start">
               <button onClick={() => setAsking(true)} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold text-muted hover:text-berry">
                 <X size={13} aria-hidden="true" /> This row’s off
               </button>
@@ -176,7 +176,7 @@ function BatchModTools({ batch, data, onDone }: { batch: Batch; data: BatchData;
     <div className="mt-3 rounded-2xl bg-sun-soft/60 p-2.5 ring-1 ring-sun/30">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-sun"><ShieldCheck size={14} aria-hidden="true" /> Moderator</span>
-        <Tip text="Puts every row in the app now. A row whose entry changed since it was sent is set aside instead, so newer fixes are never overwritten" tint="leaf">
+        <Tip text="Puts every row in the app now. A row whose entry changed since it was sent is set aside instead, so newer fixes are never overwritten">
           <SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Publish the batch'}</SmallButton>
         </Tip>
         <Tip text="Say no to the whole batch, with a reason the sender gets"><SmallButton disabled={busy} onClick={() => setDeclining(!declining)} icon={<X size={13} aria-hidden="true" />}>Decline</SmallButton></Tip>

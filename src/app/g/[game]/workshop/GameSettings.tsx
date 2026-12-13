@@ -184,8 +184,8 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
             <legend className="mb-1 text-sm font-bold">Closest look <span className="font-normal text-muted">(it shades the app&apos;s colors)</span></legend>
             <div className="flex flex-wrap gap-1.5">
               {LOOKS.map((l) => (
-                <button key={l.shade} type="button" onClick={() => set({ shade: l.shade })} aria-pressed={look.shade === l.shade} title={l.hint}
-                  className={'rounded-full px-3 py-1.5 text-sm font-bold ring-1 ' + (look.shade === l.shade ? 'bg-signal ring-signal' : 'bg-card ring-line hover:ring-ink')}>{l.label}</button>
+                <Tip key={l.shade} bare text={l.hint}><button type="button" onClick={() => set({ shade: l.shade })} aria-pressed={look.shade === l.shade}
+                  className={'rounded-full px-3 py-1.5 text-sm font-bold ring-1 ' + (look.shade === l.shade ? 'bg-signal ring-signal' : 'bg-card ring-line hover:ring-ink')}>{l.label}</button></Tip>
               ))}
             </div>
           </fieldset>
@@ -235,7 +235,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
                       {r.isNew ? (
                         <button type="button" onClick={() => setRoutes(routes.filter((_, j) => j !== i))} aria-label={`Remove ${r.label || 'this route'}`}
                           className="grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-berry"><Trash2 size={15} aria-hidden="true" /></button>
-                      ) : <span className="size-8" title="Entries depend on this route, so it stays. Rename it instead." />}
+                      ) : <Tip bare text="Entries depend on this route, so it stays. Rename it instead."><span className="size-8" /></Tip>}
                     </li>
                   ))}
                 </ul>

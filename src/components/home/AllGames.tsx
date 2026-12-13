@@ -1,15 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Game } from '@/data/games';
 import { GamePicture } from './GamePicture';
+import { useViewSetting } from '@/components/useViewSetting';
+import { ResetChip } from '@/components/ViewSelect';
 
 type Order = 'az' | 'genre';
 
 /** Every game, A to Z or by genre: earns its place on the front page once there are enough games to look through. */
 export function AllGames({ games }: { games: Game[] }) {
-  const [order, setOrder] = useState<Order>('az');
+  const [order, setOrder, orderMeta] = useViewSetting<Order>('home:all-games:order', 'az');
   const groups = useMemo(() => {
     const sorted = [...games].sort((a, b) => a.shortTitle.localeCompare(b.shortTitle));
     const key = (g: Game) => (order === 'az' ? g.shortTitle[0].toUpperCase() : g.genre);
@@ -30,6 +32,7 @@ export function AllGames({ games }: { games: Game[] }) {
             </button>
           ))}
         </div>
+        {!orderMeta.isDefault && <ResetChip label="Sorted by genre" onReset={orderMeta.reset} className="sm:ml-auto" />}
       </div>
       <div className="mt-4 grid gap-5">
         {groups.map(([label, list]) => (

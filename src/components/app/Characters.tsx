@@ -10,7 +10,8 @@ import { ScrollRow } from '@/components/ScrollRow';
 import { Piece } from '@/components/Piece';
 import { BlockIcon } from '@/components/Icon';
 import { Tip } from '@/components/Tip';
-import { useStored } from '@/components/useStored';
+import { useViewSetting } from '@/components/useViewSetting';
+import { ResetChip, ViewSelect } from '@/components/ViewSelect';
 import { closest, rank } from '@/lib/search';
 import { byStat } from '@/lib/stats';
 import { allStatDefs, besideText, isCategory, shownFields, spotOf, valueOf } from '@/lib/fields';
@@ -30,21 +31,22 @@ type Dir = -1 | 0 | 1;
  */
 export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, offRoute, spoilers } = useVisible(block, ctx);
-  const [view, setView] = useStored<View>(`village:${ctx.gameId}:${block.id}:view`, 'profiles');
+  // View settings: the default on every visit (useViewSetting).
+  const [view, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, 'profiles');
   const [query, setQuery] = useBlockSearch(`Search ${block.title.toLowerCase()}`); // the box is in the Block's header
-  const [pick, setPick] = useState<string | null>(null);
-  const [sort, setSort] = useState('az');
+  const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null);
+  const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, 'az');
   const { open, set } = useOpenEntry();
   const [ticks, toggle] = useTicks(ctx.gameId);
   const color = `var(--${ctx.tint})`;
   const fields = shownFields(block);
   // Any tag can sort and filter the cast (Group, Role or class, Playable or NPC...), not just
   // the first: the ones with at least two different values here. The Block's own filter is
-  // the default; each device remembers the player's choice.
+  // the default on every visit.
   const tags = useMemo(() => fields.filter((f) => isCategory(f) && !f.spoiler)
     .filter((f) => new Set(shown.map((e) => e.categories[f.key]).filter(Boolean)).size > 1), [fields, shown]);
   const fallback = tags.find((t) => t.key === block.filters?.[0])?.key ?? tags[0]?.key ?? '';
-  const [groupBy, setGroupBy] = useStored<string>(`village:${ctx.gameId}:${block.id}:groupBy`, fallback);
+  const [groupBy, setGroupBy, groupMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:groupBy`, fallback);
   // A tag tapped on a card counts even when everyone shares it.
   const filter = groupBy && (tags.some((t) => t.key === groupBy) || shown.some((e) => e.categories[groupBy])) ? groupBy : fallback || undefined;
   const filterLabel = tags.find((t) => t.key === filter)?.label ?? filter;
@@ -112,20 +114,15 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
           ))}
         </div>
         {view === 'list' && (
-          <label>
-            <span className="sr-only">Sort</span>
-            <select value={sort} onChange={(e) => {
-              setSort(e.target.value);
-              // Sorting by a tag also brings its chips up for filtering.
-              if (e.target.value.startsWith('group:')) chooseGroup(e.target.value.slice(6));
-            }} className="rounded-full bg-card-2 px-3 py-2 text-sm font-bold ring-1 ring-line">
-              <option value="az">A to Z</option>
-              <option value="za">Z to A</option>
-              {tags.map((t) => <option key={t.key} value={`group:${t.key}`}>By {t.label.toLowerCase()}</option>)}
-              {allStatDefs(block).map((d) => <option key={d.key} value={statSort(d.key)}>Best {d.label.toLowerCase()}</option>)}
-            </select>
-          </label>
+          <ViewSelect value={sort} meta={sortMeta} label="Sort" chip="Sorted by" onChange={(v) => {
+            setSort(v);
+            // Sorting by a tag also brings its chips up for filtering.
+            if (v.startsWith('group:')) chooseGroup(v.slice(6));
+          }} options={[{ value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' },
+            ...tags.map((t) => ({ value: `group:${t.key}`, label: `By ${t.label.toLowerCase()}` })),
+            ...allStatDefs(block).map((d) => ({ value: statSort(d.key), label: `Best ${d.label.toLowerCase()}` }))]} />
         )}
+        {!groupMeta.isDefault && filter !== fallback && <ResetChip label={`Filtered by ${filterLabel}`} onReset={() => { groupMeta.reset(); setPick(null); }} />}
       </div>
       {values.length > 1 && (
         <div ref={chips}>
@@ -291,7 +288,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
               <Check size={15} aria-hidden="true" /> {recruited ? 'Recruited' : 'Mark as recruited'}
             </button>
           )}
-          <Tip text="Opens a Draft with this character filled in. Change what's wrong; villagers check it" tint="leaf">
+          <Tip text="Opens a Draft with this character filled in. Change what's wrong; villagers check it">
             <Link href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${e.id}`} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-leaf">
               <Hammer size={15} aria-hidden="true" /> Suggest a fix
             </Link>

@@ -40,7 +40,7 @@ export function BadgeChips({ badges }: { badges: VillageBadge[] }) {
   return (
     <>
       {badges.filter((b) => b.number).map((b) => (
-        <Tip key={b.key} text={`${b.note}${b.of ? ` Number ${b.number} of ${b.of}.` : ''}`} tint="sun">
+        <Tip key={b.key} text={`${b.note}${b.of ? ` Number ${b.number} of ${b.of}.` : ''}`}>
           <span tabIndex={0} className="rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-signal">{b.name} #{b.number}</span>
         </Tip>
       ))}
@@ -55,7 +55,7 @@ export function VillageBadgeTiles({ badges }: { badges: VillageBadge[] }) {
     <ul className="grid gap-4 pt-2 sm:grid-cols-2">
       {badges.map((b) => (
         <li key={b.key}>
-          <Tip text={b.note} tint="sun">
+          <Tip text={b.note}>
             <span tabIndex={0} className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
               <Piece size={60} color="var(--ink)">
                 {b.number ? <span className="text-signal">{b.number}</span> : <Award size={16} strokeWidth={2.4} className="text-signal" aria-hidden="true" />}

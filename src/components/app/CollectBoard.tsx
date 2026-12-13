@@ -7,7 +7,7 @@ import { Piece } from '@/components/Piece';
 import { wordColor } from '@/lib/skins';
 import { BlockIcon, hasIcon } from '@/components/Icon';
 import { ScrollRow } from '@/components/ScrollRow';
-import { useStored } from '@/components/useStored';
+import { useViewSetting } from '@/components/useViewSetting';
 import { choicesOf, groupField } from '@/lib/fields';
 import { areasOf, chipsOf, closestArea, countField, filterFields, meter, meterLine, metersOf, missing, needField, passes, valueIn, type Area, type Meter } from '@/lib/collect';
 import type { LinkRow } from '@/lib/entry-links';
@@ -23,6 +23,8 @@ import type { BlockContext } from './blockParts';
  * what you can get now, and each area is a row that opens as a drawer you tick inside, so the list never
  * jumps. Every tick bumps its counter and says what it did in a bar at the bottom.
  */
+const NO_PICKS: Record<string, string> = {};
+
 export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row }: {
   block: Block; ctx: BlockContext; shown: Entry[];
   /** Ticked entries, by `${block.id}.${entry.id}`. */
@@ -46,17 +48,17 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
   const meters = useMemo(() => (counted ? metersOf(shown, counted, done) : []), [shown, counted, ticks]); // eslint-disable-line react-hooks/exhaustive-deps
   const choices = counted ? choicesOf(counted) : [];
   const choiceOf = (name: string) => choices.find((c) => c.name.toLowerCase() === name.toLowerCase());
-  const [kind, setKind] = useState('');
+  const [kind, setKind] = useViewSetting<string>(`${ctx.gameId}:${block.id}:kind`, '');
   const picked = meters.find((m) => m.name === kind);
   const ofKind = (e: Entry) => !picked || !counted || valueIn(e, counted).toLowerCase() === picked.name.toLowerCase();
   const areas = useMemo(() => areasOf(shown.filter(ofKind), by, done), [shown, by, ticks, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const allAreas = useMemo(() => areasOf(shown, by, done), [shown, by, ticks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Playing as and With what I have (docs/blocks/checklist.md, "Show what I can get"). The counted tag is
-  // picked by its counters, so it gets no chips of its own. Remembered on the device.
+  // picked by its counters, so it gets no chips of its own. View settings: the default on every visit.
   const filters = filterFields(block).filter((f) => f.key !== counted?.key);
-  const [picks, setPicks] = useStored<Record<string, string>>(`village:${ctx.gameId}:${block.id}:picks`, {});
-  const [haveOn, setHaveOn] = useStored<boolean>(`village:${ctx.gameId}:${block.id}:have`, false);
+  const [picks, setPicks] = useViewSetting<Record<string, string>>(`${ctx.gameId}:${block.id}:picks`, NO_PICKS);
+  const [haveOn, setHaveOn] = useViewSetting<boolean>(`${ctx.gameId}:${block.id}:have`, false);
   const { targets } = useBlockLinks();
   const need = needField(block, (id) => targets[id]?.type === 'items');
   const rows = need ? targets[need.to!].rows : [];

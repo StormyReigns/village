@@ -6,6 +6,7 @@ import { CornerUpLeft, X } from 'lucide-react';
 import { embedUrl } from '@/lib/videos';
 import { activeSlot, dockState, setHost, setMode, setSeek, stop, useDock, type DockMode } from './dock';
 import { useVideoInfo } from './useVideos';
+import { Tip } from '@/components/Tip';
 
 // The one video player for the whole site (docs/blocks/videos.md, "Pop out"), in the root
 // layout so it never unmounts: a YouTube player restarts if it's moved in the page. While the
@@ -203,15 +204,15 @@ export function VideoDock() {
     <div ref={box} role="region" aria-label={`Video: ${title}`}
       className={'invisible fixed z-[55] flex flex-col overflow-hidden rounded-2xl bg-ink ' + (docked ? 'shadow-[0_12px_32px_-8px_rgba(21,23,28,0.55)] ring-1 ring-white/10' : '')}>
       {docked ? (
-        <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} title="Drag to move it"
+        <Tip bare text="Drag to move it"><div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           className="relative flex shrink-0 cursor-grab touch-none select-none items-center justify-between px-0.5 text-white/75 active:cursor-grabbing" style={{ height: BAR }}>
-          <button type="button" onClick={back} aria-label="Back to where it was" title="Back to where it was"
-            className="grid size-6 place-items-center rounded-full hover:bg-white/15 hover:text-white"><CornerUpLeft size={14} aria-hidden="true" /></button>
+          <Tip bare text="Back to where it was"><button type="button" onClick={back} aria-label="Back to where it was"
+            className="grid size-6 place-items-center rounded-full hover:bg-white/15 hover:text-white"><CornerUpLeft size={14} aria-hidden="true" /></button></Tip>
           {/* The handle, like a sheet's. */}
           <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-1 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/30" />
-          <button type="button" onClick={stop} aria-label="Close the video" title="Close"
-            className="grid size-6 place-items-center rounded-full hover:bg-white/15 hover:text-white"><X size={15} aria-hidden="true" /></button>
-        </div>
+          <Tip bare text="Close"><button type="button" onClick={stop} aria-label="Close the video"
+            className="grid size-6 place-items-center rounded-full hover:bg-white/15 hover:text-white"><X size={15} aria-hidden="true" /></button></Tip>
+        </div></Tip>
       ) : null}
       <div className="relative min-h-0 flex-1">
         <iframe key={`${now.id}:${now.youtubeId}`} src={embedUrl(now.youtubeId, now.start)} title={title} className="absolute inset-0 size-full"

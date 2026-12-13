@@ -7,6 +7,9 @@ import { useInbox } from '@/components/inbox/useInbox';
 import { InboxRow } from '@/components/inbox/InboxRow';
 import { GROUPS, groupOf, type Group } from '@/lib/inbox';
 import { ScrollRow } from '@/components/ScrollRow';
+import { useViewSetting } from '@/components/useViewSetting';
+import { ResetChip } from '@/components/ViewSelect';
+import { Tip } from '@/components/Tip';
 
 const PAGE = 40;
 const pill = (on: boolean) => 'shrink-0 rounded-full px-3 py-1.5 text-sm font-bold ring-1 ' + (on ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink');
@@ -19,8 +22,9 @@ const pill = (on: boolean) => 'shrink-0 rounded-full px-3 py-1.5 text-sm font-bo
 export function InboxPage() {
   const [size, setSize] = useState(PAGE);
   const { me, items, ctx, more, plain, markRead, setRead, hide } = useInbox(size);
-  const [group, setGroup] = useState<Group | 'all'>('all');
-  const [game, setGame] = useState<string>('all');
+  // View settings: the default on every visit (useViewSetting).
+  const [group, setGroup] = useViewSetting<Group | 'all'>('inbox:group', 'all');
+  const [game, setGame, gameMeta] = useViewSetting<string>('inbox:game', 'all');
   // What was new when it arrived here: it stays in "New" while the page is open.
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   // Marked "Keep as new" on purpose, so this page doesn't read them again.
@@ -71,14 +75,14 @@ export function InboxPage() {
   const actions = (id: number, unread: boolean) => (
     <span className="flex shrink-0 items-start gap-0.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
       {!unread && (
-        <button onClick={() => keepNew(id)} aria-label="Keep as new" title="Keep as new: the bell keeps its dot until you look again"
+        <Tip bare text="Keep as new: the bell keeps its dot until you look again"><button onClick={() => keepNew(id)} aria-label="Keep as new"
           className="grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
           <BellDot size={15} aria-hidden="true" />
-        </button>
+        </button></Tip>
       )}
-      <button onClick={() => clear(id)} aria-label="Clear" title="Clear" className="grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
+      <Tip bare text="Clear"><button onClick={() => clear(id)} aria-label="Clear" className="grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
         <X size={15} aria-hidden="true" />
-      </button>
+      </button></Tip>
     </span>
   );
 
@@ -111,9 +115,10 @@ export function InboxPage() {
             <select value={game} onChange={(e) => setGame(e.target.value)} aria-label="Game"
               className="shrink-0 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink sm:ml-auto">
               <option value="all">Every game</option>
-              {games.map((g) => <option key={g} value={g}>{ctx.games.get(g) ?? g}</option>)}
+              {games.map((g) => <option key={g} value={g}>{ctx.games.get(g) ?? g}{g === gameMeta.last && g !== game ? ' · last used' : ''}</option>)}
             </select>
           )}
+          {!gameMeta.isDefault && <ResetChip label={`Only ${ctx.games.get(game) ?? game}`} onReset={gameMeta.reset} />}
         </ScrollRow>
       )}
 

@@ -118,7 +118,7 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
   return (
     <div ref={box} data-capture-hide className="relative shrink-0">
       {/* No tooltip while the menu is open: it would sit over the menu's title. */}
-      {open ? trigger : <Tip text={`Download ${block.title} as a spreadsheet`} tint={ctx.tint}>{trigger}</Tip>}
+      {open ? trigger : <Tip text={`Download ${block.title} as a spreadsheet`}>{trigger}</Tip>}
       {open && (
         <>
           {/* On a phone the menu is a sheet from the bottom over a dimmed page. */}

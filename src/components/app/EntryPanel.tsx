@@ -256,7 +256,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
 
           {entry.source && <p className="mt-6 text-xs text-muted">Source: {entry.source}</p>}
           <BuiltBy builders={builders} />
-          <Tip text="Opens a Draft with this entry filled in. Change what's wrong; villagers check it" tint="leaf" className="mt-4">
+          <Tip text="Opens a Draft with this entry filled in. Change what's wrong; villagers check it" className="mt-4">
             <Link data-capture-hide href={`/g/${gameId}/workshop?fix=${block.id}.${entry.id}`} className="btn-primary inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
               <Hammer size={15} aria-hidden="true" /> Suggest a fix
             </Link>

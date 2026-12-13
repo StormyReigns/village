@@ -47,8 +47,10 @@ export async function shareLink(path: string, title: string): Promise<'shared' |
  * copied on a computer) or a picture of them (Copy as image). Other links share straight away. The link opens
  * straight to the Block or entry, and shows a preview card where it's pasted.
  */
-export function ShareButton({ path, title, what, tint = 'ink', className = '', quiet = false }: {
-  path: string; title: string; what: string; tint?: string; className?: string;
+export function ShareButton({ path, title, what, className = '', quiet = false }: {
+  path: string; title: string; what: string; className?: string;
+  /** No longer used: tooltips have one style (components/Tip.tsx). Kept so older calls still compile. */
+  tint?: string;
   /** For lists of cards: small and borderless, and on computers it shows when you point at the card. */
   quiet?: boolean;
 }) {
@@ -152,7 +154,7 @@ export function ShareButton({ path, title, what, tint = 'ink', className = '', q
 
   return (
     <div ref={box} data-capture-hide className={'relative shrink-0 ' + className}>
-      {open ? trigger : <Tip text={`Share this ${what}. It shows a preview card where you paste it`} tint={tint}>{trigger}</Tip>}
+      {open ? trigger : <Tip text={`Share this ${what}. It shows a preview card where you paste it`}>{trigger}</Tip>}
       {open && menu && (() => {
         const list = (
           <div ref={menuBox} role="dialog" aria-label={`Share ${title}`}

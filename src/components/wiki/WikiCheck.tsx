@@ -10,6 +10,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { entriesOf } from '@/lib/fields';
 import { apiCandidates, knownWikiHost, searchUrl, wikiOf, type GameWiki, type WikiCheck as Check1 } from '@/lib/wiki';
 import { checkEntries, findWiki, forgetGameWiki, useGameWiki, whichOptions } from './ask';
+import { Tip } from '@/components/Tip';
 
 // "Wiki links" for a Block in the Workshop (docs/blocks/wiki-links.md): the game's wiki (moderators
 // set it), then every entry checked against it, with the ones that need a builder first: not on
@@ -145,9 +146,9 @@ function Row({ entry, block, wiki, check, on, onPick, onFix }: {
             <span className="block truncate text-xs text-muted">{sub}</span>
           </span>
         </button>
-        <a href={href} target="_blank" rel="noopener noreferrer" className={pill} title={`Opens ${wiki.name} in a new tab`}>
+        <Tip bare text={`Opens ${wiki.name} in a new tab`}><a href={href} target="_blank" rel="noopener noreferrer" className={pill}>
           {check.kind === 'linked' || check.kind === 'elsewhere' ? 'Open' : 'Search'} <ArrowUpRight size={12} strokeWidth={2.5} aria-hidden="true" />
-        </a>
+        </a></Tip>
         {check.kind === 'which' && choices === null
           ? <button type="button" onClick={showChoices} className={pill}>Choices</button>
           : <button type="button" onClick={() => onFix()} className={pill + ' text-leaf'}>Fix</button>}

@@ -230,7 +230,7 @@ export function PasteSheet({ gameId, block, routes, me, data, onClose, onSent }:
         <div className="grid gap-2">
           <div className="flex items-center gap-1.5">
             <p className="text-sm font-bold">2. Which column is which</p>
-            <Tip text="Village guessed from the headers. Fix any that are wrong. Columns left out aren't touched. A blank cell in a column you use clears that value." tint={block.page.tint}>
+            <Tip text="Village guessed from the headers. Fix any that are wrong. Columns left out aren't touched. A blank cell in a column you use clears that value.">
               <Info size={14} className="text-muted" aria-label="How columns work" />
             </Tip>
           </div>

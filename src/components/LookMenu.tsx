@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Check, ChevronDown } from 'lucide-react';
 import { useSkin } from '@/components/useSkin';
 import { SKINS } from '@/lib/skins';
+import { Tip } from '@/components/Tip';
 
 /**
  * The game's name in the top bar, with a chevron beside it that opens "Look" (docs/skins.md): this device's skin
@@ -38,11 +39,11 @@ export function LookMenu({ gameId, children }: { gameId: string; children: React
           past its line without making the line taller. */}
       <div className="text-sm font-bold leading-tight max-sm:line-clamp-2 sm:flex sm:min-w-0 sm:items-center sm:text-base">
         {children}
-        <button type="button" aria-expanded={open} aria-haspopup="true" aria-label={`Look: ${current.label}`} title="Change the look"
+        <Tip bare text="Change the look"><button type="button" aria-expanded={open} aria-haspopup="true" aria-label={`Look: ${current.label}`}
           onClick={() => setOpen(!open)}
           className="-my-2 ml-0.5 inline-block shrink-0 rounded-full px-1 py-2 align-middle text-white/75 hover:bg-white/10 hover:text-white sm:my-0 sm:grid sm:size-7 sm:place-items-center sm:p-0">
           <ChevronDown size={16} aria-hidden="true" className={'transition-transform ' + (open ? 'rotate-180' : '')} />
-        </button>
+        </button></Tip>
       </div>
       {open && (
         <div role="group" aria-label="Look"

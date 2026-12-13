@@ -11,6 +11,7 @@ import { LinksProvider } from './EntryLinks';
 import { clearKey } from '@/components/world/PictureMap';
 import { onRoute, rememberEntry } from './entries';
 import { peekEntry, type Peeked } from './peek-action';
+import { Tip } from '@/components/Tip';
 
 // Pop-ups never switch Pages (Matt, 2026-11-17). A link to an entry, inside a card or a pop-up,
 // opens that entry in a pop-up on top, even when it lives on another Page. Closing it (X, Esc,
@@ -148,8 +149,8 @@ function PeekPanel({ peeked, gameId, route, routes, spoilers, local, onGo, onClo
  */
 export function EntryLink({ href, className, title, children }: { href: string; className?: string; title?: string; children: React.ReactNode }) {
   const peek = useContext(PeekContext);
-  return (
-    <Link href={href} className={className} title={title} prefetch={peek ? false : undefined}
+  const link = (
+    <Link href={href} className={className} prefetch={peek ? false : undefined}
       onPointerEnter={() => peek?.prefetch(href)} onTouchStart={() => peek?.prefetch(href)}
       onClick={(e) => {
         if (!peek || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -158,4 +159,6 @@ export function EntryLink({ href, className, title, children }: { href: string; 
       {children}
     </Link>
   );
+  // A title is the one tooltip (components/Tip.tsx), not the browser's own.
+  return title ? <Tip bare text={title}>{link}</Tip> : link;
 }

@@ -100,7 +100,7 @@ export function GameTile({ game, peeks, pages }: { game: Game; peeks: Peek[]; pa
         <GameActivity gameId={game.id} />
         <div className="mt-auto flex flex-wrap gap-2 pt-4">
           <Link href={`/g/${game.id}`} className="btn-primary rounded-full px-4 py-2 text-sm font-bold">Open the app</Link>
-          <Tip text="The Workshop is where players build and fix this app together. No skills needed, just know the game" tint="leaf">
+          <Tip text="The Workshop is where players build and fix this app together. No skills needed, just know the game">
             <Link href={`/g/${game.id}/workshop`} className="btn-quiet inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">
               <Hammer size={15} className="text-leaf" aria-hidden="true" /> Help build it
             </Link>
@@ -304,7 +304,7 @@ export function HelpBuild({ games, credit, spots }: {
                   {ROLE.map((r, i) => (
                     <Fragment key={r.name}>
                       {i > 0 && <ArrowRight size={12} className="text-white/40" aria-hidden="true" />}
-                      <Tip text={r.note} tint="sun"><span tabIndex={0} className={'rounded-full px-2.5 py-1 ' + (i === 1 ? 'bg-signal text-ink' : 'bg-white/10')}>{r.name}</span></Tip>
+                      <Tip text={r.note}><span tabIndex={0} className={'rounded-full px-2.5 py-1 ' + (i === 1 ? 'bg-signal text-ink' : 'bg-white/10')}>{r.name}</span></Tip>
                     </Fragment>
                   ))}
                 </span>

@@ -65,6 +65,9 @@ import { QuestionsTab } from './Questions';
 import { useQuestions } from '@/components/questions/useQuestions';
 import { DiscordCard } from '@/components/discord/DiscordCard';
 import { CommunityQueue } from '@/components/communities/CommunityQueue';
+import { useViewSetting } from '@/components/useViewSetting';
+import { ViewSelect } from '@/components/ViewSelect';
+import type { ViewSettingMeta } from '@/components/useViewSetting';
 
 type Sort = 'standouts' | 'new' | 'needs' | 'shipped';
 const SORTS: { key: Sort; label: string }[] = [
@@ -96,7 +99,7 @@ export function Workshop({ game, pages, routes }: {
   })();
   const startPage = params.get('page') ?? (linked ? placeOf(linked.blockId)?.page.id : params.get('paste') ? placeOf(params.get('paste')!)?.page.id ?? null : null);
   const [chip, setChip] = useState<string>(startPage && pages.some((p) => p.id === startPage) ? startPage : 'all');
-  const [sort, setSort] = useState<Sort>('standouts');
+  const [sort, setSort, sortMeta] = useViewSetting<Sort>(`${game.id}:workshop:sort`, 'standouts'); // a view setting: the default on every visit
   const [form, setForm] = useState<FormStart | null>(linked);
   // A Block being set up: a Characters (Items, Guides) Block's fields, or a Places Block's map
   // (?pins=block, from "not on the map yet" in the app).
@@ -568,7 +571,7 @@ export function Workshop({ game, pages, routes }: {
         {/* The folded chat: on phones whenever the work is showing, on wide screens once folded.
             Its icons stay in view while a phone scrolls the work. */}
         <div className={(phoneTab === 'work' ? 'flex' : 'hidden') + ' shrink-0 ' + (chatFolded ? 'lg:flex' : 'lg:hidden')}>
-          <Tip text="Open the chat" tint="sky">
+          <Tip text="Open the chat">
             <button onClick={unfoldChat} aria-label={`Open the chat, ${chat.length} messages`}
               className="flex h-full w-9 flex-col items-center rounded-2xl bg-card py-3 ring-1 ring-line hover:ring-ink lg:w-12">
               <span className="sticky top-3 flex flex-col items-center gap-3">
@@ -708,14 +711,14 @@ export function Workshop({ game, pages, routes }: {
                       <>
                         {current && <span className="hidden shrink-0 sm:block"><Piece size={48} color={`var(--${current.tint})`}><BlockIcon name={current.icon} size={15} strokeWidth={2.4} /></Piece></span>}
                         <div className="min-w-0 flex-1">
-                          <h2 className="truncate font-display text-lg leading-tight sm:text-xl" title={current?.title}>{current ? current.title : 'Everything'}</h2>
+                          <Tip bare text={current?.title}><h2 className="truncate font-display text-lg leading-tight sm:text-xl">{current ? current.title : 'Everything'}</h2></Tip>
                           {workSubtitle && <p className="truncate text-xs font-bold text-muted">{workSubtitle}</p>}
                         </div>
                       </>
                     )}
                     {!searching && (
                       <>
-                        <Tip text={view === 'drafts' ? 'Search these Drafts' : view === 'questions' ? 'Search these questions' : "Search this Page's entries"} tint="sky" className="shrink-0">
+                        <Tip text={view === 'drafts' ? 'Search these Drafts' : view === 'questions' ? 'Search these questions' : "Search this Page's entries"} className="shrink-0">
                           <button onClick={() => setSearching(true)} aria-label="Search"
                             className="grid size-8 place-items-center rounded-full bg-card ring-1 ring-line hover:ring-ink sm:size-9">
                             <Search size={16} aria-hidden="true" />
@@ -753,7 +756,7 @@ export function Workshop({ game, pages, routes }: {
                       </Tip>
                     </div>
                     {/* New entries come from the "+ Add" on each Block; this adds a Block. */}
-                    <Tip text={current ? `Add a Block to ${current.title}` : 'Add a Block to a Page'} tint="leaf" className={'shrink-0' + (searching ? ' max-sm:hidden' : '')}>
+                    <Tip text={current ? `Add a Block to ${current.title}` : 'Add a Block to a Page'} className={'shrink-0' + (searching ? ' max-sm:hidden' : '')}>
                       <button onClick={() => setAdding({ newPage: false })} aria-label="Add Block" className="btn-primary inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-sm font-bold sm:h-9 sm:px-3">
                         <Plus size={16} aria-hidden="true" /> <span className="hidden whitespace-nowrap sm:inline">Add Block</span>
                       </button>
@@ -864,12 +867,8 @@ export function Workshop({ game, pages, routes }: {
                       )}
                       <div className="mt-5 flex items-center gap-2">
                         <p className="text-xs font-bold uppercase tracking-wide text-muted">{waiting.length ? 'Everything else' : 'All Drafts'}</p>
-                        <label className="ml-auto">
-                          <span className="sr-only">Sort Drafts</span>
-                          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line">
-                            {SORTS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
-                          </select>
-                        </label>
+                        <ViewSelect className="ml-auto justify-end" value={sort} onChange={(v) => setSort(v as Sort)} meta={sortMeta as ViewSettingMeta<string>} label="Sort Drafts" chip="Sorted by"
+                          options={SORTS.map((x) => ({ value: x.key, label: x.label }))} selectClass="rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line" />
                       </div>
                       {rest.length > 0 ? (
                         <ul className="mt-3 grid gap-3">
@@ -960,7 +959,7 @@ function FolderTab({ on, everything = false, tint, icon, label, count, onClick }
       : { background: `color-mix(in srgb, ${color} 12%, white)`, borderColor: color }
     : everything ? { borderColor: 'var(--ink)' } : {};
   return (
-    <Tip text={count ? `${count} open Draft${count === 1 ? '' : 's'} waiting here` : 'Nothing waiting here right now'} tint={tint} className="shrink-0">
+    <Tip text={count ? `${count} open Draft${count === 1 ? '' : 's'} waiting here` : 'Nothing waiting here right now'} className="shrink-0">
     <button onClick={onClick} aria-pressed={on} style={style}
       className={'relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-t-2xl border-x-2 border-t-2 pl-1.5 pr-3.5 text-sm '
         + (on
@@ -1043,22 +1042,22 @@ function DraftModTools({ draft, live, inApp }: { draft: LiveDraft; live: Worksho
         {undecided ? (
           <>
             {removal
-              ? <Tip text="Takes the entry out of the app now. Its versions are kept, so it can come back" tint="berry"><SmallButton tone="bad" disabled={busy} onClick={publish} icon={<Trash2 size={13} aria-hidden="true" />}>{busy ? 'Removing…' : 'Approve and remove'}</SmallButton></Tip>
+              ? <Tip text="Takes the entry out of the app now. Its versions are kept, so it can come back"><SmallButton tone="bad" disabled={busy} onClick={publish} icon={<Trash2 size={13} aria-hidden="true" />}>{busy ? 'Removing…' : 'Approve and remove'}</SmallButton></Tip>
               : draft.action === 'setup'
-              ? <Tip text="Changes how the Block is set up in the app now. If its setup changed since this was sent, it says so instead" tint="leaf"><SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Approve and publish'}</SmallButton></Tip>
+              ? <Tip text="Changes how the Block is set up in the app now. If its setup changed since this was sent, it says so instead"><SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Approve and publish'}</SmallButton></Tip>
               : draft.action === 'add_page' || draft.action === 'add_block'
-              ? <Tip text={draft.action === 'add_page' ? 'Adds the Page and its first Block to the app now' : 'Adds the Block to its Page now'} tint="leaf"><SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Adding…' : 'Approve and add'}</SmallButton></Tip>
-              : <Tip text="Puts it in the app now, as the entry's new version. Earlier versions are kept" tint="leaf"><SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Approve and publish'}</SmallButton></Tip>}
+              ? <Tip text={draft.action === 'add_page' ? 'Adds the Page and its first Block to the app now' : 'Adds the Block to its Page now'}><SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Adding…' : 'Approve and add'}</SmallButton></Tip>
+              : <Tip text="Puts it in the app now, as the entry's new version. Earlier versions are kept"><SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Approve and publish'}</SmallButton></Tip>}
             <Tip text={removal ? 'Keep the entry, with a short reason everyone sees' : 'Say no, with a short reason everyone sees'}><SmallButton disabled={busy} onClick={() => setDeclining(!declining)} icon={<X size={13} aria-hidden="true" />}>Decline</SmallButton></Tip>
             {/* For a removal request "Remove" would read as approving it, so hiding spam is "Hide" there. */}
-            <Tip text={removal ? 'Hide this request completely. For spam or abuse' : 'Hide it completely. For spam or abuse'} tint="berry"><SmallButton tone={removal ? undefined : 'bad'} disabled={busy} onClick={() => decide('removed')} icon={removal ? <EyeOff size={13} aria-hidden="true" /> : <Trash2 size={13} aria-hidden="true" />}>{removal ? 'Hide' : 'Remove'}</SmallButton></Tip>
+            <Tip text={removal ? 'Hide this request completely. For spam or abuse' : 'Hide it completely. For spam or abuse'}><SmallButton tone={removal ? undefined : 'bad'} disabled={busy} onClick={() => decide('removed')} icon={removal ? <EyeOff size={13} aria-hidden="true" /> : <Trash2 size={13} aria-hidden="true" />}>{removal ? 'Hide' : 'Remove'}</SmallButton></Tip>
           </>
         ) : draft.status === 'stable' && removal && inApp ? (
           <span className="text-xs text-muted">Brought back to the app.</span>
         ) : draft.status === 'stable' && removal ? (
           <>
             <span className="mr-1 text-xs text-muted">Removed from the app.</span>
-            <Tip text="Puts the entry back in the app, as its newest version" tint="leaf"><SmallButton disabled={busy} onClick={() => run(() => live.moderate.restore(draft.id))} icon={<RotateCcw size={13} aria-hidden="true" />}>{busy ? 'Bringing back…' : 'Bring back'}</SmallButton></Tip>
+            <Tip text="Puts the entry back in the app, as its newest version"><SmallButton disabled={busy} onClick={() => run(() => live.moderate.restore(draft.id))} icon={<RotateCcw size={13} aria-hidden="true" />}>{busy ? 'Bringing back…' : 'Bring back'}</SmallButton></Tip>
           </>
         ) : draft.status === 'stable' ? (
           <span className="text-xs text-muted">Published to the app.</span>
@@ -1126,13 +1125,13 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
     <span className="text-sm text-muted">Your Draft · {total >= 5 ? `${draft.ups} yes · ${draft.downs} no` : leaning}{draft.practiceVote ? ' (includes your practice vote)' : ''}</span>
   ) : removal ? (
     <>
-      <Tip text="It shouldn't be an entry in the app" tint="berry"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>Yes, remove it</VoteButton></Tip>
-      <Tip text="It belongs in the app" tint="leaf"><VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<X size={15} aria-hidden="true" />}>Keep it</VoteButton></Tip>
+      <Tip text="It shouldn't be an entry in the app"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>Yes, remove it</VoteButton></Tip>
+      <Tip text="It belongs in the app"><VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<X size={15} aria-hidden="true" />}>Keep it</VoteButton></Tip>
     </>
   ) : draft.kind === 'fact' ? (
     <>
-      <Tip text="You've seen this in your own game, and it's right" tint="leaf"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>I can confirm</VoteButton></Tip>
-      <Tip text="Something here doesn't match your game" tint="berry"><VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<TriangleAlert size={15} aria-hidden="true" />}>Seems wrong</VoteButton></Tip>
+      <Tip text="You've seen this in your own game, and it's right"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>I can confirm</VoteButton></Tip>
+      <Tip text="Something here doesn't match your game"><VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<TriangleAlert size={15} aria-hidden="true" />}>Seems wrong</VoteButton></Tip>
     </>
   ) : (
     <>
@@ -1150,11 +1149,11 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-display text-lg leading-tight">{draft.title}</span>
             {removal
-              ? <Tip text="Asks to take this entry out of the app" tint="berry"><span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">remove</span></Tip>
+              ? <Tip text="Asks to take this entry out of the app"><span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">remove</span></Tip>
               : draft.cardId
-              ? <Tip text="Changes an entry that's already in the app" tint="sky"><span className="rounded-full bg-sky-soft px-2 py-0.5 text-xs font-bold text-sky">fix</span></Tip>
-              : <Tip text="A new entry for the app" tint="leaf"><span className="rounded-full bg-leaf-soft px-2 py-0.5 text-xs font-bold text-leaf">new</span></Tip>}
-            {draft.theory && <Tip text="Not confirmed yet. Shown with a Theory label in the app" tint="sun"><span className="rounded-full bg-sun-soft px-2 py-0.5 text-xs font-bold text-sun">Theory</span></Tip>}
+              ? <Tip text="Changes an entry that's already in the app"><span className="rounded-full bg-sky-soft px-2 py-0.5 text-xs font-bold text-sky">fix</span></Tip>
+              : <Tip text="A new entry for the app"><span className="rounded-full bg-leaf-soft px-2 py-0.5 text-xs font-bold text-leaf">new</span></Tip>}
+            {draft.theory && <Tip text="Not confirmed yet. Shown with a Theory label in the app"><span className="rounded-full bg-sun-soft px-2 py-0.5 text-xs font-bold text-sun">Theory</span></Tip>}
             {needsVote && <span className="rounded-full px-2 py-0.5 text-xs font-bold text-ink ring-1 ring-ink">Needs your vote</span>}
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
@@ -1194,13 +1193,13 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
         <span className="ml-auto flex items-center gap-1">
           {me && !mine && (reported
             ? <span className="px-2 text-xs font-bold text-muted">Reported</span>
-            : <Tip text="Report spam, rudeness or a hidden spoiler" tint="berry">
+            : <Tip text="Report spam, rudeness or a hidden spoiler">
                 <button onClick={() => setReporting(!reporting)} aria-expanded={reporting}
                   className="grid size-8 place-items-center rounded-full text-muted hover:bg-card hover:text-berry">
                   <Flag size={15} aria-hidden="true" /><span className="sr-only">Report</span>
                 </button>
               </Tip>)}
-          <Tip text={`Talk about ${draft.title} with other villagers, in its thread`} tint="sky">
+          <Tip text={`Talk about ${draft.title} with other villagers, in its thread`}>
             <button onClick={onChat} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card hover:text-ink">
               <MessageCircle size={15} aria-hidden="true" /> Chat · {chatCount}
             </button>
@@ -1246,7 +1245,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-display text-lg leading-tight">{draft.title}</span>
-            <Tip text={badgeTip} tint="plum">
+            <Tip text={badgeTip}>
               <span className="rounded-full bg-plum-soft px-2 py-0.5 text-xs font-bold text-plum">{badge}</span>
             </Tip>
             {needsVote && <span className="rounded-full px-2 py-0.5 text-xs font-bold text-ink ring-1 ring-ink">Needs your vote</span>}
@@ -1274,13 +1273,13 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
         <span className="ml-auto flex items-center gap-1">
           {me && !mine && (reported
             ? <span className="px-2 text-xs font-bold text-muted">Reported</span>
-            : <Tip text="Report spam or rudeness" tint="berry">
+            : <Tip text="Report spam or rudeness">
                 <button onClick={() => setReporting(!reporting)} aria-expanded={reporting}
                   className="grid size-8 place-items-center rounded-full text-muted hover:bg-card hover:text-berry">
                   <Flag size={15} aria-hidden="true" /><span className="sr-only">Report</span>
                 </button>
               </Tip>)}
-          <Tip text={`Talk about ${draft.title} with other villagers, in its thread`} tint="sky">
+          <Tip text={`Talk about ${draft.title} with other villagers, in its thread`}>
             <button onClick={onChat} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card hover:text-ink">
               <MessageCircle size={15} aria-hidden="true" /> Chat · {chatCount}
             </button>
@@ -1604,7 +1603,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                   {grip(b)}
                   <BlockIcon name={b.icon} size={17} className="shrink-0" style={{ color: `var(--${p.tint})` }} />
                   <h4 className="min-w-0 flex-1 truncate font-bold">{b.title}</h4>
-                  <Tip text={`Choose what players build ${b.title} from, how many fit, and the gear slots`} tint={p.tint} className="shrink-0">
+                  <Tip text={`Choose what players build ${b.title} from, how many fit, and the gear slots`} className="shrink-0">
                     <button onClick={() => onSetup(b.id)} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
                       <SlidersHorizontal size={13} aria-hidden="true" /> Set up
                     </button>
@@ -1626,7 +1625,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                   </button>
                   {/* Nothing in it yet: it can still become another type (Ocarina's Items was a Collection). */}
                   {!retypeProblem(b, allBlocks) && (
-                    <Tip text={`Make ${b.title} another type of Block, while nothing is in it`} tint={p.tint} className="shrink-0">
+                    <Tip text={`Make ${b.title} another type of Block, while nothing is in it`} className="shrink-0">
                       <button onClick={() => onRetype(b.id)} aria-label={`Change the type of ${b.title}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
                         <Shapes size={13} aria-hidden="true" /><span className="hidden sm:inline">Type</span>
                       </button>
@@ -1635,34 +1634,34 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                   {hasFieldSetup(b) && (
                     <Tip text={b.type === 'items' ? `Choose what ${b.title} tiles and full views show, with a preview` : b.type === 'classes' ? `Choose the fields ${b.title} cards show, with a sample class`
                       : b.type === 'checklist' ? `Choose what each row of ${b.title} shows, with a preview` : b.type === 'timeline' ? `Choose what each part of ${b.title} shows, with a preview`
-                      : `Choose the fields ${b.title} cards show, with a preview`} tint={p.tint} className="shrink-0">
+                      : `Choose the fields ${b.title} cards show, with a preview`} className="shrink-0">
                       <button onClick={() => onSetup(b.id)} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
                         <SlidersHorizontal size={13} aria-hidden="true" /> Set up
                       </button>
                     </Tip>
                   )}
                   {b.type === 'collection' && b.look === 'map' && (
-                    <Tip text={`The map picture, and a pin for each place in ${b.title}`} tint={p.tint} className="shrink-0">
+                    <Tip text={`The map picture, and a pin for each place in ${b.title}`} className="shrink-0">
                       <button onClick={() => onSetup(b.id)} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
                         <MapPin size={13} aria-hidden="true" /> Map
                       </button>
                     </Tip>
                   )}
                   {(b.type === 'characters' || b.type === 'items' || b.type === 'classes' || b.type === 'collection') && (
-                    <Tip text={`Which of ${b.title} link to the game's wiki, and which need a look`} tint={p.tint} className="shrink-0">
+                    <Tip text={`Which of ${b.title} link to the game's wiki, and which need a look`} className="shrink-0">
                       <button onClick={() => onWiki(b.id)} aria-label={`Wiki links for ${b.title}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
                         <BookOpenText size={13} aria-hidden="true" /><span className="hidden sm:inline">Wiki</span>
                       </button>
                     </Tip>
                   )}
                   {b.type !== 'guide' && b.type !== 'tierlist' && (
-                    <Tip text={`Paste rows from Excel or Google Sheets into ${b.title}`} tint={p.tint} className="shrink-0">
+                    <Tip text={`Paste rows from Excel or Google Sheets into ${b.title}`} className="shrink-0">
                       <button onClick={() => onPaste(b.id)} aria-label={`Paste rows into ${b.title}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
                         <ClipboardPaste size={13} aria-hidden="true" /><span className="hidden sm:inline">Paste</span>
                       </button>
                     </Tip>
                   )}
-                  <Tip text={`Add something new to ${b.title}`} tint={p.tint} className="shrink-0">
+                  <Tip text={`Add something new to ${b.title}`} className="shrink-0">
                     <button onClick={() => onAdd(b.id)} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-leaf">
                       <Plus size={13} aria-hidden="true" /> Add
                     </button>
@@ -1678,7 +1677,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                     {needy === 0 ? (
                       <span className="inline-flex items-center gap-1 font-bold text-leaf"><Check size={13} aria-hidden="true" /> All done</span>
                     ) : !query && (
-                      <Tip text={onlyNeedy ? `Show everything in ${b.title}` : `Show only what still needs something, with what's missing`} tint="plum">
+                      <Tip text={onlyNeedy ? `Show everything in ${b.title}` : `Show only what still needs something, with what's missing`}>
                         <button onClick={() => toggleNeeds(b.id)} aria-pressed={onlyNeedy}
                           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold ring-1"
                           style={onlyNeedy ? { background: GLITCH.violet, color: '#fff', boxShadow: 'none' } : { color: GLITCH.violet, ['--tw-ring-color' as string]: `color-mix(in srgb, ${GLITCH.violet} 45%, transparent)` }}>

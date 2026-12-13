@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ArrowUpRight, Check, Plus } from 'lucide-react';
 import { titleFromUrl } from '@/lib/wiki';
 import { useWikiPage, type WikiPage } from './ask';
+import { Tip } from '@/components/Tip';
 
 // The wiki in the Workshop's entry form (docs/blocks/wiki-links.md): "Open on the wiki" by the
 // name, the entry's "Wiki page" (what was found, a different page, or no link), and the wiki as a
@@ -17,11 +18,10 @@ export function WikiOpen({ gameId, name, fix }: { gameId: string; name: string; 
   if (page.state === 'none' || page.state === 'off' || page.state === 'checking' || !name.trim()) return null;
   const found = page.state === 'found';
   return (
-    <a href={found ? page.url : page.search} target="_blank" rel="noopener noreferrer"
-      title={found ? `Opens ${page.title} on ${page.wiki.name} in a new tab` : `Searches ${page.wiki.name} in a new tab`}
+    <Tip bare text={found ? `Opens ${page.title} on ${page.wiki.name} in a new tab` : `Searches ${page.wiki.name} in a new tab`}><a href={found ? page.url : page.search} target="_blank" rel="noopener noreferrer"
       className={link + ' text-xs text-muted hover:text-ink'}>
       {found ? page.wiki.name : `Search ${page.wiki.name}`} <ArrowUpRight size={13} strokeWidth={2.5} aria-hidden="true" />
-    </a>
+    </a></Tip>
   );
 }
 

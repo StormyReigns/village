@@ -54,7 +54,7 @@ export function BuildPlan({ unit, roster, setup, ladder, plan, setPlan, ctx, cla
   const hiddenBands = ladder ? ladder.bands.length - shownBands.length : 0;
 
   return (
-    <section aria-label={`Your plan for ${unit.name}`} className="mb-5 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
+    <section aria-label={`Your plan for ${unit.name}`} className="editable mb-5 rounded-2xl bg-card-2 p-3">
       <h3 className="font-display text-lg leading-tight">Your plan for {unit.name}</h3>
 
       {ladder && (

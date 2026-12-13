@@ -87,7 +87,7 @@ export function HowItWorksButton({ className = 'inline-flex', compact = false }:
   }, []);
   return (
     <>
-      <Tip text="How a fix reaches the app, step by step" tint="sky">
+      <Tip text="How a fix reaches the app, step by step">
       <button onClick={() => setOpen(true)} aria-label="How it works" data-howitworks=""
         className={(ping ? 'ping-pop ' : '') + 'items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink ' + className}>
         <CircleHelp size={16} className="text-sky" aria-hidden="true" />{!compact && 'How it works'}
@@ -103,7 +103,7 @@ export function MarketDayButton({ className = 'inline-flex' }: { className?: str
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Tip text="The village's weekly release day. Tap to see how it works" tint="sun">
+      <Tip text="The village's weekly release day. Tap to see how it works">
       <button onClick={() => setOpen(true)} aria-label="What's Market Day?"
         className={'items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold hover:brightness-95 ' + className}>
         <CalendarDays size={14} aria-hidden="true" /><MarketDay />

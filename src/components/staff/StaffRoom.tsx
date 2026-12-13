@@ -12,6 +12,7 @@ import { useAccount, hasPowers } from '@/components/useVillager';
 import { avatarOf } from '@/lib/avatar';
 import { browserClient } from '@/lib/supabase/browser';
 import { ScrollRow } from '@/components/ScrollRow';
+import { useViewSetting } from '@/components/useViewSetting';
 
 // The Staff room (docs/staff.md, Matt 2026-11-22): three panels like the Workshop. Left: tools, the site's
 // numbers, what's waiting in each game, and links. Middle: the staff chat. Right: the site feed, everything
@@ -334,7 +335,7 @@ function hrefOf(r: FeedRow) {
 
 function SiteFeed({ games }: { games: Map<string, GameRow> }) {
   const [rows, setRows] = useState<FeedRow[]>([]);
-  const [filter, setFilter] = useState<FeedFilter>('all');
+  const [filter, setFilter] = useViewSetting<FeedFilter>('staff:feed', 'all'); // a view setting: the default on every visit
   const [more, setMore] = useState(true);
   const [loading, setLoading] = useState(false);
 

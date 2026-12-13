@@ -245,27 +245,24 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                 <span className="hidden w-28 shrink-0 truncate rounded-md bg-card-2 px-1 py-0.5 text-center text-[11px] font-bold sm:inline">{f.kind === 'links' && pointsAway(f, block.id) ? 'Links' : kindLabel(f.kind, block.type)}</span>
                 {/* Items: whether it's on the tile too, for the kinds that fit there (three at most). */}
                 {item && f.kind !== 'tier' && (canTile(f) ? (
-                  <button type="button" onClick={() => patch(i, { tile: !f.tile || undefined })} aria-pressed={Boolean(f.tile)} aria-label={`${f.label} on the tile`}
+                  <Tip bare text={f.tile ? 'On the tile and in the full view' : onTile >= TILE_MAX ? `The tile is full (${TILE_MAX} things). Take one off to put this on` : 'Full view only. Tap to put it on the tile too'}><button type="button" onClick={() => patch(i, { tile: !f.tile || undefined })} aria-pressed={Boolean(f.tile)} aria-label={`${f.label} on the tile`}
                     disabled={!f.tile && onTile >= TILE_MAX}
-                    title={f.tile ? 'On the tile and in the full view' : onTile >= TILE_MAX ? `The tile is full (${TILE_MAX} things). Take one off to put this on` : 'Full view only. Tap to put it on the tile too'}
                     className={'grid size-8 shrink-0 place-items-center rounded-full disabled:opacity-30 ' + (f.tile && !f.off ? 'bg-signal text-ink' : 'text-muted/60 hover:text-ink')}>
                     <LayoutGrid size={15} aria-hidden="true" />
-                  </button>
-                ) : <span className="size-8 shrink-0" title="Too long for the tile: full view only" />)}
+                  </button></Tip>
+                ) : <Tip bare text="Too long for the tile: full view only"><span className="size-8 shrink-0" /></Tip>)}
                 {/* Checklists: whether it shows on each row too (two at most), beside the deadline. */}
-                {check && (f.key === DEADLINE || f.key === DESCRIPTION || f.kind === 'longtext' ? <span className="size-8 shrink-0" title={f.key === DEADLINE ? 'The deadline is always on the row' : 'Too long for the row: shown when it\'s tapped'} /> : (
-                  <button type="button" onClick={() => patch(i, { tile: !f.tile || undefined })} aria-pressed={Boolean(f.tile)} aria-label={`${f.label} on each row`}
+                {check && (f.key === DEADLINE || f.key === DESCRIPTION || f.kind === 'longtext' ? <Tip bare text={f.key === DEADLINE ? 'The deadline is always on the row' : 'Too long for the row: shown when it\'s tapped'}><span className="size-8 shrink-0" /></Tip> : (
+                  <Tip bare text={f.tile ? 'On each row, and when it\'s tapped' : onRow >= ROW_MAX ? `The row is full (${ROW_MAX} things). Take one off to put this on` : 'Shown when tapped. Tap to put it on each row too'}><button type="button" onClick={() => patch(i, { tile: !f.tile || undefined })} aria-pressed={Boolean(f.tile)} aria-label={`${f.label} on each row`}
                     disabled={!f.tile && onRow >= ROW_MAX}
-                    title={f.tile ? 'On each row, and when it\'s tapped' : onRow >= ROW_MAX ? `The row is full (${ROW_MAX} things). Take one off to put this on` : 'Shown when tapped. Tap to put it on each row too'}
                     className={'grid size-8 shrink-0 place-items-center rounded-full disabled:opacity-30 ' + (f.tile && !f.off ? 'bg-signal text-ink' : 'text-muted/60 hover:text-ink')}>
                     <Rows3 size={15} aria-hidden="true" />
-                  </button>
+                  </button></Tip>
                 ))}
-                {f.kind === 'tier' ? <span className={'size-8 shrink-0' + (item ? ' sm:w-16' : '')} /> : <button type="button" onClick={() => patch(i, { spoiler: !f.spoiler || undefined })} aria-pressed={Boolean(f.spoiler)} aria-label={`${f.label} is a spoiler`}
-                  title={f.spoiler ? 'Spoiler: hidden until tapped' : 'Not a spoiler'}
+                {f.kind === 'tier' ? <span className={'size-8 shrink-0' + (item ? ' sm:w-16' : '')} /> : <Tip bare text={f.spoiler ? 'Spoiler: hidden until tapped' : 'Not a spoiler'}><button type="button" onClick={() => patch(i, { spoiler: !f.spoiler || undefined })} aria-pressed={Boolean(f.spoiler)} aria-label={`${f.label} is a spoiler`}
                   className={'grid size-8 shrink-0 place-items-center rounded-full ' + (f.spoiler ? 'text-berry' : 'text-muted/60 hover:text-ink')}>
                   {f.spoiler ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
-                </button>}
+                </button></Tip>}
                 <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${f.label} up`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink disabled:opacity-30"><ArrowUp size={15} aria-hidden="true" /></button>
                 <button type="button" onClick={() => move(i, 1)} disabled={i === fields.length - 1} aria-label={`Move ${f.label} down`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink disabled:opacity-30"><ArrowDown size={15} aria-hidden="true" /></button>
                 {f.key !== DESCRIPTION && f.key !== STATS && f.kind !== 'tier' && !(check && f.key === DEADLINE) && !used(f) && (
@@ -373,8 +370,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
           </div>
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="What kind of field">
             {kinds.map((k) => (
-              <button key={k.kind} type="button" role="radio" aria-checked={adding.kind === k.kind} onClick={() => setAdding({ ...adding, kind: k.kind })} title={k.hint}
-                className={'rounded-full px-3 py-1 text-xs font-bold ring-1 ' + (adding.kind === k.kind ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>{k.label}</button>
+              <Tip key={k.kind} bare text={k.hint}><button type="button" role="radio" aria-checked={adding.kind === k.kind} onClick={() => setAdding({ ...adding, kind: k.kind })}
+                className={'rounded-full px-3 py-1 text-xs font-bold ring-1 ' + (adding.kind === k.kind ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>{k.label}</button></Tip>
             ))}
           </div>
           <p className="text-xs text-muted">{kinds.find((k) => k.kind === adding.kind)?.hint}.</p>

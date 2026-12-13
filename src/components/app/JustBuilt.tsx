@@ -14,6 +14,7 @@ import { EntryIcon } from './EntryPanel';
 import { EntryLink } from './Peek';
 import { initials } from './entries';
 import { symbolFor } from './symbols';
+import { Tip } from '@/components/Tip';
 
 // "Just built" on the game home (docs/app-design.md, slice 1d; Matt, 2026-11-29: people use the app while it's being
 // built). The entries that reached the app lately, as their pieces, newest first. Anything new since this device last
@@ -139,8 +140,10 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
               );
               const cls = 'flex flex-col items-center gap-1.5 rounded-xl p-1 hover:bg-card-2';
               return (
-                <li key={i.key} className="shrink-0" title={`${i.fresh ? 'New' : 'Updated'} in ${w.page.title} by ${i.by.name} · ${dayOf(i.at)}`}>
-                  {page ? <Link href={href} className={cls}>{body}</Link> : <EntryLink href={href} className={cls}>{body}</EntryLink>}
+                <li key={i.key} className="shrink-0">
+                  <Tip bare text={`${i.fresh ? 'New' : 'Updated'} in ${w.page.title} by ${i.by.name} · ${dayOf(i.at)}`}>
+                    {page ? <Link href={href} className={cls}>{body}</Link> : <EntryLink href={href} className={cls}>{body}</EntryLink>}
+                  </Tip>
                 </li>
               );
             })}

@@ -21,6 +21,8 @@ import { initials, useOpenEntry } from '@/components/app/entries';
 import { useVisible, type BlockContext } from '@/components/app/blockParts';
 import { BoardCard, BoardHead, TierRow } from './BoardParts';
 import { reportReason, useReasons, useTierList } from './useTierList';
+import { useViewSetting } from '@/components/useViewSetting';
+import { Tip } from '@/components/Tip';
 
 type Tab = 'community' | 'mine';
 
@@ -50,12 +52,11 @@ function Board({ block, ranked, ctx }: { block: Block; ranked: Block; ctx: Block
   const data = useTierList(ctx.gameId, block.id, shown, tiers);
   const params = useSearchParams();
   // ?mine=<block> opens your own list ("Make your own" on a shared list).
-  const [tab, setTab] = useState<Tab>('community');
+  const [tab, setTab] = useViewSetting<Tab>(`${ctx.gameId}:${block.id}:tab`, 'community'); // a view setting: the default on every visit
   const mineAsked = params.get('mine') === block.id;
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- following the address
     if (mineAsked) setTab('mine');
-  }, [mineAsked]);
+  }, [mineAsked, setTab]);
   const color = `var(--${ctx.tint})`;
   // A card's "Community tier" pill opens this Block with that piece's sheet (?t=block.entry).
   const [sheet, setSheet] = useState<string | null>(null);
@@ -418,10 +419,10 @@ function HeaderShare({ label, getUrl }: { label: string; getUrl: () => Promise<s
   };
   return (
     <span className="relative shrink-0">
-      <button type="button" onClick={go} aria-label={label} title={label}
+      <Tip bare text={label}><button type="button" onClick={go} aria-label={label}
         className={'grid size-9 place-items-center rounded-full transition ' + (note ? 'bg-leaf text-white' : 'bg-white/10 text-white hover:bg-white/20')}>
         {note ? <Check size={16} aria-hidden="true" /> : <Share2 size={16} aria-hidden="true" />}
-      </button>
+      </button></Tip>
       {note && <span role="status" className="absolute right-0 top-full z-10 mt-1 whitespace-nowrap rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white shadow-soft">{note}</span>}
     </span>
   );
@@ -619,7 +620,7 @@ function MineView({ title, tiers, shown, data, community, color, ranked, block, 
     <div ref={root} style={{ paddingBottom: trayHeight + 16 }}>
       <ListPicker data={data} title={title} block={block} />
       <div ref={board}>
-      <BoardCard className="mt-3">
+      <BoardCard className="editable mt-3">
         <BoardHead title={listTitle} sub={saveText(data, placed)} chip={`${placed} of ${shown.length}`}
           action={<HeaderShare label={`Share my ${listTitle} list`} getUrl={shareUrl} />} />
         {placed === 0 && (
@@ -683,15 +684,15 @@ function MineView({ title, tiers, shown, data, community, color, ranked, block, 
                   );
                 })}
                 <span className="mx-0.5 h-6 w-px shrink-0 bg-line" aria-hidden="true" />
-                <button type="button" onClick={() => drop(null)} disabled={!pickedTier} aria-label="Back to Not placed" title="Back to Not placed"
-                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-card-2 text-ink disabled:opacity-35"><Undo2 size={16} aria-hidden="true" /></button>
-                <button type="button" onClick={() => setReasonOpen(!reasonOpen)} disabled={!pickedTier} aria-expanded={reasonOpen} aria-label="Why it's here" title="Why it's here"
+                <Tip bare text="Back to Not placed"><button type="button" onClick={() => drop(null)} disabled={!pickedTier} aria-label="Back to Not placed"
+                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-card-2 text-ink disabled:opacity-35"><Undo2 size={16} aria-hidden="true" /></button></Tip>
+                <Tip bare text="Why it's here"><button type="button" onClick={() => setReasonOpen(!reasonOpen)} disabled={!pickedTier} aria-expanded={reasonOpen} aria-label="Why it's here"
                   className={'relative grid size-9 shrink-0 place-items-center rounded-xl disabled:opacity-35 ' + (reasonOpen ? 'bg-ink text-white' : 'bg-card-2 text-ink')}>
                   <MessageSquareText size={16} aria-hidden="true" />
                   {pickedEntry && list.reasons[pickedEntry.id] && <span className="absolute right-1 top-1 size-2 rounded-full bg-signal" aria-hidden="true" />}
-                </button>
-                <button type="button" onClick={() => setPicked(null)} disabled={!pickedEntry} aria-label="Done" title="Done"
-                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink text-white disabled:opacity-35"><Check size={16} aria-hidden="true" /></button>
+                </button></Tip>
+                <Tip bare text="Done"><button type="button" onClick={() => setPicked(null)} disabled={!pickedEntry} aria-label="Done"
+                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink text-white disabled:opacity-35"><Check size={16} aria-hidden="true" /></button></Tip>
               </div>
               {reasonOpen && pickedEntry && pickedTier && (
                 <label className="mt-1.5 block">

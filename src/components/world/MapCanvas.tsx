@@ -6,6 +6,7 @@ import { pieceHeight } from '@/components/Piece';
 import { SkinPortal } from '@/components/SkinPortal';
 import { PIECE_PATH, PIECE_SPOT, PIECE_VIEWBOX } from '@/lib/piece';
 import { centerOn, clampView, fitView, frameToSpot, groupPins, spotToFrame, zoomAt, type Size, type View } from '@/lib/world-map';
+import { Tip } from '@/components/Tip';
 
 // A map picture in a frame that fits the Block it's in (docs/blocks/world.md, "Usable inside the
 // Block"): it opens showing the whole picture, never traps the page (on a phone one finger
@@ -361,16 +362,16 @@ export function MapCanvas({ src, pic, alt, pins, selected, onPin, onSpot, credit
             map stays clear. Full screen keeps its own close button in view. */}
         <div data-map-ui className="absolute right-2 top-2 flex flex-col items-end gap-1.5">
           <div className="flex gap-1.5">
-            {full && <button type="button" onClick={close} aria-label="Close full screen" title="Close full screen" className={tool}><X size={18} aria-hidden="true" /></button>}
-            <button type="button" onClick={() => setTools(!tools)} aria-expanded={tools} aria-label="Zoom and full screen" title="Zoom and full screen"
-              className={tool + (tools ? ' !bg-signal' : '')}><ZoomIn size={18} aria-hidden="true" /></button>
+            {full && <Tip bare text="Close full screen"><button type="button" onClick={close} aria-label="Close full screen" className={tool}><X size={18} aria-hidden="true" /></button></Tip>}
+            <Tip bare text="Zoom and full screen"><button type="button" onClick={() => setTools(!tools)} aria-expanded={tools} aria-label="Zoom and full screen"
+              className={tool + (tools ? ' !bg-signal' : '')}><ZoomIn size={18} aria-hidden="true" /></button></Tip>
           </div>
           {tools && (
             <div className="flex flex-col gap-1.5">
-              <button type="button" onClick={() => zoomBy(1.6)} aria-label="Zoom in" title="Zoom in" className={tool}><Plus size={18} aria-hidden="true" /></button>
-              <button type="button" onClick={() => zoomBy(1 / 1.6)} disabled={fitted} aria-label="Zoom out" title="Zoom out" className={tool}><Minus size={18} aria-hidden="true" /></button>
-              <button type="button" onClick={() => update((_, sz) => fitView(sz, pic))} disabled={fitted} aria-label="Show the whole map" title="Show the whole map" className={tool}><Scan size={17} aria-hidden="true" /></button>
-              {!full && <button type="button" onClick={() => { setTools(false); open(); }} aria-label="Full screen" title="Full screen" className={tool}><Maximize2 size={17} aria-hidden="true" /></button>}
+              <Tip bare text="Zoom in"><button type="button" onClick={() => zoomBy(1.6)} aria-label="Zoom in" className={tool}><Plus size={18} aria-hidden="true" /></button></Tip>
+              <Tip bare text="Zoom out"><button type="button" onClick={() => zoomBy(1 / 1.6)} disabled={fitted} aria-label="Zoom out" className={tool}><Minus size={18} aria-hidden="true" /></button></Tip>
+              <Tip bare text="Show the whole map"><button type="button" onClick={() => update((_, sz) => fitView(sz, pic))} disabled={fitted} aria-label="Show the whole map" className={tool}><Scan size={17} aria-hidden="true" /></button></Tip>
+              {!full && <Tip bare text="Full screen"><button type="button" onClick={() => { setTools(false); open(); }} aria-label="Full screen" className={tool}><Maximize2 size={17} aria-hidden="true" /></button></Tip>}
             </div>
           )}
         </div>

@@ -9,6 +9,7 @@ import { imageUrl, type ChatMessage, type WorkshopData } from '../useWorkshop';
 import { clock, useAction } from './bits';
 import { ChatLinks, MessageText } from './Chat';
 import { Lightbox } from './Lightbox';
+import { Tip } from '@/components/Tip';
 
 // Chat polls (docs/chat.md, Matt 2026-11-21): "Design A or Design B?". The card in the chat, and
 // the form that opens in the message box.
@@ -86,8 +87,7 @@ export function PollCard({ m, me, live, small = false }: { m: ChatMessage; me: V
           const ring = picked ? 'ring-2 ring-signal' : 'ring-1 ring-line ' + (canVote ? 'hover:ring-ink' : '');
           return (
             <li key={i} className="relative min-w-0">
-              <button type="button" onClick={() => choose(i)} disabled={!canVote} aria-pressed={picked} aria-label={label}
-                title={who ? `Picked by ${names[i].join(', ')}` : undefined}
+              <Tip bare text={who ? `Picked by ${names[i].join(', ')}` : undefined}><button type="button" onClick={() => choose(i)} disabled={!canVote} aria-pressed={picked} aria-label={label}
                 className={'block w-full overflow-hidden rounded-lg bg-card text-left text-sm disabled:cursor-default ' + ring}>
                 {o.image && (
                   // eslint-disable-next-line @next/next/no-img-element -- a villager's picture from our own storage
@@ -99,7 +99,7 @@ export function PollCard({ m, me, live, small = false }: { m: ChatMessage; me: V
                   {bar}
                   {who && <span className="mt-0.5 block truncate text-[11px] text-muted">{who}</span>}
                 </span>
-              </button>
+              </button></Tip>
               {o.image && (
                 <button type="button" onClick={() => setViewing(shownPictures.findIndex((p) => p.url === imageUrl(o.image!.path)))}
                   aria-label={`See the picture for ${o.label} full size`}
@@ -196,10 +196,9 @@ export function PollForm({ choices, onChoices, hours, onHours, onRemove }: {
                 </button>
               </span>
             ) : (
-              <button type="button" onClick={() => { forChoice.current = i; picker.current?.click(); }} aria-label={`Add a picture to choice ${i + 1}`}
-                title="Add a picture" className="grid size-8 shrink-0 place-items-center rounded-md text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
+              <Tip bare text="Add a picture"><button type="button" onClick={() => { forChoice.current = i; picker.current?.click(); }} aria-label={`Add a picture to choice ${i + 1}`} className="grid size-8 shrink-0 place-items-center rounded-md text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
                 <ImagePlus size={15} aria-hidden="true" />
-              </button>
+              </button></Tip>
             )}
             <input ref={(el) => { inputs.current[i] = el; }} value={c.label} maxLength={MAX_LABEL} onChange={(e) => set(i, { label: e.target.value })}
               onKeyDown={(e) => {

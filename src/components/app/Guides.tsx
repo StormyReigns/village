@@ -21,6 +21,7 @@ import { AskFromSearch } from '@/components/questions/Questions';
 import { FilterChip, HiddenNote, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { wordColor } from '@/lib/skins';
+import { useViewSetting } from '@/components/useViewSetting';
 
 /** What a guide card needs from its Block (a Workshop sample has no entries or id). */
 type GuideBlock = Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'type' | 'fields' | 'symbols' | 'filters' | 'entries'>>;
@@ -53,7 +54,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const [blockId, entryId] = open?.split('.') ?? [];
   const entry = blockId === block.id ? block.entries.find((e) => e.id === entryId) : undefined;
   const [query] = useBlockSearch('What are you stuck on?'); // the box is in the Block's header
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null); // a view setting: the default on every visit
   const fields = shownFields(block);
   // A tag with two or more values here (Kind, Difficulty...) gives chips to narrow the list.
   const tag = useMemo(() => fields.filter((f) => isCategory(f) && !f.spoiler)

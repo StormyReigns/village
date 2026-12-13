@@ -133,6 +133,19 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   the name), Download, Share, Add. No search bar inside a Block: it calls `useBlockSearch(hint)`
   (`blockParts.tsx`) and filters by what comes back. Share is on every Block. Download only where
   there are rows (not Guides, Tier lists, Planners); Add not on Tier lists or Planners.
+- **View settings** (standard from 2026-12-12): a sort, filter, view mode or tab starts from the site's
+  default on every visit and holds only while the player stays on the page (`useViewSetting`,
+  `src/components/useViewSetting.ts`; it also resets when Next hides a page you left). While one isn't the
+  default, a `ResetChip` says so beside it ("Sorted by Best Spd · Reset"); a dropdown is a `ViewSelect`,
+  which marks the last pick "· last used" without applying it. Never `useStored` for these: that's for
+  layout (panel widths, folded panels) and real saved work keeps its own storage.
+- **Tooltips** (standard from 2026-12-12): only `Tip` (`src/components/Tip.tsx`), never a `title` attribute.
+  One style (`.tip` in globals.css, restyled per skin), hover with a mouse, tap on touch, closes on Escape
+  or a tap elsewhere, placed beside what it describes. `bare` adds no box around the trigger.
+- **Editable** (standard from 2026-12-12): anything a player can change has a dashed edge and a light hatch,
+  stronger on hover and focus (globals.css). Typing boxes get it by themselves; a region edited by tapping
+  takes the `editable` class (the Party plan, your own tier list). Search and filter boxes don't (a
+  `bg-transparent` box in a pill, or `data-find`), nor anything only clickable.
 
 ## Commands and folders
 

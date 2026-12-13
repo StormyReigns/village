@@ -39,6 +39,8 @@ import { DEADLINE, extraFields, groupField, rowFields } from '@/lib/fields';
 import { FieldChips, FieldLines, groupsBy, hasDeadlines } from './ListFields';
 import { CollectBoard } from './CollectBoard';
 import { showsBoard } from '@/lib/collect';
+import { useViewSetting } from '@/components/useViewSetting';
+import { ViewSelect } from '@/components/ViewSelect';
 
 export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContext }) {
   const Cmp = { collection: Collection, timeline: Timeline, checklist: Checklist, guide: Guides, characters: Characters, items: Items, classes: Classes, tierlist: TierList, planner: Planner }[block.type];
@@ -92,7 +94,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
           </label>
         )}
         {hint && !boxOpen && !reading && (
-          <span data-capture-hide className="contents"><Tip text={`Search ${block.title}`} tint={ctx.tint} className="shrink-0">
+          <span data-capture-hide className="contents"><Tip text={`Search ${block.title}`} className="shrink-0">
             <button type="button" onClick={() => setSearching(true)} aria-label={`Search ${block.title}`}
               className="grid size-8 place-items-center rounded-full text-muted ring-1 ring-line transition hover:text-ink hover:ring-ink">
               <Search size={15} aria-hidden="true" />
@@ -103,7 +105,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
         {sheet && !reading && <SheetButton block={block} ctx={ctx} />}
         {!reading && <ShareButton path={withVersion(sharePath(ctx.gameId, ctx.page, block), version)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint} />}
         {add && !reading && (
-          <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it in the Workshop`} tint={ctx.tint} className="shrink-0">
+          <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it in the Workshop`} className="shrink-0">
             <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
               className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
               <Plus size={15} aria-hidden="true" /><span className="hidden sm:inline">Add</span>
@@ -166,12 +168,13 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const recruited = shown.filter((e) => ticks.has(`recruited:${block.id}.${e.id}`)).length;
   const { set } = useOpenEntry();
   const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}`);
-  const [sort, setSort] = useState(block.statName ? 'stat' : 'az');
-  const [pick, setPick] = useState<string | null>(null);
+  // View settings: the default on every visit (useViewSetting).
+  const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, block.statName ? 'stat' : 'az');
+  const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null);
   const filter = block.filters?.[0];
   // The map look shows region tiles; searching (or "List") shows the places as rows.
   const isMap = block.look === 'map';
-  const [asList, setAsList] = useState(false);
+  const [asList, setAsList] = useViewSetting<boolean>(`${ctx.gameId}:${block.id}:as-list`, false);
   const [region, setRegion] = useState<Region | null>(null);
   const look = isMap ? 'rows' : block.look ?? 'slots';
   const t = TINT[ctx.tint];
@@ -219,17 +222,12 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
               ))}
             </div>
           )}
-          <label>
-            <span className="sr-only">Sort</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value)} className="rounded-full bg-card-2 px-3 py-2 text-sm font-bold ring-1 ring-line">
-              {block.statName && <option value="stat">By {block.statName.toLowerCase()}</option>}
-              {block.stats?.map((d) => <option key={d.key} value={statSort(d.key)}>Best {d.label.toLowerCase()}</option>)}
-              {sort.endsWith(':worst') && <option value={sort}>Worst first</option>}
-              <option value="az">A to Z</option>
-              <option value="za">Z to A</option>
-              {filter && <option value="group">By {filter.toLowerCase()}</option>}
-            </select>
-          </label>
+          <ViewSelect value={sort} onChange={setSort} meta={sortMeta} label="Sort" chip="Sorted by" options={[
+            ...(block.statName ? [{ value: 'stat', label: `By ${block.statName.toLowerCase()}` }] : []),
+            ...(block.stats ?? []).map((d) => ({ value: statSort(d.key), label: `Best ${d.label.toLowerCase()}` })),
+            ...(sort.endsWith(':worst') ? [{ value: sort, label: 'Worst first' }] : []),
+            { value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' },
+            ...(filter ? [{ value: 'group', label: `By ${filter.toLowerCase()}` }] : [])]} />
         </div>
       )}
       {(block.look ?? 'slots') === 'portraits' && (
@@ -454,7 +452,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
     const next = !on && i === 0 && !groups;
     return (
       <li key={e.id} className={'flex items-start gap-3 rounded-2xl p-3 ring-1 ' + (next ? 'bg-signal/15 ring-signal' : 'bg-card-2 ring-line') + (on && !plain ? ' opacity-60' : '') + (note ? ' opacity-70' : '')}>
-        <Tip text={on ? 'Done. Tap to untick' : 'Tick it once it\'s done'} tint={ctx.tint} className="shrink-0">
+        <Tip text={on ? 'Done. Tap to untick' : 'Tick it once it\'s done'} className="shrink-0">
           <button onClick={() => tick(key(e))} role="checkbox" aria-checked={on} aria-label={`Done: ${e.name}`} className="shrink-0">
             {/* The tick box is a piece: solid with a check when done, the split outline when not. */}
             <Piece size={44} color={`var(--${ctx.tint})`} outline={!on} snap={on && key(e) === snapped}>{on ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : null}</Piece>

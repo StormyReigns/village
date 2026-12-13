@@ -11,6 +11,7 @@ import { REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, parse
 import { fetchVideoInfo, useVideoInfo, useVideoInfos, useVideos, type LiveVideo } from './useVideos';
 import { addSlot, play, removeSlot, setMode, stop, useDock } from './dock';
 import { wordColor } from '@/lib/skins';
+import { Tip } from '@/components/Tip';
 
 // Videos on an entry (docs/blocks/videos.md). They play in YouTube's own privacy-enhanced
 // player, only after a tap, and every one says who made it, as YouTube says. Two sizes:
@@ -184,8 +185,8 @@ function CreatorBar({ info, small = false }: { info: VideoInfo | null | undefine
     </>
   );
   return ok.channelUrl ? (
-    <a href={ok.channelUrl} target="_blank" rel="noopener noreferrer" title={`${ok.channel} on YouTube`} aria-label={`By ${ok.channel}, on YouTube`}
-      className={bar + ' underline-offset-2 hover:underline'}>{body}</a>
+    <Tip bare text={`${ok.channel} on YouTube`}><a href={ok.channelUrl} target="_blank" rel="noopener noreferrer" aria-label={`By ${ok.channel}, on YouTube`}
+      className={bar + ' underline-offset-2 hover:underline'}>{body}</a></Tip>
   ) : <div className={bar} aria-label={`By ${ok.channel}`}>{body}</div>;
 }
 
@@ -245,10 +246,10 @@ function VideoCard({ v, me, data, canRemove, onClose }: Shared & { v: LiveVideo;
           </div>
           {inPlace && (
             // Keeps playing in a corner while you scroll on, or open another Page.
-            <button type="button" onClick={() => setMode('pinned')} title="Keep it playing in the corner while you scroll"
+            <Tip bare text="Keep it playing in the corner while you scroll"><button type="button" onClick={() => setMode('pinned')}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card-2 px-3 py-1.5 text-sm font-bold hover:bg-line">
               <PictureInPicture2 size={15} aria-hidden="true" /> Pop out
-            </button>
+            </button></Tip>
           )}
           {onClose && (
             <button type="button" onClick={onClose} aria-label="Close the video" className="grid size-8 shrink-0 place-items-center rounded-full bg-card-2 hover:bg-line"><X size={16} aria-hidden="true" /></button>
@@ -300,9 +301,9 @@ function Manage({ v, me, data, canRemove, lead }: Shared & { v: LiveVideo; lead?
           ))}
         {canRemove(v) ? (
           // Moderators: any video, any time.
-          <button type="button" aria-label="Take this video down" title="Take it down"
+          <Tip bare text="Take it down"><button type="button" aria-label="Take this video down"
             onClick={async () => { if (window.confirm('Take this video down? It leaves this entry for everyone.')) setNote((await data.remove(v.id)) ?? ''); }}
-            className={iconBtn}><Trash2 size={14} aria-hidden="true" />{labelled && ' Take it down'}</button>
+            className={iconBtn}><Trash2 size={14} aria-hidden="true" />{labelled && ' Take it down'}</button></Tip>
         ) : own && minutesLeft > 0 ? (
           // Whoever added it: their own call for the first hour.
           <button type="button"
@@ -408,10 +409,9 @@ function VideoRow({ v, ...shared }: Shared & { v: LiveVideo }) {
         )}
       </div>
       {canManage && (
-        <button type="button" onClick={() => setManaging(!managing)} aria-label="Report or remove this video" aria-expanded={managing}
-          title="Report or remove" className={'grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink ' + (managing ? 'bg-card-2 text-ink' : '')}>
+        <Tip bare text="Report or remove"><button type="button" onClick={() => setManaging(!managing)} aria-label="Report or remove this video" aria-expanded={managing} className={'grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink ' + (managing ? 'bg-card-2 text-ink' : '')}>
           <MoreHorizontal size={16} aria-hidden="true" />
-        </button>
+        </button></Tip>
       )}
       </div>
     </div>

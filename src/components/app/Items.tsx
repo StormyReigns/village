@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Check, LayoutGrid, LayoutList, Table2 } from 'lucide-react';
 import type { Block, Entry, FieldDef } from '@/data/pages';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Piece } from '@/components/Piece';
 import { wordColor } from '@/lib/skins';
 import { BlockIcon } from '@/components/Icon';
-import { useStored } from '@/components/useStored';
+import { useViewSetting } from '@/components/useViewSetting';
+import { ResetChip, ViewSelect } from '@/components/ViewSelect';
 import { closest, rank } from '@/lib/search';
 import { byStat, heatFill, statFacts, statAbbr } from '@/lib/stats';
 import { allStatDefs, besideText, chartDefs, isCategory, shownFields, tileFields, toggleOptions, valueOf } from '@/lib/fields';
@@ -18,6 +19,7 @@ import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
 import { FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
+import { Tip } from '@/components/Tip';
 
 type View = 'tiles' | 'list' | 'compare';
 /** What a tile needs from its Block (a Workshop sample has no entries or id). */
@@ -52,15 +54,16 @@ export const gotKey = (block: Pick<Block, 'id'>, e: Pick<Entry, 'id'>) => `got:$
 export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, offRoute, spoilers } = useVisible(block, ctx);
   const defs = useMemo(() => allStatDefs(block), [block]);
-  const [stored, setView] = useStored<View>(`village:${ctx.gameId}:${block.id}:view`, 'tiles');
+  // View settings: the default on every visit (useViewSetting).
+  const [stored, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, 'tiles');
   const view: View = stored === 'compare' && !defs.length ? 'tiles' : stored;
   const [query] = useBlockSearch(`Search ${block.title.toLowerCase()} or where to find them`); // the box is in the Block's header
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null);
   const fields = shownFields(block);
   // A letter rank (E to S) on the items: weapons. Its tiles take the rank's color and the shelf
   // reads as a ladder, weakest first (the 2026-12-10 review: Bronze, Iron, Silver...).
   const rankKey = useMemo(() => fields.find((f) => isCategory(f) && !f.spoiler && /rank/i.test(f.key) && shown.some((e) => isRank(e.categories[f.key])))?.key, [fields, shown]);
-  const [sort, setSort] = useStored(`village:${ctx.gameId}:${block.id}:sort`, rankKey ? 'rank' : 'az');
+  const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, rankKey ? 'rank' : 'az');
   const { set } = useOpenEntry();
   const [ticks] = useTicks(ctx.gameId);
   const color = `var(--${ctx.tint})`;
@@ -68,7 +71,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const tags = useMemo(() => fields.filter((f) => isCategory(f) && !f.spoiler)
     .filter((f) => new Set(shown.map((e) => e.categories[f.key]).filter(Boolean)).size > 1), [fields, shown]);
   const fallback = tags.find((t) => t.key === block.filters?.[0])?.key ?? tags[0]?.key ?? '';
-  const [groupBy, setGroupBy] = useStored<string>(`village:${ctx.gameId}:${block.id}:groupBy`, fallback);
+  const [groupBy, setGroupBy, groupMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:groupBy`, fallback);
   const filter = tags.some((t) => t.key === groupBy) ? groupBy : fallback || undefined;
   const filterLabel = tags.find((t) => t.key === filter)?.label ?? filter;
   const chooseGroup = (key: string) => { setGroupBy(key); setPick(null); };
@@ -124,6 +127,10 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const open = (e: Entry) => set(`${block.id}.${e.id}`);
   const views: [View, string, typeof LayoutGrid][] = [['tiles', 'Tiles', LayoutGrid], ['list', 'List', LayoutList], ...(defs.length ? [['compare', 'Compare', Table2] as [View, string, typeof LayoutGrid]] : [])];
 
+  const sortOptions = [...(rankKey ? [{ value: 'rank', label: 'By rank, E to S' }] : []), { value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' },
+    ...tags.filter((t) => t.key !== filter).map((t) => ({ value: `group:${t.key}`, label: `Group by ${t.label.toLowerCase()}` })),
+    ...defs.map((d) => ({ value: statSort(d.key), label: `Best ${d.label.toLowerCase()}` })),
+    ...(sort.endsWith(':worst') ? [{ value: sort, label: `Worst ${statDef?.label.toLowerCase()} first` }] : [])];
   return (
     <>
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -136,23 +143,16 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
             </button>
           ))}
         </div>
-        {view !== 'compare' && (
-          <label>
-            <span className="sr-only">Sort</span>
-            <select value={sort} onChange={(e) => {
-              setSort(e.target.value);
-              // Sorting by a tag groups by it.
-              if (e.target.value.startsWith('group:')) { chooseGroup(e.target.value.slice(6)); setSort('az'); }
-            }} className="rounded-full bg-card-2 px-3 py-2 text-sm font-bold ring-1 ring-line">
-              {rankKey && <option value="rank">By rank, E to S</option>}
-              <option value="az">A to Z</option>
-              <option value="za">Z to A</option>
-              {tags.filter((t) => t.key !== filter).map((t) => <option key={t.key} value={`group:${t.key}`}>Group by {t.label.toLowerCase()}</option>)}
-              {defs.map((d) => <option key={d.key} value={statSort(d.key)}>Best {d.label.toLowerCase()}</option>)}
-              {sort.endsWith(':worst') && <option value={sort}>Worst {statDef?.label.toLowerCase()} first</option>}
-            </select>
-          </label>
+        {view !== 'compare' ? (
+          <ViewSelect value={sort} meta={sortMeta} label="Sort" chip="Sorted by" options={sortOptions} onChange={(v) => {
+            // Sorting by a tag groups by it.
+            if (v.startsWith('group:')) { chooseGroup(v.slice(6)); setSort(sortMeta.isDefault ? sort : 'az'); } else setSort(v);
+          }} />
+        ) : !sortMeta.isDefault && (
+          // Compare sorts by its column headings; the chip still says so, and resets it.
+          <ResetChip label={`Sorted by ${sortOptions.find((o) => o.value === sort)?.label ?? 'a column'}`} onReset={sortMeta.reset} />
         )}
+        {!groupMeta.isDefault && filter !== fallback && <ResetChip label={`Grouped by ${filterLabel}`} onReset={() => { groupMeta.reset(); setPick(null); }} />}
       </div>
       {values.length > 1 && (
         <div ref={chips}>
@@ -292,11 +292,11 @@ function TileBits({ e, block, among, color, route, hide, lead, row = false }: { 
           {defs.map((d) => {
             const facts = statFacts(d, e, among);
             return (
-              <span key={d.key} className={'grid min-w-0 rounded-lg px-1 py-0.5 leading-tight ' + (d.key === lead ? 'ring-2 ring-ink' : 'ring-1 ring-line')}
-                style={{ background: facts ? heatFill(facts.goodness, color) : 'var(--card-2)' }} title={d.label}>
+              <Tip key={d.key} bare text={d.label}><span className={'grid min-w-0 rounded-lg px-1 py-0.5 leading-tight ' + (d.key === lead ? 'ring-2 ring-ink' : 'ring-1 ring-line')}
+                style={{ background: facts ? heatFill(facts.goodness, color) : 'var(--card-2)' }}>
                 <span className="truncate text-[10px] font-bold text-ink/70">{d.label}</span>
                 <span className="text-sm font-bold tabular-nums">{e.stats?.[d.key]}</span>
-              </span>
+              </span></Tip>
             );
           })}
         </span>
@@ -306,10 +306,10 @@ function TileBits({ e, block, among, color, route, hide, lead, row = false }: { 
           {defs.map((d) => {
             const facts = statFacts(d, e, among);
             return (
-              <span key={d.key} className="grid min-w-0 flex-1 text-center" title={d.label}>
+              <Tip key={d.key} bare text={d.label}><span className="grid min-w-0 flex-1 text-center">
                 <span className="truncate text-[9px] font-bold uppercase leading-tight text-muted">{statAbbr(d.label)}</span>
                 <span className="rounded-md text-[10px] font-bold tabular-nums leading-snug ring-1 ring-line" style={{ background: facts ? heatFill(facts.goodness, color) : 'var(--card-2)' }}>{e.stats?.[d.key]}</span>
-              </span>
+              </span></Tip>
             );
           })}
         </span>
@@ -370,8 +370,8 @@ function MiniStats({ e, defs, among, color, lead, className = '' }: { e: Entry; 
       {defs.map((d) => {
         const facts = typeof e.stats?.[d.key] === 'number' ? statFacts(d, e, among) : null;
         return (
-          <span key={d.key} title={d.label} className={'min-w-6 rounded px-0.5 text-center text-[10px] font-bold leading-4 tabular-nums ' + (d.key === lead ? 'ring-2 ring-ink' : 'ring-1 ring-line')}
-            style={{ background: facts ? heatFill(facts.goodness, color) : 'var(--card-2)' }}>{e.stats?.[d.key] ?? '–'}</span>
+          <Tip key={d.key} bare text={d.label}><span className={'min-w-6 rounded px-0.5 text-center text-[10px] font-bold leading-4 tabular-nums ' + (d.key === lead ? 'ring-2 ring-ink' : 'ring-1 ring-line')}
+            style={{ background: facts ? heatFill(facts.goodness, color) : 'var(--card-2)' }}>{e.stats?.[d.key] ?? '–'}</span></Tip>
         );
       })}
     </span>
@@ -455,8 +455,8 @@ function ItemLine({ e, block, among, color, defs, lead, tag, got, shade, onOpen 
         <span className="min-w-0 flex-1 truncate text-sm font-bold">{e.name}</span>
         {got && <GotMark size={14} />}
         {t && (isRank(t)
-          ? <span className="grid size-5 shrink-0 place-items-center rounded text-[11px] font-black" title={`Rank ${t}`}
-              style={{ background: `linear-gradient(135deg, var(--metal-${metalKey(t)}-from), var(--metal-${metalKey(t)}-to))`, color: `var(--metal-${metalKey(t)}-ink)` }}>{t}</span>
+          ? <Tip bare text={`Rank ${t}`}><span className="grid size-5 shrink-0 place-items-center rounded text-[11px] font-black"
+              style={{ background: `linear-gradient(135deg, var(--metal-${metalKey(t)}-from), var(--metal-${metalKey(t)}-to))`, color: `var(--metal-${metalKey(t)}-ink)` }}>{t}</span></Tip>
           : <span className="max-w-12 shrink-0 truncate text-[11px] text-muted">{t}</span>)}
         <MiniStats e={e} defs={defs} among={among} color={color} lead={lead} className="shrink-0" />
       </button>

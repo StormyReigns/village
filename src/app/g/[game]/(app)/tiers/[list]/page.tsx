@@ -13,6 +13,7 @@ import { NO_LIST, getSharedList } from '@/lib/tier-share';
 import { shadeHex } from '@/lib/shades';
 import { placedCount } from '@/lib/tiers';
 import { BoardCard, BoardHead, TierRow } from '@/components/tiers/BoardParts';
+import { Tip } from '@/components/Tip';
 
 // A shared tier list: /g/fortunes-weave/tiers/<list id>. Someone's own
 // list with their name on it, a share picture for Discord or Reddit (opengraph-image), and a way
@@ -79,9 +80,11 @@ async function Loaded({ params }: { params: Params }) {
         {tiers.map((t, i) => (
           <TierRow key={t.key} t={t} i={i}>
             {((list.rows[t.key] ?? []).map((id) => entries.get(id)).filter(Boolean) as Entry[]).map((e) => (
-              <li key={e.id} className="flex w-[3.6rem] flex-col items-center gap-0.5 p-0.5 sm:w-16" title={list.reasons[e.id] ?? undefined}>
-                <Piece size={48} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={ranked} px={48} /></Piece>
-                <span className="w-full truncate text-center text-[11px] font-bold leading-tight">{e.name}</span>
+              <li key={e.id} className="flex w-[3.6rem] flex-col items-center gap-0.5 p-0.5 sm:w-16">
+                <Tip bare text={list.reasons[e.id] || e.name}>
+                  <Piece size={48} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={ranked} px={48} /></Piece>
+                  <span className="w-full truncate text-center text-[11px] font-bold leading-tight">{e.name}</span>
+                </Tip>
               </li>
             ))}
           </TierRow>

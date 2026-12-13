@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import type { WikiAnswer } from '@/lib/wiki';
 import { askFromBrowser } from './ask';
+import { Tip } from '@/components/Tip';
 
 // The small blue "Wiki ↗" right under an entry's name (docs/blocks/wiki-links.md).
 // It shows only once the page is checked to be really on the wiki; until then, and for entries
@@ -59,13 +60,12 @@ export function WikiLink({ cardId, sample = false, className = '' }: {
   if (!a?.ok) return null;
   return (
     <p className={'flex ' + className}>
-      <a href={a.url} target="_blank" rel="noopener noreferrer"
-        title={`Opens ${a.name} in a new tab. Wikis often have spoilers.`}
+      <Tip bare text={`Opens ${a.name} in a new tab. Wikis often have spoilers.`}><a href={a.url} target="_blank" rel="noopener noreferrer"
         className="inline-flex items-center gap-0.5 text-sm font-bold text-sky underline decoration-sky/40 underline-offset-[3px] hover:decoration-sky">
         {/* Blue and underlined, so it reads plainly as a link out (Matt, 2026-11-10). */}
         {/* Just "Wiki" (Matt, 2026-11-10); which wiki is in the hover text and for screen readers. */}
         Wiki<span className="sr-only"> page on {a.name} (opens in a new tab)</span> <ArrowUpRight size={15} strokeWidth={2.75} aria-hidden="true" />
-      </a>
+      </a></Tip>
     </p>
   );
 }

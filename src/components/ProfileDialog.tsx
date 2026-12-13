@@ -44,7 +44,7 @@ export function ProfileForm({ villager, onSaved }: { villager: Villager; onSaved
         </label>
         <label className="grid gap-1">
           <span className="text-sm font-bold">Username</span>
-          <span className="flex items-center gap-1 rounded-2xl bg-card-2 pl-3 ring-1 ring-line focus-within:ring-2 focus-within:ring-sky">
+          <span className="editable flex items-center gap-1 rounded-2xl bg-card-2 pl-3">
             <span className="text-muted">@</span>
             <input value={username} onChange={(e) => { setUsername(e.target.value.toLowerCase()); setNote(null); }} maxLength={24} placeholder="lettuce_lena"
               className="min-w-0 flex-1 bg-transparent py-2 pr-3 outline-none placeholder:text-muted" />

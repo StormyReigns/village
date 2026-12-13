@@ -81,7 +81,7 @@ export function titleOf(data: Standing | null) {
 export function TitleChip({ data, tip }: { data: Standing | null; tip: string }) {
   const { title, stars } = titleOf(data);
   return (
-    <Tip text={tip} tint="leaf">
+    <Tip text={tip}>
       <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-sm font-bold text-white">
         <Sparkles size={14} className="text-signal" aria-hidden="true" /> {data ? title : '…'}
         {stars > 0 && Array.from({ length: stars }, (_, i) => <Star key={i} size={12} aria-hidden="true" />)}
@@ -118,7 +118,7 @@ export function GameBadges({ data, planted, only = false, you = true }: { data: 
         const n = leaves(shipped.length);
         return (
           <li key={g.id}>
-            <Tip text={why} tint={g.hue}>
+            <Tip text={why}>
               <span className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
                 <Piece size={60} outline={state === 'Not started'} color={shipped.length ? `var(--${g.hue})` : '#9aa0ad'}
                   style={isLive ? { filter: `drop-shadow(0 0 8px var(--${g.hue}))` } : undefined}>
