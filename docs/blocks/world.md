@@ -196,7 +196,7 @@ chip says so under the map.
 does (`MapLayerEditor.tsx`). Labels: tap the map to add one (its words ready to type), pick one on the map or in the list
 to change it, tap again to move it. Zones as above; pick one by tapping it. Labels and zones save with the map, like the
 framing: moderators **Save map**, Builders **Submit map for votes** (a setup Draft), and publishing keeps them
-(`20261214000000_map_layers.sql`, waits on the hub's review and Matt's run). "What changes" names each: "Straightens the
+(`20261214000000_map_layers.sql`, run by Matt 2026-12-13). "What changes" names each: "Straightens the
 map", "Adds the label “The Ashpeaks”", "Renames the zone “Greenmere” to …", "Links the zone … to an entry", "Removes the
 zone …". A new picture of the same area keeps its labels and zones (like pins); its straightening and framing start over.
 

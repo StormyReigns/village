@@ -138,7 +138,7 @@ Since 2026-11-12:
   game in that Block, its Page taken from the Block's own `page_key`). Same `security definer`, `search_path`, checks and
   revoke; no table, policy or RLS change. Moderators already save all three directly, so the site works before and after;
   until it runs, a Builder's published map Draft loses them. If 20261213000000 (or 20261127/28/29) is ever rerun, rerun this
-  after. Tests: ten checks in `supabase/tests/setup-check.mjs`. Reviewed by the hub 2026-12-13 (two small notes, neither blocking: a straightened map sent without its size gets size 1 rather than a refusal, as the picture does; a label or zone name of only tabs or line breaks is kept as blank and the app then hides it). **Waits on Matt's run.**
+  after. Tests: ten checks in `supabase/tests/setup-check.mjs`. Reviewed by the hub 2026-12-13 (two small notes, neither blocking: a straightened map sent without its size gets size 1 rather than a refusal, as the picture does; a label or zone name of only tabs or line breaks is kept as blank and the app then hides it). **Run by Matt 2026-12-13.**
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
