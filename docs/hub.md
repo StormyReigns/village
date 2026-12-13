@@ -143,7 +143,7 @@ Since 2026-11-12:
   xs to xl, and colors are the 12-color map palette plus the first names. Reviewed again by the hub 2026-12-13; the
   readout gained `map_pin_look_kept`. Map changes now go in as a setup Draft for everyone, moderators included (no more
   direct save), so until this version runs, publishing one drops the straightening, labels, zones and pin look.
-  **Waits on Matt's rerun of the new version.**
+  **New version run by Matt 2026-12-13.**
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
