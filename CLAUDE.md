@@ -156,9 +156,12 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - `npm run dev`: the site on http://localhost:3000. Also `npm run build`, `npm run start`, `npm run lint`.
 - `npm test`: unit tests (`src/**/*.test.ts`, Node's own runner) and database checks
   (`supabase/tests/*.mjs`, on an in-memory Postgres).
-- `npm run smoke`: the Playwright smoke test (`e2e/smoke.spec.ts`): the main pages at computer and
-  phone width, no console errors, screenshots in `test-results/smoke/`. `SMOKE_URL=<site>` runs it
-  against another copy, such as the live site.
+- Browser tests (Playwright, `e2e/`, one spec per area: `pages`, `items`, `maps`, `skins`, `workshop`,
+  `share-cards`), each at computer and phone width, no console errors, screenshots in `test-results/smoke/`.
+  `npm run test:quick` runs the quick set (`e2e/quick.spec.ts`, tagged `@quick`: home, a game page,
+  search, sign-in; under 2 minutes); `npm run test:quick -- items` adds an area's spec. `npm run test:full`
+  (same as `npm run smoke`) runs everything, four tests at a time. `SMOKE_URL=<site>` runs either
+  against another copy, such as the live site. A new area gets its own spec file, not a bigger quick set.
 - `node scripts/perf-phone.mjs [label]`: the phone speed check (Pixel 7 screen, CPU slowed 4x) against a
   production build on port 3100 (`npm run build`, then `npx next start -p 3100`): page-jump time, long tasks,
   dropped frames, layout shift, and tray drag delay and redraws. `PERF_ONLY=trays|navs`, `PERF_URL=<site>`.
@@ -170,15 +173,21 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   `src/app/g/[game]/workshop`), `src/components` (the game app's Blocks in `src/components/app`),
   `src/lib` (logic, tests beside it), `src/data` (games and starter Pages), `supabase/migrations`
   (SQL Matt runs, in order) and `supabase/tests`, `scripts`, `docs` (specs), `public` (served
-  files), `art` (full-size originals, not served), `e2e` (the smoke test).
+  files), `art` (full-size originals, not served), `e2e` (the browser tests).
 - Styling: Tailwind v4 classes in the components, and one stylesheet, `src/app/globals.css`, for the
   colors (CSS variables) and the few shared styles (`workbench`, `metal`, `tip`...).
 
 ## Working notes
 
-- **Before calling any change done, run `npm run smoke`** (it starts the dev server if needed; after a
-  deploy, `SMOKE_URL=https://village-tawny-beta.vercel.app npm run smoke` checks the live site) and
-  fix anything it flags.
+- **Browser tests, two levels** (Matt, 2026-12-13; they start the dev server if needed):
+  - While working, run only `npm run test:quick` and the specs for the area you changed
+    (`npm run test:quick -- items`).
+  - Run `npm run test:full` once, right before pushing. After a deploy,
+    `SMOKE_URL=https://village-tawny-beta.vercel.app npm run test:quick` checks the live site.
+  - If test:full fails, stop and list the failures with a one-line likely cause each. Do not start
+    fixing until Matt says which to fix.
+  - Never wait on a running test with repeated checks. Run it in the foreground, or tell Matt it's
+    running and stop.
 - Next.js 16 with Cache Components: `params` are promises. Read URL data inside
   `<Suspense>`. Compute dates in client components so pages can prerender.
 - Run `npm test` after changing the schema or Standouts; `npm run build` before committing.

@@ -4,7 +4,7 @@
 drawings made by `scripts/build-fantasy-art.ts`, `wordColor()` in `src/lib/skins.ts`, the gem facets in
 `src/components/Piece.tsx`, pop-ups that keep the skin in `src/components/SkinPortal.tsx`, the glints on
 headings in `src/components/FantasySparks.tsx`, Cinzel in `src/app/layout.tsx`, the Look menu in
-`src/components/LookMenu.tsx`. Smoke test: `e2e/smoke.spec.ts`. How skins work in general: `docs/skins.md`.
+`src/components/LookMenu.tsx`. Browser tests: `e2e/skins.spec.ts`. How skins work in general: `docs/skins.md`.
 
 An optional look for players of fantasy adventures and RPGs (Skyrim, Zelda, FFXIV, Fire Emblem): "Look" (Clean,
 Pixel, Fantasy), the chevron beside the game's name in the top bar. Its world is **a mage's codex under a night sky**.
