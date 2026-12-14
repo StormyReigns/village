@@ -90,3 +90,18 @@ for (const skin of ['pixel', 'fantasy'] as const) {
     expect(errors, `console errors on Items in the ${skin} skin`).toEqual([]);
   });
 }
+
+test("Items: tap a column's name to sort by it, then worst first", async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/items');
+  const sword = page.locator('#weapons-and-magic section[aria-label="Sword"]');
+  const might = sword.getByRole('button', { name: 'Sort by Might' });
+  await might.click();
+  await expect(might).toHaveAttribute('aria-pressed', 'true');
+  await expect(sword.getByText(/^Sorted by Best might/).first()).toBeVisible();
+  await might.click();
+  await expect(sword.getByText(/^Sorted by Lowest might/).first()).toBeVisible();
+  // Swords have no Uses, so there's no Uses column.
+  await expect(sword.getByRole('button', { name: 'Sort by Uses' })).toHaveCount(0);
+  expect(errors, 'console errors on Items').toEqual([]);
+});

@@ -15,7 +15,7 @@ import { wordColor } from '@/lib/skins';
 import { closest, rank as rankSearch } from '@/lib/search';
 import { byStat, heatFill, statAbbr, statFacts } from '@/lib/stats';
 import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
-import { CONTROLS_FROM, azLetter, bestValue, categoryView, foldSmall, groupOrder, headlineDefs } from '@/lib/items';
+import { CONTROLS_FROM, azLetter, bestValue, categoryView, foldSmall, groupOrder, rowColumns } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { frameStyle } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
@@ -43,12 +43,14 @@ const CHIPS_H = '3.25rem';
 interface Filters { sym: string[]; src: string[]; who: string }
 const NO_FILTERS: Filters = { sym: [], src: [], who: '' };
 const NO_KINDS: SourceKind[] = [];
+/** Where a number column shows (rowColumns): every screen, from a tablet up, or on a computer. */
+const ROOM = { 0: '', 1: 'hidden sm:block', 2: 'hidden md:block' } as const;
 const filtersOn = (f: Filters) => f.sym.length + f.src.length + (f.who ? 1 : 0);
 
 /** What every section shares, worked out once for the Block. */
 interface Shared {
   block: Block; gameId: string; color: string; route: BlockContext['route'];
-  defs: StatDef[]; head: StatDef[]; rankKey?: string; catKey?: string;
+  defs: StatDef[]; rankKey?: string; catKey?: string;
   set: GameSymbol[]; symField?: FieldDef; kinds: SourceKind[]; srcField?: FieldDef; whoField?: FieldDef;
   ticks: Set<string>; openRow: string | null; cmp: string[];
   /** Every item the player can see, for heat across the whole Block. */
@@ -60,7 +62,6 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, offRoute, spoilers } = useVisible(block, ctx);
   const fields = useMemo(() => shownFields(block), [block]);
   const defs = useMemo(() => allStatDefs(block), [block]);
-  const head = useMemo(() => headlineDefs(defs), [defs]);
   const set = useGameSymbols(ctx.gameId);
   const symField = symbolFieldOf(fields);
   const srcField = sourceFieldOf(fields);
@@ -125,9 +126,9 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   // Kept the same between renders unless something in it changes, so the section in view changing (scrolling)
   // redraws only the two headers involved, not every row (the phone check: frames dropped while flicking).
   const shared: Shared = useMemo(() => ({
-    block, gameId: ctx.gameId, color, route: ctx.route, defs, head, rankKey, catKey, set, symField, kinds, srcField, whoField,
+    block, gameId: ctx.gameId, color, route: ctx.route, defs, rankKey, catKey, set, symField, kinds, srcField, whoField,
     ticks, openRow, cmp, all: shown, onRow, onCompare, onOpen, onSearch,
-  }), [block, ctx.gameId, color, ctx.route, defs, head, rankKey, catKey, set, symField, kinds, srcField, whoField, ticks, openRow, cmp, shown, onRow, onCompare, onOpen, onSearch]);
+  }), [block, ctx.gameId, color, ctx.route, defs, rankKey, catKey, set, symField, kinds, srcField, whoField, ticks, openRow, cmp, shown, onRow, onCompare, onOpen, onSearch]);
   // The current section's chip stays in view in its row.
   useEffect(() => {
     const chip = root.current?.querySelector<HTMLElement>('[data-chips] [aria-current="true"]');
@@ -160,7 +161,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
     <div ref={root} className="items-block mt-2" style={{ '--items-top': `${offsets.top}px`, '--items-bottom': `${offsets.bottom}px` } as React.CSSProperties}>
       {/* The slim row of sections, pinned under the top bar: tap one to jump there. */}
       {sections.length > 1 && !searching && (
-        <div data-chips className="sticky z-20 -mx-4 flex items-center bg-card px-4 sm:-mx-5 sm:px-5" style={{ top: 'var(--items-top)', height: CHIPS_H }}>
+        <div data-chips className="sticky z-20 flex items-center bg-card" style={{ top: 'var(--items-top)', height: CHIPS_H }}>
         <ScrollRow as="nav" label={`Jump to a kind of ${block.title.toLowerCase()}`} className="flex min-w-0 items-center gap-1.5 px-0.5 py-1">
           {sections.map((s) => {
             const on = s.name === current;
@@ -184,7 +185,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
             {scope && <ResetChip label={`In ${scope}`} onReset={() => setScope(null)} />}
           </div>
           {results.length ? (
-            <ul className="grid">{results.map((e, i) => <DetailRow key={e.id} e={e} among={sectionOf(sections, e)} s={shared} first={i === 0} sort="" />)}</ul>
+            <ul className="grid">{results.map((e) => <DetailRow key={e.id} e={e} among={sectionOf(sections, e)} s={shared} cols={rowColumns(defs, results)} sort="" />)}</ul>
           ) : <Nothing query={query} shown={shown} onOpen={onOpen} />}
         </section>
       ) : sections.map((s) => (
@@ -281,7 +282,7 @@ function sortItems(items: Entry[], sort: string, s: Shared): Entry[] {
   const def = s.defs.find((d) => sort === statSort(d.key) || sort === statSort(d.key, true));
   if (def) return out.sort((a, b) => byStat(def, sort.endsWith(':worst'))(a, b) || byName(a, b));
   if (sort === 'rank' && s.rankKey) {
-    const first = s.head[0];
+    const first = s.defs[0];
     const num = (e: Entry) => (first ? e.stats?.[first.key] ?? Infinity : 0);
     return out.sort((a, b) => rankStep(a.categories[s.rankKey!]) - rankStep(b.categories[s.rankKey!]) || num(a) - num(b) || byName(a, b));
   }
@@ -330,51 +331,55 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
   const reset = () => { sortMeta.reset(); filterMeta.reset(); };
   const chip = [!sortMeta.isDefault ? `Sorted by ${sortLabel(sort, s)}` : '', filtersOn(filters) ? `${filtersOn(filters)} filter${filtersOn(filters) > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ');
   const table = view === 'detailed' && mode === 'table' && s.defs.length > 0;
-  const legend = view === 'detailed' && !table && s.head.length > 0;
+  // The number columns: the stats this type's items have (a new game needs no setup), as many as fit.
+  const cols = useMemo(() => rowColumns(s.defs, items), [s.defs, items]);
+  const legend = view === 'detailed' && !table && cols.length > 0;
   const sym = s.catKey ? s.block.symbols?.[name] : undefined;
-  const openFull = current && !stuck && controls;
+  // Tapping a column's name sorts by it, best first; again, worst first; again, back to the default.
+  const sortBy = (key: string) => setSort(sort === statSort(key) ? statSort(key, true) : sort === statSort(key, true) ? initial : statSort(key));
 
   return (
     <section data-section={name} aria-label={name} className="relative">
       <div data-mark={name} aria-hidden="true" />
-      {/* Pinned under the chip row while the section scrolls past. Only the section in view has controls; pinned,
-          they shrink to icons so the header stays one line. */}
-      <div className={'sticky z-10 -mx-4 flex items-center gap-x-1 gap-y-1.5 bg-card px-4 pb-1.5 pt-2.5 sm:-mx-5 sm:px-5 ' + (openFull ? 'flex-wrap ' : '') + (stuck ? 'shadow-[0_6px_10px_-8px_rgb(0_0_0/0.35)]' : '')}
+      {/* One line, pinned under the chip row while the section scrolls past: the name and count, search and
+          filter for the section in view (20 items or more), and the columns' names, which sort. */}
+      <div className={'sticky z-10 flex items-center gap-x-1 bg-card pb-1.5 pt-2.5 ' + (stuck ? 'shadow-[0_6px_10px_-8px_rgb(0_0_0/0.35)]' : '')}
         style={{ top: `calc(var(--items-top) + ${CHIPS_H})` }}>
-        <h3 className={'flex min-w-0 items-center gap-1.5 font-display leading-tight ' + (openFull ? 'basis-full text-lg' : 'shrink text-base')}>
-          {sym && <BlockIcon name={sym} size={openFull ? 18 : 16} className="shrink-0" style={{ color: wordColor(s.color) }} />}
+        <h3 className="flex min-w-0 shrink items-center gap-1.5 font-display text-base leading-tight">
+          {sym && <BlockIcon name={sym} size={16} className="shrink-0" style={{ color: wordColor(s.color) }} />}
           <span className="truncate">{name}</span>
           <span className="shrink-0 font-sans text-sm font-normal text-muted">{filtered.length < items.length ? `${filtered.length} of ${items.length}` : items.length}</span>
           {holds?.length ? <span className="min-w-0 truncate font-sans text-xs font-normal text-muted">· {holds.join(', ')}</span> : null}
         </h3>
-        {current && controls && (openFull ? (
-          <span className="flex items-center gap-1.5">
-            <button type="button" onClick={() => s.onSearch(name)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-bold ring-1 ring-line hover:ring-ink">
-              <Search size={14} aria-hidden="true" />Search
-            </button>
-            <button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="relative inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-bold ring-1 ring-line hover:ring-ink">
-              <SlidersHorizontal size={14} aria-hidden="true" />Sort &amp; filter
-            </button>
-          </span>
-        ) : (
+        {current && controls && (
           <span className="flex shrink-0 items-center">
-            <Tip bare text={`Search ${name}`}><button type="button" onClick={() => s.onSearch(name)} aria-label={`Search ${name}`} className="grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
+            <Tip bare text={`Search ${name}`}><button type="button" onClick={() => s.onSearch(name)} aria-label={`Search ${name}`} className="grid size-7 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
               <Search size={16} aria-hidden="true" />
             </button></Tip>
-            <Tip bare text={changed ? `Sort & filter: ${chip}` : 'Sort & filter'}><button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="relative grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
+            <Tip bare text={changed ? `Sort & filter: ${chip}` : 'Sort & filter'}><button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="relative grid size-7 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
               <SlidersHorizontal size={16} aria-hidden="true" />
               {/* Yellow: the player's own choice is on. */}
-              {changed && <span className="absolute right-1 top-1 size-2 rounded-full bg-signal ring-2 ring-card" aria-hidden="true" />}
+              {changed && <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-signal ring-2 ring-card" aria-hidden="true" />}
             </button></Tip>
           </span>
-        ))}
+        )}
         {legend && (
-          <span aria-hidden="true" className="ml-auto flex shrink-0 gap-1 text-[10px] font-bold text-muted">
-            {s.head.map((d) => <span key={d.key} className={'w-9 text-center ' + (sort.startsWith(statSort(d.key)) ? 'text-ink underline' : '')}>{statAbbr(d.label)}</span>)}
+          <span role="group" aria-label={`Sort ${name} by`} className="ml-auto flex shrink-0 gap-1 pr-1.5">
+            {cols.map(({ def: d, room }) => {
+              const on = sort === statSort(d.key) || sort === statSort(d.key, true);
+              return (
+                <Tip key={d.key} bare text={on ? (sort.endsWith(':worst') ? `${d.label}, worst first. Tap for the usual order` : `${d.label}, best first. Tap for worst first`) : `Sort by ${d.label}`}>
+                  <button type="button" onClick={() => sortBy(d.key)} aria-pressed={on} aria-label={`Sort by ${d.label}`}
+                    className={'h-6 w-8 rounded-md text-[10px] font-bold ' + ROOM[room] + (on ? ' bg-ink text-white' : ' text-muted hover:bg-card-2 hover:text-ink')}>
+                    {statAbbr(d.label)}{on && (sort.endsWith(':worst') ? '↑' : '↓')}
+                  </button>
+                </Tip>
+              );
+            })}
           </span>
         )}
       </div>
-      {changed && controls && <div className="flex pb-1"><ResetChip label={chip} onReset={reset} /></div>}
+      {changed && <div className="flex pb-1"><ResetChip label={chip} onReset={reset} /></div>}
 
       <div className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]">
         {list.length === 0 ? (
@@ -384,7 +389,7 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
             <StatTable block={{ ...s.block, stats: s.defs }} entries={list} among={wide ? s.all : items} sort={sort.startsWith('stat:') ? sort : ''} onSort={setSort} onOpen={s.onOpen} color={s.color} />
           </div>
         ) : view === 'detailed' ? (
-          <ul className="grid pb-2">{list.map((e, i) => <DetailRow key={e.id} e={e} among={items} s={s} first={i === 0} sort={sort} onFilterSymbol={(id) => setFilters({ ...filters, sym: [id] })} />)}</ul>
+          <ul className="grid pb-2">{list.map((e) => <DetailRow key={e.id} e={e} among={items} s={s} cols={cols} sort={sort} onFilterSymbol={(id) => setFilters({ ...filters, sym: [id] })} />)}</ul>
         ) : (
           <Grid list={list} s={s} letters={controls && sort === 'az'} />
         )}
@@ -434,16 +439,17 @@ function GotMark({ size = 14 }: { size?: number }) {
  * numbers heat-colored within its type. Tapping opens it in place: every number as a bar against the best of its
  * type, what it does, where to get it, who can use it, Compare and the full card.
  */
-export function DetailRow({ e, among, s, first, sort, onFilterSymbol }: { e: Entry; among: Entry[]; s: Shared; first: boolean; sort: string; onFilterSymbol?: (id: string) => void }) {
+export function DetailRow({ e, among, s, cols, sort, onFilterSymbol }: { e: Entry; among: Entry[]; s: Shared; cols: { def: StatDef; room: 0 | 1 | 2 }[]; sort: string; onFilterSymbol?: (id: string) => void }) {
   const open = s.openRow === e.id;
   const syms = symbolsOf(e, s);
   const kinds = kindsOf(e, s);
   const rank = s.rankKey ? e.categories[s.rankKey] : undefined;
   const got = s.ticks.has(gotKey(s.block, e));
-  const hasNumbers = s.head.some((d) => typeof e.stats?.[d.key] === 'number');
+  const hasNumbers = cols.some(({ def: d }) => typeof e.stats?.[d.key] === 'number');
   return (
-    <li className={first ? '' : 'border-t border-line'}>
-      <button type="button" onClick={() => s.onRow(e.id)} aria-expanded={open} className="flex w-full items-center gap-2.5 py-2 text-left hover:bg-card-2/60">
+    // Every other row has a faint wash, so a long list reads across.
+    <li className="rounded-lg even:bg-card-2/70">
+      <button type="button" onClick={() => s.onRow(e.id)} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2 text-left hover:bg-card-2">
         <span className="relative shrink-0">
           <Glyph e={e} block={s.block} color={s.color} px={34} />
           {rank && isRank(rank) && <RankChip r={rank} className="absolute -bottom-1 -right-1.5 ring-2 ring-card" />}
@@ -462,11 +468,11 @@ export function DetailRow({ e, among, s, first, sort, onFilterSymbol }: { e: Ent
           )}
         </span>
         {hasNumbers && (
-          <span className="flex shrink-0 gap-1" aria-label={s.head.map((d) => `${d.label} ${e.stats?.[d.key] ?? 'none'}`).join(', ')}>
-            {s.head.map((d) => {
+          <span className="flex shrink-0 gap-1" aria-label={cols.map(({ def: d }) => `${d.label} ${e.stats?.[d.key] ?? 'none'}`).join(', ')}>
+            {cols.map(({ def: d, room }) => {
               const facts = statFacts(d, e, among);
               return (
-                <span key={d.key} className={'w-9 rounded-md text-center text-[13px] font-bold leading-[1.625rem] tabular-nums ' + (sort.startsWith(statSort(d.key)) ? 'ring-2 ring-ink' : 'ring-1 ring-line')}
+                <span key={d.key} className={'w-8 rounded-md text-center text-[13px] font-bold leading-[1.625rem] tabular-nums ' + ROOM[room] + (sort.startsWith(statSort(d.key)) ? ' ring-2 ring-ink' : ' ring-1 ring-line')}
                   style={{ background: facts ? heatFill(facts.goodness, s.color) : 'var(--card-2)' }}>{e.stats?.[d.key] ?? '–'}</span>
               );
             })}
@@ -491,7 +497,7 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
   const inCompare = s.cmp.includes(e.id);
   const numbers = s.defs.filter((d) => typeof e.stats?.[d.key] === 'number');
   return (
-    <div className="mb-2 grid gap-3 rounded-xl bg-card-2/60 p-3 text-sm">
+    <div className="mx-1.5 mb-2 grid gap-3 rounded-xl bg-card p-3 text-sm ring-1 ring-line">
       {numbers.length > 0 && (
         <div className="grid gap-1">
           {numbers.map((d) => {
@@ -780,15 +786,16 @@ export function ItemRowSample({ e, block, color }: { e: Entry; block: Block; col
   const defs = allStatDefs(block);
   const srcField = sourceFieldOf(fields);
   const shared: Shared = {
-    block, gameId: '', color, route: 'all', defs, head: headlineDefs(defs), set, symField: symbolFieldOf(fields), kinds: srcField?.sources ?? [], srcField,
+    block, gameId: '', color, route: 'all', defs, set, symField: symbolFieldOf(fields), kinds: srcField?.sources ?? [], srcField,
     whoField: fields.find((f) => f.key === WHO && f.kind !== 'longtext'), ticks: new Set(), openRow: e.id, cmp: [], all: [e],
     onRow: () => {}, onCompare: () => {}, onOpen: () => {}, onSearch: () => {},
   };
-  const legend = shared.head.length > 0;
+  const cols = rowColumns(defs, [e]);
+  const legend = cols.length > 0;
   return (
     <div className="rounded-2xl bg-card px-3 pt-2">
-      {legend && <div aria-hidden="true" className="flex justify-end gap-1 text-[10px] font-bold text-muted">{shared.head.map((d) => <span key={d.key} className="w-9 text-center">{statAbbr(d.label)}</span>)}</div>}
-      <ul><DetailRow e={e} among={[e]} s={shared} first sort="" /></ul>
+      {legend && <div aria-hidden="true" className="flex justify-end gap-1 pr-1.5 text-[10px] font-bold text-muted">{cols.map(({ def: d, room }) => <span key={d.key} className={'w-8 text-center ' + ROOM[room]}>{statAbbr(d.label)}</span>)}</div>}
+      <ul><DetailRow e={e} among={[e]} s={shared} cols={cols} sort="" /></ul>
     </div>
   );
 }

@@ -49,11 +49,18 @@ test('the Items sample is an item, not John Doe', () => {
   assert.ok(sample.sections.some((s) => s.label === MADE_FROM));
 });
 
-test('headline numbers: the starred ones, three at most, else the first three', async () => {
-  const { headlineDefs } = await import('./items.ts');
+test('row columns: the stats a section has, in order, starred ones first in line for a phone', async () => {
+  const { rowColumns } = await import('./items.ts');
   const d = (key: string, headline?: boolean) => ({ key, label: key, better: 'high' as const, ...(headline ? { headline } : {}) });
-  assert.deepEqual(headlineDefs([d('a'), d('b'), d('c'), d('d')]).map((x) => x.key), ['a', 'b', 'c']);
-  assert.deepEqual(headlineDefs([d('a'), d('b', true), d('c'), d('d', true)]).map((x) => x.key), ['b', 'd']);
+  const defs = [d('might'), d('hit'), d('weight'), d('crit'), d('uses'), d('range'), d('worth')];
+  // Swords have no uses: no Uses column.
+  const swords = [{ stats: { might: 5, hit: 90, weight: 4, crit: 0 } }];
+  assert.deepEqual(rowColumns(defs, swords).map((c) => [c.def.key, c.room]), [['might', 0], ['hit', 0], ['weight', 0], ['crit', 0]]);
+  const all = [{ stats: { might: 1, hit: 1, weight: 1, crit: 1, uses: 1, range: 1, worth: 1 } }];
+  assert.deepEqual(rowColumns(defs, all).map((c) => c.room), [0, 0, 0, 0, 1, 1, 2]);
+  // A star moves Worth into the phone's four; display order stays Set up's.
+  const starred = [...defs.slice(0, 6), d('worth', true)];
+  assert.deepEqual(rowColumns(starred, all).map((c) => [c.def.key, c.room]), [['might', 0], ['hit', 0], ['weight', 0], ['crit', 1], ['uses', 1], ['range', 2], ['worth', 0]]);
 });
 
 test('a category is detailed when any item has a number, unless a builder pinned it', async () => {

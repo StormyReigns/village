@@ -3,10 +3,16 @@
 interface Stat { key: string; label: string; better: 'high' | 'low'; headline?: boolean }
 interface Numbered { stats?: Record<string, number> }
 
-/** The two or three numbers on every row: the ones builders starred (three at most), else the first three. */
-export function headlineDefs<D extends Stat>(defs: D[]): D[] {
-  const starred = defs.filter((d) => d.headline);
-  return (starred.length ? starred : defs).slice(0, 3);
+/**
+ * The number columns on a section's rows (Matt, 2026-12-13: "worried about how the block will work on new game
+ * apps"): every stat the section's items have, in Set up order, so a new game needs no setup and a type without
+ * crit shows no Crit. `room` says where each fits: 0 on every screen (four on a phone), 1 from a tablet up (six),
+ * 2 on a computer. Starred stats come first in line for the room; with nothing starred it's Set up order.
+ */
+export function rowColumns<D extends Stat>(defs: D[], items: Numbered[]): { def: D; room: 0 | 1 | 2 }[] {
+  const have = defs.filter((d) => items.some((e) => typeof e.stats?.[d.key] === 'number'));
+  const order = [...have.filter((d) => d.headline), ...have.filter((d) => !d.headline)];
+  return have.map((def) => { const i = order.indexOf(def); return { def, room: i < 4 ? 0 : i < 6 ? 1 : 2 }; });
 }
 
 /** How a category shows: as a builder pinned it, else detailed when any of its items has a number, else simple. */
