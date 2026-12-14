@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The tool pattern behind editable areas, one per skin (made by scripts/build-tool-pattern.mjs). */
+@import "./tool-pattern.css";
 
 /* Village look (brand rules in CLAUDE.md): a flat, quiet frame in ink and signal yellow;
    the piece is the brand. Each Page has one standard color, the same in every game: the
@@ -208,24 +210,26 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 
 /* Editable (Matt, 2026-12-12): the one look for anything a player can change, at a glance. A dashed edge and a
-   light hatch at rest, both stronger on hover and focus, and the yellow ring on the box being typed in. Every
+   faint pattern of little hammers and wrenches (Matt, 2026-12-13; tool-pattern.css, one version per skin) at
+   rest, both stronger on hover and focus, and the yellow ring on the box being typed in. Every
    typing box gets it by itself; a region that's edited by tapping (a plan, your own tier list) takes the
    `editable` class. Not for search and filter boxes (bg-transparent inside a pill, or data-find), and never for
-   things that are only clickable. Made from --ink, so it reads in every skin. Unlayered, so it wins over the
+   things that are only clickable. The edge is made from --ink and the pattern from each skin's --muted, so it
+   reads in every skin. Unlayered, so it wins over the
    boxes' own ring utilities. */
 :is(.editable, textarea, [contenteditable="true"],
   input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"])):not(.bg-transparent, [data-find]) {
   --edit-line: color-mix(in srgb, var(--ink) 40%, transparent);
-  --edit-hatch: color-mix(in srgb, var(--ink) 6%, transparent);
   outline: 1.5px dashed var(--edit-line);
   outline-offset: -1.5px;
   box-shadow: none;
-  background-image: repeating-linear-gradient(-45deg, var(--edit-hatch) 0 1.5px, transparent 1.5px 8px);
+  background-image: var(--edit-tools);
+  background-position: 0 0;
 }
 :is(.editable:hover, .editable:focus-within, textarea:hover, textarea:focus, [contenteditable="true"]:hover, [contenteditable="true"]:focus,
   input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"]):is(:hover, :focus)):not(.bg-transparent, [data-find]) {
   --edit-line: color-mix(in srgb, var(--ink) 80%, transparent);
-  --edit-hatch: color-mix(in srgb, var(--ink) 11%, transparent);
+  background-image: var(--edit-tools-strong);
 }
 :is(textarea:focus, [contenteditable="true"]:focus,
   input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"]):focus):not(.bg-transparent, [data-find]) {

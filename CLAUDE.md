@@ -142,8 +142,12 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - **Tooltips** (standard from 2026-12-12): only `Tip` (`src/components/Tip.tsx`), never a `title` attribute.
   One style (`.tip` in globals.css, restyled per skin), hover with a mouse, tap on touch, closes on Escape
   or a tap elsewhere, placed beside what it describes. `bare` adds no box around the trigger.
-- **Editable** (standard from 2026-12-12): anything a player can change has a dashed edge and a light hatch,
-  stronger on hover and focus (globals.css). Typing boxes get it by themselves; a region edited by tapping
+- **Editable** (standard from 2026-12-12): anything a player can change has a dashed edge and a faint pattern of
+  little hammers and wrenches along 45° stripes (Matt, 2026-12-13; replaces the diagonal hatch), both stronger on
+  hover and focus (globals.css). The pattern is each skin's --muted at 12% (16% on hover), drawn per skin: solid
+  tools in Clean, 8x8 pixel-art tools in Pixel, engraved outlines in Fantasy. It's made by
+  `node scripts/build-tool-pattern.mjs` into `src/app/tool-pattern.css` (`--edit-tools`): rerun it after
+  changing a skin's --muted or adding a skin. Typing boxes get it by themselves; a region edited by tapping
   takes the `editable` class (the Party plan, your own tier list). Search and filter boxes don't (a
   `bg-transparent` box in a pill, or `data-find`), nor anything only clickable.
 
