@@ -5,6 +5,7 @@
 // Pages, Blocks and entries) lives in the database too; see src/lib/app-data.ts.
 
 import type { Route } from '@/data/content/types';
+import { LIBRARY, type GameSymbol } from '../lib/symbol-library.ts';
 import type { Shade } from '@/lib/shades';
 
 /** 'building': started by a Builder, its Workshop open, not launched for players yet (docs/games.md). */
@@ -41,6 +42,19 @@ export interface Game {
   /** Other names players search by ("oot", "zelda"), lowercase. The front page's search puts the game first when one
    *  of these, its names or their initials match (src/lib/game-search.ts). */
   aliases?: string[];
+  /** The game's own symbols (docs/blocks/items.md, "Symbols"): picked from Village's library, each with its name and hue.
+   *  Items are tagged only from these. Missing: none yet. */
+  symbols?: GameSymbol[];
+}
+
+/** Fortune's Weave's symbols (docs/blocks/items.md): the library's, under the names the game uses. The live set is
+ *  the one 20261215000000_item_symbols.sql put in the database; this is the fallback until it runs. */
+function FORTUNES_WEAVE_SYMBOLS(): GameSymbol[] {
+  return ['fire', 'thunder', 'ice', 'wind', 'dark', 'light', 'vs-cavalry', 'vs-flying', 'vs-armored', 'vs-beasts', 'vs-undead',
+    'curse', 'poison', 'heals', 'stop', 'silence', 'twice', 'ranged'].flatMap((id) => {
+    const s = LIBRARY.find((x) => x.id === id);
+    return s ? [{ id: s.id, name: s.name, glyph: s.glyph, color: s.color }] : [];
+  });
 }
 
 /** The two launch games, as they were before games moved to the database: the fallback, never the list to read. */
@@ -69,6 +83,7 @@ export const STARTER_GAMES: Game[] = [
     // Classes got a Page of its own (2026-11-11); class entries are found wherever they are now.
     movedPages: { 'units-and-classes': 'units' },
     aliases: ['fe', 'fire emblem', 'fefw'],
+    symbols: FORTUNES_WEAVE_SYMBOLS(),
   },
   {
     id: 'ocarina-of-time',

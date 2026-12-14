@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 2678400,
   },
   partialPrefetching: true,
+  // Production builds merge modules into one scope ("scope hoisting"); with the import loop between TextLinks,
+  // Peek, EntryPanel and CharacterCard, the merged module read lib/stats before it had loaded, and an item's full
+  // card crashed (statFacts "is not a function"), only in production (2026-12-13, the Items redesign). Dev mode
+  // never merges, which is why it never showed there. Off until that loop is untangled.
+  experimental: { turbopackScopeHoisting: false },
   // The phone app's service worker (public/sw.js) is always fetched fresh, so an update reaches
   // everyone on their next visit.
   async headers() {

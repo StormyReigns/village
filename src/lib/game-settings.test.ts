@@ -42,3 +42,11 @@ test("a new route's key is plain and never one already there", () => {
   assert.equal(routeKey('Ash', ['ash']), 'ash-2');
   assert.equal(routeKey('!!!', []), 'route');
 });
+
+test('what a symbol set Draft changes, in words', () => {
+  const fire = { id: 'fire', name: 'Fire', glyph: 'Flame', color: 'berry' as const };
+  const ice = { id: 'ice', name: 'Ice', glyph: 'Snowflake', color: 'sky' as const };
+  const lines = settingsChanges({ symbols: [fire, ice] }, { symbols: [{ ...fire, name: 'Flame' }, { id: 'wind', name: 'Wind', glyph: 'Wind', color: 'teal' }] });
+  assert.deepEqual(lines, ['Symbols: + Wind', 'Symbols: − Ice', 'Renames the symbol Fire to Flame']);
+  assert.equal(settingsOfRow({ title: 'X', symbols: [fire] }).symbols?.length, 1);
+});

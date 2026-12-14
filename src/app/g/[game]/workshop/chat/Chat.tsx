@@ -1,5 +1,6 @@
 'use client';
 
+import { useGameSymbols } from '@/components/GameSymbol';
 import Link from 'next/link';
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChartBarBig, Check, ChevronDown, CornerUpLeft, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
@@ -688,6 +689,8 @@ function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | unde
 
 /** A single Draft published or declined, with what changed. */
 function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me: Villager | null | undefined; live: WorkshopData }) {
+  // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
+  const gameSymbols = useGameSymbols();
   const links = useContext(ChatLinks);
   const ev = m.event;
   const draft = ev ? links?.threads.byId.get(ev.draft) : undefined;
@@ -706,7 +709,7 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
   const restored = published && Boolean(ev?.restored);
   const removed = published && !restored && (ev?.removed || draft?.action === 'remove');
   const changes = published && !removed && !restored && draft && info.block && before !== undefined && links
-    ? changesBetween(before ?? undefined, draft.content, info.block, links.routes) : [];
+    ? changesBetween(before ?? undefined, draft.content, info.block, links.routes, gameSymbols) : [];
   // Who wrote it, credited with their title (BuilderName). Worded "by X" so no possessive follows the marks.
   const writer = draft ? <BuilderName person={draft.author} /> : null;
   const mod = <BuilderName person={m.author} />;

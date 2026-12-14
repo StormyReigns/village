@@ -1,5 +1,6 @@
 'use client';
 
+import { useGameSymbols } from '@/components/GameSymbol';
 import { useEffect, useMemo, useState } from 'react';
 import { cleanFrame } from '@/lib/framing';
 import { CircleHelp, Plus, Search, Trash2 } from 'lucide-react';
@@ -128,6 +129,8 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   gameId: string; pages: Page[]; routes: RouteOption[]; start: FormStart; restore?: Unsent | null; me: Villager | null | undefined;
   postDraft: (d: NewDraft) => Promise<{ error?: string; id?: string }>; onClose: () => void; onPosted: (p: Posted) => void; onDiscard: () => void;
 }) {
+  // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
+  const gameSymbols = useGameSymbols();
   // A Planner holds players' plans, not entries, so there's nothing to add to it.
   const blocks = useMemo(() => pages.flatMap((p) => p.blocks.filter((b) => b.type !== 'planner').map((b) => ({ ...b, page: p }))), [pages]);
   const [blockId, setBlockId] = useState(start.blockId);
@@ -217,7 +220,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   const cleaned = clean(content);
   // A place on a Block with a map picture gets "Where on the map".
   const blockMap = block.type === 'collection' && block.look === 'map' ? mapOf(block) : null;
-  const changes = fixing ? changesBetween(contentOf(fixing), cleaned, block, routes) : [];
+  const changes = fixing ? changesBetween(contentOf(fixing), cleaned, block, routes, gameSymbols) : [];
   const unchanged = Boolean(fixing) && changes.length === 0;
   // A rename: entries that link to the old name (docs/blocks/entry-links.md). Each gets a small Draft of its
   // own with the link changed, sent along with this one, so nobody's link quietly stops working.

@@ -10,6 +10,7 @@ import { ARSENAL } from './fortunes-weave-arsenal.ts';
 import { GOODS } from './fortunes-weave-goods.ts';
 import { COMMON_FIELDS, ITEM_FIELDS, STATS, UPGRADES_TO, withCommon } from '../../lib/fields.ts';
 import { DEFAULT_TIERS } from '../../lib/tiers.ts';
+import { FW_SOURCES, SYMBOLS, fillItem } from './fortunes-weave-fill.ts';
 
 const ROUTE_NAMES: Record<string, Route> = { Cai: 'cai', Dietrich: 'dietrich', Theodora: 'theodora', Leda: 'leda' };
 
@@ -144,6 +145,13 @@ function goods(have: Entry[]): Entry[] {
   }));
 }
 
+/** The two Items Blocks' entries as the research left them, before fillItem (fortunes-weave-fill.ts) adds sources,
+ *  symbols and who can use it. scripts/build-item-fill.ts compares the two to fill in the live entries. */
+export const ITEM_BLOCKS = {
+  items: () => [...items(), ...goods(items())],
+  'weapons-and-magic': () => [...weapons(), ...weaponItems(), ...arsenal([...weapons(), ...weaponItems()])],
+};
+
 /** A place's Group (docs/blocks/world.md), read only from its name; none rather than a guess.
  *  The live places got theirs from supabase/migrations/20261110120000_place_groups.sql. */
 function placeGroup(name: string) {
@@ -223,17 +231,25 @@ const FACTIONS: Record<string, string> = {
   Unaffiliated: 'Compass',
 };
 
-/** Items: the common item fields, with the names our starter cards already use ("Used for"). */
-const ITEMS_FIELDS = ITEM_FIELDS.map((f) => (f.key === 'What it does' ? { ...f, key: 'Used for', label: 'Used for' } : f));
+/** The symbols field (docs/blocks/items.md): ids from the game's set, one per line. */
+const SYMBOL_FIELD = { key: SYMBOLS, label: 'Symbols', kind: 'list' as const, symbols: true };
+
+/** Items: the common item fields, with the names our starter cards already use ("Used for"), the symbols after the
+ *  type, and "Where to get it" with the game's kinds of source. */
+const ITEMS_FIELDS = ITEM_FIELDS.flatMap((f) => (f.key === 'What it does' ? [{ ...f, key: 'Used for', label: 'Used for' }]
+  : f.key === 'Type' ? [f, SYMBOL_FIELD] : f.key === 'Where to get it' ? [{ ...f, sources: FW_SOURCES }] : [f]));
 
 /** Weapons and magic: Rank and the four numbers on the tile, the weapon type as the piece's symbol; the effect, notes and where to get it in the full view. */
 const WEAPON_FIELDS = withCommon([
   { key: 'Rank', label: 'Rank', kind: 'tag', tile: true },
   { key: 'Weapon type', label: 'Weapon type', kind: 'tag' },
+  SYMBOL_FIELD,
   { key: STATS, label: 'Stats', kind: 'chart', tile: true, noWeb: true },
   { key: 'Effect', label: 'What it does', kind: 'longtext' },
   { key: 'Note', label: 'Note', kind: 'longtext' },
-  { key: 'Where to get it', label: 'Where to get it', kind: 'list' },
+  { key: 'Where to get it', label: 'Where to get it', kind: 'list', sources: FW_SOURCES },
+  // Linked to Units: a name there opens that unit's card ("Eshmel: rank D+").
+  { key: 'Who can use it', label: 'Who can use it', kind: 'links', to: 'units' },
   { key: 'Used for', label: 'Used for', kind: 'longtext' },
 ], 'items');
 
@@ -291,9 +307,9 @@ export const PAGES: Page[] = [
     id: 'items', title: 'Items', short: 'Items', icon: 'Backpack', tint: 'sun',
     blurb: 'Key items, materials, weapons and magic: where to find them and how they compare.',
     blocks: [
-      block({ type: 'items', title: 'Items', icon: 'Backpack', filters: ['Type'], symbols: ITEM_TYPES, fields: ITEMS_FIELDS, entries: [...items(), ...goods(items())],
+      block({ type: 'items', title: 'Items', icon: 'Backpack', filters: ['Type'], symbols: ITEM_TYPES, fields: ITEMS_FIELDS, entries: ITEM_BLOCKS.items().map((e) => fillItem(e)),
         intro: 'What each one is for and where to find it. Tap one for the details.' }),
-      block({ type: 'items', title: 'Weapons and magic', icon: 'Swords', filters: ['Weapon type', 'Rank'], symbols: WEAPON_TYPE_SYMBOLS, stats: WEAPON_STATS, fields: WEAPON_FIELDS, entries: [...weapons(), ...weaponItems(), ...arsenal([...weapons(), ...weaponItems()])],
+      block({ type: 'items', title: 'Weapons and magic', icon: 'Swords', filters: ['Weapon type', 'Rank'], symbols: WEAPON_TYPE_SYMBOLS, stats: WEAPON_STATS, fields: WEAPON_FIELDS, entries: ITEM_BLOCKS['weapons-and-magic']().map((e) => fillItem(e, { research: true })),
         intro: 'The stronger the color, the better the number. Compare puts every number side by side.' }),
     ],
   },

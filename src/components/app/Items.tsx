@@ -1,253 +1,760 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
-import { Check, LayoutGrid, LayoutList, Table2 } from 'lucide-react';
-import type { Block, Entry, FieldDef } from '@/data/pages';
-import { ScrollRow } from '@/components/ScrollRow';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronRight, List, Search, SlidersHorizontal, Table2, X } from 'lucide-react';
+import type { Block, Entry, FieldDef, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
-import { wordColor } from '@/lib/skins';
+import { ScrollRow } from '@/components/ScrollRow';
 import { BlockIcon } from '@/components/Icon';
+import { Tip } from '@/components/Tip';
+import { SkinPortal } from '@/components/SkinPortal';
 import { useViewSetting } from '@/components/useViewSetting';
-import { ResetChip, ViewSelect } from '@/components/ViewSelect';
-import { closest, rank } from '@/lib/search';
-import { byStat, heatFill, statFacts, statAbbr } from '@/lib/stats';
-import { allStatDefs, besideText, chartDefs, isCategory, shownFields, tileFields, toggleOptions, valueOf } from '@/lib/fields';
-import { densityFor, foldSmall, groupOrder, standouts, type Density } from '@/lib/items';
+import { ResetChip } from '@/components/ViewSelect';
+import { SourceBadge, SourceLines, SymbolBadge, SymbolPill, sourceFieldOf, symbolFieldOf, useGameSymbols } from '@/components/GameSymbol';
+import { wordColor } from '@/lib/skins';
+import { closest, rank as rankSearch } from '@/lib/search';
+import { byStat, heatFill, statAbbr, statFacts } from '@/lib/stats';
+import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
+import { CONTROLS_FROM, azLetter, bestValue, categoryView, foldSmall, groupOrder, headlineDefs } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { frameStyle } from '@/lib/framing';
+import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
 import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
-import { FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
+import { HiddenNote, OpenPanel, useBlockSearch, useOpenBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
-import { Tip } from '@/components/Tip';
 
-type View = 'tiles' | 'list' | 'compare';
-/** What a tile needs from its Block (a Workshop sample has no entries or id). */
-type TileBlock = Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'type' | 'fields' | 'stats' | 'symbols' | 'filters'>>;
-
-/** A type's band behind its section: the Page color, faint, over the white Block (opaque, so
- *  the pinned header hides what scrolls under it). */
-const band = (color: string) => `color-mix(in srgb, ${color} 7%, var(--card))`;
-
-/** The background of a compact item in its strip: rows alternate white and the set's shade
- *  (white, shade, white for three rows). Items fill the strip column by column, so the item's
- *  place in its column picks its row. */
-const stripe = (i: number, rows: number, color: string) => ((i % rows) % 2 === 1 ? band(color) : 'var(--card)');
-
-/** How many rows a strip has: three for tiles; eight for long sets as rows, so a set of a
- *  hundred (Gift) doesn't run off for dozens of screens (Matt, 2026-11-16). */
-const STRIP_ROWS = { tiles: 3, rows: 8 } as const;
+// The Items Block (docs/blocks/items.md, the 2026-12-13 redesign). Players open it between fights to decide what
+// to buy, what to go after and who to equip, mostly on a phone. Items sit in sections by their type (the Block's
+// first tag), each shown one of two ways: **detailed** (the type has numbers: a compact list with the headline
+// numbers heat-colored within the type, rows that open in place, Compare and a Table) or **simple** (no numbers: a
+// grid of icon and name with A to Z letters). A slim chip row jumps between sections. Each section of 20 or more
+// has its own search, sort and filter in its header, and only the section in view shows them; its header sticks
+// under the chips, shrinks to one line, and gives way to the next section's.
 
 /** The device-wide mark for having an item ("Got it"), shared with its full view. */
 export const gotKey = (block: Pick<Block, 'id'>, e: Pick<Entry, 'id'>) => `got:${block.id}.${e.id}`;
 
-/**
- * Items: a shelf (the default), grouped under pinned headers by a tag (Type, unless the
- * player picks another), a List to scan, and Compare, the full table of numbers, when the
- * Block has a chart. Each section is drawn by how much it holds (`densityFor`): up to 16
- * items as cards with what the builders put on them, more as small icon tiles in two rows,
- * many as columns of icon rows; tiles and rows scroll sideways, each with its numbers small.
- * The chips above show one type at a time.
- * Tapping an item opens its full view: the Characters card (see CharacterCard), laid out by
- * the Block's fields.
- */
+/** "Who can use it" (ITEM_FIELDS): names, linked to another Block when Set up points it there. */
+const WHO = 'Who can use it';
+/** The chip row's height; section headers stick under it. */
+const CHIPS_H = '3.25rem';
+
+interface Filters { sym: string[]; src: string[]; who: string }
+const NO_FILTERS: Filters = { sym: [], src: [], who: '' };
+const NO_KINDS: SourceKind[] = [];
+const filtersOn = (f: Filters) => f.sym.length + f.src.length + (f.who ? 1 : 0);
+
+/** What every section shares, worked out once for the Block. */
+interface Shared {
+  block: Block; gameId: string; color: string; route: BlockContext['route'];
+  defs: StatDef[]; head: StatDef[]; rankKey?: string; catKey?: string;
+  set: GameSymbol[]; symField?: FieldDef; kinds: SourceKind[]; srcField?: FieldDef; whoField?: FieldDef;
+  ticks: Set<string>; openRow: string | null; cmp: string[];
+  /** Every item the player can see, for heat across the whole Block. */
+  all: Entry[];
+  onRow: (id: string) => void; onCompare: (id: string) => void; onOpen: (e: Entry) => void; onSearch: (section: string) => void;
+}
+
 export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, offRoute, spoilers } = useVisible(block, ctx);
+  const fields = useMemo(() => shownFields(block), [block]);
   const defs = useMemo(() => allStatDefs(block), [block]);
-  // View settings: the default on every visit (useViewSetting).
-  const [stored, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, 'tiles');
-  const view: View = stored === 'compare' && !defs.length ? 'tiles' : stored;
-  const [query] = useBlockSearch(`Search ${block.title.toLowerCase()} or where to find them`); // the box is in the Block's header
-  const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null);
-  const fields = shownFields(block);
-  // A letter rank (E to S) on the items: weapons. Its tiles take the rank's color and the shelf
-  // reads as a ladder, weakest first (the 2026-12-10 review: Bronze, Iron, Silver...).
-  const rankKey = useMemo(() => fields.find((f) => isCategory(f) && !f.spoiler && /rank/i.test(f.key) && shown.some((e) => isRank(e.categories[f.key])))?.key, [fields, shown]);
-  const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, rankKey ? 'rank' : 'az');
-  const { set } = useOpenEntry();
-  const [ticks] = useTicks(ctx.gameId);
+  const head = useMemo(() => headlineDefs(defs), [defs]);
+  const set = useGameSymbols(ctx.gameId);
+  const symField = symbolFieldOf(fields);
+  const srcField = sourceFieldOf(fields);
+  const kinds = srcField?.sources ?? NO_KINDS;
+  const whoField = fields.find((f) => f.key === WHO && f.kind !== 'longtext');
   const color = `var(--${ctx.tint})`;
-  // Any tag with two or more values here can group and filter the items (Type, Rank...).
-  const tags = useMemo(() => fields.filter((f) => isCategory(f) && !f.spoiler)
-    .filter((f) => new Set(shown.map((e) => e.categories[f.key]).filter(Boolean)).size > 1), [fields, shown]);
-  const fallback = tags.find((t) => t.key === block.filters?.[0])?.key ?? tags[0]?.key ?? '';
-  const [groupBy, setGroupBy, groupMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:groupBy`, fallback);
-  const filter = tags.some((t) => t.key === groupBy) ? groupBy : fallback || undefined;
-  const filterLabel = tags.find((t) => t.key === filter)?.label ?? filter;
-  const chooseGroup = (key: string) => { setGroupBy(key); setPick(null); };
-  const chips = useRef<HTMLDivElement>(null);
+  const { set: openEntry } = useOpenEntry();
+  const [ticks] = useTicks(ctx.gameId);
+
+  // A letter rank (E to S) on the items: weapons. Sections read weakest first, like the game's shop.
+  const rankKey = useMemo(() => fields.find((f) => isCategory(f) && !f.spoiler && /rank/i.test(f.key) && shown.some((e) => isRank(e.categories[f.key])))?.key, [fields, shown]);
+  // The sections: the Block's first tag (its type), else the first tag with two or more values.
+  const catField = useMemo(() => {
+    const tags = fields.filter((f) => isCategory(f) && !f.spoiler && new Set(shown.map((e) => e.categories[f.key]).filter(Boolean)).size > 1);
+    return tags.find((t) => t.key === block.filters?.[0]) ?? tags.find((t) => t.key !== rankKey) ?? tags[0];
+  }, [fields, shown, block.filters, rankKey]);
+  const catKey = catField?.key;
+
+  const sections = useMemo(() => {
+    if (!catKey) return [{ name: block.title, items: shown, holds: undefined as string[] | undefined }];
+    const values = groupOrder([...new Set(shown.map((e) => e.categories[catKey]).filter(Boolean))]);
+    return foldSmall([...values, ''].map((v) => ({ name: v || 'Other', items: shown.filter((e) => (e.categories[catKey] ?? '') === v) })).filter((g) => g.items.length));
+  }, [shown, catKey, block.title]);
+
+  // Search: the Block header's box. A section's search icon opens it scoped to that section ("in Sword").
+  const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}, places or who can use them`);
+  const openSearch = useOpenBlockSearch();
+  const [scope, setScope] = useState<string | null>(null);
+  const searching = query.trim() !== '';
+  // Clearing the words ends the scope too, so the Block's own search always looks everywhere.
+  const [wasSearching, setWasSearching] = useState(false);
+  if (searching !== wasSearching) { setWasSearching(searching); if (!searching) setScope(null); }
+  const symbolNames = useCallback((e: Entry) => {
+    const t = entryText(e);
+    const ids = symField ? symbolIds(valueOf(e, symField).text, set) : [];
+    return ids.length ? { ...t, text: `${t.text} ${ids.map((id) => set.find((s) => s.id === id)?.name).join(' ')}` } : t;
+  }, [symField, set]);
+  const results = useMemo(() => {
+    if (!searching) return [];
+    const pool = scope ? sections.find((s) => s.name === scope)?.items ?? shown : shown;
+    return rankSearch(pool, query, symbolNames);
+  }, [searching, scope, sections, shown, query, symbolNames]);
+
+  // One open row at a time, and up to three items in Compare (a view setting: gone when the player leaves).
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [cmp, setCmp] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const onRow = useCallback((id: string) => setOpenRow((o) => (o === id ? null : id)), []);
+  const onCompare = useCallback((id: string) => setCmp((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id].slice(-3))), []);
+  const onOpen = useCallback((e: Entry) => openEntry(`${block.id}.${e.id}`), [openEntry, block.id]);
+  const root = useRef<HTMLDivElement>(null);
+  const onSearch = useCallback((section: string) => {
+    setScope(section);
+    openSearch?.();
+    document.getElementById(block.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [openSearch, block.id]);
+
+  const offsets = useOffsets(root);
+  const names = sections.map((s) => s.name);
+  const { current, stuck } = useCurrentSection(root, names, offsets.top);
+
+  // Kept the same between renders unless something in it changes, so the section in view changing (scrolling)
+  // redraws only the two headers involved, not every row (the phone check: frames dropped while flicking).
+  const shared: Shared = useMemo(() => ({
+    block, gameId: ctx.gameId, color, route: ctx.route, defs, head, rankKey, catKey, set, symField, kinds, srcField, whoField,
+    ticks, openRow, cmp, all: shown, onRow, onCompare, onOpen, onSearch,
+  }), [block, ctx.gameId, color, ctx.route, defs, head, rankKey, catKey, set, symField, kinds, srcField, whoField, ticks, openRow, cmp, shown, onRow, onCompare, onOpen, onSearch]);
+  // The current section's chip stays in view in its row.
   useEffect(() => {
-    if (!pick) return;
-    chips.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-  }, [pick, filter]);
-
-  // Values of the grouping tag: ranks best first (S, A, B...), else in the builders' order.
-  const values = useMemo(() => {
-    if (!filter) return [];
-    const counts = new Map<string, number>();
-    for (const e of shown) if (e.categories[filter]) counts.set(e.categories[filter], (counts.get(e.categories[filter]) ?? 0) + 1);
-    return groupOrder([...counts.keys()]).map((v) => [v, counts.get(v)!] as const);
-  }, [shown, filter]);
-
-  const statDef = useMemo(() => defs.find((d) => sort.startsWith(statSort(d.key))), [defs, sort]);
-  const list = useMemo(() => {
-    const found = shown.filter((e) => !pick || !filter || e.categories[filter] === pick);
-    if (query.trim()) return rank(found, query, entryText);
-    const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
-    if (sort === 'za') return found.sort((a, b) => byName(b, a));
-    if (statDef) return found.sort((a, b) => byStat(statDef, sort.endsWith(':worst'))(a, b) || byName(a, b));
-    if (sort === 'rank' && rankKey) {
-      // Weakest rank first, then the first number low to high (Might), so each type climbs.
-      const first = defs[0];
-      const num = (e: Entry) => (first ? e.stats?.[first.key] ?? Infinity : 0);
-      return found.sort((a, b) => rankStep(a.categories[rankKey]) - rankStep(b.categories[rankKey]) || num(a) - num(b) || byName(a, b));
+    const chip = root.current?.querySelector<HTMLElement>('[data-chips] [aria-current="true"]');
+    const row = chip?.parentElement;
+    if (!chip || !row) return;
+    if (chip.offsetLeft < row.scrollLeft || chip.offsetLeft + chip.offsetWidth > row.scrollLeft + row.clientWidth) {
+      row.scrollTo({ left: chip.offsetLeft - 16, behavior: 'smooth' });
     }
-    return found.sort(byName);
-  }, [shown, pick, filter, query, sort, statDef, rankKey, defs]);
+  }, [current]);
+  // Sections not drawn yet only have a guessed height, so a jump lands, lets them draw, and corrects itself
+  // (a smooth scroll ended up short by the difference).
+  const jumping = useRef(0);
+  const jump = (name: string) => {
+    // A new tap cancels the last jump's checks.
+    const me = ++jumping.current;
+    const go = (tries: number) => {
+      if (me !== jumping.current) return;
+      const el = root.current?.querySelector<HTMLElement>(`[data-section="${CSS.escape(name)}"]`);
+      if (!el) return;
+      const chips = root.current?.querySelector<HTMLElement>('[data-chips]')?.offsetHeight ?? 52;
+      const off = el.getBoundingClientRect().top - offsets.top - chips + 1;
+      if (Math.abs(off) > 2) window.scrollTo({ top: window.scrollY + off, behavior: 'instant' });
+      // Keep checking while sections above are still drawing (a few frames), then stop.
+      if (tries > 0) requestAnimationFrame(() => go(Math.abs(off) > 2 ? tries - 1 : Math.min(tries - 1, 2)));
+    };
+    go(20);
+  };
 
-  // Grouped under headers when nothing is typed, picked or ranked, like the game's own
-  // inventory tabs. Items without the tag, and types with fewer than five items, go last,
-  // together under "Other" (foldSmall).
-  const groups = useMemo((): { name: string; items: Entry[]; holds?: string[] }[] => {
-    if (query.trim() || pick || statDef || !filter || values.length < 2) return [{ name: '', items: list }];
-    const order = [...values.map(([v]) => v), ''];
-    return foldSmall(order.map((v) => ({ name: v || 'Other', items: list.filter((e) => (e.categories[filter] ?? '') === v) })).filter((g) => g.items.length));
-  }, [list, query, pick, statDef, filter, values]);
-
-  // Standout badges ("Strongest", "Lightest"): the clear best at each number on the tiles.
-  const tileDefs = useMemo(() => tileFields(block).filter((f) => f.kind === 'chart').flatMap((f) => chartDefs(block, f)), [block]);
-  const badges = useMemo(() => standouts(shown, tileDefs), [shown, tileDefs]);
-  // The numbers small tiles and rows show, small: the tile's first chart, at most four.
-  const miniDefs = useMemo(() => {
-    const first = tileFields(block).find((f) => f.kind === 'chart');
-    return first ? chartDefs(block, first).slice(0, 4) : [];
-  }, [block]);
-  // The tile's first tag other than the grouping one (a weapon's rank), for the rows.
-  const rowTag = tileFields(block).find((f) => f.kind === 'tag' && !f.spoiler && (groups.length < 2 || f.key !== filter));
-  const open = (e: Entry) => set(`${block.id}.${e.id}`);
-  const views: [View, string, typeof LayoutGrid][] = [['tiles', 'Tiles', LayoutGrid], ['list', 'List', LayoutList], ...(defs.length ? [['compare', 'Compare', Table2] as [View, string, typeof LayoutGrid]] : [])];
-
-  const sortOptions = [...(rankKey ? [{ value: 'rank', label: 'By rank, E to S' }] : []), { value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' },
-    ...tags.filter((t) => t.key !== filter).map((t) => ({ value: `group:${t.key}`, label: `Group by ${t.label.toLowerCase()}` })),
-    ...defs.map((d) => ({ value: statSort(d.key), label: `Best ${d.label.toLowerCase()}` })),
-    ...(sort.endsWith(':worst') ? [{ value: sort, label: `Worst ${statDef?.label.toLowerCase()} first` }] : [])];
   return (
-    <>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        {/* Yellow marks the player's own choice. */}
-        <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
-          {views.map(([v, label, Icon]) => (
-            <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} aria-label={label}
-              className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ' + (view === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
-              <Icon size={15} aria-hidden="true" /> <span className="hidden sm:inline">{label}</span>
+    <div ref={root} className="items-block mt-2" style={{ '--items-top': `${offsets.top}px`, '--items-bottom': `${offsets.bottom}px` } as React.CSSProperties}>
+      {/* The slim row of sections, pinned under the top bar: tap one to jump there. */}
+      {sections.length > 1 && !searching && (
+        <div data-chips className="sticky z-20 -mx-4 flex items-center bg-card px-4 sm:-mx-5 sm:px-5" style={{ top: 'var(--items-top)', height: CHIPS_H }}>
+        <ScrollRow as="nav" label={`Jump to a kind of ${block.title.toLowerCase()}`} className="flex min-w-0 items-center gap-1.5 px-0.5 py-1">
+          {sections.map((s) => {
+            const on = s.name === current;
+            const sym = catKey && block.symbols?.[s.name];
+            return (
+              <button key={s.name} type="button" onClick={() => jump(s.name)} aria-current={on || undefined}
+                className={'inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-bold ring-1 ' + (on ? 'text-white ring-transparent' : 'bg-card ring-line hover:ring-ink')}
+                style={on ? { background: color } : undefined}>
+                {sym && <BlockIcon name={sym} size={13} />}{s.name} <span className={on ? 'opacity-80' : 'text-muted'}>{s.items.length}</span>
+              </button>
+            );
+          })}
+        </ScrollRow>
+        </div>
+      )}
+
+      {searching ? (
+        <section aria-label="Search results" className="mt-2">
+          <div className="flex flex-wrap items-center gap-2 py-2 text-sm">
+            <span className="font-bold">{results.length} found</span>
+            {scope && <ResetChip label={`In ${scope}`} onReset={() => setScope(null)} />}
+          </div>
+          {results.length ? (
+            <ul className="grid">{results.map((e, i) => <DetailRow key={e.id} e={e} among={sectionOf(sections, e)} s={shared} first={i === 0} sort="" />)}</ul>
+          ) : <Nothing query={query} shown={shown} onOpen={onOpen} />}
+        </section>
+      ) : sections.map((s) => (
+        <Section key={s.name} name={s.name} items={s.items} holds={s.holds} s={shared} current={s.name === current} stuck={s.name === current && stuck}
+          view={categoryView(s.items, defs, catField?.views?.[s.name])} />
+      ))}
+
+      {/* Compare: pinned to the bottom of the screen while the Block is in view. */}
+      {cmp.length > 0 && (
+        <div className="sticky z-20 mt-3 flex items-center gap-2 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-white shadow-lg" style={{ bottom: 'calc(var(--items-bottom) + 0.5rem)' }}>
+          <span className="min-w-0 flex-1 truncate">Comparing {cmp.length} · {cmp.map((id) => shown.find((e) => e.id === id)?.name).filter(Boolean).join(', ')}</span>
+          <button type="button" onClick={() => setCmp([])} className="rounded-full px-2 py-1 text-xs font-bold text-white/75 hover:text-white">Clear</button>
+          <button type="button" onClick={() => setComparing(true)} disabled={cmp.length < 2} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50">
+            Compare
+          </button>
+        </div>
+      )}
+      {comparing && <CompareSheet items={cmp.map((id) => shown.find((e) => e.id === id)).filter((e): e is Entry => Boolean(e))} s={shared} onClose={() => setComparing(false)}
+        onRemove={(id) => { onCompare(id); if (cmp.length <= 2) setComparing(false); }} />}
+      <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
+      <OpenPanel block={block} list={searching ? results : sections.flatMap((s) => s.items)} ctx={ctx} />
+    </div>
+  );
+}
+
+const sectionOf = (sections: { items: Entry[] }[], e: Entry) => sections.find((s) => s.items.includes(e))?.items ?? [e];
+
+/**
+ * Where the pinned rows sit: under the app's top bar (its height changes with the skin and the screen), and above
+ * the phone's bottom bar. Measured, then kept as CSS variables, so scrolling costs nothing.
+ */
+function useOffsets(root: React.RefObject<HTMLDivElement | null>) {
+  const [o, setO] = useState({ top: 56, bottom: 0 });
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>('.top-bar');
+    // The phone's bottom bar (the computer's side list has the same name but isn't fixed).
+    const nav = [...document.querySelectorAll<HTMLElement>('nav[aria-label="Pages"]')].find((n) => getComputedStyle(n).position === 'fixed');
+    const measure = () => {
+      const top = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
+      // The bottom bar is fixed (so it has no offsetParent): it counts while it's drawn.
+      const bottom = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
+      setO((p) => (p.top === top && p.bottom === bottom ? p : { top, bottom }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (bar) ro.observe(bar);
+    if (nav) ro.observe(nav);
+    window.addEventListener('resize', measure);
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
+  }, [root]);
+  return o;
+}
+
+/**
+ * Which section is in view, and whether its header is pinned: a marker at each section's top, checked against a
+ * line just under the chip row. An IntersectionObserver wakes it when a marker crosses the line, and a check once
+ * scrolling settles catches jumps that skip past every marker. Nothing runs on each frame of a scroll.
+ */
+function useCurrentSection(root: React.RefObject<HTMLDivElement | null>, names: string[], top: number) {
+  const [state, setState] = useState<{ current: string; stuck: boolean }>({ current: names[0] ?? '', stuck: false });
+  const key = names.join('\n');
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const marks = [...el.querySelectorAll<HTMLElement>('[data-mark]')];
+    const chips = el.querySelector<HTMLElement>('[data-chips]')?.offsetHeight ?? 0;
+    const line = top + chips;
+    const pick = () => {
+      // The last section whose top has gone above the line (a handful of reads, only when woken).
+      let current = marks[0]?.dataset.mark ?? '', stuck = false;
+      // A few pixels of give, so a jump that lands a hair low still counts.
+      for (const m of marks) if (m.getBoundingClientRect().top < line + 4) { current = m.dataset.mark!; stuck = true; }
+      setState((p) => (p.current === current && p.stuck === stuck ? p : { current, stuck }));
+    };
+    const io = new IntersectionObserver(pick, { rootMargin: `-${Math.max(0, line)}px 0px 0px 0px` });
+    marks.forEach((m) => io.observe(m));
+    let settle = 0;
+    const onScroll = () => { clearTimeout(settle); settle = window.setTimeout(pick, 120); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    pick();
+    return () => { io.disconnect(); clearTimeout(settle); window.removeEventListener('scroll', onScroll); };
+  }, [root, key, top]);
+  return state;
+}
+
+/** The sort a section starts with: by rank where items have letter ranks (a shop's ladder), else A to Z. */
+const defaultSort = (view: 'simple' | 'detailed', rankKey: string | undefined, items: Entry[]) =>
+  (view === 'detailed' && rankKey && items.some((e) => isRank(e.categories[rankKey])) ? 'rank' : 'az');
+
+function sortItems(items: Entry[], sort: string, s: Shared): Entry[] {
+  const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
+  const out = [...items];
+  if (sort === 'za') return out.sort((a, b) => byName(b, a));
+  const def = s.defs.find((d) => sort === statSort(d.key) || sort === statSort(d.key, true));
+  if (def) return out.sort((a, b) => byStat(def, sort.endsWith(':worst'))(a, b) || byName(a, b));
+  if (sort === 'rank' && s.rankKey) {
+    const first = s.head[0];
+    const num = (e: Entry) => (first ? e.stats?.[first.key] ?? Infinity : 0);
+    return out.sort((a, b) => rankStep(a.categories[s.rankKey!]) - rankStep(b.categories[s.rankKey!]) || num(a) - num(b) || byName(a, b));
+  }
+  return out.sort(byName);
+}
+
+const sortLabel = (sort: string, s: Shared) => {
+  if (sort === 'rank') return 'Rank, E to S';
+  if (sort === 'az') return 'A to Z';
+  if (sort === 'za') return 'Z to A';
+  const d = s.defs.find((x) => sort.startsWith(statSort(x.key)));
+  if (!d) return 'a column';
+  const worst = sort.endsWith(':worst');
+  return (d.better === 'high') !== worst ? `Best ${d.label.toLowerCase()}` : `Lowest ${d.label.toLowerCase()}`;
+};
+
+/** The symbols, kinds of source and users on an item. */
+const symbolsOf = (e: Entry, s: Shared) => (s.symField ? symbolIds(valueOf(e, s.symField).text, s.set).map((id) => s.set.find((x) => x.id === id)!) : []);
+const kindsOf = (e: Entry, s: Shared) => {
+  const text = s.srcField ? valueOf(e, s.srcField).text : undefined;
+  return [...new Set((text ?? '').split('\n').map((l) => sourceLine(l, s.kinds).kind).filter((k): k is SourceKind => Boolean(k)))];
+};
+const whoOf = (e: Entry, s: Shared) => (s.whoField ? listItems(valueOf(e, s.whoField).text ?? '') : []);
+
+/** One section: its header (pinned while it scrolls), then its items as rows, a table or a grid. */
+const Section = memo(function Section({ name, items, holds, s, current, stuck, view }: {
+  name: string; items: Entry[]; holds?: string[]; s: Shared; current: boolean; stuck: boolean; view: 'simple' | 'detailed';
+}) {
+  const id = `${s.gameId}:${s.block.id}:${name}`;
+  const initial = defaultSort(view, s.rankKey, items);
+  const [sort, setSort, sortMeta] = useViewSetting<string>(`${id}:sort`, initial);
+  const [filters, setFilters, filterMeta] = useViewSetting<Filters>(`${id}:filter`, NO_FILTERS);
+  const [mode, setMode] = useViewSetting<'list' | 'table'>(`${id}:mode`, 'list');
+  const [wide, setWide] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const controls = items.length >= CONTROLS_FROM;
+
+  const filtered = useMemo(() => items.filter((e) => {
+    if (filters.sym.length && !symbolsOf(e, s).some((x) => filters.sym.includes(x.id))) return false;
+    if (filters.src.length && !kindsOf(e, s).some((k) => filters.src.includes(k.name))) return false;
+    if (filters.who && !whoOf(e, s).some((w) => w.name === filters.who)) return false;
+    return true;
+  }), [items, filters, s]);
+  const list = useMemo(() => sortItems(filtered, sort, s), [filtered, sort, s]);
+  const changed = !sortMeta.isDefault || !filterMeta.isDefault;
+  const reset = () => { sortMeta.reset(); filterMeta.reset(); };
+  const chip = [!sortMeta.isDefault ? `Sorted by ${sortLabel(sort, s)}` : '', filtersOn(filters) ? `${filtersOn(filters)} filter${filtersOn(filters) > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ');
+  const table = view === 'detailed' && mode === 'table' && s.defs.length > 0;
+  const legend = view === 'detailed' && !table && s.head.length > 0;
+  const sym = s.catKey ? s.block.symbols?.[name] : undefined;
+  const openFull = current && !stuck && controls;
+
+  return (
+    <section data-section={name} aria-label={name} className="relative">
+      <div data-mark={name} aria-hidden="true" />
+      {/* Pinned under the chip row while the section scrolls past. Only the section in view has controls; pinned,
+          they shrink to icons so the header stays one line. */}
+      <div className={'sticky z-10 -mx-4 flex items-center gap-x-1 gap-y-1.5 bg-card px-4 pb-1.5 pt-2.5 sm:-mx-5 sm:px-5 ' + (openFull ? 'flex-wrap ' : '') + (stuck ? 'shadow-[0_6px_10px_-8px_rgb(0_0_0/0.35)]' : '')}
+        style={{ top: `calc(var(--items-top) + ${CHIPS_H})` }}>
+        <h3 className={'flex min-w-0 items-center gap-1.5 font-display leading-tight ' + (openFull ? 'basis-full text-lg' : 'shrink text-base')}>
+          {sym && <BlockIcon name={sym} size={openFull ? 18 : 16} className="shrink-0" style={{ color: wordColor(s.color) }} />}
+          <span className="truncate">{name}</span>
+          <span className="shrink-0 font-sans text-sm font-normal text-muted">{filtered.length < items.length ? `${filtered.length} of ${items.length}` : items.length}</span>
+          {holds?.length ? <span className="min-w-0 truncate font-sans text-xs font-normal text-muted">· {holds.join(', ')}</span> : null}
+        </h3>
+        {current && controls && (openFull ? (
+          <span className="flex items-center gap-1.5">
+            <button type="button" onClick={() => s.onSearch(name)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-bold ring-1 ring-line hover:ring-ink">
+              <Search size={14} aria-hidden="true" />Search
             </button>
+            <button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="relative inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-bold ring-1 ring-line hover:ring-ink">
+              <SlidersHorizontal size={14} aria-hidden="true" />Sort &amp; filter
+            </button>
+          </span>
+        ) : (
+          <span className="flex shrink-0 items-center">
+            <Tip bare text={`Search ${name}`}><button type="button" onClick={() => s.onSearch(name)} aria-label={`Search ${name}`} className="grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
+              <Search size={16} aria-hidden="true" />
+            </button></Tip>
+            <Tip bare text={changed ? `Sort & filter: ${chip}` : 'Sort & filter'}><button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="relative grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              {/* Yellow: the player's own choice is on. */}
+              {changed && <span className="absolute right-1 top-1 size-2 rounded-full bg-signal ring-2 ring-card" aria-hidden="true" />}
+            </button></Tip>
+          </span>
+        ))}
+        {legend && (
+          <span aria-hidden="true" className="ml-auto flex shrink-0 gap-1 text-[10px] font-bold text-muted">
+            {s.head.map((d) => <span key={d.key} className={'w-9 text-center ' + (sort.startsWith(statSort(d.key)) ? 'text-ink underline' : '')}>{statAbbr(d.label)}</span>)}
+          </span>
+        )}
+      </div>
+      {changed && controls && <div className="flex pb-1"><ResetChip label={chip} onReset={reset} /></div>}
+
+      <div className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]">
+        {list.length === 0 ? (
+          <p className="py-4 text-center text-sm text-muted">Nothing here with those filters. <button type="button" onClick={reset} className="font-bold underline">Clear them</button></p>
+        ) : table ? (
+          <div className="pb-3">
+            <StatTable block={{ ...s.block, stats: s.defs }} entries={list} among={wide ? s.all : items} sort={sort.startsWith('stat:') ? sort : ''} onSort={setSort} onOpen={s.onOpen} color={s.color} />
+          </div>
+        ) : view === 'detailed' ? (
+          <ul className="grid pb-2">{list.map((e, i) => <DetailRow key={e.id} e={e} among={items} s={s} first={i === 0} sort={sort} onFilterSymbol={(id) => setFilters({ ...filters, sym: [id] })} />)}</ul>
+        ) : (
+          <Grid list={list} s={s} letters={controls && sort === 'az'} />
+        )}
+      </div>
+      {sheet && (
+        <SortSheet name={name} items={items} count={list.length} view={view} s={s} sort={sort} initial={initial} onSort={setSort} filters={filters} onFilters={setFilters}
+          mode={mode} onMode={setMode} wide={wide} onWide={setWide} onReset={reset} onClose={() => setSheet(false)} />
+      )}
+    </section>
+  );
+});
+
+/** What's in an item's small square: its picture (framed), else its type's symbol in the Page color, else initials. */
+function Glyph({ e, block, color, px }: { e: Entry; block: Block; color: string; px: number }) {
+  if (e.icon) {
+    return (
+      <span className="relative shrink-0 overflow-hidden rounded-lg bg-card-2" style={{ width: px, height: px }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small uploaded picture */}
+        <img src={e.icon} alt="" loading="lazy" className={e.iconFrame ? '' : 'size-full object-cover'} style={e.iconFrame ? frameStyle(e.iconFrame, 1) : undefined} />
+      </span>
+    );
+  }
+  const symbol = symbolFor(e, block);
+  return (
+    <span className="grid shrink-0 place-items-center rounded-lg text-[11px] font-bold" style={{ width: px, height: px, background: `color-mix(in srgb, ${color} 13%, var(--card))`, color: wordColor(color) }}>
+      {symbol ? <BlockIcon name={symbol} size={Math.round(px * 0.56)} strokeWidth={2.2} /> : initials(e.name)}
+    </span>
+  );
+}
+
+/** A letter rank as a small chip in its metal (E bronze up to S). */
+function RankChip({ r, className = '' }: { r: string; className?: string }) {
+  const k = metalKey(r);
+  return (
+    <span className={'grid h-4 min-w-4 place-items-center rounded px-0.5 text-[10px] font-black leading-none ' + className}
+      style={{ background: `linear-gradient(135deg, var(--metal-${k}-from), var(--metal-${k}-to))`, color: `var(--metal-${k}-ink)` }}>{r.trim().toUpperCase()}</span>
+  );
+}
+
+/** The "Got it" mark: a small solid piece with a tick (nothing until you have it). */
+function GotMark({ size = 14 }: { size?: number }) {
+  return <Piece size={size} color="var(--leaf)" label="Got it"><Check size={Math.round(size * 0.55)} strokeWidth={3.5} aria-hidden="true" /></Piece>;
+}
+
+/**
+ * A detailed row: the item's square (with its rank), its name, its symbols and kinds of source, and the headline
+ * numbers heat-colored within its type. Tapping opens it in place: every number as a bar against the best of its
+ * type, what it does, where to get it, who can use it, Compare and the full card.
+ */
+export function DetailRow({ e, among, s, first, sort, onFilterSymbol }: { e: Entry; among: Entry[]; s: Shared; first: boolean; sort: string; onFilterSymbol?: (id: string) => void }) {
+  const open = s.openRow === e.id;
+  const syms = symbolsOf(e, s);
+  const kinds = kindsOf(e, s);
+  const rank = s.rankKey ? e.categories[s.rankKey] : undefined;
+  const got = s.ticks.has(gotKey(s.block, e));
+  const hasNumbers = s.head.some((d) => typeof e.stats?.[d.key] === 'number');
+  return (
+    <li className={first ? '' : 'border-t border-line'}>
+      <button type="button" onClick={() => s.onRow(e.id)} aria-expanded={open} className="flex w-full items-center gap-2.5 py-2 text-left hover:bg-card-2/60">
+        <span className="relative shrink-0">
+          <Glyph e={e} block={s.block} color={s.color} px={34} />
+          {rank && isRank(rank) && <RankChip r={rank} className="absolute -bottom-1 -right-1.5 ring-2 ring-card" />}
+        </span>
+        <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-sm font-bold">{e.name}</span>
+            {got && <GotMark />}
+          </span>
+          {(syms.length > 0 || kinds.length > 0) && (
+            <span className="flex min-w-0 items-center gap-1 overflow-hidden">
+              {syms.slice(0, 3).map((x) => <SymbolBadge key={x.id} s={x} size={18} />)}
+              {syms.length > 3 && <span className="text-[11px] font-bold text-muted">+{syms.length - 3}</span>}
+              {kinds.slice(0, 2).map((k) => <SourceBadge key={k.name} kind={k} className="ml-0.5" />)}
+            </span>
+          )}
+        </span>
+        {hasNumbers && (
+          <span className="flex shrink-0 gap-1" aria-label={s.head.map((d) => `${d.label} ${e.stats?.[d.key] ?? 'none'}`).join(', ')}>
+            {s.head.map((d) => {
+              const facts = statFacts(d, e, among);
+              return (
+                <span key={d.key} className={'w-9 rounded-md text-center text-[13px] font-bold leading-[1.625rem] tabular-nums ' + (sort.startsWith(statSort(d.key)) ? 'ring-2 ring-ink' : 'ring-1 ring-line')}
+                  style={{ background: facts ? heatFill(facts.goodness, s.color) : 'var(--card-2)' }}>{e.stats?.[d.key] ?? '–'}</span>
+              );
+            })}
+          </span>
+        )}
+      </button>
+      {open && <Opened e={e} among={among} s={s} syms={syms} onFilterSymbol={onFilterSymbol} />}
+    </li>
+  );
+}
+
+/** A row opened in place. */
+function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[]; s: Shared; syms: GameSymbol[]; onFilterSymbol?: (id: string) => void }) {
+  const fields = shownFields(s.block);
+  const text = (f: FieldDef) => {
+    const v = valueOf(e, f);
+    return (s.route !== 'all' ? v.byRoute.find(([r]) => r === s.route)?.[1] : undefined) ?? v.text ?? v.byRoute[0]?.[1];
+  };
+  const does = fields.find((f) => f.kind === 'longtext' && !f.spoiler && text(f));
+  const where = s.srcField && !s.srcField.spoiler ? text(s.srcField) : undefined;
+  const who = whoOf(e, s);
+  const inCompare = s.cmp.includes(e.id);
+  const numbers = s.defs.filter((d) => typeof e.stats?.[d.key] === 'number');
+  return (
+    <div className="mb-2 grid gap-3 rounded-xl bg-card-2/60 p-3 text-sm">
+      {numbers.length > 0 && (
+        <div className="grid gap-1">
+          {numbers.map((d) => {
+            const v = e.stats![d.key];
+            const vals = among.map((x) => x.stats?.[d.key]).filter((x): x is number => typeof x === 'number');
+            const best = d.better === 'high' ? Math.max(...vals) : Math.min(...vals);
+            const worst = d.better === 'high' ? Math.min(...vals) : Math.max(...vals);
+            // Against the best of its type: higher-is-better from zero, lower-is-better from the worst.
+            // Everyone at 0 (a type with no crit) shows an empty bar, not a full one.
+            const pct = d.better === 'high' ? (best > 0 ? v / best : 0) : (worst === best ? 1 : 0.15 + 0.85 * (worst - v) / (worst - best));
+            return (
+              <div key={d.key} className="grid grid-cols-[4.5rem_2rem_minmax(0,1fr)] items-center gap-2 text-xs">
+                <span className="font-bold text-muted">{d.label}</span>
+                <span className="text-right font-bold tabular-nums">{v}</span>
+                <span className="h-2 overflow-hidden rounded-full bg-card"><span className="block h-full rounded-full" style={{ width: `${pct > 0 ? Math.max(4, Math.min(100, pct * 100)) : 0}%`, background: s.color }} /></span>
+              </div>
+            );
+          })}
+          <p className="text-[11px] text-muted">Bars compare with the best in this section.</p>
+        </div>
+      )}
+      {does && <p className="leading-relaxed">{text(does)}</p>}
+      {syms.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {syms.map((x) => onFilterSymbol ? (
+            <Tip key={x.id} bare text={`Show only ${x.name}`}><button type="button" onClick={() => onFilterSymbol(x.id)} className="rounded-full hover:ring-1 hover:ring-ink"><SymbolPill s={x} /></button></Tip>
+          ) : <SymbolPill key={x.id} s={x} />)}
+        </div>
+      )}
+      {where && (
+        <div><h4 className="mb-1 text-xs font-bold text-muted">{s.srcField!.label}</h4><SourceLines text={where} kinds={s.kinds} /></div>
+      )}
+      {who.length > 0 && (
+        <div>
+          <h4 className="mb-1 text-xs font-bold text-muted">{s.whoField!.label}</h4>
+          <p className="flex flex-wrap gap-1.5">{who.slice(0, 12).map((w) => <span key={w.name} className="rounded-full bg-card px-2 py-0.5 text-xs"><b>{w.name}</b>{w.note && <span className="text-muted"> {w.note}</span>}</span>)}
+            {who.length > 12 && <span className="text-xs text-muted">+{who.length - 12} more</span>}</p>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {s.defs.length > 0 && (
+          <button type="button" onClick={() => s.onCompare(e.id)} aria-pressed={inCompare}
+            className={'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold ' + (inCompare ? 'bg-ink text-white' : 'border-[1.5px] border-dashed border-ink')}>
+            <Check size={13} aria-hidden="true" />{inCompare ? 'In Compare' : 'Compare'}
+          </button>
+        )}
+        <button type="button" onClick={() => s.onOpen(e)} className="inline-flex h-8 items-center gap-0.5 rounded-full px-2 text-xs font-bold hover:underline" style={{ color: wordColor(s.color) }}>
+          Full card<ChevronRight size={14} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A simple section: a grid of icon and name that scrolls down, with A to Z letters at its edge when long. */
+function Grid({ list, s, letters }: { list: Entry[]; s: Shared; letters: boolean }) {
+  const grid = useRef<HTMLUListElement>(null);
+  const firsts = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const e of list) { const l = azLetter(e.name); if (!m.has(l)) m.set(l, e.id); }
+    return m;
+  }, [list]);
+  const go = (l: string) => {
+    const id = firsts.get(l);
+    const el = id ? grid.current?.querySelector<HTMLElement>(`[data-item="${CSS.escape(id)}"]`) : null;
+    if (!el) return;
+    const top = parseFloat(getComputedStyle(grid.current!).getPropertyValue('--items-top')) || 56;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - top - 52 - 56, behavior: 'smooth' });
+  };
+  return (
+    <div className="flex gap-1 pb-3">
+      <ul ref={grid} className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5">
+        {list.map((e) => (
+          <li key={e.id} data-item={e.id} className="min-w-0">
+            <button type="button" onClick={() => s.onOpen(e)} className="grid h-full w-full content-start justify-items-center gap-1 rounded-xl bg-card-2/70 px-1 py-2 text-center hover:bg-card-2 hover:ring-1 hover:ring-line">
+              <Glyph e={e} block={s.block} color={s.color} px={30} />
+              <span className="line-clamp-2 w-full text-[11px] font-bold leading-tight">{s.ticks.has(gotKey(s.block, e)) && <span className="mr-0.5 inline-block align-[-2px]"><GotMark size={11} /></span>}{e.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {letters && (
+        <nav aria-label="Jump to a letter" className="sticky flex h-max shrink-0 flex-col items-center text-[10px] font-bold leading-none" style={{ top: `calc(var(--items-top) + ${CHIPS_H} + 3.25rem)` }}>
+          {[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => (
+            <button key={l} type="button" onClick={() => go(l)} disabled={!firsts.has(l)} aria-label={`Jump to ${l}`}
+              className="px-1.5 py-[2px] disabled:opacity-30" style={firsts.has(l) ? { color: wordColor(s.color) } : undefined}>{l}</button>
+          ))}
+        </nav>
+      )}
+    </div>
+  );
+}
+
+/** A sheet from the bottom of the screen (over everything, in the screen's skin). Escape or a tap outside closes it. */
+function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const key = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', key);
+    box.current?.querySelector<HTMLElement>('button, input, select')?.focus({ preventScroll: true });
+    return () => window.removeEventListener('keydown', key);
+  }, [onClose]);
+  return (
+    <SkinPortal>
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center" onClick={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}>
+        <div ref={box} role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[86dvh] w-full max-w-md flex-col rounded-t-3xl bg-card text-ink shadow-2xl sm:rounded-3xl">
+          <div className="flex items-center gap-2 px-4 pb-1 pt-3">
+            <h2 className="flex-1 font-display text-lg">{title}</h2>
+            <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full hover:bg-card-2"><X size={18} aria-hidden="true" /></button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">{children}</div>
+          {footer && <div className="flex items-center gap-2 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
+        </div>
+      </div>
+    </SkinPortal>
+  );
+}
+
+/** A section's sort, view and filters. Everything applies as it's tapped; the button closes the sheet. */
+function SortSheet({ name, items, count, view, s, sort, initial, onSort, filters, onFilters, mode, onMode, wide, onWide, onReset, onClose }: {
+  name: string; items: Entry[]; count: number; view: 'simple' | 'detailed'; s: Shared; sort: string; initial: string; onSort: (v: string) => void;
+  filters: Filters; onFilters: (f: Filters) => void; mode: 'list' | 'table'; onMode: (m: 'list' | 'table') => void; wide: boolean; onWide: (w: boolean) => void;
+  onReset: () => void; onClose: () => void;
+}) {
+  const options = view === 'detailed'
+    ? [...(s.rankKey && items.some((e) => isRank(e.categories[s.rankKey!])) ? ['rank'] : []),
+      ...s.defs.filter((d) => items.some((e) => typeof e.stats?.[d.key] === 'number')).map((d) => statSort(d.key)), 'az', 'za']
+    : ['az', 'za'];
+  const syms = s.set.filter((x) => items.some((e) => symbolsOf(e, s).some((y) => y.id === x.id)));
+  const kinds = s.kinds.filter((k) => items.some((e) => kindsOf(e, s).includes(k)));
+  const who = [...new Set(items.flatMap((e) => whoOf(e, s).map((w) => w.name)))].sort();
+  const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const chipClass = (on: boolean) => 'inline-flex h-8 items-center gap-1.5 rounded-full pl-1 pr-3 text-sm font-bold ring-1 ' + (on ? 'bg-ink text-white ring-ink' : 'bg-card ring-line hover:ring-ink');
+  return (
+    <Sheet title={`${name}: sort & filter`} onClose={onClose}
+      footer={<>
+        <button type="button" onClick={onReset} className="rounded-full px-3 py-2 text-sm font-bold underline-offset-2 hover:underline">Reset</button>
+        <button type="button" onClick={onClose} className="btn-primary flex-1 rounded-full px-4 py-2.5 text-sm font-bold">Show {count}</button>
+      </>}>
+      <h3 className="mt-2 text-xs font-bold text-muted">Sort</h3>
+      <div role="radiogroup" aria-label="Sort" className="mt-1 grid">
+        {options.map((o) => (
+          <button key={o} type="button" role="radio" aria-checked={sort === o} onClick={() => onSort(o)} className="flex items-center gap-2.5 rounded-lg px-1 py-2 text-left text-sm hover:bg-card-2">
+            <span className={'size-[18px] shrink-0 rounded-full ' + (sort === o ? 'border-[6px] border-ink' : 'border-2 border-line')} />
+            {sortLabel(o, s)}{o === initial && <span className="ml-auto text-xs text-muted">default</span>}
+          </button>
+        ))}
+      </div>
+      {view === 'detailed' && s.defs.length > 0 && (
+        <>
+          <h3 className="mt-3 text-xs font-bold text-muted">Show as</h3>
+          <div role="radiogroup" aria-label="Show as" className="mt-1 flex gap-1 rounded-full bg-card-2 p-1">
+            {([['list', 'List', List], ['table', 'Table', Table2]] as const).map(([m, label, Icon]) => (
+              <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => onMode(m)}
+                className={'inline-flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm font-bold ' + (mode === m ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
+                <Icon size={15} aria-hidden="true" />{label}
+              </button>
+            ))}
+          </div>
+          {mode === 'table' && (
+            <label className="mt-2 flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={wide} onChange={(ev) => onWide(ev.target.checked)} className="size-4 accent-[var(--ink)]" />
+              Color against every item in {s.block.title}, not just {name}
+            </label>
+          )}
+        </>
+      )}
+      {syms.length > 0 && (
+        <>
+          <h3 className="mt-3 text-xs font-bold text-muted">Symbol</h3>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {syms.map((x) => (
+              <button key={x.id} type="button" aria-pressed={filters.sym.includes(x.id)} onClick={() => onFilters({ ...filters, sym: toggle(filters.sym, x.id) })} className={chipClass(filters.sym.includes(x.id))}>
+                <SymbolBadge s={x} size={22} tip={false} />{x.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {kinds.length > 0 && (
+        <>
+          <h3 className="mt-3 text-xs font-bold text-muted">{s.srcField?.label ?? 'Where to get it'}</h3>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {kinds.map((k) => (
+              <button key={k.name} type="button" aria-pressed={filters.src.includes(k.name)} onClick={() => onFilters({ ...filters, src: toggle(filters.src, k.name) })} className={chipClass(filters.src.includes(k.name)) + ' pl-3'}>
+                {k.symbol && <BlockIcon name={k.symbol} size={14} />}{k.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {who.length > 0 && (
+        <label className="mt-3 grid gap-1">
+          <span className="text-xs font-bold text-muted">Usable by</span>
+          <select value={filters.who} onChange={(ev) => onFilters({ ...filters, who: ev.target.value })} className="rounded-xl bg-card-2 px-3 py-2 text-base ring-1 ring-line">
+            <option value="">Anyone</option>
+            {who.map((w) => <option key={w} value={w}>{w}</option>)}
+          </select>
+        </label>
+      )}
+    </Sheet>
+  );
+}
+
+/** Two or three items side by side: every number, the clear best in each row marked, then symbols and sources. */
+function CompareSheet({ items, s, onClose, onRemove }: { items: Entry[]; s: Shared; onClose: () => void; onRemove: (id: string) => void }) {
+  const defs = s.defs.filter((d) => items.some((e) => typeof e.stats?.[d.key] === 'number'));
+  const cols = `5rem repeat(${items.length}, minmax(0,1fr))`;
+  return (
+    <Sheet title="Compare" onClose={onClose} footer={<button type="button" onClick={onClose} className="btn-primary flex-1 rounded-full px-4 py-2.5 text-sm font-bold">Done</button>}>
+      <div role="table" aria-label="Compare" className="grid gap-1 text-sm">
+        <div role="row" className="grid items-end gap-1" style={{ gridTemplateColumns: cols }}>
+          <span role="columnheader" />
+          {items.map((e) => (
+            <span key={e.id} role="columnheader" className="grid justify-items-center gap-1 text-center">
+              <Glyph e={e} block={s.block} color={s.color} px={30} />
+              <span className="line-clamp-2 text-xs font-bold leading-tight">{e.name}</span>
+              <button type="button" onClick={() => onRemove(e.id)} aria-label={`Take ${e.name} out of Compare`} className="text-[11px] text-muted underline">Remove</button>
+            </span>
           ))}
         </div>
-        {view !== 'compare' ? (
-          <ViewSelect value={sort} meta={sortMeta} label="Sort" chip="Sorted by" options={sortOptions} onChange={(v) => {
-            // Sorting by a tag groups by it.
-            if (v.startsWith('group:')) { chooseGroup(v.slice(6)); setSort(sortMeta.isDefault ? sort : 'az'); } else setSort(v);
-          }} />
-        ) : !sortMeta.isDefault && (
-          // Compare sorts by its column headings; the chip still says so, and resets it.
-          <ResetChip label={`Sorted by ${sortOptions.find((o) => o.value === sort)?.label ?? 'a column'}`} onReset={sortMeta.reset} />
+        {s.rankKey && (
+          <div role="row" className="grid items-center gap-1" style={{ gridTemplateColumns: cols }}>
+            <span role="rowheader" className="text-xs font-bold text-muted">Rank</span>
+            {items.map((e) => <span key={e.id} role="cell" className="grid place-items-center rounded-lg bg-card-2 py-1.5">{isRank(e.categories[s.rankKey!]) ? <RankChip r={e.categories[s.rankKey!]} /> : '–'}</span>)}
+          </div>
         )}
-        {!groupMeta.isDefault && filter !== fallback && <ResetChip label={`Grouped by ${filterLabel}`} onReset={() => { groupMeta.reset(); setPick(null); }} />}
-      </div>
-      {values.length > 1 && (
-        <div ref={chips}>
-          <ScrollRow className="-mx-1 mt-2 flex items-center gap-1.5 px-1 py-1" role="group" label={`Filter by ${filterLabel}`}>
-            {tags.length > 1 && (
-              <label className="shrink-0">
-                <span className="sr-only">Group and filter by</span>
-                <select value={filter} onChange={(e) => chooseGroup(e.target.value)}
-                  className="max-w-32 rounded-full bg-card px-2.5 py-1 text-sm font-bold text-muted ring-1 ring-line hover:text-ink">
-                  {tags.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-                </select>
-              </label>
-            )}
-            {/* Each type shows only that type (Matt, 2026-11-16); All brings the shelf back. */}
-            <FilterChip on={!pick} tint={ctx.tint} onClick={() => setPick(null)}>All · {shown.length}</FilterChip>
-            {values.map(([v, n]) => (
-              <FilterChip key={v} on={pick === v} tint={ctx.tint} onClick={() => setPick(pick === v ? null : v)}>
-                <span className="inline-flex items-center gap-1.5">{block.symbols?.[v] && <BlockIcon name={block.symbols[v]} size={14} />}{v} · {n}</span>
-              </FilterChip>
-            ))}
-          </ScrollRow>
-        </div>
-      )}
-
-      {list.length === 0 ? (
-        <Nothing query={query} shown={shown} onOpen={open} />
-      ) : view === 'compare' ? (
-        <div className="mt-3">
-          <StatTable block={{ ...block, stats: defs }} entries={list} among={shown} sort={sort.startsWith('stat:') ? sort : ''} onSort={setSort} onOpen={open} filter={filter} color={color}
-            groupBy={filter && values.length > 1 ? { key: filter, label: filterLabel ?? filter, order: values.map(([v]) => v) } : undefined} />
-        </div>
-      ) : (
-        groups.map((g) => {
-          const density: Density = view === 'tiles' ? densityFor(g.items.length) : 'rows';
-          const key = g.name || '@all';
-          const got = (e: Entry) => ticks.has(gotKey(block, e));
-          // Tiles and rows name their small numbers once, in the header.
-          const legend = view === 'tiles' && density !== 'cards' && miniDefs.length > 0;
+        {defs.map((d) => {
+          const best = bestValue(items.map((e) => e.stats?.[d.key]), d.better);
           return (
-            // Each type is its own band, a light wash of the Page color with a faint edge and a
-            // gap between, so on a phone it's clear where one type ends and the next begins.
-            // Sections off screen aren't laid out or drawn until they're scrolled near (a long Items
-            // Page was laid out all at once on arrival); each keeps its last size so the page doesn't jump.
-            <section key={key} className={(g.name ? 'mt-3 rounded-2xl p-2 sm:p-3' : 'mt-4') + ' [contain-intrinsic-size:auto_20rem] [content-visibility:auto]'} aria-label={g.name || undefined}
-              style={g.name ? { background: band(color), boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color} 30%, transparent)` } : undefined}>
-              {/* Pinned under the top bar while its section scrolls past, so you know where you are. */}
-              {(g.name || legend) && (
-                // A named set starts with a solid strip in the Page color, like a tab, so each set's
-                // start stands out at a glance.
-                <h3 className={'sticky top-[3.6rem] z-10 mb-2 flex items-center gap-1.5 py-2 text-xs font-bold '
-                  + (g.name ? '-mx-2 -mt-2 rounded-t-2xl px-3 text-white sm:-mx-3 sm:-mt-3 sm:px-4' : '-mx-1 bg-card px-1 text-muted')} style={g.name ? { background: color } : undefined}>
-                  {g.name && block.symbols?.[g.name] && <BlockIcon name={block.symbols[g.name]} size={17} />}
-                  {g.name && <><span className="text-sm">{g.name}</span><span className="opacity-80">{g.items.length}</span></>}
-                  {/* A folded "Other" says which small types it holds; each item keeps its type's symbol. */}
-                  {g.holds?.length ? <span className="min-w-0 truncate font-normal opacity-80">· {g.holds.join(', ')}</span> : null}
-                  {legend && <span className={'ml-auto ' + (g.name ? 'opacity-80' : '')}>{miniDefs.map((d) => statAbbr(d.label)).join(' · ')}</span>}
-                </h3>
-              )}
-              {view === 'list' ? (
-                <ul className="grid">
-                  {g.items.map((e, i) => <Row key={e.id} e={e} block={block} among={shown} color={color} first={i === 0} got={got(e)} route={ctx.route} hide={g.name ? filter : undefined} onOpen={() => open(e)} />)}
-                </ul>
-              ) : density === 'cards' ? (
-                // One row of cards that scrolls sideways (Matt, 2026-11-16).
-                <ScrollRow as="ul" label={g.name || block.title} className="-mx-1 grid grid-flow-col auto-cols-[9.5rem] gap-3 px-1 pb-1">
-                  {g.items.map((e) => <ItemTile key={e.id} e={e} block={block} among={shown} color={color} got={got(e)} route={ctx.route} hide={g.name ? filter : undefined} badge={badges.size ? badges.get(e.id) ?? '' : undefined} lead={statDef?.key} onOpen={() => open(e)} />)}
-                </ScrollRow>
-              ) : density === 'tiles' ? (
-                // Three rows that scroll sideways, striped white, the set's shade, white, so each
-                // row reads across (Matt, 2026-11-16).
-                // Every tile is its own metal tile with a gap between (the 2026-12-11 review): ranked items
-                // (weapons) in their rank's metal, the rest in the neutral one.
-                <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-3 auto-cols-[6.75rem] gap-1.5 p-1">
-                  {ranked(g.items, rankKey)
-                    ? g.items.map((e, i) => <RankTile key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} rank={rankKey ? e.categories[rankKey] : undefined} got={got(e)} order={i} onOpen={() => open(e)} />)
-                    : g.items.map((e) => <SmallTile key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} got={got(e)} onOpen={() => open(e)} />)}
-                </ScrollRow>
-              ) : (
-                // Long sets as rows: eight high, striped, scrolling sideways.
-                <ScrollRow as="ul" label={g.name || block.title} className="grid grid-flow-col grid-rows-[repeat(8,auto)] auto-cols-[min(21rem,88%)] rounded-xl">
-                  {g.items.map((e, i) => <ItemLine key={e.id} e={e} block={block} among={shown} color={color} defs={miniDefs} lead={statDef?.key} tag={rowTag} got={got(e)} shade={stripe(i, STRIP_ROWS.rows, color)} onOpen={() => open(e)} />)}
-                </ScrollRow>
-              )}
-            </section>
+            <div key={d.key} role="row" className="grid items-center gap-1" style={{ gridTemplateColumns: cols }}>
+              <span role="rowheader" className="text-xs font-bold text-muted">{d.label}</span>
+              {items.map((e) => {
+                const v = e.stats?.[d.key];
+                const top = best !== undefined && v === best;
+                return (
+                  <span key={e.id} role="cell" aria-label={top ? `${v}, the best` : undefined}
+                    className={'rounded-lg py-1.5 text-center font-bold tabular-nums ' + (top ? 'ring-2' : 'bg-card-2')}
+                    style={top ? { background: `color-mix(in srgb, ${s.color} 22%, var(--card))`, boxShadow: `inset 0 0 0 2px ${s.color}` } : undefined}>{v ?? '–'}</span>
+                );
+              })}
+            </div>
           );
-        })
-      )}
-      <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
-      <OpenPanel block={block} list={groups.flatMap((g) => g.items)} ctx={ctx} />
-    </>
+        })}
+        {s.symField && (
+          <div role="row" className="grid items-center gap-1" style={{ gridTemplateColumns: cols }}>
+            <span role="rowheader" className="text-xs font-bold text-muted">Symbols</span>
+            {items.map((e) => <span key={e.id} role="cell" className="flex flex-wrap justify-center gap-0.5 py-1">{symbolsOf(e, s).map((x) => <SymbolBadge key={x.id} s={x} size={18} />)}{!symbolsOf(e, s).length && '–'}</span>)}
+          </div>
+        )}
+        {s.srcField && (
+          <div role="row" className="grid items-center gap-1" style={{ gridTemplateColumns: cols }}>
+            <span role="rowheader" className="text-xs font-bold text-muted">Get it</span>
+            {items.map((e) => <span key={e.id} role="cell" className="text-center text-xs">{kindsOf(e, s).map((k) => k.name).join(', ') || '–'}</span>)}
+          </div>
+        )}
+      </div>
+      <p className="mt-3 text-xs text-muted">The better number in each row is marked. Ties aren&apos;t.</p>
+    </Sheet>
   );
 }
 
 function Nothing({ query, shown, onOpen }: { query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {
-  if (!query.trim()) return <p className="mt-6 text-center text-sm text-muted">Nothing here with that filter.</p>;
   const near = closest(shown, query, entryText);
   return (
     <div className="mt-6 grid justify-items-center gap-2 text-center text-sm text-muted">
@@ -263,257 +770,25 @@ function Nothing({ query, shown, onOpen }: { query: string; shown: Entry[]; onOp
   );
 }
 
-/** What's in an item's piece: its picture, else its type's symbol, else initials. */
-function Mark({ e, block, px, big = false }: { e: Entry; block: TileBlock; px: number; big?: boolean }) {
-  if (e.icon) return null;
-  const symbol = symbolFor(e, block);
-  // On a card the symbol is big enough to read as a sword or a spell at a glance.
-  return symbol ? <BlockIcon name={symbol} size={Math.round(px * (big ? 0.36 : 0.24))} strokeWidth={big ? 2.2 : 2.4} /> : <>{initials(e.name)}</>;
-}
-
-/** The start of what an item does or what's special about it (its first long text), for its card. */
-function special(e: Entry, block: TileBlock) {
-  const f = shownFields(block).find((x) => x.kind === 'longtext' && !x.spoiler && valueOf(e, x).text);
-  return f ? valueOf(e, f).text!.split('\n')[0] : undefined;
-}
-
-/** The tile's things, in the builders' order: tiny number boxes for a chart, else a short line or a pill. */
-function TileBits({ e, block, among, color, route, hide, lead, row = false }: { e: Entry; block: TileBlock; among: Entry[]; color: string; route: BlockContext['route']; hide?: string; lead?: string; row?: boolean }) {
-  const text = (f: FieldDef) => {
-    const v = valueOf(e, f);
-    return (route !== 'all' ? v.byRoute.find(([r]) => r === route)?.[1] : undefined) ?? v.text ?? v.byRoute[0]?.[1];
+/**
+ * A sample row for the Workshop's Set up preview: how an item reads in a detailed section with the builder's
+ * choices (headline numbers, symbols, kinds of source), opened so every part shows.
+ */
+export function ItemRowSample({ e, block, color }: { e: Entry; block: Block; color: string }) {
+  const set = useGameSymbols();
+  const fields = shownFields(block);
+  const defs = allStatDefs(block);
+  const srcField = sourceFieldOf(fields);
+  const shared: Shared = {
+    block, gameId: '', color, route: 'all', defs, head: headlineDefs(defs), set, symField: symbolFieldOf(fields), kinds: srcField?.sources ?? [], srcField,
+    whoField: fields.find((f) => f.key === WHO && f.kind !== 'longtext'), ticks: new Set(), openRow: e.id, cmp: [], all: [e],
+    onRow: () => {}, onCompare: () => {}, onOpen: () => {}, onSearch: () => {},
   };
-  // A tag the items are grouped by is already in the header above, so it isn't repeated.
-  const bits = tileFields(block).filter((f) => !f.spoiler && f.key !== hide).map((f) => {
-    if (f.kind === 'chart') {
-      const defs = chartDefs(block, f).filter((d) => typeof e.stats?.[d.key] === 'number').slice(0, 4);
-      if (!defs.length) return null;
-      // On a card: two columns of named numbers, heat-colored, the one being sorted by outlined.
-      if (!row) return (
-        <span key={f.key} className="grid grid-cols-2 gap-1" aria-label={defs.map((d) => `${d.label} ${e.stats?.[d.key]}`).join(', ')}>
-          {defs.map((d) => {
-            const facts = statFacts(d, e, among);
-            return (
-              <Tip key={d.key} bare text={d.label}><span className={'grid min-w-0 rounded-lg px-1 py-0.5 leading-tight ' + (d.key === lead ? 'ring-2 ring-ink' : 'ring-1 ring-line')}
-                style={{ background: facts ? heatFill(facts.goodness, color) : 'var(--card-2)' }}>
-                <span className="truncate text-[10px] font-bold text-ink/70">{d.label}</span>
-                <span className="text-sm font-bold tabular-nums">{e.stats?.[d.key]}</span>
-              </span></Tip>
-            );
-          })}
-        </span>
-      );
-      return (
-        <span key={f.key} className={'flex gap-0.5 ' + (row ? 'w-36' : 'justify-center')} aria-label={defs.map((d) => `${d.label} ${e.stats?.[d.key]}`).join(', ')}>
-          {defs.map((d) => {
-            const facts = statFacts(d, e, among);
-            return (
-              <Tip key={d.key} bare text={d.label}><span className="grid min-w-0 flex-1 text-center">
-                <span className="truncate text-[9px] font-bold uppercase leading-tight text-muted">{statAbbr(d.label)}</span>
-                <span className="rounded-md text-[10px] font-bold tabular-nums leading-snug ring-1 ring-line" style={{ background: facts ? heatFill(facts.goodness, color) : 'var(--card-2)' }}>{e.stats?.[d.key]}</span>
-              </span></Tip>
-            );
-          })}
-        </span>
-      );
-    }
-    const v = text(f);
-    if (!v) return null;
-    if (f.kind === 'yesno') return /^(y|yes|true)$/i.test(v) ? <span key={f.key} className="inline-flex items-center justify-center gap-0.5 text-[11px] font-bold"><Check size={11} strokeWidth={3} aria-hidden="true" />{f.label}</span> : null;
-    if (f.kind === 'playable') {
-      const yes = v === toggleOptions(f)[0];
-      return <span key={f.key} className={'mx-auto rounded-full px-2 text-[11px] font-bold ' + (yes ? 'bg-leaf-soft text-leaf' : 'bg-berry-soft text-berry')}>{v}</span>;
-    }
-    if (f.kind === 'tag') return <span key={f.key} className="mx-auto max-w-full truncate rounded-full bg-card-2 px-2 text-[11px] font-bold">{v}</span>;
-    return <span key={f.key} className="truncate text-[11px] text-muted">{besideText(f, v)}</span>;
-  }).filter(Boolean);
-  if (!bits.length) return null;
-  return <span className={row ? 'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5' : 'grid gap-1'}>{bits}</span>;
-}
-
-/** The "Got it" mark on a tile or row: a small solid piece with a tick (not got shows nothing). */
-function GotMark({ size = 20 }: { size?: number }) {
-  return <Piece size={size} color="var(--leaf)" label="Got it"><Check size={Math.round(size * 0.5)} strokeWidth={3.5} aria-hidden="true" /></Piece>;
-}
-
-/**
- * An item in the compact looks: its picture small, else its symbol plain in the Page's color
- * (no piece: Matt, 2026-11-15, pieces belong to cards and the full view), else its initials.
- */
-function Glyph({ e, block, color, px }: { e: Entry; block: TileBlock; color: string; px: number }) {
-  if (e.icon && e.iconFrame) {
-    // A framed picture keeps its framing in the small square too (src/lib/framing.ts).
-    return (
-      <span className="relative shrink-0 overflow-hidden rounded-md" style={{ width: px, height: px }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a small uploaded picture */}
-        <img src={e.icon} alt="" loading="lazy" style={frameStyle(e.iconFrame, 1)} />
-      </span>
-    );
-  }
-  // eslint-disable-next-line @next/next/no-img-element -- a small uploaded picture, already sized
-  if (e.icon) return <img src={e.icon} alt="" loading="lazy" className="shrink-0 rounded-md object-cover" style={{ width: px, height: px }} />;
-  const symbol = symbolFor(e, block);
-  if (symbol) return <BlockIcon name={symbol} size={px} strokeWidth={2} className="shrink-0" style={{ color: wordColor(color) }} />;
+  const legend = shared.head.length > 0;
   return (
-    <span className="grid shrink-0 place-items-center rounded-md text-[10px] font-bold" style={{ width: px, height: px, background: `color-mix(in srgb, ${color} 14%, var(--card))`, color: wordColor(color) }}>
-      {initials(e.name)}
-    </span>
-  );
-}
-
-type StatDefLike = { key: string; label: string; better: 'high' | 'low' };
-
-/** The item's numbers, small and heat-colored against the rest, in the order the header names
- *  them; the stat being sorted by is outlined. */
-function MiniStats({ e, defs, among, color, lead, className = '' }: { e: Entry; defs: StatDefLike[]; among: Entry[]; color: string; lead?: string; className?: string }) {
-  if (!defs.some((d) => typeof e.stats?.[d.key] === 'number')) return null;
-  return (
-    <span className={'mini-stats flex gap-0.5 ' + className} aria-label={defs.map((d) => `${d.label} ${e.stats?.[d.key] ?? 'none'}`).join(', ')}>
-      {defs.map((d) => {
-        const facts = typeof e.stats?.[d.key] === 'number' ? statFacts(d, e, among) : null;
-        return (
-          <Tip key={d.key} bare text={d.label}><span className={'min-w-6 rounded px-0.5 text-center text-[10px] font-bold leading-4 tabular-nums ' + (d.key === lead ? 'ring-2 ring-ink' : 'ring-1 ring-line')}
-            style={{ background: facts ? heatFill(facts.goodness, color) : 'var(--card-2)' }}>{e.stats?.[d.key] ?? '–'}</span></Tip>
-        );
-      })}
-    </span>
-  );
-}
-
-/** One item in a medium section: its symbol, its name under it, and its numbers, small. */
-/** A metal tile's focus mark: an outline, since the tile's own shadows carry its depth. */
-const METAL_FOCUS = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
-
-function SmallTile({ e, block, among, color, defs, lead, got, onOpen }: { e: Entry; block: TileBlock; among: Entry[]; color: string; defs: StatDefLike[]; lead?: string; got: boolean; onOpen: () => void }) {
-  return (
-    <li className="min-w-0">
-      {/* The neutral metal: the same tile as a ranked item's, for items with no rank (Black Magic...). */}
-      <button type="button" onClick={onOpen} data-metal="n" className={'metal grid h-full w-full content-start justify-items-center gap-1 rounded-xl px-1 py-2 text-center ' + METAL_FOCUS}>
-        <span className="metal-shine" aria-hidden="true" />
-        <Glyph e={e} block={block} color={color} px={26} />
-        <span className="line-clamp-2 w-full text-xs font-bold leading-tight">{got && <span className="mr-0.5 inline-block align-[-2px]"><GotMark size={12} /></span>}{e.name}</span>
-        <MiniStats e={e} defs={defs} among={among} color={color} lead={lead} className="justify-center" />
-      </button>
-    </li>
-  );
-}
-
-/** Whether a section's tiles are drawn as rank tiles: most of its items have a letter rank and
- *  no picture of their own. */
-function ranked(items: Entry[], rankKey?: string) {
-  if (!rankKey) return false;
-  return items.filter((e) => !e.icon && isRank(e.categories[rankKey])).length * 2 > items.length;
-}
-
-/**
- * A ranked item without a picture (a weapon) in a medium section (the 2026-12-10 review): the
- * tile in its rank's color, bronze for E up to gold for S, the rank letter big with the type's
- * symbol small in the corner, the name, the first number big (or the one being sorted by) and
- * the rest as a thin labeled row. An item with a picture or no rank keeps the plain look, on white.
- */
-function RankTile({ e, block, among, color, defs, lead, rank, got, order, onOpen }: { e: Entry; block: TileBlock; among: Entry[]; color: string; defs: StatDefLike[]; lead?: string; rank?: string; got: boolean; order: number; onOpen: () => void }) {
-  if (e.icon || !isRank(rank)) {
-    return <SmallTile e={e} block={block} among={among} color={color} defs={defs} lead={lead} got={got} onOpen={onOpen} />;
-  }
-  const symbol = symbolFor(e, block);
-  const have = defs.filter((d) => typeof e.stats?.[d.key] === 'number');
-  const big = have.find((d) => d.key === lead) ?? have[0];
-  const rest = have.filter((d) => d !== big);
-  return (
-    <li className="min-w-0">
-      <button type="button" onClick={onOpen} aria-label={`${e.name}, rank ${rank}${have.length ? ', ' + have.map((d) => `${d.label} ${e.stats?.[d.key]}`).join(', ') : ''}`}
-        data-metal={metalKey(rank)} className={'metal grid h-full w-full content-start gap-0.5 rounded-xl px-2 py-1.5 text-left ' + METAL_FOCUS}
-        // Gold and sheen shimmer now and then, each tile at its own moment.
-        style={{ '--shimmer-delay': `${(order * 1.3) % 7}s` } as React.CSSProperties}>
-        <span className="metal-shine" aria-hidden="true" />
-        <span className="flex items-start justify-between">
-          <span className="text-2xl font-black leading-none">{rank!.trim().toUpperCase()}</span>
-          {symbol && <BlockIcon name={symbol} size={15} strokeWidth={2.4} className="mt-0.5 opacity-80" />}
-        </span>
-        <span className="line-clamp-2 min-h-[2lh] text-xs font-bold leading-tight">{got && <span className="mr-0.5 inline-block align-[-2px]"><GotMark size={12} /></span>}{e.name}</span>
-        {big && (
-          <span className={'flex items-baseline gap-1 ' + (big.key === lead ? 'underline decoration-2 underline-offset-2' : '')}>
-            <span className="text-[10px] font-bold uppercase opacity-80">{statAbbr(big.label)}</span>
-            <span className="text-lg font-black leading-none tabular-nums">{e.stats?.[big.key]}</span>
-          </span>
-        )}
-        {rest.length > 0 && (
-          <span className="flex gap-1.5 text-[10px] leading-tight tabular-nums">
-            {rest.map((d) => <span key={d.key} className={d.key === lead ? 'font-black underline' : ''}><span className="opacity-75">{statAbbr(d.label)}</span> <b>{e.stats?.[d.key]}</b></span>)}
-          </span>
-        )}
-      </button>
-    </li>
-  );
-}
-
-/** One item in a long section: a row with its symbol, name, a tag (a rank) and its numbers, small. */
-function ItemLine({ e, block, among, color, defs, lead, tag, got, shade, onOpen }: { e: Entry; block: TileBlock; among: Entry[]; color: string; defs: StatDefLike[]; lead?: string; tag?: FieldDef; got: boolean; shade: string; onOpen: () => void }) {
-  const t = tag ? e.categories[tag.key] : undefined;
-  return (
-    <li className="min-w-0" style={{ background: shade }}>
-      <button type="button" onClick={onOpen} className="flex h-full w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-ink/5">
-        <Glyph e={e} block={block} color={color} px={20} />
-        <span className="min-w-0 flex-1 truncate text-sm font-bold">{e.name}</span>
-        {got && <GotMark size={14} />}
-        {t && (isRank(t)
-          ? <Tip bare text={`Rank ${t}`}><span className="grid size-5 shrink-0 place-items-center rounded text-[11px] font-black"
-              style={{ background: `linear-gradient(135deg, var(--metal-${metalKey(t)}-from), var(--metal-${metalKey(t)}-to))`, color: `var(--metal-${metalKey(t)}-ink)` }}>{t}</span></Tip>
-          : <span className="max-w-12 shrink-0 truncate text-[11px] text-muted">{t}</span>)}
-        <MiniStats e={e} defs={defs} among={among} color={color} lead={lead} className="shrink-0" />
-      </button>
-    </li>
-  );
-}
-
-/** One item as a card on the shelf: a standout badge if it's the best at something, its piece
- *  with a big symbol, its name under it like an app icon, the tile's things (named numbers,
- *  a rank...), and a line on what's special. Also the sample tile in the Workshop's Set up. */
-export function ItemTile({ e, block, among, color, got, route, hide, badge, lead, onOpen }: {
-  e: Entry; block: TileBlock; among: Entry[]; color: string; got: boolean; route: BlockContext['route']; hide?: string;
-  /** "Strongest", "Lightest"...: the clear best at one of the tile's numbers. Empty: no badge
-   *  on this card, but others in the Block have one (so the row keeps its place). */
-  badge?: string;
-  /** The stat being sorted by, outlined on the card. */
-  lead?: string;
-  onOpen?: () => void;
-}) {
-  const note = special(e, block);
-  return (
-    <li className="min-w-0">
-      <button type="button" onClick={onOpen} className="group grid h-full w-full content-start justify-items-center gap-1.5 rounded-2xl bg-card p-2.5 text-center ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-ink">
-        {/* Where any card has a badge, the badge row keeps its height on every card, so the
-            pieces line up along a shelf. */}
-        {badge !== undefined && <span className="flex h-5 items-center">
-          {badge && <span className="rounded-full px-2 text-[11px] font-bold leading-5" style={{ background: `color-mix(in srgb, ${color} 16%, var(--card))`, color: wordColor(color) }}>{badge}</span>}
-        </span>}
-        <Piece size={72} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={72} big /></Piece>
-        {/* Got it sits by the name, clear of the item's piece (pieces never touch). */}
-        <span className="line-clamp-2 w-full text-[13px] font-bold leading-tight">{got && <span className="mr-1 inline-block align-[-3px]"><GotMark size={14} /></span>}{e.name}</span>
-        <span className="w-full min-w-0"><TileBits e={e} block={block} among={among} color={color} route={route} hide={hide} lead={lead} /></span>
-        {note && <span className="line-clamp-2 w-full text-[11px] leading-snug text-muted">{note}</span>}
-      </button>
-    </li>
-  );
-}
-
-/** One item in the List: piece, name, and the tile's things in a line. */
-function Row({ e, block, among, color, first, got, route, hide, onOpen }: { e: Entry; block: Block; among: Entry[]; color: string; first: boolean; got: boolean; route: BlockContext['route']; hide?: string; onOpen: () => void }) {
-  // The row also says what the item does: the first long text it has (What it does, Effect...).
-  const does = shownFields(block).find((f) => f.kind === 'longtext' && !f.spoiler && valueOf(e, f).text);
-  return (
-    <li className={first ? '' : 'border-t border-line'}>
-      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-card-2">
-        <Piece size={46} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={46} /></Piece>
-        <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="flex items-center gap-2">
-            <span className="truncate font-bold">{e.name}</span>
-            {got && <GotMark size={16} />}
-          </span>
-          <TileBits e={e} block={block} among={among} color={color} route={route} hide={hide} row />
-          {does && <span className="line-clamp-1 text-sm text-muted">{valueOf(e, does).text}</span>}
-        </span>
-      </button>
-    </li>
+    <div className="rounded-2xl bg-card px-3 pt-2">
+      {legend && <div aria-hidden="true" className="flex justify-end gap-1 text-[10px] font-bold text-muted">{shared.head.map((d) => <span key={d.key} className="w-9 text-center">{statAbbr(d.label)}</span>)}</div>}
+      <ul><DetailRow e={e} among={[e]} s={shared} first sort="" /></ul>
+    </div>
   );
 }

@@ -3,6 +3,7 @@
 // them, and what a Draft changes in plain words for its card.
 
 import type { Shade } from './shades.ts';
+import { gameSymbolsOf, type GameSymbol } from './symbol-library.ts';
 
 /** One route: its key never changes (entries keep it), its name and note can. */
 export interface RouteOptionRow { key: string; label: string; note: string }
@@ -20,9 +21,11 @@ export interface GameSettings {
   /** A path in the guide-pictures bucket ("game/person/file.webp"), or a file in /public for a starter game. */
   cover: string | null;
   paths: PathsRow | null;
+  /** The game's symbols (docs/blocks/items.md): null until it has a set. */
+  symbols: GameSymbol[] | null;
 }
 export type SettingKey = keyof GameSettings;
-export const SETTING_KEYS: SettingKey[] = ['title', 'shortTitle', 'platform', 'releaseDate', 'genre', 'shade', 'cover', 'paths'];
+export const SETTING_KEYS: SettingKey[] = ['title', 'shortTitle', 'platform', 'releaseDate', 'genre', 'shade', 'cover', 'paths', 'symbols'];
 
 /** A Draft's content: the settings it changes, and those settings as they were when it was sent. */
 export interface GameSettingsContent {
@@ -37,6 +40,7 @@ export function settingsOfRow(r: Record<string, unknown>): GameSettings {
   return {
     title: str(r.title) ?? '', shortTitle: str(r.short_title), platform: str(r.platform), releaseDate: str(r.release_date),
     genre: str(r.genre), shade: str(r.shade) as Shade | null, cover: str(r.cover), paths: (r.paths as PathsRow | null) ?? null,
+    symbols: Array.isArray(r.symbols) ? (r.symbols as GameSymbol[]) : null,
   };
 }
 
@@ -94,6 +98,19 @@ export function settingsChanges(before: Partial<GameSettings>, game: Partial<Gam
         else if (w.label !== o.label) out.push(`Renames the route ${w.label} to ${o.label}`);
         else if ((w.note ?? '') !== (o.note ?? '')) out.push(`A new note for ${o.label}`);
       }
+    }
+  }
+  if ('symbols' in game) {
+    const was = new Map((before.symbols ?? []).map((x) => [x.id, x]));
+    const now = gameSymbolsOf(game.symbols) ?? [];
+    const added = now.filter((x) => !was.has(x.id)).map((x) => x.name);
+    const gone = [...was.values()].filter((x) => !now.some((y) => y.id === x.id)).map((x) => x.name);
+    if (added.length) out.push(`Symbols: + ${added.join(', ')}`);
+    if (gone.length) out.push(`Symbols: − ${gone.join(', ')}`);
+    for (const x of now) {
+      const w = was.get(x.id);
+      if (w && w.name !== x.name) out.push(`Renames the symbol ${w.name} to ${x.name}`);
+      else if (w && (w.color !== x.color || w.glyph !== x.glyph)) out.push(`A new look for the symbol ${x.name}`);
     }
   }
   return out;

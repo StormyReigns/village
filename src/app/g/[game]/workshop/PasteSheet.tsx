@@ -1,5 +1,6 @@
 'use client';
 
+import { useGameSymbols } from '@/components/GameSymbol';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, ChevronDown, Download, FileUp, Info } from 'lucide-react';
 import type { Entry } from '@/data/pages';
@@ -49,6 +50,8 @@ export function PasteSheet({ gameId, block, routes, me, data, onClose, onSent }:
   gameId: string; block: Placed; routes: RouteOption[]; me: Villager | null | undefined; data: BatchData;
   onClose: () => void; onSent: (batchId: string) => void;
 }) {
+  // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
+  const gameSymbols = useGameSymbols();
   const gameName = useGame(gameId)?.shortTitle ?? gameId;
   const wide = useWide();
   const [text, setText] = useState('');
@@ -155,7 +158,7 @@ export function PasteSheet({ gameId, block, routes, me, data, onClose, onSent }:
   );
 
   const rowLine = ({ r, i }: { r: PastedRow; i: number }, tick: boolean) => {
-    const changes = r.status === 'changed' && r.entry ? changesBetween(r.entry, r.content, block, routes) : [];
+    const changes = r.status === 'changed' && r.entry ? changesBetween(r.entry, r.content, block, routes, gameSymbols) : [];
     return (
       <li key={i} className={'rounded-2xl bg-card ring-1 ' + (focus === i ? 'ring-ink' : 'ring-line')}>
         <div className="flex items-center gap-2 px-2.5 py-2">

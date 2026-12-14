@@ -1,5 +1,6 @@
 'use client';
 
+import { useGameSymbols } from '@/components/GameSymbol';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -416,10 +417,11 @@ export function Workshop({ game, pages, routes }: {
   const pasteBlock = pasting ? blocks.find((b) => b.id === pasting) : undefined;
   const wikiBlock = wikiFor ? blocks.find((b) => b.id === wikiFor) : undefined;
   const retypeBlock = retyping ? blocks.find((b) => b.id === retyping) : undefined;
-  const editing = adding ? 'add' : form && blocks.length > 0 ? 'form' : setupBlock ? 'setup' : pasteBlock ? 'paste' : wikiBlock ? 'wiki' : retypeBlock ? 'type' : gameSettings ? 'game' : null;
+  // Game settings come before Set up: an Items Set up opens them for the game's symbols, and comes back after.
+  const editing = adding ? 'add' : form && blocks.length > 0 ? 'form' : gameSettings ? 'game' : setupBlock ? 'setup' : pasteBlock ? 'paste' : wikiBlock ? 'wiki' : retypeBlock ? 'type' : null;
   const editLabel = editing === 'add' ? (adding?.newPage ? 'New Page' : 'Add a Block') : editing === 'form'
     ? (form?.entryId ? `Fix: ${editBlock?.entries.find((e) => e.id === form.entryId)?.name ?? 'an entry'}` : `New in ${editBlock?.title ?? 'the app'}`)
-    : setupBlock ? (setupBlock.look === 'map' ? `Map: ${setupBlock.title}` : `Set up ${setupBlock.title}`) : pasteBlock ? `Paste into ${pasteBlock.title}` : wikiBlock ? `Wiki links: ${wikiBlock.title}` : retypeBlock ? `Change the type of ${retypeBlock.title}` : gameSettings ? 'Game settings' : '';
+    : gameSettings ? 'Game settings' : setupBlock ? (setupBlock.look === 'map' ? `Map: ${setupBlock.title}` : `Set up ${setupBlock.title}`) : pasteBlock ? `Paste into ${pasteBlock.title}` : wikiBlock ? `Wiki links: ${wikiBlock.title}` : retypeBlock ? `Change the type of ${retypeBlock.title}` : gameSettings ? 'Game settings' : '';
   const editKey = editing ? `${editing}:${form?.blockId}.${form?.entryId}:${setup}:${trying?.id}:${retyping}:${gameSettings}:${pasting}:${wikiFor}:${adding?.newPage}` : null;
   // The setup Draft being looked at, if it's for the Block open in Set up; closing goes back to its card.
   const tried = trying && trying.blockKey === setup ? setupOf(trying.content) : null;
@@ -526,7 +528,7 @@ export function Workshop({ game, pages, routes }: {
         <HowItWorksButton className="hidden sm:inline-flex" />
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {/* The game's own settings: name, date, look, cover, routes (docs/games.md, slice 4). */}
-          <Tip text={`${game.shortTitle}'s name, date, look, cover and routes`} className="shrink-0">
+          <Tip text={`${game.shortTitle}'s name, date, look, cover, routes and symbols`} className="shrink-0">
             <button type="button" onClick={() => setGameSettings(true)} aria-label="Game settings"
               className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
               <SlidersHorizontal size={14} aria-hidden="true" /><span className="hidden sm:inline">Game settings</span>
@@ -668,7 +670,8 @@ export function Workshop({ game, pages, routes }: {
                   onBatch={(id) => { const page = setupBlock!.page.id; setSetup(null); setChip(page); setTab('drafts'); setOpenBatch(id); }} onSubmitted={setupSent} onClose={closeSetup} links={mapLinks} />
               ) : (
                 <FieldSetup gameId={game.id} block={setupBlock!} blocks={blocks} routes={routes} canSave={live.mod} signedIn={Boolean(me)} postDraft={live.postDraft} onSubmitted={setupSent}
-                  proposal={tried?.setup.fields && trying ? { setup: tried.setup, author: trying.author } : undefined} onClose={closeSetup} />
+                  proposal={tried?.setup.fields && trying ? { setup: tried.setup, author: trying.author } : undefined} onClose={closeSetup}
+                  onEditSymbols={() => setGameSettings(true)} />
               )}
             </EditorChat.Provider>
           ) : (
@@ -1098,6 +1101,8 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
   chatCount: number; onChat: () => void;
   live: WorkshopData; startOpen?: boolean;
 }) {
+  // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
+  const gameSymbols = useGameSymbols();
   const answering = useContext(AnsweringQuestion);
   const [open, setOpen] = useState(startOpen);
   const [reporting, setReporting] = useState(false);
@@ -1116,7 +1121,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
   const stable = draft.cardId ? block.entries.find((e) => e.ref?.card === draft.cardId) : undefined;
   // A removal request (20261120000000_remove_requests.sql) changes nothing: it takes the entry away.
   const removal = draft.action === 'remove';
-  const changes = stable && draft.status !== 'stable' && !removal ? changesBetween(stable, draft.content, block, routes) : [];
+  const changes = stable && draft.status !== 'stable' && !removal ? changesBetween(stable, draft.content, block, routes, gameSymbols) : [];
   const mine = me?.id === draft.author.id && !me.practice;
   const practiceVote = Boolean(me?.practice && me.id === draft.author.id);
   const reported = live.myReports.has(targetKey({ draftId: draft.id }));

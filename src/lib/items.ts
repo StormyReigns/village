@@ -1,4 +1,34 @@
-// Small helpers for the Items Block (src/components/app/Items.tsx).
+// Small helpers for the Items Block (src/components/app/Items.tsx; docs/blocks/items.md, the 2026-12-13 redesign).
+
+interface Stat { key: string; label: string; better: 'high' | 'low'; headline?: boolean }
+interface Numbered { stats?: Record<string, number> }
+
+/** The two or three numbers on every row: the ones builders starred (three at most), else the first three. */
+export function headlineDefs<D extends Stat>(defs: D[]): D[] {
+  const starred = defs.filter((d) => d.headline);
+  return (starred.length ? starred : defs).slice(0, 3);
+}
+
+/** How a category shows: as a builder pinned it, else detailed when any of its items has a number, else simple. */
+export function categoryView(items: Numbered[], defs: Stat[], pinned?: 'simple' | 'detailed'): 'simple' | 'detailed' {
+  if (pinned) return pinned;
+  return items.some((e) => defs.some((d) => typeof e.stats?.[d.key] === 'number')) ? 'detailed' : 'simple';
+}
+
+/** Sections with fewer items than this have no search, sort or filter of their own (Matt, 2026-12-13). */
+export const CONTROLS_FROM = 20;
+
+/** The best value of a stat among a few items, or undefined when there's no clear best (all tied, or fewer than two). */
+export function bestValue(values: (number | undefined)[], better: 'high' | 'low'): number | undefined {
+  const xs = values.filter((v): v is number => typeof v === 'number');
+  if (xs.length < 2) return undefined;
+  const best = better === 'high' ? Math.max(...xs) : Math.min(...xs);
+  return xs.every((x) => x === best) ? undefined : best;
+}
+
+/** The letter a name files under in an A to Z list: its first letter, or "#" for anything else. */
+export const azLetter = (name: string) => { const c = name.trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+
 
 /** Letter ranks as games use them, best first: S, then A down to F. A range ("B–A") sits
  *  with its best letter, after the plain rank. */
@@ -22,55 +52,6 @@ export function groupOrder(values: string[]): string[] {
   // Within a letter, the plain rank first ("A" before "B–A").
   return [...values].sort((a, b) => at(a) - at(b) || Number(a.length > 1) - Number(b.length > 1) || values.indexOf(a) - values.indexOf(b));
 }
-
-/** A number on an entry, for the standout badges (kept loose so tests need no full Entry). */
-interface Numbered { id: string; stats?: Record<string, number> }
-interface Stat { key: string; label: string; better: 'high' | 'low' }
-
-/** The word for being best at a stat: "Strongest" for Might, "Lightest" for Weight... */
-export function standoutWord(d: Stat): string {
-  const l = d.label.toLowerCase();
-  const words: [RegExp, string, string][] = [
-    [/might|attack|\batk\b|\bstr\b|strength|power|damage|\bdmg\b/, 'Strongest', 'Weakest'],
-    [/\bhit\b|accura|\bacc\b/, 'Most accurate', 'Least accurate'],
-    [/weight|\bwt\b/, 'Heaviest', 'Lightest'],
-    [/crit/, 'Best crit', 'Lowest crit'],
-    [/def|armou?r|protect/, 'Toughest', 'Least armor'],
-    [/speed|\bspd\b|agility/, 'Fastest', 'Slowest'],
-    [/range|reach/, 'Longest reach', 'Shortest reach'],
-    [/uses|durab/, 'Lasts longest', 'Fewest uses'],
-    [/price|cost/, 'Priciest', 'Cheapest'],
-  ];
-  const hit = words.find(([re]) => re.test(l));
-  if (hit) return d.better === 'high' ? hit[1] : hit[2];
-  return d.better === 'high' ? `Best ${l}` : `Lowest ${l}`;
-}
-
-/**
- * Standout badges: the one entry best at each stat (higher or lower, as the stat says) gets
- * that stat's word. Only a clear winner counts (no ties), only once at least three entries
- * have the number, and an entry keeps the first word it earns, in the stats' order.
- */
-export function standouts(entries: Numbered[], defs: Stat[]): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const d of defs) {
-    const have = entries.filter((e) => typeof e.stats?.[d.key] === 'number');
-    if (have.length < 3) continue;
-    const val = (e: Numbered) => e.stats![d.key] * (d.better === 'high' ? 1 : -1);
-    const best = Math.max(...have.map(val));
-    const top = have.filter((e) => val(e) === best);
-    if (top.length === 1 && !out.has(top[0].id)) out.set(top[0].id, standoutWord(d));
-  }
-  return out;
-}
-
-/** How a section of items is drawn: up to 16 as cards, up to 60 as small icon tiles, more as
- *  icon rows (Matt, 2026-11-15: a big shelf of cards falls apart; 2026-11-16: cards for 16 or
- *  fewer, the rest scaled from there). Tiles and rows scroll sideways rather than fold. */
-export type Density = 'cards' | 'tiles' | 'rows';
-export const CARDS_UP_TO = 16;
-export const TILES_UP_TO = 60;
-export const densityFor = (count: number): Density => (count <= CARDS_UP_TO ? 'cards' : count <= TILES_UP_TO ? 'tiles' : 'rows');
 
 /** Sections with fewer items than this fold into one "Other" section (Matt, 2026-11-16). */
 export const SMALL_SECTION = 5;

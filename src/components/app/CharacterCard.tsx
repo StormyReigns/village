@@ -6,6 +6,7 @@ import { Check, Clock, EyeOff, MapPin, Pencil, TriangleAlert, X } from 'lucide-r
 import type { Block, Entry, EntryContent, FieldDef, Route, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
 import { SkinPortal } from '@/components/SkinPortal';
+import { SourceLines, SymbolList } from '@/components/GameSymbol';
 import { wordColor } from '@/lib/skins';
 import { BlockIcon } from '@/components/Icon';
 import { RichText } from './TextLinks';
@@ -324,6 +325,10 @@ function FieldBody({ f, v, route, routeName, name, block, onGo, color, ranks }: 
   const found = pointsAway(f, block.id) ? targets[f.to!] : undefined;
   const target = pointsAway(f, block.id) ? { rows: found?.rows ?? [], tint: found?.tint } : undefined;
   const body = (text: string) => {
+    // Symbols (docs/blocks/items.md): ids from the game's set, as named badges.
+    if (f.symbols) return <SymbolList text={text} className="mt-1" />;
+    // "Where to get it" with kinds of source: each line's kind with its glyph, then where.
+    if (f.kind === 'list' && f.sources?.length) return <SourceLines text={text} kinds={f.sources} className="mt-1" />;
     // Items: lines without "Name:" that are whole sentences ("Lake Brontes, past the mine.")
     // read as text below, not as chips or bold names.
     const sentences = f.kind === 'list' && block.type === 'items' && listItems(text).every((i) => !i.note) && listItems(text).some((i) => i.name.length > 24);

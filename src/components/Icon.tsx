@@ -5,6 +5,7 @@ import {
   BedDouble, Building2, Mountain, Pickaxe, Skull, Store, TreePalm, Trees, ClipboardList,
   FlaskConical, Gift, Scroll, Wheat, Ghost, Heart, HeartPlus,
   Axe, BowArrow, HandFist, Sun, Sword, WandSparkles,
+  Snowflake, Zap, Waves, Leaf, Cross, Biohazard, FlameKindling, BedSingle, MicOff, Shuffle, Droplets, EyeOff, Snail, CircleSlash, ChessKnight, Feather, PawPrint, Bug, Egg, HeartPulse, HeartCrack, Repeat2, Crosshair, Target, Gauge, ShieldPlus, Radius, HandHelping, Footprints, DoorOpen, Hammer, ArrowLeftRight, UserRound, Coins, Lock, Anchor, Sprout, Infinity as InfinityIcon,
   createLucideIcon, type LucideIcon, type LucideProps,
 } from 'lucide-react';
 import { Piece, pieceHeight } from './Piece';
@@ -33,6 +34,9 @@ const ICONS: Record<string, LucideIcon> = {
   FlaskConical, Gift, Scroll, Wheat,
   // Collectibles counted on a Checklist board (docs/blocks/checklist.md): hearts, heart containers, ghosts.
   Ghost, Heart, HeartPlus,
+  // Symbols and kinds of source (src/lib/symbol-library.ts, docs/blocks/items.md): elements, status effects,
+  // "effective against", traits; Shop, Dungeon, Drop, Craft and a game's own.
+  Snowflake, Zap, Waves, Leaf, Cross, Biohazard, FlameKindling, BedSingle, MicOff, Shuffle, Droplets, EyeOff, Snail, CircleSlash, ChessKnight, Feather, PawPrint, Bug, Egg, HeartPulse, HeartCrack, Repeat2, Crosshair, Target, Gauge, ShieldPlus, Radius, HandHelping, Footprints, DoorOpen, Hammer, ArrowLeftRight, UserRound, Coins, Lock, Anchor, Sprout, Infinity: InfinityIcon,
 };
 
 /** Whether a symbol name is one we can draw. */

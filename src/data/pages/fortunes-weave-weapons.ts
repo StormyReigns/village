@@ -4,10 +4,12 @@
 import type { Entry, StatDef } from './types.ts';
 
 export const WEAPON_STATS: StatDef[] = [
-  { key: 'might', label: 'Might', better: 'high' },
-  { key: 'hit', label: 'Hit', better: 'high' },
-  { key: 'weight', label: 'Weight', better: 'low' },
+  // Might, Hit and Weight on every row (docs/blocks/items.md, headline stats); Uses from the research's "10 uses".
+  { key: 'might', label: 'Might', better: 'high', headline: true },
+  { key: 'hit', label: 'Hit', better: 'high', headline: true },
+  { key: 'weight', label: 'Weight', better: 'low', headline: true },
   { key: 'crit', label: 'Crit', better: 'high' },
+  { key: 'uses', label: 'Uses', better: 'high' },
 ];
 
 const SOURCE = "A player-made weapon table shared in the community (Oct 2026). Know who made it? Tell us so we can credit them.";

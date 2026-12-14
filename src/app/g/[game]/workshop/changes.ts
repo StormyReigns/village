@@ -4,12 +4,14 @@ import { DESCRIPTION, allStatDefs, fieldsOf } from '@/lib/fields';
 import { parseSteps, parseWriteup, sectionWords, stepWords } from '@/lib/guides';
 import { spotChange } from '@/lib/world-map';
 import { wikiFixOf } from '@/lib/wiki';
+import type { GameSymbol } from '@/lib/symbol-library';
 
 // What a Draft changes compared with the entry on Stable, field by field, in words.
 
 export interface Change { label: string; before?: string; after?: string }
 
-export function changesBetween(before: EntryContent | undefined, after: EntryContent, block: Pick<Block, 'statName' | 'stats'> & Partial<Pick<Block, 'fields' | 'type'>>, routes: RouteOption[]): Change[] {
+/** `symbols`: the game's set, so a symbols field reads as names ("Fire, Effective vs flying"), not ids. */
+export function changesBetween(before: EntryContent | undefined, after: EntryContent, block: Pick<Block, 'statName' | 'stats'> & Partial<Pick<Block, 'fields' | 'type'>>, routes: RouteOption[], symbols: GameSymbol[] = []): Change[] {
   const out: Change[] = [];
   const add = (label: string, a?: string, b?: string) => {
     const x = (a ?? '').trim(), y = (b ?? '').trim();
@@ -36,8 +38,10 @@ export function changesBetween(before: EntryContent | undefined, after: EntryCon
   // A guide's steps in words, numbered, with their spoiler and picture marks spelled out. A
   // write-up's sections in words, with a spoiler section's words and picture kept out.
   const words = (label: string, t?: string) => {
-    const kind = fields.find((f) => f.key === label)?.kind;
+    const field = fields.find((f) => f.key === label);
+    const kind = field?.kind;
     if (!t) return t;
+    if (field?.symbols) return t.split('\n').map((id) => id.trim()).filter(Boolean).map((id) => symbols.find((x) => x.id === id)?.name ?? id).join(', ');
     if (kind === 'steps') return parseSteps(t).map((x, i) => `${i + 1}. ${stepWords(x)}`).join('\n');
     if (kind === 'writeup') return parseWriteup(t).map((s) => (s.spoiler ? `(spoiler) ${s.heading || 'A section'}: covered here, tap it in the preview to read` : sectionWords(s))).join('\n');
     return t;

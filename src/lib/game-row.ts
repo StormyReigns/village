@@ -4,6 +4,7 @@
 import type { Game, GameStatus } from '../data/games.ts';
 import type { Shade } from './shades.ts';
 import type { Route } from '../data/content/types.ts';
+import { gameSymbolsOf } from './symbol-library.ts';
 
 type Row = Record<string, unknown>;
 
@@ -67,5 +68,8 @@ export function gameFromRow(r: Row, starter?: Game): Game | null {
     // Until 20261212100000_game_aliases.sql is run there's no column, and the starter game's aliases are used.
     ...((aliasesOf(r.aliases) ?? starter?.aliases) ? { aliases: aliasesOf(r.aliases) ?? starter?.aliases } : {}),
     ...(typeof r.created_by === 'string' ? { createdBy: r.created_by } : {}),
+    // The game's symbols (docs/blocks/items.md). Until 20261215000000_item_symbols.sql is run there's no column (or it's
+    // empty), and the starter game's set is used; an empty list once set means none.
+    ...((gameSymbolsOf(r.symbols) ?? starter?.symbols) ? { symbols: gameSymbolsOf(r.symbols) ?? starter?.symbols } : {}),
   };
 }

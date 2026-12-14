@@ -68,7 +68,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   const version = useBlockVersion(ctx.gameId, block);
   const updatedSince = useUpdatedSince(ctx.gameId, ctx.page, block, version);
   const [searching, setSearching] = useState(false);
-  const search = useMemo(() => ({ query: hint ? query : '', setQuery, setHint }), [query, hint]);
+  const search = useMemo(() => ({ query: hint ? query : '', setQuery, setHint, open: () => setSearching(true) }), [query, hint]);
   const boxOpen = Boolean(hint) && (searching || query !== '');
   const closeSearch = () => { setQuery(''); setSearching(false); };
   const sheet = block.entries.length > 0 && block.type !== 'guide' && block.type !== 'tierlist' && block.type !== 'planner';

@@ -22,6 +22,8 @@ export interface StatDef {
   label: string;
   /** Which way is good, so colors and rankings point the right way (Weight: lower is better). */
   better: 'high' | 'low';
+  /** Items: one of the two or three numbers shown on every row (docs/blocks/items.md). None marked: the first three. */
+  headline?: boolean;
 }
 
 /** The preset Block types. New ones come from community requests. */
@@ -67,8 +69,17 @@ export interface FieldDef {
    *  optional info. On a Classes Block the band tag's choices are the ladder's bands, and their
    *  info heads each band (what the tier takes). Missing: any value can be typed, as before. */
   choices?: Choice[];
-  /** Items: shown on the item's tile as well as in its full view (three at most). */
+  /** Items: shown on the item's tile as well as in its full view (three at most). Retired with the tiles
+   *  (2026-12-13): kept so older setups still read, but nothing shows it. */
   tile?: boolean;
+  /** A list field whose lines are symbol ids from the game's set (src/lib/symbol-library.ts), picked, never typed. */
+  symbols?: boolean;
+  /** "Where to get it": the kinds of source its lines start with ("Shop: Dagsion Armorer"), each with a glyph from
+   *  SOURCE_GLYPHS. Missing: plain lines, as before. */
+  sources?: { name: string; symbol?: string }[];
+  /** Items, on the Block's first tag (its categories): a category's look pinned by a builder. Missing: Auto, detailed
+   *  when any item in it has a number, else simple (docs/blocks/items.md). */
+  views?: Record<string, 'simple' | 'detailed'>;
   /** Checklists: a tag or place the list is grouped by when nothing in it has a deadline ("Deku Tree · 1 of
    *  3 left"). One field at most; a list with deadlines keeps deadline order (docs/blocks/checklist.md). */
   group?: boolean;

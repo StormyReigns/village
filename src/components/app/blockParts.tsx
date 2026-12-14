@@ -44,7 +44,9 @@ export interface BlockContext {
  * Block that can be searched says so with `useBlockSearch`, giving the box's hint, and filters
  * by what comes back. A Block that never calls it shows no magnifying glass.
  */
-export interface BlockSearchState { query: string; setQuery: (q: string) => void; setHint: (hint: string | null) => void }
+export interface BlockSearchState { query: string; setQuery: (q: string) => void; setHint: (hint: string | null) => void;
+  /** Opens the header's box (an Items section's own search icon uses it). */
+  open?: () => void }
 export const BlockSearchContext = createContext<BlockSearchState | null>(null);
 
 /** Turns on the header's search with this hint (null turns it off for now) and returns what's typed. */
@@ -58,6 +60,9 @@ export function useBlockSearch(hint: string | null): [string, (q: string) => voi
   }, [setHint, hint]);
   return [s?.query ?? '', s?.setQuery ?? (() => {})];
 }
+
+/** Opens the Block header's search box, where the Block has one. */
+export const useOpenBlockSearch = () => useContext(BlockSearchContext)?.open;
 
 /** Entries the player can see: on their route, and no spoilers unless they asked. */
 export function useVisible(block: Block, ctx: BlockContext) {

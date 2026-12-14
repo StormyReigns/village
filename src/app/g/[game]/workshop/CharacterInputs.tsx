@@ -10,6 +10,8 @@ import { pointsAway } from '@/lib/entry-links';
 import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Tip } from '@/components/Tip';
+import { SymbolBadge, useGameSymbols } from '@/components/GameSymbol';
+import { sourceLine, symbolIds, type SourceKind } from '@/lib/symbol-library';
 
 /** A Block a link field points at, as the form needs it (docs/blocks/entry-links.md). */
 export interface LinkTarget { title: string; names: string[]; add: (name: string) => string }
@@ -188,6 +190,24 @@ export function CharacterInputs({ block, content, set, setField, setStat, show, 
             </div>
           );
         }
+        // Symbols (docs/blocks/items.md): picked from the game's set, never typed.
+        if (f.kind === 'list' && f.symbols) {
+          return (
+            <div key={f.key} role="group" aria-label={f.label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
+              <span className="text-sm font-bold">{f.label} <span className="font-normal text-muted">(tap the ones it has)</span></span>
+              <SymbolPicker text={v} onChange={put} />
+            </div>
+          );
+        }
+        // "Where to get it" with kinds of source: a kind, then where ("Shop" · "Dagsion Armorer").
+        if (f.kind === 'list' && f.sources?.length) {
+          return (
+            <div key={f.key} role="group" aria-label={f.label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
+              <span className="text-sm font-bold">{f.label}</span>
+              <SourceRows text={v} onChange={put} kinds={f.sources} label={f.label} />
+            </div>
+          );
+        }
         if (f.kind === 'list' || f.kind === 'links') {
           return (
             <div key={f.key} role="group" aria-label={f.label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
@@ -329,6 +349,56 @@ function Rows({ text, onChange, links, item = false, single = false, away = fals
       ))}
       {links && <datalist id={listId}>{names.map((n) => <option key={n} value={n} />)}</datalist>}
       <button type="button" onClick={() => setRows([...rows, { name: '', note: '' }])}
+        className="inline-flex items-center gap-1 justify-self-start rounded-full px-2.5 py-1 text-xs font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
+        <Plus size={13} aria-hidden="true" /> Add another
+      </button>
+    </div>
+  );
+}
+
+/** The game's symbols as chips to tick: an item keeps the ids of the ones ticked, one per line. */
+function SymbolPicker({ text, onChange }: { text: string; onChange: (t: string) => void }) {
+  const set = useGameSymbols();
+  const on = symbolIds(text, set);
+  if (!set.length) return <p className="text-sm text-muted">This game has no symbols yet. Add some in Game settings first.</p>;
+  const flip = (id: string) => onChange((on.includes(id) ? on.filter((x) => x !== id) : [...on, id]).join('\n'));
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {set.map((x) => (
+        <button key={x.id} type="button" aria-pressed={on.includes(x.id)} onClick={() => flip(x.id)}
+          className={'inline-flex h-8 items-center gap-1.5 rounded-full pl-1 pr-3 text-sm font-bold ring-1 ' + (on.includes(x.id) ? 'bg-ink text-white ring-ink' : 'bg-card ring-line hover:ring-ink')}>
+          <SymbolBadge s={x} size={22} tip={false} />{x.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** "Where to get it" as rows: the kind of source, then where. A line with no kind is kept as it was. */
+function SourceRows({ text, onChange, kinds, label }: { text: string; onChange: (t: string) => void; kinds: SourceKind[]; label: string }) {
+  const [rows, setRows] = useState(() => {
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const p = sourceLine(l, kinds); return { kind: p.kind?.name ?? '', where: p.text }; });
+    return lines.length ? lines : [{ kind: kinds[0]?.name ?? '', where: '' }];
+  });
+  const write = (next: { kind: string; where: string }[]) => {
+    setRows(next);
+    onChange(next.filter((r) => r.where.trim()).map((r) => (r.kind ? `${r.kind}: ${r.where.trim()}` : r.where.trim())).join('\n'));
+  };
+  const edit = (i: number, p: Partial<{ kind: string; where: string }>) => write(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  return (
+    <div className="grid gap-1.5">
+      {rows.map((r, i) => (
+        <div key={i} className="flex gap-1.5">
+          <select value={r.kind} onChange={(e) => edit(i, { kind: e.target.value })} aria-label={`${label} ${i + 1}: kind`} className={input + ' w-auto shrink-0 py-1.5 font-bold'}>
+            {kinds.map((k) => <option key={k.name} value={k.name}>{k.name}</option>)}
+            <option value="">No kind</option>
+          </select>
+          <input value={r.where} onChange={(e) => edit(i, { where: e.target.value })} placeholder="Where, and how" aria-label={`${label} ${i + 1}: where`} className={input + ' min-w-0 flex-1 py-1.5'} />
+          <button type="button" onClick={() => write(rows.length > 1 ? rows.filter((_, j) => j !== i) : [{ kind: kinds[0]?.name ?? '', where: '' }])} aria-label={`Remove ${r.where || 'this one'}`}
+            className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-berry"><X size={15} aria-hidden="true" /></button>
+        </div>
+      ))}
+      <button type="button" onClick={() => setRows([...rows, { kind: kinds[0]?.name ?? '', where: '' }])}
         className="inline-flex items-center gap-1 justify-self-start rounded-full px-2.5 py-1 text-xs font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
         <Plus size={13} aria-hidden="true" /> Add another
       </button>

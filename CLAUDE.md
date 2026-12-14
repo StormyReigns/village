@@ -165,6 +165,8 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - `node scripts/perf-phone.mjs [label]`: the phone speed check (Pixel 7 screen, CPU slowed 4x) against a
   production build on port 3100 (`npm run build`, then `npx next start -p 3100`): page-jump time, long tasks,
   dropped frames, layout shift, and tray drag delay and redraws. `PERF_ONLY=trays|navs`, `PERF_URL=<site>`.
+  `node scripts/perf-items-scroll.mjs` does the same for flicking down the whole Items Page (pinned headers, chip jumps).
+  A local production server keeps old pages in `.next/server/route-cache`: delete it after a rebuild.
 - `npm run db:seed-app` builds `supabase/seed-app.sql` from the starter Pages; `npm run db:check`
   checks the site can reach Supabase and the schema and starter data are in. Made once, rerun when
   their source changes: `node scripts/build-cutout.ts`, `build-pixel-piece.ts`, `build-fantasy-art.ts`, `build-og-icons.ts`,

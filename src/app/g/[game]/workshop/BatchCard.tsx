@@ -1,5 +1,6 @@
 'use client';
 
+import { useGameSymbols } from '@/components/GameSymbol';
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown, MapPin, ShieldCheck, Sheet, TriangleAlert, Undo2, X } from 'lucide-react';
 import type { Villager } from '@/components/useVillager';
@@ -122,11 +123,13 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
 function BatchRowLine({ row, block, routes, color, canSetAside, data, onChanged }: {
   row: BatchRow; block: Placed; routes: RouteOption[]; color: string; canSetAside: boolean; data: BatchData; onChanged: () => void;
 }) {
+  // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
+  const gameSymbols = useGameSymbols();
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
   const [why, setWhy] = useState('');
   const { run, busy, error } = useAction();
-  const changes = row.cardId ? changesBetween(row.before, row.content, block, routes) : [];
+  const changes = row.cardId ? changesBetween(row.before, row.content, block, routes, gameSymbols) : [];
   const aside = () => run(() => data.setAside(row.id, why)).then((ok) => { if (ok) { setAsking(false); onChanged(); } });
   return (
     <li className="rounded-2xl bg-card-2 ring-1 ring-line">

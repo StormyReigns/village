@@ -49,36 +49,27 @@ test('the Items sample is an item, not John Doe', () => {
   assert.ok(sample.sections.some((s) => s.label === MADE_FROM));
 });
 
-test('standout badges go to the one clear best at each stat, in words', async () => {
-  const { standouts } = await import('./items.ts');
-  const defs = [
-    { key: 'might', label: 'Might', better: 'high' as const },
-    { key: 'hit', label: 'Hit', better: 'high' as const },
-    { key: 'weight', label: 'Weight', better: 'low' as const },
-    { key: 'luck', label: 'Luck', better: 'high' as const },
-  ];
-  const w = (id: string, might: number, hit: number, weight: number, luck: number) => ({ id, stats: { might, hit, weight, luck } });
-  const got = standouts([w('fimbulvetr', 30, 80, 28, 1), w('excalibur', 15, 100, 10, 1), w('sagittae', 13, 100, 12, 1), w('wind', 3, 100, 3, 5)], defs);
-  // Three share the best Hit, so nobody gets "Most accurate".
-  assert.deepEqual([...got], [['fimbulvetr', 'Strongest'], ['wind', 'Lightest']]);
-  // Wind is also best at Luck, but keeps the first word it earned.
+test('headline numbers: the starred ones, three at most, else the first three', async () => {
+  const { headlineDefs } = await import('./items.ts');
+  const d = (key: string, headline?: boolean) => ({ key, label: key, better: 'high' as const, ...(headline ? { headline } : {}) });
+  assert.deepEqual(headlineDefs([d('a'), d('b'), d('c'), d('d')]).map((x) => x.key), ['a', 'b', 'c']);
+  assert.deepEqual(headlineDefs([d('a'), d('b', true), d('c'), d('d', true)]).map((x) => x.key), ['b', 'd']);
 });
 
-test('stats without a known word still get a plain one', async () => {
-  const { standoutWord } = await import('./items.ts');
-  assert.equal(standoutWord({ key: 'luck', label: 'Luck', better: 'high' }), 'Best luck');
-  assert.equal(standoutWord({ key: 'price', label: 'Price', better: 'low' }), 'Cheapest');
-  assert.equal(standoutWord({ key: 'crit', label: 'Crit', better: 'high' }), 'Best crit');
+test('a category is detailed when any item has a number, unless a builder pinned it', async () => {
+  const { categoryView } = await import('./items.ts');
+  const defs = [{ key: 'might', label: 'Might', better: 'high' as const }];
+  assert.equal(categoryView([{}, { stats: { might: 3 } }], defs), 'detailed');
+  assert.equal(categoryView([{}, { stats: { other: 3 } }], defs), 'simple');
+  assert.equal(categoryView([{ stats: { might: 3 } }], defs, 'simple'), 'simple');
 });
 
-test('too few numbers means no badges', async () => {
-  const { standouts } = await import('./items.ts');
-  assert.equal(standouts([{ id: 'a', stats: { might: 3 } }, { id: 'b', stats: { might: 5 } }], [{ key: 'might', label: 'Might', better: 'high' }]).size, 0);
-});
-
-test('a section is drawn smaller the more it holds', async () => {
-  const { densityFor } = await import('./items.ts');
-  assert.deepEqual([1, 16, 17, 60, 61, 300].map(densityFor), ['cards', 'cards', 'tiles', 'tiles', 'rows', 'rows']);
+test('compare marks the clear best only', async () => {
+  const { bestValue } = await import('./items.ts');
+  assert.equal(bestValue([9, 11, undefined], 'high'), 11);
+  assert.equal(bestValue([4, 6], 'low'), 4);
+  assert.equal(bestValue([90, 90], 'high'), undefined);
+  assert.equal(bestValue([5], 'high'), undefined);
 });
 
 test('sections under five items fold into one Other at the end', async () => {

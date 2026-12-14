@@ -14,6 +14,7 @@ import { changedSettings, routeKey, settingsContent, settingsOfRow, type GameSet
 import type { Route } from '@/data/pages';
 import { RouteLine, routeNoun } from '@/components/app/HomeNext';
 import { EditorShell } from './EditorShell';
+import { SymbolSetEditor } from './SymbolSet';
 import { uploadPicture, type NewDraft } from './useWorkshop';
 
 // A game's settings (docs/games.md, slice 4): its name, short name, platform, release date, kind, look, cover and
@@ -23,7 +24,7 @@ import { uploadPicture, type NewDraft } from './useWorkshop';
 
 const box = 'w-full rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-signal';
 const COLUMNS: Record<keyof GameSettings, string> = {
-  title: 'title', shortTitle: 'short_title', platform: 'platform', releaseDate: 'release_date', genre: 'genre', shade: 'shade', cover: 'cover', paths: 'paths',
+  title: 'title', shortTitle: 'short_title', platform: 'platform', releaseDate: 'release_date', genre: 'genre', shade: 'shade', cover: 'cover', paths: 'paths', symbols: 'symbols',
 };
 
 /** A route as it's being edited: a new one gets its key when it's saved. */
@@ -50,7 +51,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
   useEffect(() => {
     const db = browserClient();
     if (!db) return;
-    db.from('games').select('title, short_title, platform, release_date, genre, shade, cover, paths').eq('id', gameId).maybeSingle().then(({ data }) => {
+    db.from('games').select('title, short_title, platform, release_date, genre, shade, cover, paths, symbols').eq('id', gameId).maybeSingle().then(({ data }) => {
       if (!data) { setNote("Couldn't load this game's settings."); return; }
       const row = settingsOfRow(data);
       setWas(row);
@@ -76,7 +77,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
     };
   };
   const now: GameSettings | null = s && { ...s, title: s.title.trim(), shortTitle: s.shortTitle?.trim() || null, platform: s.platform?.trim() || null,
-    genre: s.genre?.trim() || null, paths: paths() };
+    genre: s.genre?.trim() || null, paths: paths(), symbols: s.symbols?.map((x) => ({ ...x, name: x.name.trim() })) ?? null };
   const changes = was && now ? changedSettings(was, now) : {};
   const dirty = Object.keys(changes).length > 0;
   const set = (p: Partial<GameSettings>) => { if (s) setS({ ...s, ...p }); setNote(''); };
@@ -85,6 +86,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
     if (!now) return 'Still loading.';
     if (now.title.length < 2) return 'The game needs its name.';
     if ('shortTitle' in changes && !now.shortTitle) return 'Say what players call it.';
+    if (now.symbols?.some((x) => !x.name)) return 'Every symbol needs a name.';
     if (now.paths) {
       if (!now.paths.question) return 'Routes need their question, like "Which house are you playing?".';
       if (now.paths.options.length < 2 || now.paths.options.some((o) => !o.label)) return 'Routes need two or more, each with a name.';
@@ -254,6 +256,8 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
               </>
             )}
           </section>
+          {/* The game's symbols (docs/blocks/items.md): Items are tagged from these. */}
+          <SymbolSetEditor set={s.symbols ?? []} onChange={(next) => set({ symbols: next })} />
         </div>
       )}
       preview={preview && (
