@@ -50,17 +50,19 @@ essay.
    empty, **Try** chips with the other games' names, each opening that game's app. The row keeps its height so nothing
    jumps when "Back to" fills in.
 3. **Pick your game**: a **gem** per game (the five most popular), then **Your game next?** as an empty gem in the
-   split outline ("not built yet"). Gems replaced the cards on 2026-12-13 (Matt; mockup: the "Game gems" canvas,
+   split outline ("not built yet"), its name in the middle like the others. Gems replaced the cards on 2026-12-13 (Matt; mockup: the "Game gems" canvas,
    https://claude.ai/artifact/7TwG9MAHm6zywA95iGgs2N). `GameGem` (`src/components/home/GameGem.tsx`, styles under
    "Game gems" in globals.css): a rounded square cut like a stone in the game's color (its hue in its shade), with a
-   faceted rim, a thick lower edge and a smooth face. On the face, Village's piece as a pale mark, and the app's entries
-   as pieces that rise out of a glow, hold, and dissolve upward, like a crystal ball: three at a time, each next one a
-   random entry in a random corner (four corners, so pieces never touch and the mark shows through the middle). They're
+   faceted rim, a thick lower edge and a smooth face. On the face, Village's piece as a pale mark, the game's **short
+   name set into the stone** (white, edged dark above and light below like the facets, a faint glow in the game's color,
+   on a darker hollow so it reads over any piece; Matt, 2026-12-13), and the app's entries as pieces that rise out of a
+   glow behind the name, hold, and dissolve upward, like a crystal ball: three at a time, each next one a random entry
+   at a random place, size and tilt, kept clear of the others, on three uneven clocks (9.4, 10.8 and 12.2 s) so the
+   pattern never repeats. They're
    **dimmed** (darker and less colorful, Matt) so they sit inside the stone. The pool (`gemPeeksOf` in `src/lib/home.ts`,
    tested) is the app's pictures from every Block, one Page at a time; an app with fewer than three pictures fills up
    with its pieces' symbols or initials. A glint crosses every few seconds, a sparkle twinkles, and hovering tilts and
-   shines it. With reduced motion the pieces stand still. Under the gem, in ink: the short name, the full name, and what
-   the Start form asked (**Played on, Kind, Out, Look**). The whole tile opens the app; the Workshop is reached from the
+   shines it. With reduced motion the pieces stand still. Under the gem, in ink: the full name and what the Start form asked (**Played on, Kind, Out, Look**). The whole tile opens the app; the Workshop is reached from the
    app and from "Know a game? Help build its app" below. Two to a row on a phone, four on a computer. Six games or more
    add **All games** (A–Z or genre) under the grid. A game's cover picture (`GamePicture`) still shows in the search
    results and All games.
