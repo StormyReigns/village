@@ -84,7 +84,7 @@ export function Tip({ text, className = '', bare = false, children }: {
       {open && createPortal(
         <div ref={bubble} id={id} role="tooltip" data-skin={place?.skin}
           style={{ left: place?.x ?? -9999, top: place?.y ?? -9999 }}
-          className={'tip pointer-events-none fixed z-[70] ' + (place ? 'tip-in' : 'opacity-0')}>
+          className={'tip pointer-events-none fixed z-(--z-pop) ' + (place ? 'tip-in' : 'opacity-0')}>
           <span aria-hidden="true" className={'tip-roof ' + (place?.below === false ? 'tip-roof-down' : '')} style={{ left: place?.nose ?? 0 }} />
           {text}
         </div>,

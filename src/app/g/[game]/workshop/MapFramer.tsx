@@ -8,6 +8,7 @@ import {
   straightener, toShown, turnRect,
 } from '@/lib/world-map';
 import { loadSource, warp, type Source } from '@/lib/straighten';
+import { Overlay } from '@/components/Overlay';
 
 // Framing a map picture (docs/blocks/world.md, "Framing the map" and "Straightening, labels and zones"), in
 // two steps, in this order:
@@ -128,7 +129,7 @@ export function MapFramer({ src, pic, crop, straight, pins, onDone, onCancel }: 
   const result = () => ({ crop: cleanCrop({ ...(key === rectFor ? rect : WHOLE), turn }), straight: straightened ? { corners, ratio } : undefined });
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center sm:p-6" onClick={onCancel}>
+    <Overlay onClose={onCancel} className="flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center sm:p-6">
       <div role="dialog" aria-modal="true" aria-label="Frame the map" onClick={(e) => e.stopPropagation()}
         className="rise grid max-h-[100dvh] w-full max-w-2xl gap-3 overflow-y-auto rounded-t-[2rem] bg-card p-4 shadow-soft sm:rounded-[2rem] sm:p-5">
         <div>
@@ -220,7 +221,7 @@ export function MapFramer({ src, pic, crop, straight, pins, onDone, onCancel }: 
           </>
         )}
       </div>
-    </div>
+    </Overlay>
   );
 }
 

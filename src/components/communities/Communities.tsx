@@ -8,6 +8,7 @@ import {
   INVITE_REASONS, countsText, iconUrl, initials, inviteUrl, readPaste, shortAddress, voteText, type InviteInfo,
 } from '@/lib/communities';
 import { lookOf, useCommunities, type CommunitiesData, type Community, type Look } from './useCommunities';
+import { Overlay } from '@/components/Overlay';
 
 // Communities on a game's home (docs/blocks/discord.md, part 2): the Discord servers and other
 // places players gather, best first. A Discord server shows Discord's own name, icon and counts;
@@ -21,7 +22,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <Overlay onClose={onClose}>
       <div role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-2 pt-5">
@@ -30,7 +31,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
         </div>
         <div className="min-h-0 overflow-y-auto px-5 pb-5">{children}</div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 

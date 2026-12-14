@@ -40,7 +40,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${rubik.variable} ${pixel.variable} ${fantasy.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <GamesProvider games={games}>
-        {children}
+        {/* The page, sealed in its own layer, so nothing in it can rise above a sheet (CLAUDE.md, "Layers"). */}
+        <div className="page-layer">{children}</div>
         {/* The one video player, so a video keeps playing while you scroll or change Pages. */}
         <VideoDock />
         {/* Offline reading for the phone app (public/sw.js). */}

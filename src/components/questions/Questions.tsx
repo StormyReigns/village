@@ -10,6 +10,7 @@ import { TINT } from '@/components/app/tint';
 import { rank } from '@/lib/search';
 import { answerHref, oldestFirst, openFor, openOn, similarQuestions, waitingOn, wantCount } from '@/lib/questions';
 import { readUnsentQuestion, saveUnsentQuestion, useQuestions, type LiveQuestion, type QuestionsData, type UnsentQuestion } from './useQuestions';
+import { Overlay } from '@/components/Overlay';
 
 // Questions in the game app (docs/blocks/questions.md): the slim bar under every Page's title,
 // the Page's questions in a sheet, the Ask sheet, and every open question on the Guides Page.
@@ -41,7 +42,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <Overlay onClose={onClose}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-2 pt-5">
@@ -50,7 +51,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
         </div>
         <div className="min-h-0 overflow-y-auto px-5 pb-5">{children}</div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 

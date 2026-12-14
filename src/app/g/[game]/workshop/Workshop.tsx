@@ -71,6 +71,7 @@ import { CommunityQueue } from '@/components/communities/CommunityQueue';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
 import type { ViewSettingMeta } from '@/components/useViewSetting';
+import { Overlay } from '@/components/Overlay';
 
 type Sort = 'standouts' | 'new' | 'needs' | 'shipped';
 const SORTS: { key: Sort; label: string }[] = [
@@ -1010,7 +1011,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <Overlay onClose={onClose}>
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
         className="rise max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-[2rem] bg-card p-4 shadow-soft outline-none sm:rounded-[2rem] sm:p-5">
         <div className="mb-2 flex justify-end">
@@ -1018,7 +1019,7 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
         </div>
         {children}
       </div>
-    </div>
+    </Overlay>
   );
 }
 

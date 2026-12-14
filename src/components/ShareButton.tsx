@@ -6,6 +6,7 @@ import { Tip } from './Tip';
 import { SkinPortal } from './SkinPortal';
 import { cardImagePath } from '@/lib/share-version';
 import type { CaptureFooter } from '@/components/capture/capture';
+import { useScrollLock } from './Overlay';
 
 /** Where a share path's picture footer comes from: /g/a/b/c?v=x → /api/share-footer/a/b/c. */
 const footerPath = (path: string) => cardImagePath(path)?.replace(/^\/og\//, '/api/share-footer/').replace(/\?.*$/, '') ?? null;
@@ -64,6 +65,7 @@ export function ShareButton({ path, title, what, className = '', quiet = false }
   // On a phone the menu is a sheet over the whole page, drawn outside the card: a card that slides (a map
   // place's sheet) would otherwise carry it along, out of view.
   const [sheet, setSheet] = useState(false);
+  useScrollLock(open && sheet);
   const menuBox = useRef<HTMLDivElement>(null);
   const footer = useRef<Promise<CaptureFooter> | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -158,7 +160,7 @@ export function ShareButton({ path, title, what, className = '', quiet = false }
       {open && menu && (() => {
         const list = (
           <div ref={menuBox} role="dialog" aria-label={`Share ${title}`}
-            className={'pop rise bg-card text-ink ' + (sheet ? 'fixed inset-x-0 bottom-0 z-[97] rounded-t-[2rem] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]' : 'absolute right-0 z-50 w-72 rounded-2xl p-2 ' + (up ? 'bottom-10' : 'top-10'))}>
+            className={'pop rise bg-card text-ink ' + (sheet ? 'fixed inset-x-0 bottom-0 z-(--z-sheet) rounded-t-[2rem] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]' : 'absolute right-0 z-50 w-72 rounded-2xl p-2 ' + (up ? 'bottom-10' : 'top-10'))}>
             <div className={'flex items-start gap-2 px-3 pb-1 ' + (sheet ? 'pt-1' : 'pt-2')}>
               <p className="min-w-0 flex-1 truncate font-display text-lg leading-tight">Share {title}</p>
               <button type="button" onClick={() => setOpen(false)} className={'grid size-8 shrink-0 place-items-center rounded-full bg-card-2' + (sheet ? '' : ' hidden')} aria-label="Close"><X size={16} aria-hidden="true" /></button>
@@ -173,10 +175,10 @@ export function ShareButton({ path, title, what, className = '', quiet = false }
             </button>
           </div>
         );
-        return sheet ? <SkinPortal><div className="fixed inset-0 z-[96] bg-ink/30" aria-hidden="true" onClick={() => setOpen(false)} />{list}</SkinPortal> : list;
+        return sheet ? <SkinPortal><div className="fixed inset-0 z-(--z-sheet) bg-ink/30" aria-hidden="true" onClick={() => setOpen(false)} />{list}</SkinPortal> : list;
       })()}
       {/* Drawn over the whole page, so a card or sheet around the button can't clip or move it. */}
-      {toast && <SkinPortal><span role="status" className={'pop fixed bottom-24 left-1/2 z-[95] w-max max-w-[min(90vw,32rem)] -translate-x-1/2 rounded-2xl px-4 py-2 text-center text-sm font-bold text-white shadow-lg sm:bottom-8 ' + (toast.startsWith('!') ? 'bg-berry' : 'bg-ink')}>{toast.replace(/^!/, '')}</span></SkinPortal>}
+      {toast && <SkinPortal><span role="status" className={'pop fixed bottom-24 left-1/2 z-(--z-toast) w-max max-w-[min(90vw,32rem)] -translate-x-1/2 rounded-2xl px-4 py-2 text-center text-sm font-bold text-white shadow-lg sm:bottom-8 ' + (toast.startsWith('!') ? 'bg-berry' : 'bg-ink')}>{toast.replace(/^!/, '')}</span></SkinPortal>}
     </div>
   );
 }

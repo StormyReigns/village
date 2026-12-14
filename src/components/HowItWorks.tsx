@@ -5,6 +5,7 @@ import { CalendarDays, CircleHelp, Hammer, PencilLine, Users, X } from 'lucide-r
 import { MarketDay } from './Countdown';
 import { Tip } from './Tip';
 import { Piece } from './Piece';
+import { Overlay } from '@/components/Overlay';
 
 // How a fix reaches the app, in plain words. Opened from the Market Day pill and from the
 // Workshop's "How it works" button, so newcomers can always find the answer.
@@ -60,7 +61,7 @@ function Sheet({ onClose, children }: { onClose: () => void; children: React.Rea
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <Overlay onClose={onClose}>
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="How it works" onClick={(e) => e.stopPropagation()}
         className="rise max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[2rem] bg-card p-5 shadow-soft outline-none sm:rounded-[2rem] sm:p-6">
         <div className="flex justify-end">
@@ -68,7 +69,7 @@ function Sheet({ onClose, children }: { onClose: () => void; children: React.Rea
         </div>
         {children}
       </div>
-    </div>
+    </Overlay>
   );
 }
 

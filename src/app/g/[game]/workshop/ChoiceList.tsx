@@ -6,6 +6,7 @@ import type { Choice } from '@/data/pages';
 import { choicesOf } from '@/lib/fields';
 import { SYMBOLS } from '@/lib/block-types';
 import { BlockIcon } from '@/components/Icon';
+import { Overlay } from '@/components/Overlay';
 
 interface Row { id: number; name: string; about: string; was: string; rewards: { at: string; what: string }[]; every: string; makes: string; also: string[]; symbol: string }
 
@@ -90,7 +91,7 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
   const setReward = (r: Row, i: number, p: Partial<{ at: string; what: string }>) => patch(r.id, { rewards: r.rewards.map((x, j) => (j === i ? { ...x, ...p } : x)) });
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={`Choices for ${label}`}>
+    <Overlay className="flex justify-end" role="dialog" aria-modal="true" aria-label={`Choices for ${label}`}>
       <button type="button" aria-label="Close without changes" onClick={onClose} className="absolute inset-0 bg-ink/30" />
       <div className="slide-in relative flex h-full w-full max-w-md flex-col bg-card shadow-2xl">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
@@ -205,6 +206,6 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
           <p className="text-xs text-muted">Done keeps the list in this setup; Save setup puts it in the app.{rows.length === 0 ? ' With no choices, builders can type anything, as before.' : ''}</p>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

@@ -142,13 +142,25 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - **Tooltips** (standard from 2026-12-12): only `Tip` (`src/components/Tip.tsx`), never a `title` attribute.
   One style (`.tip` in globals.css, restyled per skin), hover with a mouse, tap on touch, closes on Escape
   or a tap elsewhere, placed beside what it describes. `bare` adds no box around the trigger.
+- **Layers** (standard from 2026-12-14): one z-index scale, CSS variables in globals.css: page (`--z-page`) < sticky
+  header (`--z-sticky`) < tray (`--z-tray`) < video dock (`--z-dock`) < sheet/modal (`--z-sheet`) < tooltip and
+  small menu (`--z-pop`) < toast (`--z-toast`); in Tailwind, `z-(--z-sheet)`. Never a bare number like `z-[90]`.
+  Everything a route draws sits in `.page-layer` (layout.tsx), sealed (isolation), so nothing in the page (a gem's
+  tilt or blur, a sticky header) can rise above a sheet. Every sheet and modal is an `Overlay`
+  (`src/components/Overlay.tsx`): drawn at the end of <body> in the opener's skin, the page dimmed behind and held
+  still (`useScrollLock`, which pins the body so it works on iPhone Safari, and puts the scroll back on close), and a
+  tap on the dim closes it. The sheet inside stops its own clicks (`onClick={(e) => e.stopPropagation()}`). One
+  exception: the Workshop's editor (`EditorShell`) stays in the page (a column on computers, a modal on phones) so a
+  resize never loses unsaved work; it still holds the page still. 3D effects (the gems' tilt) only with a mouse.
 - **Editable** (standard from 2026-12-12): anything a player can change has a dashed edge and a faint pattern of
   little hammers and wrenches along 45° stripes (Matt, 2026-12-13; replaces the diagonal hatch), both stronger on
   hover and focus (globals.css). The pattern is each skin's --muted at 12% (16% on hover), drawn per skin: solid
   tools in Clean, 8x8 pixel-art tools in Pixel, engraved outlines in Fantasy. It's made by
   `node scripts/build-tool-pattern.mjs` into `src/app/tool-pattern.css` (`--edit-tools`): rerun it after
-  changing a skin's --muted or adding a skin. Typing boxes get it by themselves; a region edited by tapping
-  takes the `editable` class (the Party plan, your own tier list). Search and filter boxes don't (a
+  changing a skin's --muted or adding a skin. It means community-editable content only (Matt, 2026-12-14), never
+  an ordinary form field (signing in, your profile, a report, pasting a link): typing boxes in the Workshop's
+  editors (`.workbench`) get it by themselves; a region edited by tapping takes the `editable` class (the Party
+  plan, your own tier list). Search and filter boxes don't (a
   `bg-transparent` box in a pill, or `data-find`), nor anything only clickable.
 
 ## Commands and folders

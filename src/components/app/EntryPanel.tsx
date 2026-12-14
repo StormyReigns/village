@@ -24,6 +24,7 @@ import { LinkChip, LinkRow, useBlockLinks } from './EntryLinks';
 import { BuiltByLine } from '@/components/BuilderName';
 import { useBuilders } from './EntryBuiltBy';
 import type { Credit } from '@/lib/just-built';
+import { Overlay } from '@/components/Overlay';
 
 interface OpenFix { id: string; theory: boolean; text: string; who: string }
 type Profile = { display_name?: string; username?: string } | null;
@@ -164,7 +165,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   }, [prev, next, onGo, onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <Overlay onClose={onClose} className="flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
       <div ref={box} data-capture tabIndex={-1} role="dialog" aria-modal="true" aria-label={entry.name} onClick={(e) => e.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
         <div data-capture-hide className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
@@ -236,7 +237,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
           </Tip>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 

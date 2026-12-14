@@ -25,6 +25,7 @@ import { reportReason, useReasons, useTierList } from './useTierList';
 import { useViewSetting } from '@/components/useViewSetting';
 import { Tip } from '@/components/Tip';
 import { useTrayDrag } from '@/components/useTrayDrag';
+import { Overlay } from '@/components/Overlay';
 
 type Tab = 'community' | 'mine';
 
@@ -234,7 +235,7 @@ function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId
     return () => window.removeEventListener('keydown', esc);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <Overlay onClose={onClose}>
       <div role="dialog" data-capture aria-modal="true" aria-label={`${e.name} in the community tiers`} onClick={(ev) => ev.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-2 pt-5">
@@ -268,7 +269,7 @@ function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId
           <button data-capture-hide type="button" onClick={onCard} className="justify-self-start rounded-full px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Open {e.name}</button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -322,7 +323,7 @@ function TierSheet({ t, i, tiers, shown, counts, ranked, color, title, onPick, o
     .filter((r) => r.n > 0)
     .sort((a, b) => b.n - a.n || b.n / (b.total || 1) - a.n / (a.total || 1) || a.e.name.localeCompare(b.e.name));
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <Overlay onClose={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`${t.label} tier in the community’s ${title} list`} onClick={(ev) => ev.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-3 pt-5">
@@ -356,7 +357,7 @@ function TierSheet({ t, i, tiers, shown, counts, ranked, color, title, onPick, o
           )}
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -685,7 +686,7 @@ function MineView({ title, tiers, shown, data, community, color, ranked, block, 
           board is on screen. Drag its handle to make it taller or shorter. Its top row never
           changes shape: what's picked, then the tier buttons and three small tools. */}
       {(inView || pickedEntry) && (
-        <div data-tier="" className="fixed inset-x-0 z-40 px-2 lg:px-0" style={trayPlace}
+        <div data-tier="" className="fixed inset-x-0 z-(--z-tray) px-2 lg:px-0" style={trayPlace}
           onClick={(ev) => { if (picked && pickedTier && !(ev.target as HTMLElement).closest('[data-id],button,input')) drop(null); }}>
           <div data-tray className={'rise mx-auto flex max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-card shadow-[0_-10px_30px_rgba(21,23,28,0.18)] ring-1 transition-colors lg:max-w-none ' + (over === '' ? 'ring-2 ring-signal' : 'ring-line')}
             style={{ height: trayHeight }}>

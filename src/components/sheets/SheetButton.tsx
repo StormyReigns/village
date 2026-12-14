@@ -10,6 +10,7 @@ import { Tip } from '@/components/Tip';
 import type { BlockContext } from '@/components/app/blockParts';
 import { aboutRows, blockSheet, fileName, spoilerCount, toCsv, toTsv } from '@/lib/sheets';
 import { xlsx } from '@/lib/xlsx';
+import { Overlay } from '@/components/Overlay';
 
 // "Download as a sheet" in a Block's header (docs/blocks/spreadsheets.md): Excel, CSV, or rows
 // copied to paste straight into Excel or Google Sheets. Made here in the browser from the Block
@@ -45,6 +46,9 @@ function copyOld(text: string) {
 export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const gameName = useGame(ctx.gameId)?.shortTitle ?? ctx.gameId;
   const [open, setOpen] = useState(false);
+  // On a phone the menu is a sheet over the whole page (an Overlay); on a computer a small menu under the button.
+  const [phone, setPhone] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
   const [spoilers, setSpoilers] = useState(ctx.spoilers);
   const [done, setDone] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -61,7 +65,7 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
 
   // Opening starts from the page's spoiler choice, with no message.
   const toggle = () => {
-    if (!open) { setSpoilers(ctx.spoilers); setDone(null); }
+    if (!open) { setSpoilers(ctx.spoilers); setDone(null); setPhone(window.matchMedia('(max-width: 639px)').matches); }
     setOpen(!open);
   };
 
@@ -69,7 +73,7 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    const onDown = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const onDown = (e: PointerEvent) => { const at = e.target as Node; if (box.current && !box.current.contains(at) && !menu.current?.contains(at)) setOpen(false); };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onDown);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown); };
@@ -115,16 +119,15 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
     </button>
   );
   const choice = 'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-card-2 focus-visible:bg-card-2';
+  // On a phone: from the bottom, over the dimmed page, which holds still; a tap on it closes the menu.
+  const wrap = (list: React.ReactNode) => (phone ? <Overlay onClose={() => setOpen(false)} className="bg-ink/30">{list}</Overlay> : list);
   return (
     <div ref={box} data-capture-hide className="relative shrink-0">
       {/* No tooltip while the menu is open: it would sit over the menu's title. */}
       {open ? trigger : <Tip text={`Download ${block.title} as a spreadsheet`}>{trigger}</Tip>}
-      {open && (
-        <>
-          {/* On a phone the menu is a sheet from the bottom over a dimmed page. */}
-          <div className="fixed inset-0 z-40 bg-ink/30 sm:hidden" aria-hidden="true" onClick={() => setOpen(false)} />
-          <div role="dialog" aria-label={`Download ${block.title}`}
-            className="pop rise fixed inset-x-0 bottom-0 z-50 rounded-t-[2rem] bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-10 sm:w-80 sm:rounded-2xl sm:p-2">
+      {open && wrap(
+          <div ref={menu} role="dialog" aria-label={`Download ${block.title}`} onClick={phone ? (e) => e.stopPropagation() : undefined}
+            className="pop rise fixed inset-x-0 bottom-0 z-(--z-pop) rounded-t-[2rem] bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-10 sm:w-80 sm:rounded-2xl sm:p-2">
             <div className="flex items-start gap-2 px-3 pb-1 pt-1 sm:pt-2">
               <div className="min-w-0 flex-1">
                 <p className="font-display text-lg leading-tight">Download {block.title}</p>
@@ -162,7 +165,6 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
               Made by the community, shared under CC BY-SA. Reuse it freely and credit Village.
             </p>
           </div>
-        </>
       )}
     </div>
   );

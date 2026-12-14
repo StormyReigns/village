@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Check, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Link2, X } from 'lucide-react';
+import { Overlay } from '@/components/Overlay';
 
 /**
  * A chat picture opened over the page, outside the chat: large on a dark backdrop, with who
@@ -80,9 +80,9 @@ export function Lightbox({ pictures, start, by, when, messageLink, onClose }: {
 
   // Solid buttons, so they stand out on any backdrop (the black chat behind it on phones).
   const tool = 'inline-flex items-center gap-1.5 rounded-full bg-card px-3.5 py-2 text-sm font-bold text-ink shadow-soft ring-1 ring-line hover:ring-2 hover:ring-signal';
-  return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={`Picture shared by ${by}`} onClick={onClose}
-      className="fixed inset-0 z-[90] flex flex-col bg-ink/95 text-paper backdrop-blur-sm">
+  return (
+    <Overlay role="dialog" aria-modal="true" aria-label={`Picture shared by ${by}`} onClose={onClose}
+      className="flex flex-col bg-ink/95 text-paper backdrop-blur-sm">
       <div className="flex items-center gap-3 px-4 py-3" onClick={(e) => e.stopPropagation()}>
         <p className="min-w-0 flex-1 truncate text-sm"><b>{by}</b> <span className="opacity-70">· {when}{many ? ` · ${at + 1} of ${pictures.length}` : ''}</span></p>
         <button ref={close} type="button" onClick={onClose} aria-label="Close" className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-ink shadow-soft hover:ring-2 hover:ring-signal">
@@ -119,7 +119,6 @@ export function Lightbox({ pictures, start, by, when, messageLink, onClose }: {
         <a href={pic.url} target="_blank" rel="noopener noreferrer" className={tool}><ExternalLink size={16} aria-hidden="true" /> Open full size</a>
         {error && <p role="status" className="basis-full text-center text-sm text-signal">{error}</p>}
       </div>
-    </div>,
-    document.body,
+    </Overlay>
   );
 }

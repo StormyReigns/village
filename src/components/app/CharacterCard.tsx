@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Check, Clock, EyeOff, MapPin, Pencil, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
-import { SkinPortal } from '@/components/SkinPortal';
 import { SourceLines, SymbolList } from '@/components/GameSymbol';
 import { wordColor } from '@/lib/skins';
 import { BlockIcon } from '@/components/Icon';
@@ -27,6 +26,7 @@ import { PartyMark } from '@/components/planner/PartyMark';
 import { ClassFit } from '@/components/classes/ClassFit';
 import { groupOrder } from '@/lib/items';
 import { Tip } from '@/components/Tip';
+import { Overlay } from '@/components/Overlay';
 
 /**
  * Set by the Characters Block: tapping a tag on a card (a group, a class, Playable or NPC)
@@ -487,9 +487,7 @@ function HeatMap({ label, defs, entry, among, block, color, sort, pinLabel, onSo
   // characters, and a sideways drag across the table must only scroll the table.
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
-    <SkinPortal>
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}
-      onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} onPointerCancel={stop}>
+    <Overlay onClose={onClose} onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} onPointerCancel={stop}>
       <div role="dialog" aria-modal="true" aria-label={`${label}: everyone`} onClick={(e) => e.stopPropagation()}
         className="rise flex max-h-[85vh] w-full max-w-3xl flex-col gap-3 rounded-t-[2rem] bg-card p-4 shadow-soft sm:rounded-[2rem] sm:p-5">
         <div className="flex items-center gap-3">
@@ -501,7 +499,6 @@ function HeatMap({ label, defs, entry, among, block, color, sort, pinLabel, onSo
             onOpen={(e) => { onClose(); if (e.name !== entry.name) onGo?.(e); }} />
         </div>
       </div>
-    </div>
-    </SkinPortal>
+    </Overlay>
   );
 }

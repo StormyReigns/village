@@ -11,6 +11,7 @@ import { useTicks } from './entries';
 import type { BlockContext } from './Blocks';
 import { PictureMap, clearKey } from '@/components/world/PictureMap';
 import { mapOf } from '@/lib/world-map';
+import { Overlay } from '@/components/Overlay';
 
 // The "map" look for a Collection: places grouped by region (the Block's first filter) and
 // drawn as a map of region tiles. Mark places cleared as you go, and the tiles fill in.
@@ -120,7 +121,7 @@ export function RegionSheet({ region, block, ctx, onClose, onOpenPlace }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <Overlay onClose={onClose}>
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={region.label} onClick={(e) => e.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
         <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
@@ -180,6 +181,6 @@ export function RegionSheet({ region, block, ctx, onClose, onOpenPlace }: {
           </Link>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

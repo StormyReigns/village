@@ -23,6 +23,7 @@ import { FilterChip, HiddenNote, useBlockSearch, useVisible, type BlockContext }
 import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { wordColor } from '@/lib/skins';
 import { useViewSetting } from '@/components/useViewSetting';
+import { Overlay } from '@/components/Overlay';
 
 /** What a guide card needs from its Block (a Workshop sample has no entries or id). */
 type GuideBlock = Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'type' | 'fields' | 'symbols' | 'filters' | 'entries'>>;
@@ -443,11 +444,11 @@ function Picture({ src, onClose }: { src: string; onClose: () => void }) {
     return () => window.removeEventListener('keydown', esc);
   }, [onClose]);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Picture" onClick={onClose} className="fixed inset-0 z-50 grid place-items-center bg-ink/80 p-4">
+    <Overlay role="dialog" aria-modal="true" aria-label="Picture" onClose={onClose} className="grid place-items-center bg-ink/80 p-4">
       {/* eslint-disable-next-line @next/next/no-img-element -- a builder's picture from our own storage, any size */}
       <img src={src} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full rounded-xl object-contain" />
       <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-card text-ink"><X size={18} aria-hidden="true" /></button>
-    </div>
+    </Overlay>
   );
 }
 

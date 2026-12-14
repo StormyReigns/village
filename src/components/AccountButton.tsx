@@ -10,6 +10,7 @@ import { ModPowers, ViewAsReminder } from './ModPowers';
 import { SignInForm } from './SignInForm';
 import { Avatar } from './Avatar';
 import { InboxBell } from './Inbox';
+import { Overlay } from './Overlay';
 
 /**
  * "Sign in" when signed out; your avatar with a small menu when signed in. Moderators find their
@@ -55,16 +56,16 @@ function Account({ villager, quiet, dark, powers }: { villager: Villager | null 
       <>
         <button onClick={signIn} className={quiet ? 'shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-sm font-bold ' + (dark ? 'text-white/85 hover:text-white' : 'text-muted hover:text-ink') : 'btn-primary rounded-full px-4 py-2 text-sm font-bold'}>Sign in</button>
         {open && (
-          <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={() => setOpen(false)}>
+          <Overlay onClose={() => setOpen(false)}>
             <div role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}
-              className="rise w-full max-w-md rounded-t-[2rem] bg-card p-6 shadow-soft sm:rounded-[2rem]">
+              className="rise w-full max-w-md rounded-t-[2rem] bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-soft sm:rounded-[2rem] sm:pb-6">
               <div className="mb-4 flex items-center gap-3">
                 <h2 className="font-display text-2xl">Join the village</h2>
                 <button onClick={() => setOpen(false)} className="ml-auto grid size-9 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
               </div>
               <SignInForm next={path} />
             </div>
-          </div>
+          </Overlay>
         )}
       </>
     );

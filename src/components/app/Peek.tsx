@@ -12,6 +12,7 @@ import { clearKey } from '@/components/world/PictureMap';
 import { onRoute, rememberEntry } from './entries';
 import { peekEntry, type Peeked } from './peek-action';
 import { Tip } from '@/components/Tip';
+import { Overlay } from '@/components/Overlay';
 
 // Pop-ups never switch Pages (Matt, 2026-11-17). A link to an entry, inside a card or a pop-up,
 // opens that entry in a pop-up on top, even when it lives on another Page. Closing it (X, Esc,
@@ -113,9 +114,9 @@ export function PeekProvider({ gameId, page, route, routes, spoilers, children }
       {shown && <PeekPanel peeked={shown} gameId={gameId} route={route} routes={routes} spoilers={spoilers} local={Boolean(local)}
         onGo={(e) => set(`${shown.page.id}/${shown.block.id}.${e.id}`, 'replace')} onClose={close} />}
       {loading && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={close}>
+        <Overlay onClose={close}>
           <div role="status" aria-label="Opening" className="h-72 w-full max-w-lg animate-pulse rounded-t-[2rem] bg-card sm:rounded-[2rem]" />
-        </div>
+        </Overlay>
       )}
     </PeekContext.Provider>
   );

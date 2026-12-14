@@ -6,6 +6,7 @@ import { SheetHandle, useBeside, useSheetSize, useWideBox } from './split';
 import { Resizer } from './chat/Resizer';
 import { useStored } from '@/components/useStored';
 import { Tip } from '@/components/Tip';
+import { useScrollLock } from '@/components/Overlay';
 
 /** The width a preview is drawn at before it's shrunk to fit its column. On a wide screen the app's Blocks
  *  use their roomier sm: sizes, which need about 430px; a phone shows the narrower ones. */
@@ -78,6 +79,9 @@ export function EditorShell({ label, title, titleExtra, actions, note, onClose, 
   const [asking, setAsking] = useState(false);
   const wide = useWideBox(dialog);
   const beside = useBeside();
+  // On phones and tablets it's a modal over the Workshop: hold the page behind still (CLAUDE.md, "Layers"). It stays
+  // in the page rather than a portal, so a resize past the wide layout (where it's a column) never loses unsaved work.
+  useScrollLock(!beside);
   const chat = useContext(EditorChat);
   useEffect(() => { dialog.current?.focus({ preventScroll: true }); }, []);
   const close = () => (dirty ? setAsking(true) : onClose());

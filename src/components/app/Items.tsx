@@ -7,7 +7,6 @@ import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
 import { BlockIcon } from '@/components/Icon';
 import { Tip } from '@/components/Tip';
-import { SkinPortal } from '@/components/SkinPortal';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip } from '@/components/ViewSelect';
 import { SourceBadge, SourceLines, SymbolBadge, SymbolPill, sourceFieldOf, symbolFieldOf, useGameSymbols } from '@/components/GameSymbol';
@@ -23,6 +22,7 @@ import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
 import { HiddenNote, OpenPanel, useBlockSearch, useOpenBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
+import { Overlay } from '@/components/Overlay';
 
 // The Items Block (docs/blocks/items.md, the 2026-12-13 redesign). Players open it between fights to decide what
 // to buy, what to go after and who to equip, mostly on a phone. Items sit in sections by their type (the Block's
@@ -606,9 +606,8 @@ function Sheet({ title, onClose, children, footer }: { title: string; onClose: (
     return () => window.removeEventListener('keydown', key);
   }, [onClose]);
   return (
-    <SkinPortal>
-      <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center" onClick={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}>
-        <div ref={box} role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[86dvh] w-full max-w-md flex-col rounded-t-3xl bg-card text-ink shadow-2xl sm:rounded-3xl">
+    <Overlay onClose={onClose} className="flex items-end justify-center bg-ink/40 sm:items-center">
+        <div ref={box} role="dialog" aria-modal="true" aria-label={title} onClick={(ev) => ev.stopPropagation()} className="flex max-h-[86dvh] w-full max-w-md flex-col rounded-t-3xl bg-card text-ink shadow-2xl sm:rounded-3xl">
           <div className="flex items-center gap-2 px-4 pb-1 pt-3">
             <h2 className="flex-1 font-display text-lg">{title}</h2>
             <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full hover:bg-card-2"><X size={18} aria-hidden="true" /></button>
@@ -616,8 +615,7 @@ function Sheet({ title, onClose, children, footer }: { title: string; onClose: (
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">{children}</div>
           {footer && <div className="flex items-center gap-2 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
         </div>
-      </div>
-    </SkinPortal>
+    </Overlay>
   );
 }
 

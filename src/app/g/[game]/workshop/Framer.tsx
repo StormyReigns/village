@@ -5,6 +5,7 @@ import { RotateCcw, RotateCw } from 'lucide-react';
 import { Piece, PIXEL_MASKS } from '@/components/Piece';
 import { PIECE_MASK, PIECE_VIEWBOX as V } from '@/lib/piece';
 import { CENTERED, CONTAIN_ZOOM, cleanFrame, dragFrame, frameStyle, type Frame } from '@/lib/framing';
+import { Overlay } from '@/components/Overlay';
 
 // Framing a picture (docs/workshop.md, "Framing a picture"): after an upload, or from "Adjust framing",
 // the picture is shown in the entry's own shape, in the page's skin, with the rest of it faint around
@@ -92,7 +93,7 @@ export function Framer({ src, frame, color, name, onDone, onCancel }: {
   const reset = () => f && setF({ ...CENTERED, ar: f.ar });
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center sm:p-6" onClick={onCancel}>
+    <Overlay onClose={onCancel} className="flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center sm:p-6">
       <div role="dialog" aria-modal="true" aria-label={`Frame the picture for ${name || 'this entry'}`} onClick={(e) => e.stopPropagation()}
         className="rise grid max-h-[100dvh] w-full max-w-md gap-3 overflow-y-auto rounded-t-[2rem] bg-card p-4 shadow-soft sm:rounded-[2rem] sm:p-5">
         <div>
@@ -151,7 +152,7 @@ export function Framer({ src, frame, color, name, onDone, onCancel }: {
           <button type="button" disabled={!f} onClick={() => f && onDone(cleanFrame(f))} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50">Use this framing</button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 

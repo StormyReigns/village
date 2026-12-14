@@ -73,7 +73,7 @@ export function Popover({ anchor, open, onClose, align = 'end', label, children 
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
     <div ref={box} role="dialog" aria-label={label}
-      className="fixed z-[80] rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line"
+      className="fixed z-(--z-pop) rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line"
       style={at ? { top: at.top, left: at.left } : { top: 0, left: 0, visibility: 'hidden' }}>
       {children}
     </div>,

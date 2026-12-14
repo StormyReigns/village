@@ -7,6 +7,7 @@ import { PROFILE_CHANGED } from '@/components/ProfileDialog';
 import type { Villager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 import { AVATAR_BUCKET } from '@/lib/avatar';
+import { Overlay } from '@/components/Overlay';
 
 // Your profile picture, the way forums and chat apps do it: upload one and crop it to a circle,
 // go back to your Discord picture, or remove it and show your initials. Pictures are redrawn
@@ -159,7 +160,7 @@ function Cropper({ file, me, onClose, onSaved }: { file: File; me: Villager; onC
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <Overlay onClose={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Crop your picture" onClick={(e) => e.stopPropagation()}
         className="rise w-full max-w-md rounded-t-[2rem] bg-card p-6 text-ink shadow-soft sm:rounded-[2rem]">
         <div className="mb-4 flex items-center gap-3">
@@ -203,6 +204,6 @@ function Cropper({ file, me, onClose, onSaved }: { file: File; me: Villager; onC
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

@@ -12,6 +12,7 @@ import { fetchVideoInfo, useVideoInfo, useVideoInfos, useVideos, type LiveVideo 
 import { addSlot, play, removeSlot, setMode, stop, useDock } from './dock';
 import { wordColor } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
+import { Overlay } from '@/components/Overlay';
 
 // Videos on an entry (docs/blocks/videos.md). They play in YouTube's own privacy-enhanced
 // player, only after a tap, and every one says who made it, as YouTube says. Two sizes:
@@ -461,7 +462,7 @@ function AddVideo({ name, signedIn, already, onAdd, onClose }: {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
+    <Overlay onClose={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Add a video" onClick={(e) => e.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-2 pt-5">
@@ -515,6 +516,6 @@ function AddVideo({ name, signedIn, already, onAdd, onClose }: {
           </div>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

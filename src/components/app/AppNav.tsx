@@ -245,7 +245,7 @@ function TabBar({ home, pages, path, current }: { home: string; pages: NavPage[]
   const firstPaint = useSyncExternalStore(noChange, () => false, () => true);
 
   return (
-    <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] backdrop-blur lg:hidden">
+    <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-(--z-tray) border-t border-line bg-card/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] backdrop-blur lg:hidden">
       {/* While it loops, both edges fade (there's always more), and a seam stands where the loop
           joins, just before Home: a short upright line in the gap between two tabs, so as the row
           turns you can see where it starts over. Once every tab fits, the copies and the seam go. */}

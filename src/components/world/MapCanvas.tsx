@@ -11,6 +11,7 @@ import {
 } from '@/lib/world-map';
 import type { MapCrop, MapLabel, MapPinStyle, MapSpot, MapStraight, MapZone } from '@/data/pages';
 import { Tip } from '@/components/Tip';
+import { useScrollLock } from '@/components/Overlay';
 
 // A map picture in a frame that fits the Block it's in (docs/blocks/world.md, "Usable inside the
 // Block"): it opens showing the whole picture, never traps the page (on a phone one finger
@@ -121,6 +122,7 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
   const [size, setSize] = useState<Size | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [full, setFull] = useState(false);
+  useScrollLock(full);
   const [hint, setHint] = useState<string | null>(null);
   const [tools, setTools] = useState(false);
   // The picture failed to load: say so (with Try again) instead of an empty box. `tries` reloads it.
@@ -392,7 +394,7 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
   const content = (
     // Full screen goes straight under <body>, so nothing on the page (a Block's animation, the
     // phone's tab bar) can sit over it or trap it.
-    <div className={full ? 'fixed inset-0 z-[80] flex flex-col bg-ink' : 'relative @container'}>
+    <div className={full ? 'overlay fixed inset-0 z-(--z-sheet) flex flex-col bg-ink' : 'relative @container'}>
       <div ref={frame} role="application" aria-label={alt} aria-roledescription="map"
         style={full || frameClass ? undefined : { height: `clamp(15rem, calc(100cqw * ${pic.h / pic.w}), min(66dvh, 40rem))` }}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}

@@ -10,6 +10,7 @@ import { ScrollRow } from '@/components/ScrollRow';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip } from '@/components/ViewSelect';
 import { Tip } from '@/components/Tip';
+import { SkinPortal } from '@/components/SkinPortal';
 
 const PAGE = 40;
 const pill = (on: boolean) => 'shrink-0 rounded-full px-3 py-1.5 text-sm font-bold ring-1 ' + (on ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink');
@@ -141,10 +142,10 @@ export function InboxPage() {
       )}
 
       {cleared && (
-        <div role="status" className="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm font-bold text-paper shadow-soft">
+        <SkinPortal><div role="status" className="fixed inset-x-0 bottom-6 z-(--z-toast) mx-auto flex w-fit items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm font-bold text-paper shadow-soft">
           Cleared
           <button onClick={cleared.undo} className="rounded-full px-2 py-0.5 text-signal underline">Undo</button>
-        </div>
+        </div></SkinPortal>
       )}
     </div>
   );
