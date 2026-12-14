@@ -105,3 +105,14 @@ test("Items: tap a column's name to sort by it, then worst first", async ({ page
   await expect(sword.getByRole('button', { name: 'Sort by Uses' })).toHaveCount(0);
   expect(errors, 'console errors on Items').toEqual([]);
 });
+
+test('Items: a short section (Gauntlet, 17) has search and filter too', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/items');
+  const block = page.locator('#weapons-and-magic');
+  await block.locator('[data-chips]').getByRole('button', { name: /^Gauntlet/ }).click();
+  const gauntlet = block.locator('section[aria-label="Gauntlet"]');
+  await expect(gauntlet.locator('button[aria-label="Sort and filter"]:visible')).toHaveCount(1);
+  await expect(gauntlet.getByRole('button', { name: 'Search Gauntlet' })).toBeVisible();
+  expect(errors, 'console errors on Items').toEqual([]);
+});

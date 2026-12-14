@@ -21,8 +21,9 @@ export function categoryView(items: Numbered[], defs: Stat[], pinned?: 'simple' 
   return items.some((e) => defs.some((d) => typeof e.stats?.[d.key] === 'number')) ? 'detailed' : 'simple';
 }
 
-/** Sections with fewer items than this have no search, sort or filter of their own (Matt, 2026-12-13). */
-export const CONTROLS_FROM = 20;
+/** A simple section's grid gets A to Z letters from this many items. (Search and filter are on every section since
+ *  Matt's 2026-12-13 review; this was once the line for those too.) */
+export const LETTERS_FROM = 20;
 
 /** The best value of a stat among a few items, or undefined when there's no clear best (all tied, or fewer than two). */
 export function bestValue(values: (number | undefined)[], better: 'high' | 'low'): number | undefined {

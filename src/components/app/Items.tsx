@@ -15,7 +15,7 @@ import { wordColor } from '@/lib/skins';
 import { closest, rank as rankSearch } from '@/lib/search';
 import { byStat, heatFill, statAbbr, statFacts } from '@/lib/stats';
 import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
-import { CONTROLS_FROM, azLetter, bestValue, categoryView, foldSmall, groupOrder, rowColumns } from '@/lib/items';
+import { LETTERS_FROM, azLetter, bestValue, categoryView, foldSmall, groupOrder, rowColumns } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { frameStyle } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
@@ -318,7 +318,8 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
   const [mode, setMode] = useViewSetting<'list' | 'table'>(`${id}:mode`, 'list');
   const [wide, setWide] = useState(false);
   const [sheet, setSheet] = useState(false);
-  const controls = items.length >= CONTROLS_FROM;
+  // A to Z letters only where a grid is long enough to need them.
+  const long = items.length >= LETTERS_FROM;
 
   const filtered = useMemo(() => items.filter((e) => {
     if (filters.sym.length && !symbolsOf(e, s).some((x) => filters.sym.includes(x.id))) return false;
@@ -342,7 +343,7 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
     <section data-section={name} aria-label={name} className="relative">
       <div data-mark={name} aria-hidden="true" />
       {/* One line, pinned under the chip row while the section scrolls past: the name and count, search and
-          filter for the section in view (20 items or more), and the columns' names, which sort. */}
+          filter for the section in view, and the columns' names, which sort. */}
       <div className={'sticky z-10 flex items-center gap-x-1 bg-card pb-1.5 pt-2.5 ' + (stuck ? 'shadow-[0_6px_10px_-8px_rgb(0_0_0/0.35)]' : '')}
         style={{ top: `calc(var(--items-top) + ${CHIPS_H})` }}>
         <h3 className="flex min-w-0 shrink items-center gap-1.5 font-display text-base leading-tight">
@@ -351,7 +352,9 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
           <span className="shrink-0 font-sans text-sm font-normal text-muted">{filtered.length < items.length ? `${filtered.length} of ${items.length}` : items.length}</span>
           {holds?.length ? <span className="min-w-0 truncate font-sans text-xs font-normal text-muted">· {holds.join(', ')}</span> : null}
         </h3>
-        {current && controls && (
+        {/* Search and filter on every section, shown for the one in view (Matt, 2026-12-13: a short section
+            without them looked broken). */}
+        {current && (
           <span className="flex shrink-0 items-center">
             <Tip bare text={`Search ${name}`}><button type="button" onClick={() => s.onSearch(name)} aria-label={`Search ${name}`} className="grid size-7 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
               <Search size={16} aria-hidden="true" />
@@ -391,7 +394,7 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
         ) : view === 'detailed' ? (
           <ul className="grid pb-2">{list.map((e) => <DetailRow key={e.id} e={e} among={items} s={s} cols={cols} sort={sort} onFilterSymbol={(id) => setFilters({ ...filters, sym: [id] })} />)}</ul>
         ) : (
-          <Grid list={list} s={s} letters={controls && sort === 'az'} />
+          <Grid list={list} s={s} letters={long && sort === 'az'} />
         )}
       </div>
       {sheet && (
