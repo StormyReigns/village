@@ -13,12 +13,13 @@ import { getApp } from '@/lib/app-data';
 import { recentBuilds, recentVideos } from '@/lib/home-data';
 import { foundingSpots, recentThanks } from '@/lib/credits-data';
 import { MarketDayThanks } from '@/components/home/MarketDayThanks';
-import { pageLinksOf, peekOf, peeksOf, shown, showcaseOf, type Peek } from '@/lib/home';
+import { gemPeeksOf, peekOf, shown, showcaseOf, type Peek } from '@/lib/home';
 import { shelfOf } from '@/lib/just-built';
 import { sharePath } from '@/data/pages/links';
 import { symbolFor } from '@/components/app/symbols';
 import { AllGames } from '@/components/home/AllGames';
-import { BlockShowcase, EveryKindOfGame, GameTile, HelpBuild, JustBuiltSquare, SectionHead, StartTile, WherePlayersAre } from '@/components/home/Square';
+import { BlockShowcase, EveryKindOfGame, HelpBuild, JustBuiltSquare, SectionHead, WherePlayersAre } from '@/components/home/Square';
+import { GameGem, StartGem } from '@/components/home/GameGem';
 
 // The village square, Village's front page. Who lands here, and what each finds first:
 //  - someone new, from a link or a friend: what Village is (the line on the banner), that their game is here
@@ -133,12 +134,13 @@ async function Square({ games }: { games: Game[] }) {
             action={<p className="text-sm text-muted">{games.length} {games.length === 1 ? 'game' : 'games'} so far, more on the way</p>}>
             Each game gets its own app, made and checked by the players who know it best. Look anything up, or add what you know.
           </SectionHead>
-          <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-10">
             {top.map((g) => {
               const pages = apps.find((a) => a.game.id === g.id)?.pages ?? [];
-              return <li key={g.id}><GameTile game={g} peeks={peeksOf(g, pages, symbolFor, 4)} pages={pageLinksOf(g, pages)} /></li>;
+              // A pool of its entries with pictures, for the gem to show at random.
+              return <li key={g.id}><GameGem game={g} peeks={gemPeeksOf(g, pages, symbolFor)} /></li>;
             })}
-            <li><StartTile /></li>
+            <li><StartGem /></li>
           </ul>
         </section>
         {games.length >= 6 && <AllGames games={games} />}

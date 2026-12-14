@@ -49,14 +49,21 @@ essay.
    the last game this device opened; `village:recent-games`, written by the game app's layout) and, while the box is
    empty, **Try** chips with the other games' names, each opening that game's app. The row keeps its height so nothing
    jumps when "Back to" fills in.
-3. **Pick your game**: a card per game (the five most popular), then **Your game next?** as a split-outline tile ("not
-   built yet"). Each card (Matt, 2026-12-12: "games look like games") starts with the game's **name and picture**: its
-   own cover or key art, else a tile in its theme color with its **full name**, never initials (`GamePicture`, also in
-   the search results and All games). Under it, four real entries from its app, one per Page, pictures first, as pieces
-   with names under them on the game's tint, each opening its entry. Then genre and platform, the next thing coming, the
-   first four Pages with their counts ("+4 more"), signs of life, **Open the app** and **Help build it**. Six games or
-   more add **All games** (A–Z or genre) under the grid. No game has a picture yet (2026-12-12): one goes in
-   `public/games/<id>/cover.webp` or the game's settings, and every card and result picks it up.
+3. **Pick your game**: a **gem** per game (the five most popular), then **Your game next?** as an empty gem in the
+   split outline ("not built yet"). Gems replaced the cards on 2026-12-13 (Matt; mockup: the "Game gems" canvas,
+   https://claude.ai/artifact/7TwG9MAHm6zywA95iGgs2N). `GameGem` (`src/components/home/GameGem.tsx`, styles under
+   "Game gems" in globals.css): a rounded square cut like a stone in the game's color (its hue in its shade), with a
+   faceted rim, a thick lower edge and a smooth face. On the face, Village's piece as a pale mark, and the app's entries
+   as pieces that rise out of a glow, hold, and dissolve upward, like a crystal ball: three at a time, each next one a
+   random entry in a random corner (four corners, so pieces never touch and the mark shows through the middle). They're
+   **dimmed** (darker and less colorful, Matt) so they sit inside the stone. The pool (`gemPeeksOf` in `src/lib/home.ts`,
+   tested) is the app's pictures from every Block, one Page at a time; an app with fewer than three pictures fills up
+   with its pieces' symbols or initials. A glint crosses every few seconds, a sparkle twinkles, and hovering tilts and
+   shines it. With reduced motion the pieces stand still. Under the gem, in ink: the short name, the full name, and what
+   the Start form asked (**Played on, Kind, Out, Look**). The whole tile opens the app; the Workshop is reached from the
+   app and from "Know a game? Help build its app" below. Two to a row on a phone, four on a computer. Six games or more
+   add **All games** (A–Z or genre) under the grid. A game's cover picture (`GamePicture`) still shows in the search
+   results and All games.
 4. **Just built**: the newest entries to reach every app, by day, each with "by <name>" linking to their profile. Hidden
    until something is published.
    Then **Market Day thanks** (docs/rewards.md, 2026-12-12): the builders of the last Market Day across every game, with

@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pageLinksOf, peeksOf, showcaseOf } from './home.ts';
+import { gemPeeksOf, pageLinksOf, peeksOf, showcaseOf } from './home.ts';
 import type { Block, Entry, Page } from '../data/pages/types.ts';
 
 const entry = (id: string, more: Partial<Entry> = {}): Entry => ({ id, name: id[0].toUpperCase() + id.slice(1), sections: [], categories: {}, ...more });
@@ -49,4 +49,14 @@ test('one card per kind of Block a game has; a Tier list shows what it ranks but
   assert.equal(tiers.count, 0);
   assert.deepEqual(tiers.pieces.map((p) => p.name), ['Bo', 'Ann']);
   assert.equal(tiers.href, '/g/g/units/tiers');
+});
+
+test('a gem shows pictures from every Block, one Page at a time, and fills up from the glance when there are few', () => {
+  const pictured = [
+    page('units', 'berry', [block('units', 'characters', [entry('ann', { icon: 'https://x/a.png' }), entry('bo', { icon: 'https://x/b.png' })])]),
+    page('items', 'sun', [block('items', 'items', [entry('sword')]), block('magic', 'items', [entry('fire', { icon: 'https://x/f.png' })])]),
+  ];
+  assert.deepEqual(gemPeeksOf(game, pictured, none).map((p) => p.name), ['Ann', 'Fire', 'Bo']);
+  // Only one picture in the app: the rest are its pieces with initials, no repeats.
+  assert.deepEqual(gemPeeksOf(game, pages, none, 4).map((p) => p.name), ['Bo', 'Sword', 'Recruiting', 'Ann']);
 });

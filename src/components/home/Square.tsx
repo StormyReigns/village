@@ -4,17 +4,14 @@ import { ArrowRight, Award, Hammer, MessageCircle, Plus, Share2, Megaphone, Play
 import type { Game } from '@/data/games';
 import type { Shade } from '@/lib/shades';
 import { shadeHex, shadeRadius, shadeTint } from '@/lib/shades';
-import type { PageLink, Peek, PieceLook, Showcase } from '@/lib/home';
+import type { Peek, PieceLook, Showcase } from '@/lib/home';
 import type { Drop } from '@/lib/just-built';
 import type { CreditedVideo } from '@/lib/home-data';
 import { thumbUrl } from '@/lib/videos';
 import { ROLE } from '@/lib/ranks';
 import { Piece } from '@/components/Piece';
-import { GamePicture } from './GamePicture';
 import { BlockIcon } from '@/components/Icon';
 import { ScrollRow } from '@/components/ScrollRow';
-import { Countdown } from '@/components/Countdown';
-import { GameActivity } from '@/components/GameActivity';
 import { Tip } from '@/components/Tip';
 import { HowItWorksButton } from '@/components/HowItWorks';
 import { BuilderName } from '@/components/BuilderName';
@@ -48,81 +45,7 @@ export function PeekPiece({ look, size }: { look: PieceLook; size: number }) {
 
 // ------------------------------------------------------------------------------------- the games
 
-/**
- * One game's app, as a card (Matt, 2026-12-12: "games look like games"): its name and picture at the top, four real
- * entries from its app under them, then its Pages, signs of life, and the two ways in.
- */
-export function GameTile({ game, peeks, pages }: { game: Game; peeks: Peek[]; pages: PageLink[] }) {
-  const field = shadeTint(game.hue, game.shade);
-  const shown = pages.slice(0, 4);
-  const more = pages.length - shown.length;
-  return (
-    <article className="surface lift flex h-full flex-col overflow-hidden rounded-3xl">
-      {/* The game's own picture, or its theme color with its full name; the name is the card's heading. */}
-      <Link href={`/g/${game.id}`} className="relative block">
-        <GamePicture game={game} name className="aspect-[16/7]" />
-        <span className="absolute right-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-bold" style={{ color: shadeHex(game.hue, game.shade) }}>
-          {game.status === 'prelaunch' ? <Countdown date={game.releaseDate} before="Out" after="Out now" /> : 'Live'}
-        </span>
-      </Link>
-      {peeks.length > 0 && (
-        // The app at a glance: real entries from its Pages, as pieces with their names under them,
-        // on the game's own tint (the same three levels as inside the app).
-        <ul className="grid grid-cols-4 gap-2 px-3 pb-3 pt-4 sm:px-4" style={{ background: field }} aria-label={`From the ${game.shortTitle} app`}>
-          {peeks.map((p) => (
-            <li key={p.key} className="min-w-0">
-              <Link href={p.href} className="group flex flex-col items-center gap-1.5 text-center">
-                <span className="transition-transform group-hover:-translate-y-0.5"><PeekPiece look={p} size={52} /></span>
-                <span className="w-full truncate text-xs font-bold text-ink">{p.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <p className="text-sm text-muted">{game.genre} · {game.platform}</p>
-        {game.next && <p className="mt-1.5 text-sm">{game.next}</p>}
-        {shown.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={`${game.shortTitle} Pages`}>
-            {shown.map((p) => (
-              <li key={p.id}>
-                <Link href={p.href} className="inline-flex items-center gap-1.5 rounded-full bg-card-2 px-2.5 py-1 text-sm font-bold ring-1 ring-transparent hover:ring-line">
-                  <span style={{ color: p.color }}><BlockIcon name={p.icon} size={14} strokeWidth={2.4} /></span>
-                  {p.title}
-                  {p.count > 0 && <span className="font-normal text-muted">{p.count}</span>}
-                </Link>
-              </li>
-            ))}
-            {more > 0 && (
-              <li><Link href={`/g/${game.id}`} className="inline-flex rounded-full px-2 py-1 text-sm font-bold text-muted hover:text-ink">+{more} more</Link></li>
-            )}
-          </ul>
-        )}
-        <GameActivity gameId={game.id} />
-        <div className="mt-auto flex flex-wrap gap-2 pt-4">
-          <Link href={`/g/${game.id}`} className="btn-primary rounded-full px-4 py-2 text-sm font-bold">Open the app</Link>
-          <Tip text="The Workshop is where players build and fix this app together. No skills needed, just know the game">
-            <Link href={`/g/${game.id}/workshop`} className="btn-quiet inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">
-              <Hammer size={15} className="text-leaf" aria-hidden="true" /> Help build it
-            </Link>
-          </Tip>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-/** A game that isn't here yet: any Builder can start it (docs/games.md). Its piece is the split outline, "not built yet". */
-export function StartTile() {
-  return (
-    <Link href="/start" className="surface lift flex h-full min-h-56 flex-col items-center justify-center gap-3 rounded-3xl p-6 text-center">
-      <Piece size={72} outline><Plus size={20} strokeWidth={2.6} aria-hidden="true" /></Piece>
-      <span className="font-display text-xl leading-tight">Your game next?</span>
-      <span className="max-w-64 text-sm text-muted">Start it. Its Workshop opens right away, and it joins this page once players vote for it.</span>
-      <span className="mt-1 inline-flex items-center gap-1 text-sm font-bold">Start a game <ArrowRight size={15} aria-hidden="true" /></span>
-    </Link>
-  );
-}
+// The game cards are gems now: src/components/home/GameGem.tsx.
 
 // ----------------------------------------------------------------------------------- just built
 
