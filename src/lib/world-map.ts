@@ -419,7 +419,7 @@ export const mapColor = (c: MapColor | undefined, fallback: MapColor = 'black') 
 /** Light colors get dark edges and halos, the rest white ones, so they read on any picture. */
 export const isLightColor = (c: MapColor | undefined) => Boolean(c && MAP_PALETTE[c]?.light);
 
-export const LABEL_MAX = 60, LABELS_MAX = 200, ZONES_MAX = 60, ZONE_POINTS_MAX = 80;
+export const LABEL_MAX = 60, LABELS_MAX = 200, ZONES_MAX = 60, ZONE_POINTS_MAX = 300;
 export const LABEL_SIZES: { size: MapLabel['size']; name: string; px: number }[] = [
   { size: 'xs', name: 'Tiny', px: 10 }, { size: 's', name: 'Small', px: 12 }, { size: 'm', name: 'Medium', px: 15 },
   { size: 'l', name: 'Large', px: 20 }, { size: 'xl', name: 'Huge', px: 28 },
@@ -497,7 +497,7 @@ export function cleanLabels(v: unknown): MapLabel[] {
   });
 }
 
-/** Zones, kept sensible: a name, 3 to 80 points, a color, and a link to an entry. */
+/** Zones, kept sensible: a name, 3 to 300 points, a color, and a link to an entry. */
 export function cleanZones(v: unknown): MapZone[] {
   if (!Array.isArray(v)) return [];
   const seen = new Set<string>();

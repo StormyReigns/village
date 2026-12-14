@@ -103,7 +103,9 @@ export function useMapLayerEditor({ map, onChange, kind, links = [] }: {
   ) : kind === 'zones' ? (
     <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-bold">
       <Shapes size={15} className="shrink-0" aria-hidden="true" />
-      {sketch ? (sketch.length < 3 ? `Tap the zone's corners on the map (${sketch.length} so far)` : 'Tap the first point to close the zone, or Finish')
+      {sketch ? (sketch.length < 3 ? `Tap the zone's corners on the map (${sketch.length} so far)`
+        : sketch.length >= ZONE_POINTS_MAX ? `That's the most points a zone can have (${ZONE_POINTS_MAX}). Finish to close it`
+        : 'Tap the first point to close the zone, or Finish')
         : pickedZone ? <span className="min-w-0"><span className="rounded bg-signal px-1">{pickedZone.name}</span> is picked</span> : 'Draw a zone, or tap one to pick it'}
     </p>
   ) : null;
@@ -144,6 +146,12 @@ export function useMapLayerEditor({ map, onChange, kind, links = [] }: {
       {sketch ? (
         <div className="grid gap-2 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
           <p className="text-sm">{redraw ? 'Redrawing the outline. ' : ''}Tap each corner of the area on the map, then tap the first point to close it.</p>
+          {sketch.length > 0 && (
+            <p className={'text-xs ' + (sketch.length >= ZONE_POINTS_MAX - 20 ? 'font-bold' : 'text-muted')} aria-live="polite">
+              {sketch.length >= ZONE_POINTS_MAX ? `${sketch.length} points, the most a zone can have. Finish to close it, or Undo point to change the last ones.`
+                : `${sketch.length} of ${ZONE_POINTS_MAX} points`}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={closeSketch} disabled={sketch.length < 3} className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold disabled:opacity-60">
               <Check size={14} aria-hidden="true" /> Finish

@@ -155,6 +155,14 @@ Since 2026-11-12:
   only where the sections are still exactly the starter data's and no Draft waits (the second run adds nothing). If
   20261204000000 is ever rerun, rerun this after. The site works before and after. Tests: `supabase/tests/symbols-check.mjs`.
   **Waits on the hub's review and Matt's run.**
+- **More points per zone** (Matt, 2026-12-14; docs/blocks/world.md, zones): 20261216000000 replaces `ship_setup` with the
+  20261214000000 version, one change: a zone keeps up to 300 points when a map Draft is published (`where j <= 300`, was
+  80), matching `ZONE_POINTS_MAX` in src/lib/world-map.ts. Same `security definer`, `search_path`, checks and revoke; no
+  table, policy or RLS change. Until it runs, a published zone with more than 80 points loses the rest (its outline cut
+  short), so run it before the app change goes live. If 20261214000000 (or 20261213000000, 20261127/28/29) is ever rerun,
+  rerun this after. Note: the setup Draft's 200,000-byte cap still applies (each point is about 20 bytes, so roughly
+  10,000 points in all across a map's zones); past it, sending is refused with "That setup is too big to send", not cut. Tests: one check in `supabase/tests/setup-check.mjs`. **Run by Matt 2026-12-14**
+  (live readout checked: `zones_keep_300_points` true, the rest still true).
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**

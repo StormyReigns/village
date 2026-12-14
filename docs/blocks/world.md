@@ -182,7 +182,9 @@ color: Ink, White, or a Page color (the skin's shade of it). Every label has a h
 White and Sun, so it reads on any map. Players see them as words, not buttons.
 
 **Zones** (`map.zones`, up to 60): named areas. "Draw a zone", tap its corners on the map, then tap the first point (it
-pulses once there are three) or Finish; Undo point and Cancel while drawing. Each has a name, a color, and optionally an
+pulses once there are three) or Finish; Undo point and Cancel while drawing. A zone has up to 300 points (Matt,
+2026-12-14: 80 ran out on a winding region and taps just stopped working; 20261216000000_zone_points.sql). The count
+shows while drawing ("42 of 300 points", bold in the last 20), and at 300 the editor says so and points to Finish. Each has a name, a color, and optionally an
 entry it's about (any entry in the game, picked from a list grouped by Block: a region's page, a place). Zones are drawn
 under the pins and labels: a light wash of their color with a dashed edge over a faint white one. A player who taps a zone
 (not a pin) gets a small card over the map: its name, **Open** (the entry, in a pop-up on top, like other links) and **Only

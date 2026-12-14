@@ -33,6 +33,7 @@ await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('l
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('block_type_drafts'))), 'utf8'));
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('map_framing'))), 'utf8'));
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('map_layers'))), 'utf8'));
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('zone_points'))), 'utf8'));
 ok('migrations applied, and the setup Drafts SQL runs twice (re-running it after 20261128000000 too, so that comes again)');
 
 const B = '22222222-2222-2222-2222-222222222222', C = '44444444-4444-4444-4444-444444444444', FWMOD = '77777777-7777-7777-7777-777777777777';
@@ -204,6 +205,13 @@ const z1 = lm.zones?.[0];
 lm.zones?.length === 2 && z1.name === 'Greenmere' && z1.points[2].y === 100 && z1.color === 'leaf' && z1.link?.page === 'world' && z1.link.entry === 'greenmere'
   ? ok("zones are kept with their points inside the picture, and a link takes its entry's real Page") : bad('zones ' + JSON.stringify(lm.zones));
 lm.zones?.[1] && !lm.zones[1].link ? ok("a link to an entry that isn't in the game is dropped") : bad('zone link ' + JSON.stringify(lm.zones?.[1]));
+// A winding zone keeps up to 300 points (20261216000000_zone_points.sql; it was 80).
+const ring = (n) => Array.from({ length: n }, (_, i) => ({ x: Math.round((50 + 40 * Math.cos((i / n) * 2 * Math.PI)) * 10) / 10, y: Math.round((50 + 40 * Math.sin((i / n) * 2 * Math.PI)) * 10) / 10 }));
+await ship(await send('places', { map: { picture: pic('fw', B), w: 400, h: 200, zones: [
+  { id: 'z-1', name: 'Winding', points: ring(150) }, { id: 'z-2', name: 'Too many', points: ring(320) },
+] } }));
+const wz = (await block('places')).map.zones;
+wz?.[0]?.points.length === 150 && wz[1]?.points.length === 300 ? ok('a zone keeps up to 300 points, and more are cut at 300') : bad('zone points ' + JSON.stringify(wz?.map((z) => z.points.length)));
 await refused('places', { map: { picture: pic('fw', B), w: 400, h: 200, straight: { corners, picture: pic('fw', C), w: 10, h: 10 } } }, "someone else's flat copy can't be used", 'someone else');
 await refused('places', { map: { picture: pic('fw', B), w: 400, h: 200, straight: { corners: corners.slice(0, 3), picture: pic('fw', B), w: 10, h: 10 } } }, 'straightening needs four corners', 'four corners');
 await refused('places', { map: { picture: pic('fw', B), w: 400, h: 200, labels: [{ id: 'l-1', text: 'a', x: 1, y: 1 }, { id: 'l-1', text: 'b', x: 1, y: 1 }] } }, 'two labels with one id are refused', 'same id');

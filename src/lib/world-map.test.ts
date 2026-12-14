@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basePicture, cleanCrop, cleanPinStyle, cleanLabels, cleanSpot, cleanStraight, cleanZones, clampView, fitView, flatSize, frameToSpot, fromShown, goodQuad, groupPins, groupSymbol, groupsOf, guessRatio, inGroups, inZone, mapOf, offMap, onMap, shownSize, spotChange, spotOf, spotToFrame, straightener, toShown, turnRect, WHOLE_CORNERS, zoneArea, zoomAt } from './world-map.ts';
+import { basePicture, cleanCrop, cleanPinStyle, cleanLabels, cleanSpot, cleanStraight, cleanZones, clampView, fitView, flatSize, frameToSpot, fromShown, goodQuad, groupPins, groupSymbol, groupsOf, guessRatio, inGroups, inZone, mapOf, offMap, onMap, shownSize, spotChange, spotOf, spotToFrame, straightener, toShown, turnRect, WHOLE_CORNERS, ZONE_POINTS_MAX, zoneArea, zoomAt } from './world-map.ts';
 
 const U = '0b8d7c5e-1f2a-4b3c-9d4e-5f6a7b8c9d0e';
 const PATH = `fortunes-weave/${U}/${U}.webp`;
@@ -189,4 +189,8 @@ test('labels and zones are kept sensible, and a spot can be found inside a zone'
   assert.equal(zoneArea(zone), 1600);
   assert.equal(cleanZones([{ ...zone, color: 'leaf' }])[0].color, 'green');
   for (const c of ['constructor', 'toString', '__proto__']) assert.equal(cleanZones([{ ...zone, color: c }])[0].color, undefined, c);
+  // A winding region needs many points: up to ZONE_POINTS_MAX (300) are kept, past that they're cut.
+  const ring = (n: number) => Array.from({ length: n }, (_, i) => ({ x: Math.round((50 + 40 * Math.cos((i / n) * 2 * Math.PI)) * 10) / 10, y: Math.round((50 + 40 * Math.sin((i / n) * 2 * Math.PI)) * 10) / 10 }));
+  assert.equal(cleanZones([{ ...zone, points: ring(250) }])[0].points.length, 250);
+  assert.equal(cleanZones([{ ...zone, points: ring(320) }])[0].points.length, ZONE_POINTS_MAX);
 });
