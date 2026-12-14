@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Hammer } from 'lucide-react';
 import type { Block, Entry, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
@@ -11,7 +11,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { ScrollRow } from '@/components/ScrollRow';
 import { buildersOf, dropWords, newSince, shelfOf, type BuiltRow, type Drop } from '@/lib/just-built';
 import { EntryIcon } from './EntryPanel';
-import { EntryLink } from './Peek';
+import { EntryLink, usePeekPrefetch } from './Peek';
 import { initials } from './entries';
 import { symbolFor } from './symbols';
 import { Tip } from '@/components/Tip';
@@ -53,6 +53,8 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
   const [rows, setRows] = useState<BuiltRow[] | null>(null);
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
   const ranks = useBuilderRanks();
+  const prefetch = usePeekPrefetch();
+  const shelf = useRef<HTMLElement>(null);
 
   // Where each Block's entries live, to find a Draft's entry and its Page.
   const where = useMemo(() => {
@@ -87,7 +89,26 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
     setSeen(before); // eslint-disable-line react-hooks/set-state-in-effect -- reading device storage once the list is in
   }, [latest, seen, key]);
 
-  if (!drops.length || seen === undefined) return null;
+  // Each piece's card gets ready as the piece comes into view (on screen, not just scrolled to along the row): its
+  // picture is fetched and its Page's links worked out while the page is idle, so a tap opens it at once. Only
+  // what's seen, so a long shelf doesn't slow the home down.
+  const showing = Boolean(drops.length) && seen !== undefined;
+  useEffect(() => {
+    const root = shelf.current;
+    if (!showing || !root || !prefetch || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((seenNow) => {
+      for (const e of seenNow) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        const href = e.target.getAttribute('data-peek');
+        if (href) prefetch(href);
+      }
+    });
+    root.querySelectorAll('[data-peek]').forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [showing, prefetch, drops]);
+
+  if (!showing) return null;
   const fresh = newSince(drops, seen);
   // Snap from the front, where the eye is: the newest first, then along the shelf (some may be off-screen).
   const order = drops.flatMap((d) => d.items).filter((i) => fresh.has(i.key));
@@ -95,7 +116,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
   const builders = buildersOf(drops[0].items);
 
   return (
-    <section aria-labelledby="just-built" className="surface rounded-2xl p-3 sm:p-4">
+    <section ref={shelf} aria-labelledby="just-built" className="surface rounded-2xl p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2">
         <h2 id="just-built" className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted">
           <Hammer size={13} aria-hidden="true" /> Just built
@@ -143,7 +164,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
               );
               const cls = 'flex flex-col items-center gap-1.5 rounded-xl p-1 hover:bg-card-2';
               return (
-                <li key={i.key} className="shrink-0">
+                <li key={i.key} className="shrink-0" data-peek={page ? undefined : href}>
                   <Tip bare text={`${i.fresh ? 'New' : 'Updated'} in ${w.page.title} by ${creditText(i.by, rankFor(i.by, ranks))} · ${dayOf(i.at)}`}>
                     {page ? <Link href={href} className={cls}>{body}</Link> : <EntryLink href={href} className={cls}>{body}</EntryLink>}
                   </Tip>

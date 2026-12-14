@@ -299,7 +299,7 @@ export function AppHome({ game, pages, builtBy }: { game: AppGame; pages: Page[]
   const building = game.building || filled.total < BUILT_COUNT || filled.done / filled.total < BUILT_SHARE;
 
   return (
-    <PeekProvider gameId={game.id} page={stand} route={prefs.route} routes={game.routes} spoilers={prefs.spoilers}>
+    <PeekProvider gameId={game.id} page={stand} pages={pages} route={prefs.route} routes={game.routes} spoilers={prefs.spoilers}>
     <div className="mt-3 grid grid-cols-1 gap-4 lg:mt-0">
       {/* The top bar already names the game; the title stays for screen readers and the tab. */}
       <h1 className="sr-only">{game.title}</h1>

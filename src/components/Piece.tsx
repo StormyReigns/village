@@ -29,6 +29,21 @@ export function pieceImage(src: string, size: number | 'fill'): { src: string; s
   return { src: optimized(src, one), srcSet: `${optimized(src, one)} 1x, ${optimized(src, two)} 2x` };
 }
 
+/** Fetches a piece's picture ahead of time, at the size it will be drawn (and its framing's zoom), so it's already
+ *  there when the piece appears (a card about to open). The browser keeps it; asking twice costs nothing. */
+const warmed = new Set<string>();
+export function preloadPiece(image: string | undefined, size: number, frame?: { zoom: number }) {
+  if (!image || typeof window === 'undefined') return;
+  const { src, srcSet } = pieceImage(image, frame ? Math.round(size * Math.max(1, frame.zoom)) : size);
+  if (warmed.has(src)) return;
+  warmed.add(src);
+  const img = new Image();
+  img.decoding = 'async';
+  // The same sources as the piece's own <img>, so the browser picks the same one for this screen.
+  if (srcSet) img.srcset = srcSet;
+  img.src = src;
+}
+
 /** The pixel grid for a piece of this width (Pixel skin, docs/skins.md): coarser when small, so a pixel stays about
  *  two screen pixels or more. */
 const pixelGrid = (size: number | 'fill') => PIXEL_PIECES[size === 'fill' ? 24 : size < 40 ? 16 : size < 100 ? 24 : 32];

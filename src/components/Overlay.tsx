@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { lockScroll, unlockScroll } from '@/lib/scroll-lock';
 import { SkinPortal } from './SkinPortal';
 
@@ -11,9 +11,10 @@ export function useInBrowser() {
   return useSyncExternalStore(noop, () => true, () => false);
 }
 
-/** Holds the page still while `on` (src/lib/scroll-lock.ts). */
+/** Holds the page still while `on` (src/lib/scroll-lock.ts). Taken as the sheet is drawn, before the browser paints
+ *  or takes another touch, so a page still gliding from a flick stops before the sheet shows. */
 export function useScrollLock(on = true) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!on) return;
     lockScroll();
     return unlockScroll;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { stopGlide } from '@/lib/scroll-lock';
 import { useSearchParams } from 'next/navigation';
 import type { Entry, Route } from '@/data/pages';
 import type { Searchable } from '@/lib/search';
@@ -50,6 +51,9 @@ export function entryText(e: Entry): Searchable {
 export function useOpenEntry() {
   const open = useSearchParams().get('e');
   const set = useCallback((key: string | null, how: 'push' | 'replace' = 'push') => {
+    // Opening: a page still gliding from a flick stops now, in the tap (src/lib/scroll-lock.ts). A card then holds it
+    // still as it's drawn; an entry that opens in the page (an Items row, a guide) leaves it free.
+    if (key && how === 'push') stopGlide();
     const url = new URL(window.location.href);
     if (key) url.searchParams.set('e', key);
     else url.searchParams.delete('e');

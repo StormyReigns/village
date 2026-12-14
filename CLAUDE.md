@@ -149,7 +149,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   tilt or blur, a sticky header) can rise above a sheet. Every sheet and modal is an `Overlay`
   (`src/components/Overlay.tsx`): drawn at the end of <body> in the opener's skin, the page dimmed behind and held
   still (`useScrollLock`, which pins the body so it works on iPhone Safari, and puts the scroll back on close), and a
-  tap on the dim closes it. The sheet inside stops its own clicks (`onClick={(e) => e.stopPropagation()}`). One
+  tap on the dim closes it. The lock is taken as the sheet is drawn and first stops a page still gliding from a flick
+  (on an iPhone a glide left running eats the next tap); an opener that shows its sheet a moment later (an address
+  change) calls `holdScroll()` in the tap itself (`src/lib/scroll-lock.ts`). The sheet inside stops its own clicks (`onClick={(e) => e.stopPropagation()}`). One
   exception: the Workshop's editor (`EditorShell`) stays in the page (a column on computers, a modal on phones) so a
   resize never loses unsaved work; it still holds the page still. 3D effects (the gems' tilt) only with a mouse.
 - **Editable** (standard from 2026-12-12): anything a player can change has a dashed edge and a faint pattern of
@@ -178,6 +180,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   production build on port 3100 (`npm run build`, then `npx next start -p 3100`): page-jump time, long tasks,
   dropped frames, layout shift, and tray drag delay and redraws. `PERF_ONLY=trays|navs`, `PERF_URL=<site>`.
   `node scripts/perf-items-scroll.mjs` does the same for flicking down the whole Items Page (pinned headers, chip jumps).
+  `node scripts/perf-tray-open.mjs` times a Just built card opening on a game's home (tap to card, server trip, picture).
   A local production server keeps old pages in `.next/server/route-cache`: delete it after a rebuild.
 - `npm run db:seed-app` builds `supabase/seed-app.sql` from the starter Pages; `npm run db:check`
   checks the site can reach Supabase and the schema and starter data are in. Made once, rerun when

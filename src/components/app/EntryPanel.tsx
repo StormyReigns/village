@@ -10,7 +10,7 @@ import { ShareButton } from '@/components/ShareButton';
 import { RichText } from './TextLinks';
 import { Tip } from '@/components/Tip';
 import { colorFor, initials, tintFor, useTicks } from './entries';
-import { Piece } from '@/components/Piece';
+import { Piece, preloadPiece } from '@/components/Piece';
 import { browserClient } from '@/lib/supabase/browser';
 import type { Mention } from '@/data/pages/links';
 import { heatFill, placeText, statFacts } from '@/lib/stats';
@@ -105,6 +105,12 @@ export function EntryIcon({ entry, block, size = 'md', color }: {
   );
 }
 
+/** Fetches the picture an entry's card will show, at the card's size (see EntryDetails), before it opens. */
+export function preloadEntryCard(entry: Pick<Entry, 'icon' | 'iconFrame'>, block: Pick<Block, 'type'>) {
+  if (block.type === 'guide') return;
+  preloadPiece(entry.icon, block.type === 'items' || block.type === 'classes' ? 96 : 136, entry.iconFrame);
+}
+
 /**
  * An entry's details: a popup in the middle on computers, a sheet from the bottom on phones.
  * Arrows (or ← →) step through the entries the player is looking at.
@@ -135,21 +141,9 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   const [snapGot, setSnapGot] = useState(false);
   const fixHref = (field: string) => `/g/${gameId}/workshop?fix=${block.id}.${entry.id}&field=${encodeURIComponent(field)}`;
 
-  useEffect(() => {
-    box.current?.focus();
-    // Hold the page still behind the panel. Hiding the overflow alone doesn't stop a swipe
-    // from scrolling it on phones, so the page is pinned where it was and put back on close.
-    const y = window.scrollY;
-    const body = document.body.style, root = document.documentElement.style;
-    const before = { overflow: body.overflow, position: body.position, top: body.top, width: body.width, rootOverflow: root.overflow };
-    root.overflow = 'hidden';
-    Object.assign(body, { overflow: 'hidden', position: 'fixed', top: `-${y}px`, width: '100%' });
-    return () => {
-      root.overflow = before.rootOverflow;
-      Object.assign(body, { overflow: before.overflow, position: before.position, top: before.top, width: before.width });
-      window.scrollTo(0, y);
-    };
-  }, []);
+  // The page behind holds still through the Overlay (src/lib/scroll-lock.ts). This panel used to pin it a second
+  // time, after the Overlay had, reading a scroll of 0, so the page behind jumped to its top while a card was open.
+  useEffect(() => { box.current?.focus(); }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

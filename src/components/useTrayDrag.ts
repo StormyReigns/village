@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type RefObject } from 'react';
+import { stopGlide } from '@/lib/scroll-lock';
 
 // Dragging a tray by its handle (the tier list's tray, the map's place tray, the Workshop's preview
 // sheet). Three things make it feel instant on a phone:
@@ -50,11 +51,8 @@ function watchScrolling() {
 }
 const gliding = () => performance.now() - lastScroll < 150;
 
-/** Stops the page if it's still gliding from a flick. */
-export function stopPageGlide() {
-  const el = document.scrollingElement;
-  if (el) el.scrollTo({ top: el.scrollTop, left: el.scrollLeft, behavior: 'instant' });
-}
+/** Stops the page if it's still gliding from a flick (one way for the whole site: src/lib/scroll-lock.ts). */
+export const stopPageGlide = stopGlide;
 
 /** Whether the person asked for less motion (their system setting). */
 export function reducedMotion() {

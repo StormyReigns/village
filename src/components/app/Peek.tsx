@@ -6,18 +6,26 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import type { Entry, Page, Route } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
 import { KinProvider } from '@/components/classes/kin';
-import { EntryPanel, type RouteOption } from './EntryPanel';
+import { EntryPanel, preloadEntryCard, type RouteOption } from './EntryPanel';
 import { LinksProvider } from './EntryLinks';
 import { clearKey } from '@/components/world/PictureMap';
 import { onRoute, rememberEntry } from './entries';
-import { peekEntry, type Peeked } from './peek-action';
+import { peekEntry } from './peek-action';
+import { peekOf, warmPeek, type Peeked } from '@/lib/peek';
+import { resolveItem } from '@/data/pages/links';
+import { holdScroll } from '@/lib/scroll-lock';
 import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
+import { Piece } from '@/components/Piece';
+import { X } from 'lucide-react';
 
 // Pop-ups never switch Pages (Matt, 2026-11-17). A link to an entry, inside a card or a pop-up,
 // opens that entry in a pop-up on top, even when it lives on another Page. Closing it (X, Esc,
 // the backdrop or Back) shows what was there before, e.g. the unit whose class you tapped.
 // It's kept in the address as ?peek=<page>/<item>, so Back closes it like the first pop-up.
+// On the game's home, which has every Page already, an entry opens at once with no trip to the
+// server (Matt, 2026-12-14: Just built was slow to open); elsewhere a card-shaped placeholder
+// shows until the server answers.
 
 interface PeekApi {
   open: (href: string) => boolean;
@@ -45,8 +53,16 @@ function load(gameId: string, page: string, item: string) {
   return p;
 }
 
-export function PeekProvider({ gameId, page, route, routes, spoilers, children }: {
+/** Soon, but not in the way of anything the page is doing (a phone without requestIdleCallback: a moment later). */
+const whenIdle = (f: () => void) => {
+  if ('requestIdleCallback' in window) window.requestIdleCallback(f, { timeout: 1500 });
+  else setTimeout(f, 200);
+};
+
+export function PeekProvider({ gameId, page, pages, route, routes, spoilers, children }: {
   gameId: string; page: Page; route: Route | 'all'; routes: RouteOption[]; spoilers: boolean; children: React.ReactNode;
+  /** Every Page in full (the game's home has them): entries anywhere open from these, at once. */
+  pages?: Page[];
 }) {
   const router = useRouter();
   const param = useSearchParams().get('peek');
@@ -68,14 +84,22 @@ export function PeekProvider({ gameId, page, route, routes, spoilers, children }
     open: (href) => {
       const to = parse(href, gameId);
       if (!to) return false;
+      // The page stops gliding and holds still now, in the tap, before the pop-up is drawn (src/lib/scroll-lock.ts).
+      holdScroll();
       set(`${to.page}/${to.item}`, 'push');
       return true;
     },
     prefetch: (href) => {
       const to = parse(href, gameId);
-      if (to && to.page !== page.id) void load(gameId, to.page, to.item);
+      if (!to || to.page === page.id) return;
+      if (!pages) { void load(gameId, to.page, to.item); return; }
+      // Everything is here already: work out its Page's links while the page is idle, and fetch the card's picture.
+      const at = pages.find((p) => p.id === to.page);
+      const hit = at && resolveItem(at, to.item);
+      if (hit?.entry) preloadEntryCard(hit.entry, hit.block);
+      whenIdle(() => warmPeek(gameId, pages, to.page));
     },
-  }), [gameId, page.id, set]);
+  }), [gameId, page.id, pages, set]);
 
   const close = useCallback(() => {
     if (window.history.state?.villagePeek) window.history.back();
@@ -91,8 +115,11 @@ export function PeekProvider({ gameId, page, route, routes, spoilers, children }
     return block && entry ? { page: { id: page.id, title: page.title, tint: page.tint }, block, entry, sharePath: sharePath(gameId, page, block, entry), links: { targets: {}, incoming: {} }, kin: [] } : null;
   }, [at, item, page, gameId]);
 
+  // An entry on another Page, when every Page is here (the game's home).
+  const near = useMemo<Peeked | null>(() => (pages && at && item && at !== page.id ? peekOf(gameId, pages, at, item) : null), [pages, at, item, page.id, gameId]);
+
   const [remote, setRemote] = useState<{ key: string; data: Peeked | null } | null>(null);
-  const key = at && item && at !== page.id ? `${at}/${item}` : null;
+  const key = at && item && at !== page.id && !near ? `${at}/${item}` : null;
   useEffect(() => {
     if (!key || !at || !item) return;
     let live = true;
@@ -105,7 +132,7 @@ export function PeekProvider({ gameId, page, route, routes, spoilers, children }
     return () => { live = false; };
   }, [key, at, item, gameId, router]);
 
-  const shown = local ?? (key && remote?.key === key ? remote.data : null);
+  const shown = local ?? near ?? (key && remote?.key === key ? remote.data : null);
   const loading = Boolean(key) && !shown;
 
   return (
@@ -113,12 +140,42 @@ export function PeekProvider({ gameId, page, route, routes, spoilers, children }
       {children}
       {shown && <PeekPanel peeked={shown} gameId={gameId} route={route} routes={routes} spoilers={spoilers} local={Boolean(local)}
         onGo={(e) => set(`${shown.page.id}/${shown.block.id}.${e.id}`, 'replace')} onClose={close} />}
-      {loading && (
-        <Overlay onClose={close}>
-          <div role="status" aria-label="Opening" className="h-72 w-full max-w-lg animate-pulse rounded-t-[2rem] bg-card sm:rounded-[2rem]" />
-        </Overlay>
-      )}
+      {loading && <PeekSkeleton onClose={close} />}
     </PeekContext.Provider>
+  );
+}
+
+/**
+ * While a card from another Page is on its way: the card's own frame (handle, the close button, its piece and lines
+ * where the name and details go) in the split outline, the loading look, so it opens at once and fills in.
+ */
+function PeekSkeleton({ onClose }: { onClose: () => void }) {
+  return (
+    <Overlay onClose={onClose} className="flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
+      <div role="dialog" aria-modal="true" aria-label="Opening" aria-busy="true" onClick={(e) => e.stopPropagation()}
+        className="rise flex w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
+        <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
+        <div className="flex items-center gap-1 px-4 pt-3">
+          <span className="h-3 w-24 animate-pulse rounded-full bg-card-2" aria-hidden="true" />
+          <span className="ml-auto" />
+          <button onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
+        </div>
+        <div className="px-5 pb-8 pt-3" aria-hidden="true">
+          <div className="flex items-center gap-4">
+            <Piece size={136} outline />
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <span className="block h-6 w-3/4 animate-pulse rounded-full bg-card-2" />
+              <span className="block h-4 w-1/3 animate-pulse rounded-full bg-card-2" />
+            </div>
+          </div>
+          <div className="mt-6 space-y-2.5">
+            <span className="block h-3.5 w-full animate-pulse rounded-full bg-card-2" />
+            <span className="block h-3.5 w-11/12 animate-pulse rounded-full bg-card-2" />
+            <span className="block h-3.5 w-2/3 animate-pulse rounded-full bg-card-2" />
+          </div>
+        </div>
+      </div>
+    </Overlay>
   );
 }
 
@@ -142,6 +199,11 @@ function PeekPanel({ peeked, gameId, route, routes, spoilers, local, onGo, onClo
   // An entry of this Page already has its links and classes from the Page around it.
   if (local) return panel;
   return <KinProvider kin={peeked.kin}><LinksProvider links={peeked.links}>{panel}</LinksProvider></KinProvider>;
+}
+
+/** Gets an entry link's pop-up ready ahead of a tap (Just built, as its pieces come into view). */
+export function usePeekPrefetch() {
+  return useContext(PeekContext)?.prefetch;
 }
 
 /**
