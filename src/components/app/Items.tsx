@@ -450,9 +450,11 @@ export function DetailRow({ e, among, s, cols, sort, onFilterSymbol }: { e: Entr
   const got = s.ticks.has(gotKey(s.block, e));
   const hasNumbers = cols.some(({ def: d }) => typeof e.stats?.[d.key] === 'number');
   return (
-    // Every other row has a faint wash, so a long list reads across.
-    <li className="rounded-lg even:bg-card-2/70">
-      <button type="button" onClick={() => s.onRow(e.id)} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2 text-left hover:bg-card-2">
+    // Every other row has a faint wash, so a long list reads across. Opened, the row and its details are one card:
+    // a light wash of the Page color behind both, one edge around them (Matt, 2026-12-14: it looked disconnected).
+    <li className={open ? 'my-1 rounded-xl' : 'rounded-lg even:bg-card-2/70'}
+      style={open ? { background: `color-mix(in srgb, ${s.color} 9%, var(--card))`, boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${s.color} 45%, transparent)` } : undefined}>
+      <button type="button" onClick={() => s.onRow(e.id)} aria-expanded={open} className={'flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2 text-left' + (open ? '' : ' hover:bg-card-2')}>
         <span className="relative shrink-0">
           <Glyph e={e} block={s.block} color={s.color} px={34} />
           {rank && isRank(rank) && <RankChip r={rank} className="absolute -bottom-1 -right-1.5 ring-2 ring-card" />}
@@ -500,7 +502,7 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
   const inCompare = s.cmp.includes(e.id);
   const numbers = s.defs.filter((d) => typeof e.stats?.[d.key] === 'number');
   return (
-    <div className="mx-1.5 mb-2 grid gap-3 rounded-xl bg-card p-3 text-sm ring-1 ring-line">
+    <div className="mx-3 grid gap-3 border-t pb-3 pt-3 text-sm" style={{ borderColor: `color-mix(in srgb, ${s.color} 30%, transparent)` }}>
       {numbers.length > 0 && (
         <div className="grid gap-1">
           {numbers.map((d) => {
