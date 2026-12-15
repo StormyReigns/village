@@ -70,7 +70,12 @@ essay.
    (rounded `overflow: hidden` let a moving picture's square corner slip past in iPhone Safari, fixed 2026-12-14); motion
    is transform and opacity only (the blur is a still, pre-blurred copy that fades out as the sharp one fades in; each
    picture's ghost moves on its own, a little ahead); gems off screen pause; with reduced motion one picture stands
-   still. Under the gem, in ink: the full name and what the Start form asked (**Played on, Kind, Out, Look**). The whole tile opens the app; the Workshop is reached from the
+   still. The stone is 80% of its column, centered, and rests on its **stand** (Matt, 2026-12-15): a white label
+   edged in the gem's color, starting under the stone's lower part so its shadow and glow fall on it, which ties the
+   details to their gem without boxing the stone in. On the stand, in ink: the full name and what the Start form asked
+   (**Played on, Kind, Out, Look**; on a phone each fact's name sits above it). "Your game next?" stands on one in the
+   split outline. The stand's fill stays white and the names ink on purpose, so neighboring gems' colors (Fortune's
+   Weave's red beside Ocarina of Time's green) don't add up to a festive look. The whole tile opens the app; the Workshop is reached from the
    app and from "Know a game? Help build its app" below. Two to a row on a phone, four on a computer. Six games or more
    add **All games** (A–Z or genre) under the grid. A game's cover picture (`GamePicture`) still shows in the search
    results and All games.

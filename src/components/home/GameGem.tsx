@@ -179,8 +179,8 @@ export function GameGem({ game, peeks }: { game: Game; peeks: Peek[] }) {
   const phase = phaseOf(game.id);
 
   return (
-    <Link href={`/g/${game.id}`} className="gem-tile flex h-full flex-col gap-4 text-ink">
-      <span className={`gem block${seen ? '' : ' gem-still'}`} style={{ '--gem': shadeHex(game.hue, game.shade) } as CSSProperties}>
+    <Link href={`/g/${game.id}`} className="gem-tile flex h-full flex-col text-ink" style={{ '--gem': shadeHex(game.hue, game.shade) } as CSSProperties}>
+      <span className={`gem block${seen ? '' : ' gem-still'}`}>
         {/* On the page under the stone: a dark contact shadow and a wider glow in its color, like light through glass. */}
         <span className="gem-glow" aria-hidden="true" />
         <span className="gem-contact" aria-hidden="true" />
@@ -208,27 +208,34 @@ export function GameGem({ game, peeks }: { game: Game; peeks: Peek[] }) {
           <svg className="gem-spark" viewBox="0 0 20 20" aria-hidden="true"><path fill="#fff" d={STAR} /></svg>
         </span>
       </span>
-      {full && <span className="text-sm font-bold leading-snug">{game.title}</span>}
-      <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-[13px] leading-snug sm:gap-x-3 sm:text-sm">
-        {facts.filter(([, v]) => v).map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt className="text-muted">{k}</dt>
-            <dd className="font-medium">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      {/* Its stand (Matt, 2026-12-15): the details on a white label edged in the gem's color, the stone resting on
+          its top edge, so they read as one thing without boxing the stone in. On a phone each fact's name sits
+          above it, so values don't break up in the narrow column. */}
+      <span className="gem-label">
+        {full && <span className="text-[15px] font-bold leading-snug">{game.title}</span>}
+        <dl className="grid grid-cols-1 gap-y-0.5 text-[13px] leading-snug sm:grid-cols-[auto_1fr] sm:gap-x-3 sm:gap-y-1 sm:text-sm">
+          {facts.filter(([, v]) => v).map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-xs text-muted sm:text-sm">{k}</dt>
+              <dd className="mb-1.5 font-medium last:mb-0 sm:mb-0">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </span>
     </Link>
   );
 }
 
 /** A game that isn't here yet: any Builder can start it (docs/games.md). An empty emerald cut in the split outline,
- *  "not built yet", with its name in the middle like the others. */
+ *  "not built yet", with its name in the middle like the others, on a stand in the same split outline. */
 export function StartGem() {
   return (
-    <Link href="/start" className="gem-tile flex h-full flex-col gap-4 text-ink">
+    <Link href="/start" className="gem-tile flex h-full flex-col text-ink">
       <span className="gem block">
         <span className="gem-ghost">
           <svg viewBox="0 0 100 100" aria-hidden="true">
+            {/* Filled, so the stand's edge doesn't show through the empty stone. */}
+            <polygon points={STONE} fill="var(--card)" />
             <g fill="none" strokeWidth={2} strokeLinejoin="round">
               <polygon points={STONE} stroke="#8b3dff" transform="translate(-2 1)" vectorEffect="non-scaling-stroke" />
               <polygon points={STONE} stroke="#ff2bd6" transform="translate(2 -1)" vectorEffect="non-scaling-stroke" />
@@ -241,8 +248,10 @@ export function StartGem() {
           </span>
         </span>
       </span>
-      <span className="text-sm text-muted">Start it. Its Workshop opens right away, and it joins this page once players vote for it.</span>
-      <span className="btn-primary self-start rounded-full px-4 py-2 text-sm font-bold">Start a game</span>
+      <span className="gem-label gem-label-new">
+        <span className="text-sm text-muted">Start it. Its Workshop opens right away, and it joins this page once players vote for it.</span>
+        <span className="btn-primary self-start rounded-full px-4 py-2 text-sm font-bold">Start a game</span>
+      </span>
     </Link>
   );
 }

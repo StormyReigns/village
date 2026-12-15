@@ -647,7 +647,17 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
    shapes on the page (gradients, no filter): a contact shadow and a glow in the gem's color. Motion is transform and
    opacity only; `.gem-still` (off screen) pauses it; reduced motion keeps one picture still. */
 .gem-tile { outline: none; }
-.gem { --gem: var(--berry); position: relative; padding-bottom: 14px; }
+.gem-tile { --gem: var(--berry); }
+/* The stone is 80% of the column (Matt, 2026-12-15), centered, resting on its stand: a white label edged in the gem's
+   color that starts under the stone's lower part, so the stone's shadow and glow fall on it. */
+.gem { position: relative; z-index: 1; width: 80%; margin-inline: auto; padding-bottom: 14px; }
+.gem-label {
+  flex: 1; display: flex; flex-direction: column; gap: 10px; margin-top: -15%; padding: calc(15% + 12px) 14px 14px;
+  border: 1.5px solid var(--gem); border-radius: 18px; background: var(--card);
+}
+@media (max-width: 639px) { .gem-label { padding: calc(15% + 10px) 12px 12px; border-radius: 16px; } }
+/* Not built yet: the stand in the split outline too, an ink edge with violet and pink copies. */
+.gem-label-new { border-color: var(--ink); box-shadow: -2px 1px 0 #8b3dff, 2px -1px 0 #ff2bd6; }
 .gem-glow, .gem-contact { position: absolute; left: 50%; pointer-events: none; transform: translateX(-50%); }
 .gem-glow {
   top: 62%; width: 118%; height: 44%;
@@ -659,6 +669,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 .gem-stone { position: relative; display: block; aspect-ratio: 1; container-type: inline-size; }
 .gem-tile:focus-visible .gem-stone { outline: 3px solid var(--signal); outline-offset: 8px; }
+.gem-tile:focus-visible .gem-label { border-color: var(--signal); }
 .gem-cut, .gem-glass, .gem-clip { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .gem-table {
   position: absolute; overflow: hidden; isolation: isolate;
