@@ -676,7 +676,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
       label={fixing ? `Fix ${fixing.name}` : 'New entry'}
       title={title}
       actions={me === null ? (
-        <SignInPrompt back="?resume=1" next={signInNext} forWhat={fixing ? `send your fix to ${fixing.name}` : 'send your suggestion'}>Sign in</SignInPrompt>
+        <SignInPrompt back="?resume=1" next={signInNext} forWhat={fixing ? `send your fix to ${fixing.name}` : 'send your suggestion'}>Send</SignInPrompt>
       ) : (
         <button type="submit" form="entry-form" disabled={busy || me === undefined || unchanged} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
           {busy ? 'Sending…' : 'Send'}

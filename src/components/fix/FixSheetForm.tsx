@@ -11,6 +11,13 @@ import { EntryForm } from '@/app/g/[game]/workshop/EntryForm';
 import { clearUnsent, readUnsent } from '@/app/g/[game]/workshop/unsent';
 import { sendDraft, type NewDraft } from '@/app/g/[game]/workshop/useWorkshop';
 
+/** Coming back from Discord's sign-in: this same page, card open, with "resume" to reopen the fix (useFixSheet). */
+function backHere() {
+  const url = new URL(window.location.href);
+  url.searchParams.set('resume', '1');
+  return url.pathname + url.search;
+}
+
 // Each game's Pages, fetched once a visit: the form suggests names from other Pages and fixes links on a rename.
 const loaded = new Map<string, Page[]>();
 
@@ -46,7 +53,7 @@ export default function FixSheetForm({ gameId, blockId, entryId, field, routes, 
   }
   return (
     <EntryForm floating gameId={gameId} pages={pages} routes={routes} start={{ blockId, entryId, field: field || undefined }}
-      restore={restore} me={me} postDraft={postDraft} signInNext={`/g/${gameId}/workshop?resume=1`}
+      restore={restore} me={me} postDraft={postDraft} signInNext={backHere()}
       onClose={onClose} onPosted={onSent} onDiscard={() => { clearUnsent(gameId); onClose(); }} />
   );
 }

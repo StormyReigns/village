@@ -39,7 +39,9 @@ export function useAccount(): Villager | null | undefined {
       return;
     }
     let cancelled = false;
+    let signedIn = false;
     const load = async (user: User | null) => {
+      signedIn = Boolean(user);
       if (!user) { if (!cancelled) setVillager(null); return; }
       const [{ data }, mods] = await Promise.all([
         db.from('profiles').select('*').eq('id', user.id).maybeSingle(),
@@ -63,7 +65,15 @@ export function useAccount(): Villager | null | undefined {
     // Reload after the villager changes their name.
     const reload = () => { db.auth.getUser().then(({ data }) => load(data.user)); };
     window.addEventListener('village:profile-changed', reload);
-    return () => { cancelled = true; sub.subscription.unsubscribe(); window.removeEventListener('village:profile-changed', reload); };
+    // Signed out, coming back to this tab: an emailed link may have signed in from another tab (the sign-in sheet
+    // keeps the player on their page, CLAUDE.md "Workshop simplicity"), so look again.
+    const back = () => { if (!signedIn && document.visibilityState === 'visible') reload(); };
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      cancelled = true; sub.subscription.unsubscribe(); window.removeEventListener('village:profile-changed', reload);
+      window.removeEventListener('focus', back); document.removeEventListener('visibilitychange', back);
+    };
   }, []);
 
   return villager;

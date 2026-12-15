@@ -1,21 +1,46 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { X } from 'lucide-react';
+import { Overlay } from './Overlay';
+import { SignInForm } from './SignInForm';
 
 /**
- * "Sign in to …" for visitors: a link to the sign-in page that comes back here.
- * `back` adds to the return address, e.g. "?resume=1" to reopen a form afterwards.
- * `forWhat` tells the sign-in page why, e.g. "send your fix to Hingosh".
+ * "Sign in to …" for visitors: a sheet over the page (CLAUDE.md, "Workshop simplicity"), so a player halfway through
+ * a fix never leaves it. What they wrote stays on the page (and on this device). An emailed link signs this tab in
+ * when they come back to it (useAccount looks again); Discord comes back to the return address.
+ * `back` adds to the return address, e.g. "?resume=1" to reopen a form afterwards; `next` is a whole return address
+ * instead. `forWhat` says why, e.g. "send your fix to Hingosh".
  */
-export function SignInPrompt({ children, back = '', next, forWhat }: { children: React.ReactNode; back?: string; next?: string; forWhat?: string }) {
+export function SignInPrompt({ children, back = '', next, forWhat, className = 'btn-primary inline-flex rounded-full px-4 py-2 text-sm font-bold' }: {
+  children: React.ReactNode; back?: string; next?: string; forWhat?: string; className?: string;
+}) {
   const here = usePathname() || '/';
-  // `next` is a whole return address instead (the fix sheet comes back to the Workshop, which picks up what was written).
-  const path = next ?? here + back;
-  const why = forWhat ? `&for=${encodeURIComponent(forWhat)}` : '';
+  const [open, setOpen] = useState(false);
   return (
-    <Link href={`/signin?next=${encodeURIComponent(path)}${why}`} className="btn-primary inline-flex rounded-full px-4 py-2 text-sm font-bold">
-      {children}
-    </Link>
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={className}>{children}</button>
+      {open && <SignInSheet next={next ?? here + back} forWhat={forWhat} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** The sign-in sheet: Discord or an emailed link, over whatever the player was doing. */
+export function SignInSheet({ next, forWhat, onClose }: { next: string; forWhat?: string; onClose: () => void }) {
+  return (
+    <Overlay onClose={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}
+        // Escape closes this sheet only, not the form under it.
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
+        className="rise w-full max-w-md rounded-t-[2rem] bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-soft sm:rounded-[2rem] sm:pb-6">
+        <div className="mb-3 flex items-center gap-3">
+          <h2 className="font-display text-2xl">{forWhat ? 'Sign in to send' : 'Join the village'}</h2>
+          <button type="button" onClick={onClose} className="ml-auto grid size-9 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
+        </div>
+        {forWhat && <p className="mb-4 rounded-2xl bg-leaf-soft px-4 py-3 text-sm text-leaf">Sign in to {forWhat}. What you wrote stays right here.</p>}
+        <SignInForm next={next} />
+      </div>
+    </Overlay>
   );
 }

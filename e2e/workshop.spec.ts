@@ -67,3 +67,22 @@ test('"Suggest a fix" opens a sheet over the app, starting with "What\'s wrong?"
   await expect(page.locator('#entry-form')).toHaveCount(0);
   expect(errors, 'console errors in the fix sheet').toEqual([]);
 });
+
+test('signing in to send opens a sheet over the form, and what was written stays', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
+  const fix = page.getByRole('link', { name: 'Suggest a fix' });
+  await fix.scrollIntoViewIfNeeded();
+  await fix.click();
+  await page.getByRole('group', { name: "What's wrong?" }).getByRole('button', { name: 'Description' }).click();
+  const box = page.locator('#fix-focus textarea');
+  await box.fill('Hits hard up close.');
+  await page.getByRole('dialog', { name: 'Fix Gladiator' }).getByRole('button', { name: 'Send' }).click();
+  const signIn = page.getByRole('dialog', { name: 'Sign in' });
+  await expect(signIn.locator('#signin-email')).toBeVisible();
+  await shoot(page, 'fix-sign-in');
+  await signIn.getByRole('button', { name: 'Close' }).click();
+  await expect(box).toHaveValue('Hits hard up close.');
+  expect(page.url()).not.toContain('/signin');
+  expect(errors, 'console errors signing in from the fix sheet').toEqual([]);
+});

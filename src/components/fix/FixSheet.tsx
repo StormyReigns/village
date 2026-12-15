@@ -1,7 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
+import { readUnsent } from '@/app/g/[game]/workshop/unsent';
 import { Check } from 'lucide-react';
 import type { RouteOption } from '@/components/app/EntryPanel';
 
@@ -19,6 +20,17 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
   const [field, setField] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const open = useCallback((part = '') => { setSent(false); setField(part); }, []);
+  // Back from signing in with Discord (the page reloads with "resume"): reopen the fix that was being written.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('resume') !== '1') return;
+    const u = readUnsent(gameId);
+    if (!u || u.blockId !== blockId || u.entryId !== entryId) return;
+    url.searchParams.delete('resume');
+    window.history.replaceState(window.history.state, '', url);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the URL after hydration
+    open('');
+  }, [gameId, blockId, entryId, open]);
 
   /** On a card: a click on any of its fix links (the button, a pencil, a "Needs ..." invite) opens the sheet instead. */
   const onClickCapture = useCallback((e: MouseEvent) => {

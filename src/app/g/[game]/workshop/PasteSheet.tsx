@@ -313,7 +313,7 @@ export function PasteSheet({ gameId, block, routes, me, data, onClose, onSent }:
       label={`Paste from a sheet into ${block.title}`}
       title={`Paste into ${block.title}`}
       actions={me === null ? (
-        <SignInPrompt forWhat="send rows from your sheet">Sign in</SignInPrompt>
+        <SignInPrompt forWhat="send rows from your sheet">Send</SignInPrompt>
       ) : (
         <button type="button" onClick={send} disabled={!ready || busy || me === undefined} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
           {busy ? 'Sending…' : count ? `Send ${count} for review` : 'Send for review'}
