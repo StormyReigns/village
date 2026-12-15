@@ -171,6 +171,22 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   editors (`.workbench`) get it by themselves; a region edited by tapping takes the `editable` class (the Party
   plan, your own tier list). Search and filter boxes don't (a
   `bg-transparent` box in a pill, or `data-find`), nor anything only clickable.
+- **Workshop simplicity** (Matt, 2026-12-15, from the Workshop load audit): judge every Workshop screen against a
+  player mid-game, on a phone, with a minute to spare, who noticed something missing or wrong.
+  - A flow started from the app opens over the app and returns there. It never strands the player in the Workshop.
+  - The default view shows only what's needed to finish. Anything that can be guessed is filled in (Page and Block
+    from the link, symbol, color, source "I saw it in my game"). Everything else goes under one fold ("Edit other
+    fields", "Add more details", "More map tools").
+  - A fix opens on the field it's about. The whole form is one tap away ("Edit other fields"), never the start.
+  - Builder tools (Set up, Type, Wiki, Paste, arranging) sit behind one "Builder tools" menu per Block, never a row
+    of chips. In Set up a field row shows its name, a show switch and drag; the rest opens when the row is tapped.
+  - Players' words in first-time flows: list, section, suggestion, "other players check it". Builder terms (Block,
+    Page, Set up, moderator, Market Day) only in builder tools, with a `Tip` where needed.
+  - One verb for every editor's main button: "Send". "Draft" means only a sent suggestion; work not sent yet is
+    "unsent".
+  - Players see three states: Waiting for votes, In the app, Not added. Facts are voted "Looks right" / "Looks
+    wrong"; removals keep their own "Remove it" / "Keep it". The "fix this" icon is still open (the Hammer for now).
+  - Count the taps when adding a flow: a fix 4 or fewer, a new entry 5 or fewer. Write the count in the spec.
 
 ## Commands and folders
 
