@@ -12,8 +12,8 @@ import { Piece } from '@/components/Piece';
 // A game on the front page, as a gem (docs/home.md, "Pick your game"; Matt, 2026-12-13, emerald cut 2026-12-14). An
 // emerald cut in the game's color: a square with clipped corners, two stepped rings of facets around a flat table, each
 // facet its own shade (lit from the top left), one sharp white highlight on the upper-left facets, and the game's name
-// set into the middle. Inside the table, like a crystal ball, the app's real pictures rise from the center: small and
-// blurred, into focus, then larger as they dissolve, two at a time, overlapping. Each next one is a random picture at
+// set into the middle. Inside the table, like a crystal ball, the app's real pictures drift up like wisps: a blurred
+// ghost gathers, the picture clears for a moment, then thins out upward, two at a time, overlapping. Each next one is a random picture at
 // a random place, above or below the name. A game with no pictures shows a sparkle in its color. Under the stone, two
 // soft shapes on the page: a dark contact shadow and a wider glow in the gem's color. Under it, the full name and what
 // the Start form asked: played on, kind, out, look. The whole tile opens the app.
@@ -88,8 +88,8 @@ function Glass() {
 
 /* ---- The pictures inside. ---- */
 
-/** Seconds for one picture's whole life, rise to dissolve. Two run half a life apart, so they overlap softly. */
-const LIFE = 5;
+/** Seconds for one picture's whole life, from a wisp to a wisp. Two run half a life apart, so they overlap softly. */
+const LIFE = 7;
 /** Pictures are this wide, in percent of the table, at random in between. */
 const SIZE = [42, 50];
 /** And tilted up to this many degrees either way. */
@@ -130,13 +130,13 @@ function place(other: Omit<Slot, 'peek'> | undefined): Omit<Slot, 'peek'> {
 /** A steady number from the game's id, so each gem runs a little out of step with the others (and the server agrees). */
 const phaseOf = (id: string) => ([...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 25) / 10;
 
-/** A picture rising in the table. Its scale grows from the table's middle (its transform-origin), so it starts small
- *  near the center, comes into focus at its spot, then drifts outward and larger as it fades. */
+/** A picture drifting up through the table like a wisp of smoke (Matt, 2026-12-15: wispy and fading, not blooming): a
+ *  blurred ghost gathers from below, the picture clears for a moment, then thins out upward, its ghost rising ahead of
+ *  it. Its edges are feathered, so it never shows a hard outline. */
 function Rising({ peek, slot, delay, onTurn }: { peek: Peek; slot: Slot; delay: number; onTurn: () => void }) {
   const left = slot.x - slot.w / 2, top = slot.y - slot.w * ASPECT / 2;
   const style = {
     left: `${r1(left)}%`, top: `${r1(top)}%`, width: `${r1(slot.w)}%`,
-    transformOrigin: `${r1(((50 - left) / slot.w) * 100)}% ${r1(((50 - top) / (slot.w * ASPECT)) * 100)}%`,
     '--gem-life': `${LIFE}s`, '--gem-delay': `${delay.toFixed(2)}s`,
   } as CSSProperties;
   // Only the slot's own clock turns it over (its two copies' clocks bubble up too).
@@ -190,7 +190,7 @@ export function GameGem({ game, peeks }: { game: Game; peeks: Peek[] }) {
               show a square corner past it, in iPhone Safari too. */}
           <span className="gem-table" style={{ left: `${T}%`, top: `${T}%`, width: `${TW}%`, height: `${TW}%`, clipPath: TABLE_CLIP }}>
             {peeks.length ? slots.map((s, k) => (
-              <Rising key={k} peek={peeks[s.peek]} slot={s} delay={-(phase + 1.4 + k * LIFE / 2)} onTurn={() => reroll(k)} />
+              <Rising key={k} peek={peeks[s.peek]} slot={s} delay={-(phase + 2.6 + k * LIFE / 2)} onTurn={() => reroll(k)} />
             )) : (
               <svg className="gem-sparkle" viewBox="0 0 100 100" aria-hidden="true">
                 {/* Clear of the name: one up and to the left, two smaller toward the other corners. */}

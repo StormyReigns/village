@@ -643,7 +643,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 /* Game gems on the front page (src/components/home/GameGem.tsx, docs/home.md; Matt, 2026-12-13, emerald cut
    2026-12-14): an emerald cut in the game's color (--gem). The facets are one SVG (crisp at any size); the table is a
    box clipped by clip-path (never overflow and border-radius, which iPhone Safari lets moving children slip past) and
-   never moved itself. Pictures rise inside it, tinted by the gem, under the glass's highlight. Under the stone, two soft
+   never moved itself. Pictures drift up inside it like wisps, tinted by the gem, under the glass's highlight. Under the stone, two soft
    shapes on the page (gradients, no filter): a contact shadow and a glow in the gem's color. Motion is transform and
    opacity only; `.gem-still` (off screen) pauses it; reduced motion keeps one picture still. */
 .gem-tile { outline: none; }
@@ -668,7 +668,12 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 .gem-ap { position: absolute; display: block; }
 .gem-tilt, .gem-soft, .gem-sharp { display: block; }
-.gem-soft { position: absolute; inset: 0; opacity: 0; filter: blur(3px); }
+.gem-soft { position: absolute; inset: 0; opacity: 0; filter: blur(4px); }
+/* Feathered edges, so a picture is a wisp in the glass, never a cut-out shape. */
+.gem-tilt {
+  -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent);
+  mask-image: radial-gradient(closest-side, #000 50%, transparent);
+}
 .gem-ap .piece { display: block; }
 /* The gem's own color over the pictures, so they sit inside the stone; then the glass: light in the middle, a sheen
    across the upper left. */
@@ -713,10 +718,10 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .gem-ap + .gem-ap { display: block; }
   .gem-ap, .gem-soft, .gem-sharp {
     animation-duration: var(--gem-life); animation-delay: var(--gem-delay); animation-iteration-count: infinite;
-    animation-timing-function: cubic-bezier(0.33, 0.6, 0.4, 1);
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
   .gem-ap { opacity: 0; animation-name: gem-rise; }
-  .gem-soft { animation-name: gem-unfocus; }
+  .gem-soft { animation-name: gem-wisp; }
   .gem-sharp { animation-name: gem-focus; }
   .gem-sparkle path { transform-box: fill-box; transform-origin: center; animation: gem-breathe 5s ease-in-out infinite; }
   .gem-sparkle g:nth-child(2) path { animation-delay: -1.7s; }
@@ -728,16 +733,21 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .gem-still .gem-ap, .gem-still .gem-soft, .gem-still .gem-sharp, .gem-still .gem-sparkle path, .gem-still .gem-spark {
     animation-play-state: paused;
   }
-  /* Small near the middle (its transform-origin is the table's center), into focus at its spot, then outward and
-     larger as it fades. */
+  /* Like smoke (Matt, 2026-12-15: wispy, not blooming): the whole drifts up with a slight sway and barely grows; a
+     blurred ghost gathers from below, the picture clears for a moment, then thins out as its ghost rises ahead. */
   @keyframes gem-rise {
-    0% { opacity: 0; transform: scale(0.3); }
-    32% { opacity: 1; transform: scale(1); }
-    62% { opacity: 1; transform: scale(1.1); }
-    100% { opacity: 0; transform: scale(1.55); }
+    0% { opacity: 0; transform: translate(-2%, 12%) scale(0.97); }
+    35% { opacity: 1; transform: translate(1.5%, 3%) scale(1); }
+    60% { opacity: 1; transform: translate(-1%, -4%) scale(1.02); }
+    100% { opacity: 0; transform: translate(2.5%, -16%) scale(1.04); }
   }
-  @keyframes gem-focus { 0% { opacity: 0; } 30%, 64% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes gem-unfocus { 0% { opacity: 1; } 30%, 64% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes gem-focus { 0%, 20% { opacity: 0; } 46%, 58% { opacity: 0.9; } 86%, 100% { opacity: 0; } }
+  @keyframes gem-wisp {
+    0% { opacity: 0.9; transform: translateY(8%) scale(1.04); }
+    42% { opacity: 0.45; transform: translateY(0) scale(1.06); }
+    60% { opacity: 0.45; transform: translateY(-6%) scale(1.1); }
+    100% { opacity: 1; transform: translateY(-18%) scale(1.18); }
+  }
   @keyframes gem-breathe { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.05); } }
   @keyframes gem-twinkle { 0%, 74%, 100% { transform: scale(0) rotate(0); } 85% { transform: scale(1) rotate(45deg); } }
   /* The lift and tilt only with a mouse: on touch screens hover sticks after a tap, and iPhone Safari draws 3D layers

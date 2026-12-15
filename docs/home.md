@@ -57,9 +57,10 @@ essay.
    facet is its own shade, lit from the top left (lighter there, darker bottom right), with hairlines where facets meet
    and one sharp white highlight on the upper-left facets. The table has a soft glow inside. The game's **short name is
    set into the stone** (white, edged dark above and light below, a faint glow in the game's color, on a darker hollow
-   so it reads over any picture). Inside the table, like a crystal ball, the app's **real pictures** rise from the
-   center: small and blurred, into focus above or below the name, then larger as they dissolve, about 5 s each, two at
-   a time half a life apart, each next one a random picture at a random spot and tilt. They're tinted by the gem's color
+   so it reads over any picture). Inside the table, like a crystal ball, the app's **real pictures** drift up like
+   wisps (Matt, 2026-12-15: wispy and fading, not blooming): a blurred ghost gathers from below, the picture clears for
+   a moment above or below the name with feathered edges, then thins out upward as its ghost rises ahead, about 7 s
+   each, two at a time half a life apart, each next one a random picture at a random spot and tilt. They're tinted by the gem's color
    with the glass's sheen over them, and clipped to the table. A game with no pictures shows three sparkles in its color
    (never letters like "BP"). The pool (`gemPeeksOf` in `src/lib/home.ts`, tested) is the app's pictures from every
    Block, one Page at a time. Under the stone, on the page, two soft shapes (gradients, no filter): a small dark contact
@@ -68,7 +69,7 @@ essay.
    How it's built, so it stays smooth and whole: the table is clipped with `clip-path` on a box that never moves
    (rounded `overflow: hidden` let a moving picture's square corner slip past in iPhone Safari, fixed 2026-12-14); motion
    is transform and opacity only (the blur is a still, pre-blurred copy that fades out as the sharp one fades in; each
-   picture's scale grows from the table's center); gems off screen pause; with reduced motion one picture stands
+   picture's ghost moves on its own, a little ahead); gems off screen pause; with reduced motion one picture stands
    still. Under the gem, in ink: the full name and what the Start form asked (**Played on, Kind, Out, Look**). The whole tile opens the app; the Workshop is reached from the
    app and from "Know a game? Help build its app" below. Two to a row on a phone, four on a computer. Six games or more
    add **All games** (A–Z or genre) under the grid. A game's cover picture (`GamePicture`) still shows in the search
