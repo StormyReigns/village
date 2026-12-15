@@ -324,7 +324,7 @@ export function PasteSheet({ gameId, block, routes, me, data, onClose, onSent }:
       dirty={Boolean(text.trim() || book)}
       onSaveDraft={() => { if (!book) writeJson(keptKey(gameId, block.id), { text, source, link } satisfies Kept); onClose(); }}
       onDiscard={() => { writeJson(keptKey(gameId, block.id), null); onClose(); }}
-      draftHint={book ? 'An uploaded file isn’t kept: choose it again next time. Discard closes without sending.' : 'Save draft keeps what you pasted on this device, ready the next time you open this. Discard throws it away.'}
+      draftHint={book ? 'An uploaded file isn’t kept: choose it again next time. Discard closes without sending.' : 'Keep for later keeps what you pasted on this device, ready the next time you open this. Discard throws it away.'}
       tint={block.page.tint}
       editor={editor}
       preview={preview}

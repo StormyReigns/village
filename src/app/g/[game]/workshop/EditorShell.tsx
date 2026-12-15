@@ -172,10 +172,10 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-ink/30 p-4" onClick={() => setAsking(false)}>
             <div role="alertdialog" aria-modal="true" aria-labelledby="close-ask" aria-describedby="close-ask-hint" onClick={(e) => e.stopPropagation()}
               className="rise grid w-full max-w-sm gap-3 rounded-[1.5rem] bg-card p-5 shadow-soft">
-              <h3 id="close-ask" className="font-display text-xl">You have unsaved changes</h3>
+              <h3 id="close-ask" className="font-display text-xl">You haven&apos;t sent this yet</h3>
               <p id="close-ask-hint" className="text-sm text-muted">{draftHint}</p>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" autoFocus onClick={() => { setAsking(false); onSaveDraft(); }} className="btn-primary rounded-full px-5 py-2 font-bold">Save draft</button>
+                <button type="button" autoFocus onClick={() => { setAsking(false); onSaveDraft(); }} className="btn-primary rounded-full px-5 py-2 font-bold">Keep for later</button>
                 <button type="button" onClick={() => { setAsking(false); onDiscard(); }} className="rounded-full px-4 py-2 font-bold text-berry ring-1 ring-line hover:ring-berry">Discard</button>
                 <button type="button" onClick={() => setAsking(false)} className="ml-auto rounded-full px-3 py-2 text-sm font-bold text-muted hover:text-ink">Keep editing</button>
               </div>

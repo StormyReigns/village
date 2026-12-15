@@ -293,7 +293,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
               <Check size={15} aria-hidden="true" /> {recruited ? 'Recruited' : 'Mark as recruited'}
             </button>
           )}
-          <Tip text="Opens a Draft with this character filled in. Change what's wrong; villagers check it">
+          <Tip text="Say what's wrong and fix it here. Other players check it before it goes in">
             <Link href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${e.id}`} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-leaf">
               <Hammer size={15} aria-hidden="true" /> Suggest a fix
             </Link>

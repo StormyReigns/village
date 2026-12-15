@@ -107,8 +107,8 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
           </>
         ) : isOpen ? (
           <>
-            <Tip text="You've spot-checked rows you know, and they're right"><Vote on={batch.myVote === 1} onClick={() => cast(batch.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>I can confirm</Vote></Tip>
-            <Tip text="Rows here don't match your game. Set the wrong ones aside, or say why in the chat"><Vote on={batch.myVote === -1} onClick={() => cast(batch.myVote === -1 ? 0 : -1)} icon={<TriangleAlert size={15} aria-hidden="true" />}>Seems wrong</Vote></Tip>
+            <Tip text="You've spot-checked rows you know, and they're right"><Vote on={batch.myVote === 1} onClick={() => cast(batch.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>Looks right</Vote></Tip>
+            <Tip text="Rows here don't match your game. Set the wrong ones aside, or say why in the chat"><Vote on={batch.myVote === -1} onClick={() => cast(batch.myVote === -1 ? 0 : -1)} icon={<TriangleAlert size={15} aria-hidden="true" />}>Looks wrong</Vote></Tip>
             <span className="text-sm text-muted">{total >= 5 ? `${batch.ups} yes · ${batch.downs} no` : leaning}</span>
           </>
         ) : null}

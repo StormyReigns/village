@@ -210,7 +210,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
         <button type="button" onClick={save} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy ? 'Saving…' : 'Save setup'}</button>
       ) : signedIn && postDraft ? (
         <button type="button" onClick={submit} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
-          {busy ? 'Sending…' : <><span className="sm:hidden">Submit</span><span className="hidden sm:inline">Submit for votes</span></>}
+          {busy ? 'Sending…' : 'Send'}
         </button>
       ) : undefined}
       note={note ? <p role="status" className={/^(Saved|Picked)/.test(note) ? 'text-leaf' : 'text-berry'}>{note}</p>
@@ -219,7 +219,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
       dirty={dirty}
       onSaveDraft={() => { writeDraft(draftKey, { fields, names, statMeta }); onClose(); }}
       onDiscard={() => { forgetDraft(draftKey); onClose(); }}
-      draftHint="Save draft keeps this setup on this device, ready the next time you open Set up. Discard throws the changes away."
+      draftHint="Keep for later keeps this setup on this device, ready the next time you open Set up. Discard throws the changes away."
       tint={block.page.tint}
       sheetExtra={item || guide || list ? undefined :
         <div role="group" aria-label="Preview as" className="flex rounded-full bg-card p-0.5 text-xs font-bold ring-1 ring-line">
@@ -459,8 +459,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
 
           {!canSave && !proposal && (
             <p className="text-sm text-muted">{signedIn
-              ? "A Block's setup changes it for everyone. Submit yours for votes, and a moderator puts it in the app."
-              : "A Block's setup changes it for everyone. Try things here and see the preview; sign in to submit yours for votes."}</p>
+              ? "A Block's setup changes it for everyone. Send yours for votes, and a moderator puts it in the app."
+              : "A Block's setup changes it for everyone. Try things here and see the preview; sign in to send yours for votes."}</p>
           )}
           {listing !== null && fields[listing] && (() => {
             const f = fields[listing];

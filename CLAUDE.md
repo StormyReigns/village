@@ -38,7 +38,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 
 - **Releases**: Stable by default, Preview for opt-in, rollback per card by moving a
   pointer. Revisions are append-only. The game patch version is tracked separately.
-- **Votes**: facts get "I can confirm" / "Seems wrong" and are settled by a source and
+- **Votes**: facts get "Looks right" / "Looks wrong" (2026-12-15; were "I can confirm" / "Seems wrong") and are settled by a source and
   review. Opinions get up/down votes. Totals stay hidden until 5 votes ("leaning yes").
 - **Sorts**: Standouts (default; `src/lib/standouts.ts`, mirrored by
   `public.wilson_lower` in SQL), New, Needs votes, Shipped.

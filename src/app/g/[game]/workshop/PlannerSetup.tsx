@@ -108,12 +108,12 @@ export function PlannerSetup({ gameId, block, blocks, canSave, signedIn = false,
         <button type="button" onClick={save} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy ? 'Saving…' : 'Save setup'}</button>
       ) : signedIn && postDraft ? (
         <button type="button" onClick={submit} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
-          {busy ? 'Sending…' : <><span className="sm:hidden">Submit</span><span className="hidden sm:inline">Submit for votes</span></>}
+          {busy ? 'Sending…' : 'Send'}
         </button>
       ) : undefined}
       note={note ? <p role="status" className={note.startsWith('Saved') ? 'text-leaf' : 'text-berry'}>{note}</p>
         : proposal ? <p className="text-muted">A suggestion by <BuilderName person={proposal.author} className="text-ink" />, with its preview. Vote on it in Drafts.</p>
-        : !canSave ? <p className="text-muted">{signedIn ? 'A setup changes it for everyone. Submit yours for votes, and a moderator puts it in the app.' : 'Try changes here and see them in the preview. Sign in to submit yours for votes.'}</p> : undefined}
+        : !canSave ? <p className="text-muted">{signedIn ? 'A setup changes it for everyone. Send yours for votes, and a moderator puts it in the app.' : 'Try changes here and see them in the preview. Sign in to send yours for votes.'}</p> : undefined}
       onClose={onClose}
       dirty={dirty}
       onSaveDraft={onClose}

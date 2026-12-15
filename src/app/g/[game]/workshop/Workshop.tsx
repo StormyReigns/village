@@ -71,6 +71,7 @@ import { CommunityQueue } from '@/components/communities/CommunityQueue';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
 import type { ViewSettingMeta } from '@/components/useViewSetting';
+import { draftState } from '@/lib/draft-states';
 import { Overlay } from '@/components/Overlay';
 
 type Sort = 'standouts' | 'new' | 'needs' | 'shipped';
@@ -78,12 +79,9 @@ const SORTS: { key: Sort; label: string }[] = [
   { key: 'standouts', label: 'Standouts' },
   { key: 'new', label: 'New' },
   { key: 'needs', label: 'Needs votes' },
-  { key: 'shipped', label: 'Published' },
+  { key: 'shipped', label: 'In the app' },
 ];
 
-const STATUS: Record<string, string> = {
-  checking: 'Being checked', open: 'Open for votes', approved: 'Approved', preview: 'In Preview', stable: 'Published', declined: 'Declined', removed: 'Removed',
-};
 
 
 export function Workshop({ game, pages, routes }: {
@@ -780,7 +778,7 @@ export function Workshop({ game, pages, routes }: {
                     <div className="flex items-start gap-2">
                       <p className="min-w-0 flex-1">
                         <span className="font-bold text-sky">{basicsDone ? 'You’ve got the basics.' : 'Start here.'}</span>{' '}
-                        {basicsDone ? 'Welcome to the village! Close this whenever you like.' : 'Anyone can help. Villagers check each change, and on Market Day it goes into the app.'}
+                        {basicsDone ? 'Welcome to the village! Close this whenever you like.' : 'Anyone can help. Other players check each change before it goes into the app.'}
                       </p>
                       <button onClick={dismissIntro} aria-label="Dismiss" className="grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
                         <X size={15} aria-hidden="true" />
@@ -812,13 +810,13 @@ export function Workshop({ game, pages, routes }: {
                     <p className="flex items-start gap-2">
                       <Check size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                       <span className="flex-1">{posted.removal
-                        ? <>Your request to remove <span className="font-bold">{posted.name}</span> is in. It waits for votes from other Builders, then a moderator decides.</>
-                        : <>Your Draft for <span className="font-bold">{posted.name}</span> is in. It waits for votes from other Builders, then a moderator publishes it to the app on Market Day.</>}</span>
+                        ? <>Your request to remove <span className="font-bold">{posted.name}</span> is in. Other players check it, then a moderator decides.</>
+                        : <>Sent. Others will check <span className="font-bold">{posted.name}</span>, then it goes into the app.</>}</span>
                       <button onClick={() => setPosted(null)} aria-label="Dismiss" className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-card"><X size={14} aria-hidden="true" /></button>
                     </p>
                     <div className="flex flex-wrap gap-2 pl-6">
                       {posted.draftId && (
-                        <button onClick={() => setDetail(posted.draftId!)} className="btn-primary rounded-full px-3 py-1 text-xs font-bold">See my Draft</button>
+                        <button onClick={() => setDetail(posted.draftId!)} className="btn-primary rounded-full px-3 py-1 text-xs font-bold">See my suggestion</button>
                       )}
                       {backTo(posted) && (
                         <a href={backTo(posted)!} className="rounded-full bg-card px-3 py-1 text-xs font-bold text-leaf ring-1 ring-leaf/40">Back to {posted.name}</a>
@@ -838,7 +836,7 @@ export function Workshop({ game, pages, routes }: {
                 {unsent && !form && (
                   <div role="status" className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-sun-soft px-3 py-2 text-sm">
                     <span className="min-w-0 flex-1">
-                      <span className="font-bold">Unsent Draft:</span> {unsent.content.name.trim() || 'Untitled'}
+                      <span className="font-bold">Unsent:</span> {unsent.content.name.trim() || 'Untitled'}
                       <span className="text-muted"> · {placeOf(unsent.blockId)?.title ?? 'a Block'}</span>
                     </span>
                     <button onClick={resumeUnsent} className="btn-primary rounded-full px-3 py-1 text-xs font-bold">Continue</button>
@@ -1137,13 +1135,13 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
     <span className="text-sm text-muted">Your Draft · {total >= 5 ? `${draft.ups} yes · ${draft.downs} no` : leaning}{draft.practiceVote ? ' (includes your practice vote)' : ''}</span>
   ) : removal ? (
     <>
-      <Tip text="It shouldn't be an entry in the app"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>Yes, remove it</VoteButton></Tip>
+      <Tip text="It shouldn't be an entry in the app"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>Remove it</VoteButton></Tip>
       <Tip text="It belongs in the app"><VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<X size={15} aria-hidden="true" />}>Keep it</VoteButton></Tip>
     </>
   ) : draft.kind === 'fact' ? (
     <>
-      <Tip text="You've seen this in your own game, and it's right"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>I can confirm</VoteButton></Tip>
-      <Tip text="Something here doesn't match your game"><VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<TriangleAlert size={15} aria-hidden="true" />}>Seems wrong</VoteButton></Tip>
+      <Tip text="You've seen this in your own game, and it's right"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>Looks right</VoteButton></Tip>
+      <Tip text="Something here doesn't match your game"><VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<TriangleAlert size={15} aria-hidden="true" />}>Looks wrong</VoteButton></Tip>
     </>
   ) : (
     <>
@@ -1170,7 +1168,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Avatar name={draft.author.name} url={draft.author.avatarUrl} size={18} />
-            {block.page.title === block.title ? block.title : `${block.page.title} · ${block.title}`} · <BuilderName person={draft.author} link={false} /> · {ago(draft.createdAt)} · {STATUS[draft.status] ?? draft.status}
+            {block.page.title === block.title ? block.title : `${block.page.title} · ${block.title}`} · <BuilderName person={draft.author} link={false} /> · {ago(draft.createdAt)} · {draftState(draft.status)}
           </span>
           {draft.questionId && (
             <span className="mt-1 flex items-start gap-1.5 text-sm">
@@ -1264,7 +1262,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Avatar name={draft.author.name} url={draft.author.avatarUrl} size={18} />
-            {sub} · <BuilderName person={draft.author} link={false} /> · {ago(draft.createdAt)} · {STATUS[draft.status] ?? draft.status}
+            {sub} · <BuilderName person={draft.author} link={false} /> · {ago(draft.createdAt)} · {draftState(draft.status)}
           </span>
         </span>
       </button>

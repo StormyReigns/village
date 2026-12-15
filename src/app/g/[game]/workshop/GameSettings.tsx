@@ -148,7 +148,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
         <button type="button" onClick={save} disabled={busy !== null} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy === 'save' ? 'Saving…' : 'Save settings'}</button>
       ) : me ? (
         <button type="button" onClick={submit} disabled={busy !== null} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
-          {busy === 'save' ? 'Sending…' : <><span className="sm:hidden">Submit</span><span className="hidden sm:inline">Submit for votes</span></>}
+          {busy === 'save' ? 'Sending…' : 'Send'}
         </button>
       ) : undefined}
       note={note ? <p role="status" className="text-berry">{note}</p> : me === null ? <p className="text-muted">Sign in to suggest new settings for votes.</p> : undefined}

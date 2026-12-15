@@ -314,7 +314,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
     if (!cleaned.name) { setNote('Give it a name first.'); document.getElementById('entry-name')?.focus(); return; }
     // Any length from one letter (characters like Mu and Io have two) up to 120.
     if (cleaned.name.length > 120) { setNote('Names can be up to 120 characters.'); return; }
-    if (unchanged) { setNote("Nothing has changed yet. Edit a field, then submit."); return; }
+    if (unchanged) { setNote("Nothing has changed yet. Edit a field, then send."); return; }
     setBusy(true);
     const res = await postDraft({
       blockKey: block.id, kind: 'fact', title: cleaned.name, content: cleaned, source: source.trim(),
@@ -399,7 +399,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
         )}
         {me === null && !restore && (
               <p className="mt-2 rounded-2xl bg-sky-soft px-3 py-2 text-sm">
-                Write as much as you like. You&apos;ll sign in when you submit, and nothing you write here is lost.
+                Write as much as you like. You&apos;ll sign in when you send it, and nothing you write here is lost.
               </p>
             )}
             {restore && (
@@ -618,7 +618,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
       {changeBox}
 
       {/* Closing keeps what's written for next time; this throws it away (undoable from the Workshop). */}
-      <button type="button" onClick={onDiscard} className="justify-self-start rounded-full px-1 py-1 text-sm font-bold text-muted hover:text-berry">Discard this draft</button>
+      <button type="button" onClick={onDiscard} className="justify-self-start rounded-full px-1 py-1 text-sm font-bold text-muted hover:text-berry">Discard what I wrote</button>
 
       {fixing?.ref && me !== undefined && (removing ? (
         <div className="grid gap-2 rounded-2xl bg-card p-3 ring-1 ring-berry/50">
@@ -676,10 +676,10 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
       label={fixing ? `Fix ${fixing.name}` : 'New entry'}
       title={title}
       actions={me === null ? (
-        <SignInPrompt back="?resume=1" next={signInNext} forWhat={fixing ? `send your fix to ${fixing.name}` : 'send your Draft'}>Sign in</SignInPrompt>
+        <SignInPrompt back="?resume=1" next={signInNext} forWhat={fixing ? `send your fix to ${fixing.name}` : 'send your suggestion'}>Sign in</SignInPrompt>
       ) : (
         <button type="submit" form="entry-form" disabled={busy || me === undefined || unchanged} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
-          {busy ? 'Submitting…' : fixing ? 'Submit fix' : 'Submit'}
+          {busy ? 'Sending…' : 'Send'}
         </button>
       )}
       note={note && <p role="status" className="text-berry">{note}</p>}
@@ -687,7 +687,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
       dirty={dirty}
       onSaveDraft={onClose}
       onDiscard={onDiscard}
-      draftHint="Save draft keeps what you've written on this device, ready the next time you open this. Discard throws it away (you can still undo that from the Workshop)."
+      draftHint="Keep for later keeps what you've written on this device, ready the next time you open this. Discard throws it away (you can still undo that from the Workshop)."
       tint={page.tint}
       editor={<>{intro}{!asking && formEl}</>}
       floating={floating}

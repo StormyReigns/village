@@ -96,7 +96,7 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
     }
     case 'draft_activity': {
       const replies = n(p.replies), doubts = n(p.doubts);
-      const parts = [replies && plural(replies, 'reply', 'replies'), doubts && plural(doubts, '“Seems wrong”', '“Seems wrong”s')].filter(Boolean);
+      const parts = [replies && plural(replies, 'reply', 'replies'), doubts && plural(doubts, '“Looks wrong”', '“Looks wrong”s')].filter(Boolean);
       const m = replies ? msg(p.message) : undefined;
       return {
         icon: 'reply', title: `${parts.join(' and ') || 'Activity'} on ${s(p.title) ?? 'your Draft'}`,

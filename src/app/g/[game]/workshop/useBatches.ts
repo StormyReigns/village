@@ -130,7 +130,7 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
     return { id: data as string };
   }, [gameId, meId, load]);
 
-  /** "I can confirm" (1), "Seems wrong" (-1), or 0 to take it back. */
+  /** "Looks right" (1), "Looks wrong" (-1), or 0 to take it back. */
   const vote = useCallback(async (batchId: string, value: 0 | 1 | -1) => {
     const db = browserClient();
     if (!db || !meId) return 'Sign in to vote.';

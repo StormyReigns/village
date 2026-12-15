@@ -17,7 +17,7 @@ const STEPS = [
   },
   {
     icon: Users, tint: 'sky', title: 'Villagers check it',
-    body: 'Other villagers vote "I can confirm" or "Seems wrong". Totals stay hidden until 5 votes, so nobody just follows the crowd. Saying where to check it (a source) helps a lot.',
+    body: 'Other players vote "Looks right" or "Looks wrong". Totals stay hidden until 5 votes, so nobody just follows the crowd. Saying where to check it (a source) helps a lot.',
   },
   {
     icon: CalendarDays, tint: 'sun', title: 'Market Day',

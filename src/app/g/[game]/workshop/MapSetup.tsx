@@ -143,7 +143,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
     // A new picture of the same area keeps the labels and zones, like the pins; its straightening and framing start over.
     setPicture({ picture: res.path, w: res.w, h: res.h, ...(picture?.labels ? { labels: picture.labels } : {}), ...(picture?.zones ? { zones: picture.zones } : {}) });
     setFraming(true);
-    const use = 'Submit the map to send it as a Draft.';
+    const use = 'Send the map for votes.';
     setNote(saved ? `New picture ready. Pins keep their place as a share of the picture, so use one of the same area. ${use}` : `Picture ready. ${use}`);
   };
 
@@ -317,7 +317,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
     delete next.crop; delete next.straight;
     setPicture({ ...next, ...(straight ? { straight } : {}), ...(r.crop ? { crop: r.crop } : {}) });
     const changed = JSON.stringify([straight ?? null, r.crop ?? null]) !== JSON.stringify([saved?.straight ?? null, saved?.crop ?? null]) || picture.picture !== saved?.picture;
-    setNote(changed ? 'Framing ready. Submit the map to send it as a Draft.' : '');
+    setNote(changed ? 'Framing ready. Send the map for votes.' : '');
   };
 
   return (
@@ -333,7 +333,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
       label={`Map of ${block.title}`}
       title={`Map: ${block.title}`}
       titleExtra={
-        <Tip explain text="Pick a place (or add a new one), then tap where it is on the map. Undo (or Ctrl+Z) takes back a slip. Submit sends your pins and new places together as one batch, voted on like any fix. Anything you haven't sent stays on this device.">
+        <Tip explain text="Pick a place (or add a new one), then tap where it is on the map. Undo (or Ctrl+Z) takes back a slip. Send sends your pins and new places together as one batch, voted on like any fix. Anything you haven't sent stays on this device.">
           <button type="button" aria-label="How placing pins works" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
             <Info size={17} aria-hidden="true" />
           </button>
@@ -341,17 +341,17 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
       }
       actions={tab === 'pins' ? (
         <button type="button" onClick={send} disabled={!pending.length || busy !== null} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
-          {busy === 'send' ? 'Sending…' : pending.length ? `Submit ${pending.length} ${fresh.length ? (pending.length === 1 ? 'place' : 'places') : pending.length === 1 ? 'pin' : 'pins'}` : 'Submit pins'}
+          {busy === 'send' ? 'Sending…' : pending.length ? `Send ${pending.length} ${fresh.length ? (pending.length === 1 ? 'place' : 'places') : pending.length === 1 ? 'pin' : 'pins'}` : 'Send pins'}
         </button>
       ) : (
-        <button type="button" onClick={submitMap} disabled={!pictureDirty || busy !== null || !me} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy === 'save' ? 'Sending…' : 'Submit map'}</button>
+        <button type="button" onClick={submitMap} disabled={!pictureDirty || busy !== null || !me} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy === 'save' ? 'Sending…' : 'Send map'}</button>
       )}
       note={note && <p role="status" className={/^(Saved|Picture ready|New picture|Framing ready|Straightening|\d+ pins? sent)/.test(note) && !/wait|isn't|Slow|Couldn't/.test(note) ? 'text-leaf' : 'text-berry'}>{note}</p>}
       onClose={onClose}
       dirty={pictureDirty}
       onSaveDraft={onClose}
       onDiscard={() => { setPicture(saved); setCredit(saved?.credit ?? ''); onClose(); }}
-      draftHint="Your pins stay on this device either way. Save draft closes; Discard throws away the new picture, framing, labels and zones."
+      draftHint="Your pins stay on this device either way. Keep for later closes; Discard throws away the new picture, framing, labels and zones."
       tint={block.page.tint}
       editor={
         <div className="grid gap-4">
@@ -381,7 +381,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
                   <input value={credit} maxLength={CREDIT_MAX} onChange={(e) => setCredit(e.target.value)} placeholder="Map: Game8, or Drawn by stormyreigns" className={input} />
                   <span className="text-xs text-muted">Shown small under the map. Say where the picture comes from.</span>
                 </label>
-                {pictureDirty && <button type="button" onClick={submitMap} disabled={busy !== null || !me} className="btn-primary w-fit rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy === 'save' ? 'Sending…' : 'Submit map as a Draft'}</button>}
+                {pictureDirty && <button type="button" onClick={submitMap} disabled={busy !== null || !me} className="btn-primary w-fit rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy === 'save' ? 'Sending…' : 'Send map'}</button>}
               </>
             ) : (
               <p className="text-sm text-muted">{saved ? `Set by the moderators${saved.credit ? ` · ${saved.credit}` : ''}.` : 'No map picture yet. Sign in to suggest one.'}</p>
@@ -400,13 +400,13 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
           {picture && tab !== 'pins' && (
             <>
               {layerEdit.panel}
-              {pictureDirty && <p className="text-xs text-muted">Submit map (at the top) sends these with the map as a Draft{mod ? ': publish it from Drafts' : ', and a moderator publishes it'}.</p>}
+              {pictureDirty && <p className="text-xs text-muted">Send map (at the top) sends these with the map for votes{mod ? ': publish it from Drafts' : ', and a moderator publishes it'}.</p>}
             </>
           )}
           {/* The pins: one per place. */}
           {picture && tab === 'pins' && <PinLook value={picture.pinStyle} onChange={(ps) => { const next = { ...picture }; if (ps) next.pinStyle = ps; else delete next.pinStyle; setPicture(next); }} />}
           {picture && tab === 'pins' && JSON.stringify(picture.pinStyle ?? null) !== JSON.stringify(saved?.pinStyle ?? null) && (
-            <p className="-mt-2 text-xs text-muted">The pin look goes in with the map: <b>Submit map as a Draft</b>, in Map picture above.</p>
+            <p className="-mt-2 text-xs text-muted">The pin look goes in with the map: <b>Send map</b>, in Map picture above.</p>
           )}
           {picture && tab === 'pins' && (
             <section className="grid gap-2">
@@ -536,7 +536,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
                   </ScrollRow>
                   </div>
                 </div>
-                <p className="mt-1 text-xs text-muted">Close the map (X) when you&apos;re done, then Submit sends your pins for votes.</p>
+                <p className="mt-1 text-xs text-muted">Close the map (X) when you&apos;re done, then Send sends your pins for votes.</p>
               </div>
             )} />
         </div>

@@ -233,11 +233,11 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
         </button>
       ) : signedIn ? (
         <button type="button" onClick={submit} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
-          {busy ? 'Sending…' : <><span className="sm:hidden">Submit</span><span className="hidden sm:inline">Submit for votes</span></>}
+          {busy ? 'Sending…' : 'Send'}
         </button>
       ) : (
-        <button type="button" onClick={keep} aria-label="Keep on this device" className="rounded-full bg-card px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">
-          <span className="sm:hidden">Keep</span><span className="hidden sm:inline">Keep on this device</span>
+        <button type="button" onClick={keep} aria-label="Keep for later, on this device" className="rounded-full bg-card px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">
+          Keep for later
         </button>
       )}
       note={note && <p role="status" className={/^(Kept|Picked)/.test(note) ? 'text-leaf' : 'text-berry'}>{note}</p>}
@@ -245,7 +245,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
       dirty={dirty}
       onSaveDraft={() => { writeForm(draftKey, form); onClose(); }}
       onDiscard={() => { forgetForm(draftKey); onClose(); }}
-      draftHint={`Save draft keeps this new ${what} on this device, ready the next time you open it. Discard throws it away.`}
+      draftHint={`Keep for later keeps this new ${what} on this device, ready the next time you open it. Discard throws it away.`}
       tint={tint}
       sheetExtra={shownType ? <span className="rounded-full bg-card px-2.5 py-0.5 text-[11px] font-bold text-muted ring-1 ring-line">Example entries</span> : undefined}
       editor={

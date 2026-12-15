@@ -14,9 +14,7 @@ import { signOut, useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 import { ROLE, TENURE, pips, standing, type Step } from '@/lib/ranks';
 
-const STATUS: Record<string, string> = {
-  checking: 'Being checked', open: 'Open for votes', approved: 'Approved', preview: 'In Preview', stable: 'In the app', declined: 'Declined', removed: 'Removed',
-};
+import { draftState } from '@/lib/draft-states';
 
 /** A part of the profile: a flat white panel (only pieces get the brand's shape). */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -157,7 +155,7 @@ export function Profile() {
                     <span className="min-w-0 flex-1 truncate font-bold">{d.title}</span>
                     <span className="shrink-0 text-xs text-muted">{games.find((g) => g.id === d.game_id)?.shortTitle}</span>
                     <span className={'shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ' + (d.status === 'stable' ? 'bg-leaf-soft text-leaf' : d.status === 'declined' ? 'bg-berry-soft text-berry' : 'bg-sky-soft text-sky')}>
-                      {STATUS[d.status] ?? d.status}
+                      {draftState(d.status)}
                     </span>
                   </Link>
                 </li>

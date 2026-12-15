@@ -81,11 +81,11 @@ export function ChangeType({ gameId, block, blocks, mod, signedIn, postDraft, on
         <button type="button" onClick={change} disabled={busy || !type} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy ? 'Changing…' : 'Change type'}</button>
       ) : signedIn ? (
         <button type="button" onClick={submit} disabled={busy || !type} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
-          {busy ? 'Sending…' : <><span className="sm:hidden">Submit</span><span className="hidden sm:inline">Submit for votes</span></>}
+          {busy ? 'Sending…' : 'Send'}
         </button>
       ) : undefined}
       note={note ? <p role="status" className="text-berry">{note}</p> : problem ? <p className="text-berry">{problem}</p>
-        : !mod && !signedIn ? <p className="text-muted">Try the types here and see each one&apos;s example. Sign in to submit a change for votes.</p> : undefined}
+        : !mod && !signedIn ? <p className="text-muted">Try the types here and see each one&apos;s example. Sign in to send a change for votes.</p> : undefined}
       onClose={onClose}
       dirty={false}
       onSaveDraft={onClose}
