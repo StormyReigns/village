@@ -86,3 +86,36 @@ test('signing in to send opens a sheet over the form, and what was written stays
   expect(page.url()).not.toContain('/signin');
   expect(errors, 'console errors signing in from the fix sheet').toEqual([]);
 });
+
+// The three everyday jobs, as a first-time builder does them (taps counted in docs/workshop.md, "Simpler Workshop").
+test('walkthroughs: a fix, something new, a new Block', async ({ page }) => {
+  const errors = watch(page);
+  // A fix: open the card (1), Suggest a fix (2), What's wrong? Moves (3), type, Send (4).
+  await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
+  const fix = page.getByRole('link', { name: 'Suggest a fix' });
+  await fix.scrollIntoViewIfNeeded();
+  await fix.click();
+  await page.getByRole('group', { name: "What's wrong?" }).getByRole('button', { name: 'Moves' }).click();
+  await page.locator('#fix-focus input, #fix-focus textarea').first().fill('On foot, and Riding once promoted');
+  await shoot(page, 'walk-fix');
+  await page.getByRole('dialog', { name: 'Fix Gladiator' }).getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
+
+  // Something new: + (1), the name, Send (2).
+  await page.goto('/g/fortunes-weave/classes');
+  await page.getByRole('link', { name: 'Add to Classes' }).click();
+  await page.locator('#entry-name').fill('Lancer');
+  await expect(page.getByRole('button', { name: 'Add more details' })).toBeVisible();
+  await shoot(page, 'walk-new-entry');
+  await page.getByRole('dialog', { name: 'New entry' }).getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
+
+  // A new Block, in the Workshop: Add Block (1), a type (2), the name, Send (3).
+  await page.goto('/g/fortunes-weave/workshop?page=classes');
+  await page.getByRole('button', { name: 'Add Block' }).first().click();
+  await page.getByRole('listbox', { name: 'Block types' }).getByRole('option').filter({ hasText: 'Guides' }).click();
+  await page.getByPlaceholder(/or your game's word/).fill('Class tips');
+  await expect(page.getByRole('button', { name: /^More options/ })).toBeVisible();
+  await shoot(page, 'walk-new-block');
+  expect(errors, 'console errors in the walkthroughs').toEqual([]);
+});

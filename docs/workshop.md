@@ -150,3 +150,26 @@ Matt: some Class pictures were cut off by the piece's shape. Now a picture can b
   (`cleanSpot` in `src/lib/world-map.ts`), not pixels.
 - The smoke test frames Diviner (Fit whole image, turned 90°) and checks the framing is still there after
   a reload, through the unsent Draft kept on the device.
+
+## Simpler Workshop (2026-12-15, from the load audit)
+
+Matt: building should feel easy for a player mid-game on a phone. The rules are in CLAUDE.md ("Workshop simplicity").
+
+- **Fix sheet** (`src/components/fix/`): "Suggest a fix", a card's pencils and "Needs ..." open the entry form as a sheet
+  over the app (EditorShell `floating`), starting with "What's wrong?" and the entry's parts as chips. A pick opens just
+  that part, like a pencil; "Something else" opens everything. The source starts as "I saw it in my game". Sent, it
+  closes back to the card: "Sent. Others will check it." The form needs every Page (names, link fixes on a rename),
+  fetched once a visit by `appPagesForFix` (actions.ts).
+- **Adding** from a Block's "+" uses the same sheet: name, optional picture, Send; "Add more details" opens the rest.
+  The Page and Block choice and the search are kept behind `FormStart.pick` (nothing uses it).
+- **Sign-in** (`SignInPrompt`) is a sheet over whatever the player was doing. An emailed link signs the tab in when they
+  come back to it (useAccount looks again on focus); Discord comes back with `resume=1`, which reopens the fix.
+- **Words**: every editor's main button is Send; work not sent is "Keep for later"; players see three states
+  (`src/lib/draft-states.ts`); facts are "Looks right" / "Looks wrong".
+- **Builder tools**: one wrench menu per Block in "In the app" (Set up, Change type, Wiki links, Paste rows, Move up or
+  down). Set up's rows show the name, a show switch and drag; a tap opens the rest. The map editor keeps placing pins up
+  front, with the picture, labels, zones and pin look under "More map tools". Add Block asks for a type and a name; the
+  Page, symbol and the rest are under "More options".
+
+Taps, signed in (the walkthrough test in `e2e/workshop.spec.ts`): a fix 4 (open the card, Suggest a fix, a chip, Send),
+something new 2 (+, Send, after typing its name), a new Block 3 from the Workshop (Add Block, a type, Send, after the name).

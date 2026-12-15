@@ -369,7 +369,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
             <p className="rounded-2xl bg-sky-soft px-3 py-2.5 text-sm">
               {signedIn
                 ? `A new ${what} changes the app for everyone, so it goes in as a Draft. Other Builders vote, and a moderator adds it.`
-                : `A new ${what} goes in as a Draft for others to vote on. Sign in to send it; until then you can keep it on this device.`}
+                : `A new ${what} goes to other players to vote on. You'll sign in when you send it, and nothing you write here is lost.`}
             </p>
           )}
         </>
