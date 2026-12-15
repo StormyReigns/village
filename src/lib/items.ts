@@ -75,9 +75,6 @@ export function foldSmall<T>(groups: { name: string; items: T[] }[], min = SMALL
   return [...big, { name: other, items: small.flatMap((g) => g.items), holds: small.map((g) => g.name).filter((n) => n !== other) }];
 }
 
-/** How many items Compare holds (Matt, 2026-12-14: three was too few; past eight the Table view does it better). */
-export const COMPARE_MAX = 8;
-
 /** A reach or span as a short text field holds it ("1", "1–2", "3-10"), as its low and high ends; null otherwise. */
 export function parseSpan(text: string | undefined): [number, number] | null {
   const m = /^\s*(\d+)\s*(?:[–-]\s*(\d+))?\s*$/.exec(text ?? '');

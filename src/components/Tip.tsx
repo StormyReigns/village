@@ -2,7 +2,7 @@
 
 import { cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CONTROL, HOLD_MS, HOLD_SLOP, LINK, TOUCH_TIP_MS, edgeFor, touchKind } from '@/lib/tip';
+import { CONTROL, HOLD_MS, HOLD_SLOP, LINK, TOUCH_TIP_MS, placeTip, touchKind } from '@/lib/tip';
 
 /**
  * The one tooltip (Matt, 2026-12-12: one style and one behavior everywhere; never a `title` attribute). The rules
@@ -14,8 +14,9 @@ import { CONTROL, HOLD_MS, HOLD_SLOP, LINK, TOUCH_TIP_MS, edgeFor, touchKind } f
  *   control (button, sort header, filter, toggle) only does its action; holding it shows the tip, and the tap that
  *   would follow is cancelled. A tip on something that only explains (a badge, a time, a heat cell, or a trigger
  *   marked `explain`, like an (i) icon) shows on a tap. Links and `mouseOnly` triggers (drag handles) show none,
- *   since the phone owns their long-press. A touch tip sits at the screen edge farther from the finger, never over
- *   the data it's about, and what it describes gets a ring meanwhile.
+ *   since the phone owns their long-press. A touch tip sits just above what was touched (below near the top of the
+ *   screen), clear of the finger and never over it, and what it describes gets a ring meanwhile (Matt, 2026-12-15:
+ *   a tip at the screen's edge was "nowhere near the thing I'm tapping").
  * - It closes on the next tap or click anywhere (the trigger too), on Escape, when anything scrolls, when the
  *   window changes size, when the pointer leaves, and after a few seconds on touch.
  * It's drawn above the page, so scrolling rows and panels can't clip it.
@@ -41,11 +42,11 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
   // The touch that closed an open tip: its own pointerdown on the trigger mustn't open it again.
   const closedBy = useRef(-1);
   const ringed = useRef<Element | null>(null);
-  const [open, setOpen] = useState<false | 'beside' | { edge: 'top' | 'bottom' }>(false);
-  const [place, setPlace] = useState<{ x: number; y: number; below: boolean; nose: number; skin?: string } | { edge: 'top' | 'bottom'; off: number; skin?: string } | null>(null);
+  const [open, setOpen] = useState<false | 'mouse' | 'touch'>(false);
+  const [place, setPlace] = useState<{ x: number; y: number; below: boolean; nose: number; skin?: string } | null>(null);
 
   const unring = () => { ringed.current?.removeAttribute('data-tip-ring'); ringed.current = null; };
-  const show = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen('beside'), DELAY); };
+  const show = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen('mouse'), DELAY); };
   const hide = () => { clearTimeout(timer.current); stopHold(); unring(); setOpen(false); setPlace(null); };
   const stopHold = () => { if (hold.current) clearTimeout(hold.current.t); hold.current = null; };
   useEffect(() => () => { clearTimeout(timer.current); stopHold(); unring(); }, []);
@@ -70,7 +71,7 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
     window.addEventListener('pointerdown', onDown, true);
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     window.addEventListener('resize', hide);
-    const auto = typeof open === 'object' ? setTimeout(hide, TOUCH_TIP_MS) : undefined;
+    const auto = open === 'touch' ? setTimeout(hide, TOUCH_TIP_MS) : undefined;
     return () => {
       clearTimeout(auto);
       window.removeEventListener('keydown', onKey);
@@ -89,15 +90,15 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
     const inside = ctl && wrap.current?.contains(ctl) ? ctl : null;
     const kind = touchKind({ explain, mouseOnly, control: inside ? (inside.matches(LINK) ? 'link' : 'other') : null });
     if (kind === 'none') return;
-    const atEdge = () => {
+    const showTouch = () => {
       clearTimeout(timer.current);
       ringed.current = inside ?? ringTarget(wrap.current, target);
       ringed.current?.setAttribute('data-tip-ring', '');
-      setOpen({ edge: edgeFor(e.clientY, window.innerHeight) });
+      setOpen('touch');
     };
-    if (kind === 'tap') { atEdge(); return; }
+    if (kind === 'tap') { showTouch(); return; }
     stopHold();
-    hold.current = { x: e.clientX, y: e.clientY, t: setTimeout(() => { hold.current = null; atEdge(); swallowClick(); }, HOLD_MS) };
+    hold.current = { x: e.clientX, y: e.clientY, t: setTimeout(() => { hold.current = null; showTouch(); swallowClick(); }, HOLD_MS) };
   };
   const moved = (e: React.PointerEvent) => {
     if (hold.current && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > HOLD_SLOP) stopHold();
@@ -107,19 +108,15 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
   // Keyboard focus only: a tap focuses a button on some phones, and that mustn't show the tip.
   const focused = (e: React.FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) show(); };
 
-  // Place it beside the trigger (under it, or above near the bottom of the screen), kept on screen; on touch, at
-  // the chosen edge.
+  // Place it beside what it describes (placeTip): with a mouse under it, on touch above it, kept on screen. On touch
+  // it points at the very thing touched (the ringed one), not the whole of a `bare` tip's contents.
   useLayoutEffect(() => {
     if (!open || !wrap.current || !bubble.current) return;
     // Drawn outside the game's screens, so it takes their skin along (docs/skins.md).
     const skin = wrap.current.closest('[data-skin]')?.getAttribute('data-skin') ?? undefined;
-    if (typeof open === 'object') { setPlace({ edge: open.edge, skin, off: edgeOffset(open.edge) }); return; }
-    const t = bare ? around(wrap.current) : wrap.current.getBoundingClientRect();
+    const t = open === 'touch' && ringed.current ? ringed.current.getBoundingClientRect() : bare ? around(wrap.current) : wrap.current.getBoundingClientRect();
     const b = bubble.current.getBoundingClientRect();
-    const below = t.bottom + b.height + GAP + 8 < window.innerHeight;
-    const center = t.left + t.width / 2;
-    const x = Math.min(Math.max(8, center - b.width / 2), window.innerWidth - b.width - 8);
-    setPlace({ x, y: below ? t.bottom + GAP : t.top - b.height - GAP, below, nose: center - x, skin });
+    setPlace({ ...placeTip(t, b, { width: window.innerWidth, height: window.innerHeight }, open === 'touch'), skin });
   }, [open, bare]);
 
   // Nothing to say (a hint that only shows some of the time): just the trigger.
@@ -128,8 +125,6 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
   const trigger = isValidElement<{ 'aria-describedby'?: string }>(children)
     ? cloneElement(children, { 'aria-describedby': open ? id : undefined })
     : children;
-  const edge = place && 'edge' in place ? place : null;
-  const beside = place && !('edge' in place) ? place : null;
 
   return (
     <span ref={wrap} data-tip="" className={(bare ? 'contents ' : 'inline-flex ') + className}
@@ -138,26 +133,15 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
       {trigger}
       {open && createPortal(
         <div ref={bubble} id={id} role="tooltip" data-skin={place?.skin}
-          style={edge ? { [edge.edge]: edge.off } : { left: beside?.x ?? -9999, top: beside?.y ?? -9999 }}
-          className={'tip pointer-events-none fixed z-(--z-pop) ' + (edge ? `tip-edge tip-edge-${edge.edge} ` : '') + (place ? 'tip-in' : 'opacity-0')}>
-          {beside && <span aria-hidden="true" className={'tip-roof ' + (beside.below ? '' : 'tip-roof-down')} style={{ left: beside.nose }} />}
+          style={{ left: place?.x ?? -9999, top: place?.y ?? -9999 }}
+          className={'tip pointer-events-none fixed z-(--z-pop) ' + (place ? 'tip-in' : 'opacity-0')}>
+          {place && <span aria-hidden="true" className={'tip-roof ' + (place.below ? '' : 'tip-roof-down')} style={{ left: place.nose }} />}
           {text}
         </div>,
         document.body,
       )}
     </span>
   );
-}
-
-/** How far in from the screen's edge a touch tip sits: past the top bar, or above the phone's bottom bar of Pages. */
-function edgeOffset(edge: 'top' | 'bottom') {
-  if (edge === 'top') {
-    const bar = document.querySelector<HTMLElement>('.top-bar');
-    const pos = bar ? getComputedStyle(bar).position : '';
-    return bar && (pos === 'sticky' || pos === 'fixed') ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
-  }
-  const nav = [...document.querySelectorAll<HTMLElement>('nav[aria-label="Pages"]')].find((n) => getComputedStyle(n).position === 'fixed' && getComputedStyle(n).display !== 'none');
-  return nav ? Math.max(0, window.innerHeight - nav.getBoundingClientRect().top) : 0;
 }
 
 /** What a touch tip rings:the trigger's own box, or in a `bare` tip the child that was touched. */
@@ -202,5 +186,3 @@ function around(el: HTMLElement) {
 
 /** The pause before a tooltip shows on hover. */
 const DELAY = 350;
-/** The space between a tooltip and what it describes. */
-const GAP = 12;

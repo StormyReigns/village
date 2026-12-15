@@ -117,6 +117,14 @@ test('Items: a short section (Gauntlet, 17) has search and filter too', async ({
   expect(errors, 'console errors on Items').toEqual([]);
 });
 
+/** A tooltip sits right beside what it describes: within a short gap above or below it, not over it. */
+async function nextTo(tip: Locator, thing: Locator) {
+  const t = (await tip.boundingBox())!, h = (await thing.boundingBox())!;
+  const gap = t.y >= h.y + h.height ? t.y - (h.y + h.height) : h.y - (t.y + t.height);
+  expect(gap, 'the tooltip sits beside what it describes').toBeGreaterThanOrEqual(0);
+  expect(gap, 'the tooltip sits beside what it describes').toBeLessThan(30);
+}
+
 /** A touch on a spot of the page, held for `ms` before lifting (a plain tap at 0), as a phone sends it. */
 async function touch(page: Page, target: Locator, ms = 0) {
   const box = (await target.boundingBox())!;
@@ -127,8 +135,8 @@ async function touch(page: Page, target: Locator, ms = 0) {
   await target.dispatchEvent('click', at);
 }
 
-// Tooltips on touch (CLAUDE.md, "Tooltips", 2026-12-14): a tap on a control only acts; holding it shows its tip at
-// the screen edge, and the tap after the hold is cancelled.
+// Tooltips on touch (CLAUDE.md, "Tooltips", 2026-12-14): a tap on a control only acts; holding it shows its tip just
+// above it (2026-12-15: not at the screen's edge), and the tap after the hold is cancelled.
 test('Items on touch: tapping a column name sorts with no tooltip; holding it explains without sorting', async ({ page }) => {
   const errors = watch(page);
   await page.goto('/g/fortunes-weave/items');
@@ -144,8 +152,8 @@ test('Items on touch: tapping a column name sorts with no tooltip; holding it ex
   await touch(page, hit, 700);
   const tip = page.getByRole('tooltip');
   await expect(tip).toBeVisible();
-  await expect(tip).toHaveClass(/tip-edge/);
   await expect(tip).toContainText('Sort by Hit');
+  await nextTo(tip, hit);
   // The hold didn't sort; Might still is.
   await expect(hit).toHaveAttribute('aria-pressed', 'false');
   await expect(might).toHaveAttribute('aria-pressed', 'true');
@@ -184,7 +192,51 @@ test('Items: compare five swords, every field, and only the differences', async 
   // Details: the words, side by side.
   await compare.getByRole('tab', { name: 'Details' }).click();
   await expect(compare.getByRole('rowheader', { name: 'Where to get it' })).toBeVisible();
+  // Scrolled sideways, the pinned names stay solid: nothing scrolled shows to their left (Matt, 2026-12-15).
+  const box = compare.locator('table').locator('..');
+  await box.evaluate((el) => { el.scrollLeft = 120; });
+  const label = compare.getByRole('rowheader', { name: 'Where to get it' });
+  const labelBox = (await label.boundingBox())!, boxBox = (await box.boundingBox())!;
+  expect(Math.round(labelBox.x)).toBe(Math.round(boxBox.x));
+  const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('th')?.getAttribute('scope'), [labelBox.x + 2, labelBox.y + labelBox.height / 2]);
+  expect(hit, 'the pinned name covers its whole column').toBe('row');
   await shoot(page, 'items-compare-details');
+  // A symbol's name shows right beside it when tapped, inside the sheet, not at the top of the screen.
+  const symbol = compare.locator('tbody [role="img"]').first();
+  if (await symbol.count()) {
+    await symbol.scrollIntoViewIfNeeded();
+    await touch(page, symbol);
+    const tip = page.getByRole('tooltip');
+    await expect(tip).toBeVisible();
+    await nextTo(tip, symbol);
+    await shoot(page, 'items-compare-symbol-tip');
+    await touch(page, label);
+  }
   await compare.getByRole('button', { name: 'Done' }).click();
+  expect(errors, 'console errors on Items').toEqual([]);
+});
+
+// The mouse wheel moves Compare sideways, as every sideways row on the site does (Matt, 2026-12-15).
+test('Items: the mouse wheel scrolls Compare sideways', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'a mouse wheel');
+  const errors = watch(page);
+  await page.setViewportSize({ width: 700, height: 800 });
+  await page.goto('/g/fortunes-weave/items');
+  const block = page.locator('#weapons-and-magic');
+  const sword = block.locator('section[aria-label="Sword"]');
+  await block.locator('[data-chips]').getByRole('button', { name: /^Sword/ }).click();
+  const rows = sword.locator('li > button[aria-expanded]');
+  for (const i of [0, 1, 2, 3, 4, 5, 6, 7]) {
+    await rows.nth(i).click();
+    await sword.getByRole('button', { name: 'Compare', exact: true }).click();
+  }
+  await block.locator('button.btn-primary', { hasText: 'Compare' }).click();
+  const compare = page.getByRole('dialog', { name: /^Compare/ });
+  await compare.getByRole('tab', { name: 'Details' }).click();
+  const box = compare.locator('table').locator('..');
+  expect(await box.evaluate((el) => el.scrollWidth > el.clientWidth), 'eight wide columns overflow').toBe(true);
+  await box.hover();
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => box.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   expect(errors, 'console errors on Items').toEqual([]);
 });

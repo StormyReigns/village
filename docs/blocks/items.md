@@ -80,17 +80,18 @@ tap or two away.
   might, 1 filter · Reset").
 - **Table**: the section as the full heatmap table (`StatTable`, the name column pinned on phones), sorted by tapping
   a column. "Color against every item" in the sheet switches its heat to the whole Block.
-- **Compare** (rebuilt 2026-12-14): tick Compare on up to **eight** items (in their open rows; a ninth is refused
-  with "Compare holds 8" in the tray); a tray pinned at the bottom says which, and its Compare opens a sheet laid out
+- **Compare** (rebuilt 2026-12-14): tick Compare on any number of items (in their open rows; no cap since
+  2026-12-15); a tray pinned at the bottom says which, and its Compare opens a sheet laid out
   like the heatmap turned on its side: each item a column, each field a row, the row names pinned on the left and
-  the item names (tap one for its full card) pinned at the top. About three fit on a phone; the rest scroll sideways,
-  with arrows and a "how far along" bar. **Stats** holds the rank, every number (colored among the items picked, the
+  the item names (tap one for its full card) pinned at the top, both solid edge to edge (no gaps between cells, so
+  nothing scrolled shows past them). About three fit on a phone; the rest scroll sideways, with arrows, a "how far
+  along" bar and the mouse wheel (sideways first, then down, as ScrollRow). **Stats** holds the rank, every number (colored among the items picked, the
   best bold with an edge; ties for best all marked, all equal none) and any reach like **Range** (a short text that
   reads as a number or a span, with a small ruler; not colored, as a longer reach isn't always better). **Details**
   holds every other field in Set up order (what it does, symbols, where to get it, who can use it, notes...), text
   cut at four lines. **Differences only** hides rows where every item matches. Rows empty for every item are left
   out, spoiler fields wait behind "Show", and the tab and switch are view settings. `compareRows` in Items.tsx; the
-  helpers (`parseSpan`, `isMeasure`, `heatAmong`, `differs`, `COMPARE_MAX`) in `src/lib/items.ts`.
+  helpers (`parseSpan`, `isMeasure`, `heatAmong`, `differs`) in `src/lib/items.ts`.
 - **Range** is its own short-text field on Weapons and magic (2026-12-14), shown in an opened row with the numbers
   and in Compare's Stats.
 - **Got it**, share links and link previews are as before (same addresses and tick keys).
@@ -333,6 +334,10 @@ through 20261215000000 as new revisions. Range stays in the text: it's a span ("
   `scripts/build-item-range.ts`; 139 entries, 68 of them the melee "1"), for the hub's review, then Matt's run.
   Until it runs, Compare and the rows simply show no Range. The same day, tooltips on touch stopped opening on a tap
   of a control (a tap on "MT" sorted, then a tip covered the numbers): see CLAUDE.md, "Tooltips".
+- 2026-12-15, after Matt tried it: Compare's pinned row names ran short of the left edge (scrolled cells showed
+  beside them), so the cells lost their gaps and the names reach the edge; the mouse wheel scrolls it sideways; and a
+  tapped symbol's tooltip shows right above it, not at the top of the screen (the touch rule changed site-wide). The
+  8-item cap went too (Matt): it only blocked people, since Compare already scrolls sideways.
 
 ## Open questions
 

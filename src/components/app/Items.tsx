@@ -14,7 +14,7 @@ import { wordColor } from '@/lib/skins';
 import { closest, rank as rankSearch } from '@/lib/search';
 import { byStat, heatFill, statAbbr, statFacts } from '@/lib/stats';
 import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
-import { COMPARE_MAX, LETTERS_FROM, azLetter, bestValue, categoryView, differs, foldSmall, groupOrder, heatAmong, isMeasure, parseSpan, rowColumns } from '@/lib/items';
+import { LETTERS_FROM, azLetter, bestValue, categoryView, differs, foldSmall, groupOrder, heatAmong, isMeasure, parseSpan, rowColumns } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { frameStyle } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
@@ -105,18 +105,13 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
     return rankSearch(pool, query, symbolNames);
   }, [searching, scope, sections, shown, query, symbolNames]);
 
-  // One open row at a time, and up to eight items in Compare (a view setting: gone when the player leaves). A ninth is
-  // refused with a word in the tray, rather than quietly dropping the first.
+  // One open row at a time, and any number of items in Compare (a view setting: gone when the player leaves). No cap
+  // (Matt, 2026-12-15): Compare scrolls sideways, so more items are only more columns.
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [cmp, setCmp] = useState<string[]>([]);
-  const [full, setFull] = useState(false);
   const [comparing, setComparing] = useState(false);
   const onRow = useCallback((id: string) => setOpenRow((o) => (o === id ? null : id)), []);
-  const onCompare = useCallback((id: string) => {
-    const refused = !cmp.includes(id) && cmp.length >= COMPARE_MAX;
-    setFull(refused);
-    if (!refused) setCmp(cmp.includes(id) ? cmp.filter((x) => x !== id) : [...cmp, id]);
-  }, [cmp]);
+  const onCompare = useCallback((id: string) => setCmp((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])), []);
   const onOpen = useCallback((e: Entry) => openEntry(`${block.id}.${e.id}`), [openEntry, block.id]);
   const root = useRef<HTMLDivElement>(null);
   const onSearch = useCallback((section: string) => {
@@ -202,8 +197,8 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
       {/* Compare: pinned to the bottom of the screen while the Block is in view. */}
       {cmp.length > 0 && (
         <div className="sticky z-20 mt-3 flex items-center gap-2 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-white shadow-lg" style={{ bottom: 'calc(var(--items-bottom) + 0.5rem)' }}>
-          <span className="min-w-0 flex-1 truncate" aria-live="polite">{full ? `Compare holds ${COMPARE_MAX}. Take one out first.` : `Comparing ${cmp.length} · ${cmp.map((id) => shown.find((e) => e.id === id)?.name).filter(Boolean).join(', ')}`}</span>
-          <button type="button" onClick={() => { setCmp([]); setFull(false); }} className="rounded-full px-2 py-1 text-xs font-bold text-white/75 hover:text-white">Clear</button>
+          <span className="min-w-0 flex-1 truncate">Comparing {cmp.length} · {cmp.map((id) => shown.find((e) => e.id === id)?.name).filter(Boolean).join(', ')}</span>
+          <button type="button" onClick={() => setCmp([])} className="rounded-full px-2 py-1 text-xs font-bold text-white/75 hover:text-white">Clear</button>
           <button type="button" onClick={() => setComparing(true)} disabled={cmp.length < 2} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50">
             Compare
           </button>
@@ -835,13 +830,15 @@ function CompareSheet({ items, s, onClose, onRemove }: { items: Entry[]; s: Shar
         <div className="h-full rounded-full bg-ink" style={{ width: `${more.seen * 100}%`, marginLeft: `${more.at * (1 - more.seen) * 100}%` }} />
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div ref={box} className="min-h-0 flex-1 overflow-auto overscroll-contain px-2" style={{ scrollbarWidth: 'none' }}>
-          <table aria-label="Compare" className="border-separate border-spacing-[3px] text-sm">
+        {/* No gaps between cells (spacing sits inside each one), so the pinned names and the pinned row of items are
+            solid edge to edge and nothing scrolling shows past them (Matt, 2026-12-15). */}
+        <div ref={box} className="min-h-0 flex-1 overflow-auto overscroll-contain pr-2" style={{ scrollbarWidth: 'none' }}>
+          <table aria-label="Compare" className="border-separate border-spacing-0 text-sm">
             <thead>
               <tr>
                 <th className="sticky left-0 top-0 z-20 bg-card" />
                 {items.map((e) => (
-                  <th key={e.id} scope="col" className="sticky top-0 z-10 bg-card px-0.5 pb-1.5 pt-1 align-bottom font-normal">
+                  <th key={e.id} scope="col" className="sticky top-0 z-10 bg-card px-[3px] pb-1.5 pt-1 align-bottom font-normal">
                     <div className={'grid justify-items-center gap-1 text-center ' + (wide ? 'w-32' : 'w-[4.75rem]')}>
                       <Glyph e={e} block={s.block} color={s.color} px={28} />
                       <button type="button" onClick={() => open(e)} className="line-clamp-2 text-xs font-bold leading-tight hover:underline">{e.name}</button>
@@ -858,17 +855,19 @@ function CompareSheet({ items, s, onClose, onRemove }: { items: Entry[]; s: Shar
                 const heat = nums && r.def ? heatAmong(nums, r.def.better) : null;
                 return (
                   <tr key={r.key}>
-                    <th scope="row" className={'sticky left-0 z-[1] w-[5.25rem] min-w-[5.25rem] bg-card pr-1 text-left text-[11px] font-bold leading-tight text-muted ' + (r.tab === 'details' ? 'pt-2 align-top' : 'align-middle')}>
+                    <th scope="row" className={'sticky left-0 z-[1] w-[6.25rem] min-w-[6.25rem] bg-card pl-4 pr-1.5 text-left text-[11px] font-bold leading-tight text-muted ' + (r.tab === 'details' ? 'pt-2.5 align-top' : 'align-middle')}>
                       {r.label}{r.def?.better === 'low' && <span className="block font-normal">lower is better</span>}
                     </th>
                     {items.map((e, i) => {
                       const top = best !== undefined && nums![i] === best;
                       const g = heat?.[i];
                       return (
-                        <td key={e.id} aria-label={top ? `${nums![i]}, the best` : undefined}
-                          className={'rounded-lg px-1.5 py-1.5 ' + (r.kind === 'stat' ? 'text-center font-bold tabular-nums ' : 'align-top ') + (top ? 'font-black' : '')}
-                          style={{ background: typeof g === 'number' ? heatFill(g, s.color) : 'var(--card-2)', ...(top ? { boxShadow: `inset 0 0 0 2px ${s.color}` } : {}) }}>
-                          {r.kind === 'stat' ? (nums![i] ?? <span className="font-normal text-muted">–</span>) : cell(r, e, i)}
+                        // h-px lets the box inside fill the whole row's height.
+                        <td key={e.id} aria-label={top ? `${nums![i]}, the best` : undefined} className="h-px p-[1.5px] align-top">
+                          <div className={'h-full rounded-lg px-1.5 py-1.5 ' + (r.kind === 'stat' ? 'grid place-items-center font-bold tabular-nums ' : r.kind === 'rank' || r.kind === 'span' ? 'grid place-items-center ' : '') + (top ? 'font-black' : '')}
+                            style={{ background: typeof g === 'number' ? heatFill(g, s.color) : 'var(--card-2)', ...(top ? { boxShadow: `inset 0 0 0 2px ${s.color}` } : {}) }}>
+                            {r.kind === 'stat' ? (nums![i] ?? <span className="font-normal text-muted">–</span>) : cell(r, e, i)}
+                          </div>
                         </td>
                       );
                     })}
@@ -902,7 +901,9 @@ function SideArrow({ side, onClick }: { side: 'left' | 'right'; onClick: () => v
   );
 }
 
-/** Whether a box has more to either side, how much of it is in view and how far along it is. */
+/** Whether a box has more to either side, how much of it is in view and how far along it is. A mouse wheel moves it
+ *  sideways, as every sideways row on the site (ScrollRow), until it's at the end in that direction; then the wheel
+ *  scrolls it down as usual (Matt, 2026-12-15). */
 function useSideMore(ref: React.RefObject<HTMLElement | null>, again: string) {
   const [m, setM] = useState({ left: false, right: false, seen: 1, at: 0 });
   useEffect(() => {
@@ -916,11 +917,20 @@ function useSideMore(ref: React.RefObject<HTMLElement | null>, again: string) {
       setM((p) => (p.left === next.left && p.right === next.right && Math.abs(p.seen - next.seen) < 0.001 && Math.abs(p.at - next.at) < 0.001 ? p : next));
     };
     const later = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const step = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientWidth : 1);
+      const room = step > 0 ? el.scrollWidth - el.clientWidth - el.scrollLeft : el.scrollLeft;
+      if (room < 1) return;
+      e.preventDefault();
+      el.scrollLeft += step;
+    };
     el.addEventListener('scroll', later, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
     const seen = new ResizeObserver(later);
     seen.observe(el);
     if (el.firstElementChild) seen.observe(el.firstElementChild);
-    return () => { cancelAnimationFrame(frame); el.removeEventListener('scroll', later); seen.disconnect(); };
+    return () => { cancelAnimationFrame(frame); el.removeEventListener('scroll', later); el.removeEventListener('wheel', onWheel); seen.disconnect(); };
   }, [ref, again]);
   return m;
 }

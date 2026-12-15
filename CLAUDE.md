@@ -143,9 +143,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   (`src/components/Tip.tsx`), never a `title` attribute. One style (`.tip` in globals.css, restyled per skin). With a
   mouse: shows on hover, beside what it describes. On touch: tapping a control (button, sort header, filter, toggle)
   only does its action; its tip shows on a long-press, and the tap that follows is cancelled. Things that only explain
-  (a badge, a time, a heat cell, or a trigger marked `explain`, like an (i) icon) show on a tap. A touch tip sits at
-  the screen edge farther from the finger (past the top bar, above the phone's Page bar), never over the data it's
-  about, and rings what it describes. Every tip closes on scroll (of the page or a box it's in), on the next tap or
+  (a badge, a time, a heat cell, or a trigger marked `explain`, like an (i) icon) show on a tap. A touch tip sits
+  just above what was touched (below near the top of the screen), clear of the finger and never over it, and rings
+  it (2026-12-15: a tip at the screen's edge was "nowhere near the thing I'm tapping"). Every tip closes on scroll (of the page or a box it's in), on the next tap or
   click anywhere, on Escape, and after 4 seconds on touch. Links and `mouseOnly` triggers (drag handles) show tips with
   a mouse only. A control that needs explaining on a phone gets a small (i) beside it (`Tip explain`), not a tap-tip.
   `bare` adds no box around the trigger.

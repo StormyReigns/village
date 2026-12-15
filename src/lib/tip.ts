@@ -18,9 +18,24 @@ export function touchKind(o: { explain?: boolean; mouseOnly?: boolean; control: 
   return o.control ? 'hold' : 'tap';
 }
 
-/** A touch tip sits at the screen edge farther from the finger: the top when the tap was low, else the bottom. */
-export const edgeFor = (tapY: number, screenH: number): 'top' | 'bottom' => (tapY > screenH / 2 ? 'top' : 'bottom');
+interface Box { left: number; top: number; width: number; height: number }
 
+/**
+ * Where a tip goes, beside what it describes and never over it, kept on screen. With a mouse it prefers below (the
+ * pointer sits on the thing); on touch above (Matt, 2026-12-15: a tip at the screen's edge was "nowhere near the thing
+ * I'm tapping"; the finger and hand cover what's below it). Either flips when there's no room.
+ */
+export function placeTip(t: Box, b: { width: number; height: number }, screen: { width: number; height: number }, touch: boolean) {
+  const fitsBelow = t.top + t.height + b.height + GAP + 8 < screen.height;
+  const fitsAbove = t.top - b.height - GAP - 8 > 0;
+  const below = touch ? !fitsAbove && fitsBelow : fitsBelow || !fitsAbove;
+  const center = t.left + t.width / 2;
+  const x = Math.min(Math.max(8, center - b.width / 2), screen.width - b.width - 8);
+  return { x, y: below ? t.top + t.height + GAP : t.top - b.height - GAP, below, nose: center - x };
+}
+
+/** The space between a tooltip and what it describes. */
+export const GAP = 12;
 /** How long holding a control takes to show its tip. */
 export const HOLD_MS = 500;
 /** A finger that moves this far is scrolling, not holding. */
