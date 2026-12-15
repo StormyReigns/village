@@ -68,8 +68,8 @@ export function peeksOf(game: Pick<Game, 'id' | 'shade'>, pages: Page[], symbolO
 
 /**
  * What a game's gem shows (docs/home.md, "Pick your game"): its entries' pictures, from every Block, one from each Page
- * in turn so the mix shows the app's range. An app with fewer than three pictures fills up from the glance above, so a
- * new game's gem still shows its pieces, with symbols or initials.
+ * in turn so the mix shows the app's range. Only real pictures: a game with none shows a sparkle instead (Matt,
+ * 2026-12-14; letters like "BP" inside a gem read as placeholders).
  */
 export function gemPeeksOf(game: Pick<Game, 'id' | 'shade'>, pages: Page[], symbolOf: SymbolOf, max = 16): Peek[] {
   const lanes = pages.map((page) => page.blocks.flatMap((block) =>
@@ -78,9 +78,7 @@ export function gemPeeksOf(game: Pick<Game, 'id' | 'shade'>, pages: Page[], symb
   for (let round = 0; out.length < max && lanes.some((l) => l[round]); round++) {
     for (const lane of lanes) if (lane[round] && out.length < max) out.push(lane[round]);
   }
-  if (out.length >= 3) return out;
-  const seen = new Set(out.map((p) => p.key));
-  return [...out, ...peeksOf(game, pages, symbolOf, max).filter((p) => !seen.has(p.key))].slice(0, max);
+  return out;
 }
 
 /** How many entries a Page holds across its Blocks: the one count the front page shows for a Page, on the game cards

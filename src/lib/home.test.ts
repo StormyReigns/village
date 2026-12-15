@@ -51,12 +51,13 @@ test('one card per kind of Block a game has; a Tier list shows what it ranks but
   assert.equal(tiers.href, '/g/g/units/tiers');
 });
 
-test('a gem shows pictures from every Block, one Page at a time, and fills up from the glance when there are few', () => {
+test('a gem shows pictures from every Block, one Page at a time, and nothing but pictures', () => {
   const pictured = [
     page('units', 'berry', [block('units', 'characters', [entry('ann', { icon: 'https://x/a.png' }), entry('bo', { icon: 'https://x/b.png' })])]),
     page('items', 'sun', [block('items', 'items', [entry('sword')]), block('magic', 'items', [entry('fire', { icon: 'https://x/f.png' })])]),
   ];
   assert.deepEqual(gemPeeksOf(game, pictured, none).map((p) => p.name), ['Ann', 'Fire', 'Bo']);
-  // Only one picture in the app: the rest are its pieces with initials, no repeats.
-  assert.deepEqual(gemPeeksOf(game, pages, none, 4).map((p) => p.name), ['Bo', 'Sword', 'Recruiting', 'Ann']);
+  // Only one picture in the app: just that one, never a piece with initials.
+  assert.deepEqual(gemPeeksOf(game, pages, none, 4).map((p) => p.name), ['Bo']);
+  assert.deepEqual(gemPeeksOf(game, [], none), []);
 });

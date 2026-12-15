@@ -52,17 +52,24 @@ essay.
 3. **Pick your game**: a **gem** per game (the five most popular), then **Your game next?** as an empty gem in the
    split outline ("not built yet"), its name in the middle like the others. Gems replaced the cards on 2026-12-13 (Matt; mockup: the "Game gems" canvas,
    https://claude.ai/artifact/7TwG9MAHm6zywA95iGgs2N). `GameGem` (`src/components/home/GameGem.tsx`, styles under
-   "Game gems" in globals.css): a rounded square cut like a stone in the game's color (its hue in its shade), with a
-   faceted rim, a thick lower edge and a smooth face. On the face, Village's piece as a pale mark, the game's **short
-   name set into the stone** (white, edged dark above and light below like the facets, a faint glow in the game's color,
-   on a darker hollow so it reads over any piece; Matt, 2026-12-13), and the app's entries as pieces that rise out of a
-   glow behind the name, hold, and dissolve upward, like a crystal ball: three at a time, each next one a random entry
-   at a random place, size and tilt, kept clear of the others, on three uneven clocks (9.4, 10.8 and 12.2 s) so the
-   pattern never repeats. They're
-   **dimmed** (darker and less colorful, Matt) so they sit inside the stone. The pool (`gemPeeksOf` in `src/lib/home.ts`,
-   tested) is the app's pictures from every Block, one Page at a time; an app with fewer than three pictures fills up
-   with its pieces' symbols or initials. A glint crosses every few seconds, a sparkle twinkles, and hovering tilts and
-   shines it. With reduced motion the pieces stand still. Under the gem, in ink: the full name and what the Start form asked (**Played on, Kind, Out, Look**). The whole tile opens the app; the Workshop is reached from the
+   "Game gems" in globals.css): an **emerald cut** in the game's color (its hue in its shade; Matt, 2026-12-14): a
+   square with clipped corners, two stepped rings of facets around a flat table, one SVG so it stays crisp small. Each
+   facet is its own shade, lit from the top left (lighter there, darker bottom right), with hairlines where facets meet
+   and one sharp white highlight on the upper-left facets. The table has a soft glow inside. The game's **short name is
+   set into the stone** (white, edged dark above and light below, a faint glow in the game's color, on a darker hollow
+   so it reads over any picture). Inside the table, like a crystal ball, the app's **real pictures** rise from the
+   center: small and blurred, into focus above or below the name, then larger as they dissolve, about 5 s each, two at
+   a time half a life apart, each next one a random picture at a random spot and tilt. They're tinted by the gem's color
+   with the glass's sheen over them, and clipped to the table. A game with no pictures shows three sparkles in its color
+   (never letters like "BP"). The pool (`gemPeeksOf` in `src/lib/home.ts`, tested) is the app's pictures from every
+   Block, one Page at a time. Under the stone, on the page, two soft shapes (gradients, no filter): a small dark contact
+   shadow and a wider glow in the gem's color, like light through glass. A small star twinkles at the highlight, and
+   hovering with a mouse lifts, tilts and shines it.
+   How it's built, so it stays smooth and whole: the table is clipped with `clip-path` on a box that never moves
+   (rounded `overflow: hidden` let a moving picture's square corner slip past in iPhone Safari, fixed 2026-12-14); motion
+   is transform and opacity only (the blur is a still, pre-blurred copy that fades out as the sharp one fades in; each
+   picture's scale grows from the table's center); gems off screen pause; with reduced motion one picture stands
+   still. Under the gem, in ink: the full name and what the Start form asked (**Played on, Kind, Out, Look**). The whole tile opens the app; the Workshop is reached from the
    app and from "Know a game? Help build its app" below. Two to a row on a phone, four on a computer. Six games or more
    add **All games** (A–Z or genre) under the grid. A game's cover picture (`GamePicture`) still shows in the search
    results and All games.
