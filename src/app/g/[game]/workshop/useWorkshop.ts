@@ -202,6 +202,26 @@ export function plainError(message: string): string {
   return message;
 }
 
+/** Saves a Draft and credits its author: from the Workshop, and from the fix sheet over the app (FixSheet).
+ *  Returns an error in plain words, or the new Draft's id. */
+export async function sendDraft(gameId: string, meId: string | null | undefined, d: NewDraft): Promise<{ error?: string; id?: string }> {
+  const db = browserClient();
+  if (!db || !meId) return { error: 'Sign in to send it.' };
+  const { data, error } = await db.from('drafts')
+    .insert({
+      game_id: gameId, block_key: d.blockKey, kind: d.kind, title: d.title, content: d.content, source: d.source || null, theory: d.theory,
+      card_id: d.cardId ?? null, base_revision_id: d.baseRevision ?? null, author_id: meId, status: 'open',
+      // Only sent when it answers a question, so Drafts work before the Questions SQL is run.
+      ...(d.question ? { question_id: d.question.id, reply: d.question.reply.trim() || null } : {}),
+      // Likewise only for a removal or a new Page or Block, so ordinary Drafts work before that SQL is run.
+      ...(d.action ? { action: d.action } : {}),
+    })
+    .select('id').single();
+  if (error) return { error: plainError(error.message) };
+  await db.from('draft_credits').insert({ draft_id: data.id, profile_id: meId, role: 'author' });
+  return { id: data.id };
+}
+
 /** Where a chat picture can be seen. */
 export function imageUrl(path: string) {
   return browserClient()?.storage.from('chat-images').getPublicUrl(path).data.publicUrl ?? '';
@@ -608,24 +628,11 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     return null;
   }, [gameId, meId, addMessage, authorFor]);
 
-  /** Saves a Draft and credits its author. Returns an error in plain words, or null. */
+  /** Saves a Draft and credits its author, then reloads the Drafts. */
   const postDraft = useCallback(async (d: NewDraft): Promise<{ error?: string; id?: string }> => {
-    const db = browserClient();
-    if (!db || !meId) return { error: 'Sign in to post a Draft.' };
-    const { data, error } = await db.from('drafts')
-      .insert({
-        game_id: gameId, block_key: d.blockKey, kind: d.kind, title: d.title, content: d.content, source: d.source || null, theory: d.theory,
-        card_id: d.cardId ?? null, base_revision_id: d.baseRevision ?? null, author_id: meId, status: 'open',
-        // Only sent when it answers a question, so Drafts work before the Questions SQL is run.
-        ...(d.question ? { question_id: d.question.id, reply: d.question.reply.trim() || null } : {}),
-        // Likewise only for a removal or a new Page or Block, so ordinary Drafts work before that SQL is run.
-        ...(d.action ? { action: d.action } : {}),
-      })
-      .select('id').single();
-    if (error) return { error: plainError(error.message) };
-    await db.from('draft_credits').insert({ draft_id: data.id, profile_id: meId, role: 'author' });
-    await loadDrafts();
-    return { id: data.id };
+    const res = await sendDraft(gameId, meId, d);
+    if (res.id) await loadDrafts();
+    return res;
   }, [gameId, meId, loadDrafts]);
 
   /** Sets your vote on a Draft: 1, -1, or 0 to take it back. */

@@ -15,6 +15,7 @@ import { GuideCard } from '@/components/app/Guides';
 import { entryText } from '@/components/app/entries';
 import { rank } from '@/lib/search';
 import { entriesOf, fieldForm, fieldsOf, listLook } from '@/lib/fields';
+import { formPart } from '@/lib/completeness';
 import { referrers, renameIn } from '@/lib/entry-links';
 import { CharacterInputs } from './CharacterInputs';
 import { useWide } from './split';
@@ -123,11 +124,18 @@ function clean(c: EntryContent): EntryContent {
   };
 }
 
+/** The source a fix starts with: most fixes come from someone who just saw it in their own game. */
+export const SEEN = 'I saw it in my game';
+
 const input = 'w-full rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-sky';
 
-export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft, onClose, onPosted, onDiscard }: {
+export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft, onClose, onPosted, onDiscard, floating = false, signInNext }: {
   gameId: string; pages: Page[]; routes: RouteOption[]; start: FormStart; restore?: Unsent | null; me: Villager | null | undefined;
   postDraft: (d: NewDraft) => Promise<{ error?: string; id?: string }>; onClose: () => void; onPosted: (p: Posted) => void; onDiscard: () => void;
+  /** The fix sheet over the app (FixSheet): a sheet on its own layer, and a fix starts with "What's wrong?". */
+  floating?: boolean;
+  /** Where signing in comes back to, when that isn't this page. */
+  signInNext?: string;
 }) {
   // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
   const gameSymbols = useGameSymbols();
@@ -150,16 +158,25 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
     if (start.name && !fixing) c.name = start.name;
     return c;
   });
-  const [source, setSource] = useState(restore?.source ?? '');
+  const [source, setSource] = useState(restore ? restore.source : SEEN);
+  // The starting source isn't writing of its own: it neither makes a fix worth keeping nor asks before closing.
+  const ownSource = source.trim() && source.trim() !== SEEN ? source : '';
   // The question this Draft answers, and the short reply the asker gets when it ships.
   const question = start.question ?? restore?.question;
   const [reply, setReply] = useState(() => restore?.reply ?? (fixing ? `Updated ${fixing.name} for you` : ''));
   // From an app pencil or a "Needs ..." prompt: show just those parts, the rest folded under "Edit other
   // fields" (still in the Draft as they are, and sent with it). The first is focused and scrolled to.
-  const [showAll, setShowAll] = useState(!start.field || !fixing);
-  const focusParts = (start.field ?? '').split('|').filter(Boolean);
+  // The fix sheet starts with "What's wrong?" and the entry's parts as chips; a pick opens just that part, the
+  // same way an app pencil does (the Workshop load audit, 2026-12-15).
+  const [asking, setAsking] = useState(Boolean(floating && fixing && !start.field && !restore));
+  const [showAll, setShowAll] = useState(asking ? false : !start.field || !fixing);
+  const [focus, setFocus] = useState(start.field ?? '');
+  const focusParts = focus.split('|').filter(Boolean);
   const firstPart = focusParts[0];
-  const [focusSections] = useState(() => focusParts.filter((p) => p.startsWith('section:')).map((p) => content.sections.findIndex((s) => s.label === p.slice(8))).filter((i) => i >= 0));
+  const sectionsAt = (parts: string[], c: EntryContent) => parts.filter((p) => p.startsWith('section:')).map((p) => c.sections.findIndex((s) => s.label === p.slice(8))).filter((i) => i >= 0);
+  const [focusSections, setFocusSections] = useState(() => sectionsAt(focusParts, content));
+  // Counts each time a part is picked, so the form scrolls to it and focuses it again.
+  const [picked, setPicked] = useState(0);
   const focusSection = focusSections[0] ?? -1;
   const [renamingRoutes, setRenamingRoutes] = useState(false);
   // A section kept per route (a unit's Recruit for each lord) brings the Routes part along with it.
@@ -171,29 +188,31 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   const fid = (part: string) => (!showAll && part === firstPart ? 'fix-focus' : undefined);
   useEffect(() => {
     // Bring the part being fixed (or, coming back from signing in, the submit button) into view.
-    const id = restore ? 'entry-actions' : !showAll ? 'fix-focus' : null;
+    if (asking) return;
+    const id = restore && !picked ? 'entry-actions' : !showAll ? 'fix-focus' : null;
     if (!id) return;
     const t = setTimeout(() => {
       const el = document.getElementById(id);
       // From a "Needs ..." prompt, its "Add ... for ..." line leads, just under the pinned header (it
       // stays in view on a phone too); otherwise the part being fixed is centered.
       const lead = !restore ? document.getElementById('fix-label') : null;
-      if (lead) lead.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      else el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      if (!restore) el?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
+      const how = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      if (lead) lead.scrollIntoView({ block: 'start', behavior: how });
+      else el?.scrollIntoView({ block: 'center', behavior: how });
+      if (!restore || picked) el?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
     }, 150);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the form opens
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the form opens, and when a part is picked
+  }, [picked]);
 
   // Keep what's been written on this device, so signing in partway doesn't lose it.
   // A fix only counts once it differs from what's in the app.
   useEffect(() => {
     const worth = fixing
-      ? Boolean(source.trim()) || JSON.stringify(clean(content)) !== JSON.stringify(clean(contentOf(fixing)))
-      : hasWriting(content, source);
+      ? Boolean(ownSource) || JSON.stringify(clean(content)) !== JSON.stringify(clean(contentOf(fixing)))
+      : hasWriting(content, ownSource);
     if (worth) saveUnsent(gameId, { blockId, entryId: fixing?.id, content, source, ...(question ? { question, reply } : {}) });
-  }, [gameId, blockId, fixing, content, source, question, reply]);
+  }, [gameId, blockId, fixing, content, source, ownSource, question, reply]);
   const [find, setFind] = useState('');
   const wide = useWide();
   const [note, setNote] = useState('');
@@ -248,6 +267,31 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   const setField = (key: string, text: string) => set({ sections: content.sections.some((s) => s.label === key)
     ? content.sections.map((s) => (s.label === key ? { ...s, text } : s)) : [...content.sections, { label: key, text }] });
   const setSection = (i: number, patch: Partial<Section>) => set({ sections: content.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+
+  // "What's wrong?": the entry's parts, in the card's order, each opening just that part of the form.
+  const parts: { part: string; label: string }[] = [
+    { part: 'name', label: 'Name' },
+    ...(PICTURES.has(block.type) ? [{ part: 'icon', label: 'Picture' }] : []),
+    ...(people
+      ? fieldsOf(block).filter((f) => !f.off).map((f) => ({ part: formPart(f), label: f.label }))
+      : [
+        ...(block.stats?.length ? [{ part: 'stats', label: 'Stats' }] : []),
+        { part: 'description', label: DESCRIPTION_LABEL[block.type].replace(/ \(.*\)$/, '') },
+        ...(block.filters ?? []).map((k) => ({ part: `cat:${k}`, label: k })),
+        ...content.sections.map((s) => ({ part: `section:${s.label}`, label: s.label })),
+      ]),
+    ...(byRoute ? [{ part: 'routes', label: 'Routes' }] : []),
+  ].filter((p, i, all) => p.label && all.findIndex((x) => x.part === p.part) === i);
+  const pick = (part: string | null) => {
+    setAsking(false);
+    if (!part) { setShowAll(true); return; }
+    const label = part.startsWith('section:') ? part.slice(8) : null;
+    const next = label && !content.sections.some((s) => s.label === label) ? { ...content, sections: [...content.sections, { label, text: '' }] } : content;
+    if (next !== content) setContent(next);
+    setFocus(part);
+    setFocusSections(sectionsAt([part], next));
+    setPicked((n) => n + 1);
+  };
   const currentRouteLabel = Object.values(content.perRoute ?? {}).flat()[0]?.label ?? routeLabel;
   const perRouteText = (r: Route) => content.perRoute?.[r]?.[0]?.text ?? '';
   const setPerRoute = (r: Route, text: string) => {
@@ -341,6 +385,18 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
         {fixing && !showAll && start.need?.length ? (
           <p id="fix-label" className="mt-2 scroll-mt-24 text-sm font-bold">Add {listOf(start.need)} for {fixing.name}</p>
         ) : null}
+        {asking && (
+          <div className="mt-2 grid gap-2.5">
+            <p className="font-display text-lg">What&apos;s wrong?</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="What's wrong?">
+              {parts.map((p) => (
+                <button key={p.part} type="button" onClick={() => pick(p.part)}
+                  className="rounded-full bg-card px-3.5 py-2 text-sm font-bold ring-1 ring-line hover:ring-2 hover:ring-ink">{p.label}</button>
+              ))}
+              <button type="button" onClick={() => pick(null)} className="rounded-full px-3.5 py-2 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">Something else</button>
+            </div>
+          </div>
+        )}
         {me === null && !restore && (
               <p className="mt-2 rounded-2xl bg-sky-soft px-3 py-2 text-sm">
                 Write as much as you like. You&apos;ll sign in when you submit, and nothing you write here is lost.
@@ -535,7 +591,8 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
 
       <label className="grid gap-1">
         <span className="text-sm font-bold">Where can others check this?</span>
-        <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="I saw it myself in the game, or a link" className={input} />
+        <input value={source} onChange={(e) => setSource(e.target.value)} onFocus={(e) => { if (source === SEEN) e.target.select(); }}
+          placeholder="Where in the game, or a link" className={input} />
       </label>
       {WIKI.has(block.type) && <WikiSourceChip gameId={gameId} name={content.name} fix={content.wiki} source={source} onPick={setSource} />}
       <div className={(showAll ? 'flex' : 'hidden') + ' flex-wrap gap-x-5 gap-y-2 text-sm'}>
@@ -609,7 +666,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
 
   // Anything written that closing would leave behind. It's kept on this device either way,
   // which is what "Save draft" relies on; Discard throws it away.
-  const dirty = fixing ? Boolean(source.trim()) || !unchanged : hasWriting(content, source);
+  const dirty = fixing ? Boolean(ownSource) || !unchanged : hasWriting(content, ownSource);
   const title = fixing ? `Fix: ${fixing.name}` : `New in ${block.title}`;
 
   // Every entry uses the Workshop's shared editor (EditorShell): Submit pinned beside the X,
@@ -619,7 +676,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
       label={fixing ? `Fix ${fixing.name}` : 'New entry'}
       title={title}
       actions={me === null ? (
-        <SignInPrompt back="?resume=1" forWhat={fixing ? `send your fix to ${fixing.name}` : 'send your Draft'}>Sign in</SignInPrompt>
+        <SignInPrompt back="?resume=1" next={signInNext} forWhat={fixing ? `send your fix to ${fixing.name}` : 'send your Draft'}>Sign in</SignInPrompt>
       ) : (
         <button type="submit" form="entry-form" disabled={busy || me === undefined || unchanged} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
           {busy ? 'Submitting…' : fixing ? 'Submit fix' : 'Submit'}
@@ -632,7 +689,8 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
       onDiscard={onDiscard}
       draftHint="Save draft keeps what you've written on this device, ready the next time you open this. Discard throws it away (you can still undo that from the Workshop)."
       tint={page.tint}
-      editor={<>{intro}{formEl}</>}
+      editor={<>{intro}{!asking && formEl}</>}
+      floating={floating}
       preview={previewCard}
     />
   );

@@ -6,7 +6,7 @@ import { SheetHandle, useBeside, useSheetSize, useWideBox } from './split';
 import { Resizer } from './chat/Resizer';
 import { useStored } from '@/components/useStored';
 import { Tip } from '@/components/Tip';
-import { useScrollLock } from '@/components/Overlay';
+import { Overlay, useScrollLock } from '@/components/Overlay';
 
 /** The width a preview is drawn at before it's shrunk to fit its column. On a wide screen the app's Blocks
  *  use their roomier sm: sizes, which need about 430px; a phone shows the narrower ones. */
@@ -48,7 +48,7 @@ export function EditSwap({ on, count, editLabel, onEdit, onChat }: {
  * chat; on smaller ones it fills the screen. Closing with unsaved changes asks first: save a
  * draft, or discard.
  */
-export function EditorShell({ label, title, titleExtra, actions, note, onClose, dirty, onSaveDraft, onDiscard, draftHint, tint, sheetExtra, editor, preview, aside }: {
+export function EditorShell({ floating = false, label, title, titleExtra, actions, note, onClose, dirty, onSaveDraft, onDiscard, draftHint, tint, sheetExtra, editor, preview, aside }: {
   /** What a screen reader calls the dialog. */
   label: string;
   title: string;
@@ -73,6 +73,8 @@ export function EditorShell({ label, title, titleExtra, actions, note, onClose, 
   preview: ReactNode;
   /** Wide frames only: more help under the preview. */
   aside?: ReactNode;
+  /** Opened over the app rather than in the Workshop (the fix sheet): always a sheet on its own layer, never a column. */
+  floating?: boolean;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = useSheetSize();
@@ -81,7 +83,9 @@ export function EditorShell({ label, title, titleExtra, actions, note, onClose, 
   const beside = useBeside();
   // On phones and tablets it's a modal over the Workshop: hold the page behind still (CLAUDE.md, "Layers"). It stays
   // in the page rather than a portal, so a resize past the wide layout (where it's a column) never loses unsaved work.
-  useScrollLock(!beside);
+  // Floating, the Overlay holds the page still itself.
+  const modal = floating || !beside;
+  useScrollLock(!beside && !floating);
   const chat = useContext(EditorChat);
   useEffect(() => { dialog.current?.focus({ preventScroll: true }); }, []);
   const close = () => (dirty ? setAsking(true) : onClose());
@@ -106,12 +110,10 @@ export function EditorShell({ label, title, titleExtra, actions, note, onClose, 
   const narrow = wide && boxWidth > 0 && boxWidth < PHONE;
   const scaled = narrow && fit;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-sm md:items-center md:p-6 lg:static lg:z-auto lg:min-h-0 lg:flex-1 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
-      onClick={beside ? undefined : close}>
-      <div ref={dialog} tabIndex={-1} role="dialog" aria-modal={!beside} aria-label={label} onClick={(e) => e.stopPropagation()}
+  const box = (
+      <div ref={dialog} tabIndex={-1} role="dialog" aria-modal={modal} aria-label={label} onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); if (asking) setAsking(false); else close(); } }}
-        className="@container workbench rise relative flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden shadow-soft outline-none md:h-[92vh] md:rounded-[2rem] lg:h-full lg:max-w-none lg:rounded-2xl lg:shadow-none lg:ring-1 lg:ring-line">
+        className={'@container workbench rise relative flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden shadow-soft outline-none md:h-[92vh] md:rounded-[2rem] ' + (floating ? '' : 'lg:h-full lg:max-w-none lg:rounded-2xl lg:shadow-none lg:ring-1 lg:ring-line')}>
         <div className="flex shrink-0 items-center gap-3 px-4 py-2.5 @3xl:px-6 @3xl:pb-3 @3xl:pt-4">
           {/* First in the bar, where the chat has it too. */}
           {chat && <EditSwap on="edit" count={chat.count} editLabel={`Editing ${title}`} onChat={chat.open} />}
@@ -181,6 +183,12 @@ export function EditorShell({ label, title, titleExtra, actions, note, onClose, 
           </div>
         )}
       </div>
+  );
+  if (floating) return <Overlay onClose={close} className="flex items-end justify-center bg-ink/30 backdrop-blur-sm md:items-center md:p-6">{box}</Overlay>;
+  return (
+    <div className="fixed inset-0 z-(--z-sheet) flex items-end justify-center bg-ink/30 backdrop-blur-sm md:items-center md:p-6 lg:static lg:z-auto lg:min-h-0 lg:flex-1 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+      onClick={beside ? undefined : close}>
+      {box}
     </div>
   );
 }

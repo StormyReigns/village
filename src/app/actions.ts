@@ -42,3 +42,12 @@ export async function gameLaunchCheck(gameId: string) {
   const { data } = await db.from('games').select('status').eq('id', gameId).maybeSingle();
   if (!data || data.status !== 'draft') { updateTag(GAMES_TAG); updateTag(appTag(gameId)); }
 }
+
+/**
+ * Every Page of a game's app, for the fix sheet over the app (src/components/app/FixSheet.tsx): its form suggests
+ * names from other Pages and sends link fixes with a rename. Read from the same cache as the app itself.
+ */
+export async function appPagesForFix(gameId: string) {
+  const { getApp } = await import('@/lib/app-data');
+  return (await getApp(gameId)).map((p) => ({ ...p, blocks: p.blocks.filter((b) => b.type !== 'tierlist') })).filter((p) => p.blocks.length);
+}

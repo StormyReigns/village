@@ -21,6 +21,7 @@ import { entryText, initials, useOpenEntry, useTicks } from './entries';
 import { FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { statSort } from './StatTable';
 import { EntryBuiltBy } from './EntryBuiltBy';
+import { useFixSheet } from '@/components/fix/FixSheet';
 
 type View = 'profiles' | 'list';
 type Dir = -1 | 0 | 1;
@@ -228,6 +229,8 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
 }) {
   const card = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; dx: number; side?: boolean } | null>(null);
+  // "Suggest a fix" opens over this profile and comes back to it (src/components/fix/FixSheet.tsx).
+  const fix = useFixSheet({ gameId: ctx.gameId, blockId: block.id, entryId: e.id, routes: ctx.routes });
   const arrow = 'grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line hover:ring-ink disabled:opacity-30';
   // The card moves by its style directly, so a swipe never waits on React.
   const place = (dx: number, animate: boolean) => {
@@ -238,7 +241,8 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
     el.style.opacity = dx ? String(Math.max(0.4, 1 - Math.abs(dx) / el.offsetWidth)) : '';
   };
   const down = (p: React.PointerEvent) => {
-    if (p.pointerType === 'mouse') return;
+    // Only touches on the card itself: the fix sheet is drawn elsewhere, but React still passes its touches up here.
+    if (p.pointerType === 'mouse' || !card.current?.contains(p.target as Node)) return;
     drag.current = { x: p.clientX, y: p.clientY, dx: 0 };
   };
   const move = (p: React.PointerEvent) => {
@@ -271,7 +275,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
   return (
     // Clipped, so a card on its way out never widens the page.
     <div className="-mx-1 mt-3 overflow-hidden px-1 py-px">
-    <div ref={card} data-capture onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+    <div ref={card} data-capture onClickCapture={fix.onClickCapture} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       className={'touch-pan-y rounded-2xl bg-card p-4 ring-1 ring-line ' + (enter === 1 ? 'card-in-right' : enter === -1 ? 'card-in-left' : 'card-in')}>
       <div className="flex items-center gap-1">
         <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted"><span data-capture-hide>{n} of {of}</span></p>
@@ -295,6 +299,8 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
             </Link>
           </Tip>
         </div>
+        {fix.note && <div className="mt-4">{fix.note}</div>}
+        {fix.sheet}
         {e.source && <p className="mt-4 text-xs text-muted">Source: {e.source}</p>}
         {/* Who built this character, each with their title (docs/rewards.md). */}
         <EntryBuiltBy cardId={e.ref?.card} className={e.source ? 'mt-1' : 'mt-4'} />

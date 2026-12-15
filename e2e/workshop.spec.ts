@@ -47,3 +47,23 @@ test('a picture\'s framing is kept, and survives a reload', async ({ page }) => 
   await expect(page.locator('#entry-form .piece-frame img').first()).toHaveAttribute('style', style!);
   expect(errors, 'console errors while framing').toEqual([]);
 });
+
+test('"Suggest a fix" opens a sheet over the app, starting with "What\'s wrong?"', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
+  const fix = page.getByRole('link', { name: 'Suggest a fix' });
+  await fix.scrollIntoViewIfNeeded();
+  await fix.click();
+  const chips = page.getByRole('group', { name: "What's wrong?" });
+  await expect(chips).toBeVisible();
+  // Still on the app's page: the fix opens over it.
+  expect(page.url()).not.toContain('/workshop');
+  await chips.getByRole('button', { name: 'Moves' }).click();
+  await expect(page.locator('#entry-form')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit other fields' })).toBeVisible();
+  await expect(page.getByPlaceholder('Where in the game, or a link')).toHaveValue('I saw it in my game');
+  await shoot(page, 'fix-sheet');
+  await page.getByRole('dialog', { name: 'Fix Gladiator' }).getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('#entry-form')).toHaveCount(0);
+  expect(errors, 'console errors in the fix sheet').toEqual([]);
+});

@@ -25,6 +25,7 @@ import { BuiltByLine } from '@/components/BuilderName';
 import { useBuilders } from './EntryBuiltBy';
 import type { Credit } from '@/lib/just-built';
 import { Overlay } from '@/components/Overlay';
+import { useFixSheet } from '@/components/fix/FixSheet';
 
 interface OpenFix { id: string; theory: boolean; text: string; who: string }
 type Profile = { display_name?: string; username?: string } | null;
@@ -140,6 +141,8 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   // The tick snaps into place as it turns solid, only when ticked just now.
   const [snapGot, setSnapGot] = useState(false);
   const fixHref = (field: string) => `/g/${gameId}/workshop?fix=${block.id}.${entry.id}&field=${encodeURIComponent(field)}`;
+  // Fix links on this card open the fix sheet over it, and it comes back here when sent.
+  const fix = useFixSheet({ gameId, blockId: block.id, entryId: entry.id, routes });
 
   // The page behind holds still through the Overlay (src/lib/scroll-lock.ts). This panel used to pin it a second
   // time, after the Overlay had, reading a scroll of 0, so the page behind jumped to its top while a card was open.
@@ -172,7 +175,8 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
           <button data-capture-hide onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
         </div>
 
-        <div className="thin-scroll min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-3">
+        <div className="thin-scroll min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-3" onClickCapture={fix.onClickCapture}>
+          {fix.note}
           {lead}
           {fixes.length > 0 && (
             <Link href={`/g/${gameId}/workshop?draft=${fixes[0].id}`} className="mb-4 flex items-center gap-2 rounded-2xl bg-sun-soft px-3 py-2 text-sm hover:ring-1 hover:ring-sun">
@@ -231,6 +235,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
           </Tip>
         </div>
       </div>
+      {fix.sheet}
     </Overlay>
   );
 }
