@@ -64,6 +64,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   // A setup saved as a draft on this device (closing with changes offers it) picks up here.
   const draftKey = `village:setup:${gameId}:${block.id}`;
   const [saved] = useState(() => readDraft(draftKey));
+  // The field row opened to its details (name, kind, spoiler, order, and its kind's own settings).
+  const [openRow, setOpenRow] = useState<string | null>(null);
   // Common fields added since this Block was set up are offered too, switched off.
   // Other sides shown here from links set up elsewhere get rows too, where builders put them (docs/blocks/entry-links.md).
   const start = () => withFromRows(withCommon(fieldsOf(block), block.type), block.fields, incoming);
@@ -261,14 +263,25 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
             </li>
           ) : (
             <li key={f.key} ref={sort.itemRef(f.key)} className={'grid gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
+              {/* Just the name, a show switch and drag (CLAUDE.md, "Workshop simplicity"); the rest opens on a tap. */}
               <div className="flex items-center gap-2">
                 {grip(f)}
                 <button type="button" role="switch" aria-checked={!f.off} aria-label={`Show ${f.label}`} onClick={() => patch(i, { off: !f.off || undefined })}
                   className={'relative h-5 w-9 shrink-0 rounded-full transition ' + (f.off ? 'bg-line' : 'bg-ink')}>
                   <span className={'absolute top-0.5 size-4 rounded-full bg-card transition-all ' + (f.off ? 'left-0.5' : 'left-[1.15rem]')} />
                 </button>
-                <input value={f.label} onChange={(e) => patch(i, { label: e.target.value })} aria-label="Field name" className={input + ' min-w-0 flex-1 font-bold' + (f.off ? ' text-muted' : '')} />
-                <span className="hidden w-28 shrink-0 truncate rounded-md bg-card-2 px-1 py-0.5 text-center text-[11px] font-bold sm:inline">{f.symbols ? 'Symbols' : f.kind === 'links' && pointsAway(f, block.id) ? 'Links' : kindLabel(f.kind, block.type)}</span>
+                <button type="button" onClick={() => setOpenRow(openRow === f.key ? null : f.key)} aria-expanded={openRow === f.key}
+                  className={'flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-card-2' + (f.off ? ' text-muted' : '')}>
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold">{f.label}</span>
+                  {f.spoiler && <EyeOff size={14} className="shrink-0 text-berry" aria-label="Spoiler" />}
+                  <ChevronDown size={15} className={'shrink-0 text-muted transition ' + (openRow === f.key ? 'rotate-180' : '')} aria-hidden="true" />
+                </button>
+              </div>
+              {openRow === f.key && (
+                <div className="grid gap-2 rounded-xl bg-card-2/50 p-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input value={f.label} onChange={(e) => patch(i, { label: e.target.value })} aria-label="Field name" className={input + ' min-w-40 flex-1 font-bold'} />
+                <span className="shrink-0 truncate rounded-md bg-card px-1.5 py-0.5 text-center text-[11px] font-bold">{f.symbols ? 'Symbols' : f.kind === 'links' && pointsAway(f, block.id) ? 'Links' : kindLabel(f.kind, block.type)}</span>
                 {/* Checklists: whether it shows on each row too (two at most), beside the deadline. */}
                 {check && (f.key === DEADLINE || f.key === DESCRIPTION || f.kind === 'longtext' ? <Tip bare text={f.key === DEADLINE ? 'The deadline is always on the row' : 'Too long for the row: shown when it\'s tapped'}><span className="size-8 shrink-0" /></Tip> : (
                   <Tip bare text={f.tile ? 'On each row, and when it\'s tapped' : onRow >= ROW_MAX ? `The row is full (${ROW_MAX} things). Take one off to put this on` : 'Shown when tapped. Tap to put it on each row too'}><button type="button" onClick={() => patch(i, { tile: !f.tile || undefined })} aria-pressed={Boolean(f.tile)} aria-label={`${f.label} on each row`}
@@ -286,9 +299,9 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                 {f.key !== DESCRIPTION && f.key !== STATS && f.kind !== 'tier' && !(check && f.key === DEADLINE) && !used(f) && (
                   <button type="button" onClick={() => setFields(fields.filter((_, j) => j !== i))} aria-label={`Remove ${f.label}`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-berry"><Trash2 size={15} aria-hidden="true" /></button>
                 )}
-              </div>
+                  </div>
               {f.kind === 'chart' && !f.off && (
-                <div className="grid gap-1 pl-[70px] text-xs">
+                <div className="grid gap-1 text-xs">
                   <div className="flex items-center gap-2">
                     <label htmlFor={`stats-${block.id}-${slug(f.key)}`} className="flex-1 font-bold text-muted">Stat names, in order, separated by commas</label>
                     <StatSuggestions current={names[f.key] ?? ''} onPick={(v) => setNames({ ...names, [f.key]: v })} item={item} />
@@ -348,7 +361,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               )}
               {/* Checklists: group the list by a place or tag when nothing in it has a deadline. */}
               {check && (f.kind === 'place' || f.kind === 'tag') && !f.off && (
-                <div className="grid gap-1.5 pl-[70px] text-xs text-muted">
+                <div className="grid gap-1.5 text-xs text-muted">
                   <label className="flex items-center gap-1.5">
                     <input type="checkbox" checked={Boolean(f.group)} onChange={(e) => groupBy(i, e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
                     Group the list by {f.label} when nothing on it has a deadline
@@ -385,7 +398,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               )}
               {/* Symbols: picked from the game's set, never typed (docs/blocks/items.md). */}
               {f.symbols && !f.off && (
-                <div className="flex flex-wrap items-center gap-2 pl-[70px] text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="min-w-[12rem] flex-1 text-muted">Items pick from this game&apos;s {gameSymbols.length} symbols{gameSymbols.length ? `: ${gameSymbols.slice(0, 6).map((x) => x.name).join(', ')}${gameSymbols.length > 6 ? '…' : ''}` : '. It has none yet'}.</span>
                   {onEditSymbols && (
                     <button type="button" onClick={() => { if (dirty) writeDraft(draftKey, { fields, names, statMeta }); onEditSymbols(); }} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 font-bold ring-1 ring-line hover:ring-ink">
@@ -407,7 +420,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                 const list = choicesOf(f);
                 const bands = block.type === 'classes' && classShape({ ...draft, entries: block.entries }).band === f.key;
                 return (
-                  <div className="flex flex-wrap items-center gap-2 pl-[70px] text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="min-w-0 flex-1 text-muted">
                       {list.length
                         ? <><span className="font-bold text-ink">{bands ? 'Bands' : 'Choices'}:</span> {list.map((c) => c.name).join(' · ')}</>
@@ -420,7 +433,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                 );
               })()}
               {f.kind === 'playable' && !f.off && (
-                <div className="grid gap-1 pl-[70px] text-xs">
+                <div className="grid gap-1 text-xs">
                   <span className="font-bold text-muted">The two choices</span>
                   <div className="flex gap-2">
                     {toggleOptions(f).map((o, k) => (
@@ -429,6 +442,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                         className={input + ' min-w-0 flex-1 ' + (k === 0 ? 'text-leaf' : 'text-berry')} />
                     ))}
                   </div>
+                </div>
+              )}
                 </div>
               )}
             </li>
@@ -590,7 +605,7 @@ function LinkSetup({ f, block, blocks, onChange }: { f: FieldDef; block: Block &
   const both = at === '@self' && bothOf(f, block.id);
   const fallback = backOf({ ...f, back: undefined, both: false }, block.id);
   return (
-    <div className="grid gap-1.5 pl-[70px] text-xs">
+    <div className="grid gap-1.5 text-xs">
       <label className="flex flex-wrap items-center gap-2">
         <span className="font-bold text-muted">{place ? 'The name points at' : 'Names point at'}</span>
         <select value={at} onChange={(e) => pick(e.target.value)} className={input + ' w-auto min-w-0 flex-1 py-1'}>
@@ -654,7 +669,7 @@ function SourceSetup({ f, onChange }: { f: FieldDef; onChange: (p: Partial<Field
     setName('');
   };
   return (
-    <div className="grid gap-1.5 pl-[70px] text-xs">
+    <div className="grid gap-1.5 text-xs">
       <label className="flex items-center gap-1.5 text-muted">
         <input type="checkbox" checked={on} onChange={(e) => onChange({ sources: e.target.checked ? SOURCE_PRESETS : undefined })} className="size-3.5 accent-[var(--color-ink)]" />
         Each line starts with a kind of source, like &quot;Shop: Dagsion Armorer&quot;: a badge on rows, and a filter
@@ -689,7 +704,7 @@ function CategoryViews({ f, block, onChange }: { f: FieldDef; block: Block; onCh
   const defs = (block.fields ?? []).filter((x) => x.kind === 'chart' && !x.off).flatMap((x) => chartDefs(block, x));
   const views = f.views ?? {};
   return (
-    <details className="pl-[70px] text-xs">
+    <details className="text-xs">
       <summary className="cursor-pointer font-bold text-muted">How each {f.label.toLowerCase()} shows: {Object.keys(views).length ? `${Object.keys(views).length} pinned` : 'all Auto'}</summary>
       <ul className="mt-1 grid rounded-xl bg-card ring-1 ring-line">
         {values.map((v) => {

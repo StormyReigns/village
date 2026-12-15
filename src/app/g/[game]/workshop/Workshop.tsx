@@ -4,7 +4,7 @@ import { useGameSymbols } from '@/components/GameSymbol';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Shapes, ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, EyeOff, FileText, Flag, GripVertical, Hammer, MapPin, MessageCircle, PanelLeftOpen, PenLine, Plus, ClipboardPaste,
+  Shapes, ArrowDown, Wrench, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, EyeOff, FileText, Flag, Hammer, MapPin, MessageCircle, PanelLeftOpen, PenLine, Plus, ClipboardPaste,
   RotateCcw, Search, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert, X, BookOpenText,
 } from 'lucide-react';
 import type { Entry, Page } from '@/data/pages';
@@ -73,6 +73,7 @@ import { ViewSelect } from '@/components/ViewSelect';
 import type { ViewSettingMeta } from '@/components/useViewSetting';
 import { draftState } from '@/lib/draft-states';
 import { Overlay } from '@/components/Overlay';
+import { Popover } from './chat/Popover';
 
 type Sort = 'standouts' | 'new' | 'needs' | 'shipped';
 const SORTS: { key: Sort; label: string }[] = [
@@ -1577,14 +1578,13 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
   const arrange = Boolean(single && onReorder && !query && single.blocks.length > 1);
   const sort = useDragSort(single ? single.blocks.map((b) => b.id) : [], (ids) => { if (single) onReorder?.(single.id, ids); });
   const inOrder = (p: Page) => (arrange ? sort.ids.map((id) => p.blocks.find((b) => b.id === id)!).filter(Boolean) : p.blocks);
-  const grip = (b: Page['blocks'][number]) => arrange && (
-    <Tip mouseOnly text="Drag to move this Block up or down the Page" className="shrink-0">
-      <button type="button" aria-label={`Move ${b.title}: drag, or use the up and down arrow keys`} {...sort.handle(b.id)}
-        className="-ml-1 grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
-        <GripVertical size={16} aria-hidden="true" />
-      </button>
-    </Tip>
-  );
+  // Moving a Block up or down the Page, from its Builder tools (CLAUDE.md, "Workshop simplicity").
+  const move = (b: Page['blocks'][number], by: -1 | 1) => {
+    if (!arrange || !single) return null;
+    const ids = sort.ids, i = ids.indexOf(b.id), j = i + by;
+    if (i < 0 || j < 0 || j >= ids.length) return null;
+    return () => { const next = [...ids]; [next[i], next[j]] = [next[j], next[i]]; onReorder?.(single.id, next); };
+  };
   const lifted = (b: Page['blocks'][number]) => (arrange && sort.dragging === b.id ? ' relative z-10 shadow-soft ring-2 ring-ink' : '');
   return (
     <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5">
@@ -1610,14 +1610,12 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
               <section key={b.id} ref={arrange ? sort.itemRef(b.id) : undefined} className={'min-w-0 rounded-2xl bg-card p-3' + lifted(b)}
                 style={{ boxShadow: `inset 0 0 0 1px color-mix(in srgb, var(--${p.tint}) 22%, var(--line))` }}>
                 <div className="flex items-center gap-2">
-                  {grip(b)}
                   <BlockIcon name={b.icon} size={17} className="shrink-0" style={{ color: `var(--${p.tint})` }} />
                   <h4 className="min-w-0 flex-1 truncate font-bold">{b.title}</h4>
-                  <Tip text={`Choose what players build ${b.title} from, how many fit, and the gear slots`} className="shrink-0">
-                    <button onClick={() => onSetup(b.id)} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
-                      <SlidersHorizontal size={13} aria-hidden="true" /> Set up
-                    </button>
-                  </Tip>
+                  <BuilderTools title={b.title} tools={[
+                    { label: 'Set up', hint: `Choose what players build ${b.title} from, how many fit, and the gear slots`, icon: SlidersHorizontal, go: () => onSetup(b.id) },
+                    { label: 'Move up', icon: ArrowUp, go: move(b, -1) }, { label: 'Move down', icon: ArrowDown, go: move(b, 1) },
+                  ]} />
                 </div>
                 <p className="mt-2 text-sm text-muted">Players plan their own party here. Their plans are private, so there&apos;s nothing to add or fix: Set up chooses what they pick from.</p>
               </section>
@@ -1627,29 +1625,11 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
               <section key={b.id} ref={arrange ? sort.itemRef(b.id) : undefined} className={'min-w-0 rounded-2xl bg-card p-3' + lifted(b)}
                 style={{ boxShadow: `inset 0 0 0 1px color-mix(in srgb, var(--${p.tint}) 22%, var(--line))` }}>
                 <div className="flex items-center gap-2">
-                  {grip(b)}
                   <button onClick={() => fold(b.id)} aria-expanded={!isFolded} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                     <BlockIcon name={b.icon} size={17} className="shrink-0" style={{ color: `var(--${p.tint})` }} />
                     <h4 className="truncate font-bold">{b.title}</h4>
                     <ChevronDown size={15} className={'shrink-0 text-muted transition ' + (isFolded ? '-rotate-90' : '')} aria-hidden="true" />
                   </button>
-                  {/* Nothing in it yet: it can still become another type (Ocarina's Items was a Collection). */}
-                  {!retypeProblem(b, allBlocks) && (
-                    <Tip text={`Make ${b.title} another type of Block, while nothing is in it`} className="shrink-0">
-                      <button onClick={() => onRetype(b.id)} aria-label={`Change the type of ${b.title}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
-                        <Shapes size={13} aria-hidden="true" /><span className="hidden sm:inline">Type</span>
-                      </button>
-                    </Tip>
-                  )}
-                  {hasFieldSetup(b) && (
-                    <Tip text={b.type === 'items' ? `Choose what ${b.title} tiles and full views show, with a preview` : b.type === 'classes' ? `Choose the fields ${b.title} cards show, with a sample class`
-                      : b.type === 'checklist' ? `Choose what each row of ${b.title} shows, with a preview` : b.type === 'timeline' ? `Choose what each part of ${b.title} shows, with a preview`
-                      : `Choose the fields ${b.title} cards show, with a preview`} className="shrink-0">
-                      <button onClick={() => onSetup(b.id)} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
-                        <SlidersHorizontal size={13} aria-hidden="true" /> Set up
-                      </button>
-                    </Tip>
-                  )}
                   {b.type === 'collection' && b.look === 'map' && (
                     <Tip text={`The map picture, and a pin for each place in ${b.title}`} className="shrink-0">
                       <button onClick={() => onSetup(b.id)} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
@@ -1657,20 +1637,13 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                       </button>
                     </Tip>
                   )}
-                  {(b.type === 'characters' || b.type === 'items' || b.type === 'classes' || b.type === 'collection') && (
-                    <Tip text={`Which of ${b.title} link to the game's wiki, and which need a look`} className="shrink-0">
-                      <button onClick={() => onWiki(b.id)} aria-label={`Wiki links for ${b.title}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
-                        <BookOpenText size={13} aria-hidden="true" /><span className="hidden sm:inline">Wiki</span>
-                      </button>
-                    </Tip>
-                  )}
-                  {b.type !== 'guide' && b.type !== 'tierlist' && (
-                    <Tip text={`Paste rows from Excel or Google Sheets into ${b.title}`} className="shrink-0">
-                      <button onClick={() => onPaste(b.id)} aria-label={`Paste rows into ${b.title}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
-                        <ClipboardPaste size={13} aria-hidden="true" /><span className="hidden sm:inline">Paste</span>
-                      </button>
-                    </Tip>
-                  )}
+                  <BuilderTools title={b.title} tools={[
+                    { label: 'Set up', hint: b.type === 'items' ? `Choose what ${b.title} tiles and full views show, with a preview` : `Choose the fields ${b.title} shows, with a preview`, icon: SlidersHorizontal, go: hasFieldSetup(b) ? () => onSetup(b.id) : null },
+                    { label: 'Change type', hint: `Make ${b.title} another type of Block, while nothing is in it`, icon: Shapes, go: !retypeProblem(b, allBlocks) ? () => onRetype(b.id) : null },
+                    { label: 'Wiki links', hint: `Which of ${b.title} link to the game's wiki, and which need a look`, icon: BookOpenText, go: ['characters', 'items', 'classes', 'collection'].includes(b.type) ? () => onWiki(b.id) : null },
+                    { label: 'Paste rows', hint: `Paste rows from Excel or Google Sheets into ${b.title}`, icon: ClipboardPaste, go: b.type !== 'guide' && b.type !== 'tierlist' ? () => onPaste(b.id) : null },
+                    { label: 'Move up', icon: ArrowUp, go: move(b, -1) }, { label: 'Move down', icon: ArrowDown, go: move(b, 1) },
+                  ]} />
                   <Tip text={`Add something new to ${b.title}`} className="shrink-0">
                     <button onClick={() => onAdd(b.id)} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-leaf">
                       <Plus size={13} aria-hidden="true" /> Add
@@ -1747,5 +1720,38 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * One "Builder tools" menu per Block (CLAUDE.md, "Workshop simplicity"): Set up, Change type, Wiki links, Paste rows
+ * and moving the Block, kept out of a first-time player's way. Tools that don't apply (`go` null) aren't listed.
+ */
+function BuilderTools({ title, tools }: { title: string; tools: { label: string; hint?: string; icon: typeof Wrench; go: (() => void) | null }[] }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const shown = tools.filter((t) => t.go);
+  if (!shown.length) return null;
+  return (
+    <>
+      <Tip text={`Builder tools for ${title}`} className="shrink-0">
+        <button ref={button} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label={`Builder tools for ${title}`}
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-card ring-1 ring-line hover:ring-ink">
+          <Wrench size={14} aria-hidden="true" />
+        </button>
+      </Tip>
+      <Popover anchor={button} open={open} onClose={() => setOpen(false)} label={`Builder tools for ${title}`}>
+        <p className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-muted">Builder tools</p>
+        <div role="menu" aria-label={`Builder tools for ${title}`} className="grid w-[min(18rem,calc(100vw-2rem))] gap-0.5 p-1">
+          {shown.map(({ label, hint, icon: Icon, go }) => (
+            <button key={label} type="button" role="menuitem" onClick={() => { setOpen(false); go!(); }}
+              className="grid grid-cols-[auto_1fr] items-start gap-x-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-card-2">
+              <Icon size={15} className="mt-0.5" aria-hidden="true" />
+              <span className="text-sm font-bold">{label}{hint && <span className="block text-xs font-normal text-muted">{hint}</span>}</span>
+            </button>
+          ))}
+        </div>
+      </Popover>
+    </>
   );
 }
