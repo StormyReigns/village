@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Crop, ImagePlus, Info, MapPin, MapPinOff, Maximize2, Plus, Search, Undo2, X } from 'lucide-react';
+import { ChevronDown, Check, Crop, ImagePlus, Info, MapPin, MapPinOff, Maximize2, Plus, Search, Undo2, X } from 'lucide-react';
 import type { Block, BlockMap, Entry, MapStraight, Page } from '@/data/pages';
 import type { Villager } from '@/components/useVillager';
 import { Piece } from '@/components/Piece';
@@ -54,6 +54,9 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   const [busy, setBusy] = useState<'upload' | 'save' | 'send' | 'straighten' | null>(null);
   // What the map editor works on: the places' pins, the labels, or the zones.
   const [tab, setTab] = useState<'pins' | 'labels' | 'zones'>('pins');
+  // Placing pins is the everyday job: the picture, labels, zones and pin look wait under "More map tools"
+  // (CLAUDE.md, "Workshop simplicity"). With no picture yet, the picture comes first.
+  const [tools, setTools] = useState(false);
   const [note, setNote] = useState('');
   const file = useRef<HTMLInputElement>(null);
   // Framing the picture (straighten, trim and turn): opens after an upload, and from "Straighten and frame".
@@ -355,8 +358,15 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
       tint={block.page.tint}
       editor={
         <div className="grid gap-4">
+          {picture && (
+            <button type="button" onClick={() => { setTools(!tools); setTab('pins'); }} aria-expanded={tools}
+              className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
+              {tools ? 'Fewer map tools' : 'More map tools: picture, labels, zones, pin look'}
+              <ChevronDown size={14} className={tools ? 'rotate-180' : ''} aria-hidden="true" />
+            </button>
+          )}
           {/* The picture: moderators set it, like a Block's setup; anyone else signed in suggests one. */}
-          <section className="grid gap-2 rounded-2xl bg-card p-3 ring-1 ring-line">
+          {(!picture || tools) && <section className="grid gap-2 rounded-2xl bg-card p-3 ring-1 ring-line">
             <h3 className="font-bold">Map picture</h3>
             {mod || me ? (
               <>
@@ -386,10 +396,10 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
             ) : (
               <p className="text-sm text-muted">{saved ? `Set by the moderators${saved.credit ? ` · ${saved.credit}` : ''}.` : 'No map picture yet. Sign in to suggest one.'}</p>
             )}
-          </section>
+          </section>}
 
           {/* What a tap on the map does: place pins, write labels, or draw zones. */}
-          {picture && (
+          {picture && tools && (
             <div role="tablist" aria-label="On the map" className="flex gap-1.5">
               {([['pins', 'Pins'], ['labels', `Labels${picture.labels?.length ? ` · ${picture.labels.length}` : ''}`], ['zones', `Zones${picture.zones?.length ? ` · ${picture.zones.length}` : ''}`]] as const).map(([k, name]) => (
                 <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -404,8 +414,8 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
             </>
           )}
           {/* The pins: one per place. */}
-          {picture && tab === 'pins' && <PinLook value={picture.pinStyle} onChange={(ps) => { const next = { ...picture }; if (ps) next.pinStyle = ps; else delete next.pinStyle; setPicture(next); }} />}
-          {picture && tab === 'pins' && JSON.stringify(picture.pinStyle ?? null) !== JSON.stringify(saved?.pinStyle ?? null) && (
+          {picture && tools && tab === 'pins' && <PinLook value={picture.pinStyle} onChange={(ps) => { const next = { ...picture }; if (ps) next.pinStyle = ps; else delete next.pinStyle; setPicture(next); }} />}
+          {picture && tools && tab === 'pins' && JSON.stringify(picture.pinStyle ?? null) !== JSON.stringify(saved?.pinStyle ?? null) && (
             <p className="-mt-2 text-xs text-muted">The pin look goes in with the map: <b>Send map</b>, in Map picture above.</p>
           )}
           {picture && tab === 'pins' && (

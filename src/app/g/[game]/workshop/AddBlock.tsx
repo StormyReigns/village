@@ -10,6 +10,7 @@ import { BlockView, type BlockContext } from '@/components/app/Blocks';
 import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
+import { SignInPrompt } from '@/components/SignInPrompt';
 import { EditorShell } from './EditorShell';
 import { browserClient } from '@/lib/supabase/browser';
 import { appChanged } from '@/app/actions';
@@ -76,6 +77,9 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
   const draftKey = `village:${newPage ? 'add-page' : 'add-block'}:${gameId}`;
   const [saved] = useState(() => readForm(draftKey));
   const usedTints = new Set(pages.map((p) => p.tint));
+  // Type and name up front; the Page, symbol, color and the rest are filled in, under "More options"
+  // (CLAUDE.md, "Workshop simplicity").
+  const [more, setMore] = useState(false);
   const [form, setForm] = useState<Form>(() => saved ?? {
     ...EMPTY,
     pageId: newPage ? null : (startPage && pages.some((p) => p.id === startPage) ? startPage : pages[0]?.id ?? null),
@@ -184,8 +188,6 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
     onAdded(pageKey);
   };
 
-  const keep = () => { writeForm(draftKey, form); setNote('Kept on this device. It\'s here the next time you open this.'); };
-
   // As a Draft: what it would add, checked again (and the keys made) when a moderator publishes it.
   const submit = async () => {
     const p = problem();
@@ -236,9 +238,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
           {busy ? 'Sending…' : 'Send'}
         </button>
       ) : (
-        <button type="button" onClick={keep} aria-label="Keep for later, on this device" className="rounded-full bg-card px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">
-          Keep for later
-        </button>
+        <SignInPrompt forWhat={`send your new ${what}`}>Send</SignInPrompt>
       )}
       note={note && <p role="status" className={/^(Kept|Picked)/.test(note) ? 'text-leaf' : 'text-berry'}>{note}</p>}
       onClose={onClose}
@@ -262,12 +262,12 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
                   <span className={label}>Name <span className="text-berry">*</span></span>
                   <input value={form.pageTitle} maxLength={40} onChange={(e) => set({ pageTitle: e.target.value })} placeholder="Units, World, Story…" className={input} />
                 </label>
-                <label className="grid gap-1">
+                {more && <label className="grid gap-1">
                   <span className={label}>Short name <span className="font-normal text-muted">(phone bar)</span></span>
                   <input value={form.pageShort} maxLength={12} onChange={(e) => set({ pageShort: e.target.value })} placeholder={short || 'One word'} className={input} />
-                </label>
+                </label>}
               </div>
-              <div className="grid gap-1">
+              {more && <><div className="grid gap-1">
                 <span className={label}>Color</span>
                 <div role="radiogroup" aria-label="Page color" className="flex flex-wrap gap-2">
                   {TINTS.map((t) => (
@@ -282,9 +282,9 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
                 </div>
                 <span className="text-xs text-muted">Each Page has its own color. A dot means another Page has it already.</span>
               </div>
-              <SymbolPicker value={pageIcon} color={`var(--${tint})`} onPick={(s) => set({ pageIcon: s })} label="Page symbol" />
+              <SymbolPicker value={pageIcon} color={`var(--${tint})`} onPick={(s) => set({ pageIcon: s })} label="Page symbol" /></>}
             </fieldset>
-          ) : (
+          ) : more && (
             <div className="grid gap-1">
               <span className={label}>On the Page</span>
               <div role="radiogroup" aria-label="Page" className="flex flex-wrap gap-1.5">
@@ -305,6 +305,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
                 <span className={label}>Name</span>
                 <input value={form.title} maxLength={60} onChange={(e) => set({ title: e.target.value })} placeholder={`${info?.name}, or your game's word: ${info?.example}`} className={input} />
               </label>
+              {more && <>
               <label className="grid gap-1">
                 <span className={label}>A line about it <span className="font-normal text-muted">(optional)</span></span>
                 <input value={form.intro} maxLength={200} onChange={(e) => set({ intro: e.target.value })} placeholder="What's here, in a sentence" className={input} />
@@ -346,6 +347,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
                   <span><span className="font-bold">Changes with the route.</span> Entries can belong to some routes, and players pick theirs.</span>
                 </label>
               )}
+              </>}
               <p className="text-xs text-muted">
                 {type === 'characters' || type === 'items' || type === 'classes' || type === 'guide'
                   ? `It starts with the usual ${info?.name} fields. Once it's added, Set up renames, adds or switches them off.`
@@ -356,6 +358,13 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
             </fieldset>
           )}
 
+          {(type || newPage) && (
+            <button type="button" onClick={() => setMore(!more)} aria-expanded={more}
+              className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
+              {more ? 'Fewer options' : `More options: ${newPage ? 'color, symbol' : `Page (${page?.title ?? 'none'}), symbol`}${type === 'tierlist' ? ', what it ranks' : type === 'planner' ? ', party' : ''}`}
+              <ChevronDown size={14} className={more ? 'rotate-180' : ''} aria-hidden="true" />
+            </button>
+          )}
           {!mod && (
             <p className="rounded-2xl bg-sky-soft px-3 py-2.5 text-sm">
               {signedIn
@@ -492,7 +501,7 @@ export function TypePicker({ type, open, setOpen, peek, setPeek, blocked, onPick
         <ChevronDown size={18} className={'shrink-0 transition ' + (open ? 'rotate-180' : '')} aria-hidden="true" />
       </button>
       {open && (
-        <ul role="listbox" aria-label="Block types" className="absolute inset-x-0 top-full z-30 mt-1 max-h-[60vh] overflow-y-auto rounded-2xl bg-card p-1 shadow-soft ring-1 ring-ink"
+        <ul role="listbox" aria-label="Block types" className="absolute inset-x-0 top-full z-(--z-pop) mt-1 max-h-[60vh] overflow-y-auto rounded-2xl bg-card p-1 shadow-soft ring-1 ring-ink"
           onMouseLeave={() => setPeek(null)}>
           {BLOCK_TYPES.map((t) => {
             const why = blocked(t.type);

@@ -765,7 +765,7 @@ function StatSuggestions({ current, onPick, item = false }: { current: string; o
         Suggestions <ChevronDown size={13} aria-hidden="true" className={open ? 'rotate-180' : ''} />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-10 mt-1 grid w-72 gap-1 rounded-2xl bg-card p-2 shadow-soft ring-1 ring-line">
+        <div className="absolute right-0 top-full z-(--z-pop) mt-1 grid w-72 gap-1 rounded-2xl bg-card p-2 shadow-soft ring-1 ring-line">
           {sets.map((set) => (
             <button key={set.name} type="button" onClick={() => pick(set.stats)} className="grid rounded-xl px-2 py-1.5 text-left hover:bg-card-2">
               <span className="font-bold">{set.name}</span>

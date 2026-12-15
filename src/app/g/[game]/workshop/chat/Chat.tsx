@@ -936,7 +936,7 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
   return (
     <div className={'relative ' + (compact ? '' : 'mt-auto p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]')}>
       {picking && typed && (
-        <ul id={listId} role="listbox" aria-label={typed.mark === '#' ? 'Point at something' : 'Mention someone'} className="absolute inset-x-0 bottom-full z-30 mb-2 max-h-64 overflow-y-auto overscroll-contain rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line">
+        <ul id={listId} role="listbox" aria-label={typed.mark === '#' ? 'Point at something' : 'Mention someone'} className="absolute inset-x-0 bottom-full z-(--z-pop) mb-2 max-h-64 overflow-y-auto overscroll-contain rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line">
           {choices.map((o, i) => (
             <li key={o.key} role="option" aria-selected={i === sel}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)} onMouseEnter={() => setSel(i)}
@@ -949,7 +949,7 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
         </ul>
       )}
       {nobody && links && (
-        <p role="status" className="absolute inset-x-0 bottom-full z-30 mb-2 rounded-2xl bg-card px-3 py-2 text-sm text-muted shadow-soft ring-1 ring-line">
+        <p role="status" className="absolute inset-x-0 bottom-full z-(--z-pop) mb-2 rounded-2xl bg-card px-3 py-2 text-sm text-muted shadow-soft ring-1 ring-line">
           {links.threads.people.some((p) => p.id !== me?.id) ? 'No one here by that name.' : 'No one else has talked here yet. Mentions list people who chat or post Drafts in this game.'}
         </p>
       )}

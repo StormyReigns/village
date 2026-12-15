@@ -703,7 +703,7 @@ export function Workshop({ game, pages, routes }: {
             ) : (
               <>
                 {/* Stays in reach while the column scrolls. */}
-                <div className="z-10 -mx-3 px-3 pb-2 sm:-mx-4 sm:px-4 pt-4 lg:sticky lg:top-0" style={{ background: tint }}>
+                <div className="z-(--z-sticky) -mx-3 px-3 pb-2 sm:-mx-4 sm:px-4 pt-4 lg:sticky lg:top-0" style={{ background: tint }}>
                   {/* The Page's name, and its tools on the right of the same row. */}
                   <div className="flex items-center gap-1.5 sm:gap-2">
                     {searching ? (
@@ -914,7 +914,7 @@ export function Workshop({ game, pages, routes }: {
       {/* On smaller screens the chat opens over the editor, with the same switch in the same
           place, so it feels like flipping between the two rather than leaving the edit. */}
       {editing && !beside && chatOver === editKey && (
-        <div role="dialog" aria-modal="true" aria-label="Chat" className="rise fixed inset-0 z-[60] flex h-[100dvh] flex-col bg-card"
+        <div role="dialog" aria-modal="true" aria-label="Chat" className="rise fixed inset-0 z-(--z-sheet) flex h-[100dvh] flex-col bg-card"
           onKeyDown={(e) => { if (e.key === 'Escape') setChatOver(null); }}>
           {threadInfo ? threadPanel({
             onBack: () => setThread(null),

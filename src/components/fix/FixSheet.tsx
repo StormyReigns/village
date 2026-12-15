@@ -15,9 +15,11 @@ const FixSheetForm = dynamic(() => import('./FixSheetForm'), { ssr: false });
  * check it." Pencils and "Needs ..." links on the card open it on their part. Links keep their Workshop address, so a
  * new tab (or no script) still reaches the Workshop.
  */
-export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: string; blockId: string; entryId: string; routes: RouteOption[] }) {
-  // The part being fixed ('' for "What's wrong?"), or null while no fix is open.
+export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: string; blockId: string; entryId?: string; routes: RouteOption[] }) {
+  // The part being fixed ('' for "What's wrong?"), or null while no fix is open. Without an entry, it adds
+  // something new to the Block (its "+"), starting from a name when a link gives one.
   const [field, setField] = useState<string | null>(null);
+  const [name, setName] = useState<string | undefined>();
   const [sent, setSent] = useState(false);
   const open = useCallback((part = '') => { setSent(false); setField(part); }, []);
   // Back from signing in with Discord (the page reloads with "resume"): reopen the fix that was being written.
@@ -35,18 +37,21 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
   /** On a card: a click on any of its fix links (the button, a pencil, a "Needs ..." invite) opens the sheet instead. */
   const onClickCapture = useCallback((e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="/workshop?fix="]');
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>(entryId ? 'a[href*="/workshop?fix="]' : 'a[href*="/workshop?add="]');
     if (!a) return;
     const url = new URL(a.href);
-    const [b, en] = (url.searchParams.get('fix') ?? '').split('.');
-    if (b !== blockId || en !== entryId) return;
+    if (entryId) {
+      const [b, en] = (url.searchParams.get('fix') ?? '').split('.');
+      if (b !== blockId || en !== entryId) return;
+    } else if (url.searchParams.get('add') !== blockId) return;
     e.preventDefault();
     e.stopPropagation();
+    setName(url.searchParams.get('name') ?? undefined);
     open(url.searchParams.get('field') ?? '');
   }, [blockId, entryId, open]);
 
   const sheet = field === null ? null : (
-    <FixSheetForm gameId={gameId} blockId={blockId} entryId={entryId} field={field} routes={routes}
+    <FixSheetForm gameId={gameId} blockId={blockId} entryId={entryId} name={name} field={field} routes={routes}
       onClose={() => setField(null)} onSent={() => { setField(null); setSent(true); }} />
   );
   const note = sent ? (

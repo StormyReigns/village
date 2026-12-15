@@ -41,6 +41,7 @@ import { CollectBoard } from './CollectBoard';
 import { showsBoard } from '@/lib/collect';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
+import { useFixSheet } from '@/components/fix/FixSheet';
 import { BuiltByLine, useGameCredits } from '@/components/BuilderName';
 
 export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContext }) {
@@ -75,8 +76,10 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   const add = block.type !== 'tierlist' && block.type !== 'planner';
   // Who built this Block: everyone whose change to it reached the app, the latest first (docs/rewards.md).
   const builtBy = useGameCredits(ctx.gameId)?.blocks[block.id] ?? [];
+  // "+" opens a sheet over the app to add something, and comes back here when sent (src/components/fix/FixSheet.tsx).
+  const adding = useFixSheet({ gameId: ctx.gameId, blockId: block.id, routes: ctx.routes });
   return (
-    <section id={block.id} data-capture aria-labelledby={`${block.id}-title`} className="app-block min-w-0 scroll-mt-20 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
+    <section id={block.id} data-capture onClickCapture={adding.onClickCapture} aria-labelledby={`${block.id}-title`} className="app-block min-w-0 scroll-mt-20 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
       {/* One slim row: the Block's name and its tools. Its intro is read out but not shown, to keep
           the entries near the top. While searching, the box takes the name's place. */}
       <div className="flex items-center gap-2">
@@ -108,7 +111,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
         {sheet && !reading && <SheetButton block={block} ctx={ctx} />}
         {!reading && <ShareButton path={withVersion(sharePath(ctx.gameId, ctx.page, block), version)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint} />}
         {add && !reading && (
-          <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it in the Workshop`} className="shrink-0">
+          <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it`} className="shrink-0">
             <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
               className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
               <Plus size={15} aria-hidden="true" /><span className="hidden sm:inline">Add</span>
@@ -117,13 +120,15 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
         )}
       </div>
       {!reading && <BuiltByLine people={builtBy} className="mt-1.5" />}
+      {adding.note && <div className="mt-3">{adding.note}</div>}
+      {adding.sheet}
       {updatedSince && <p role="status" className="mt-1 text-xs font-bold text-muted">Updated since this link was shared</p>}
       {/* A Tier list has no entries of its own: it ranks another Block's. A Planner picks from one. */}
       {block.entries.length === 0 && block.type !== 'tierlist' && block.type !== 'planner' ? (
         <div className="mt-4 grid justify-items-center gap-2 rounded-2xl bg-card-2 px-4 py-8 text-center">
           <span className={`grid size-12 place-items-center rounded-full ${t.soft} ${t.text}`}><Sparkles size={20} aria-hidden="true" /></span>
           <p className="font-display text-lg">Nothing here yet</p>
-          <p className="max-w-xs text-sm text-muted">Know something that belongs here? Add the first one in the Workshop.</p>
+          <p className="max-w-xs text-sm text-muted">Know something that belongs here? Add the first one.</p>
           <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} className="btn-primary mt-1 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">
             <Plus size={15} aria-hidden="true" /> Add the first one
           </Link>

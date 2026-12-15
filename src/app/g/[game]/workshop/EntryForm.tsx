@@ -45,6 +45,9 @@ export interface FormStart {
   wiki?: string;
   /** Answering a player's question (docs/blocks/questions.md): it closes when this Draft ships. */
   question?: { id: string; body: string };
+  /** Offer the Page and Block choice and a search for something already there (no entry point uses it today:
+   *  every "+" knows its Block, CLAUDE.md "Workshop simplicity"). */
+  pick?: boolean;
 }
 
 /** What happened when a Draft was sent, for the Workshop's thank-you note. */
@@ -169,8 +172,10 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   // The fix sheet starts with "What's wrong?" and the entry's parts as chips; a pick opens just that part, the
   // same way an app pencil does (the Workshop load audit, 2026-12-15).
   const [asking, setAsking] = useState(Boolean(floating && fixing && !start.field && !restore));
-  const [showAll, setShowAll] = useState(asking ? false : !start.field || !fixing);
-  const [focus, setFocus] = useState(start.field ?? '');
+  // Something new starts with just its name and picture; "Add more details" opens the rest.
+  const brief = !fixing && !restore && !start.question;
+  const [showAll, setShowAll] = useState(asking || brief ? false : !start.field || !fixing);
+  const [focus, setFocus] = useState(start.field ?? (brief ? 'name' : ''));
   const focusParts = focus.split('|').filter(Boolean);
   const firstPart = focusParts[0];
   const sectionsAt = (parts: string[], c: EntryContent) => parts.filter((p) => p.startsWith('section:')).map((p) => c.sections.findIndex((s) => s.label === p.slice(8))).filter((i) => i >= 0);
@@ -406,7 +411,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
               <p role="status" className="mt-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm text-leaf">Picked up where you left off. Everything you wrote is still here.</p>
             )}
     
-            {!fixing && (
+            {!fixing && start.pick && (
               <div className="mt-3 grid gap-2">
                 <ScrollRow className="-mx-1 -mt-1 flex gap-2 px-1 py-1" role="group" label="Page">
                   {pages.map((p) => (
@@ -434,7 +439,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
                         className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" />
                     </label>
                     {found.length > 0 && (
-                      <ul className="surface pop absolute inset-x-0 z-10 mt-1 grid gap-0.5 rounded-2xl p-1.5">
+                      <ul className="surface pop absolute inset-x-0 z-(--z-pop) mt-1 grid gap-0.5 rounded-2xl p-1.5">
                         {found.map((x) => (
                           <li key={x.id}>
                             <button type="button" onClick={() => fix(x)} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-card-2">
@@ -454,7 +459,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   const formEl = (
     <form id="entry-form" onSubmit={submit} className="grid content-start gap-3">
       {show('name') && (
-        <label className="grid gap-1">
+        <label className="grid gap-1" id={fid('name')}>
           <span className="flex items-baseline justify-between gap-2">
             <span className="text-sm font-bold">Name<span className="text-berry"> *</span></span>
             {WIKI.has(block.type) && <WikiOpen gameId={gameId} name={content.name} fix={content.wiki} />}
@@ -578,7 +583,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
         ) : (
           <button type="button" onClick={() => setShowAll(true)}
             className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
-            Edit other fields
+            {fixing ? 'Edit other fields' : 'Add more details'}
           </button>
         )}
       </div>
