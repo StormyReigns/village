@@ -74,3 +74,29 @@ export function foldSmall<T>(groups: { name: string; items: T[] }[], min = SMALL
   if (small.length < 2 || !big.length) return groups;
   return [...big, { name: other, items: small.flatMap((g) => g.items), holds: small.map((g) => g.name).filter((n) => n !== other) }];
 }
+
+/** How many items Compare holds (Matt, 2026-12-14: three was too few; past eight the Table view does it better). */
+export const COMPARE_MAX = 8;
+
+/** A reach or span as a short text field holds it ("1", "1–2", "3-10"), as its low and high ends; null otherwise. */
+export function parseSpan(text: string | undefined): [number, number] | null {
+  const m = /^\s*(\d+)\s*(?:[–-]\s*(\d+))?\s*$/.exec(text ?? '');
+  if (!m) return null;
+  const a = Number(m[1]), b = m[2] ? Number(m[2]) : a;
+  return [Math.min(a, b), Math.max(a, b)];
+}
+
+/** Whether a short text field reads as a measure (every item's value a number or a span, like Range): Compare puts it
+ *  with the numbers, under Stats, rather than with the words. */
+export const isMeasure = (values: (string | undefined)[]) => values.some((v) => v) && values.every((v) => !v || parseSpan(v));
+
+/** How good each value is among a few (0 worst to 1 best), for the heat in Compare; null when they're all the same,
+ *  or for an item without one. */
+export function heatAmong(values: (number | undefined)[], better: 'high' | 'low'): (number | null)[] {
+  const xs = values.filter((v): v is number => typeof v === 'number');
+  const lo = Math.min(...xs), hi = Math.max(...xs);
+  return values.map((v) => (typeof v !== 'number' || hi === lo ? null : better === 'high' ? (v - lo) / (hi - lo) : (hi - v) / (hi - lo)));
+}
+
+/** Compare's "Differences only": a row stays unless every item has the same value (empty counts as a value). */
+export const differs = (values: (string | number | undefined)[]) => new Set(values.map((v) => (v === undefined || v === '' ? '' : String(v).trim()))).size > 1;

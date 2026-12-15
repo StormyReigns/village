@@ -10,7 +10,7 @@ import { ARSENAL } from './fortunes-weave-arsenal.ts';
 import { GOODS } from './fortunes-weave-goods.ts';
 import { COMMON_FIELDS, ITEM_FIELDS, STATS, UPGRADES_TO, withCommon } from '../../lib/fields.ts';
 import { DEFAULT_TIERS } from '../../lib/tiers.ts';
-import { FW_SOURCES, SYMBOLS, fillItem } from './fortunes-weave-fill.ts';
+import { FW_SOURCES, RANGE, SYMBOLS, fillItem, withRange } from './fortunes-weave-fill.ts';
 
 const ROUTE_NAMES: Record<string, Route> = { Cai: 'cai', Dietrich: 'dietrich', Theodora: 'theodora', Leda: 'leda' };
 
@@ -245,6 +245,8 @@ const WEAPON_FIELDS = withCommon([
   { key: 'Weapon type', label: 'Weapon type', kind: 'tag' },
   SYMBOL_FIELD,
   { key: STATS, label: 'Stats', kind: 'chart', tile: true, noWeb: true },
+  // Range as its own field (Matt, 2026-12-14), so Compare can put a reach of 1 beside 1–2.
+  { key: RANGE, label: 'Range', kind: 'text' },
   { key: 'Effect', label: 'What it does', kind: 'longtext' },
   { key: 'Note', label: 'Note', kind: 'longtext' },
   { key: 'Where to get it', label: 'Where to get it', kind: 'list', sources: FW_SOURCES },
@@ -309,7 +311,7 @@ export const PAGES: Page[] = [
     blocks: [
       block({ type: 'items', title: 'Items', icon: 'Backpack', filters: ['Type'], symbols: ITEM_TYPES, fields: ITEMS_FIELDS, entries: ITEM_BLOCKS.items().map((e) => fillItem(e)),
         intro: 'What each one is for and where to find it. Tap one for the details.' }),
-      block({ type: 'items', title: 'Weapons and magic', icon: 'Swords', filters: ['Weapon type', 'Rank'], symbols: WEAPON_TYPE_SYMBOLS, stats: WEAPON_STATS, fields: WEAPON_FIELDS, entries: ITEM_BLOCKS['weapons-and-magic']().map((e) => fillItem(e, { research: true })),
+      block({ type: 'items', title: 'Weapons and magic', icon: 'Swords', filters: ['Weapon type', 'Rank'], symbols: WEAPON_TYPE_SYMBOLS, stats: WEAPON_STATS, fields: WEAPON_FIELDS, entries: ITEM_BLOCKS['weapons-and-magic']().map((e) => withRange(fillItem(e, { research: true }))),
         intro: 'The stronger the color, the better the number. Compare puts every number side by side.' }),
     ],
   },

@@ -200,7 +200,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
       label={`Set up ${block.title}`}
       title={`Set up ${block.title}`}
       titleExtra={
-        <Tip text="Every field is optional. Switch them on or off, rename them, put them in order, or add your own. Empty ones don't show on a card.">
+        <Tip explain text="Every field is optional. Switch them on or off, rename them, put them in order, or add your own. Empty ones don't show on a card.">
           <button type="button" aria-label="How setting up works" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
             <Info size={17} aria-hidden="true" />
           </button>

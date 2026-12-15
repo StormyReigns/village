@@ -116,3 +116,31 @@ export function fillItem<E extends EntryContent>(e: E, opts: { research?: boolea
   const stats = uses !== undefined && e.stats?.uses === undefined ? { ...(e.stats ?? {}), uses } : e.stats;
   return { ...e, sections, ...(stats ? { stats } : {}) };
 }
+
+/** Weapon types that strike only the next space unless their text says otherwise (Matt, 2026-12-14: the game's rule
+ *  for close-combat weapons, which the sources don't state item by item). */
+export const MELEE = ['Sword', 'Spear', 'Axe', 'Gauntlet'];
+export const RANGE = 'Range';
+
+/** "Range 1–2" in an item's text, as "1–2" (a single reach as "2"); a close-combat weapon that names none reaches
+ *  "1". Undefined when neither says (magic, staffs, a type not listed). */
+export function rangeIn(text: string, type?: string): string | undefined {
+  const m = /\brange (\d+)(?:\s*[–-]\s*(\d+))?/i.exec(text);
+  if (m) return m[2] && m[2] !== m[1] ? `${m[1]}–${m[2]}` : m[1];
+  return type && MELEE.includes(type) ? '1' : undefined;
+}
+
+/**
+ * A weapon or spell with a Range filled in (Matt, 2026-12-14: Compare couldn't show a wooden sword's reach next to a
+ * Levin Sword's), from its own words or the research's; nothing when it has one or nothing says. Kept apart from
+ * fillItem, whose output the live entries already have (20261215000000_item_symbols.sql); the live entries get this
+ * from 20261217000000_item_range.sql (scripts/build-item-range.ts).
+ */
+export function withRange<E extends EntryContent>(e: E): E {
+  if (e.sections.some((s) => s.label === RANGE)) return e;
+  // A forged copy ("Levin Sword +3") reaches as far as the weapon it was forged from.
+  const arm = researchFor(e.name) ?? researchFor(e.name.replace(/\s*\+\d+$/, ''));
+  const words = [...e.sections.map((s) => s.text), arm?.effect ?? ''].join('\n');
+  const range = rangeIn(words, e.categories?.['Weapon type']);
+  return range ? { ...e, sections: [...e.sections, { label: RANGE, text: range }] } : e;
+}

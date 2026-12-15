@@ -299,6 +299,16 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 .tip-roof-down { top: auto; bottom: -11px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+/* On touch a tip sits at the screen edge farther from the finger, never over what it's about (Matt, 2026-12-14),
+   and what it describes gets a ring meanwhile. */
+.tip-edge { left: 0; right: 0; width: fit-content; max-width: min(28rem, calc(100vw - 1.5rem)); margin-inline: auto; }
+.tip-edge-top { margin-top: calc(env(safe-area-inset-top) + 0.5rem); }
+.tip-edge-bottom { margin-bottom: calc(env(safe-area-inset-bottom) + 0.75rem); }
+[data-tip-ring] { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Holding a control shows its tip: no text selection or link menu on the way. */
+[data-tip] :is(button, label, [role="button"], [role="radio"], [role="checkbox"], [role="switch"], [role="tab"]) {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+}
 @media (prefers-reduced-motion: no-preference) {
   .tip-in { animation: tip-in 0.14s ease-out; }
   @keyframes tip-in { from { opacity: 0; transform: translateY(3px) scale(0.97); } to { opacity: 1; transform: none; } }

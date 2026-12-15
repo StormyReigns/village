@@ -14,7 +14,7 @@ import { wordColor } from '@/lib/skins';
 import { closest, rank as rankSearch } from '@/lib/search';
 import { byStat, heatFill, statAbbr, statFacts } from '@/lib/stats';
 import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
-import { LETTERS_FROM, azLetter, bestValue, categoryView, foldSmall, groupOrder, rowColumns } from '@/lib/items';
+import { COMPARE_MAX, LETTERS_FROM, azLetter, bestValue, categoryView, differs, foldSmall, groupOrder, heatAmong, isMeasure, parseSpan, rowColumns } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { frameStyle } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
@@ -105,12 +105,18 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
     return rankSearch(pool, query, symbolNames);
   }, [searching, scope, sections, shown, query, symbolNames]);
 
-  // One open row at a time, and up to three items in Compare (a view setting: gone when the player leaves).
+  // One open row at a time, and up to eight items in Compare (a view setting: gone when the player leaves). A ninth is
+  // refused with a word in the tray, rather than quietly dropping the first.
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [cmp, setCmp] = useState<string[]>([]);
+  const [full, setFull] = useState(false);
   const [comparing, setComparing] = useState(false);
   const onRow = useCallback((id: string) => setOpenRow((o) => (o === id ? null : id)), []);
-  const onCompare = useCallback((id: string) => setCmp((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id].slice(-3))), []);
+  const onCompare = useCallback((id: string) => {
+    const refused = !cmp.includes(id) && cmp.length >= COMPARE_MAX;
+    setFull(refused);
+    if (!refused) setCmp(cmp.includes(id) ? cmp.filter((x) => x !== id) : [...cmp, id]);
+  }, [cmp]);
   const onOpen = useCallback((e: Entry) => openEntry(`${block.id}.${e.id}`), [openEntry, block.id]);
   const root = useRef<HTMLDivElement>(null);
   const onSearch = useCallback((section: string) => {
@@ -196,8 +202,8 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
       {/* Compare: pinned to the bottom of the screen while the Block is in view. */}
       {cmp.length > 0 && (
         <div className="sticky z-20 mt-3 flex items-center gap-2 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-white shadow-lg" style={{ bottom: 'calc(var(--items-bottom) + 0.5rem)' }}>
-          <span className="min-w-0 flex-1 truncate">Comparing {cmp.length} · {cmp.map((id) => shown.find((e) => e.id === id)?.name).filter(Boolean).join(', ')}</span>
-          <button type="button" onClick={() => setCmp([])} className="rounded-full px-2 py-1 text-xs font-bold text-white/75 hover:text-white">Clear</button>
+          <span className="min-w-0 flex-1 truncate" aria-live="polite">{full ? `Compare holds ${COMPARE_MAX}. Take one out first.` : `Comparing ${cmp.length} · ${cmp.map((id) => shown.find((e) => e.id === id)?.name).filter(Boolean).join(', ')}`}</span>
+          <button type="button" onClick={() => { setCmp([]); setFull(false); }} className="rounded-full px-2 py-1 text-xs font-bold text-white/75 hover:text-white">Clear</button>
           <button type="button" onClick={() => setComparing(true)} disabled={cmp.length < 2} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50">
             Compare
           </button>
@@ -501,6 +507,8 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
   const who = whoOf(e, s);
   const inCompare = s.cmp.includes(e.id);
   const numbers = s.defs.filter((d) => typeof e.stats?.[d.key] === 'number');
+  // A reach like Range (a short text of a number or a span) sits with the numbers.
+  const spans = fields.filter((f) => (f.kind === 'text' || f.kind === 'number') && !isCategory(f) && !f.spoiler && parseSpan(text(f)));
   return (
     <div className="mx-3 grid gap-3 border-t pb-3 pt-3 text-sm" style={{ borderColor: `color-mix(in srgb, ${s.color} 30%, transparent)` }}>
       {numbers.length > 0 && (
@@ -521,6 +529,12 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
               </div>
             );
           })}
+          {spans.map((f) => (
+            <div key={f.key} className="grid grid-cols-[4.5rem_2rem_minmax(0,1fr)] items-center gap-2 text-xs">
+              <span className="font-bold text-muted">{f.label}</span>
+              <span className="text-right font-bold tabular-nums">{text(f)!.replace('-', '–')}</span>
+            </div>
+          ))}
           <p className="text-[11px] text-muted">Bars compare with the best in this section.</p>
         </div>
       )}
@@ -597,7 +611,13 @@ function Grid({ list, s, letters }: { list: Entry[]; s: Shared; letters: boolean
 }
 
 /** A sheet from the bottom of the screen (over everything, in the screen's skin). Escape or a tap outside closes it. */
-function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
+function Sheet({ title, onClose, children, footer, wide = false, fill = false }: {
+  title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode;
+  /** Wider on a computer (Compare). */
+  wide?: boolean;
+  /** The children lay out their own scrolling (Compare's table, whose header sticks inside it). */
+  fill?: boolean;
+}) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const key = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onClose(); };
@@ -607,12 +627,12 @@ function Sheet({ title, onClose, children, footer }: { title: string; onClose: (
   }, [onClose]);
   return (
     <Overlay onClose={onClose} className="flex items-end justify-center bg-ink/40 sm:items-center">
-        <div ref={box} role="dialog" aria-modal="true" aria-label={title} onClick={(ev) => ev.stopPropagation()} className="flex max-h-[86dvh] w-full max-w-md flex-col rounded-t-3xl bg-card text-ink shadow-2xl sm:rounded-3xl">
+        <div ref={box} role="dialog" aria-modal="true" aria-label={title} onClick={(ev) => ev.stopPropagation()} className={'flex max-h-[86dvh] w-full flex-col rounded-t-3xl bg-card text-ink shadow-2xl sm:rounded-3xl ' + (wide ? 'max-w-3xl' : 'max-w-md')}>
           <div className="flex items-center gap-2 px-4 pb-1 pt-3">
             <h2 className="flex-1 font-display text-lg">{title}</h2>
             <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full hover:bg-card-2"><X size={18} aria-hidden="true" /></button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">{children}</div>
+          {fill ? <div className="flex min-h-0 flex-1 flex-col pb-2">{children}</div> : <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">{children}</div>}
           {footer && <div className="flex items-center gap-2 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
         </div>
     </Overlay>
@@ -705,62 +725,204 @@ function SortSheet({ name, items, count, view, s, sort, initial, onSort, filters
   );
 }
 
-/** Two or three items side by side: every number, the clear best in each row marked, then symbols and sources. */
+/** One row of Compare: a field (or a number) across the items picked. */
+interface CmpRow {
+  key: string; label: string; tab: 'stats' | 'details'; values: (string | number | undefined)[];
+  kind: 'rank' | 'stat' | 'span' | 'tag' | 'symbols' | 'source' | 'who' | 'text'; def?: StatDef; spoiler?: boolean;
+}
+
+/** Compare's rows, in Set up order (Matt, 2026-12-14: compare every field an item has, not only its numbers): Stats
+ *  holds the rank, every number and any reach like Range; Details holds everything else. A row empty for every item
+ *  is left out, so a new game's items compare with no setup. */
+function compareRows(items: Entry[], s: Shared): CmpRow[] {
+  const fields = shownFields(s.block);
+  const text = (e: Entry, f: FieldDef) => {
+    const v = valueOf(e, f);
+    return (s.route !== 'all' ? v.byRoute.find(([r]) => r === s.route)?.[1] : undefined) ?? v.text ?? v.byRoute[0]?.[1];
+  };
+  const stats: CmpRow[] = [];
+  const details: CmpRow[] = [];
+  if (s.rankKey) stats.push({ key: 'rank', label: 'Rank', tab: 'stats', kind: 'rank', values: items.map((e) => e.categories[s.rankKey!]) });
+  for (const d of s.defs) {
+    const values = items.map((e) => e.stats?.[d.key]);
+    if (values.some((v) => typeof v === 'number')) stats.push({ key: `stat:${d.key}`, label: d.label, tab: 'stats', kind: 'stat', def: d, values });
+  }
+  for (const f of fields) {
+    if (f.kind === 'chart' || f.key === s.rankKey) continue;
+    const values = items.map((e) => text(e, f));
+    if (!values.some(Boolean)) continue;
+    const base = { key: f.key, label: f.label, values, spoiler: f.spoiler };
+    if ((f.kind === 'text' || f.kind === 'number') && !isCategory(f) && isMeasure(values)) stats.push({ ...base, tab: 'stats', kind: 'span' });
+    else details.push({ ...base, tab: 'details', kind: f === s.symField ? 'symbols' : f === s.srcField ? 'source' : f === s.whoField ? 'who' : isCategory(f) ? 'tag' : 'text' });
+  }
+  return [...stats, ...details];
+}
+
+/** Up to eight items side by side, laid out like the heatmap turned on its side (Matt, 2026-12-14): each item a
+ *  column, each field a row, the row names pinned on the left and the item names at the top. Stats and Details tabs,
+ *  and "Differences only" hides rows where every item matches. Numbers are colored among the items picked, the best
+ *  in each row bold with an edge (ties for best all marked; all equal, none). */
 function CompareSheet({ items, s, onClose, onRemove }: { items: Entry[]; s: Shared; onClose: () => void; onRemove: (id: string) => void }) {
-  const defs = s.defs.filter((d) => items.some((e) => typeof e.stats?.[d.key] === 'number'));
-  const cols = `5rem repeat(${items.length}, minmax(0,1fr))`;
+  const rows = useMemo(() => compareRows(items, s), [items, s]);
+  const hasStats = rows.some((r) => r.tab === 'stats'), hasDetails = rows.some((r) => r.tab === 'details');
+  // View settings: the default on every visit, held while the player stays on the page.
+  const [picked, setTab] = useViewSetting<'stats' | 'details'>(`${s.gameId}:${s.block.id}:compare:tab`, 'stats');
+  const tab = hasStats && hasDetails ? picked : hasStats ? 'stats' : 'details';
+  const [diffOnly, setDiffOnly] = useViewSetting(`${s.gameId}:${s.block.id}:compare:diff`, false);
+  const [shown, setShown] = useState<Set<string>>(() => new Set());
+  const inTab = rows.filter((r) => r.tab === tab);
+  const visible = diffOnly ? inTab.filter((r) => differs(r.values)) : inTab;
+  const hidden = inTab.length - visible.length;
+  const wide = tab === 'details';
+  const box = useRef<HTMLDivElement>(null);
+  const more = useSideMore(box, `${tab}:${diffOnly}:${items.length}`);
+  const open = (e: Entry) => { onClose(); s.onOpen(e); };
+
+  const cell = (r: CmpRow, e: Entry, i: number) => {
+    const v = r.values[i];
+    const empty = v === undefined || v === '';
+    if (r.spoiler && !shown.has(r.key) && !empty) {
+      return <button type="button" onClick={() => setShown(new Set(shown).add(r.key))} className="w-full rounded-md bg-card-2 py-1.5 text-[11px] font-bold text-muted">Spoiler · Show</button>;
+    }
+    if (empty) return <span className="block text-center text-muted">–</span>;
+    switch (r.kind) {
+      case 'rank': return <span className="grid place-items-center">{isRank(String(v)) ? <RankChip r={String(v)} /> : String(v)}</span>;
+      case 'span': {
+        const span = parseSpan(String(v));
+        const reach = Math.max(...r.values.map((x) => parseSpan(String(x ?? ''))?.[1] ?? 0));
+        return (
+          <span className="grid justify-items-center gap-1">
+            <span className="font-bold tabular-nums">{String(v).replace('-', '–')}</span>
+            {span && reach > 1 && reach <= 10 && (
+              <span aria-hidden="true" className="flex gap-0.5">
+                {Array.from({ length: reach }, (_, k) => <span key={k} className="size-1.5 rounded-[2px]" style={{ background: k + 1 >= span[0] && k + 1 <= span[1] ? s.color : 'var(--line)' }} />)}
+              </span>
+            )}
+          </span>
+        );
+      }
+      case 'symbols': return <span className="flex flex-wrap gap-0.5">{symbolsOf(e, s).map((x) => <SymbolBadge key={x.id} s={x} size={18} />)}</span>;
+      case 'source': return <SourceLines text={String(v)} kinds={s.kinds} className="[&>li]:gap-1 [&>li]:text-[11px]" />;
+      case 'who': {
+        const who = whoOf(e, s);
+        return <span className="block text-[11px] leading-snug">{who.slice(0, 6).map((w) => w.name).join(', ')}{who.length > 6 && <span className="text-muted"> +{who.length - 6}</span>}</span>;
+      }
+      default: return <span className="line-clamp-4 whitespace-pre-line text-[11px] leading-snug">{String(v)}</span>;
+    }
+  };
+
   return (
-    <Sheet title="Compare" onClose={onClose} footer={<button type="button" onClick={onClose} className="btn-primary flex-1 rounded-full px-4 py-2.5 text-sm font-bold">Done</button>}>
-      <div role="table" aria-label="Compare" className="grid gap-1 text-sm">
-        <div role="row" className="grid items-end gap-1" style={{ gridTemplateColumns: cols }}>
-          <span role="columnheader" />
-          {items.map((e) => (
-            <span key={e.id} role="columnheader" className="grid justify-items-center gap-1 text-center">
-              <Glyph e={e} block={s.block} color={s.color} px={30} />
-              <span className="line-clamp-2 text-xs font-bold leading-tight">{e.name}</span>
-              <button type="button" onClick={() => onRemove(e.id)} aria-label={`Take ${e.name} out of Compare`} className="text-[11px] text-muted underline">Remove</button>
-            </span>
-          ))}
-        </div>
-        {s.rankKey && (
-          <div role="row" className="grid items-center gap-1" style={{ gridTemplateColumns: cols }}>
-            <span role="rowheader" className="text-xs font-bold text-muted">Rank</span>
-            {items.map((e) => <span key={e.id} role="cell" className="grid place-items-center rounded-lg bg-card-2 py-1.5">{isRank(e.categories[s.rankKey!]) ? <RankChip r={e.categories[s.rankKey!]} /> : '–'}</span>)}
+    <Sheet title={`Compare · ${items.length}`} onClose={onClose} wide fill
+      footer={<button type="button" onClick={onClose} className="btn-primary flex-1 rounded-full px-4 py-2.5 text-sm font-bold">Done</button>}>
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-2">
+        {hasStats && hasDetails && (
+          <div role="tablist" aria-label="Compare" className="flex rounded-full bg-card-2 p-0.5">
+            {(['stats', 'details'] as const).map((t) => (
+              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+                className={'rounded-full px-3.5 py-1.5 text-sm font-bold ' + (tab === t ? 'bg-ink text-white' : 'text-muted hover:text-ink')}>{t === 'stats' ? 'Stats' : 'Details'}</button>
+            ))}
           </div>
         )}
-        {defs.map((d) => {
-          const best = bestValue(items.map((e) => e.stats?.[d.key]), d.better);
-          return (
-            <div key={d.key} role="row" className="grid items-center gap-1" style={{ gridTemplateColumns: cols }}>
-              <span role="rowheader" className="text-xs font-bold text-muted">{d.label}</span>
-              {items.map((e) => {
-                const v = e.stats?.[d.key];
-                const top = best !== undefined && v === best;
+        <button type="button" role="switch" aria-checked={diffOnly} onClick={() => setDiffOnly(!diffOnly)} className="ml-auto inline-flex items-center gap-2 text-sm font-bold">
+          <span aria-hidden="true" className={'relative h-5 w-8 rounded-full transition-colors ' + (diffOnly ? 'bg-ink' : 'bg-line')}>
+            <span className={'absolute top-0.5 size-4 rounded-full bg-card shadow transition-[left] ' + (diffOnly ? 'left-3.5' : 'left-0.5')} />
+          </span>
+          Differences only
+        </button>
+      </div>
+      {/* How far along, when the items don't all fit. */}
+      <div aria-hidden="true" className={'mx-4 mb-1 h-[3px] rounded-full bg-card-2 ' + (more.seen < 1 ? '' : 'invisible')}>
+        <div className="h-full rounded-full bg-ink" style={{ width: `${more.seen * 100}%`, marginLeft: `${more.at * (1 - more.seen) * 100}%` }} />
+      </div>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div ref={box} className="min-h-0 flex-1 overflow-auto overscroll-contain px-2" style={{ scrollbarWidth: 'none' }}>
+          <table aria-label="Compare" className="border-separate border-spacing-[3px] text-sm">
+            <thead>
+              <tr>
+                <th className="sticky left-0 top-0 z-20 bg-card" />
+                {items.map((e) => (
+                  <th key={e.id} scope="col" className="sticky top-0 z-10 bg-card px-0.5 pb-1.5 pt-1 align-bottom font-normal">
+                    <div className={'grid justify-items-center gap-1 text-center ' + (wide ? 'w-32' : 'w-[4.75rem]')}>
+                      <Glyph e={e} block={s.block} color={s.color} px={28} />
+                      <button type="button" onClick={() => open(e)} className="line-clamp-2 text-xs font-bold leading-tight hover:underline">{e.name}</button>
+                      <button type="button" onClick={() => onRemove(e.id)} aria-label={`Take ${e.name} out of Compare`} className="text-[11px] text-muted underline">Remove</button>
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((r) => {
+                const nums = r.kind === 'stat' ? r.values.map((v) => (typeof v === 'number' ? v : undefined)) : null;
+                const best = nums && r.def ? bestValue(nums, r.def.better) : undefined;
+                const heat = nums && r.def ? heatAmong(nums, r.def.better) : null;
                 return (
-                  <span key={e.id} role="cell" aria-label={top ? `${v}, the best` : undefined}
-                    className={'rounded-lg py-1.5 text-center font-bold tabular-nums ' + (top ? 'ring-2' : 'bg-card-2')}
-                    style={top ? { background: `color-mix(in srgb, ${s.color} 22%, var(--card))`, boxShadow: `inset 0 0 0 2px ${s.color}` } : undefined}>{v ?? '–'}</span>
+                  <tr key={r.key}>
+                    <th scope="row" className={'sticky left-0 z-[1] w-[5.25rem] min-w-[5.25rem] bg-card pr-1 text-left text-[11px] font-bold leading-tight text-muted ' + (r.tab === 'details' ? 'pt-2 align-top' : 'align-middle')}>
+                      {r.label}{r.def?.better === 'low' && <span className="block font-normal">lower is better</span>}
+                    </th>
+                    {items.map((e, i) => {
+                      const top = best !== undefined && nums![i] === best;
+                      const g = heat?.[i];
+                      return (
+                        <td key={e.id} aria-label={top ? `${nums![i]}, the best` : undefined}
+                          className={'rounded-lg px-1.5 py-1.5 ' + (r.kind === 'stat' ? 'text-center font-bold tabular-nums ' : 'align-top ') + (top ? 'font-black' : '')}
+                          style={{ background: typeof g === 'number' ? heatFill(g, s.color) : 'var(--card-2)', ...(top ? { boxShadow: `inset 0 0 0 2px ${s.color}` } : {}) }}>
+                          {r.kind === 'stat' ? (nums![i] ?? <span className="font-normal text-muted">–</span>) : cell(r, e, i)}
+                        </td>
+                      );
+                    })}
+                  </tr>
                 );
               })}
-            </div>
-          );
-        })}
-        {s.symField && (
-          <div role="row" className="grid items-center gap-1" style={{ gridTemplateColumns: cols }}>
-            <span role="rowheader" className="text-xs font-bold text-muted">Symbols</span>
-            {items.map((e) => <span key={e.id} role="cell" className="flex flex-wrap justify-center gap-0.5 py-1">{symbolsOf(e, s).map((x) => <SymbolBadge key={x.id} s={x} size={18} />)}{!symbolsOf(e, s).length && '–'}</span>)}
-          </div>
-        )}
-        {s.srcField && (
-          <div role="row" className="grid items-center gap-1" style={{ gridTemplateColumns: cols }}>
-            <span role="rowheader" className="text-xs font-bold text-muted">Get it</span>
-            {items.map((e) => <span key={e.id} role="cell" className="text-center text-xs">{kindsOf(e, s).map((k) => k.name).join(', ') || '–'}</span>)}
-          </div>
-        )}
+              {visible.length === 0 && (
+                <tr><td colSpan={items.length + 1} className="py-6 text-center text-sm text-muted">Every row matches.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        {more.left && <SideArrow side="left" onClick={() => box.current?.scrollBy({ left: -box.current.clientWidth * 0.7, behavior: 'smooth' })} />}
+        {more.right && <SideArrow side="right" onClick={() => box.current?.scrollBy({ left: box.current.clientWidth * 0.7, behavior: 'smooth' })} />}
       </div>
-      <p className="mt-3 text-xs text-muted">The better number in each row is marked. Ties aren&apos;t.</p>
+      <p className="px-4 pt-1.5 text-xs text-muted">
+        {tab === 'stats' ? 'The best in each row is bold with an edge. Ties for best are all marked.' : 'Tap a name for its full card.'}
+        {hidden > 0 && ` ${hidden} matching row${hidden === 1 ? '' : 's'} hidden.`}
+      </p>
     </Sheet>
   );
+}
+
+/** An arrow at the side of Compare with more beyond it (as ScrollRow's: Compare scrolls both ways, so it can't be one). */
+function SideArrow({ side, onClick }: { side: 'left' | 'right'; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={side === 'left' ? 'Earlier items' : 'More items'}
+      className={'absolute top-1/2 z-30 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-card shadow-md ring-1 ring-line hover:ring-ink ' + (side === 'left' ? 'left-1' : 'right-1')}>
+      <ChevronRight size={16} aria-hidden="true" className={side === 'left' ? 'rotate-180' : ''} />
+    </button>
+  );
+}
+
+/** Whether a box has more to either side, how much of it is in view and how far along it is. */
+function useSideMore(ref: React.RefObject<HTMLElement | null>, again: string) {
+  const [m, setM] = useState({ left: false, right: false, seen: 1, at: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const room = el.scrollWidth - el.clientWidth;
+      const next = { left: el.scrollLeft > 2, right: el.scrollLeft < room - 2, seen: Math.min(1, el.clientWidth / Math.max(1, el.scrollWidth)), at: room > 0 ? el.scrollLeft / room : 0 };
+      setM((p) => (p.left === next.left && p.right === next.right && Math.abs(p.seen - next.seen) < 0.001 && Math.abs(p.at - next.at) < 0.001 ? p : next));
+    };
+    const later = () => { if (!frame) frame = requestAnimationFrame(update); };
+    el.addEventListener('scroll', later, { passive: true });
+    const seen = new ResizeObserver(later);
+    seen.observe(el);
+    if (el.firstElementChild) seen.observe(el.firstElementChild);
+    return () => { cancelAnimationFrame(frame); el.removeEventListener('scroll', later); seen.disconnect(); };
+  }, [ref, again]);
+  return m;
 }
 
 function Nothing({ query, shown, onOpen }: { query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {

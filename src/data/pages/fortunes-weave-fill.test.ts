@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fillItem, symbolsIn, usesIn, whoIn, withKind } from './fortunes-weave-fill.ts';
+import { fillItem, rangeIn, symbolsIn, usesIn, whoIn, withKind, withRange } from './fortunes-weave-fill.ts';
+import { ITEM_BLOCKS } from './fortunes-weave.ts';
 import { LIBRARY } from '../../lib/symbol-library.ts';
 import { STARTER_GAMES } from '../games.ts';
 import type { EntryContent } from './types.ts';
@@ -68,4 +69,33 @@ test("a starter spell with little text takes its symbols, uses and learners from
   const miasma = fillItem({ name: 'Miasma', categories: {}, sections: [{ label: 'Note', text: 'Only Fabio can use it.' }] } as EntryContent, { research: true });
   assert.deepEqual(miasma.sections.find((s) => s.label === 'Who can use it'), { label: 'Who can use it', text: 'Fabio' });
   assert.ok(!miasma.sections.some((s) => s.label === 'Note'));
+});
+
+test('Range comes from the words, and close-combat weapons that name none reach 1', () => {
+  assert.equal(rangeIn('Range 1–2. Unlocks the combat art Lightning Strike.', 'Sword'), '1–2');
+  assert.equal(rangeIn('Very effective against flying units. Range 2.', 'Bow'), '2');
+  assert.equal(rangeIn('Long range. Range 3-10. 1 uses.', 'Black Magic'), '3–10');
+  assert.equal(rangeIn('', 'Sword'), '1');
+  assert.equal(rangeIn('Effective against cavalry.', 'Spear'), '1');
+  // Nothing says, and the type has no rule: no guess.
+  assert.equal(rangeIn('Raises a wall on the map. 5 uses.', 'Black Magic'), undefined);
+  assert.equal(rangeIn('', 'Bow'), undefined);
+});
+
+test('every weapon and spell in the starter data gets a Range when its words or type say one, once', () => {
+  const wood = { name: 'Wooden Sword', sections: [], categories: { 'Weapon type': 'Sword' } };
+  assert.deepEqual(withRange(wood).sections, [{ label: 'Range', text: '1' }]);
+  // The research's words count for a starter entry that has none of its own.
+  const levin = { name: 'Levin Sword', sections: [], categories: { 'Weapon type': 'Sword' } };
+  assert.deepEqual(withRange(levin).sections, [{ label: 'Range', text: '1–2' }]);
+  // Already there: left alone, so running it twice changes nothing.
+  assert.equal(withRange(withRange(levin)).sections.length, 1);
+  const arms = ITEM_BLOCKS['weapons-and-magic']().map((e) => withRange(fillItem(e, { research: true })));
+  const ranged = arms.filter((e) => e.sections.some((s) => s.label === 'Range'));
+  assert.ok(ranged.length > 100, `only ${ranged.length} got a Range`);
+});
+
+test('a forged copy reaches as far as the weapon it was forged from', () => {
+  const plus = { name: 'Levin Sword +3', sections: [], categories: { 'Weapon type': 'Sword' } };
+  assert.deepEqual(withRange(plus).sections, [{ label: 'Range', text: '1–2' }]);
 });

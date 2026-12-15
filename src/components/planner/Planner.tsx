@@ -164,7 +164,7 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
         <ul ref={list} className="mt-2 divide-y divide-line overflow-hidden rounded-xl ring-1 ring-line">
           {members.map((e, i) => (
             <li key={e.id} data-member={e.id} className={'flex items-center gap-2 px-2 py-1.5 ' + (dragging === e.id ? 'relative z-10 bg-signal/20' : '')}>
-              <Tip bare text="Drag to move"><span aria-hidden="true"
+              <Tip bare mouseOnly text="Drag to move"><span aria-hidden="true"
                 className="grid h-11 w-7 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted hover:bg-card-2 hover:text-ink active:cursor-grabbing"
                 onPointerDown={(ev) => { ev.currentTarget.setPointerCapture(ev.pointerId); setDragging(e.id); }}
                 onPointerMove={(ev) => { if (dragging === e.id) dragTo(e.id, ev.clientY); }}

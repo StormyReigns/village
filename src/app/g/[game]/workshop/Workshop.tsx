@@ -1580,7 +1580,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
   const sort = useDragSort(single ? single.blocks.map((b) => b.id) : [], (ids) => { if (single) onReorder?.(single.id, ids); });
   const inOrder = (p: Page) => (arrange ? sort.ids.map((id) => p.blocks.find((b) => b.id === id)!).filter(Boolean) : p.blocks);
   const grip = (b: Page['blocks'][number]) => arrange && (
-    <Tip text="Drag to move this Block up or down the Page" className="shrink-0">
+    <Tip mouseOnly text="Drag to move this Block up or down the Page" className="shrink-0">
       <button type="button" aria-label={`Move ${b.title}: drag, or use the up and down arrow keys`} {...sort.handle(b.id)}
         className="-ml-1 grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
         <GripVertical size={16} aria-hidden="true" />

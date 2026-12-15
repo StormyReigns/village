@@ -221,7 +221,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
       label={newPage ? 'New Page' : 'Add a Block'}
       title={newPage ? (form.pageTitle.trim() ? `New Page: ${form.pageTitle.trim()}` : 'New Page') : `Add a Block${page ? ` to ${page.title}` : ''}`}
       titleExtra={
-        <Tip text={newPage ? 'A Page is a topic in the app, like Units or World. It gets a color and a symbol, and at least one Block.' : 'A Block is one part of a Page, like a list of characters or a tier list. Pick a type, and the example shows what it looks like filled in.'}>
+        <Tip explain text={newPage ? 'A Page is a topic in the app, like Units or World. It gets a color and a symbol, and at least one Block.' : 'A Block is one part of a Page, like a list of characters or a tier list. Pick a type, and the example shows what it looks like filled in.'}>
           <button type="button" aria-label={`What a ${what} is`} className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
             <Info size={17} aria-hidden="true" />
           </button>

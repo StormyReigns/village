@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { watch, shoot } from './helpers';
 
 // Items (docs/blocks/items.md, the 2026-12-13 redesign): a section's own sort and filter, Compare, and its Table.
@@ -30,8 +30,8 @@ test('Items: filter a section by a symbol, compare two, and sort its table', asy
     await expect(spear.getByRole('button', { name: 'In Compare' })).toBeVisible();
   }
   await block.locator('button.btn-primary', { hasText: 'Compare' }).click();
-  const compare = page.getByRole('dialog', { name: 'Compare' });
-  await expect(compare.getByRole('columnheader')).toHaveCount(3);
+  const compare = page.getByRole('dialog', { name: /^Compare/ });
+  await expect(compare.locator('thead th[scope="col"]')).toHaveCount(2);
   await expect(compare.locator('[aria-label$="the best"]').first()).toBeVisible();
   await shoot(page, 'items-compare');
   await compare.getByRole('button', { name: 'Done' }).click();
@@ -114,5 +114,77 @@ test('Items: a short section (Gauntlet, 17) has search and filter too', async ({
   const gauntlet = block.locator('section[aria-label="Gauntlet"]');
   await expect(gauntlet.locator('button[aria-label="Sort and filter"]:visible')).toHaveCount(1);
   await expect(gauntlet.getByRole('button', { name: 'Search Gauntlet' })).toBeVisible();
+  expect(errors, 'console errors on Items').toEqual([]);
+});
+
+/** A touch on a spot of the page, held for `ms` before lifting (a plain tap at 0), as a phone sends it. */
+async function touch(page: Page, target: Locator, ms = 0) {
+  const box = (await target.boundingBox())!;
+  const at = { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, pointerType: 'touch', isPrimary: true, pointerId: 7, bubbles: true };
+  await target.dispatchEvent('pointerdown', at);
+  if (ms) await page.waitForTimeout(ms);
+  await target.dispatchEvent('pointerup', at);
+  await target.dispatchEvent('click', at);
+}
+
+// Tooltips on touch (CLAUDE.md, "Tooltips", 2026-12-14): a tap on a control only acts; holding it shows its tip at
+// the screen edge, and the tap after the hold is cancelled.
+test('Items on touch: tapping a column name sorts with no tooltip; holding it explains without sorting', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/items');
+  const sword = page.locator('#weapons-and-magic section[aria-label="Sword"]');
+  const might = sword.getByRole('button', { name: 'Sort by Might' });
+  await expect(might).toBeVisible();
+  await touch(page, might);
+  await expect(might).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+
+  const hit = sword.getByRole('button', { name: 'Sort by Hit' });
+  await touch(page, hit, 700);
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveClass(/tip-edge/);
+  await expect(tip).toContainText('Sort by Hit');
+  // The hold didn't sort; Might still is.
+  await expect(hit).toHaveAttribute('aria-pressed', 'false');
+  await expect(might).toHaveAttribute('aria-pressed', 'true');
+  await shoot(page, 'tip-hold');
+  // The next tap anywhere closes it.
+  await touch(page, sword.locator('h3').first());
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  expect(errors, 'console errors on Items').toEqual([]);
+});
+
+// Compare (Matt, 2026-12-14): more than three items, every field, Stats and Details, and Differences only.
+test('Items: compare five swords, every field, and only the differences', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/items');
+  const block = page.locator('#weapons-and-magic');
+  const sword = block.locator('section[aria-label="Sword"]');
+  await block.locator('[data-chips]').getByRole('button', { name: /^Sword/ }).click();
+  const rows = sword.locator('li > button[aria-expanded]');
+  for (const i of [0, 1, 2, 3, 4]) {
+    await rows.nth(i).click();
+    await sword.getByRole('button', { name: 'Compare', exact: true }).click();
+    await expect(sword.getByRole('button', { name: 'In Compare' })).toBeVisible();
+  }
+  await expect(block.getByText(/^Comparing 5/)).toBeVisible();
+  await block.locator('button.btn-primary', { hasText: 'Compare' }).click();
+  const compare = page.getByRole('dialog', { name: 'Compare · 5' });
+  // Five items, each a column, with the row names beside them.
+  await expect(compare.locator('thead th[scope="col"]')).toHaveCount(5);
+  await expect(compare.getByRole('rowheader', { name: /^Might/ })).toBeVisible();
+  await shoot(page, 'items-compare-stats');
+  // Every sword has a Crit of 0: Differences only hides that row.
+  await expect(compare.getByRole('rowheader', { name: /^Crit/ })).toBeVisible();
+  await compare.getByRole('switch', { name: 'Differences only' }).click();
+  await expect(compare.getByRole('rowheader', { name: /^Crit/ })).toHaveCount(0);
+  await expect(compare.getByText(/matching rows? hidden/)).toBeVisible();
+  // Details: the words, side by side.
+  await compare.getByRole('tab', { name: 'Details' }).click();
+  await expect(compare.getByRole('rowheader', { name: 'Where to get it' })).toBeVisible();
+  await shoot(page, 'items-compare-details');
+  await compare.getByRole('button', { name: 'Done' }).click();
   expect(errors, 'console errors on Items').toEqual([]);
 });

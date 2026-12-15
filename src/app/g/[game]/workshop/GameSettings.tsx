@@ -140,7 +140,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
       label="Game settings"
       title="Game settings"
       titleExtra={
-        <Tip text="The game's name, date, kind, look, cover and routes. Moderators save them; anyone else sends them for votes.">
+        <Tip explain text="The game's name, date, kind, look, cover and routes. Moderators save them; anyone else sends them for votes.">
           <button type="button" aria-label="About game settings" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink"><Info size={17} aria-hidden="true" /></button>
         </Tip>
       }

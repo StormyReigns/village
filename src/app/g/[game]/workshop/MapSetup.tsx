@@ -333,7 +333,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
       label={`Map of ${block.title}`}
       title={`Map: ${block.title}`}
       titleExtra={
-        <Tip text="Pick a place (or add a new one), then tap where it is on the map. Undo (or Ctrl+Z) takes back a slip. Submit sends your pins and new places together as one batch, voted on like any fix. Anything you haven't sent stays on this device.">
+        <Tip explain text="Pick a place (or add a new one), then tap where it is on the map. Undo (or Ctrl+Z) takes back a slip. Submit sends your pins and new places together as one batch, voted on like any fix. Anything you haven't sent stays on this device.">
           <button type="button" aria-label="How placing pins works" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
             <Info size={17} aria-hidden="true" />
           </button>

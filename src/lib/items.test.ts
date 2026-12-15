@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupOrder } from './items.ts';
+import { differs, groupOrder, heatAmong, isMeasure, parseSpan } from './items.ts';
 import { ITEM_FIELDS, amountText, canTile, fieldsOf, johnDoe, tileFields, withCommon, MADE_FROM } from './fields.ts';
 import { linkedFrom } from './entry-links.ts';
 import type { EntryContent } from '../data/pages/types.ts';
@@ -93,4 +93,27 @@ test('a lone small section, or a shelf of only small ones, stays as it is', asyn
   const g = (name: string, n: number) => ({ name, items: Array.from({ length: n }, () => name) });
   assert.deepEqual(foldSmall([g('Sword', 24), g('Gauntlet', 4)]).map((x) => x.name), ['Sword', 'Gauntlet']);
   assert.deepEqual(foldSmall([g('A', 2), g('B', 3)]).map((x) => x.name), ['A', 'B']);
+});
+
+test('Compare reads a reach like Range as a span, and only number-like text as a measure', () => {
+  assert.deepEqual(parseSpan('1–2'), [1, 2]);
+  assert.deepEqual(parseSpan('3-10'), [3, 10]);
+  assert.deepEqual(parseSpan('2'), [2, 2]);
+  assert.equal(parseSpan('Long'), null);
+  assert.equal(isMeasure(['1', '1–2', undefined]), true);
+  assert.equal(isMeasure(['1', 'far']), false);
+  assert.equal(isMeasure([undefined, '']), false);
+});
+
+test('Compare heat runs best to worst among the items picked; all the same is no heat', () => {
+  assert.deepEqual(heatAmong([2, 12, 18], 'high'), [0, 0.625, 1]);
+  assert.deepEqual(heatAmong([2, 8, undefined], 'low'), [1, 0, null]);
+  assert.deepEqual(heatAmong([0, 0], 'high'), [null, null]);
+});
+
+test('"Differences only" hides a row only when every item matches', () => {
+  assert.equal(differs([0, 0, 0]), false);
+  assert.equal(differs(['1', '1–2']), true);
+  assert.equal(differs([undefined, '']), false);
+  assert.equal(differs([undefined, 'Avoid +10.']), true);
 });

@@ -98,7 +98,7 @@ export function PlannerSetup({ gameId, block, blocks, canSave, signedIn = false,
       label={`Set up ${block.title}`}
       title={`Set up ${block.title}`}
       titleExtra={
-        <Tip text="Players build their own party from these Blocks. Their plans are private; this only sets what they pick from and how many fit.">
+        <Tip explain text="Players build their own party from these Blocks. Their plans are private; this only sets what they pick from and how many fit.">
           <button type="button" aria-label="How setting up works" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
             <Info size={17} aria-hidden="true" />
           </button>

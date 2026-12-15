@@ -139,9 +139,16 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   default, a `ResetChip` says so beside it ("Sorted by Best Spd · Reset"); a dropdown is a `ViewSelect`,
   which marks the last pick "· last used" without applying it. Never `useStored` for these: that's for
   layout (panel widths, folded panels) and real saved work keeps its own storage.
-- **Tooltips** (standard from 2026-12-12): only `Tip` (`src/components/Tip.tsx`), never a `title` attribute.
-  One style (`.tip` in globals.css, restyled per skin), hover with a mouse, tap on touch, closes on Escape
-  or a tap elsewhere, placed beside what it describes. `bare` adds no box around the trigger.
+- **Tooltips** (standard from 2026-12-12; touch rules 2026-12-14, rules in `src/lib/tip.ts`): only `Tip`
+  (`src/components/Tip.tsx`), never a `title` attribute. One style (`.tip` in globals.css, restyled per skin). With a
+  mouse: shows on hover, beside what it describes. On touch: tapping a control (button, sort header, filter, toggle)
+  only does its action; its tip shows on a long-press, and the tap that follows is cancelled. Things that only explain
+  (a badge, a time, a heat cell, or a trigger marked `explain`, like an (i) icon) show on a tap. A touch tip sits at
+  the screen edge farther from the finger (past the top bar, above the phone's Page bar), never over the data it's
+  about, and rings what it describes. Every tip closes on scroll (of the page or a box it's in), on the next tap or
+  click anywhere, on Escape, and after 4 seconds on touch. Links and `mouseOnly` triggers (drag handles) show tips with
+  a mouse only. A control that needs explaining on a phone gets a small (i) beside it (`Tip explain`), not a tap-tip.
+  `bare` adds no box around the trigger.
 - **Layers** (standard from 2026-12-14): one z-index scale, CSS variables in globals.css: page (`--z-page`) < sticky
   header (`--z-sticky`) < tray (`--z-tray`) < video dock (`--z-dock`) < sheet/modal (`--z-sheet`) < tooltip and
   small menu (`--z-pop`) < toast (`--z-toast`); in Tailwind, `z-(--z-sheet)`. Never a bare number like `z-[90]`.

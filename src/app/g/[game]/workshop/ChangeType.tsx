@@ -71,7 +71,7 @@ export function ChangeType({ gameId, block, blocks, mod, signedIn, postDraft, on
       label={`Change the type of ${block.title}`}
       title={`Change the type of ${block.title}`}
       titleExtra={
-        <Tip text="A Block's type decides how its entries look and what they hold. While nothing is in it yet, it can become another type. Its name, symbol and Page stay.">
+        <Tip explain text="A Block's type decides how its entries look and what they hold. While nothing is in it yet, it can become another type. Its name, symbol and Page stay.">
           <button type="button" aria-label="How changing a type works" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
             <Info size={17} aria-hidden="true" />
           </button>

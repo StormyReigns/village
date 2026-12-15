@@ -204,7 +204,7 @@ export function VideoDock() {
     <div ref={box} role="region" aria-label={`Video: ${title}`}
       className={'invisible fixed z-(--z-dock) flex flex-col overflow-hidden rounded-2xl bg-ink ' + (docked ? 'shadow-[0_12px_32px_-8px_rgba(21,23,28,0.55)] ring-1 ring-white/10' : '')}>
       {docked ? (
-        <Tip bare text="Drag to move it"><div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+        <Tip bare mouseOnly text="Drag to move it"><div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           className="relative flex shrink-0 cursor-grab touch-none select-none items-center justify-between px-0.5 text-white/75 active:cursor-grabbing" style={{ height: BAR }}>
           <Tip bare text="Back to where it was"><button type="button" onClick={back} aria-label="Back to where it was"
             className="grid size-6 place-items-center rounded-full hover:bg-white/15 hover:text-white"><CornerUpLeft size={14} aria-hidden="true" /></button></Tip>
