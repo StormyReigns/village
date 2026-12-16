@@ -65,6 +65,9 @@ test("Workshop: add a symbol to the game's set, and tag an item with one", async
   await expect(form).toBeVisible();
   const fire = form.getByRole('button', { name: 'Fire', exact: true });
   await expect(fire).toHaveAttribute('aria-pressed', 'false');
+  // The form is drawn on the server, so its chips show before the page's code is ready; a tap in that gap does
+  // nothing. Under the full run's load that gap is long enough to catch (2026-12-15), so wait for the page first.
+  await page.waitForLoadState('networkidle').catch(() => {});
   await fire.click();
   await expect(fire).toHaveAttribute('aria-pressed', 'true');
   // "What changes" names the field and the symbol.
