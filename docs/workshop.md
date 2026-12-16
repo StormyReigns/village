@@ -173,3 +173,8 @@ Matt: building should feel easy for a player mid-game on a phone. The rules are 
 
 Taps, signed in (the walkthrough test in `e2e/workshop.spec.ts`): a fix 4 (open the card, Suggest a fix, a chip, Send),
 something new 2 (+, Send, after typing its name), a new Block 3 from the Workshop (Add Block, a type, Send, after the name).
+
+**Add your own field** (Matt, 2026-12-15: "hard to understand what the field is or what it looks like"): Set up asks "How
+should it look?" first, with each kind as a tile (a symbol, its name and a few words on what players see), then the
+name, whose example follows the kind. On a phone, picking a kind or typing a name turns the preview sheet (always in
+view) into that field on a sample card; "Show the whole card" or adding the field goes back.

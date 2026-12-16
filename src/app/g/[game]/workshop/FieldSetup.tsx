@@ -4,7 +4,7 @@ import { BuilderName } from '@/components/BuilderName';
 import type { CreditPerson } from '@/lib/builder-credit';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, GripVertical, Hourglass, Info, Link2, ListPlus, Plus, Rows3, Sparkles, Star, Trash2, X } from 'lucide-react';
+import { AlignLeft, ArrowDown, ArrowUp, ChartColumn, ChevronDown, CircleCheck, Clock, Eye, EyeOff, FileText, GripVertical, Hash, Hourglass, Info, Link2, List, ListOrdered, ListPlus, MapPin, Plus, Rows3, Sparkles, Star, Tag, ToggleRight, Trash2, Type, Users, X } from 'lucide-react';
 import type { Block, FieldDef, FieldKind, Page, StatDef } from '@/data/pages';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { CharacterCard } from '@/components/app/CharacterCard';
@@ -77,6 +77,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   const [names, setNames] = useState<Record<string, string>>(() => (!proposed && saved?.names) || Object.fromEntries(fieldsOf(proposed ?? block).filter((f) => f.kind === 'chart')
     .map((f) => [f.key, chartDefs(proposed ?? block, f).map((d) => d.label).join(', ')])));
   const [adding, setAdding] = useState<{ label: string; kind: FieldKind; symbols?: boolean }>({ label: '', kind: 'text' });
+  // Once a kind is picked or a name typed: on a phone the preview sheet (always in view) leads with the new field.
+  const [trying, setTrying] = useState(false);
   // Items: which way is better for each stat, and which are the headline numbers on every row (three at most),
   // by chart key and stat name. Starts from the Block's own.
   const [statMeta, setStatMeta] = useState<Record<string, Pick<StatDef, 'better' | 'headline'>>>(() => (!proposed && saved?.statMeta) || Object.fromEntries(fieldsOf(proposed ?? block)
@@ -162,6 +164,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
     setFields([...fields, { key: label, label, kind: adding.kind, ...(adding.kind === 'playable' ? { options: toggleOptions({ label }) } : {}), ...(adding.symbols ? { symbols: true } : {}) }]);
     if (adding.kind === 'chart') setNames({ ...names, [label]: '' });
     setAdding({ label: '', kind: 'text' });
+    // Back to the whole card, which now has the new field.
+    setTrying(false);
     setNote('');
   };
 
@@ -452,24 +456,34 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
 
         <div className="grid gap-2 rounded-2xl bg-card p-3 ring-1 ring-line">
           <p className="flex items-center gap-1.5 text-sm font-bold"><Plus size={15} aria-hidden="true" /> Add your own field</p>
+          {/* Pick how it looks first, by a symbol and a plain line each, and see it on a sample card right away; then
+              name it (Matt, 2026-12-15: "hard to understand what the field is or what it looks like before I start"). */}
+          <p id="kind-label" className="text-xs font-bold uppercase tracking-wide text-muted">How should it look?</p>
+          <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-labelledby="kind-label">
+            {[...kinds.map((k) => ({ kind: k.kind, label: k.label, symbols: false })), ...(item ? [{ kind: 'list' as FieldKind, label: 'Symbols', symbols: true }] : [])].map((k) => {
+              const on = k.symbols ? Boolean(adding.symbols) : adding.kind === k.kind && !adding.symbols;
+              const Icon = k.symbols ? Sparkles : KIND_ICONS[k.kind] ?? Type;
+              return (
+                <button key={k.symbols ? 'symbols' : k.kind} type="button" role="radio" aria-checked={on}
+                  onClick={() => { setAdding({ ...adding, kind: k.kind, symbols: k.symbols || undefined }); setTrying(true); }}
+                  className={'flex items-start gap-2 rounded-xl px-2.5 py-2 text-left ring-1 ' + (on ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>
+                  <Icon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold leading-tight">{k.label}</span>
+                    <span className={'block text-xs leading-snug ' + (on ? 'text-paper/75' : 'text-muted')}>{k.symbols ? "Picked from the game's symbols" : KIND_SHORT[k.kind]}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {!list && !wide && !trying && <p className="text-xs text-muted">Tap one to see it on a sample card in the preview below.</p>}
+          <p className="text-xs text-muted">{adding.symbols ? "Symbols from this game's set, like Fire or Effective vs cavalry: picked, never typed" : kinds.find((k) => k.kind === adding.kind)?.hint}.</p>
           <div className="flex flex-wrap gap-2">
-            <input value={adding.label} onChange={(e) => setAdding({ ...adding, label: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') add(); }}
-              placeholder={item ? 'Its name, e.g. Element' : 'Its name, e.g. Voice actor'} aria-label="New field name" className={input + ' min-w-40 flex-1'} />
+            <input value={adding.label} onChange={(e) => { setAdding({ ...adding, label: e.target.value }); setTrying(true); }} onKeyDown={(e) => { if (e.key === 'Enter') add(); }}
+              placeholder={`Its name, e.g. ${(item ? ITEM_EXAMPLE_NAMES[adding.kind] : guide ? GUIDE_EXAMPLE_NAMES[adding.kind] : undefined) ?? EXAMPLE_NAMES[adding.kind]}`}
+              aria-label="New field name" className={input + ' min-w-40 flex-1'} />
             <button type="button" onClick={add} className="rounded-full bg-ink px-4 py-1.5 text-sm font-bold text-paper">Add</button>
           </div>
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="What kind of field">
-            {kinds.map((k) => (
-              <Tip key={k.kind} bare text={k.hint}><button type="button" role="radio" aria-checked={adding.kind === k.kind && !adding.symbols} onClick={() => setAdding({ ...adding, kind: k.kind, symbols: undefined })}
-                className={'rounded-full px-3 py-1 text-xs font-bold ring-1 ' + (adding.kind === k.kind && !adding.symbols ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>{k.label}</button></Tip>
-            ))}
-            {item && (
-              <Tip bare text="Symbols from this game's set, like Fire or Effective vs cavalry: picked, never typed"><button type="button" role="radio" aria-checked={Boolean(adding.symbols)} onClick={() => setAdding({ ...adding, kind: 'list', symbols: true })}
-                className={'rounded-full px-3 py-1 text-xs font-bold ring-1 ' + (adding.symbols ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>Symbols</button></Tip>
-            )}
-          </div>
-          <p className="text-xs text-muted">{adding.symbols ? "Symbols from this game's set, like Fire or Effective vs cavalry: picked, never typed" : kinds.find((k) => k.kind === adding.kind)?.hint}.</p>
-          {/* On a phone the example sits right here; on wider screens it's under the preview. */}
-          {!list && <KindExample {...adding} block={block} routes={routes} color={color} className="md:hidden" />}
         </div>
 
           {!canSave && !proposal && (
@@ -495,7 +509,13 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
           })()}
         </>
       }
-      preview={list ? (
+      preview={!list && !wide && trying ? (
+        // On a phone, the field being added leads the preview sheet, which stays in view while picking.
+        <div className="grid gap-3">
+          <KindExample {...adding} block={block} routes={routes} color={color} />
+          <button type="button" onClick={() => setTrying(false)} className="justify-self-start rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line">Show the whole card</button>
+        </div>
+      ) : list ? (
         // A Checklist row or a Timeline card as the app draws it, then what tapping it shows.
         <div className="grid gap-3">
           <div className="rounded-2xl bg-card p-3 ring-1 ring-line">
@@ -786,6 +806,20 @@ function StatSuggestions({ current, onPick, item = false }: { current: string; o
 }
 
 /** A likely name for each kind, until the builder types one. */
+/** Each kind's symbol in "Add your own field". */
+const KIND_ICONS: Partial<Record<FieldKind, typeof Type>> = {
+  text: Type, number: Hash, tag: Tag, place: MapPin, when: Clock, list: List, links: Users, longtext: AlignLeft,
+  yesno: CircleCheck, playable: ToggleRight, chart: ChartColumn, steps: ListOrdered, writeup: FileText,
+};
+
+/** Each kind in a few words, under its name in "Add your own field": what a player sees. */
+const KIND_SHORT: Partial<Record<FieldKind, string>> = {
+  text: 'A few words beside the name', number: 'A number beside the name', tag: 'A pill players can filter by',
+  place: 'Under the name, with a pin', when: 'A chapter or time, with a clock', list: 'One thing per line',
+  links: 'Taps through to others here', longtext: 'A few sentences', yesno: "A pill when it's yes",
+  playable: 'One of two, like Playable or NPC', chart: 'Numbers as a chart', steps: 'Numbered steps', writeup: 'A short article',
+};
+
 const EXAMPLE_NAMES: Record<FieldKind, string> = {
   text: 'Voice actor', number: 'Level', tag: 'Weapon', place: 'Hometown', when: 'Joins', chart: 'Growths',
   list: 'Skills', links: 'Family', longtext: 'Backstory', yesno: 'Recruitable', playable: 'Playable or NPC', steps: 'Steps', writeup: 'Write-up', tier: 'Community tier',
