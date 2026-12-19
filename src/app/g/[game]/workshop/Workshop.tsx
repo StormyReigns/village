@@ -12,7 +12,7 @@ import { BlockIcon, NavSymbol } from '@/components/Icon';
 import { EntryDetails, EntryIcon, symbolFor, type RouteOption } from '@/components/app/EntryPanel';
 import { entryText, initials } from '@/components/app/entries';
 import { rank } from '@/lib/search';
-import { byFields, choicesOf, hasFieldSetup, shownFields } from '@/lib/fields';
+import { DESCRIPTION, byFields, choicesOf, fieldsOf, hasFieldSetup, shownFields } from '@/lib/fields';
 import { completeness } from '@/lib/completeness';
 import { groupOrder } from '@/lib/items';
 import { SignInPrompt } from '@/components/SignInPrompt';
@@ -63,6 +63,8 @@ import { Resizer } from './chat/Resizer';
 import { useBeside } from './split';
 import { sharePath } from '@/data/pages/links';
 import { changesBetween } from './changes';
+import { useMergePlan } from './useMergePlan';
+import { joinWords, partWords } from '@/lib/merge';
 import { clearUnsent, readUnsent, saveUnsent, type Unsent } from './unsent';
 import { QuestionsTab } from './Questions';
 import { useQuestions } from '@/components/questions/useQuestions';
@@ -1035,13 +1037,15 @@ function Empty({ title, body, action }: { title: string; body: string; action?: 
 
 /** Moderator buttons for a Draft: approve, decline with a reason, remove, or reopen; for a
  *  published removal, bring the entry back. `inApp`: the entry it's about is in the app now. */
-function DraftModTools({ draft, live, inApp }: { draft: LiveDraft; live: WorkshopData; inApp: boolean }) {
+function DraftModTools({ draft, live, inApp, clashes = '' }: { draft: LiveDraft; live: WorkshopData; inApp: boolean;
+  /** A fix that clashes with one published since, the parts in words: publishing it means "mine wins" there. */
+  clashes?: string }) {
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState('');
   const { run, busy, error } = useAction();
   const decide = (status: 'declined' | 'removed' | 'open', why?: string) =>
     run(() => live.moderate.decide(draft.id, status, why)).then((ok) => { if (ok) { setDeclining(false); setReason(''); } });
-  const publish = () => run(() => live.moderate.publish(draft.id));
+  const publish = (force = false) => run(() => live.moderate.publish(draft.id, force));
   const undecided = draft.status === 'open' || draft.status === 'checking';
   const removal = draft.action === 'remove';
   return (
@@ -1051,12 +1055,14 @@ function DraftModTools({ draft, live, inApp }: { draft: LiveDraft; live: Worksho
         {undecided ? (
           <>
             {removal
-              ? <Tip text="Takes the entry out of the app now. Its versions are kept, so it can come back"><SmallButton tone="bad" disabled={busy} onClick={publish} icon={<Trash2 size={13} aria-hidden="true" />}>{busy ? 'Removing…' : 'Approve and remove'}</SmallButton></Tip>
+              ? <Tip text="Takes the entry out of the app now. Its versions are kept, so it can come back"><SmallButton tone="bad" disabled={busy} onClick={() => publish()} icon={<Trash2 size={13} aria-hidden="true" />}>{busy ? 'Removing…' : 'Approve and remove'}</SmallButton></Tip>
               : draft.action === 'setup'
-              ? <Tip text="Changes how the Block is set up in the app now. If its setup changed since this was sent, it says so instead"><SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Approve and publish'}</SmallButton></Tip>
+              ? <Tip text="Changes how the Block is set up in the app now. If its setup changed since this was sent, it says so instead"><SmallButton tone="good" disabled={busy} onClick={() => publish()} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Approve and publish'}</SmallButton></Tip>
               : draft.action === 'add_page' || draft.action === 'add_block'
-              ? <Tip text={draft.action === 'add_page' ? 'Adds the Page and its first Block to the app now' : 'Adds the Block to its Page now'}><SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Adding…' : 'Approve and add'}</SmallButton></Tip>
-              : <Tip text="Puts it in the app now, as the entry's new version. Earlier versions are kept"><SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Approve and publish'}</SmallButton></Tip>}
+              ? <Tip text={draft.action === 'add_page' ? 'Adds the Page and its first Block to the app now' : 'Adds the Block to its Page now'}><SmallButton tone="good" disabled={busy} onClick={() => publish()} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Adding…' : 'Approve and add'}</SmallButton></Tip>
+              : clashes
+              ? <Tip text={`Puts it in the app now. This fix's ${clashes} win over what was published since; everything else merges`}><SmallButton tone="good" disabled={busy} onClick={() => publish(true)} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : `Publish mine for ${clashes}`}</SmallButton></Tip>
+              : <Tip text="Puts it in the app now, as the entry's new version. Earlier versions are kept"><SmallButton tone="good" disabled={busy} onClick={() => publish()} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Approve and publish'}</SmallButton></Tip>}
             <Tip text={removal ? 'Keep the entry, with a short reason everyone sees' : 'Say no, with a short reason everyone sees'}><SmallButton disabled={busy} onClick={() => setDeclining(!declining)} icon={<X size={13} aria-hidden="true" />}>Decline</SmallButton></Tip>
             {/* For a removal request "Remove" would read as approving it, so hiding spam is "Hide" there. */}
             <Tip text={removal ? 'Hide this request completely. For spam or abuse' : 'Hide it completely. For spam or abuse'}><SmallButton tone={removal ? undefined : 'bad'} disabled={busy} onClick={() => decide('removed')} icon={removal ? <EyeOff size={13} aria-hidden="true" /> : <Trash2 size={13} aria-hidden="true" />}>{removal ? 'Hide' : 'Remove'}</SmallButton></Tip>
@@ -1107,6 +1113,8 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
   const [open, setOpen] = useState(startOpen);
   const [reporting, setReporting] = useState(false);
   const [error, setError] = useState('');
+  // A fix to an entry that changed since it was written merges onto it (20261219000000_merge_fixes.sql).
+  const merge = useMergePlan(draft, draft.cardId && draft.action !== 'remove' ? place?.entries.find((e) => e.ref?.card === draft.cardId) : undefined);
   // A suggested Page or Block has no entry, and its own card (20261122000000_page_block_drafts.sql).
   const structure = draft.action === 'add_page' || draft.action === 'add_block' ? structureOf(draft.content) : null;
   if (structure) return <StructureDraftCard draft={draft} structure={structure} me={me} chatCount={chatCount} onChat={onChat} live={live} startOpen={startOpen} />;
@@ -1121,7 +1129,11 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
   const stable = draft.cardId ? block.entries.find((e) => e.ref?.card === draft.cardId) : undefined;
   // A removal request (20261120000000_remove_requests.sql) changes nothing: it takes the entry away.
   const removal = draft.action === 'remove';
-  const changes = stable && draft.status !== 'stable' && !removal ? changesBetween(stable, draft.content, block, routes, gameSymbols) : [];
+  // What goes live: the fix as written, or merged onto the app's newer version.
+  const changes = stable && draft.status !== 'stable' && !removal ? changesBetween(stable, merge?.merged ?? draft.content, block, routes, gameSymbols) : [];
+  const blockFields = block.type === 'characters' || block.type === 'items' || block.type === 'classes' || block.type === 'guide' ? fieldsOf(block) : block.fields ?? [];
+  const fieldLabel = (k: string) => blockFields.find((f) => f.key === (k === 'description' ? DESCRIPTION : k))?.label ?? (k === 'description' ? 'Description' : k);
+  const clashes = merge?.clashes.length ? joinWords(partWords(merge.clashes, fieldLabel)) : '';
   const mine = me?.id === draft.author.id && !me.practice;
   const practiceVote = Boolean(me?.practice && me.id === draft.author.id);
   const reported = live.myReports.has(targetKey({ draftId: draft.id }));
@@ -1182,6 +1194,9 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
       {removal && draft.source && (
         <p className="mt-2 rounded-2xl bg-card-2 px-3 py-2 text-sm ring-1 ring-line"><span className="font-bold">Why:</span> {draft.source}</p>
       )}
+      {merge && (clashes
+        ? <p role="status" className="mt-2 rounded-2xl bg-sun-soft px-3 py-2 text-sm"><span className="font-bold">Clashes:</span> {clashes} changed since this was written</p>
+        : <p className="mt-2 text-sm text-muted">Merges with {merge.since} {merge.since === 1 ? 'fix' : 'fixes'} published since</p>)}
       {draft.status === 'declined' && draft.declineReason && (
         <p className="mt-2 rounded-2xl bg-card-2 px-3 py-2 text-sm ring-1 ring-line"><span className="font-bold">Declined:</span> {draft.declineReason}</p>
       )}
@@ -1220,7 +1235,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
       {(practiceVote || draft.practiceVote) && <p className="mt-2 text-xs text-muted">Your own Draft: votes here are practice. They&apos;re saved on this device, show in every view, and only you see them.</p>}
       {error && <p role="status" className="mt-2 text-sm text-berry">{error}</p>}
       {reporting && !reported && <ReportForm target={{ draftId: draft.id }} live={live} onDone={() => setReporting(false)} />}
-      {live.mod && <DraftModTools draft={draft} live={live} inApp={Boolean(stable)} />}
+      {live.mod && <DraftModTools draft={draft} live={live} inApp={Boolean(stable)} clashes={clashes} />}
     </li>
   );
 }

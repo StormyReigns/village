@@ -146,7 +146,7 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
     return error ? plainError(error.message) : null;
   }, [meId, load]);
 
-  /** Moderators: publish every row. Rows that changed since, or can't go out, are set aside. */
+  /** Moderators: publish every row. Rows that clash with a fix published since, or can't go out, are set aside. */
   const ship = useCallback(async (batchId: string): Promise<{ shipped?: number; aside?: number; error?: string }> => {
     const db = browserClient();
     if (!db || !meId) return { error: 'Sign in first.' };

@@ -775,12 +775,13 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
 
   /**
    * Publishes a Draft into the app: it becomes the entry's new Stable revision (or a new
-   * entry), then the app's pages refresh.
+   * entry), then the app's pages refresh. A fix merges onto what's in the app now; `force` publishes
+   * one that clashes anyway, its own values winning for the clashing parts (20261219000000_merge_fixes.sql).
    */
-  const publish = useCallback(async (draftId: string) => {
+  const publish = useCallback(async (draftId: string, force = false) => {
     const db = browserClient();
     if (!db || !meId) return 'Sign in first.';
-    const { error } = await db.rpc('ship_draft', { draft: draftId });
+    const { error } = await db.rpc('ship_draft', force ? { draft: draftId, force: true } : { draft: draftId });
     if (error) return plainError(error.message);
     await appChanged(gameId);
     // A game's settings change the games list too (its name, cover, routes), so the front page shows them.

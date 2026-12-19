@@ -198,9 +198,10 @@ One screen that fills in as you go, not a wizard of separate pages:
   makes it a Draft of its own, to be voted on and settled by itself.
 - **Publishing**: a moderator publishes the batch in one go, whenever they're happy with it (Matt:
   no waiting time, as with any Draft), or declines it with a reason that
-  goes to the sender's inbox. Publishing skips any row whose entry changed since the batch was
-  sent (someone else's fix was published first): that row is set aside as its own Draft, so the
-  newer fix is never overwritten without a look.
+  goes to the sender's inbox. A row whose entry changed since the batch was sent merges like any
+  fix (2026-12-19, `20261219000000_merge_fixes.sql`, see docs/workshop.md "Fixes merge"): only a row
+  that changes the same part as a fix published since, differently, is set aside as its own Draft,
+  so the newer fix is never overwritten without a look.
 - **Limits**: a batch counts as one against the 20-an-hour Drafts limit, holds up to 200 rows, and
   each player can send 3 batches a day. Checked by the database, not just the page.
 

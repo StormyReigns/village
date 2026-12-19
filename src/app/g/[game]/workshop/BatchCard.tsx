@@ -172,7 +172,7 @@ function BatchModTools({ batch, data, onDone }: { batch: Batch; data: BatchData;
   const publish = () => run(async () => {
     const r = await data.ship(batch.id);
     if (r.error) return r.error;
-    onDone(`Published ${r.shipped}.${r.aside ? ` ${r.aside} set aside as Drafts of their own: their entries changed since, or they couldn’t be published.` : ''}`);
+    onDone(`Published ${r.shipped}.${r.aside ? ` ${r.aside} set aside as Drafts of their own: they clash with fixes published since, or couldn’t be published.` : ''}`);
     return null;
   });
   const decline = () => run(() => data.decline(batch.id, reason));
@@ -180,7 +180,7 @@ function BatchModTools({ batch, data, onDone }: { batch: Batch; data: BatchData;
     <div className="mt-3 rounded-2xl bg-sun-soft/60 p-2.5 ring-1 ring-sun/30">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-sun"><ShieldCheck size={14} aria-hidden="true" /> Moderator</span>
-        <Tip text="Puts every row in the app now. A row whose entry changed since it was sent is set aside instead, so newer fixes are never overwritten">
+        <Tip text="Puts every row in the app now. A row that changes the same part as a fix published since is set aside instead, so newer fixes are never overwritten">
           <SmallButton tone="good" disabled={busy} onClick={publish} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Publish the batch'}</SmallButton>
         </Tip>
         <Tip text="Say no to the whole batch, with a reason the sender gets"><SmallButton disabled={busy} onClick={() => setDeclining(!declining)} icon={<X size={13} aria-hidden="true" />}>Decline</SmallButton></Tip>

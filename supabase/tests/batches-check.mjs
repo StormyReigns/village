@@ -32,6 +32,8 @@ for (const f of files) {
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('draft_batches'))), 'utf8'));
 // ...then the later change to it again, so the database ends as the live one does.
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('no_hourly_draft_limit'))), 'utf8'));
+// ...and publishing that merges a row whose entry changed since (20261219000000).
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('merge_fixes'))), 'utf8'));
 ok('migrations applied, and the batches SQL runs twice');
 
 const MOD = '11111111-1111-1111-1111-111111111111', B = '22222222-2222-2222-2222-222222222222', C = '55555555-5555-5555-5555-555555555555';
@@ -122,7 +124,8 @@ const inbox = await db.query(`select type, payload->>'title' as title from publi
 inbox.rows.length === 1 && inbox.rows[0].type === 'batch_published' ? ok('the sender hears: ' + inbox.rows[0].title) : bad('inbox ' + JSON.stringify(inbox.rows));
 await expectFail(MOD, `select public.ship_batch('${b1}')`, 'a batch is published only once', 'already');
 
-// A row whose entry changed since, and a new row whose name now exists, are set aside.
+// A row that clashes with a fix published since (the same description, changed differently), and a new
+// row whose name now exists, are set aside.
 const caiNow = await rev(CARD);
 const b2 = (await one(B, send([row('Cai', CARD, caiNow, { description: 'Sheet says' }), row('Goliath'), row('Brand new')], 'Second sheet'))).id;
 await db.exec(`insert into public.card_revisions (card_id, content, summary) values ('${CARD}', '{"name":"Cai","description":"Someone else fixed it","sections":[],"categories":{}}', 'newer');

@@ -102,6 +102,25 @@ sends one as a Draft. `20261127000000_setup_drafts.sql` adds the action `setup`;
   capped choice lists and stats), rebuilds a Planner's setup from checked parts (its Blocks in this game,
   sizes clamped), and takes a map only from the author's or a moderator's upload for this game.
 
+## Fixes merge (2026-12-19, live: Matt ran its SQL)
+
+A second fix can't undo the first. `20261219000000_merge_fixes.sql`; tests: `supabase/tests/merge-check.mjs`
+and `src/lib/merge.test.ts`.
+
+- **Publishing a fix** to an entry that changed since it was written sends only the parts it changed, on
+  top of what's in the app now. Parts: each top-level key (name, picture, description...), each stat on
+  its own, and each section by its label. A list or map (categories, routes, route notes) is one part.
+  A fix written on the current version publishes exactly as written, as before.
+- **A clash** is a part this fix changed that also changed since, to something else. Publishing stops
+  with the parts named ("Stats changed since this fix was written."). A moderator can publish it anyway
+  (`ship_draft(draft, force => true)`): this fix wins for the clashing parts only, the rest still merges.
+- **The card** says it before publishing: "Merges with 1 fix published since", or "Clashes: Stats changed
+  since this was written". "What changes" lists what will actually change in the app (the merged result).
+  On a clash a moderator's choices are "Publish mine for Stats" or Decline.
+- **Batches** merge each row the same way; only a clashing row is set aside.
+- **Unchanged**: removals, setups, new entries, new Pages and Blocks, game settings.
+- `src/lib/merge.ts` mirrors the SQL's `entry_parts` and `merge_entry` for the card: change both together.
+
 ## Changing a Block's type (live 2026-11-21: Matt ran its SQL)
 
 Matt's Ocarina review, item 6: Ocarina's Items and Foes started as Collections, an old type. A Block with
