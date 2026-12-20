@@ -24,6 +24,8 @@ import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { wordColor } from '@/lib/skins';
 import { useViewSetting } from '@/components/useViewSetting';
 import { Overlay } from '@/components/Overlay';
+import { fieldPart } from '@/lib/changes';
+import { GhostBody, GhostMark, useGhostView } from './Ghost';
 
 /** What a guide card needs from its Block (a Workshop sample has no entries or id). */
 type GuideBlock = Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'type' | 'fields' | 'symbols' | 'filters' | 'entries'>>;
@@ -101,17 +103,17 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
           <button data-capture-hide type="button" onClick={() => next && go(next)} disabled={!next} aria-label={next ? `Next: ${next.name}` : 'Next'}
             className="grid size-10 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={20} aria-hidden="true" /></button>
         </div>
-        <article className="mt-2 rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5">
-          {hidden ? (
+        {hidden ? (
+          <article className="mt-2 rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5">
             <div className="grid justify-items-center gap-2 py-6 text-center">
               <EyeOff size={20} className="text-muted" aria-hidden="true" />
               <p className="font-bold">This guide is a spoiler.</p>
               <button type="button" onClick={ctx.onShowSpoilers} className="rounded-full px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Show it</button>
             </div>
-          ) : (
-            <GuideCard entry={entry} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} spoilers={ctx.spoilers} videoAddTo={after} />
-          )}
-        </article>
+          </article>
+        ) : (
+          <GuideReader key={entry.id} block={block} entry={entry} ctx={ctx} videoAddTo={after} />
+        )}
         {/* Who built this guide, each with their title (docs/rewards.md). */}
         <EntryBuiltBy gameId={ctx.gameId} cardId={entry.ref?.card} className="mt-2 px-1" />
         <div data-capture-hide className="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -224,6 +226,29 @@ function GuideRow({ entry, block, color, onOpen }: { entry: Entry; block: Block;
  * other field in the builders' order. The starter order is "In short", "Watch out", the steps
  * and the tip. Also the Workshop's preview, so it must look exactly like the app.
  */
+/** The open guide's card, with its waiting updates (Ghost.tsx): the cue above it, the bar over its top edge. */
+function GuideReader({ block, entry, ctx, videoAddTo }: { block: Block; entry: Entry; ctx: BlockContext; videoAddTo: Element | null }) {
+  const box = useRef<HTMLElement>(null);
+  const ghost = useGhostView({ gameId: ctx.gameId, block, entry, routes: ctx.routes, host: box });
+  const { open: ghostOpen, onKey: ghostKey } = ghost;
+  useEffect(() => {
+    if (!ghostOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (ghostKey(e)) e.preventDefault(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ghostOpen, ghostKey]);
+  return (
+    <>
+      {ghost.cue && <div className="mt-2 -mb-2">{ghost.cue}</div>}
+      <article ref={box} {...ghost.swipe} className={'relative rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5 ' + (ghost.open ? 'mt-6 touch-pan-y pt-7 sm:pt-8' : 'mt-2')}>
+        {ghost.bar}
+        {ghost.head}
+        {ghost.wrap(<GuideCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} spoilers={ctx.spoilers} videoAddTo={videoAddTo} />)}
+      </article>
+    </>
+  );
+}
+
 export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', spoilers = false, sample = false, videoAddTo }: {
   entry: EntryContent; block: GuideBlock; route: Route | 'all'; routes: RouteOption[];
   color?: string;
@@ -244,15 +269,15 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
       <header>
         {sample && <p className="text-xs font-bold uppercase tracking-wide text-muted">Sample</p>}
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h3 className="font-display text-2xl leading-tight">{entry.name}</h3>
-          {at('beside').map((f) => <span key={f.key} className="text-sm font-bold text-muted"><Covered f={f} on={spoilers} small>{besideText(f, forRoute(valueOf(entry, f), route))}</Covered></span>)}
+          <h3 className="font-display text-2xl leading-tight"><GhostMark k="name" inline><GhostBody inline>{entry.name}</GhostBody></GhostMark></h3>
+          {at('beside').map((f) => <GhostMark key={f.key} k={fieldPart(f)} inline><span className="text-sm font-bold text-muted"><Covered f={f} on={spoilers} small><GhostBody inline>{besideText(f, forRoute(valueOf(entry, f), route))}</GhostBody></Covered></span></GhostMark>)}
         </div>
         {at('tags').length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {at('tags').map((f) => {
               const v = forRoute(valueOf(entry, f), route);
               if (f.kind === 'yesno' && !/^y/i.test(v)) return null;
-              return <span key={f.key} className="rounded-full bg-card px-2.5 py-0.5 text-sm font-bold ring-1 ring-line"><Covered f={f} on={spoilers} small>{f.kind === 'yesno' ? f.label : v}</Covered></span>;
+              return <GhostMark key={f.key} k={fieldPart(f)} inline><span className="rounded-full bg-card px-2.5 py-0.5 text-sm font-bold ring-1 ring-line"><Covered f={f} on={spoilers} small>{f.kind === 'yesno' ? f.label : <GhostBody inline>{v}</GhostBody>}</Covered></span></GhostMark>;
             })}
           </div>
         )}
@@ -260,7 +285,7 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
             {at('meta').map((f) => {
               const Icon = f.kind === 'place' ? MapPin : Clock;
-              return <span key={f.key} className="inline-flex items-center gap-1"><Icon size={14} aria-hidden="true" /><Covered f={f} on={spoilers} small>{forRoute(valueOf(entry, f), route)}</Covered></span>;
+              return <GhostMark key={f.key} k={fieldPart(f)} inline><span className="inline-flex items-center gap-1"><Icon size={14} aria-hidden="true" /><Covered f={f} on={spoilers} small><GhostBody inline>{forRoute(valueOf(entry, f), route)}</GhostBody></Covered></span></GhostMark>;
             })}
           </p>
         )}
@@ -269,7 +294,7 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
       {!parts.some((f) => f.key === DESCRIPTION) && videos}
       {parts.map((f) => (
         <Fragment key={f.key}>
-          <GuidePart f={f} v={valueOf(entry, f)} route={route} routeName={routeName} name={entry.name} color={color} spoilers={spoilers} />
+          <GhostMark k={fieldPart(f)}><GuidePart f={f} v={valueOf(entry, f)} route={route} routeName={routeName} name={entry.name} color={color} spoilers={spoilers} /></GhostMark>
           {f.key === DESCRIPTION && videos}
         </Fragment>
       ))}
@@ -296,7 +321,7 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers }: {
     return (
       <section className="rounded-2xl px-4 py-3" style={{ background: `color-mix(in srgb, ${color} 14%, var(--card))` }}>
         <h4 className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(`color-mix(in srgb, ${color} 70%, var(--ink))`) }}>{f.label}</h4>
-        <Covered f={f} on={spoilers}><p className="mt-1 text-[1.05rem] leading-relaxed"><RichText text={text} skip={name} /></p></Covered>
+        <Covered f={f} on={spoilers}><GhostBody><p className="mt-1 text-[1.05rem] leading-relaxed"><RichText text={text} skip={name} /></p></GhostBody></Covered>
       </section>
     );
   }
@@ -306,7 +331,7 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers }: {
     return (
       <div className="flex -rotate-[0.6deg] gap-2 rounded-xl bg-sun-soft px-3 py-2.5 text-sm">
         <StickyNote size={16} className="mt-0.5 shrink-0 text-sun" aria-hidden="true" />
-        <div className="min-w-0 flex-1"><span className="sr-only">{f.label}: </span><Covered f={f} on={spoilers}><RichText text={text} skip={name} /></Covered>{extra}</div>
+        <div className="min-w-0 flex-1"><span className="sr-only">{f.label}: </span><Covered f={f} on={spoilers}><GhostBody><RichText text={text} skip={name} /></GhostBody></Covered>{extra}</div>
       </div>
     );
   }
@@ -320,14 +345,14 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers }: {
     return (
       <section className="rounded-2xl bg-berry-soft px-4 py-3 text-berry">
         <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide"><TriangleAlert size={14} aria-hidden="true" /> {label}</h4>
-        <div className="text-ink"><Covered f={f} on={spoilers}>{body}</Covered></div>{extra}
+        <div className="text-ink"><Covered f={f} on={spoilers}><GhostBody>{body}</GhostBody></Covered></div>{extra}
       </section>
     );
   }
   return (
     <section>
       <h4 className="text-xs font-bold uppercase tracking-wide text-muted">{label}</h4>
-      <Covered f={f} on={spoilers}>{body}</Covered>{extra}
+      <Covered f={f} on={spoilers}><GhostBody>{body}</GhostBody></Covered>{extra}
     </section>
   );
 }
@@ -342,6 +367,7 @@ function Steps({ f, label, text, color, spoilers, name, extra }: {
     <section>
       <h4 className="text-xs font-bold uppercase tracking-wide text-muted">{label}</h4>
       <Covered f={f} on={spoilers}>
+        <GhostBody>
         <ol className="mt-2 grid">
           {steps.map((s, i) => (
             <li key={i} className="relative flex gap-3 pb-4 last:pb-0">
@@ -351,6 +377,7 @@ function Steps({ f, label, text, color, spoilers, name, extra }: {
             </li>
           ))}
         </ol>
+        </GhostBody>
       </Covered>
       {extra}
       {big && <Picture src={big} onClose={() => setBig(null)} />}
@@ -394,9 +421,11 @@ function Writeup({ f, text, spoilers, name, extra }: { f: FieldDef; text: string
     <section>
       <h4 className="sr-only">{f.label}</h4>
       <Covered f={f} on={spoilers}>
+        <GhostBody>
         <div className="grid gap-4">
           {sections.map((s, i) => <WriteBody key={i} section={s} spoilers={spoilers} name={name} onPicture={setBig} />)}
         </div>
+        </GhostBody>
       </Covered>
       {extra}
       {big && <Picture src={big} onClose={() => setBig(null)} />}

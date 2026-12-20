@@ -27,6 +27,8 @@ import { ClassFit } from '@/components/classes/ClassFit';
 import { groupOrder } from '@/lib/items';
 import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
+import { fieldPart } from '@/lib/changes';
+import { GhostBody, GhostMark, StatDiff, useGhostStat } from './Ghost';
 
 /**
  * Set by the Characters Block: tapping a tag on a card (a group, a class, Playable or NPC)
@@ -123,9 +125,9 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
     <article className="relative min-w-0">
       {sample && <span className="absolute right-0 top-0 rounded-full bg-card-2 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">Sample</span>}
       <div className="relative flex w-fit">
-        <Piece size={size} color={portrait} image={entry.icon} frame={entry.iconFrame}>
+        <GhostMark k="icon" inline><Piece size={size} color={portrait} image={entry.icon} frame={entry.iconFrame}>
           {entry.icon ? null : symbol ? <BlockIcon name={symbol} size={Math.round(size * 0.2)} strokeWidth={2.4} /> : initials(entry.name) || <BlockIcon name={block.icon} size={Math.round(size * 0.2)} />}
-        </Piece>
+        </Piece></GhostMark>
         {/* The community tier: a big letter on the portrait's corner, when Set up has it on. The sample shows a
             made-up "A" so builders see what the switch does; other previews have no real card, so nothing. */}
         {showsTier(block) && (sample ? <CommunityTier demo entryId="" size={size} /> : 'id' in entry && <CommunityTier cardId={cardIdOf(entry)} entryId={String(entry.id)} size={size} />)}
@@ -136,11 +138,13 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
             portrait, so the name stays right under the portrait whether there's a web or not. */}
         <div className="relative" style={web ? { paddingRight: Math.round(webSize * 0.85) } : undefined}>
           <h2 className="flex flex-wrap items-baseline gap-x-2 font-display text-[1.7rem] leading-tight">
-            {entry.name || 'Name'}
+            <GhostMark k="name" inline><GhostBody inline>{entry.name || 'Name'}</GhostBody></GhostMark>
             {at('beside').map((f) => (
-              <Spoiler key={f.key} f={f} on={spoilers} small>
-                <span className="font-sans text-sm font-normal text-muted">{besideText(f, short(valueOf(entry, f)))}</span>
+              <GhostMark key={f.key} k={fieldPart(f)} inline>
+              <Spoiler f={f} on={spoilers} small>
+                <span className="font-sans text-sm font-normal text-muted"><GhostBody inline>{besideText(f, short(valueOf(entry, f)))}</GhostBody></span>
               </Spoiler>
+              </GhostMark>
             ))}
           </h2>
           {web && (
@@ -164,24 +168,28 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
               if (f.kind === 'playable') {
                 const yes = v === toggleOptions(f)[0];
                 return (
-                  <Spoiler key={f.key} f={f} on={spoilers} small>
+                  <GhostMark key={f.key} k={fieldPart(f)} inline>
+                  <Spoiler f={f} on={spoilers} small>
                     <Pill onPick={pickTag && v ? () => pickTag(f.key, v) : undefined} what={v}
-                      className={'rounded-full px-2.5 py-0.5 text-xs font-bold ' + (yes ? 'bg-leaf-soft text-leaf' : 'bg-berry-soft text-berry')}>{v}</Pill>
+                      className={'rounded-full px-2.5 py-0.5 text-xs font-bold ' + (yes ? 'bg-leaf-soft text-leaf' : 'bg-berry-soft text-berry')}><GhostBody inline>{v}</GhostBody></Pill>
                   </Spoiler>
+                  </GhostMark>
                 );
               }
               return (
-                <Spoiler key={f.key} f={f} on={spoilers} small>
+                <GhostMark key={f.key} k={fieldPart(f)} inline>
+                <Spoiler f={f} on={spoilers} small>
                   {/* A yes shows with a tick, so it reads as "yes, this one is" rather than a tag. */}
                   <Pill onPick={pickTag && f.kind === 'tag' && v ? () => pickTag(f.key, v) : undefined} what={v}
                     className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold"
                     style={f === firstTag ? { background: `color-mix(in srgb, ${color} 14%, var(--card))`, color: wordColor(color) } : { background: 'var(--card-2)' }}>
-                    {f.kind === 'yesno' ? <><Check size={12} strokeWidth={3} aria-hidden="true" />{f.label}</> : v}
+                    {f.kind === 'yesno' ? <><Check size={12} strokeWidth={3} aria-hidden="true" />{f.label}</> : <GhostBody inline>{v}</GhostBody>}
                   </Pill>
                 </Spoiler>
+                </GhostMark>
               );
             })}
-            {entry.routes?.length ? <span className="rounded-full bg-card-2 px-2.5 py-0.5 text-xs font-bold text-muted">{entry.routes.map(routeName).join(', ')} only</span> : null}
+            {entry.routes?.length ? <GhostMark k="routes" inline><span className="rounded-full bg-card-2 px-2.5 py-0.5 text-xs font-bold text-muted"><GhostBody inline>{entry.routes.map(routeName).join(', ')} only</GhostBody></span></GhostMark> : null}
           </div>
         ) : null}
         {at('meta').length > 0 && (
@@ -193,13 +201,15 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
               const one = pointsAway(f, block.id) ? listItems(text)[0] : undefined;
               const row = one && targets[f.to!]?.rows.find((r) => r.name.toLowerCase() === one.name.toLowerCase());
               return (
-                <Spoiler key={f.key} f={f} on={spoilers} small>
+                <GhostMark key={f.key} k={fieldPart(f)} inline>
+                <Spoiler f={f} on={spoilers} small>
                   <span className="inline-flex items-center gap-1">
                     <Tip text={f.label}><Icon size={14} style={{ color: wordColor(color) }} aria-label={f.label} /></Tip>{' '}
-                    {row && one ? <><EntryLink href={row.href} className="font-bold underline decoration-line underline-offset-2 hover:decoration-current">{one.name}</EntryLink>{one.note && <span className="text-muted">{one.note}</span>}</>
-                      : <RichText text={text} skip={entry.name} />}
+                    <GhostBody inline>{row && one ? <><EntryLink href={row.href} className="font-bold underline decoration-line underline-offset-2 hover:decoration-current">{one.name}</EntryLink>{one.note && <span className="text-muted">{one.note}</span>}</>
+                      : <RichText text={text} skip={entry.name} />}</GhostBody>
                   </span>
                 </Spoiler>
+                </GhostMark>
               );
             })}
           </p>
@@ -207,10 +217,12 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
       </div>
 
       {entry.flag && (
+        <GhostMark k="flag">
         <p className="mt-3 flex gap-2 rounded-2xl bg-sun-soft px-3 py-2 text-sm">
           <TriangleAlert size={16} className="mt-0.5 shrink-0 text-sun" aria-hidden="true" />
           {entry.flag === 'disputed' ? 'Guides disagree on this one. Check it in your game.' : 'Not confirmed yet.'}
         </p>
+        </GhostMark>
       )}
 
       {at('chart').map((f) => {
@@ -219,7 +231,8 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
         const ownWeb = !f.noWeb && f !== web && defs.length >= 3;
         if (f.noNumbers && !ownWeb) return null;
         return (
-          <section key={f.key} className="mt-4">
+          <GhostMark key={f.key} k={fieldPart(f)}>
+          <section className="mt-4">
             <div className="flex items-center">
               <h3 className="flex-1 text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }}>{f.label}</h3>
               {fixHref && <Fix href={fixHref(f.key === STATS ? 'stats' : `chart:${f.key}`)} what={f.label} />}
@@ -229,6 +242,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
               {!f.noNumbers && <StatBoxes defs={defs} entry={entry} among={among} color={chartColor} signed={klass} onOpen={(d) => setHeat({ chart: f, sort: statSort(d.key) })} />}
             </Spoiler>
           </section>
+          </GhostMark>
         );
       })}
       {heat && (
@@ -248,6 +262,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
           <Fragment key={f.key}>
             {/* A class's Leads to shows below, with the classes its ranks point to added. */}
             {(hasValue(entry, f) || mirror[f.key]) && !(klass && f.key === shape.leads) && (
+              <GhostMark k={fieldPart(f)}>
               <section className="mt-4">
                 {spotOf(f) === 'section' && (
                   <div className="flex items-center">
@@ -256,9 +271,10 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
                   </div>
                 )}
                 <Spoiler f={f} on={spoilers}>
-                  <FieldBody f={f} v={v} route={route} routeName={routeName} name={entry.name} block={block} onGo={onGo} color={color} ranks={shape.ranks} />
+                  <GhostBody><FieldBody f={f} v={v} route={route} routeName={routeName} name={entry.name} block={block} onGo={onGo} color={color} ranks={shape.ranks} /></GhostBody>
                 </Spoiler>
               </section>
+              </GhostMark>
             )}
             {from.map((d) => (
               <section key={d.key} className="mt-4">
@@ -437,19 +453,26 @@ function StatBoxes({ defs, entry, among, color, signed = false, onOpen }: { defs
   const me = { ...entry, id: '' } as Entry;
   return (
     <div className="mt-1.5 grid gap-1 [grid-template-columns:repeat(auto-fill,minmax(2.2rem,1fr))]">
-      {defs.map((d) => {
-        const f = statFacts(d, me, among);
-        return (
-          <Tip key={d.key} bare text={f && !few ? `${d.label} ${f.value}: ${placeText(f)}. Tap to compare` : `${d.label}. Tap to compare`}>
-          <button type="button" onClick={() => onOpen(d)}
-            className="grid gap-0.5 text-center hover:opacity-80">
-            <span className="text-[10px] font-bold uppercase text-muted">{statAbbr(d.label)}</span>
-            <span className="rounded-lg py-1 text-sm font-bold tabular-nums ring-1 ring-line"
-              style={{ background: f && !few ? heatFill(f.goodness, color) : 'var(--card-2)' }}>{signed ? signedText(entry.stats?.[d.key]) : entry.stats?.[d.key]}</span>
-          </button></Tip>
-        );
-      })}
+      {defs.map((d) => <StatBox key={d.key} d={d} entry={entry} me={me} among={among} few={few} color={color} signed={signed} onOpen={onOpen} />)}
     </div>
+  );
+}
+
+/** One number. In ghost view, an update's new number beside the old one struck through (Ghost.tsx). */
+function StatBox({ d, entry, me, among, few, color, signed, onOpen }: { d: StatDef; entry: EntryContent; me: Entry; among: Entry[]; few: boolean; color: string; signed: boolean; onOpen: (d: StatDef) => void }) {
+  const f = statFacts(d, me, among);
+  const ghost = useGhostStat(d.key);
+  const show = (v?: string) => (signed && v !== undefined ? signedText(Number(v)) : v);
+  return (
+    <Tip bare text={f && !few ? `${d.label} ${f.value}: ${placeText(f)}. Tap to compare` : `${d.label}. Tap to compare`}>
+    <button type="button" onClick={() => onOpen(d)} data-ghost={ghost ? 'changed' : undefined}
+      className={'grid gap-0.5 text-center hover:opacity-80' + (ghost ? ' ghost-part' : '')}>
+      <span className="text-[10px] font-bold uppercase text-muted">{statAbbr(d.label)}</span>
+      <span className="rounded-lg py-1 text-sm font-bold tabular-nums ring-1 ring-line"
+        style={{ background: f && !few ? heatFill(f.goodness, color) : 'var(--card-2)' }}>
+        {ghost ? <StatDiff change={{ ...ghost, before: show(ghost.before), after: show(ghost.after) }} /> : signed ? signedText(entry.stats?.[d.key]) : entry.stats?.[d.key]}
+      </span>
+    </button></Tip>
   );
 }
 

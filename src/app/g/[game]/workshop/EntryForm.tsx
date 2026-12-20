@@ -22,7 +22,7 @@ import { referrers, renameIn } from '@/lib/entry-links';
 import { CharacterInputs } from './CharacterInputs';
 import { useWide } from './split';
 import { EditorShell } from './EditorShell';
-import { changesBetween } from './changes';
+import { changesBetween } from '@/lib/changes';
 import { clearUnsent, hasWriting, listUnsent, readUnsent, saveUnsent, type Unsent } from './unsent';
 import { uploadPicture, type NewDraft } from './useWorkshop';
 import { PictureInput } from './PictureInput';

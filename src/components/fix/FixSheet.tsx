@@ -4,6 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState, type MouseEvent }
 import { readUnsent } from '@/app/g/[game]/workshop/unsent';
 import { Check } from 'lucide-react';
 import type { RouteOption } from '@/components/app/EntryPanel';
+import { reloadWaiting } from '@/components/app/waiting';
 
 // The form itself is the Workshop's (EntryForm), kept out of the page's own code. It's fetched once the browser is
 // idle after a game page shows (warmForm), so a tap on a pencil or "+" opens it without waiting on a download.
@@ -104,7 +105,7 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
 
   const sheet = field === null || !FixSheetForm ? null : (
     <FixSheetForm gameId={gameId} blockId={blockId} entryId={entryId} name={name} field={field} routes={routes}
-      onClose={shut} onSent={() => { shut(); setSent(true); }} />
+      onClose={shut} onSent={() => { shut(); setSent(true); reloadWaiting(gameId); }} />
   );
   const note = sent ? (
     <p role="status" className="mb-4 flex items-center gap-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm font-bold text-leaf">

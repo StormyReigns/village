@@ -1,0 +1,160 @@
+import { test, expect, type Page, type Locator } from '@playwright/test';
+import { json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
+
+// Waiting updates as ghosts on entry cards (Build 14, docs/blocks/ghosts.md), signed out. The database's open Drafts are
+// stood in for, written against each entry's live version, so the cards always have 0, 1 or 3 updates to show:
+//   Eshmel (Units, a character's profile)   3 updates: a new name, new words in the description, a stat
+//   Hong Hua (Units)                        none
+//   Borges (Foes, the plain card)           1 removal
+//   Recruitment (How to, a guide)           1 update: the tip's words
+const GAME = 'fortunes-weave';
+type Content = { name: string; description?: string; stats?: Record<string, number>; sections: { label: string; text: string }[]; categories: Record<string, string> };
+type Live = { card: string; revision: number; content: Content };
+
+/** An entry's live version, straight from the database (read as any visitor can). */
+async function live(block: string, slug: string): Promise<Live> {
+  const base = supabaseUrl(), key = supabaseKey();
+  const res = await fetch(`${base}/rest/v1/card_pointers?select=card:cards!inner(id,slug,block_key,game_id),revision:card_revisions(id,content)&channel=eq.stable&card.game_id=eq.${GAME}&card.block_key=eq.${block}&card.slug=eq.${slug}`, { headers: { apikey: key } });
+  const [row] = await res.json() as { card: { id: string }; revision: { id: number; content: Content } }[];
+  return { card: row.card.id, revision: row.revision.id, content: row.revision.content };
+}
+
+let n = 0;
+const draft = (block: string, l: Live, content: Content, action: 'edit' | 'remove' = 'edit', daysAgo = 2) => ({
+  id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, card_id: l.card, block_key: block, base_revision_id: l.revision,
+  action, kind: 'fact', theory: false, created_at: new Date(Date.now() - daysAgo * 86400000).toISOString(), content,
+  author: { username: 'kestrel_fw', display_name: 'Kestrel' },
+});
+
+/** Stands in the open Drafts; keeps every drafts request's address, to check how the app asks. */
+async function standIn(page: Page) {
+  const [eshmel, borges, recruit] = await Promise.all([live('units', 'eshmel'), live('foes', 'borges'), live('how-to', 'recruit-a-unit')]);
+  const c = eshmel.content;
+  const firstStat = Object.keys(c.stats ?? {})[0];
+  const tip = recruit.content.sections.find((s) => s.label === 'Tip');
+  const drafts = [
+    draft('units', eshmel, { ...c, name: `${c.name} the Bold` }, 'edit', 3),
+    draft('units', eshmel, { ...c, description: `${c.description} Leads the Vandhal company.` }, 'edit', 2),
+    draft('units', eshmel, { ...c, stats: { ...c.stats, [firstStat]: (c.stats?.[firstStat] ?? 0) + 1 } }, 'edit', 1),
+    draft('foes', borges, borges.content, 'remove'),
+    draft('how-to', recruit, { ...recruit.content, sections: recruit.content.sections.map((s) => (s === tip ? { ...s, text: `${s.text} Ask twice.` } : s)) }),
+  ];
+  const asked: string[] = [];
+  const base = supabaseUrl();
+  await page.route(`${base}/rest/v1/drafts*`, (route) => {
+    const url = decodeURIComponent(route.request().url());
+    asked.push(url);
+    const blocks = /block_key=in\.\(([^)]*)\)/.exec(url)?.[1].split(',').map((b) => b.replace(/"/g, '')) ?? [];
+    return json(route, drafts.filter((d) => blocks.includes(d.block_key)));
+  });
+  await page.route(`${base}/rest/v1/draft_scores*`, (route) => json(route, []));
+  return { asked, eshmel };
+}
+
+/** A sideways swipe on the card, as a finger makes it. */
+async function swipe(card: Locator, dx: number) {
+  await card.evaluate((el, d) => {
+    const r = el.getBoundingClientRect();
+    const at = (type: string, x: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 7, clientX: x, clientY: r.top + 120, isPrimary: true }));
+    const x0 = r.left + r.width / 2;
+    at('pointerdown', x0);
+    at('pointerup', x0 + d);
+  }, dx);
+}
+
+test('a character with three waiting updates: cue, dot, bar, swipe, close and Back', async ({ page }) => {
+  const errors = watch(page);
+  const { asked } = await standIn(page);
+  await page.goto(`/g/${GAME}/units?e=units.eshmel`);
+  const block = page.locator('#units');
+  const cue = block.getByRole('button', { name: '3 updates waiting' });
+  await expect(cue).toBeVisible();
+  // The strip marks who has updates waiting; Hong Hua has none.
+  await expect(block.getByRole('button', { name: /^Eshmel/ }).locator('[data-waiting]')).toHaveCount(1);
+  await expect(block.getByRole('button', { name: /^Hong Hua/ }).locator('[data-waiting]')).toHaveCount(0);
+
+  const card = block.locator('[data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
+  const top = await page.evaluate(() => window.scrollY);
+  await cue.click();
+  const bar = page.getByRole('toolbar', { name: 'Waiting updates' });
+  await expect(bar).toContainText('1/3');
+  // The first, oldest: the name, its new words beside the old.
+  await expect(card.locator('[data-ghost-head]')).toContainText('by kestrel_fw · 3 days ago');
+  await expect(card.locator('[data-ghost="changed"] ins').first()).toContainText('the Bold');
+  await card.locator('[data-ghost-head]').scrollIntoViewIfNeeded();
+  await shoot(page, 'ghost-character');
+
+  await bar.getByRole('button', { name: 'Next update' }).click();
+  await expect(bar).toContainText('2/3');
+  await expect(card.locator('[data-ghost] ins')).toContainText('Leads the Vandhal company.');
+  await card.locator('[data-ghost] ins').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await shoot(page, 'ghost-character-words');
+  // A sideways swipe moves along too, and back.
+  await swipe(card, -160);
+  await expect(bar).toContainText('3/3');
+  await expect(card.locator('[data-ghost="changed"] del').first()).toBeVisible();
+  await card.locator('[data-ghost="changed"] del').first().scrollIntoViewIfNeeded();
+  await shoot(page, 'ghost-character-stat');
+  await swipe(card, 160);
+  await expect(bar).toContainText('2/3');
+
+  await bar.getByRole('button', { name: 'Close updates' }).click();
+  await expect(bar).toHaveCount(0);
+  await expect(card.locator('[data-ghost]')).toHaveCount(0);
+  await expect(cue).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(top + 4);
+
+  // The phone's Back closes it too, and stays on the page.
+  await cue.click();
+  await expect(bar).toBeVisible();
+  await page.goBack();
+  await expect(bar).toHaveCount(0);
+  await expect(page).toHaveURL(/\/units/);
+  await expect(cue).toBeVisible();
+
+  // One request per Page for its Blocks; no card asks on its own.
+  expect(asked.length).toBeGreaterThan(0);
+  expect(asked.every((u) => u.includes('block_key=in.') && !u.includes('card_id=eq.'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('an entry with no updates shows no cue', async ({ page }) => {
+  const errors = watch(page);
+  await standIn(page);
+  await page.goto(`/g/${GAME}/units?e=units.hong-hua`);
+  await expect(page.locator('#units').getByRole('heading', { level: 2, name: /Hong Hua/ })).toBeVisible();
+  // The Page's drafts have come in (Eshmel's dot) before checking Hong Hua has none.
+  await expect(page.locator('#units [data-waiting]').first()).toBeAttached();
+  await expect(page.getByRole('button', { name: /^\d+ updates? waiting$/ })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a removal marks the whole card "Removed"', async ({ page }) => {
+  const errors = watch(page);
+  await standIn(page);
+  await page.goto(`/g/${GAME}/world?e=foes.borges`);
+  const dialog = page.getByRole('dialog', { name: 'Borges' });
+  await dialog.getByRole('button', { name: '1 update waiting' }).click();
+  await expect(page.getByRole('toolbar', { name: 'Waiting updates' })).toContainText('1/1');
+  await expect(dialog.locator('[data-ghost="removed"]')).toContainText('Removed');
+  await expect(dialog.locator('[data-ghost-head]')).toContainText('Take this out of the app · by kestrel_fw');
+  await shoot(page, 'ghost-removal');
+  // Escape closes the ghost first, then the card.
+  await page.keyboard.press('Escape');
+  await expect(dialog.locator('[data-ghost]')).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a guide's waiting update marks its changed part", async ({ page }) => {
+  const errors = watch(page);
+  await standIn(page);
+  await page.goto(`/g/${GAME}/guides?e=how-to.recruit-a-unit`);
+  await page.getByRole('button', { name: '1 update waiting' }).click();
+  const changed = page.locator('article [data-ghost="changed"]');
+  await expect(changed).toHaveCount(1);
+  await expect(changed.locator('ins')).toContainText('Ask twice.');
+  await expect(page.locator('article [data-ghost-head]')).toContainText('Tip · by kestrel_fw · 2 days ago');
+  await shoot(page, 'ghost-guide');
+  expect(errors).toEqual([]);
+});

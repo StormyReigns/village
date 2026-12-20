@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Hourglass, Pencil, TriangleAlert, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Pencil, TriangleAlert, X } from 'lucide-react';
 import { FixButton } from './FixButton';
 import type { Block, Entry, EntryContent, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
@@ -11,7 +11,6 @@ import { ShareButton } from '@/components/ShareButton';
 import { RichText } from './TextLinks';
 import { colorFor, initials, tintFor, useTicks } from './entries';
 import { Piece, preloadPiece } from '@/components/Piece';
-import { browserClient } from '@/lib/supabase/browser';
 import type { Mention } from '@/data/pages/links';
 import { heatFill, placeText, statFacts } from '@/lib/stats';
 import { CharacterCard } from './CharacterCard';
@@ -24,31 +23,8 @@ import { LinkChip, LinkRow, useBlockLinks } from './EntryLinks';
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { Overlay } from '@/components/Overlay';
 import { useFixSheet } from '@/components/fix/FixSheet';
+import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostView } from './Ghost';
 
-interface OpenFix { id: string; theory: boolean; text: string; who: string }
-type Profile = { display_name?: string; username?: string } | null;
-const nameOf = (p: unknown) => { const a = (Array.isArray(p) ? p[0] : p) as Profile; return a?.display_name || a?.username || 'a villager'; };
-
-/** Open Drafts that change this entry (so nobody writes the same fix twice). */
-function useOpenFixes(cardId?: string) {
-  const [fixes, setFixes] = useState<OpenFix[]>([]);
-  useEffect(() => {
-    const db = browserClient();
-    if (!db || !cardId) return;
-    let live = true;
-    db.from('drafts').select('id, theory, content, author:profiles!drafts_author_id_fkey(display_name, username)')
-      .eq('card_id', cardId).in('status', ['open', 'checking']).order('created_at', { ascending: false }).limit(5)
-      .then(({ data }) => {
-        if (!live) return;
-        setFixes((data ?? []).map((d) => ({
-          id: d.id, theory: Boolean(d.theory), who: nameOf(d.author),
-          text: ((d.content as { description?: string })?.description ?? '').split('\n')[0],
-        })));
-      });
-    return () => { live = false; };
-  }, [cardId]);
-  return cardId ? fixes : [];
-}
 
 /** Parts most entries in this Block have, which this one is missing: invitations to add them. */
 function missingParts(entry: Entry, block: Block) {
@@ -122,7 +98,6 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   const at = list.findIndex((e) => e.id === entry.id);
   const prev = at > 0 ? list[at - 1] : undefined;
   const next = at >= 0 && at < list.length - 1 ? list[at + 1] : undefined;
-  const fixes = useOpenFixes(entry.ref?.card);
   const [ticks, toggleTick] = useTicks(gameId);
   const people = (block.look ?? 'slots') === 'portraits' || (block.type === 'characters' && (block.fields ?? []).some((f) => !f.off && /recruit/i.test(`${f.key} ${f.label}`)));
   const recruitKey = `recruited:${block.id}.${entry.id}`;
@@ -134,6 +109,10 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   const fixHref = (field: string) => `/g/${gameId}/workshop?fix=${block.id}.${entry.id}&field=${encodeURIComponent(field)}`;
   // Fix links on this card open the fix sheet over it, and it comes back here when sent.
   const fix = useFixSheet({ gameId, blockId: block.id, entryId: entry.id, routes });
+  // Waiting updates on this entry, drawn over the card on a tap (Ghost.tsx). The Page loads them for every card at
+  // once (waiting.ts), so the card asks nothing of its own.
+  const ghost = useGhostView({ gameId, block, entry, routes, host: box });
+  const ghostKey = ghost.onKey;
 
   // The page behind holds still through the Overlay (src/lib/scroll-lock.ts). This panel used to pin it a second
   // time, after the Overlay had, reading a scroll of 0, so the page behind jumped to its top while a card was open.
@@ -144,40 +123,42 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
       // With a pop-up opened on top (src/components/app/Peek.tsx), only the top one listens.
       const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
       if (dialogs.length && dialogs[dialogs.length - 1] !== box.current) return;
+      // In ghost view, Escape closes it and the arrows step through the updates.
+      if (ghostKey(e)) return;
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowLeft' && prev) onGo(prev);
       if (e.key === 'ArrowRight' && next) onGo(next);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [prev, next, onGo, onClose]);
+  }, [prev, next, onGo, onClose, ghostKey]);
 
   return (
     <Overlay onClose={onClose} className="flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
       <div ref={box} data-capture tabIndex={-1} role="dialog" aria-modal="true" aria-label={entry.name} onClick={(e) => e.stopPropagation()} onClickCapture={fix.onClickCapture}
-        className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
+        className="rise relative flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
+        {ghost.bar}
         <div data-capture-hide className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <div className="flex items-center gap-1 px-4 pt-3">
           <p className="min-w-0 truncate text-xs font-bold uppercase tracking-wide text-muted">{block.title}{at >= 0 && <span data-capture-hide>{` · ${at + 1} of ${list.length}`}</span>}</p>
           <span className="ml-auto" />
           <FixButton href={`/g/${gameId}/workshop?fix=${block.id}.${entry.id}`} className="mr-1" />
           <ShareButton path={sharePath} title={entry.name} what="entry" className="mr-1" />
-          <button data-capture-hide onClick={() => prev && onGo(prev)} disabled={!prev} aria-label="Previous" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronLeft size={18} aria-hidden="true" /></button>
-          <button data-capture-hide onClick={() => next && onGo(next)} disabled={!next} aria-label="Next" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={18} aria-hidden="true" /></button>
+          <button data-capture-hide onClick={() => prev && onGo(prev)} disabled={!prev || ghost.open} aria-label="Previous" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronLeft size={18} aria-hidden="true" /></button>
+          <button data-capture-hide onClick={() => next && onGo(next)} disabled={!next || ghost.open} aria-label="Next" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={18} aria-hidden="true" /></button>
           <button data-capture-hide onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
         </div>
 
-        <div className="thin-scroll min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-3">
+        <div {...ghost.swipe} className={'thin-scroll min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 ' + (ghost.open ? 'touch-pan-y pt-6' : 'pt-3')}>
           {fix.note}
           {lead}
-          {fixes.length > 0 && (
-            <Link href={`/g/${gameId}/workshop?draft=${fixes[0].id}`} className="mb-4 flex items-center gap-2 rounded-2xl bg-sun-soft px-3 py-2 text-sm hover:ring-1 hover:ring-sun">
-              <Hourglass size={15} className="shrink-0 text-sun" aria-hidden="true" />
-              <span className="flex-1"><span className="font-bold">A fix is waiting for votes.</span> See it before writing another</span>
-            </Link>
-          )}
-          <EntryDetails entry={entry} block={block} route={route} routes={routes} fixHref={fixHref} color={color} onGo={onGo}
-            invite={{ description: !entry.description && block.type === 'collection', sections: missingParts(entry, block) }} />
+          {ghost.cue}
+          {ghost.head}
+          {/* In ghost view the card is for reading the update: no pencils or "Add it" on parts that may not be there. */}
+          {ghost.wrap(ghost.open
+            ? <EntryDetails entry={ghost.content} block={block} route={route} routes={routes} color={color} onGo={onGo} />
+            : <EntryDetails entry={entry} block={block} route={route} routes={routes} fixHref={fixHref} color={color} onGo={onGo}
+                invite={{ description: !entry.description && block.type === 'collection', sections: missingParts(entry, block) }} />)}
 
           {place && (
             <>
@@ -240,18 +221,22 @@ function StatTiles({ entry, block, fix, color = 'var(--ink)' }: { entry: EntryCo
         {fix && <FixPencil href={fix} what="the stats" />}
       </div>
       <dl className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-        {block.stats!.map((d) => {
-          const f = statFacts(d, me, among);
-          return (
-            <div key={d.key} className={'rounded-xl px-3 py-2 ' + (f ? '' : 'bg-card-2')} style={f ? { background: heatFill(f.goodness, color) } : undefined}>
-              <dt className="text-xs font-bold">{d.label}</dt>
-              <dd className="font-display text-2xl leading-tight tabular-nums">{f ? f.value : '–'}</dd>
-              <dd className="text-xs">{f ? placeText(f) || ' ' : 'Not added yet'}</dd>
-            </div>
-          );
-        })}
+        {block.stats!.map((d) => <StatTile key={d.key} d={d} me={me} among={among} color={color} />)}
       </dl>
     </section>
+  );
+}
+
+/** One number: in ghost view, an update's new number beside the old one struck through (Ghost.tsx). */
+function StatTile({ d, me, among, color }: { d: NonNullable<Block['stats']>[number]; me: Entry; among: Entry[]; color: string }) {
+  const f = statFacts(d, me, among);
+  const ghost = useGhostStat(d.key);
+  return (
+    <div data-ghost={ghost ? 'changed' : undefined} className={'rounded-xl px-3 py-2 ' + (f ? '' : 'bg-card-2') + (ghost ? ' ghost-part' : '')} style={f ? { background: heatFill(f.goodness, color) } : undefined}>
+      <dt className="text-xs font-bold">{d.label}</dt>
+      <dd className="font-display text-2xl leading-tight tabular-nums">{ghost ? <StatDiff change={ghost} /> : f ? f.value : '–'}</dd>
+      <dd className="text-xs">{f ? placeText(f) || ' ' : 'Not added yet'}</dd>
+    </div>
   );
 }
 
@@ -291,46 +276,54 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   return (
     <>
       <div className="flex items-center gap-4">
-        <EntryIcon entry={entry} block={block} size="lg" color={color} />
+        <GhostMark k="icon" inline><EntryIcon entry={entry} block={block} size="lg" color={color} /></GhostMark>
         <div className="min-w-0">
-          <h2 className="font-display text-2xl leading-tight">{entry.name}</h2>
+          <h2 className="font-display text-2xl leading-tight"><GhostMark k="name" inline><GhostBody inline>{entry.name}</GhostBody></GhostMark></h2>
           {/* The wiki link right under the name, as on character and item cards (docs/blocks/wiki-links.md). */}
           {block.type === 'collection' && <WikiLink cardId={cardIdOf(entry)} className="mt-0.5" />}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {Object.entries(entry.categories).map(([k, v]) => (
-              <span key={k} className={'rounded-full px-2 py-0.5 text-xs font-bold ' + tintFor(v)}>{v}</span>
+              <GhostMark key={k} k={`cat:${k}`} inline><span className={'rounded-full px-2 py-0.5 text-xs font-bold ' + tintFor(v)}><GhostBody inline>{v}</GhostBody></span></GhostMark>
             ))}
             {entry.routes?.length ? (
-              <span className="rounded-full bg-card-2 px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line">{entry.routes.map(name).join(', ')} only</span>
+              <GhostMark k="routes" inline><span className="rounded-full bg-card-2 px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line"><GhostBody inline>{entry.routes.map(name).join(', ')} only</GhostBody></span></GhostMark>
             ) : null}
           </div>
         </div>
       </div>
 
       {entry.flag && (
-        <p className="mt-4 flex gap-2 rounded-2xl bg-sun-soft px-3 py-2 text-sm">
-          <TriangleAlert size={16} className="mt-0.5 shrink-0 text-sun" aria-hidden="true" />
-          {entry.flag === 'disputed' ? 'Guides disagree on this one. Check it in your game.' : 'Not confirmed yet.'}
-        </p>
+        <GhostMark k="flag">
+          <p className="mt-4 flex gap-2 rounded-2xl bg-sun-soft px-3 py-2 text-sm">
+            <TriangleAlert size={16} className="mt-0.5 shrink-0 text-sun" aria-hidden="true" />
+            {entry.flag === 'disputed' ? 'Guides disagree on this one. Check it in your game.' : 'Not confirmed yet.'}
+          </p>
+        </GhostMark>
       )}
 
       {mine && (
-        <div className="mt-4 rounded-2xl bg-leaf-soft p-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-leaf">As {name(route as Route)}</p>
-          {mine.map((s) => <p key={s.label} className="mt-1"><span className="font-bold">{labelOf(s.label)}:</span> <RichText text={s.text} skip={entry.name} /></p>)}
-        </div>
+        <GhostMark k="section:*" filter={(c) => c.route === route}>
+          <div className="mt-4 rounded-2xl bg-leaf-soft p-3">
+            <p className="text-xs font-bold uppercase tracking-wide text-leaf">As {name(route as Route)}</p>
+            {mine.map((s) => <p key={s.label} className="mt-1"><span className="font-bold">{labelOf(s.label)}:</span> <RichText text={s.text} skip={entry.name} /></p>)}
+            <GhostBody>{null}</GhostBody>
+          </div>
+        </GhostMark>
       )}
 
       {entry.description && (
-        <div className="mt-4 flex items-start gap-1 leading-relaxed">
-          <div className="min-w-0 flex-1"><Lines text={entry.description} skip={entry.name} /></div>
-          {fixHref && <FixPencil href={fixHref('description')} what="the description" />}
-        </div>
+        <GhostMark k="description">
+          <div className="mt-4 flex items-start gap-1 leading-relaxed">
+            <div className="min-w-0 flex-1"><GhostBody><Lines text={entry.description} skip={entry.name} /></GhostBody></div>
+            {fixHref && <FixPencil href={fixHref('description')} what="the description" />}
+          </div>
+        </GhostMark>
       )}
 
-      {block.stats?.length && entry.stats ? <StatTiles entry={entry} block={block} fix={fixHref?.('stats')} color={color} /> : null}
+      {block.stats?.length && entry.stats ? <GhostMark k="stats"><StatTiles entry={entry} block={block} fix={fixHref?.('stats')} color={color} /></GhostMark> : null}
 
       {allRoutes.length > 0 && (
+        <GhostMark k="section:*" filter={(c) => Boolean(c.route)}>
         <div className="mt-4">
           <div className="flex items-center">
             <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">{labelOf(allRoutes[0][1][0]?.label ?? '')} by route</p>
@@ -343,25 +336,29 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
               </div>
             ))}
           </dl>
+          <GhostBody>{null}</GhostBody>
         </div>
+        </GhostMark>
       )}
 
       {fixHref && invite?.description && <Invite label="About" href={fixHref('description')} />}
       {fixHref && invite && block.stats?.length && !entry.stats ? <Invite label="Stats" href={fixHref('stats')} /> : null}
 
       {sections.map((s) => (
-        <section key={s.label} className="mt-4">
+        <GhostMark key={s.label} k={`section:${s.label}`} filter={(c) => !c.route}>
+        <section className="mt-4">
           <div className="flex items-center">
             <h3 className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">{labelOf(s.label)}</h3>
             {fixHref && <FixPencil href={fixHref(`section:${s.label}`)} what={s.label} />}
           </div>
-          {(() => {
+          <GhostBody>{(() => {
             const t = linkedTo(s.label);
             return t
               ? <LinkRow items={listItems(s.text).map((it, i) => ({ key: `${i}.${it.name}`, node: <LinkChip name={it.name} note={it.note} color={`var(--${t.tint})`} row={t.rows.find((r) => r.name.toLowerCase() === it.name.toLowerCase())} /> }))} />
               : <div className="mt-1"><Lines text={s.text} skip={entry.name} /></div>;
-          })()}
+          })()}</GhostBody>
         </section>
+        </GhostMark>
       ))}
 
       {fixHref && invite?.sections.map((l) => <Invite key={l} label={l} href={fixHref(`section:${l}`)} />)}

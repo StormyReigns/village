@@ -33,6 +33,14 @@ export function supabaseUrl(): string {
   } catch { return ''; }
 }
 
+/** The Supabase key the site uses in the browser (public), from .env.local. */
+export function supabaseKey(): string {
+  try {
+    const env = readFileSync('.env.local', 'utf8');
+    return /NEXT_PUBLIC_SUPABASE_(?:PUBLISHABLE|ANON)_KEY=(\S+)/.exec(env)?.[1] ?? '';
+  } catch { return ''; }
+}
+
 /**
  * Signs in a made-up account, `daysOld` days old: a session cookie (for the site being tested) its Supabase client reads, and the
  * database's answers about who that is. Other database requests go through as a signed-out visitor.

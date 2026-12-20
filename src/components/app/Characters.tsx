@@ -21,6 +21,8 @@ import { FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type Blo
 import { statSort } from './StatTable';
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { useFixSheet } from '@/components/fix/FixSheet';
+import { useGhostView } from './Ghost';
+import { useWaitingCounts } from './waiting';
 
 type View = 'profiles' | 'list';
 type Dir = -1 | 0 | 1;
@@ -39,6 +41,8 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, 'az');
   const { open, set } = useOpenEntry();
   const [ticks, toggle] = useTicks(ctx.gameId);
+  // Entries with waiting updates get a small dashed dot in the strip and the list (Ghost.tsx).
+  const waiting = useWaitingCounts(ctx.gameId, block);
   const color = `var(--${ctx.tint})`;
   const fields = shownFields(block);
   // Any tag can sort and filter the cast (Group, Role or class, Playable or NPC...), not just
@@ -148,13 +152,13 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
         <Nothing query={query} shown={shown} onOpen={go} />
       ) : view === 'profiles' && cur ? (
         <>
-          <Strip block={block} list={list} cur={cur} color={color} onPick={(e) => go(e, Math.sign(list.indexOf(e) - at) as Dir)} />
+          <Strip block={block} list={list} cur={cur} color={color} waiting={waiting} onPick={(e) => go(e, Math.sign(list.indexOf(e) - at) as Dir)} />
           <Profile key={cur.id} block={block} ctx={ctx} e={cur} prev={list[at - 1]} next={list[at + 1]} n={at + 1} of={list.length} color={color} onGo={go} enter={enter}
             recruited={recruits ? ticks.has(`recruited:${block.id}.${cur.id}`) : undefined} onRecruit={() => toggle(`recruited:${block.id}.${cur.id}`)} />
         </>
       ) : (
         <ul className="mt-3 grid">
-          {list.map((e, i) => <Row key={e.id} e={e} block={block} color={color} first={i === 0} onOpen={() => set(`${block.id}.${e.id}`)}
+          {list.map((e, i) => <Row key={e.id} e={e} block={block} color={color} first={i === 0} waiting={waiting.has(e.id)} onOpen={() => set(`${block.id}.${e.id}`)}
             recruited={recruits ? ticks.has(`recruited:${block.id}.${e.id}`) : undefined} />)}
         </ul>
       )}
@@ -189,7 +193,7 @@ function Mark({ e, block, px }: { e: Entry; block: Block; px: number }) {
 }
 
 /** A row of small pieces, one per character: tap one to put them on the card. */
-function Strip({ block, list, cur, color, onPick }: { block: Block; list: Entry[]; cur: Entry; color: string; onPick: (e: Entry) => void }) {
+function Strip({ block, list, cur, color, waiting, onPick }: { block: Block; list: Entry[]; cur: Entry; color: string; waiting: Map<string, number>; onPick: (e: Entry) => void }) {
   const ref = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>('[aria-current="true"]');
@@ -203,9 +207,10 @@ function Strip({ block, list, cur, color, onPick }: { block: Block; list: Entry[
           const on = e.id === cur.id;
           return (
             <li key={e.id} className="shrink-0">
-              <button type="button" onClick={() => onPick(e)} aria-current={on} aria-label={e.name} className="group flex w-14 flex-col items-center gap-1">
-                <span className={'rounded-lg p-0.5 transition ' + (on ? 'bg-signal' : 'group-hover:-translate-y-0.5')}>
+              <button type="button" onClick={() => onPick(e)} aria-current={on} aria-label={waiting.has(e.id) ? `${e.name}, updates waiting` : e.name} className="group flex w-14 flex-col items-center gap-1">
+                <span className={'relative rounded-lg p-0.5 transition ' + (on ? 'bg-signal' : 'group-hover:-translate-y-0.5')}>
                   <Piece size={46} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={46} /></Piece>
+                  {waiting.has(e.id) && <span data-waiting className="ghost-dot absolute -right-0.5 -top-0.5 bg-card" aria-hidden="true" />}
                 </span>
                 <span className={'w-full truncate text-center text-[11px] leading-tight ' + (on ? 'font-bold text-ink' : 'text-muted')}>{e.name}</span>
               </button>
@@ -230,6 +235,16 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
   const drag = useRef<{ x: number; y: number; dx: number; side?: boolean } | null>(null);
   // Fix (the yellow pencil) opens over this profile and comes back to it (src/components/fix/FixSheet.tsx).
   const fix = useFixSheet({ gameId: ctx.gameId, blockId: block.id, entryId: e.id, routes: ctx.routes });
+  // Waiting updates, over this card on a tap (Ghost.tsx). While they're open a sideways swipe steps through them
+  // instead of the characters.
+  const ghost = useGhostView({ gameId: ctx.gameId, block, entry: e, routes: ctx.routes, host: card });
+  const { open: ghostOpen, onKey: ghostKey } = ghost;
+  useEffect(() => {
+    if (!ghostOpen) return;
+    const onKey = (k: KeyboardEvent) => { if (ghostKey(k)) k.preventDefault(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ghostOpen, ghostKey]);
   const arrow = 'grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line hover:ring-ink disabled:opacity-30';
   // The card moves by its style directly, so a swipe never waits on React.
   const place = (dx: number, animate: boolean) => {
@@ -240,11 +255,13 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
     el.style.opacity = dx ? String(Math.max(0.4, 1 - Math.abs(dx) / el.offsetWidth)) : '';
   };
   const down = (p: React.PointerEvent) => {
+    if (ghostOpen) { ghost.swipe.onPointerDown(p); return; }
     // Only touches on the card itself: the fix sheet is drawn elsewhere, but React still passes its touches up here.
     if (p.pointerType === 'mouse' || !card.current?.contains(p.target as Node)) return;
     drag.current = { x: p.clientX, y: p.clientY, dx: 0 };
   };
   const move = (p: React.PointerEvent) => {
+    if (ghostOpen) return;
     const d = drag.current;
     if (!d) return;
     const mx = p.clientX - d.x, my = p.clientY - d.y;
@@ -259,7 +276,8 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
     d.dx = (mx < 0 ? next : prev) ? mx : mx * 0.25;
     place(d.dx, false);
   };
-  const up = () => {
+  const up = (p: React.PointerEvent) => {
+    if (ghostOpen) { ghost.swipe.onPointerUp(p); return; }
     const d = drag.current;
     drag.current = null;
     if (!d?.side) return;
@@ -273,19 +291,23 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
   };
   return (
     // Clipped, so a card on its way out never widens the page.
-    <div className="-mx-1 mt-3 overflow-hidden px-1 py-px">
-    <div ref={card} data-capture onClickCapture={fix.onClickCapture} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-      className={'touch-pan-y rounded-2xl bg-card p-4 ring-1 ring-line ' + (enter === 1 ? 'card-in-right' : enter === -1 ? 'card-in-left' : 'card-in')}>
+    // In ghost view it leaves room above the card for the bar that sits over its top edge.
+    <div className={'-mx-1 overflow-hidden px-1 pb-px ' + (ghostOpen ? 'mt-0 pt-5' : 'mt-3 pt-px')}>
+    <div ref={card} data-capture onClickCapture={fix.onClickCapture} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(p) => (ghostOpen ? ghost.swipe.onPointerCancel() : up(p))}
+      className={'relative touch-pan-y rounded-2xl bg-card p-4 ring-1 ring-line ' + (ghostOpen ? 'pt-6 ' : '') + (enter === 1 ? 'card-in-right' : enter === -1 ? 'card-in-left' : 'card-in')}>
+      {ghost.bar}
       <div className="flex items-center gap-1">
         <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted"><span data-capture-hide>{n} of {of}</span></p>
         <FixButton href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${e.id}`} className="mr-1" />
         {/* Always shown: "quiet" hides it on computers until you point at a card, which suits lists, not one profile. */}
         <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="character" tint={ctx.tint} />
-        <button data-capture-hide type="button" onClick={() => onGo(prev!, -1)} disabled={!prev} aria-label={prev ? `Back to ${prev.name}` : 'Back'} className={arrow}><ChevronLeft size={18} aria-hidden="true" /></button>
-        <button data-capture-hide type="button" onClick={() => onGo(next!, 1)} disabled={!next} aria-label={next ? `On to ${next.name}` : 'Next'} className={arrow}><ChevronRight size={18} aria-hidden="true" /></button>
+        <button data-capture-hide type="button" onClick={() => onGo(prev!, -1)} disabled={!prev || ghostOpen} aria-label={prev ? `Back to ${prev.name}` : 'Back'} className={arrow}><ChevronLeft size={18} aria-hidden="true" /></button>
+        <button data-capture-hide type="button" onClick={() => onGo(next!, 1)} disabled={!next || ghostOpen} aria-label={next ? `On to ${next.name}` : 'Next'} className={arrow}><ChevronRight size={18} aria-hidden="true" /></button>
       </div>
       <div className="mx-auto mt-1 max-w-xl">
-        <CharacterCard entry={e} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} />
+        {ghost.cue && <div className="mt-2">{ghost.cue}</div>}
+        {ghost.head && <div className="mt-2">{ghost.head}</div>}
+        {ghost.wrap(<CharacterCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} />)}
         {recruited !== undefined && (
           <div data-capture-hide className="mt-5 flex flex-wrap items-center gap-2">
             <button type="button" onClick={onRecruit} aria-pressed={recruited}
@@ -306,7 +328,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
 }
 
 /** One character in the List: piece, name, what they are and where, and when they turn up. */
-function Row({ e, block, color, first, onOpen, recruited }: { e: Entry; block: Block; color: string; first: boolean; onOpen: () => void; recruited?: boolean }) {
+function Row({ e, block, color, first, onOpen, recruited, waiting }: { e: Entry; block: Block; color: string; first: boolean; onOpen: () => void; recruited?: boolean; waiting?: boolean }) {
   const fields = shownFields(block).filter((f) => !f.spoiler);
   const text = (spot: string, kind?: string) => fields.filter((f) => spotOf(f) === spot && (!kind || f.kind === kind))
     .map((f) => valueOf(e, f)).map((v) => v.text ?? v.byRoute[0]?.[1]).filter(Boolean) as string[];
@@ -323,6 +345,7 @@ function Row({ e, block, color, first, onOpen, recruited }: { e: Entry; block: B
             <span className="truncate font-bold">{e.name}</span>
             {beside && <span className="shrink-0 text-xs text-muted">{beside}</span>}
             {recruited && <Check size={14} className="shrink-0 self-center text-leaf" aria-label="Recruited" />}
+            {waiting && <span data-waiting className="ghost-dot self-center" role="img" aria-label="Updates waiting" />}
           </span>
           {sub && <span className="block truncate text-sm text-muted">{sub}</span>}
         </span>

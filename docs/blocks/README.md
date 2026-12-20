@@ -42,6 +42,7 @@ designed properly), **Idea** (not built).
 | – | Wiki links (integration) | Live (2026-11-10) | Every character, item and class card | [wiki-links.md](wiki-links.md) |
 | – | Discord posts and Communities (integration) | Live (2026-11-10) | Notice Board (moderators); each game's home | [discord.md](discord.md) |
 | – | Adding Pages and Blocks (Workshop) | Live: moderators add (slice 1), Builders suggest as Drafts (slice 2, SQL run by 2026-11-21) | Every game's Workshop | [../workshop.md](../workshop.md) |
+| – | Ghosts: waiting updates on cards (shared) | Live, first version (Build 14, 2026-12-20): cue, ghost look, the 1/3 bar | Every entry card in the app | [ghosts.md](ghosts.md) |
 | – | Spreadsheets (integration) | Live (2026-11-10): download, paste-in batches | Every Block with entries; Workshop | [spreadsheets.md](spreadsheets.md) |
 | – | Phone app (integration) | Live (2026-11-09): install, offline reading | The whole site | |
 | – | Rewards for builders (shared) | Items 1 to 4 built (2026-12-12); SQL waits on review and Matt's run | Share pictures, entry panel, inbox, profiles, front page, each app's credits page, Discord | [../rewards.md](../rewards.md) |

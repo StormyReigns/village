@@ -13,7 +13,7 @@ import type { Entry } from '@/data/pages';
 import type { Placed } from './chat/Chat';
 import { ago, SmallButton, useAction } from './chat/bits';
 import { ChangeList } from './EntryForm';
-import { changesBetween } from './changes';
+import { changesBetween } from '@/lib/changes';
 import type { Batch, BatchData, BatchRow } from './useBatches';
 
 // A batch in Drafts (docs/blocks/spreadsheets.md, level 2): rows pasted from a sheet, shown as one

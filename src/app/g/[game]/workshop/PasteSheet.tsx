@@ -19,7 +19,7 @@ import { batchTitle, emptyColumns, guessColumns, matchRows, pasteColumns, readTa
 import type { Placed } from './chat/Chat';
 import { EditorShell } from './EditorShell';
 import { ChangeList } from './EntryForm';
-import { changesBetween } from './changes';
+import { changesBetween } from '@/lib/changes';
 import { useWide } from './split';
 import type { BatchData } from './useBatches';
 import { deviceDraft } from '@/lib/device-draft';

@@ -261,6 +261,46 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   --edit-line: color-mix(in srgb, var(--ink) 80%, transparent);
   background-image: var(--edit-tools-strong);
 }
+
+/* Ghosts (Build 14, docs/blocks/ghosts.md): a waiting update drawn over the live entry, one look in every skin. The
+   split outline's violet means "not built yet": a violet dashed edge and a light diagonal hatch on each part it
+   changes, a small tag on parts it adds ("New") or takes away ("Removed", struck through), and changed words
+   highlighted beside the old ones struck through. The bar over the card is the brand ink in every skin. */
+.ghost-part {
+  --ghost: #8b3dff;
+  position: relative;
+  outline: 1.5px dashed var(--ghost);
+  outline-offset: 3px;
+  border-radius: 0.75rem;
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ghost) 11%, transparent) 0 2px, transparent 2px 9px);
+}
+.ghost-part.block { display: block; margin-block: 0.25rem; }
+.ghost-inline { display: inline-flex; vertical-align: middle; border-radius: 999px; outline-offset: 2px; }
+.ghost-tag {
+  position: absolute; top: -0.65rem; right: 0.5rem; z-index: 1;
+  border-radius: 999px; background: #8b3dff; color: #fff; padding: 0 0.4rem;
+  font: 700 10px/1.5 var(--font-sans, inherit); letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none;
+}
+.ghost-inline > .ghost-tag { top: -0.85rem; right: -0.35rem; }
+.ghost-gone, .ghost-removed { text-decoration: line-through; text-decoration-color: color-mix(in srgb, #8b3dff 70%, currentColor); }
+.ghost-gone { opacity: 0.75; }
+/* A line through doesn't reach into badges and chips (inline blocks), so each carries its own. */
+:is(.ghost-gone, .ghost-removed) :is(span, p, li, a, h2, h3, dd) { text-decoration: inherit; }
+:is(.ghost-gone, .ghost-removed) .ghost-tag { text-decoration: none; }
+.ghost-del { text-decoration: line-through; opacity: 0.65; }
+.ghost-ins {
+  text-decoration: none; border-radius: 0.25rem; padding: 0 0.15em;
+  background: color-mix(in srgb, #8b3dff 22%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.ghost-cue {
+  outline: 1.5px dashed #8b3dff; outline-offset: -1.5px;
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, #8b3dff 9%, transparent) 0 2px, transparent 2px 9px);
+  color: var(--ink);
+}
+.ghost-cue:hover { outline-width: 2px; }
+.ghost-dot { display: inline-block; width: 0.6rem; height: 0.6rem; flex: none; border-radius: 999px; border: 1.5px dashed #8b3dff; background: color-mix(in srgb, #8b3dff 18%, transparent); }
+.ghost-bar { background: #15171c; color: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / 0.25); }
+
 /* The Workbench's typing boxes stay plain: white, a dashed edge (stronger on hover and focus) and the yellow ring
    on the one being typed in. Not search and filter boxes (bg-transparent inside a pill, or data-find). */
 .workbench :is(textarea, [contenteditable="true"], input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"])):not(.bg-transparent, [data-find]) {

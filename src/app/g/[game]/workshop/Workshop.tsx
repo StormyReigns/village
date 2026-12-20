@@ -62,7 +62,7 @@ import { EditorChat, EditSwap } from './EditorShell';
 import { Resizer } from './chat/Resizer';
 import { useBeside } from './split';
 import { sharePath } from '@/data/pages/links';
-import { changesBetween } from './changes';
+import { changesBetween } from '@/lib/changes';
 import { useMergePlan } from './useMergePlan';
 import { joinWords, partWords } from '@/lib/merge';
 import { clearUnsent, listUnsent, saveUnsent, type Unsent } from './unsent';

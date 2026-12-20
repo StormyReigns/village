@@ -35,6 +35,7 @@ import { AllQuestions, AskFromSearch, QuestionBar, type QPage } from '@/componen
 import { CommunitiesCard } from '@/components/communities/Communities';
 import { LaunchCard } from './LaunchCard';
 import { FixSeed } from '@/components/fix/seed';
+import { useWaitingPage } from './waiting';
 
 /**
  * A game counts as still being built (its front page says so, with what needs help) until it has this
@@ -112,6 +113,8 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
     }
   }, [openOnLoad, scrollTo, game.id, page.id]);
   const [prefs, setPrefs, ready] = usePlayerPrefs(game.id);
+  // Waiting updates for every card on this Page, in one query once it shows (waiting.ts), with a Planner's roster.
+  useWaitingPage(game.id, [...page.blocks.map((b) => b.id), ...Object.values(rosters ?? {}).map((r) => r.block.id)]);
   const byRoute = game.routes.length > 0 && page.blocks.some((b) => b.byRoute);
   const hasSpoilers = page.blocks.some((b) => b.entries.some((e) => e.spoiler));
   const t = TINT[page.tint];
