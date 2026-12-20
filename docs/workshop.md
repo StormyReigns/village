@@ -177,8 +177,11 @@ Matt: building should feel easy for a player mid-game on a phone. The rules are 
 - **Fix sheet** (`src/components/fix/`): "Suggest a fix", a card's pencils and "Needs ..." open the entry form as a sheet
   over the app (EditorShell `floating`), starting with "What's wrong?" and the entry's parts as chips. A pick opens just
   that part, like a pencil; "Something else" opens everything. The source starts as "I saw it in my game". Sent, it
-  closes back to the card: "Sent. Others will check it." The form needs every Page (names, link fixes on a rename),
-  fetched once a visit by `appPagesForFix` (actions.ts).
+  closes back to the card: "Sent. Others will check it." It opens at once (2026-12-20, was 1 to 3 seconds on a phone):
+  the form's code is fetched while the browser is idle after a game page shows, and drawn directly, not through
+  next/dynamic (a lazy component makes React hold the sheet back up to 300ms). It starts from the Page on screen
+  (`FixSeed`, src/components/fix/seed.ts; a peeked entry's own Block). The rest of the game (names, link fixes on a
+  rename) follows once a visit from `appPagesForFix` (actions.ts) while the form is open; a rename waits for it to send.
 - **Adding** from a Block's "+" uses the same sheet (Build 4, 2026-12-19): name and picture, then the fields this
   Block's entries usually fill (a third of them or more, `usualParts` in src/lib/completeness.ts; every field while it
   has under 5 entries), with "More · 3" for the rest and a light "4 of 9 filled". Stats are one compact row

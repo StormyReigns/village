@@ -18,6 +18,7 @@ import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
 import { Piece } from '@/components/Piece';
 import { X } from 'lucide-react';
+import { FixSeed } from '@/components/fix/seed';
 
 // Pop-ups never switch Pages (Matt, 2026-11-17). A link to an entry, inside a card or a pop-up,
 // opens that entry in a pop-up on top, even when it lives on another Page. Closing it (X, Esc,
@@ -190,11 +191,15 @@ function PeekPanel({ peeked, gameId, route, routes, spoilers, local, onGo, onClo
   }, [gameId, peeked.page.id, peeked.page.title, block.id, block.title, entry.id, entry.name]);
   // The arrows step through the entries the player would see on that Page.
   const list = block.entries.filter((e) => e.id === entry.id || ((!block.byRoute || onRoute(e, route)) && (spoilers || !e.spoiler)));
+  // Its fix sheet opens at once from this Block (FixSeed), the rest of the game following.
+  const seed = useMemo(() => ({ ...peeked.page, short: peeked.page.title, icon: '', blurb: '', blocks: [block] }), [peeked.page, block]);
   const panel = (
-    <EntryPanel entry={entry} block={block} list={list} route={route} routes={routes} gameId={gameId} sharePath={peeked.sharePath}
-      color={`var(--${peeked.page.tint})`}
-      place={block.look === 'map' ? { clearKey: clearKey(block, entry), here: peeked.here ?? [] } : undefined}
-      onGo={onGo} onClose={onClose} />
+    <FixSeed.Provider value={seed}>
+      <EntryPanel entry={entry} block={block} list={list} route={route} routes={routes} gameId={gameId} sharePath={peeked.sharePath}
+        color={`var(--${peeked.page.tint})`}
+        place={block.look === 'map' ? { clearKey: clearKey(block, entry), here: peeked.here ?? [] } : undefined}
+        onGo={onGo} onClose={onClose} />
+    </FixSeed.Provider>
   );
   // An entry of this Page already has its links and classes from the Page around it.
   if (local) return panel;

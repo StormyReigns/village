@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Page } from '@/data/pages';
 import { Overlay } from '@/components/Overlay';
 import { Piece } from '@/components/Piece';
@@ -10,6 +10,7 @@ import { appPagesForFix } from '@/app/actions';
 import { EntryForm } from '@/app/g/[game]/workshop/EntryForm';
 import type { Unsent } from '@/app/g/[game]/workshop/unsent';
 import { sendDraft, type NewDraft } from '@/app/g/[game]/workshop/useWorkshop';
+import { FixSeed } from './seed';
 
 /** Coming back from Discord's sign-in: this same page, card open, with "resume" to reopen the fix (useFixSheet). */
 function backHere() {
@@ -26,14 +27,21 @@ export default function FixSheetForm({ gameId, blockId, entryId, name, field, ro
   gameId: string; blockId: string; entryId?: string; name?: string; field: string; routes: RouteOption[]; onClose: () => void; onSent: () => void;
 }) {
   const me = useVillager();
-  const [pages, setPages] = useState<Page[] | null>(() => loaded.get(gameId) ?? null);
+  // The form opens at once from the Page on screen (FixSeed), when it holds this Block; the whole game follows.
+  const seed = useContext(FixSeed);
+  const seeded = useMemo(() => {
+    const blocks = seed?.blocks.filter((b) => b.type !== 'tierlist') ?? [];
+    return seed && blocks.some((b) => b.id === blockId) ? [{ ...seed, blocks }] : null;
+  }, [seed, blockId]);
+  const [all, setAll] = useState<Page[] | null>(() => loaded.get(gameId) ?? null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (pages) return;
+    if (all) return;
     let live = true;
-    appPagesForFix(gameId).then((p) => { loaded.set(gameId, p); if (live) setPages(p); }).catch(() => live && setFailed(true));
+    appPagesForFix(gameId).then((p) => { loaded.set(gameId, p); if (live) setAll(p); }).catch(() => live && setFailed(true));
     return () => { live = false; };
-  }, [gameId, pages]);
+  }, [gameId, all]);
+  const pages = all ?? seeded;
   // What was written for this same entry and left unsent comes back by itself (EntryForm). Unsent work on another
   // entry shows as "You have unsent work on X"; Resume opens that entry's card in the app with its fix open
   // (useFixSheet's "resume"), so the player stays in the app.
@@ -68,7 +76,7 @@ export default function FixSheetForm({ gameId, blockId, entryId, name, field, ro
     );
   }
   return (
-    <EntryForm floating gameId={gameId} pages={pages} routes={routes} start={{ blockId, entryId, field: field || undefined, name }}
+    <EntryForm floating gameId={gameId} pages={pages} linksReady={Boolean(all) || failed} routes={routes} start={{ blockId, entryId, field: field || undefined, name }}
       me={me} postDraft={postDraft} signInNext={backHere()} onResume={resume}
       onClose={onClose} onPosted={onSent} onDiscard={onClose} />
   );

@@ -1,13 +1,29 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type MouseEvent } from 'react';
 import { readUnsent } from '@/app/g/[game]/workshop/unsent';
 import { Check } from 'lucide-react';
 import type { RouteOption } from '@/components/app/EntryPanel';
 
-// The form itself is the Workshop's (EntryForm), loaded only when a fix is opened.
-const FixSheetForm = dynamic(() => import('./FixSheetForm'), { ssr: false });
+// The form itself is the Workshop's (EntryForm), kept out of the page's own code. It's fetched once the browser is
+// idle after a game page shows (warmForm), so a tap on a pencil or "+" opens it without waiting on a download.
+// Once here it's drawn directly, not through next/dynamic: a lazy component suspends on its first draw, and React
+// then holds the sheet back for up to 300ms after that (its throttle on revealing loaded content).
+type Form = typeof import('./FixSheetForm').default;
+let FixSheetForm: Form | null = null;
+let loading: Promise<Form> | null = null;
+function loadForm() {
+  loading ??= import('./FixSheetForm').then((m) => (FixSheetForm = m.default)).catch((err) => { loading = null; throw err; });
+  return loading;
+}
+let warmed = false;
+function warmForm() {
+  if (warmed) return;
+  warmed = true;
+  const go = () => { loadForm().catch(() => { warmed = false; }); };
+  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 5000 });
+  else setTimeout(go, 2000);
+}
 
 /**
  * "Suggest a fix" over the app (CLAUDE.md, "Workshop simplicity"): the Workshop's entry form opens as a sheet on the
@@ -25,6 +41,7 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
   // swipe-back or the browser's Back closes it, and closing it steps back. What was written is kept as it's typed
   // (unsent.ts, one per entry), so Back loses nothing.
   const pushed = useRef(false);
+  useEffect(warmForm, []);
   const open = useCallback((part = '') => {
     setSent(false);
     setField(part);
@@ -71,7 +88,21 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
     open(url.searchParams.get('field') ?? '');
   }, [blockId, entryId, open]);
 
-  const sheet = field === null ? null : (
+  // A tap before the idle fetch finished: fetch it now and draw the sheet when it lands. If it can't be fetched,
+  // the link's own Workshop address still works.
+  const [, formLoaded] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (field === null || FixSheetForm) return;
+    let live = true;
+    loadForm().then(() => live && formLoaded()).catch(() => {
+      // A full load, like FixSheetForm's Resume: the sheet holds a step in the browser's history.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      if (live) window.location.assign(`/g/${gameId}/workshop?${entryId ? `fix=${blockId}.${entryId}` : `add=${blockId}`}`);
+    });
+    return () => { live = false; };
+  }, [field, gameId, blockId, entryId]);
+
+  const sheet = field === null || !FixSheetForm ? null : (
     <FixSheetForm gameId={gameId} blockId={blockId} entryId={entryId} name={name} field={field} routes={routes}
       onClose={shut} onSent={() => { shut(); setSent(true); }} />
   );

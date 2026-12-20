@@ -147,6 +147,9 @@ type EntryFormProps = {
   floating?: boolean;
   /** Where signing in comes back to, when that isn't this page. */
   signInNext?: string;
+  /** False while `pages` is only the Page on screen and the rest of the game is still coming (FixSheetForm): a
+   *  rename waits for it before sending, so its link fixes reach every Page. */
+  linksReady?: boolean;
 };
 
 const noSubscribe = () => () => {};
@@ -158,7 +161,7 @@ export function EntryForm(props: EntryFormProps) {
   return client ? <EntryFormIn {...props} /> : null;
 }
 
-function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDraft, onClose, onPosted, onDiscard: discarded, onResume, floating = false, signInNext }: EntryFormProps) {
+function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDraft, onClose, onPosted, onDiscard: discarded, onResume, floating = false, signInNext, linksReady = true }: EntryFormProps) {
   // What was written for this same entry and left unsent comes back.
   const [restore] = useState(() => given ?? readUnsent(gameId, start.blockId, start.entryId));
   // Unsent work on other entries, for "You have unsent work on X".
@@ -359,6 +362,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
     // Any length from one letter (characters like Mu and Io have two) up to 120.
     if (cleaned.name.length > 120) { setNote('Names can be up to 120 characters.'); return; }
     if (unchanged) { setNote("Nothing has changed yet. Edit a field, then send."); return; }
+    if (renamed && !linksReady) return;
     setBusy(true);
     const res = await postDraft({
       blockKey: block.id, kind: 'fact', title: cleaned.name, content: cleaned, source: source.trim(),
@@ -726,7 +730,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
       actions={me === null ? (
         <SignInPrompt back="?resume=1" next={signInNext} forWhat={fixing ? `send your fix to ${fixing.name}` : 'send your suggestion'}>Send</SignInPrompt>
       ) : (
-        <button type="submit" form="entry-form" disabled={busy || me === undefined || unchanged} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
+        <button type="submit" form="entry-form" disabled={busy || me === undefined || unchanged || Boolean(renamed && !linksReady)} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
           {busy ? 'Sending…' : 'Send'}
         </button>
       )}

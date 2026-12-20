@@ -34,6 +34,7 @@ import { TINT } from './tint';
 import { AllQuestions, AskFromSearch, QuestionBar, type QPage } from '@/components/questions/Questions';
 import { CommunitiesCard } from '@/components/communities/Communities';
 import { LaunchCard } from './LaunchCard';
+import { FixSeed } from '@/components/fix/seed';
 
 /**
  * A game counts as still being built (its front page says so, with what needs help) until it has this
@@ -179,7 +180,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
         )}
       </header>
 
-      <TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}>
+      <TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
       <PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
         <div className="mt-3 grid gap-3 sm:gap-4">
           {/* A Block that differs by route waits for the saved route, so it never shows All's view first. */}
@@ -189,7 +190,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
           {questionsPage === page.id && <AllQuestions gameId={game.id} pages={pages} allPages={[page]} />}
         </div>
       </PeekProvider>
-      </LinksProvider></KinProvider></TextLinksProvider>
+      </FixSeed.Provider></LinksProvider></KinProvider></TextLinksProvider>
     </div>
   );
 }
