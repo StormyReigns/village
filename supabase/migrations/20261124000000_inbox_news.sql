@@ -64,7 +64,7 @@ begin
         'reason', case when new.status = 'declined' then left(trim(new.decline_reason), 300) end,
         'card', new.card_id, 'entry', left(ename, 80), 'block', bkey, 'blockType', btype, 'slug', slug, 'page', pkey)));
   exception when others then
-    null;
+    raise warning 'Inbox news skipped (%): %', tg_name, sqlerrm;
   end;
   return new;
 end $$;
@@ -228,7 +228,7 @@ begin
 
     perform public.inbox_week_check(new.author_id, new.created_at);
   exception when others then
-    null;
+    raise warning 'Inbox news skipped (%): %', tg_name, sqlerrm;
   end;
   return new;
 end $$;
@@ -254,7 +254,7 @@ begin
     end if;
     if tg_op = 'INSERT' then perform public.inbox_week_check(new.voter_id, new.created_at); end if;
   exception when others then
-    null;
+    raise warning 'Inbox news skipped (%): %', tg_name, sqlerrm;
   end;
   return new;
 end $$;
@@ -275,7 +275,7 @@ begin
       perform public.inbox_title_check(new.author_id, new.game_id, false);
     end if;
   exception when others then
-    null;
+    raise warning 'Inbox news skipped (%): %', tg_name, sqlerrm;
   end;
   return new;
 end $$;

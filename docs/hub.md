@@ -58,8 +58,9 @@ Since 2026-11-12:
   asked for a More tray again; don't bring the tray back without asking.
 - The top of every Page is slim: a title row with the questions bar, then one row for Block
   tabs, the route drop-down and the spoiler eye. Page and Block descriptions are no longer shown.
-- **No hourly limit on Drafts** (Matt, 2026-11-14; 20261117120000). The "rate limits from day
-  one" rule no longer covers Drafts; batches keep 3 a day. Don't add a Draft limit back without asking.
+- **No hourly limit on Drafts** (Matt, 2026-11-14; 20261117120000). Still no hourly limit, but since 2026-12-20
+  (Matt's batch C, 20261220100000) a daily ceiling of 300 single Drafts and 20 KB each; batches keep 3 a day. Don't
+  tighten it without asking.
 - Entry names may be 1 character or more (Mu, Io), in Drafts and batches.
 - The Workshop's "In the app" lists are A to Z.
 - **Asking to remove an entry** (Matt, 2026-11-15; 20261120000000, waits on Matt's run): in an
@@ -190,6 +191,23 @@ Since 2026-11-12:
   voter and a stranger) and one changed check in `schema-check.mjs`. **Run by Matt 2026-12-20** (live readout checked:
   old `FOR ALL` policies gone, 9 new ones in, no browser writes to entries, games status/popularity/delete and block
   delete refused, the 3 triggers and the new `founding_builder_check` in place).
+- **Limits and tighter grants** (launch audit batch C, 2026-12-20; findings 5, 10, 12, 13, 16, 17): 20261220100000.
+  Caps: single Drafts 300 a day per author (batch rows aside, Village moderators aside) and 20 KB of content (setups
+  200 KB, as `ship_setup`), as `drafts_slow_down` plus the `drafts_content_size` constraint; Draft, batch and Community
+  votes 120 an hour each, a changed vote counting like a new one (counted in the new private `write_log` by
+  `count_write`; the app's upsert counts once); "was this right" reports 20 an hour; Draft views 1000 a day (past that
+  not recorded, day forced to today); pictures 50 a day across the three buckets and only in a real game's folder
+  (`picture_upload_check`, a trigger on `storage.objects`; Village moderators aside). `video_tallies` ranks signed-in
+  plays only. Grants: default EXECUTE off for `public` and `anon` (postgres's defaults; supabase_admin's can't be
+  changed by postgres, logged); every public function keeps its signed-in grant, loses `public`/`anon`, and 16
+  read-only ones get `anon` back (the ten tallies and credits, the three moderator checks, `count_video_play`,
+  `wilson_lower`, `profile_counts`); trigger functions callable by nobody. `search_path = public` on the 5 helpers;
+  warnings instead of `when others then null` in the 7 functions (and in the unrun 20261124000000_inbox_news.sql).
+  App change: email sign-in no longer makes accounts. Tests: `supabase/tests/limits-check.mjs` (59 checks).
+  Reviewed by the hub checklist in the same chat. **Waits on Matt's run.**
+- **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
+  20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
+  20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**

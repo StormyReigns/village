@@ -21,6 +21,11 @@ async function discordEnabled(): Promise<boolean> {
   }
 }
 
+/** Supabase's answer when an email has no account and email links may not make one. */
+function newHere(error: { message: string; code?: string }): boolean {
+  return error.code === 'otp_disabled' || /signups? not allowed|user not found/i.test(error.message);
+}
+
 export function SignInForm({ next }: { next: string }) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<{ kind: 'idle' | 'busy' | 'sent' | 'error'; text?: string }>({ kind: 'idle' });
@@ -29,9 +34,9 @@ export function SignInForm({ next }: { next: string }) {
     const db = browserClient();
     if (!db) return setStatus({ kind: 'error', text: "Sign-in isn't connected on this copy of the site." });
     setStatus({ kind: 'busy' });
-    if (!(await discordEnabled())) return setStatus({ kind: 'error', text: "Discord sign-in isn't switched on yet. Use the email link for now." });
+    if (!(await discordEnabled())) return setStatus({ kind: 'error', text: "Discord sign-in isn't switched on yet. If you already have an account, use the email link." });
     const { error } = await db.auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: callbackUrl(next) } });
-    if (error) setStatus({ kind: 'error', text: /not enabled|provider/i.test(error.message) ? "Discord sign-in isn't switched on yet. Use the email link for now." : error.message });
+    if (error) setStatus({ kind: 'error', text: /not enabled|provider/i.test(error.message) ? "Discord sign-in isn't switched on yet. If you already have an account, use the email link." : error.message });
   };
 
   const emailLink = async (e: React.FormEvent) => {
@@ -42,8 +47,11 @@ export function SignInForm({ next }: { next: string }) {
     setStatus({ kind: 'busy' });
     // Email links land on /auth/confirm, which waits for a tap before signing in.
     const emailRedirectTo = `${window.location.origin}/auth/confirm?next=${encodeURIComponent(next)}`;
-    const { error } = await db.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo } });
-    if (error) setStatus({ kind: 'error', text: /rate limit/i.test(error.message) ? 'Too many links sent recently. Try again in a little while.' : error.message });
+    // Email links only sign in villagers who already have an account. New accounts come from Discord
+    // (launch audit, 2026-12-20), so nobody can make a pile of accounts from throwaway addresses.
+    const { error } = await db.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo, shouldCreateUser: false } });
+    if (error) setStatus({ kind: 'error', text: newHere(error) ? 'New here? Sign in with Discord.'
+      : /rate limit/i.test(error.message) ? 'Too many links sent recently. Try again in a little while.' : error.message });
     else setStatus({ kind: 'sent', text: `Check ${email.trim()} for a sign-in link. It works once, on this device.` });
   };
 

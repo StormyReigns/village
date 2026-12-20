@@ -49,8 +49,11 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   share cards, Founding Builder #1 to #100, Market Day thanks, each app's credits page, the badges
   table, and from 2026-12-19 credit from what's live: entry lines, Builders pages, profile builder cards)
   and what's next: `docs/rewards.md`.
-- **Launch mode** starts open and tightens as needed. From day one: an AI spam check,
-  a report button, spoiler tags, rate limits, and a "Theory" label on unconfirmed finds.
+- **Launch mode** starts open and tightens as needed. From day one: a database limit on every table players
+  write (2026-12-20, `20261220100000_limits.sql`: drafts 300 a day and 20 KB, votes 120 an hour, reports 20 an
+  hour, pictures 50 a day; chat, videos, questions, polls and batches had theirs already), a report button, spoiler
+  tags, and a "Theory" label on unconfirmed finds. New accounts come from Discord; email links only sign in
+  existing villagers. There is no AI spam check yet.
 - **Look** (agreed 2026-10-25; replaces "soft and illustrated"): clean and slightly goofy,
   for every kind of gamer. The frame is flat and quiet; the piece is the brand. Mockups:
   the "Block Silhouettes" canvas (https://claude.ai/artifact/5Zz5xxgX5BFR1Y8PkMyjJ3),
@@ -190,6 +193,23 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   - Players see three states: Waiting for votes, In the app, Not added. Facts are voted "Looks right" / "Looks
     wrong"; removals keep their own "Remove it" / "Keep it". The "fix this" icon is still open (the Hammer for now).
   - Count the taps when adding a flow: a fix 4 or fewer, a new entry 5 or fewer. Write the count in the spec.
+
+## Safety rules (launch audit, 2026-12-20)
+
+1. Every SECURITY DEFINER function sets `search_path`, checks `auth.uid()` and the caller's right to act on the row
+   it touches, and is granted to `authenticated` only, unless signed-out use is the point (then grant `anon` by name).
+2. No `FOR ALL` policies. Moderators write through functions; a table policy only grants what a client may do directly.
+3. An UPDATE policy's `WITH CHECK` repeats the INSERT rules, or the grant is limited to the columns that may change.
+4. Nothing that keeps history is deletable from the client: history tables have no DELETE policy and no cascade from
+   a deletable parent.
+5. Every table players write to has a database cap (a slow-down trigger or a check inside the function), votes
+   included. Writes that can be changed back and forth are counted in `write_log` (`count_write`).
+6. Every new database rule gets a pglite check that tries the direct table write as `anon`, a stranger and a new
+   game's starter, not just the happy path through the function.
+7. Redirect targets go through the one `safeNext()` (`src/lib/safe-next.ts`). No hand-written `startsWith('/')` checks.
+8. A route that serves other people's files from our domain sets a strict type allowlist, `nosniff` and a sandbox CSP.
+9. `when others` in SQL always `raise warning` with what failed; never a bare `null`.
+10. Unsent work is keyed by what it's about (game, block, entry), never one slot per game.
 
 ## Commands and folders
 
