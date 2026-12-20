@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { channelLink, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, tallyText, toVideoInfo, watchUrl } from './videos.ts';
+import { againText, channelLink, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, tallyText, toVideoInfo, watchUrl } from './videos.ts';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -59,10 +59,21 @@ test('credit comes from YouTube, and only YouTube links are used for the channel
   assert.equal(channelLink('javascript:alert(1)'), null);
 });
 
-test('the video most voters found helpful comes first; a new one still gets seen', () => {
-  const v = (id: string, helped: number, notHelped: number, day: number) => ({ id, helped, notHelped, createdAt: `2026-11-0${day}T00:00:00Z` });
-  const ranked = rankVideos([v('mixed', 30, 25, 1), v('loved', 20, 1, 2), v('new', 0, 0, 8)]);
-  assert.deepEqual(ranked.map((x) => x.id), ['loved', 'mixed', 'new']);
+test('ranked by votes, then plays, then newest', () => {
+  const v = (id: string, helped: number, notHelped: number, plays: number, day: number) => ({ id, helped, notHelped, plays, createdAt: `2026-11-0${day}T00:00:00Z` });
+  const ranked = rankVideos([
+    v('second', 2, 0, 10, 1), v('fourth', 0, 0, 50, 5), v('first', 5, 1, 0, 2), v('fifth', 1, 1, 50, 3), v('third', 2, 0, 3, 4),
+  ]);
+  assert.deepEqual(ranked.map((x) => x.id), ['first', 'second', 'third', 'fourth', 'fifth']);
+});
+
+test('says in the player\'s own time when a new account can add again', () => {
+  const now = new Date(2026, 11, 19, 10, 0);
+  const at = (d: Date) => 'again:' + d.toISOString();
+  assert.match(againText(at(new Date(2026, 11, 19, 16, 15)), now), /^You can add another at 4:15\sPM\.$/i);
+  assert.match(againText(at(new Date(2026, 11, 20, 9, 2)), now), /^You can add another tomorrow at 9:02\sAM\.$/i);
+  assert.match(againText(at(new Date(2026, 11, 22, 9, 2)), now), /^You can add another on Tuesday at 9:02\sAM\.$/i);
+  assert.equal(againText(null, now), 'You can add more tomorrow.');
 });
 
 test('totals stay hidden until 5 votes', () => {

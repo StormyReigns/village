@@ -5,8 +5,6 @@
 // YouTube's privacy-enhanced player, and the title and channel (the credit) are read from
 // YouTube whenever it shows (/api/video-info/<id>).
 
-import { sortStandouts } from './standouts.ts';
-
 /** A YouTube video id: 11 letters, digits, - or _. */
 export const isVideoId = (id: string) => /^[A-Za-z0-9_-]{11}$/.test(id);
 
@@ -111,15 +109,34 @@ export function toVideoInfo(status: number, body: unknown): VideoInfo {
 /** Totals stay hidden until this many votes, like other opinion votes. */
 export const SHOW_TOTALS_AT = 5;
 
-export interface VideoTally { id: string; helped: number; notHelped: number; createdAt: string }
+export interface VideoTally { id: string; helped: number; notHelped: number; createdAt: string; plays?: number }
 
 /**
- * Best first, by Standouts: net "helped" votes against everyone who voted, at the believable
- * low end, with one of the top five places kept for the newest video still finding its voters.
+ * Best first (Matt, 2026-12-19): by votes (helped minus didn't help), then plays, then newest. Plays are one per
+ * viewer per video per day (count_video_play in the database) and never shown; they only break ties.
  */
 export function rankVideos<T extends VideoTally>(videos: T[]): T[] {
-  const stats = videos.map((v) => ({ v, id: v.id, ups: v.helped, downs: v.notHelped, viewers: v.helped + v.notHelped, createdAt: v.createdAt }));
-  return sortStandouts(stats).map((s) => s.v);
+  return [...videos].sort((a, b) =>
+    (b.helped - b.notHelped) - (a.helped - a.notHelped)
+    || (b.plays ?? 0) - (a.plays ?? 0)
+    || Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+/** From this many videos on a spot, adding one first asks "Is yours better than this one?". */
+export const BETTER_CHECK_AT = 3;
+
+/**
+ * When a new account can add a video again, from the database's hint ("again:<UTC time>"), in the player's own
+ * time: "You can add another at 4:15 PM.", "...tomorrow at 9:02 AM." or "...on Tuesday at 9:02 AM.".
+ */
+export function againText(hint: string | null | undefined, now: Date = new Date()): string {
+  const at = new Date((hint ?? '').replace(/^again:/, ''));
+  if (!hint?.startsWith('again:') || Number.isNaN(at.getTime())) return 'You can add more tomorrow.';
+  const time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(at) - day(now)) / 86400000);
+  const when = days <= 0 ? `at ${time}` : days === 1 ? `tomorrow at ${time}` : `on ${at.toLocaleDateString([], { weekday: 'long' })} at ${time}`;
+  return `You can add another ${when}.`;
 }
 
 /** The line under a video: "Helped 23 players" once it has enough votes, else "New". */

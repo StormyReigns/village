@@ -103,6 +103,11 @@ Since 2026-11-12:
   while the old words are there. Data only, run by Matt 2026-12-10. The same review
   dropped spoilers from the sidebar's Page counts and the count from Tier list and Planner tabs.
 
+- **Tidy videos** (Matt, 2026-12-19; docs/blocks/videos.md, "Many videos on one spot"): 20261219200000 adds
+  `video_plays` and `count_video_play` (one play per viewer per video per day, for ranking only), plays in
+  `video_tallies` (dropped and made again: new column), `back_my_video` (the adder's upvote, first 10 minutes, 3+
+  videos only) and a 3-a-day cap for accounts under 7 days in `videos_slow_down`. Run by Matt 2026-12-19 without
+  the hub's review, at his say. Tests: `supabase/tests/videos-check.mjs`.
 - **Rewards for builders** (Matt's plan, 2026-12-12; docs/rewards.md): 20261212000000 adds `badges` and `badge_awards`
   (a general table, so event badges are one row), Founding Builder #1 to #100 (a trigger on Drafts reaching the app,
   wrapped; past Builders numbered quietly, the Founder left out), `market_day_builders` and a Monday 04:00 UTC pg_cron job

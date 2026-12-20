@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
-import { rankVideos, type VideoInfo } from '@/lib/videos';
+import { againText, rankVideos, type VideoInfo } from '@/lib/videos';
 
 // The videos on one entry (docs/blocks/videos.md): loading them with their totals and your
 // votes, adding, voting, reporting and taking down. Row-level security in the database decides
@@ -17,6 +17,8 @@ export interface LiveVideo {
   createdAt: string;
   helped: number;
   notHelped: number;
+  /** Plays, one per viewer per day: only for ranking, never shown. */
+  plays: number;
   /** Your vote: 1 helped, -1 didn't help, 0 none. */
   mine: -1 | 0 | 1;
 }
@@ -24,7 +26,9 @@ export interface LiveVideo {
 type Row = Record<string, unknown>;
 
 /** Database errors in words a player can act on. */
-export function videoError(message: string): string {
+export function videoError(message: string, hint?: string | null): string {
+  // The daily cap for new accounts: when they can add again, in their own time.
+  if (/3 videos a day/i.test(message)) return `New accounts can add 3 videos a day. ${againText(hint)}`;
   if (/slow down/i.test(message)) return message.replace(/^.*?(Slow down)/i, '$1');
   if (/duplicate key|unique/i.test(message)) return 'That video is already on this entry.';
   if (/row-level security|permission/i.test(message)) return "That wasn't allowed. Try signing in again.";
@@ -66,7 +70,7 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
       return {
         id: r.id as string, gameId: r.game_id as string, youtubeId: r.youtube_id as string, start: (r.start_seconds as number) ?? 0,
         addedBy: (r.added_by as string) ?? null, createdAt: r.created_at as string,
-        helped: (c?.helped as number) ?? 0, notHelped: (c?.not_helped as number) ?? 0, mine: (votes.get(r.id as string) ?? 0) as -1 | 0 | 1,
+        helped: (c?.helped as number) ?? 0, notHelped: (c?.not_helped as number) ?? 0, plays: (c?.plays as number) ?? 0, mine: (votes.get(r.id as string) ?? 0) as -1 | 0 | 1,
       };
     }));
     setState('ready');
@@ -78,15 +82,28 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
     load().catch(() => setState('offline'));
   }, [cardId, load]);
 
-  /** Adds a video to this entry. Returns an error in plain words, or null. */
-  const add = useCallback(async (youtubeId: string, start: number): Promise<string | null> => {
+  /** Adds a video to this entry; `better` is "Yes, mine's better", which counts as the adder's upvote (only where
+   *  there were 3 or more, back_my_video in the database). Returns an error in plain words, or null. */
+  const add = useCallback(async (youtubeId: string, start: number, better = false): Promise<string | null> => {
     const db = browserClient();
     if (!db || !meId || !cardId) return 'Sign in to add a video.';
-    const { error } = await db.from('videos').insert({ card_id: cardId, youtube_id: youtubeId, start_seconds: start, added_by: meId });
-    if (error) return videoError(error.message);
+    const { data: row, error } = await db.from('videos').insert({ card_id: cardId, youtube_id: youtubeId, start_seconds: start, added_by: meId }).select('id').single();
+    if (error) return videoError(error.message, error.hint);
+    if (better && row?.id) await db.rpc('back_my_video', { v: row.id as string });
     await load();
     return null;
   }, [cardId, meId, load]);
+
+  /** Counts a play when someone taps a thumbnail: once per viewer per video per day (the database keeps to that),
+   *  and a signed-out browser once per session. Never shown; it only breaks ties in the ranking. */
+  const countPlay = useCallback((id: string) => {
+    const db = browserClient();
+    if (!db) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const key = meId ? `${id}:${day}` : id;
+    if (counted(key)) return;
+    db.rpc('count_video_play', meId ? { v: id } : { v: id, session: sessionKey() }).then(() => {}, () => {});
+  }, [meId]);
 
   /** Votes "helped" (1) or "didn't help" (-1); the same vote again takes it back. */
   const vote = useCallback(async (id: string, value: 1 | -1): Promise<string | null> => {
@@ -133,7 +150,28 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
     return null;
   }, []);
 
-  return { videos: rankVideos(videos), state, reported, add, vote, report, remove };
+  return { videos: rankVideos(videos), state, reported, add, vote, report, remove, countPlay };
+}
+
+/** Whether this play was counted already: this visit for a signed-in player (the database keeps it to one a day),
+ *  this browser session for a signed-out one. Marks it counted. */
+const countedNow = new Set<string>();
+function counted(key: string): boolean {
+  let seen: string[] = [];
+  try { seen = JSON.parse(sessionStorage.getItem('village:video-plays') ?? '[]'); } catch { /* private mode */ }
+  if (countedNow.has(key) || seen.includes(key)) return true;
+  countedNow.add(key);
+  try { sessionStorage.setItem('village:video-plays', JSON.stringify([...seen, key].slice(-200))); } catch { /* private mode */ }
+  return false;
+}
+
+/** A random name for this browser session, so a signed-out viewer's play counts once (nothing else is kept). */
+function sessionKey(): string {
+  try {
+    let k = sessionStorage.getItem('village:video-session');
+    if (!k) { k = crypto.randomUUID(); sessionStorage.setItem('village:video-session', k); }
+    return k;
+  } catch { return crypto.randomUUID(); }
 }
 
 // What YouTube says about each video, asked once per video per visit.
