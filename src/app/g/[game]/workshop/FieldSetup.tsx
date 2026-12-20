@@ -281,6 +281,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                   <ChevronDown size={15} className={'shrink-0 text-muted transition ' + (openRow === f.key ? 'rotate-180' : '')} aria-hidden="true" />
                 </button>
               </div>
+              {/* An Items Block without Stats shows its items without columns (Build 5): say what turning them on gives. */}
+              {item && f.key === STATS && f.off && <p className="pl-[3.75rem] text-xs text-muted">Turn on Stats to get columns you can sort and compare.</p>}
               {openRow === f.key && (
                 <div className="grid gap-2 rounded-xl bg-card-2/50 p-2">
                   <div className="flex flex-wrap items-center gap-2">

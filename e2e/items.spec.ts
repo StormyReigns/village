@@ -243,3 +243,31 @@ test('Items: the mouse wheel scrolls Compare sideways', async ({ page }, info) =
   await expect.poll(() => box.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   expect(errors, 'console errors on Items').toEqual([]);
 });
+
+// Items without stats (Build 5): rows like the Weapons list, with what each does and where to get it, and a generic glyph
+// for an item with no picture or type symbol. Set up says what Stats would add.
+test('OoT Items: rows with what each does and where to get it, glyphs instead of initials', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/ocarina-of-time/items');
+  const block = page.locator('#items');
+  const row = block.locator('section[aria-label="Item"] li > button[aria-expanded]').first();
+  await expect(row).toBeVisible();
+  await expect(row.locator('svg path').first()).toBeAttached();
+  await expect(row.getByLabel('Where to get it')).toBeVisible();
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  // The section chips still jump.
+  await block.locator('[data-chips]').getByRole('button', { name: /^Equipment/ }).click();
+  await expect(block.locator('[data-chips] [aria-current="true"]')).toContainText('Equipment');
+  await shoot(page, 'oot-items-rows');
+  expect(errors, 'console errors on OoT Items').toEqual([]);
+});
+
+test('Set up for an Items Block without Stats says what turning them on gives', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/ocarina-of-time/workshop?page=items');
+  await page.getByRole('button', { name: 'Builder tools for Items' }).first().click();
+  await page.getByRole('menuitem', { name: /^Set up/ }).click();
+  await expect(page.getByText('Turn on Stats to get columns you can sort and compare.')).toBeVisible();
+  expect(errors, 'console errors in Set up').toEqual([]);
+});

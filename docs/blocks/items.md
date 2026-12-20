@@ -56,15 +56,23 @@ tap or two away.
 - **Each section shows one of two looks**, picked by `categoryView`: **detailed** when any item in it has a number
   (weapons, spells), **simple** when none does (gifts, materials). A builder can pin either per type (`views` on
   the type field, in Set up). An item that gains numbers later moves its type to detailed, in the same Block.
-- **Detailed: a compact list.** Each row: the item's square (its picture, else its type's symbol, else initials)
+- **Detailed: a compact list.** Each row: the item's square (its picture, else its type's symbol, else one of the
+  Village's generic glyphs for its kind, else initials; see "Simple" below)
   with its rank chip in its metal on the corner, the name (and Got it), its symbols (three, then "+2") and kinds of
   source (Shop, Crate...), and the **headline numbers** (two or three, starred in Set up; none starred means the
   first three) as heat-colored boxes. Heat compares **within the type** (the best sword glows even if an axe hits
   harder). The numbers are named once, in the section's header. Tapping a row **opens it in place**: every number as
   a bar against the best of its type, what it does, its symbols (tap one to show only those), where to get it with
   each kind's glyph, who can use it, **Compare** and **Full card**.
-- **Simple: a grid** of icon and name, four or so across on a phone, that scrolls down. A long one (20 or more, sorted
-  A to Z) has **A to Z letters** pinned at its edge. Tapping an item opens its full card.
+- **Simple: the same rows, without numbers** (Build 5, 2026-12-19; was a grid of icon and name with A to Z letters).
+  Each row: the square, the name (and its Type when its section isn't that Type), the first line of what it does,
+  and where to get it beside a pin. Tapping opens it in place, like a detailed row. OoT's Items now read as the same
+  family as FE:FW's Weapons.
+- **Generic glyphs** (Build 5): an item with no picture and no type symbol gets one of seven glyphs drawn for the
+  Village (`ItemGlyph.tsx`: weapon, armor, potion or food, key or quest item, tool, material, other), chosen from its
+  name, then its Type (`itemKind` in src/lib/item-kinds.ts), in the Page color, so each skin tints it. Never a game's
+  icons. Initials only when there's no Type and nothing in the name to go by.
+- **Set up**: an Items Block with Stats off says "Turn on Stats to get columns you can sort and compare."
 - **Controls stay with the list** (Matt's add-on, 2026-12-13). Every section has its own **Search** and
   **Sort & filter** in its header, and only the section in view shows them. Its header pins under the chip row and,
   pinned, shrinks to one line: the name, a search icon and a Sort & filter icon (a yellow dot when something isn't the
@@ -305,7 +313,7 @@ through 20261215000000 as new revisions. Range stays in the text: it's a span ("
 - 2026-12-13: **the redesign** (Matt: "big and overwhelming"; proposal https://claude.ai/artifact/Vk5VyXh2t8NxLXa17PWmLG,
   OK'd the same day with its three recommendations). One Block type, two looks per category: **detailed** (has stats:
   a compact list with three headline numbers heat-colored within the type, rows that open in place, Compare of 2 or
-  3, a Table view) and **simple** (no stats: a grid of icon and name with A to Z letters). Auto picks by whether any
+  3, a Table view) and **simple** (no stats: the same rows, with what it does and where to get it). Auto picks by whether any
   item in the category has a number; builders can pin either (`views` on the type field). Controls live in each
   section's header, one bar on screen at a time (sections under 20 items have none); a slim chip row jumps between
   categories. Cards, metal tiles, sideways strips, "On the tile" and standout badges retire. New: the game's **symbol

@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronRight, List, Search, SlidersHorizontal, Table2, X } from 'lucide-react';
+import { Check, ChevronRight, List, MapPin, Search, SlidersHorizontal, Table2, X } from 'lucide-react';
 import type { Block, Entry, FieldDef, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
@@ -14,7 +14,7 @@ import { wordColor } from '@/lib/skins';
 import { closest, rank as rankSearch } from '@/lib/search';
 import { byStat, heatFill, statAbbr, statFacts } from '@/lib/stats';
 import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
-import { LETTERS_FROM, azLetter, bestValue, categoryView, differs, foldSmall, groupOrder, heatAmong, isMeasure, parseSpan, rowColumns } from '@/lib/items';
+import { bestValue, categoryView, differs, foldSmall, groupOrder, heatAmong, isMeasure, parseSpan, rowColumns } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { frameStyle } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
@@ -22,6 +22,8 @@ import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
 import { HiddenNote, OpenPanel, useBlockSearch, useOpenBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
+import { itemKind } from '@/lib/item-kinds';
+import { ItemGlyph } from './ItemGlyph';
 import { Overlay } from '@/components/Overlay';
 
 // The Items Block (docs/blocks/items.md, the 2026-12-13 redesign). Players open it between fights to decide what
@@ -319,8 +321,6 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
   const [mode, setMode] = useViewSetting<'list' | 'table'>(`${id}:mode`, 'list');
   const [wide, setWide] = useState(false);
   const [sheet, setSheet] = useState(false);
-  // A to Z letters only where a grid is long enough to need them.
-  const long = items.length >= LETTERS_FROM;
 
   const filtered = useMemo(() => items.filter((e) => {
     if (filters.sym.length && !symbolsOf(e, s).some((x) => filters.sym.includes(x.id))) return false;
@@ -392,10 +392,10 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
           <div className="pb-3">
             <StatTable block={{ ...s.block, stats: s.defs }} entries={list} among={wide ? s.all : items} sort={sort.startsWith('stat:') ? sort : ''} onSort={setSort} onOpen={s.onOpen} color={s.color} />
           </div>
-        ) : view === 'detailed' ? (
-          <ul className="grid pb-2">{list.map((e) => <DetailRow key={e.id} e={e} among={items} s={s} cols={cols} sort={sort} onFilterSymbol={(id) => setFilters({ ...filters, sym: [id] })} />)}</ul>
         ) : (
-          <Grid list={list} s={s} letters={long && sort === 'az'} />
+          // Items without numbers get the same rows, with what they do and where to get them in place of the numbers
+          // (Build 5, 2026-12-19: OoT's Items looked like another app beside FE:FW's Weapons).
+          <ul className="grid pb-2">{list.map((e) => <DetailRow key={e.id} e={e} among={items} s={s} cols={cols} sort={sort} plain={view === 'simple' ? name : undefined} onFilterSymbol={(id) => setFilters({ ...filters, sym: [id] })} />)}</ul>
         )}
       </div>
       {sheet && (
@@ -406,7 +406,8 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
   );
 });
 
-/** What's in an item's small square: its picture (framed), else its type's symbol in the Page color, else initials. */
+/** What's in an item's small square: its picture (framed), else its type's symbol in the Page color, else one of the
+ *  Village's generic glyphs for its kind (a sword, a flask...: ItemGlyph, Build 5), else, last, its initials. */
 function Glyph({ e, block, color, px }: { e: Entry; block: Block; color: string; px: number }) {
   if (e.icon) {
     return (
@@ -417,9 +418,10 @@ function Glyph({ e, block, color, px }: { e: Entry; block: Block; color: string;
     );
   }
   const symbol = symbolFor(e, block);
+  const kind = symbol ? undefined : itemKind(e.name, e.categories[block.filters?.[0] ?? ''] ?? Object.values(e.categories)[0]);
   return (
     <span className="grid shrink-0 place-items-center rounded-lg text-[11px] font-bold" style={{ width: px, height: px, background: `color-mix(in srgb, ${color} 13%, var(--card))`, color: wordColor(color) }}>
-      {symbol ? <BlockIcon name={symbol} size={Math.round(px * 0.56)} strokeWidth={2.2} /> : initials(e.name)}
+      {symbol ? <BlockIcon name={symbol} size={Math.round(px * 0.56)} strokeWidth={2.2} /> : kind ? <ItemGlyph kind={kind} size={Math.round(px * 0.56)} /> : initials(e.name)}
     </span>
   );
 }
@@ -443,8 +445,11 @@ function GotMark({ size = 14 }: { size?: number }) {
  * numbers heat-colored within its type. Tapping opens it in place: every number as a bar against the best of its
  * type, what it does, where to get it, who can use it, Compare and the full card.
  */
-export function DetailRow({ e, among, s, cols, sort, onFilterSymbol }: { e: Entry; among: Entry[]; s: Shared; cols: { def: StatDef; room: 0 | 1 | 2 }[]; sort: string; onFilterSymbol?: (id: string) => void }) {
+export function DetailRow({ e, among, s, cols, sort, plain, onFilterSymbol }: { e: Entry; among: Entry[]; s: Shared; cols: { def: StatDef; room: 0 | 1 | 2 }[]; sort: string;
+  /** An item without numbers (its section's name): its Type, what it does and where to get it, under its name. */
+  plain?: string; onFilterSymbol?: (id: string) => void }) {
   const open = s.openRow === e.id;
+  const lines = plain !== undefined ? plainLines(e, s, plain) : null;
   const syms = symbolsOf(e, s);
   const kinds = kindsOf(e, s);
   const rank = s.rankKey ? e.categories[s.rankKey] : undefined;
@@ -464,12 +469,20 @@ export function DetailRow({ e, among, s, cols, sort, onFilterSymbol }: { e: Entr
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-sm font-bold">{e.name}</span>
             {got && <GotMark />}
+            {lines?.type && <span className="shrink-0 text-xs text-muted">{lines.type}</span>}
           </span>
-          {(syms.length > 0 || kinds.length > 0) && (
+          {(syms.length > 0 || kinds.length > 0 || lines?.does) && (
             <span className="flex min-w-0 items-center gap-1 overflow-hidden">
               {syms.slice(0, 3).map((x) => <SymbolBadge key={x.id} s={x} size={18} />)}
               {syms.length > 3 && <span className="text-[11px] font-bold text-muted">+{syms.length - 3}</span>}
               {kinds.slice(0, 2).map((k) => <SourceBadge key={k.name} kind={k} className="ml-0.5" />)}
+              {lines?.does && <span className="min-w-0 truncate text-xs text-muted">{lines.does}</span>}
+            </span>
+          )}
+          {lines?.where && (
+            <span className="flex min-w-0 items-center gap-1 text-xs text-muted">
+              <MapPin size={12} className="shrink-0" style={{ color: wordColor(s.color) }} aria-label="Where to get it" />
+              <span className="min-w-0 truncate">{lines.where}</span>
             </span>
           )}
         </span>
@@ -488,6 +501,20 @@ export function DetailRow({ e, among, s, cols, sort, onFilterSymbol }: { e: Entr
       {open && <Opened e={e} among={among} s={s} syms={syms} onFilterSymbol={onFilterSymbol} />}
     </li>
   );
+}
+
+/** A plain row's lines (an item without numbers): its Type when its section isn't that Type, the first line of what it
+ *  does, and the places it's got from (kinds of source show as badges already, so only their places here). */
+function plainLines(e: Entry, s: Shared, section: string) {
+  const typeKey = s.catKey ?? s.block.filters?.[0];
+  const type = typeKey ? e.categories[typeKey]?.trim() : undefined;
+  const does = shownFields(s.block).filter((f) => f.kind === 'longtext' && !f.spoiler && f.key !== s.srcField?.key)
+    .map((f) => valueOf(e, f).text).find(Boolean)?.split('\n')[0];
+  // Where to get it: the list with kinds of source, else any list called that (OoT's has no kinds).
+  const whereField = s.srcField ?? shownFields(s.block).find((f) => f.kind === 'list' && !f.spoiler && /\bwhere\b/i.test(`${f.key} ${f.label}`));
+  const where = whereField ? (valueOf(e, whereField).text ?? '').split('\n').map((l) => sourceLine(l, s.kinds).text).filter(Boolean)
+    .map((t) => listItems(t)[0]?.name ?? t).join(', ') : '';
+  return { type: type && type !== section ? type : undefined, does, where };
 }
 
 /** A row opened in place. */
@@ -562,45 +589,6 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
           Full card<ChevronRight size={14} aria-hidden="true" />
         </button>
       </div>
-    </div>
-  );
-}
-
-/** A simple section: a grid of icon and name that scrolls down, with A to Z letters at its edge when long. */
-function Grid({ list, s, letters }: { list: Entry[]; s: Shared; letters: boolean }) {
-  const grid = useRef<HTMLUListElement>(null);
-  const firsts = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const e of list) { const l = azLetter(e.name); if (!m.has(l)) m.set(l, e.id); }
-    return m;
-  }, [list]);
-  const go = (l: string) => {
-    const id = firsts.get(l);
-    const el = id ? grid.current?.querySelector<HTMLElement>(`[data-item="${CSS.escape(id)}"]`) : null;
-    if (!el) return;
-    const top = parseFloat(getComputedStyle(grid.current!).getPropertyValue('--items-top')) || 56;
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - top - 52 - 56, behavior: 'smooth' });
-  };
-  return (
-    <div className="flex gap-1 pb-3">
-      <ul ref={grid} className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5">
-        {list.map((e) => (
-          <li key={e.id} data-item={e.id} className="min-w-0">
-            <button type="button" onClick={() => s.onOpen(e)} className="grid h-full w-full content-start justify-items-center gap-1 rounded-xl bg-card-2/70 px-1 py-2 text-center hover:bg-card-2 hover:ring-1 hover:ring-line">
-              <Glyph e={e} block={s.block} color={s.color} px={30} />
-              <span className="line-clamp-2 w-full text-[11px] font-bold leading-tight">{s.ticks.has(gotKey(s.block, e)) && <span className="mr-0.5 inline-block align-[-2px]"><GotMark size={11} /></span>}{e.name}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {letters && (
-        <nav aria-label="Jump to a letter" className="sticky flex h-max shrink-0 flex-col items-center text-[10px] font-bold leading-none" style={{ top: `calc(var(--items-top) + ${CHIPS_H} + 3.25rem)` }}>
-          {[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => (
-            <button key={l} type="button" onClick={() => go(l)} disabled={!firsts.has(l)} aria-label={`Jump to ${l}`}
-              className="px-1.5 py-[2px] disabled:opacity-30" style={firsts.has(l) ? { color: wordColor(s.color) } : undefined}>{l}</button>
-          ))}
-        </nav>
-      )}
     </div>
   );
 }
