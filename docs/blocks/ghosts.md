@@ -66,8 +66,10 @@ Every entry card in the app: the pop-up card (`EntryPanel`, the generic layout f
   dot, bar, Next, swipe both ways, close at the same scroll spot, Back), none on another, a removal on a Foe
   ("Removed", Escape), a guide's tip; and no per-card drafts request.
 
-## Open
+## Checked on live data (2026-12-20)
 
-- Seen on the live data (2026-12-20): four fixes to Items (Roca, Almamet, Agave, Solgi) leave out the entry's
-  Symbols, so their ghosts show Symbols "Removed". The Workshop shows the same. Worth checking whether the entry
-  form drops a symbols field when sending.
+Four fixes to Items (Roca, Almamet, Agave, Solgi) show Symbols "Removed". That's right, not a bug: the 2026-12-15
+symbols fill (`20261215000000_item_symbols.sql`, "filled in from its own words") tagged these trade materials Poison
+only because their "Used for" mentions a Poisonhunt or Poisonbane Gem, and each fix unticks exactly that tag. The
+entry form keeps a symbols field unless it's tapped, and won't send a fix that changes nothing. The same fill also
+tagged Angela Poison from "the combat art Poison Burial": worth a look in the game.
