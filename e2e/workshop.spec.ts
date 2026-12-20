@@ -5,7 +5,8 @@ import { watch, shoot } from './helpers';
 
 test('the fix form opens from a "Needs ..." prompt', async ({ page }) => {
   const errors = watch(page);
-  await page.goto('/g/fortunes-weave/workshop');
+  // The Workshop opens on Drafts while any wait for votes (live data has some), so ask for the entries.
+  await page.goto('/g/fortunes-weave/workshop?tab=app');
   // Any entry that still needs something (Anatolia: "Needs How to recruit").
   const needy = page.locator('button[aria-label^="Fix "][aria-label*=": needs "]').first();
   await expect(needy).toBeAttached();
@@ -20,7 +21,7 @@ test('the fix form opens from a "Needs ..." prompt', async ({ page }) => {
 
 test('a picture\'s framing is kept, and survives a reload', async ({ page }) => {
   const errors = watch(page);
-  await page.goto('/g/fortunes-weave/workshop');
+  await page.goto('/g/fortunes-weave/workshop?tab=app');
   // A class with a picture (Diviner's full-body sprite was cut off by the shape: docs/workshop.md).
   const row = page.locator('button[aria-label^="Fix Diviner"]');
   await expect(row).toBeAttached();
@@ -43,7 +44,8 @@ test('a picture\'s framing is kept, and survives a reload', async ({ page }) => 
 
   // Kept on this device as an unsent Draft (signing in comes at submit): it comes back after a reload.
   await page.reload();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('[data-unsent]')).toContainText('You have unsent work on Diviner');
+  await page.locator('[data-unsent]').getByRole('button', { name: 'Resume' }).click();
   await expect(page.locator('#entry-form .piece-frame img').first()).toHaveAttribute('style', style!);
   expect(errors, 'console errors while framing').toEqual([]);
 });
@@ -85,6 +87,45 @@ test('signing in to send opens a sheet over the form, and what was written stays
   await expect(box).toHaveValue('Hits hard up close.');
   expect(page.url()).not.toContain('/signin');
   expect(errors, 'console errors signing in from the fix sheet').toEqual([]);
+});
+
+// Unsent work is kept per entry (Build 10): a second fix never overwrites the first, and each sheet names the other.
+test('two unsent fixes on two entries both survive a reload, and the fix sheet shows the other one', async ({ page }) => {
+  const errors = watch(page);
+  const sheet = (name: string) => page.getByRole('dialog', { name: `Fix ${name}` });
+  const typed = () => page.$$eval('#entry-form textarea', (els) => els.map((e) => (e as HTMLTextAreaElement).value));
+  for (const [id, name, text] of [['gladiator', 'Gladiator', 'Hits hard up close.'], ['diviner', 'Diviner', 'Reads the stars.']]) {
+    await page.goto(`/g/fortunes-weave/classes?e=classes.${id}`);
+    const fix = page.getByRole('link', { name: 'Suggest a fix' });
+    await fix.scrollIntoViewIfNeeded();
+    await fix.click();
+    await page.getByRole('group', { name: "What's wrong?" }).getByRole('button', { name: 'Description' }).click();
+    await page.locator('#fix-focus textarea').fill(text);
+    await sheet(name).getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Keep for later' }).click();
+    await expect(page.locator('#entry-form')).toHaveCount(0);
+  }
+  await page.reload();
+
+  // Gladiator's fix comes back on Gladiator, and the sheet says Diviner has some too.
+  await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
+  await page.getByRole('link', { name: 'Suggest a fix' }).click();
+  await expect(sheet('Gladiator').locator('#entry-form')).toBeVisible();
+  await expect.poll(typed).toContain('Hits hard up close.');
+  const other = sheet('Gladiator').locator('[data-unsent-other]');
+  await expect(other).toHaveText(/You have unsent work on Diviner/);
+  await shoot(page, 'unsent-other');
+  // Resume opens Diviner's card in the app with its fix open, and that sheet names Gladiator.
+  await other.getByRole('button', { name: 'Resume' }).click();
+  await expect(sheet('Diviner').locator('#entry-form')).toBeVisible();
+  expect(page.url()).not.toContain('/workshop');
+  await expect.poll(typed).toContain('Reads the stars.');
+  await expect(sheet('Diviner').locator('[data-unsent-other]')).toHaveText(/You have unsent work on Gladiator/);
+
+  // The Workshop lists both.
+  await page.goto('/g/fortunes-weave/workshop');
+  await expect(page.locator('[data-unsent]')).toHaveCount(2);
+  expect(errors, 'console errors keeping two fixes').toEqual([]);
 });
 
 // The three everyday jobs, as a first-time builder does them (taps counted in docs/workshop.md, "Simpler Workshop").

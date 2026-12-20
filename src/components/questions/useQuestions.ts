@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
+import { deviceDraft } from '@/lib/device-draft';
 import { missingTable, plainError, QUESTION_COLUMNS, toQuestion, type AnswerPlace, type Question } from '@/lib/questions';
 
 // A game's questions (docs/blocks/questions.md), kept live: asking, "me too", answering by
@@ -26,15 +27,12 @@ function toLive(r: Row): LiveQuestion {
 
 /** What a player typed before signing in, kept on this device so nothing is lost. */
 export interface UnsentQuestion { body: string; pageKey: string; spoiler: boolean }
-const unsentKey = (gameId: string) => `village:${gameId}:unsent-question`;
+const unsentQuestion = (gameId: string) => deviceDraft<UnsentQuestion>({ game: gameId, kind: 'question' });
 export function readUnsentQuestion(gameId: string): UnsentQuestion | null {
-  try { return JSON.parse(localStorage.getItem(unsentKey(gameId)) ?? 'null'); } catch { return null; }
+  return unsentQuestion(gameId).read();
 }
 export function saveUnsentQuestion(gameId: string, q: UnsentQuestion | null) {
-  try {
-    if (q && q.body.trim()) localStorage.setItem(unsentKey(gameId), JSON.stringify(q));
-    else localStorage.removeItem(unsentKey(gameId));
-  } catch { /* storage unavailable */ }
+  unsentQuestion(gameId).save(q && q.body.trim() ? q : null);
 }
 
 export function useQuestions(gameId: string, meId: string | null | undefined) {

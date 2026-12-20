@@ -22,6 +22,7 @@ import { ChangeList } from './EntryForm';
 import { changesBetween } from './changes';
 import { useWide } from './split';
 import type { BatchData } from './useBatches';
+import { deviceDraft } from '@/lib/device-draft';
 
 // "Paste from a sheet" (docs/blocks/spreadsheets.md, level 2): paste rows copied from Excel or
 // Google Sheets, or upload a CSV or .xlsx; check which column is which field; see what's new, what
@@ -32,10 +33,9 @@ const input = 'w-full rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line outline-n
 
 /** What's kept on this device by "Save draft", per Block. */
 interface Kept { text: string; source: string; link: string }
-const keptKey = (gameId: string, blockId: string) => `village:paste-draft:${gameId}:${blockId}`;
-const pickKey = (gameId: string, blockId: string) => `village:paste-columns:${gameId}:${blockId}`;
-const readJson = <T,>(key: string): T | null => { try { const v = localStorage.getItem(key); return v ? (JSON.parse(v) as T) : null; } catch { return null; } };
-const writeJson = (key: string, v: unknown) => { try { if (v == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)); } catch { /* storage blocked */ } };
+const keptDraft = (gameId: string, blockId: string) => deviceDraft<Kept>({ game: gameId, kind: 'paste', block: blockId });
+/** Which column went to which field last time, kept for good (device-draft.ts). */
+const pickDraft = (gameId: string, blockId: string) => deviceDraft<Record<string, string>>({ game: gameId, kind: 'paste-columns', block: blockId });
 
 /** Hands the player a file the browser's way. */
 function save(data: BlobPart, type: string, name: string) {
@@ -67,7 +67,7 @@ export function PasteSheet({ gameId, block, routes, me, data, onClose, onSent }:
 
   // What "Save draft" kept last time on this device comes back.
   useEffect(() => {
-    const k = readJson<Kept>(keptKey(gameId, block.id));
+    const k = keptDraft(gameId, block.id).read();
     if (!k) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading device storage after hydration
     setText(k.text); setSource(k.source); setLink(k.link);
@@ -77,7 +77,7 @@ export function PasteSheet({ gameId, block, routes, me, data, onClose, onSent }:
   const cols = useMemo(() => pasteColumns(block, sheetOpts), [block, sheetOpts]);
   const table = useMemo(() => (book ? book.sheets[book.at]?.rows ?? [] : text.trim() ? readTable(text) : []), [book, text]);
   const headers = useMemo(() => table[0] ?? [], [table]);
-  const guessed = useMemo(() => guessColumns(headers, cols, readJson<Record<string, string>>(pickKey(gameId, block.id)) ?? {}), [headers, cols, gameId, block.id]);
+  const guessed = useMemo(() => guessColumns(headers, cols, pickDraft(gameId, block.id).read() ?? {}), [headers, cols, gameId, block.id]);
   // The builder's own choices, until the headers change.
   const chosen = picks && picks.length === headers.length ? picks : guessed;
   const rows = useMemo(() => (table.length > 1 ? matchRows(block, cols, table, chosen) : []), [block, cols, table, chosen]);
@@ -134,14 +134,14 @@ export function PasteSheet({ gameId, block, routes, me, data, onClose, onSent }:
     if (!ready || busy) return;
     setBusy(true); setNote('');
     // Columns chosen this time are remembered for this Block, so next week's paste needs no matching.
-    writeJson(pickKey(gameId, block.id), { ...readJson<Record<string, string>>(pickKey(gameId, block.id)), ...rememberColumns(headers, chosen) });
+    pickDraft(gameId, block.id).save({ ...pickDraft(gameId, block.id).read(), ...rememberColumns(headers, chosen) });
     const res = await data.send({
       blockKey: block.id, title: batchTitle(sending.map((x) => x.r), source), source: fullSource,
       rows: sending.map(({ r }) => ({ content: r.content, card: r.entry?.ref?.card, revision: r.entry?.ref?.revision, source: r.content.source })),
     });
     setBusy(false);
     if (res.error) { setNote(res.error); return; }
-    writeJson(keptKey(gameId, block.id), null);
+    keptDraft(gameId, block.id).clear();
     onSent(res.id!);
   };
 
@@ -322,8 +322,8 @@ export function PasteSheet({ gameId, block, routes, me, data, onClose, onSent }:
       note={note ? <p role="status" className="text-berry">{note}</p> : ready ? <p className="flex items-center gap-1.5 text-muted"><Check size={14} aria-hidden="true" />One batch of Drafts. Nothing changes in the app until it’s reviewed and published.</p> : undefined}
       onClose={onClose}
       dirty={Boolean(text.trim() || book)}
-      onSaveDraft={() => { if (!book) writeJson(keptKey(gameId, block.id), { text, source, link } satisfies Kept); onClose(); }}
-      onDiscard={() => { writeJson(keptKey(gameId, block.id), null); onClose(); }}
+      onSaveDraft={() => { if (!book) keptDraft(gameId, block.id).save({ text, source, link }); onClose(); }}
+      onDiscard={() => { keptDraft(gameId, block.id).clear(); onClose(); }}
       draftHint={book ? 'An uploaded file isn’t kept: choose it again next time. Discard closes without sending.' : 'Keep for later keeps what you pasted on this device, ready the next time you open this. Discard throws it away.'}
       tint={block.page.tint}
       editor={editor}

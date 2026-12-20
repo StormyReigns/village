@@ -10,6 +10,7 @@ import type { EntryContent } from '@/data/pages';
 import { appChanged, gamesChanged } from '@/app/actions';
 import type { DraftStats } from '@/lib/standouts';
 import { toPoll, type Poll, type PollVote } from '@/lib/polls';
+import { newestRows, reviewDrafts, type Query } from '@/lib/review-load';
 
 // Everything the Workshop reads and writes: chat, Drafts, votes, views, reports and
 // moderator actions, kept live with Supabase Realtime. Row-level security in the
@@ -218,7 +219,10 @@ export async function sendDraft(gameId: string, meId: string | null | undefined,
     })
     .select('id').single();
   if (error) return { error: plainError(error.message) };
-  await db.from('draft_credits').insert({ draft_id: data.id, profile_id: meId, role: 'author' });
+  // The Draft is sent either way: credit comes from its author, and this row only names it. A failure here is
+  // never shown as a failed send (that would invite a second copy), but it's reported, not lost.
+  const credit = await db.from('draft_credits').insert({ draft_id: data.id, profile_id: meId, role: 'author' });
+  if (credit.error && credit.error.code !== '23505') console.warn('Draft credit not saved:', credit.error.message);
   return { id: data.id };
 }
 
@@ -380,11 +384,12 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (!db) return;
     // Rows of a pasted batch show inside their batch's card (useBatches), not one by one here.
     let batches = true;
-    const drafts = (columns: string) => {
-      let q = db.from('drafts').select(columns).eq('game_id', gameId).order('created_at', { ascending: false }).limit(200);
+    // Every open Draft, whatever its age, and the newest 200 decided ones (review-load.ts).
+    const drafts = (columns: string) => reviewDrafts<Row>(() => {
+      let q = db.from('drafts').select(columns).eq('game_id', gameId);
       if (batches) q = q.is('batch_id', null);
-      return mod ? q : q.neq('status', 'removed');
-    };
+      return (mod ? q : q.neq('status', 'removed')) as unknown as Query<Row>;
+    });
     // Before the Questions SQL is run Drafts have no question_id or reply: read without them.
     // Before the batches SQL is run they have no batch_id either.
     // Before the removals SQL is run they have no action (every Draft is an edit).
@@ -401,7 +406,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       meId ? db.from('draft_votes').select('draft_id, value').eq('voter_id', meId) : Promise.resolve({ data: [] as Row[] }),
     ]);
     if (d.error) throw d.error;
-    let rows = (d.data ?? []) as unknown as Row[];
+    let rows = d.data ?? [];
     const w = wantRef.current;
     if (w && !rows.some((r) => r.id === w)) {
       // A row of a pasted batch shows inside its batch, so it's left out here too.
@@ -494,9 +499,10 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   const loadPollVotes = useCallback(async () => {
     const db = browserClient();
     if (!db) return;
-    const { data, error } = await db.from('chat_poll_votes')
-      .select('message_id, choice, profile_id, profile:profiles!chat_poll_votes_profile_id_fkey(username, display_name)')
-      .eq('game_id', gameId).order('voted_at').limit(5000);
+    // The newest 5000, so a big game drops its oldest votes, not its newest (review-load.ts).
+    const { data, error } = await newestRows<Row>(() => db.from('chat_poll_votes')
+      .select('message_id, choice, profile_id, voted_at, profile:profiles!chat_poll_votes_profile_id_fkey(username, display_name)')
+      .eq('game_id', gameId) as unknown as Query<Row>, 'voted_at', ['message_id', 'profile_id']);
     if (error) return;
     const next = new Map<number, PollVote[]>();
     for (const r of (data ?? []) as Row[]) {
@@ -510,9 +516,10 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   const loadReactions = useCallback(async () => {
     const db = browserClient();
     if (!db) return;
-    const { data, error } = await db.from('chat_reactions')
+    // The newest 5000, so a big game drops its oldest reactions, not its newest (review-load.ts).
+    const { data, error } = await newestRows<Row>(() => db.from('chat_reactions')
       .select('message_id, emoji, profile_id, created_at, profile:profiles!chat_reactions_profile_id_fkey(username, display_name)')
-      .eq('game_id', gameId).order('created_at').limit(5000);
+      .eq('game_id', gameId) as unknown as Query<Row>, 'created_at', ['message_id', 'profile_id', 'emoji']);
     if (error) return;
     const next = new Map<number, Reaction[]>();
     for (const r of (data ?? []) as Row[]) {
@@ -662,11 +669,15 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     return error ? plainError(error.message) : null;
   }, [meId, loadDrafts, practicing, drafts, practiceKey]);
 
-  /** Counts you as a viewer of a Draft (once a day). Standouts divides votes by viewers. */
-  const view = useCallback(async (draftId: string) => {
+  /** Counts you as a viewer of a Draft (once a day). Standouts divides votes by viewers. Returns an error in
+   *  plain words, or null. Opening a Draft never waits on it, so a failure is reported, not shown. */
+  const view = useCallback(async (draftId: string): Promise<string | null> => {
     const db = browserClient();
-    if (!db || !meId) return;
-    await db.from('draft_views').upsert({ draft_id: draftId, viewer_key: meId }, { onConflict: 'draft_id,viewer_key,day', ignoreDuplicates: true });
+    if (!db || !meId) return null;
+    const { error } = await db.from('draft_views').upsert({ draft_id: draftId, viewer_key: meId }, { onConflict: 'draft_id,viewer_key,day', ignoreDuplicates: true });
+    if (!error) return null;
+    console.warn('Draft view not counted:', error.message);
+    return plainError(error.message);
   }, [meId]);
 
   /** Adds your reaction to a message, or takes it back if it's already there. */

@@ -65,7 +65,7 @@ import { sharePath } from '@/data/pages/links';
 import { changesBetween } from './changes';
 import { useMergePlan } from './useMergePlan';
 import { joinWords, partWords } from '@/lib/merge';
-import { clearUnsent, readUnsent, saveUnsent, type Unsent } from './unsent';
+import { clearUnsent, listUnsent, saveUnsent, type Unsent } from './unsent';
 import { QuestionsTab } from './Questions';
 import { useQuestions } from '@/components/questions/useQuestions';
 import { DiscordCard } from '@/components/discord/DiscordCard';
@@ -180,19 +180,24 @@ export function Workshop({ game, pages, routes }: {
     // Close it even where animations don't run (a background tab, some battery savers).
     setTimeout(done, 750);
   };
-  // A Draft written but not sent (say, before signing in) waits on this device.
-  const [unsent, setUnsent] = useState<Unsent | null>(null);
+  // Drafts written but not sent (say, before signing in) wait on this device, one per entry (unsent.ts).
+  const [unsent, setUnsent] = useState<Unsent[]>([]);
   const [restore, setRestore] = useState<Unsent | null>(null);
-  const resumeUnsent = () => {
-    const u = readUnsent(game.id);
+  const [allUnsent, setAllUnsent] = useState(false);
+  // Counts each resume, so the form starts over from the work being resumed.
+  const [formRun, setFormRun] = useState(0);
+  /** Opens unsent work: the one given, or (back from signing in) the newest. */
+  const resumeUnsent = (pick?: Unsent) => {
+    const u = pick ?? listUnsent(game.id).find((x) => blocks.some((b) => b.id === x.blockId));
     if (!u || !blocks.some((b) => b.id === u.blockId)) return;
     setRestore(u);
+    setFormRun((n) => n + 1);
     setForm({ blockId: u.blockId, entryId: u.entryId, question: u.question });
     setChip(blocks.find((b) => b.id === u.blockId)!.page.id);
   };
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading device storage after hydration
-    setUnsent(readUnsent(game.id));
+    setUnsent(listUnsent(game.id));
     if (new URLSearchParams(window.location.search).get('resume')) resumeUnsent();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the Workshop opens
   }, [game.id]);
@@ -279,7 +284,7 @@ export function Workshop({ game, pages, routes }: {
     if (!discarded) return;
     saveUnsent(game.id, discarded);
     setDiscarded(null);
-    resumeUnsent();
+    resumeUnsent(discarded);
   };
 
   const closePaste = () => {
@@ -292,7 +297,7 @@ export function Workshop({ game, pages, routes }: {
   const closeForm = () => {
     setForm(null);
     setRestore(null);
-    setUnsent(readUnsent(game.id));
+    setUnsent(listUnsent(game.id));
     // Drop ?fix= and ?add= so a refresh doesn't reopen the form.
     const url = new URL(window.location.href);
     url.searchParams.delete('fix');
@@ -638,17 +643,15 @@ export function Workshop({ game, pages, routes }: {
                   onAdded={(pageId) => { setAdding(null); setChip(pageId); setTab('app'); }}
                   onSubmitted={(draftId, pageId) => { setAdding(null); setChip(pageId ?? 'all'); setTab('drafts'); setDetail(draftId); }} />
               ) : editing === 'form' ? (
-                <EntryForm gameId={game.id} pages={pages} routes={routes} start={form!} restore={restore} me={me} postDraft={live.postDraft}
-                  onClose={closeForm}
+                <EntryForm key={`${form!.blockId}.${form!.entryId ?? ''}.${formRun}`} gameId={game.id} pages={pages} routes={routes} start={form!} restore={restore} me={me} postDraft={live.postDraft}
+                  onClose={closeForm} onResume={resumeUnsent}
                   onPosted={(p) => {
                     closeForm();
                     setChip(p.pageId);
                     setPosted(p);
                   }}
-                  onDiscard={() => {
+                  onDiscard={(copy) => {
                     // Keep a copy for Undo; it's gone for good once the note is closed.
-                    const copy = readUnsent(game.id);
-                    clearUnsent(game.id);
                     closeForm();
                     if (copy) setDiscarded(copy);
                   }} />
@@ -836,15 +839,24 @@ export function Workshop({ game, pages, routes }: {
                   </p>
                 )}
 
-                {unsent && !form && (
-                  <div role="status" className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-sun-soft px-3 py-2 text-sm">
-                    <span className="min-w-0 flex-1">
-                      <span className="font-bold">Unsent:</span> {unsent.content.name.trim() || 'Untitled'}
-                      <span className="text-muted"> · {placeOf(unsent.blockId)?.title ?? 'a Block'}</span>
-                    </span>
-                    <button onClick={resumeUnsent} className="btn-primary rounded-full px-3 py-1 text-xs font-bold">Continue</button>
-                    <button onClick={() => { clearUnsent(game.id); setUnsent(null); }} className="rounded-full px-2 py-1 text-xs font-bold text-muted hover:text-ink">Discard</button>
-                  </div>
+                {!form && unsent.filter((u) => placeOf(u.blockId)).slice(0, allUnsent ? undefined : 3).map((u) => {
+                  const place = placeOf(u.blockId)!;
+                  const what = (u.entryId && place.entries.find((e) => e.id === u.entryId)?.name) || u.content.name.trim() || `something new in ${place.title}`;
+                  return (
+                    <div key={`${u.blockId}.${u.entryId ?? ''}`} role="status" data-unsent className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-sun-soft px-3 py-2 text-sm">
+                      <span className="min-w-0 flex-1">
+                        You have unsent work on <span className="font-bold">{what}</span>
+                        <span className="text-muted"> · {place.title}</span>
+                      </span>
+                      <button onClick={() => resumeUnsent(u)} className="btn-primary rounded-full px-3 py-1 text-xs font-bold">Resume</button>
+                      <button onClick={() => { clearUnsent(game.id, u.blockId, u.entryId); setUnsent(listUnsent(game.id)); setDiscarded(u); }} className="rounded-full px-2 py-1 text-xs font-bold text-muted hover:text-ink">Discard</button>
+                    </div>
+                  );
+                })}
+                {!form && !allUnsent && unsent.filter((u) => placeOf(u.blockId)).length > 3 && (
+                  <button type="button" onClick={() => setAllUnsent(true)} className="mt-1 px-3 text-xs font-bold text-muted hover:text-ink">
+                    And {unsent.filter((u) => placeOf(u.blockId)).length - 3} more
+                  </button>
                 )}
                 {view === 'drafts' ? (
                   live.state === 'loading' ? (

@@ -5,6 +5,7 @@ import type { Entry } from '@/data/pages';
 import { browserClient } from '@/lib/supabase/browser';
 import { tierVersion } from '@/lib/share-version';
 import { useVillager } from '@/components/useVillager';
+import { deviceDraft } from '@/lib/device-draft';
 import { EMPTY_LIST, countsByCard, fromPlacements, placedCount, readList, tidy, toPieces, type Counts, type MyList, type Tier } from '@/lib/tiers';
 
 // One Tier list Block's data (docs/blocks/tier-lists.md): the community's counts and your lists.
@@ -41,7 +42,8 @@ export function sameList(a: MyList, b: MyList, tiers: Tier[]) {
   return norm(a) === norm(b);
 }
 
-const deviceKey = (gameId: string, block: string) => `village:${gameId}:tiers:${block}`;
+/** Your main list on this device, kept for good (device-draft.ts): signed out, it's the only copy. */
+const deviceList = (gameId: string, block: string) => deviceDraft<unknown>({ game: gameId, kind: 'tiers', block });
 
 export function useTierList(gameId: string, blockKey: string, entries: Entry[], tiers: Tier[]) {
   const me = useVillager();
@@ -86,10 +88,9 @@ export function useTierList(gameId: string, blockKey: string, entries: Entry[], 
 
   // Your main list on this device, read once after the page loads.
   useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading device storage after hydration
-      setMain(tidy(readList(localStorage.getItem(deviceKey(gameId, blockKey))), ids, tiers));
-    } catch { /* storage unavailable */ }
+    const kept = deviceList(gameId, blockKey).read();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading device storage after hydration
+    setMain(tidy(readList(kept == null ? null : JSON.stringify(kept)), ids, tiers));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tiers by their keys
   }, [gameId, blockKey, ids, tiersKey]);
 
@@ -144,7 +145,7 @@ export function useTierList(gameId: string, blockKey: string, entries: Entry[], 
       if (mainRow) setMainId(mainRow.id as string);
       if (placedCount(saved)) {
         setMain(saved);
-        try { localStorage.setItem(deviceKey(gameId, blockKey), JSON.stringify(saved)); } catch { /* storage unavailable */ }
+        deviceList(gameId, blockKey).save(saved);
         setSave('saved');
       } else if (placedCount(latest.current.main)) {
         push('main', latest.current.main);
@@ -162,7 +163,7 @@ export function useTierList(gameId: string, blockKey: string, entries: Entry[], 
     if (key === 'main') {
       setMain(next);
       latest.current = { ...latest.current, main: next };
-      try { localStorage.setItem(deviceKey(gameId, blockKey), JSON.stringify(next)); } catch { /* storage unavailable */ }
+      deviceList(gameId, blockKey).save(next);
     } else {
       setUniques((us) => {
         const updated = us.map((u) => (u.id === key ? { ...u, list: next } : u));

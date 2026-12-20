@@ -23,7 +23,7 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
   const [sent, setSent] = useState(false);
   // The sheet is a step in the browser's history, like an open entry (useOpenEntry) and Just built: the phone's
   // swipe-back or the browser's Back closes it, and closing it steps back. What was written is kept as it's typed
-  // (unsent.ts), so Back loses nothing.
+  // (unsent.ts, one per entry), so Back loses nothing.
   const pushed = useRef(false);
   const open = useCallback((part = '') => {
     setSent(false);
@@ -48,8 +48,7 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
   useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get('resume') !== '1') return;
-    const u = readUnsent(gameId);
-    if (!u || u.blockId !== blockId || u.entryId !== entryId) return;
+    if (!readUnsent(gameId, blockId, entryId)) return;
     url.searchParams.delete('resume');
     window.history.replaceState(window.history.state, '', url);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the URL after hydration

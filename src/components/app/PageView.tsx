@@ -96,13 +96,17 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
 }) {
   const textLinks = useMemo(() => ({ names: links, terms: GLOSSARY[game.id] ?? {}, gameDates: IN_GAME_DATES.has(game.id) }), [links, game.id]);
   // Arriving from a share link: open that entry (or bring that Block into view), then show
-  // the usual Page address so the panel's arrows, close and Back work as normal.
+  // the usual Page address so the panel's arrows, close and Back work as normal. "resume" is kept: back from signing
+  // in, or Resume on unsent work, it reopens the fix sheet on that card (useFixSheet), and the proxy sends ?e= links
+  // here with it (it used to be dropped, so the sheet never reopened).
   useEffect(() => {
     if (!openOnLoad && !scrollTo) return;
     const base = `/g/${game.id}/${page.id}`;
-    if (openOnLoad) window.history.replaceState({}, '', `${base}?e=${openOnLoad}`);
+    const resume = new URLSearchParams(window.location.search).get('resume');
+    const rest = new URLSearchParams(resume ? { resume } : {});
+    if (openOnLoad) window.history.replaceState({}, '', `${base}?e=${openOnLoad}${rest.size ? `&${rest}` : ''}`);
     else {
-      window.history.replaceState({}, '', `${base}#${scrollTo}`);
+      window.history.replaceState({}, '', `${base}${rest.size ? `?${rest}` : ''}#${scrollTo}`);
       document.getElementById(scrollTo!)?.scrollIntoView({ block: 'start' });
     }
   }, [openOnLoad, scrollTo, game.id, page.id]);

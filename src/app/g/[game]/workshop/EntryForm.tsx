@@ -1,7 +1,7 @@
 'use client';
 
 import { useGameSymbols } from '@/components/GameSymbol';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { cleanFrame } from '@/lib/framing';
 import { CircleHelp, Plus, Search, Trash2 } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page, Route, Section } from '@/data/pages';
@@ -23,7 +23,7 @@ import { CharacterInputs } from './CharacterInputs';
 import { useWide } from './split';
 import { EditorShell } from './EditorShell';
 import { changesBetween } from './changes';
-import { clearUnsent, hasWriting, saveUnsent, type Unsent } from './unsent';
+import { clearUnsent, hasWriting, listUnsent, readUnsent, saveUnsent, type Unsent } from './unsent';
 import { uploadPicture, type NewDraft } from './useWorkshop';
 import { PictureInput } from './PictureInput';
 import { MapSpotInput } from '@/components/world/MapSpotInput';
@@ -134,14 +134,35 @@ export const SEEN = 'I saw it in my game';
 
 const input = 'w-full rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-sky';
 
-export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft, onClose, onPosted, onDiscard, floating = false, signInNext }: {
-  gameId: string; pages: Page[]; routes: RouteOption[]; start: FormStart; restore?: Unsent | null; me: Villager | null | undefined;
-  postDraft: (d: NewDraft) => Promise<{ error?: string; id?: string }>; onClose: () => void; onPosted: (p: Posted) => void; onDiscard: () => void;
+type EntryFormProps = {
+  gameId: string; pages: Page[]; routes: RouteOption[]; start: FormStart;
+  /** Unsent work to start from. Without it, the form picks up what was left unsent for this same entry. */
+  restore?: Unsent | null; me: Villager | null | undefined;
+  postDraft: (d: NewDraft) => Promise<{ error?: string; id?: string }>; onClose: () => void; onPosted: (p: Posted) => void;
+  /** After Discard: what was thrown away, for Undo. */
+  onDiscard: (thrown: Unsent | null) => void;
+  /** "You have unsent work on X": Resume opens that one. */
+  onResume?: (u: Unsent) => void;
   /** The fix sheet over the app (FixSheet): a sheet on its own layer, and a fix starts with "What's wrong?". */
   floating?: boolean;
   /** Where signing in comes back to, when that isn't this page. */
   signInNext?: string;
-}) {
+};
+
+const noSubscribe = () => () => {};
+
+/** Unsent work lives on the device, so the form is drawn only in the browser (never in a server render that
+ *  would then disagree with it). */
+export function EntryForm(props: EntryFormProps) {
+  const client = useSyncExternalStore(noSubscribe, () => true, () => false);
+  return client ? <EntryFormIn {...props} /> : null;
+}
+
+function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDraft, onClose, onPosted, onDiscard: discarded, onResume, floating = false, signInNext }: EntryFormProps) {
+  // What was written for this same entry and left unsent comes back.
+  const [restore] = useState(() => given ?? readUnsent(gameId, start.blockId, start.entryId));
+  // Unsent work on other entries, for "You have unsent work on X".
+  const [unsentList] = useState(() => (onResume ? listUnsent(gameId) : []));
   // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
   const gameSymbols = useGameSymbols();
   // A Planner holds players' plans, not entries, so there's nothing to add to it.
@@ -220,8 +241,17 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
     const worth = fixing
       ? Boolean(ownSource) || JSON.stringify(clean(content)) !== JSON.stringify(clean(contentOf(fixing)))
       : hasWriting(content, ownSource);
+    // Kept per entry (unsent.ts): picking another entry in the form leaves this one's work kept, not overwritten.
     if (worth) saveUnsent(gameId, { blockId, entryId: fixing?.id, content, source, ...(question ? { question, reply } : {}) });
   }, [gameId, blockId, fixing, content, source, ownSource, question, reply]);
+  /** Throws away what was written for this entry, and hands it over for Undo. */
+  const onDiscard = () => {
+    const thrown = readUnsent(gameId, blockId, fixing?.id);
+    clearUnsent(gameId, blockId, fixing?.id);
+    discarded(thrown);
+  };
+  // Other entries with unsent work (not this one), newest first, on Blocks this game still has.
+  const others = unsentList.filter((u) => !(u.blockId === blockId && u.entryId === fixing?.id) && blocks.some((b) => b.id === u.blockId)).slice(0, 3);
   const [find, setFind] = useState('');
   const wide = useWide();
   const [note, setNote] = useState('');
@@ -350,7 +380,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
       if (failed.length) window.alert(`Your change was sent, but the link fixes for ${failed.join(', ')} weren't. Fix those by hand.`);
     }
     if (res.error) setNote(res.error);
-    else { clearUnsent(gameId); onPosted({ pageId: page.id, blockId: block.id, entryId: fixing?.id, draftId: res.id, name: cleaned.name }); }
+    else { clearUnsent(gameId, block.id, fixing?.id); onPosted({ pageId: page.id, blockId: block.id, entryId: fixing?.id, draftId: res.id, name: cleaned.name }); }
   };
 
   // A removal is a Draft too: others vote, a moderator decides. Its reason travels as the source.
@@ -364,7 +394,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
     });
     setBusy(false);
     if (res.error) setRemoveNote(res.error);
-    else { clearUnsent(gameId); onPosted({ pageId: page.id, blockId: block.id, entryId: fixing.id, draftId: res.id, name: fixing.name, removal: true }); }
+    else { clearUnsent(gameId, block.id, fixing.id); onPosted({ pageId: page.id, blockId: block.id, entryId: fixing.id, draftId: res.id, name: fixing.name, removal: true }); }
   };
 
   const found = find.trim() ? rank(block.entries, find, entryText).slice(0, 6) : [];
@@ -381,6 +411,16 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   // phone the preview below keeps its room.
   const intro = (
     <>
+        {onResume && others.map((u) => {
+          const b = blocks.find((x) => x.id === u.blockId)!;
+          const what = u.entryId ? b.entries.find((e) => e.id === u.entryId)?.name ?? u.content.name : u.content.name.trim() || `something new in ${b.title}`;
+          return (
+            <div key={`${u.blockId}.${u.entryId ?? ''}`} role="status" data-unsent-other className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-sun-soft px-3 py-2 text-sm">
+              <span className="min-w-0 flex-1">You have unsent work on <span className="font-bold">{what}</span></span>
+              <button type="button" onClick={() => onResume(u)} className="btn-primary rounded-full px-3 py-1 text-xs font-bold">Resume</button>
+            </div>
+          );
+        })}
         {question && (
           <div className="mt-2 grid gap-2 rounded-2xl bg-card p-3 ring-1 ring-ink">
             <p className="flex items-start gap-2 text-sm">

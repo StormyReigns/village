@@ -8,7 +8,7 @@ import { useVillager } from '@/components/useVillager';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { appPagesForFix } from '@/app/actions';
 import { EntryForm } from '@/app/g/[game]/workshop/EntryForm';
-import { clearUnsent, readUnsent } from '@/app/g/[game]/workshop/unsent';
+import type { Unsent } from '@/app/g/[game]/workshop/unsent';
 import { sendDraft, type NewDraft } from '@/app/g/[game]/workshop/useWorkshop';
 
 /** Coming back from Discord's sign-in: this same page, card open, with "resume" to reopen the fix (useFixSheet). */
@@ -34,8 +34,24 @@ export default function FixSheetForm({ gameId, blockId, entryId, name, field, ro
     appPagesForFix(gameId).then((p) => { loaded.set(gameId, p); if (live) setPages(p); }).catch(() => live && setFailed(true));
     return () => { live = false; };
   }, [gameId, pages]);
-  // Picks up what was written for this same entry and left unsent.
-  const [restore] = useState(() => { const u = readUnsent(gameId); return u && u.blockId === blockId && u.entryId === entryId ? u : null; });
+  // What was written for this same entry and left unsent comes back by itself (EntryForm). Unsent work on another
+  // entry shows as "You have unsent work on X"; Resume opens that entry's card in the app with its fix open
+  // (useFixSheet's "resume"), so the player stays in the app.
+  const resume = useCallback((u: Unsent) => {
+    for (const page of pages ?? []) {
+      const block = page.blocks.find((b) => b.id === u.blockId);
+      if (!block) continue;
+      const entry = u.entryId ? block.entries.find((e) => e.id === u.entryId) : undefined;
+      if (u.entryId && !entry) return;
+      // The Page's own address with the card open (?e=), as signing in comes back to (backHere): a share address
+      // rewrites itself on arrival and would drop "resume". A full load: this sheet holds a step in the browser's
+      // history (useFixSheet), which a client-side move would leave behind, open, on the card it came from.
+      const at = new URLSearchParams(entry ? { e: `${block.id}.${entry.id}`, resume: '1' } : { resume: '1' });
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`/g/${gameId}/${page.id}?${at}`);
+      return;
+    }
+  }, [pages, gameId]);
   const postDraft = useCallback((d: NewDraft) => sendDraft(gameId, me?.id, d), [gameId, me]);
 
   if (!pages) {
@@ -53,7 +69,7 @@ export default function FixSheetForm({ gameId, blockId, entryId, name, field, ro
   }
   return (
     <EntryForm floating gameId={gameId} pages={pages} routes={routes} start={{ blockId, entryId, field: field || undefined, name }}
-      restore={restore} me={me} postDraft={postDraft} signInNext={backHere()}
-      onClose={onClose} onPosted={onSent} onDiscard={() => { clearUnsent(gameId); onClose(); }} />
+      me={me} postDraft={postDraft} signInNext={backHere()} onResume={resume}
+      onClose={onClose} onPosted={onSent} onDiscard={onClose} />
   );
 }

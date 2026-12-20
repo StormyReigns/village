@@ -12,6 +12,17 @@ const SKINS = ['clean', 'pixel', 'fantasy'] as const;
 const skin = async (page: Page, s: (typeof SKINS)[number]) => {
   if (s !== 'clean') await page.addInitScript((v) => localStorage.setItem('village:fortunes-weave:skin', JSON.stringify(v)), s);
 };
+/** Waits for the skin to apply: its frame is marked and its heading font has loaded (each skin's font loads only once
+ *  the page uses it), instead of waiting on the network to go quiet, which under load could still be early. */
+const skinApplied = async (page: Page, s: (typeof SKINS)[number]) => {
+  if (s === 'clean') return;
+  await expect(page.locator(`[data-skin="${s}"]`)).toHaveCount(1);
+  const font = s === 'fantasy' ? 'cinzel' : 'pixelify';
+  await expect.poll(() => page.evaluate(async (f) => {
+    await document.fonts.ready;
+    return [...document.fonts].some((x) => x.status === 'loaded' && x.family.toLowerCase().includes(f));
+  }, font), { message: `the ${s} skin's font loads` }).toBe(true);
+};
 
 /** The game's credit as /api/builders/<game> sends it, with made-up builders on Sirocco. */
 async function fakeEntryCredit(page: Page) {
@@ -67,11 +78,10 @@ for (const s of SKINS) {
     const errors = watch(page);
     await skin(page, s);
     await page.goto('/g/fortunes-weave/credits');
-    if (s !== 'clean') await expect(page.locator(`[data-skin="${s}"]`)).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Everyone who built it' })).toBeVisible();
     await expect(page.locator('[data-builders] > li').first()).toContainText(/live|confirmed|answer/);
     await expect(page.getByRole('heading', { name: 'Creators' })).toBeVisible();
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await skinApplied(page, s);
     await shoot(page, `builders-${s}`);
     expect(errors, `console errors on the Builders page (${s})`).toEqual([]);
   });

@@ -14,6 +14,7 @@ import { Tip } from '@/components/Tip';
 import { useWide } from './split';
 import { EditorShell } from './EditorShell';
 import { browserClient } from '@/lib/supabase/browser';
+import { deviceDraft } from '@/lib/device-draft';
 import { appChanged } from '@/app/actions';
 import { DESCRIPTION, TIER, besideText, choicesOf, toggleOptions, STATS, chartDefs, fieldsOf, hasValue, withCommon, johnDoe, kindLabel, kindsFor, shownFields, spotOf, statKeyFor, valueOf } from '@/lib/fields';
 import { ItemRowSample } from '@/components/app/Items';
@@ -62,8 +63,9 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   const incoming = incomingFields(blocks, block.id);
   const router = useRouter();
   // A setup saved as a draft on this device (closing with changes offers it) picks up here.
-  const draftKey = `village:setup:${gameId}:${block.id}`;
-  const [saved] = useState(() => readDraft(draftKey));
+  // Kept on this device until it's saved or thrown away (device-draft.ts), per Block.
+  const kept = deviceDraft<SetupDraft>({ game: gameId, kind: 'setup', block: block.id });
+  const [saved] = useState(() => kept.read());
   // The field row opened to its details (name, kind, spoiler, order, and its kind's own settings).
   const [openRow, setOpenRow] = useState<string | null>(null);
   // Common fields added since this Block was set up are offered too, switched off.
@@ -178,7 +180,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
       .eq('game_id', gameId).eq('block_key', block.id);
     if (!error) {
       setBaseline(JSON.stringify({ fields: drafted, stats }));
-      forgetDraft(draftKey);
+      kept.clear();
       await appChanged(gameId);
       router.refresh();
     }
@@ -197,7 +199,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
     const res = await postDraft({ blockKey: block.id, kind: 'opinion', title: content.name, content: content as never, source: '', theory: false, action: 'setup' });
     setBusy(false);
     if (res.error || !res.id) { setNote(/action_check/.test(res.error ?? '') ? 'Suggesting setups is almost ready: the database needs one more update.' : res.error ?? "Couldn't send it. Try again in a moment."); return; }
-    forgetDraft(draftKey);
+    kept.clear();
     onSubmitted?.(res.id);
   };
 
@@ -223,8 +225,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
         : proposal ? <p className="text-muted">A suggestion by <BuilderName person={proposal.author} className="text-ink" />, with its preview. Vote on it in Drafts.</p> : undefined}
       onClose={onClose}
       dirty={dirty}
-      onSaveDraft={() => { writeDraft(draftKey, { fields, names, statMeta }); onClose(); }}
-      onDiscard={() => { forgetDraft(draftKey); onClose(); }}
+      onSaveDraft={() => { kept.save({ fields, names, statMeta }); onClose(); }}
+      onDiscard={() => { kept.clear(); onClose(); }}
       draftHint="Keep for later keeps this setup on this device, ready the next time you open Set up. Discard throws the changes away."
       tint={block.page.tint}
       sheetExtra={item || guide || list ? undefined :
@@ -407,7 +409,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="min-w-[12rem] flex-1 text-muted">Items pick from this game&apos;s {gameSymbols.length} symbols{gameSymbols.length ? `: ${gameSymbols.slice(0, 6).map((x) => x.name).join(', ')}${gameSymbols.length > 6 ? '…' : ''}` : '. It has none yet'}.</span>
                   {onEditSymbols && (
-                    <button type="button" onClick={() => { if (dirty) writeDraft(draftKey, { fields, names, statMeta }); onEditSymbols(); }} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 font-bold ring-1 ring-line hover:ring-ink">
+                    <button type="button" onClick={() => { if (dirty) kept.save({ fields, names, statMeta }); onEditSymbols(); }} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 font-bold ring-1 ring-line hover:ring-ink">
                       <Sparkles size={13} aria-hidden="true" /> Edit this game&apos;s symbols
                     </button>
                   )}
@@ -657,15 +659,6 @@ function LinkSetup({ f, block, blocks, onChange }: { f: FieldDef; block: Block &
 
 /** A setup kept on this device until it's saved or thrown away. */
 type SetupDraft = { fields: FieldDef[]; names: Record<string, string>; statMeta?: Record<string, Pick<StatDef, 'better' | 'headline'>> };
-function readDraft(key: string): SetupDraft | null {
-  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) as SetupDraft : null; } catch { return null; }
-}
-function writeDraft(key: string, d: SetupDraft) {
-  try { localStorage.setItem(key, JSON.stringify(d)); } catch { /* private mode: nothing to keep it in */ }
-}
-function forgetDraft(key: string) {
-  try { localStorage.removeItem(key); } catch { /* nothing kept */ }
-}
 
 /** Stat sets common in fantasy and adventure games, to start from instead of typing. */
 const STAT_SETS: { name: string; stats: string }[] = [

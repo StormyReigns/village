@@ -7,6 +7,7 @@ import { useVillager } from '@/components/useVillager';
 import { INVITE_REASONS } from '@/lib/communities';
 import { CommunityRow } from './Communities';
 import { useCommunities, type Community } from './useCommunities';
+import { plainError } from '@/app/g/[game]/workshop/useWorkshop';
 
 // Moderators' part of the Notice Board for Communities (docs/blocks/discord.md): listings waiting
 // for approval, shown exactly as players will see them, with Approve or Decline (with a reason
@@ -21,6 +22,8 @@ export function CommunityQueue({ gameId }: { gameId: string }) {
   const me = useVillager();
   const data = useCommunities(gameId, me?.id ?? null);
   const [reported, setReported] = useState<Reported[]>([]);
+  // A Dismiss that didn't go through, by listing, in words a moderator can act on.
+  const [failed, setFailed] = useState<Record<string, string>>({});
 
   const loadReports = useCallback(async () => {
     const db = browserClient();
@@ -42,7 +45,8 @@ export function CommunityQueue({ gameId }: { gameId: string }) {
   async function dismiss(id: string) {
     const db = browserClient();
     if (!db || !me) return;
-    await db.from('flags').update({ status: 'dismissed', handled_by: me.id, handled_at: new Date().toISOString() }).eq('community_id', id).eq('status', 'open');
+    const { error } = await db.from('flags').update({ status: 'dismissed', handled_by: me.id, handled_at: new Date().toISOString() }).eq('community_id', id).eq('status', 'open');
+    setFailed((f) => ({ ...f, [id]: error ? plainError(error.message) : '' }));
     loadReports();
   }
 
@@ -67,6 +71,7 @@ export function CommunityQueue({ gameId }: { gameId: string }) {
               <button type="button" onClick={async () => { await data.remove(c.id); loadReports(); }} className="rounded-full bg-berry px-3 py-1.5 text-sm font-bold text-white">Take it down</button>
               <button type="button" onClick={() => dismiss(c.id)} className="btn-quiet rounded-full px-3 py-1.5 text-sm font-bold">Dismiss</button>
             </div>
+            {failed[c.id] && <p role="alert" className="mt-2 text-sm font-bold text-berry">{failed[c.id]}</p>}
           </li>
         ))}
       </ul>

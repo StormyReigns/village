@@ -9,6 +9,7 @@ import { Tip } from '@/components/Tip';
 import { MapCanvas, type CanvasPin } from '@/components/world/MapCanvas';
 import { mapPictureUrl, mapSrc, pinMark } from '@/components/world/PictureMap';
 import { browserClient } from '@/lib/supabase/browser';
+import { deviceDraft } from '@/lib/device-draft';
 import { CREDIT_MAX, GROUP, MAP_MAX_SIDE, cleanSpot, clampRatio, mapOf, spotOf } from '@/lib/world-map';
 import { flatten } from '@/lib/straighten';
 import { EditorShell } from './EditorShell';
@@ -63,14 +64,14 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   const [framing, setFraming] = useState(false);
 
   // Pins placed here and not sent yet, by place. Kept on the device.
-  const movesKey = `village:pins:${gameId}:${block.id}`;
-  const [moves, setMoves] = useState<Record<string, Move>>(() => readMoves(movesKey));
-  useEffect(() => { writeMoves(movesKey, moves); }, [movesKey, moves]);
+  const movesKept = useMemo(() => deviceDraft<Record<string, unknown>>({ game: gameId, kind: 'pins', block: block.id }), [gameId, block.id]);
+  const [moves, setMoves] = useState<Record<string, Move>>(() => readMoves(movesKept.read()));
+  useEffect(() => { movesKept.save(Object.keys(moves).length ? moves : null); }, [movesKept, moves]);
   // Places added here (Matt: "add Places directly within the Map editor under Pins"), not sent yet. Kept on the
   // device like pins, and sent with them, each as a new entry.
-  const freshKey = `village:newplaces:${gameId}:${block.id}`;
-  const [fresh, setFresh] = useState<Entry[]>(() => readFresh(freshKey));
-  useEffect(() => { try { if (fresh.length) localStorage.setItem(freshKey, JSON.stringify(fresh)); else localStorage.removeItem(freshKey); } catch { /* private mode */ } }, [freshKey, fresh]);
+  const freshKept = useMemo(() => deviceDraft<unknown>({ game: gameId, kind: 'places', block: block.id }), [gameId, block.id]);
+  const [fresh, setFresh] = useState<Entry[]>(() => readFresh(freshKept.read()));
+  useEffect(() => { freshKept.save(fresh.length ? fresh : null); }, [freshKept, fresh]);
   const isFresh = (e: Entry) => fresh.some((f) => f.id === e.id);
   const live = (e: Entry) => spotOf(e);
   /** Where a place's pin is here: its change not sent yet, else the app's. */
@@ -559,9 +560,8 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
 }
 
 /** Places added in the map editor and not sent yet. */
-function readFresh(key: string): Entry[] {
+function readFresh(v: unknown): Entry[] {
   try {
-    const v = JSON.parse(localStorage.getItem(key) ?? '[]') as unknown;
     return Array.isArray(v) ? v.filter((e): e is Entry => Boolean(e && typeof e.id === 'string' && e.id.startsWith('new-') && typeof e.name === 'string'))
       .map((e) => ({ id: e.id, name: e.name, sections: [], categories: e.categories && typeof e.categories === 'object' ? e.categories : {} })) : [];
   } catch { return []; }
@@ -583,12 +583,8 @@ function mapValue(picture: BlockMap, credit: string): BlockMap {
   };
 }
 
-function readMoves(key: string): Record<string, Move> {
+function readMoves(v: Record<string, unknown> | null): Record<string, Move> {
   try {
-    const v = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(v).flatMap(([k, s]): [string, Move][] => { if (s === null) return [[k, null]]; const c = cleanSpot(s); return c ? [[k, c]] : []; }));
+    return Object.fromEntries(Object.entries(v ?? {}).flatMap(([k, s]): [string, Move][] => { if (s === null) return [[k, null]]; const c = cleanSpot(s); return c ? [[k, c]] : []; }));
   } catch { return {}; }
-}
-function writeMoves(key: string, m: Record<string, Move>) {
-  try { if (Object.keys(m).length) localStorage.setItem(key, JSON.stringify(m)); else localStorage.removeItem(key); } catch { /* private mode */ }
 }

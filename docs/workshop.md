@@ -202,3 +202,26 @@ something new 2 (+, Send, after typing its name), a new Block 3 from the Worksho
 should it look?" first, with each kind as a tile (a symbol, its name and a few words on what players see), then the
 name, whose example follows the kind. On a phone, picking a kind or typing a name turns the preview sheet (always in
 view) into that field on a sample card; "Show the whole card" or adding the field goes back.
+
+## Unsent work and the review list (Build 10, 2026-12-20, from the launch audit)
+
+No database change.
+
+- **Unsent work, one helper** (`src/lib/device-draft.ts`, tested): everything written and not sent yet is kept on the
+  device under `village:draft:<game>:<kind>:<Block>:<entry>`, so a second fix never overwrites the first (CLAUDE.md,
+  safety rule 10). Kinds: a fix or new entry (`unsent.ts`), a Block's setup, a new Block or Page, map pins and places,
+  a pasted sheet, a question. Unsent work expires after a week and a game keeps its newest 10. Two kinds are kept for
+  good, outside the 10: a tier list made signed out and a pasted sheet's column choices. The seven old keys are picked
+  up once, on the first read for a game, then removed.
+- **Where you see it**: opening a fix on an entry with unsent work brings it back. The fix sheet and the Workshop say
+  "You have unsent work on X" with Resume for other entries. Resume from the fix sheet opens that entry's card in the
+  app (`?e=…&resume=1`), never the Workshop. The page now keeps `resume` when a share address rewrites itself to `?e=`
+  (`PageView`), which also fixes coming back from Discord's sign-in to a fix sheet over the app.
+- **Every open Draft in review** (`src/lib/review-load.ts`, tested with 250 and 2300 Drafts): open and checking Drafts
+  are read page by page, whatever their age; decided ones keep the newest 200. Reactions and poll votes are read newest
+  first, up to 5000, so a big game drops its oldest.
+- **Checked results**: a failed author credit or Draft view is logged (`console.warn`), never shown as a failed send;
+  a failed community Dismiss says why under the listing.
+- **Tests**: the Workshop tests open the "In the app" tab (`?tab=app`): the Workshop opens on Drafts while any wait on
+  you, which is right, and the live data has some. A new one keeps two fixes across a reload. The Builders page test
+  waits for the skin's font instead of a quiet network.

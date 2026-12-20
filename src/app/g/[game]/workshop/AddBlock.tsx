@@ -13,6 +13,7 @@ import { Tip } from '@/components/Tip';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { EditorShell } from './EditorShell';
 import { browserClient } from '@/lib/supabase/browser';
+import { deviceDraft } from '@/lib/device-draft';
 import { appChanged } from '@/app/actions';
 import { BLOCK_TYPES, RANKABLE, RESERVED_PAGE_KEYS, SYMBOLS, blockTypeInfo, keyFrom } from '@/lib/block-types';
 import { samplePage } from '@/lib/sample-game';
@@ -46,11 +47,6 @@ interface Form {
 
 const EMPTY: Form = { type: null, title: '', icon: null, intro: '', byRoute: false, pageId: null, pageTitle: '', pageShort: '', pageIcon: null, tint: null, ranks: '', roster: '', classes: '', size: '' };
 
-const readForm = (key: string): Form | null => {
-  try { const v = localStorage.getItem(key); return v ? { ...EMPTY, ...JSON.parse(v) } : null; } catch { return null; }
-};
-const writeForm = (key: string, f: Form) => { try { localStorage.setItem(key, JSON.stringify(f)); } catch { /* storage off */ } };
-const forgetForm = (key: string) => { try { localStorage.removeItem(key); } catch { /* storage off */ } };
 
 /**
  * Adding a Block to a Page, or a new Page with its first Block (from the "+" after the Page tabs).
@@ -74,8 +70,9 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
   onSubmitted: (draftId: string, pageId: string | null) => void;
 }) {
   const router = useRouter();
-  const draftKey = `village:${newPage ? 'add-page' : 'add-block'}:${gameId}`;
-  const [saved] = useState(() => readForm(draftKey));
+  // "Save draft" keeps it on this device (device-draft.ts), one for a new Block and one for a new Page.
+  const kept = deviceDraft<Partial<Form>>({ game: gameId, kind: newPage ? 'add-page' : 'add-block' });
+  const [saved] = useState((): Form | null => { const v = kept.read(); return v ? { ...EMPTY, ...v } : null; });
   const usedTints = new Set(pages.map((p) => p.tint));
   // Type and name up front; the Page, symbol, color and the rest are filled in, under "More options"
   // (CLAUDE.md, "Workshop simplicity").
@@ -181,7 +178,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
       setNote(`Couldn't add the Block: ${error.message}`);
       return;
     }
-    forgetForm(draftKey);
+    kept.clear();
     await appChanged(gameId);
     router.refresh();
     setBusy(false);
@@ -213,7 +210,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
     });
     setBusy(false);
     if (res.error || !res.id) { setNote(res.error ?? 'Couldn\'t send it. Try again in a moment.'); return; }
-    forgetForm(draftKey);
+    kept.clear();
     onSubmitted(res.id, newPage ? null : page!.id);
   };
   const what = newPage ? 'Page' : 'Block';
@@ -243,8 +240,8 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
       note={note && <p role="status" className={/^(Kept|Picked)/.test(note) ? 'text-leaf' : 'text-berry'}>{note}</p>}
       onClose={onClose}
       dirty={dirty}
-      onSaveDraft={() => { writeForm(draftKey, form); onClose(); }}
-      onDiscard={() => { forgetForm(draftKey); onClose(); }}
+      onSaveDraft={() => { kept.save(form); onClose(); }}
+      onDiscard={() => { kept.clear(); onClose(); }}
       draftHint={`Keep for later keeps this new ${what} on this device, ready the next time you open it. Discard throws it away.`}
       tint={tint}
       sheetExtra={shownType ? <span className="rounded-full bg-card px-2.5 py-0.5 text-[11px] font-bold text-muted ring-1 ring-line">Example entries</span> : undefined}
