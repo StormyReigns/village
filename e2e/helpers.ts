@@ -62,6 +62,11 @@ export async function fakeSignIn(page: Page, daysOld = 1) {
   });
   await page.route(`${base}/rest/v1/moderators*`, (route) => json(route, []));
   await page.route(`${base}/rest/v1/flags*`, (route) => json(route, []));
+  // The player's own "Show in my app" list: signed-in only (visitors are refused it, a 401 and a console error), and
+  // read on every game page, so the made-up player has an empty one. Specs that need shown updates stand in their own.
+  await page.route(`${base}/rest/v1/draft_shows*`, (route) => route.request().method() === 'GET'
+    ? json(route, [])
+    : route.fulfill({ status: route.request().method() === 'DELETE' ? 204 : 201 }));
   // Anything else goes to the real database as a visitor (the made-up token would be refused).
   await page.route(`${base}/rest/v1/**`, (route) => {
     const h = route.request().headers();
