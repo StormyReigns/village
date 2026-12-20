@@ -1,15 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { Check, ChevronLeft, ChevronRight, Hammer, LayoutList, SquareUser } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, LayoutList, SquareUser } from 'lucide-react';
+import { FixButton } from './FixButton';
 import type { Block, Entry } from '@/data/pages';
 import { ShareButton } from '@/components/ShareButton';
 import { entrySharePath } from '@/components/shareVersions';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Piece } from '@/components/Piece';
 import { BlockIcon } from '@/components/Icon';
-import { Tip } from '@/components/Tip';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip, ViewSelect } from '@/components/ViewSelect';
 import { closest, rank } from '@/lib/search';
@@ -229,7 +228,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
 }) {
   const card = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; dx: number; side?: boolean } | null>(null);
-  // "Suggest a fix" opens over this profile and comes back to it (src/components/fix/FixSheet.tsx).
+  // Fix (the yellow pencil) opens over this profile and comes back to it (src/components/fix/FixSheet.tsx).
   const fix = useFixSheet({ gameId: ctx.gameId, blockId: block.id, entryId: e.id, routes: ctx.routes });
   const arrow = 'grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line hover:ring-ink disabled:opacity-30';
   // The card moves by its style directly, so a swipe never waits on React.
@@ -279,6 +278,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
       className={'touch-pan-y rounded-2xl bg-card p-4 ring-1 ring-line ' + (enter === 1 ? 'card-in-right' : enter === -1 ? 'card-in-left' : 'card-in')}>
       <div className="flex items-center gap-1">
         <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted"><span data-capture-hide>{n} of {of}</span></p>
+        <FixButton href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${e.id}`} className="mr-1" />
         {/* Always shown: "quiet" hides it on computers until you point at a card, which suits lists, not one profile. */}
         <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="character" tint={ctx.tint} />
         <button data-capture-hide type="button" onClick={() => onGo(prev!, -1)} disabled={!prev} aria-label={prev ? `Back to ${prev.name}` : 'Back'} className={arrow}><ChevronLeft size={18} aria-hidden="true" /></button>
@@ -286,19 +286,14 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
       </div>
       <div className="mx-auto mt-1 max-w-xl">
         <CharacterCard entry={e} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} />
-        <div data-capture-hide className="mt-5 flex flex-wrap items-center gap-2">
-          {recruited !== undefined && (
+        {recruited !== undefined && (
+          <div data-capture-hide className="mt-5 flex flex-wrap items-center gap-2">
             <button type="button" onClick={onRecruit} aria-pressed={recruited}
               className={'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1 ' + (recruited ? 'bg-leaf text-white ring-leaf' : 'ring-line hover:ring-leaf')}>
               <Check size={15} aria-hidden="true" /> {recruited ? 'Recruited' : 'Mark as recruited'}
             </button>
-          )}
-          <Tip text="Say what's wrong and fix it here. Other players check it before it goes in">
-            <Link href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${e.id}`} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-leaf">
-              <Hammer size={15} aria-hidden="true" /> Suggest a fix
-            </Link>
-          </Tip>
-        </div>
+          </div>
+        )}
         {fix.note && <div className="mt-4">{fix.note}</div>}
         {fix.sheet}
         {e.source && <p className="mt-4 text-xs text-muted">Source: {e.source}</p>}

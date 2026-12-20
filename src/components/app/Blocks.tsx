@@ -113,8 +113,8 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
         {add && !reading && (
           <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it`} className="shrink-0">
             <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
-              <Plus size={15} aria-hidden="true" /><span className="hidden sm:inline">Add</span>
+              className="btn-add inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold">
+              <Plus size={15} strokeWidth={2.5} aria-hidden="true" /><span className="hidden sm:inline">Add</span>
             </Link>
           </Tip></span>
         )}
@@ -129,8 +129,8 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
           <span className={`grid size-12 place-items-center rounded-full ${t.soft} ${t.text}`}><Sparkles size={20} aria-hidden="true" /></span>
           <p className="font-display text-lg">Nothing here yet</p>
           <p className="max-w-xs text-sm text-muted">Know something that belongs here? Add the first one.</p>
-          <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} className="btn-primary mt-1 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">
-            <Plus size={15} aria-hidden="true" /> Add the first one
+          <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} className="btn-add mt-1 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">
+            <Plus size={15} strokeWidth={2.5} aria-hidden="true" /> Add the first one
           </Link>
         </div>
       ) : <BlockSearchContext.Provider value={search}><Cmp block={block} ctx={ctx} /></BlockSearchContext.Provider>}

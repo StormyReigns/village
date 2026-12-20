@@ -174,7 +174,14 @@ Matt: some Class pictures were cut off by the piece's shape. Now a picture can b
 
 Matt: building should feel easy for a player mid-game on a phone. The rules are in CLAUDE.md ("Workshop simplicity").
 
-- **Fix sheet** (`src/components/fix/`): "Suggest a fix", a card's pencils and "Needs ..." open the entry form as a sheet
+- **Two buttons** (Matt, 2026-12-20): every change to the app either adds something new to a Block or fixes an
+  entry that's there, and each has one look in every skin. Add is a "+" in the split outline (`btn-add`, the brand's
+  "not built yet") at the right end of the Block's header, also on "Add the first one" and the map's "Add it". Fix is
+  the yellow pencil (`FixButton`, `btn-primary`) in the same spot on an entry's card and a character's profile, no
+  longer at the bottom of the card, so it never needs a scroll. A field's pencil turns that yellow when pointed at, and
+  a missing part's "Add it" is yellow too: it changes the entry, so it's a fix. Videos, questions, your own tier list
+  and Builder tools are not suggestions to a list and keep their own looks.
+- **Fix sheet** (`src/components/fix/`): the yellow Fix, a card's pencils and "Needs ..." open the entry form as a sheet
   over the app (EditorShell `floating`), starting with "What's wrong?" and the entry's parts as chips. A pick opens just
   that part, like a pencil; "Something else" opens everything. The source starts as "I saw it in my game". Sent, it
   closes back to the card: "Sent. Others will check it." It opens at once (2026-12-20, was 1 to 3 seconds on a phone):
@@ -198,7 +205,7 @@ Matt: building should feel easy for a player mid-game on a phone. The rules are 
   front, with the picture, labels, zones and pin look under "More map tools". Add Block asks for a type and a name; the
   Page, symbol and the rest are under "More options".
 
-Taps, signed in (the walkthrough test in `e2e/workshop.spec.ts`): a fix 4 (open the card, Suggest a fix, a chip, Send),
+Taps, signed in (the walkthrough test in `e2e/workshop.spec.ts`): a fix 4 (open the card, Fix, a chip, Send),
 something new 2 (+, Send, after typing its name), a new Block 3 from the Workshop (Add Block, a type, Send, after the name).
 
 **Add your own field** (Matt, 2026-12-15: "hard to understand what the field is or what it looks like"): Set up asks "How

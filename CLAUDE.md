@@ -94,6 +94,11 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   is an outline with pink (#ff2bd6) and violet (#8b3dff) offset copies. The split is also
   the loading look. Solid pieces are one color. (`glitch` on `Piece` and `Wordmark`, a
   yellow and violet split, was the old banner logo's look and is unused for now.)
+- **Add and Fix** (Matt, 2026-12-20): the two ways to change the app look the same in every skin. Adding something
+  new to a Block is a "+" in the split outline (`btn-add` in globals.css), at the right end of the Block's header.
+  Fixing an entry is the yellow pencil (`FixButton`, `src/components/app/FixButton.tsx`) in the same spot on the
+  entry's card. Anything that changes an entry (a field's pencil, a missing part's "Add it") follows Fix; anything
+  that adds to a Block follows Add. Spec: `docs/workshop.md`, "Two buttons".
 - **Colors**: ink #15171c and signal yellow #FFC53D frame every screen (ink top bar,
   yellow main button). Yellow means "act on this" or "your choice". One standard color per
   Page in every game (eight: berry, sun, plum, sky, teal, leaf, indigo, added for Classes 2026-11-11, and slate, added for Party 2026-11-14); a game's genre may shift the shade, never the hue. Each game picks a
@@ -191,7 +196,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   - One verb for every editor's main button: "Send". "Draft" means only a sent suggestion; work not sent yet is
     "unsent".
   - Players see three states: Waiting for votes, In the app, Not added. Facts are voted "Looks right" / "Looks
-    wrong"; removals keep their own "Remove it" / "Keep it". The "fix this" icon is still open (the Hammer for now).
+    wrong"; removals keep their own "Remove it" / "Keep it". The "fix this" icon is the pencil (2026-12-20).
   - Count the taps when adding a flow: a fix 4 or fewer, a new entry 5 or fewer. Write the count in the spec.
 
 ## Safety rules (launch audit, 2026-12-20)

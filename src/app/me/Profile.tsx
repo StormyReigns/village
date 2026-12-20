@@ -148,7 +148,7 @@ export function Profile() {
 
       <Section title="What you've added">
         {!data ? <p className="text-sm text-muted">Loading…</p> : data.drafts.length === 0 ? (
-          <p className="text-sm text-muted">Nothing yet. Open any game&apos;s app and tap &ldquo;Suggest a fix&rdquo; on something, or say hello in a Workshop.</p>
+          <p className="text-sm text-muted">Nothing yet. Open any game&apos;s app and tap the yellow &ldquo;Fix&rdquo; on something, or say hello in a Workshop.</p>
         ) : (
           <>
             <p className="text-sm text-muted">{harvests} in the app · {data.total} Drafts in all · {data.votes} votes cast</p>

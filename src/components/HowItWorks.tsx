@@ -13,7 +13,7 @@ import { Overlay } from '@/components/Overlay';
 const STEPS = [
   {
     icon: PencilLine, tint: 'leaf', title: 'Write it',
-    body: 'Tap "Suggest a fix" on anything in the app, or "New" in the Workshop. You see how it will look as you type, and your writing is kept until you send it, even if you sign in partway.',
+    body: 'Tap the yellow "Fix" on anything in the app, "+ Add" on a list, or "New" in the Workshop. You see how it will look as you type, and your writing is kept until you send it, even if you sign in partway.',
   },
   {
     icon: Users, tint: 'sky', title: 'Villagers check it',

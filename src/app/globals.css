@@ -132,6 +132,16 @@ html { touch-action: manipulation; }
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .btn-quiet:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, var(--line)); }
+/* The two ways to change the app (Matt, 2026-12-20), alike in every skin:
+   - Add something new to a Block: `btn-add`, a "+" in the split outline, the brand's "not built yet" (an ink edge
+     with violet and pink copies, like the new-game stand).
+   - Fix an entry that's there: `btn-primary`, the yellow, with a pencil.
+   The copies are shadows, which paint only outside the button, so they show as slivers along its edge. */
+.btn-add {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink), -2px 1px 0 #8b3dff, 2px -1px 0 #ff2bd6;
+}
+.btn-add:hover { box-shadow: inset 0 0 0 2px var(--ink), -3px 1.5px 0 #8b3dff, 3px -1.5px 0 #ff2bd6; }
 
 /* The quiet frame: a flat white panel with a hairline edge. No shadow: only things that
    float (.pop) get one, and only pieces (components/Piece.tsx) get the brand's shape. */
@@ -541,6 +551,9 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 calc(-1.5 * var(--px)) 0 var(--parchment-2);
 }
 [data-skin="pixel"] .btn-quiet:hover { background-color: #fff0cc; }
+/* The split outline in whole pixels, as on the pixel piece: an ink line with its copies one pixel to each side. */
+[data-skin="pixel"] .btn-add { box-shadow: inset 0 0 0 var(--px) var(--ink), calc(-1 * var(--px)) var(--px) 0 #8b3dff, var(--px) calc(-1 * var(--px)) 0 #ff2bd6; }
+[data-skin="pixel"] .btn-add:hover { background-color: #fff0cc; }
 
 /* The top bar is a wooden plank. Its own buttons are parchment, or yellow when they're the main one. */
 [data-skin="pixel"] .top-bar {

@@ -306,7 +306,7 @@ function Spoiler({ f, on, small = false, children }: { f: FieldDef; on: boolean;
 
 function Fix({ href, what }: { href: string; what: string }) {
   return (
-    <Link data-capture-hide href={href} aria-label={`Fix ${what}`} className="grid size-7 shrink-0 place-items-center rounded-full text-muted/70 hover:bg-card-2 hover:text-leaf">
+    <Link data-capture-hide href={href} aria-label={`Fix ${what}`} className="grid size-7 shrink-0 place-items-center rounded-full text-muted/70 hover:bg-signal hover:text-ink">
       <Pencil size={13} aria-hidden="true" />
     </Link>
   );
