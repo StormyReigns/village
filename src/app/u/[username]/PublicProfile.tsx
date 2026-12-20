@@ -40,7 +40,7 @@ function DraftList({ drafts, data, tag }: { drafts: TheirDraft[]; data: Standing
   const games = useGames();
   const gameName = (id: string) => games.find((g) => g.id === id)?.shortTitle ?? id;
   return (
-    <ul className="mt-3 grid gap-1.5">
+    <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1.5">
       {drafts.map((d) => (
         <li key={d.id}>
           <Link href={draftHref(d, data)} className="flex items-center gap-3 rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line hover:ring-ink">
@@ -139,10 +139,10 @@ export function PublicProfile({ username }: { username: string }) {
   const showWaiting = you || !data?.hidePlanted;
 
   return (
-    <div className="mt-4 grid gap-7">
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-7">
       <section className="surface flex flex-wrap items-center gap-4 rounded-2xl p-5 sm:p-6">
         <Avatar name={person.name} url={takenDown ? null : person.avatarUrl} size={72} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <h1 className="font-display text-3xl leading-tight">{person.name}</h1>
           <p className="text-muted">@{person.username}{joined && ` · in the village since ${joined}`}</p>
           <p className="mt-2 flex flex-wrap items-center gap-2">

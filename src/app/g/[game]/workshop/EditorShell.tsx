@@ -132,7 +132,8 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
           style={previewWidth ? { ['--preview-w' as string]: `${previewWidth}px` } : undefined}>
           {/* One column that never grows past the frame: a wide row inside (the Page chips)
               scrolls on its own instead of pushing every field under the preview. */}
-          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto overscroll-contain px-4 pb-4 @3xl:px-6 @3xl:pb-6 @3xl:pt-4">
+          {/* The editing area carries the editable look (globals.css); the text boxes in it stay plain. */}
+          <div className="editable grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto overscroll-contain px-4 pb-4 @3xl:px-6 @3xl:pb-6 @3xl:pt-4">
             {editor}
           </div>
           {/* Wide frames: drag the line between the form and the preview to make the preview wider. */}

@@ -167,10 +167,11 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   tools in Clean, 8x8 pixel-art tools in Pixel, engraved outlines in Fantasy. It's made by
   `node scripts/build-tool-pattern.mjs` into `src/app/tool-pattern.css` (`--edit-tools`): rerun it after
   changing a skin's --muted or adding a skin. It means community-editable content only (Matt, 2026-12-14), never
-  an ordinary form field (signing in, your profile, a report, pasting a link): typing boxes in the Workshop's
-  editors (`.workbench`) get it by themselves; a region edited by tapping takes the `editable` class (the Party
-  plan, your own tier list). Search and filter boxes don't (a
-  `bg-transparent` box in a pill, or `data-find`), nor anything only clickable.
+  an ordinary form field (signing in, your profile, a report, pasting a link). It goes on the area being edited,
+  never on a text box (Matt, 2026-12-19): an editor's editing area (`EditorShell`) and a region edited by tapping
+  (the Party plan, your own tier list) take the `editable` class; the Workbench's typing boxes stay plain, with a
+  dashed edge and the yellow ring. Search and filter boxes get neither (a `bg-transparent` box in a pill, or
+  `data-find`), nor does anything only clickable.
 - **Workshop simplicity** (Matt, 2026-12-15, from the Workshop load audit): judge every Workshop screen against a
   player mid-game, on a phone, with a minute to spare, who noticed something missing or wrong.
   - A flow started from the app opens over the app and returns there. It never strands the player in the Workshop.

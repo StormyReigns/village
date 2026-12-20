@@ -215,7 +215,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   background-image: radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 1px);
   background-size: 12px 12px;
 }
-/* Its typing boxes are white and take the editable look (below); its dropdowns are white, edged in ink. */
+/* Its typing boxes are white with a dashed edge (below); its dropdowns are white, edged in ink. */
 .workbench :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent), textarea) {
   background-color: var(--card);
 }
@@ -229,15 +229,12 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 
 /* Editable (Matt, 2026-12-12): the one look for anything a player can change, at a glance. A dashed edge and a
    faint pattern of little hammers and wrenches (Matt, 2026-12-13; tool-pattern.css, one version per skin) at
-   rest, both stronger on hover and focus, and the yellow ring on the box being typed in. It means community-editable
-   content only (Matt, 2026-12-14), never an ordinary form field (signing in, your profile, sending a link): typing
-   boxes in the Workshop's editors (.workbench) get it by themselves; a region that's edited by tapping (a plan, your
-   own tier list) takes the `editable` class. Not for search and filter boxes (bg-transparent inside a pill, or data-find), and never for
-   things that are only clickable. The edge is made from --ink and the pattern from each skin's --muted, so it
-   reads in every skin. Unlayered, so it wins over the
-   boxes' own ring utilities. */
-:is(.editable, .workbench :is(textarea, [contenteditable="true"],
-  input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"]))):not(.bg-transparent, [data-find]) {
+   rest, both stronger on hover and focus. It means community-editable content only (Matt, 2026-12-14), never an
+   ordinary form field (signing in, your profile, sending a link). The pattern goes on the area being edited, never
+   on a text box (Matt, 2026-12-19): an editor's editing area (EditorShell) and a region edited by tapping (a plan,
+   your own tier list) take the `editable` class. The edge is made from --ink and the pattern from each skin's
+   --muted, so it reads in every skin. Unlayered, so it wins over the boxes' own ring utilities. */
+.editable {
   --edit-line: color-mix(in srgb, var(--ink) 40%, transparent);
   outline: 1.5px dashed var(--edit-line);
   outline-offset: -1.5px;
@@ -245,13 +242,23 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   background-image: var(--edit-tools);
   background-position: 0 0;
 }
-:is(.editable:hover, .editable:focus-within, .workbench :is(textarea:hover, textarea:focus, [contenteditable="true"]:hover, [contenteditable="true"]:focus,
-  input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"]):is(:hover, :focus))):not(.bg-transparent, [data-find]) {
+.editable:is(:hover, :focus-within) {
   --edit-line: color-mix(in srgb, var(--ink) 80%, transparent);
   background-image: var(--edit-tools-strong);
 }
-.workbench :is(textarea:focus, [contenteditable="true"]:focus,
-  input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"]):focus):not(.bg-transparent, [data-find]) {
+/* The Workbench's typing boxes stay plain: white, a dashed edge (stronger on hover and focus) and the yellow ring
+   on the one being typed in. Not search and filter boxes (bg-transparent inside a pill, or data-find). */
+.workbench :is(textarea, [contenteditable="true"], input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"])):not(.bg-transparent, [data-find]) {
+  --edit-line: color-mix(in srgb, var(--ink) 40%, transparent);
+  outline: 1.5px dashed var(--edit-line);
+  outline-offset: -1.5px;
+  box-shadow: none;
+  background-image: none;
+}
+.workbench :is(textarea, [contenteditable="true"], input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"])):is(:hover, :focus):not(.bg-transparent, [data-find]) {
+  --edit-line: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+.workbench :is(textarea, [contenteditable="true"], input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"])):focus:not(.bg-transparent, [data-find]) {
   box-shadow: 0 0 0 3px var(--signal);
 }
 

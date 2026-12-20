@@ -14,8 +14,15 @@ import { answerHref, type AnswerPlace } from '@/lib/questions';
 // their Drafts, active weeks and votes, the title those make, and a badge per game.
 
 export interface TheirDraft { id: string; game_id: string; title: string; status: string; created_at: string; card_id: string | null; action?: string | null }
+/** Per game: Drafts that reached the app, and Drafts started (not removed). */
+export interface GameCounts { harvests: number; started: number }
 export interface Standing {
-  drafts: TheirDraft[]; weeks: number; votes: number; live: Set<string>; hidePlanted: boolean;
+  /** The newest 500 Drafts, for the lists. Totals come from the counts below, never from this. */
+  drafts: TheirDraft[];
+  /** Counted in full by the database (profile_counts, 20261219100000): Drafts that reached the app, every
+   *  Draft, active weeks, votes cast, and per game. */
+  harvests: number; total: number; weeks: number; votes: number; games: Record<string, GameCounts>;
+  live: Set<string>; hidePlanted: boolean;
   /** Where published Drafts' entries are in the app, by Draft (the newest ones). */
   entries: Map<string, string>;
 }
@@ -32,13 +39,13 @@ export function useStanding(profileId: string | null | undefined) {
     if (!db || !profileId) return;
     let cancelled = false;
     (async () => {
-      const [d, v, c, p] = await Promise.all([
+      const [d, n, p] = await Promise.all([
         db.from('drafts').select('id, game_id, title, status, created_at, card_id, action').eq('author_id', profileId).order('created_at', { ascending: false }).limit(500),
-        db.from('draft_votes').select('created_at').eq('voter_id', profileId).limit(2000),
-        db.from('chat_messages').select('created_at').eq('author_id', profileId).limit(2000),
+        db.rpc('profile_counts', { who: profileId }),
         db.from('profiles').select('hide_planted').eq('id', profileId).maybeSingle(),
       ]);
       const drafts = (d.data ?? []) as TheirDraft[];
+      const counts = (n.error ? null : n.data) as Pick<Standing, 'harvests' | 'weeks' | 'votes' | 'games'> & { drafts: number } | null;
       // Which published Drafts are still the live version in the app ("in season").
       const shipped = drafts.filter((x) => x.status === 'stable' && x.card_id);
       const live = new Set<string>();
@@ -62,8 +69,23 @@ export function useStanding(profileId: string | null | undefined) {
           if (href) entries.set(x.id, href);
         }
       }
-      const times = [...drafts.map((x) => x.created_at), ...((v.data ?? []) as { created_at: string }[]).map((x) => x.created_at), ...((c.data ?? []) as { created_at: string }[]).map((x) => x.created_at)];
-      if (!cancelled) setData({ drafts, weeks: activeWeeks(times), votes: v.data?.length ?? 0, live, hidePlanted: Boolean(p.data?.hide_planted), entries });
+      // Until 20261219100000_profile_counts.sql is run: counted from what's loaded, as before.
+      let totals = counts && { harvests: counts.harvests, total: counts.drafts, weeks: counts.weeks, votes: counts.votes, games: counts.games ?? {} };
+      if (!totals) {
+        const [v, c] = await Promise.all([
+          db.from('draft_votes').select('created_at').eq('voter_id', profileId).limit(2000),
+          db.from('chat_messages').select('created_at').eq('author_id', profileId).limit(2000),
+        ]);
+        const times = [...drafts.map((x) => x.created_at), ...((v.data ?? []) as { created_at: string }[]).map((x) => x.created_at), ...((c.data ?? []) as { created_at: string }[]).map((x) => x.created_at)];
+        const games: Record<string, GameCounts> = {};
+        for (const x of drafts) {
+          const g = (games[x.game_id] ??= { harvests: 0, started: 0 });
+          if (x.status === 'stable') g.harvests++;
+          if (x.status !== 'removed') g.started++;
+        }
+        totals = { harvests: drafts.filter((x) => x.status === 'stable').length, total: drafts.length, weeks: activeWeeks(times), votes: v.data?.length ?? 0, games };
+      }
+      if (!cancelled) setData({ drafts, ...totals, live, hidePlanted: Boolean(p.data?.hide_planted), entries });
     })();
     return () => { cancelled = true; };
   }, [profileId]);
@@ -72,19 +94,27 @@ export function useStanding(profileId: string | null | undefined) {
 
 /** The two-part title (tenure plus role), with Keeper stars. */
 export function titleOf(data: Standing | null) {
-  const harvests = data?.drafts.filter((d) => d.status === 'stable').length ?? 0;
+  const harvests = data?.harvests ?? 0;
   const role = standing(ROLE, harvests).now.name;
   return { harvests, role, title: `${standing(TENURE, data?.weeks ?? 0).now.name} ${role}`, stars: keeperStars(harvests) };
 }
 
-/** The title as an ink chip. */
+/** The title as an ink chip. Up to 3 Keeper stars are drawn; more read as one star and a count ("★ ×8"),
+ *  so the chip never widens a phone's screen. */
 export function TitleChip({ data, tip }: { data: Standing | null; tip: string }) {
   const { title, stars } = titleOf(data);
   return (
     <Tip text={tip}>
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-sm font-bold text-white">
+      <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-3 py-1 text-sm font-bold text-white">
         <Sparkles size={14} className="text-signal" aria-hidden="true" /> {data ? title : '…'}
-        {stars > 0 && Array.from({ length: stars }, (_, i) => <Star key={i} size={12} aria-hidden="true" />)}
+        {stars > 0 && (
+          <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
+            <span className="sr-only">, {stars} Keeper {stars === 1 ? 'star' : 'stars'}</span>
+            {stars <= 3
+              ? Array.from({ length: stars }, (_, i) => <Star key={i} size={12} aria-hidden="true" />)
+              : <><Star size={12} aria-hidden="true" /><span aria-hidden="true" className="text-xs">×{stars}</span></>}
+          </span>
+        )}
       </span>
     </Tip>
   );
@@ -98,29 +128,28 @@ export function TitleChip({ data, tip }: { data: Standing | null; tip: string })
 export function GameBadges({ data, planted, only = false, you = true }: { data: Standing | null; planted: boolean; only?: boolean; you?: boolean }) {
   const all = listed(useGames());
   const games = all.map((g) => {
-    const mine = data?.drafts.filter((d) => d.game_id === g.id && d.status !== 'removed') ?? [];
-    const shipped = mine.filter((d) => d.status === 'stable');
-    const isLive = shipped.some((d) => data?.live.has(d.id));
-    const state = isLive ? 'In season' : shipped.length ? 'Harvested' : mine.length ? 'Planted' : 'Not started';
-    return { g, mine, shipped, isLive, state };
+    const counts = data?.games[g.id] ?? { harvests: 0, started: 0 };
+    const isLive = Boolean(data?.drafts.some((d) => d.game_id === g.id && d.status === 'stable' && data.live.has(d.id)));
+    const state = isLive ? 'In season' : counts.harvests ? 'Harvested' : counts.started ? 'Planted' : 'Not started';
+    return { g, counts, isLive, state };
   }).filter((x) => !only || x.state !== 'Not started');
   if (!games.length) return null;
   const whose = you ? 'yours' : 'theirs';
   return (
     <ul className="grid gap-4 pt-2 sm:grid-cols-2">
-      {games.map(({ g, mine, shipped, isLive, state }) => {
+      {games.map(({ g, counts, isLive, state }) => {
         const why = {
           'In season': `Something of ${whose} is live in the app right now.`,
           Harvested: `Something of ${whose} reached the app.`,
           Planted: `Drafts of ${whose} are in the Workshop, waiting to reach the app.`,
           'Not started': 'Nothing added to this game yet.',
         }[state];
-        const n = leaves(shipped.length);
+        const n = leaves(counts.harvests);
         return (
           <li key={g.id}>
             <Tip text={why}>
               <span className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
-                <Piece size={60} outline={state === 'Not started'} color={shipped.length ? `var(--${g.hue})` : '#9aa0ad'}
+                <Piece size={60} outline={state === 'Not started'} color={counts.harvests ? `var(--${g.hue})` : '#9aa0ad'}
                   style={isLive ? { filter: `drop-shadow(0 0 8px var(--${g.hue}))` } : undefined}>
                   {g.shortTitle.slice(0, 1)}
                 </Piece>
@@ -128,7 +157,7 @@ export function GameBadges({ data, planted, only = false, you = true }: { data: 
                   <span className="block truncate font-bold">{g.shortTitle}</span>
                   <span className="block text-xs text-muted">
                     {state}
-                    {state === 'Planted' && planted && ` · Planted ${mine.length}`}
+                    {state === 'Planted' && planted && ` · Planted ${counts.started}`}
                   </span>
                 </span>
                 {n > 0 && (

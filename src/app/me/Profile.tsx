@@ -86,11 +86,11 @@ export function Profile() {
   };
 
   return (
-    <div className="mt-4 grid gap-7">
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-7">
       {/* Who you are */}
       <section className="surface flex flex-wrap items-center gap-4 rounded-2xl p-5 sm:p-6">
         <Avatar name={me.displayName} url={me.avatarUrl} size={72} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <h1 className="font-display text-3xl leading-tight">{me.displayName}</h1>
           <p className="text-muted">@{me.username}</p>
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
@@ -147,8 +147,8 @@ export function Profile() {
           <p className="text-sm text-muted">Nothing yet. Open any game&apos;s app and tap &ldquo;Suggest a fix&rdquo; on something, or say hello in a Workshop.</p>
         ) : (
           <>
-            <p className="text-sm text-muted">{harvests} in the app · {data.drafts.length} Drafts in all · {data.votes} votes cast</p>
-            <ul className="mt-3 grid gap-1.5">
+            <p className="text-sm text-muted">{harvests} in the app · {data.total} Drafts in all · {data.votes} votes cast</p>
+            <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1.5">
               {data.drafts.slice(0, 12).map((d) => (
                 <li key={d.id}>
                   <Link href={draftHref(d, data)} className="flex items-center gap-3 rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line hover:ring-ink">

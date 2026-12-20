@@ -50,3 +50,23 @@ test('sign-in page loads', QUICK, async ({ page }) => {
   await shoot(page, 'signin');
   expect(errors, 'console errors on the sign-in page').toEqual([]);
 });
+
+// A profile at a phone's width (375px): the header card, its title chip (Keeper stars condensed), the stats
+// and the "In the app" rows all fit, with nothing cut off at the right edge (2026-12-19: the stars widened it).
+test('a profile fits a phone', QUICK, async ({ page }) => {
+  const errors = watch(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/u/stormyreigns');
+  await expect(page.getByText(/changes? in the app/).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'In the app' })).toBeVisible();
+  await page.waitForLoadState('networkidle').catch(() => {});
+  // Anything past the right edge that isn't inside a row that scrolls sideways on purpose.
+  const past = await page.evaluate(() => {
+    const scrolls = (e: Element) => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) if (['auto', 'scroll'].includes(getComputedStyle(x).overflowX)) return true; return false; };
+    return [...document.querySelectorAll('main *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && !scrolls(e); })
+      .slice(0, 3).map((e) => `${e.tagName} "${(e.textContent ?? '').trim().slice(0, 30)}"`);
+  });
+  expect(past, 'parts of the profile past the right edge at 375px').toEqual([]);
+  await shoot(page, 'profile-375');
+  expect(errors, 'console errors on a profile').toEqual([]);
+});
