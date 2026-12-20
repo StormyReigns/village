@@ -28,6 +28,28 @@ a sheet (Build 16), and Timeline rows (Build 17).
 
 Taps: 1 to see the first update (the cue), 1 more per update.
 
+## Checking, your own view, your own update (Build 15, 2026-12-20)
+
+- **"I saw this in my game"**: one wide yellow button under the ghost, and under it "2 players saw this" (or "Nobody
+  has checked this yet"). Hidden on your own update. Signed out, it opens the sign-in sheet, and coming back
+  (`?ghost=<draft>` in the address, kept through the `?e=` rewrite) opens the same update again. Tapping it again takes
+  the check back. Every rule about checks is in `src/lib/checks.ts` and nowhere else: today a check is a +1 "Looks
+  right" vote, and checking also ticks "Show in my app". Votes still don't decide publishing.
+- **"Show in my app"**: a tick box under it. Checking ticks it; unticking keeps the check. Your own new update is
+  ticked from the start (`sendDraft`). Signed in it's a row in `draft_shows`; signed out it's kept on the device under
+  `village:shows:<game>` (not with unsent work), and moves to the account on signing in (`src/components/app/shows.ts`).
+- **Pending**: kept updates are laid into your normal card the same way publishing would (`pendingOf`), with a small
+  "Pending · only in your app" pill beside the cue. Two that change the same part: the newer one shows, and the part
+  gets a dotted "Newer update" tag. Each time a page shows, the list is read again: one that went live leaves quietly;
+  one turned down, removed or withdrawn leaves with a note said once ("An update you were showing for Anna was turned
+  down.").
+- **Your own waiting update**: "Withdraw" under your own ghost, with a one-line confirm. It leaves the queue for
+  everyone; its talk stays in the Workshop with a "Withdrawn" note. Replacing it (same Draft, same talk, checks
+  cleared) is in the database already; its "Edit" comes in Build 17.
+- **Database** (20261220200000_own_drafts.sql, run by Matt 2026-12-20): `draft_shows` (only your own rows, 200 ticks an
+  hour), the `withdrawn` status, and `own_draft(d, 'withdraw' | 'replace', content)`. Tests:
+  `supabase/tests/own-drafts-check.mjs`; `e2e/checks.spec.ts` (5 at both widths).
+
 ## Where
 
 Every entry card in the app: the pop-up card (`EntryPanel`, the generic layout for Collections and Checklists, and

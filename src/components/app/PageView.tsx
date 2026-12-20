@@ -36,6 +36,8 @@ import { CommunitiesCard } from '@/components/communities/Communities';
 import { LaunchCard } from './LaunchCard';
 import { FixSeed } from '@/components/fix/seed';
 import { useWaitingPage } from './waiting';
+import { ShowNotes } from './ShowNotes';
+import { useShowsPage } from './shows';
 
 /**
  * A game counts as still being built (its front page says so, with what needs help) until it has this
@@ -104,8 +106,9 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   useEffect(() => {
     if (!openOnLoad && !scrollTo) return;
     const base = `/g/${game.id}/${page.id}`;
-    const resume = new URLSearchParams(window.location.search).get('resume');
-    const rest = new URLSearchParams(resume ? { resume } : {});
+    // "resume" reopens a fix sheet; "ghost" reopens a waiting update after signing in to check it (Ghost.tsx).
+    const here = new URLSearchParams(window.location.search);
+    const rest = new URLSearchParams([...here].filter(([k]) => k === 'resume' || k === 'ghost'));
     if (openOnLoad) window.history.replaceState({}, '', `${base}?e=${openOnLoad}${rest.size ? `&${rest}` : ''}`);
     else {
       window.history.replaceState({}, '', `${base}${rest.size ? `?${rest}` : ''}#${scrollTo}`);
@@ -115,6 +118,8 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   const [prefs, setPrefs, ready] = usePlayerPrefs(game.id);
   // Waiting updates for every card on this Page, in one query once it shows (waiting.ts), with a Planner's roster.
   useWaitingPage(game.id, [...page.blocks.map((b) => b.id), ...Object.values(rosters ?? {}).map((r) => r.block.id)]);
+  // And the updates you keep in your own view, read again so any that were decided leave it (shows.ts).
+  useShowsPage(game.id);
   const byRoute = game.routes.length > 0 && page.blocks.some((b) => b.byRoute);
   const hasSpoilers = page.blocks.some((b) => b.entries.some((e) => e.spoiler));
   const t = TINT[page.tint];
@@ -185,6 +190,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
 
       <TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
       <PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
+        <ShowNotes gameId={game.id} />
         <div className="mt-3 grid gap-3 sm:gap-4">
           {/* A Block that differs by route waits for the saved route, so it never shows All's view first. */}
           {page.blocks.map((b) => byRoute && b.byRoute && !ready

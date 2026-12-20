@@ -205,6 +205,19 @@ Since 2026-11-12:
   warnings instead of `when others then null` in the 7 functions (and in the unrun 20261124000000_inbox_news.sql).
   App change: email sign-in no longer makes accounts. Tests: `supabase/tests/limits-check.mjs` (59 checks).
   Reviewed by the hub checklist in the same chat. **Waits on Matt's run.**
+- **Own drafts and "Show in my app"** (Build 15, 2026-12-20; docs/blocks/ghosts.md): 20261220200000_own_drafts.sql.
+  `draft_shows` (draft, player, created_at; a row means "show this waiting update in my app"): RLS on, select, insert
+  and delete only your own rows, insert only on a waiting (checking or open) Draft, no update, nothing for anon; dated
+  by `a0_created_at_now`; 200 ticks an hour (`count_write`). A new Draft status `withdrawn` (constraint redone);
+  `drafts_client_guard` as before plus: a withdrawn Draft can only be removed by a moderator, never reopened or
+  declined. `own_draft(d, 'withdraw' | 'replace', content)`: security definer, `search_path = public`, authenticated
+  only; only the author, only while checking or open with no `decided_by`, never a batch row; replace only an `edit`
+  Draft, name 1 to 120, 20 KB, 300 a day (`count_write`, Village moderators aside), same Draft and base, votes and other
+  players' ticks cleared, theory follows the new flag; each writes a system note in the Draft's talk (`withdrawn` /
+  `replaced`, the replaced version kept in the note's `was`). No `when others`, no `row` variable, no trigger on
+  `drafts` added. Tests: `supabase/tests/own-drafts-check.mjs` (56 checks, as anon, a stranger, another player and the
+  game's moderator; runs twice). Reviewed by the hub checklist in the same chat. **Run by Matt 2026-12-20** (checked
+  live: the table and function are there and closed to signed-out visitors).
 - **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
   20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
   20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.

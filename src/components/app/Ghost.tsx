@@ -1,11 +1,16 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { Block, Entry, Route } from '@/data/pages';
 import type { Change, RouteName } from '@/lib/changes';
-import { agoWords, byPart, markOf, waitingWords, wordDiff, type Ghost } from '@/lib/ghost';
-import { useGhosts } from './waiting';
+import { agoWords, byPart, markOf, pendingOf, waitingWords, wordDiff, type Ghost } from '@/lib/ghost';
+import { CHECK_SHOWS_IT, canCheck, checkWords, confirmDraft, unconfirmDraft } from '@/lib/checks';
+import { browserClient } from '@/lib/supabase/browser';
+import { useVillager } from '@/components/useVillager';
+import { SignInSheet } from '@/components/SignInPrompt';
+import { recheck, reloadWaiting, useCheck, useGhosts } from './waiting';
+import { setShown, useShows } from './shows';
 
 // A waiting update drawn over the live entry, on its own card (Build 14, docs/blocks/ghosts.md). The card's parts
 // wrap themselves in GhostMark (the frame: violet dashed edge and hatch, a "New" or "Removed" tag) and GhostBody
@@ -17,6 +22,8 @@ interface Scope {
   routeName: (r: Route) => string;
   /** Parts the card drew a mark for in this render; the rest are listed in the ghost's line ("Also"). */
   seen: Set<string>;
+  /** 'pending': the player's own view with updates they keep in it; only a part two of them change is marked. */
+  mode?: 'ghost' | 'pending';
 }
 const GhostScope = createContext<Scope | null>(null);
 /** The changes of the nearest GhostMark, for the GhostBody inside it. */
@@ -47,8 +54,15 @@ export function GhostMark({ k, filter, inline = false, className = '', children 
   className?: string;
   children: React.ReactNode;
 }) {
-  const { changes } = useMarked(k, filter);
+  const { scope, changes } = useMarked(k, filter);
   if (!changes.length) return <>{children}</>;
+  if (scope?.mode === 'pending') {
+    return (
+      <span data-pending-twice className={`ghost-part ghost-pending ${inline ? 'ghost-inline' : 'block'} ${className}`}>
+        <span className="ghost-tag">Newer update</span>{children}
+      </span>
+    );
+  }
   const mark = markOf(changes);
   const Tag = inline ? 'span' : 'div';
   return (
@@ -66,7 +80,7 @@ export function GhostMark({ k, filter, inline = false, className = '', children 
 export function GhostBody({ inline = false, children }: { inline?: boolean; children: React.ReactNode }) {
   const changes = useContext(MarkChanges);
   const scope = useContext(GhostScope);
-  if (!changes?.length || !scope) return <>{children}</>;
+  if (!changes?.length || !scope || scope.mode === 'pending') return <>{children}</>;
   const mark = markOf(changes);
   const Tag = inline ? 'span' : 'div';
   if (mark === 'new') return <>{children}</>;
@@ -153,6 +167,11 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
   host: React.RefObject<HTMLElement | null>;
 }) {
   const ghosts = useGhosts(gameId, block, entry, routes);
+  const me = useVillager();
+  // Updates this player keeps in their own view ("Show in my app"), laid into the card while it isn't in ghost view.
+  const shows = useShows(gameId, me === undefined ? undefined : me?.id ?? null);
+  const kept = ghosts.filter((g) => !g.removal && shows.has(g.draft.id));
+  const pending = kept.length ? pendingOf(entry, kept) : null;
   const [at, setAt] = useState<number | null>(null);
   const open = at !== null && ghosts.length > 0;
   const i = open ? Math.min(at, ghosts.length - 1) : 0;
@@ -167,10 +186,10 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
     requestAnimationFrame(() => { if (s.el) s.el.scrollTop = s.top; else window.scrollTo({ top: s.top }); });
   }, []);
 
-  const show = () => {
+  const show = (n = 0) => {
     const el = scrollerOf(host.current);
     spot.current = { el, top: el ? el.scrollTop : window.scrollY };
-    setAt(0);
+    setAt(n);
     if (!pushed.current) {
       // A fresh state object, never Next's own (see useOpenEntry), so Back closes ghost view.
       window.history.pushState({ villageGhost: true }, '', window.location.href);
@@ -191,6 +210,20 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [started, restore]);
+
+  // Back from signing in to check one (?ghost=<draft>): that update opens again, once.
+  const wanted = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (wanted.current === undefined) wanted.current = new URLSearchParams(window.location.search).get('ghost');
+    const n = wanted.current ? ghosts.findIndex((g) => g.draft.id === wanted.current) : -1;
+    if (n < 0) return;
+    wanted.current = null;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('ghost');
+    window.history.replaceState(window.history.state, '', url);
+    show(n);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the updates arrive
+  }, [ghosts]);
 
   const step = useCallback((d: number) => setAt((x) => (x === null ? x : Math.max(0, Math.min(ghosts.length - 1, x + d)))), [ghosts.length]);
   // Each update opens on its first changed part.
@@ -219,23 +252,33 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
   const onPointerCancel = useCallback(() => { swipe.current = null; }, []);
 
   /** Keys while open: Escape closes, ← → step. True when it used the key. */
-  const onKey = useCallback((e: KeyboardEvent) => {
+  const onKey = (e: KeyboardEvent) => {
     if (!open) return false;
+    // A sheet opened over the card (signing in, a picture) has the keys, not the ghost under it.
+    const top = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].at(-1);
+    if (top && !top.contains(host.current)) return false;
     if (e.key === 'Escape') { close(); return true; }
     if (e.key === 'ArrowLeft') { step(-1); return true; }
     if (e.key === 'ArrowRight') { step(1); return true; }
     return false;
-  }, [open, close, step]);
+  };
 
   const routeName = useCallback((r: Route) => routes.find((o) => o.key === r)?.label ?? r, [routes]);
   // A new set each render, filled by the marks as the card draws.
   const seen = new Set<string>();
   const scope: Scope | null = ghost && !ghost.removal ? { parts: byPart(ghost.changes), routeName, seen } : null;
+  // In your own view, only a part two kept updates both change is marked (the newer one shows).
+  const pendingScope: Scope | null = !open && pending?.twice.length
+    ? { mode: 'pending', routeName, seen, parts: new Map(pending.twice.map((k) => [k, pending.newest.get(k)!.changes.filter((c) => c.key === k)])) }
+    : null;
 
   const cue = ghosts.length > 0 && !open ? (
-    <button type="button" data-capture-hide onClick={show} className="ghost-cue mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold">
-      <span className="ghost-dot" aria-hidden="true" /> {waitingWords(ghosts.length)}
-    </button>
+    <div data-capture-hide className="mb-4 flex flex-wrap items-center gap-2">
+      {pending && <span data-pending className="ghost-cue rounded-full px-2.5 py-0.5 text-xs font-bold">Pending · only in your app</span>}
+      <button type="button" onClick={() => show()} className="ghost-cue inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold">
+        <span className="ghost-dot" aria-hidden="true" /> {waitingWords(ghosts.length)}
+      </button>
+    </div>
   ) : null;
 
   const bar = ghost ? (
@@ -257,14 +300,15 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
         <span className="text-muted"> · by {ghost.draft.author} · {agoWords(ghost.draft.createdAt)}</span>
         {ghost.draft.theory && <span className="ml-1.5 rounded-full bg-card-2 px-2 py-0.5 text-xs font-bold text-muted">Theory</span>}
       </p>
-      {/* Voting and the talk about this update come here (Builds 15 and 16). */}
-      <div data-ghost-slot="votes" className="empty:hidden" />
+      <GhostActions gameId={gameId} ghost={ghost} onGone={close} />
+      {/* The talk about this update comes here (Build 16). */}
+      <div data-ghost-slot="talk" className="empty:hidden" />
     </div>
   ) : null;
 
   /** The card, wrapped for ghost view: marks placed by key, or the whole card marked for a removal. */
   const wrap = (card: React.ReactNode) => {
-    if (!ghost) return card;
+    if (!ghost) return pendingScope ? <GhostScope.Provider value={pendingScope}>{card}</GhostScope.Provider> : card;
     if (ghost.removal) return <div data-ghost="removed" className="ghost-part ghost-removed block p-2"><span className="ghost-tag">Removed</span>{card}</div>;
     // "Also" is drawn after the card, once its marks have said which parts they placed, and shown above it.
     return (
@@ -278,6 +322,83 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
   };
 
   // Keeps the entry's id and card, so parts that need them (its community tier, party mark) still draw.
-  const content: Entry = ghost ? { ...entry, ...ghost.shown } : entry;
+  const content: Entry = ghost ? { ...entry, ...ghost.shown }
+    // Built from the kept updates alone, so a part one of them takes away is gone here too.
+    : pending ? { ...pending.content, id: entry.id, ref: entry.ref } : entry;
   return { ghosts, open, ghost, cue, bar, head, wrap, content, close, onKey, swipe: { onPointerDown, onPointerUp, onPointerCancel } };
+}
+
+/**
+ * Under a ghost: "I saw this in my game" (a check, src/lib/checks.ts), how many saw it, "Show in my app", and for the
+ * update's own author, Withdraw. A removal request is checked in the Workshop.
+ */
+function GhostActions({ gameId, ghost, onGone }: { gameId: string; ghost: Ghost; onGone: () => void }) {
+  const me = useVillager();
+  const id = ghost.draft.id;
+  const shows = useShows(gameId, me === undefined ? undefined : me?.id ?? null);
+  const check = useCheck(gameId, id);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const [signIn, setSignIn] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
+  if (ghost.removal) return null;
+  const mine = Boolean(me && me.id === ghost.draft.authorId);
+  const shown = shows.has(id);
+  const said = (e: string | null) => setNote(!e ? '' : /slow down/i.test(e) ? e : /permission|security|JWT/i.test(e) ? 'Sign in again to do that.' : "Couldn't save that. Try again.");
+
+  const toggleCheck = async () => {
+    const db = browserClient();
+    if (!me || !db) { setSignIn(true); return; }
+    if (!canCheck(me.id, ghost.draft.authorId)) return;
+    setBusy(true);
+    const e = check.mine ? await unconfirmDraft(db, id, me.id) : await confirmDraft(db, id, me.id);
+    if (!e) {
+      await recheck(gameId, id, !check.mine);
+      if (!check.mine && CHECK_SHOWS_IT) said(await setShown(gameId, id, true));
+      else setNote('');
+    } else said(e);
+    setBusy(false);
+  };
+  const withdraw = async () => {
+    const db = browserClient();
+    if (!db) return;
+    setBusy(true);
+    const { error } = await db.rpc('own_draft', { d: id, what: 'withdraw' });
+    setBusy(false);
+    if (error) { setNote(/decided/i.test(error.message) ? 'This update has already been decided.' : "Couldn't withdraw it. Try again."); return; }
+    await setShown(gameId, id, false);
+    onGone();
+    reloadWaiting(gameId);
+  };
+  // Back here after signing in, with this update open again.
+  const back = () => { const u = new URL(window.location.href); u.searchParams.set('ghost', id); return u.pathname + u.search; };
+
+  return (
+    <div data-ghost-actions className="mt-1 grid gap-2">
+      {!mine && (
+        <button type="button" onClick={toggleCheck} disabled={busy} aria-pressed={check.mine}
+          className={'inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-60 '
+            + (check.mine ? 'bg-leaf-soft text-leaf ring-1 ring-leaf' : 'btn-primary')}>
+          {check.mine ? <><Check size={16} strokeWidth={3} aria-hidden="true" /> You saw this in your game</> : 'I saw this in my game'}
+        </button>
+      )}
+      <p data-checks className="text-center text-xs text-muted">{checkWords(check.seen)}</p>
+      <label className="inline-flex items-center gap-2 justify-self-start text-sm font-bold">
+        <input type="checkbox" checked={shown} onChange={async (e) => said(await setShown(gameId, id, e.target.checked))} className="size-4 accent-[#8b3dff]" />
+        Show in my app
+      </label>
+      {mine && !withdrawing && (
+        <button type="button" onClick={() => setWithdrawing(true)} className="justify-self-start text-sm font-bold text-muted underline underline-offset-2 hover:text-berry">Withdraw</button>
+      )}
+      {mine && withdrawing && (
+        <p role="group" aria-label="Withdraw this update" className="flex flex-wrap items-center gap-2 text-sm">
+          Take this update back? It leaves the queue.
+          <button type="button" onClick={withdraw} disabled={busy} className="rounded-full bg-berry px-3 py-1 font-bold text-white disabled:opacity-60">Withdraw</button>
+          <button type="button" onClick={() => setWithdrawing(false)} className="rounded-full px-3 py-1 font-bold ring-1 ring-line">Keep it</button>
+        </p>
+      )}
+      {note && <p role="alert" className="text-sm text-berry">{note}</p>}
+      {signIn && <SignInSheet next={back()} forWhat="say you saw this in your game" onClose={() => setSignIn(false)} />}
+    </div>
+  );
 }

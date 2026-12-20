@@ -11,6 +11,7 @@ import { appChanged, gamesChanged } from '@/app/actions';
 import type { DraftStats } from '@/lib/standouts';
 import { toPoll, type Poll, type PollVote } from '@/lib/polls';
 import { newestRows, reviewDrafts, type Query } from '@/lib/review-load';
+import { setShown } from '@/components/app/shows';
 
 // Everything the Workshop reads and writes: chat, Drafts, votes, views, reports and
 // moderator actions, kept live with Supabase Realtime. Row-level security in the
@@ -48,7 +49,7 @@ export interface Attachment { path: string; w: number; h: number }
 export interface ChatEvent {
   /** batch_…: a batch of rows pasted from a sheet (20261112000000_draft_batches.sql), which has no
    *  single Draft: its id, and how many rows went out or were set aside. */
-  type: 'published' | 'declined' | 'batch_published' | 'batch_declined';
+  type: 'published' | 'declined' | 'batch_published' | 'batch_declined' | 'withdrawn' | 'replaced';
   draft: string;
   batch?: string;
   shipped?: number;
@@ -223,6 +224,11 @@ export async function sendDraft(gameId: string, meId: string | null | undefined,
   // never shown as a failed send (that would invite a second copy), but it's reported, not lost.
   const credit = await db.from('draft_credits').insert({ draft_id: data.id, profile_id: meId, role: 'author' });
   if (credit.error && credit.error.code !== '23505') console.warn('Draft credit not saved:', credit.error.message);
+  // Your own update shows in your own view of the app from the start ("Show in my app", docs/blocks/ghosts.md).
+  if (!d.action) {
+    const shown = await setShown(gameId, data.id, true);
+    if (shown) console.warn('New update not kept in your view:', shown);
+  }
   return { id: data.id };
 }
 

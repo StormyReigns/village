@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { changesBetween, fieldPart, statPart } from './changes.ts';
-import { agoWords, byPart, ghostOf, markOf, needsBase, unionOf, updateTitle, waitingWords, wordDiff, type WaitingDraft } from './ghost.ts';
+import { agoWords, byPart, ghostOf, markOf, needsBase, pendingOf, unionOf, updateTitle, waitingWords, wordDiff, type WaitingDraft } from './ghost.ts';
+import { canCheck, checkWords } from './checks.ts';
 import { DESCRIPTION, STATS } from './fields.ts';
 import type { Block, EntryContent, FieldDef } from '../data/pages/types.ts';
 
@@ -72,7 +73,7 @@ test('a field on a card names its part the same way', () => {
 
 const draft = (content: EntryContent, more: Partial<WaitingDraft> = {}): WaitingDraft => ({
   id: 'd1', cardId: 'c1', blockKey: 'units', baseRevision: 7, action: 'edit', kind: 'fact', theory: false,
-  createdAt: '2026-12-18T10:00:00Z', content, author: 'kestrel_fw', ...more,
+  createdAt: '2026-12-18T10:00:00Z', content, author: 'kestrel_fw', authorId: 'k1', ...more,
 });
 
 test('a fix written on an older version never shows newer edits as undone', () => {
@@ -148,4 +149,26 @@ test('changed words show beside the old ones', () => {
   ]);
   assert.deepEqual(wordDiff('', 'Tea'), [{ op: 'add', text: 'Tea' }]);
   assert.deepEqual(wordDiff('a\nb', 'a\nc'), [{ op: 'same', text: 'a \n' }, { op: 'del', text: 'b' }, { op: 'add', text: 'c' }]);
+});
+
+test('updates kept in your own view are laid over the live entry, the newer winning on a shared part', () => {
+  const older = ghostOf(CAI, draft(edit({ description: 'A knight of the Mane.', categories: { Group: 'Blue Lions' } }), { id: 'old', createdAt: '2026-12-10T10:00:00Z' }), undefined, UNITS, ROUTES)!;
+  const newer = ghostOf(CAI, draft(edit({ description: 'The Mane\'s finest knight.' }), { id: 'new', createdAt: '2026-12-12T10:00:00Z' }), undefined, UNITS, ROUTES)!;
+  const p = pendingOf(CAI, [newer, older]);
+  assert.equal(p.content.description, 'The Mane\'s finest knight.');
+  assert.equal(p.content.categories.Group, 'Blue Lions');
+  assert.deepEqual(p.twice, ['description']);
+  assert.equal(p.newest.get('description')!.draft.id, 'new');
+  // A removal is never laid in.
+  const gone = ghostOf(CAI, draft(CAI, { action: 'remove' }), undefined, UNITS, ROUTES)!;
+  assert.deepEqual(pendingOf(CAI, [gone]).content, CAI);
+});
+
+test('checks: who may check, and the words for how many did', () => {
+  assert.equal(canCheck('me', 'someone'), true);
+  assert.equal(canCheck('me', 'me'), false);
+  assert.equal(canCheck(null, 'someone'), false);
+  assert.equal(checkWords(0), 'Nobody has checked this yet');
+  assert.equal(checkWords(1), '1 player saw this');
+  assert.equal(checkWords(2), '2 players saw this');
 });

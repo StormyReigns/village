@@ -22,6 +22,7 @@ export interface WaitingDraft {
   content: EntryContent;
   /** Its writer's username, else their name. */
   author: string;
+  authorId: string;
 }
 
 /** One waiting update, ready to draw over the live entry. */
@@ -33,6 +34,8 @@ export interface Ghost {
   /** What the card draws in ghost view: the live entry with the Draft's parts laid over it, and the parts it takes
    *  away kept, so they can show struck through. */
   shown: EntryContent;
+  /** What would go live: the Draft merged onto the live entry (for Pending, laid into your own view). */
+  merged: EntryContent;
   /** "Stat growths", "Description and Recruit": the parts it changes. */
   title: string;
 }
@@ -50,11 +53,11 @@ type GhostBlock = Pick<Block, 'statName' | 'stats'> & Partial<Pick<Block, 'field
  * one (needsBase). Null when it changes nothing any more (what it says is already in the app).
  */
 export function ghostOf(live: EntryContent, d: WaitingDraft, base: EntryContent | undefined, block: GhostBlock, routes: RouteName[], symbols: GameSymbol[] = []): Ghost | null {
-  if (d.action === 'remove') return { draft: d, removal: true, changes: [], shown: live, title: 'Take this out of the app' };
+  if (d.action === 'remove') return { draft: d, removal: true, changes: [], shown: live, merged: live, title: 'Take this out of the app' };
   const merged = base ? mergeEntry(base, d.content, live).merged : d.content;
   const changes = changesBetween(live, merged, block, routes, symbols);
   if (!changes.length) return null;
-  return { draft: d, removal: false, changes, shown: unionOf(live, merged), title: updateTitle(changes, block) };
+  return { draft: d, removal: false, changes, shown: unionOf(live, merged), merged, title: updateTitle(changes, block) };
 }
 
 const blank = (s?: string | null) => !s || !s.trim();
@@ -162,4 +165,19 @@ export function wordDiff(before = '', after = ''): DiffPiece[] {
   while (i < a.length) push('del', a[i++]);
   while (j < b.length) push('add', b[j++]);
   return out;
+}
+
+/**
+ * Updates a player keeps in their own view ("Show in my app"), laid over the live entry the same way publishing
+ * would, oldest first. Two that change the same part: the newer one's shows, and the part is named in `twice`.
+ */
+export function pendingOf(live: EntryContent, shown: Ghost[]): { content: EntryContent; twice: string[]; newest: Map<string, Ghost> } {
+  let content = live;
+  const count = new Map<string, number>();
+  const newest = new Map<string, Ghost>();
+  for (const g of [...shown].filter((x) => !x.removal).sort((a, b) => a.draft.createdAt.localeCompare(b.draft.createdAt))) {
+    content = mergeEntry(live, g.merged, content).merged;
+    for (const k of new Set(g.changes.map((c) => c.key))) { count.set(k, (count.get(k) ?? 0) + 1); newest.set(k, g); }
+  }
+  return { content, twice: [...count].filter(([, n]) => n > 1).map(([k]) => k), newest };
 }

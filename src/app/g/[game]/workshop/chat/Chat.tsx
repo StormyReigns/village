@@ -728,6 +728,9 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
     return () => { gone = true; };
   }, [ev?.before]);
   const published = ev?.type === 'published';
+  // Its author took it back, or sent a new version of it (own_draft, 20261220200000_own_drafts.sql).
+  const withdrawn = ev?.type === 'withdrawn';
+  const replaced = ev?.type === 'replaced';
   // A removal request was approved: the entry left the app (20261120000000_remove_requests.sql).
   // A moderator brought it back (20261120120000_bring_back_entries.sql); the note links the removal.
   const restored = published && Boolean(ev?.restored);
@@ -741,11 +744,15 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
     <li className="mx-3 my-0.5 overflow-hidden rounded-xl bg-card ring-1 ring-ink/70">
       <div className="flex items-center gap-2 bg-ink py-1 pl-1 pr-3 text-xs font-bold text-paper">
         <SystemMark />
-        <span>{restored ? 'Back in the app' : removed ? 'Removed from the app' : published ? (ev?.isNew ? 'New in the app' : 'Updated in the app') : 'Declined'}</span>
+        <span>{withdrawn ? 'Withdrawn' : replaced ? 'New version' : restored ? 'Back in the app' : removed ? 'Removed from the app' : published ? (ev?.isNew ? 'New in the app' : 'Updated in the app') : 'Declined'}</span>
         <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="ml-auto font-normal opacity-70">{clock(m.createdAt)}</time></Tip>
       </div>
       <div className="px-3 py-2 text-sm">
-        {restored ? (
+        {withdrawn ? (
+          <p>{mod} took this update back. It won&apos;t go in the app.</p>
+        ) : replaced ? (
+          <p>{mod} sent a new version of this update. Checks so far were cleared.</p>
+        ) : restored ? (
           <p>{mod} brought {draft?.content.name ?? 'this entry'} back to the app.</p>
         ) : removed ? (
           <p>
@@ -1227,7 +1234,7 @@ export function Stream({ topic, onAll, onFold, bar, className = '', messages, me
 }
 
 const DRAFT_STATUS: Record<string, string> = {
-  checking: 'being checked', open: 'open for votes', approved: 'approved', preview: 'in Preview', stable: 'published', declined: 'declined', removed: 'removed',
+  checking: 'being checked', open: 'open for votes', approved: 'approved', preview: 'in Preview', stable: 'published', declined: 'declined', removed: 'removed', withdrawn: 'withdrawn by its author',
 };
 
 /**
