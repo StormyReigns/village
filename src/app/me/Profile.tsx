@@ -10,6 +10,7 @@ import { Tip } from '@/components/Tip';
 import { PicturePicker } from '@/components/profile/PicturePicker';
 import { GameBadges, TitleChip, draftHref, titleOf, useStanding } from '@/components/profile/standing';
 import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/profile/VillageBadges';
+import { BuilderHeadline } from '@/components/profile/BuilderHeadline';
 import { signOut, useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 import { ROLE, TENURE, pips, standing, type Step } from '@/lib/ranks';
@@ -77,7 +78,7 @@ export function Profile() {
     );
   }
 
-  const { harvests, role } = titleOf(data);
+  const { harvests, role, title, stars } = titleOf(data);
   const weeks = data?.weeks ?? 0;
 
   const setHidePlanted = async (hide: boolean) => {
@@ -108,6 +109,9 @@ export function Profile() {
           </p>
         </div>
       </section>
+
+      {/* What you built leads (docs/rewards.md), with Share my builder card. */}
+      <BuilderHeadline profileId={me.id} name={me.displayName} title={data ? title : null} stars={stars} badges={badges} founder={Boolean(me.isFounder)} you />
 
       <Section title="Your picture and name">
         <PicturePicker me={me} />

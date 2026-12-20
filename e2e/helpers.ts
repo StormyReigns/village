@@ -1,4 +1,5 @@
-import { test, type Page } from '@playwright/test';
+import { test, type Page, type Route } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 // Shared by the Playwright specs in e2e/. Each spec covers one area of the site; quick.spec.ts is the
 // small set run all the time (npm run test:quick), the rest run with it before pushing (npm run test:full).
@@ -19,3 +20,44 @@ export function watch(page: Page) {
 export async function shoot(page: Page, name: string) {
   await page.screenshot({ path: `test-results/smoke/${test.info().project.name}-${name}.png`, caret: 'initial' });
 }
+
+/** A JSON answer for a stood-in request. */
+export const json = (route: Route, body: unknown, status = 200) =>
+  route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+/** The Supabase address the site uses, from .env.local (the dev server's own). */
+export function supabaseUrl(): string {
+  try {
+    const env = readFileSync('.env.local', 'utf8');
+    return /NEXT_PUBLIC_SUPABASE_URL=(\S+)/.exec(env)?.[1] ?? '';
+  } catch { return ''; }
+}
+
+/**
+ * Signs in a made-up account, `daysOld` days old: a session cookie (for the site being tested) its Supabase client reads, and the
+ * database's answers about who that is. Other database requests go through as a signed-out visitor.
+ */
+export async function fakeSignIn(page: Page, daysOld = 1) {
+  const base = supabaseUrl();
+  const ref = new URL(base).hostname.split('.')[0];
+  const id = '99999999-9999-4999-8999-999999999999';
+  const created = new Date(Date.now() - daysOld * 86400000).toISOString();
+  const user = { id, aud: 'authenticated', role: 'authenticated', email: 'new@example.test', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: created };
+  const b64 = (s: string) => Buffer.from(s).toString('base64url');
+  const token = `${b64('{"alg":"HS256","typ":"JWT"}')}.${b64(JSON.stringify({ sub: id, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 }))}.sig`;
+  const session = { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake', user };
+  await page.context().addCookies([{ name: `sb-${ref}-auth-token`, value: 'base64-' + b64(JSON.stringify(session)), url: test.info().project.use.baseURL ?? 'http://localhost:3000' }]);
+  await page.route(`${base}/auth/v1/**`, (route) => json(route, route.request().url().includes('/user') ? user : {}));
+  await page.route(`${base}/rest/v1/profiles*`, (route) => {
+    const profile = { id, username: 'newcomer', display_name: 'Newcomer', is_founder: false, created_at: created };
+    return json(route, route.request().headers().accept?.includes('vnd.pgrst.object') ? profile : [profile]);
+  });
+  await page.route(`${base}/rest/v1/moderators*`, (route) => json(route, []));
+  await page.route(`${base}/rest/v1/flags*`, (route) => json(route, []));
+  // Anything else goes to the real database as a visitor (the made-up token would be refused).
+  await page.route(`${base}/rest/v1/**`, (route) => {
+    const h = route.request().headers();
+    return route.fallback({ headers: { ...h, authorization: `Bearer ${h.apikey}` } });
+  });
+}
+

@@ -43,7 +43,7 @@ test('the back pill returns to the same spot in the game', async ({ page }) => {
   // Opened directly, a page has no spot to go back to.
   const fresh = await page.context().newPage();
   await fresh.goto('/u/stormyreigns');
-  await expect(fresh.getByText(/changes? in the app/).first()).toBeVisible();
+  await expect(fresh.locator('[data-headline]')).toBeVisible();
   await expect(fresh.locator('[data-back-pill]')).toHaveCount(0);
   await fresh.close();
   expect(errors, 'console errors going back with the pill').toEqual([]);

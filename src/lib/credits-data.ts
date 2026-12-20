@@ -4,39 +4,69 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
 import { appTag } from './app-data';
 import { isVideoId, oembedUrl, toVideoInfo } from './videos';
-import { cardBuilders, gameBuilders, type CreditRow, type MarketDayThanks } from './credits';
+import { type MarketDayThanks } from './credits';
+import { builtByOf, rankBuilders, unpackEntry, type LiveBuilder, type PackedEntryCredit } from './live-credit';
 import { rankTable, type RankTable } from './builder-credit';
 import { avatarOf } from './avatar';
 import type { Credit } from './just-built';
 
-// What credits read from the village's records (docs/rewards.md): who built an entry (its share
-// picture), a game's builders and the creators whose videos it features (its credits page), Market Day
-// thanks and Founding Builder spots (the front page). All of it is public. Cached like the apps, and
-// refreshed when a moderator publishes. Before the rewards SQL is run, the newer parts read as empty.
+// What credits read from the village's records (docs/rewards.md): who built an entry, a Block and a game, from
+// what's live (entry_credit and builder_credit, 20261219300000_builder_credit.sql), the creators whose videos a game
+// features, Market Day thanks and Founding Builder spots. All of it is public. Cached like the apps, and refreshed
+// when a moderator publishes. Before the SQL is run, the newer parts read as empty.
 
 const db = () => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
-// The whole profile (all of it is public): its picture column may not exist yet where the pictures SQL isn't run.
-const AUTHOR = 'author_id, action, decided_at, author:profiles!drafts_author_id_fkey(*)';
 export const FOUNDING = 'founding-builder';
 
-/** Everyone whose change to this entry reached the app, the latest first. */
-export async function entryCredits(gameId: string, cardId: string | undefined): Promise<Credit[]> {
-  'use cache';
-  cacheTag(appTag(gameId));
-  cacheLife('hours');
-  if (!supabaseConfigured || !cardId) return [];
-  const { data, error } = await db().from('drafts').select(AUTHOR).eq('card_id', cardId).eq('status', 'stable').limit(200);
-  return error ? [] : cardBuilders((data ?? []) as unknown as CreditRow[]);
+type Profile = { username: string | null; display_name: string | null; picture?: string | null; avatar_url?: string | null; is_founder?: boolean };
+
+/** Profiles by id, 200 at a time (all of a profile is public; its picture column may not exist yet, so all of it). */
+async function profilesOf(ids: string[]): Promise<Map<string, Profile>> {
+  const out = new Map<string, Profile>();
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += 200) {
+    const { data, error } = await db().from('profiles').select('*').in('id', unique.slice(i, i + 200));
+    if (error) continue;
+    for (const p of data ?? []) out.set(p.id as string, p as Profile);
+  }
+  return out;
 }
 
-/** Everyone whose change to any of these entries reached the app (a whole Block), the latest first. */
-export async function blockCredits(gameId: string, cardIds: string[]): Promise<Credit[]> {
+const nameOf = (p: Profile | undefined) => p?.display_name || p?.username || 'a villager';
+
+/**
+ * Each entry's credit in a game (docs/rewards.md, "Credit from what's live"): who added it and whose fixes still show,
+ * each person once. Empty before the builder credit SQL is run.
+ */
+export async function entryCreditPacked(gameId: string): Promise<PackedEntryCredit> {
   'use cache';
   cacheTag(appTag(gameId));
   cacheLife('hours');
-  if (!supabaseConfigured || !cardIds.length) return [];
-  const { data, error } = await db().from('drafts').select(AUTHOR).in('card_id', cardIds.slice(0, 300)).eq('status', 'stable').limit(1000);
-  return error ? [] : cardBuilders((data ?? []) as unknown as CreditRow[]);
+  const none: PackedEntryCredit = { people: {}, entries: {} };
+  if (!supabaseConfigured) return none;
+  const { data, error } = await db().rpc('entry_credit', { g: gameId });
+  if (error || !data) return none;
+  const rows = data as { card_id: string; added_by: string | null; fixed_by: string[] | null }[];
+  const ids = rows.flatMap((r) => [...(r.added_by ? [r.added_by] : []), ...(r.fixed_by ?? [])]);
+  const profiles = await profilesOf(ids);
+  const people: PackedEntryCredit['people'] = {};
+  for (const id of new Set(ids)) {
+    const p = profiles.get(id);
+    people[id] = { id, name: nameOf(p), ...(p?.username ? { username: p.username } : {}) };
+  }
+  return { people, entries: Object.fromEntries(rows.map((r) => [r.card_id, [r.added_by, r.fixed_by ?? []] as [string | null, string[]]])) };
+}
+
+/** Who built this entry (its share picture): whoever added it, then whose fixes still show, latest first. */
+export async function entryCredits(gameId: string, cardId: string | undefined): Promise<Credit[]> {
+  if (!cardId) return [];
+  const e = unpackEntry(await entryCreditPacked(gameId), cardId);
+  return e ? [...(e.added ? [e.added] : []), ...e.fixed] : [];
+}
+
+/** Everyone credited on any of these entries (a whole Block), whoever is on the most of them first. */
+export async function blockCredits(gameId: string, cardIds: string[]): Promise<Credit[]> {
+  return builtByOf(await entryCreditPacked(gameId), cardIds);
 }
 
 /** Founding Builder numbers, as [profile id, number] pairs. */
@@ -64,14 +94,46 @@ export async function foundingSpots(gameIds: string[]): Promise<{ taken: number;
   return { taken: taken.count ?? 0, of: badge.data.max_awards as number };
 }
 
-/** Every published Draft of a game, with who wrote it, for its credits page. */
-export async function gameCreditRows(gameId: string): Promise<CreditRow[]> {
+type CreditCountRow = { game_id: string; profile_id: string; entries: number; fixes: number; confirmed: number; answers: number; week: number; moderator: boolean };
+
+/** Builder credit rows as Builders page rows, by game: names, pictures and Founding numbers, the most credit first. */
+async function asBuilders(rows: CreditCountRow[], gameIds: string[]): Promise<Record<string, LiveBuilder[]>> {
+  const [profiles, founding] = await Promise.all([profilesOf(rows.map((r) => r.profile_id)), foundingNumbers(gameIds)]);
+  const numbers = new Map(founding);
+  const by: Record<string, LiveBuilder[]> = {};
+  for (const r of rows) {
+    const p = profiles.get(r.profile_id);
+    const f = numbers.get(r.profile_id);
+    (by[r.game_id] ??= []).push({
+      id: r.profile_id, name: nameOf(p), ...(p?.username ? { username: p.username } : {}), avatar: avatarOf(p),
+      entries: r.entries, fixes: r.fixes, confirmed: r.confirmed, answers: r.answers, week: r.week,
+      ...(r.moderator ? { moderator: true } : {}), ...(f ? { founding: f } : {}), ...(p?.is_founder ? { founder: true } : {}),
+    });
+  }
+  for (const g of Object.keys(by)) by[g] = rankBuilders(by[g]);
+  return by;
+}
+
+/** A game's builders, the most credit first: what's live of theirs and credit from others. Its footer counts these. */
+export async function gameBuilderCredit(gameId: string): Promise<LiveBuilder[]> {
   'use cache';
   cacheTag(appTag(gameId));
   cacheLife('hours');
   if (!supabaseConfigured) return [];
-  const { data, error } = await db().from('drafts').select(AUTHOR).eq('game_id', gameId).eq('status', 'stable').limit(5000);
-  return error ? [] : (data ?? []) as unknown as CreditRow[];
+  const { data, error } = await db().rpc('builder_credit', { g: gameId, who: null });
+  if (error || !data) return [];
+  return (await asBuilders(data as CreditCountRow[], [gameId]))[gameId] ?? [];
+}
+
+/** Every game's builders at once, by game: the village-wide Builders page and the front page's row. */
+export async function villageBuilderCredit(gameIds: string[]): Promise<Record<string, LiveBuilder[]>> {
+  'use cache';
+  for (const id of gameIds) cacheTag(appTag(id));
+  cacheLife('hours');
+  if (!supabaseConfigured) return {};
+  const { data, error } = await db().rpc('builder_credit', { g: null, who: null });
+  if (error || !data) return {};
+  return asBuilders((data as CreditCountRow[]).filter((r) => gameIds.includes(r.game_id)), gameIds);
 }
 
 /** Every row a query gives, a page of 1000 at a time (Supabase sends at most 1000 per request). */
@@ -108,46 +170,57 @@ export async function builderRanks(gameIds: string[]): Promise<RankTable> {
   return rankTable(flat, founding, founders.error ? [] : ((founders.data ?? []) as { id: string }[]).map((p) => p.id));
 }
 
-/** A game's credit: its top builders (most changes first), how many there are, and each Block's builders (latest first). */
-export interface GameCredits { top: Credit[]; total: number; blocks: Record<string, Credit[]> }
+/**
+ * A game's credit for the game app: its builders (the most credit first) and how many, each Block's builders (whoever is
+ * on the most of its entries first) and each entry's, all from what's live.
+ */
+export interface GameCredits { top: Credit[]; total: number; blocks: Record<string, Credit[]>; entries: PackedEntryCredit }
 
-/** Who built a game and each of its Blocks, from its published Drafts. Cached like the app. */
+/** Who built a game, its Blocks and its entries. Cached like the app; the browser reads it from /api/builders/<game>. */
 export async function gameCredits(gameId: string): Promise<GameCredits> {
   'use cache';
   cacheTag(appTag(gameId));
   cacheLife('hours');
-  const none = { top: [], total: 0, blocks: {} };
+  const none: GameCredits = { top: [], total: 0, blocks: {}, entries: { people: {}, entries: {} } };
   if (!supabaseConfigured) return none;
-  type Row = CreditRow & { block_key: string | null };
-  const rows = await allRows<Row>((from, to) => db().from('drafts')
-    .select('author_id, action, decided_at, block_key, author:profiles!drafts_author_id_fkey(username, display_name)')
-    .eq('game_id', gameId).eq('status', 'stable').order('id').range(from, to));
-  if (!rows) return none;
-  const everyone = gameBuilders(rows).map(({ id, name, username }) => ({ id, name, ...(username ? { username } : {}) }));
-  const byBlock = new Map<string, Row[]>();
-  for (const r of rows) if (r.block_key) byBlock.set(r.block_key, [...(byBlock.get(r.block_key) ?? []), r]);
-  const blocks = Object.fromEntries([...byBlock].map(([key, rs]) => [key, cardBuilders(rs).slice(0, 12)]));
-  return { top: everyone.slice(0, 12), total: everyone.length, blocks };
+  const [builders, entries, cards] = await Promise.all([
+    gameBuilderCredit(gameId), entryCreditPacked(gameId),
+    allRows<{ id: string; block_key: string }>((from, to) => db().from('cards').select('id, block_key').eq('game_id', gameId).order('id').range(from, to)),
+  ]);
+  const byBlock = new Map<string, string[]>();
+  for (const c of cards ?? []) if (entries.entries[c.id]) byBlock.set(c.block_key, [...(byBlock.get(c.block_key) ?? []), c.id]);
+  const blocks = Object.fromEntries([...byBlock].map(([key, ids]) => [key, builtByOf(entries, ids).slice(0, 12)]));
+  const top = builders.slice(0, 12).map(({ id, name, username }) => ({ id, name, ...(username ? { username } : {}) }));
+  return { top, total: builders.length, blocks, entries };
 }
 
 /** A video on one of the game's entries, credited as YouTube credits it. */
 export interface GameVideo { youtubeId: string; card: string; title: string; channel: string; channelUrl: string | null }
 
+/**
+ * A video's title and channel, from YouTube's oEmbed, kept for days: YouTube is asked once per video, not on every
+ * page view (Build 7). A video YouTube no longer knows reads as not ok.
+ */
+async function videoInfo(id: string): Promise<ReturnType<typeof toVideoInfo>> {
+  'use cache';
+  cacheLife('days');
+  return fetch(oembedUrl(id), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) })
+    .then(async (res) => toVideoInfo(res.status, res.ok ? await res.json().catch(() => null) : null))
+    .catch(() => toVideoInfo(0, null));
+}
+
 /** Every live video on the game's entries, with its creator. Videos YouTube no longer knows are left out. */
 export async function gameVideos(gameId: string, max = 150): Promise<GameVideo[]> {
   'use cache';
+  cacheTag(appTag(gameId));
   cacheLife('hours');
   if (!supabaseConfigured) return [];
   const { data, error } = await db().from('videos').select('youtube_id, card_id')
     .eq('game_id', gameId).eq('status', 'live').not('card_id', 'is', null).order('created_at', { ascending: true }).limit(max);
   if (error) return [];
   const rows = ((data ?? []) as { youtube_id: string; card_id: string }[]).filter((r) => isVideoId(r.youtube_id));
-  const info = new Map<string, Promise<ReturnType<typeof toVideoInfo>>>();
-  const ask = (id: string) => info.get(id) ?? info.set(id, fetch(oembedUrl(id), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) })
-    .then(async (res) => toVideoInfo(res.status, res.ok ? await res.json().catch(() => null) : null))
-    .catch(() => toVideoInfo(0, null))).get(id)!;
   const found = await Promise.all(rows.map(async (r) => {
-    const v = await ask(r.youtube_id);
+    const v = await videoInfo(r.youtube_id);
     return v.ok ? { youtubeId: r.youtube_id, card: r.card_id, title: v.title, channel: v.channel, channelUrl: v.channelUrl } : null;
   }));
   return found.filter((v): v is GameVideo => v !== null);

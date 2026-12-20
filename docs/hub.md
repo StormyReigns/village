@@ -108,6 +108,10 @@ Since 2026-11-12:
   `video_tallies` (dropped and made again: new column), `back_my_video` (the adder's upvote, first 10 minutes, 3+
   videos only) and a 3-a-day cap for accounts under 7 days in `videos_slow_down`. Run by Matt 2026-12-19 without
   the hub's review, at his say. Tests: `supabase/tests/videos-check.mjs`.
+- **Builder credit** (Build 7, 2026-12-19; docs/rewards.md, "Credit from what's live"): 20261219300000 adds read-only
+  `credit_drafts` (internal), `entry_credit` and `builder_credit`, security definer because they read `moderators`;
+  they send only counts, ids and the moderator mark. Run by Matt 2026-12-19 at his say, without the hub's review.
+  Tests: `supabase/tests/credit-check.mjs`.
 - **Rewards for builders** (Matt's plan, 2026-12-12; docs/rewards.md): 20261212000000 adds `badges` and `badge_awards`
   (a general table, so event badges are one row), Founding Builder #1 to #100 (a trigger on Drafts reaching the app,
   wrapped; past Builders numbered quietly, the Founder left out), `market_day_builders` and a Monday 04:00 UTC pg_cron job

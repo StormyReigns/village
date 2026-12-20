@@ -1,19 +1,10 @@
-import { test, expect, type Page, type Route } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { watch, shoot } from './helpers';
+import { test, expect, type Page } from '@playwright/test';
+import { watch, shoot, supabaseUrl, fakeSignIn, json } from './helpers';
 
 // Videos (docs/blocks/videos.md, "Many videos on one spot"): the database is stood in for (page.route), so a spot
 // can have exactly the videos a test needs, and a test account can be new. Opened on Iron Sword's panel.
 
 const ITEM = '/g/fortunes-weave/items/weapons-and-magic.iron-sword';
-
-/** The Supabase address the site uses, from .env.local (the dev server's own). */
-function supabaseUrl(): string {
-  try {
-    const env = readFileSync('.env.local', 'utf8');
-    return /NEXT_PUBLIC_SUPABASE_URL=(\S+)/.exec(env)?.[1] ?? '';
-  } catch { return ''; }
-}
 
 export interface FakeVideo { id: string; title: string; helped: number; notHelped: number; plays: number; day: number }
 
@@ -26,9 +17,6 @@ export const FIVE: FakeVideo[] = [
   { id: 'testvideo05', title: 'Third: 2 votes, 3 plays', helped: 2, notHelped: 0, plays: 3, day: 4 },
 ];
 const COLORS = ['#e4572e', '#2e86ab', '#3bb273', '#7768ae', '#f3a712'];
-
-const json = (route: Route, body: unknown, status = 200) =>
-  route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
 /**
  * Stands in for the database's videos and YouTube for one page. `onInsert` answers adding a video (the inserted row
@@ -71,34 +59,6 @@ export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInse
   });
   await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body style="background:#000"></body></html>' }));
   return { plays, backed };
-}
-
-/**
- * Signs in a made-up account, `daysOld` days old: a session cookie (for the site being tested) its Supabase client reads, and the
- * database's answers about who that is. Other database requests go through as a signed-out visitor.
- */
-export async function fakeSignIn(page: Page, daysOld = 1) {
-  const base = supabaseUrl();
-  const ref = new URL(base).hostname.split('.')[0];
-  const id = '99999999-9999-4999-8999-999999999999';
-  const created = new Date(Date.now() - daysOld * 86400000).toISOString();
-  const user = { id, aud: 'authenticated', role: 'authenticated', email: 'new@example.test', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: created };
-  const b64 = (s: string) => Buffer.from(s).toString('base64url');
-  const token = `${b64('{"alg":"HS256","typ":"JWT"}')}.${b64(JSON.stringify({ sub: id, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 }))}.sig`;
-  const session = { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake', user };
-  await page.context().addCookies([{ name: `sb-${ref}-auth-token`, value: 'base64-' + b64(JSON.stringify(session)), url: test.info().project.use.baseURL ?? 'http://localhost:3000' }]);
-  await page.route(`${base}/auth/v1/**`, (route) => json(route, route.request().url().includes('/user') ? user : {}));
-  await page.route(`${base}/rest/v1/profiles*`, (route) => {
-    const profile = { id, username: 'newcomer', display_name: 'Newcomer', is_founder: false, created_at: created };
-    return json(route, route.request().headers().accept?.includes('vnd.pgrst.object') ? profile : [profile]);
-  });
-  await page.route(`${base}/rest/v1/moderators*`, (route) => json(route, []));
-  await page.route(`${base}/rest/v1/flags*`, (route) => json(route, []));
-  // Anything else goes to the real database as a visitor (the made-up token would be refused).
-  await page.route(`${base}/rest/v1/**`, (route) => {
-    const h = route.request().headers();
-    return route.fallback({ headers: { ...h, authorization: `Bearer ${h.apikey}` } });
-  });
 }
 
 async function openItem(page: Page) {

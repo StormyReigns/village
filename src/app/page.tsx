@@ -11,8 +11,8 @@ import { Piece } from '@/components/Piece';
 import { withCovers } from '@/lib/pictures';
 import { getApp } from '@/lib/app-data';
 import { recentBuilds, recentVideos } from '@/lib/home-data';
-import { foundingSpots, recentThanks } from '@/lib/credits-data';
-import { MarketDayThanks } from '@/components/home/MarketDayThanks';
+import { foundingSpots, villageBuilderCredit } from '@/lib/credits-data';
+import { BuiltByVillage } from '@/components/home/BuiltByVillage';
 import { gemPeeksOf, peekOf, shown, showcaseOf, type Peek } from '@/lib/home';
 import { shelfOf } from '@/lib/just-built';
 import { sharePath } from '@/data/pages/links';
@@ -97,8 +97,8 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month
 async function Square({ games }: { games: Game[] }) {
   const apps = await Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) })));
   const ids = games.map((g) => g.id);
-  const [builds, videos, thanks, spots] = await Promise.all([
-    recentBuilds(ids), recentVideos(ids), recentThanks(games.map((g) => ({ id: g.id, shortTitle: g.shortTitle }))), foundingSpots(ids),
+  const [builds, videos, builders, spots] = await Promise.all([
+    recentBuilds(ids), recentVideos(ids), villageBuilderCredit(ids), foundingSpots(ids),
   ]);
 
   // The search also looks inside every game's app. Spoilers stay out.
@@ -146,8 +146,8 @@ async function Square({ games }: { games: Game[] }) {
         {games.length >= 6 && <AllGames games={games} />}
 
         <JustBuiltSquare drops={drops} peeks={byKey} />
-        {/* The builders of the last Market Day, by name (docs/rewards.md). */}
-        <MarketDayThanks days={thanks} />
+        {/* Who built it: this week's top builders and the Founding spots left, small (docs/rewards.md). */}
+        <BuiltByVillage byGame={builders} spots={spots} />
         <BlockShowcase cards={showcaseOf(apps, symbolFor)} />
       </main>
 

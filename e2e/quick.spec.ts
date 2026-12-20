@@ -57,7 +57,8 @@ test('a profile fits a phone', QUICK, async ({ page }) => {
   const errors = watch(page);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/u/stormyreigns');
-  await expect(page.getByText(/changes? in the app/).first()).toBeVisible();
+  // The profile leads with what they built (docs/rewards.md, Build 7).
+  await expect(page.locator('[data-headline]')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'In the app' })).toBeVisible();
   await page.waitForLoadState('networkidle').catch(() => {});
   // Anything past the right edge that isn't inside a row that scrolls sideways on purpose.

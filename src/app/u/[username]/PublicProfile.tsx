@@ -9,6 +9,7 @@ import { Tip } from '@/components/Tip';
 import { useVillager } from '@/components/useVillager';
 import { GameBadges, TitleChip, draftHref, titleOf, useStanding, type Standing, type TheirDraft } from '@/components/profile/standing';
 import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/profile/VillageBadges';
+import { BuilderHeadline } from '@/components/profile/BuilderHeadline';
 import { browserClient } from '@/lib/supabase/browser';
 import { AVATAR_BUCKET, avatarOf } from '@/lib/avatar';
 
@@ -131,7 +132,7 @@ export function PublicProfile({ username }: { username: string }) {
   }
 
   const you = me?.id === person.id;
-  const { harvests } = titleOf(data);
+  const { harvests, title, stars } = titleOf(data);
   // A removal that went through is a harvest, but not something to show as in the app.
   const shipped = data?.drafts.filter((d) => d.status === 'stable' && d.action !== 'remove') ?? [];
   const waiting = data?.drafts.filter((d) => ['checking', 'open', 'approved', 'preview'].includes(d.status)) ?? [];
@@ -165,8 +166,21 @@ export function PublicProfile({ username }: { username: string }) {
         )}
       </section>
 
-      {data && (
-        <dl className="grid grid-cols-3 gap-3 text-center">
+      {/* What they built leads (docs/rewards.md): what of theirs is live, then credit from others. */}
+      <BuilderHeadline profileId={person.id} name={person.name} title={data ? title : null} stars={stars} badges={badges} founder={person.isFounder} you={you} />
+
+      <section className="surface rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-2xl">Badges</h2>
+        {!data ? <p className="mt-3 text-sm text-muted">Loading…</p>
+          : <div className="mt-3"><VillageBadgeTiles badges={badges} /><GameBadges data={data} planted={showWaiting} only you={you} /></div>}
+        {data && !data.drafts.some((d) => d.status !== 'removed') && (
+          <p className="mt-3 text-sm text-muted">{you ? 'You haven’t' : `${person.name} hasn’t`} added to a game yet.</p>
+        )}
+      </section>
+
+      {/* Only on your own: votes cast and active weeks stay out of the headline (docs/rewards.md). */}
+      {you && data && (
+        <dl className="grid grid-cols-3 gap-3 text-center" aria-label="Just for you">
           {[
             { n: harvests, label: harvests === 1 ? 'change in the app' : 'changes in the app' },
             { n: data.weeks, label: data.weeks === 1 ? 'active week' : 'active weeks' },
@@ -179,15 +193,6 @@ export function PublicProfile({ username }: { username: string }) {
           ))}
         </dl>
       )}
-
-      <section className="surface rounded-2xl p-5 sm:p-6">
-        <h2 className="font-display text-2xl">Badges</h2>
-        {!data ? <p className="mt-3 text-sm text-muted">Loading…</p>
-          : <div className="mt-3"><VillageBadgeTiles badges={badges} /><GameBadges data={data} planted={showWaiting} only you={you} /></div>}
-        {data && !data.drafts.some((d) => d.status !== 'removed') && (
-          <p className="mt-3 text-sm text-muted">{you ? 'You haven’t' : `${person.name} hasn’t`} added to a game yet.</p>
-        )}
-      </section>
 
       {shipped.length > 0 && (
         <section className="surface rounded-2xl p-5 sm:p-6">

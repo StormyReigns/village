@@ -1,11 +1,10 @@
 'use client';
 
 import type { Roster } from '@/lib/planner';
-import { BuiltByLine } from '@/components/BuilderName';
-import type { CreditPerson } from '@/lib/builder-credit';
+import { builtByCount } from '@/lib/live-credit';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, Clock, Eye, EyeOff, Search, Signpost, Users } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight, Clock, Eye, EyeOff, Search, Signpost, Users } from 'lucide-react';
 import type { Block, Entry, Page, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { GLITCH, Piece } from '@/components/Piece';
@@ -281,7 +280,7 @@ function homePage(game: AppGame): Page {
  * The app's front page, built around looking something up (docs/app-design.md, slice 1): one big search,
  * what you opened lately, your route, the next thing to do, then every Page as a small tile.
  */
-export function AppHome({ game, pages, builtBy }: { game: AppGame; pages: Page[]; builtBy?: { people: CreditPerson[]; total: number } }) {
+export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: Page[]; builders?: number }) {
   const [prefs, setPrefs, ready] = usePlayerPrefs(game.id);
   const recent = useRecent(game.id);
   const noun = routeNoun(game.routeQuestion);
@@ -324,8 +323,12 @@ export function AppHome({ game, pages, builtBy }: { game: AppGame; pages: Page[]
             </div>
           </div>
         )}
-        {/* Who built this app: its top builders with their titles, then how many more (docs/rewards.md). */}
-        {builtBy && <BuiltByLine people={builtBy.people} total={builtBy.total} moreHref={`/g/${game.id}/credits`} className="px-1" />}
+        {/* Who built this app: how many builders, opening its Builders page (docs/rewards.md). The page lists the same people. */}
+        {builders > 0 && (
+          <Link href={`/g/${game.id}/credits`} data-built-by={builders} className="inline-flex w-fit items-center gap-1 px-1 text-xs font-bold text-muted hover:text-ink hover:underline">
+            <Users size={13} aria-hidden="true" /> {builtByCount(builders)} <ChevronRight size={13} aria-hidden="true" />
+          </Link>
+        )}
       </div>
 
       {newcomer && <NewHere gameId={game.id} shortTitle={game.shortTitle} pages={pages} spoilers={prefs.spoilers} onHide={() => hideNewHere(true)} />}
@@ -362,10 +365,6 @@ export function AppHome({ game, pages, builtBy }: { game: AppGame; pages: Page[]
       {/* Every way to help, in one quiet box at the very end. */}
       <HelpBuild gameId={game.id} shortTitle={game.shortTitle} pages={pages} />
 
-      {/* Who built it, and the creators whose videos are in it (docs/rewards.md). */}
-      <Link href={`/g/${game.id}/credits`} className="mx-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card hover:text-ink">
-        <Users size={14} aria-hidden="true" /> Credits: who built this app
-      </Link>
     </div>
     </PeekProvider>
   );

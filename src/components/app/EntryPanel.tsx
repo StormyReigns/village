@@ -21,9 +21,7 @@ import { WikiLink } from '@/components/wiki/WikiLink';
 import { EntryLink } from './Peek';
 import { DESCRIPTION, fieldsOf, listItems, listLook } from '@/lib/fields';
 import { LinkChip, LinkRow, useBlockLinks } from './EntryLinks';
-import { BuiltByLine } from '@/components/BuilderName';
-import { useBuilders } from './EntryBuiltBy';
-import type { Credit } from '@/lib/just-built';
+import { EntryBuiltBy } from './EntryBuiltBy';
 import { Overlay } from '@/components/Overlay';
 import { useFixSheet } from '@/components/fix/FixSheet';
 
@@ -50,12 +48,6 @@ function useOpenFixes(cardId?: string) {
     return () => { live = false; };
   }, [cardId]);
   return cardId ? fixes : [];
-}
-
-/** "Built by Ana · Keeper, Ben and Cai +3 more": each name with its title, opening their profile (BuilderName).
- *  Left out of "Copy as image" pictures, whose footer credits them as plain words. */
-function BuiltBy({ builders }: { builders: Credit[] }) {
-  return <BuiltByLine people={builders} className="mt-1" />;
 }
 
 /** Parts most entries in this Block have, which this one is missing: invitations to add them. */
@@ -131,7 +123,6 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   const prev = at > 0 ? list[at - 1] : undefined;
   const next = at >= 0 && at < list.length - 1 ? list[at + 1] : undefined;
   const fixes = useOpenFixes(entry.ref?.card);
-  const builders = useBuilders(entry.ref?.card);
   const [ticks, toggleTick] = useTicks(gameId);
   const people = (block.look ?? 'slots') === 'portraits' || (block.type === 'characters' && (block.fields ?? []).some((f) => !f.off && /recruit/i.test(`${f.key} ${f.label}`)));
   const recruitKey = `recruited:${block.id}.${entry.id}`;
@@ -227,7 +218,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
           )}
 
           {entry.source && <p className="mt-6 text-xs text-muted">Source: {entry.source}</p>}
-          <BuiltBy builders={builders} />
+          <EntryBuiltBy gameId={gameId} cardId={entry.ref?.card} className={entry.source ? 'mt-1' : 'mt-6'} />
           <Tip text="Say what's wrong and fix it here. Other players check it before it goes in" className="mt-4">
             <Link data-capture-hide href={`/g/${gameId}/workshop?fix=${block.id}.${entry.id}`} className="btn-primary inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
               <Hammer size={15} aria-hidden="true" /> Suggest a fix

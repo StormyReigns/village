@@ -37,6 +37,7 @@ export function useBuilderRanks(): Table | null {
   return table;
 }
 
+const NO_CREDITS: GameCredits = { top: [], total: 0, blocks: {}, entries: { people: {}, entries: {} } };
 const gameCache = new Map<string, Promise<GameCredits>>();
 /** Who built this game and each of its Blocks (null until it arrives). */
 export function useGameCredits(gameId: string): GameCredits | null {
@@ -44,8 +45,8 @@ export function useGameCredits(gameId: string): GameCredits | null {
   useEffect(() => {
     let live = true;
     const p = gameCache.get(gameId) ?? fetch(`/api/builders/${gameId}`)
-      .then((r): Promise<GameCredits> | GameCredits => (r.ok ? r.json() : { top: [], total: 0, blocks: {} }))
-      .catch(() => { gameCache.delete(gameId); return { top: [], total: 0, blocks: {} }; });
+      .then((r): Promise<GameCredits> | GameCredits => (r.ok ? r.json() : NO_CREDITS))
+      .catch(() => { gameCache.delete(gameId); return NO_CREDITS; });
     gameCache.set(gameId, p);
     p.then((credits) => { if (live) setGot({ id: gameId, credits }); });
     return () => { live = false; };

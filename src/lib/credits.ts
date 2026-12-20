@@ -114,13 +114,14 @@ export interface MarketDayThanks { day: string; builders: Thanked[] }
 
 /**
  * Which Market Day to thank on the front page: the newest one kept, if it's from the last three weeks
- * (an older one would read as a quiet village). `today` is YYYY-MM-DD, worked out in the browser.
+ * (an older one would read as a quiet village). `today` is YYYY-MM-DD, worked out in the browser. A Builders
+ * page's "This week" passes 8: the Market Day just past.
  */
-export function thanksToShow(days: MarketDayThanks[], today: string): MarketDayThanks | null {
+export function thanksToShow(days: MarketDayThanks[], today: string, maxDays = 21): MarketDayThanks | null {
   const newest = [...days].sort((a, b) => b.day.localeCompare(a.day))[0];
   if (!newest || !newest.builders.length) return null;
   const age = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${newest.day}T00:00:00Z`)) / 864e5;
-  return age >= 0 && age <= 21 ? newest : null;
+  return age >= 0 && age <= maxDays ? newest : null;
 }
 
 /** One villager across the games thanked that day: their changes added up, games listed by most changes. */

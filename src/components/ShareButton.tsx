@@ -12,7 +12,7 @@ import { useScrollLock } from './Overlay';
 const footerPath = (path: string) => cardImagePath(path)?.replace(/^\/og\//, '/api/share-footer/').replace(/\?.*$/, '') ?? null;
 
 /** Saves a picture as a file: the fallback where pictures can't be copied (phones, some browsers). */
-function saveFile(blob: Blob, name: string) {
+export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

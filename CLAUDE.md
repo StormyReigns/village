@@ -47,7 +47,8 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   (https://claude.ai/code/artifact/441b94bc-cc93-46a7-952d-da63d5684254). Two-part
   titles (tenure plus role), gray/colored/glowing badges, weekly Market Day. What's built (credit on
   share cards, Founding Builder #1 to #100, Market Day thanks, each app's credits page, the badges
-  table) and what's next: `docs/rewards.md`.
+  table, and from 2026-12-19 credit from what's live: entry lines, Builders pages, profile builder cards)
+  and what's next: `docs/rewards.md`.
 - **Launch mode** starts open and tightens as needed. From day one: an AI spam check,
   a report button, spoiler tags, rate limits, and a "Theory" label on unconfirmed finds.
 - **Look** (agreed 2026-10-25; replaces "soft and illustrated"): clean and slightly goofy,
@@ -196,7 +197,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - `npm test`: unit tests (`src/**/*.test.ts`, Node's own runner) and database checks
   (`supabase/tests/*.mjs`, on an in-memory Postgres).
 - Browser tests (Playwright, `e2e/`, one spec per area: `pages`, `items`, `maps`, `skins`, `workshop`,
-  `share-cards`), each at computer and phone width, no console errors, screenshots in `test-results/smoke/`.
+  `share-cards`, `credit`), each at computer and phone width, no console errors, screenshots in `test-results/smoke/`.
   `npm run test:quick` runs the quick set (`e2e/quick.spec.ts`, tagged `@quick`: home, a game page,
   search, sign-in; under 2 minutes); `npm run test:quick -- items` adds an area's spec. `npm run test:full`
   (same as `npm run smoke`) runs everything, four tests at a time. `SMOKE_URL=<site>` runs either

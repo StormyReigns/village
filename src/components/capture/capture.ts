@@ -153,8 +153,9 @@ function picturesFetcher(failed: string[]) {
   };
 }
 
-/** A PNG of this Block or entry, as the page shows it, 800px wide at twice the size. */
-export async function captureElement(target: HTMLElement, footer: CaptureFooter): Promise<CaptureResult> {
+/** A PNG of this Block or entry, as the page shows it, 800px wide (or `width`: a builder card is small) at twice the size. No
+ *  footer (null) for something that already carries the Village mark, like a builder card. */
+export async function captureElement(target: HTMLElement, footer: CaptureFooter | null, { width = CAPTURE_WIDTH }: { width?: number } = {}): Promise<CaptureResult> {
   setCapturing(true);
   let made: Awaited<ReturnType<typeof makeFrame>> | null = null;
   try {
@@ -165,11 +166,11 @@ export async function captureElement(target: HTMLElement, footer: CaptureFooter)
     made = await makeFrame(target);
     const { doc, into } = made;
     const frame = doc.createElement('div');
-    Object.assign(frame.style, { width: `${CAPTURE_WIDTH}px`, boxSizing: 'border-box', padding: `${PAD}px`, ...backdropOf(target) });
+    Object.assign(frame.style, { width: `${width}px`, boxSizing: 'border-box', padding: `${PAD}px`, ...backdropOf(target) });
     const body = doc.createElement('div');
     body.style.position = 'relative';
     body.appendChild(doc.adoptNode(clone));
-    frame.append(body, footerOf(doc, footer));
+    frame.append(body, ...(footer ? [footerOf(doc, footer)] : []));
     into.appendChild(frame);
     await picturesLoaded(doc);
     await frames(2);
@@ -190,7 +191,7 @@ export async function captureElement(target: HTMLElement, footer: CaptureFooter)
       await frames(1);
     }
     const failed: string[] = [];
-    const blob = await domToBlob(frame, { scale: 2, width: CAPTURE_WIDTH, type: 'image/png', timeout: 8000, fetchFn: picturesFetcher(failed) });
+    const blob = await domToBlob(frame, { scale: 2, width, type: 'image/png', timeout: 8000, fetchFn: picturesFetcher(failed) });
     if (!blob || blob.size < 1000) throw new Error('the picture came out empty');
     return { blob, cut, failed: [...new Set(failed)] };
   } finally {

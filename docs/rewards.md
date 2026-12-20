@@ -7,9 +7,12 @@ that read it stay hidden. · **From:** the "Village Rewards" doc
 `src/lib/credits.ts` (wording, ordering, the creator note, which Market Day to show; tested),
 `src/lib/credits-data.ts` (server reads, cached), `src/lib/og-card.tsx` (`BuiltBy`),
 `src/components/inbox/LiveNotice.tsx`, `src/components/profile/VillageBadges.tsx`,
-`src/components/home/MarketDayThanks.tsx`, `src/app/g/[game]/(app)/credits/page.tsx`,
+`src/components/home/BuiltByVillage.tsx`, `src/app/g/[game]/(app)/credits/page.tsx`, `src/app/builders/page.tsx`,
+`src/lib/live-credit.ts`, `src/components/app/EntryBuiltBy.tsx`, `src/components/profile/BuilderHeadline.tsx`,
 `src/components/credits/CreatorNotes.tsx` · **Tests:** `src/lib/credits.test.ts`, `src/lib/inbox.test.ts`,
-`supabase/tests/rewards-check.mjs`, and the credits page in the smoke test.
+`src/lib/live-credit.test.ts`, `supabase/tests/rewards-check.mjs`, `supabase/tests/credit-check.mjs`,
+`e2e/credit.spec.ts`. Build 7 (credit from what's live) built 2026-12-19; its SQL
+(`20261219300000_builder_credit.sql`) was run by Matt the same day.
 
 ## The plan, in order
 
@@ -65,9 +68,9 @@ friends, and the card that shows there carries their name and Village's. Time: o
 - Each Monday at 04:00 UTC (Sunday evening in the Americas), `market_day_thanks()` keeps, per game, every builder whose
   changes reached the app in the week before (Monday 04:00 to Monday 04:00 UTC), with their count. That week's Market
   Day is the Sunday in between. A week is kept once, so it posts once.
-- **Front page**: "Market Day thanks", after Just built: the builders of the newest kept week across every game, each
-  once with their changes added up and their games, linking to their profiles. Hidden when it's over three weeks old,
-  worked out in the browser so the page still prerenders.
+- **Front page**: replaced 2026-12-19 by the small "Built by the village" row (see "Credit from what's live"). Each
+  game's Builders page shows its builders of the Market Day just past as "This week" (hidden once over a week old,
+  worked out in the browser).
 - **Discord**: a new kind of post, "Market Day thanks" (`spotlight`), on by default for new channels and turned on once
   for channels already connected; moderators untick it on the Discord card. One post per game, names linked to
   profiles, the title linking to the game's credits page. Nothing is posted in a quiet week. It never pings anyone.
@@ -108,6 +111,43 @@ place. A Villager (no change in the app yet) shows just their name. `BuiltByLine
   built's small tiles ("by Ana", no room; their tooltip has the title); the maker of a shared tier list or party plan
   (a player's own list, not the app); profile pages, which already show the full title; the staff room.
 - **Sample**: `/lab/brand` (dev only) shows made-up builders with numbers in each skin.
+
+## Credit from what's live (Build 7, 2026-12-19)
+
+Matt's rules: credit shows what someone built that's in the app now; never post counts, chat or votes cast. Credit
+from others counts most (other people's yes votes on your Drafts, your answers that became entries); your own vote on
+your own work never counts. For gamers: it should look good and be easy to share.
+
+- **Counted by the database** (`20261219300000_builder_credit.sql`): `entry_credit(game)` per entry (who added it,
+  whose fixes still show) and `builder_credit(game, who)` per builder per game (entries live, fixes live, yes votes
+  from others, answers that became entries, live changes in the last 7 days, moderator). Read only.
+- **"Still shows"**: a fix counts while at least one part it changed (the parts Build 1's merge compares: name,
+  picture, each other top-level key, each stat, each section by label) has the value it gave. What a fix changed is
+  its version against the one just before it, so a merged fix is judged by what it really changed. An entry a Draft
+  added counts while the entry is in the app. Versions after a rolled-back pointer are left out. A value put back
+  later credits the fix that first gave it (those are the words players see). Removed entries credit no one; removals
+  and setups aren't credit. Answering your own question isn't an answer credit.
+- **Entry line**: "Added by Alex · fixed by Sam and 2 others" (`EntryBuiltBy`), in the entry panel, a Characters
+  profile and an open guide. Names open profiles (the back pill returns); "2 others" names them in a tooltip; two
+  fixers are both named. No line without builder data. Left out of Copy as image pictures. Share pictures and each
+  Block's "Built by" use the same live credit (`entryCredits`, `blockCredits`, `gameCredits` in `credits-data.ts`).
+- **Builders page** (`/g/<game>/credits`, kept so shared links work; titled Builders, in the game's skin): "This week"
+  from `market_day_builders`, then everyone ranked by credit (entries + fixes + 2 × (yes votes from others + answers),
+  `rankBuilders`), each with title, Founding number and a Moderator mark (not ranked differently), then Creators. The
+  game home's "Built by N builders ›" counts the same list and opens it; it replaces the top-3 "Built by" line and the
+  old "Credits: who built this app" link at the bottom.
+- **Creators**: channel names come from YouTube's oEmbed, kept per video for days (`videoInfo`, `use cache`), so
+  YouTube isn't asked on every page view.
+- **Profiles** lead with a builder card (`BuilderHeadline`): name, title, Founding badge with its number, "12 entries
+  live · 34 fixes live", then per game. Under it "Confirmed by others: N" and "Answers that became entries: N", each
+  hidden at 0. Votes cast and active weeks only on your own profile, lower down ("Just for you"). Your own profile has
+  "Share my builder card": a 440px picture of the card made by Copy as image, with no footer (copied on computers,
+  saved on phones).
+- **Front page**: "Built by the village ›" (`BuiltByVillage`): this week's top builders across games ("12 changes live
+  this week": new entries and fixes in the last 7 days), opening the village-wide Builders page (`/builders`, each
+  game's builders in short). Under it, while numbers remain, "Founding Builder spots left: 100 of 100" (the Founder
+  isn't counted). The Help build pitch keeps its own Founding line.
+- **"Your fix is live"**: unchanged. `inbox_draft_decided`'s note already opens the live entry and has a Share link.
 
 ## The badges table
 
