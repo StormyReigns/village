@@ -50,6 +50,26 @@ Taps: 1 to see the first update (the cue), 1 more per update.
   hour), the `withdrawn` status, and `own_draft(d, 'withdraw' | 'replace', content)`. Tests:
   `supabase/tests/own-drafts-check.mjs`; `e2e/checks.spec.ts` (5 at both widths).
 
+## The talk over the app (Build 16, 2026-12-20)
+
+- Under a ghost, "Discussion (4)" (players' messages in the entry's thread), or "Discuss" when there are none. It
+  opens the entry's Workshop thread as a sheet over the app (`DiscussionSheet.tsx`, loaded the first time a ghost
+  opens): its messages, reactions, polls and the same box, plus three quick replies above it ("Matches mine",
+  "Different in mine", "Where is this from?"), sent as ordinary messages. A Draft in its timeline ("Vote", "See
+  Draft") steps the ghost to it, or opens the Workshop for one that isn't waiting.
+- It loads that one thread only: `useWorkshop(game, me, null, scope)` reads the thread's messages, its Drafts, and the
+  reactions and poll votes on those messages, and no moderator reports. The chat's components take `ThreadData` (the
+  parts they use); the whole Workshop's data fits it, so the Workshop is unchanged. `ChatLinks` comes from
+  `useThreads` with just the entry's Block.
+- Close (the X, Escape, or the phone's Back) returns to the ghost where it was; the count is read again. Signed out,
+  the talk reads, and writing (the box or a quick reply) opens the sign-in sheet, which comes back with the update and
+  its talk open (`?ghost=<draft>&talk=1`).
+- Workshop chat lines about a still-waiting update (a "new version" note) open its ghost in the app
+  (`ghostHref` in `src/lib/chat-target.ts`); a withdrawn or turned-down one opens its Draft in the Workshop. Timeline
+  rows have no ghosts yet, so theirs open in the Workshop.
+- Tests: `e2e/discussion.spec.ts` (open, quick reply, write, close, Back, the same thread in the Workshop, signed
+  out, a withdrawn update's talk in the Workshop; both widths), `src/lib/chat-target.test.ts`.
+
 ## Where
 
 Every entry card in the app: the pop-up card (`EntryPanel`, the generic layout for Collections and Checklists, and

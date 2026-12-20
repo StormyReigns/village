@@ -43,3 +43,14 @@ test('the back pill: which pages keep a spot, and what the pill calls it', () =>
   assert.equal(spotLabel("Fortune's Weave · Village"), "Fortune's Weave");
   assert.equal(spotLabel(''), 'the game');
 });
+
+test("a waiting update's line opens its ghost in the app; a withdrawn one its Draft in the Workshop", () => {
+  assert.equal(lineTarget(G, { type: 'replaced', draft: 'd5' }, 'card:c1', findCard, findBlock), 'lookup');
+  assert.deepEqual(draftTarget(G, 'd5', { cardId: 'c1', action: 'edit', blockKey: 'units', status: 'open' }, findCard, findBlock), { href: '/g/fortunes-weave/units?e=units.eshmel&ghost=d5' });
+  assert.deepEqual(draftTarget(G, 'd5', { cardId: 'c1', action: 'edit', blockKey: 'units', status: 'declined' }, findCard, findBlock), { href: '/g/fortunes-weave/workshop?draft=d5' });
+  assert.deepEqual(draftTarget(G, 'd5', { cardId: 'c1', action: 'edit', blockKey: 'units', status: 'stable' }, findCard, findBlock), { href: '/g/fortunes-weave/units?e=units.eshmel' });
+  assert.deepEqual(lineTarget(G, { type: 'withdrawn', draft: 'd6' }, 'card:c1', findCard, findBlock), { href: '/g/fortunes-weave/workshop?draft=d6' });
+  // A timeline row has no ghost yet: the Workshop.
+  const timeline = (c: string) => (c === 't1' ? { page: 'story', block: 'story', slug: 'ch1', type: 'timeline' } : null);
+  assert.deepEqual(draftTarget(G, 'd7', { cardId: 't1', action: 'edit', blockKey: 'story', status: 'open' }, timeline, findBlock), { href: '/g/fortunes-weave/workshop?draft=d7' });
+});

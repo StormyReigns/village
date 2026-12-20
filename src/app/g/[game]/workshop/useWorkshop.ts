@@ -175,6 +175,12 @@ function toMessage(r: Row, author: Author): ChatMessage {
   };
 }
 
+/** One thread's talk on its own (a Draft's discussion over the app): the keys its messages are stored under, its
+ *  Drafts, and the card they're about. */
+export interface ThreadScope { keys: string[]; draftIds: string[]; cardId?: string | null }
+/** The messages of one thread, by key or by the Drafts they're linked to (as loadThread reads them). */
+const threadOr = (s: ThreadScope) => [...s.keys.map((k) => `thread_key.eq.${k}`), ...(s.draftIds.length ? [`linked_draft_id.in.(${s.draftIds.join(',')})`] : [])].join(',');
+
 /** One person's reaction to a message. */
 export interface Reaction { emoji: string; by: string; name: string }
 
@@ -287,7 +293,13 @@ export const uploadChatImage = (gameId: string, meId: string, file: File) => upl
  * `want` is a Draft a link asked to open (?draft=…). If it's older than the newest 200 Drafts,
  * it's read on its own so the link still opens it (a profile links to every Draft of yours).
  */
-export function useWorkshop(gameId: string, me: Villager | null | undefined, want?: string | null) {
+export function useWorkshop(gameId: string, me: Villager | null | undefined, want?: string | null, scope?: ThreadScope | null) {
+  // One thread only (a Draft's talk over the app, docs/blocks/ghosts.md): its messages, its Drafts, and the reactions
+  // and poll votes on those messages. No moderator reports. Kept as text so a new object each render changes nothing.
+  const scopeKey = scope ? JSON.stringify(scope) : '';
+  const scoped: ThreadScope | null = useMemo(() => (scopeKey ? JSON.parse(scopeKey) : null), [scopeKey]);
+  /** Messages in the thread, for its reactions and poll votes. */
+  const threadIds = useRef<number[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [drafts, setDrafts] = useState<LiveDraft[]>([]);
   const [reports, setReports] = useState<ReportGroup[]>([]);
@@ -328,7 +340,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const db = browserClient();
     if (!db) return;
     const read = (columns: string) => {
-      let q = db.from('chat_messages').select(columns).eq('game_id', gameId).order('id', { ascending: false }).limit(300);
+      let q = db.from('chat_messages').select(columns).eq('game_id', gameId);
+      if (scoped) q = q.or(threadOr(scoped));
+      q = q.order('id', { ascending: false }).limit(scoped ? 500 : 300);
       if (!mod) q = q.is('removed_at', null);
       return q;
     };
@@ -336,6 +350,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (missingColumn(error)) ({ data, error } = await read(NO_POLL));
     if (missingColumn(error)) ({ data, error } = await read(OLD_MESSAGE));
     if (error) throw error;
+    if (scoped) threadIds.current = ((data ?? []) as unknown as Row[]).map((r) => r.id as number);
     const list = ((data ?? []) as unknown as Row[]).reverse().map((r) => {
       const a = toAuthor(r.author as Row, r.author_id as string);
       authors.current.set(a.id, a);
@@ -350,7 +365,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       const first = list[0]?.id ?? Infinity;
       return [...old.filter((m) => m.id < first && !ids.has(m.id)), ...list];
     });
-  }, [gameId, mod]);
+  }, [gameId, mod, scoped]);
 
   /**
    * A thread's whole history, beyond the newest 300 messages of the game: messages with its
@@ -393,6 +408,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     // Every open Draft, whatever its age, and the newest 200 decided ones (review-load.ts).
     const drafts = (columns: string) => reviewDrafts<Row>(() => {
       let q = db.from('drafts').select(columns).eq('game_id', gameId);
+      if (scoped) q = q.or([...(scoped.cardId ? [`card_id.eq.${scoped.cardId}`] : []), `id.in.(${scoped.draftIds.join(',')})`].join(','));
       if (batches) q = q.is('batch_id', null);
       return (mod ? q : q.neq('status', 'removed')) as unknown as Query<Row>;
     });
@@ -437,7 +453,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
         myVote: ((mine.get(r.id as string) ?? 0) as 0 | 1 | -1),
       };
     }));
-  }, [gameId, meId, mod]);
+  }, [gameId, meId, mod, scoped]);
 
   // A newly linked Draft that isn't loaded yet: load it (once per link).
   const tried = useRef<string | null>(null);
@@ -461,7 +477,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (mine.error) mine = await mineOf('message_id, draft_id, question_id');
     if (mine.error) mine = await mineOf('message_id, draft_id');
     setMyReports(new Set(((mine.data ?? []) as unknown as Row[]).map(targetOf).filter((t): t is Target => Boolean(t)).map(targetKey)));
-    if (!mod) { setReports([]); return; }
+    if (!mod || scoped) { setReports([]); return; }
     const columns = `id, reason, note, created_at, message_id, draft_id,
         reporter:profiles!flags_reporter_id_fkey(${PROFILE}),
         message:chat_messages!flags_message_id_fkey(body, spoiler, removed_at, author_id, author:profiles!chat_messages_author_id_fkey(${PROFILE})),
@@ -498,7 +514,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       if (r.note) g.notes.push({ by: toAuthor(r.reporter as Row, '').name, note: r.note as string });
     }
     setReports([...groups.values()]);
-  }, [gameId, meId, mod]);
+  }, [gameId, meId, mod, scoped]);
 
   /** Everyone's reactions in this game. Before the reactions SQL is run there are none. */
   /** Everyone's poll votes in this game. Before the polls SQL is run there are none. */
@@ -506,9 +522,12 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const db = browserClient();
     if (!db) return;
     // The newest 5000, so a big game drops its oldest votes, not its newest (review-load.ts).
-    const { data, error } = await newestRows<Row>(() => db.from('chat_poll_votes')
-      .select('message_id, choice, profile_id, voted_at, profile:profiles!chat_poll_votes_profile_id_fkey(username, display_name)')
-      .eq('game_id', gameId) as unknown as Query<Row>, 'voted_at', ['message_id', 'profile_id']);
+    const { data, error } = await newestRows<Row>(() => {
+      const q = db.from('chat_poll_votes')
+        .select('message_id, choice, profile_id, voted_at, profile:profiles!chat_poll_votes_profile_id_fkey(username, display_name)')
+        .eq('game_id', gameId);
+      return (scoped ? q.in('message_id', threadIds.current) : q) as unknown as Query<Row>;
+    }, 'voted_at', ['message_id', 'profile_id']);
     if (error) return;
     const next = new Map<number, PollVote[]>();
     for (const r of (data ?? []) as Row[]) {
@@ -517,15 +536,18 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       next.set(r.message_id as number, list);
     }
     setPollVotes(next);
-  }, [gameId]);
+  }, [gameId, scoped]);
 
   const loadReactions = useCallback(async () => {
     const db = browserClient();
     if (!db) return;
     // The newest 5000, so a big game drops its oldest reactions, not its newest (review-load.ts).
-    const { data, error } = await newestRows<Row>(() => db.from('chat_reactions')
-      .select('message_id, emoji, profile_id, created_at, profile:profiles!chat_reactions_profile_id_fkey(username, display_name)')
-      .eq('game_id', gameId) as unknown as Query<Row>, 'created_at', ['message_id', 'profile_id', 'emoji']);
+    const { data, error } = await newestRows<Row>(() => {
+      const q = db.from('chat_reactions')
+        .select('message_id, emoji, profile_id, created_at, profile:profiles!chat_reactions_profile_id_fkey(username, display_name)')
+        .eq('game_id', gameId);
+      return (scoped ? q.in('message_id', threadIds.current) : q) as unknown as Query<Row>;
+    }, 'created_at', ['message_id', 'profile_id', 'emoji']);
     if (error) return;
     const next = new Map<number, Reaction[]>();
     for (const r of (data ?? []) as Row[]) {
@@ -534,11 +556,13 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       next.set(r.message_id as number, list);
     }
     setReactions(next);
-  }, [gameId]);
+  }, [gameId, scoped]);
 
   const reloadAll = useCallback(async () => {
+    // One thread: its messages first, so only their reactions and poll votes are read.
+    if (scoped) { await Promise.all([loadMessages(), loadDrafts(), loadReports()]); await Promise.all([loadReactions(), loadPollVotes()]); return; }
     await Promise.all([loadMessages(), loadDrafts(), loadReports(), loadReactions(), loadPollVotes()]);
-  }, [loadMessages, loadDrafts, loadReports, loadReactions, loadPollVotes]);
+  }, [loadMessages, loadDrafts, loadReports, loadReactions, loadPollVotes, scoped]);
 
   const authorFor = useCallback(async (id: string): Promise<Author> => {
     const known = authors.current.get(id);
@@ -871,3 +895,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
 }
 
 export type WorkshopData = ReturnType<typeof useWorkshop>;
+
+/** What a thread's panel uses of the Workshop's data, so a thread can open on its own over the app
+ *  (docs/ghost-drafts-map.md, answer 5). The whole Workshop's data fits it as it is. */
+export type ThreadData = Pick<WorkshopData, 'state' | 'send' | 'loadThread' | 'react' | 'reactions' | 'pollVotes' | 'votePoll' | 'closePoll' | 'myReports' | 'report' | 'mod'>
+  & { moderate: Pick<WorkshopData['moderate'], 'removeMessage' | 'markSpoiler'> };

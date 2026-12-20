@@ -1,7 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
+import { Check, ChevronLeft, ChevronRight, MessageCircle, X } from 'lucide-react';
+import { entryThread } from '@/lib/threads';
+import { FixSeed } from '@/components/fix/seed';
+import { useRouter } from 'next/navigation';
 import type { Block, Entry, Route } from '@/data/pages';
 import type { Change, RouteName } from '@/lib/changes';
 import { agoWords, byPart, markOf, pendingOf, waitingWords, wordDiff, type Ghost } from '@/lib/ghost';
@@ -167,6 +170,7 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
   host: React.RefObject<HTMLElement | null>;
 }) {
   const ghosts = useGhosts(gameId, block, entry, routes);
+  const router = useRouter();
   const me = useVillager();
   // Updates this player keeps in their own view ("Show in my app"), laid into the card while it isn't in ghost view.
   const shows = useShows(gameId, me === undefined ? undefined : me?.id ?? null);
@@ -196,36 +200,46 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
       pushed.current = true;
     }
   };
-  const close = useCallback(() => {
+  const close = () => {
     if (pushed.current) { pushed.current = false; window.history.back(); }
     setAt(null);
     restore();
-  }, [restore]);
+  };
   // Listening while it's open, and after: if every update was sent on while it was open, the card is back to normal
   // and Back still has its step to take.
   const started = at !== null;
   useEffect(() => {
     if (!started) return;
-    const onPop = () => { if (pushed.current) { pushed.current = false; setAt(null); restore(); } };
+    const onPop = () => {
+      // Back from a sheet opened over the ghost (its talk) lands on the ghost's own step: it stays open.
+      if ((window.history.state as { villageGhost?: boolean } | null)?.villageGhost) return;
+      if (pushed.current) { pushed.current = false; setAt(null); restore(); }
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [started, restore]);
 
-  // Back from signing in to check one (?ghost=<draft>): that update opens again, once.
+  // Back from signing in to check one (?ghost=<draft>): that update opens again, once, with its talk (&talk=1).
   const wanted = useRef<string | null | undefined>(undefined);
+  const [talkNow, setTalkNow] = useState(false);
   useEffect(() => {
-    if (wanted.current === undefined) wanted.current = new URLSearchParams(window.location.search).get('ghost');
+    if (wanted.current === undefined) {
+      const p = new URLSearchParams(window.location.search);
+      wanted.current = p.get('ghost');
+      if (wanted.current && p.get('talk') === '1') setTalkNow(true);
+    }
     const n = wanted.current ? ghosts.findIndex((g) => g.draft.id === wanted.current) : -1;
     if (n < 0) return;
     wanted.current = null;
     const url = new URL(window.location.href);
     url.searchParams.delete('ghost');
+    url.searchParams.delete('talk');
     window.history.replaceState(window.history.state, '', url);
     show(n);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when the updates arrive
   }, [ghosts]);
 
-  const step = useCallback((d: number) => setAt((x) => (x === null ? x : Math.max(0, Math.min(ghosts.length - 1, x + d)))), [ghosts.length]);
+  const step = (d: number) => setAt((x) => (x === null ? x : Math.max(0, Math.min(ghosts.length - 1, x + d))));
   // Each update opens on its first changed part.
   useEffect(() => {
     if (!open) return;
@@ -238,18 +252,18 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
 
   // A sideways swipe on the card moves between updates (touch only; a mouse uses the arrows).
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  const onPointerDown = useCallback((p: React.PointerEvent) => {
+  const onPointerDown = (p: React.PointerEvent) => {
     if (!open || p.pointerType === 'mouse') return;
     swipe.current = { x: p.clientX, y: p.clientY };
-  }, [open]);
-  const onPointerUp = useCallback((p: React.PointerEvent) => {
+  };
+  const onPointerUp = (p: React.PointerEvent) => {
     const s = swipe.current;
     swipe.current = null;
     if (!s || !open) return;
     const dx = p.clientX - s.x, dy = p.clientY - s.y;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
-  }, [open, step]);
-  const onPointerCancel = useCallback(() => { swipe.current = null; }, []);
+  };
+  const onPointerCancel = () => { swipe.current = null; };
 
   /** Keys while open: Escape closes, ← → step. True when it used the key. */
   const onKey = (e: KeyboardEvent) => {
@@ -301,8 +315,8 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
         {ghost.draft.theory && <span className="ml-1.5 rounded-full bg-card-2 px-2 py-0.5 text-xs font-bold text-muted">Theory</span>}
       </p>
       <GhostActions gameId={gameId} ghost={ghost} onGone={close} />
-      {/* The talk about this update comes here (Build 16). */}
-      <div data-ghost-slot="talk" className="empty:hidden" />
+      <GhostTalk gameId={gameId} block={block} entry={entry} routes={routes} ghost={ghost} ghosts={ghosts} startOpen={talkNow}
+        onPick={(id) => { const n = ghosts.findIndex((g) => g.draft.id === id); if (n >= 0) setAt(n); else router.push(`/g/${gameId}/workshop?draft=${id}`); }} />
     </div>
   ) : null;
 
@@ -400,5 +414,97 @@ function GhostActions({ gameId, ghost, onGone }: { gameId: string; ghost: Ghost;
       {note && <p role="alert" className="text-sm text-berry">{note}</p>}
       {signIn && <SignInSheet next={back()} forWhat="say you saw this in your game" onClose={() => setSignIn(false)} />}
     </div>
+  );
+}
+
+/** How many messages the entry's thread has (players' words, not notes), as the Workshop counts them. */
+async function talkCount(gameId: string, key: string, draftIds: string): Promise<number> {
+  const db = browserClient();
+  if (!db) return 0;
+  const { count } = await db.from('chat_messages').select('id', { count: 'exact', head: true })
+    .eq('game_id', gameId).eq('kind', 'chat').is('removed_at', null)
+    .or([`thread_key.eq.${key}`, ...(draftIds ? [`linked_draft_id.in.(${draftIds})`] : [])].join(','));
+  return count ?? 0;
+}
+
+// The talk's sheet is loaded the first time a ghost opens, so a tap on "Discussion" opens it without waiting.
+type Sheet = typeof import('./DiscussionSheet').default;
+let TalkSheet: Sheet | null = null;
+let talkLoading: Promise<Sheet> | null = null;
+const loadTalk = () => (talkLoading ??= import('./DiscussionSheet').then((m) => (TalkSheet = m.default)).catch((err) => { talkLoading = null; throw err; }));
+
+/**
+ * "Discussion (4)", or "Discuss" when nobody has said anything yet (Build 16): the entry's Workshop thread, opened as a
+ * sheet over the app. Opening it is a step in the browser's history, so the phone's Back closes it and leaves the
+ * ghost where it was.
+ */
+function GhostTalk({ gameId, block, entry, routes, ghost, ghosts, startOpen, onPick }: {
+  gameId: string; block: Block; entry: Entry; routes: RouteName[]; ghost: Ghost; ghosts: Ghost[]; startOpen: boolean; onPick: (draftId: string) => void;
+}) {
+  const page = useContext(FixSeed);
+  const key = entryThread(block.id, entry);
+  const draftIds = ghosts.map((g) => g.draft.id).join(',');
+  const [count, setCount] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+  const [, loaded] = useReducer((n: number) => n + 1, 0);
+  // Counted again each time the sheet closes (something may have been said).
+  const [asked, recount] = useReducer((n: number) => n + 1, 0);
+  const pushed = useRef(false);
+  useEffect(() => {
+    let live = true;
+    talkCount(gameId, key, draftIds).then((n) => { if (live) setCount(n); }, () => {});
+    return () => { live = false; };
+  }, [gameId, key, draftIds, asked]);
+  useEffect(() => { loadTalk().then(() => loaded(), () => {}); }, []);
+
+  const show = useCallback(() => {
+    setOpen(true);
+    if (!pushed.current) {
+      window.history.pushState({ villageTalk: true }, '', window.location.href);
+      pushed.current = true;
+    }
+    if (!TalkSheet) loadTalk().then(() => loaded(), () => {});
+  }, []);
+  const shut = useCallback(() => {
+    setOpen(false);
+    if (pushed.current) { pushed.current = false; window.history.back(); }
+    recount();
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const onPop = () => {
+      if ((window.history.state as { villageTalk?: boolean } | null)?.villageTalk) return;
+      if (pushed.current) { pushed.current = false; setOpen(false); recount(); }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [open]);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!startOpen || started.current) return;
+    started.current = true;
+    show();
+  }, [startOpen, show]);
+
+  // Signing in from the sheet comes back to this update with its talk open.
+  const next = () => {
+    const u = new URL(window.location.href);
+    u.searchParams.set('ghost', ghost.draft.id);
+    u.searchParams.set('talk', '1');
+    return u.pathname + u.search;
+  };
+  const Sheet = TalkSheet;
+  return (
+    <>
+      <button type="button" onClick={show} data-ghost-talk
+        className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
+        <MessageCircle size={15} aria-hidden="true" /> {count ? `Discussion (${count})` : 'Discuss'}
+      </button>
+      {open && Sheet && (
+        <Sheet gameId={gameId} page={page && page.blocks.some((b) => b.id === block.id) ? page : null} block={block} entry={entry}
+          draftIds={draftIds ? draftIds.split(',') : []} routes={routes} signInNext={next()}
+          onDraft={(id) => { shut(); onPick(id); }} onClose={shut} />
+      )}
+    </>
   );
 }

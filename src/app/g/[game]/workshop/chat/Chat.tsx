@@ -8,7 +8,7 @@ import { ArrowLeft, ChartBarBig, Check, ChevronDown, CornerUpLeft, Link2, EyeOff
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon, type RouteOption } from '@/components/app/EntryPanel';
-import { SignInPrompt } from '@/components/SignInPrompt';
+import { SignInPrompt, SignInSheet } from '@/components/SignInPrompt';
 import { Avatar } from '@/components/Avatar';
 import { BuilderName } from '@/components/BuilderName';
 import { Tip } from '@/components/Tip';
@@ -23,7 +23,7 @@ import { byFields } from '@/lib/fields';
 import { findReactions, QUICK } from '@/lib/reactions';
 import { browserClient } from '@/lib/supabase/browser';
 import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
-import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage, type LiveDraft, type Reaction, type WorkshopData } from '../useWorkshop';
+import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage, type LiveDraft, type Reaction, type ThreadData } from '../useWorkshop';
 import { changesBetween } from '@/lib/changes';
 import { ChangeList } from '../EntryForm';
 import { ago, carriesOn, clock, dayLabel, fullTime, timeOf, ReportForm, sameDay, showInList, useAction } from './bits';
@@ -319,7 +319,7 @@ function whoReacted(people: Reaction[], me: Villager | null | undefined) {
  * The smiley that adds a reaction: the picker floats beside it, over the chat, and closes once
  * you pick, or click anywhere else.
  */
-function ReactButton({ m, live, className = '' }: { m: ChatMessage; live: WorkshopData; className?: string }) {
+function ReactButton({ m, live, className = '' }: { m: ChatMessage; live: ThreadData; className?: string }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const button = useRef<HTMLButtonElement>(null);
@@ -346,7 +346,7 @@ function ReactButton({ m, live, className = '' }: { m: ChatMessage; live: Worksh
 
 /** Reactions under a message, Slack-style: one pill per emoji with how many, yours highlighted. */
 function Reactions({ m, me, live, centered = false }: {
-  m: ChatMessage; me: Villager | null | undefined; live: WorkshopData;
+  m: ChatMessage; me: Villager | null | undefined; live: ThreadData;
   /** Under a system line in the main chat, which sits in the middle. */
   centered?: boolean;
 }) {
@@ -441,7 +441,7 @@ function SystemMark({ size = 22 }: { size?: number }) {
 }
 
 export function Message({ m, me, live, compact = false, small = false, grouped = false, onReply }: {
-  m: ChatMessage; me: Villager | null | undefined; live: WorkshopData; compact?: boolean;
+  m: ChatMessage; me: Villager | null | undefined; live: ThreadData; compact?: boolean;
   /** Carries on from the same person's message just before: no name or picture again. */
   grouped?: boolean;
   /** Inside a thread: a little smaller than the main chat, as a part of it. */
@@ -589,7 +589,7 @@ function MenuItem({ onClick, icon, children, note, tone = 'plain', disabled }: {
 }
 
 /** Something published, as one line in the game's chat: the detail is in its thread. */
-function SystemLine({ m, me, live }: { m: ChatMessage; me: Villager | null | undefined; live: WorkshopData }) {
+function SystemLine({ m, me, live }: { m: ChatMessage; me: Villager | null | undefined; live: ThreadData }) {
   const links = useContext(ChatLinks);
   const router = useRouter();
   const key = links && m.threadKey ? links.threads.resolve(m.threadKey) : null;
@@ -610,9 +610,9 @@ function SystemLine({ m, me, live }: { m: ChatMessage; me: Villager | null | und
     let to = lineTarget(links.gameId, m.event, key, findCard, findBlock);
     if (to === 'lookup') {
       const id = m.event!.draft;
-      const { data } = await browserClient()?.from('drafts').select('card_id, action, block_key').eq('id', id).maybeSingle() ?? { data: null };
-      const row = data as { card_id: string | null; action: string | null; block_key: string } | null;
-      to = draftTarget(links.gameId, id, row && { cardId: row.card_id, action: row.action, blockKey: row.block_key }, findCard, findBlock);
+      const { data } = await browserClient()?.from('drafts').select('card_id, action, block_key, status').eq('id', id).maybeSingle() ?? { data: null };
+      const row = data as { card_id: string | null; action: string | null; block_key: string; status: string } | null;
+      to = draftTarget(links.gameId, id, row && { cardId: row.card_id, action: row.action, blockKey: row.block_key, status: row.status }, findCard, findBlock);
     }
     router.push(to.href);
   };
@@ -647,7 +647,7 @@ const noticeName = (m: ChatMessage) => (m.event?.type === 'batch_published' ? nu
  * made the chat read like a log). "Market Day, Dec 7: 12 updated, 3 new · Eshmel, Iron Sword and
  * 13 more"; the current week says "so far". Tapping it opens the week's lines, each as before.
  */
-function WeekLine({ marketDay, notes, me, live }: { marketDay: string; notes: ChatMessage[]; me: Villager | null | undefined; live: WorkshopData }) {
+function WeekLine({ marketDay, notes, me, live }: { marketDay: string; notes: ChatMessage[]; me: Villager | null | undefined; live: ThreadData }) {
   const [open, setOpen] = useState(false);
   const day = new Date(`${marketDay}T12:00:00`);
   const current = marketDay >= marketDayOf(new Date().toISOString());
@@ -681,13 +681,13 @@ function WeekLine({ marketDay, notes, me, live }: { marketDay: string; notes: Ch
  * A system note in a thread, in detail: what happened, who wrote it and who approved it, and
  * for something published, what changed. Marked as the Village's, never a person's.
  */
-function SystemNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me: Villager | null | undefined; live: WorkshopData }) {
+function SystemNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me: Villager | null | undefined; live: ThreadData }) {
   if (m.event?.type === 'batch_published' || m.event?.type === 'batch_declined') return <BatchNote m={m} me={me} live={live} />;
   return <DraftNote m={m} info={info} me={me} live={live} />;
 }
 
 /** A batch of rows from a sheet, published or declined (docs/blocks/spreadsheets.md). */
-function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | undefined; live: WorkshopData }) {
+function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | undefined; live: ThreadData }) {
   const ev = m.event!;
   const published = ev.type === 'batch_published';
   return (
@@ -712,7 +712,7 @@ function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | unde
 }
 
 /** A single Draft published or declined, with what changed. */
-function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me: Villager | null | undefined; live: WorkshopData }) {
+function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me: Villager | null | undefined; live: ThreadData }) {
   // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
   const gameSymbols = useGameSymbols();
   const links = useContext(ChatLinks);
@@ -834,8 +834,10 @@ const gist = (m: ChatMessage, links: { threads: Threads } | null) => {
  * finds Eshmel) and "@" lists people (@an finds Ana); picking writes #Eshmel or @Ana, and
  * sending turns them into links. Pictures can also be pasted in.
  */
-export function Composer({ me, placeholder, onSend, id, compact = false, replyTo = null, onCancelReply }: {
+export function Composer({ me, placeholder, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext }: {
   me: Villager | null | undefined; placeholder: string; onSend: (body: string, spoiler: boolean, extra: Extra) => Promise<string | null>;
+  /** Where signing in comes back to (a Draft's talk over the app reopens itself there). */
+  signInNext?: string;
   /** The stream's box has an id, so "Say hi" can put the cursor in it. */
   id?: string;
   /** Inside a thread's card: smaller, no pictures, and no sign-in button (the stream's box has one). */
@@ -883,7 +885,7 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
   // Choosing Reply puts the cursor in the box.
   useEffect(() => { if (replyTo) field.current?.focus(); }, [replyTo]);
 
-  if (me === null) return compact ? null : <div className="mt-auto p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"><SignInPrompt>Sign in to chat</SignInPrompt></div>;
+  if (me === null) return compact ? null : <div className="mt-auto p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"><SignInPrompt next={signInNext} forWhat="join the talk">Sign in to chat</SignInPrompt></div>;
 
   const pick = (o: { key: string; label: string }) => {
     if (!typed || !links) return;
@@ -1082,7 +1084,7 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
 }
 
 /** Sends a message into a thread, stored under its key and tagged with its Page. */
-export function sendToThread(live: WorkshopData, info: ThreadInfo) {
+export function sendToThread(live: ThreadData, info: ThreadInfo) {
   return (body: string, spoiler: boolean, extra?: Extra) => live.send(body, {
     blockKey: info.block?.page.id ?? null, threadKey: info.key,
     draftId: info.kind === 'new' ? info.drafts.at(-1)?.id ?? null : null, spoiler, ...extra,
@@ -1171,7 +1173,7 @@ export function Stream({ topic, onAll, onFold, bar, className = '', messages, me
   bar?: React.ReactNode;
   className?: string;
   messages: ChatMessage[];
-  me: Villager | null | undefined; live: WorkshopData; threads: Threads;
+  me: Villager | null | undefined; live: ThreadData; threads: Threads;
   onOpen: (key: ThreadKey) => void;
 }) {
   // A week's "was updated in the app" notices are one line, by Market Day (the 2026-12-10 review).
@@ -1241,8 +1243,14 @@ const DRAFT_STATUS: Record<string, string> = {
  * One thread on its own: everything said about the thing, with its Drafts in the timeline so
  * feedback and votes sit beside the talk that led to them.
  */
-export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, onDraft, onEdit, bar, className = '' }: {
-  info: ThreadInfo; messages: ChatMessage[]; me: Villager | null | undefined; live: WorkshopData; gameId: string;
+export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, onDraft, onEdit, bar, className = '', quickReplies, signInNext, inApp = false }: {
+  info: ThreadInfo; messages: ChatMessage[]; me: Villager | null | undefined; live: ThreadData; gameId: string;
+  /** One-tap answers above the box (a Draft's talk over the app), sent as ordinary messages. */
+  quickReplies?: string[];
+  /** Where signing in comes back to. */
+  signInNext?: string;
+  /** Opened over the app: no "See it in the app" link (it's there already). */
+  inApp?: boolean;
   /** Phones: folds the chat away, back to the work. */
   onFold?: () => void;
   /** Back to the stream, where the two don't fit side by side. */
@@ -1268,7 +1276,14 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
   const last = messages.at(-1);
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
   const people = new Set(messages.map((m) => m.author.id)).size;
-  const href = info.block && info.entry ? sharePath(gameId, info.block.page, info.block, info.entry) : null;
+  const href = !inApp && info.block && info.entry ? sharePath(gameId, info.block.page, info.block, info.entry) : null;
+  const send = sendToThread(live, info);
+  const [quickNote, setQuickNote] = useState('');
+  const [askSignIn, setAskSignIn] = useState(false);
+  const quick = async (q: string) => {
+    if (!me) { setAskSignIn(true); return; }
+    setQuickNote((await send(q, false)) ?? '');
+  };
 
   return (
     // Escape goes back to the main chat, unless you're partway through writing a message.
@@ -1351,7 +1366,16 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
           );
         })}
       </ul>
-      <Composer me={me} placeholder={`Message about ${info.title}`} onSend={sendToThread(live, info)}
+      {quickReplies && quickReplies.length > 0 && (
+        <div role="group" aria-label="Quick replies" className="flex flex-wrap gap-1.5 px-3 pt-2">
+          {quickReplies.map((q) => (
+            <button key={q} type="button" onClick={() => quick(q)} className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-paper ring-1 ring-white/20 hover:bg-white/20">{q}</button>
+          ))}
+          {quickNote && <p role="alert" className="basis-full text-xs text-signal">{quickNote}</p>}
+        </div>
+      )}
+      {askSignIn && <SignInSheet next={signInNext ?? (typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search)} forWhat="join the talk" onClose={() => setAskSignIn(false)} />}
+      <Composer me={me} placeholder={`Message about ${info.title}`} onSend={send} signInNext={signInNext}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />
     </section>
   );

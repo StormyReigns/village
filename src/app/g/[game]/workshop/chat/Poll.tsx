@@ -5,7 +5,7 @@ import { Check, ChartBarBig, ImagePlus, Maximize2, Plus, Trophy, X } from 'lucid
 import type { Villager } from '@/components/useVillager';
 import { messagePath } from '@/lib/links';
 import { endsIn, isOpen, LENGTHS, MAX_CHOICES, MAX_LABEL, result, tally, voterLine } from '@/lib/polls';
-import { imageUrl, type ChatMessage, type WorkshopData } from '../useWorkshop';
+import { imageUrl, type ChatMessage, type ThreadData } from '../useWorkshop';
 import { clock, useAction } from './bits';
 import { ChatLinks, MessageText } from './Chat';
 import { Lightbox } from './Lightbox';
@@ -39,7 +39,7 @@ function useNow(endsAt: string) {
  * tapping yours takes it back. Counts show to everyone from the start. Once it ends, the winner
  * gets a trophy and the choices stop taking taps.
  */
-export function PollCard({ m, me, live, small = false }: { m: ChatMessage; me: Villager | null | undefined; live: WorkshopData; small?: boolean }) {
+export function PollCard({ m, me, live, small = false }: { m: ChatMessage; me: Villager | null | undefined; live: ThreadData; small?: boolean }) {
   const poll = m.poll!;
   const links = useContext(ChatLinks);
   const now = useNow(poll.endsAt);

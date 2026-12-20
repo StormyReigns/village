@@ -7,8 +7,9 @@ export interface Place { page: string; block: string }
 /** An entry's place; `type` is its Block's (guides and timelines open in place, by #, others as a card by ?e=). */
 export interface EntryPlace extends Place { slug: string; type?: string }
 export interface Target { href: string; removed?: boolean }
-/** What a Draft looked up by id says (for a line whose Draft the Workshop hasn't loaded). */
-export interface DraftFacts { cardId: string | null; action: string | null; blockKey: string }
+/** What a Draft looked up by id says (for a line whose Draft the Workshop hasn't loaded). `status`, when known: a
+ *  waiting update on an entry opens as its ghost in the app (Build 16). */
+export interface DraftFacts { cardId: string | null; action: string | null; blockKey: string; status?: string }
 
 export const draftHref = (gameId: string, draftId: string) => `/g/${gameId}/workshop?draft=${draftId}`;
 /** A Block in view on its Page (each Block is a section with its own id there). */
@@ -17,6 +18,10 @@ export const blockHref = (gameId: string, p: Place) => `/g/${gameId}/${p.page}#$
  *  entry whatever else the Page holds. */
 export const entryHref = (gameId: string, p: EntryPlace) =>
   p.type === 'guide' || p.type === 'timeline' ? `/g/${gameId}/${p.page}#${p.block}-${p.slug}` : `/g/${gameId}/${p.page}?e=${p.block}.${p.slug}`;
+
+/** A waiting update over its entry in the app (Ghost.tsx reads ?ghost=). Timeline rows have no ghosts yet: null. */
+export const ghostHref = (gameId: string, p: EntryPlace, draftId: string) =>
+  p.type === 'timeline' ? null : `/g/${gameId}/${p.page}?e=${p.block}.${p.slug}&ghost=${draftId}`;
 
 /**
  * The line's target from what the Workshop has loaded, or 'lookup' when it needs the Draft's own row first (a new
@@ -31,6 +36,10 @@ export function lineTarget(gameId: string, ev: { type: string; draft: string; re
   }
   if (!ev?.draft) return { href: `/g/${gameId}/workshop` };
   if (ev.removed) return { href: draftHref(gameId, ev.draft), removed: true };
+  // Taken back by its author: its card and talk are in the Workshop.
+  if (ev.type === 'withdrawn') return { href: draftHref(gameId, ev.draft) };
+  // A new version of a waiting update: whether it's still waiting needs its row.
+  if (ev.type === 'replaced') return 'lookup';
   if (kind === 'card') {
     const e = findCard(id);
     return e ? { href: entryHref(gameId, e) } : { href: draftHref(gameId, ev.draft), removed: true };
@@ -47,7 +56,10 @@ export function draftTarget(gameId: string, draftId: string, d: DraftFacts | nul
   findCard: (card: string) => EntryPlace | null, findBlock: (block: string) => Place | null): Target {
   if (d?.cardId) {
     const e = findCard(d.cardId);
-    return e ? { href: entryHref(gameId, e) } : { href: draftHref(gameId, draftId), removed: true };
+    if (!e) return { href: draftHref(gameId, draftId), removed: true };
+    // Still waiting: it opens as its ghost over the entry, where its talk is one tap away; else in the Workshop.
+    if (d.status === 'open' || d.status === 'checking') return { href: ghostHref(gameId, e, draftId) ?? draftHref(gameId, draftId) };
+    return d.status && d.action !== 'remove' && d.status !== 'stable' ? { href: draftHref(gameId, draftId) } : { href: entryHref(gameId, e) };
   }
   if (d && (d.action === 'setup' || d.action === 'add_block' || d.action === 'add_page')) {
     const b = findBlock(d.blockKey);

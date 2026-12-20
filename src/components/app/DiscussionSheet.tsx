@@ -1,0 +1,58 @@
+'use client';
+
+import { useMemo } from 'react';
+import { X } from 'lucide-react';
+import type { Block, Entry, Page } from '@/data/pages';
+import { Overlay } from '@/components/Overlay';
+import { useVillager } from '@/components/useVillager';
+import { entryThread, threadOf } from '@/lib/threads';
+import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
+import { ChatLinks, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
+import type { RouteOption } from './EntryPanel';
+
+/** One tap answers above the box (Build 16), sent as ordinary messages. */
+const QUICK = ['Matches mine', 'Different in mine', 'Where is this from?'];
+
+/**
+ * A Draft's talk over the app (Build 16, docs/blocks/ghosts.md): the entry's Workshop thread as a sheet from the
+ * bottom, with its messages, reactions and the same box to write in. It loads that one thread only (useWorkshop's
+ * scope), never the whole Workshop. Loaded when first opened (Ghost.tsx), like the fix sheet's form.
+ */
+export default function DiscussionSheet({ gameId, page, block, entry, draftIds, routes, signInNext, onDraft, onClose }: {
+  gameId: string; page: Pick<Page, 'id' | 'title' | 'tint'> | null; block: Block; entry: Entry; draftIds: string[]; routes: RouteOption[];
+  signInNext: string;
+  /** A Draft in the thread's timeline was tapped. */
+  onDraft: (draftId: string) => void;
+  onClose: () => void;
+}) {
+  const me = useVillager();
+  const key = entryThread(block.id, entry);
+  const live = useWorkshop(gameId, me, null, { keys: [key], draftIds, cardId: entry.ref?.card ?? null });
+  const drafts = useMemo(() => live.drafts.filter((d) => d.cardId === entry.ref?.card).sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [live.drafts, entry.ref?.card]);
+  const byId = useMemo(() => new Map(drafts.map((d) => [d.id, d])), [drafts]);
+  // Live updates come for the whole game: only this thread's words show.
+  const messages = useMemo(() => live.messages.filter((m) => threadOf(m, byId) === key), [live.messages, byId, key]);
+  // The chat's own reading of its threads, with just this entry's Block: names, links and the box work as in the
+  // Workshop.
+  const placed = useMemo((): Placed[] => [{ ...block, page: { id: page?.id ?? '', title: page?.title ?? block.title, short: '', icon: block.icon, tint: page?.tint ?? 'sky', blurb: '', blocks: [] } as Page }], [block, page]);
+  const threads = useThreads(placed, drafts, messages);
+  const info = threads.info(key);
+  const links = useMemo(() => ({ gameId, threads, routes, me: me?.id ?? null, open: () => {} }), [gameId, threads, routes, me]);
+  return (
+    <Overlay onClose={onClose} className="flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
+      <div role="dialog" aria-modal="true" aria-label={`Discussion: ${entry.name}`} onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
+        className="rise flex h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] shadow-soft sm:h-[80dvh] sm:rounded-[2rem]">
+        <ChatLinks.Provider value={links}>
+        <ThreadPanel info={info} messages={messages} me={me} live={live} gameId={gameId} inApp
+          onDraft={onDraft} quickReplies={QUICK} signInNext={signInNext} className="min-h-0 rounded-none ring-0"
+          bar={(
+            <button type="button" onClick={onClose} aria-label="Close discussion" className="grid size-8 place-items-center rounded-full text-paper hover:bg-white/10">
+              <X size={18} aria-hidden="true" />
+            </button>
+          )} />
+        </ChatLinks.Provider>
+      </div>
+    </Overlay>
+  );
+}

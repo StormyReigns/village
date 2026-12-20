@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { REASONS, type ReportReason, type Target, type WorkshopData } from '../useWorkshop';
+import { REASONS, type ReportReason, type Target, type ThreadData } from '../useWorkshop';
 
 // Small pieces the chat and the Workshop's Draft cards share.
 
@@ -96,7 +96,7 @@ export function SmallButton({ onClick, icon, children, tone = 'plain', disabled 
 }
 
 /** "Report" for villagers: pick a reason, add a note if you like. Goes to the moderators. */
-export function ReportForm({ target, live, onDone }: { target: Target; live: WorkshopData; onDone: () => void }) {
+export function ReportForm({ target, live, onDone }: { target: Target; live: ThreadData; onDone: () => void }) {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState('');
   const [sent, setSent] = useState(false);
