@@ -187,7 +187,9 @@ Since 2026-11-12:
   yourself, as author, on your own Draft. `founding_builder_check`: adds "the game is launched" (prelaunch, launch or
   live), and logs a warning instead of a bare `null`. App change: the Notice Board's "Remove Draft" isn't offered for a
   published Draft. Tests: `supabase/tests/powers-check.mjs` (43 checks, every direct write as a game's starter, a
-  voter and a stranger) and one changed check in `schema-check.mjs`. **Waits on the hub's review and Matt's run.**
+  voter and a stranger) and one changed check in `schema-check.mjs`. **Run by Matt 2026-12-20** (live readout checked:
+  old `FOR ALL` policies gone, 9 new ones in, no browser writes to entries, games status/popularity/delete and block
+  delete refused, the 3 triggers and the new `founding_builder_check` in place).
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
