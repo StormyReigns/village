@@ -173,6 +173,22 @@ Since 2026-11-12:
   10,000 points in all across a map's zones); past it, sending is refused with "That setup is too big to send", not cut. Tests: one check in `supabase/tests/setup-check.mjs`. **Run by Matt 2026-12-14**
   (live readout checked: `zones_keep_300_points` true, the rest still true).
 
+- **Moderator powers and votes** (launch audit batch B, 2026-12-20; audit/2026-12-20-report.md, findings 1, 4, 15):
+  20261220000000 takes away moderators' raw table writes, since anyone who starts a game moderates it. Entries
+  (`cards`, `card_revisions`, `card_pointers`, `pointer_events`): no browser writes at all. `games`: an UPDATE-only
+  policy and a column grant (title, short_title, platform, release_date, genre, shade, cover, paths, symbols, wiki:
+  what Game settings and the wiki check write), no insert or delete. `game_blocks`: insert and update for mods, no
+  delete (it cascaded to every entry). `app_pages`: insert and update; delete only while no Block is on it (Add a Block's
+  roll-back). `drafts`: column grant (status, decided_by, decided_at, decline_reason) plus `drafts_client_guard`, which
+  for `anon`/`authenticated` only allows declined, removed or open, never touches a published Draft, and needs
+  decided_by to be the caller. It deliberately raises (not wrapped): it returns at once for the publishing functions'
+  owner, so publishing is never blocked. Votes: `draft_vote_stays_put` / `batch_vote_stays_put` triggers stop a vote
+  moving, and the UPDATE policies repeat the not-your-own check (the app's upsert still works). `draft_credits`: only
+  yourself, as author, on your own Draft. `founding_builder_check`: adds "the game is launched" (prelaunch, launch or
+  live), and logs a warning instead of a bare `null`. App change: the Notice Board's "Remove Draft" isn't offered for a
+  published Draft. Tests: `supabase/tests/powers-check.mjs` (43 checks, every direct write as a game's starter, a
+  voter and a stranger) and one changed check in `schema-check.mjs`. **Waits on the hub's review and Matt's run.**
+
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
   - the new bottom bar and the slim Page top on a real phone, and the iPhone home-swipe gap;

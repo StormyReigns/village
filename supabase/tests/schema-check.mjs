@@ -92,7 +92,10 @@ await expectFail(B, `insert into public.draft_votes (draft_id, voter_id, value) 
 await expectOk(A, `insert into public.draft_votes (draft_id, voter_id, value) values ('44444444-4444-4444-4444-444444444444', '${A}', 1)`, 'another villager can vote');
 await expectFail(B, `update public.card_pointers set revision_id = (select max(id) from public.card_revisions where card_id = '33333333-3333-3333-3333-333333333333')`, 'villager cannot publish');
 await expectFail(B, `update public.drafts set status = 'stable'`, 'villager cannot approve Drafts');
-await expectOk(A, `update public.drafts set status = 'approved' where id = '44444444-4444-4444-4444-444444444444'`, 'moderator can approve');
+// Moderators decide in the browser (decline, remove, reopen); publishing goes through ship_draft (20261220000000).
+await expectFail(A, `update public.drafts set status = 'approved' where id = '44444444-4444-4444-4444-444444444444'`, 'moderator cannot approve straight from the browser');
+await expectOk(A, `update public.drafts set status = 'declined', decided_by = '${A}', decline_reason = 'Needs a source' where id = '44444444-4444-4444-4444-444444444444'`, 'moderator can decline');
+await expectOk(A, `update public.drafts set status = 'open', decided_by = null, decline_reason = null where id = '44444444-4444-4444-4444-444444444444'`, 'moderator can reopen');
 
 await db.exec(`insert into public.draft_views (draft_id, viewer_key) select '44444444-4444-4444-4444-444444444444', 'v' || g from generate_series(1, 6) g;`);
 const s = await db.query(`select ups, downs, viewers, round(standout, 3) as standout from public.draft_scores`);

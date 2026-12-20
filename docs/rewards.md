@@ -160,6 +160,11 @@ profiles show it with no new code.
 
 - 2026-12-12 (building, for Matt to confirm): the Founder isn't a Founding Builder; numbers go by first change in the
   app; removals and Page or setup changes count as changes (as they do for titles).
+- 2026-12-20 (launch audit batch B, 20261220000000, for Matt to confirm): Founding Builder numbers go only to changes
+  reaching a **launched** game's app (prelaunch, launch or live). Anyone can start a game and moderate it, so publishing
+  into your own unlaunched game handed out numbers. Still open: a starter of a launched game publishing their own Draft
+  still earns one; "published by someone else" would close that too, at the cost of a lone builder waiting for a
+  second moderator.
 - 2026-12-12 (building): the weekly thanks run Monday 04:00 UTC, so a Sunday evening of publishing in the Americas
   lands in that week. Change the time with `cron.schedule('village-market-day', …)`.
 - 2026-12-12: this supersedes the Discord decision of 2026-11-09, "No separate Market Day roundup": Matt's rewards plan

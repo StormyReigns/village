@@ -1505,7 +1505,8 @@ function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; b
         ) : 'questionId' in r.target ? r.question?.status !== 'removed' && (
           <SmallButton tone="bad" disabled={busy} onClick={() => run(() => live.moderate.removeQuestion((r.target as { questionId: string }).questionId))}
             icon={<Trash2 size={13} aria-hidden="true" />}>Remove question</SmallButton>
-        ) : r.draft?.status !== 'removed' && (
+        ) : r.draft?.status !== 'removed' && r.draft?.status !== 'stable' && (
+          // A published Draft stays: its entry leaves the app only through a removal request (20261220000000).
           <SmallButton tone="bad" disabled={busy} onClick={() => run(() => live.moderate.decide((r.target as { draftId: string }).draftId, 'removed'))}
             icon={<Trash2 size={13} aria-hidden="true" />}>Remove Draft</SmallButton>
         )}
