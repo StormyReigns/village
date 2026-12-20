@@ -11,7 +11,11 @@ export function watch(page: Page) {
   return errors;
 }
 
-/** Keeps a screenshot in test-results/smoke/<width>-<name>.png. */
+/**
+ * Keeps a screenshot in test-results/smoke/<width>-<name>.png. The text cursor is left as it is: hiding it, Playwright
+ * writes `caret-color` onto the page's text boxes, and a page still starting up (a busy full run) then reports a
+ * hydration mismatch (the sign-in test's flake, 2026-12-19).
+ */
 export async function shoot(page: Page, name: string) {
-  await page.screenshot({ path: `test-results/smoke/${test.info().project.name}-${name}.png` });
+  await page.screenshot({ path: `test-results/smoke/${test.info().project.name}-${name}.png`, caret: 'initial' });
 }
