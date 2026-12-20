@@ -70,6 +70,36 @@ Taps: 1 to see the first update (the cue), 1 more per update.
 - Tests: `e2e/discussion.spec.ts` (open, quick reply, write, close, Back, the same thread in the Workshop, signed
   out, a withdrawn update's talk in the Workshop; both widths), `src/lib/chat-target.test.ts`.
 
+## Editing on the card (Build 17, 2026-12-20)
+
+- **Fix turns the card into the editor**, in place, on the pop-up card, a character's profile, the open guide ("Fix this
+  guide" no longer leaves for the Workshop) and each Timeline row (a small Fix on every row). The entry form runs in
+  card mode (`EntryForm`'s `card`, through `useFixSheet`'s `card` option and `FixSheetForm`): a slim bar with the path
+  ("Units › Anna"), "Fixing Anna" and Cancel; the parts the card shows open, in the card's order (the form follows the
+  Block's Set up, as the card does); everything else under "More fields". Every input is the form's own (chips, picks
+  from the game's Blocks, stats across a row, picture framing), so nothing was dropped or renamed. Field pencils open
+  the same mode on their part.
+- **One update per edit**: "Post my update · 2 changes" (counted by part), greyed until something changes, the same
+  signed out, where a tap opens the sign-in sheet and comes back with the editor open (`resume=1`). Unsent work is kept
+  as it's typed under the same device key as before (`village:draft:<game>:entry:<block>:<entry>`), so the card, the
+  fix sheet's "You have unsent work on…" and the Workshop all bring it back. Cancel keeps nothing.
+- **After posting** the card goes to the new update's ghost, last in the bar, "Show in my app" ticked (`sendDraft`),
+  with "Your update is up and shows in your app. Others can check it now." The ghost takes over the editor's step in
+  the history, so Back closes it.
+- **Your own waiting update**: its ghost's "Edit" opens the same mode on the update itself and saves over it
+  (`own_draft(d, 'replace', …)`): same Draft, same talk, checks start again.
+- **Timeline rows** now have ghosts too (title and words marked, anything else listed above). Chat lines about a
+  waiting Timeline update still open the Workshop (rows open by `#`, not `?e=`).
+- **Fallbacks**: none. Every type the form edits on a card edits in place. Adding something new to a Block ("+") keeps
+  the sheet over the app; Block setups stay in the Workshop.
+- **One look for editable spots**: an amber dashed outline (`--editable`, `.editable` in globals.css), replacing the
+  hammer-and-wrench pattern in the editor's editing area, your Party plan and your own tier list. On a card it shows
+  in edit mode and, in ghost view, on the ways in (the Fix button, your own update's Edit); never while browsing.
+  Ghosts keep their violet hatch.
+- Tests: `e2e/edit.spec.ts` (post a stat and a recruit row as one update, edit your own update, Cancel, unsent work
+  across a reload and in the Workshop, every field of the Workshop's form reachable, a guide, a Timeline row, the
+  outline, signed out), and the Workshop's fix tests in `e2e/workshop.spec.ts` now edit on the card.
+
 ## Where
 
 Every entry card in the app: the pop-up card (`EntryPanel`, the generic layout for Collections and Checklists, and

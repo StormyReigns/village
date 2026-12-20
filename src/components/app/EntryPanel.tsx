@@ -108,11 +108,15 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   const [snapGot, setSnapGot] = useState(false);
   const fixHref = (field: string) => `/g/${gameId}/workshop?fix=${block.id}.${entry.id}&field=${encodeURIComponent(field)}`;
   // Fix links on this card open the fix sheet over it, and it comes back here when sent.
-  const fix = useFixSheet({ gameId, blockId: block.id, entryId: entry.id, routes });
+  // Fix turns the card itself into the editor (Build 17); posting opens the player's update as its ghost.
+  const focus = useRef<(id: string) => void>(() => {});
+  const fix = useFixSheet({ gameId, blockId: block.id, entryId: entry.id, routes, card: { path: `${block.title} › ${entry.name}` }, onPosted: (id) => focus.current(id) });
   // Waiting updates on this entry, drawn over the card on a tap (Ghost.tsx). The Page loads them for every card at
   // once (waiting.ts), so the card asks nothing of its own.
-  const ghost = useGhostView({ gameId, block, entry, routes, host: box });
+  const ghost = useGhostView({ gameId, block, entry, routes, host: box, onEdit: (g) => fix.openReplace(g.draft.id, g.draft.content) });
   const ghostKey = ghost.onKey;
+  const focusDraft = ghost.focusDraft;
+  useEffect(() => { focus.current = focusDraft; });
 
   // The page behind holds still through the Overlay (src/lib/scroll-lock.ts). This panel used to pin it a second
   // time, after the Overlay had, reading a scroll of 0, so the page behind jumped to its top while a card was open.
@@ -137,12 +141,13 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
     <Overlay onClose={onClose} className="flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
       <div ref={box} data-capture tabIndex={-1} role="dialog" aria-modal="true" aria-label={entry.name} onClick={(e) => e.stopPropagation()} onClickCapture={fix.onClickCapture}
         className="rise relative flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
-        {ghost.bar}
+        {!fix.editing && ghost.bar}
         <div data-capture-hide className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
         <div className="flex items-center gap-1 px-4 pt-3">
           <p className="min-w-0 truncate text-xs font-bold uppercase tracking-wide text-muted">{block.title}{at >= 0 && <span data-capture-hide>{` · ${at + 1} of ${list.length}`}</span>}</p>
           <span className="ml-auto" />
-          <FixButton href={`/g/${gameId}/workshop?fix=${block.id}.${entry.id}`} className="mr-1" />
+          {/* In ghost view it carries the "you can edit this" outline (Build 17). */}
+          {!fix.editing && <FixButton href={`/g/${gameId}/workshop?fix=${block.id}.${entry.id}`} className="mr-1" editable={ghost.open} />}
           <ShareButton path={sharePath} title={entry.name} what="entry" className="mr-1" />
           <button data-capture-hide onClick={() => prev && onGo(prev)} disabled={!prev || ghost.open} aria-label="Previous" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronLeft size={18} aria-hidden="true" /></button>
           <button data-capture-hide onClick={() => next && onGo(next)} disabled={!next || ghost.open} aria-label="Next" className="grid size-9 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={18} aria-hidden="true" /></button>
@@ -152,13 +157,19 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
         <div {...ghost.swipe} className={'thin-scroll min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 ' + (ghost.open ? 'touch-pan-y pt-6' : 'pt-3')}>
           {fix.note}
           {lead}
-          {ghost.cue}
-          {ghost.head}
-          {/* In ghost view the card is for reading the update: no pencils or "Add it" on parts that may not be there. */}
-          {ghost.wrap(ghost.open
-            ? <EntryDetails entry={ghost.content} block={block} route={route} routes={routes} color={color} onGo={onGo} />
-            : <EntryDetails entry={entry} block={block} route={route} routes={routes} fixHref={fixHref} color={color} onGo={onGo}
-                invite={{ description: !entry.description && block.type === 'collection', sections: missingParts(entry, block) }} />)}
+          {/* Edit mode: the card itself is the editor (Build 17). */}
+          {fix.editing ? fix.editor : (
+            <>
+              {ghost.cue}
+              {ghost.head}
+              {/* In ghost view the card is for reading the update: no pencils or "Add it" on parts that may not be there.
+                  Otherwise it's the entry with any updates you keep in your own view laid in (Pending). */}
+              {ghost.wrap(ghost.open
+                ? <EntryDetails entry={ghost.content} block={block} route={route} routes={routes} color={color} onGo={onGo} />
+                : <EntryDetails entry={ghost.content} block={block} route={route} routes={routes} fixHref={fixHref} color={color} onGo={onGo}
+                    invite={{ description: !entry.description && block.type === 'collection', sections: missingParts(entry, block) }} />)}
+            </>
+          )}
 
           {place && (
             <>

@@ -5,6 +5,7 @@ import { readUnsent } from '@/app/g/[game]/workshop/unsent';
 import { Check } from 'lucide-react';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { reloadWaiting } from '@/components/app/waiting';
+import type { EntryContent } from '@/data/pages';
 
 // The form itself is the Workshop's (EntryForm), kept out of the page's own code. It's fetched once the browser is
 // idle after a game page shows (warmForm), so a tap on a pencil or "+" opens it without waiting on a download.
@@ -32,7 +33,16 @@ function warmForm() {
  * check it." Pencils and "Needs ..." links on the card open it on their part. Links keep their Workshop address, so a
  * new tab (or no script) still reaches the Workshop.
  */
-export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: string; blockId: string; entryId?: string; routes: RouteOption[] }) {
+export function useFixSheet({ gameId, blockId, entryId, routes, card, onPosted }: {
+  gameId: string; blockId: string; entryId?: string; routes: RouteOption[];
+  /** Edit on the card itself (Build 17): the form takes the card's place (`editor`) instead of a sheet. `path` is the
+   *  slim bar's "Units › Anna". */
+  card?: { path: string };
+  /** On the card, after posting: the new (or replaced) update, to open as its ghost. */
+  onPosted?: (draftId: string) => void;
+}) {
+  // Your own waiting update, when editing it (its ghost's Edit).
+  const [replacing, setReplacing] = useState<{ draftId: string; content: EntryContent } | null>(null);
   // The part being fixed ('' for "What's wrong?"), or null while no fix is open. Without an entry, it adds
   // something new to the Block (its "+"), starting from a name when a link gives one.
   const [field, setField] = useState<string | null>(null);
@@ -45,6 +55,7 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
   useEffect(warmForm, []);
   const open = useCallback((part = '') => {
     setSent(false);
+    setReplacing(null);
     setField(part);
     if (!pushed.current) {
       // A fresh state object, never Next's own (see useOpenEntry), so Back closes the sheet.
@@ -54,8 +65,14 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
   }, []);
   const shut = useCallback(() => {
     setField(null);
+    setReplacing(null);
     if (pushed.current) { pushed.current = false; window.history.back(); }
   }, []);
+  /** Edits your own waiting update on the card (saved over it, not sent again). */
+  const openReplace = useCallback((draftId: string, content: EntryContent) => {
+    open('');
+    setReplacing({ draftId, content });
+  }, [open]);
   useEffect(() => {
     if (field === null) return;
     const onPop = () => { if (pushed.current) { pushed.current = false; setField(null); } };
@@ -103,14 +120,26 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
     return () => { live = false; };
   }, [field, gameId, blockId, entryId]);
 
-  const sheet = field === null || !FixSheetForm ? null : (
+  const form = field === null || !FixSheetForm ? null : (
     <FixSheetForm gameId={gameId} blockId={blockId} entryId={entryId} name={name} field={field} routes={routes}
-      onClose={shut} onSent={() => { shut(); setSent(true); reloadWaiting(gameId); }} />
+      card={entryId && card ? { path: card.path, replacing: replacing ?? undefined } : undefined}
+      onClose={shut} onSent={(p) => {
+        if (entryId && card && onPosted && p.draftId && !p.removal) {
+          // The card goes straight to the new update's ghost, which takes over this step in the history.
+          setField(null);
+          setReplacing(null);
+          pushed.current = false;
+          onPosted(p.draftId);
+        } else { shut(); setSent(true); }
+        reloadWaiting(gameId);
+      }} />
   );
+  const inline = Boolean(entryId && card);
+  const sheet = inline ? null : form;
   const note = sent ? (
     <p role="status" className="mb-4 flex items-center gap-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm font-bold text-leaf">
       <Check size={16} className="shrink-0" aria-hidden="true" /> Sent. Others will check it.
     </p>
   ) : null;
-  return { open, onClickCapture, sheet, note };
+  return { open, openReplace, onClickCapture, sheet, note, editing: inline && field !== null, editor: inline ? form : null };
 }

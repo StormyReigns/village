@@ -234,10 +234,14 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
   const card = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; dx: number; side?: boolean } | null>(null);
   // Fix (the yellow pencil) opens over this profile and comes back to it (src/components/fix/FixSheet.tsx).
-  const fix = useFixSheet({ gameId: ctx.gameId, blockId: block.id, entryId: e.id, routes: ctx.routes });
+  // Fix turns this card into the editor (Build 17); posting opens the player's update as its ghost.
+  const focus = useRef<(id: string) => void>(() => {});
+  const fix = useFixSheet({ gameId: ctx.gameId, blockId: block.id, entryId: e.id, routes: ctx.routes, card: { path: `${block.title} › ${e.name}` }, onPosted: (id) => focus.current(id) });
   // Waiting updates, over this card on a tap (Ghost.tsx). While they're open a sideways swipe steps through them
   // instead of the characters.
-  const ghost = useGhostView({ gameId: ctx.gameId, block, entry: e, routes: ctx.routes, host: card });
+  const ghost = useGhostView({ gameId: ctx.gameId, block, entry: e, routes: ctx.routes, host: card, onEdit: (g) => fix.openReplace(g.draft.id, g.draft.content) });
+  const focusDraft = ghost.focusDraft;
+  useEffect(() => { focus.current = focusDraft; });
   const { open: ghostOpen, onKey: ghostKey } = ghost;
   useEffect(() => {
     if (!ghostOpen) return;
@@ -255,6 +259,8 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
     el.style.opacity = dx ? String(Math.max(0.4, 1 - Math.abs(dx) / el.offsetWidth)) : '';
   };
   const down = (p: React.PointerEvent) => {
+    // While the card is being edited, a sideways drag is someone selecting words, not moving on.
+    if (fix.editing) return;
     if (ghostOpen) { ghost.swipe.onPointerDown(p); return; }
     // Only touches on the card itself: the fix sheet is drawn elsewhere, but React still passes its touches up here.
     if (p.pointerType === 'mouse' || !card.current?.contains(p.target as Node)) return;
@@ -295,19 +301,23 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
     <div className={'-mx-1 overflow-hidden px-1 pb-px ' + (ghostOpen ? 'mt-0 pt-5' : 'mt-3 pt-px')}>
     <div ref={card} data-capture onClickCapture={fix.onClickCapture} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(p) => (ghostOpen ? ghost.swipe.onPointerCancel() : up(p))}
       className={'relative touch-pan-y rounded-2xl bg-card p-4 ring-1 ring-line ' + (ghostOpen ? 'pt-6 ' : '') + (enter === 1 ? 'card-in-right' : enter === -1 ? 'card-in-left' : 'card-in')}>
-      {ghost.bar}
+      {!fix.editing && ghost.bar}
       <div className="flex items-center gap-1">
         <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted"><span data-capture-hide>{n} of {of}</span></p>
-        <FixButton href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${e.id}`} className="mr-1" />
+        {!fix.editing && <FixButton href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${e.id}`} className="mr-1" editable={ghostOpen} />}
         {/* Always shown: "quiet" hides it on computers until you point at a card, which suits lists, not one profile. */}
         <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="character" tint={ctx.tint} />
         <button data-capture-hide type="button" onClick={() => onGo(prev!, -1)} disabled={!prev || ghostOpen} aria-label={prev ? `Back to ${prev.name}` : 'Back'} className={arrow}><ChevronLeft size={18} aria-hidden="true" /></button>
         <button data-capture-hide type="button" onClick={() => onGo(next!, 1)} disabled={!next || ghostOpen} aria-label={next ? `On to ${next.name}` : 'Next'} className={arrow}><ChevronRight size={18} aria-hidden="true" /></button>
       </div>
       <div className="mx-auto mt-1 max-w-xl">
-        {ghost.cue && <div className="mt-2">{ghost.cue}</div>}
-        {ghost.head && <div className="mt-2">{ghost.head}</div>}
-        {ghost.wrap(<CharacterCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} />)}
+        {fix.editing ? <div className="mt-2">{fix.editor}</div> : (
+          <>
+            {ghost.cue && <div className="mt-2">{ghost.cue}</div>}
+            {ghost.head && <div className="mt-2">{ghost.head}</div>}
+            {ghost.wrap(<CharacterCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} />)}
+          </>
+        )}
         {recruited !== undefined && (
           <div data-capture-hide className="mt-5 flex flex-wrap items-center gap-2">
             <button type="button" onClick={onRecruit} aria-pressed={recruited}

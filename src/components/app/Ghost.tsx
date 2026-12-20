@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, MessageCircle, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, MessageCircle, Pencil, X } from 'lucide-react';
 import { entryThread } from '@/lib/threads';
 import { FixSeed } from '@/components/fix/seed';
 import { useRouter } from 'next/navigation';
@@ -164,8 +164,10 @@ function scrollerOf(el: HTMLElement | null): HTMLElement | null {
  * draws while it's open. Opening is a step in the browser's history, like the fix sheet, so the phone's Back closes
  * it; closing puts the card back where it was scrolled to.
  */
-export function useGhostView({ gameId, block, entry, routes, host }: {
+export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
   gameId: string; block: Block; entry: Entry; routes: RouteName[];
+  /** Your own waiting update's "Edit": the card's edit mode on it (Build 17). */
+  onEdit?: (g: Ghost) => void;
   /** The card's box: the bar sits over its top edge, and it's what a sideways swipe moves along. */
   host: React.RefObject<HTMLElement | null>;
 }) {
@@ -190,13 +192,15 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
     requestAnimationFrame(() => { if (s.el) s.el.scrollTop = s.top; else window.scrollTo({ top: s.top }); });
   }, []);
 
-  const show = (n = 0) => {
+  // `reuse`: take over the step the card's editor put in the history (after posting), rather than adding one.
+  const show = (n = 0, reuse = false) => {
     const el = scrollerOf(host.current);
     spot.current = { el, top: el ? el.scrollTop : window.scrollY };
     setAt(n);
     if (!pushed.current) {
       // A fresh state object, never Next's own (see useOpenEntry), so Back closes ghost view.
-      window.history.pushState({ villageGhost: true }, '', window.location.href);
+      if (reuse) window.history.replaceState({ villageGhost: true }, '', window.location.href);
+      else window.history.pushState({ villageGhost: true }, '', window.location.href);
       pushed.current = true;
     }
   };
@@ -222,6 +226,9 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
   // Back from signing in to check one (?ghost=<draft>): that update opens again, once, with its talk (&talk=1).
   const wanted = useRef<string | null | undefined>(undefined);
   const [talkNow, setTalkNow] = useState(false);
+  // Just posted from the card (Build 17): that update opens as soon as it's loaded, with a note.
+  const [posted, setPosted] = useState<string | null>(null);
+  const reuse = useRef(false);
   useEffect(() => {
     if (wanted.current === undefined) {
       const p = new URLSearchParams(window.location.search);
@@ -235,9 +242,12 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
     url.searchParams.delete('ghost');
     url.searchParams.delete('talk');
     window.history.replaceState(window.history.state, '', url);
-    show(n);
+    show(n, reuse.current);
+    reuse.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when the updates arrive
-  }, [ghosts]);
+  }, [ghosts, posted]);
+  /** After posting from the card: open the player's update (new or replaced) once it's loaded. */
+  const focusDraft = (id: string) => { wanted.current = id; reuse.current = true; setPosted(id); };
 
   const step = (d: number) => setAt((x) => (x === null ? x : Math.max(0, Math.min(ghosts.length - 1, x + d))));
   // Each update opens on its first changed part.
@@ -314,7 +324,10 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
         <span className="text-muted"> · by {ghost.draft.author} · {agoWords(ghost.draft.createdAt)}</span>
         {ghost.draft.theory && <span className="ml-1.5 rounded-full bg-card-2 px-2 py-0.5 text-xs font-bold text-muted">Theory</span>}
       </p>
-      <GhostActions gameId={gameId} ghost={ghost} onGone={close} />
+      {posted === ghost.draft.id && (
+        <p role="status" data-posted className="rounded-2xl bg-leaf-soft px-3 py-2 text-sm font-bold text-leaf">Your update is up and shows in your app. Others can check it now.</p>
+      )}
+      <GhostActions gameId={gameId} ghost={ghost} onGone={close} onEdit={onEdit} />
       <GhostTalk gameId={gameId} block={block} entry={entry} routes={routes} ghost={ghost} ghosts={ghosts} startOpen={talkNow}
         onPick={(id) => { const n = ghosts.findIndex((g) => g.draft.id === id); if (n >= 0) setAt(n); else router.push(`/g/${gameId}/workshop?draft=${id}`); }} />
     </div>
@@ -339,14 +352,14 @@ export function useGhostView({ gameId, block, entry, routes, host }: {
   const content: Entry = ghost ? { ...entry, ...ghost.shown }
     // Built from the kept updates alone, so a part one of them takes away is gone here too.
     : pending ? { ...pending.content, id: entry.id, ref: entry.ref } : entry;
-  return { ghosts, open, ghost, cue, bar, head, wrap, content, close, onKey, swipe: { onPointerDown, onPointerUp, onPointerCancel } };
+  return { ghosts, open, ghost, cue, bar, head, wrap, content, close, onKey, focusDraft, swipe: { onPointerDown, onPointerUp, onPointerCancel } };
 }
 
 /**
  * Under a ghost: "I saw this in my game" (a check, src/lib/checks.ts), how many saw it, "Show in my app", and for the
  * update's own author, Withdraw. A removal request is checked in the Workshop.
  */
-function GhostActions({ gameId, ghost, onGone }: { gameId: string; ghost: Ghost; onGone: () => void }) {
+function GhostActions({ gameId, ghost, onGone, onEdit }: { gameId: string; ghost: Ghost; onGone: () => void; onEdit?: (g: Ghost) => void }) {
   const me = useVillager();
   const id = ghost.draft.id;
   const shows = useShows(gameId, me === undefined ? undefined : me?.id ?? null);
@@ -402,7 +415,14 @@ function GhostActions({ gameId, ghost, onGone }: { gameId: string; ghost: Ghost;
         Show in my app
       </label>
       {mine && !withdrawing && (
-        <button type="button" onClick={() => setWithdrawing(true)} className="justify-self-start text-sm font-bold text-muted underline underline-offset-2 hover:text-berry">Withdraw</button>
+        <div className="flex flex-wrap items-center gap-3">
+          {onEdit && (
+            <button type="button" onClick={() => onEdit(ghost)} className="editable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold">
+              <Pencil size={14} aria-hidden="true" /> Edit
+            </button>
+          )}
+          <button type="button" onClick={() => setWithdrawing(true)} className="text-sm font-bold text-muted underline underline-offset-2 hover:text-berry">Withdraw</button>
+        </div>
       )}
       {mine && withdrawing && (
         <p role="group" aria-label="Withdraw this update" className="flex flex-wrap items-center gap-2 text-sm">

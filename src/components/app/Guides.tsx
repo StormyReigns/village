@@ -25,6 +25,7 @@ import { wordColor } from '@/lib/skins';
 import { useViewSetting } from '@/components/useViewSetting';
 import { Overlay } from '@/components/Overlay';
 import { fieldPart } from '@/lib/changes';
+import { useFixSheet } from '@/components/fix/FixSheet';
 import { GhostBody, GhostMark, useGhostView } from './Ghost';
 
 /** What a guide card needs from its Block (a Workshop sample has no entries or id). */
@@ -103,17 +104,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
           <button data-capture-hide type="button" onClick={() => next && go(next)} disabled={!next} aria-label={next ? `Next: ${next.name}` : 'Next'}
             className="grid size-10 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={20} aria-hidden="true" /></button>
         </div>
-        {hidden ? (
-          <article className="mt-2 rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5">
-            <div className="grid justify-items-center gap-2 py-6 text-center">
-              <EyeOff size={20} className="text-muted" aria-hidden="true" />
-              <p className="font-bold">This guide is a spoiler.</p>
-              <button type="button" onClick={ctx.onShowSpoilers} className="rounded-full px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Show it</button>
-            </div>
-          </article>
-        ) : (
-          <GuideReader key={entry.id} block={block} entry={entry} ctx={ctx} videoAddTo={after} />
-        )}
+        <GuideReader key={entry.id} block={block} entry={entry} ctx={ctx} videoAddTo={after} hidden={Boolean(hidden)}>
         {/* Who built this guide, each with their title (docs/rewards.md). */}
         <EntryBuiltBy gameId={ctx.gameId} cardId={entry.ref?.card} className="mt-2 px-1" />
         <div data-capture-hide className="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -128,6 +119,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
             </button>
           )}
         </div>
+        </GuideReader>
       </div>
     );
   }
@@ -227,9 +219,20 @@ function GuideRow({ entry, block, color, onOpen }: { entry: Entry; block: Block;
  * and the tip. Also the Workshop's preview, so it must look exactly like the app.
  */
 /** The open guide's card, with its waiting updates (Ghost.tsx): the cue above it, the bar over its top edge. */
-function GuideReader({ block, entry, ctx, videoAddTo }: { block: Block; entry: Entry; ctx: BlockContext; videoAddTo: Element | null }) {
+function GuideReader({ block, entry, ctx, videoAddTo, hidden, children }: {
+  block: Block; entry: Entry; ctx: BlockContext; videoAddTo: Element | null;
+  /** A spoiler guide, covered until the player asks. */
+  hidden: boolean;
+  /** The row under the guide (who built it, "Fix this guide", Next): its fix link opens edit mode here. */
+  children: React.ReactNode;
+}) {
   const box = useRef<HTMLElement>(null);
-  const ghost = useGhostView({ gameId: ctx.gameId, block, entry, routes: ctx.routes, host: box });
+  // "Fix this guide" turns the guide itself into the editor (Build 17), over the app, never off to the Workshop.
+  const focus = useRef<(id: string) => void>(() => {});
+  const fix = useFixSheet({ gameId: ctx.gameId, blockId: block.id, entryId: entry.id, routes: ctx.routes, card: { path: `${block.title} › ${entry.name}` }, onPosted: (id) => focus.current(id) });
+  const ghost = useGhostView({ gameId: ctx.gameId, block, entry, routes: ctx.routes, host: box, onEdit: (g) => fix.openReplace(g.draft.id, g.draft.content) });
+  const focusDraft = ghost.focusDraft;
+  useEffect(() => { focus.current = focusDraft; });
   const { open: ghostOpen, onKey: ghostKey } = ghost;
   useEffect(() => {
     if (!ghostOpen) return;
@@ -237,15 +240,30 @@ function GuideReader({ block, entry, ctx, videoAddTo }: { block: Block; entry: E
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [ghostOpen, ghostKey]);
+  if (fix.editing) return <div className="mt-2">{fix.editor}</div>;
   return (
-    <>
-      {ghost.cue && <div className="mt-2 -mb-2">{ghost.cue}</div>}
-      <article ref={box} {...ghost.swipe} className={'relative rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5 ' + (ghost.open ? 'mt-6 touch-pan-y pt-7 sm:pt-8' : 'mt-2')}>
-        {ghost.bar}
-        {ghost.head}
-        {ghost.wrap(<GuideCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} spoilers={ctx.spoilers} videoAddTo={videoAddTo} />)}
-      </article>
-    </>
+    <div onClickCapture={fix.onClickCapture}>
+      {hidden ? (
+        <article className="mt-2 rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5">
+          <div className="grid justify-items-center gap-2 py-6 text-center">
+            <EyeOff size={20} className="text-muted" aria-hidden="true" />
+            <p className="font-bold">This guide is a spoiler.</p>
+            <button type="button" onClick={ctx.onShowSpoilers} className="rounded-full px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Show it</button>
+          </div>
+        </article>
+      ) : (
+        <>
+          {ghost.cue && <div className="mt-2 -mb-2">{ghost.cue}</div>}
+          <article ref={box} {...ghost.swipe} className={'relative rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5 ' + (ghost.open ? 'mt-6 touch-pan-y pt-7 sm:pt-8' : 'mt-2')}>
+            {ghost.bar}
+            {ghost.head}
+            {ghost.wrap(<GuideCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} spoilers={ctx.spoilers} videoAddTo={videoAddTo} />)}
+          </article>
+        </>
+      )}
+      {fix.note && <div className="mt-2">{fix.note}</div>}
+      {children}
+    </div>
   );
 }
 

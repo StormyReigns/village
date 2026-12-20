@@ -205,7 +205,7 @@ Matt: building should feel easy for a player mid-game on a phone. The rules are 
   front, with the picture, labels, zones and pin look under "More map tools". Add Block asks for a type and a name; the
   Page, symbol and the rest are under "More options".
 
-Taps, signed in (the walkthrough test in `e2e/workshop.spec.ts`): a fix 4 (open the card, Fix, a chip, Send),
+Taps, signed in (the walkthrough test in `e2e/workshop.spec.ts`): a fix 3 (open the card, Fix, then Post my update after typing in the field on the card itself; Build 17),
 something new 2 (+, Send, after typing its name), a new Block 3 from the Workshop (Add Block, a type, Send, after the name).
 
 **Add your own field** (Matt, 2026-12-15: "hard to understand what the field is or what it looks like"): Set up asks "How

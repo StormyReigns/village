@@ -50,77 +50,77 @@ test('a picture\'s framing is kept, and survives a reload', async ({ page }) => 
   expect(errors, 'console errors while framing').toEqual([]);
 });
 
-test('"Suggest a fix" opens a sheet over the app, starting with "What\'s wrong?"', async ({ page }) => {
-  const errors = watch(page);
-  await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
+// "Suggest a fix" turns the card itself into the editor (Build 17): no sheet, no "What's wrong?" step. The fix sheet over
+// the app stays for adding to a Block ("+").
+const cardEditor = (page: import('@playwright/test').Page) => page.locator('[data-card-editor]');
+const description = (page: import('@playwright/test').Page) => cardEditor(page).getByRole('textbox', { name: /^Description/ }).first();
+/** Opens Gladiator's card and its edit mode, with every field showing. */
+async function fixGladiator(page: import('@playwright/test').Page, id = 'gladiator') {
+  await page.goto(`/g/fortunes-weave/classes?e=classes.${id}`);
   const fix = page.getByRole('link', { name: 'Suggest a fix' });
   await fix.scrollIntoViewIfNeeded();
   await fix.click();
-  const chips = page.getByRole('group', { name: "What's wrong?" });
-  await expect(chips).toBeVisible();
-  // Still on the app's page: the fix opens over it.
+  await expect(cardEditor(page)).toBeVisible();
+  const more = cardEditor(page).getByRole('button', { name: 'More fields' });
+  if (await more.isVisible()) await more.click();
+}
+
+test('"Suggest a fix" turns the card into the editor, over the app', async ({ page }) => {
+  const errors = watch(page);
+  await fixGladiator(page);
+  // Still on the app's page: the card itself is the editor.
   expect(page.url()).not.toContain('/workshop');
-  await chips.getByRole('button', { name: 'Moves' }).click();
-  await expect(page.locator('#entry-form')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Edit other fields' })).toBeVisible();
-  await expect(page.getByPlaceholder('Where in the game, or a link')).toHaveValue('I saw it in my game');
+  await expect(cardEditor(page)).toContainText('Fixing Gladiator');
+  await expect(cardEditor(page).locator('#entry-form')).toBeVisible();
+  await expect(cardEditor(page).getByPlaceholder('Where in the game, or a link')).toHaveValue('I saw it in my game');
+  await expect(cardEditor(page).getByRole('button', { name: /^Post my update/ })).toBeVisible();
   await shoot(page, 'fix-sheet');
-  await page.getByRole('dialog', { name: 'Fix Gladiator' }).getByRole('button', { name: 'Close' }).click();
+  await cardEditor(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('#entry-form')).toHaveCount(0);
-  expect(errors, 'console errors in the fix sheet').toEqual([]);
+  expect(errors, 'console errors editing on the card').toEqual([]);
 });
 
-test('signing in to send opens a sheet over the form, and what was written stays', async ({ page }) => {
+test('signing in to post opens a sheet over the card, and what was written stays', async ({ page }) => {
   const errors = watch(page);
-  await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
-  const fix = page.getByRole('link', { name: 'Suggest a fix' });
-  await fix.scrollIntoViewIfNeeded();
-  await fix.click();
-  await page.getByRole('group', { name: "What's wrong?" }).getByRole('button', { name: 'Description' }).click();
-  const box = page.locator('#fix-focus textarea');
+  await fixGladiator(page);
+  const box = description(page);
   await box.fill('Hits hard up close.');
-  await page.getByRole('dialog', { name: 'Fix Gladiator' }).getByRole('button', { name: 'Send' }).click();
+  await cardEditor(page).getByRole('button', { name: /^Post my update/ }).click();
   const signIn = page.getByRole('dialog', { name: 'Sign in' });
   await expect(signIn.locator('#signin-email')).toBeVisible();
   await shoot(page, 'fix-sign-in');
   await signIn.getByRole('button', { name: 'Close' }).click();
   await expect(box).toHaveValue('Hits hard up close.');
   expect(page.url()).not.toContain('/signin');
-  expect(errors, 'console errors signing in from the fix sheet').toEqual([]);
+  expect(errors, 'console errors signing in from the card').toEqual([]);
 });
 
-// Unsent work is kept per entry (Build 10): a second fix never overwrites the first, and each sheet names the other.
-test('two unsent fixes on two entries both survive a reload, and the fix sheet shows the other one', async ({ page }) => {
+// Unsent work is kept per entry (Build 10): a second fix never overwrites the first, and each editor names the other.
+test('two unsent fixes on two entries both survive a reload, and the editor shows the other one', async ({ page }) => {
   const errors = watch(page);
-  const sheet = (name: string) => page.getByRole('dialog', { name: `Fix ${name}` });
   const typed = () => page.$$eval('#entry-form textarea', (els) => els.map((e) => (e as HTMLTextAreaElement).value));
-  for (const [id, name, text] of [['gladiator', 'Gladiator', 'Hits hard up close.'], ['diviner', 'Diviner', 'Reads the stars.']]) {
-    await page.goto(`/g/fortunes-weave/classes?e=classes.${id}`);
-    const fix = page.getByRole('link', { name: 'Suggest a fix' });
-    await fix.scrollIntoViewIfNeeded();
-    await fix.click();
-    await page.getByRole('group', { name: "What's wrong?" }).getByRole('button', { name: 'Description' }).click();
-    await page.locator('#fix-focus textarea').fill(text);
-    await sheet(name).getByRole('button', { name: 'Close' }).click();
-    await page.getByRole('button', { name: 'Keep for later' }).click();
-    await expect(page.locator('#entry-form')).toHaveCount(0);
+  for (const [id, text] of [['gladiator', 'Hits hard up close.'], ['diviner', 'Reads the stars.']]) {
+    await fixGladiator(page, id);
+    await description(page).fill(text);
+    // Kept on the device as it's typed.
+    await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `village:draft:fortunes-weave:entry:classes:${id}`)).toContain(text);
   }
   await page.reload();
 
-  // Gladiator's fix comes back on Gladiator, and the sheet says Diviner has some too.
+  // Gladiator's fix comes back on Gladiator, and its editor says Diviner has some too.
   await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
   await page.getByRole('link', { name: 'Suggest a fix' }).click();
-  await expect(sheet('Gladiator').locator('#entry-form')).toBeVisible();
+  await expect(cardEditor(page).locator('#entry-form')).toBeVisible();
   await expect.poll(typed).toContain('Hits hard up close.');
-  const other = sheet('Gladiator').locator('[data-unsent-other]');
+  const other = cardEditor(page).locator('[data-unsent-other]');
   await expect(other).toHaveText(/You have unsent work on Diviner/);
   await shoot(page, 'unsent-other');
-  // Resume opens Diviner's card in the app with its fix open, and that sheet names Gladiator.
+  // Resume opens Diviner's card in the app with its editor open, and that one names Gladiator.
   await other.getByRole('button', { name: 'Resume' }).click();
-  await expect(sheet('Diviner').locator('#entry-form')).toBeVisible();
+  await expect(cardEditor(page)).toContainText('Fixing Diviner');
   expect(page.url()).not.toContain('/workshop');
   await expect.poll(typed).toContain('Reads the stars.');
-  await expect(sheet('Diviner').locator('[data-unsent-other]')).toHaveText(/You have unsent work on Gladiator/);
+  await expect(cardEditor(page).locator('[data-unsent-other]')).toHaveText(/You have unsent work on Gladiator/);
 
   // The Workshop lists both.
   await page.goto('/g/fortunes-weave/workshop');
@@ -131,16 +131,15 @@ test('two unsent fixes on two entries both survive a reload, and the fix sheet s
 // The three everyday jobs, as a first-time builder does them (taps counted in docs/workshop.md, "Simpler Workshop").
 test('walkthroughs: a fix, something new, a new Block', async ({ page }) => {
   const errors = watch(page);
-  // A fix: open the card (1), Suggest a fix (2), What's wrong? Moves (3), type, Send (4).
+  // A fix: open the card (1), Suggest a fix (2), type in the field, Post (3).
   await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
   const fix = page.getByRole('link', { name: 'Suggest a fix' });
   await fix.scrollIntoViewIfNeeded();
   await fix.click();
-  await page.getByRole('group', { name: "What's wrong?" }).getByRole('button', { name: 'Moves' }).click();
-  await page.locator('#fix-focus input, #fix-focus textarea').first().fill('On foot, and Riding once promoted');
+  await cardEditor(page).locator('#entry-form textarea, #entry-form input:not([type])').first().fill('On foot, and Riding once promoted');
+  await expect(cardEditor(page).getByRole('button', { name: /^Post my update · \d+ changes?$/ })).toBeEnabled();
   await shoot(page, 'walk-fix');
-  await page.getByRole('dialog', { name: 'Fix Gladiator' }).getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('button', { name: 'Discard', exact: true }).click();
+  await cardEditor(page).getByRole('button', { name: 'Cancel' }).click();
 
   // Something new: + (1), the name, Send (2).
   await page.goto('/g/fortunes-weave/classes');
@@ -161,18 +160,18 @@ test('walkthroughs: a fix, something new, a new Block', async ({ page }) => {
   expect(errors, 'console errors in the walkthroughs').toEqual([]);
 });
 
-test('Back closes the fix sheet, leaving the card open on the same page', async ({ page }) => {
+test('Back closes the card editor, leaving the card open on the same page', async ({ page }) => {
   const errors = watch(page);
   await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
   const fix = page.getByRole('link', { name: 'Suggest a fix' });
   await fix.scrollIntoViewIfNeeded();
   await fix.click();
-  await expect(page.getByRole('group', { name: "What's wrong?" })).toBeVisible();
+  await expect(cardEditor(page)).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('group', { name: "What's wrong?" })).toHaveCount(0);
+  await expect(cardEditor(page)).toHaveCount(0);
   expect(new URL(page.url()).search).toBe('?e=classes.gladiator');
   await expect(page.getByRole('link', { name: 'Suggest a fix' })).toBeVisible();
-  expect(errors, 'console errors closing the fix sheet with Back').toEqual([]);
+  expect(errors, 'console errors closing the card editor with Back').toEqual([]);
 });
 
 // The chat's activity lines (a week's "updated in the app" notes) open what they're about: the entry in the app, or

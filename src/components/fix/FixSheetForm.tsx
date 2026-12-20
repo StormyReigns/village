@@ -1,13 +1,13 @@
 'use client';
 
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { Page } from '@/data/pages';
+import type { EntryContent, Page } from '@/data/pages';
 import { Overlay } from '@/components/Overlay';
 import { Piece } from '@/components/Piece';
 import { useVillager } from '@/components/useVillager';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { appPagesForFix } from '@/app/actions';
-import { EntryForm } from '@/app/g/[game]/workshop/EntryForm';
+import { EntryForm, type Posted } from '@/app/g/[game]/workshop/EntryForm';
 import type { Unsent } from '@/app/g/[game]/workshop/unsent';
 import { sendDraft, type NewDraft } from '@/app/g/[game]/workshop/useWorkshop';
 import { FixSeed } from './seed';
@@ -23,8 +23,10 @@ function backHere() {
 const loaded = new Map<string, Page[]>();
 
 /** The fix sheet's form (FixSheet.tsx): the Workshop's entry form, floating over the app. */
-export default function FixSheetForm({ gameId, blockId, entryId, name, field, routes, onClose, onSent }: {
-  gameId: string; blockId: string; entryId?: string; name?: string; field: string; routes: RouteOption[]; onClose: () => void; onSent: () => void;
+export default function FixSheetForm({ gameId, blockId, entryId, name, field, routes, onClose, onSent, card }: {
+  gameId: string; blockId: string; entryId?: string; name?: string; field: string; routes: RouteOption[]; onClose: () => void; onSent: (p: Posted) => void;
+  /** On the card itself instead of a sheet (Build 17): the slim bar's path, and your own waiting update when editing it. */
+  card?: { path: string; replacing?: { draftId: string; content: EntryContent } };
 }) {
   const me = useVillager();
   // The form opens at once from the Page on screen (FixSeed), when it holds this Block; the whole game follows.
@@ -62,6 +64,15 @@ export default function FixSheetForm({ gameId, blockId, entryId, name, field, ro
   }, [pages, gameId]);
   const postDraft = useCallback((d: NewDraft) => sendDraft(gameId, me?.id, d), [gameId, me]);
 
+  if (!pages && card) {
+    return (
+      <div className="grid place-items-center gap-3 rounded-2xl p-8 ring-1 ring-line">
+        {failed
+          ? <p className="text-sm">Couldn&apos;t reach the village. Check your connection and try again.</p>
+          : <><Piece size={40} color="var(--ink)" outline /><p className="text-sm text-muted">Opening…</p></>}
+      </div>
+    );
+  }
   if (!pages) {
     // The split outline is the loading look (CLAUDE.md, "Solid = built").
     return (
@@ -76,7 +87,7 @@ export default function FixSheetForm({ gameId, blockId, entryId, name, field, ro
     );
   }
   return (
-    <EntryForm floating gameId={gameId} pages={pages} linksReady={Boolean(all) || failed} routes={routes} start={{ blockId, entryId, field: field || undefined, name }}
+    <EntryForm floating={!card} card={card} gameId={gameId} pages={pages} linksReady={Boolean(all) || failed} routes={routes} start={{ blockId, entryId, field: field || undefined, name }}
       me={me} postDraft={postDraft} signInNext={backHere()} onResume={resume}
       onClose={onClose} onPosted={onSent} onDiscard={onClose} />
   );

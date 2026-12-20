@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { byDeadline, choiceOptions, helpsWho } from '@/lib/deadline';
 import { Ring } from './Ring';
 import { planKey } from '@/lib/planner';
@@ -42,6 +42,8 @@ import { showsBoard } from '@/lib/collect';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
 import { useFixSheet } from '@/components/fix/FixSheet';
+import { FixButton } from './FixButton';
+import { GhostBody, GhostMark, useGhostView } from './Ghost';
 import { BuiltByLine, useGameCredits } from '@/components/BuilderName';
 
 export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContext }) {
@@ -358,28 +360,7 @@ function Timeline({ block, ctx }: { block: Block; ctx: BlockContext }) {
     <>
       <ol className="relative mt-5 grid gap-4 pl-12">
         <span className={`absolute bottom-6 left-[1.2rem] top-6 w-1 rounded-full ${t.soft}`} aria-hidden="true" />
-        {steps.map((e) => {
-          const [part, title] = e.name.includes(': ') ? e.name.split(/: (.*)/) : ['', e.name];
-          return (
-            <li key={e.id} id={`${block.id}-${e.id}`} className="relative scroll-mt-20">
-              <span className="absolute -left-12 top-3"><Piece size={44} color={`var(--${ctx.tint})`}>{e.order === 0 ? '★' : e.order}</Piece></span>
-              <article data-capture className="group rounded-2xl bg-card-2 p-4 ring-1 ring-line">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    {part && <p className={`text-xs font-bold uppercase tracking-wide ${t.text}`}>{part}</p>}
-                    <h3 className="flex flex-wrap items-center gap-2 font-display text-xl leading-tight">
-                      {title}
-                      {e.routes?.length ? <span className={'rounded-full px-2 py-0.5 font-sans text-xs font-bold ' + tintFor(e.routes[0])}>{e.routes.map(name).join(', ')}</span> : null}
-                    </h3>
-                  </div>
-                  <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="entry" tint={ctx.tint} quiet />
-                </div>
-                <FieldLines entry={e} fields={extra} route={ctx.route} />
-                {e.description && <div className="mt-1.5 leading-relaxed"><Lines text={e.description} /></div>}
-              </article>
-            </li>
-          );
-        })}
+        {steps.map((e) => <TimelineRow key={e.id} e={e} block={block} ctx={ctx} extra={extra} name={name} />)}
       </ol>
       {!steps.length && query.trim() && <p className="mt-3 text-center text-sm text-muted">Nothing matches “{query.trim()}”.</p>}
       <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
@@ -391,6 +372,61 @@ function Timeline({ block, ctx }: { block: Block; ctx: BlockContext }) {
 
 
 /** A choose-one last chance: each option, what it gives, and who in your party it helps (review, 2026-11-20). */
+/**
+ * One step of a Timeline. Its Fix turns the row itself into the editor (Build 17), and its waiting updates show as
+ * ghosts like any card's (Ghost.tsx): the title and words are marked, anything else is listed above them.
+ */
+function TimelineRow({ e, block, ctx, extra, name }: { e: Entry; block: Block; ctx: BlockContext; extra: ReturnType<typeof extraFields>; name: (r: Route) => string }) {
+  const t = TINT[ctx.tint];
+  const box = useRef<HTMLElement>(null);
+  const focus = useRef<(id: string) => void>(() => {});
+  const fix = useFixSheet({ gameId: ctx.gameId, blockId: block.id, entryId: e.id, routes: ctx.routes, card: { path: `${block.title} › ${e.name}` }, onPosted: (id) => focus.current(id) });
+  const ghost = useGhostView({ gameId: ctx.gameId, block, entry: e, routes: ctx.routes, host: box, onEdit: (g) => fix.openReplace(g.draft.id, g.draft.content) });
+  const focusDraft = ghost.focusDraft;
+  useEffect(() => { focus.current = focusDraft; });
+  const { open: ghostOpen, onKey: ghostKey } = ghost;
+  useEffect(() => {
+    if (!ghostOpen) return;
+    const onKey = (k: KeyboardEvent) => { if (ghostKey(k)) k.preventDefault(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ghostOpen, ghostKey]);
+  const c = ghost.content;
+  const [part, title] = c.name.includes(': ') ? c.name.split(/: (.*)/) : ['', c.name];
+  const piece = <span className="absolute -left-12 top-3"><Piece size={44} color={`var(--${ctx.tint})`}>{c.order === 0 ? '★' : c.order}</Piece></span>;
+  if (fix.editing) return <li id={`${block.id}-${e.id}`} className="relative scroll-mt-20">{piece}{fix.editor}</li>;
+  return (
+    <li id={`${block.id}-${e.id}`} className="relative scroll-mt-20" onClickCapture={fix.onClickCapture}>
+      {piece}
+      {ghost.cue}
+      <article ref={box} data-capture {...ghost.swipe} className={'group relative rounded-2xl bg-card-2 p-4 ring-1 ring-line ' + (ghostOpen ? 'mt-4 touch-pan-y pt-7' : '')}>
+        {ghost.bar}
+        {ghost.head}
+        {ghost.wrap(
+          <>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                {part && <p className={`text-xs font-bold uppercase tracking-wide ${t.text}`}>{part}</p>}
+                <h3 className="flex flex-wrap items-center gap-2 font-display text-xl leading-tight">
+                  <GhostMark k="name" inline><GhostBody inline>{title}</GhostBody></GhostMark>
+                  {c.routes?.length ? <span className={'rounded-full px-2 py-0.5 font-sans text-xs font-bold ' + tintFor(c.routes[0])}>{c.routes.map(name).join(', ')}</span> : null}
+                </h3>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <FixButton href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${e.id}`} editable={ghostOpen} />
+                <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="entry" tint={ctx.tint} quiet />
+              </div>
+            </div>
+            <FieldLines entry={c} fields={extra} route={ctx.route} />
+            {c.description && <GhostMark k="description"><div className="mt-1.5 leading-relaxed"><GhostBody><Lines text={c.description} /></GhostBody></div></GhostMark>}
+          </>,
+        )}
+      </article>
+      {fix.note && <div className="mt-2">{fix.note}</div>}
+    </li>
+  );
+}
+
 function Options({ e, bands, items }: { e: Entry; bands?: Record<string, string[]>; items?: Record<string, string[]> }) {
   const opts = choiceOptions(e.description);
   if (!opts.length) return null;

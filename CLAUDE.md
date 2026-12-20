@@ -170,17 +170,17 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   change) calls `holdScroll()` in the tap itself (`src/lib/scroll-lock.ts`). The sheet inside stops its own clicks (`onClick={(e) => e.stopPropagation()}`). One
   exception: the Workshop's editor (`EditorShell`) stays in the page (a column on computers, a modal on phones) so a
   resize never loses unsaved work; it still holds the page still. 3D effects (the gems' tilt) only with a mouse.
-- **Editable** (standard from 2026-12-12): anything a player can change has a dashed edge and a faint pattern of
-  little hammers and wrenches along 45° stripes (Matt, 2026-12-13; replaces the diagonal hatch), both stronger on
-  hover and focus (globals.css). The pattern is each skin's --muted at 12% (16% on hover), drawn per skin: solid
-  tools in Clean, 8x8 pixel-art tools in Pixel, engraved outlines in Fantasy. It's made by
-  `node scripts/build-tool-pattern.mjs` into `src/app/tool-pattern.css` (`--edit-tools`): rerun it after
-  changing a skin's --muted or adding a skin. It means community-editable content only (Matt, 2026-12-14), never
-  an ordinary form field (signing in, your profile, a report, pasting a link). It goes on the area being edited,
-  never on a text box (Matt, 2026-12-19): an editor's editing area (`EditorShell`) and a region edited by tapping
-  (the Party plan, your own tier list) take the `editable` class; the Workbench's typing boxes stay plain, with a
-  dashed edge and the yellow ring. Search and filter boxes get neither (a `bg-transparent` box in a pill, or
-  `data-find`), nor does anything only clickable.
+- **Editable** (Build 17, 2026-12-20; replaces the hammer-and-wrench pattern): one look for "you can edit this", an amber
+  dashed outline (`--editable` and the `editable` class in globals.css), the same in every skin. It shows only while
+  editing (an entry card in edit mode, an editor's editing area in `EditorShell`, your Party plan, your own tier list)
+  and on the ways in while a ghost is open (the card's Fix, your own update's Edit), never while just browsing. Text
+  boxes inside stay plain (the Workbench's dashed edge and yellow ring). Ghosts keep their violet hatch, so the two
+  never look alike. It means community-editable content only, never an ordinary form field (signing in, your profile,
+  a report, pasting a link), and never search and filter boxes.
+- **Editing on the card** (Build 17, docs/blocks/ghosts.md): an entry's Fix turns the card itself into the editor (the
+  entry form in card mode: a slim bar with the path and Cancel, the card's fields open, the rest under "More fields",
+  one "Post my update · N changes"). Posting opens the player's update as its ghost. The fix sheet over the app stays
+  for adding to a Block ("+").
 - **Workshop simplicity** (Matt, 2026-12-15, from the Workshop load audit): judge every Workshop screen against a
   player mid-game, on a phone, with a minute to spare, who noticed something missing or wrong.
   - A flow started from the app opens over the app and returns there. It never strands the player in the Workshop.

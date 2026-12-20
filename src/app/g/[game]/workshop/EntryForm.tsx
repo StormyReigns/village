@@ -14,7 +14,8 @@ import { CharacterCard } from '@/components/app/CharacterCard';
 import { GuideCard } from '@/components/app/Guides';
 import { entryText } from '@/components/app/entries';
 import { rank } from '@/lib/search';
-import { entriesOf, fieldForm, fieldsOf, listLook } from '@/lib/fields';
+import { entriesOf, fieldForm, fieldsOf, hasValue, listLook, shownFields } from '@/lib/fields';
+import { browserClient } from '@/lib/supabase/browser';
 import { filledCount, formPart, usualParts } from '@/lib/completeness';
 import { StatRow } from './StatRow';
 import { ChipPick, byUse } from './ChipPick';
@@ -150,6 +151,10 @@ type EntryFormProps = {
   /** False while `pages` is only the Page on screen and the rest of the game is still coming (FixSheetForm): a
    *  rename waits for it before sending, so its link fixes reach every Page. */
   linksReady?: boolean;
+  /** Edit mode on the card itself (Build 17, docs/blocks/ghosts.md): the form takes the card's place, the card's own
+   *  fields open and the rest under "More fields", with a slim bar (`path`, Cancel) and one "Post my update". With
+   *  `replacing`, it edits the player's own waiting update and saves over it (own_draft) instead of sending another. */
+  card?: { path: string; replacing?: { draftId: string; content: EntryContent } };
 };
 
 const noSubscribe = () => () => {};
@@ -161,9 +166,10 @@ export function EntryForm(props: EntryFormProps) {
   return client ? <EntryFormIn {...props} /> : null;
 }
 
-function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDraft, onClose, onPosted, onDiscard: discarded, onResume, floating = false, signInNext, linksReady = true }: EntryFormProps) {
-  // What was written for this same entry and left unsent comes back.
-  const [restore] = useState(() => given ?? readUnsent(gameId, start.blockId, start.entryId));
+function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDraft, onClose, onPosted, onDiscard: discarded, onResume, floating = false, signInNext, linksReady = true, card }: EntryFormProps) {
+  const replacing = card?.replacing;
+  // What was written for this same entry and left unsent comes back (not when editing your own waiting update).
+  const [restore] = useState(() => given ?? (replacing ? null : readUnsent(gameId, start.blockId, start.entryId)));
   // Unsent work on other entries, for "You have unsent work on X".
   const [unsentList] = useState(() => (onResume ? listUnsent(gameId) : []));
   // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
@@ -175,7 +181,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   const [fixing, setFixing] = useState<Entry | undefined>(() => block?.entries.find((e) => e.id === start.entryId));
   const [content, setContent] = useState<EntryContent>(() => {
     if (restore) return restore.content;
-    const c = fixing ? contentOf(fixing) : blank();
+    const c = replacing ? { ...blank(), ...JSON.parse(JSON.stringify(replacing.content)) as EntryContent } : fixing ? contentOf(fixing) : blank();
     // From an "Add it" invitation or a "Needs ..." prompt: start each missing part, empty, ready to fill in.
     for (const part of (start.field ?? '').split('|')) {
       const label = part.startsWith('section:') ? part.slice(8) : null;
@@ -197,12 +203,23 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   // fields" (still in the Draft as they are, and sent with it). The first is focused and scrolled to.
   // The fix sheet starts with "What's wrong?" and the entry's parts as chips; a pick opens just that part, the
   // same way an app pencil does (the Workshop load audit, 2026-12-15).
-  const [asking, setAsking] = useState(Boolean(floating && fixing && !start.field && !restore));
+  const [asking, setAsking] = useState(Boolean(floating && !card && fixing && !start.field && !restore));
   // Something new starts with its name and picture and the fields this Block's entries usually fill (a third
   // of them or more; every field while it has under 5 entries); "More" opens the rest (Build 4, 2026-12-19).
   const brief = !fixing && !restore && !start.question;
   const usual = brief && block ? usualParts(block, fieldForm(block)) : undefined;
-  const [showAll, setShowAll] = useState(asking || brief ? false : !start.field || !fixing);
+  // On the card, a Block laid out by its fields opens the parts its card shows (the rest under "More fields"); any
+  // other card shows everything, so its form does too.
+  const cardFields = Boolean(card && block && fieldForm(block));
+  const [showAll, setShowAll] = useState(card ? !cardFields : asking || brief ? false : !start.field || !fixing);
+  const onCard = (() => {
+    if (!cardFields || !block) return null;
+    // The parts the card shows, and any part of unsent work picked up again, so nothing written hides under the fold.
+    const live = [replacing ? replacing.content : fixing, restore?.content].filter((c): c is EntryContent => Boolean(c));
+    const parts = new Set(['name', 'icon', 'routes']);
+    for (const f of shownFields(block)) if (live.some((c) => hasValue(c, f))) parts.add(formPart(f));
+    return parts;
+  })();
   const [focus, setFocus] = useState(start.field ?? (brief ? 'name' : ''));
   const focusParts = focus.split('|').filter(Boolean);
   const firstPart = focusParts[0];
@@ -215,7 +232,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   // A section kept per route (a unit's Recruit for each lord) brings the Routes part along with it.
   const perRoute = (part: string) => part === 'routes'
     && Boolean(block?.entries.some((e) => Object.values(e.perRoute ?? {}).flat().some((s) => focusParts.includes(`section:${s?.label}`))));
-  const show = (part: string) => showAll || (brief && (usual === null || Boolean(usual?.has(part)))) || focusParts.includes(part) || perRoute(part);
+  const show = (part: string) => showAll || Boolean(onCard?.has(part)) || (brief && (usual === null || Boolean(usual?.has(part)))) || focusParts.includes(part) || perRoute(part);
   // The part being fixed is highlighted, and is where the form scrolls to.
   const hl = (part: string) => (!showAll && focusParts.includes(part) ? ' rounded-2xl bg-sun-soft/50 p-2.5 ring-2 ring-sun' : '');
   const fid = (part: string) => (!showAll && part === firstPart ? 'fix-focus' : undefined);
@@ -245,8 +262,9 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
       ? Boolean(ownSource) || JSON.stringify(clean(content)) !== JSON.stringify(clean(contentOf(fixing)))
       : hasWriting(content, ownSource);
     // Kept per entry (unsent.ts): picking another entry in the form leaves this one's work kept, not overwritten.
-    if (worth) saveUnsent(gameId, { blockId, entryId: fixing?.id, content, source, ...(question ? { question, reply } : {}) });
-  }, [gameId, blockId, fixing, content, source, ownSource, question, reply]);
+    // Not while editing your own waiting update: that saves over the update itself.
+    if (worth && !replacing) saveUnsent(gameId, { blockId, entryId: fixing?.id, content, source, ...(question ? { question, reply } : {}) });
+  }, [gameId, blockId, fixing, content, source, ownSource, question, reply, replacing]);
   /** Throws away what was written for this entry, and hands it over for Undo. */
   const onDiscard = () => {
     const thrown = readUnsent(gameId, blockId, fixing?.id);
@@ -281,8 +299,12 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   const cleaned = clean(content);
   // A place on a Block with a map picture gets "Where on the map".
   const blockMap = block.type === 'collection' && block.look === 'map' ? mapOf(block) : null;
-  const changes = fixing ? changesBetween(contentOf(fixing), cleaned, block, routes, gameSymbols) : [];
-  const unchanged = Boolean(fixing) && changes.length === 0;
+  // Compared with what's live, or with your waiting update when editing it.
+  const baseline = replacing ? replacing.content : fixing ? contentOf(fixing) : undefined;
+  const changes = baseline ? changesBetween(baseline, cleaned, block, routes, gameSymbols) : [];
+  const unchanged = Boolean(baseline) && changes.length === 0;
+  /** How many parts change, for "Post my update · 2 changes". */
+  const changedParts = new Set(changes.map((c) => c.key)).size;
   // A rename: entries that link to the old name (docs/blocks/entry-links.md). Each gets a small Draft of its
   // own with the link changed, sent along with this one, so nobody's link quietly stops working.
   const renamed = fixing && cleaned.name && cleaned.name.trim().toLowerCase() !== fixing.name.trim().toLowerCase() ? fixing.name : '';
@@ -364,6 +386,14 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
     if (unchanged) { setNote("Nothing has changed yet. Edit a field, then send."); return; }
     if (renamed && !linksReady) return;
     setBusy(true);
+    if (replacing) {
+      // The same update, with this version (own_draft, 20261220200000): its talk stays, its checks start again.
+      const { error } = await browserClient()!.rpc('own_draft', { d: replacing.draftId, what: 'replace', new_content: cleaned });
+      setBusy(false);
+      if (error) { setNote(/decided/i.test(error.message) ? 'This update has already been decided.' : /slow down|too long|lot of/i.test(error.message) ? error.message : "Couldn't save it. Try again."); return; }
+      onPosted({ pageId: page.id, blockId: block.id, entryId: fixing?.id, draftId: replacing.draftId, name: cleaned.name });
+      return;
+    }
     const res = await postDraft({
       blockKey: block.id, kind: 'fact', title: cleaned.name, content: cleaned, source: source.trim(),
       theory: cleaned.flag === 'unconfirmed', cardId: fixing?.ref?.card, baseRevision: fixing?.ref?.revision,
@@ -630,7 +660,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
         ) : fixing || folded > 0 ? (
           <button type="button" onClick={() => setShowAll(true)}
             className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
-            {fixing ? 'Edit other fields' : <>More <span className="font-normal">· {folded}</span></>}
+            {card ? 'More fields' : fixing ? 'Edit other fields' : <>More <span className="font-normal">· {folded}</span></>}
           </button>
         ) : null}
       </div>
@@ -670,9 +700,9 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
       {changeBox}
 
       {/* Closing keeps what's written for next time; this throws it away (undoable from the Workshop). */}
-      <button type="button" onClick={onDiscard} className="justify-self-start rounded-full px-1 py-1 text-sm font-bold text-muted hover:text-berry">Discard what I wrote</button>
+      {!card && <button type="button" onClick={onDiscard} className="justify-self-start rounded-full px-1 py-1 text-sm font-bold text-muted hover:text-berry">Discard what I wrote</button>}
 
-      {fixing?.ref && me !== undefined && (removing ? (
+      {fixing?.ref && me !== undefined && !replacing && (removing ? (
         <div className="grid gap-2 rounded-2xl bg-card p-3 ring-1 ring-berry/50">
           <p className="flex items-center gap-2 font-bold"><Trash2 size={15} className="text-berry" aria-hidden="true" /> Ask to remove {fixing.name}</p>
           <p className="text-sm text-muted">For something that shouldn&apos;t be an entry at all, like a heading or a copy. Others vote, and a moderator decides. Its history is kept, so it can come back.</p>
@@ -720,6 +750,36 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   // which is what "Save draft" relies on; Discard throws it away.
   const dirty = fixing ? Boolean(ownSource) || !unchanged : hasWriting(content, ownSource);
   const title = fixing ? `Fix: ${fixing.name}` : `New in ${block.title}`;
+
+  if (card) {
+    // Cancel keeps nothing: what was written here is thrown away, and the card is back as it was.
+    const cancel = () => { if (!replacing) clearUnsent(gameId, block.id, fixing?.id); onClose(); };
+    const label = changedParts ? `Post my update · ${changedParts} change${changedParts === 1 ? '' : 's'}` : 'Post my update';
+    return (
+      <div data-card-editor className="editable workbench grid gap-3 rounded-2xl p-3 sm:p-4">
+        <div className="flex items-center gap-2 border-b border-line pb-2 text-sm">
+          <span className="min-w-0 flex-1 truncate">
+            <span className="text-muted">{card.path}</span>
+            <span className="block truncate font-bold">{replacing ? `Editing your update to ${fixing?.name ?? cleaned.name}` : `Fixing ${fixing?.name ?? cleaned.name}`}</span>
+          </span>
+          <button type="button" onClick={cancel} className="shrink-0 rounded-full px-3 py-1.5 font-bold ring-1 ring-line hover:ring-ink">Cancel</button>
+        </div>
+        {intro}
+        {formEl}
+        {note && <p role="status" className="text-sm text-berry">{note}</p>}
+        {me === null ? (
+          // Signed out it reads the same and greys the same; a tap signs in first, and what's written stays.
+          <SignInPrompt next={signInNext} back="?resume=1" forWhat={`post your update to ${fixing?.name ?? 'this entry'}`}
+            className={'btn-primary w-full rounded-full px-4 py-2.5 text-sm font-bold' + (unchanged ? ' pointer-events-none opacity-50' : '')}>{label}</SignInPrompt>
+        ) : (
+          <button type="submit" form="entry-form" disabled={busy || me === undefined || unchanged || Boolean(renamed && !linksReady)}
+            className="btn-primary w-full rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50">
+            {busy ? 'Posting…' : label}
+          </button>
+        )}
+      </div>
+    );
+  }
 
   // Every entry uses the Workshop's shared editor (EditorShell): Submit pinned beside the X,
   // the form on the Workbench, the preview exactly as players see it.
