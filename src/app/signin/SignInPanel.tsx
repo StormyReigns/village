@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SignInForm } from '@/components/SignInForm';
+import { safeNext } from '@/lib/safe-next';
 
 export function SignInPanel() {
   const params = useSearchParams();
-  const raw = params.get('next');
-  const next = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
+  const next = safeNext(params.get('next'));
   const [error, setError] = useState(params.get('error'));
 
   // Some failed links put Supabase's reason after a "#" instead, which servers never see.

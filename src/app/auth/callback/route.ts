@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from '@/lib/supabase/config';
+import { safeNext } from '@/lib/safe-next';
 
 // Where Discord and emailed sign-in links send people back. Swaps the one-time code for a
 // session (saved in cookies), then returns them to the page they started from.
@@ -25,9 +26,4 @@ export async function GET(request: NextRequest) {
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) return back(`/signin?error=${encodeURIComponent(error.message)}&next=${encodeURIComponent(next)}`);
   return response;
-}
-
-/** Only allow returning to our own pages. */
-function safeNext(next: string | null) {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
 }

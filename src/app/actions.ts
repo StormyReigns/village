@@ -3,7 +3,8 @@
 import { updateTag } from 'next/cache';
 import { serverClient } from '@/lib/supabase/server';
 import { appTag } from '@/lib/app-data';
-import { GAMES_TAG } from '@/lib/games-data';
+import { GAMES_TAG, findGame } from '@/lib/games-data';
+import { STARTER_GAMES } from '@/data/games';
 
 /**
  * Refreshes a game's app right after a moderator publishes. Only moderators of that
@@ -34,13 +35,22 @@ export async function gamesChanged(gameId: string) {
 /**
  * After a vote or a moderator's "Launch now" / "Take it down" (docs/games.md, slice 3): if the game is no longer
  * waiting to launch, refresh the games list so the front page shows it (or stops showing it). Anyone can ask; it
- * only refreshes when the game really has changed.
+ * only refreshes when the database and the cached list disagree (launch audit, 2026-12-20, finding 11: it used to
+ * refresh for any launched or unknown game, so a loop of calls could keep the site rebuilding).
  */
 export async function gameLaunchCheck(gameId: string) {
   const db = await serverClient();
   if (!db || !/^[a-z0-9-]{2,48}$/.test(gameId)) return;
-  const { data } = await db.from('games').select('status').eq('id', gameId).maybeSingle();
-  if (!data || data.status !== 'draft') { updateTag(GAMES_TAG); updateTag(appTag(gameId)); }
+  const [{ data, error }, cached] = await Promise.all([
+    db.from('games').select('status').eq('id', gameId).maybeSingle(),
+    findGame(gameId),
+  ]);
+  if (error) return;
+  // A starter game the database doesn't have yet shows from src/data/games.ts: nothing to compare.
+  if (!data && STARTER_GAMES.some((g) => g.id === gameId)) return;
+  const now = !data || data.status === 'archived' ? 'gone' : data.status === 'draft' ? 'building' : 'launched';
+  const before = !cached ? 'gone' : cached.status === 'building' ? 'building' : 'launched';
+  if (now !== before) { updateTag(GAMES_TAG); updateTag(appTag(gameId)); }
 }
 
 /**

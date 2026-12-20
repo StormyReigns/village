@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
+import { safeNext } from '@/lib/safe-next';
 
 const TYPES: EmailOtpType[] = ['email', 'magiclink', 'signup', 'invite', 'recovery', 'email_change'];
 
@@ -17,8 +18,7 @@ export function ConfirmPanel() {
   const reason = params.get('error_description') || params.get('error_code');
   const typeParam = params.get('type') as EmailOtpType | null;
   const type: EmailOtpType = typeParam && TYPES.includes(typeParam) ? typeParam : 'email';
-  const raw = params.get('next');
-  const next = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
+  const next = safeNext(params.get('next'));
   const [state, setState] = useState<{ kind: 'ready' | 'busy' | 'error'; text?: string }>({ kind: 'ready' });
 
   if (!tokenHash && !code) {

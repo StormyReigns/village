@@ -21,8 +21,22 @@ const nextConfig: NextConfig = {
   experimental: { turbopackScopeHoisting: false },
   // The phone app's service worker (public/sw.js) is always fetched fresh, so an update reaches
   // everyone on their next visit.
+  // Every page also says (launch audit, 2026-12-20, finding 8): no other site may show it in a frame (so nobody can
+  // trick a moderator into clicking a Workshop button under a decoy), the browser never guesses a file's type, and
+  // links out send only our address, not the page. A full content policy (CSP) is a later step: it needs a
+  // report-only trial first, so it doesn't break YouTube, Supabase or the share pictures.
   async headers() {
-    return [{ source: '/sw.js', headers: [
+    return [{ source: '/:path*', headers: [
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    ] }, {
+      // Pictures from other sites, passed through our address (src/lib/picture-proxy.ts): nothing in them may run.
+      // Listed after the rule above so it wins: these headers replace the route's own.
+      source: '/api/picture',
+      headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'; sandbox; frame-ancestors 'none'" }],
+    }, { source: '/sw.js', headers: [
       { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
       { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
     ] }];
