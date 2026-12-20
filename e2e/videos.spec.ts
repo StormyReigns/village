@@ -74,7 +74,7 @@ export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInse
 }
 
 /**
- * Signs in a made-up account, `daysOld` days old: a session cookie the site's Supabase client reads, and the
+ * Signs in a made-up account, `daysOld` days old: a session cookie (for the site being tested) its Supabase client reads, and the
  * database's answers about who that is. Other database requests go through as a signed-out visitor.
  */
 export async function fakeSignIn(page: Page, daysOld = 1) {
@@ -86,7 +86,7 @@ export async function fakeSignIn(page: Page, daysOld = 1) {
   const b64 = (s: string) => Buffer.from(s).toString('base64url');
   const token = `${b64('{"alg":"HS256","typ":"JWT"}')}.${b64(JSON.stringify({ sub: id, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 }))}.sig`;
   const session = { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake', user };
-  await page.context().addCookies([{ name: `sb-${ref}-auth-token`, value: 'base64-' + b64(JSON.stringify(session)), url: 'http://localhost:3000' }]);
+  await page.context().addCookies([{ name: `sb-${ref}-auth-token`, value: 'base64-' + b64(JSON.stringify(session)), url: test.info().project.use.baseURL ?? 'http://localhost:3000' }]);
   await page.route(`${base}/auth/v1/**`, (route) => json(route, route.request().url().includes('/user') ? user : {}));
   await page.route(`${base}/rest/v1/profiles*`, (route) => {
     const profile = { id, username: 'newcomer', display_name: 'Newcomer', is_founder: false, created_at: created };
