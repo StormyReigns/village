@@ -179,7 +179,12 @@ Matt: building should feel easy for a player mid-game on a phone. The rules are 
   that part, like a pencil; "Something else" opens everything. The source starts as "I saw it in my game". Sent, it
   closes back to the card: "Sent. Others will check it." The form needs every Page (names, link fixes on a rename),
   fetched once a visit by `appPagesForFix` (actions.ts).
-- **Adding** from a Block's "+" uses the same sheet: name, optional picture, Send; "Add more details" opens the rest.
+- **Adding** from a Block's "+" uses the same sheet (Build 4, 2026-12-19): name and picture, then the fields this
+  Block's entries usually fill (a third of them or more, `usualParts` in src/lib/completeness.ts; every field while it
+  has under 5 entries), with "More · 3" for the rest and a light "4 of 9 filled". Stats are one compact row
+  (`StatRow`: Enter moves on, a pasted row of numbers fills them in order). Fields are quiet: a faint line under each
+  until it's tapped (`.quiet-fields` in globals.css). A tag without a list of choices, a place and a time are picked
+  from chips, most used first, with a box to type a new one (`ChipPick`).
   The Page and Block choice and the search are kept behind `FormStart.pick` (nothing uses it).
 - **Sign-in** (`SignInPrompt`) is a sheet over whatever the player was doing. An emailed link signs the tab in when they
   come back to it (useAccount looks again on focus); Discord comes back with `resume=1`, which reopens the fix.

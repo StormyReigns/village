@@ -12,6 +12,8 @@ import { ScrollRow } from '@/components/ScrollRow';
 import { Tip } from '@/components/Tip';
 import { SymbolBadge, useGameSymbols } from '@/components/GameSymbol';
 import { sourceLine, symbolIds, type SourceKind } from '@/lib/symbol-library';
+import { StatRow } from './StatRow';
+import { ChipPick, byUse } from './ChipPick';
 
 /** A Block a link field points at, as the form needs it (docs/blocks/entry-links.md). */
 export interface LinkTarget { title: string; names: string[]; add: (name: string) => string }
@@ -49,12 +51,13 @@ const PLACEHOLDER: Partial<Record<FieldDef['kind'], string>> = {
  * characters already use, lists and other characters are one row per item, and yes or no
  * is a choice rather than typing.
  */
-export function CharacterInputs({ block, content, set, setField, setStat, show, hl, fid, others, linkTo, classes = [], upload }: {
+export function CharacterInputs({ block, content, set, setField, setStats, show, hl, fid, others, linkTo, classes = [], upload }: {
   block: Block;
   content: EntryContent;
   set: (patch: Partial<EntryContent>) => void;
   setField: (key: string, text: string) => void;
-  setStat: (key: string, v: string) => void;
+  /** New stat values by key, as typed ('' clears one); several at once from a pasted row. */
+  setStats: (vals: Record<string, string>) => void;
   /** Whether a part shows (an app pencil shows just the part being fixed). */
   show: (part: string) => boolean;
   /** Highlight and scroll target for the part being fixed. */
@@ -70,9 +73,9 @@ export function CharacterInputs({ block, content, set, setField, setStat, show, 
   /** Guides: puts a step's picture in storage. Missing until the writer is signed in. */
   upload?: (file: File) => Promise<{ path: string } | string>;
 }) {
-  // Values other characters already have, so the same thing is written the same way.
-  const used = (f: FieldDef) => [...new Set(block.entries.map((e) => (isCategory(f) ? e.categories[f.key] : e.sections.find((s) => s.label === f.key)?.text)?.trim())
-    .filter((v): v is string => Boolean(v) && v!.length <= 40))];
+  // Values other characters already have, most used first, so the same thing is written the same way.
+  const values = (f: FieldDef) => block.entries.map((e) => (isCategory(f) ? e.categories[f.key] : e.sections.find((s) => s.label === f.key)?.text)?.trim());
+  const used = (f: FieldDef) => byUse(values(f)).filter((v) => v.length <= 40);
 
   // Guides: one body, Quick steps or Write-up, which the writer picks (docs/blocks/guides.md).
   const bodies = block.type === 'guide' ? shownFields(block).filter((f) => f.kind === 'steps' || f.kind === 'writeup') : [];
@@ -157,14 +160,7 @@ export function CharacterInputs({ block, content, set, setField, setStat, show, 
           return (
             <div key={f.key} role="group" aria-label={f.label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
               <span className="text-sm font-bold">{f.label} <span className="font-normal text-muted">(as the game shows them)</span></span>
-              <div className="grid grid-cols-4 gap-2">
-                {defs.map((d) => (
-                  <label key={d.key} className="grid gap-0.5">
-                    <span className="text-[11px] font-bold uppercase text-muted">{d.label}</span>
-                    <input type="number" inputMode="decimal" value={content.stats?.[d.key] ?? ''} onChange={(e) => setStat(d.key, e.target.value)} className={input + ' px-2 py-1.5'} />
-                  </label>
-                ))}
-              </div>
+              <StatRow defs={defs} values={content.stats} onChange={setStats} />
             </div>
           );
         }
@@ -271,9 +267,26 @@ export function CharacterInputs({ block, content, set, setField, setStat, show, 
         // Suggestions: what other characters use, and for a role or class the game's own classes
         // and common ones too. Typing narrows them to the ones that match.
         const roleish = /\b(role|class|job)\b/i.test(f.label);
-        // A place pointing at a Block offers that Block's names (docs/blocks/entry-links.md).
-        const placeTo = f.kind === 'place' && pointsAway(f, block.id) && linkTo ? linkTo(f.to!) : undefined;
-        const pool = f.kind === 'longtext' ? [] : placeTo ? placeTo.names : [...new Set([...used(f), ...(roleish ? [...classes, ...COMMON_CLASSES] : [])])];
+        // A place or time pointing at a Block offers that Block's names (docs/blocks/entry-links.md).
+        const placeTo = (f.kind === 'place' || f.kind === 'when') && pointsAway(f, block.id) && linkTo ? linkTo(f.to!) : undefined;
+        // Picking over typing (Build 4): a tag, a place or a time is chosen from chips, most used first, with a box
+        // to type a new one. A place or time pointing at a Block offers that Block's entries, the ones this Block's
+        // entries already name first.
+        if (f.kind === 'tag' || f.kind === 'place' || f.kind === 'when') {
+          const named = (x?: string) => (x ? listItems(x)[0]?.name : undefined);
+          const options = placeTo
+            ? [...new Set([...byUse(values(f).map(named)).filter((n) => placeTo.names.some((x) => x.toLowerCase() === n.toLowerCase())), ...placeTo.names])]
+            : [...new Set([...used(f), ...(roleish ? [...classes, ...COMMON_CLASSES] : [])])];
+          return (
+            <div key={f.key} role="group" aria-label={f.label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
+              <span className="text-sm font-bold">{f.label}</span>
+              <ChipPick value={placeTo ? named(v) ?? '' : v} options={options} onChange={put} label={f.label}
+                more={placeTo ? `Find in ${placeTo.title || 'that Block'}` : undefined} />
+              {placeTo && <NotBuilt name={named(v) ?? ''} target={placeTo} />}
+            </div>
+          );
+        }
+        const pool = f.kind === 'longtext' ? [] : [...new Set([...used(f), ...(roleish ? [...classes, ...COMMON_CLASSES] : [])])];
         const typed = v.trim().toLowerCase();
         const suggestions = pool.filter((s) => s !== v && (!typed || s.toLowerCase().includes(typed)));
         return (
@@ -283,9 +296,8 @@ export function CharacterInputs({ block, content, set, setField, setStat, show, 
               <textarea value={v} onChange={(e) => put(e.target.value)} rows={3} placeholder={PLACEHOLDER.longtext} className={input} />
             ) : (
               <input value={v} onChange={(e) => put(e.target.value)} type={f.kind === 'number' ? 'number' : 'text'} inputMode={f.kind === 'number' ? 'decimal' : undefined}
-                placeholder={f.kind === 'tag' ? (used(f).slice(0, 3).join(', ') || 'A word or two') : PLACEHOLDER[f.kind]} className={input} />
+                placeholder={PLACEHOLDER[f.kind]} className={input} />
             )}
-            {placeTo && <NotBuilt name={listItems(v)[0]?.name ?? ''} target={placeTo} />}
             {/* What others already use, one tap away, on one line that scrolls sideways. */}
             {suggestions.length > 0 && (
               <ScrollRow label="Suggestions" className="-mx-1 -my-1 flex gap-1.5 px-1 py-1">

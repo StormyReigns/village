@@ -105,7 +105,7 @@ test('walkthroughs: a fix, something new, a new Block', async ({ page }) => {
   await page.goto('/g/fortunes-weave/classes');
   await page.getByRole('link', { name: 'Add to Classes' }).click();
   await page.locator('#entry-name').fill('Lancer');
-  await expect(page.getByRole('button', { name: 'Add more details' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^More · \d+$/ })).toBeVisible();
   await shoot(page, 'walk-new-entry');
   await page.getByRole('dialog', { name: 'New entry' }).getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Discard', exact: true }).click();
@@ -156,4 +156,47 @@ test('a chat activity line opens its entry, or its Draft when the entry was remo
   await page.waitForURL(/\/workshop\?draft=/);
   await expect(page.getByRole('dialog').getByText('What was removed')).toBeVisible();
   expect(errors, 'console errors opening chat lines').toEqual([]);
+});
+
+// A new entry's form (Build 4): the fields its Block usually fills up front, the rest under "More", chips over
+// typing, and a stats row that takes a pasted row of numbers.
+test('a new Unit shows its usual fields, picks from chips, and takes a pasted row of stats', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/units');
+  const add = page.getByRole('link', { name: 'Add to Units' }).first();
+  await add.scrollIntoViewIfNeeded();
+  await add.click();
+  const form = page.locator('#entry-form');
+  await expect(form).toBeVisible();
+  await expect(form.getByText(/^0 of \d+ filled$/)).toBeVisible();
+  await expect(form.getByRole('button', { name: /^More · \d+$/ })).toBeVisible();
+  // Group: a tag without a list of choices, picked from what other units use.
+  const group = form.getByRole('radiogroup', { name: 'Group' });
+  await group.getByRole('radio', { name: 'Fiery Mane' }).click();
+  await expect(group.getByRole('radio', { name: 'Fiery Mane' })).toHaveAttribute('aria-checked', 'true');
+  await expect(form.getByText(/^1 of \d+ filled$/)).toBeVisible();
+  // Typing narrows the chips, and Enter keeps a new value.
+  const find = form.getByRole('textbox', { name: 'Group: type to find or add' });
+  await find.fill('Rose');
+  await expect(group.getByRole('radio', { name: 'Rose Tempest' })).toBeVisible();
+  await expect(group.getByRole('radio', { name: 'Unaffiliated' })).toHaveCount(0);
+  await find.fill('Wandering Knights');
+  await find.press('Enter');
+  await expect(group.getByRole('radio', { name: 'Wandering Knights' })).toHaveAttribute('aria-checked', 'true');
+  // Stats: a pasted row fills them in order.
+  const hp = form.getByRole('spinbutton', { name: 'HP' });
+  await hp.focus();
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', '60 45 10');
+    document.activeElement!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await expect(hp).toHaveValue('60');
+  await expect(form.getByRole('spinbutton', { name: 'STR' })).toHaveValue('45');
+  await expect(form.getByRole('spinbutton', { name: 'MAG' })).toHaveValue('10');
+  // "More" opens the rest.
+  await form.getByRole('button', { name: /^More · \d+$/ }).click();
+  await expect(form.getByRole('radiogroup', { name: 'Location' })).toBeVisible();
+  await shoot(page, 'new-unit');
+  expect(errors, 'console errors in the new entry form').toEqual([]);
 });

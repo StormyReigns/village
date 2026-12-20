@@ -142,3 +142,11 @@ test('a rename finds the entries linking to the old name and changes just that n
   assert.equal(renameIn(['Nemea Cavern: in a chest', 'nemea cavern', 'Nowhere Town: Nemea Cavern'].join(nl), 'Nemea Cavern', 'Nemea Caves'),
     ['Nemea Caves: in a chest', 'Nemea Caves', 'Nowhere Town: Nemea Cavern'].join(nl));
 });
+
+test('a time (Time of arrival) can point at a Block, a Timeline\'s chapters, like a place', () => {
+  const when: FieldDef = { key: 'Time of arrival', label: 'Time of arrival', kind: 'when', to: 'story' };
+  assert.equal(isLinkField(when), true);
+  assert.equal(pointsAway(when, 'units'), true);
+  assert.equal(backOf({ ...when, back: 'Arrive here' }, 'units'), 'Arrive here');
+  assert.equal(isLinkField({ ...when, to: undefined }), false, 'just words until it points somewhere');
+});

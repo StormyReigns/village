@@ -267,6 +267,20 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   box-shadow: 0 0 0 3px var(--signal);
 }
 
+/* Quiet fields (Build 4, 2026-12-19): the entry form reads like the card it will become. Until it's tapped or
+   focused, a typing box draws no box: just the bench's own plain color (never the tool pattern behind it) and a faint
+   dashed line under it, darker on hover. Tapped, it's the Workbench box above: white, dashed edge, yellow ring.
+   (The class is doubled so it wins over a skin's own box shading, like Pixel's.) */
+.workbench .quiet-fields.quiet-fields :is(textarea, input:is(:not([type]), [type="text"], [type="number"], [type="url"])):not(.bg-transparent, [data-find]):not(:focus) {
+  background-color: var(--bench);
+  outline: none;
+  box-shadow: none;
+  background-image: linear-gradient(to right, var(--edit-line) 60%, transparent 0);
+  background-size: 7px 1.5px;
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+}
+
 /* A spoiler field on a character card (components/app/CharacterCard.tsx): striped until tapped. */
 .spoiler-cover {
   background: repeating-linear-gradient(135deg, var(--card-2) 0 8px, var(--card) 8px 16px);

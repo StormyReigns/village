@@ -93,3 +93,41 @@ export function completeness(block: Pick<Block, 'type' | 'fields' | 'stats' | 'e
   }
   return { done, total: entries.length, missing, gaps };
 }
+
+/** The entry form shows up front the fields a Block's entries usually fill: about a third of them or more. */
+export const USUAL_SHARE = 1 / 3;
+
+/**
+ * The parts of a new entry's form to show up front (Build 4, 2026-12-19): the fields this Block's entries usually
+ * fill, as form parts (formPart). The rest wait under "More". null: show everything (fewer than 5 entries to tell
+ * from). Name and picture always show and aren't listed here.
+ */
+export function usualParts(block: Pick<Block, 'type' | 'fields' | 'stats' | 'filters' | 'entries' | 'statName'>, fieldForm: boolean): Set<string> | null {
+  const entries = entriesOf(block) as EntryContent[];
+  if (entries.length < ENOUGH) return null;
+  const usual = (has: (e: EntryContent) => boolean) => entries.filter(has).length / entries.length >= USUAL_SHARE - 1e-9;
+  const out = new Set<string>();
+  if (fieldForm) {
+    for (const f of shownFields(block)) if (f.kind !== 'tier' && usual((e) => filled(e, f))) out.add(formPart(f));
+    return out;
+  }
+  if (block.stats?.length && usual((e) => Object.keys(e.stats ?? {}).length > 0)) out.add('stats');
+  if (usual((e) => Boolean(e.stat?.trim()))) out.add('stat');
+  if (usual((e) => Boolean(e.description?.trim()))) out.add('description');
+  for (const k of block.filters ?? []) if (usual((e) => Boolean(e.categories?.[k]?.trim()))) out.add(`cat:${k}`);
+  return out;
+}
+
+/** "4 of 9 filled": how many of the form's fields this entry has, of those it could have. */
+export function filledCount(block: Pick<Block, 'type' | 'fields' | 'stats' | 'filters'>, fieldForm: boolean, c: EntryContent) {
+  if (fieldForm) {
+    const fs = shownFields(block).filter((f) => f.kind !== 'tier');
+    return { filled: fs.filter((f) => filled(c, f)).length, of: fs.length };
+  }
+  const parts = [
+    ...(block.stats?.length ? [Object.keys(c.stats ?? {}).length > 0] : []),
+    Boolean(c.description?.trim()),
+    ...(block.filters ?? []).map((k) => Boolean(c.categories?.[k]?.trim())),
+  ];
+  return { filled: parts.filter(Boolean).length, of: parts.length };
+}

@@ -188,9 +188,9 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             {at('meta').map((f) => {
               const Icon = f.kind === 'when' ? Clock : MapPin;
-              // A place pointing at a Block (docs/blocks/entry-links.md): the place opens, on its own Page.
+              // A place or time pointing at a Block (docs/blocks/entry-links.md): it opens, on its own Page.
               const text = short(valueOf(entry, f));
-              const one = f.kind === 'place' && pointsAway(f, block.id) ? listItems(text)[0] : undefined;
+              const one = pointsAway(f, block.id) ? listItems(text)[0] : undefined;
               const row = one && targets[f.to!]?.rows.find((r) => r.name.toLowerCase() === one.name.toLowerCase());
               return (
                 <Spoiler key={f.key} f={f} on={spoilers} small>

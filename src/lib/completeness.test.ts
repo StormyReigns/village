@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { completeness, needsFor } from './completeness.ts';
+import { completeness, filledCount, needsFor, usualParts } from './completeness.ts';
 import { DESCRIPTION, ITEM_FIELDS, GUIDE_FIELDS, COMMON_FIELDS } from './fields.ts';
 import type { Block, Entry } from '../data/pages/types.ts';
 
@@ -55,4 +55,26 @@ test('checklists need a description, collections a description or any section, a
   assert.equal(completeness(places).total, 1);
   assert.equal(completeness(places).done, 1);
   assert.equal(DESCRIPTION, '@description');
+});
+
+test('a new entry shows up front the fields a third or more of its Block fill; with under 5 entries, all of them', () => {
+  const fields = ITEM_FIELDS;
+  const few: Block = { id: 'items', type: 'items', title: 'Items', icon: 'Backpack', fields, entries: [e('a'), e('b')] };
+  assert.equal(usualParts(few, true), null, 'fewer than 5 entries: show everything');
+  const six: Block = { ...few, entries: [
+    e('a', { sections: sec({ 'What it does': 'x', 'Where to get it': 'Shop' }) }),
+    e('b', { sections: sec({ 'What it does': 'x', 'Where to get it': 'Shop' }) }),
+    e('c', { sections: sec({ 'What it does': 'x' }) }),
+    e('d', { sections: sec({ 'What it does': 'x', 'Made from': 'Ore: 2' }) }),
+    e('e', { sections: sec({ 'What it does': 'x' }) }),
+    e('f', { description: 'Shiny' }),
+  ] };
+  const usual = usualParts(six, true)!;
+  assert.ok(usual.has('section:What it does'), '5 of 6');
+  assert.ok(usual.has('section:Where to get it'), '2 of 6 is a third');
+  assert.ok(!usual.has('section:Made from'), '1 of 6 waits under More');
+  assert.ok(!usual.has('description'), '1 of 6 waits under More');
+  const n = filledCount(six, true, { name: 'x', sections: sec({ 'What it does': 'Heals' }), categories: {} });
+  assert.equal(n.filled, 1);
+  assert.ok(n.of >= 3);
 });

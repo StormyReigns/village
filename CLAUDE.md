@@ -177,7 +177,8 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   - A flow started from the app opens over the app and returns there. It never strands the player in the Workshop.
   - The default view shows only what's needed to finish. Anything that can be guessed is filled in (Page and Block
     from the link, symbol, color, source "I saw it in my game"). Everything else goes under one fold ("Edit other
-    fields", "Add more details", "More map tools").
+    fields", "More", "More map tools"). A new entry also shows the fields its Block's entries usually fill (Matt,
+    2026-12-19): builders open it to fill what they already know.
   - A fix opens on the field it's about. The whole form is one tap away ("Edit other fields"), never the start.
   - Builder tools (Set up, Type, Wiki, Paste, arranging) sit behind one "Builder tools" menu per Block, never a row
     of chips. In Set up a field row shows its name, a show switch and drag; the rest opens when the row is tapped.

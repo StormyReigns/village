@@ -21,14 +21,15 @@ const BACK_BY_KEY: Record<string, string> = { [MADE_FROM]: 'Used to make', [UPGR
 export const bothOf = (f: Pick<FieldDef, 'kind' | 'key' | 'to' | 'both'>, own?: string) =>
   f.kind === 'links' && (!f.to || f.to === own) && (f.both ?? f.key === 'Relationships');
 
-/** Whether a field links to entries: a links field (several, as pieces), or a place pointing at a
- *  Block (one, under the name with a pin: a character's Location, a foe's Where). */
-export const isLinkField = (f: Pick<FieldDef, 'kind' | 'to'>) => f.kind === 'links' || (f.kind === 'place' && !!f.to);
+/** Whether a field links to entries: a links field (several, as pieces), or a place or a time pointing at a
+ *  Block (one, under the name with a pin or a clock: a character's Location, a foe's Where, a unit's Time of arrival
+ *  pointing at the Story's chapters). */
+export const isLinkField = (f: Pick<FieldDef, 'kind' | 'to'>) => f.kind === 'links' || ((f.kind === 'place' || f.kind === 'when') && !!f.to);
 
 /** What a link field's other side is called, or undefined for none (Relationships, which shows both ways instead). */
 export const backOf = (f: Pick<FieldDef, 'kind' | 'key' | 'back' | 'to' | 'both'>, own?: string) =>
   f.kind === 'links' && !bothOf(f, own) ? f.back?.trim() || BACK_BY_KEY[f.key]
-    : f.kind === 'place' && f.to ? f.back?.trim() || undefined : undefined;
+    : (f.kind === 'place' || f.kind === 'when') && f.to ? f.back?.trim() || undefined : undefined;
 
 /** Whether a link field points at the Block `here` (a field with no `to` points at its own Block). */
 export const pointsAt = (f: Pick<FieldDef, 'to'>, here: string | undefined, own: string | undefined) => (f.to || own) === here;

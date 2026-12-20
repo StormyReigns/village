@@ -15,7 +15,9 @@ import { GuideCard } from '@/components/app/Guides';
 import { entryText } from '@/components/app/entries';
 import { rank } from '@/lib/search';
 import { entriesOf, fieldForm, fieldsOf, listLook } from '@/lib/fields';
-import { formPart } from '@/lib/completeness';
+import { filledCount, formPart, usualParts } from '@/lib/completeness';
+import { StatRow } from './StatRow';
+import { ChipPick, byUse } from './ChipPick';
 import { referrers, renameIn } from '@/lib/entry-links';
 import { CharacterInputs } from './CharacterInputs';
 import { useWide } from './split';
@@ -172,8 +174,10 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   // The fix sheet starts with "What's wrong?" and the entry's parts as chips; a pick opens just that part, the
   // same way an app pencil does (the Workshop load audit, 2026-12-15).
   const [asking, setAsking] = useState(Boolean(floating && fixing && !start.field && !restore));
-  // Something new starts with just its name and picture; "Add more details" opens the rest.
+  // Something new starts with its name and picture and the fields this Block's entries usually fill (a third
+  // of them or more; every field while it has under 5 entries); "More" opens the rest (Build 4, 2026-12-19).
   const brief = !fixing && !restore && !start.question;
+  const usual = brief && block ? usualParts(block, fieldForm(block)) : undefined;
   const [showAll, setShowAll] = useState(asking || brief ? false : !start.field || !fixing);
   const [focus, setFocus] = useState(start.field ?? (brief ? 'name' : ''));
   const focusParts = focus.split('|').filter(Boolean);
@@ -187,7 +191,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   // A section kept per route (a unit's Recruit for each lord) brings the Routes part along with it.
   const perRoute = (part: string) => part === 'routes'
     && Boolean(block?.entries.some((e) => Object.values(e.perRoute ?? {}).flat().some((s) => focusParts.includes(`section:${s?.label}`))));
-  const show = (part: string) => showAll || focusParts.includes(part) || perRoute(part);
+  const show = (part: string) => showAll || (brief && (usual === null || Boolean(usual?.has(part)))) || focusParts.includes(part) || perRoute(part);
   // The part being fixed is highlighted, and is where the form scrolls to.
   const hl = (part: string) => (!showAll && focusParts.includes(part) ? ' rounded-2xl bg-sun-soft/50 p-2.5 ring-2 ring-sun' : '');
   const fid = (part: string) => (!showAll && part === firstPart ? 'fix-focus' : undefined);
@@ -236,7 +240,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
 
   // Labels and values this Block already uses, offered as suggestions so they stay consistent.
   const labels = [...new Set([...block.entries.flatMap((e) => e.sections.map((s) => s.label)), ...DEFAULT_LABELS[block.type]])];
-  const values = (k: string) => [...new Set(block.entries.map((e) => e.categories[k]).filter(Boolean))];
+  const values = (k: string) => byUse(block.entries.map((e) => e.categories[k]));
   const routeLabel = block.entries.flatMap((e) => Object.values(e.perRoute ?? {}).flat()).map((s) => s.label)[0];
   const showStat = block.type === 'collection' && (block.look === 'rows' || block.statName || block.entries.some((e) => e.stat));
   const byRoute = block.byRoute && routes.length > 0;
@@ -259,10 +263,12 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
     return [...byEntry.values()].slice(0, MAX_LINK_FIXES);
   })();
 
-  // A blank box takes that stat away; the numbers keep the Block's own order.
-  const setStat = (key: string, v: string) => {
+  // A blank box takes that stat away; the numbers keep the Block's own order. Several at once for a pasted row.
+  const setStats = (vals: Record<string, string>) => {
     const next = { ...content.stats };
-    if (v.trim() === '' || !Number.isFinite(Number(v))) delete next[key]; else next[key] = Number(v);
+    for (const [key, v] of Object.entries(vals)) {
+      if (v.trim() === '' || !Number.isFinite(Number(v))) delete next[key]; else next[key] = Number(v);
+    }
     set({ stats: Object.keys(next).length ? next : undefined });
   };
   // Characters and Items (and a Checklist or Timeline once set up): each field is asked for by name; its value is
@@ -287,6 +293,9 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
       ]),
     ...(byRoute ? [{ part: 'routes', label: 'Routes' }] : []),
   ].filter((p, i, all) => p.label && all.findIndex((x) => x.part === p.part) === i);
+  // A new entry: how many of the form's parts wait under "More", and how many fields are filled so far.
+  const folded = brief ? parts.filter((p) => p.part !== 'name' && p.part !== 'icon' && !show(p.part)).length : 0;
+  const count = brief ? filledCount(block, Boolean(people), content) : null;
   const pick = (part: string | null) => {
     setAsking(false);
     if (!part) { setShowAll(true); return; }
@@ -457,7 +466,8 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
   );
 
   const formEl = (
-    <form id="entry-form" onSubmit={submit} className="grid content-start gap-3">
+    <form id="entry-form" onSubmit={submit} className="quiet-fields grid content-start gap-3">
+      {count && count.of > 0 && <p className="-mb-1 text-xs text-muted" aria-live="polite">{count.filled} of {count.of} filled</p>}
       {show('name') && (
         <label className="grid gap-1" id={fid('name')}>
           <span className="flex items-baseline justify-between gap-2">
@@ -491,14 +501,7 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
       {!people && block.stats?.length && show('stats') ? (
         <div role="group" aria-labelledby="stats-label" id={fid('stats')} className={'grid gap-1.5' + hl('stats')}>
           <span id="stats-label" className="text-sm font-bold">Stats <span className="font-normal text-muted">(numbers, as the game shows them)</span></span>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {block.stats.map((d) => (
-              <label key={d.key} className="grid gap-1">
-                <span className="text-xs font-bold text-muted">{d.label}</span>
-                <input type="number" inputMode="decimal" value={content.stats?.[d.key] ?? ''} onChange={(e) => setStat(d.key, e.target.value)} className={input} />
-              </label>
-            ))}
-          </div>
+          <StatRow defs={block.stats} values={content.stats} onChange={setStats} />
         </div>
       ) : null}
       {!people && show('description') && (
@@ -507,17 +510,17 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
           <textarea value={content.description ?? ''} onChange={(e) => set({ description: e.target.value })} rows={3} className={input} />
         </label>
       )}
+      {/* Filter tags: picked from what this Block already uses, most used first, or typed new (Build 4). */}
       {!people && block.filters?.filter((k) => show(`cat:${k}`)).map((k) => (
-        <label key={k} className="grid gap-1">
+        <div key={k} role="group" aria-label={k} className="grid gap-1.5">
           <span className="text-sm font-bold">{k}</span>
-          <input value={content.categories[k] ?? ''} onChange={(e) => set({ categories: { ...content.categories, [k]: e.target.value } })}
-            list={`values-${k}`} placeholder={values(k).slice(0, 3).join(', ')} className={input} />
-          <datalist id={`values-${k}`}>{values(k).map((v) => <option key={v} value={v} />)}</datalist>
-        </label>
+          <ChipPick value={content.categories[k] ?? ''} options={values(k)} label={k}
+            onChange={(v) => set({ categories: { ...content.categories, [k]: v } })} />
+        </div>
       ))}
 
       {people && (
-        <CharacterInputs key={`${block.id}.${fixing?.id ?? 'new'}`} block={block} content={content} set={set} setField={setField} setStat={setStat}
+        <CharacterInputs key={`${block.id}.${fixing?.id ?? 'new'}`} block={block} content={content} set={set} setField={setField} setStats={setStats}
           // Class names to suggest: any Classes Block's classes (not its tiers' header cards), whatever it's called.
           classes={pages.flatMap((p) => p.blocks).filter((b) => b.id !== block.id && b.type === 'classes').flatMap((b) => entriesOf(b).map((e) => e.name))}
           show={show} hl={hl} fid={fid} others={entriesOf(block).filter((e) => e.id !== fixing?.id).map((e) => e.name)}
@@ -580,12 +583,12 @@ export function EntryForm({ gameId, pages, routes, start, restore, me, postDraft
             className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold text-leaf ring-1 ring-line hover:ring-leaf">
             <Plus size={15} aria-hidden="true" /> Add a section
           </button>
-        ) : (
+        ) : fixing || folded > 0 ? (
           <button type="button" onClick={() => setShowAll(true)}
             className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
-            {fixing ? 'Edit other fields' : 'Add more details'}
+            {fixing ? 'Edit other fields' : <>More <span className="font-normal">· {folded}</span></>}
           </button>
-        )}
+        ) : null}
       </div>
 
       {WIKI.has(block.type) && show('wiki') && (

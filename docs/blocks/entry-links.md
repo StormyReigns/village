@@ -58,7 +58,10 @@ side**, as it reads on the cards it names: "On Places cards, called: Items here"
 no other side (except the defaults for Made from, Upgrades to and Leads to). A field pointing at its
 own Block can instead show **both ways, under this name** (on by default for Relationships). A place
 field (a character's Location) offers "Nothing: just words" or another Block: then its one name, under
-the card's name with the pin, opens that entry; it can name an other side too ("People here").
+the card's name with the pin, opens that entry; it can name an other side too ("People here"). A time
+field (Time of arrival) does the same with its clock (2026-12-19), and a Timeline can be the Block it points
+at, so a unit's Time of arrival can name a Story chapter. In the entry form, a place or time that points at a
+Block is picked from chips of that Block's entries, the ones this Block already names first, filtered as you type.
 
 The Block it points at gets a row for it in its own Set up, among its fields ("Items here · Worked out
 from Items' Where to get it. Named in its Set up"), with an on/off switch and up and down arrows, so

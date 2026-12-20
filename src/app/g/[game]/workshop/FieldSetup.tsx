@@ -397,7 +397,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                   )}
                 </div>
               )}
-              {(f.kind === 'list' || f.kind === 'links' || f.kind === 'place') && !f.off && !guide && (!list || check) && !f.symbols && !f.sources?.length && (
+              {(f.kind === 'list' || f.kind === 'links' || f.kind === 'place' || f.kind === 'when') && !f.off && !guide && (!list || check) && !f.symbols && !f.sources?.length && (
                 <LinkSetup f={f} block={block} blocks={blocks} onChange={(p) => patch(i, p)} />
               )}
               {/* Symbols: picked from the game's set, never typed (docs/blocks/items.md). */}
@@ -606,8 +606,9 @@ function SampleTimelineCard({ sample, draft, color }: { sample: ReturnType<typeo
   );
 }
 
-/** Block types whose entries a links field can point at. */
-const LINKABLE = new Set(['characters', 'items', 'classes', 'collection', 'checklist', 'guide']);
+/** Block types whose entries a links field can point at. A Timeline too (2026-12-19), so a Time of arrival can
+ *  point at the Story's chapters. */
+const LINKABLE = new Set(['characters', 'items', 'classes', 'collection', 'checklist', 'guide', 'timeline']);
 
 /**
  * Under a list or links field: what its names point at (nothing, this Block, or another Block in the
@@ -616,7 +617,8 @@ const LINKABLE = new Set(['characters', 'items', 'classes', 'collection', 'check
  * point at another Block too: then its one name, under the card's name with a pin, opens that entry.
  */
 function LinkSetup({ f, block, blocks, onChange }: { f: FieldDef; block: Block & { page: Page }; blocks: (Block & { page: Page })[]; onChange: (p: Partial<FieldDef>) => void }) {
-  const place = f.kind === 'place';
+  // A place or a time (Time of arrival) names one entry, under the card's name.
+  const place = f.kind === 'place' || f.kind === 'when';
   const at = f.kind === 'list' || (place && !f.to) ? '' : !f.to || f.to === block.id ? '@self' : f.to;
   const others = blocks.filter((b) => b.id !== block.id && LINKABLE.has(b.type));
   const target = at === '@self' ? block : others.find((b) => b.id === at);
