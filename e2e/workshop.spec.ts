@@ -119,3 +119,41 @@ test('walkthroughs: a fix, something new, a new Block', async ({ page }) => {
   await shoot(page, 'walk-new-block');
   expect(errors, 'console errors in the walkthroughs').toEqual([]);
 });
+
+test('Back closes the fix sheet, leaving the card open on the same page', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
+  const fix = page.getByRole('link', { name: 'Suggest a fix' });
+  await fix.scrollIntoViewIfNeeded();
+  await fix.click();
+  await expect(page.getByRole('group', { name: "What's wrong?" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('group', { name: "What's wrong?" })).toHaveCount(0);
+  expect(new URL(page.url()).search).toBe('?e=classes.gladiator');
+  await expect(page.getByRole('link', { name: 'Suggest a fix' })).toBeVisible();
+  expect(errors, 'console errors closing the fix sheet with Back').toEqual([]);
+});
+
+// The chat's activity lines (a week's "updated in the app" notes) open what they're about: the entry in the app, or
+// the Draft when the entry was removed. Lines from weeks back are older than the Drafts the Workshop loads.
+test('a chat activity line opens its entry, or its Draft when the entry was removed', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'the chat column shows beside the work on computers');
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/workshop');
+  const week = (text: RegExp) => page.locator('li', { has: page.locator('button[aria-expanded]', { hasText: text }) }).first();
+  const updated = week(/updated/);
+  await updated.locator('button[aria-expanded]').first().click();
+  const line = updated.locator('ul li button', { hasText: / was updated in the app$/ }).first();
+  const name = (await line.textContent())!.replace(/ was updated in the app$/, '');
+  await line.click();
+  await page.waitForURL((u) => !u.pathname.endsWith('/workshop'));
+  await expect(page.getByRole('heading', { name }).first()).toBeVisible();
+
+  await page.goBack();
+  const removed = week(/removed/);
+  await removed.locator('button[aria-expanded]').first().click();
+  await removed.locator('ul li button', { hasText: /was removed from the app/ }).first().click();
+  await page.waitForURL(/\/workshop\?draft=/);
+  await expect(page.getByRole('dialog').getByText('What was removed')).toBeVisible();
+  expect(errors, 'console errors opening chat lines').toEqual([]);
+});

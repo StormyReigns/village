@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { BackPill } from './BackPill';
 
 // The Village logo: the house and flag in its ring of genre tiles, beside the "village"
 // wordmark with the slice (brand rules in CLAUDE.md). Works in server and client components.
@@ -51,10 +52,13 @@ export function TopBar({ children, actions, compact = false, wide = false }: { c
           <LogoMark height={68} className="-my-1 h-[42px] w-auto drop-shadow-[0_3px_4px_rgb(0_0_0/0.3)] sm:-mb-[26px] sm:-mt-1 sm:h-[68px]" />
           {/* Nudged down toward the logo's middle (which sits below the bar's), but only
               so far that the "g" stays inside the bar. */}
-          <span className={`relative ml-1 translate-y-[4px] ${compact ? 'hidden sm:flex' : 'flex'}`}>
+          <span className={`top-bar-word relative ml-1 translate-y-[4px] ${compact ? 'hidden sm:flex' : 'flex'}`}>
             <Wordmark className="text-[26px] [text-shadow:0_0_2px_var(--ink),0_0_4px_var(--ink),0_0_8px_var(--ink)]" />
           </span>
         </Link>
+        {/* "‹ Back to …" on Village-level pages reached from a game (hidden inside a game's app). */}
+        {/* It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>). */}
+        <Suspense fallback={null}><BackPill /></Suspense>
         {children}
         <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
       </div>

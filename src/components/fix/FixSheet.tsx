@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { readUnsent } from '@/app/g/[game]/workshop/unsent';
 import { Check } from 'lucide-react';
 import type { RouteOption } from '@/components/app/EntryPanel';
@@ -21,7 +21,29 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
   const [field, setField] = useState<string | null>(null);
   const [name, setName] = useState<string | undefined>();
   const [sent, setSent] = useState(false);
-  const open = useCallback((part = '') => { setSent(false); setField(part); }, []);
+  // The sheet is a step in the browser's history, like an open entry (useOpenEntry) and Just built: the phone's
+  // swipe-back or the browser's Back closes it, and closing it steps back. What was written is kept as it's typed
+  // (unsent.ts), so Back loses nothing.
+  const pushed = useRef(false);
+  const open = useCallback((part = '') => {
+    setSent(false);
+    setField(part);
+    if (!pushed.current) {
+      // A fresh state object, never Next's own (see useOpenEntry), so Back closes the sheet.
+      window.history.pushState({ villageFix: true }, '', window.location.href);
+      pushed.current = true;
+    }
+  }, []);
+  const shut = useCallback(() => {
+    setField(null);
+    if (pushed.current) { pushed.current = false; window.history.back(); }
+  }, []);
+  useEffect(() => {
+    if (field === null) return;
+    const onPop = () => { if (pushed.current) { pushed.current = false; setField(null); } };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [field]);
   // Back from signing in with Discord (the page reloads with "resume"): reopen the fix that was being written.
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -52,7 +74,7 @@ export function useFixSheet({ gameId, blockId, entryId, routes }: { gameId: stri
 
   const sheet = field === null ? null : (
     <FixSheetForm gameId={gameId} blockId={blockId} entryId={entryId} name={name} field={field} routes={routes}
-      onClose={() => setField(null)} onSent={() => { setField(null); setSent(true); }} />
+      onClose={shut} onSent={() => { shut(); setSent(true); }} />
   );
   const note = sent ? (
     <p role="status" className="mb-4 flex items-center gap-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm font-bold text-leaf">

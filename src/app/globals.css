@@ -205,6 +205,11 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   }
 }
 
+/* "‹ Back to …" (BackPill) takes the wordmark's place in the ink bar on a phone, so the bar never crowds. */
+@media (width < 40rem) {
+  .top-bar:has([data-back-pill]) .top-bar-word { display: none; }
+}
+
 /* The Workbench: how the Workshop's editors look, so they never pass for the app. A faint dot
    grid behind the form, white boxes edged in ink, and a yellow ring on the one being typed in.
    Previews keep the app's own look (a Page tint behind white cards). Unlayered, so it wins

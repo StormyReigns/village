@@ -73,3 +73,17 @@ export function holdScroll() {
   lockScroll();
   early = setTimeout(() => { early = null; unlockScroll(); }, 1000);
 }
+
+/** How far down the page is, even while a sheet holds it still (the body is pinned then, and the window says 0). */
+export function pageScrollY() {
+  return saved ? saved.y : window.scrollY;
+}
+
+/** Puts the page at `y`: straight away, or for when a sheet holding it still lets go. */
+export function scrollPageTo(y: number) {
+  if (saved) { saved.y = y; document.body.style.top = `-${y}px`; return; }
+  const html = document.documentElement, before = html.style.scrollBehavior;
+  html.style.scrollBehavior = 'auto';
+  window.scrollTo(0, y);
+  html.style.scrollBehavior = before;
+}

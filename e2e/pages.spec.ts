@@ -24,3 +24,27 @@ for (const pg of PAGES) {
     await expect(page.locator('.tip'), 'a tooltip open on load').toHaveCount(0);
   });
 }
+
+// "‹ Back to …": a Village-level page reached from inside a game takes you back to the same spot, scroll included.
+test('the back pill returns to the same spot in the game', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/g/fortunes-weave/items');
+  await expect(page.locator('section[aria-label="Sword"]')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  await page.waitForTimeout(400);
+  const y = await page.evaluate(() => Math.round(window.scrollY));
+  await page.evaluate(() => document.querySelector<HTMLAnchorElement>('a[href^="/g/fortunes-weave/workshop"]')!.click());
+  await page.waitForURL(/\/workshop/);
+  const pill = page.getByRole('link', { name: 'Back to Items' });
+  await expect(pill).toBeVisible();
+  await pill.click();
+  await page.waitForURL((u) => u.pathname === '/g/fortunes-weave/items');
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(y);
+  // Opened directly, a page has no spot to go back to.
+  const fresh = await page.context().newPage();
+  await fresh.goto('/u/stormyreigns');
+  await expect(fresh.getByText(/changes? in the app/).first()).toBeVisible();
+  await expect(fresh.locator('[data-back-pill]')).toHaveCount(0);
+  await fresh.close();
+  expect(errors, 'console errors going back with the pill').toEqual([]);
+});

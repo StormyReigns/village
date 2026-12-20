@@ -12,6 +12,7 @@ import { WorkshopButton } from '@/components/PageLinks';
 import { withCovers } from '@/lib/pictures';
 import { entriesOf } from '@/lib/fields';
 import { RememberGame } from '@/components/home/RememberGame';
+import { BackSpot } from '@/components/BackSpot';
 // The Fantasy skin (docs/skins-fantasy.md): only the game app can wear it, so only the game app loads it.
 import '@/app/skins/fantasy.css';
 
@@ -23,6 +24,8 @@ export default function AppLayout({ children, params }: LayoutProps<'/g/[game]'>
     <GameShade skin className="thin-scroll flex flex-1 flex-col">
       {/* For the front page's "Back to …". */}
       <RememberGame />
+      {/* This tab's spot, for "‹ Back to …" on Village-level pages (BackPill). */}
+      <Suspense fallback={null}><BackSpot /></Suspense>
       <Suspense fallback={<TopBar compact />}>
         <Bar params={params} />
       </Suspense>

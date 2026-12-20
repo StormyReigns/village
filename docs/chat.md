@@ -227,7 +227,10 @@ in the app.
   - in the entry's thread, a card with an ink band ("Updated in the app", "New in the app" or
     "Declined"), who wrote the Draft and who approved it, and what changed, field by field;
   - in the game's main chat, published ones only, as one ink line: "Eshmel was updated in the
-    app · 3:42 PM", which opens the thread.
+    app · 3:42 PM". Tapping it opens what it's about (2026-12-19, `src/lib/chat-target.ts`): the entry in the app
+    (or a Block, for a batch, setup or new Block), else its Draft (`?draft=`). A line whose Draft is older than the
+    200 the Workshop loads is looked up by id, never disabled; an entry since removed opens its Draft, whose card
+    says so. The thread is one tap away from there: the Draft card's Chat, or Back from the app.
     **Rolled up by week** (the 2026-12-10 review: about a hundred of these buried the talk): a week's
     lines (Monday to Market Day Sunday, in the reader's time zone) are one line, "Market Day, Nov 15:
     102 updated, 5 removed, 2 batches added in the app · Stoppered Shrine, Aditi's Cave, Nemea Cavern

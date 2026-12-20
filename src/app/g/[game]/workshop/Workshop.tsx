@@ -1208,7 +1208,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
               <ChangeList changes={changes} />
             </div>
           )}
-          {draft.cardId && !stable && draft.status !== 'stable' && <p className="text-sm text-muted">{removal ? 'This entry is no longer in the app.' : 'The entry this fixes is no longer in the app.'}</p>}
+          {draft.cardId && !stable && (draft.status !== 'stable' || !removal) && <p className="text-sm text-muted">{removal ? 'This entry is no longer in the app.' : draft.status === 'stable' ? 'This entry has since been removed from the app.' : 'The entry this fixes is no longer in the app.'}</p>}
           {removal && <p className="text-xs font-bold uppercase tracking-wide text-muted">{draft.status === 'stable' ? 'What was removed' : 'What would be removed'}</p>}
           <div className="rounded-2xl bg-card-2 p-3 ring-1 ring-line"><EntryDetails entry={draft.content} block={block} route="all" routes={routes} color={`var(--${block.page.tint})`} /></div>
           {draft.source && !removal && <p className="text-sm text-muted"><span className="font-bold text-ink">Source:</span> {draft.source}</p>}

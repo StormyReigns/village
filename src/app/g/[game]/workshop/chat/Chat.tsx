@@ -2,6 +2,7 @@
 
 import { useGameSymbols } from '@/components/GameSymbol';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChartBarBig, Check, ChevronDown, CornerUpLeft, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
@@ -21,6 +22,7 @@ import { rank, type Searchable } from '@/lib/search';
 import { byFields } from '@/lib/fields';
 import { findReactions, QUICK } from '@/lib/reactions';
 import { browserClient } from '@/lib/supabase/browser';
+import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
 import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage, type LiveDraft, type Reaction, type WorkshopData } from '../useWorkshop';
 import { changesBetween } from '../changes';
 import { ChangeList } from '../EntryForm';
@@ -589,15 +591,37 @@ function MenuItem({ onClick, icon, children, note, tone = 'plain', disabled }: {
 /** Something published, as one line in the game's chat: the detail is in its thread. */
 function SystemLine({ m, me, live }: { m: ChatMessage; me: Villager | null | undefined; live: WorkshopData }) {
   const links = useContext(ChatLinks);
+  const router = useRouter();
   const key = links && m.threadKey ? links.threads.resolve(m.threadKey) : null;
   const info = key && links ? links.threads.info(key) : null;
   const title = info && info.kind !== 'unknown' ? info.title : null;
+  // Tapping opens what the line is about: the entry or Block in the app once published, else its Draft
+  // (src/lib/chat-target.ts). Never disabled: a Draft older than the ones loaded is looked up by its id.
+  const go = async () => {
+    if (!links) return;
+    const findCard = (card: string) => {
+      const i = links.threads.info(`card:${card}`);
+      return i.kind === 'entry' && i.block && i.entry ? { page: i.block.page.id, block: i.block.id, slug: i.entry.id, type: i.block.type } : null;
+    };
+    const findBlock = (block: string): Place | null => {
+      const i = links.threads.info(`block:${block}`);
+      return i.kind === 'setup' && i.block ? { page: i.block.page.id, block: i.block.id } : null;
+    };
+    let to = lineTarget(links.gameId, m.event, key, findCard, findBlock);
+    if (to === 'lookup') {
+      const id = m.event!.draft;
+      const { data } = await browserClient()?.from('drafts').select('card_id, action, block_key').eq('id', id).maybeSingle() ?? { data: null };
+      const row = data as { card_id: string | null; action: string | null; block_key: string } | null;
+      to = draftTarget(links.gameId, id, row && { cardId: row.card_id, action: row.action, blockKey: row.block_key }, findCard, findBlock);
+    }
+    router.push(to.href);
+  };
   // A quiet row: the Village's mark where a picture would be, one line saying what happened.
   return (
     <li className="group relative flex items-start gap-2.5 px-3 py-1 [@media(hover:hover)]:hover:bg-ink/[0.03]">
       <span className="grid w-8 shrink-0 justify-items-center pt-0.5"><SystemMark size={20} /></span>
       <div className="min-w-0 flex-1 text-[13px] text-muted [@media(hover:none)]:pr-10">
-        <button type="button" onClick={() => { if (key) links?.open(key); }} disabled={!title} className="text-left enabled:hover:underline">
+        <button type="button" onClick={go} className="text-left hover:underline">
           {m.event?.type === 'batch_published' ? <>{title && <b className="text-ink">{title}</b>}{title ? ': ' : ''}{m.body}</>
             // A removed entry's thread is titled by its removal Draft ("Remove Archer"), so these name the entry from the note itself.
             : m.event?.removed || m.event?.restored ? <><b className="text-ink">{m.body.replace(/ (was removed from|is back in) the app\.$/, '')}</b> {m.event.restored ? 'is back in the app' : 'was removed from the app'}</>
