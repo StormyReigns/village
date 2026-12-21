@@ -4,6 +4,7 @@ import { Hammer } from 'lucide-react';
 import { MarketDayButton } from '@/components/HowItWorks';
 import { AccountButton } from '@/components/AccountButton';
 import { LogoMark, Wordmark } from '@/components/Logo';
+import { paceVars } from '@/lib/banner-pace';
 
 // The front page's header (Build 19, docs/home.md; replaces the hill picture): a short banner that says in a glance
 // what Village is. Players find their game on the left; on the right, the builders' side in the ghost look, where a
@@ -11,6 +12,8 @@ import { LogoMark, Wordmark } from '@/components/Logo';
 // building". On a computer the two sides meet on a diagonal (the line's place is in globals.css, "Home banner"); on a
 // phone the players' part comes first, with the search the first thing a thumb reaches, and the builders' strip under it.
 // No made-up art: the cards are real entries, and the video slot is a still of real Blocks until its video exists.
+// On a computer the builders' side keeps a band at the top for the account pill, so it never covers a card or a button
+// (Build 21). The animation's timings come from src/lib/banner-pace.ts, as CSS variables set here.
 
 export function HomeBanner({ search, stage, video }: {
   /** "Find your game": the search, with its chips. */
@@ -21,13 +24,13 @@ export function HomeBanner({ search, stage, video }: {
   video: ReactNode;
 }) {
   return (
-    <header className="home-banner relative z-(--z-sticky) bg-card">
+    <header className="home-banner relative z-(--z-sticky) bg-card" style={paceVars()}>
       {/* The builders' side behind everything, cut on the diagonal on a computer, with a violet dashed seam. */}
       <div aria-hidden="true" className="banner-builders-bg banner-hatch hidden lg:block" />
       <div aria-hidden="true" className="banner-seam hidden lg:block" />
 
-      <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6 lg:h-[210px]">
-        <div className="absolute right-4 top-3 z-10 flex items-center gap-1 rounded-full bg-ink p-1 sm:right-6">
+      <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6 lg:h-[232px]">
+        <div data-banner-pill className="absolute right-4 top-3 z-10 flex lg:top-2 items-center gap-1 rounded-full bg-ink p-1 sm:right-6">
           <MarketDayButton className="hidden text-signal sm:inline-flex" />
           <AccountButton quiet dark />
         </div>
@@ -47,8 +50,9 @@ export function HomeBanner({ search, stage, video }: {
           <div className="hidden w-[184px] shrink-0 self-center xl:block">{video}</div>
         </div>
 
-        {/* The builders' side: a strip under the players' part on a phone, the right of the diagonal on a computer. */}
-        <section aria-labelledby="banner-builders" className="banner-builders banner-hatch -mx-4 border-t-[1.5px] border-dashed border-[#8b3dff]/50 px-4 pb-4 pt-3 sm:-mx-6 sm:px-6 lg:border-0 lg:bg-none">
+        {/* The builders' side: a strip under the players' part on a phone (its hatching fades away behind the finished
+            card), the right of the diagonal on a computer. */}
+        <section aria-labelledby="banner-builders" className="banner-builders -mx-4 border-t-[1.5px] border-dashed border-[#8b3dff]/50 px-4 pb-4 pt-3 sm:-mx-6 sm:px-6 lg:border-0 lg:bg-none">
           <div className="flex items-center gap-3">
             <h2 id="banner-builders" className="min-w-0 flex-1 text-xs font-bold uppercase tracking-wide banner-violet">
               Built by players

@@ -298,9 +298,9 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
    a diagonal on a computer. --lt and --lb are where the line crosses the top and bottom, --lm its middle, as offsets
    from the centre (the page's and the content column's are the same), so the background and the content agree at
    every width. The builders' side is the ghost hatch; a ghost card crosses the line there and becomes an entry. */
-.home-banner { --lt: calc(50% + 110px); --lb: calc(50% + 50px); --lm: calc(50% + 80px); box-shadow: inset 0 -1px 0 var(--line); }
+.home-banner { --lt: calc(50% + 110px); --lb: calc(50% + 50px); --lm: calc(50% + 80px); --banner-card-h: 124px; box-shadow: inset 0 -1px 0 var(--line); }
 @media (min-width: 80rem) { .home-banner { --lt: calc(50% + 240px); --lb: calc(50% + 170px); --lm: calc(50% + 205px); } }
-.banner-hatch {
+.banner-hatch, .banner-builders::before {
   background-color: color-mix(in srgb, #8b3dff 5%, var(--card));
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, #8b3dff 10%, transparent) 0 2px, transparent 2px 10px);
 }
@@ -310,46 +310,82 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   clip-path: polygon(calc(var(--lt) - 1px) 0, calc(var(--lt) + 1px) 0, calc(var(--lb) + 1px) 100%, calc(var(--lb) - 1px) 100%);
   background: repeating-linear-gradient(to bottom, color-mix(in srgb, #8b3dff 55%, transparent) 0 7px, transparent 7px 12px);
 }
-.banner-stage { position: relative; height: 110px; container-type: inline-size; isolation: isolate; }
+/* The card keeps one height (room for its game and type on two lines), so the banner never jumps between cards. */
+.banner-stage { position: relative; height: var(--banner-card-h); container-type: inline-size; isolation: isolate; }
+/* A phone (Build 21): one card that changes in place, and the strip's hatching is its own layer, so it fades away
+   behind the finished card (it ends as a player's entry) and comes back with the next ghost. */
+@media (max-width: 63.99rem) {
+  .banner-builders { position: relative; isolation: isolate; }
+  .banner-builders::before { content: ""; position: absolute; inset: 0; z-index: -1; }
+  .banner-builders:has(.banner-stage:is([data-step="done"], [data-step="leave"]))::before { opacity: 0; }
+  .banner-stage .banner-card { width: min(100%, 360px); }
+  .banner-stage .banner-moving { transform: none; }
+}
+/* A computer: the account pill keeps the top band of the builders' side (Build 21), the cards sit under it, and
+   "Built by players" and Start building under them, so nothing ever covers a card or a button. */
 @media (min-width: 64rem) {
   .banner-players { position: absolute; inset-block: 0; left: 1.5rem; width: calc(var(--lm) - 170px - 1.5rem); }
   .banner-builders { position: static; background: none; }
   .banner-builders > div:first-child { display: contents; }
-  .banner-builders h2 { position: absolute; bottom: 1.35rem; left: calc(var(--lb) + 1.25rem); width: auto; }
-  .banner-start { position: absolute; bottom: 0.85rem; right: 1.5rem; }
-  .banner-stage { position: absolute; top: 2.85rem; left: calc(var(--lm) - 150px); width: 410px; }
+  .banner-builders h2 { position: absolute; bottom: 1.2rem; left: calc(var(--lb) + 1.25rem); width: auto; }
+  .banner-start { position: absolute; bottom: 0.75rem; right: 1.5rem; }
+  .banner-stage { position: absolute; top: 3.5rem; left: calc(var(--lm) - 150px); width: 410px; }
 }
-.banner-slot { position: absolute; top: 4px; right: 0; display: grid; place-items: center; width: 216px; height: 104px; }
+.banner-slot { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 216px; height: var(--banner-card-h); }
 .banner-card {
-  position: absolute; left: 0; top: 4px; width: min(216px, 100cqw); height: 104px; padding: 9px 12px;
+  position: absolute; left: 0; top: 0; width: min(216px, 100cqw); height: var(--banner-card-h); padding: 9px 12px;
   display: flex; flex-direction: column; justify-content: space-between;
   border-radius: 1rem; background-color: var(--card); color: var(--ink);
 }
 /* The ghost look is the same as on cards in the app (.ghost-part); here it also stays where the stage puts it. */
 /* Opaque, so the ghosts stacked behind never show through; its hatch is mixed over the card's own color instead. */
 .banner-card.ghost-part { position: absolute; outline-offset: -1.5px; background-color: color-mix(in srgb, #8b3dff 4%, var(--card)); }
-.banner-moving { transform: translateX(calc(100cqw - 100%)); }
+/* The moving card's hatch and dashed edge fade as it turns solid, instead of switching off. */
+.banner-moving { isolation: isolate; transform-origin: right center; transform: translateX(calc(100cqw - 100%)); }
+.banner-moving:not(.ghost-part) { outline: 1.5px dashed transparent; outline-offset: -1.5px; }
+.banner-moving.ghost-part { background-image: none; }
+.banner-moving::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0;
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, #8b3dff 11%, transparent) 0 2px, transparent 2px 9px);
+}
+.banner-moving.ghost-part::before { opacity: 1; }
 .banner-moving.is-crossed { transform: translateX(0); }
 .banner-moving.is-solid { box-shadow: var(--shadow-lift), inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 22%, transparent); }
 .banner-moving.is-solid:hover { box-shadow: var(--shadow-lift), inset 0 0 0 2px var(--ink); }
 .banner-moving.is-leaving { opacity: 0; }
-.banner-queued { transform-origin: top right; transform: translateX(calc(100cqw - 100%)) translateY(calc(var(--depth) * -7px)) scale(calc(1 - var(--depth) * 0.06)); opacity: calc(0.75 - var(--depth) * 0.25); z-index: -1; }
+/* The ghosts waiting behind (computers only): each peeks out to the right of the one in front, below the pill's band,
+   and sits under it (z-index by depth). Opaque and fainter by colour, never by opacity, so nothing shows through. */
+.banner-queued {
+  transform-origin: right center; transform: translateX(calc(100cqw - 100% + var(--depth) * 9px)) scale(calc(1 - var(--depth) * 0.07));
+  z-index: calc(-1 * var(--depth));
+}
+.banner-queued[data-banner-queued="2"] { --ghost: color-mix(in srgb, #8b3dff 55%, var(--card)); }
 .banner-violet { color: color-mix(in oklab, #6a2bd1, white var(--words-lift, 0%)); }
-.banner-credit { opacity: 0; }
-.banner-credit.is-on { opacity: 1; }
 .banner-symbol { display: inline-block; }
 .banner-symbol[data-state="out"] { opacity: 0.2; transform: scale(0.75); }
+/* Every length comes from src/lib/banner-pace.ts (paceVars, set on the banner). */
 @media (prefers-reduced-motion: no-preference) {
-  .banner-moving { transition: transform 0.95s cubic-bezier(0.45, 0, 0.25, 1), opacity 0.45s ease, box-shadow 0.4s ease; }
-  .banner-bar { transition: width 1.1s cubic-bezier(0.3, 0.8, 0.3, 1); }
-  .banner-credit { transition: opacity 0.5s ease; }
-  .banner-symbol { transition: transform 0.4s ease, opacity 0.4s ease; }
-  .banner-symbol[data-state="in"] { animation: banner-pop 0.4s ease; }
-  .banner-pin { transition: left 0.8s ease, top 0.8s ease; }
-  .banner-pin[data-on="true"] { animation: banner-drop 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); }
-  .banner-words { animation: banner-pop 0.45s ease; }
-  @keyframes banner-pop { from { opacity: 0; transform: scale(0.6); } }
-  @keyframes banner-drop { from { opacity: 0; translate: 0 -10px; } }
+  .banner-moving {
+    animation: banner-in var(--pace-leave) ease;
+    transition: transform var(--pace-cross) cubic-bezier(0.45, 0, 0.25, 1), opacity var(--pace-leave) ease,
+      box-shadow var(--pace-solid) ease, outline-color var(--pace-solid) ease, background-color var(--pace-solid) ease;
+  }
+  /* On a computer the next ghost steps up from its place in the stack (it wore the same face there) instead of fading in. */
+  @media (min-width: 64rem) { .banner-moving { animation-name: banner-step-up; } }
+  .banner-moving::before { transition: opacity var(--pace-solid) ease; }
+  .banner-builders::before { transition: opacity var(--pace-leave) ease; }
+  .banner-builders:has(.banner-stage:is([data-step="done"], [data-step="leave"]))::before { transition-duration: var(--pace-settle); }
+  .banner-bar { transition: width var(--pace-fill) cubic-bezier(0.3, 0.8, 0.3, 1); }
+  .banner-credit { animation: banner-in var(--pace-solid) ease; }
+  .banner-symbol { transition: transform var(--pace-solid) ease, opacity var(--pace-solid) ease; }
+  .banner-symbol[data-state="in"] { animation: banner-pop var(--pace-solid) ease; }
+  .banner-pin { transition: left var(--pace-fill) ease, top var(--pace-fill) ease; }
+  .banner-pin[data-on="true"] { animation: banner-drop var(--pace-solid) cubic-bezier(0.3, 1.15, 0.5, 1); }
+  .banner-words { animation: banner-pop var(--pace-solid) ease; }
+  @keyframes banner-in { from { opacity: 0; } }
+  @keyframes banner-step-up { from { transform: translateX(calc(100cqw - 100% + 9px)) scale(0.93); } }
+  @keyframes banner-pop { from { opacity: 0; transform: scale(0.85); } }
+  @keyframes banner-drop { from { opacity: 0; translate: 0 -8px; } }
 }
 
 /* The Workbench's typing boxes stay plain: white, a dashed edge (stronger on hover and focus) and the yellow ring

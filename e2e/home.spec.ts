@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { watch, shoot, fakeSignIn, json, supabaseUrl } from './helpers';
+import { PACE, SETTLE } from '../src/lib/banner-pace';
 
 // The front page's banner (Build 19, docs/home.md): find your game on the left, a ghost becoming an entry on the
 // right (a strip under the search on a phone). Which cards it picks (the 24-hour window, the cap, no spoilers, the
@@ -67,13 +68,16 @@ test('with reduced motion the card is finished and still', async ({ page }) => {
   await expect(card(page)).toHaveAttribute('data-banner-card', first!);
   await expect(page.locator('.banner-stage')).toHaveAttribute('data-step', 'done');
   await expect(page.locator('.banner-queued')).toHaveCount(0);
+  // On a phone the finished card is a player's entry: no hatching behind it.
+  if (test.info().project.name === 'phone') expect(await hatch(page)).toBe('0');
 });
 
 test('the card starts as a ghost and becomes the entry', async ({ page }) => {
   await page.goto('/');
   await expect(card(page)).toHaveAttribute('data-state', 'ghost');
   await expect(card(page)).toHaveClass(/ghost-part/);
-  await expect(card(page)).toHaveAttribute('data-state', 'entry', { timeout: 8000 });
+  // The pace is in src/lib/banner-pace.ts: it waits, crosses (computers), fills in, then turns solid.
+  await expect(card(page)).toHaveAttribute('data-state', 'entry', { timeout: PACE.ghost + PACE.cross + PACE.fill + 3000 });
   await expect(card(page)).toContainText('Added by');
 });
 
@@ -89,6 +93,161 @@ test('tapping a finished card opens its entry', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/g/${game}/${pageId}.*${entry}`));
   // Next keeps the page you left, hidden.
   await expect(page.locator('header.home-banner')).toBeHidden();
+});
+
+// ------------------------------------------------------------------------------- the card's cycle (Build 21)
+// A phone: one card that changes in place, the hatching behind it fading away at the end. A computer: the diagonal,
+// the card crossing it, the next ghosts waiting behind under the account pill's band. Run on the page's own clock, so
+// several cards go by in a few seconds, checking at every half second that no two cards' words are drawn over each
+// other, the type line isn't cut off, the card keeps its height and (computers) the pill covers nothing.
+
+/** The phone strip's hatching layer: its opacity. */
+const hatch = (page: Page) => page.locator('section.banner-builders').evaluate((el) => getComputedStyle(el, '::before').opacity);
+
+/** Everything that should hold at any moment of the cycle. Returns what's wrong, if anything. */
+function bannerProblems() {
+  const stage = document.querySelector('.banner-stage') as HTMLElement;
+  const header = document.querySelector('header.home-banner') as HTMLElement;
+  const problems: string[] = [];
+  const opacity = (el: Element) => { let o = 1; for (let e: Element | null = el; e && e !== header; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; };
+  const cards = [...stage.querySelectorAll('.banner-card')] as HTMLElement[];
+  // Every word in every card. Two cards' words clash only where both show at the spot they cross: a card that is
+  // solid (opacity 1) and on top hides what's under it there, even while it slides across the other.
+  const words: { card: Element; rect: DOMRect; text: string }[] = [];
+  for (const c of cards) {
+    const walk = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const text = n.textContent?.trim();
+      if (!text || opacity(n.parentElement!) < 0.05) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const rect of range.getClientRects()) if (rect.width >= 1 && rect.height >= 1) words.push({ card: c, rect, text });
+    }
+  }
+  /** Whether this card shows at this spot: no solid other card above it there. */
+  const showsAt = (card: Element, x: number, y: number) => {
+    for (const e of document.elementsFromPoint(x, y)) {
+      if (card.contains(e)) return true;
+      const other = e.closest('.banner-card');
+      if (other && other !== card && opacity(other) > 0.98) return false;
+    }
+    return true;
+  };
+  for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) {
+    const a = words[i], b = words[j];
+    if (a.card === b.card) continue;
+    const left = Math.max(a.rect.left, b.rect.left), right = Math.min(a.rect.right, b.rect.right);
+    const top = Math.max(a.rect.top, b.rect.top), bottom = Math.min(a.rect.bottom, b.rect.bottom);
+    if (right - left < 1 || bottom - top < 1) continue;
+    const x = (left + right) / 2, y = (top + bottom) / 2;
+    if (showsAt(a.card, x, y) && showsAt(b.card, x, y)) problems.push(`"${a.text}" over "${b.text}"`);
+  }
+  // The game and type line wraps instead of being cut off, and nothing spills out of the card's steady height.
+  for (const w of stage.querySelectorAll<HTMLElement>('[data-banner-card] [data-banner-where]')) {
+    if (w.scrollHeight > w.clientHeight + 1) problems.push(`type line cut off: ${w.textContent}`);
+  }
+  for (const c of stage.querySelectorAll<HTMLElement>('[data-banner-card]')) {
+    if (c.scrollHeight > c.clientHeight + 1) problems.push(`card overflows: ${c.textContent}`);
+  }
+  // The account pill covers no card and no button of the banner's.
+  const pill = document.querySelector('[data-banner-pill]')!.getBoundingClientRect();
+  const hits = (r: DOMRect) => r.width > 0 && r.left < pill.right && pill.left < r.right && r.top < pill.bottom && pill.top < r.bottom;
+  for (const c of cards) if (hits(c.getBoundingClientRect())) problems.push(`pill over a card: ${c.textContent?.slice(0, 30)}`);
+  for (const b of header.querySelectorAll('a, button, input')) {
+    if (b.closest('[data-banner-pill]') || b.closest('[data-banner-card]')) continue;
+    if (getComputedStyle(b).visibility !== 'hidden' && hits(b.getBoundingClientRect())) problems.push(`pill over: ${b.textContent || b.getAttribute('aria-label')}`);
+  }
+  return { problems, step: stage.dataset.step ?? '', cards: cards.length, card: stage.querySelector('[data-banner-card]')?.getAttribute('data-banner-card') ?? '',
+    height: (stage.querySelector('[data-banner-card]') as HTMLElement | null)?.offsetHeight ?? 0, header: header.offsetHeight };
+}
+
+/**
+ * Plays the banner on the page's own clock for `cycles` cards, checking every half second. Screenshots of the first
+ * card's start, middle and end when `name` is given.
+ */
+async function playCycles(page: Page, cycles: number, name?: string) {
+  const phone = test.info().project.name === 'phone';
+  await expect(card(page)).toBeVisible();
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+  const seen: string[] = [];
+  const shots = new Set<string>();
+  let done = 0, last = '', height = 0, header = 0;
+  const longest = Object.values(PACE).reduce((a, b) => a + b, 0);
+  for (let tick = 0; done < cycles; tick++) {
+    expect(tick, 'the cycle keeps moving').toBeLessThan(((cycles + 1) * longest) / 500);
+    await page.waitForTimeout(120);
+    const now = await page.evaluate(bannerProblems);
+    expect(now.problems, `at "${now.step}" of card ${done + 1}`).toEqual([]);
+    if (phone) expect(now.cards, 'one card on a phone, no second slot').toBe(1);
+    else expect(now.cards, 'the card and the ghosts waiting behind it').toBeGreaterThan(1);
+    // The card, and so the banner, keep one height from card to card.
+    height ||= now.height; header ||= now.header;
+    expect(now.height).toBe(height);
+    expect(now.header).toBe(header);
+    if (last === 'leave' && now.step === 'ghost') done++;
+    if (now.step !== last) seen.push(now.step);
+    last = now.step;
+    if (name && done === 0 && !shots.has(now.step) && ['ghost', 'fill', 'done'].includes(now.step)) {
+      shots.add(now.step);
+      // Let the step's own movement finish (it runs on the real clock), then keep it.
+      await page.waitForTimeout(now.step === 'done' ? SETTLE + 300 : now.step === 'fill' ? PACE.fill : 400);
+      if (now.step === 'done' && phone) expect(await hatch(page), 'the hatching is gone behind the finished card').toBe('0');
+      if (now.step === 'ghost' && phone) expect(await hatch(page), 'the ghost waits on the hatching').toBe('1');
+      expect((await page.evaluate(bannerProblems)).problems).toEqual([]);
+      await page.locator('header.home-banner').screenshot({ path: `test-results/smoke/${test.info().project.name}-home-banner-${{ ghost: 'start', fill: 'middle', done: 'end' }[now.step]}.png` });
+    }
+    await page.clock.runFor(500);
+  }
+  // A phone skips the crossing; a computer goes through every step.
+  expect(seen).toContain('done');
+  expect(seen.includes('cross')).toBe(!phone);
+}
+
+test('the card cycle: no overlaps, steady height, the pill clear (signed in)', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = watch(page);
+  await fakeSignIn(page);
+  await page.clock.install();
+  await page.goto('/');
+  if (test.info().project.name === 'desktop') {
+    await expect(page.locator('[data-banner-pill]').getByRole('button', { name: /Signed in as/ })).toBeVisible();
+    // The diagonal split, as before.
+    await expect(page.locator('.banner-builders-bg')).toBeVisible();
+    await expect(page.locator('.banner-seam')).toBeVisible();
+  } else {
+    await expect(page.locator('.banner-builders-bg')).toBeHidden();
+  }
+  await playCycles(page, 3, 'cycle');
+  expect(errors, 'console errors while the banner plays').toEqual([]);
+});
+
+test('signed out, the pill stays clear too', async ({ page }) => {
+  test.skip(test.info().project.name === 'phone', 'on a phone the pill sits beside the logo, above the strip');
+  await page.clock.install();
+  await page.goto('/');
+  await expect(page.locator('[data-banner-pill]').getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await playCycles(page, 1);
+});
+
+test('on a computer the card crosses the line and the next ghost waits behind', async ({ page }) => {
+  test.skip(test.info().project.name === 'phone', 'on a phone the card changes in place');
+  await page.clock.install();
+  await page.goto('/');
+  await expect(card(page)).toBeVisible();
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+  const queued = page.locator('[data-banner-queued="1"]');
+  await expect(queued).toBeVisible();
+  // One face in the waiting stack: the ghost after it is a blank edge.
+  await expect(page.locator('[data-banner-queued="2"]')).toHaveText('');
+  // Step by step: each step's timer is set once the one before has drawn.
+  for (const step of ['ghost', 'cross', 'fill', 'solid'] as const) {
+    await expect(page.locator('.banner-stage')).toHaveAttribute('data-step', step);
+    await page.clock.runFor(PACE[step]);
+  }
+  await expect(page.locator('.banner-stage')).toHaveAttribute('data-step', 'done');
+  await page.waitForTimeout(PACE.cross + 200);
+  const at = (await card(page).boundingBox())!, wait = (await queued.boundingBox())!;
+  expect(at.x + at.width, 'the finished card has moved off the waiting spot').toBeLessThanOrEqual(wait.x + 1);
 });
 
 test('the video slot shows its placeholder', async ({ page }) => {

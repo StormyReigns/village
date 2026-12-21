@@ -1,12 +1,12 @@
 # The village square (the front page)
 
-**Status:** Redesigned 2026-12-11; header banner Build 19 and games-first Build 20, 2026-12-20 · **Code:** `src/app/page.tsx`, `src/components/home/`
+**Status:** Redesigned 2026-12-11; header banner Build 19 and games-first Build 20, 2026-12-20; calmer header, one card on phones, Build 21, 2026-12-21 · **Code:** `src/app/page.tsx`, `src/components/home/`
 (`Banner.tsx`, `BannerParts.tsx`, `BannerStage.tsx`, `BannerVideo.tsx`: the banner; `Asks.tsx`: "No app for … yet" and
 Most wanted; `Square.tsx`: the sections;
 `Continue.tsx` and `RememberGame.tsx`: "Back to …"; `AllGames.tsx`), `src/components/GameBrowser.tsx` (the search),
 `src/lib/home.ts` (what each section picks from the apps; tested in `home.test.ts`), `src/lib/home-data.ts` (the latest
 published Drafts and videos, cached), `src/lib/banner.ts` and `banner-data.ts` (the banner's cards; tested in
-`banner.test.ts`), `e2e/home.spec.ts` · No SQL: everything it reads was already public.
+`banner.test.ts`), `src/lib/banner-pace.ts` (the card's timings, all in one place), `e2e/home.spec.ts` · No SQL: everything it reads was already public.
 
 ## Why
 
@@ -41,25 +41,44 @@ essay.
 1. **The banner** (Build 19, 2026-12-20; replaces the hill picture, which was AI-made: no made-up art anywhere on it).
    A short header, 210 px on a computer, that says in a glance what Village is: players find their game on one side,
    and builders' work turns into the apps on the other. Finding a game stays the main thing.
-   - **Computer** (1024 px and up): the two sides meet on a **diagonal** (where it crosses the top and bottom are
+   - **Computer** (1024 px and up; 232 px tall from Build 21): the two sides meet on a **diagonal** (where it crosses the top and bottom are
      `--lt` and `--lb`, offsets from the centre, under "Home banner" in globals.css, so the background and the content
      agree at every width). **Left, the players' side** (white): the logo and "village" (drawn whole, `slice={false}`;
      Matt, 2026-12-12), one line ("Game companion apps, built by the players"; the page's h1, read as "Village: …"), the
      search and its chips (below), and from 1280 px a framed **video card**. **Right, the builders' side**, narrower, in
      the ghost look (a light violet hatch, a dashed violet seam on the line): "Built by players", the card stage, and
      the one yellow button, **Start building** (to "Know a game? Help build its app." further down). Market Day and your
-     account sit in an ink pill at the top right.
+     account sit in an ink pill at the top right, and the builders' side **keeps the band under it free** (Build 21; Matt,
+     2026-12-20: the pill covered the waiting ghosts): the cards sit below the pill, "Built by players" and Start
+     building below the cards, so the pill never covers a card or a button, signed in or out.
    - **Phone** (under 1024 px): no diagonal. The players' part first (logo, line, search, chips), so **the search is the
      first thing a thumb reaches**, then the builders' strip under it: "Built by players" and Start building on one
-     line, and one card crossing into the finished card in a single row. No video card.
+     line, and **one card that changes in place** (Build 21; Matt, 2026-12-20: the finished card stayed on the hatching,
+     so it never read as becoming a player's entry): it starts as the ghost on the hatched strip, the change fills in,
+     its edge turns solid, then the **strip's hatching fades away** behind it (a layer of its own, `.banner-builders::before`),
+     so it ends as a player's entry on the players' white. The next ghost fades in with the hatching. No waiting
+     stack, no crossing, no video card. The card is as wide as the strip, up to 360 px.
    - **The centrepiece: a ghost becomes an entry** (`BannerStage.tsx`). A real published Draft as a small card (216 ×
      100). It waits on the builders' side as a **ghost** (the app's own ghost look, `.ghost-part`: dashed violet edge,
      hatch, faint) with its "I saw this" count (`checkWords`, or "Waiting for players to check"), and the next one or
-     two ghosts stacked behind it. It **slides across the line** (overhanging onto the players' side), its edge **turns
-     solid**, the **part it changed fills in**, and "**Added by <builder>**" shows; then it fades and the next ghost
-     steps up (about 7 s a card; only while it's on screen and the tab is in front). The card shows only that part, so
+     two ghosts stacked behind it. On a computer it **slides across the line** (overhanging onto the players' side); the **part it
+     changed fills in**, then its edge **turns solid** (the dashed edge and hatch fade rather than switch off) and
+     "**Added by <builder>**" shows; it **rests** a few seconds, finished, then fades and the next ghost steps up (only
+     while it's on screen and the tab is in front).
+   - **Pace** (Build 21; Matt, 2026-12-20: "a bit too exciting"): about half Build 19's speed, with a pause on the
+     finished card. Every timing is in `src/lib/banner-pace.ts` (`PACE`; the CSS transitions read theirs from variables
+     the banner sets): waiting as a ghost 3 s, crossing 1.9 s (computers only), filling in 2.6 s, turning solid 1.4 s,
+     resting 4.5 s (on a phone the hatching fades in the first 1.4 s of it, `SETTLE`), fading out 0.9 s. About 14 s a
+     card on a computer, 12.5 s on a phone (Build 19: about 7 s).
+   - **The waiting stack** (computers only): the next ghost, wearing the same ghost face the card will have (so when it
+     steps up nothing cross-fades), and the one after it as a blank edge, each peeking out to the right. Both are opaque
+     and sit under the one in front (z-index by depth). Build 19's stack was see-through (opacity 0.5 and 0.25), both
+     at the same z-index so the deeper one was drawn on top, and each carried a name: once the card had crossed away,
+     two names showed one over the other ("Almamet" over "Agave"), on phones and computers alike.
+   - **The card's size** stays the same from card to card (124 px tall), so the banner never jumps: the game and type
+     line wraps to two lines instead of being cut off ("Fortune's Weave · Ite…"), and stats show two bars. The card shows only that part, so
      the change is what people watch, picked in this order (`partOf`): a **picture** added (the split-outline piece, then
-     the picture snapping in with the piece's `snap`), **stats** (up to three bars filling from the old numbers to the
+     the picture snapping in with the piece's `snap`), **stats** (up to two bars filling from the old numbers to the
      new), **symbols** (a new one's dashed slot fills; a removed one fades), a **map pin** (a small window on the
      Block's map, the pin dropping or moving into place; not for straightened maps), then a few plain **words** (the key
      fact, a tag or a short description; never a spoiler field or a write-up). Tapping the card opens the entry. The
@@ -80,7 +99,8 @@ essay.
      exist yet: `HIGHLIGHTS_VIDEO_ID` in `src/lib/banner.ts` holds its YouTube id for later. Until then the slot is a
      framed still of real Blocks (four real pieces from the most popular game's app on their Page's colour) with "What
      Village does · Coming soon", never an empty box.
-   - **Reduced motion**: the finished card where it lands, still, no queue, no autoplay.
+   - **Reduced motion**: the finished card where it lands, still, no queue, no autoplay (on a phone, without the
+     hatching behind it).
    - **Skins**: the front page has none today (skins are picked per game), but the banner uses only the skin tokens, so it
      works in each: `/lab/banner` draws it in Clean, Pixel and Fantasy.
 2. **The search**, in the banner's left side: "Find your game, or anything in it" (`GameBrowser` with `banner`: the box
