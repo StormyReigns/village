@@ -142,7 +142,10 @@ essay.
    the grid. A game's cover picture (`GamePicture`) still shows in the search
    results and All games.
 4. **Most wanted** (Build 20): the games players asked for most (`wanted_games`, counts only, never who), each with how
-   many and **Start it** (the same form, the name filled in). Five, then **See all**. Read in the browser after the page
+   many and **Start it** (the same form, the name filled in). **Only games two or more players asked for** (Matt,
+   2026-12-21: a name one player typed never shows to everyone, so a rude or joke name needs company first; `MIN_ASKS`
+   in `src/lib/asks.ts`, and `wanted_games` itself from 20261221100000_wanted_two_asks.sql). The one asker still sees
+   their own count in the search ("1 player wants …"). Five, then **See all**. Read in the browser after the page
    shows, and again after an ask; hidden while there are none. A game that gets started takes its asks with it (linked
    by a trigger on `games`) and leaves the list.
 5. **Just built**: the newest changes to reach every app, by day, **one row each saying what changed** (Build 20,

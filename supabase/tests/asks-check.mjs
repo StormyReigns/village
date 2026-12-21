@@ -42,7 +42,16 @@ for (const f of files) {
 const mine = files.find((f) => f.includes('_game_asks'));
 const sql = readFileSync(join(process.argv[2], mine), 'utf8');
 await db.exec(sql);
+// Two asks before a game is listed (20261221100000): run again after the first, as it comes after it.
+const two = files.find((f) => f.includes('_wanted_two_asks'));
+const twoSql = two ? readFileSync(join(process.argv[2], two), 'utf8') : '';
+if (two) await db.exec(twoSql);
 ok('migrations applied, and the asks SQL runs twice');
+if (two) {
+  const r = (await db.query(twoSql.split('-- 2. Readout')[1].replace(/^[^\n]*\n/, ''))).rows[0];
+  const no = Object.entries(r).filter(([, v]) => v !== true).map(([k]) => k);
+  no.length ? bad('two-asks readout not all true: ' + no.join(', ')) : ok(`the two-asks readout says true on all ${Object.keys(r).length} lines`);
+}
 const readout = (await db.query(sql.split('-- 4. Readout')[1].replace(/^[^\n]*\n/, ''))).rows[0];
 const off = Object.entries(readout).filter(([, v]) => v !== true).map(([k]) => k);
 off.length ? bad('readout not all true: ' + off.join(', ')) : ok(`its readout says true on all ${Object.keys(readout).length} lines`);
@@ -104,7 +113,9 @@ await works(B, ask('Hollow Knight: Silksong'), 'B asks for Silksong');
 await works(C, ask('hollow knight silksong'), 'C asks for Silksong too');
 const top = (await as(null, `select * from public.wanted_games(5)`)).rows;
 const order = top.map((r) => `${r.name_key}:${r.asks}`).join(', ');
-order === 'eldenring:3, hollowknightsilksong:2, hadesii:1' ? ok('most wanted, signed out, by count: ' + order) : bad('most wanted: ' + order);
+order === 'eldenring:3, hollowknightsilksong:2' ? ok('most wanted, signed out, by count: ' + order) : bad('most wanted: ' + order);
+!top.some((r) => r.name_key === 'hadesii') ? ok('a game only one player asked for is not listed (its name stays private)') : bad('Hades II listed with one ask');
+(await wanted('Hades II')) === 1 ? ok('...though its own count still answers "1 player wants Hades II"') : bad('wanted_count for Hades II: ' + await wanted('Hades II'));
 top.every((r) => !('asker_id' in r)) ? ok('it never says who asked') : bad('who asked leaks');
 (await as(null, `select * from public.wanted_games(1)`)).rows.length === 1 ? ok('it keeps to the number asked for') : bad('limit ignored');
 

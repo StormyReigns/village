@@ -24,11 +24,13 @@ test('the count in words', () => {
   assert.equal(wantWords(1, ' Hades  II'), '1 player wants Hades II');
 });
 
-test('most wanted: most asks first, at most five', () => {
+test('most wanted: two asks or more, most first, at most five', () => {
   const list = [
     { name: 'B', name_key: 'b', asks: 2 }, { name: 'A', name_key: 'a', asks: 2 }, { name: 'C', name_key: 'c', asks: 9 },
-    { name: 'D', name_key: 'd', asks: 1 }, { name: 'E', name_key: 'e', asks: 1 }, { name: 'F', name_key: 'f', asks: 1 },
+    { name: 'D', name_key: 'd', asks: 3 }, { name: 'E', name_key: 'e', asks: 5 }, { name: 'F', name_key: 'f', asks: 4 },
+    { name: 'Rude', name_key: 'rude', asks: 1 },
   ];
-  assert.deepEqual(wantedOrder(list).map((w) => w.name), ['C', 'A', 'B', 'D', 'E']);
-  assert.deepEqual(wantedOrder([]), []);
+  assert.deepEqual(wantedOrder(list).map((w) => w.name), ['C', 'E', 'F', 'D', 'A']);
+  assert.ok(!wantedOrder(list, 50).some((w) => w.name === 'Rude'), 'a name only one player asked for never shows');
+  assert.deepEqual(wantedOrder([{ name: 'Solo', name_key: 'solo', asks: 1 }]), []);
 });

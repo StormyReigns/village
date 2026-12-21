@@ -229,6 +229,11 @@ Since 2026-11-12:
   a new game's starter; runs twice). Reviewed by the hub checklist in the same chat; one open point for Matt: the names
   players type show in Most wanted, and there is no way yet for a moderator to hide one. **Run by Matt 2026-12-20** (checked
   live: row security on, closed to signed-out visitors, the key the database's own, the link trigger there).
+- **Most wanted needs two asks** (Matt, 2026-12-21; docs/home.md): 20261221100000_wanted_two_asks.sql replaces
+  `wanted_games` with the same function plus `having count(*) >= 2`, so a name only one player typed is never handed to
+  everyone. Nothing else changes (same grants, security definer, search_path; `wanted_count` returns no names). The page
+  already hides single asks, so it looks the same before and after. Tests: three more in `supabase/tests/asks-check.mjs`
+  (47 in all). Reviewed by the hub checklist in the same chat. **Waits on Matt's run.**
 - **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
   20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
   20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.

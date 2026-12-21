@@ -143,7 +143,7 @@ export function MostWanted() {
 
   const shown = wantedOrder(list ?? [], all ? 50 : 5);
   if (!shown.length) return null;
-  const more = !all && (list?.length ?? 0) > 5;
+  const more = !all && wantedOrder(list ?? [], 50).length > 5;
   return (
     <section className="mt-14" aria-labelledby="most-wanted">
       <h2 id="most-wanted" className="font-display text-2xl leading-tight sm:text-3xl">Most wanted</h2>

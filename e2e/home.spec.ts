@@ -223,11 +223,13 @@ test('most wanted is hidden with no asks', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Most wanted' })).toHaveCount(0);
 });
 
-test('most wanted lists the most asked for first, each with Start it', async ({ page }) => {
+test('most wanted lists the most asked for first, two asks or more, each with Start it', async ({ page }) => {
   await fakeAsks(page, [
     { name: 'Hades II', name_key: 'hadesii', asks: 2 },
     { name: 'Elden Ring', name_key: 'eldenring', asks: 7 },
     { name: 'Silksong', name_key: 'silksong', asks: 4 },
+    // One player alone: never listed (Matt, 2026-12-21), so a name only they typed stays off the page.
+    { name: 'Just Me', name_key: 'justme', asks: 1 },
   ]);
   await page.goto('/');
   const section = page.getByRole('region', { name: 'Most wanted' });
@@ -235,6 +237,7 @@ test('most wanted lists the most asked for first, each with Start it', async ({ 
   await expect(section.locator('[data-wanted]')).toHaveCount(3);
   expect(await section.locator('[data-asks]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-asks'))))).toEqual([7, 4, 2]);
   await expect(section.getByRole('link', { name: 'Start Elden Ring' })).toHaveAttribute('href', '/start?name=Elden%20Ring');
+  await expect(section.getByText('Just Me')).toHaveCount(0);
   await section.scrollIntoViewIfNeeded();
   await shoot(page, 'home-most-wanted');
 });
