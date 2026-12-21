@@ -19,7 +19,7 @@ interface Builder { display_name?: string | null; username?: string | null }
 export interface Credit { name: string; username?: string; /** Their profile id, where known: how their title is found. */ id?: string }
 
 /** One entry on the shelf. `fresh`: the Draft made it (new), rather than changed it (updated). */
-export interface BuiltItem { key: string; blockId: string; entryId: string; at: string; fresh: boolean; by: Credit }
+export interface BuiltItem { key: string; blockId: string; entryId: string; at: string; fresh: boolean; by: Credit; /** The published Draft. */ draft: string }
 
 const creditOf = (a: BuiltRow['author']): Credit => {
   const p = Array.isArray(a) ? a[0] : a;
@@ -50,7 +50,7 @@ export function shelfOf(rows: BuiltRow[], exists: (blockId: string, entryId: str
     const key = `${r.block_key}.${r.card.slug}`;
     if (seen.has(key) || !exists(r.block_key, r.card.slug)) continue;
     seen.add(key);
-    const item = { key, blockId: r.block_key, entryId: r.card.slug, at: r.decided_at!, fresh: r.base_revision_id == null, by: creditOf(r.author) };
+    const item = { key, blockId: r.block_key, entryId: r.card.slug, at: r.decided_at!, fresh: r.base_revision_id == null, by: creditOf(r.author), draft: r.id };
     const day = dayOf(item.at);
     const last = drops[drops.length - 1];
     if (last?.day === day) last.items.push(item); else drops.push({ day, items: [item] });

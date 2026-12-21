@@ -218,6 +218,17 @@ Since 2026-11-12:
   `drafts` added. Tests: `supabase/tests/own-drafts-check.mjs` (56 checks, as anon, a stranger, another player and the
   game's moderator; runs twice). Reviewed by the hub checklist in the same chat. **Run by Matt 2026-12-20** (checked
   live: the table and function are there and closed to signed-out visitors).
+- **Asking for a game** (Build 20, 2026-12-20; docs/home.md, "When search finds no game"): 20261221000000_game_asks.sql.
+  `game_asks` (name_key, asker, name, game_id, created_at; one row per player per name): the key is the name's letters and
+  digits (`game_name_key`, start_game's own rule), made by the database, as is the tidied name; RLS on, select and delete
+  only your own rows, insert only the `name` column, no update, nothing for anon; refused for a game already in Village
+  (any status but archived); dated by `a0_created_at_now`; 30 asks an hour (`count_write`, so taking back and asking
+  again counts). A trigger on `games` links a new game's asks to it (`game_id`), wrapped so starting a game never fails
+  (`raise warning`). `wanted_games(max)` and `wanted_count(name)`: security definer, read-only, counts and names only,
+  granted to anon by name for the front page. Tests: `supabase/tests/asks-check.mjs` (44 checks, as anon, a stranger and
+  a new game's starter; runs twice). Reviewed by the hub checklist in the same chat; one open point for Matt: the names
+  players type show in Most wanted, and there is no way yet for a moderator to hide one. **Run by Matt 2026-12-20** (checked
+  live: row security on, closed to signed-out visitors, the key the database's own, the link trigger there).
 - **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
   20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
   20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.

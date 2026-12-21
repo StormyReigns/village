@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gemPeeksOf, pageLinksOf, peeksOf, showcaseOf } from './home.ts';
+import { entryCount, gemLines, gemPeeksOf, pageLinksOf, peeksOf } from './home.ts';
 import type { Block, Entry, Page } from '../data/pages/types.ts';
 
 const entry = (id: string, more: Partial<Entry> = {}): Entry => ({ id, name: id[0].toUpperCase() + id.slice(1), sections: [], categories: {}, ...more });
@@ -34,21 +34,13 @@ test('Page links count only what a visitor sees', () => {
   assert.deepEqual(pageLinksOf(game, pages).map((p) => [p.id, p.count]), [['units', 2], ['items', 5], ['guides', 1]]);
 });
 
-test('a Block card shows its Page with the same count and link as the game card', () => {
-  const items = showcaseOf([{ game, pages }], none).find((c) => c.type === 'items')!;
-  const link = pageLinksOf(game, pages).find((p) => p.id === 'items')!;
-  assert.equal(items.count, link.count);
-  assert.equal(items.href, link.href);
-  assert.equal(items.where, 'items');
-});
-
-test('one card per kind of Block a game has; a Tier list shows what it ranks but no count of its own', () => {
-  const cards = showcaseOf([{ game, pages }], none);
-  assert.deepEqual(cards.map((c) => c.type), ['characters', 'items', 'guide', 'tierlist']);
-  const tiers = cards.find((c) => c.type === 'tierlist')!;
-  assert.equal(tiers.count, 0);
-  assert.deepEqual(tiers.pieces.map((p) => p.name), ['Bo', 'Ann']);
-  assert.equal(tiers.href, '/g/g/units/tiers');
+test('a gem says what it is and what is live in it', () => {
+  const g = { platform: 'Nintendo Switch 2', genre: 'Tactics RPG' };
+  assert.deepEqual(gemLines(g, { entries: 372, waiting: 3 }), ['Switch 2 · Tactics RPG', '372 entries · 3 updates waiting']);
+  assert.deepEqual(gemLines(g, { entries: 1, waiting: 1 }), ['Switch 2 · Tactics RPG', '1 entry · 1 update waiting']);
+  assert.deepEqual(gemLines({ platform: 'PlayStation 5', genre: 'Action RPG' }, { entries: 1200, waiting: 0 }), ['PlayStation 5 · Action RPG', '1,200 entries']);
+  assert.deepEqual(gemLines({ platform: 'PC', genre: '' }, { entries: 0, waiting: 2 }), ['PC', 'Being built · 2 updates waiting']);
+  assert.equal(entryCount(pages), 8);
 });
 
 test('a gem shows pictures from every Block, one Page at a time, and nothing but pictures', () => {

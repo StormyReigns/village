@@ -6,14 +6,16 @@ import { LogoMark, Wordmark } from '@/components/Logo';
 import { Piece } from '@/components/Piece';
 import { withCovers } from '@/lib/pictures';
 import { getApp } from '@/lib/app-data';
-import { recentBuilds, recentVideos } from '@/lib/home-data';
+import { recentBuilds, recentVideos, waitingCounts } from '@/lib/home-data';
 import { foundingSpots, villageBuilderCredit } from '@/lib/credits-data';
 import { BuiltByVillage } from '@/components/home/BuiltByVillage';
-import { gemPeeksOf, peekOf, shown, showcaseOf, type Peek } from '@/lib/home';
+import { entryCount, gemPeeksOf, peekOf, shown, type Peek } from '@/lib/home';
+import { changeLine, type ChangeLine } from '@/lib/change-line';
 import { shelfOf } from '@/lib/just-built';
 import { symbolFor } from '@/components/app/symbols';
 import { AllGames } from '@/components/home/AllGames';
-import { BlockShowcase, EveryKindOfGame, HelpBuild, JustBuiltSquare, SectionHead, WherePlayersAre } from '@/components/home/Square';
+import { HelpBuild, JustBuiltSquare, WherePlayersAre } from '@/components/home/Square';
+import { MostWanted } from '@/components/home/Asks';
 import { GameGem, StartGem } from '@/components/home/GameGem';
 import { LiveBanner } from '@/components/home/BannerParts';
 
@@ -70,8 +72,8 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month
 async function Square({ games }: { games: Game[] }) {
   const apps = await Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) })));
   const ids = games.map((g) => g.id);
-  const [builds, videos, builders, spots] = await Promise.all([
-    recentBuilds(ids), recentVideos(ids), villageBuilderCredit(ids), foundingSpots(ids),
+  const [builds, videos, builders, spots, waiting] = await Promise.all([
+    recentBuilds(ids), recentVideos(ids), villageBuilderCredit(ids), foundingSpots(ids), waitingCounts(ids),
   ]);
 
   // Every entry a visitor may see, as its piece: by its address (for Just built) and by its card (for videos).
@@ -85,40 +87,47 @@ async function Square({ games }: { games: Game[] }) {
 
   // Published Drafts from every game on one shelf: their Blocks are told apart by game.
   const drops = shelfOf(builds.map((r) => ({ ...r, block_key: `${r.game_id}.${r.block_key}` })), (b, e) => byKey.has(`${b}.${e}`), dayOf, 14);
+  // What each of them changed, in a line (Build 20), from the version it was written on and what went live.
+  const lines = new Map<string, ChangeLine>();
+  for (const r of builds) {
+    if (!r.after) continue;
+    const app = apps.find((a) => a.game.id === r.game_id);
+    const block = app?.pages.flatMap((pg) => pg.blocks).find((b) => b.id === r.block_key);
+    const line = block && changeLine(r.before, r.after, block, app!.game.symbols ?? []);
+    if (line) lines.set(r.id, line);
+  }
   const newest = drops[0]?.items[0];
   const credit = newest && byKey.get(newest.key) ? { ...byKey.get(newest.key)!, by: newest.by } : undefined;
 
-  const top = games.slice(0, 5);
+  // Four games and "Your game next?": one row on a computer (Build 20). More games are under All games.
+  const top = games.slice(0, 4);
   return (
     <>
       <main className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <section className="mt-10" aria-labelledby="games">
-          <SectionHead id="games" title="Pick your game"
-            action={<p className="text-sm text-muted">{games.length} {games.length === 1 ? 'game' : 'games'} so far, more on the way</p>}>
-            Each game gets its own app, made and checked by the players who know it best. Look anything up, or add what you know.
-          </SectionHead>
-          <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-10">
+        {/* Straight after the search: no heading or count in between (Build 20, Matt: that space was wasted). */}
+        <section className="mt-8 sm:mt-10" aria-labelledby="games">
+          <h2 id="games" className="sr-only">Games</h2>
+          <ul data-gems className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-5 lg:gap-x-6">
             {top.map((g) => {
               const pages = apps.find((a) => a.game.id === g.id)?.pages ?? [];
-              // A pool of its entries with pictures, for the gem to show at random.
-              return <li key={g.id}><GameGem game={g} peeks={gemPeeksOf(g, pages, symbolFor)} /></li>;
+              // A pool of its entries with pictures, for the gem to show at random; and what's live in it now.
+              return <li key={g.id}><GameGem game={g} peeks={gemPeeksOf(g, pages, symbolFor)} live={{ entries: entryCount(pages), waiting: waiting[g.id] ?? 0 }} /></li>;
             })}
             <li><StartGem /></li>
           </ul>
         </section>
-        {games.length >= 6 && <AllGames games={games} />}
+        {games.length > top.length && <AllGames games={games} />}
 
-        <JustBuiltSquare drops={drops} peeks={byKey} />
+        <MostWanted />
+        <JustBuiltSquare drops={drops} peeks={byKey} lines={lines} />
         {/* Who built it: this week's top builders and the Founding spots left, small (docs/rewards.md). */}
         <BuiltByVillage byGame={builders} spots={spots} />
-        <BlockShowcase cards={showcaseOf(apps, symbolFor)} />
       </main>
 
       <HelpBuild games={games} credit={credit} spots={spots} />
 
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <WherePlayersAre videos={videos} entries={byCard} />
-        <EveryKindOfGame games={games} />
       </div>
     </>
   );

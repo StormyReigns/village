@@ -5,6 +5,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/
 import { appTag } from './app-data';
 import { isVideoId, oembedUrl, toVideoInfo } from './videos';
 import type { BuiltRow } from './just-built';
+import type { EntryContent } from '@/data/pages/types';
 
 // What the village square reads beyond the apps themselves: the latest published Drafts (for
 // "Just built" and its credits) and the latest videos (for the creators' row). Cached like the
@@ -12,8 +13,9 @@ import type { BuiltRow } from './just-built';
 
 const db = () => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
 
-/** A published Draft and its game. */
-export type GameBuiltRow = BuiltRow & { game_id: string };
+/** A published Draft and its game, with the version it was written on and what went live (Just built says what
+ *  changed, Build 20). Either may be missing: a new entry has no base. */
+export type GameBuiltRow = BuiltRow & { game_id: string; before?: EntryContent; after?: EntryContent };
 
 /** The newest published Drafts across these games, with who wrote them. */
 export async function recentBuilds(gameIds: string[]): Promise<GameBuiltRow[]> {
@@ -26,7 +28,40 @@ export async function recentBuilds(gameIds: string[]): Promise<GameBuiltRow[]> {
     .in('game_id', gameIds).eq('status', 'stable').order('decided_at', { ascending: false }).limit(80);
   // The square still shows everything else if this can't be read.
   if (error) return [];
-  return (data ?? []) as unknown as GameBuiltRow[];
+  const rows = (data ?? []) as unknown as GameBuiltRow[];
+  // Their versions, for what changed: two queries for the whole shelf. Without them, rows keep their usual words.
+  const entryRows = rows.filter((r) => (r.action ?? 'edit') === 'edit' && r.card);
+  const baseIds = entryRows.map((r) => r.base_revision_id).filter((x): x is number => x != null);
+  const client = db();
+  const [after, before] = await Promise.all([
+    entryRows.length ? client.from('card_revisions').select('draft_id, content').in('draft_id', entryRows.map((r) => r.id)) : Promise.resolve({ data: [], error: null }),
+    baseIds.length ? client.from('card_revisions').select('id, content').in('id', baseIds) : Promise.resolve({ data: [], error: null }),
+  ]);
+  const afterOf = new Map(((after.error ? [] : after.data ?? []) as { draft_id: string; content: EntryContent }[]).map((r) => [r.draft_id, r.content]));
+  const beforeOf = new Map(((before.error ? [] : before.data ?? []) as { id: number; content: EntryContent }[]).map((r) => [r.id, r.content]));
+  return rows.map((r) => {
+    const a = afterOf.get(r.id), b = r.base_revision_id != null ? beforeOf.get(r.base_revision_id) : undefined;
+    return { ...r, ...(a ? { after: a } : {}), ...(b ? { before: b } : {}) };
+  });
+}
+
+/** Updates waiting for players to check, per game, for the gems (Build 20): one query for the whole page. */
+export async function waitingCounts(gameIds: string[]): Promise<Record<string, number>> {
+  'use cache';
+  for (const id of gameIds) cacheTag(appTag(id));
+  cacheLife('minutes');
+  const out: Record<string, number> = Object.fromEntries(gameIds.map((id) => [id, 0]));
+  if (!supabaseConfigured || !gameIds.length) return out;
+  const { data, error } = await db().from('drafts').select('game_id, batch_id')
+    .in('game_id', gameIds).in('status', ['checking', 'open']).limit(5000);
+  if (error) return out;
+  // A paste-in batch is one update, however many rows it holds.
+  const batches = new Set<string>();
+  for (const r of (data ?? []) as { game_id: string; batch_id: string | null }[]) {
+    if (r.batch_id) { if (batches.has(r.batch_id)) continue; batches.add(r.batch_id); }
+    out[r.game_id] = (out[r.game_id] ?? 0) + 1;
+  }
+  return out;
 }
 
 /** A video on an entry, with its creator as YouTube names them. */

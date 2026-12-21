@@ -2,11 +2,10 @@
 // picked here so it can be tested. Everything comes from the apps themselves, in the builders'
 // own order: nothing here names a game's places, people or terms.
 
-import type { Block, BlockType, Entry, Page } from '../data/pages/types.ts';
+import type { Block, Entry, Page } from '../data/pages/types.ts';
 import type { Game } from '../data/games.ts';
-import { BLOCK_TYPES } from './block-types.ts';
 import { initials } from './initials.ts';
-import { shadeHex, shadeTint } from './shades.ts';
+import { shadeHex } from './shades.ts';
 
 /** How an entry's piece looks: its picture, else its group symbol, else its initials, in its Page's color. */
 export interface PieceLook { image?: string; symbol?: string; initials: string; color: string }
@@ -16,12 +15,6 @@ export interface Peek extends PieceLook { key: string; name: string; href: strin
 
 /** A Page of a game's app, as a shortcut on the game's tile. */
 export interface PageLink { id: string; title: string; icon: string; color: string; count: number; href: string }
-
-/** One kind of Block, shown by the player's question it answers and a real Block of that kind. */
-export interface Showcase {
-  type: BlockType; name: string; question: string; icon: string;
-  game: string; where: string; count: number; color: string; tint: string; href: string; pieces: Peek[];
-}
 
 /** Gives an entry's group symbol, when its Block has one (src/components/app/symbols.ts). */
 export type SymbolOf = (entry: Entry, block: Block) => string | undefined;
@@ -93,45 +86,18 @@ export function pageLinksOf(game: Pick<Game, 'id' | 'shade'>, pages: Page[]): Pa
   }));
 }
 
-/** The Block whose entries a Tier list ranks or a Planner picks from, else the Block itself. */
-function sourceOf(pages: Page[], page: Page, block: Block): { page: Page; block: Block } {
-  const id = block.tierSetup?.ranks ?? block.planSetup?.roster;
-  if (!id) return { page, block };
-  for (const p of pages) for (const b of p.blocks) if (b.id === id) return { page: p, block: b };
-  return { page, block };
-}
+/** What a game's gem says live, under it (Build 20): its entries, and its updates waiting for players to check. */
+export interface GameLive { entries: number; waiting: number }
 
-/**
- * One real Block for each kind a Builder can add, in the Workshop's order: the fullest one
- * across the games (games in the order given, so ties go to the more popular). Kinds no game
- * has yet are left out.
- */
-export function showcaseOf(apps: { game: Pick<Game, 'id' | 'shortTitle' | 'shade'>; pages: Page[] }[], symbolOf: SymbolOf): Showcase[] {
-  const out: Showcase[] = [];
-  for (const kind of BLOCK_TYPES) {
-    let best: { game: Pick<Game, 'id' | 'shortTitle' | 'shade'>; pages: Page[]; page: Page; block: Block; count: number } | null = null;
-    for (const { game, pages } of apps) {
-      for (const page of pages) for (const block of page.blocks) {
-        if (block.type !== kind.type) continue;
-        const src = sourceOf(pages, page, block);
-        const count = shown(src.block).length;
-        if (!best || count > best.count) best = { game, pages, page, block, count };
-      }
-    }
-    if (!best) continue;
-    const { game, pages, page, block } = best;
-    const src = sourceOf(pages, page, block);
-    // A Tier list or Planner holds no entries of its own, so it names its Block and shows no count. Any other kind
-    // names its Page with the Page's count and opens the Page, exactly like the Page's link on the game's card.
-    const own = src.block === block;
-    out.push({
-      type: kind.type, name: kind.name, question: kind.question, icon: block.icon || kind.icon,
-      game: game.shortTitle, where: own || page.title === block.title ? page.title : `${page.title} · ${block.title}`,
-      count: own ? pageCount(page) : 0,
-      color: shadeHex(page.tint, game.shade), tint: shadeTint(page.tint, game.shade),
-      href: own ? `/g/${game.id}/${page.id}` : hrefOf(game.id, page, block),
-      pieces: picturesFirst(shown(src.block)).slice(0, 3).map((e) => peekOf(game, src.page, src.block, e, symbolOf)),
-    });
-  }
-  return out;
+/** A game's entries a visitor may see, across its app. */
+export const entryCount = (pages: Page[]) => pages.reduce((n, p) => n + pageCount(p), 0);
+
+/** The strip under a gem: what it's played on and its kind ("Switch 2 · Tactics RPG"), then what's live in it
+ *  ("372 entries · 3 updates waiting"). A platform drops its maker's name where the name alone says it. */
+export function gemLines(game: Pick<Game, 'platform' | 'genre'>, live: GameLive): [string, string] {
+  const platform = (game.platform ?? '').replace(/^Nintendo (?=Switch)/, '').trim();
+  const what = [platform, game.genre].filter(Boolean).join(' · ');
+  const n = (k: number, one: string, many: string) => `${k.toLocaleString('en-US')} ${k === 1 ? one : many}`;
+  const now = [live.entries ? n(live.entries, 'entry', 'entries') : 'Being built', live.waiting ? `${n(live.waiting, 'update', 'updates')} waiting` : ''].filter(Boolean).join(' · ');
+  return [what, now];
 }

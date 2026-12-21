@@ -1,7 +1,8 @@
 # The village square (the front page)
 
-**Status:** Redesigned 2026-12-11; header banner Build 19, 2026-12-20 · **Code:** `src/app/page.tsx`, `src/components/home/`
-(`Banner.tsx`, `BannerParts.tsx`, `BannerStage.tsx`, `BannerVideo.tsx`: the banner; `Square.tsx`: the sections;
+**Status:** Redesigned 2026-12-11; header banner Build 19 and games-first Build 20, 2026-12-20 · **Code:** `src/app/page.tsx`, `src/components/home/`
+(`Banner.tsx`, `BannerParts.tsx`, `BannerStage.tsx`, `BannerVideo.tsx`: the banner; `Asks.tsx`: "No app for … yet" and
+Most wanted; `Square.tsx`: the sections;
 `Continue.tsx` and `RememberGame.tsx`: "Back to …"; `AllGames.tsx`), `src/components/GameBrowser.tsx` (the search),
 `src/lib/home.ts` (what each section picks from the apps; tested in `home.test.ts`), `src/lib/home-data.ts` (the latest
 published Drafts and videos, cached), `src/lib/banner.ts` and `banner-data.ts` (the banner's cards; tested in
@@ -94,8 +95,18 @@ essay.
    Hover Boots and Iron Boots); longer ones match loosely as before. Under the box, one row: **Back to <game>** (yellow,
    the last game this device opened; `village:recent-games`, written by the game app's layout) and, while the box is
    empty, **Try** chips with the other games' names, each opening that game's app. The row keeps its height so nothing
-   jumps when "Back to" fills in.
-3. **Pick your game**: a **gem** per game (the five most popular), then **Your game next?** as an empty gem in the
+   jumps when "Back to" fills in, and **keeps to one line** (Build 20): a chip that would wrap is hidden, "Try" going with
+   its first game, so a narrow phone shows "Back to …" alone.
+   **When no game matches** (Build 20; anything of 2 characters or more): "**No app for “<what they typed>” yet**" above
+   whatever matched inside the games, with **Start it** (yellow: the start-a-game form, `/start?name=`, the name filled in)
+   and **Ask for it**. Asking adds the player's ask for that name (`game_asks`, 20261221000000_game_asks.sql: one per
+   player per name, the name matched by its letters and digits, so "elden ring" and "Elden-Ring!" are one game; 30 an
+   hour; a player adds and takes back only their own) and says "Asked. 4 players want Elden Ring.", with "Take it
+   back". Before asking, it says how many already did. Signed out, Ask for it opens the sign-in sheet, which comes back to
+   `/?q=<name>&ask=1`: the search filled in and the ask sent. A game already in Village can't be asked for.
+3. **The games**, straight after the search (Build 20, 2026-12-20: "Pick your game", its paragraph and "N games so far"
+   were wasted space; the section keeps a hidden heading for screen readers): a **gem** per game (the four most popular),
+   then **Your game next?** as an empty gem in the
    split outline ("not built yet"), its name in the middle like the others. Gems replaced the cards on 2026-12-13 (Matt; mockup: the "Game gems" canvas,
    https://claude.ai/artifact/7TwG9MAHm6zywA95iGgs2N). `GameGem` (`src/components/home/GameGem.tsx`, styles under
    "Game gems" in globals.css): an **emerald cut** in the game's color (its hue in its shade; Matt, 2026-12-14): a
@@ -118,34 +129,40 @@ essay.
    picture's ghost moves on its own, a little ahead); gems off screen pause; with reduced motion one picture stands
    still. The stone is 80% of its column, centered, and rests on its **stand** (Matt, 2026-12-15): a white label
    edged in the gem's color, starting under the stone's lower part so its shadow and glow fall on it, which ties the
-   details to their gem without boxing the stone in. On the stand, in ink: the full name and what the Start form asked
-   (**Played on, Kind, Out, Look**; on a phone each fact's name sits above it). "Your game next?" stands on one in the
-   split outline. The stand's fill stays white and the names ink on purpose, so neighboring gems' colors (Fortune's
+   details to their gem without boxing the stone in. Since Build 20 the stand is a **slim strip** of two lines: what it's
+   played on and its kind ("Switch 2 · Tactics RPG"; "Nintendo" dropped before Switch), then what's live in it ("517
+   entries · 3 updates waiting": entries a visitor sees, `entryCount`, and waiting updates from one query for the whole
+   page, `waitingCounts` in home-data.ts, a paste-in batch counting once; `gemLines` in home.ts, tested). "Out" and
+   "Look" are gone (Matt: Look doesn't matter to players); the full name is read out with the tile. "Your game next?"
+   stands on one in the split outline ("Its Workshop opens right away" and Start a game). The stand's fill stays white and the names ink on purpose, so neighboring gems' colors (Fortune's
    Weave's red beside Ocarina of Time's green) don't add up to a festive look. The whole tile opens the app; the Workshop is reached from the
-   app and from "Know a game? Help build its app" below. Two to a row on a phone, four on a computer. Six games or more
-   add **All games** (A–Z or genre) under the grid. A game's cover picture (`GamePicture`) still shows in the search
+   app and from "Know a game? Help build its app" below. Two to a row on a phone (as before), three on a tablet, and
+   **five on a computer** with the stone capped at 168 px (Build 20: they were oversized there); hover still lifts, tilts
+   and shines it with a mouse, never under reduced motion. More than four games add **All games** (A–Z or genre) under
+   the grid. A game's cover picture (`GamePicture`) still shows in the search
    results and All games.
-4. **Just built**: the newest entries to reach every app, by day, each with "by <name>" linking to their profile. Hidden
-   until something is published.
+4. **Most wanted** (Build 20): the games players asked for most (`wanted_games`, counts only, never who), each with how
+   many and **Start it** (the same form, the name filled in). Five, then **See all**. Read in the browser after the page
+   shows, and again after an ask; hidden while there are none. A game that gets started takes its asks with it (linked
+   by a trigger on `games`) and leaves the list.
+5. **Just built**: the newest changes to reach every app, by day, **one row each saying what changed** (Build 20,
+   `changeLine` in `src/lib/change-line.ts`, tested, from Build 14's change keys and the version each Draft was written
+   on): "Anna: HP growth 45 to 50, by <builder>"; several stats of one chart are one row ("3 stat growths"), several
+   fields "Picture, Growths and 1 more"; a new picture shows as the row's piece, added symbols show small. A tag or key
+   fact shows its words when short and not a spoiler; anything longer only says it was added or updated. New entries, and
+   rows whose versions can't be read, keep the old words ("new in the app", "updated"). Hidden until something is
+   published.
    Then **Market Day thanks** (docs/rewards.md, 2026-12-12): the builders of the last Market Day across every game, with
    their changes, games and Founding Builder numbers, linking to their profiles. Hidden until the weekly job has kept a
    week, and when the newest is over three weeks old.
-5. **Answers, not wiki pages**: one card per kind of Block (the Workshop's list in `src/lib/block-types.ts`), headed by
-   the player's question it answers, with the fullest real Block of that kind and its first pieces. It names that
-   Block's Page with the Page's count and opens the Page, exactly like the Page's link on the game card (`pageCount`,
-   one count for both: Fortune's Weave Items once read 372 on its card, the Items and Weapons Blocks together, and 224
-   here, the Items Block alone). Tier lists and Planners hold no entries, so they name their Block and show no count.
-   Two to a row on a phone, four on a computer. Kinds no game has yet are left out.
-6. **Know a game? Help build its app.** (on ink): three steps whose pieces fill in (outline, outline, solid), a yellow
+6. **Built by the village** (docs/rewards.md), then **Know a game? Help build its app.** (on ink): three steps whose pieces fill in (outline, outline, solid), a yellow
    button into each game's Workshop, How it works, and **Credit where it's due**: your name on what you build (with the
    newest real one), **Founding Builder, numbered #1 to #100** with the numbers left (the recruiting line; hidden until
    the rewards SQL is run), the title ladder from `src/lib/ranks.ts`, a badge per game.
 7. **Goes where players already are**: the newest videos on entries with the creator's name across the top (from
    YouTube, never from whoever added it; "Videos from N creators so far"), each opening the entry it's on; and three
    lines on Discord (Share cards, posts when an app gets better, servers listed on a game's app).
-8. **Every kind of game, each in its own look**: a tiny Block in each genre shade (`src/lib/shades.ts`) with the games
-   using it, then "Your game isn't here yet? Start it".
-9. **Footer**: the logo, "Made by players, for players", CC BY-SA, the fan-project line.
+8. **Footer**: the logo, "Made by players, for players", CC BY-SA, the fan-project line.
 
 ## Rules
 

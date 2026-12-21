@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { Plus, Search, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Search, X } from 'lucide-react';
 import type { Game } from '@/data/games';
 import { initials } from './app/entries';
 import { rank } from '@/lib/search';
 import { isShort, matchGames, nameStartsWith } from '@/lib/game-search';
 import { Continue, useLastGame } from './home/Continue';
 import { GamePicture } from './home/GamePicture';
+import { NoGameYet } from './home/Asks';
 
 /** Something inside a game's app that the home search can find ("goliath" → Fortune's Weave › Goliath). */
 export interface EntryHit { key: string; game: string; name: string; where: string; href: string; text: string }
@@ -27,6 +28,19 @@ const gameText = (g: Game) => ({ name: `${g.title} ${g.shortTitle} ${(g.aliases 
 export function GameBrowser({ games, entries = [], banner = false }: { games: Game[]; entries?: EntryHit[]; banner?: boolean }) {
   const [q, setQ] = useState('');
   const [going, setGoing] = useState<string | null>(null);
+  // Back from signing in to ask for a game (?q=<name>&ask=1, Build 20): the search filled in, and the ask sent.
+  const [autoAsk, setAutoAsk] = useState(false);
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const back = p.get('q');
+    if (!back) return;
+    setQ(back.slice(0, 80)); // eslint-disable-line react-hooks/set-state-in-effect -- read from the address once, after the page shows
+    setAutoAsk(p.get('ask') === '1');
+    const url = new URL(window.location.href);
+    url.searchParams.delete('q');
+    url.searchParams.delete('ask');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
   const short = isShort(q);
   const found = useMemo(() => {
     if (!q.trim()) return [];
@@ -42,6 +56,24 @@ export function GameBrowser({ games, entries = [], banner = false }: { games: Ga
   const last = useLastGame(shortGames);
   // The games to try: the most popular, leaving out the one "Back to" already offers.
   const tries = games.filter((g) => g.id !== last?.id).slice(0, banner ? 3 : 4);
+
+  // The chips under the banner's search keep to one line (Build 20): any that would wrap are hidden, "Try" going with
+  // its first game, so a narrow phone shows "Back to …" alone rather than a second line.
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!banner || !el) return;
+    const fit = () => {
+      const kids = [...el.children] as HTMLElement[];
+      kids.forEach((k) => { k.style.display = ''; });
+      const top = kids[0]?.offsetTop ?? 0;
+      kids.forEach((k) => { if (k.offsetTop > top + 2) k.style.display = 'none'; });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [banner, last, q, tries.length]);
 
   const box = (
     <>
@@ -81,6 +113,8 @@ export function GameBrowser({ games, entries = [], banner = false }: { games: Ga
     <section aria-live="polite"
       className={banner ? 'pop absolute inset-x-0 top-full z-(--z-pop) mt-2 max-h-[70vh] overflow-y-auto rounded-3xl bg-card p-4 text-ink sm:p-5' : 'mt-6'}>
       <h2 className="font-display text-2xl">Results</h2>
+      {/* No game by that name (Build 20): start it, or ask for it. What's inside the other games still shows below. */}
+      {!found.length && q.trim().length >= 2 && <div className="mt-4"><NoGameYet name={q} autoAsk={autoAsk} /></div>}
       {found.length > 0 && (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {found.map((g) => (
@@ -117,13 +151,8 @@ export function GameBrowser({ games, entries = [], banner = false }: { games: Ga
           </ul>
         </>
       )}
-      {!found.length && !inside.length && (
-        <div className="surface mt-4 grid justify-items-center gap-3 rounded-2xl p-6 text-center text-muted">
-          <p>Nothing matches “{q.trim()}”. Try a game&apos;s name, or a name you saw in the game.</p>
-          <Link href={`/start?name=${encodeURIComponent(q.trim())}`} className="flex w-fit items-center gap-1.5 rounded-full bg-card px-4 py-2 font-bold text-ink ring-1 ring-line hover:ring-ink">
-            <Plus size={15} aria-hidden="true" /> Not here? Start {q.trim()}
-          </Link>
-        </div>
+      {!found.length && !inside.length && q.trim().length < 2 && (
+        <p className="mt-4 text-muted">Keep typing: a game&apos;s name, or a name you saw in the game.</p>
       )}
     </section>
   ) : null;
@@ -135,7 +164,7 @@ export function GameBrowser({ games, entries = [], banner = false }: { games: Ga
           {box}
         </label>
         {/* One line of chips, kept at its height so nothing jumps when "Back to …" fills in. */}
-        <div className="mt-2.5 flex h-9 flex-wrap items-center gap-2 overflow-hidden text-sm">{chips}</div>
+        <div ref={row} data-chips className="mt-2.5 flex h-9 flex-wrap items-center gap-2 overflow-hidden text-sm">{chips}</div>
         {results}
       </div>
     );

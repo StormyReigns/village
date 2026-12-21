@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { watch, shoot } from './helpers';
+import { watch, shoot, fakeSignIn, json, supabaseUrl } from './helpers';
 
 // The front page's banner (Build 19, docs/home.md): find your game on the left, a ghost becoming an entry on the
 // right (a strip under the search on a phone). Which cards it picks (the 24-hour window, the cap, no spoilers, the
@@ -99,4 +99,154 @@ test('the video slot shows its placeholder', async ({ page }) => {
   await expect(slot).toBeVisible();
   await expect(slot).toContainText('What Village does');
   await expect(slot).toContainText('Coming soon');
+});
+
+// ------------------------------------------------------------------------------------------------- below the header
+// Build 20 (docs/home.md): games straight after the search, a slim live strip under each gem, "No app for … yet" with
+// Start it and Ask for it, Most wanted, and Just built saying what changed. Asks are stood in for here (the rules
+// themselves are checked in supabase/tests/asks-check.mjs); how each change is worded, stats and grouped rows
+// included, is in src/lib/change-line.test.ts.
+
+/** Stands in for the asks: the player's own rows, and the counts, kept across reloads. */
+async function fakeAsks(page: Page, wanted: { name: string; name_key: string; asks: number }[] = []) {
+  const base = supabaseUrl();
+  const mine: { name_key: string; name: string }[] = [];
+  const posts: string[] = [];
+  await page.route(`${base}/rest/v1/game_asks*`, async (route) => {
+    const req = route.request();
+    if (req.method() === 'POST') {
+      const body = req.postDataJSON() as { name: string };
+      const key = body.name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      posts.push(key);
+      if (mine.some((m) => m.name_key === key)) return json(route, { code: '23505', message: 'duplicate key value' }, 409);
+      mine.push({ name_key: key, name: body.name });
+      return route.fulfill({ status: 201 });
+    }
+    if (req.method() === 'DELETE') { mine.length = 0; return route.fulfill({ status: 204 }); }
+    const key = /name_key=eq\.([^&]+)/.exec(req.url())?.[1];
+    const rows = mine.filter((m) => !key || m.name_key === decodeURIComponent(key));
+    return req.headers().accept?.includes('vnd.pgrst.object')
+      ? (rows[0] ? json(route, rows[0]) : json(route, { code: 'PGRST116', message: 'no rows' }, 406))
+      : json(route, rows);
+  });
+  await page.route(`${base}/rest/v1/rpc/wanted_count*`, (route) => json(route, mine.length));
+  await page.route(`${base}/rest/v1/rpc/wanted_games*`, (route) => json(route, wanted));
+  return { posts };
+}
+
+const banner = (page: Page) => page.locator('header.home-banner');
+const searchBox = (page: Page) => banner(page).getByRole('textbox', { name: 'Search games and everything in them' });
+/** Types until the page has started up (typing before that is lost). */
+async function search(page: Page, words: string) {
+  await expect(async () => {
+    await searchBox(page).fill(words);
+    await expect(page.locator('[data-no-game]')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+}
+
+test('the games come straight after the search, with a slim live strip', async ({ page }) => {
+  const errors = watch(page);
+  // A returning player: "Back to" fills in beside the Try chips.
+  await page.addInitScript(() => localStorage.setItem('village:recent-games', JSON.stringify(['fortunes-weave'])));
+  await page.goto('/');
+  const gems = page.locator('[data-gems]');
+  await expect(gems).toBeVisible();
+  const head = (await banner(page).boundingBox())!;
+  const top = (await gems.boundingBox())!;
+  expect(top.y - (head.y + head.height), 'space between the header and the gems').toBeLessThanOrEqual(48);
+  // The removed headings and sections are gone.
+  for (const gone of ['Pick your game', 'Answers, not wiki pages', 'Every kind of game, each in its own look']) {
+    await expect(page.getByRole('heading', { name: gone })).toHaveCount(0);
+  }
+  await expect(page.getByText(/games so far, more on the way/)).toHaveCount(0);
+  // The strip: what it's played on and its kind, then its live count. No "Out" or "Look".
+  await expect(page.locator('[data-gem-live]').first()).toHaveText(/^\d[\d,]* entr(y|ies)( · \d[\d,]* updates? waiting)?$|^Being built/);
+  await expect(page.locator('.gem-strip').first()).not.toContainText('Look');
+  // The chips under the search keep to one line: "Back to …", then whatever fits.
+  await expect(page.getByRole('link', { name: /Back to Fortune's Weave/ })).toBeVisible();
+  const tops = await page.locator('[data-chips] > *').evaluateAll((els) =>
+    els.filter((e) => getComputedStyle(e).display !== 'none').map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size, 'chips on one line').toBe(1);
+  // Five to a row on a computer ("Your game next?" included).
+  if (test.info().project.name === 'desktop') {
+    const columns = await gems.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    expect(columns).toBe(5);
+  }
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await shoot(page, 'home-games');
+  expect(errors, 'console errors on the home page').toEqual([]);
+});
+
+test('a search with no game offers Start it and Ask for it', async ({ page }) => {
+  await fakeAsks(page);
+  await page.goto('/');
+  await search(page, 'Elden Ring');
+  const box = page.locator('[data-no-game]');
+  await expect(box).toContainText('No app for “Elden Ring” yet');
+  await expect(box.getByRole('link', { name: 'Start it' })).toHaveAttribute('href', '/start?name=Elden%20Ring');
+  await expect(box.getByRole('button', { name: 'Ask for it' })).toBeVisible();
+  await shoot(page, 'home-no-game');
+});
+
+test('signed out, Ask for it opens the sign-in sheet', async ({ page }) => {
+  await fakeAsks(page);
+  await page.goto('/');
+  await search(page, 'Elden Ring');
+  await page.locator('[data-no-game]').getByRole('button', { name: 'Ask for it' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toContainText('Sign in to ask for Elden Ring');
+});
+
+test('asking counts once and survives a reload', async ({ page }) => {
+  await fakeSignIn(page);
+  const asks = await fakeAsks(page);
+  await page.goto('/');
+  await search(page, 'Elden Ring');
+  const box = page.locator('[data-no-game]');
+  await box.getByRole('button', { name: 'Ask for it' }).click();
+  await expect(box.locator('[data-ask-note]')).toHaveText('Asked. 1 player wants Elden Ring.');
+  await expect(box.getByRole('button', { name: 'Ask for it' })).toHaveCount(0);
+  expect(asks.posts).toEqual(['eldenring']);
+  // Reload, and ask about it in other letters: the same game, already asked.
+  await page.reload();
+  await search(page, 'elden-ring');
+  await expect(box.locator('[data-ask-note]')).toHaveText('Asked. 1 player wants elden-ring.');
+  await expect(box.getByText('Asked', { exact: true })).toBeVisible();
+  expect(asks.posts).toEqual(['eldenring']);
+});
+
+test('most wanted is hidden with no asks', async ({ page }) => {
+  await fakeAsks(page, []);
+  await page.goto('/');
+  await expect(page.locator('[data-gems]')).toBeVisible();
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await expect(page.getByRole('heading', { name: 'Most wanted' })).toHaveCount(0);
+});
+
+test('most wanted lists the most asked for first, each with Start it', async ({ page }) => {
+  await fakeAsks(page, [
+    { name: 'Hades II', name_key: 'hadesii', asks: 2 },
+    { name: 'Elden Ring', name_key: 'eldenring', asks: 7 },
+    { name: 'Silksong', name_key: 'silksong', asks: 4 },
+  ]);
+  await page.goto('/');
+  const section = page.getByRole('region', { name: 'Most wanted' });
+  await expect(section).toBeVisible();
+  await expect(section.locator('[data-wanted]')).toHaveCount(3);
+  expect(await section.locator('[data-asks]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-asks'))))).toEqual([7, 4, 2]);
+  await expect(section.getByRole('link', { name: 'Start Elden Ring' })).toHaveAttribute('href', '/start?name=Elden%20Ring');
+  await section.scrollIntoViewIfNeeded();
+  await shoot(page, 'home-most-wanted');
+});
+
+test('Just built says what changed', async ({ page }) => {
+  await page.goto('/');
+  const rows = page.locator('[data-built-row]');
+  await expect(rows.first()).toBeVisible();
+  // Rows from published fixes name the change ("Pin placed", "Symbols updated"); none says only "updated" when its
+  // versions were found.
+  await expect(page.locator('[data-built-row] [data-change]').first()).toBeVisible();
+  await expect(rows.first()).toContainText(', by ');
+  await page.getByRole('heading', { name: 'Just built' }).scrollIntoViewIfNeeded();
+  await shoot(page, 'home-just-built');
 });

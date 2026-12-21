@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
-import { ArrowRight, Award, Hammer, MessageCircle, Plus, Share2, Megaphone, Play, BadgeCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Award, Hammer, MessageCircle, Share2, Megaphone, Play, BadgeCheck, Sparkles } from 'lucide-react';
 import type { Game } from '@/data/games';
-import type { Shade } from '@/lib/shades';
-import { shadeHex, shadeRadius, shadeTint } from '@/lib/shades';
-import type { Peek, PieceLook, Showcase } from '@/lib/home';
+import type { Peek, PieceLook } from '@/lib/home';
+import type { ChangeLine } from '@/lib/change-line';
+import type { GameSymbol } from '@/lib/symbol-library';
 import type { Drop } from '@/lib/just-built';
 import type { CreditedVideo } from '@/lib/home-data';
 import { thumbUrl } from '@/lib/videos';
@@ -57,81 +57,60 @@ function By({ name, username }: { name: string; username?: string }) {
 }
 
 /**
- * "Just built", across every game: the newest entries to reach the apps, as their pieces, each
- * with its builder's name. Signs of life for a visitor, and credit where everyone can see it.
+ * "Just built", across every game: the newest entries to reach the apps, one row each, saying what changed (Build 20,
+ * src/lib/change-line.ts): "Anna: HP growth 45 to 50, by <builder>". Several fields from one publish are one row; a new
+ * picture shows small; a row with nothing more to say keeps the old words ("new" or "updated"). Grouped by day.
  */
-export function JustBuiltSquare({ drops, peeks }: { drops: Drop[]; peeks: Map<string, { peek: Peek; game: string }> }) {
+export function JustBuiltSquare({ drops, peeks, lines }: {
+  drops: Drop[];
+  peeks: Map<string, { peek: Peek; game: string }>;
+  /** What each published Draft changed, by its id. */
+  lines: Map<string, ChangeLine>;
+}) {
   if (!drops.length) return null;
   return (
     <section className="mt-14" aria-labelledby="just-built">
-      <SectionHead id="just-built" title="Just built">The newest entries to reach the apps, each with the name of the player who built it.</SectionHead>
-      <div className="surface mt-5 rounded-3xl px-1 py-4 sm:px-2">
-        <ScrollRow label="Just built" className="swipe flex items-start gap-1 px-3 pb-2">
-          {drops.map((d, i) => (
-            <Fragment key={d.day}>
-              {/* A thin marker between days, with the day on it. */}
-              <div className={'flex shrink-0 flex-col items-center self-stretch ' + (i ? 'px-2' : 'pr-2')}>
-                <span className="whitespace-nowrap rounded-full bg-card-2 px-2 py-0.5 text-xs font-bold text-muted">{d.day}</span>
-                <span className="mt-1 w-px flex-1 bg-line" aria-hidden="true" />
-              </div>
+      <SectionHead id="just-built" title="Just built">The newest changes to reach the apps, each with the name of the player who built it.</SectionHead>
+      <div className="mt-5 grid gap-6">
+        {drops.map((d) => (
+          <div key={d.day}>
+            <h3 className="text-xs font-bold uppercase tracking-wide text-muted">{d.day}</h3>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
               {d.items.map((it) => {
                 const found = peeks.get(it.key);
                 if (!found) return null;
+                const line = lines.get(it.draft);
+                const look = line?.image ? { ...found.peek, image: line.image } : found.peek;
                 return (
-                  <figure key={it.key} className="w-[112px] shrink-0 text-center">
-                    <Link href={found.peek.href} className="group flex flex-col items-center">
-                      <span className="transition-transform group-hover:-translate-y-0.5"><PeekPiece look={found.peek} size={60} /></span>
-                      <span className="mt-1.5 line-clamp-2 text-sm font-bold leading-tight">{found.peek.name}</span>
+                  <li key={it.key} data-built-row className="surface flex items-center gap-3 rounded-2xl p-2.5 pr-3">
+                    <Link href={found.peek.href} className="shrink-0 transition-transform hover:-translate-y-0.5" aria-label={`Open ${found.peek.name}`}>
+                      <PeekPiece look={look} size={44} />
                     </Link>
-                    <figcaption className="mt-0.5 text-xs leading-snug text-muted">
-                      <span className="block truncate">{found.game}</span>
-                      <span className="block truncate">by <By {...it.by} /></span>
-                    </figcaption>
-                  </figure>
+                    <p className="min-w-0 flex-1 text-sm leading-snug">
+                      <Link href={found.peek.href} className="font-bold text-ink hover:underline">{found.peek.name}</Link>
+                      {line
+                        ? <>: <span data-change>{line.text}</span>{line.symbols?.length ? <span className="ml-1 inline-flex translate-y-0.5 gap-0.5" aria-hidden="true">{line.symbols.map((sy) => <SymbolDot key={sy.id} s={sy} />)}</span> : null}</>
+                        : <span className="text-muted">{it.fresh ? ', new in the app' : ' updated'}</span>}
+                      <span className="text-muted">, by </span><By {...it.by} />
+                      <span className="block truncate text-xs text-muted">{found.game}</span>
+                    </p>
+                  </li>
                 );
               })}
-            </Fragment>
-          ))}
-        </ScrollRow>
+            </ul>
+          </div>
+        ))}
       </div>
     </section>
   );
 }
 
-// ------------------------------------------------------------------------------ what an app is
-
-/** Every kind of Block, by the player's question it answers, each with a real one to open. */
-export function BlockShowcase({ cards }: { cards: Showcase[] }) {
-  if (!cards.length) return null;
+/** A symbol it added, small: its glyph in white on its hue (like SymbolBadge, without a tip). */
+function SymbolDot({ s }: { s: GameSymbol }) {
   return (
-    <section className="mt-14" aria-labelledby="showcase">
-      <SectionHead id="showcase" title="Answers, not wiki pages">
-        Every app is made of Blocks. Each one answers a question players ask, and players fill it in for their game.
-      </SectionHead>
-      <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {cards.map((c) => (
-          <li key={c.type}>
-            <Link href={c.href} className="surface lift flex h-full flex-col overflow-hidden rounded-2xl">
-              {/* A slice of the real Block: its Page's tint behind its first pieces. */}
-              <span className="flex items-center gap-2.5 px-3 py-3.5 sm:gap-3 sm:px-4" style={{ background: c.tint }} aria-hidden="true">
-                {c.pieces.length
-                  ? c.pieces.map((p) => <PeekPiece key={p.key} look={p} size={40} />)
-                  : <Piece size={40} color={c.color}><BlockIcon name={c.icon} size={14} strokeWidth={2.4} /></Piece>}
-              </span>
-              <span className="flex flex-1 flex-col p-3 sm:p-4">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide" style={{ color: c.color }}>
-                  <BlockIcon name={c.icon} size={13} strokeWidth={2.6} /> {c.name}
-                </span>
-                <span className="mt-1.5 font-display text-base leading-snug sm:text-lg">{c.question}</span>
-                <span className="mt-auto pt-3 text-xs text-muted">
-                  {c.game} · {c.where}{c.count > 0 && <> · <span className="font-bold text-ink">{c.count}</span></>}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <span className="inline-grid size-4 place-items-center rounded-[28%] text-white" style={{ background: `var(--${s.color})` }}>
+      <BlockIcon name={s.glyph} size={10} strokeWidth={2.6} />
+    </span>
   );
 }
 
@@ -313,59 +292,6 @@ export function WherePlayersAre({ videos, entries }: { videos: CreditedVideo[]; 
           </ul>
         </div>
       </div>
-    </section>
-  );
-}
-
-// -------------------------------------------------------------------------- every kind of game
-
-const LOOKS: { shade: Shade; name: string; note: string }[] = [
-  { shade: 'fantasy', name: 'Fantasy', note: 'RPGs and adventures' },
-  { shade: 'cozy', name: 'Cozy', note: 'Farming and life sims' },
-  { shade: 'openworld', name: 'Open world', note: 'Big maps to explore' },
-  { shade: 'shooter', name: 'Shooter', note: 'Shooters and tactics' },
-  { shade: 'standard', name: 'Standard', note: 'Everything else' },
-];
-
-/** The same four Page colors in each look, so the shift is easy to see. */
-const SWATCH = ['berry', 'sun', 'teal', 'plum'] as const;
-
-/**
- * Where Village is going: every kind of game, each app in its own look. One small Block per genre
- * shade, in that shade's colors and corners, with the games already using it.
- */
-export function EveryKindOfGame({ games }: { games: Game[] }) {
-  return (
-    <section className="mt-16" aria-labelledby="every-game">
-      <SectionHead id="every-game" title="Every kind of game, each in its own look">
-        Village starts with fantasy and adventure. Every app gets the same Page colors, and its genre gives them its own shade.
-      </SectionHead>
-      <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {LOOKS.map((l) => {
-          const using = games.filter((g) => (g.shade ?? 'standard') === l.shade);
-          const radius = shadeRadius(l.shade);
-          return (
-            <li key={l.shade} className="flex flex-col overflow-hidden rounded-2xl ring-1 ring-line" style={{ background: shadeTint('sky', l.shade) }}>
-              {/* A tiny Block in this look: a white panel with its corners, holding pieces in its colors. */}
-              <div className="p-3">
-                <div className="flex justify-between gap-1.5 bg-card p-2.5 shadow-sm" style={{ borderRadius: radius }} aria-hidden="true">
-                  {SWATCH.map((t) => <Piece key={t} size={26} color={shadeHex(t, l.shade)} />)}
-                </div>
-              </div>
-              <div className="mt-auto bg-card px-3 py-2.5">
-                <span className="block font-bold leading-tight">{l.name}</span>
-                <span className="block text-xs text-muted">{using.length ? using.map((g) => g.shortTitle).join(', ') : l.note}</span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-muted">
-        Your game isn&apos;t here yet?
-        <Link href="/start" className="btn-quiet inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold text-ink">
-          <Plus size={15} aria-hidden="true" /> Start it
-        </Link>
-      </p>
     </section>
   );
 }

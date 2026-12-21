@@ -784,6 +784,12 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 @media (max-width: 639px) { .gem-label { padding: calc(15% + 10px) 12px 12px; border-radius: 16px; } }
 /* Not built yet: the stand in the split outline too, an ink edge with violet and pink copies. */
 .gem-label-new { border-color: var(--ink); box-shadow: -2px 1px 0 #8b3dff, 2px -1px 0 #ff2bd6; }
+/* Slim since Build 20 (2026-12-20): two short lines, the stone still resting on the strip's top edge. */
+.gem-strip { gap: 2px; padding: calc(15% + 8px) 12px 10px; font-size: 13px; line-height: 1.35; }
+.gem-label-new.gem-strip { gap: 6px; }
+@media (max-width: 639px) { .gem-strip { padding: calc(15% + 8px) 10px 10px; border-radius: 16px; } }
+/* On a computer five tiles fit a row and the stone is capped, so it stays a jewel, not a poster. */
+@media (min-width: 64rem) { .gem { max-width: 168px; } }
 .gem-glow, .gem-contact { position: absolute; left: 50%; pointer-events: none; transform: translateX(-50%); }
 .gem-glow {
   top: 62%; width: 118%; height: 44%;

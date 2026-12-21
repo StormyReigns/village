@@ -6,7 +6,7 @@ import { Plus } from 'lucide-react';
 import type { Game } from '@/data/games';
 import type { Peek } from '@/lib/home';
 import { shadeHex } from '@/lib/shades';
-import { lookOf } from '@/lib/game-looks';
+import { gemLines, type GameLive } from '@/lib/home';
 import { Piece } from '@/components/Piece';
 
 // A game on the front page, as a gem (docs/home.md, "Pick your game"; Matt, 2026-12-13, emerald cut 2026-12-14). An
@@ -97,13 +97,6 @@ const TILT = 9;
 /** A piece's height over its width (the piece's outline). */
 const ASPECT = 1610 / 1772;
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "2026-09-17" → "Sep 17, 2026", read straight from the date so it's the same on the server and every device. */
-function dayOf(iso: string) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return y && m && d ? `${MONTHS[m - 1]} ${d}, ${y}` : iso;
-}
-
 /** One picture's turn: which, where its middle comes to rest (percent of the table), how wide and how tilted. */
 interface Slot { peek: number; x: number; y: number; w: number; tilt: number }
 
@@ -151,7 +144,7 @@ function Rising({ peek, slot, delay, onTurn }: { peek: Peek; slot: Slot; delay: 
     </span>
   );
 }
-export function GameGem({ game, peeks }: { game: Game; peeks: Peek[] }) {
+export function GameGem({ game, peeks, live }: { game: Game; peeks: Peek[]; live: GameLive }) {
   const [slots, setSlots] = useState<Slot[]>(() => START.map((s, k) => ({ ...s, peek: k % Math.max(1, peeks.length) })));
   const reroll = (k: number) => setSlots((cur) => cur.map((s, j) => j !== k ? s : {
     peek: pick(peeks.length, cur.map((o) => o.peek)),
@@ -169,17 +162,11 @@ export function GameGem({ game, peeks }: { game: Game; peeks: Peek[] }) {
     return () => io.disconnect();
   }, []);
 
-  const facts: [string, string][] = [
-    ['Played on', game.platform],
-    ['Kind', game.genre],
-    ['Out', dayOf(game.releaseDate)],
-    ['Look', lookOf(game.shade).label],
-  ];
-  const full = game.title !== game.shortTitle;
+  const [what, now] = gemLines(game, live);
   const phase = phaseOf(game.id);
 
   return (
-    <Link href={`/g/${game.id}`} className="gem-tile flex h-full flex-col text-ink" style={{ '--gem': shadeHex(game.hue, game.shade) } as CSSProperties}>
+    <Link href={`/g/${game.id}`} aria-label={`${game.title}: ${what}. ${now}`} className="gem-tile flex h-full flex-col text-ink" style={{ '--gem': shadeHex(game.hue, game.shade) } as CSSProperties}>
       <span className={`gem block${seen ? '' : ' gem-still'}`}>
         {/* On the page under the stone: a dark contact shadow and a wider glow in its color, like light through glass. */}
         <span className="gem-glow" aria-hidden="true" />
@@ -208,19 +195,12 @@ export function GameGem({ game, peeks }: { game: Game; peeks: Peek[] }) {
           <svg className="gem-spark" viewBox="0 0 20 20" aria-hidden="true"><path fill="#fff" d={STAR} /></svg>
         </span>
       </span>
-      {/* Its stand (Matt, 2026-12-15): the details on a white label edged in the gem's color, the stone resting on
-          its top edge, so they read as one thing without boxing the stone in. On a phone each fact's name sits
-          above it, so values don't break up in the narrow column. */}
-      <span className="gem-label">
-        {full && <span className="text-[15px] font-bold leading-snug">{game.title}</span>}
-        <dl className="grid grid-cols-1 gap-y-0.5 text-[13px] leading-snug sm:grid-cols-[auto_1fr] sm:gap-x-3 sm:gap-y-1 sm:text-sm">
-          {facts.filter(([, v]) => v).map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="text-xs text-muted sm:text-sm">{k}</dt>
-              <dd className="mb-1.5 font-medium last:mb-0 sm:mb-0">{v}</dd>
-            </div>
-          ))}
-        </dl>
+      {/* Its stand (Matt, 2026-12-15), slim since Build 20 (2026-12-20): a strip edged in the gem's color that the
+          stone rests on, so they read as one thing. What it's played on and what kind of game, then what's live in it
+          now: its entries and the updates waiting for players to check. */}
+      <span className="gem-label gem-strip" aria-hidden="true">
+        <span className="font-bold">{what}</span>
+        <span data-gem-live className="text-muted">{now}</span>
       </span>
     </Link>
   );
@@ -248,9 +228,9 @@ export function StartGem() {
           </span>
         </span>
       </span>
-      <span className="gem-label gem-label-new">
-        <span className="text-sm text-muted">Start it. Its Workshop opens right away, and it joins this page once players vote for it.</span>
-        <span className="btn-primary self-start rounded-full px-4 py-2 text-sm font-bold">Start a game</span>
+      <span className="gem-label gem-label-new gem-strip">
+        <span className="text-muted">Its Workshop opens right away.</span>
+        <span className="btn-primary self-start rounded-full px-3 py-1 text-[13px] font-bold">Start a game</span>
       </span>
     </Link>
   );
