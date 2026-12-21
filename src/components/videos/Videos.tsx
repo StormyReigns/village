@@ -172,7 +172,7 @@ type Shared = { me: ReturnType<typeof useVillager>; data: ReturnType<typeof useV
 
 /** The thumbnail with a play button. Once tapped, the site's one player (VideoDock) sits over
  *  this spot; while it's in the corner, the spot says so and can bring it back. */
-function Player({ v, title, underBar = false, onPlay }: { v: LiveVideo; title: string; underBar?: boolean; onPlay?: () => void }) {
+export function Player({ v, title, underBar = false, onPlay }: { v: Pick<LiveVideo, 'id' | 'youtubeId' | 'start'>; title: string; underBar?: boolean; onPlay?: () => void }) {
   const dock = useDock();
   const playing = dock.now?.id === v.id;
   // React 19 ref cleanup: the spot is handed to the player while it's on the page.

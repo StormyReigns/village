@@ -1,9 +1,11 @@
 # The village square (the front page)
 
-**Status:** Redesigned 2026-12-11 · **Code:** `src/app/page.tsx`, `src/components/home/` (`Square.tsx`: the sections;
+**Status:** Redesigned 2026-12-11; header banner Build 19, 2026-12-20 · **Code:** `src/app/page.tsx`, `src/components/home/`
+(`Banner.tsx`, `BannerParts.tsx`, `BannerStage.tsx`, `BannerVideo.tsx`: the banner; `Square.tsx`: the sections;
 `Continue.tsx` and `RememberGame.tsx`: "Back to …"; `AllGames.tsx`), `src/components/GameBrowser.tsx` (the search),
 `src/lib/home.ts` (what each section picks from the apps; tested in `home.test.ts`), `src/lib/home-data.ts` (the latest
-published Drafts and videos, cached) · No SQL: everything it reads was already public.
+published Drafts and videos, cached), `src/lib/banner.ts` and `banner-data.ts` (the banner's cards; tested in
+`banner.test.ts`), `e2e/home.spec.ts` · No SQL: everything it reads was already public.
 
 ## Why
 
@@ -35,10 +37,54 @@ essay.
 
 ## Top to bottom
 
-1. **The banner**, unchanged: logo, Market Day, your account, the one line on the sky. Nothing else goes over the
-   players on the hill. The wordmark here and in the footer is drawn whole, without the slice (`slice={false}`; Matt,
-   2026-12-12: the band read as a line crossing the name out). The top bar on other screens still has it.
-2. **The search**, half over the banner's edge: "Find a game, or anything in one". **Finding your game comes first**
+1. **The banner** (Build 19, 2026-12-20; replaces the hill picture, which was AI-made: no made-up art anywhere on it).
+   A short header, 210 px on a computer, that says in a glance what Village is: players find their game on one side,
+   and builders' work turns into the apps on the other. Finding a game stays the main thing.
+   - **Computer** (1024 px and up): the two sides meet on a **diagonal** (where it crosses the top and bottom are
+     `--lt` and `--lb`, offsets from the centre, under "Home banner" in globals.css, so the background and the content
+     agree at every width). **Left, the players' side** (white): the logo and "village" (drawn whole, `slice={false}`;
+     Matt, 2026-12-12), one line ("Game companion apps, built by the players"; the page's h1, read as "Village: …"), the
+     search and its chips (below), and from 1280 px a framed **video card**. **Right, the builders' side**, narrower, in
+     the ghost look (a light violet hatch, a dashed violet seam on the line): "Built by players", the card stage, and
+     the one yellow button, **Start building** (to "Know a game? Help build its app." further down). Market Day and your
+     account sit in an ink pill at the top right.
+   - **Phone** (under 1024 px): no diagonal. The players' part first (logo, line, search, chips), so **the search is the
+     first thing a thumb reaches**, then the builders' strip under it: "Built by players" and Start building on one
+     line, and one card crossing into the finished card in a single row. No video card.
+   - **The centrepiece: a ghost becomes an entry** (`BannerStage.tsx`). A real published Draft as a small card (216 ×
+     100). It waits on the builders' side as a **ghost** (the app's own ghost look, `.ghost-part`: dashed violet edge,
+     hatch, faint) with its "I saw this" count (`checkWords`, or "Waiting for players to check"), and the next one or
+     two ghosts stacked behind it. It **slides across the line** (overhanging onto the players' side), its edge **turns
+     solid**, the **part it changed fills in**, and "**Added by <builder>**" shows; then it fades and the next ghost
+     steps up (about 7 s a card; only while it's on screen and the tab is in front). The card shows only that part, so
+     the change is what people watch, picked in this order (`partOf`): a **picture** added (the split-outline piece, then
+     the picture snapping in with the piece's `snap`), **stats** (up to three bars filling from the old numbers to the
+     new), **symbols** (a new one's dashed slot fills; a removed one fades), a **map pin** (a small window on the
+     Block's map, the pin dropping or moving into place; not for straightened maps), then a few plain **words** (the key
+     fact, a tag or a short description; never a spoiler field or a write-up). Tapping the card opens the entry. The
+     Drafts are already published, so a ghost here has no ghost view in the app to open: tapping it opens the entry too.
+   - **Which cards** (`src/lib/banner.ts`, `banner-data.ts`): entry Drafts published within **24 hours of the newest
+     published one** (`WINDOW_HOURS`; anchored to the last burst of activity, not the clock), the newest 40 of them,
+     each built from its **base** revision (the ghost) and the revision it published (the entry) with
+     `changesBetween`. Spoilers never show (the entry, its base or what went live marked spoiler). In the browser, after
+     the page shows: picked **at random**, visual changes first, each entry once, at most **8** (`BANNER_MAX`), games
+     taking turns. When fewer than 4 come from the burst, or all from one game, the **fallback set** fills in
+     (`FALLBACK_DRAFTS`: six real Drafts, picked 2026-12-20 for a visible change: Dragoon, Bishop and Dancer's
+     pictures, and pins for Hyrule Castle, Death Mountain Crater and Niraga Mine), other games first. The banner draws
+     at once; the cards arrive a moment later (the split outline holds their place). Cached with the apps, refreshed
+     when a moderator publishes. On 2026-12-20 the burst was four Fortune's Weave Items fixes taking off the Poison
+     symbol, so Ocarina of Time joins from the fallback.
+   - **The video card** (`BannerVideo.tsx`): the site's highlights video, "What Village does", through the entries'
+     tap-to-load player (`Player` in `Videos.tsx`: nothing from YouTube loads until it's tapped). The video doesn't
+     exist yet: `HIGHLIGHTS_VIDEO_ID` in `src/lib/banner.ts` holds its YouTube id for later. Until then the slot is a
+     framed still of real Blocks (four real pieces from the most popular game's app on their Page's colour) with "What
+     Village does · Coming soon", never an empty box.
+   - **Reduced motion**: the finished card where it lands, still, no queue, no autoplay.
+   - **Skins**: the front page has none today (skins are picked per game), but the banner uses only the skin tokens, so it
+     works in each: `/lab/banner` draws it in Clean, Pixel and Fantasy.
+2. **The search**, in the banner's left side: "Find your game, or anything in it" (`GameBrowser` with `banner`: the box
+   fills its column, the chips keep to one line, with "Try" kept beside its first game, and the **results open as a
+   panel under the box**, over the page; Escape or the X closes it). **Finding your game comes first**
    (Matt, 2026-12-12: "finding the game you're after should be the easiest thing in the world"). A game is found by its
    title, short title, each part of its title ("Fire Emblem", "Fortune's Weave"), its **aliases** ("oot", "zelda", "fe";
    `aliases` on the game, from the database once 20261212100000_game_aliases.sql is run, until then from
