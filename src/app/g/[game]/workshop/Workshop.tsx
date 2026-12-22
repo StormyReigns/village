@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Shapes, ArrowDown, Wrench, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, EyeOff, FileText, Flag, Hammer, MapPin, MessageCircle, PanelLeftOpen, PenLine, Plus, ClipboardPaste,
-  RotateCcw, Search, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert, X, BookOpenText,
+  RotateCcw, Search, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, X, BookOpenText,
 } from 'lucide-react';
 import type { Entry, Page } from '@/data/pages';
 import { BlockIcon, NavSymbol } from '@/components/Icon';
@@ -15,7 +15,6 @@ import { rank } from '@/lib/search';
 import { DESCRIPTION, byFields, choicesOf, fieldsOf, hasFieldSetup, shownFields } from '@/lib/fields';
 import { completeness } from '@/lib/completeness';
 import { groupOrder } from '@/lib/items';
-import { SignInPrompt } from '@/components/SignInPrompt';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Tip } from '@/components/Tip';
 import { ScrollBox } from '@/components/ScrollBox';
@@ -33,6 +32,10 @@ import {
   type LiveDraft, type ReportGroup, type WorkshopData,
 } from './useWorkshop';
 import { ChatLinks, MessageText, Stream, ThreadPanel, useThreads, type Placed } from './chat/Chat';
+import { DraftVotes } from './DraftVotes';
+import { ChatPath } from '@/components/forum/ChatPath';
+import { crumbs, forumHref, MAIN_CHAT } from '@/lib/forum';
+import { gamePlace, isPostThread } from '@/lib/chat-data';
 import { ago, ReportForm, showInList, SmallButton, useAction } from './chat/bits';
 import { blockThread, draftThread, entryThread, threadOf, type ThreadKey } from '@/lib/threads';
 import { mentionsIn } from '@/lib/refs';
@@ -466,6 +469,8 @@ export function Workshop({ game, pages, routes }: {
   const jump = async (id: number) => {
     const m = live.messages.find((x) => x.id === id) ?? await live.loadMessage(id);
     if (!m) { setJumpNote('That message is no longer here.'); setTimeout(() => setJumpNote(''), 4000); return; }
+    // A link to a forum post's message: it's in the game's forum.
+    if (isPostThread(m.threadKey)) { router.replace(forumHref(gamePlace(game.id), { chat: m.threadKey, msg: m.id })); return; }
     const key = threadOf(m, threads.byId);
     if (key) openThread(key);
     else { setThread(null); setDetail(null); setChatFolded(false); setPhoneTab('chat'); }
@@ -506,13 +511,15 @@ export function Workshop({ game, pages, routes }: {
   const foldChat = () => (wideNow() ? setChatFolded(true) : setPhoneTab('work'));
   const unfoldChat = () => (wideNow() ? setChatFolded(false) : setPhoneTab('chat'));
   const threadPanel = (extra: { onBack?: () => void; onFold?: () => void; bar?: React.ReactNode; className?: string }) => threadInfo && (
-    <ThreadPanel info={threadInfo} messages={threadMessages} me={me} live={live} gameId={game.id} onDraft={setDetail}
+    <ThreadPanel info={threadInfo} messages={threadMessages} me={me} live={live} gameId={game.id} onDraft={setDetail} path={pathTo(threadInfo.key, threadInfo.title)}
       onEdit={threadInfo.key === editThread || !threadInfo.block ? undefined
         : threadInfo.kind === 'setup' ? () => setSetup(threadInfo.block!.id)
         : threadInfo.kind === 'entry' && threadInfo.entry ? () => setForm({ blockId: threadInfo.block!.id, entryId: threadInfo.entry!.id })
         : undefined}
       {...extra} />
   );
+  // Where each chat lives, on its first line (docs/forums.md).
+  const pathTo = (key: string, title: string) => <ChatPath dark parts={crumbs(gamePlace(game.id), game.shortTitle, null, { key, title })} />;
   const chatCount = threadInfo ? threadMessages.filter((m) => !m.removed).length : chat.length;
 
   return (
@@ -612,6 +619,7 @@ export function Workshop({ game, pages, routes }: {
             topic={current ? { key: current.id, label: current.title } : null}
             onAll={() => setChip('all')}
             onFold={foldChat}
+            path={pathTo(MAIN_CHAT, 'Workshop chat')}
             messages={chat}
             me={me}
             live={live}
@@ -942,6 +950,7 @@ export function Workshop({ game, pages, routes }: {
               onAll={() => setChip('all')}
               bar={<EditSwap on="chat" count={chatCount} editLabel={`Back to ${editLabel}`} onEdit={() => setChatOver(null)} />}
               className="rounded-none ring-0"
+              path={pathTo(MAIN_CHAT, 'Workshop chat')}
               messages={chat}
               me={me}
               live={live}
@@ -1151,32 +1160,10 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
   const mine = me?.id === draft.author.id && !me.practice;
   const practiceVote = Boolean(me?.practice && me.id === draft.author.id);
   const reported = live.myReports.has(targetKey({ draftId: draft.id }));
-  const total = draft.ups + draft.downs;
-  const leaning = total === 0 ? 'no votes yet' : draft.ups >= draft.downs ? 'leaning yes' : 'leaning no';
   const cast = async (v: 0 | 1 | -1) => setError((await live.vote(draft.id, v)) ?? '');
   const expand = () => { if (!open) live.view(draft.id); setOpen(!open); };
   // Yellow marks a Draft that's waiting on your vote ("act on this").
   const needsVote = Boolean(me && !mine && !draft.myVote && (draft.status === 'open' || draft.status === 'checking'));
-
-  const voting = !me ? null : mine ? (
-    <span className="text-sm text-muted">Your Draft · {total >= 5 ? `${draft.ups} yes · ${draft.downs} no` : leaning}{draft.practiceVote ? ' (includes your practice vote)' : ''}</span>
-  ) : removal ? (
-    <>
-      <Tip text="It shouldn't be an entry in the app"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>Remove it</VoteButton></Tip>
-      <Tip text="It belongs in the app"><VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<X size={15} aria-hidden="true" />}>Keep it</VoteButton></Tip>
-    </>
-  ) : draft.kind === 'fact' ? (
-    <>
-      <Tip text="You've seen this in your own game, and it's right"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<Check size={15} aria-hidden="true" />}>Looks right</VoteButton></Tip>
-      <Tip text="Something here doesn't match your game"><VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<TriangleAlert size={15} aria-hidden="true" />}>Looks wrong</VoteButton></Tip>
-    </>
-  ) : (
-    <>
-      <VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<ArrowUp size={15} aria-hidden="true" />} label="Vote up" />
-      <span className="text-sm text-muted">{total >= 5 ? `${draft.ups} up · ${draft.downs} down` : leaning}</span>
-      <VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<ArrowDown size={15} aria-hidden="true" />} label="Vote down" />
-    </>
-  );
 
   return (
     <li className={'rise rounded-3xl bg-card p-3 ' + (needsVote ? 'ring-1 ring-ink/40 ' : 'ring-1 ring-line ') + (draft.status === 'removed' ? 'opacity-60' : '')}>
@@ -1229,7 +1216,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
         </div>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {me === null ? <SignInPrompt>Sign in to vote</SignInPrompt> : voting}
+        <DraftVotes draft={draft} me={me} onVote={cast} />
         <span className="ml-auto flex items-center gap-1">
           {me && !mine && (reported
             ? <span className="px-2 text-xs font-bold text-muted">Reported</span>
@@ -1272,8 +1259,6 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
   const [error, setError] = useState('');
   const mine = me?.id === draft.author.id && !me.practice;
   const reported = live.myReports.has(targetKey({ draftId: draft.id }));
-  const total = draft.ups + draft.downs;
-  const leaning = total === 0 ? 'no votes yet' : draft.ups >= draft.downs ? 'leaning yes' : 'leaning no';
   const cast = async (v: 0 | 1 | -1) => setError((await live.vote(draft.id, v)) ?? '');
   const expand = () => { if (!open) live.view(draft.id); setOpen(!open); };
   const needsVote = Boolean(me && !mine && !draft.myVote && (draft.status === 'open' || draft.status === 'checking'));
@@ -1301,15 +1286,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
       )}
       {open && <div className="mt-3 grid gap-2">{children}</div>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {me === null ? <SignInPrompt>Sign in to vote</SignInPrompt> : !me ? null : mine ? (
-          <span className="text-sm text-muted">Your Draft · {total >= 5 ? `${draft.ups} up · ${draft.downs} down` : leaning}</span>
-        ) : (
-          <>
-            <Tip text="The app should have this"><VoteButton on={draft.myVote === 1} onClick={() => cast(draft.myVote === 1 ? 0 : 1)} icon={<ArrowUp size={15} aria-hidden="true" />} label="Vote up" /></Tip>
-            <span className="text-sm text-muted">{total >= 5 ? `${draft.ups} up · ${draft.downs} down` : leaning}</span>
-            <Tip text="Not needed, or not like this"><VoteButton on={draft.myVote === -1} onClick={() => cast(draft.myVote === -1 ? 0 : -1)} icon={<ArrowDown size={15} aria-hidden="true" />} label="Vote down" /></Tip>
-          </>
-        )}
+        <DraftVotes draft={draft} me={me} onVote={cast} />
         <span className="ml-auto flex items-center gap-1">
           {me && !mine && (reported
             ? <span className="px-2 text-xs font-bold text-muted">Reported</span>
@@ -1419,15 +1396,6 @@ function SetupDraftCard({ setup, place, ...props }: ProposalProps & { setup: Set
         </button>
       )}
     </ProposalCard>
-  );
-}
-
-function VoteButton({ on, onClick, icon, label, children }: { on: boolean; onClick: () => void; icon: React.ReactNode; label?: string; children?: React.ReactNode }) {
-  return (
-    <button onClick={onClick} aria-pressed={on} aria-label={label}
-      className={'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold ring-1 ' + (on ? 'bg-leaf text-paper ring-leaf' : 'bg-card ring-line hover:ring-leaf')}>
-      {icon}{children}
-    </button>
   );
 }
 

@@ -1,0 +1,142 @@
+// The three forums (docs/forums.md, Build 26): a game's forum, the site forum and Village talk. One post model (a chat
+// message with a topic, src/lib/chat-data.ts), three views. Rules, addresses and words live here; the screens are in
+// src/components/forum/.
+
+import type { Place } from './chat-data.ts';
+import { threadOf, draftThread, type ThreadKey } from './threads.ts';
+
+/**
+ * When a Workshop chat shows under All in its game's forum:
+ *   'immediate'           right away, a waiting update's chat included, before anyone has said a word;
+ *   'after_first_reply'   once someone has replied (for a waiting update, its first message).
+ * Change it here as the forum gets busier; the Workshop topic always shows them all. To see the other setting before
+ * switching, add ?workshop_in_all=after_first_reply to a forum's address (it changes only what you see).
+ */
+export type WorkshopInAll = 'immediate' | 'after_first_reply';
+export const WORKSHOP_IN_ALL: WorkshopInAll = 'immediate';
+export const workshopInAll = (asked?: string | null): WorkshopInAll =>
+  (asked === 'immediate' || asked === 'after_first_reply' ? asked : WORKSHOP_IN_ALL);
+
+// Titles -------------------------------------------------------------------------------------------------------------
+// A post is one message, so its title is its first line, with a blank line before the words.
+
+export const TITLE_MAX = 120;
+export const tidyTitle = (t: string) => t.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX);
+export const joinPost = (title: string, body: string) => [tidyTitle(title), body.trim()].filter(Boolean).join('\n\n');
+export function splitPost(body: string): { title: string; rest: string } {
+  const text = body.trim(), at = text.indexOf('\n');
+  return at < 0 ? { title: text, rest: '' } : { title: text.slice(0, at).trim(), rest: text.slice(at + 1).trim() };
+}
+
+// Topics -------------------------------------------------------------------------------------------------------------
+
+/** Each forum's topics as the database starts them (20261222000000_chat_data.sql), so the chips are there at once. The
+ *  database's own list, with any a moderator added, replaces them a moment later. */
+export const FIRST_TOPICS: Record<Place['scope'], { key: string; name: string }[]> = {
+  game: [{ key: 'help', name: 'Help' }, { key: 'story', name: 'Story' }, { key: 'builds', name: 'Builds' }],
+  site: [{ key: 'general', name: 'General' }, { key: 'ideas', name: 'Ideas' }],
+  talk: [{ key: 'blocks', name: 'Blocks' }, { key: 'ideas', name: 'Ideas' }, { key: 'bugs', name: 'Bugs' }],
+};
+
+// Addresses ---
+
+/** The Workshop's main chat, as a chat in the forum (it has no thread key of its own). */
+export const MAIN_CHAT = 'main';
+export const WORKSHOP_TOPIC = 'workshop';
+
+export const forumPath = (p: Place) => (p.scope === 'game' ? `/g/${p.game}/forum` : p.scope === 'site' ? '/forum' : '/talk');
+/** A forum (on a topic), a chat in it, or one message in that chat. */
+export function forumHref(p: Place, at: { topic?: string | null; chat?: string | null; msg?: number | null } = {}): string {
+  const q = [
+    at.topic && at.topic !== 'all' && `topic=${encodeURIComponent(at.topic)}`,
+    at.chat && `chat=${at.chat.split(':').map(encodeURIComponent).join(':')}`,
+    at.msg && `msg=${at.msg}`,
+  ].filter(Boolean).join('&');
+  return forumPath(p) + (q ? `?${q}` : '');
+}
+
+/** One part of the path on top: its name and the level it opens. */
+export interface Crumb { label: string; href: string }
+
+/** Village › Ocarina of Time › Help › Best Kokiri Sword route. The site forum is the Village level itself. */
+export function crumbs(p: Place, gameName: string | null, topic?: { key: string; name: string } | null, chat?: { key: string; title: string } | null): Crumb[] {
+  const out: Crumb[] = [{ label: 'Village', href: '/forum' }];
+  if (p.scope === 'game') out.push({ label: gameName ?? p.game, href: forumPath(p) });
+  if (p.scope === 'talk') out.push({ label: 'Village talk', href: forumPath(p) });
+  if (topic) out.push({ label: topic.name, href: forumHref(p, { topic: topic.key }) });
+  if (chat) out.push({ label: chat.title, href: forumHref(p, { chat: chat.key }) });
+  return out;
+}
+
+// Rising -------------------------------------------------------------------------------------------------------------
+
+export interface Activity { replies: number; reactions: number; lastAt: string }
+
+/** How far back Rising looks. */
+export const RISING_DAYS = 14;
+/**
+ * How strongly a post is rising: a point for being there, two for each reply and one for each reaction, fading as it
+ * goes quiet (half as strong after about half a day without a word, a tenth after four days).
+ */
+export function risingScore(a: Activity, now = Date.now()): number {
+  const quietHours = Math.max(0, (now - new Date(a.lastAt).getTime()) / 3600000);
+  return (1 + 2 * a.replies + a.reactions) / (1 + quietHours / 12);
+}
+export const rising = <T extends Activity>(posts: T[], max = 5, now = Date.now()): T[] =>
+  posts.map((p) => ({ p, s: risingScore(p, now) })).sort((a, b) => b.s - a.s).slice(0, max).map((x) => x.p);
+
+// Workshop chats in a game's forum -----------------------------------------------------------------------------------
+
+interface Msg { id: number; threadKey: string | null; draftId: string | null; createdAt: string; kind?: 'chat' | 'system'; removed?: boolean }
+interface Dr { id: string; cardId: string | null; status: string; createdAt: string }
+export interface WorkshopChat<M, D> {
+  /** Its thread, or null for the Workshop's main chat. */
+  key: ThreadKey | null;
+  /** People's words in it, oldest first (not the app's notices). */
+  messages: M[];
+  /** Its updates waiting for votes, oldest first. */
+  waiting: D[];
+  replies: number;
+  at: string;
+}
+
+const isWaiting = (d: Dr) => d.status === 'open' || d.status === 'checking';
+
+/** Every Workshop chat with something in it: talk, or an update waiting for votes. Newest first. */
+export function workshopChats<M extends Msg, D extends Dr>(messages: M[], drafts: D[]): WorkshopChat<M, D>[] {
+  const byId = new Map(drafts.map((d) => [d.id, d]));
+  const chats = new Map<ThreadKey | null, WorkshopChat<M, D>>();
+  const at = (key: ThreadKey | null) => {
+    let c = chats.get(key);
+    if (!c) { c = { key, messages: [], waiting: [], replies: 0, at: '' }; chats.set(key, c); }
+    return c;
+  };
+  for (const m of messages) if (m.kind !== 'system' && !m.removed) at(threadOf(m, byId)).messages.push(m);
+  for (const d of drafts) if (isWaiting(d)) at(draftThread(d)).waiting.push(d);
+  // An update opens its own chat, so every message in it is a reply; elsewhere the first message opens it.
+  const opened = new Set(drafts.map(draftThread));
+  for (const c of chats.values()) {
+    c.waiting.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    c.replies = c.key && opened.has(c.key) ? c.messages.length : Math.max(0, c.messages.length - 1);
+    c.at = [c.messages.at(-1)?.createdAt ?? '', c.waiting.at(-1)?.createdAt ?? ''].sort().at(-1)!;
+  }
+  return [...chats.values()].sort((a, b) => b.at.localeCompare(a.at));
+}
+
+export const showsInAll = (c: { replies: number }, rule: WorkshopInAll) => rule === 'immediate' || c.replies > 0;
+
+// Empty topics -------------------------------------------------------------------------------------------------------
+
+const EMPTY: Record<string, string> = {
+  'game:all': 'Nobody has started a chat here yet. Be the first through the door.',
+  'game:help': 'Nobody is stuck. Suspicious. Ask the first question.',
+  'game:story': 'No theories yet. Someone has to go first.',
+  'game:builds': 'No builds here yet. Show off yours.',
+  'game:workshop': 'The Workshop is quiet. Say hi to the builders.',
+  'site:all': 'The square is quiet. Say hello.',
+  'talk:all': 'No feedback yet. What would you change about Village?',
+  'talk:blocks': 'Nobody has picked a Block apart yet. Go on.',
+  'talk:bugs': 'No bugs reported. Seen one anyway?',
+};
+/** One friendly line for a topic with nothing in it yet. */
+export const emptyLine = (scope: Place['scope'], topic: string) => EMPTY[`${scope}:${topic}`] ?? 'Nothing here yet. Yours could be the first.';

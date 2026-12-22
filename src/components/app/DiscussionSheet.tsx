@@ -8,6 +8,10 @@ import { useVillager } from '@/components/useVillager';
 import { entryThread, threadOf } from '@/lib/threads';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
+import { ChatPath } from '@/components/forum/ChatPath';
+import { useGame } from '@/components/GamesProvider';
+import { gamePlace } from '@/lib/chat-data';
+import { crumbs } from '@/lib/forum';
 import type { RouteOption } from './EntryPanel';
 
 /** One tap answers above the box (Build 16), sent as ordinary messages. */
@@ -18,13 +22,16 @@ const QUICK = ['Matches mine', 'Different in mine', 'Where is this from?'];
  * bottom, with its messages, reactions and the same box to write in. It loads that one thread only (useWorkshop's
  * scope), never the whole Workshop. Loaded when first opened (Ghost.tsx), like the fix sheet's form.
  */
-export default function DiscussionSheet({ gameId, page, block, entry, draftIds, routes, signInNext, onDraft, onClose }: {
+export default function DiscussionSheet({ gameId, page, block, entry, draftIds, routes, signInNext, onDraft, onLeave, onClose }: {
   gameId: string; page: Pick<Page, 'id' | 'title' | 'tint'> | null; block: Block; entry: Entry; draftIds: string[]; routes: RouteOption[];
   signInNext: string;
   /** A Draft in the thread's timeline was tapped. */
   onDraft: (draftId: string) => void;
+  /** A part of the path was followed: the sheet closes, and the address is the link's to change. */
+  onLeave: () => void;
   onClose: () => void;
 }) {
+  const gameName = useGame(gameId)?.shortTitle ?? null;
   const me = useVillager();
   const key = entryThread(block.id, entry);
   const live = useWorkshop(gameId, me, null, { keys: [key], draftIds, cardId: entry.ref?.card ?? null });
@@ -45,6 +52,7 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
         className="rise flex h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] shadow-soft sm:h-[80dvh] sm:rounded-[2rem]">
         <ChatLinks.Provider value={links}>
         <ThreadPanel info={info} messages={messages} me={me} live={live} gameId={gameId} inApp
+          path={<ChatPath dark onGo={onLeave} parts={crumbs(gamePlace(gameId), gameName, null, { key, title: entry.name })} />}
           onDraft={onDraft} quickReplies={QUICK} signInNext={signInNext} className="min-h-0 rounded-none ring-0"
           bar={(
             <button type="button" onClick={onClose} aria-label="Close discussion" className="grid size-8 place-items-center rounded-full text-paper hover:bg-white/10">

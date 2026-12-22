@@ -12,6 +12,7 @@ import type { DraftStats } from '@/lib/standouts';
 import { toPoll, type Poll, type PollVote } from '@/lib/polls';
 import { newestRows, reviewDrafts, type Query } from '@/lib/review-load';
 import { setShown } from '@/components/app/shows';
+import { isPostThread } from '@/lib/chat-data';
 
 // Everything the Workshop reads and writes: chat, Drafts, votes, views, reports and
 // moderator actions, kept live with Supabase Realtime. Row-level security in the
@@ -175,9 +176,12 @@ function toMessage(r: Row, author: Author): ChatMessage {
   };
 }
 
-/** One thread's talk on its own (a Draft's discussion over the app): the keys its messages are stored under, its
- *  Drafts, and the card they're about. */
-export interface ThreadScope { keys: string[]; draftIds: string[]; cardId?: string | null }
+/** One thread's talk on its own (a Draft's discussion over the app, a forum post): the keys its messages are stored
+ *  under, its Drafts, and the card they're about. `place`: the thread is outside a game, in the site forum or Village
+ *  talk (docs/forums.md), so there's no game to read it by. */
+export interface ThreadScope { keys: string[]; draftIds: string[]; cardId?: string | null; place?: 'site' | 'talk' }
+/** The column and value that say where the messages are: a game, or a place outside one. */
+const placeColumn = (gameId: string, s: ThreadScope | null): [string, string] => (s?.place ? ['scope', s.place] : ['game_id', gameId]);
 /** The messages of one thread, by key or by the Drafts they're linked to (as loadThread reads them). */
 const threadOr = (s: ThreadScope) => [...s.keys.map((k) => `thread_key.eq.${k}`), ...(s.draftIds.length ? [`linked_draft_id.in.(${s.draftIds.join(',')})`] : [])].join(',');
 
@@ -340,8 +344,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const db = browserClient();
     if (!db) return;
     const read = (columns: string) => {
-      let q = db.from('chat_messages').select(columns).eq('game_id', gameId);
-      if (scoped) q = q.or(threadOr(scoped));
+      let q = db.from('chat_messages').select(columns).eq(...placeColumn(gameId, scoped));
+      // Forum posts have their own page (docs/forums.md): the Workshop's chat stays the Workshop's.
+      q = q.or(scoped ? threadOr(scoped) : 'thread_key.is.null,thread_key.not.like.post:*');
       q = q.order('id', { ascending: false }).limit(scoped ? 500 : 300);
       if (!mod) q = q.is('removed_at', null);
       return q;
@@ -379,7 +384,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       ...(draftIds.length ? [`linked_draft_id.in.(${draftIds.join(',')})`] : []),
     ];
     const read = (columns: string) => {
-      let q = db.from('chat_messages').select(columns).eq('game_id', gameId).or(ors.join(',')).order('id', { ascending: false }).limit(500);
+      let q = db.from('chat_messages').select(columns).eq(...placeColumn(gameId, scoped)).or(ors.join(',')).order('id', { ascending: false }).limit(500);
       if (!mod) q = q.is('removed_at', null);
       return q;
     };
@@ -397,12 +402,13 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       const more = found.filter((m) => !ids.has(m.id));
       return more.length ? [...list, ...more].sort((a, b) => a.id - b.id) : list;
     });
-  }, [gameId, mod]);
+  }, [gameId, mod, scoped]);
 
   const wantRef = useRef<string | null>(want ?? null);
   const loadDrafts = useCallback(async () => {
     const db = browserClient();
-    if (!db) return;
+    // A forum post has no Drafts.
+    if (!db || (scoped && !scoped.cardId && !scoped.draftIds.length)) return;
     // Rows of a pasted batch show inside their batch's card (useBatches), not one by one here.
     let batches = true;
     // Every open Draft, whatever its age, and the newest 200 decided ones (review-load.ts).
@@ -524,9 +530,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     // The newest 5000, so a big game drops its oldest votes, not its newest (review-load.ts).
     const { data, error } = await newestRows<Row>(() => {
       const q = db.from('chat_poll_votes')
-        .select('message_id, choice, profile_id, voted_at, profile:profiles!chat_poll_votes_profile_id_fkey(username, display_name)')
-        .eq('game_id', gameId);
-      return (scoped ? q.in('message_id', threadIds.current) : q) as unknown as Query<Row>;
+        .select('message_id, choice, profile_id, voted_at, profile:profiles!chat_poll_votes_profile_id_fkey(username, display_name)');
+      return (scoped ? q.in('message_id', threadIds.current) : q.eq('game_id', gameId)) as unknown as Query<Row>;
     }, 'voted_at', ['message_id', 'profile_id']);
     if (error) return;
     const next = new Map<number, PollVote[]>();
@@ -544,9 +549,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     // The newest 5000, so a big game drops its oldest reactions, not its newest (review-load.ts).
     const { data, error } = await newestRows<Row>(() => {
       const q = db.from('chat_reactions')
-        .select('message_id, emoji, profile_id, created_at, profile:profiles!chat_reactions_profile_id_fkey(username, display_name)')
-        .eq('game_id', gameId);
-      return (scoped ? q.in('message_id', threadIds.current) : q) as unknown as Query<Row>;
+        .select('message_id, emoji, profile_id, created_at, profile:profiles!chat_reactions_profile_id_fkey(username, display_name)');
+      return (scoped ? q.in('message_id', threadIds.current) : q.eq('game_id', gameId)) as unknown as Query<Row>;
     }, 'created_at', ['message_id', 'profile_id', 'emoji']);
     if (error) return;
     const next = new Map<number, Reaction[]>();
@@ -579,7 +583,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
 
   /**
    * One message by its number, for a link to it that's older than the newest 300. Returns it,
-   * or null if it's not in this game or not visible to you (removed).
+   * or null if it's not in this game or not visible to you (removed). A forum post isn't kept with the Workshop's.
    */
   const loadMessage = useCallback(async (id: number): Promise<ChatMessage | null> => {
     const db = browserClient();
@@ -591,7 +595,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (error || !data) return null;
     const r = data as unknown as Row;
     const m = toMessage(r, toAuthor(r.author as Row, r.author_id as string));
-    addMessage(m);
+    if (!isPostThread(m.threadKey)) addMessage(m);
     return m;
   }, [gameId, addMessage]);
 
@@ -609,31 +613,37 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = (fn: () => Promise<void>) => () => { clearTimeout(timer); timer = setTimeout(() => { fn().catch(() => {}); }, 300); };
-    const ch = db.channel(`workshop:${gameId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `game_id=eq.${gameId}` }, async ({ new: r }) => {
+    // A forum post keeps a line of its own, beside the forum's. Outside a game, reactions and votes can't be narrowed
+    // to one: ones for other messages are never shown.
+    const post = scoped?.keys.find(isPostThread);
+    const here = placeColumn(gameId, scoped).join('=eq.');
+    const inGame = scoped?.place ? {} : { filter: `game_id=eq.${gameId}` };
+    const ch = db.channel(post ? `chat:${here}:${post}` : `workshop:${gameId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: here }, async ({ new: r }) => {
+        if (post ? r.thread_key !== post : isPostThread((r.thread_key as string) ?? null)) return;
         addMessage(toMessage(r, await authorFor(r.author_id as string)));
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: `game_id=eq.${gameId}` }, ({ new: r }) => {
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: here }, ({ new: r }) => {
         setMessages((list) => (r.removed_at && !mod
           ? list.filter((m) => m.id !== r.id)
           : list.map((m) => (m.id === r.id ? { ...m, spoiler: Boolean(r.spoiler), removed: Boolean(r.removed_at), poll: toPoll(r.poll) ?? m.poll } : m))));
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'drafts', filter: `game_id=eq.${gameId}` }, soon(loadDrafts))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'drafts', ...inGame }, soon(loadDrafts))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_votes' }, soon(loadDrafts))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'flags', filter: `game_id=eq.${gameId}` }, soon(loadReports))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'flags', ...inGame }, soon(loadReports))
       // Villagers can't see a message or Draft once it's removed, so the database can't
       // tell them it changed. Moderators send this nudge to everyone instead.
       .on('broadcast', { event: 'refresh' }, soon(reloadAll))
       // Reactions arrive and leave one at a time.
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_reactions', filter: `game_id=eq.${gameId}` }, async ({ new: r }) => {
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_reactions', ...inGame }, async ({ new: r }) => {
         const a = await authorFor(r.profile_id as string);
         setReactions((map) => addReaction(map, r.message_id as number, { emoji: r.emoji as string, by: a.id, name: a.name }));
       })
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_reactions', filter: `game_id=eq.${gameId}` }, ({ old: r }) => {
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_reactions', ...inGame }, ({ old: r }) => {
         setReactions((map) => dropReaction(map, r.message_id as number, r.profile_id as string, r.emoji as string));
       })
       // Poll votes: a new vote, a changed one, or one taken back.
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_poll_votes', filter: `game_id=eq.${gameId}` }, async ({ eventType, new: n, old: o }) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_poll_votes', ...inGame }, async ({ eventType, new: n, old: o }) => {
         if (eventType === 'DELETE') { setPollVotes((map) => setVote(map, o.message_id as number, o.profile_id as string, null)); return; }
         const a = await authorFor(n.profile_id as string);
         setPollVotes((map) => setVote(map, n.message_id as number, a.id, { choice: n.choice as number, by: a.id, name: a.name }));
@@ -642,7 +652,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     channel.current = ch;
 
     return () => { cancelled = true; clearTimeout(timer); channel.current = null; db.removeChannel(ch); };
-  }, [gameId, mod, reloadAll, loadDrafts, loadReports, authorFor, addMessage]);
+  }, [gameId, mod, scoped, reloadAll, loadDrafts, loadReports, authorFor, addMessage]);
 
   const nudge = useCallback(() => {
     channel.current?.send({ type: 'broadcast', event: 'refresh', payload: {} });
@@ -652,7 +662,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   const send = useCallback(async (body: string, opts: { blockKey?: string | null; draftId?: string | null; threadKey?: string | null; spoiler?: boolean; attachments?: Attachment[]; replyTo?: number | null; poll?: { options: Poll['options']; ends_at: string } | null } = {}) => {
     const db = browserClient();
     if (!db || !meId) return 'Sign in to chat.';
-    const row: Row = { game_id: gameId, author_id: meId, body, block_key: opts.blockKey ?? null, linked_draft_id: opts.draftId ?? null, spoiler: Boolean(opts.spoiler) };
+    const row: Row = { ...(scoped?.place ? { scope: scoped.place, game_id: null } : { game_id: gameId }), author_id: meId, body, block_key: opts.blockKey ?? null, linked_draft_id: opts.draftId ?? null, spoiler: Boolean(opts.spoiler) };
     if (opts.threadKey) row.thread_key = opts.threadKey;
     if (opts.attachments?.length) row.attachments = opts.attachments;
     if (opts.replyTo) row.reply_to = opts.replyTo;
@@ -663,7 +673,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (error) return plainError(error.message);
     addMessage({ ...toMessage(data as unknown as Row, await authorFor(meId)), attachments: opts.attachments ?? [], replyTo: opts.replyTo ?? null });
     return null;
-  }, [gameId, meId, addMessage, authorFor]);
+  }, [gameId, meId, scoped, addMessage, authorFor]);
 
   /** Saves a Draft and credits its author, then reloads the Drafts. */
   const postDraft = useCallback(async (d: NewDraft): Promise<{ error?: string; id?: string }> => {

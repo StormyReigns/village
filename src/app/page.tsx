@@ -48,6 +48,10 @@ export default async function VillageSquare() {
             <LogoMark height={36} className="h-9 w-10" />
             <Wordmark slice={false} className="text-[22px] text-ink" />
           </Link>
+          <nav aria-label="Talk" className="flex gap-4 font-bold text-ink">
+            <Link href="/forum" className="py-1.5 hover:underline">Forum</Link>
+            <Link href="/talk" className="py-1.5 hover:underline">Village talk</Link>
+          </nav>
           <p className="max-w-xl sm:text-right">
             Made by players, for players. What villagers write is shared under CC BY-SA, with sources cited.
             Unofficial fan project, not affiliated with Nintendo, Intelligent Systems, or any game publisher.

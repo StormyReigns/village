@@ -68,7 +68,8 @@ export type Plain = (body: string) => string;
 export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Described {
   const p = item.payload;
   const g = item.gameId;
-  const workshop = g ? `/g/${g}/workshop` : '/town-hall';
+  // Outside a game it's the site forum or Village talk, which finds the message's chat itself (docs/forums.md).
+  const workshop = g ? `/g/${g}/workshop` : '/forum';
   const draftLink = p.draft && g ? `${workshop}?draft=${s(p.draft)}` : workshop;
   const who = (id: unknown) => (id ? ctx.people.get(String(id)) : undefined) ?? 'Someone';
   const msg = (id: unknown) => (id == null ? undefined : ctx.messages.get(n(id)));
@@ -86,7 +87,7 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
     }
     case 'mention': {
       const m = msg(p.message);
-      const href = g && p.message != null ? messagePath(g, n(p.message)) : workshop;
+      const href = p.message == null ? workshop : g ? messagePath(g, n(p.message)) : `/forum?msg=${n(p.message)}`;
       return {
         icon: 'mention', title: `${who(p.by)} mentioned you`,
         // A removed message isn't readable any more, so it isn't shown.

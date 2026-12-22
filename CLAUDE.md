@@ -15,6 +15,9 @@ Community-built companion apps for games, with a village theme. Two layers:
 - **Workshop**: one per game. A chat beside a work column ("Drafts" and "In the app"),
   with Pages as folder tabs. Entry edits are Drafts, voted on and published by moderators.
 
+The forums (each game's, the site's, and Village talk; the one chat look, the path on top, and the setting for Workshop
+chats in All): `docs/forums.md`.
+
 What each Block does, and where it's used: the roadmap, `docs/blocks/README.md`, and one spec per
 Block in `docs/blocks/` (the source of truth: read the Block's spec before working on it).
 Integrations (phone app, Discord, Spreadsheets, wiki links) have specs there too. The front page (the

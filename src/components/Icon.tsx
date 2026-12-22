@@ -6,7 +6,7 @@ import {
   FlaskConical, Gift, Scroll, Wheat, Ghost, Heart, HeartPlus,
   Axe, BowArrow, HandFist, Sun, Sword, WandSparkles,
   Snowflake, Zap, Waves, Leaf, Cross, Biohazard, FlameKindling, BedSingle, MicOff, Shuffle, Droplets, EyeOff, Snail, CircleSlash, ChessKnight, Feather, PawPrint, Bug, Egg, HeartPulse, HeartCrack, Repeat2, Crosshair, Target, Gauge, ShieldPlus, Radius, HandHelping, Footprints, DoorOpen, Hammer, ArrowLeftRight, UserRound, Coins, Lock, Anchor, Sprout, Infinity as InfinityIcon,
-  createLucideIcon, type LucideIcon, type LucideProps,
+  MessagesSquare, createLucideIcon, type LucideIcon, type LucideProps,
 } from 'lucide-react';
 import { Piece, pieceHeight } from './Piece';
 import { wordColor } from '@/lib/skins';
@@ -28,6 +28,8 @@ const ICONS: Record<string, LucideIcon> = {
   BedDouble, Building2, Mountain, Pickaxe, Skull, Store, TreePalm, Trees,
   // The Party Page (the Planner, docs/blocks/planner.md).
   ClipboardList,
+  // A game's forum, in its navigation (docs/forums.md).
+  MessagesSquare,
   // Weapon types (docs/blocks/items.md): Sword, Spear, Axe, Bow, Gauntlet, Black and White Magic.
   Axe, BowArrow, HandFist, Spear, Sun, Sword, WandSparkles,
   // Item types (Fortune's Weave): consumables, gifts, spell scrolls, trade goods.

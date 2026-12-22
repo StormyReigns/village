@@ -1,0 +1,56 @@
+'use client';
+
+import { ArrowDown, ArrowUp, Check, TriangleAlert, X } from 'lucide-react';
+import { SignInPrompt } from '@/components/SignInPrompt';
+import { Tip } from '@/components/Tip';
+import type { Villager } from '@/components/useVillager';
+import type { LiveDraft } from './useWorkshop';
+
+/**
+ * The vote buttons on an update, the same on its Workshop card and in the game's forum: "Looks right" / "Looks wrong"
+ * for a fact, "Remove it" / "Keep it" for a removal, up and down for an opinion or a change to the app's shape (whose
+ * totals stay hidden until five votes).
+ */
+export function DraftVotes({ draft, me, onVote }: { draft: LiveDraft; me: Villager | null | undefined; onVote: (v: 0 | 1 | -1) => void }) {
+  if (me === null) return <SignInPrompt>Sign in to vote</SignInPrompt>;
+  if (!me) return null;
+  const shape = draft.action !== 'edit' && draft.action !== 'remove';
+  const total = draft.ups + draft.downs;
+  const leaning = total === 0 ? 'no votes yet' : draft.ups >= draft.downs ? 'leaning yes' : 'leaning no';
+  if (me.id === draft.author.id && !me.practice) {
+    const counted = shape ? `${draft.ups} up · ${draft.downs} down` : `${draft.ups} yes · ${draft.downs} no`;
+    return <span className="text-sm text-muted">Your Draft · {total >= 5 ? counted : leaning}{draft.practiceVote ? ' (includes your practice vote)' : ''}</span>;
+  }
+  const yes = { on: draft.myVote === 1, onClick: () => onVote(draft.myVote === 1 ? 0 : 1) };
+  const no = { on: draft.myVote === -1, onClick: () => onVote(draft.myVote === -1 ? 0 : -1) };
+  if (draft.action === 'remove') return (
+    <>
+      <Tip text="It shouldn't be an entry in the app"><VoteButton {...yes} icon={<Check size={15} aria-hidden="true" />}>Remove it</VoteButton></Tip>
+      <Tip text="It belongs in the app"><VoteButton {...no} icon={<X size={15} aria-hidden="true" />}>Keep it</VoteButton></Tip>
+    </>
+  );
+  if (draft.kind === 'fact' && !shape) return (
+    <>
+      <Tip text="You've seen this in your own game, and it's right"><VoteButton {...yes} icon={<Check size={15} aria-hidden="true" />}>Looks right</VoteButton></Tip>
+      <Tip text="Something here doesn't match your game"><VoteButton {...no} icon={<TriangleAlert size={15} aria-hidden="true" />}>Looks wrong</VoteButton></Tip>
+    </>
+  );
+  const up = <VoteButton {...yes} icon={<ArrowUp size={15} aria-hidden="true" />} label="Vote up" />;
+  const down = <VoteButton {...no} icon={<ArrowDown size={15} aria-hidden="true" />} label="Vote down" />;
+  return (
+    <>
+      {shape ? <Tip text="The app should have this">{up}</Tip> : up}
+      <span className="text-sm text-muted">{total >= 5 ? `${draft.ups} up · ${draft.downs} down` : leaning}</span>
+      {shape ? <Tip text="Not needed, or not like this">{down}</Tip> : down}
+    </>
+  );
+}
+
+function VoteButton({ on, onClick, icon, label, children }: { on: boolean; onClick: () => void; icon: React.ReactNode; label?: string; children?: React.ReactNode }) {
+  return (
+    <button onClick={onClick} aria-pressed={on} aria-label={label}
+      className={'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold ring-1 ' + (on ? 'bg-leaf text-paper ring-leaf' : 'bg-card ring-line hover:ring-leaf')}>
+      {icon}{children}
+    </button>
+  );
+}

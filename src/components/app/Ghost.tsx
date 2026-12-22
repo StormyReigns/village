@@ -523,7 +523,7 @@ function GhostTalk({ gameId, block, entry, routes, ghost, ghosts, startOpen, onP
       {open && Sheet && (
         <Sheet gameId={gameId} page={page && page.blocks.some((b) => b.id === block.id) ? page : null} block={block} entry={entry}
           draftIds={draftIds ? draftIds.split(',') : []} routes={routes} signInNext={next()}
-          onDraft={(id) => { shut(); onPick(id); }} onClose={shut} />
+          onDraft={(id) => { shut(); onPick(id); }} onLeave={() => { pushed.current = false; setOpen(false); }} onClose={shut} />
       )}
     </>
   );

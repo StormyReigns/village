@@ -1,6 +1,6 @@
 # The Workshop chat
 
-**Status:** Building: threads, `#` references, reactions, system notes, links, pictures, replies and @mentions built 2026-11-01; Town Hall next ·
+**Status:** Building: threads, `#` references, reactions, system notes, links, pictures, replies and @mentions built 2026-11-01; the forums built on it 2026-12-22 (`docs/forums.md`) ·
 **Chat:** `Village · Chat` (owns the chat's design and this file) · **Code:**
 `src/app/g/[game]/workshop/chat/Chat.tsx` (`Stream`, `ThreadCard`, `ThreadPanel`, `Message`,
 `Composer`, `useThreads`), `chat/bits.tsx` (report form and small shared pieces),
@@ -133,8 +133,8 @@ Kept for the record; "Step 1: threads" below says what changed.
   post a Draft in it (`/me`).
 - The first-steps card in the Workshop has "Say hi, or ask the village", ticked once you've
   sent a message.
-- Town Hall (`game_id` null) is planned as a site-wide chat; for now its page points to each
-  game's Workshop chat.
+- The forums (Build 26, `docs/forums.md`) are this chat's panels in three more places: a game's forum (with the
+  Workshop's chats among its posts), the site forum (Town Hall's place) and Village talk. Every chat has its path on top.
 
 ## Rough spots
 
@@ -191,7 +191,7 @@ What reads as unclear or inconsistent today, from walking the moments above.
 - **Safe before the SQL**: until `20261101000000_chat_threads.sql` is run, the chat reads
   without threads, and posting in a thread says the database needs an update.
 
-Not yet: Town Hall, presence ("Ben is editing"), unread marks, a thread count on entries
+Not yet: presence ("Ben is editing"), unread marks, a thread count on entries
 in the app.
 
 ## Step 2: `#` references (built 2026-11-01)
@@ -478,7 +478,7 @@ For Matt to decide.
 ## Later
 
 Ideas raised before, not agreed yet.
-- Town Hall: a site-wide chat and "Request a game" board.
+- A "Request a game" board (the site-wide chat is the site forum now, `docs/forums.md`).
 - The AI spam check (launch mode) and an AI tagger that suggests a message's Page.
 - AI drafting from chat: turning a find in the chat into a Draft, always with the author's
   "yes" first.

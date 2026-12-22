@@ -30,6 +30,8 @@ import { ago, carriesOn, clock, dayLabel, fullTime, timeOf, ReportForm, sameDay,
 import { MenuItem, Popover } from './Popover';
 import { Lightbox } from './Lightbox';
 import { PollCard, PollForm, type DraftChoice } from './Poll';
+import { splitPost } from '@/lib/forum';
+import { postThread } from '@/lib/chat-data';
 import { DEFAULT_HOURS, pollProblem, pollToSend, type PollOption } from '@/lib/polls';
 
 // The Workshop's chat (docs/chat.md): one stream for the whole game, and a thread for each
@@ -45,7 +47,8 @@ export interface ThreadInfo {
   title: string;
   /** "Units and classes · Characters" */
   where: string;
-  kind: 'entry' | 'new' | 'setup' | 'unknown';
+  /** 'post': a forum post (docs/forums.md), which has no entry, Block or Drafts. */
+  kind: 'entry' | 'new' | 'setup' | 'post' | 'unknown';
   block?: Placed;
   entry?: Entry;
   /** The Drafts that belong to it, oldest first. */
@@ -62,7 +65,7 @@ export interface ThreadInfo {
  */
 const THREAD_WALL: React.CSSProperties = {
   backgroundColor: 'var(--card)',
-  backgroundImage: 'repeating-linear-gradient(transparent 0 23px, #e3e8f0 23px 24px)',
+  backgroundImage: 'repeating-linear-gradient(transparent 0 23px, var(--line) 23px 24px)',
   backgroundAttachment: 'local',
   scrollbarWidth: 'thin',
   scrollbarColor: 'color-mix(in srgb, var(--ink) 25%, transparent) transparent',
@@ -173,7 +176,16 @@ export interface RefOption { key: ThreadKey; label: string; where: string; searc
  * What the chat needs to turn "#Eshmel" into a link: the game, its threads, and how to open
  * one. Provided once by the Workshop, so every message box and message can use it.
  */
-export const ChatLinks = createContext<{ gameId: string; threads: Threads; open: (key: ThreadKey) => void; routes: RouteOption[]; me?: string | null; jump?: (id: number) => void } | null>(null);
+export interface ChatLinksValue {
+  gameId: string; threads: Threads; open: (key: ThreadKey) => void; routes: RouteOption[]; me?: string | null; jump?: (id: number) => void;
+  /** The address of one message, where it isn't the Workshop's (a forum post's). */
+  link?: (id: number) => string;
+  /** False where pictures can't be shared yet: outside a game (the storage rules file each one under a game). */
+  pictures?: boolean;
+}
+export const ChatLinks = createContext<ChatLinksValue | null>(null);
+/** A message's whole address, to copy. */
+export const linkTo = (links: ChatLinksValue, id: number) => location.origin + (links.link?.(id) ?? messagePath(links.gameId, id));
 
 /** A message's words, with each "#" reference as a tag in its Page's color that opens the thread. */
 export function MessageText({ body }: { body: string }) {
@@ -408,7 +420,7 @@ function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
       ))}
       {viewing !== null && shown.length > 0 && (
         <Lightbox start={Math.max(0, viewing)} by={by} when={clock(m.createdAt)} onClose={() => setViewing(null)}
-          messageLink={links ? location.origin + messagePath(links.gameId, m.id) : location.href}
+          messageLink={links ? linkTo(links, m.id) : location.href}
           pictures={shown.map((a, i) => ({ url: imageUrl(a.path), name: `village-${links?.gameId ?? 'chat'}-${m.id}-${i + 1}.${a.path.split('.').pop()}` }))} />
       )}
     </div>
@@ -464,7 +476,7 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
   const links = useContext(ChatLinks);
   const copyLink = async () => {
     if (!links) return;
-    try { await navigator.clipboard.writeText(location.origin + messagePath(links.gameId, m.id)); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
+    try { await navigator.clipboard.writeText(linkTo(links, m.id)); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
   };
   const system = m.kind === 'system';
 
@@ -491,6 +503,9 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
   // marked by a yellow edge and "You"; one that mentions you has a light yellow wash. Reacting,
   // replying and the options float at the row's top right: on hover with a mouse, always on a
   // touch screen.
+  // A forum post's first message opens with its title (src/lib/forum.ts); hidden words keep it in view.
+  const post = m.threadKey && m.threadKey === postThread(m.id) ? splitPost(m.body) : null;
+  const words = post ? { ...m, body: post.rest } : m;
   const mentionsYou = Boolean(me && !own && mentionsIn(m.body).includes(me.id));
   return (
     <li id={`msg-${m.id}`}
@@ -514,14 +529,15 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
           </p>
         )}
         {m.replyTo && <Quote id={m.replyTo} />}
+        {post && <h3 className="mb-1 break-words font-display text-xl leading-tight">{post.title}</h3>}
         {m.spoiler && !shown ? (
           <button onClick={() => setShown(true)} className="mt-0.5 inline-flex items-center gap-1.5 rounded-lg bg-ink/80 px-3 py-1 text-sm font-bold text-paper">
             <EyeOff size={14} aria-hidden="true" /> Spoiler · tap to show
           </button>
         ) : (
           <>
-            {m.poll ? <PollCard m={m} me={me} live={live} small={small} />
-              : m.body && <p className={'whitespace-pre-wrap break-words ' + (small ? 'text-sm' : 'text-[15px] leading-snug')}><MessageText body={m.body} /></p>}
+            {m.poll ? <PollCard m={words} me={me} live={live} small={small} />
+              : words.body && <p className={'whitespace-pre-wrap break-words ' + (small ? 'text-sm' : 'text-[15px] leading-snug')}><MessageText body={words.body} /></p>}
             <Pictures list={m.attachments} m={m} />
             <LinkedCard body={m.body} />
           </>
@@ -821,7 +837,7 @@ const gist = (m: ChatMessage, links: { threads: Threads } | null) => {
  * finds Eshmel) and "@" lists people (@an finds Ana); picking writes #Eshmel or @Ana, and
  * sending turns them into links. Pictures can also be pasted in.
  */
-export function Composer({ me, placeholder, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext }: {
+export function Composer({ me, placeholder, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post }: {
   me: Villager | null | undefined; placeholder: string; onSend: (body: string, spoiler: boolean, extra: Extra) => Promise<string | null>;
   /** Where signing in comes back to (a Draft's talk over the app reopens itself there). */
   signInNext?: string;
@@ -829,6 +845,9 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
   id?: string;
   /** Inside a thread's card: smaller, no pictures, and no sign-in button (the stream's box has one). */
   compact?: boolean;
+  /** Writing a new forum post: a taller box whose words are optional, `ready` once it has a title. Enter starts a new
+   *  line. */
+  post?: { ready: boolean };
   /** The message being answered, quoted above the box until it's sent or cancelled. */
   replyTo?: ChatMessage | null;
   onCancelReply?: () => void;
@@ -885,7 +904,9 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
     requestAnimationFrame(() => { field.current?.focus(); field.current?.setSelectionRange(next.caret, next.caret); });
   };
 
+  const canPicture = links?.pictures !== false;
   const addPictures = (list: FileList | File[]) => {
+    if (!canPicture) { setError("Pictures can't be shared here yet. A link to one works."); return; }
     const images = [...list].filter((f) => f.type.startsWith('image/'));
     if (!images.length) return;
     setError(pictures.length + images.length > 4 ? 'Four pictures at most on one message.' : '');
@@ -903,7 +924,7 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
     if (pollChoices) {
       const problem = pollProblem(text, pollChoices);
       if (problem) { setError(problem); return; }
-    } else if (!body && !pictures.length) return;
+    } else if (post ? !post.ready : !body && !pictures.length) return;
     setBusy(true);
     const attachments: Attachment[] = [];
     for (const p of pollChoices ? [] : pictures) {
@@ -939,8 +960,8 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
   const track = (el: HTMLTextAreaElement) => setCaret(el.selectionStart ?? el.value.length);
   // Enter sends and Shift+Enter starts a new line. On a phone (no hover, an on-screen keyboard)
   // Enter starts a new line, and the Send button sends.
-  const enterSends = () => typeof window !== 'undefined' && !window.matchMedia('(hover: none)').matches;
-  const canSend = Boolean(text.trim() || (pictures.length && !pollChoices));
+  const enterSends = () => !post && typeof window !== 'undefined' && !window.matchMedia('(hover: none)').matches;
+  const canSend = post ? post.ready : Boolean(text.trim() || (pictures.length && !pollChoices));
   const startPoll = () => {
     setPollChoices([{ label: '' }, { label: '' }]);
     setError('');
@@ -1003,7 +1024,7 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
         className={'cursor-text bg-card text-ink ring-1 ring-line ' + (compact
           ? 'flex items-end gap-1.5 rounded-[1.25rem] p-1 focus-within:ring-2 focus-within:ring-sky'
           : 'grid rounded-lg focus-within:ring-2 focus-within:ring-signal')}>
-        <textarea ref={field} id={id} value={text} maxLength={4000} disabled={me === undefined} rows={1}
+        <textarea ref={field} id={id} value={text} maxLength={post ? 3800 : 4000} disabled={me === undefined} rows={post ? 4 : 1}
           onChange={(e) => { setText(e.target.value); track(e.target); setHidden(false); setSel(0); if (error) setError(''); }}
           onSelect={(e) => track(e.currentTarget)}
           onPaste={(e) => { if (!compact && e.clipboardData.files.length) { e.preventDefault(); addPictures(e.clipboardData.files); } }}
@@ -1025,18 +1046,18 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
           }}
           role="combobox" aria-expanded={picking} aria-controls={listId} aria-autocomplete="list"
           className={'max-h-40 min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices ? 'Ask your question' : placeholder} aria-label={pollChoices ? 'The poll question' : placeholder} />
-        {pollChoices && !compact && <PollForm choices={pollChoices} onChoices={setPollChoices} hours={hours} onHours={setHours} onRemove={endPoll} />}
+        {pollChoices && !compact && <PollForm choices={pollChoices} onChoices={setPollChoices} hours={hours} onHours={setHours} onRemove={endPoll} pictures={canPicture} />}
         <div className={compact ? 'contents' : 'flex items-center gap-0.5 px-1 pb-1'}>
         {!compact && (
           <>
             <input ref={files} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple className="hidden"
               onChange={(e) => { if (e.target.files) addPictures(e.target.files); e.target.value = ''; }} />
-            <Tip text="Add a picture (or paste one)" className="shrink-0">
+            {canPicture && <Tip text="Add a picture (or paste one)" className="shrink-0">
               <button type="button" onClick={() => files.current?.click()} disabled={pictures.length >= 4 || Boolean(pollChoices)}
                 className={'grid place-items-center rounded-lg text-muted hover:bg-card-2 hover:text-ink disabled:opacity-40 ' + size}>
                 <ImagePlus size={16} aria-hidden="true" /><span className="sr-only">Add a picture</span>
               </button>
-            </Tip>
+            </Tip>}
             <Tip text={pollChoices ? 'Remove the poll' : 'Make a poll: ask, and let people pick'} className="shrink-0">
               <button type="button" onClick={pollChoices ? endPoll : startPoll} aria-pressed={Boolean(pollChoices)} disabled={pictures.length > 0}
                 className={'grid place-items-center rounded-lg disabled:opacity-40 ' + size + ' ' + (pollChoices ? 'bg-ink text-paper' : 'text-muted hover:bg-card-2 hover:text-ink')}>
@@ -1051,14 +1072,14 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
             <EyeOff size={compact ? 14 : 16} aria-hidden="true" /><span className="sr-only">Spoiler</span>
           </button>
         </Tip>
-        {!compact && <span className="ml-1 hidden truncate text-xs text-muted sm:inline"># a thing · @ a person</span>}
+        {!compact && <span className="ml-1 hidden truncate text-xs text-muted sm:inline">{links?.threads.options.length ? '# a thing · ' : ''}@ a person</span>}
         {compact ? (
           <button disabled={busy || !canSend} className={'btn-primary grid place-items-center rounded-full disabled:opacity-50 ' + size} aria-label={busy ? 'Sending' : 'Send'}>
             <Send size={14} aria-hidden="true" />
           </button>
         ) : (
           <button disabled={busy || !canSend} className="btn-primary ml-auto inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-sm font-bold disabled:opacity-50">
-            {busy ? 'Sending…' : pollChoices ? 'Post poll' : 'Send'}<Send size={14} aria-hidden="true" />
+            {busy ? 'Sending…' : post ? 'Post' : pollChoices ? 'Post poll' : 'Send'}<Send size={14} aria-hidden="true" />
           </button>
         )}
         </div>
@@ -1151,13 +1172,15 @@ function FoldButton({ onFold, className = '' }: { onFold: () => void; className?
 }
 
 /** The game's one chat: messages to everyone, and a card for each thread that's talking. */
-export function Stream({ topic, onAll, onFold, bar, className = '', messages, me, live, threads, onOpen }: {
+export function Stream({ topic, onAll, onFold, bar, path, className = '', messages, me, live, threads, onOpen }: {
   /** A Page chosen in the chips: the stream narrows to it. */
   topic: { key: string; label: string } | null; onAll: () => void;
   /** Folds the chat to a thin bar on the left (on phones, back to the work). */
   onFold?: () => void;
   /** Before the heading, like the edit and chat switch over an editor. */
   bar?: React.ReactNode;
+  /** Where this chat lives (ChatPath), on its first line. */
+  path?: React.ReactNode;
   className?: string;
   messages: ChatMessage[];
   me: Villager | null | undefined; live: ThreadData; threads: Threads;
@@ -1172,6 +1195,7 @@ export function Stream({ topic, onAll, onFold, bar, className = '', messages, me
   return (
     <section aria-label="Chat" className={'relative flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-ink text-paper ring-1 ring-ink in-data-[phone-chat]:min-h-0 lg:min-h-0 ' + className}>
       <div className="flex min-h-10 flex-wrap items-center gap-x-2 px-3 py-1">
+        {path && <div className="basis-full pt-0.5">{path}</div>}
         {bar && <span className="mr-1 shrink-0">{bar}</span>}
         <h2 className="font-display text-base">Chat</h2>
         {topic && (
@@ -1230,7 +1254,7 @@ const DRAFT_STATUS: Record<string, string> = {
  * One thread on its own: everything said about the thing, with its Drafts in the timeline so
  * feedback and votes sit beside the talk that led to them.
  */
-export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, onDraft, onEdit, bar, className = '', quickReplies, signInNext, inApp = false }: {
+export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo = 'Chat', onFold, onDraft, onEdit, bar, path, className = '', quickReplies, signInNext, inApp = false }: {
   info: ThreadInfo; messages: ChatMessage[]; me: Villager | null | undefined; live: ThreadData; gameId: string;
   /** One-tap answers above the box (a Draft's talk over the app), sent as ordinary messages. */
   quickReplies?: string[];
@@ -1242,11 +1266,15 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
   onFold?: () => void;
   /** Back to the stream, where the two don't fit side by side. */
   onBack?: () => void;
+  /** What the way back is called: the Workshop's "Chat", or the forum. */
+  backTo?: string;
   /** Opens a Draft's card, to read it and vote. */
   onDraft: (draftId: string) => void;
   /** Opens the entry's editor (not shown while it's already open). */
   onEdit?: () => void;
   bar?: React.ReactNode;
+  /** Where this chat lives (ChatPath), on its first line. */
+  path?: React.ReactNode;
   className?: string;
 }) {
   const { loadThread } = live;
@@ -1263,6 +1291,8 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
   const last = messages.at(-1);
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
   const people = new Set(messages.map((m) => m.author.id)).size;
+  const post = info.kind === 'post';
+  const backWords = backTo === 'Chat' ? 'Back to the whole chat' : `Back to the ${backTo.toLowerCase()}`;
   const href = !inApp && info.block && info.entry ? sharePath(gameId, info.block.page, info.block, info.entry) : null;
   const send = sendToThread(live, info);
   const [quickNote, setQuickNote] = useState('');
@@ -1287,15 +1317,18 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
         {bar && <span className="shrink-0">{bar}</span>}
         {/* A thread is a part of the main chat, so its heading says so: Chat › Eshmel. */}
         {onBack && (
-          <Tip text="Back to the whole chat" className="shrink-0">
-            <button onClick={onBack} aria-label="Back to the whole chat"
+          <Tip text={backWords} className="shrink-0">
+            <button onClick={onBack} aria-label={backWords}
               className="inline-flex h-8 items-center gap-0.5 rounded-full pl-1 pr-2 text-sm font-bold text-signal hover:bg-white/10">
-              <ArrowLeft size={16} aria-hidden="true" /> Chat
+              <ArrowLeft size={16} aria-hidden="true" /> <span className={post ? 'max-sm:hidden' : ''}>{backTo}</span>
             </button>
           </Tip>
         )}
-        {onBack && <span aria-hidden="true" className="-mx-1 shrink-0 text-paper/50">›</span>}
-        <div className="flex min-w-0 flex-1 items-center gap-2 max-lg:order-last max-lg:basis-full">
+        {/* The path: its own first line on wide screens; on phones it shares the first line with the way back. */}
+        {path && !post && <div className="min-w-0 flex-1 lg:order-first lg:basis-full lg:pt-0.5">{path}</div>}
+        {onBack && !post && <span aria-hidden="true" className="max-lg:hidden -mx-1 shrink-0 text-paper/50">›</span>}
+        {/* A post's title is the last part of its path and the top of its first message, so it isn't said again here. */}
+        {post ? <><h2 className="sr-only">{info.title}</h2><div className="min-w-0 flex-1 py-1">{path}</div></> : <div className="flex min-w-0 flex-1 items-center gap-2 max-lg:order-last max-lg:basis-full">
           <ThreadIcon info={info} tiny />
           <Tip bare text={`${info.title} · ${info.where}`}><h2 className="min-w-0 flex-1 truncate text-sm">
             <span className="font-display">{info.title}</span>
@@ -1313,12 +1346,15 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
               </a>
             </Tip>
           )}
-        </div>
+        </div>}
         {onFold && <FoldButton onFold={onFold} className="lg:hidden" />}
       </div>
       <ul ref={list} onScroll={onScroll} aria-live="polite" className={WALL_LIST}
         style={{ ...THREAD_WALL, boxShadow: `inset 4px 0 0 ${info.block ? 'var(--' + info.block.page.tint + ')' : 'var(--ink)'}` }}>
-        {timeline.length === 0 && (
+        {timeline.length === 0 && post && (
+          <li className="m-auto py-8 text-sm text-muted">{live.state === 'loading' ? 'Opening the chat…' : live.state === 'offline' ? "Couldn't reach the village. Refresh to try again." : 'This chat is no longer here.'}</li>
+        )}
+        {timeline.length === 0 && !post && (
           <li className="m-auto grid max-w-xs justify-items-center gap-2 py-8 text-center">
             <h3 className="font-display text-lg">Start the thread</h3>
             <p className="text-sm text-muted">Ask what you&apos;re unsure of, or say what you&apos;re working on, so nobody does it twice. It shows in the main chat too.</p>
@@ -1327,7 +1363,8 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
         {timeline.map((x, i) => {
           const prev = timeline[i - 1];
           const prevMessage = prev && 'm' in prev ? prev.m : undefined;
-          const grouped = 'm' in x && x.m.kind !== 'system' && carriesOn(prevMessage, x.m);
+          // A post stands on its own: its author's first reply shows as a message, not as more of the post.
+          const grouped = 'm' in x && x.m.kind !== 'system' && !(post && i === 1) && carriesOn(prevMessage, x.m);
           const divider = (!prev || !sameDay(prev.at, x.at)) && <DayDivider iso={x.at} />;
           return 'm' in x ? (
             <Fragment key={`m${x.m.id}`}>
@@ -1362,7 +1399,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
         </div>
       )}
       {askSignIn && <SignInSheet next={signInNext ?? (typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search)} forWhat="join the talk" onClose={() => setAskSignIn(false)} />}
-      <Composer me={me} placeholder={`Message about ${info.title}`} onSend={send} signInNext={signInNext}
+      <Composer me={me} placeholder={post ? 'Reply' : `Message about ${info.title}`} onSend={send} signInNext={signInNext}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />
     </section>
   );

@@ -3,11 +3,10 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChartBarBig, ImagePlus, Maximize2, Plus, Trophy, X } from 'lucide-react';
 import type { Villager } from '@/components/useVillager';
-import { messagePath } from '@/lib/links';
 import { endsIn, isOpen, LENGTHS, MAX_CHOICES, MAX_LABEL, result, tally, voterLine } from '@/lib/polls';
 import { imageUrl, type ChatMessage, type ThreadData } from '../useWorkshop';
 import { clock, useAction } from './bits';
-import { ChatLinks, MessageText } from './Chat';
+import { ChatLinks, linkTo, MessageText } from './Chat';
 import { Lightbox } from './Lightbox';
 import { Tip } from '@/components/Tip';
 
@@ -126,7 +125,7 @@ export function PollCard({ m, me, live, small = false }: { m: ChatMessage; me: V
       {error && <p role="status" className="text-sm text-berry">{error}</p>}
       {viewing !== null && viewing >= 0 && (
         <Lightbox start={viewing} by={m.author.name} when={clock(m.createdAt)} onClose={() => setViewing(null)}
-          messageLink={links ? location.origin + messagePath(links.gameId, m.id) : location.href} pictures={shownPictures} />
+          messageLink={links ? linkTo(links, m.id) : location.href} pictures={shownPictures} />
       )}
     </div>
   );
@@ -139,9 +138,11 @@ export interface DraftChoice { label: string; file?: File; preview?: string }
  * The poll part of the message box: 2 to 4 choices, each with an optional picture, and how long it
  * runs. The question is whatever is typed in the box above.
  */
-export function PollForm({ choices, onChoices, hours, onHours, onRemove }: {
+export function PollForm({ choices, onChoices, hours, onHours, onRemove, pictures = true }: {
   choices: DraftChoice[]; onChoices: (c: DraftChoice[]) => void;
   hours: number; onHours: (h: number) => void; onRemove: () => void;
+  /** Whether a choice can have a picture (not outside a game yet). */
+  pictures?: boolean;
 }) {
   const picker = useRef<HTMLInputElement>(null);
   const forChoice = useRef(0);
@@ -195,7 +196,7 @@ export function PollForm({ choices, onChoices, hours, onHours, onRemove }: {
                   <X size={10} aria-hidden="true" />
                 </button>
               </span>
-            ) : (
+            ) : pictures && (
               <Tip bare text="Add a picture"><button type="button" onClick={() => { forChoice.current = i; picker.current?.click(); }} aria-label={`Add a picture to choice ${i + 1}`} className="grid size-8 shrink-0 place-items-center rounded-md text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
                 <ImagePlus size={15} aria-hidden="true" />
               </button></Tip>

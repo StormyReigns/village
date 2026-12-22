@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { WorkshopLink } from '@/components/PageLinks';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, Hammer } from 'lucide-react';
+import { ArrowLeft, Hammer, MessagesSquare } from 'lucide-react';
 import type { Tint } from '@/data/pages';
 import { NavSymbol } from '@/components/Icon';
 import { TINT } from './tint';
@@ -67,6 +67,10 @@ export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
             })}
           </nav>
           <div className="grid gap-1 px-2 text-sm font-bold">
+            <Link href={`${home}/forum`} aria-current={path === `${home}/forum` ? 'page' : undefined}
+              className={'flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-card hover:text-ink ' + (path === `${home}/forum` ? 'bg-card text-ink' : 'text-muted')}>
+              <MessagesSquare size={16} className="text-sky" aria-hidden="true" /> Forum
+            </Link>
             <WorkshopLink gameId={game.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
               <Hammer size={16} className="text-leaf" aria-hidden="true" /> Workshop
             </WorkshopLink>
@@ -120,6 +124,7 @@ function nearest(r: HTMLElement, id: string) {
 }
 const noChange = () => () => {};
 
+const FORUM_TAB = ':forum';
 interface Tab { id: string; href: string; label: string; icon: string; color: string }
 
 /**
@@ -129,8 +134,12 @@ interface Tab { id: string; href: string; label: string; icon: string; color: st
  * in the middle, that doesn't scroll. It keeps clear of the iPhone's home swipe at the bottom.
  */
 function TabBar({ game, home, pages, path, current: page }: { game: NavGame; home: string; pages: NavPage[]; path: string; current?: NavPage }) {
-  const current = page?.id ?? '';
-  const tabs: Tab[] = pages.map((p) => ({ id: p.id, href: `${home}/${p.id}`, label: p.short, icon: p.icon, color: `var(--${p.tint})` }));
+  // The game's forum (docs/forums.md) is the last tab, after its Pages.
+  const current = page?.id ?? (path === `${home}/forum` ? FORUM_TAB : '');
+  const tabs: Tab[] = [
+    ...pages.map((p) => ({ id: p.id, href: `${home}/${p.id}`, label: p.short, icon: p.icon, color: `var(--${p.tint})` })),
+    { id: FORUM_TAB, href: `${home}/forum`, label: 'Forum', icon: 'MessagesSquare', color: 'var(--ink)' },
+  ];
   // Five or fewer always fit on a phone beside the Home button.
   const loops = tabs.length > 5;
   const copies = loops ? COPIES : 1, mid = loops ? MID : 0;

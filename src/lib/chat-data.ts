@@ -173,6 +173,9 @@ export interface NewChatMessage {
   thread?: string | null;
   replyTo?: number | null;
   spoiler?: boolean;
+  /** Pictures already uploaded, and a poll asking the body's words. Only sent when there are any. */
+  attachments?: { path: string; w: number; h: number }[];
+  poll?: unknown;
 }
 
 /** Posts a message in any place: the site forum, Village talk, or a game. Its id and thread. */
@@ -185,6 +188,7 @@ export async function postChatMessage(db: ChatDb, m: NewChatMessage): Promise<Re
   const { data, error } = await db.from('chat_messages').insert({
     scope: p_scope, game_id: p_game, author_id: m.authorId, body,
     topic_id: m.topicId ?? null, thread_key: m.thread ?? null, reply_to: m.replyTo ?? null, spoiler: !!m.spoiler,
+    ...(m.attachments?.length ? { attachments: m.attachments } : {}), ...(m.poll ? { poll: m.poll } : {}),
   }).select('id, thread_key').single();
   if (error) return fail(error);
   const row = data as { id: number | string; thread_key: string | null } | null;
