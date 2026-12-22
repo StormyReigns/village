@@ -713,23 +713,39 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 /* No faded ends on the shelf (Matt, 2026-12-21: fades don't suit pixels): the row slides behind a hard wooden post at
    each end, like a conveyor, and each post casts a hard two-step shadow onto the slots passing under it. */
 [data-skin="pixel"] nav.fixed[aria-label="Pages"] .app-tabs { mask-image: none !important; }
+/* The posts are part of the shelf's frame: the same dark beam as its top edge (4px) running from that edge down to
+   the bar's foot, with the frame's light bevel on the inside, and one hard shadow cast onto the slots passing under. */
 [data-skin="pixel"] .app-tabs-frame[data-loops]::before,
 [data-skin="pixel"] .app-tabs-frame[data-loops]::after {
   content: "";
   position: absolute;
   top: 0;
-  bottom: 0;
+  bottom: calc(-1 * max(0.25rem, env(safe-area-inset-bottom)));
   z-index: 1;
-  width: 14px;
+  width: 10px;
   pointer-events: none;
 }
 [data-skin="pixel"] .app-tabs-frame[data-loops]::before {
   left: 0;
-  background: linear-gradient(90deg, var(--wood-dk) 0 4px, var(--wood-hi) 4px 6px, rgb(43 20 5 / 0.45) 6px 9px, rgb(43 20 5 / 0.2) 9px 12px, transparent 12px);
+  background: linear-gradient(90deg, var(--wood-dk) 0 4px, var(--wood-hi) 4px 6px, rgb(43 20 5 / 0.3) 6px 10px);
 }
 [data-skin="pixel"] .app-tabs-frame[data-loops]::after {
   right: 0;
-  background: linear-gradient(270deg, var(--wood-dk) 0 4px, var(--wood-hi) 4px 6px, rgb(43 20 5 / 0.45) 6px 9px, rgb(43 20 5 / 0.2) 9px 12px, transparent 12px);
+  background: linear-gradient(270deg, var(--wood-dk) 0 4px, var(--wood-hi) 4px 6px, rgb(43 20 5 / 0.3) 6px 10px);
+}
+/* At the screen's edge the frame wraps round instead: a dark edge at the screen side (the top beam turning the corner),
+   the wood, the bevel, the shadow, so no stray strip of wood stands outside the post. */
+[data-skin="pixel"] nav[data-home-side="right"] .app-tabs-frame[data-loops]::before {
+  --pad: max(0.5rem, env(safe-area-inset-left));
+  left: calc(-1 * var(--pad));
+  width: calc(var(--pad) + 6px);
+  background: linear-gradient(90deg, var(--wood-dk) 0 4px, transparent 4px var(--pad), var(--wood-hi) var(--pad) calc(var(--pad) + 2px), rgb(43 20 5 / 0.3) calc(var(--pad) + 2px));
+}
+[data-skin="pixel"] nav[data-home-side="left"] .app-tabs-frame[data-loops]::after {
+  --pad: max(0.5rem, env(safe-area-inset-right));
+  right: calc(-1 * var(--pad));
+  width: calc(var(--pad) + 6px);
+  background: linear-gradient(270deg, var(--wood-dk) 0 4px, transparent 4px var(--pad), var(--wood-hi) var(--pad) calc(var(--pad) + 2px), rgb(43 20 5 / 0.3) calc(var(--pad) + 2px));
 }
 [data-skin="pixel"] nav.fixed[aria-label="Pages"] a {
   margin-inline: 3px;
@@ -1125,9 +1141,16 @@ nav[data-home-side="left"] .hb-hint { right: auto; left: calc(100% + 2px); }
 /* Clean: the bar is a raised surface (a soft shadow up onto the page) and the bump is part of it, its shadow carrying
    up around the key; the key sits in a recessed socket in the bump, so it reads as built into the bar (Matt,
    2026-12-21: "you almost can't tell the home button is integrated"). */
-[data-skin="clean"] nav.fixed[aria-label="Pages"] { box-shadow: 0 -8px 18px -12px rgb(21 23 28 / 0.3); }
+/* Its top edge is darker than the page's hairlines (Matt, 2026-12-21: the bar hardly stood apart from a Block behind
+   it), and the bump's outline is the same edge. */
+[data-skin="clean"] nav.fixed[aria-label="Pages"] {
+  --bar-edge: color-mix(in srgb, var(--ink) 24%, var(--line));
+  border-top-color: var(--bar-edge);
+  box-shadow: 0 -8px 18px -12px rgb(21 23 28 / 0.3);
+}
 [data-skin="clean"] .hb-cradle { filter: drop-shadow(0 -4px 5px rgb(21 23 28 / 0.1)); }
 [data-skin="clean"] .hb-slot {
+  --hb-cradle-line: var(--bar-edge, var(--line));
   --hb-socket: color-mix(in srgb, var(--ink) 7%, var(--card));
   --hb-socket-shadow: inset 0 2px 3px rgb(21 23 28 / 0.2), inset 0 0 0 1px rgb(21 23 28 / 0.08);
 }
