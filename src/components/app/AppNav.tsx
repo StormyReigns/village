@@ -10,8 +10,13 @@ import { NavSymbol } from '@/components/Icon';
 import { TINT } from './tint';
 import { Piece } from '@/components/Piece';
 import { initials } from './entries';
+import { HomeStick } from './HomeStick';
 
-export interface NavPage { id: string; title: string; short: string; icon: string; tint: Tint; count: number }
+export interface NavPage {
+  id: string; title: string; short: string; icon: string; tint: Tint; count: number;
+  /** Its Blocks, for the Home button's builder tools; `add`: entries can be added to it. */
+  blocks: { id: string; title: string; add: boolean }[];
+}
 export interface NavGame { id: string; shortTitle: string; cover?: string }
 
 /** The game's badge: an ink piece with its initials, or its cover cut to the piece. */
@@ -35,13 +40,14 @@ export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
         {/* One column the sidebar's width, so nothing inside can push it under the Blocks (the Look
             switch did, 2026-12-12). */}
         <div className="sticky top-20 grid grid-cols-[minmax(0,1fr)] gap-4">
-          <Link href={home} prefetch className={'flex items-center gap-3 rounded-2xl p-2 hover:bg-card ' + (!current ? 'bg-card ring-1 ring-line' : '')}>
+          {/* "App home", with the Home button's menu on right-click or its "…" (Build 22). */}
+          <HomeStick variant="side" gameId={game.id} gameTitle={game.shortTitle} pages={pages} current={current}>
             <GameMark game={game} />
             <span className="min-w-0">
               <span className="block truncate font-display text-lg leading-tight">{game.shortTitle}</span>
               <span className="block text-xs font-bold text-muted">App home</span>
             </span>
-          </Link>
+          </HomeStick>
           <nav aria-label="Pages" className="grid gap-1">
             {pages.map((p) => {
               const on = p.id === current?.id;
@@ -68,7 +74,7 @@ export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
         </div>
       </aside>
 
-      <TabBar home={home} pages={pages} path={path} current={current?.id ?? ''} />
+      <TabBar game={game} home={home} pages={pages} path={path} current={current} />
     </>
   );
 }
@@ -82,8 +88,9 @@ const COPIES = 7, MID = 3;
 // a tab cut off at each edge, its symbol fading out, so it's plain the row goes on. The widest
 // a tab gets is 5.5rem; with that and the bar's padding at the sides, the width at which every
 // tab fits on screen is known in advance (and then the row doesn't loop).
-const TAB_MAX = 88, SIDES = 16;
-const TAB_WIDTH = 'w-[clamp(3.5rem,calc((100vw_-_1rem)/6),5.5rem)]';
+// The Home button (Build 22) takes HOME px at the left; the tabs share the rest.
+const TAB_MAX = 88, SIDES = 16, HOME = 68;
+const TAB_WIDTH = 'w-[clamp(3.5rem,calc((100vw_-_1rem_-_68px)/6),5.5rem)]';
 // Once per device, the first time the row loops, it gives a little nudge sideways and back.
 const NUDGED = 'village:tabs-nudged';
 
@@ -92,7 +99,7 @@ const NUDGED = 'village:tabs-nudged';
 // moment after the rest of the page, parked in a hidden holder until it's put in place; the
 // script waits for that (checking once a frame, just before the screen is drawn), so the bar
 // is never drawn in one place and then moved.
-const CENTRE_JS = "(function(){var r=document.currentScript.parentNode.querySelector('.app-tabs'),n=0;(function f(){if(!r)return;if(r.closest('[hidden]')){if(n++<600)requestAnimationFrame(f);return}var e=r.querySelector('[aria-current=page]');if(e){var a=r.getBoundingClientRect(),b=e.getBoundingClientRect();r.scrollLeft+=b.left-a.left-(r.clientWidth-b.width)/2}})()})()";
+const CENTRE_JS = "(function(){var r=document.currentScript.parentNode.querySelector('.app-tabs'),n=0;(function f(){if(!r)return;if(r.closest('[hidden]')){if(n++<600)requestAnimationFrame(f);return}var e=r.querySelector('[data-centre]');if(e){var a=r.getBoundingClientRect(),b=e.getBoundingClientRect();r.scrollLeft+=b.left-a.left-(r.clientWidth-b.width)/2}})()})()";
 function centre(r: HTMLElement, e: HTMLElement, smooth: boolean) {
   const a = r.getBoundingClientRect(), b = e.getBoundingClientRect();
   r.scrollTo({ left: r.scrollLeft + b.left - a.left - (r.clientWidth - b.width) / 2, behavior: smooth ? 'smooth' : 'instant' });
@@ -113,20 +120,20 @@ const noChange = () => () => {};
 interface Tab { id: string; href: string; label: string; icon: string; color: string }
 
 /**
- * Phones: Home and every Page in one row that you swipe sideways, round and round, with the
- * current Page slid to the middle. Five tabs show on a phone, with half of the next ones
+ * Phones: the Home button (HomeStick, Build 22) at the left, and every Page in one row beside it that you swipe
+ * sideways, round and round, with the current Page slid to the middle (on the game's home, the first Page). Five tabs show on a phone, with half of the next ones
  * peeking in faded at the edges. When every tab fits (a tablet, say), there's one row, sitting
  * in the middle, that doesn't scroll. It keeps clear of the iPhone's home swipe at the bottom.
  */
-function TabBar({ home, pages, path, current }: { home: string; pages: NavPage[]; path: string; current: string }) {
-  const tabs: Tab[] = [
-    { id: '', href: home, label: 'Home', icon: 'House', color: 'var(--ink)' },
-    ...pages.map((p) => ({ id: p.id, href: `${home}/${p.id}`, label: p.short, icon: p.icon, color: `var(--${p.tint})` })),
-  ];
-  // Six or fewer always fit on a phone.
-  const loops = tabs.length > 6;
+function TabBar({ game, home, pages, path, current: page }: { game: NavGame; home: string; pages: NavPage[]; path: string; current?: NavPage }) {
+  const current = page?.id ?? '';
+  const tabs: Tab[] = pages.map((p) => ({ id: p.id, href: `${home}/${p.id}`, label: p.short, icon: p.icon, color: `var(--${p.tint})` }));
+  // Five or fewer always fit on a phone beside the Home button.
+  const loops = tabs.length > 5;
   const copies = loops ? COPIES : 1, mid = loops ? MID : 0;
-  const fitsFrom = tabs.length * TAB_MAX + SIDES;
+  const fitsFrom = tabs.length * TAB_MAX + SIDES + HOME;
+  // The tab the row centres on: the current Page's, or the first Page's on the game's home.
+  const centreOn = current || tabs[0]?.id || '';
 
   // The tab you tap lights up and slides to the middle at once, before its Page has loaded.
   // That counts only until the address changes; after that the address decides.
@@ -159,9 +166,9 @@ function TabBar({ home, pages, path, current }: { home: string; pages: NavPage[]
     tapped.current = null;
     // A tapped tab is already sliding: nothing to measure, so the new Page isn't laid out early here.
     if (!r || slid) return;
-    const el = fresh ? r.querySelector<HTMLElement>('[aria-current="page"]') : nearest(r, current);
+    const el = fresh ? r.querySelector<HTMLElement>('[data-centre]') : nearest(r, centreOn);
     if (el) centre(r, el, !fresh);
-  }, [current]);
+  }, [current, centreOn]);
 
   // When the bar changes width (the phone turned sideways), the current tab goes straight
   // back to the middle.
@@ -172,7 +179,7 @@ function TabBar({ home, pages, path, current }: { home: string; pages: NavPage[]
     const seen = new ResizeObserver(() => {
       if (r.clientWidth === width) return;
       width = r.clientWidth;
-      const el = r.querySelector<HTMLElement>('[aria-current="page"]');
+      const el = r.querySelector<HTMLElement>('[data-centre]');
       if (el) centre(r, el, false);
     });
     seen.observe(r);
@@ -245,14 +252,15 @@ function TabBar({ home, pages, path, current }: { home: string; pages: NavPage[]
   const firstPaint = useSyncExternalStore(noChange, () => false, () => true);
 
   return (
-    <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-(--z-tray) border-t border-line bg-card/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] backdrop-blur lg:hidden">
+    <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-(--z-tray) flex items-start border-t border-line bg-card/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] backdrop-blur lg:hidden">
       {/* While it loops, both edges fade (there's always more), and a seam stands where the loop
           joins, just before Home: a short upright line in the gap between two tabs, so as the row
           turns you can see where it starts over. Once every tab fits, the copies and the seam go. */}
       {loops && <style>{`.app-tabs{mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}.app-tab-seam{position:relative}.app-tab-seam::before{content:"";position:absolute;left:-1px;top:8px;height:30px;width:2px;border-radius:2px;background:color-mix(in srgb,var(--muted) 45%,transparent)}@media (min-width:${fitsFrom}px){.app-tab-copy{display:none}.app-tabs{mask-image:none}.app-tab-seam::before{display:none}}`}</style>}
-      <ul ref={row} className="app-tabs chip-strip flex snap-x snap-proximity overflow-x-auto pt-1.5 pointer-fine:snap-none">
+      <HomeStick variant="bar" gameId={game.id} gameTitle={game.shortTitle} pages={pages} current={page} />
+      <ul ref={row} className="app-tabs chip-strip flex min-w-0 flex-1 snap-x snap-proximity overflow-x-auto pt-1.5 pointer-fine:snap-none">
         {Array.from({ length: copies }, (_, c) => tabs.map((t, i) => (
-          <TabLink key={`${c}:${t.id}`} tab={t} on={on === t.id} copy={c !== mid} seam={loops && i === 0}
+          <TabLink key={`${c}:${t.id}`} tab={t} on={on === t.id} copy={c !== mid} seam={loops && i === 0} centre={c === mid && t.id === centreOn}
             edge={c !== mid ? undefined : i === 0 ? 'first' : i === tabs.length - 1 ? 'last' : undefined} onTap={tap} />
         )))}
       </ul>
@@ -262,18 +270,16 @@ function TabBar({ home, pages, path, current }: { home: string; pages: NavPage[]
 }
 
 /**
- * A tab: the Page's symbol in gray, or in a piece of its color when you're on it. Home is the
- * row's landmark: its house is drawn in ink, darker than the gray Pages, so it's easy to spot
- * as the row turns, while its label stays gray and only the tab you're on gets a piece, so it
- * never looks picked. The loop's copies are hidden from screen readers and the keyboard, which
- * get the one real row.
+ * A tab: the Page's symbol in gray, or in a piece of its color when you're on it. Home is no
+ * longer in the row: it's the Home button beside it (Build 22). The loop's copies are hidden
+ * from screen readers and the keyboard, which get the one real row.
  */
-function TabLink({ tab, on, copy, seam, edge, onTap }: {
-  tab: Tab; on: boolean; copy: boolean; seam: boolean; edge?: 'first' | 'last'; onTap: (id: string, el: HTMLElement) => void;
+function TabLink({ tab, on, copy, seam, centre, edge, onTap }: {
+  tab: Tab; on: boolean; copy: boolean; seam: boolean; centre: boolean; edge?: 'first' | 'last'; onTap: (id: string, el: HTMLElement) => void;
 }) {
-  const rest = tab.id === '' ? 'var(--ink)' : 'var(--muted)';
+  const rest = 'var(--muted)';
   return (
-    <li data-tab={tab.id} aria-hidden={copy || undefined}
+    <li data-tab={tab.id} data-centre={centre || undefined} aria-hidden={copy || undefined}
       className={`${TAB_WIDTH} shrink-0 snap-center ${copy ? 'app-tab-copy' : ''} ${seam ? 'app-tab-seam' : ''} ${edge === 'first' ? 'ml-auto' : edge === 'last' ? 'mr-auto' : ''}`}>
       <Link href={tab.href} prefetch={!copy} tabIndex={copy ? -1 : undefined} aria-current={on && !copy ? 'page' : undefined}
         onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) onTap(tab.id, e.currentTarget.parentElement!); }}

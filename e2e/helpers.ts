@@ -4,10 +4,15 @@ import { readFileSync } from 'node:fs';
 // Shared by the Playwright specs in e2e/. Each spec covers one area of the site; quick.spec.ts is the
 // small set run all the time (npm run test:quick), the rest run with it before pushing (npm run test:full).
 
-/** Console errors and uncaught exceptions while the page is open. */
+/** Console errors and uncaught exceptions while the page is open. A file that failed to load is named (the browser's
+ *  message alone doesn't say which). */
 export function watch(page: Page) {
   const errors: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const url = m.text().startsWith('Failed to load resource') ? m.location()?.url : '';
+    errors.push(url ? `${m.text()} ${url}` : m.text());
+  });
   page.on('pageerror', (e) => errors.push(e.message));
   return errors;
 }

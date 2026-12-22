@@ -131,7 +131,8 @@ export function Workshop({ game, pages, routes }: {
   // when something waits on you.
   // ?tab=questions (from the app's "Answer in the Workshop") opens the Questions tab; ?tab=app
   // (from the app home's "needs help" lines) opens In the app.
-  const tabParam = (): 'questions' | 'app' | null => { const t = params.get('tab'); return t === 'questions' || t === 'app' ? t : null; };
+  // ?tab=drafts and ?tab=chat come from the app's Home button (its builder tools: a Page's waiting updates, its talk).
+  const tabParam = (): 'questions' | 'app' | 'drafts' | null => { const t = params.get('tab'); return t === 'questions' || t === 'app' || t === 'drafts' ? t : null; };
   const [tab, setTab] = useState<'drafts' | 'app' | 'questions' | null>(linked ? 'app' : tabParam());
   // ?draft=… (from the app's "A fix is waiting" note) opens that Draft.
   const [detail, setDetail] = useState<string | null>(params.get('draft'));
@@ -149,7 +150,7 @@ export function Workshop({ game, pages, routes }: {
   const [chatWidth, setChatWidth] = useStored('village:workshop:chat-width', 0);
   const columns = useRef<HTMLDivElement>(null);
   const [introDone, setIntroDone] = useStored('village:workshop:intro-seen', false);
-  const [phoneTab, setPhoneTab] = useState<'work' | 'chat'>('work');
+  const [phoneTab, setPhoneTab] = useState<'work' | 'chat'>(() => (params.get('tab') === 'chat' ? 'chat' : 'work'));
   // Smaller screens: the chat opened over an editor, as a side trip from it. It belongs to
   // that one edit, so closing the editor puts it away too.
   const [chatOver, setChatOver] = useState<string | null>(null);
@@ -223,6 +224,7 @@ export function Workshop({ game, pages, routes }: {
   if (tabP !== followedTab) {
     setFollowedTab(tabP);
     if (tabParam()) setTab(tabParam());
+    if (tabP === 'chat') { setPhoneTab('chat'); setChatFolded(false); }
   }
   useEffect(() => {
     if (!tabP) return;

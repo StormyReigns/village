@@ -127,6 +127,17 @@ export function useWaitingCounts(gameId: string, block: Pick<Block, 'id' | 'entr
   }, [list, block.entries]);
 }
 
+/** How many updates wait across these Blocks (a Page's), or null until they've loaded: for the Home button's builder
+ *  tools (Build 22). */
+export function useWaitingTotal(gameId: string, blockIds: string[]): number | null {
+  const s = useStore(gameId);
+  const key = blockIds.join('|');
+  useEffect(() => { if (key) ask(gameId, key.split('|')); }, [gameId, key]);
+  const ids = key ? key.split('|') : [];
+  if (!ids.every((b) => s.drafts.has(b))) return null;
+  return ids.reduce((n, b) => n + (s.drafts.get(b)?.length ?? 0), 0);
+}
+
 /** The waiting updates on one entry, oldest first, each ready to draw over the card. A fix written on an older
  *  version waits until that version has loaded, so it never shows newer edits as undone. */
 export function useGhosts(gameId: string, block: Block | undefined, entry: Entry | undefined, routes: RouteName[]): Ghost[] {

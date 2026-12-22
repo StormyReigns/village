@@ -41,6 +41,11 @@ const nextConfig: NextConfig = {
       { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
     ] }];
   },
+  // Browsers still ask for /favicon.ico now and then (going Back, say) even though every page names its icon
+  // (src/app/icon.png); it was a 404, which the browser tests count as an error (Build 22, 2026-12-21).
+  async rewrites() {
+    return [{ source: '/favicon.ico', destination: '/icon.png' }];
+  },
   // The game app used to live at /g/<game>/p, and before that had block and card pages.
   async redirects() {
     return [

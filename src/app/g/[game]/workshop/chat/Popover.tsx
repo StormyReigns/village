@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
+import { SkinPortal } from '@/components/SkinPortal';
 
 /**
  * A small box that floats beside a button (the reaction picker, a message's "…" menu), over
  * the chat rather than inside it. It opens below the button, or above when there's no room,
- * stays on screen, and closes on a click anywhere else, on Escape, or when the chat scrolls.
+ * stays on screen, and closes on a click anywhere else, on Escape, or when the chat scrolls. In the game app it keeps
+ * the screen's skin (SkinPortal), e.g. the Home button's menus (Build 22).
  */
 export function Popover({ anchor, open, onClose, align = 'end', label, children }: {
   anchor: RefObject<HTMLElement | null>;
@@ -71,12 +72,24 @@ export function Popover({ anchor, open, onClose, align = 'end', label, children 
   }, [open, onClose, anchor]);
 
   if (!open || typeof document === 'undefined') return null;
-  return createPortal(
-    <div ref={box} role="dialog" aria-label={label}
+  return (
+    <SkinPortal><div ref={box} role="dialog" aria-label={label}
       className="fixed z-(--z-pop) rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line"
       style={at ? { top: at.top, left: at.left } : { top: 0, left: 0, visibility: 'hidden' }}>
       {children}
-    </div>,
-    document.body,
+    </div></SkinPortal>
+  );
+}
+
+/** One line in a floating menu: an icon, the words, and an optional note under them. */
+export function MenuItem({ onClick, icon, children, note, tone = 'plain', disabled }: {
+  onClick: () => void; icon: ReactNode; children: ReactNode; note?: string; tone?: 'plain' | 'bad'; disabled?: boolean;
+}) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+      className={'flex items-start gap-2 rounded-xl px-3 py-1.5 text-left font-bold hover:bg-card-2 disabled:opacity-50 ' + (tone === 'bad' ? 'text-berry' : '')}>
+      <span className="mt-0.5 shrink-0">{icon}</span>
+      <span>{children}{note && <span className="block text-xs font-normal text-muted">{note}</span>}</span>
+    </button>
   );
 }

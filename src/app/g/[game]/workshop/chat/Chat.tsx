@@ -27,7 +27,7 @@ import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage
 import { changesBetween } from '@/lib/changes';
 import { ChangeList } from '../EntryForm';
 import { ago, carriesOn, clock, dayLabel, fullTime, timeOf, ReportForm, sameDay, showInList, useAction } from './bits';
-import { Popover } from './Popover';
+import { MenuItem, Popover } from './Popover';
 import { Lightbox } from './Lightbox';
 import { PollCard, PollForm, type DraftChoice } from './Poll';
 import { DEFAULT_HOURS, pollProblem, pollToSend, type PollOption } from '@/lib/polls';
@@ -572,19 +572,6 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
         </div>
       )}
     </li>
-  );
-}
-
-/** One line in a floating menu. */
-function MenuItem({ onClick, icon, children, note, tone = 'plain', disabled }: {
-  onClick: () => void; icon: React.ReactNode; children: React.ReactNode; note?: string; tone?: 'plain' | 'bad'; disabled?: boolean;
-}) {
-  return (
-    <button type="button" onClick={onClick} disabled={disabled}
-      className={'flex items-start gap-2 rounded-xl px-3 py-1.5 text-left font-bold hover:bg-card-2 disabled:opacity-50 ' + (tone === 'bad' ? 'text-berry' : '')}>
-      <span className="mt-0.5 shrink-0">{icon}</span>
-      <span>{children}{note && <span className="block text-xs font-normal text-muted">{note}</span>}</span>
-    </button>
   );
 }
 
