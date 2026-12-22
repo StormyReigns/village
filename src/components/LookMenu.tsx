@@ -6,14 +6,17 @@ import { Check, ChevronDown } from 'lucide-react';
 import { useSkin } from '@/components/useSkin';
 import { SKINS } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
+import { useHomeSide } from '@/components/app/useHomeSide';
 
 /**
  * The game's name in the top bar, with a chevron beside it that opens "Look" (docs/skins.md): this device's skin
  * for the game. The whole app changes at once, so the menu stays open while you try the looks, and a tap anywhere
  * else (or Escape) puts it away. `children` is the name itself; the menu lines up under it.
+ * On phones it also holds which side of the bottom bar the Home button sits on (Build 23, src/lib/home-side.ts).
  */
 export function LookMenu({ gameId, children }: { gameId: string; children: ReactNode }) {
   const [skin, setSkin] = useSkin(gameId);
+  const [side, setSide] = useHomeSide();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const path = usePathname();
@@ -59,6 +62,17 @@ export function LookMenu({ gameId, children }: { gameId: string; children: React
               </span>
             </button>
           ))}
+          <div role="group" aria-label="Home button side" className="mt-1 border-t border-line pt-1 lg:hidden">
+            <p className="px-2.5 pb-1 pt-1.5 text-xs font-bold text-muted">Home button</p>
+            <div className="grid grid-cols-2 gap-1 px-1 pb-1">
+              {(['left', 'right'] as const).map((s) => (
+                <button key={s} type="button" aria-pressed={side === s} onClick={() => setSide(s)} data-home-side-pick={s}
+                  className={'flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-bold ' + (side === s ? 'bg-card-2' : 'hover:bg-card-2')}>
+                  {side === s && <Check size={15} strokeWidth={2.6} aria-hidden="true" />}{s === 'left' ? 'Left' : 'Right'}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>

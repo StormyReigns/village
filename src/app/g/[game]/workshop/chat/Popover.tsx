@@ -9,13 +9,15 @@ import { SkinPortal } from '@/components/SkinPortal';
  * stays on screen, and closes on a click anywhere else, on Escape, or when the chat scrolls. In the game app it keeps
  * the screen's skin (SkinPortal), e.g. the Home button's menus (Build 22).
  */
-export function Popover({ anchor, open, onClose, align = 'end', label, children }: {
+export function Popover({ anchor, open, onClose, align = 'end', label, boxClassName = '', children }: {
   anchor: RefObject<HTMLElement | null>;
   open: boolean;
   onClose: () => void;
   /** Line up with the button's left edge ('start') or right edge ('end'). */
   align?: 'start' | 'end';
   label: string;
+  /** Extra classes for the box (the Home button's menu opens with its own motion). */
+  boxClassName?: string;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -74,7 +76,7 @@ export function Popover({ anchor, open, onClose, align = 'end', label, children 
   if (!open || typeof document === 'undefined') return null;
   return (
     <SkinPortal><div ref={box} role="dialog" aria-label={label}
-      className="fixed z-(--z-pop) rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line"
+      className={`fixed z-(--z-pop) rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line ${boxClassName}`}
       style={at ? { top: at.top, left: at.left } : { top: 0, left: 0, visibility: 'hidden' }}>
       {children}
     </div></SkinPortal>

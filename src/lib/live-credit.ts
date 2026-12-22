@@ -118,3 +118,25 @@ export function weekTop<T extends LiveBuilder>(games: T[][], n = 6): (T & { game
   }
   return [...by.values()].sort((a, b) => b.week - a.week || a.name.localeCompare(b.name)).slice(0, n);
 }
+
+/**
+ * What each builder built, for the Builders page (Build 23): the entries they added, then the ones whose fixes of
+ * theirs still show, each entry once, at most `max` per builder. `entries` names each card still in the app (cards
+ * not in it are skipped).
+ */
+export function builtEntries<E>(packed: PackedEntryCredit | null | undefined, entries: Map<string, E>, max = 3): Map<string, { items: E[]; more: number }> {
+  const added = new Map<string, E[]>(), fixed = new Map<string, E[]>();
+  const push = (m: Map<string, E[]>, who: string, e: E) => { const l = m.get(who); if (l) l.push(e); else m.set(who, [e]); };
+  for (const [card, [adder, fixers]] of Object.entries(packed?.entries ?? {})) {
+    const e = entries.get(card);
+    if (!e) continue;
+    if (adder) push(added, adder, e);
+    for (const f of new Set(fixers)) if (f !== adder) push(fixed, f, e);
+  }
+  const out = new Map<string, { items: E[]; more: number }>();
+  for (const who of new Set([...added.keys(), ...fixed.keys()])) {
+    const all = [...(added.get(who) ?? []), ...(fixed.get(who) ?? [])];
+    out.set(who, { items: all.slice(0, max), more: Math.max(0, all.length - max) });
+  }
+  return out;
+}

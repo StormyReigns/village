@@ -1,15 +1,47 @@
 import { test, expect, type Page } from '@playwright/test';
-import { watch, shoot } from './helpers';
+import { watch, shoot, fakeSignIn, supabaseUrl } from './helpers';
 
 // The smart Home button (Build 22, docs/home-button.md, src/lib/home-gesture.ts): in the game app's bottom bar on
 // phones, tap = the game's home, swipe up = builder tools, swipe down = the Builders page, hold = Back, Discussion,
-// Share. On computers a click is the tap and a menu has the rest.
+// Share. On computers a click is the tap and a menu has the rest. Build 23: its look and motion in every skin, left or
+// right of the bar, and the Builders page's one-time "You found it".
 //
 // The touches are made in the page (TouchEvents on the button), with real timing: in dev, Next's own "N" badge sits
 // over the bottom-left corner and would take a touch sent to that spot on the screen.
 
 const UNITS = '/g/fortunes-weave/units';
 const stick = (page: Page) => page.locator('[data-home-stick]');
+const SKINS = ['clean', 'pixel', 'fantasy'] as const;
+const useSkin = (page: Page, s: (typeof SKINS)[number]) =>
+  page.addInitScript((v) => localStorage.setItem('village:fortunes-weave:skin', JSON.stringify(v)), s);
+/** Where the button sits: 'left' or 'right' of the middle of the screen. */
+const sideOf = (page: Page) => page.evaluate(() => {
+  const r = document.querySelector('[data-home-stick]')!.getBoundingClientRect();
+  return r.left + r.width / 2 < innerWidth / 2 ? 'left' : 'right';
+});
+
+/** A finger that lands, moves to `to` (px from the middle) and stays down while `look` reads the page; then lifts. */
+async function midDrag<T>(page: Page, to: [number, number], look: () => T | Promise<T>): Promise<Awaited<T>> {
+  await page.evaluate(async ([x, y]) => {
+    const el = document.querySelector<HTMLElement>('[data-home-stick]')!;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const touch = (dx: number, dy: number) => new Touch({ identifier: 7, target: el, clientX: cx + dx, clientY: cy + dy });
+    const fire = (type: string, t: Touch) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: [t], targetTouches: [t], changedTouches: [t] }));
+    const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+    fire('touchstart', touch(0, 0));
+    for (let i = 1; i <= 4; i++) { await wait(16); fire('touchmove', touch((x * i) / 4, (y * i) / 4)); }
+    await wait(150); // the follow settles
+  }, to);
+  const seen = await page.evaluate(look);
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('[data-home-stick]')!;
+    const r = el.getBoundingClientRect();
+    const t = new Touch({ identifier: 7, target: el, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
+    el.dispatchEvent(new TouchEvent('touchcancel', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [t] }));
+  });
+  return seen as Awaited<T>;
+}
 
 /** A finger on the button: lands at `path[0]` (px from its middle), moves through the rest a step every `gap` ms,
  *  lifts at the last point. `hold` ms before the first move. */
@@ -160,6 +192,134 @@ test.describe('on a phone', () => {
     await noBadge(page);
     await shoot(page, 'home-button-hold');
     expect(errors, 'console errors').toEqual([]);
+  });
+
+  test('the key follows the finger, and the swipe hint shows past halfway and turns solid at a swipe', async ({ page }) => {
+    const errors = watch(page);
+    await ready(page);
+    const look = () => {
+      const slot = document.querySelector<HTMLElement>('.hb-slot')!;
+      const up = document.querySelector<HTMLElement>('.hb-hint-up')!;
+      return { y: new DOMMatrix(getComputedStyle(slot.querySelector('.hb-face')!).transform).m42, up: Number(getComputedStyle(up).opacity), armed: slot.dataset.armed !== undefined };
+    };
+    const short = await midDrag(page, [0, -15], look);
+    expect(short.y, 'the key moves with the finger').toBeLessThan(-3);
+    expect(short.up, 'no hint before halfway').toBe(0);
+    const half = await midDrag(page, [0, -30], look);
+    expect(half.up, 'the hint shows past halfway').toBe(1);
+    expect(half.armed).toBe(false);
+    const full = await midDrag(page, [0, -48], look);
+    expect(full.armed, 'far enough to be a swipe').toBe(true);
+    expect(full.up).toBe(1);
+    expect(full.y, 'never past its limit').toBeGreaterThanOrEqual(-14.5);
+    // Cancelled each time: nothing opened, and the key is back in place.
+    await expect(page.locator('[data-home-tools]')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('.hb-face')!).transform)).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)/);
+    expect(errors, 'console errors').toEqual([]);
+  });
+
+  test('it sits on the right by default, moves left from Look, and stays there after a reload', async ({ page }) => {
+    const errors = watch(page);
+    await ready(page);
+    expect(await sideOf(page)).toBe('right');
+    await page.getByRole('button', { name: /^Look:/ }).click();
+    await page.locator('[data-home-side-pick="left"]').click();
+    await expect.poll(() => sideOf(page)).toBe('left');
+    await page.keyboard.press('Escape');
+    // The tabs reflow: the first tab starts to the right of the button.
+    const [btnRight, rowLeft] = await page.evaluate(() => [
+      document.querySelector('[data-home-stick]')!.getBoundingClientRect().right,
+      document.querySelector('.app-tabs')!.getBoundingClientRect().left,
+    ]);
+    expect(rowLeft).toBeGreaterThanOrEqual(btnRight - 4);
+    await page.reload();
+    await expect(stick(page)).toBeVisible();
+    expect(await sideOf(page), 'already on the left as the page is drawn').toBe('left');
+    await page.waitForLoadState('networkidle').catch(() => {});
+    expect(await sideOf(page)).toBe('left');
+    // Right-click menu's "Move" puts it back.
+    await stick(page).click({ button: 'right' });
+    await page.getByRole('button', { name: 'Move this button to the right' }).click();
+    await expect.poll(() => sideOf(page)).toBe('right');
+    expect(errors, 'console errors').toEqual([]);
+  });
+
+  test('signed in, the side is saved on the account', async ({ page }) => {
+    await fakeSignIn(page);
+    const saved: unknown[] = [];
+    await page.route(`${supabaseUrl()}/auth/v1/user`, async (route) => {
+      if (route.request().method() === 'PUT') saved.push(route.request().postDataJSON());
+      return route.fallback();
+    });
+    await ready(page);
+    await page.getByRole('button', { name: /^Look:/ }).click();
+    await page.locator('[data-home-side-pick="left"]').click();
+    await expect.poll(() => saved.length).toBeGreaterThan(0);
+    expect(saved[0]).toMatchObject({ data: { home_side: 'left' } });
+  });
+
+  for (const s of SKINS) {
+    test(`the button is drawn in its skin, on either side (${s})`, async ({ page }) => {
+      const errors = watch(page);
+      if (s !== 'clean') await useSkin(page, s);
+      await ready(page);
+      if (s !== 'clean') await expect(page.locator(`[data-skin="${s}"]`)).toHaveCount(1);
+      const face = page.locator('.hb-face');
+      await expect(face).toBeVisible();
+      const look = await face.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor + getComputedStyle(el).backgroundImage, w: el.getBoundingClientRect().width }));
+      expect(look.w).toBeGreaterThan(50);
+      // The bump in the bar's material: stepped in Pixel, smooth elsewhere.
+      await expect(page.locator(s === 'pixel' ? '.hb-cradle-steps' : '.hb-cradle-smooth')).toBeVisible();
+      await expect(page.locator(s === 'pixel' ? '.hb-cradle-smooth' : '.hb-cradle-steps')).toBeHidden();
+      if (s === 'clean') expect(look.bg).toContain('rgb(21, 23, 28)');
+      if (s === 'pixel') expect(look.bg).not.toContain('rgb(21, 23, 28)');
+      if (s === 'fantasy') expect(look.bg).toContain('radial-gradient');
+      await noBadge(page);
+      if (s !== 'pixel') await shoot(page, `home-button-${s}-right`);
+      await page.evaluate(() => localStorage.setItem('village:home-side', 'left'));
+      await page.reload();
+      await expect(face).toBeVisible();
+      expect(await sideOf(page)).toBe('left');
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await noBadge(page);
+      if (s !== 'pixel') await shoot(page, `home-button-${s}-left`);
+      expect(errors, 'console errors').toEqual([]);
+    });
+  }
+
+  test('"You found it" shows the first time a swipe down opens the Builders page, then never again', async ({ page }) => {
+    const errors = watch(page);
+    await ready(page);
+    await finger(page, [[0, -4], [0, 10], [0, 25], [-1, 42], [-1, 42]]);
+    await page.waitForURL((u) => u.pathname === '/g/fortunes-weave/credits');
+    const found = page.locator('[data-found-it]');
+    await expect(found).toBeVisible();
+    await expect(found).toContainText('You found it.');
+    await page.waitForLoadState('networkidle').catch(() => {});
+    await noBadge(page);
+    await shoot(page, 'builders-found-it');
+    await page.goBack();
+    await page.waitForURL((u) => u.pathname === UNITS);
+    await expect(stick(page)).toBeVisible();
+    await finger(page, [[0, -4], [0, 10], [0, 25], [-1, 42], [-1, 42]]);
+    await page.waitForURL((u) => u.pathname === '/g/fortunes-weave/credits');
+    await expect(page.getByRole('heading', { name: 'Builders', exact: true })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(found).toHaveCount(0);
+    expect(errors, 'console errors').toEqual([]);
+  });
+
+  test('with reduced motion the key stays still under the finger', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await ready(page);
+    const seen = await midDrag(page, [0, -30], () => ({
+      face: getComputedStyle(document.querySelector('.hb-face')!).transform,
+      up: Number(getComputedStyle(document.querySelector('.hb-hint-up')!).opacity),
+      ring: getComputedStyle(document.querySelector('.hb-ring')!).display,
+    }));
+    expect(seen.face).toBe('none');
+    expect(seen.up, 'the hint still says which way, without moving').toBe(1);
+    expect(seen.ring).toBe('none');
   });
 
   test('with reduced motion, builder tools open without sliding', async ({ page }) => {

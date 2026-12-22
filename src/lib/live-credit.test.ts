@@ -67,3 +67,16 @@ test('this week across games: each person once, added up', () => {
   const got = weekTop([[b('Ana', { week: 2 }), b('Ben', { week: 0 })], [b('Ana', { week: 3 }), b('Cai', { week: 4 })]]);
   assert.deepEqual(got.map((x) => [x.name, x.week, x.games]), [['Ana', 5, 2], ['Cai', 4, 1]]);
 });
+
+test('what each builder built: added first, then fixed, each once, cards no longer in the app skipped', async () => {
+  const { builtEntries } = await import('./live-credit.ts');
+  const packed = {
+    people: {},
+    entries: { a: ['sam', ['kai']], b: ['sam', []], c: [null, ['sam', 'sam']], d: ['kai', ['sam']], gone: ['sam', []] },
+  } as const;
+  const names = new Map([['a', 'Lyn'], ['b', 'Hector'], ['c', 'Eliwood'], ['d', 'Ninian']]);
+  const out = builtEntries(packed as never, names, 3);
+  assert.deepEqual(out.get('sam'), { items: ['Lyn', 'Hector', 'Eliwood'], more: 1 });
+  assert.deepEqual(out.get('kai'), { items: ['Ninian', 'Lyn'], more: 0 });
+  assert.equal(builtEntries(null, names).size, 0);
+});

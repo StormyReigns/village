@@ -11,6 +11,9 @@ import { TINT } from './tint';
 import { Piece } from '@/components/Piece';
 import { initials } from './entries';
 import { HomeStick } from './HomeStick';
+import { useHomeSide } from './useHomeSide';
+import { HOME_SIDE_JS } from '@/lib/home-side';
+import { homeMotionCss } from '@/lib/home-motion';
 
 export interface NavPage {
   id: string; title: string; short: string; icon: string; tint: Tint; count: number;
@@ -88,7 +91,7 @@ const COPIES = 7, MID = 3;
 // a tab cut off at each edge, its symbol fading out, so it's plain the row goes on. The widest
 // a tab gets is 5.5rem; with that and the bar's padding at the sides, the width at which every
 // tab fits on screen is known in advance (and then the row doesn't loop).
-// The Home button (Build 22) takes HOME px at the left; the tabs share the rest.
+// The Home button (Build 22) takes HOME px at one end (right by default, or left: Build 23); the tabs share the rest.
 const TAB_MAX = 88, SIDES = 16, HOME = 68;
 const TAB_WIDTH = 'w-[clamp(3.5rem,calc((100vw_-_1rem_-_68px)/6),5.5rem)]';
 // Once per device, the first time the row loops, it gives a little nudge sideways and back.
@@ -120,7 +123,7 @@ const noChange = () => () => {};
 interface Tab { id: string; href: string; label: string; icon: string; color: string }
 
 /**
- * Phones: the Home button (HomeStick, Build 22) at the left, and every Page in one row beside it that you swipe
+ * Phones: the Home button (HomeStick, Build 22) at the right (or the left, the player's choice), and every Page in one row beside it that you swipe
  * sideways, round and round, with the current Page slid to the middle (on the game's home, the first Page). Five tabs show on a phone, with half of the next ones
  * peeking in faded at the edges. When every tab fits (a tablet, say), there's one row, sitting
  * in the middle, that doesn't scroll. It keeps clear of the iPhone's home swipe at the bottom.
@@ -250,9 +253,15 @@ function TabBar({ game, home, pages, path, current: page }: { game: NavGame; hom
 
   // True only while the server's HTML is what's on screen (and while the app takes it over).
   const firstPaint = useSyncExternalStore(noChange, () => false, () => true);
+  // Which end the Home button sits at (Build 23). On a full page load the script below sets it before the bar is
+  // drawn, from this device's choice; the app agrees once it has started (and may take the account's choice).
+  const [side] = useHomeSide();
 
   return (
-    <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-(--z-tray) flex items-start border-t border-line bg-card/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] backdrop-blur lg:hidden">
+    <nav aria-label="Pages" data-home-side={side} suppressHydrationWarning className="fixed inset-x-0 bottom-0 z-(--z-tray) flex items-start border-t border-line bg-card/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] backdrop-blur lg:hidden">
+      {firstPaint && <script dangerouslySetInnerHTML={{ __html: HOME_SIDE_JS }} />}
+      {/* The Home button's timings (src/lib/home-motion.ts), for it, its sheet and its menu. */}
+      <style>{homeMotionCss}</style>
       {/* While it loops, both edges fade (there's always more), and a seam stands where the loop
           joins, just before Home: a short upright line in the gap between two tabs, so as the row
           turns you can see where it starts over. Once every tab fits, the copies and the seam go. */}

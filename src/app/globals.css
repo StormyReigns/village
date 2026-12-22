@@ -937,3 +937,204 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
     .gem-tile:hover .gem-contact, .gem-tile:focus-visible .gem-contact { transform: translateX(-50%) scale(0.86); opacity: 0.7; }
   }
 }
+
+/* ===== The smart Home button (Build 23, docs/home-button.md; HomeStick.tsx) =====
+   A raised key sitting in a bump of the bar's own material, so it pops out of the bar and still belongs to it. The key
+   follows the finger (--hb-x, --hb-y, written by HomeStick while dragging) and what's inside leans further (--hb-lean),
+   so it reads as tipping toward the swipe with no 3D (Layers: no 3D on touch). An arrow beside it shows which way once
+   the drag is halfway (--hb-up, --hb-down, 0 to 1) and turns yellow when letting go would act; a yellow ring fills
+   while holding (--hb-p). Timings are CSS variables from src/lib/home-motion.ts (--hm-*). Each skin restyles it from
+   its own materials through the --hb-* variables below (Pixel here, Fantasy in skins/fantasy.css). */
+@property --hb-p { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+.hb-slot {
+  --hb-face: 3.5rem;
+  --hb-radius: var(--radius-2xl, 1rem);
+  /* The bump: the bar's fill and its top line, continued up around the key. */
+  --hb-cradle-fill: var(--card);
+  --hb-cradle-line: var(--line);
+  --hb-cradle-w: 1px;
+  --hb-bg: var(--ink);
+  --hb-fg: #fff;
+  --hb-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -3px 0 rgb(0 0 0 / 0.32),
+    0 8px 14px -8px rgb(21 23 28 / 0.55), 0 2px 3px -1px rgb(21 23 28 / 0.25);
+  --hb-shadow-down: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -1px 0 rgb(0 0 0 / 0.3), 0 3px 6px -4px rgb(21 23 28 / 0.5);
+  position: relative;
+  order: 2;
+  flex-shrink: 0;
+  align-self: flex-start;
+  display: grid;
+  justify-items: center;
+  width: 4.25rem;
+  margin-top: -1rem;
+}
+/* Left or right of the bar (src/lib/home-side.ts); the tabs take the rest. */
+nav[data-home-side="left"] .hb-slot { order: 0; }
+.hb-cradle {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  translate: -50% 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.hb-cradle-fill { fill: var(--hb-cradle-fill); }
+.hb-cradle-line { fill: none; stroke: var(--hb-cradle-line); stroke-width: var(--hb-cradle-w); }
+.hb-cradle-steps { display: none; }
+
+/* The hit area stays put while the face moves, so a finger never slips off it. */
+.hb-btn {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--hb-radius);
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-btn:focus-visible { outline: none; }
+.hb-btn:focus-visible .hb-face { outline: 2px solid var(--signal); outline-offset: 3px; }
+.hb-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: var(--hb-face);
+  height: var(--hb-face);
+  border-radius: var(--hb-radius);
+  background: var(--hb-bg);
+  color: var(--hb-fg);
+  box-shadow: var(--hb-shadow);
+  transform: translate(var(--hb-x, 0px), var(--hb-y, 0px)) scale(var(--hb-s, 1));
+  transition: transform var(--hm-release) var(--hm-ease), box-shadow var(--hm-release) var(--hm-ease);
+}
+.hb-house, .hb-label {
+  transform: translateY(var(--hb-lean, 0px));
+  transition: transform var(--hm-release) var(--hm-ease);
+}
+.hb-label { font-size: 0.6875rem; font-weight: 700; line-height: 1; }
+.hb-slot[data-pressed] .hb-face { --hb-s: 0.95; box-shadow: var(--hb-shadow-down); transition-duration: var(--hm-press); }
+/* While dragging it follows the finger closely, lifted rather than pressed. */
+.hb-slot[data-dragging] .hb-face { --hb-s: 1; box-shadow: var(--hb-shadow); transition: transform 70ms linear, box-shadow var(--hm-press) var(--hm-ease); }
+.hb-slot[data-dragging] :is(.hb-house, .hb-label) { transition: transform 70ms linear; }
+
+/* The hold ring: fills clockwise from the top over the hold, in yellow ("act on this") in every skin. */
+.hb-ring {
+  position: absolute;
+  inset: -5px;
+  padding: 2.5px;
+  border-radius: calc(var(--hb-radius) + 5px);
+  background: conic-gradient(var(--signal) calc(var(--hb-p) * 1turn), transparent 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: --hb-p 120ms ease-out, opacity 160ms ease-out;
+  pointer-events: none;
+}
+.hb-slot[data-holding] .hb-ring { --hb-p: 1; opacity: 1; transition: --hb-p var(--hm-hold-fill) linear, opacity 80ms linear; }
+.hb-slot[data-held] .hb-ring { --hb-p: 1; opacity: 0; transition: opacity 260ms var(--hm-ease) 60ms; }
+
+/* The swipe hints, beside the key on the tabs' side, clear of the finger. */
+.hb-hint {
+  position: absolute;
+  right: calc(100% + 2px);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  padding: 5px 9px 5px 7px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 90ms linear, background-color var(--hm-press) var(--hm-ease);
+}
+nav[data-home-side="left"] .hb-hint { right: auto; left: calc(100% + 2px); }
+/* A hint is a solid chip once it shows (see-through, it muddled the tabs under it); "faint" is its quiet gray words,
+   which turn to ink on yellow once letting go would act. */
+.hb-hint-up { top: 0.25rem; opacity: min(1, calc(var(--hb-up, 0) * 40)); }
+.hb-hint-down { top: 2.25rem; opacity: min(1, calc(var(--hb-down, 0) * 40)); }
+.hb-hint-hold { top: 1.25rem; }
+.hb-slot[data-armed] :is(.hb-hint-up, .hb-hint-down) { background: var(--signal); color: #15171c; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The idle hint (HomeStick): one gesture shown quietly, then still again. */
+  .hb-slot[data-hint="up"] .hb-face { animation: hb-rise var(--hm-hint) var(--hm-ease); }
+  .hb-slot[data-hint="up"] :is(.hb-house, .hb-label) { animation: hb-lean-up var(--hm-hint) var(--hm-ease); }
+  .hb-slot[data-hint="up"] .hb-hint-up { animation: hb-hint-show var(--hm-hint) var(--hm-ease); }
+  .hb-slot[data-hint="down"] .hb-face { animation: hb-dip var(--hm-hint) var(--hm-ease); }
+  .hb-slot[data-hint="down"] :is(.hb-house, .hb-label) { animation: hb-lean-down var(--hm-hint) var(--hm-ease); }
+  .hb-slot[data-hint="down"] .hb-hint-down { animation: hb-hint-show var(--hm-hint) var(--hm-ease); }
+  .hb-slot[data-hint="hold"] .hb-face { animation: hb-press var(--hm-hint) var(--hm-ease); }
+  .hb-slot[data-hint="hold"] .hb-ring { animation: hb-ring-fill var(--hm-hint) linear; }
+  .hb-slot[data-hint="hold"] .hb-hint-hold { animation: hb-hint-show var(--hm-hint) var(--hm-ease); }
+  @keyframes hb-rise { 0%, 100% { transform: none; } 28%, 62% { transform: translateY(-6px); } }
+  @keyframes hb-lean-up { 0%, 100% { transform: none; } 28%, 62% { transform: translateY(-3px); } }
+  @keyframes hb-dip { 0%, 100% { transform: none; } 28%, 62% { transform: translateY(5px); } }
+  @keyframes hb-lean-down { 0%, 100% { transform: none; } 28%, 62% { transform: translateY(2.5px); } }
+  @keyframes hb-press { 0%, 100% { transform: none; } 12%, 72% { transform: scale(0.95); } }
+  @keyframes hb-ring-fill {
+    0%, 10% { --hb-p: 0; opacity: 1; }
+    62% { --hb-p: 1; opacity: 1; }
+    100% { --hb-p: 1; opacity: 0; }
+  }
+  @keyframes hb-hint-show { 0%, 100% { opacity: 0; } 25%, 70% { opacity: 1; } }
+
+  /* Its sheet and menu open with the same calm. */
+  .hb-sheet { animation: hb-sheet-in var(--hm-sheet) var(--hm-ease); }
+  .hb-menu { animation: hb-menu-in var(--hm-menu) var(--hm-ease); }
+  @keyframes hb-sheet-in { from { transform: translateY(var(--hm-sheet-from)); opacity: 0.5; } }
+  @keyframes hb-menu-in { from { transform: translateY(4px) scale(0.97); opacity: 0; } }
+}
+/* Reduced motion: nothing moves, the result just appears (the hints still show which way, without moving). */
+@media (prefers-reduced-motion: reduce) {
+  .hb-face, .hb-house, .hb-label { transform: none !important; transition: none !important; }
+  .hb-ring { display: none; }
+  .hb-hint { transition: none; }
+}
+
+/* Pixel: a parchment slot on the wooden shelf, the bump stepped in whole pixels, a dark foot it presses into. */
+[data-skin="pixel"] .hb-slot {
+  --hb-radius: 4px;
+  --hb-cradle-fill: var(--wood);
+  --hb-cradle-line: var(--wood-dk);
+  --hb-cradle-w: 4px;
+  --hb-bg: var(--parchment);
+  --hb-fg: var(--ink);
+  --hb-shadow: 0 0 0 2px var(--wood-dk), 0 4px 0 2px var(--wood-dk), inset 0 0 0 2px var(--parchment-line), inset 0 -4px 0 0 var(--parchment-2);
+  --hb-shadow-down: 0 0 0 2px var(--wood-dk), 0 2px 0 2px var(--wood-dk), inset 0 0 0 2px var(--parchment-line), inset 0 2px 0 0 var(--parchment-2);
+}
+[data-skin="pixel"] .hb-cradle-smooth { display: none; }
+[data-skin="pixel"] .hb-cradle-steps { display: block; }
+/* A pixel key presses down rather than shrinking. */
+[data-skin="pixel"] .hb-slot[data-pressed]:not([data-dragging]) .hb-face { --hb-s: 1; --hb-y: 2px; }
+[data-skin="pixel"] .hb-label { font-family: var(--font-pixel-stack); font-weight: 400; font-size: 0.625rem; }
+[data-skin="pixel"] .hb-hint { border-radius: 4px; }
+[data-skin="pixel"] .hb-ring { border-radius: 6px; }
+
+/* The Builders page (Build 23): the Home button's secret, so it's lit warm, like a small reward. A soft glow of the sun
+   Page color from the top corner, over whatever the skin's window is (white, parchment or dark glass). */
+.builders-corner {
+  background-image: radial-gradient(130% 150% at 0% 0%, color-mix(in srgb, var(--sun) 24%, transparent), transparent 62%),
+    radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--berry) 8%, transparent), transparent 60%);
+}
+.found-it-star { color: color-mix(in oklab, var(--sun), var(--ink) 20%); }
+[data-skin="fantasy"] .found-it-star { color: var(--gold-hi); }
+/* "You found it" (FoundIt.tsx): once per device, after a swipe down. It fades in; under reduced motion it's just there. */
+.found-it {
+  background: color-mix(in srgb, var(--signal) 22%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 55%, var(--line));
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .found-it { animation: found-in 420ms var(--hm-ease, ease-out); }
+  @keyframes found-in { from { opacity: 0; } }
+}
