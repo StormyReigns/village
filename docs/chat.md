@@ -299,6 +299,26 @@ when it ends, votes named.
   says the database needs an update. (`src/lib/polls.ts`, `chat/Poll.tsx`)
 - Not yet: a note in the chat when a poll ends, or a ping to the asker.
 
+## Step 6: the data under the forums (built 2026-12-22, Build 25)
+
+Nothing on screen changed; this is what Builds 26 to 33 read and write (from `audit/2026-12-22-chat-report.md`).
+`supabase/migrations/20261222000000_chat_data.sql`, helpers in `src/lib/chat-data.ts`.
+- **Places**: every message has a `scope`: `game` (a game's Workshop chat and, later, its forum), `site` (the site
+  forum) or `talk` (Village talk). Only `game` messages have a game. Every message before this one is `game`.
+- **Posts and topics**: a forum post is a message with a topic (`topic_id`); the database names its thread
+  `post:<its id>` and replies carry that key. Topics are rows in `chat_topics`: Help, Story, Builds for every game
+  (a game can add its own); General and Ideas for the site forum; Blocks, Ideas, Bugs for Village talk. "Workshop" is
+  the Workshop chats that already exist, not a stored topic. Moderators add topics for now.
+- **Follows and read marks** (`chat_thread_marks`, one row per person per chat): follow by choice, automatically (only
+  threads you start: the first message of a thread makes its author follow it), or unfollowed (never followed again by
+  itself); whether you posted; the last message you read, to count unread and bring you back to it. Posting moves your
+  own read mark. Publishing a new entry moves its Draft thread's follows to its card.
+- **Mentions** (`chat_mentions`): one per person tagged with `<@id>`, and one when someone replies to your message,
+  each with its own "read". Reading a chat up to a message reads the mentions in it.
+- **Counts**: `my_chat_counts()` (unread in chats you follow, unread mentions, both counted once, for the header's
+  badge) and `my_chats()` (chats you follow or posted in, newest first, with unread counts).
+- Not here yet: any screen, the bell (the inbox's own mention news still waits on `20261124000000_inbox_news.sql`).
+
 ## Proposal: one stream, threads that surface (2026-11-01, step 1 built)
 
 The answer to "each thing gets its own chat" vs "split chats go quiet":

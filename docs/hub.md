@@ -235,6 +235,21 @@ Since 2026-11-12:
   already hides single asks, so it looks the same before and after. Tests: three more in `supabase/tests/asks-check.mjs`
   (47 in all). Reviewed by the hub checklist in the same chat. **Run by Matt 2026-12-21** (checked live: the
   function needs two asks, signed-out visitors can still read it, counts only).
+- **Chat data under the forums** (Build 25, 2026-12-22; docs/chat.md, "Step 6"): 20261222000000_chat_data.sql adds
+  `chat_messages.scope` ('game', 'site', 'talk'; a game message has a game, the others none; all existing rows 'game',
+  not rewritten) and `topic_id` (a post; the database names its thread `post:<id>`), `chat_topics` (read by all, added by
+  moderators through `add_chat_topic`, 20 a day), `chat_thread_marks` (follow 'self'/'auto'/'off', posted, last read) and
+  `chat_mentions` (tags and replies to your message), both read-own only and written only by functions or triggers.
+  Triggers: `chat_place_check` (topics and post threads belong to their place), `chat_keep_place` (a client never moves
+  a message or changes its author; not definer, checks `current_user`), `chat_thread_news` (the first poster follows,
+  read marks move, mentions; wrapped, `raise warning`), `drafts_chat_marks` (publishing moves a Draft thread's marks to
+  its card; wrapped). `chat_thread_of`/`chat_thread_rows` mirror `threads.ts` (invoker). Limits in `write_log`: follows
+  200 an hour, read marks 2000 an hour (only a mark that moves counts). `chat_mentions` is in live updates. Tests:
+  `supabase/tests/chat-data-check.mjs` (114 checks, as anon, a stranger and a new game's starter; runs twice).
+  Reviewed by the hub checklist in the same chat. **Run by Matt 2026-12-22** (checked live: 223 messages all 'game', 8
+  topics, 3 marks from the backfill, the four triggers and ten functions there, signed-out visitors can't follow,
+  players can't write marks). If 20261124000000_inbox_news.sql is ever run, mentions would also reach the bell: drop
+  its mention part first.
 - **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
   20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
   20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.
