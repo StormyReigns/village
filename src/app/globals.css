@@ -710,6 +710,27 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   backdrop-filter: none;
 }
 [data-skin="pixel"] nav.fixed[aria-label="Pages"] .app-tabs { padding-top: 6px; padding-bottom: 2px; }
+/* No faded ends on the shelf (Matt, 2026-12-21: fades don't suit pixels): the row slides behind a hard wooden post at
+   each end, like a conveyor, and each post casts a hard two-step shadow onto the slots passing under it. */
+[data-skin="pixel"] nav.fixed[aria-label="Pages"] .app-tabs { mask-image: none !important; }
+[data-skin="pixel"] .app-tabs-frame[data-loops]::before,
+[data-skin="pixel"] .app-tabs-frame[data-loops]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 14px;
+  pointer-events: none;
+}
+[data-skin="pixel"] .app-tabs-frame[data-loops]::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--wood-dk) 0 4px, var(--wood-hi) 4px 6px, rgb(43 20 5 / 0.45) 6px 9px, rgb(43 20 5 / 0.2) 9px 12px, transparent 12px);
+}
+[data-skin="pixel"] .app-tabs-frame[data-loops]::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--wood-dk) 0 4px, var(--wood-hi) 4px 6px, rgb(43 20 5 / 0.45) 6px 9px, rgb(43 20 5 / 0.2) 9px 12px, transparent 12px);
+}
 [data-skin="pixel"] nav.fixed[aria-label="Pages"] a {
   margin-inline: 3px;
   padding-block: 4px 3px;
@@ -1099,6 +1120,24 @@ nav[data-home-side="left"] .hb-hint { right: auto; left: calc(100% + 2px); }
   .hb-face, .hb-house, .hb-label { transform: none !important; transition: none !important; }
   .hb-ring { display: none; }
   .hb-hint { transition: none; }
+}
+
+/* Clean: the bar is a raised surface (a soft shadow up onto the page) and the bump is part of it, its shadow carrying
+   up around the key; the key sits in a recessed socket in the bump, so it reads as built into the bar (Matt,
+   2026-12-21: "you almost can't tell the home button is integrated"). */
+[data-skin="clean"] nav.fixed[aria-label="Pages"] { box-shadow: 0 -8px 18px -12px rgb(21 23 28 / 0.3); }
+[data-skin="clean"] .hb-cradle { filter: drop-shadow(0 -4px 5px rgb(21 23 28 / 0.1)); }
+[data-skin="clean"] .hb-slot {
+  --hb-socket: color-mix(in srgb, var(--ink) 7%, var(--card));
+  --hb-socket-shadow: inset 0 2px 3px rgb(21 23 28 / 0.2), inset 0 0 0 1px rgb(21 23 28 / 0.08);
+}
+.hb-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--hb-radius) + 4px);
+  background: var(--hb-socket, transparent);
+  box-shadow: var(--hb-socket-shadow, none);
 }
 
 /* Pixel: a parchment slot on the wooden shelf, the bump stepped in whole pixels, a dark foot it presses into. */

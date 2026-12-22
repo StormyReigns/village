@@ -265,14 +265,17 @@ function TabBar({ game, home, pages, path, current: page }: { game: NavGame; hom
       {/* While it loops, both edges fade (there's always more), and a seam stands where the loop
           joins, just before Home: a short upright line in the gap between two tabs, so as the row
           turns you can see where it starts over. Once every tab fits, the copies and the seam go. */}
-      {loops && <style>{`.app-tabs{mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}.app-tab-seam{position:relative}.app-tab-seam::before{content:"";position:absolute;left:-1px;top:8px;height:30px;width:2px;border-radius:2px;background:color-mix(in srgb,var(--muted) 45%,transparent)}@media (min-width:${fitsFrom}px){.app-tab-copy{display:none}.app-tabs{mask-image:none}.app-tab-seam::before{display:none}}`}</style>}
+      {loops && <style>{`.app-tabs{mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}.app-tab-seam{position:relative}.app-tab-seam::before{content:"";position:absolute;left:-1px;top:8px;height:30px;width:2px;border-radius:2px;background:color-mix(in srgb,var(--muted) 45%,transparent)}@media (min-width:${fitsFrom}px){.app-tab-copy{display:none}.app-tabs{mask-image:none}.app-tab-seam::before{display:none}.app-tabs-frame::before,.app-tabs-frame::after{display:none}}`}</style>}
       <HomeStick variant="bar" gameId={game.id} gameTitle={game.shortTitle} pages={pages} current={page} />
-      <ul ref={row} className="app-tabs chip-strip flex min-w-0 flex-1 snap-x snap-proximity overflow-x-auto pt-1.5 pointer-fine:snap-none">
+      {/* The row's frame: a skin can stand hard edges at its ends that the row slides behind (Pixel's wooden posts). */}
+      <div className="app-tabs-frame relative flex min-w-0 flex-1" data-loops={loops || undefined}>
+      <ul ref={row} className="app-tabs chip-strip flex w-full min-w-0 snap-x snap-proximity overflow-x-auto pt-1.5 pointer-fine:snap-none">
         {Array.from({ length: copies }, (_, c) => tabs.map((t, i) => (
           <TabLink key={`${c}:${t.id}`} tab={t} on={on === t.id} copy={c !== mid} seam={loops && i === 0} centre={c === mid && t.id === centreOn}
             edge={c !== mid ? undefined : i === 0 ? 'first' : i === tabs.length - 1 ? 'last' : undefined} onTap={tap} />
         )))}
       </ul>
+      </div>
       {firstPaint && <script dangerouslySetInnerHTML={{ __html: CENTRE_JS }} />}
     </nav>
   );
