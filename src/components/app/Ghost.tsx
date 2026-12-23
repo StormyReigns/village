@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, MessageCircle, Pencil, X } from 'lucide-react';
 import { entryThread } from '@/lib/threads';
+import { gamePlace } from '@/lib/chat-data';
+import { forumHref } from '@/lib/forum';
 import { FixSeed } from '@/components/fix/seed';
 import { useRouter } from 'next/navigation';
 import type { Block, Entry, Route } from '@/data/pages';
@@ -333,6 +335,15 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
     </div>
   ) : null;
 
+  const pickDraft = (id: string) => { const n = ghosts.findIndex((g) => g.draft.id === id); if (n >= 0) show(n); else router.push(`/g/${gameId}/workshop?draft=${id}`); };
+  /** The entry's chat, on its own card: there whether or not an update is waiting (docs/forums.md, "One home per chat").
+   *  In ghost view the update's line above the card has it. */
+  const talk = !open && entry.ref ? (
+    <div data-capture-hide className="mt-4">
+      <GhostTalk key={entry.id} gameId={gameId} block={block} entry={entry} routes={routes} ghosts={ghosts} startOpen={false} onPick={pickDraft} />
+    </div>
+  ) : null;
+
   /** The card, wrapped for ghost view: marks placed by key, or the whole card marked for a removal. */
   const wrap = (card: React.ReactNode) => {
     if (!ghost) return pendingScope ? <GhostScope.Provider value={pendingScope}>{card}</GhostScope.Provider> : card;
@@ -352,7 +363,7 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
   const content: Entry = ghost ? { ...entry, ...ghost.shown }
     // Built from the kept updates alone, so a part one of them takes away is gone here too.
     : pending ? { ...pending.content, id: entry.id, ref: entry.ref } : entry;
-  return { ghosts, open, ghost, cue, bar, head, wrap, content, close, onKey, focusDraft, swipe: { onPointerDown, onPointerUp, onPointerCancel } };
+  return { ghosts, open, ghost, cue, bar, head, talk, wrap, content, close, onKey, focusDraft, swipe: { onPointerDown, onPointerUp, onPointerCancel } };
 }
 
 /**
@@ -454,12 +465,14 @@ let talkLoading: Promise<Sheet> | null = null;
 const loadTalk = () => (talkLoading ??= import('./DiscussionSheet').then((m) => (TalkSheet = m.default)).catch((err) => { talkLoading = null; throw err; }));
 
 /**
- * "Discussion (4)", or "Discuss" when nobody has said anything yet (Build 16): the entry's Workshop thread, opened as a
- * sheet over the app. Opening it is a step in the browser's history, so the phone's Back closes it and leaves the
+ * "Discussion (4)", or "Discuss" when nobody has said anything yet (Build 16; on every entry's card from Build 27): the
+ * entry's one chat, opened as a sheet over the app. Opening it is a step in the browser's history, so the phone's Back closes it and leaves the
  * ghost where it was.
  */
 function GhostTalk({ gameId, block, entry, routes, ghost, ghosts, startOpen, onPick }: {
-  gameId: string; block: Block; entry: Entry; routes: RouteName[]; ghost: Ghost; ghosts: Ghost[]; startOpen: boolean; onPick: (draftId: string) => void;
+  gameId: string; block: Block; entry: Entry; routes: RouteName[]; ghosts: Ghost[]; startOpen: boolean;
+  /** The update it's opened from; none on the entry's own card, whose chat is the same one. */
+  ghost?: Ghost; onPick: (draftId: string) => void;
 }) {
   const page = useContext(FixSeed);
   const key = entryThread(block.id, entry);
@@ -475,7 +488,12 @@ function GhostTalk({ gameId, block, entry, routes, ghost, ghosts, startOpen, onP
     talkCount(gameId, key, draftIds).then((n) => { if (live) setCount(n); }, () => {});
     return () => { live = false; };
   }, [gameId, key, draftIds, asked]);
-  useEffect(() => { loadTalk().then(() => loaded(), () => {}); }, []);
+  // On an ordinary card it waits until the card has settled: most players are only reading.
+  const soon = ghost ? 0 : 1500;
+  useEffect(() => {
+    const t = setTimeout(() => { loadTalk().then(() => loaded(), () => {}); }, soon);
+    return () => clearTimeout(t);
+  }, [soon]);
 
   const show = useCallback(() => {
     setOpen(true);
@@ -506,8 +524,9 @@ function GhostTalk({ gameId, block, entry, routes, ghost, ghosts, startOpen, onP
     show();
   }, [startOpen, show]);
 
-  // Signing in from the sheet comes back to this update with its talk open.
+  // Signing in from the sheet comes back to this update with its talk open; from the entry's card, to the chat's home.
   const next = () => {
+    if (!ghost) return forumHref(gamePlace(gameId), { chat: key });
     const u = new URL(window.location.href);
     u.searchParams.set('ghost', ghost.draft.id);
     u.searchParams.set('talk', '1');

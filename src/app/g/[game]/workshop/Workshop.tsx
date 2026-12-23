@@ -1433,7 +1433,7 @@ function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; b
           <Avatar name={r.message.author.name} url={r.message.author.avatarUrl} size={28} />
           <div className="min-w-0">
             <p className="text-sm font-bold">{r.message.author.name}{r.message.spoiler && <span className="ml-2 text-xs text-muted">marked spoiler</span>}</p>
-            <p className="whitespace-pre-wrap break-words text-sm"><MessageText body={r.message.body} /></p>
+            <div className="whitespace-pre-wrap break-words text-sm"><MessageText body={r.message.body} /></div>
           </div>
         </div>
       ) : r.draft ? (

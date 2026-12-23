@@ -262,6 +262,7 @@ function GuideReader({ block, entry, ctx, videoAddTo, hidden, children }: {
         </>
       )}
       {fix.note && <div className="mt-2">{fix.note}</div>}
+      {!hidden && ghost.talk}
       {children}
     </div>
   );

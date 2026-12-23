@@ -16,8 +16,9 @@ import type { Villager } from '@/components/useVillager';
 import { sharePath } from '@/data/pages/links';
 import { blockThread, buildStream, draftThread, entryThread, marketDayOf, resolveThread, streamAt, threadOf, type ThreadKey } from '@/lib/threads';
 import { encodeRefs, insertPick, mentionsIn, mentionToken, plainRefs, refsIn as refs, refToken, splitRefs, typedMark } from '@/lib/refs';
-import { findLinks, linksIn, messageLink, messagePath, VILLAGE_HOSTS, villagePath, youTube } from '@/lib/links';
-import { resolveItem } from '@/data/pages/links';
+import { chatLink, findLinks, linksIn, messageLink, messagePath, ownHosts, villagePath, withoutOwnLinks, youTube } from '@/lib/links';
+import { MessageCard, MessageWord, OutLink, ThingCard, ThingWord } from '@/components/forum/LinkCards';
+import { LinkedWindow } from '@/components/forum/ChatWindow';
 import { rank, type Searchable } from '@/lib/search';
 import { byFields } from '@/lib/fields';
 import { findReactions, QUICK } from '@/lib/reactions';
@@ -151,12 +152,6 @@ export function useThreads(blocks: Placed[], drafts: LiveDraft[], messages: Chat
         return { key: draftThread(d), label: d.title, where: suggested(d) ?? `New Draft${b ? ` · ${whereOf(b)}` : ''}`, search: { name: d.title, text: b?.title ?? '' } };
       }),
     ];
-    /** The thread of the entry a Village address points at (/g/game/page/eshmel), or null. */
-    const entryAt = (pageId: string, item: string): ThreadKey | null => {
-      const page = blocks.find((b) => b.page.id === pageId)?.page;
-      const found = page ? resolveItem(page, item) : null;
-      return found?.entry ? entryThread(found.block.id, found.entry) : null;
-    };
     // Everyone who has talked or posted a Draft here, for "@" and for showing mentions.
     const peopleById = new Map<string, { id: string; name: string; username: string }>();
     for (const x of [...messages.filter((m) => m.kind !== 'system').map((m) => m.author), ...drafts.map((d) => d.author)]) {
@@ -165,7 +160,7 @@ export function useThreads(blocks: Placed[], drafts: LiveDraft[], messages: Chat
     const people = [...peopleById.values()].sort((a, b) => a.name.localeCompare(b.name));
     const personName = (id: string) => peopleById.get(id)?.name ?? 'someone';
     const byMessage = new Map(messages.map((m) => [m.id, m]));
-    return { info, counts, inThread, options, people, personName, byId, byMessage, entryAt, resolve: (k: ThreadKey) => resolveThread(k, byId) };
+    return { info, counts, inThread, options, people, personName, byId, byMessage, resolve: (k: ThreadKey) => resolveThread(k, byId) };
   }, [blocks, drafts, messages]);
 }
 
@@ -177,7 +172,15 @@ export interface RefOption { key: ThreadKey; label: string; where: string; searc
  * one. Provided once by the Workshop, so every message box and message can use it.
  */
 export interface ChatLinksValue {
-  gameId: string; threads: Threads; open: (key: ThreadKey) => void; routes: RouteOption[]; me?: string | null; jump?: (id: number) => void;
+  gameId: string; threads: Threads; open: (key: ThreadKey) => void; routes: RouteOption[]; me?: string | null;
+  /** Shows any message of the game without leaving the page (the Workshop); elsewhere a message link is a page change. */
+  jump?: (id: number) => void;
+  /** Chats a message points at show as live windows (the forums), not the Workshop's one-line cards. */
+  windows?: boolean;
+  /** The chat this is, so a link to it isn't a window into itself. */
+  here?: ThreadKey;
+  /** Runs as a link leaves for another page, for a chat opened over the app. */
+  leave?: () => void;
   /** The address of one message, where it isn't the Workshop's (a forum post's). */
   link?: (id: number) => string;
   /** The chat-images folder pictures go in, where it isn't the game's (pictureFolder in src/lib/forum.ts). */
@@ -187,13 +190,14 @@ export const ChatLinks = createContext<ChatLinksValue | null>(null);
 /** A message's whole address, to copy. */
 export const linkTo = (links: ChatLinksValue, id: number) => location.origin + (links.link?.(id) ?? messagePath(links.gameId, id));
 
-/** A message's words, with each "#" reference as a tag in its Page's color that opens the thread. */
-export function MessageText({ body }: { body: string }) {
+/** A message's words, with each "#" reference as a tag in its Page's color that opens the thread. `inline`: links to
+ *  Village as words, not cards (it's in a line of text). */
+export function MessageText({ body, inline = false }: { body: string; inline?: boolean }) {
   const links = useContext(ChatLinks);
   return (
     <>
       {splitRefs(body).map((p, i) => {
-        if ('text' in p) return <LinkedText key={i} text={p.text} />;
+        if ('text' in p) return <LinkedText key={i} text={p.text} inline={inline} />;
         if ('mention' in p) {
           const you = links?.me === p.mention;
           return (
@@ -204,11 +208,9 @@ export function MessageText({ body }: { body: string }) {
           );
         }
         if (!links) return <span key={i} className="font-bold">#a thread</span>;
-        if (p.ref.game !== links.gameId) return <span key={i} className="font-bold">#a thread in another game</span>;
-        // info() never fails: something deleted or hidden since comes back as 'unknown', and
-        // reads as plain words, never a link to nothing.
-        const here = links.threads.info(links.threads.resolve(p.ref.key));
-        if (here.kind === 'unknown') return <span key={i} className="text-muted">#something no longer here</span>;
+        const here = p.ref.game === links.gameId ? links.threads.info(links.threads.resolve(p.ref.key)) : null;
+        // In another game, or not loaded here: looked up. Something removed or hidden since reads as plain words.
+        if (!here || here.kind === 'unknown') return <ThingWord key={i} at={p.ref} chat onLeave={links.leave} />;
         const tint = here.block?.page.tint;
         return (
           <button key={i} type="button" onClick={() => links.open(here.key)}
@@ -223,49 +225,32 @@ export function MessageText({ body }: { body: string }) {
 }
 export type Threads = ReturnType<typeof useThreads>;
 
-/** Where this copy of Village runs, so links to it are known as Village links. */
-const ownHosts = () => [...VILLAGE_HOSTS, ...(typeof window === 'undefined' ? [] : [window.location.host])];
-
-/** The thread a Village address points at in this game, or null. */
-function villageThread(url: string, links: { gameId: string; threads: Threads } | null) {
-  const v = villagePath(url, ownHosts());
-  return v && links && v.game === links.gameId ? links.threads.entryAt(v.page, v.item) : null;
-}
-
-/** Plain words with their web addresses as links; a Village entry address reads as its tag. */
-function LinkedText({ text }: { text: string }) {
+/**
+ * Plain words with their web addresses as links. One to Village itself shows as what it points at, in its place
+ * (LinkCards.tsx): a message, an entry or a Block as a live card, a chat by its name (its window is under the message).
+ * `inline`: as a word or two, where there's no room for cards.
+ */
+function LinkedText({ text, inline }: { text: string; inline: boolean }) {
   const links = useContext(ChatLinks);
   return (
     <>
-      {findLinks(text).map((p, i) => {
-        if ('text' in p) return <span key={i}>{p.text}</span>;
-        // A link to one message reads as a short quote of it, and jumps to it.
-        const msg = messageLink(p.url, ownHosts());
-        if (msg && links && msg.game === links.gameId) {
-          const q = links.threads.byMessage.get(msg.id);
-          return (
-            <button key={i} type="button" onClick={() => links.jump?.(msg.id)}
-              className="inline-flex max-w-full items-center gap-1 rounded-md bg-ink/5 px-1.5 align-bottom text-sm hover:bg-ink/10">
-              <CornerUpLeft size={12} className="shrink-0 text-muted" aria-hidden="true" />
-              <span className="min-w-0 truncate">{!q ? 'a message' : q.removed ? 'a message no longer here' : <><b>{q.author.name}</b>: {q.spoiler ? 'Spoiler' : gist(q, links)}</>}</span>
-            </button>
-          );
+      {findLinks(text).map((p, i, all) => {
+        const hosts = ownHosts(), before = all[i - 1];
+        // A card is a line of its own, so the space or line break after it isn't needed.
+        const carded = !inline && before && 'url' in before && (messageLink(before.url, hosts) || villagePath(before.url, hosts));
+        if ('text' in p) return <span key={i}>{carded ? p.text.replace(/^[ \t]*\n?[ \t]*/, '') : p.text}</span>;
+        // A message with a wall of links gets a handful of cards; the rest read as words.
+        const words = inline || i > 11;
+        const msg = messageLink(p.url, hosts);
+        if (msg) {
+          return words ? <MessageWord key={i} id={msg.id} />
+            : <MessageCard key={i} id={msg.id} url={p.url} jump={links && links.gameId === msg.game ? links.jump : undefined} onLeave={links?.leave} />;
         }
-        const key = villageThread(p.url, links);
-        const here = key && links ? links.threads.info(key) : null;
-        if (here && here.kind !== 'unknown' && links) {
-          const tint = here.block?.page.tint;
-          return (
-            <button key={i} type="button" onClick={() => links.open(here.key)} className="rounded-md px-1 font-bold hover:underline"
-              style={tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined}>
-              #{here.title}
-            </button>
-          );
-        }
-        return (
-          <a key={i} href={p.url} target="_blank" rel="noopener noreferrer nofollow ugc"
-            className="break-all font-bold text-sky underline decoration-sky/40 underline-offset-2 hover:decoration-sky">{p.url.replace(/^https?:\/\//, '')}</a>
-        );
+        const chat = chatLink(p.url, hosts);
+        if (chat) return <ThingWord key={i} at={chat} chat onLeave={links?.leave} />;
+        const at = villagePath(p.url, hosts);
+        if (at) return words ? <ThingWord key={i} at={at} onLeave={links?.leave} /> : <ThingCard key={i} at={at} url={p.url} onLeave={links?.leave} />;
+        return <OutLink key={i} url={p.url} />;
       })}
     </>
   );
@@ -490,8 +475,8 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
             <span className="font-bold">{system ? 'Village' : own ? 'You' : m.author.name}</span>
             <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{clock(m.createdAt)}</time></Tip>
           </p>
-          {m.spoiler ? <p className="text-muted">Spoiler · open the thread to read it</p>
-            : <p className={'line-clamp-2 break-words ' + (system ? 'text-muted' : '')}>{m.poll && <b>Poll: </b>}<MessageText body={m.body} /></p>}
+          {m.spoiler ? <p className="text-muted">Spoiler · open the chat to read it</p>
+            : <p className={'line-clamp-2 break-words ' + (system ? 'text-muted' : '')}>{m.poll && <b>Poll: </b>}{m.body.trim() ? <MessageText body={m.body} inline /> : m.attachments.length ? 'A picture' : ''}</p>}
         </div>
       </li>
     );
@@ -537,7 +522,7 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
         ) : (
           <>
             {m.poll ? <PollCard m={words} me={me} live={live} small={small} />
-              : words.body && <p className={'whitespace-pre-wrap break-words ' + (small ? 'text-sm' : 'text-[15px] leading-snug')}><MessageText body={words.body} /></p>}
+              : words.body && <div className={'whitespace-pre-wrap break-words ' + (small ? 'text-sm' : 'text-[15px] leading-snug')}><MessageText body={words.body} /></div>}
             <Pictures list={m.attachments} m={m} />
             <LinkedCard body={m.body} />
           </>
@@ -799,21 +784,25 @@ function VideoCard({ url, id, start }: { url: string; id: string; start?: number
   );
 }
 
-/** The first thread a message points at, as a card under it: its latest words and a reply box. */
+/**
+ * The first chat a message points at ("#Eshmel", or a chat's own address), under it: a live window into it
+ * (ChatWindow.tsx). In the Workshop, where that chat opens beside this one, it's the thread's one-line card. Failing
+ * that, a YouTube link gets a picture of the video.
+ */
 function LinkedCard({ body }: { body: string }) {
   const links = useContext(ChatLinks);
-  // A "#" pick or a pasted Village entry address gets the entry's card; failing that, a
-  // YouTube link gets a picture of the video.
+  if (!links) return null;
   const urls = splitRefs(body).flatMap((p) => ('text' in p ? linksIn(p.text) : []));
-  const first = links && refs(body).find((r) => r.game === links.gameId);
-  const pasted = urls.map((u) => villageThread(u, links)).find(Boolean);
-  if (!links || (!first && !pasted)) {
+  const to = refs(body)[0] ?? urls.map((u) => chatLink(u, ownHosts())).find(Boolean);
+  if (!to) {
     const video = urls.map((u) => ({ u, v: youTube(u) })).find((x) => x.v);
     return video ? <VideoCard url={video.u} id={video.v!.id} start={video.v!.start} /> : null;
   }
-  const key = links.threads.resolve(first ? first.key : pasted!);
-  const info = links.threads.info(key);
-  if (info.kind === 'unknown') return null;
+  const same = to.game === links.gameId, key = same ? links.threads.resolve(to.key) : to.key;
+  // It points at the chat it's in.
+  if (same && key === links.here) return null;
+  const info = links.windows || !same ? null : links.threads.info(key);
+  if (!info || info.kind === 'unknown') return <LinkedWindow game={to.game} at={key} />;
   return (
     <div className="text-left">
       <ThreadCard as="div" info={info} messages={links.threads.inThread(key)} onOpen={() => links.open(key)} />
@@ -826,7 +815,8 @@ export interface Extra { attachments: Attachment[]; replyTo: number | null; poll
 
 /** The first words of a message, for a quote or a "Replying to" line. */
 const gist = (m: ChatMessage, links: { threads: Threads } | null) => {
-  const words = plainRefs(m.body, (r) => (links ? links.threads.info(links.threads.resolve(r.key)).title : 'a thread'), (id) => links?.threads.personName(id) ?? 'someone').trim();
+  const said = plainRefs(m.body, (r) => (links ? links.threads.info(links.threads.resolve(r.key)).title : 'a thread'), (id) => links?.threads.personName(id) ?? 'someone').trim();
+  const words = withoutOwnLinks(said, ownHosts()) || (said && 'A link');
   if (m.poll) return `Poll: ${words}`;
   return words || (m.attachments.length ? (m.attachments.length > 1 ? `${m.attachments.length} pictures` : 'A picture') : '');
 };
@@ -837,8 +827,10 @@ const gist = (m: ChatMessage, links: { threads: Threads } | null) => {
  * finds Eshmel) and "@" lists people (@an finds Ana); picking writes #Eshmel or @Ana, and
  * sending turns them into links. Pictures can also be pasted in.
  */
-export function Composer({ me, placeholder, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post }: {
+export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post }: {
   me: Villager | null | undefined; placeholder: string; onSend: (body: string, spoiler: boolean, extra: Extra) => Promise<string | null>;
+  /** What the box is called, where there's more than one on the page. */
+  label?: string;
   /** Where signing in comes back to (a Draft's talk over the app reopens itself there). */
   signInNext?: string;
   /** The stream's box has an id, so "Say hi" can put the cursor in it. */
@@ -846,8 +838,8 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
   /** Inside a thread's card: smaller, no pictures, and no sign-in button (the stream's box has one). */
   compact?: boolean;
   /** Writing a new forum post: a taller box whose words are optional, `ready` once it has a title. Enter starts a new
-   *  line. */
-  post?: { ready: boolean };
+   *  line. `words`: they aren't optional (its title is written for them). */
+  post?: { ready: boolean; words?: boolean };
   /** The message being answered, quoted above the box until it's sent or cancelled. */
   replyTo?: ChatMessage | null;
   onCancelReply?: () => void;
@@ -924,7 +916,7 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
       // A post's title is its poll's question (the button waits for one), so its words stay optional.
       const problem = pollProblem(post ? 'title' : text, pollChoices);
       if (problem) { setError(problem); return; }
-    } else if (post ? !post.ready : !body && !pictures.length) return;
+    } else if (post ? !canSend : !body && !pictures.length) return;
     setBusy(true);
     const attachments: Attachment[] = [];
     for (const p of pollChoices ? [] : pictures) {
@@ -961,7 +953,7 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
   // Enter sends and Shift+Enter starts a new line. On a phone (no hover, an on-screen keyboard)
   // Enter starts a new line, and the Send button sends.
   const enterSends = () => !post && typeof window !== 'undefined' && !window.matchMedia('(hover: none)').matches;
-  const canSend = post ? post.ready : Boolean(text.trim() || (pictures.length && !pollChoices));
+  const canSend = post ? post.ready && (!post.words || Boolean(text.trim())) : Boolean(text.trim() || (pictures.length && !pollChoices));
   const startPoll = () => {
     setPollChoices([{ label: '' }, { label: '' }]);
     setError('');
@@ -1045,7 +1037,7 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
             else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setHidden(true); }
           }}
           role="combobox" aria-expanded={picking} aria-controls={listId} aria-autocomplete="list"
-          className={'max-h-40 min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices && !post ? 'Ask your question' : placeholder} aria-label={pollChoices && !post ? 'The poll question' : placeholder} />
+          className={'max-h-40 min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices && !post ? 'Ask your question' : placeholder} aria-label={pollChoices && !post ? 'The poll question' : label ?? placeholder} />
         {pollChoices && !compact && <PollForm choices={pollChoices} onChoices={setPollChoices} hours={hours} onHours={setHours} onRemove={endPoll} hint={post ? 'the title is the question' : undefined} />}
         <div className={compact ? 'contents' : 'flex items-center gap-0.5 px-1 pb-1'}>
         {!compact && (

@@ -328,6 +328,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
         )}
         {fix.note && <div className="mt-4">{fix.note}</div>}
         {fix.sheet}
+        {!fix.editing && ghost.talk}
         {e.source && <p className="mt-4 text-xs text-muted">Source: {e.source}</p>}
         {/* Who built this character, each with their title (docs/rewards.md). */}
         <EntryBuiltBy gameId={ctx.gameId} cardId={e.ref?.card} className={e.source ? 'mt-1' : 'mt-4'} />

@@ -165,7 +165,7 @@ What reads as unclear or inconsistent today, from walking the moments above.
 
 - **Thread keys** (`src/lib/threads.ts`): `card:<uuid>` for an entry in the app, `draft:<uuid>`
   for a new entry's Draft (it moves to the card once published, because publishing sets the
-  Draft's card), `block:<id>` for a Block's setup, `entry:<block>.<id>` for an entry not yet in
+  Draft's card), `block:<id>` for a Block's setup and its setup Drafts (Build 27), `entry:<block>.<id>` for an entry not yet in
   the database. Stored in `chat_messages.thread_key`. Old Discuss messages have no key and
   join their Draft's thread, so nothing needed copying.
 - **The stream** reads top to bottom as before, but each thread is one card at its newest
@@ -271,7 +271,8 @@ GIFs, polls and files left out for now):
 - **Message links** (2026-11-02): "Copy link" in a message's "…" menu gives
   /g/<game>/workshop?msg=<id>. Opening it shows the chat (and the message's thread), scrolls to
   the message and flashes it, fetching it first if it's older than the newest 300; a removed or
-  missing one says so. Pasted into the chat, a message link reads as a short quote that jumps.
+  missing one says so. Pasted into the chat, a message link reads as a short quote that jumps. From Build 27 the link is
+  /g/<game>/forum?msg=<id> and pasted ones are live cards (docs/forums.md); the older ones still work.
 - Needs `20261101180000_chat_images_replies.sql` for pictures and replies; links, YouTube
   cards, several lines and mentions work without it.
 

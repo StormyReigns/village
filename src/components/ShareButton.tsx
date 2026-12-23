@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Check, Download, Link2, Share2, X } from 'lucide-react';
+import Link from 'next/link';
+import { Camera, Check, Download, Link2, MessageCircle, Share2, X } from 'lucide-react';
 import { Tip } from './Tip';
 import { SkinPortal } from './SkinPortal';
 import { cardImagePath } from '@/lib/share-version';
@@ -48,8 +49,10 @@ export async function shareLink(path: string, title: string): Promise<'shared' |
  * copied on a computer) or a picture of them (Copy as image). Other links share straight away. The link opens
  * straight to the Block or entry, and shows a preview card where it's pasted.
  */
-export function ShareButton({ path, title, what, className = '', quiet = false }: {
+export function ShareButton({ path, title, what, className = '', quiet = false, feedback }: {
   path: string; title: string; what: string; className?: string;
+  /** A Block: where "Feedback on this Block" starts its post in Village talk (docs/forums.md). */
+  feedback?: string;
   /** No longer used: tooltips have one style (components/Tip.tsx). Kept so older calls still compile. */
   tint?: string;
   /** For lists of cards: small and borderless, and on computers it shows when you point at the card. */
@@ -92,7 +95,7 @@ export function ShareButton({ path, title, what, className = '', quiet = false }
       return;
     }
     if (!open) {
-      setUp((box.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight - 220);
+      setUp((box.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight - (feedback ? 290 : 220));
       setSheet(!window.matchMedia('(min-width: 640px)').matches);
       // The picture's footer (who built it, when it changed) and the capture code, ready for Copy as image.
       const fp = footerPath(path);
@@ -173,6 +176,12 @@ export function ShareButton({ path, title, what, className = '', quiet = false }
               {canCopyImage() ? <Camera size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" /> : <Download size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" />}
               <span><span className="block font-bold">{canCopyImage() ? 'Copy as image' : 'Download image'}</span><span className="block text-xs text-muted">A picture of it exactly as it looks here</span></span>
             </button>
+            {feedback && (
+              <Link href={feedback} onClick={() => setOpen(false)} className={choice + ' border-t border-line'}>
+                <MessageCircle size={20} className="mt-0.5 shrink-0 text-plum" aria-hidden="true" />
+                <span><span className="block font-bold">Feedback on this Block</span><span className="block text-xs text-muted">Tell Village how it works for you</span></span>
+              </Link>
+            )}
           </div>
         );
         return sheet ? <SkinPortal><div className="fixed inset-0 z-(--z-sheet) bg-ink/30" aria-hidden="true" onClick={() => setOpen(false)} />{list}</SkinPortal> : list;

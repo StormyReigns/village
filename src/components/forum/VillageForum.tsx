@@ -12,12 +12,11 @@ import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
 import { useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
-import { isPostThread, placeOf, SITE, TALK } from '@/lib/chat-data';
+import { isPostThread, SITE, TALK } from '@/lib/chat-data';
 import { pictureFolder, crumbs, emptyLine, forumHref, forumPath, rising } from '@/lib/forum';
-import { messagePath } from '@/lib/links';
 import { ChatLinks, useThreads } from '@/app/g/[game]/workshop/chat/Chat';
 import { ChatPath } from './ChatPath';
-import { PostChat } from './PostChat';
+import { GoneNote, PostChat, useMessageHome } from './PostChat';
 import { EmptyTopic, ListLoading, ListOffline, NewPost, NewPostButton, PostCard, TopicChips } from './parts';
 import { usePosts, useTopics } from './usePosts';
 
@@ -42,6 +41,9 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
   const chat = params.get('chat');
   const msg = Number(params.get('msg')) || null;
   const lost = useMessageHome(!chat ? msg : null);
+  // Feedback on a Block (?about=game/page/block, from its Share menu): the post is started, with its card in it.
+  const said = scope === 'talk' ? /^([a-z0-9-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(params.get('about') ?? '') : null;
+  const about = useMemo(() => (said ? { game: said[1], page: said[2], item: said[3] } : null), [said?.[0]]); // eslint-disable-line react-hooks/exhaustive-deps
   // What the message box needs, with no game to point into.
   const threads = useThreads(NONE, NONE, NONE);
 
@@ -59,13 +61,14 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
           <h1 className="font-display text-2xl leading-tight">{words.title}</h1>
           <p className="text-sm text-muted">{words.about}</p>
         </div>
-        {!writing && <NewPostButton onClick={() => setWriting(true)} />}
+        {!writing && !about && <NewPostButton onClick={() => setWriting(true)} />}
       </header>
-      {lost && <p role="status" className="rounded-2xl bg-card-2 px-4 py-2 text-sm ring-1 ring-line">That message is no longer here.</p>}
-      {writing && (
+      {lost && <GoneNote />}
+      {(writing || about) && (
         <ChatLinks.Provider value={{ gameId: '', threads, routes: NONE, open: () => {}, folder: pictureFolder(place) }}>
-          <NewPost key={on} place={place} topics={topics} start={on === 'all' ? topics[0].key : on} onClose={() => setWriting(false)}
-            onPosted={(thread) => { setWriting(false); reload(); router.push(forumHref(place, { chat: thread })); }} />
+          <NewPost key={on} place={place} topics={topics} start={on === 'all' ? topics[0].key : on} about={about}
+            onClose={() => { setWriting(false); if (about) router.replace(forumHref(place, { topic: 'blocks' })); }}
+            onPosted={(thread) => { setWriting(false); reload(); router[about ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
         </ChatLinks.Provider>
       )}
       {scope === 'site' && <><YourGames /><Rising /></>}
@@ -74,7 +77,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
         <TopicChips place={place} topics={topics} on={on} />
         {shown.length > 0 ? <ul className="grid gap-2.5" aria-label="Chats">{shown.slice(0, max).map((p) => <PostCard key={p.id} post={p} />)}</ul>
           : state === 'loading' ? <ListLoading /> : state === 'offline' ? <ListOffline />
-          : !writing && <EmptyTopic line={emptyLine(scope, on)}><NewPostButton onClick={() => setWriting(true)}>Start one</NewPostButton></EmptyTopic>}
+          : !writing && !about && <EmptyTopic line={emptyLine(scope, on)}><NewPostButton onClick={() => setWriting(true)}>Start one</NewPostButton></EmptyTopic>}
         {shown.length > max && <button type="button" onClick={() => setMax(max + STEP)} className="btn-quiet justify-self-center rounded-full px-4 py-2 text-sm font-bold">Show more</button>}
       </section>
       <Link href={forumPath(words.other.place)} className="surface mt-2 flex items-center gap-3 rounded-2xl px-4 py-3 hover:ring-1 hover:ring-ink">
@@ -143,25 +146,4 @@ function YourGames() {
       </ScrollRow>
     </section>
   );
-}
-
-/** An address with only a message (?msg=, from the inbox) goes on to that message's chat. True if it's gone. */
-function useMessageHome(id: number | null): boolean {
-  const router = useRouter();
-  const [lost, setLost] = useState<number | null>(null);
-  useEffect(() => {
-    if (!id) return;
-    let gone = false;
-    browserClient()?.from('chat_messages').select('scope, game_id, thread_key').eq('id', id).is('removed_at', null).maybeSingle().then(({ data }) => {
-      if (gone) return;
-      const r = data as { scope: string; game_id: string | null; thread_key: string | null } | null;
-      const home = r && placeOf(r.scope, r.game_id);
-      if (!home) setLost(id);
-      else if (isPostThread(r.thread_key)) router.replace(forumHref(home, { chat: r.thread_key, msg: id }));
-      else if (home.scope === 'game') router.replace(messagePath(home.game, id));
-      else setLost(id);
-    }, () => {});
-    return () => { gone = true; };
-  }, [id, router]);
-  return id !== null && lost === id;
 }

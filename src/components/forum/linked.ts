@@ -1,0 +1,208 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { Block, Entry, Page } from '@/data/pages';
+import { browserClient } from '@/lib/supabase/browser';
+import { avatarOf } from '@/lib/avatar';
+import { pagesFromRows, type Row } from '@/lib/app-rows';
+import { blockHref, draftHref, entryHref } from '@/lib/chat-target';
+import { isPostThread, placeOf, type Place } from '@/lib/chat-data';
+import { crumbs, forumHref, MAIN_CHAT, splitPost } from '@/lib/forum';
+import { blockThread, draftThread, entryThread, type ThreadKey } from '@/lib/threads';
+import { ownHosts, withoutOwnLinks, type VillagePath } from '@/lib/links';
+import { plainRefs } from '@/lib/refs';
+import type { Person } from './usePosts';
+
+// What a link in a chat points at (docs/forums.md, "Links are live cards"): an entry, a Block, an update or a message,
+// in any game, read from the database when it shows, so a card always says what's there now. Anything removed or hidden
+// since reads as null. Each answer is kept for half a minute, so a chat full of the same link asks once.
+
+/** Something with a chat of its own. */
+export interface Thing {
+  kind: 'entry' | 'block' | 'draft';
+  game: string;
+  /** Its one chat. */
+  key: ThreadKey;
+  title: string;
+  /** Where it is in its game: its Page and Block. An update for something not there yet has neither. */
+  page: Page | null;
+  block: Block | null;
+  entry: Entry | null;
+  draftId: string | null;
+  /** The thing itself, in the app (an update: in the Workshop). */
+  href: string;
+}
+/** What to look up: a chat's key, or an address in the app. */
+export type ThingRef = { game: string; key: ThreadKey } | VillagePath;
+
+const KEEP = 30_000;
+const kept = new Map<string, { at: number; answer: Promise<unknown> }>();
+function once<T>(key: string, read: () => Promise<T>): Promise<T> {
+  const had = kept.get(key);
+  if (had && Date.now() - had.at < KEEP) return had.answer as Promise<T>;
+  const answer = read();
+  kept.set(key, { at: Date.now(), answer });
+  // A read that failed isn't an answer: the next one asks again.
+  answer.catch(() => { if (kept.get(key)?.answer === answer) kept.delete(key); });
+  return answer;
+}
+
+const database = () => { const db = browserClient(); if (!db) throw new Error('offline'); return db; };
+function rows<T = Row>({ data, error }: { data: unknown; error: { message: string } | null }): T[] {
+  if (error) throw new Error(error.message);
+  return (data ?? []) as T[];
+}
+
+/** A game's Pages and Blocks as they are now, without their entries. */
+const shapeOf = (game: string) => once(`shape:${game}`, async () => {
+  const db = database();
+  const [p, b] = await Promise.all([
+    db.from('app_pages').select('page_key, title, short, icon, tint, blurb').eq('game_id', game).order('position'),
+    db.from('game_blocks').select('*').eq('game_id', game).not('page_key', 'is', null).order('position'),
+  ]);
+  return pagesFromRows(rows(p), rows(b), []);
+});
+
+/** Live entries by card, or by address name (which two Blocks may share), each on its Block. */
+async function entriesBy(game: string, by: 'id' | 'slug', values: string[]): Promise<{ page: Page; block: Block; entry: Entry }[]> {
+  const [shape, found] = await Promise.all([shapeOf(game), database().from('card_pointers')
+    .select('updated_at, card:cards!inner(id, game_id, block_key, slug, position), revision:card_revisions(id, content)')
+    .eq('channel', 'stable').eq('card.game_id', game).in(`card.${by}`, values)]);
+  return rows(found).flatMap((r) => {
+    const page = shape.find((p) => p.blocks.some((b) => b.id === (r.card as Row).block_key));
+    const bare = page?.blocks.find((b) => b.id === (r.card as Row).block_key);
+    if (!page || !bare) return [];
+    const [filled] = pagesFromRows([{ page_key: 'x' }], [{ block_key: bare.id, page_key: 'x' }], [r]);
+    const block = { ...bare, entries: filled.blocks[0].entries };
+    return block.entries.map((entry) => ({ page, block, entry }));
+  });
+}
+
+const entryThing = (game: string, { page, block, entry }: { page: Page; block: Block; entry: Entry }): Thing => ({
+  kind: 'entry', game, key: entryThread(block.id, entry), title: entry.name, page, block, entry, draftId: null,
+  href: entryHref(game, { page: page.id, block: block.id, slug: entry.id, type: block.type }),
+});
+
+async function blockThing(game: string, id: string): Promise<Thing | null> {
+  const page = (await shapeOf(game)).find((p) => p.blocks.some((b) => b.id === id));
+  const block = page?.blocks.find((b) => b.id === id);
+  return page && block ? { kind: 'block', game, key: blockThread(id), title: block.title, page, block, entry: null, draftId: null, href: blockHref(game, { page: page.id, block: id }) } : null;
+}
+
+async function readByKey(game: string, key: ThreadKey): Promise<Thing | null> {
+  const cut = key.indexOf(':'), kind = key.slice(0, cut), id = key.slice(cut + 1);
+  if (kind === 'block') return blockThing(game, id);
+  if (kind === 'card') { const [e] = await entriesBy(game, 'id', [id]); return e ? entryThing(game, e) : null; }
+  if (kind === 'entry') {
+    const [b, slug] = id.split('.');
+    const e = (await entriesBy(game, 'slug', [slug])).find((x) => x.block.id === b);
+    return e ? entryThing(game, e) : null;
+  }
+  if (kind !== 'draft') return null;
+  const [d] = rows(await database().from('drafts').select('id, card_id, block_key, title, action, status').eq('game_id', game).eq('id', id));
+  if (!d || d.status === 'removed') return null;
+  // A published entry's chat moved to its card, and a setup's is its Block's.
+  const home = draftThread({ id, cardId: (d.card_id as string) ?? null, action: d.action as string, status: d.status as string, blockKey: d.block_key as string });
+  if (home !== key) return readByKey(game, home);
+  const block = d.action === 'edit' || !d.action ? await blockThing(game, d.block_key as string) : null;
+  return { kind: 'draft', game, key, title: d.title as string, page: block?.page ?? null, block: block?.block ?? null, entry: null, draftId: id, href: draftHref(game, id) };
+}
+
+/** As resolveItem and findItem read an address (src/data/pages/links.ts): a Block, else an entry, on that Page, else
+ *  wherever it has moved to. */
+async function readByPath(at: VillagePath): Promise<Thing | null> {
+  const { game, item } = at;
+  if (!item.includes('.')) {
+    const block = await blockThing(game, item);
+    if (block?.page?.id === at.page) return block;
+    if (at.hash) {
+      // "#guides-first-steps": the Block, a dash, then the entry.
+      const blocks = (await shapeOf(game)).flatMap((p) => p.blocks).filter((b) => item.startsWith(`${b.id}-`));
+      for (const b of blocks) {
+        const t = await readByKey(game, `entry:${b.id}.${item.slice(b.id.length + 1)}`);
+        if (t) return t;
+      }
+      // Some other place on the page, not a thing of ours: it stays an ordinary link.
+      throw new Error('not a thing');
+    }
+    const found = await entriesBy(game, 'slug', [item]);
+    const e = found.find((x) => x.page.id === at.page) ?? found[0];
+    return e ? entryThing(game, e) : block;
+  }
+  return readByKey(game, `entry:${item}`);
+}
+
+export const refKey = (r: ThingRef) => ('key' in r ? `${r.game}|${r.key}` : `${r.game}/${r.page}/${r.hash ? '#' : ''}${r.item}`);
+export const findThing = (r: ThingRef): Promise<Thing | null> => once(`thing:${refKey(r)}`, () => ('key' in r ? readByKey(r.game, r.key) : readByPath(r)));
+
+// Messages -------------------------------------------------------------------------------------------------------------
+
+export interface FoundMessage {
+  id: number; place: Place;
+  /** Its chat, or null for a game's main chat. */
+  key: ThreadKey | null;
+  author: Person;
+  /** Its first line, in plain words. */
+  line: string;
+  /** What its chat is about: the last part of its path. */
+  chat: string;
+  topic: { key: string; name: string } | null;
+  /** Its chat, opened at it. */
+  href: string;
+}
+
+/** The first line of a message as plain words: "Spoiler" when hidden, and a link to our own site isn't words. */
+export function firstLine(m: { body: string; spoiler: boolean; pictures?: number }): string {
+  if (m.spoiler) return 'Spoiler';
+  const words = withoutOwnLinks(plainRefs(m.body, () => 'a thing', () => 'someone'), ownHosts());
+  return words.split('\n')[0].trim() || (m.pictures ? 'A picture' : m.body.trim() ? 'A link' : '');
+}
+
+/** One message and where its chat is now, or null once it's removed (or isn't anywhere a chat opens). */
+export const findMessage = (id: number): Promise<FoundMessage | null> => once(`message:${id}`, async () => {
+  const columns = 'id, body, spoiler, scope, game_id, thread_key, linked_draft_id, attachments, author_id, topic:chat_topics(key, name), author:profiles!chat_messages_author_id_fkey(*)';
+  const read = async (n: number) => rows(await database().from('chat_messages').select(columns).eq('id', n).is('removed_at', null))[0];
+  const m = await read(id);
+  const place = m && placeOf(m.scope as string, (m.game_id as string) ?? null);
+  if (!m || !place) return null;
+  let key = (m.thread_key as string) ?? (m.linked_draft_id ? `draft:${m.linked_draft_id}` : null);
+  let chat = 'Workshop chat', topic = (m.topic as FoundMessage['topic']) ?? null;
+  if (isPostThread(key)) {
+    const root = key === `post:${id}` ? m : await read(Number(key.slice(5)));
+    chat = root ? splitPost(root.body as string).title : 'A removed post';
+    topic = (root?.topic as FoundMessage['topic']) ?? null;
+  } else if (key && place.scope === 'game') {
+    const thing = await findThing({ game: place.game, key });
+    key = thing?.key ?? key;
+    chat = thing?.title ?? 'Something no longer here';
+  } else if (place.scope !== 'game') return null;
+  const a = m.author as Row | null, username = (a?.username as string) ?? 'villager';
+  return {
+    id, place, key, chat, topic, author: { id: m.author_id as string, username, name: (a?.display_name as string) || username, avatarUrl: avatarOf(a) },
+    line: firstLine({ body: m.body as string, spoiler: Boolean(m.spoiler), pictures: Array.isArray(m.attachments) ? m.attachments.length : 0 }),
+    href: forumHref(place, { chat: key ?? MAIN_CHAT, msg: id }),
+  };
+});
+
+/** Where a message is, as its card says it: "Village talk › Bugs › The map jumps". */
+export const messagePlace = (m: FoundMessage, gameName: string | null) =>
+  crumbs(m.place, gameName, m.topic, { key: m.key ?? MAIN_CHAT, title: m.chat }).slice(m.place.scope === 'site' ? 0 : 1).map((c) => c.label).join(' › ');
+
+// In a component -------------------------------------------------------------------------------------------------------
+
+export type Looked<T> = { state: 'loading'; data: null } | { state: 'gone'; data: null } | { state: 'offline'; data: null } | { state: 'ready'; data: T };
+
+function useLooked<T>(key: string | null, read: () => Promise<T | null>): Looked<T> {
+  const [got, setGot] = useState<{ key: string | null; is: Looked<T> }>({ key: null, is: { state: 'loading', data: null } });
+  useEffect(() => {
+    if (key === null) return;
+    let gone = false;
+    read().then((data) => { if (!gone) setGot({ key, is: data ? { state: 'ready', data } : { state: 'gone', data: null } }); },
+      () => { if (!gone) setGot({ key, is: { state: 'offline', data: null } }); });
+    return () => { gone = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the key says what's read
+  }, [key]);
+  return got.key === key && key !== null ? got.is : { state: 'loading', data: null };
+}
+export const useThing = (r: ThingRef | null) => useLooked(r && refKey(r), () => findThing(r!));
+export const useMessage = (id: number | null) => useLooked(id === null ? null : String(id), () => findMessage(id!));

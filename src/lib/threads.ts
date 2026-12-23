@@ -10,7 +10,7 @@
 
 export type ThreadKey = string;
 
-interface DraftLike { id: string; cardId: string | null }
+interface DraftLike { id: string; cardId: string | null; action?: string; status?: string; blockKey?: string }
 interface MessageLike {
   id: number; threadKey: string | null; draftId: string | null; createdAt: string;
   /** System notes (written by the database) aren't talk: see buildStream. */
@@ -20,11 +20,20 @@ interface MessageLike {
 export const entryThread = (blockId: string, entry: { id: string; ref?: { card: string } }): ThreadKey =>
   entry.ref ? `card:${entry.ref.card}` : `entry:${blockId}.${entry.id}`;
 
-export const draftThread = (d: DraftLike): ThreadKey => (d.cardId ? `card:${d.cardId}` : `draft:${d.id}`);
-
 export const blockThread = (blockId: string): ThreadKey => `block:${blockId}`;
 
-/** A new entry's thread moves to its card once the Draft is published. */
+/**
+ * The one chat an update belongs to (docs/forums.md, "One home per chat"): its entry's, or for a Block's setup, the
+ * Block's (Build 27; each setup Draft had a chat of its own beside it). A suggested Page or Block has its own until it's
+ * published, since its key is only a suggestion till then and may match a real Block's.
+ */
+export function draftThread(d: DraftLike): ThreadKey {
+  if (d.cardId) return `card:${d.cardId}`;
+  const ofBlock = d.action === 'setup' || ((d.action === 'add_block' || d.action === 'add_page') && d.status === 'stable');
+  return ofBlock && d.blockKey ? blockThread(d.blockKey) : `draft:${d.id}`;
+}
+
+/** A new entry's thread moves to its card once the Draft is published, and a setup's is its Block's. */
 export function resolveThread(key: ThreadKey, drafts: Map<string, DraftLike>): ThreadKey {
   if (!key.startsWith('draft:')) return key;
   const d = drafts.get(key.slice(6));

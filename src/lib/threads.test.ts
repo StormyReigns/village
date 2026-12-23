@@ -17,6 +17,15 @@ test('threads are named by the thing, not its name', () => {
   assert.equal(draftThread({ id: 'd-new', cardId: null }), 'draft:d-new');
 });
 
+test("a Block has one chat: its setup Drafts' talk is the Block's, a suggested Block's only once it's published", () => {
+  const setup = { id: 'd-set', cardId: null, action: 'setup', status: 'open', blockKey: 'items' };
+  assert.equal(draftThread(setup), 'block:items');
+  assert.equal(threadOf(msg(1, '00', 'draft:d-set'), new Map([['d-set', setup]])), 'block:items');
+  const idea = { id: 'd-add', cardId: null, action: 'add_block', status: 'open', blockKey: 'items' };
+  assert.equal(draftThread(idea), 'draft:d-add');
+  assert.equal(draftThread({ ...idea, status: 'stable' }), 'block:items');
+});
+
 test("a fix's Discuss messages join the entry's thread, and a published Draft's move to its card", () => {
   assert.equal(threadOf(msg(1, '00', null, 'd-fix'), drafts), 'card:c-eshmel');
   assert.equal(threadOf(msg(2, '00', 'draft:d-shipped'), drafts), 'card:c-rosado');

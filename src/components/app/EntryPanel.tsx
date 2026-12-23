@@ -210,6 +210,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
             </button>
           )}
 
+          {!fix.editing && ghost.talk}
           {entry.source && <p className="mt-6 text-xs text-muted">Source: {entry.source}</p>}
           <EntryBuiltBy gameId={gameId} cardId={entry.ref?.card} className={entry.source ? 'mt-1' : 'mt-6'} />
         </div>

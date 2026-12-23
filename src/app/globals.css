@@ -257,6 +257,8 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
    split outline's violet means "not built yet": a violet dashed edge and a light diagonal hatch on each part it
    changes, a small tag on parts it adds ("New") or takes away ("Removed", struck through), and changed words
    highlighted beside the old ones struck through. The bar over the card is the brand ink in every skin. */
+/* The message a link points at, where there's no motion: an outline that stays a few seconds (showInList). */
+[data-found="still"] { outline: 2px solid var(--signal); outline-offset: -2px; border-radius: 0.5rem; }
 .ghost-part {
   --ghost: #8b3dff;
   position: relative;

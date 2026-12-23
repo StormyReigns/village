@@ -44,7 +44,7 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
   const placed = useMemo((): Placed[] => [{ ...block, page: { id: page?.id ?? '', title: page?.title ?? block.title, short: '', icon: block.icon, tint: page?.tint ?? 'sky', blurb: '', blocks: [] } as Page }], [block, page]);
   const threads = useThreads(placed, drafts, messages);
   const info = threads.info(key);
-  const links = useMemo(() => ({ gameId, threads, routes, me: me?.id ?? null, open: () => {} }), [gameId, threads, routes, me]);
+  const links = useMemo(() => ({ gameId, threads, routes, me: me?.id ?? null, open: () => {}, here: key, leave: onLeave }), [gameId, threads, routes, me, key, onLeave]);
   return (
     <Overlay onClose={onClose} className="flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
       <div role="dialog" aria-modal="true" aria-label={`Discussion: ${entry.name}`} onClick={(e) => e.stopPropagation()}

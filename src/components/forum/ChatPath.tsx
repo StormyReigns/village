@@ -8,12 +8,16 @@ import type { Crumb } from '@/lib/forum';
  * screen it wraps; only a very long middle part is cut short, never the last. `onGo` runs as a part is followed, for a
  * chat opened over the page.
  */
-export function ChatPath({ parts, dark = false, onGo }: { parts: Crumb[]; /** On a chat's ink bar. */ dark?: boolean; onGo?: () => void }) {
+export function ChatPath({ parts, dark = false, onGo, label = 'Where this is', here = true }: {
+  parts: Crumb[]; /** On a chat's ink bar. */ dark?: boolean; onGo?: () => void; label?: string;
+  /** Off on a window into a chat that's elsewhere: every part is a way there. */
+  here?: boolean;
+}) {
   return (
-    <nav aria-label="Where this is" className="min-w-0">
+    <nav aria-label={label} className="min-w-0">
       <ol className={'min-w-0 text-xs leading-5 ' + (dark ? 'text-paper/70' : 'text-muted')}>
         {parts.map((p, i) => {
-          const last = i === parts.length - 1;
+          const last = here && i === parts.length - 1;
           return (
             <Fragment key={p.href + i}>
               {i > 0 && <li aria-hidden="true" className="inline px-1 opacity-60">›</li>}

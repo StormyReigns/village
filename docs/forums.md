@@ -1,9 +1,9 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
-`usePosts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts` · **Data:**
+`usePosts`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/chat-links.spec.ts` (both over `e2e/forum-world.ts`) · **Data:**
 `src/lib/chat-data.ts` · SQL: `20261223000000_forum_pictures.sql`, checked by
 `supabase/tests/forum-pictures-check.mjs`.
 
@@ -44,6 +44,42 @@ page's footer, and the path on top of every chat.
 - **Empty topic**: one friendly line and "Start one".
 - **Taps**: a new post is 2 (New post, Post) plus typing the title; the topic is already picked. A vote on a waiting
   update from the forum is 1.
+
+## One home per chat (Build 27)
+
+One conversation that shows up in many places, never copies of it.
+
+- **Its home** is `/g/<game>/forum?chat=<key>`, with the thing on top (`Subject`): the entry or the Block, or the update
+  waiting for votes in the ghost look with its vote buttons. The thing links to itself in the app.
+- **On the entry's card**, "Discuss" / "Discussion (4)" opens the same chat as a sheet, with or without an update
+  waiting. Timeline rows don't have it yet.
+- **Anywhere else it's a window** (`ChatWindow`): path, what it's about, the latest three messages, a reply box and
+  "Open". In a game's All and Workshop lists, and under any message that links the chat ("#Eshmel", or its address)
+  in any forum (`LinkedWindow`, which loads as it comes into view, on a live line of its own). A reply writes to the one
+  chat. After your own reply a window keeps its place in the list until you come back. The Workshop keeps its one-line
+  cards for its own game's chats, since those open beside the chat.
+- **One thing, one chat**: a new entry's update has `draft:<id>` until it's published, then its card's. A Block's setup
+  updates talk in the Block's chat (`block:<key>`); until Build 27 each had its own beside it. They're joined where chats
+  are worked out (`draftThread`, `src/lib/threads.ts`), so older messages stay where they're stored and show there. The
+  database's own `chat_thread_of` doesn't know the join.
+
+## Links are live cards (Build 27)
+
+- **A message's link** is `/g/<game>/forum?msg=<id>` (`messagePath`), or `/forum` / `/talk` with `?chat=post:N&msg=<id>`.
+  It finds the chat the message is in now, opens it there and flashes the message; with reduced motion it's outlined for
+  5 seconds instead (`showInList`). The older `/workshop?msg=` links still work. Removed: "That message is no longer
+  available."
+- **Pasted in any chat**, a link to Village shows as what it is now: a message (author, first line, path), an entry or a
+  Block (picture, name, game). Removed or hidden: "No longer available". A spoiler's words, name and picture stay hidden.
+  In a window's short messages links are words. If the database can't be reached, a plain link.
+- What a link points at is read when it shows and kept for 30 seconds (`linked.ts`).
+- **Copy link** is in a message's "More" menu.
+
+## Feedback on this Block (Build 27)
+
+In every Block's Share menu. It opens `/talk?topic=blocks&about=<game>/<page>/<block>`: the post is started with the
+Block's card in it and its title written ("Feedback on Units (Fortune's Weave)"), so only the message is typed.
+**Taps**: 3 (Share, Feedback on this Block, Post).
 
 ## Not yet
 

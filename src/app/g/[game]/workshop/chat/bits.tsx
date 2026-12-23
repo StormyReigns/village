@@ -58,15 +58,25 @@ export const fullTime = (iso: string) => new Date(iso).toLocaleString(undefined,
 
 /**
  * Brings a message into the middle of its chat list and flashes it, scrolling only the list,
- * never the page around it (which on phones would push the chat up under the top bar).
+ * never the page around it (which on phones would push the chat up under the top bar). With
+ * reduced motion there's no glide or flash: it's outlined for a few seconds instead. `arriving`:
+ * straight there, for a page just opened at it.
  */
-export function showInList(el: HTMLElement | null) {
+export function showInList(el: HTMLElement | null, arriving = false) {
   if (!el) return;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const list = el.closest('ul');
   if (list) {
     const e = el.getBoundingClientRect(), l = list.getBoundingClientRect();
-    list.scrollBy({ top: e.top - l.top - (l.height - e.height) / 2, behavior: 'smooth' });
+    list.scrollBy({ top: e.top - l.top - (l.height - e.height) / 2, behavior: arriving || still ? 'auto' : 'smooth' });
   }
+  if (still) {
+    el.dataset.found = 'still';
+    setTimeout(() => { delete el.dataset.found; }, 5000);
+    return;
+  }
+  el.dataset.found = 'flash';
+  setTimeout(() => { delete el.dataset.found; }, 1600);
   el.animate?.([{ backgroundColor: 'color-mix(in srgb, var(--signal) 40%, transparent)' }, { backgroundColor: 'transparent' }], { duration: 1600 });
 }
 

@@ -1,0 +1,121 @@
+'use client';
+
+import Link from 'next/link';
+import { Unlink } from 'lucide-react';
+import type { Block, EntryContent, Page } from '@/data/pages';
+import { Avatar } from '@/components/Avatar';
+import { BlockIcon } from '@/components/Icon';
+import { EntryIcon } from '@/components/app/EntryPanel';
+import { useGame } from '@/components/GamesProvider';
+import { showInList } from '@/app/g/[game]/workshop/chat/bits';
+import { blockTypeInfo } from '@/lib/block-types';
+import type { ThreadKey } from '@/lib/threads';
+import { gamePlace } from '@/lib/chat-data';
+import { forumHref } from '@/lib/forum';
+import { messagePlace, useMessage, useThing, type Thing, type ThingRef } from './linked';
+
+// Links to Village itself, pasted in a chat (docs/forums.md, "Links are live cards"): a message, an entry or a Block
+// shows as what it is now, in the place of its address. Made of spans, so a card can sit in the middle of a sentence.
+
+const shell = 'my-1 flex w-full max-w-sm items-center gap-2.5 whitespace-normal rounded-xl bg-card px-2.5 py-2 text-left text-sm text-ink ring-1 ring-line ';
+
+export function Gone() {
+  return (
+    <span data-link-card="gone" className={shell + 'text-muted [outline:1px_dashed_var(--line)]'}>
+      <Unlink size={16} className="shrink-0" aria-hidden="true" /> No longer available
+    </span>
+  );
+}
+const Opening = () => <span role="status" aria-label="Loading a link" className={shell + 'h-[62px] animate-pulse motion-reduce:animate-none'} />;
+
+/** An entry's piece, or a Block's symbol (Blocks are never pieces). */
+export function ThingIcon({ block, page, content }: { block?: Block | null; page?: Pick<Page, 'tint'> | null; content?: EntryContent | null }) {
+  const color = page ? `var(--${page.tint})` : 'var(--ink)';
+  if (block && content) return <EntryIcon entry={content} block={block} size="sm" color={color} />;
+  return (
+    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-card-2" style={{ color }}>
+      <BlockIcon name={block?.icon ?? 'MessagesSquare'} size={20} />
+    </span>
+  );
+}
+
+/** "Items Block" for a Block, or the Block an entry is in, then the game. */
+export function thingWhere(t: Thing, gameName: string) {
+  const type = t.kind === 'block' && t.block ? `${blockTypeInfo(t.block.type)?.name ?? 'Collection'} Block` : t.kind === 'draft' ? 'An update' : t.block?.title;
+  return [type, gameName].filter(Boolean).join(' · ');
+}
+
+/** An entry or a Block: its picture, name and game. `link` off where it's only shown (the box you're writing in). */
+export function ThingCard({ at, url, link = true, onLeave }: { at: ThingRef; url: string; link?: boolean; onLeave?: () => void }) {
+  const { state, data: t } = useThing(at);
+  const game = useGame(at.game)?.shortTitle ?? at.game;
+  if (state === 'loading') return <Opening />;
+  if (state === 'gone') return <Gone />;
+  if (state === 'offline') return <OutLink url={url} />;
+  // A spoiler entry's name and picture are what's hidden.
+  const hidden = Boolean(t.entry?.spoiler);
+  const inside = (
+    <>
+      <ThingIcon block={t.block} page={t.page} content={hidden ? null : t.entry} />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 break-words font-bold">{hidden ? 'Spoiler · tap to open' : t.title}</span>
+        <span className="line-clamp-2 text-xs text-muted">{thingWhere(t, game)}</span>
+      </span>
+    </>
+  );
+  return link ? <Link href={t.href} onClick={onLeave} data-link-card={t.kind} className={shell + 'hover:ring-ink'}>{inside}</Link>
+    : <span data-link-card={t.kind} className={shell}>{inside}</span>;
+}
+
+/** A message: who, its first line and where it is. It opens at the message, without leaving if it's in this chat. */
+export function MessageCard({ id, url, jump, onLeave }: { id: number; url: string; jump?: (id: number) => void; onLeave?: () => void }) {
+  const { state, data: m } = useMessage(id);
+  const game = useGame(m?.place.scope === 'game' ? m.place.game : undefined)?.shortTitle ?? null;
+  if (state === 'loading') return <Opening />;
+  if (state === 'gone') return <Gone />;
+  if (state === 'offline') return <OutLink url={url} />;
+  return (
+    <Link href={m.href} data-link-card="message" className={shell + 'hover:ring-ink'}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        const here = document.getElementById(`msg-${id}`);
+        if (here?.offsetParent) { e.preventDefault(); showInList(here); } else if (jump) { e.preventDefault(); jump(id); } else onLeave?.();
+      }}>
+      <Avatar name={m.author.name} url={m.author.avatarUrl} size={28} />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 break-words"><b>{m.author.name}</b> {m.line}</span>
+        <span className="line-clamp-2 text-xs text-muted">{messagePlace(m, game)}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** The same links as a word or two in a line of text, where there's no room for a card (a window's messages). */
+export function MessageWord({ id }: { id: number }) {
+  const { state, data: m } = useMessage(id);
+  if (state === 'gone') return <span className="text-muted">a message no longer available</span>;
+  return m ? <Link href={m.href} className="font-bold text-sky hover:underline">{m.author.name}&apos;s message</Link> : <span className="text-muted">a message</span>;
+}
+
+/** Something by its name: "#Eshmel". With `chat`, a "#" pick, which opens its chat; else it opens the thing. */
+export function ThingWord({ at, chat = false, onLeave }: { at: ThingRef; chat?: boolean; onLeave?: () => void }) {
+  const { state, data: t } = useThing(at);
+  if (state === 'gone') return <span className="text-muted">{chat ? '#something no longer available' : 'something no longer available'}</span>;
+  if (!t) return <span className="text-muted">{chat ? '#…' : 'a link'}</span>;
+  const tint = t.page?.tint;
+  return (
+    <Link href={chat ? chatHref(t.game, t.key) : t.href} onClick={onLeave} className="rounded-md px-1 font-bold hover:underline"
+      style={tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined}>
+      {chat ? '#' : ''}{t.entry?.spoiler ? 'a spoiler' : t.title}
+    </Link>
+  );
+}
+export const chatHref = (game: string, key: ThreadKey) => forumHref(gamePlace(game), { chat: key });
+
+/** Any other address: a plain link that opens in a new tab. */
+export function OutLink({ url }: { url: string }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc"
+      className="break-all font-bold text-sky underline decoration-sky/40 underline-offset-2 hover:decoration-sky">{url.replace(/^https?:\/\//, '')}</a>
+  );
+}
