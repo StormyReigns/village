@@ -301,3 +301,30 @@ test.describe('with a finger', () => {
     expect((await counted(page)).done).toBe(true);
   });
 });
+
+test('a refresh draws the header with room for the way back: the path never moves under a press', async ({ page }) => {
+  const errors = watch(page), w = await world();
+  await fakeSignIn(page, 30);
+  await stand(page, w);
+  // Where the path's second part sits, in every frame from the first.
+  await page.addInitScript(() => {
+    const seen: string[] = (window as unknown as { seen: string[] }).seen = [];
+    const look = () => {
+      const a = document.querySelectorAll('nav[aria-label="Where this is"] a')[1], r = a?.getBoundingClientRect();
+      const at = r?.width ? `${Math.round(r.x)},${Math.round(r.y + scrollY)}` : null;
+      if (at && seen.at(-1) !== at) seen.push(at);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const chat = w.rows.find((r) => r.thread_key?.startsWith('post:') && r.game_id === GAME)!.thread_key;
+  await page.goto(`/g/${GAME}/forum`);
+  await expect(page.getByRole('list', { name: 'Chats' })).toBeVisible();
+  for (const step of [() => page.goto(`/g/${GAME}/forum?chat=${chat}`), () => page.reload()]) {
+    await step();
+    await expect(page.getByRole('button', { name: /^Back to / })).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toHaveLength(1);
+  }
+  expect(errors).toEqual([]);
+});

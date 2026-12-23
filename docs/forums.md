@@ -94,6 +94,8 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
 - **The header's first line**: "‹ the previous chat" on the left, faint, and the next one on the right once there is one.
   They're buttons, and go from chat to chat, past any profile or card in between. Steps within one chat count as one. With
   the name there, the "← Forum" arrow steps aside (the path has the same way up).
+- **On a page load** the line has its room before the header is drawn (`WAY_JS`), so nothing in the header moves as it
+  fills in. Before 2026-12-23 it pushed the path down, and a press begun just then was lost.
 - **The swipe**, on the header only: right goes back, left goes forward. 56 px at any speed, or 28 px if it's quick (0.5 px a
   ms); mostly sideways (upright travel at most half); settled as a swipe or not after 8 px; never from the outer 30 px of the
   screen, which are the phone's own.

@@ -1490,7 +1490,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
         {bar && <span className="shrink-0">{bar}</span>}
         {/* A thread is a part of the main chat, so its heading says so: Chat › Eshmel. */}
         {onBack && !named && (
-          <Tip text={backWords} className="shrink-0">
+          <Tip text={backWords} className={'shrink-0' + (backTo === 'Forum' ? ' ch-up' : '')}>
             <button onClick={onBack} aria-label={backWords}
               className="inline-flex h-8 items-center gap-0.5 rounded-full pl-1 pr-2 text-sm font-bold text-signal hover:bg-white/10">
               <ArrowLeft size={16} aria-hidden="true" /> <span className={post ? 'max-sm:hidden' : ''}>{backTo}</span>
@@ -1499,9 +1499,9 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
         )}
         {/* The path: its own first line on wide screens; on phones it shares the first line with the way back. */}
         {path && !post && <div className="min-w-0 flex-1 lg:order-first lg:basis-full lg:pt-0.5">{path}</div>}
-        {onBack && !named && !post && <span aria-hidden="true" className="max-lg:hidden -mx-1 shrink-0 text-paper/50">›</span>}
+        {onBack && !named && !post && <span aria-hidden="true" className={'max-lg:hidden -mx-1 shrink-0 text-paper/50' + (backTo === 'Forum' ? ' ch-up' : '')}>›</span>}
         {/* A post's title is the last part of its path and the top of its first message, so it isn't said again here. */}
-        {post ? <><h2 className="sr-only">{info.title}</h2><div className="min-w-0 flex-1 py-1">{path}</div></> : <div className="flex min-w-0 flex-1 items-center gap-2 max-lg:order-last max-lg:basis-full">
+        {post ? <><h2 className="sr-only">{info.title}</h2><div className="min-w-0 flex-1 py-1.5">{path}</div></> : <div className="flex min-w-0 flex-1 items-center gap-2 max-lg:order-last max-lg:basis-full">
           <ThreadIcon info={info} tiny />
           <Tip bare text={`${info.title} · ${info.where}`}><h2 className="min-w-0 flex-1 truncate text-sm">
             <span className="font-display">{info.title}</span>

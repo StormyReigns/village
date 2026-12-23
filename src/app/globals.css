@@ -269,6 +269,10 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   --ch-faint: color-mix(in srgb, var(--paper) 62%, transparent);
   --ch-act: var(--signal);
 }
+/* On a page load, the room for the line naming the chats either side, before they're known; the way up is already aside. */
+.ch-room { display: none; }
+.ch[data-way] > .ch-room { display: block; height: 2rem; flex-basis: 100%; }
+.ch[data-way="back"] > .ch-room ~ .ch-up { display: none; }
 .ch[data-dragging] { transition: transform 70ms linear; }
 .ch-label { color: var(--ch-faint); transition: color var(--hm-release) var(--hm-ease); }
 .ch-label:is(:hover, :focus-visible) { color: var(--ch-clear); }

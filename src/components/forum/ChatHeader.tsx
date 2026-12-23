@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { go, wasReturnedTo } from '@/lib/chat-trail';
+import { go, WAY_JS, wasReturnedTo } from '@/lib/chat-trail';
 import { HeaderSwipe, SWIPE } from '@/lib/chat-swipe';
 import { follow, hintStrength, HOME_MOTION } from '@/lib/home-motion';
 import { SWIPED } from '@/lib/tip';
@@ -11,6 +11,8 @@ import { useTrail } from './useChatStop';
 
 /** The back hint: after this long without a touch or key in a chat just jumped to, on this many jumps at most. */
 export const BACK_HINT = { name: 'chat-back', afterMs: 2000, max: 3 } as const;
+
+const noChange = () => () => {};
 
 /** The Home button's motion (src/lib/home-motion.ts), for the header's own (`.ch-*` in globals.css). */
 const MOTION = { '--hm-ease': HOME_MOTION.ease, '--hm-release': `${HOME_MOTION.releaseMs}ms`, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties;
@@ -30,6 +32,8 @@ export function ChatHeader({ id, dark = false, className = '', children }: {
   const box = useRef<HTMLDivElement>(null);
   const { here, prev, next } = useTrail();
   const on = here?.id === id, back = on ? prev : null, ahead = on ? next : null;
+  // True only while the server's HTML is what's on screen (and while the app takes it over).
+  const firstPaint = useSyncExternalStore(noChange, () => false, () => true);
   const turn = back && !id.startsWith('list|') && !wasReturnedTo() ? here!.key : null;
   const { showing, done } = useHint(BACK_HINT.name, turn, BACK_HINT);
 
@@ -97,7 +101,10 @@ export function ChatHeader({ id, dark = false, className = '', children }: {
   const tap = (way: 'back' | 'forward') => { done(); go(way); };
   const label = 'ch-label inline-flex h-8 min-w-0 items-center gap-0.5 rounded-full text-sm font-bold ' + (dark ? 'hover:bg-white/10 ' : 'hover:bg-card-2 ');
   return (
-    <div ref={box} data-chat-header={id} data-hint={showing ? '' : undefined} className={'ch ' + (dark ? 'ch-dark ' : '') + className} style={MOTION}>
+    <div ref={box} data-chat-header={id} data-hint={showing ? '' : undefined} suppressHydrationWarning className={'ch ' + (dark ? 'ch-dark ' : '') + className} style={MOTION}>
+      {firstPaint && <script dangerouslySetInnerHTML={{ __html: WAY_JS }} />}
+      {/* The room for the line below, on a page load, until it's known which chats they are (WAY_JS). */}
+      {!here && <div className="ch-room" aria-hidden="true" />}
       {(back || ahead) && (
         <div className="flex min-w-0 basis-full items-center justify-between gap-3">
           {back ? <button type="button" onClick={() => tap('back')} aria-label={`Back to ${back.label}`} className={label + 'ch-back -ml-1 pr-2.5'}>
