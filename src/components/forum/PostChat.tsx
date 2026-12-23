@@ -78,7 +78,7 @@ export function PostChat({ place, gameName, thread, topic, msg, blocks = NONE, r
   useShowMessage(msg, live.state === 'ready');
   return (
     <ChatLinks.Provider value={{
-      gameId, threads, routes, me: me?.id ?? null, link, folder: pictureFolder(place),
+      gameId, place, threads, routes, me: me?.id ?? null, link, folder: pictureFolder(place),
       open: (key) => router.push(forumHref(place, { chat: key })), windows: true, here: thread,
     }}>
       <ChatRoom inGame={place.scope === 'game'}>

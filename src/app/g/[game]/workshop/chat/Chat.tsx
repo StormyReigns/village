@@ -37,7 +37,11 @@ import { chatId } from '@/lib/chat-trail';
 import { forget, recall, recallWords, remember } from '@/lib/unsent-chat';
 import { useHistorySheet } from '@/components/useHistorySheet';
 import { MAIN_CHAT, splitPost } from '@/lib/forum';
-import { postThread } from '@/lib/chat-data';
+import { gamePlace, postThread, type Place as ChatPlace } from '@/lib/chat-data';
+import { peopleFor } from '@/lib/my-chats';
+import { FollowButton } from '@/components/chat/FollowButton';
+import { knownName, usePeople, useTagName } from '@/components/chat/people';
+import { useReading } from '@/components/chat/useReading';
 import { DEFAULT_HOURS, pollProblem, pollToSend, type PollOption } from '@/lib/polls';
 
 // The Workshop's chat (docs/chat.md): one stream for the whole game, and a thread for each
@@ -163,7 +167,7 @@ export function useThreads(blocks: Placed[], drafts: LiveDraft[], messages: Chat
       if (!peopleById.has(x.id)) peopleById.set(x.id, { id: x.id, name: x.name, username: x.username });
     }
     const people = [...peopleById.values()].sort((a, b) => a.name.localeCompare(b.name));
-    const personName = (id: string) => peopleById.get(id)?.name ?? 'someone';
+    const personName = (id: string) => peopleById.get(id)?.name ?? knownName(id) ?? 'someone';
     const byMessage = new Map(messages.map((m) => [m.id, m]));
     return { info, counts, inThread, options, people, personName, byId, byMessage, resolve: (k: ThreadKey) => resolveThread(k, byId) };
   }, [blocks, drafts, messages]);
@@ -178,6 +182,8 @@ export interface RefOption { key: ThreadKey; label: string; where: string; searc
  */
 export interface ChatLinksValue {
   gameId: string; threads: Threads; open: (key: ThreadKey) => void; routes: RouteOption[]; me?: string | null;
+  /** Where the chat is, when it isn't the game's (a post in the site forum or Village talk). */
+  place?: ChatPlace;
   /** Shows any message of the game without leaving the page (the Workshop); elsewhere a message link is a page change. */
   jump?: (id: number) => void;
   /** Chats a message points at show as live windows (the forums), not the Workshop's one-line cards. */
@@ -208,7 +214,7 @@ export function MessageText({ body, inline = false }: { body: string; inline?: b
           return (
             <span key={i} className={'rounded-md px-1 font-bold ' + (you ? 'text-ink' : 'text-sky')}
               style={you ? { background: 'color-mix(in srgb, var(--signal) 45%, transparent)' } : undefined}>
-              @{links ? links.threads.personName(p.mention) : 'someone'}
+              @<TagName id={p.mention} />
             </span>
           );
         }
@@ -227,6 +233,11 @@ export function MessageText({ body, inline = false }: { body: string; inline?: b
       })}
     </>
   );
+}
+/** Who's tagged, even someone who has never spoken here. */
+function TagName({ id }: { id: string }) {
+  const here = useContext(ChatLinks)?.threads.people.find((p) => p.id === id)?.name;
+  return <>{useTagName(id, here)}</>;
 }
 export type Threads = ReturnType<typeof useThreads>;
 
@@ -837,7 +848,7 @@ const gist = (m: ChatMessage, links: { threads: Threads } | null) => {
  * finds Eshmel) and "@" lists people (@an finds Ana); picking writes #Eshmel or @Ana, and
  * sending turns them into links. Pictures can also be pasted in.
  */
-export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post, keep }: {
+export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post, keep, here = NOBODY }: {
   me: Villager | null | undefined; placeholder: string; onSend: (body: string, spoiler: boolean, extra: Extra) => Promise<string | null>;
   /** What the box is called, where there's more than one on the page. */
   label?: string;
@@ -856,6 +867,8 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   /** Keeps what's typed under this name (and finds it under the older ones after it), so leaving the chat and coming back
    *  loses nothing (src/lib/unsent-chat.ts). */
   keep?: string[];
+  /** Who has spoken in this chat, for "@": they're offered first, then anyone else. */
+  here?: ChatMessage['author'][];
 }) {
   const [kept] = useState(() => recall<KeptBox>(keep ?? []));
   const [text, setText] = useState(kept?.text ?? '');
@@ -893,11 +906,12 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
 
   const listId = useId();
   const typed = links ? typedMark(text, caret) : null;
+  const byName = (list: { id: string; name: string; username: string }[]) => rank(list, typed!.query, (p) => ({ name: p.name, text: p.username }));
+  const found = usePeople(typed?.mark === '@' && !hidden ? typed.query : null);
   const choices: { key: string; label: string; where: string }[] = !typed || !links ? []
     : typed.mark === '#'
       ? rank(links.threads.options, typed.query, (o) => o.search).slice(0, typed.query ? 8 : 40)
-      : rank(links.threads.people.filter((p) => p.id !== me?.id), typed.query, (p) => ({ name: p.name, text: p.username }))
-        .slice(0, 8).map((p) => ({ key: p.id, label: p.name, where: `@${p.username}` }));
+      : peopleFor(byName(here), [...byName(links.threads.people), ...found], me?.id).map((p) => ({ key: p.id, label: p.name, where: `@${p.username}` }));
   const picking = Boolean(typed && !hidden && choices.length);
   // "@" with no one to pick says why, so it doesn't look broken.
   const nobody = Boolean(typed && typed.mark === '@' && !hidden && !choices.length && links);
@@ -1016,7 +1030,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
       )}
       {nobody && links && (
         <p role="status" className="absolute inset-x-0 bottom-full z-(--z-pop) mb-2 rounded-2xl bg-card px-3 py-2 text-sm text-muted shadow-soft ring-1 ring-line">
-          {links.threads.people.some((p) => p.id !== me?.id) ? 'No one here by that name.' : 'No one else has talked here yet. Mentions list people who chat or post Drafts in this game.'}
+          {typed?.query ? 'No one by that name.' : 'Type a name to tag someone.'}
         </p>
       )}
       {replyTo && (
@@ -1116,6 +1130,8 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   );
 }
 
+const NOBODY: never[] = [];
+
 /** Sends a message into a thread, stored under its key and tagged with its Page. */
 export function sendToThread(live: ThreadData, info: ThreadInfo) {
   return (body: string, spoiler: boolean, extra?: Extra) => live.send(body, {
@@ -1207,6 +1223,9 @@ function FoldButton({ onFold, className = '' }: { onFold: () => void; className?
   );
 }
 
+/** Who has spoken, the latest first. */
+const talkers = (messages: ChatMessage[]) => messages.filter((m) => m.kind !== 'system').map((m) => m.author).reverse();
+
 /** The game's one chat: messages to everyone, and a card for each thread that's talking. */
 export function Stream({ topic, onAll, onFold, bar, path, className = '', messages, me, live, threads, onOpen }: {
   /** A Page chosen in the chips: the stream narrows to it. */
@@ -1227,8 +1246,15 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
   const links = useContext(ChatLinks);
   const id = chatId(links?.gameId ?? '', MAIN_CHAT);
   const [replyTo, setReplyTo] = useReplyTo(id);
+  const here = useMemo(() => talkers(messages.filter((m) => !m.threadKey && !m.draftId)), [messages]);
   const last = messages.at(-1);
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
+  const game = links?.gameId ?? '';
+  // Narrowed to a Page, the newest on screen isn't the chat's newest, so nothing is marked read by it.
+  const reading = useReading({
+    chat: id, ref: game ? { place: gamePlace(game), thread: null } : null, me: me?.id, last: last?.id,
+    mine: messages.filter((m) => m.author.id === me?.id).length, ready: live.state === 'ready' && !topic, olderKeys: '',
+  });
 
   return (
     <section aria-label="Chat" className={'relative flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-ink text-paper ring-1 ring-ink in-data-[phone-chat]:min-h-0 lg:min-h-0 ' + className}>
@@ -1236,12 +1262,13 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
         {path && <div className="basis-full pt-0.5">{path}</div>}
         {bar && <span className="mr-1 shrink-0">{bar}</span>}
         <h2 className="font-display text-base">Chat</h2>
+        <FollowButton me={me} reading={reading} />
         {topic && (
           <span className="order-last basis-full pb-0.5 text-xs text-paper/70">
             {topic.label} only · <button onClick={onAll} className="font-bold text-signal underline underline-offset-2">show all</button>
           </span>
         )}
-        {onFold && <FoldButton onFold={onFold} />}
+        {onFold && <FoldButton onFold={onFold} className="ml-0!" />}
       </ChatHeader>
       {live.state === 'loading' ? (
         <div className="grid flex-1 place-items-center bg-card py-10 text-sm text-muted">Opening the workshop doors…</div>
@@ -1277,7 +1304,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
           )}
         </ul>
       )}
-      <Composer id="chat-input" me={me} keep={[id]} placeholder={topic ? `Message about ${topic.label}` : 'Message everyone'}
+      <Composer id="chat-input" me={me} keep={[id]} here={here} placeholder={topic ? `Message about ${topic.label}` : 'Message everyone'}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)}
         onSend={(body, spoiler, extra) => live.send(body, { blockKey: topic?.key ?? null, spoiler, ...extra })} />
     </section>
@@ -1334,6 +1361,18 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
   const last = messages.at(-1);
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
   const people = new Set(messages.map((m) => m.author.id)).size;
+  const talked = useMemo(() => talkers(messages), [messages]);
+  const links = useContext(ChatLinks);
+  // A Block's chat also holds its setups' older ones, still stored (and marked read) under their own names; an entry's are
+  // its card's to the database already.
+  const olderKeys = info.key.startsWith('block:') ? [...new Set(messages.flatMap((m) => {
+    const k = m.threadKey ?? (m.draftId ? `draft:${m.draftId}` : null);
+    return m.kind !== 'system' && k && k !== info.key ? [k] : [];
+  }))].join('|') : '';
+  const reading = useReading({
+    chat: id, ref: info.kind === 'unknown' ? null : { place: links?.place ?? gamePlace(gameId), thread: info.key }, me: me?.id, last: last?.id,
+    mine: messages.filter((m) => m.author.id === me?.id).length, ready: live.state === 'ready', olderKeys,
+  });
   const post = info.kind === 'post';
   const backWords = backTo === 'Chat' ? 'Back to the whole chat' : `Back to the ${backTo.toLowerCase()}`;
   const href = !inApp && info.block && info.entry ? sharePath(gameId, info.block.page, info.block, info.entry) : null;
@@ -1390,7 +1429,8 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
             </Tip>
           )}
         </div>}
-        {onFold && <FoldButton onFold={onFold} className="lg:hidden" />}
+        {info.kind !== 'unknown' && <FollowButton me={me} reading={reading} />}
+        {onFold && <FoldButton onFold={onFold} className="ml-0! lg:hidden" />}
       </ChatHeader>
       <ul ref={list} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={WALL_LIST}
         style={{ ...THREAD_WALL, boxShadow: `inset 4px 0 0 ${info.block ? 'var(--' + info.block.page.tint + ')' : 'var(--ink)'}` }}>
@@ -1442,7 +1482,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
         </div>
       )}
       {askSignIn && <SignInSheet next={signInNext ?? (typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search)} forWhat="join the talk" onClose={() => setAskSignIn(false)} />}
-      <Composer me={me} placeholder={post ? 'Reply' : `Message about ${info.title}`} onSend={send} signInNext={signInNext} keep={keepNames(gameId, info)}
+      <Composer me={me} placeholder={post ? 'Reply' : `Message about ${info.title}`} onSend={send} signInNext={signInNext} keep={keepNames(gameId, info)} here={talked}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />
     </section>
   );

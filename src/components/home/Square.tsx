@@ -138,7 +138,7 @@ export function HelpBuild({ games, credit, spots }: {
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
         <div>
           <p className="text-sm font-bold uppercase tracking-wide text-signal">The Workshop</p>
-          <h2 id="help-build" className="mt-1 text-balance font-display text-3xl leading-tight sm:text-4xl">Know a game? Help build its app.</h2>
+          <h2 id="help-build" className="mt-1 scroll-mt-20 text-balance font-display text-3xl leading-tight sm:text-4xl">Know a game? Help build its app.</h2>
           <p className="mt-3 max-w-xl text-white/75">No coding and no wiki markup. If you&apos;ve ever answered a question about a game, you already know how.</p>
           {/* The pieces fill in as a change travels: split outlines until it's in the app. */}
           <ol className="mt-7 grid gap-5">

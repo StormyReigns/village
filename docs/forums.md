@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/chat-links.spec.ts` (both over `e2e/forum-world.ts`) · **Data:**
@@ -103,6 +103,29 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
 - **Older browsers** (iPhones before iOS 26.2) don't name their history steps: there the header's back is one plain step
   back, which may be a profile or a card opened in between.
 
+## Always in reach (Build 29)
+
+**Code:** `src/lib/chat-bubble.ts` (the bubble's settings and timings), `src/lib/my-chats.ts` (the list's rules),
+`src/components/chat/` (`ChatBubble`, `YourChats`, `badge`, `useReading`, `FollowButton`, `people`), `.chat-bubble*` in
+`globals.css` and `fantasy.css` · **Tests:** `e2e/chat-reach.spec.ts`, `src/lib/chat-bubble.test.ts` · **SQL:** none (Build 25's).
+
+- **The bubble**: small, green, out of the "e" of the logo in every header and skin. Its own 44 px button beside the
+  logo's link, so a tap on it never goes home. On a phone in a game app, where the header shows only the picture, it sits
+  by the picture (and the Workshop button drops its hammer to make room).
+- **Idle**: a gentle grow or shrink of 3 to 7%, every 20 to 40 seconds. One setting, `BUBBLE_IDLE`: `'always'` (Matt's idea,
+  the default for now) or `'when_new'` (only while the number shows). None under reduced motion. The first visit's hint is
+  one clear pop, after 2 seconds without a touch, with the shared hint helper; it shows once.
+- **The number** counts only what's aimed at you: tags, direct replies, and new posts in chats you follow, since you last
+  read them. Never general forum talk. 99+ at most. Live, with a look every minute in case the live line drops.
+- **Reading** a message is having it on screen. That moves your read mark and clears its part of the number; a chat opens
+  at the last message you read.
+- **Follow / Following** is in each chat's header, one tap. A chat you start is followed by itself; nothing else is.
+- **@** offers the people in the chat first, then others.
+- **Your chats** (a sheet on phones, a panel on computers; Back closes it): everything you've posted in or follow,
+  newest first, each with its path, its unread count and the latest words. All, Unread, Tagged. **Taps**: 2 to any chat of yours.
+- **Known gap**: posting moves your read mark in the database, which then skips clearing an older tag above it. The site
+  reads the chat before it posts to avoid this; a tag that still slips through clears on a later read.
+
 ## Feedback on this Block (Build 27)
 
 In every Block's Share menu. It opens `/talk?topic=blocks&about=<game>/<page>/<block>`: the post is started with the
@@ -111,7 +134,6 @@ Block's card in it and its title written ("Feedback on Units (Fortune's Weave)")
 
 ## Not yet
 
-- Follow buttons, unread marks and the header's count (the data is there: Build 25).
 - Editing a post, moving it to another topic, pinning.
 - The list reads the newest 200 posts and 1000 messages of a forum; past that it needs a count from the database.
 - Topics a moderator adds need a screen (`addTopic` is ready). A Page can't be addressed `forum`: that's the forum's.

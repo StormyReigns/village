@@ -49,7 +49,8 @@ async function Bar({ params }: { params: LayoutProps<'/g/[game]'>['params'] }) {
       <>
         {/* Yellow for builders, quiet for visitors (WorkshopButton). */}
         <WorkshopButton gameId={id}>
-          <Hammer size={16} aria-hidden="true" />Workshop
+          {/* On a phone the word is enough: the game's name needs the room. */}
+          <Hammer size={16} aria-hidden="true" className="max-sm:hidden" />Workshop
         </WorkshopButton>
         <AccountButton quiet dark />
       </>

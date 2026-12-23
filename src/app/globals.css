@@ -218,6 +218,41 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .top-bar:has([data-back-pill]) .top-bar-word { display: none; }
 }
 
+/* The front page's top line (Build 29, components/home/StickyBar.tsx): over the banner it's see-through and only its own
+   buttons take a tap; stuck, it's a panel. One above the banner, which sits on the sticky layer too. */
+.home-bar { z-index: calc(var(--z-sticky) + 1); pointer-events: none; }
+.home-bar > div > * { pointer-events: auto; }
+.home-bar[data-stuck] { background: var(--card); box-shadow: inset 0 -1px 0 var(--line); pointer-events: auto; }
+
+/* The chat bubble (Build 29, components/chat/ChatBubble.tsx): small and green, out of the wordmark's "e". The button is
+   44px each way; the bubble sits at its lower left, its tail on the letter, which is where it grows from. */
+.chat-bubble {
+  --bubble: #35c46a;
+  --bubble-dots: #fff;
+  position: relative; z-index: 1; flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px;
+}
+.chat-bubble-art { position: absolute; left: 5px; bottom: 15px; transform-origin: 0 100%; }
+.chat-bubble-art svg { display: block; overflow: visible; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)); }
+.chat-bubble path { fill: var(--bubble); }
+.chat-bubble .bubble-dots { fill: var(--bubble-dots); }
+.chat-bubble .bubble-pixel { display: none; }
+.chat-bubble:hover { --bubble: #46d67b; }
+.chat-bubble-badge {
+  position: absolute; left: 23px; top: 0; min-width: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--signal); color: #15171c; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.home-bar .chat-bubble-badge { box-shadow: 0 0 0 2px var(--card); }
+@media (prefers-reduced-motion: no-preference) {
+  /* The first visit's hint: one clear pop out of the letter, on the Home button's timing (--hm-*, home-motion.ts). */
+  .chat-bubble[data-hint] .chat-bubble-art { animation: bubble-pop var(--hm-hint) var(--hm-ease); }
+  @keyframes bubble-pop { 0% { transform: none; } 18% { transform: scale(0); } 48% { transform: scale(1.45); } 72% { transform: scale(0.94); } 100% { transform: none; } }
+}
+/* "Your chats" on a computer hangs under the bubble it came from. */
+@media (min-width: 40rem) {
+  .your-chats { margin: var(--chats-top) 1rem 1rem min(var(--chats-left), calc(100vw - 27rem)); }
+}
+
 /* A chat's header (Build 28, src/components/forum/ChatHeader.tsx): the previous chat's name faint at its left edge and
    the next one's at its right, both clearer as a swipe goes their way and yellow once letting go would act. The header
    follows the finger a little (--ch-x). The hint is the Home button's idle motion, sideways (--hm-*, home-motion.ts). */
@@ -725,6 +760,10 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--wood-hi);
   color: var(--plank-ink);
 }
+[data-skin="pixel"] .chat-bubble { --bubble: #4aa83a; --bubble-dots: #fff6da; }
+[data-skin="pixel"] .chat-bubble .bubble-round { display: none; }
+[data-skin="pixel"] .chat-bubble .bubble-pixel { display: inline; stroke: var(--wood-dk); stroke-width: 1.5; }
+[data-skin="pixel"] .chat-bubble-badge { border-radius: 0; box-shadow: 0 0 0 var(--px) var(--wood-dk); }
 [data-skin="pixel"] .top-bar .game-name { color: var(--plank-ink); text-shadow: 0 var(--px) 0 var(--wood-dk); }
 [data-skin="pixel"] .top-bar :is(a, button).ring-1:not(.btn-primary) {
   background-color: var(--parchment);

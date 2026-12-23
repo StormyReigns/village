@@ -4,6 +4,8 @@ import { Hammer } from 'lucide-react';
 import { MarketDayButton } from '@/components/HowItWorks';
 import { AccountButton } from '@/components/AccountButton';
 import { LogoMark, Wordmark } from '@/components/Logo';
+import { ChatBubble } from '@/components/chat/ChatBubble';
+import { StickyBar } from './StickyBar';
 import { paceVars } from '@/lib/banner-pace';
 
 // The front page's header (Build 19, docs/home.md; replaces the hill picture): a short banner that says in a glance
@@ -24,25 +26,30 @@ export function HomeBanner({ search, stage, video }: {
   video: ReactNode;
 }) {
   return (
-    <header className="home-banner relative z-(--z-sticky) bg-card" style={paceVars()}>
+    <>
+    {/* The top line stays as the page scrolls, like the bar everywhere else (Build 29): clear over the banner, then a
+        panel of its own. The banner starts under it (`-mt`), leaving it room. */}
+    <StickyBar>
+      <Link href="/" aria-label="Village square" className="flex w-fit shrink-0 items-center gap-1.5">
+        <LogoMark height={44} className="h-[44px] w-[49px]" />
+        <Wordmark slice={false} className="text-[30px] text-ink" />
+      </Link>
+      <ChatBubble className="-ml-2" />
+      <div data-banner-pill className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-ink p-1">
+        <MarketDayButton className="hidden text-signal sm:inline-flex" />
+        <AccountButton quiet dark />
+      </div>
+    </StickyBar>
+    <header className="-mt-[58px] home-banner relative z-(--z-sticky) bg-card" style={paceVars()}>
       {/* The builders' side behind everything, cut on the diagonal on a computer, with a violet dashed seam. */}
       <div aria-hidden="true" className="banner-builders-bg banner-hatch hidden lg:block" />
       <div aria-hidden="true" className="banner-seam hidden lg:block" />
 
       <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6 lg:h-[232px]">
-        <div data-banner-pill className="absolute right-4 top-3 z-10 flex lg:top-2 items-center gap-1 rounded-full bg-ink p-1 sm:right-6">
-          <MarketDayButton className="hidden text-signal sm:inline-flex" />
-          <AccountButton quiet dark />
-        </div>
-
         {/* The players' side. */}
-        <div className="banner-players flex gap-6 pb-4 pt-3 lg:pb-0 lg:pt-3.5">
+        <div className="banner-players flex gap-6 pb-4 pt-[58px] lg:pb-0">
           <div className="min-w-0 flex-1">
-            <Link href="/" aria-label="Village square" className="flex w-fit items-center gap-1.5">
-              <LogoMark height={44} className="h-[44px] w-[49px]" />
-              <Wordmark slice={false} className="text-[30px] text-ink" />
-            </Link>
-            <h1 className="mt-1 text-pretty text-base leading-snug text-ink">
+            <h1 className="text-pretty text-base leading-snug text-ink">
               <span className="sr-only">Village: </span>Game companion apps, built by the players
             </h1>
             <div className="mt-2.5">{search}</div>
@@ -65,5 +72,6 @@ export function HomeBanner({ search, stage, video }: {
         </section>
       </div>
     </header>
+    </>
   );
 }

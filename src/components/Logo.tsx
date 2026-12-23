@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { BackPill } from './BackPill';
+import { ChatBubble } from './chat/ChatBubble';
 
 // The Village logo: the house and flag in its ring of genre tiles, beside the "village"
 // wordmark with the slice (brand rules in CLAUDE.md). Works in server and client components.
@@ -56,6 +57,8 @@ export function TopBar({ children, actions, compact = false, wide = false }: { c
             <Wordmark className="text-[26px] [text-shadow:0_0_2px_var(--ink),0_0_4px_var(--ink),0_0_8px_var(--ink)]" />
           </span>
         </Link>
+        {/* Your chats, out of the "e" (Build 29): a button of its own beside the logo's link. */}
+        <ChatBubble className={compact ? 'max-sm:-mx-3.5 sm:-ml-5' : '-ml-5'} />
         {/* "‹ Back to …" on Village-level pages reached from a game (hidden inside a game's app). */}
         {/* It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>). */}
         <Suspense fallback={null}><BackPill /></Suspense>

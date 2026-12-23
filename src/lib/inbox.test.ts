@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describe, groupOf, sharePathOf, type InboxContext, type InboxItem } from './inbox.ts';
+import { describe, groupOf, isMention, mentionItem, sharePathOf, type InboxContext, type InboxItem } from './inbox.ts';
 
 const ctx: InboxContext = { questions: new Map(), messages: new Map(), people: new Map([['m', 'Matt']]), games: new Map([['fw', 'Fortune’s Weave']]) };
 const item = (type: string, payload: Record<string, unknown>): InboxItem => ({ id: 1, gameId: 'fw', type, payload, readAt: null, createdAt: '2026-12-12T10:00:00Z' });
@@ -24,6 +24,18 @@ test('a change that isn’t an entry (a Page, a setup) has nothing to share', ()
   assert.equal(d.title, 'A Bosses Page is in the app');
   assert.equal(d.share, undefined);
   assert.doesNotMatch(d.body ?? '', /Share/);
+});
+
+test('a tag or a reply in any chat is news, quiet once seen here or read in its chat', () => {
+  const row = { message_id: 40, why: 'reply', game_id: null, read_at: null, created_at: '2026-12-22T10:00:00Z' };
+  const x = mentionItem(row, 0);
+  assert.ok(isMention(x) && !x.readAt);
+  assert.equal(groupOf(x.type), 'talk');
+  assert.ok(mentionItem(row, 40).readAt && !mentionItem(row, 39).readAt);
+  const d = describe({ ...x, payload: { ...x.payload, by: 'm' } }, ctx, plain);
+  assert.equal(d.title, 'Matt replied to you');
+  assert.equal(d.href, '/forum?msg=40');
+  assert.equal(describe({ ...mentionItem({ ...row, why: 'tag' }, 0), payload: { message: 40, by: 'm' } }, ctx, plain).title, 'Matt mentioned you');
 });
 
 test('an approved removal has nothing to share', () => {

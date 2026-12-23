@@ -254,8 +254,8 @@ test.describe('on a phone', () => {
     await ready(page);
     await page.getByRole('button', { name: /^Look:/ }).click();
     await page.locator('[data-home-side-pick="left"]').click();
-    await expect.poll(() => saved.length).toBeGreaterThan(0);
-    expect(saved[0]).toMatchObject({ data: { home_side: 'left' } });
+    // (A hint that has just shown is saved on the account too.)
+    await expect.poll(() => saved).toContainEqual(expect.objectContaining({ data: expect.objectContaining({ home_side: 'left' }) }));
   });
 
   for (const s of SKINS) {

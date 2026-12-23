@@ -16,7 +16,7 @@ Community-built companion apps for games, with a village theme. Two layers:
   with Pages as folder tabs. Entry edits are Drafts, voted on and published by moderators.
 
 The forums (each game's, the site's, and Village talk; the one chat look, the path on top, and the setting for Workshop
-chats in All): `docs/forums.md`.
+chats in All): `docs/forums.md`. The chat bubble by the logo (its number, following, your chats) is there too, under "Always in reach".
 
 Hints that teach a gesture use the one helper (`useHint`, `src/lib/hints.ts`): the thing itself moves, after a pause, a few
 times at most, and never again once they've done it.

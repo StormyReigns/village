@@ -30,6 +30,7 @@ News is written only by the database. Kinds (`type`), and the filter each sits u
 | Kind | When | Filter |
 |---|---|---|
 | `mention` | someone @mentions you in a chat message | Mentions and replies |
+| `chat_reply` | someone replied straight to a message of yours | Mentions and replies |
 | `draft_activity` | replies or "Seems wrong" on a Draft of yours still waiting. One item per Draft; while unread it counts up and moves to the top | Mentions and replies |
 | `draft_published` / `draft_declined` | a Draft of yours (not a batch) decided by someone else; declines carry the reason | Your Drafts |
 | `batch_*` | your batch published, declined, or a row set aside | Your Drafts |
@@ -38,6 +39,8 @@ News is written only by the database. Kinds (`type`), and the filter each sits u
 | `badge_new` | a village badge was given to you, e.g. "You're Founding Builder #12" (docs/rewards.md) | Titles and badges |
 | `community_*` | a community you listed was approved or declined | (All) |
 
+- **Tags and replies in chats** (Build 29) are read from `chat_mentions` rather than written as inbox rows, and shown among
+  the news. They're the same marks the header bubble counts, so reading one in either place clears it in both.
 - Items carry ids, not words: a message's or question's text is read from it, so removed things
   don't linger. "Seems wrong" never names the voter.
 - Titles and badges use `src/lib/ranks.ts`'s steps, mirrored in SQL. `inbox_marks` remembers which

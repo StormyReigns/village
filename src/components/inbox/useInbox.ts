@@ -5,10 +5,17 @@ import { browserClient } from '@/lib/supabase/browser';
 import { missingTable } from '@/lib/questions';
 import { mentionsIn, plainRefs } from '@/lib/refs';
 import { useGames } from '@/components/GamesProvider';
-import { INBOX_COLUMNS, toInboxItem, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
+import { INBOX_COLUMNS, isMention, mentionItem, toInboxItem, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
 import { useVillager } from '../useVillager';
 
 type Row = Record<string, unknown>;
+/** The newest tag or reply seen in the inbox on this device (mentionItem). */
+const SEEN = 'village:inbox:mentions-seen';
+const seenMention = () => { try { return Number(localStorage.getItem(SEEN)) || 0; } catch { return 0; } };
+const seeMentions = (ids: number[]) => {
+  const newest = Math.max(0, ...ids.filter((id) => id < 0).map((id) => -id));
+  try { if (newest > seenMention()) localStorage.setItem(SEEN, String(newest)); } catch { /* it stays new on this device */ }
+};
 const emptyCtx = (): InboxContext => ({ questions: new Map(), messages: new Map(), people: new Map(), games: new Map() });
 
 /**
@@ -30,10 +37,15 @@ export function useInbox(size: number) {
   const load = useCallback(async () => {
     const db = browserClient();
     if (!db || !meId) { setItems(null); return; }
-    const { data, error } = await db.from('inbox').select(INBOX_COLUMNS)
-      .eq('profile_id', meId).order('created_at', { ascending: false }).limit(size + 1);
+    const [{ data, error }, tags] = await Promise.all([
+      db.from('inbox').select(INBOX_COLUMNS).eq('profile_id', meId).order('created_at', { ascending: false }).limit(size + 1),
+      // Tags and replies in any chat (Build 29).
+      db.from('chat_mentions').select('message_id, why, game_id, read_at, created_at').eq('profile_id', meId).order('created_at', { ascending: false }).limit(size + 1),
+    ]);
     if (error) { if (missingTable(error)) setItems(null); return; }
-    const rows = ((data ?? []) as Row[]).map(toInboxItem).filter((x) => !hidden.current.has(x.id));
+    const seen = seenMention();
+    const rows = [...((data ?? []) as Row[]).map(toInboxItem), ...((tags.data ?? []) as Row[]).map((r) => mentionItem(r, seen))]
+      .filter((x) => !hidden.current.has(x.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const list = rows.slice(0, size);
     setMore(rows.length > size);
     setItems(list);
@@ -41,14 +53,17 @@ export function useInbox(size: number) {
     // What the items point at. Inbox items carry ids, not words, so removed things don't linger.
     const ids = (type: string, key: string) => [...new Set(list.filter((x) => x.type === type && x.payload[key] != null).map((x) => String(x.payload[key])))];
     const questionIds = ids('question_answered', 'question');
-    const messageIds = [...ids('mention', 'message'), ...ids('draft_activity', 'message')].map(Number).filter(Boolean);
+    const messageIds = [...ids('mention', 'message'), ...ids('chat_reply', 'message'), ...ids('draft_activity', 'message')].map(Number).filter(Boolean);
     const [q, m] = await Promise.all([
       questionIds.length ? db.from('questions').select('id, body, spoiler, reply').in('id', questionIds) : null,
-      messageIds.length ? db.from('chat_messages').select('id, body, spoiler').in('id', messageIds) : null,
+      messageIds.length ? db.from('chat_messages').select('id, body, spoiler, author_id').in('id', messageIds) : null,
     ]);
     const next = emptyCtx();
     for (const r of (q?.data ?? []) as Row[]) next.questions.set(r.id as string, { body: r.body as string, spoiler: Boolean(r.spoiler), reply: (r.reply as string) ?? null });
     for (const r of (m?.data ?? []) as Row[]) next.messages.set(Number(r.id), { body: r.body as string, spoiler: Boolean(r.spoiler) });
+    // Who tagged you is the message's author; the mention itself doesn't say.
+    const by = new Map(((m?.data ?? []) as Row[]).map((r) => [Number(r.id), r.author_id]));
+    for (const x of list) if (isMention(x)) x.payload.by = by.get(Number(x.payload.message));
     // Names: whoever the items are from, and anyone a quoted message mentions.
     const people = new Set<string>();
     for (const x of list) if (typeof x.payload.by === 'string') people.add(x.payload.by);
@@ -77,6 +92,7 @@ export function useInbox(size: number) {
     const ch = db.channel(`inbox:${meId}:${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inbox', filter: `profile_id=eq.${meId}` }, soon)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'inbox', filter: `profile_id=eq.${meId}` }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_mentions', filter: `profile_id=eq.${meId}` }, soon)
       .subscribe();
     return () => { db.removeChannel(ch); if (timer.current) clearTimeout(timer.current); };
   }, [meId, load]);
@@ -86,6 +102,7 @@ export function useInbox(size: number) {
     const unread = items?.filter((x) => !x.readAt).map((x) => x.id) ?? [];
     if (!unread.length || !meId) return unread;
     const now = new Date().toISOString();
+    seeMentions(unread);
     setItems((list) => list?.map((x) => (x.readAt ? x : { ...x, readAt: now })) ?? list);
     await browserClient()?.from('inbox').update({ read_at: now }).eq('profile_id', meId).is('read_at', null);
     return unread;
@@ -95,8 +112,10 @@ export function useInbox(size: number) {
   const markRead = useCallback(async (ids: number[]) => {
     if (!ids.length) return;
     const now = new Date().toISOString(), set = new Set(ids);
+    seeMentions(ids);
     setItems((list) => list?.map((x) => (set.has(x.id) && !x.readAt ? { ...x, readAt: now } : x)) ?? list);
-    await browserClient()?.from('inbox').update({ read_at: now }).in('id', ids).is('read_at', null);
+    const news = ids.filter((id) => id > 0);
+    if (news.length) await browserClient()?.from('inbox').update({ read_at: now }).in('id', news).is('read_at', null);
   }, []);
 
   const setRead = useCallback(async (id: number, read: boolean) => {

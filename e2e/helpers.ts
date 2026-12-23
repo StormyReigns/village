@@ -72,6 +72,9 @@ export async function fakeSignIn(page: Page, daysOld = 1) {
   await page.route(`${base}/rest/v1/draft_shows*`, (route) => route.request().method() === 'GET'
     ? json(route, [])
     : route.fulfill({ status: route.request().method() === 'DELETE' ? 204 : 201 }));
+  // Chats (Build 29): this account follows and has nothing new, unless a spec stands in more (chat-reach.spec.ts).
+  for (const t of ['chat_thread_marks', 'chat_mentions', 'inbox', 'rpc/my_chats', 'rpc/mark_chat_read', 'rpc/follow_chat_thread']) await page.route(`${base}/rest/v1/${t}*`, (route) => json(route, []));
+  await page.route(`${base}/rest/v1/rpc/my_chat_counts*`, (route) => json(route, [{ threads: 0, mentions: 0, total: 0 }]));
   // Anything else goes to the real database as a visitor (the made-up token would be refused).
   await page.route(`${base}/rest/v1/**`, (route) => {
     const h = route.request().headers();

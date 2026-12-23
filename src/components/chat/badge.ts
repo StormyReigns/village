@@ -1,0 +1,106 @@
+'use client';
+
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { browserClient } from '@/lib/supabase/browser';
+import { myChatCounts } from '@/lib/chat-data';
+import { useViewAsSetting } from '@/components/viewAs';
+
+// The number on the header's bubble (Build 29, docs/forums.md): tags, replies to you, and new posts in chats you follow,
+// as the database counts them (my_chat_counts), never general talk. One copy for the whole page however many headers it
+// has. Live: your own mentions and the chats you follow each have a line; every minute, and on coming back to the tab,
+// it's read again, which also covers whatever a line can't (a game's main chat, more than 100 follows).
+
+const POLL_MS = 60_000;
+/** Longer than reading a chat takes to be saved (useReading), so a message in the chat you're in never flashes a number. */
+const SOON_MS = 1200;
+/** As many chats as one live line can watch. */
+const WATCHED = 100;
+
+export interface Badge { count: number; /** Goes up with every fresh read, so an open list reads itself again. */ version: number }
+const NONE: Badge = { count: 0, version: 0 };
+let badge = NONE;
+const listeners = new Set<() => void>();
+const set = (count: number) => { badge = { count, version: badge.version + 1 }; listeners.forEach((fn) => fn()); };
+const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
+export const useBadge = () => useSyncExternalStore(subscribe, () => badge, () => NONE);
+export const badgeNow = () => badge.count;
+
+let who: string | null = null, users = 0, stop: (() => void) | null = null, refresh: () => void = () => {}, follows: () => void = () => {};
+/** Something was read: count again. */
+export const chatsChanged = () => refresh();
+/** A chat was followed or unfollowed: count again, and watch the new set. */
+export const followsChanged = () => { follows(); refresh(); };
+
+function start(me: string): () => void {
+  const db = browserClient();
+  if (!db) return () => {};
+  let over = false, timer: ReturnType<typeof setTimeout> | undefined, line: RealtimeChannel | null = null, watching = '';
+  const count = async () => {
+    const r = await myChatCounts(db).catch(() => null);
+    // One that couldn't be read keeps the number it had.
+    if (!over && r?.ok) set(r.data.total);
+  };
+  const soon = () => { clearTimeout(timer); timer = setTimeout(count, SOON_MS); };
+  const watch = async () => {
+    const { data, error } = await db.from('chat_thread_marks').select('thread_key').in('follow', ['self', 'auto']).not('thread_key', 'is', null)
+      .order('updated_at', { ascending: false }).limit(WATCHED);
+    if (over || error) return;
+    const keys = [...new Set((data ?? []).map((r) => r.thread_key as string))].sort().join(',');
+    if (line && keys === watching) return;
+    if (line) db.removeChannel(line);
+    watching = keys;
+    line = db.channel(`badge:${me}:${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_mentions', filter: `profile_id=eq.${me}` }, soon);
+    if (keys) line.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `thread_key=in.(${keys})` }, soon);
+    line.subscribe();
+  };
+  const again = () => { if (document.visibilityState === 'visible') { count(); watch(); } };
+  const poll = setInterval(again, POLL_MS);
+  document.addEventListener('visibilitychange', again);
+  refresh = soon;
+  follows = () => { watch(); };
+  count();
+  watch();
+  return () => {
+    over = true;
+    clearTimeout(timer);
+    clearInterval(poll);
+    document.removeEventListener('visibilitychange', again);
+    if (line) db.removeChannel(line);
+    refresh = follows = () => {};
+  };
+}
+
+/** Who's signed in, by id only (undefined while looking). The header needs no more, so it asks for no more. */
+export function useMyId(): string | null | undefined {
+  const [id, setId] = useState<string | null | undefined>(undefined);
+  const view = useViewAsSetting();
+  useEffect(() => {
+    const db = browserClient();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- no database on this copy of the site: signed out
+    if (!db) { setId(null); return; }
+    let gone = false;
+    db.auth.getSession().then(({ data }) => { if (!gone) setId(data.session?.user.id ?? null); }, () => { if (!gone) setId(null); });
+    const { data: sub } = db.auth.onAuthStateChange((_event, session) => setId(session?.user.id ?? null));
+    return () => { gone = true; sub.subscription.unsubscribe(); };
+  }, []);
+  // A moderator seeing the site as a visitor.
+  return id && view === 'visitor' ? null : id;
+}
+
+/** Keeps the number live while a header is on the page. */
+export function useBadgeLive(me: string | null | undefined) {
+  useEffect(() => {
+    if (!me) return;
+    if (who !== me) { stop?.(); stop = null; who = me; }
+    users += 1;
+    stop ??= start(me);
+    return () => {
+      users -= 1;
+      // The next page's header may be about to take over: only stop if none does.
+      setTimeout(() => { if (users === 0) { stop?.(); stop = null; who = null; } }, 1000);
+    };
+  }, [me]);
+  useEffect(() => { if (me === null && badge.count) set(0); }, [me]);
+}

@@ -10,6 +10,7 @@ import { useGame } from '@/components/GamesProvider';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { useVillager, type Villager } from '@/components/useVillager';
 import { gamePlace } from '@/lib/chat-data';
+import { readChat } from '@/components/chat/useReading';
 import { crumbs, forumHref, MAIN_CHAT } from '@/lib/forum';
 import { chatId } from '@/lib/chat-trail';
 import { blockHref, draftHref, entryHref, ghostHref } from '@/lib/chat-target';
@@ -106,6 +107,9 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
   const talk = messages.filter((m) => m.kind !== 'system' && !m.removed);
   const last = at ?? talk.at(-1)?.createdAt;
   const send = async (body: string, spoiler: boolean) => {
+    // Replying says these were read; posting moves the read mark past them, so they're marked first (my-chats.ts, staleMentions).
+    const seen = talk.at(-1)?.id;
+    if (seen) await readChat({ place, thread: info?.key ?? null }, seen).catch(() => {});
     const error = await (info ? sendToThread(live, info)(body, spoiler) : live.send(body, { spoiler }));
     if (!error) onSent?.();
     return error;
@@ -127,7 +131,7 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
       {talk.length > 0 && <ul className="mt-2.5 grid gap-2" aria-label="Latest messages">{talk.slice(-3).map((m) => <Message key={m.id} m={m} me={me} live={live} compact />)}</ul>}
       <div className="mt-2.5">
         {me === null ? <SignInPrompt next={home} forWhat="join the talk" className="text-sm font-bold underline underline-offset-2">Sign in to reply</SignInPrompt>
-          : <Composer me={me} compact placeholder={talk.length ? 'Reply' : 'Say something'} label={`Reply in ${title}'s chat`} onSend={send} keep={info ? keepNames(gameId, info) : [chatId(gameId, MAIN_CHAT)]} />}
+          : <Composer me={me} compact placeholder={talk.length ? 'Reply' : 'Say something'} label={`Reply in ${title}'s chat`} onSend={send} here={talk.map((m) => m.author)} keep={info ? keepNames(gameId, info) : [chatId(gameId, MAIN_CHAT)]} />}
       </div>
       {draft && <VoteRow draft={draft} live={live} me={me} href={subjectHref(gameId, info!, draft)!} />}
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">

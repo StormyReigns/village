@@ -5,7 +5,7 @@ import { BellDot, X } from 'lucide-react';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { useInbox } from '@/components/inbox/useInbox';
 import { InboxRow } from '@/components/inbox/InboxRow';
-import { GROUPS, groupOf, type Group } from '@/lib/inbox';
+import { GROUPS, groupOf, isMention, type Group } from '@/lib/inbox';
 import { ScrollRow } from '@/components/ScrollRow';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip } from '@/components/ViewSelect';
@@ -93,7 +93,8 @@ export function InboxPage() {
       <ul className="grid gap-0.5 text-sm">
         {rows.map((x) => (
           <InboxRow key={x.id} item={x} ctx={ctx} plain={plain} game={games.length > 1} fresh={fresh.has(x.id)}
-            actions={actions(x.id, !x.readAt)} />
+            // A tag or reply is read in its chat, so there's nothing to keep or clear here.
+            actions={isMention(x) ? undefined : actions(x.id, !x.readAt)} />
         ))}
       </ul>
     </section>

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef } from 'react';
 
 /**
  * Makes something opened over the page a step in the browser's history, like the fix sheet: Back closes it first, and
- * closing it steps back. Call `push` as it opens; `onClose` runs either way.
+ * closing it steps back. Call `push` as it opens; `onClose` runs either way. `leave`: closes it for a link that takes over
+ * its step (router.replace), so Back from there returns to the page under it.
  */
 export function useHistorySheet(open: boolean, onClose: () => void) {
   const pushed = useRef(false);
@@ -25,5 +26,6 @@ export function useHistorySheet(open: boolean, onClose: () => void) {
     onClose();
     if (pushed.current) { pushed.current = false; window.history.back(); }
   }, [onClose]);
-  return { push, close };
+  const leave = useCallback(() => { pushed.current = false; onClose(); }, [onClose]);
+  return { push, close, leave };
 }

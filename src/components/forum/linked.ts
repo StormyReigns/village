@@ -89,6 +89,9 @@ async function blockThing(game: string, id: string): Promise<Thing | null> {
   return page && block ? { kind: 'block', game, key: blockThread(id), title: block.title, page, block, entry: null, draftId: null, href: blockHref(game, { page: page.id, block: id }) } : null;
 }
 
+/** Many entries of one game at once, by card ("Your chats"). */
+export const findCards = async (game: string, ids: string[]): Promise<Thing[]> => (await entriesBy(game, 'id', ids)).map((e) => entryThing(game, e));
+
 async function readByKey(game: string, key: ThreadKey): Promise<Thing | null> {
   const cut = key.indexOf(':'), kind = key.slice(0, cut), id = key.slice(cut + 1);
   if (kind === 'block') return blockThing(game, id);
@@ -152,9 +155,9 @@ export interface FoundMessage {
 }
 
 /** The first line of a message as plain words: "Spoiler" when hidden, and a link to our own site isn't words. */
-export function firstLine(m: { body: string; spoiler: boolean; pictures?: number }): string {
+export function firstLine(m: { body: string; spoiler: boolean; pictures?: number }, person: (id: string) => string = () => 'someone'): string {
   if (m.spoiler) return 'Spoiler';
-  const words = withoutOwnLinks(plainRefs(m.body, () => 'a thing', () => 'someone'), ownHosts());
+  const words = withoutOwnLinks(plainRefs(m.body, () => 'a thing', person), ownHosts());
   return words.split('\n')[0].trim() || (m.pictures ? 'A picture' : m.body.trim() ? 'A link' : '');
 }
 

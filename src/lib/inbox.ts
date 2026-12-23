@@ -17,6 +17,20 @@ export const toInboxItem = (r: Row): InboxItem => ({
   payload: (r.payload as Record<string, unknown>) ?? {}, readAt: (r.read_at as string) ?? null, createdAt: r.created_at as string,
 });
 
+/**
+ * Tags and replies in any chat (chat_mentions, Build 29) as news, without a row in the inbox table: their ids are the
+ * message's, below zero, so they never meet an inbox item's. Seeing one here (up to `seen`, kept on this device) quiets
+ * the bell; the chat itself stays unread, and on the bubble's number, until it's opened.
+ */
+export function mentionItem(r: Row, seen: number): InboxItem {
+  const id = Number(r.message_id), at = r.created_at as string;
+  return {
+    id: -id, gameId: (r.game_id as string) ?? null, type: r.why === 'reply' ? 'chat_reply' : 'mention', payload: { message: id },
+    readAt: (r.read_at as string) ?? (id <= seen ? at : null), createdAt: at,
+  };
+}
+export const isMention = (x: Pick<InboxItem, 'id'>) => x.id < 0;
+
 /** The filters on the inbox page, in order. Each item belongs to one. */
 export const GROUPS = [
   { key: 'talk', label: 'Mentions and replies' },
@@ -27,7 +41,7 @@ export const GROUPS = [
 export type Group = (typeof GROUPS)[number]['key'] | 'other';
 
 export function groupOf(type: string): Group {
-  if (type === 'mention' || type === 'draft_activity') return 'talk';
+  if (type === 'mention' || type === 'chat_reply' || type === 'draft_activity') return 'talk';
   if (type.startsWith('draft_') || type.startsWith('batch_')) return 'drafts';
   if (type.startsWith('question_')) return 'questions';
   if (type === 'title_up' || type === 'badge_up' || type === 'badge_new') return 'titles';
@@ -85,11 +99,12 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
         body: q?.reply ?? s(p.reply), href, link: p.entry ? `see ${String(p.entry)}` : 'see the answer',
       };
     }
+    case 'chat_reply':
     case 'mention': {
       const m = msg(p.message);
       const href = p.message == null ? workshop : g ? messagePath(g, n(p.message)) : `/forum?msg=${n(p.message)}`;
       return {
-        icon: 'mention', title: `${who(p.by)} mentioned you`,
+        icon: item.type === 'chat_reply' ? 'reply' : 'mention', title: `${who(p.by)} ${item.type === 'chat_reply' ? 'replied to' : 'mentioned'} you`,
         // A removed message isn't readable any more, so it isn't shown.
         body: !m ? undefined : m.spoiler || p.spoiler ? 'Spoiler · open it to read' : plain(m.body), quote: Boolean(m && !m.spoiler),
         href, link: 'reply',

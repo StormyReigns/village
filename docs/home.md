@@ -41,6 +41,8 @@ essay.
 1. **The banner** (Build 19, 2026-12-20; replaces the hill picture, which was AI-made: no made-up art anywhere on it).
    A short header, 210 px on a computer, that says in a glance what Village is: players find their game on one side,
    and builders' work turns into the apps on the other. Finding a game stays the main thing.
+   - **The top line sticks** (Build 29, `StickyBar.tsx`): logo, chat bubble and account stay on screen, on white once you
+     scroll, like every other page's header.
    - **Computer** (1024 px and up; 232 px tall from Build 21): the two sides meet on a **diagonal** (where it crosses the top and bottom are
      `--lt` and `--lb`, offsets from the centre, under "Home banner" in globals.css, so the background and the content
      agree at every width). **Left, the players' side** (white): the logo and "village" (drawn whole, `slice={false}`;
