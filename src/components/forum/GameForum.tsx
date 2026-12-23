@@ -38,12 +38,15 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const threads = useThreads(blocks, live.drafts, live.messages);
   const { posts, state, reload } = usePosts(place);
   const topics = useTopics(place);
-  const [writing, setWriting] = useState(false);
+  const [started, setStarted] = useState(false);
   const [max, setMax] = useState(STEP);
 
   const chips = [...topics, { key: WORKSHOP_TOPIC, name: 'Workshop' }];
   const topic = chips.find((t) => t.key === params.get('topic')) ?? null;
   const on = topic?.key ?? 'all';
+  // "/help" in a chat comes here with a new post started (src/lib/chat-commands.ts), the same as pressing New post.
+  const asked = params.get('new') === '1', writing = started || asked;
+  const setWriting = (on: boolean) => { setStarted(on); if (!on && asked) router.replace(forumHref(place, { topic: topic?.key }), { scroll: false }); };
   const msg = Number(params.get('msg')) || null;
   const lost = useMessageHome(!chat ? msg : null);
   const inWorkshopChat = chat && !isPostThread(chat) ? msg : null;
@@ -113,7 +116,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
         <TopicChips place={place} topics={chips} on={on} />
         {writing && !inWorkshop && (
           <NewPost key={on} place={place} topics={topics} start={on === 'all' ? 'help' : on} onClose={() => setWriting(false)}
-            onPosted={(thread) => { setWriting(false); reload(); router.push(forumHref(place, { chat: thread })); }} />
+            onPosted={(thread) => { setStarted(false); reload(); router[asked ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
         )}
         {items.length > 0 ? (
           <ul className="grid gap-2.5" aria-label="Chats">

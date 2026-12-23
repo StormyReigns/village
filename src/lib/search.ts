@@ -114,3 +114,29 @@ export function closest<T>(items: T[], query: string, view: (item: T) => Searcha
     .slice(0, max)
     .map((r) => r.item);
 }
+
+/** How well a name fits what's typed at the start of it, or 0 when any of the words isn't in it. */
+function nameScore(q: string[], name: string) {
+  const parts = words(name);
+  let points = 0;
+  for (const w of q) {
+    const fit = parts.includes(w) ? 5 : parts.some((p) => p.startsWith(w)) ? 4 : w.length >= 3 && parts.some((p) => p.includes(w)) ? 2
+      : w.length >= 4 && parts.some((p) => oneOff(p, w)) ? 1 : 0;
+    if (!fit) return 0;
+    points += fit;
+  }
+  // The name itself, then names that start with it, then the shorter ones.
+  const whole = parts.join(' '), typed = q.join(' ');
+  return points + (whole === typed ? 4 : whole.startsWith(typed) ? 2 : 0) + 1 / (1 + whole.length);
+}
+
+/**
+ * Things whose name fits every word typed, best first: for picking one by name ("#beth"), where `rank` would also offer
+ * whatever mentions her. One letter off still counts. Unlike a search, "the" and "is" have to be in the name too, so a
+ * sentence typed after a name stops fitting.
+ */
+export function rankNames<T>(items: T[], query: string, name: (item: T) => string): T[] {
+  const q = words(query);
+  if (!q.length) return [];
+  return items.map((item) => ({ item, s: nameScore(q, name(item)) })).filter((r) => r.s > 0).sort((a, b) => b.s - a.s).map((r) => r.item);
+}

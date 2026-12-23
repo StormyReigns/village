@@ -205,8 +205,8 @@ in the app.
 - The message shows `#Eshmel` as a tag in his Page's color that opens his thread, and the
   first one gets his card underneath, with a reply box that posts into his thread. The
   Notice Board shows tags as names too.
-- No database change. Not yet: browsing with a `#` button, pasted links becoming cards,
-  "linked from the chat" in the thread, other games (with Town Hall).
+- No database change. Other games, plain Blocks and chips came with Step 8. Not yet: browsing with a `#` button,
+  "linked from the chat" in the thread.
 
 ## Step 3: times, bubbles, reactions and system notes (built 2026-11-01)
 
@@ -348,6 +348,45 @@ quick picks and full list), `Message` in `Chat.tsx`, `src/lib/reactions.ts`, `sr
   shows. Reduced motion: none.
 - **On iPhones** the word-select and picture callouts are off on messages; Copy text replaces them.
 - Later: custom reaction packs.
+
+## Step 8: `#` in every game, and `/` shortcuts (built 2026-12-23, Build 31)
+
+For people who type. Nothing here is the only way to do something. Taught by a guide (`docs/guides/chat-shortcuts.md`, not
+published yet), never by a hint; the box's faint words say "Message · # to add a Block".
+**Code:** `src/lib/thing-search.ts` (what can be picked, the rows' order), `rankNames` in `src/lib/search.ts`,
+`/api/things` (the other games), `src/lib/chat-commands.ts` (**the shortcuts, all in one file**), `src/components/chat/`
+(`things`, `Picker`), `Composer` in `Chat.tsx` · **Tests:** `e2e/chat-picker.spec.ts` and the unit tests beside each file ·
+**SQL:** none.
+
+- **`#` lists** Blocks and entries whose *name* fits, eight rows at most: the game you're in first, then the others, who keep up
+  to three rows. Each has its picture or symbol, its type in the game's own word ("Units" gives "Unit") and its game. A
+  lone `#` lists the game's Blocks.
+- **Speed**: this game's rows are there at once. The others are asked for 200 ms after the typing stops, one question a pause,
+  read from the apps' cached Pages, never the database. Rows on screen don't move when the answer comes.
+- **Names can have spaces.** The list closes at the first word that isn't in any name, on Escape (and stays closed for that
+  `#`), or at `? ! , ;`. A `#` nobody picked from is sent as plain text.
+- **Picked**: `#Iron Boots` in the words, and a chip above the box with its game and an ×. Two things by one name: the second
+  reads `#Beth (Ocarina of Time)`.
+- **Sent**: the first thing gets its live window (its one-line card in the Workshop, for its own game), as since Build 27; up to
+  five more get a small live card. The tag opens its chat.
+- **Spoilers**: left out of the list unless the player has them showing in that game. In a message a spoiler's name reads "a
+  spoiler" and its card is covered, for everyone. The Workshop shows its own game's, as it does everywhere.
+- **`/` shortcuts** show only when `/` starts an otherwise empty box, and not in a new post or an edit. Each *presses* the real
+  button (found by its `data-command`) or opens the address the button leads to, so the two can't differ:
+
+| Shortcut | Its button | Where |
+|---|---|---|
+| `/reply` | Reply, on the latest message | any chat with a message |
+| `/entry` | See it in the app, in the header | an entry's chat |
+| `/follow` | Follow / Following, in the header | any chat |
+| `/chats` | The bubble by the logo | anywhere but a sheet over the app, which covers it |
+| `/help` `/story` `/builds` | New post, on that topic | a game's chats |
+| `/post` `/idea` | New post in General, Ideas | the site forum's chats |
+| `/idea` `/bug` | New post in Ideas, Bugs | Village talk's chats |
+| `/feedback` | Feedback on this Block, in its Share menu | a chat about a Block or its entry |
+
+- **To add one**: a line in `COMMANDS`. For a button that's on the page, put a `data-command` on it too. A forum's `?new=1` opens it
+  with a post started. Topics a moderator adds have no shortcut until someone writes the line.
 
 ## Proposal: one stream, threads that surface (2026-11-01, step 1 built)
 

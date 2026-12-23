@@ -45,19 +45,23 @@ export const MAIN_CHAT = 'main';
 export const WORKSHOP_TOPIC = 'workshop';
 
 export const forumPath = (p: Place) => (p.scope === 'game' ? `/g/${p.game}/forum` : p.scope === 'site' ? '/forum' : '/talk');
-/** A forum (on a topic), a chat in it, or one message in that chat. */
 /** The chat-images folder a place's pictures go in. Outside a game it starts with "_", which no game's id can
  *  (20261223000000_forum_pictures.sql allows just these two). */
 export const pictureFolder = (p: Place) => (p.scope === 'game' ? p.game : `_${p.scope}`);
 
-export function forumHref(p: Place, at: { topic?: string | null; chat?: string | null; msg?: number | null } = {}): string {
+/** A forum (on a topic), a chat in it, or one message in that chat. `write`: with a new post started. */
+export function forumHref(p: Place, at: { topic?: string | null; chat?: string | null; msg?: number | null; write?: boolean } = {}): string {
   const q = [
     at.topic && at.topic !== 'all' && `topic=${encodeURIComponent(at.topic)}`,
     at.chat && `chat=${at.chat.split(':').map(encodeURIComponent).join(':')}`,
     at.msg && `msg=${at.msg}`,
+    at.write && 'new=1',
   ].filter(Boolean).join('&');
   return forumPath(p) + (q ? `?${q}` : '');
 }
+
+/** "Feedback on this Block": its post in Village talk, started. */
+export const feedbackHref = (game: string, page: string, block: string) => `/talk?topic=blocks&about=${game}/${page}/${block}`;
 
 /** One part of the path on top: its name and the level it opens. */
 export interface Crumb { label: string; href: string }

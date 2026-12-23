@@ -34,11 +34,33 @@ export const mentionsIn = (body: string): string[] => splitRefs(body).flatMap((p
 export const plainRefs = (body: string, label: (r: Ref) => string, person: (id: string) => string = () => 'someone') =>
   splitRefs(body).map((p) => ('ref' in p ? `#${label(p.ref)}` : 'mention' in p ? `@${person(p.mention)}` : p.text)).join('');
 
-/** The "#esh" or "@an" being typed just before the cursor, if any: which mark, where it starts, what follows. */
-export function typedMark(text: string, caret: number): { mark: '#' | '@'; start: number; query: string } | null {
-  const m = /(^|\s)([#@])([^\s#@<>]*)$/.exec(text.slice(0, caret));
-  return m ? { mark: m[2] as '#' | '@', start: m.index + m[1].length, query: m[3] } : null;
+/**
+ * The "#esh" or "@an" being typed just before the cursor, if any: which mark, where it starts, what follows. A "#" name
+ * can have spaces ("#song of ti"); whoever shows the list closes it once nothing fits. `done`: names already picked,
+ * which the words after them aren't part of.
+ */
+export function typedMark(text: string, caret: number, done: string[] = []): { mark: '#' | '@'; start: number; query: string } | null {
+  const before = text.slice(0, caret);
+  const m = /(^|\s)(@)([^\s#@<>]*)$/.exec(before) ?? /(^|\s)(#)((?:[^\s#@<>?!,;][^\n#@<>?!,;]{0,40})?)$/.exec(before);
+  if (!m || (m[2] === '#' && done.some((name) => m[3].startsWith(name) && /^[^\p{L}\p{N}]/u.test(m[3].slice(name.length))))) return null;
+  return { mark: m[2] as '#' | '@', start: m.index + m[1].length, query: m[3] };
 }
+
+/** The picked names still in the words being written, in the order they were picked. */
+export function stillIn<P extends { label: string; mark: '#' | '@' }>(text: string, picked: P[]): P[] {
+  let left = text;
+  const there = new Set<P>();
+  // The longer names first, as encodeRefs does: "#Beth (Ocarina)" isn't also a "#Beth".
+  for (const p of [...picked].sort((a, b) => b.label.length - a.label.length)) {
+    const without = left.split(p.mark + p.label).join('\n');
+    if (without !== left) there.add(p);
+    left = without;
+  }
+  return picked.filter((p) => there.has(p));
+}
+
+/** The words without one picked name (its chip was closed). */
+export const dropPick = (text: string, p: { label: string; mark: '#' | '@' }) => text.split(`${p.mark}${p.label} `).join('').split(p.mark + p.label).join('');
 
 /** Swaps the "#esh" being typed for "#Eshmel " (or "@an" for "@Ana ") and says where the cursor goes. */
 export function insertPick(text: string, start: number, caret: number, label: string, mark: '#' | '@' = '#') {

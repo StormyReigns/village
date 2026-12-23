@@ -39,7 +39,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
   const router = useRouter();
   const { posts, state, reload } = usePosts(place);
   const topics = useTopics(place);
-  const [writing, setWriting] = useState(false);
+  const [started, setStarted] = useState(false);
   const [max, setMax] = useState(STEP);
   const chat = params.get('chat');
   const msg = Number(params.get('msg')) || null;
@@ -56,6 +56,9 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
 
   const topic = topics.find((t) => t.key === params.get('topic')) ?? null;
   const on = topic?.key ?? 'all';
+  // "/idea" in a chat comes here with a new post started (src/lib/chat-commands.ts), the same as pressing New post.
+  const asked = params.get('new') === '1', writing = started || asked;
+  const setWriting = (open: boolean) => { setStarted(open); if (!open && asked) router.replace(forumHref(place, { topic: topic?.key }), { scroll: false }); };
   if (chat && isPostThread(chat)) {
     return <PostChat key={chat} place={place} gameName={null} thread={chat} topic={posts.find((p) => p.thread === chat)?.topic ?? null} msg={msg} />;
   }
@@ -77,7 +80,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
         <ChatLinks.Provider value={{ gameId: '', threads, routes: NONE, open: () => {}, folder: pictureFolder(place) }}>
           <NewPost key={on} place={place} topics={topics} start={on === 'all' ? topics[0].key : on} about={about}
             onClose={() => { setWriting(false); if (about) router.replace(forumHref(place, { topic: 'blocks' })); }}
-            onPosted={(thread) => { setWriting(false); reload(); router[about ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
+            onPosted={(thread) => { setStarted(false); reload(); router[about || asked ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
         </ChatLinks.Provider>
       )}
       {scope === 'site' && <><YourGames /><Rising /></>}

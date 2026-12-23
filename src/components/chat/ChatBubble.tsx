@@ -55,7 +55,7 @@ export function ChatBubble({ className = '' }: { className?: string }) {
   };
   return (
     <>
-      <button ref={button} type="button" onClick={show} aria-haspopup="dialog" aria-expanded={open} data-hint={showing ? '' : undefined}
+      <button ref={button} type="button" onClick={show} aria-haspopup="dialog" aria-expanded={open} data-command="chats" data-hint={showing ? '' : undefined}
         aria-label={text ? `Your chats, ${text} new` : 'Your chats'} className={'chat-bubble ' + className}
         style={{ '--hm-ease': HOME_MOTION.ease, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties}>
         <span ref={art} aria-hidden="true" className="chat-bubble-art">

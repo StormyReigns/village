@@ -136,7 +136,14 @@ async function readByPath(at: VillagePath): Promise<Thing | null> {
 }
 
 export const refKey = (r: ThingRef) => ('key' in r ? `${r.game}|${r.key}` : `${r.game}/${r.page}/${r.hash ? '#' : ''}${r.item}`);
-export const findThing = (r: ThingRef): Promise<Thing | null> => once(`thing:${refKey(r)}`, () => ('key' in r ? readByKey(r.game, r.key) : readByPath(r)));
+export const findThing = (r: ThingRef): Promise<Thing | null> => once(`thing:${refKey(r)}`, async () => {
+  const t = await ('key' in r ? readByKey(r.game, r.key) : readByPath(r));
+  if (t) seen.set(refKey(r), t);
+  return t;
+});
+const seen = new Map<string, Thing>();
+/** One already looked up on this page, for its name in a line of words. */
+export const knownThing = (r: ThingRef) => seen.get(refKey(r));
 
 // Messages -------------------------------------------------------------------------------------------------------------
 

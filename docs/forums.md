@@ -133,6 +133,11 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
 A message's menu (react, Reply, Copy link, Copy text, Report, and Edit and Remove on your own) is the same in every forum and
 Workshop chat: `docs/chat.md`, "Step 7".
 
+## # and / (Build 31)
+
+`#` in any box picks a Block or entry from any game; `/` presses the chat's own buttons: `docs/chat.md`, "Step 8".
+`?new=1` on a forum's address opens it with a new post started, on the `?topic=` given.
+
 ## Feedback on this Block (Build 27)
 
 In every Block's Share menu. It opens `/talk?topic=blocks&about=<game>/<page>/<block>`: the post is started with the

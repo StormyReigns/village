@@ -14,13 +14,18 @@ import { BuilderName } from '@/components/BuilderName';
 import { Tip } from '@/components/Tip';
 import type { Villager } from '@/components/useVillager';
 import { sharePath } from '@/data/pages/links';
-import { blockThread, buildStream, draftThread, entryThread, marketDayOf, resolveThread, streamAt, threadOf, type ThreadKey } from '@/lib/threads';
-import { decodeRefs, encodeRefs, insertPick, mentionsIn, mentionToken, plainRefs, refsIn as refs, refToken, splitRefs, typedMark } from '@/lib/refs';
+import { blockThread, buildStream, draftThread, marketDayOf, resolveThread, streamAt, threadOf, type ThreadKey } from '@/lib/threads';
+import { decodeRefs, dropPick, encodeRefs, insertPick, mentionsIn, mentionToken, plainRefs, refsIn as refs, refToken, splitRefs, stillIn, typedMark, type Ref } from '@/lib/refs';
 import { chatLink, findLinks, linksIn, messageLink, messagePath, ownHosts, villagePath, withoutOwnLinks, youTube } from '@/lib/links';
-import { MessageCard, MessageWord, OutLink, ThingCard, ThingWord } from '@/components/forum/LinkCards';
+import { chatHref, MessageCard, MessageWord, OutLink, ThingCard, ThingWord } from '@/components/forum/LinkCards';
+import { knownThing } from '@/components/forum/linked';
 import { LinkedWindow } from '@/components/forum/ChatWindow';
-import { rank, type Searchable } from '@/lib/search';
-import { byFields } from '@/lib/fields';
+import { rank } from '@/lib/search';
+import { entryThing, pickLabel, thingsOn, type GameThing, type PickThing } from '@/lib/thing-search';
+import { commandsFor, typedCommand, type ChatCommand, type CommandChat } from '@/lib/chat-commands';
+import { buttonsNear, CommandRow, PickChip, press, ThingRow } from '@/components/chat/Picker';
+import { usePickThings } from '@/components/chat/things';
+import { useGames } from '@/components/GamesProvider';
 import { browserClient } from '@/lib/supabase/browser';
 import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
 import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage, type LiveDraft, type Reaction, type ThreadData } from '../useWorkshop';
@@ -155,14 +160,14 @@ export function useThreads(blocks: Placed[], drafts: LiveDraft[], messages: Chat
     }
     const inThread = (key: ThreadKey) => messages.filter((m) => threadOf(m, byId) === key);
 
-    // What "#" can point at: every entry, each set-up Block's setup (Characters, Items…), and new entries
-    // still waiting as Drafts.
-    const options: RefOption[] = [
-      ...blocks.flatMap((b) => b.entries.map((e) => ({ key: entryThread(b.id, e), label: e.name, where: whereOf(b), search: { name: e.name, text: `${b.title} ${b.page.title}` } }))),
-      ...blocks.filter(byFields).map((b) => ({ key: blockThread(b.id), label: `Setting up ${b.title}`, where: b.page.title, search: { name: `${b.title} setup`, text: b.page.title } })),
-      ...drafts.filter((d) => !d.cardId && (d.status === 'open' || d.status === 'checking')).map((d) => {
-        const b = suggested(d) ? undefined : placeOf(d.blockKey);
-        return { key: draftThread(d), label: d.title, where: suggested(d) ?? `New Draft${b ? ` · ${whereOf(b)}` : ''}`, search: { name: d.title, text: b?.title ?? '' } };
+    // What "#" can point at here: every Block and entry, and new entries still waiting as Drafts (a Block's setup talks
+    // in the Block's own chat). Other games' are looked up as you type (src/components/chat/things.ts).
+    const blockKeys = new Set(blocks.map((b) => blockThread(b.id)));
+    const options: PickThing[] = [
+      ...blocks.flatMap((b) => thingsOn(b.page.tint, [b])),
+      ...drafts.filter((d) => !d.cardId && (d.status === 'open' || d.status === 'checking') && !blockKeys.has(draftThread(d))).map((d): PickThing => {
+        const b = suggested(d) ? undefined : placeOf(d.blockKey), key = draftThread(d);
+        return b ? { ...entryThing(b, b.page.tint, { ...d.content, name: d.title }, key), tag: 'New entry' } : { key, name: d.title, tag: suggested(d) ?? 'New entry', symbol: 'Sparkles' };
       }),
     ];
     // Everyone who has talked or posted a Draft here, for "@" and for showing mentions.
@@ -177,8 +182,6 @@ export function useThreads(blocks: Placed[], drafts: LiveDraft[], messages: Chat
   }, [blocks, drafts, messages]);
 }
 
-/** Something "#" can point at, for the picker. */
-export interface RefOption { key: ThreadKey; label: string; where: string; search: Searchable }
 
 /**
  * What the chat needs to turn "#Eshmel" into a link: the game, its threads, and how to open
@@ -194,6 +197,8 @@ export interface ChatLinksValue {
   windows?: boolean;
   /** The chat this is, so a link to it isn't a window into itself. */
   here?: ThreadKey;
+  /** The Workshop, whose builders see its game's spoilers everywhere. Elsewhere a spoiler's name stays covered. */
+  spoilers?: boolean;
   /** Runs as a link leaves for another page, for a chat opened over the app. */
   leave?: () => void;
   /** The address of one message, where it isn't the Workshop's (a forum post's). */
@@ -204,6 +209,17 @@ export interface ChatLinksValue {
 export const ChatLinks = createContext<ChatLinksValue | null>(null);
 /** A message's whole address, to copy. */
 export const linkTo = (links: ChatLinksValue, id: number) => location.origin + (links.link?.(id) ?? messagePath(links.gameId, id));
+
+/** What a "#" calls something: a Block by its own name, and a spoiler as one. */
+const nameOf = (info: ThreadInfo, links: { spoilers?: boolean } | null) =>
+  (info.kind === 'setup' && info.block ? info.block.title : info.entry?.spoiler && !links?.spoilers ? 'a spoiler' : info.title);
+/** The same for a reference, in any game, or null while it isn't known here. */
+function refName(r: Ref, links: Pick<ChatLinksValue, 'gameId' | 'threads' | 'spoilers'> | null): string | null {
+  const here = links && r.game === links.gameId ? links.threads.info(links.threads.resolve(r.key)) : null;
+  if (here && here.kind !== 'unknown') return nameOf(here, links);
+  const t = knownThing(r);
+  return t ? (t.entry?.spoiler ? 'a spoiler' : t.title) : null;
+}
 
 /** A message's words, with each "#" reference as a tag in its Page's color that opens the thread. `inline`: links to
  *  Village as words, not cards (it's in a line of text). */
@@ -231,7 +247,7 @@ export function MessageText({ body, inline = false }: { body: string; inline?: b
           <button key={i} type="button" onClick={() => links.open(here.key)}
             className="rounded-md px-1 font-bold hover:underline"
             style={tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined}>
-            #{here.title}
+            #{nameOf(here, links)}
           </button>
         );
       })}
@@ -481,7 +497,7 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
     try { await navigator.clipboard.writeText(words); setToast(said); } catch { setToast("Couldn't copy it"); }
   };
   // What it says in plain words, names instead of codes.
-  const plain = links ? plainRefs(m.body, (r) => (r.game === links.gameId ? links.threads.info(links.threads.resolve(r.key)).title : 'a thread'), links.threads.personName).trim() : m.body;
+  const plain = links ? plainRefs(m.body, (r) => refName(r, links) ?? 'a thread', links.threads.personName).trim() : m.body;
   const react = async (emoji: string) => { step.close(); await run(() => live.react(m.id, emoji)); };
   const showEarlier = async () => {
     step.close();
@@ -575,7 +591,7 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
         {me && !m.removed && <ReactButton m={m} me={me} live={live} />}
         {me && onReply && !m.removed && (
           <Tip text="Reply">
-            <button type="button" onClick={() => onReply(m)} aria-label="Reply"
+            <button type="button" onClick={() => onReply(m)} aria-label="Reply" data-command="reply"
               className="grid size-7 place-items-center rounded-md text-muted hover:bg-card-2 hover:text-ink">
               <CornerUpLeft size={16} aria-hidden="true" />
             </button>
@@ -641,10 +657,7 @@ function EditMessage({ m, me, live, onDone }: { m: ChatMessage; me: Villager | n
   const links = useContext(ChatLinks);
   const post = m.threadKey === postThread(m.id) ? splitPost(m.body) : null;
   const [title, setTitle] = useState(post?.title ?? '');
-  const [start] = useState(() => decodeRefs(post ? post.rest : m.body, (r) => {
-    const at = links && r.game === links.gameId ? links.threads.info(links.threads.resolve(r.key)) : null;
-    return at && at.kind !== 'unknown' ? at.title : null;
-  }, (id) => links?.threads.people.find((p) => p.id === id)?.name ?? knownName(id) ?? null));
+  const [start] = useState(() => decodeRefs(post ? post.rest : m.body, (r) => refName(r, links), (id) => links?.threads.people.find((p) => p.id === id)?.name ?? knownName(id) ?? null));
   return (
     <div className="my-1 grid gap-1.5">
       {post && <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX} aria-label="Title"
@@ -883,28 +896,38 @@ function VideoCard({ url, id, start }: { url: string; id: string; start?: number
 /**
  * The first chat a message points at ("#Eshmel", or a chat's own address), under it: a live window into it
  * (ChatWindow.tsx). In the Workshop, where that chat opens beside this one, it's the thread's one-line card. Failing
- * that, a YouTube link gets a picture of the video.
+ * that, a YouTube link gets a picture of the video. Anything else picked with "#" in the same message is a small card
+ * under it.
  */
 function LinkedCard({ body }: { body: string }) {
   const links = useContext(ChatLinks);
   if (!links) return null;
   const urls = splitRefs(body).flatMap((p) => ('text' in p ? linksIn(p.text) : []));
-  const to = refs(body)[0] ?? urls.map((u) => chatLink(u, ownHosts())).find(Boolean);
+  const home = (r: Ref) => (r.game === links.gameId ? links.threads.resolve(r.key) : r.key);
+  // Not the chat it's in.
+  const elsewhere = (r: Ref) => !(r.game === links.gameId && home(r) === links.here);
+  const picked = refs(body), pasted = urls.map((u) => chatLink(u, ownHosts())).filter((r) => r !== null);
+  const to = [...picked, ...pasted].find(elsewhere);
   if (!to) {
+    if (picked.length || pasted.length) return null;
     const video = urls.map((u) => ({ u, v: youTube(u) })).find((x) => x.v);
     return video ? <VideoCard url={video.u} id={video.v!.id} start={video.v!.start} /> : null;
   }
-  const same = to.game === links.gameId, key = same ? links.threads.resolve(to.key) : to.key;
-  // It points at the chat it's in.
-  if (same && key === links.here) return null;
-  const info = links.windows || !same ? null : links.threads.info(key);
-  if (!info || info.kind === 'unknown') return <LinkedWindow game={to.game} at={key} />;
+  const key = home(to), others = new Map(picked.filter((r) => elsewhere(r) && !(r.game === to.game && home(r) === key)).map((r) => [`${r.game}|${home(r)}`, { game: r.game, key: home(r) }]));
+  const info = links.windows || to.game !== links.gameId ? null : links.threads.info(key);
   return (
-    <div className="text-left">
-      <ThreadCard as="div" info={info} messages={links.threads.inThread(key)} onOpen={() => links.open(key)} />
-    </div>
+    <>
+      {!info || info.kind === 'unknown' ? <LinkedWindow game={to.game} at={key} /> : (
+        <div className="text-left">
+          <ThreadCard as="div" info={info} messages={links.threads.inThread(key)} onOpen={() => links.open(key)} />
+        </div>
+      )}
+      {[...others.values()].slice(0, MORE_CARDS).map((r) => <ThingCard key={r.game + r.key} at={r} url={window.location.origin + chatHref(r.game, r.key)} onLeave={links.leave} />)}
+    </>
   );
 }
+/** Small cards under a message at most, after the first thing's; the rest read as names. */
+const MORE_CARDS = 5;
 
 /** What a message box keeps beside its words while the page lives (src/lib/unsent-chat.ts). */
 interface KeptBox { pictures: { file: File; preview: string }[]; poll: DraftChoice[] | null; hours: number }
@@ -913,8 +936,8 @@ interface KeptBox { pictures: { file: File; preview: string }[]; poll: DraftChoi
 export interface Extra { attachments: Attachment[]; replyTo: number | null; poll?: { options: PollOption[]; ends_at: string } | null }
 
 /** The first words of a message, for a quote or a "Replying to" line. */
-const gist = (m: ChatMessage, links: { threads: Threads } | null) => {
-  const said = plainRefs(m.body, (r) => (links ? links.threads.info(links.threads.resolve(r.key)).title : 'a thread'), (id) => links?.threads.personName(id) ?? 'someone').trim();
+const gist = (m: ChatMessage, links: ChatLinksValue | null) => {
+  const said = plainRefs(m.body, (r) => refName(r, links) ?? 'a thread', (id) => links?.threads.personName(id) ?? 'someone').trim();
   const words = withoutOwnLinks(said, ownHosts()) || (said && 'A link');
   if (m.poll) return `Poll: ${words}`;
   return words || (m.attachments.length ? (m.attachments.length > 1 ? `${m.attachments.length} pictures` : 'A picture') : '');
@@ -922,11 +945,12 @@ const gist = (m: ChatMessage, links: { threads: Threads } | null) => {
 
 /**
  * The message box: a text field that grows to several lines, a picture button, a spoiler
- * switch and Send. Visitors get a sign-in button. Typing "#" lists things to point at (#esh
- * finds Eshmel) and "@" lists people (@an finds Ana); picking writes #Eshmel or @Ana, and
- * sending turns them into links. Pictures can also be pasted in.
+ * switch and Send. Visitors get a sign-in button. Typing "#" lists things to point at, in any game
+ * (#esh finds Eshmel), and "@" lists people (@an finds Ana); picking writes #Eshmel or @Ana, and
+ * sending turns them into links. "/" in an empty box lists shortcuts to the buttons around it
+ * (src/lib/chat-commands.ts). Pictures can also be pasted in.
  */
-export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post, edit, keep, here = NOBODY }: {
+export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post, edit, keep, here = NOBODY, about = null }: {
   me: Villager | null | undefined; placeholder: string; onSend: (body: string, spoiler: boolean, extra: Extra) => Promise<string | null>;
   /** What the box is called, where there's more than one on the page. */
   label?: string;
@@ -950,6 +974,8 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   keep?: string[];
   /** Who has spoken in this chat, for "@": they're offered first, then anyone else. */
   here?: ChatMessage['author'][];
+  /** What this chat is about, for its "/" shortcuts. */
+  about?: ThreadInfo | null;
 }) {
   const [kept] = useState(() => recall<KeptBox>(keep ?? []));
   const [text, setText] = useState(kept?.text ?? edit?.text ?? '');
@@ -986,16 +1012,34 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   }, [keepAs, text, picked, spoiler, pictures, pollChoices, hours]);
 
   const listId = useId();
-  const typed = links ? typedMark(text, caret) : null;
+  const names = picked.filter((p) => p.mark === '#').map((p) => p.label);
+  const typed = links ? typedMark(text, caret, names) : null;
+  // Closed with Escape: that one stays closed while it's typed on.
+  const [shut, setShut] = useState<number | null>(null);
+  const things = usePickThings(typed?.mark === '#' && !hidden && shut !== typed.start ? typed.query : null, links?.gameId ?? '', links?.threads.options ?? NOBODY, links?.spoilers);
+  const games = useGames();
+  const router = useRouter();
+  const [buttons, setButtons] = useState<CommandChat['buttons']>({});
+  const place = useChatPlace();
+  const chat: CommandChat = { place, buttons, entry: about?.entry?.name, block: about?.block ? { page: about.block.page.id, id: about.block.id, title: about.block.title } : null };
+  const command = links && !post && !edit && !pictures.length && !pollChoices ? typedCommand(text) : null;
+  const commands = command !== null && !hidden && shut !== 0 ? commandsFor(chat, command) : [];
   const byName = (list: { id: string; name: string; username: string }[]) => rank(list, typed!.query, (p) => ({ name: p.name, text: p.username }));
   const found = usePeople(typed?.mark === '@' && !hidden ? typed.query : null);
-  const choices: { key: string; label: string; where: string }[] = !typed || !links ? []
-    : typed.mark === '#'
-      ? rank(links.threads.options, typed.query, (o) => o.search).slice(0, typed.query ? 8 : 40)
-      : peopleFor(byName(here), [...byName(links.threads.people), ...found], me?.id).map((p) => ({ key: p.id, label: p.name, where: `@${p.username}` }));
-  const picking = Boolean(typed && !hidden && choices.length);
-  // "@" with no one to pick says why, so it doesn't look broken.
-  const nobody = Boolean(typed && typed.mark === '@' && !hidden && !choices.length && links);
+  const people = typed?.mark === '@' && links && shut !== typed.start ? peopleFor(byName(here), [...byName(links.threads.people), ...found], me?.id) : [];
+  // The rows of whichever list is open, and what choosing each does.
+  const choices: { key: string; row: React.ReactNode; choose: () => void }[] = commands.length
+    ? commands.map((c) => ({ key: `/${c.name}`, row: <CommandRow command={c} chat={chat} />, choose: () => run(c) }))
+    : typed?.mark === '#' ? things.map((t) => ({ key: `${t.game}|${t.key}`, row: <ThingRow thing={t} />, choose: () => pickThing(t) }))
+    : people.map((p) => ({ key: p.id, choose: () => pick(p.name, mentionToken(p.id)), row: (
+      <span className="flex min-w-0 items-baseline gap-2 text-sm"><span className="shrink-0 font-bold">@{p.name}</span><span className="min-w-0 truncate text-xs text-muted">@{p.username}</span></span>
+    ) }));
+  const picking = !hidden && choices.length > 0;
+  // "@" with no one to pick says why, so it doesn't look broken; so does a lone "#" where there's no game to list from.
+  const nobody = !typed || !links || hidden || shut === typed.start || choices.length ? null
+    : typed.mark === '@' ? (typed.query ? 'No one by that name.' : 'Type a name to tag someone.')
+    : typed.query ? null : 'Type a name to add a Block or anything in one, from any game.';
+  const chips = stillIn(text, picked).filter((p) => p.mark === '#');
   // The box grows with what's written, up to about six lines, then scrolls. An empty box keeps
   // its natural one-line size: a box drawn while hidden (a phone's Build tab, the chat still
   // loading) measures nothing, and pinning that would leave it squashed until you typed.
@@ -1014,15 +1058,32 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
 
   if (me === null) return compact ? null : <div className="mt-auto p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"><SignInPrompt next={signInNext} forWhat="join the talk">Sign in to chat</SignInPrompt></div>;
 
-  const pick = (o: { key: string; label: string }) => {
-    if (!typed || !links) return;
-    const next = insertPick(text, typed.start, caret, o.label, typed.mark);
+  const pick = (label: string, token: string) => {
+    if (!typed) return;
+    const next = insertPick(text, typed.start, caret, label, typed.mark);
     setText(next.text);
     setCaret(next.caret);
-    const token = typed.mark === '#' ? refToken({ game: links.gameId, key: o.key }) : mentionToken(o.key);
-    setPicked((p) => [...p.filter((x) => !(x.label === o.label && x.mark === typed.mark)), { label: o.label, mark: typed.mark, token }]);
+    setPicked((p) => [...p.filter((x) => !(x.label === label && x.mark === typed.mark)), { label, mark: typed.mark, token }]);
     setSel(0);
     requestAnimationFrame(() => { field.current?.focus(); field.current?.setSelectionRange(next.caret, next.caret); });
+  };
+  const pickThing = (t: GameThing) => {
+    const token = refToken({ game: t.game, key: t.key });
+    pick(pickLabel(t.name, token, games.find((g) => g.id === t.game)?.shortTitle ?? t.game, chips), token);
+  };
+  // A shortcut leaves the box empty and does what its button does.
+  const run = (c: ChatCommand) => {
+    const box = field.current;
+    setText(''); setCaret(0); setSel(0);
+    if (c.press) { if (box) press(box, c.press); return; }
+    if (keep) forget(keep);
+    links?.leave?.();
+    router.push(c.go!(chat));
+  };
+  const unpick = (p: (typeof picked)[number]) => {
+    setText(dropPick(text, p));
+    setPicked((all) => all.filter((x) => x !== p));
+    field.current?.focus();
   };
 
   const addPictures = (list: FileList | File[]) => {
@@ -1099,23 +1160,23 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
 
   return (
     <div className={'relative ' + (compact ? '' : 'mt-auto p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]')}>
-      {picking && typed && (
-        <ul id={listId} role="listbox" aria-label={typed.mark === '#' ? 'Point at something' : 'Mention someone'} className="absolute inset-x-0 bottom-full z-(--z-pop) mb-2 max-h-64 overflow-y-auto overscroll-contain rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line">
+      {picking && (
+        <ul id={listId} role="listbox" aria-label={commands.length ? 'Shortcuts' : typed?.mark === '#' ? 'Point at something' : 'Mention someone'} className="absolute inset-x-0 bottom-full z-(--z-pop) mb-2 max-h-[min(23rem,45dvh)] overflow-y-auto overscroll-contain rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line">
           {choices.map((o, i) => (
-            <li key={o.key} role="option" aria-selected={i === sel}>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)} onMouseEnter={() => setSel(i)}
-                className={'flex w-full items-baseline gap-2 rounded-xl px-2.5 py-1.5 text-left text-sm ' + (i === sel ? 'bg-card-2 ring-1 ring-ink' : '')}>
-                <span className="shrink-0 font-bold">{typed.mark}{o.label}</span>
-                <span className="min-w-0 truncate text-xs text-muted">{o.where}</span>
+            <li key={o.key} id={`${listId}-${i}`} role="option" aria-selected={i === sel} ref={i === sel ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}>
+              <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={o.choose} onMouseEnter={() => setSel(i)}
+                className={'flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2.5 py-1 text-left ' + (i === sel ? 'bg-card-2 ring-1 ring-ink' : '')}>
+                {o.row}
               </button>
             </li>
           ))}
         </ul>
       )}
-      {nobody && links && (
-        <p role="status" className="absolute inset-x-0 bottom-full z-(--z-pop) mb-2 rounded-2xl bg-card px-3 py-2 text-sm text-muted shadow-soft ring-1 ring-line">
-          {typed?.query ? 'No one by that name.' : 'Type a name to tag someone.'}
-        </p>
+      {nobody && (
+        <p role="status" className="absolute inset-x-0 bottom-full z-(--z-pop) mb-2 rounded-2xl bg-card px-3 py-2 text-sm text-muted shadow-soft ring-1 ring-line">{nobody}</p>
+      )}
+      {chips.length > 0 && (
+        <div className="mb-1.5 flex flex-wrap gap-1.5">{chips.map((p) => <PickChip key={p.token} token={p.token} label={p.label} onRemove={() => unpick(p)} />)}</div>
       )}
       {replyTo && (
         <div className="mb-1.5 flex items-center gap-2 rounded-xl bg-card-2 px-3 py-1.5 text-xs text-ink ring-1 ring-line">
@@ -1148,7 +1209,13 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
           ? 'flex items-end gap-1.5 rounded-[1.25rem] p-1 focus-within:ring-2 focus-within:ring-sky'
           : 'grid rounded-lg focus-within:ring-2 focus-within:ring-signal')}>
         <textarea ref={field} id={id} value={text} maxLength={post ? 3800 : 4000} disabled={me === undefined} rows={post ? 4 : 1}
-          onChange={(e) => { setText(e.target.value); track(e.target); setHidden(false); setSel(0); if (error) setError(''); }}
+          onChange={(e) => {
+            const said = e.target.value;
+            setText(said); track(e.target); setHidden(false); setSel(0); if (error) setError('');
+            const slash = typedCommand(said);
+            if (slash !== null) setButtons(buttonsNear(e.target));
+            if (shut !== null && shut !== (slash !== null ? 0 : typedMark(said, e.target.selectionStart ?? said.length, names)?.start)) setShut(null);
+          }}
           onSelect={(e) => track(e.currentTarget)}
           onPaste={(e) => { if (!compact && e.clipboardData.files.length) { e.preventDefault(); addPictures(e.clipboardData.files); } }}
           onBlur={() => setHidden(true)}
@@ -1165,11 +1232,11 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
             }
             if (e.key === 'ArrowDown') { e.preventDefault(); setSel((sel + 1) % choices.length); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((sel - 1 + choices.length) % choices.length); }
-            else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(choices[Math.min(sel, choices.length - 1)]); }
-            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setHidden(true); }
+            else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choices[Math.min(sel, choices.length - 1)].choose(); }
+            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setShut(commands.length ? 0 : typed?.start ?? null); }
           }}
-          role="combobox" aria-expanded={picking} aria-controls={listId} aria-autocomplete="list"
-          className={'max-h-40 min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices && !post ? 'Ask your question' : placeholder} aria-label={pollChoices && !post ? 'The poll question' : label ?? placeholder} />
+          role="combobox" aria-expanded={picking} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={picking ? `${listId}-${Math.min(sel, choices.length - 1)}` : undefined}
+          className={'max-h-40 min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices && !post ? 'Ask your question' : compact || edit || post?.words ? placeholder : `${placeholder} · # to add a Block`} aria-label={pollChoices && !post ? 'The poll question' : label ?? placeholder} />
         {pollChoices && !compact && <PollForm choices={pollChoices} onChoices={setPollChoices} hours={hours} onHours={setHours} onRemove={endPoll} hint={post ? 'the title is the question' : undefined} />}
         <div className={compact ? 'contents' : 'flex items-center gap-0.5 px-1 pb-1'}>
         {!compact && (
@@ -1196,7 +1263,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
             <EyeOff size={compact ? 14 : 16} aria-hidden="true" /><span className="sr-only">Spoiler</span>
           </button>
         </Tip>}
-        {!compact && <span className="ml-1 hidden truncate text-xs text-muted sm:inline">{links?.threads.options.length ? '# a thing · ' : ''}@ a person</span>}
+        {!compact && <span className="ml-1 hidden truncate text-xs text-muted sm:inline">@ a person</span>}
         {edit ? (
           <button disabled={busy || !canSend} className="btn-primary h-7 shrink-0 rounded-full px-3 text-xs font-bold disabled:opacity-50">{busy ? 'Saving…' : 'Save'}</button>
         ) : compact ? (
@@ -1393,7 +1460,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
           )}
         </ul>
       )}
-      <Composer id="chat-input" me={me} keep={[id]} here={here} placeholder={topic ? `Message about ${topic.label}` : 'Message everyone'}
+      <Composer id="chat-input" me={me} keep={[id]} here={here} placeholder="Message" label={topic ? `Message about ${topic.label}` : 'Message everyone'}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)}
         onSend={(body, spoiler, extra) => live.send(body, { blockKey: topic?.key ?? null, spoiler, ...extra })} />
     </section>
@@ -1514,7 +1581,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
           )}
           {href && (
             <Tip text="See it in the app" className="shrink-0">
-              <a href={href} aria-label="See it in the app" className="grid size-7 place-items-center rounded-md text-paper/70 hover:bg-white/10 hover:text-paper">
+              <a href={href} aria-label="See it in the app" data-command="entry" className="grid size-7 place-items-center rounded-md text-paper/70 hover:bg-white/10 hover:text-paper">
                 <ExternalLink size={14} aria-hidden="true" />
               </a>
             </Tip>
@@ -1574,7 +1641,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
         </div>
       )}
       {askSignIn && <SignInSheet next={signInNext ?? (typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search)} forWhat="join the talk" onClose={() => setAskSignIn(false)} />}
-      <Composer me={me} placeholder={post ? 'Reply' : `Message about ${info.title}`} onSend={send} signInNext={signInNext} keep={keepNames(gameId, info)} here={talked}
+      <Composer me={me} placeholder={post ? 'Reply' : 'Message'} label={post ? undefined : `Message about ${info.title}`} about={info} onSend={send} signInNext={signInNext} keep={keepNames(gameId, info)} here={talked}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />
     </section>
   );

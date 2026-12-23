@@ -18,7 +18,7 @@ export function FollowButton({ me, reading }: { me: { id: string } | null | unde
   const looking = me !== null && reading.follow === undefined;
   return (
     <>
-      <button type="button" aria-pressed={on} disabled={looking} data-follow
+      <button type="button" aria-pressed={on} disabled={looking} data-follow data-command="follow"
         onClick={async () => { if (!me) { setAsking(true); return; } setError((await reading.toggle()) ?? ''); }}
         className={'ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-bold hover:bg-white/10 ' + (looking ? 'invisible ' : '') + (on ? 'text-paper/70' : 'text-signal')}>
         {on ? <Check size={14} aria-hidden="true" /> : <BellPlus size={14} aria-hidden="true" />}{on ? 'Following' : 'Follow'}

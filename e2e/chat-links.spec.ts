@@ -134,7 +134,7 @@ test('message, entry, Block and chat links are live cards in another forum', asy
   await eshmel.getByRole('combobox').fill('From the site forum.');
   await eshmel.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(eshmel).toContainText('From the site forum.');
-  expect(w.rows.at(-1)).toMatchObject({ thread_key: `card:${w.card}`, game_id: GAME });
+  await expect.poll(() => w.rows.at(-1)).toMatchObject({ body: 'From the site forum.', thread_key: `card:${w.card}`, game_id: GAME });
 
   // The card opens at the message, in its own forum.
   await said.click();

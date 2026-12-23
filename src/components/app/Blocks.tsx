@@ -19,6 +19,7 @@ import { ScrollRow } from '@/components/ScrollRow';
 import { EntryIcon, Lines, symbolFor } from './EntryPanel';
 import { entryText, initials, onRoute, tintFor, useOpenEntry, useTicks } from './entries';
 import { closest, rank } from '@/lib/search';
+import { feedbackHref } from '@/lib/forum';
 import { useVillager } from '@/components/useVillager';
 import { RichText } from './TextLinks';
 import { RegionMap, RegionSheet, regionsOf, type Region } from './MapBlock';
@@ -112,7 +113,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
         {/* Download as a spreadsheet (docs/blocks/spreadsheets.md). */}
         {sheet && !reading && <SheetButton block={block} ctx={ctx} />}
         {!reading && <ShareButton path={withVersion(sharePath(ctx.gameId, ctx.page, block), version)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint}
-          feedback={`/talk?topic=blocks&about=${ctx.gameId}/${ctx.page.id}/${block.id}`} />}
+          feedback={feedbackHref(ctx.gameId, ctx.page.id, block.id)} />}
         {add && !reading && (
           <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it`} className="shrink-0">
             <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}

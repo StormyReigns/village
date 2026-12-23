@@ -547,7 +547,7 @@ export function Workshop({ game, pages, routes }: {
   const chatCount = threadInfo ? threadMessages.filter((m) => !m.removed).length : chat.length;
 
   return (
-    <ChatLinks.Provider value={{ gameId: game.id, threads, open: openThread, routes, me: myId, jump }}>
+    <ChatLinks.Provider value={{ gameId: game.id, threads, open: openThread, routes, me: myId, jump, spoilers: true }}>
     <AnsweringQuestion.Provider value={questionBody}>
     <WorkshopGame.Provider value={{ gameId: game.id, pages }}>
     <TrySetup.Provider value={(d) => { setTrying(d); setSetup(d.blockKey); }}>

@@ -20,7 +20,7 @@ import { ChatLinks, Composer, keepNames, Message, sendToThread, useThreads, type
 import { DraftVotes } from '@/app/g/[game]/workshop/DraftVotes';
 import { ago } from '@/app/g/[game]/workshop/chat/bits';
 import { ChatPath } from './ChatPath';
-import { Gone, ThingIcon } from './LinkCards';
+import { chatHref, Gone, ThingCard, ThingIcon } from './LinkCards';
 import { Busy } from './parts';
 import { useThing, type Thing } from './linked';
 
@@ -102,7 +102,7 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
   at?: string; onSent?: () => void;
 }) {
   const gameName = useGame(gameId)?.shortTitle ?? gameId, place = gamePlace(gameId);
-  const title = info?.title ?? 'Workshop chat', home = forumHref(place, { chat: info?.key ?? MAIN_CHAT });
+  const title = (info?.kind === 'setup' && info.block ? info.block.title : info?.title) ?? 'Workshop chat', home = forumHref(place, { chat: info?.key ?? MAIN_CHAT });
   const waiting = (info?.drafts ?? []).filter(isWaiting), draft = waiting.at(-1);
   const talk = messages.filter((m) => m.kind !== 'system' && !m.removed);
   const last = at ?? talk.at(-1)?.createdAt;
@@ -131,7 +131,7 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
       {talk.length > 0 && <ul className="mt-2.5 grid gap-2" aria-label="Latest messages">{talk.slice(-3).map((m) => <Message key={m.id} m={m} me={me} live={live} compact />)}</ul>}
       <div className="mt-2.5">
         {me === null ? <SignInPrompt next={home} forWhat="join the talk" className="text-sm font-bold underline underline-offset-2">Sign in to reply</SignInPrompt>
-          : <Composer me={me} compact placeholder={talk.length ? 'Reply' : 'Say something'} label={`Reply in ${title}'s chat`} onSend={send} here={talk.map((m) => m.author)} keep={info ? keepNames(gameId, info) : [chatId(gameId, MAIN_CHAT)]} />}
+          : <Composer me={me} compact placeholder={talk.length ? 'Reply' : 'Say something'} label={`Reply in ${title}'s chat`} onSend={send} here={talk.map((m) => m.author)} about={info} keep={info ? keepNames(gameId, info) : [chatId(gameId, MAIN_CHAT)]} />}
       </div>
       {draft && <VoteRow draft={draft} live={live} me={me} href={subjectHref(gameId, info!, draft)!} />}
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
@@ -162,6 +162,8 @@ function Found({ game, at }: { game: string; at: ThreadKey }) {
   const { state, data } = useThing(useMemo(() => ({ game, key: at }), [game, at]));
   if (state === 'loading') return <Shape />;
   if (state === 'offline') return null;
+  // A spoiler's name, picture and talk stay covered here, as on any linked card.
+  if (data?.entry?.spoiler) return <ThingCard at={{ game, key: at }} url={window.location.origin + chatHref(game, at)} />;
   return data ? <Live key={data.key} thing={data} /> : <Gone />;
 }
 

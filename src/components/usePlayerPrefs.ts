@@ -26,6 +26,11 @@ function listen(onChange: () => void) {
 }
 const noChanges = () => () => {};
 
+/** Whether the player has spoilers showing in a game, read once (usePlayerPrefs follows it). */
+export function spoilersOn(gameId: string): boolean {
+  try { return Boolean(JSON.parse(read(`village:${gameId}:prefs`) ?? 'null')?.spoilers); } catch { return false; }
+}
+
 /** The player's route and spoiler choice for one game, remembered on this device. */
 export function usePlayerPrefs(gameId: string) {
   const key = `village:${gameId}:prefs`;
