@@ -106,7 +106,8 @@ place. A Villager (no change in the app yet) shows just their name. `BuiltByLine
 - **Data**: titles come from the role ladder in `ranks.ts`, counted the same way as profiles (each published Draft,
   village-wide); numbers from `badge_awards`, the same read as the front page. `builderRanks` and `gameCredits`
   (`credits-data.ts`) are cached and refreshed when a game publishes; the browser reads them once a visit from
-  `/api/builders` and `/api/builders/<game>`. No SQL change.
+  `/api/builders` and `/api/builders/<game>`. An answer with a failed read in it is kept for about a minute on the server,
+  not an hour (`keep`, 2026-12-22). No SQL change.
 - **Left as plain names, on purpose**: Workshop chat speakers, replies and quotes (conversation, not credit); Just
   built's small tiles ("by Ana", no room; their tooltip has the title); the maker of a shared tier list or party plan
   (a player's own list, not the app); profile pages, which already show the full title; the staff room.
