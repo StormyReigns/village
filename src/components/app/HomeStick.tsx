@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowUp, Hammer, House, MessageCircle, MoreHorizontal, Share2, Users } from 'lucide-react';
 import { GESTURE, HomeGesture, type GestureResult } from '@/lib/home-gesture';
+import { haptic } from '@/lib/haptic';
 import { HOME_MOTION, follow, hintStrength, nextHint, type Hint } from '@/lib/home-motion';
 import { stopGlide } from '@/lib/scroll-lock';
 import { usePagePath } from '@/components/usePagePath';
@@ -74,21 +75,6 @@ function watchScrolling() {
   window.addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
 }
 const gliding = () => performance.now() - lastScroll < GESTURE.glideMs;
-
-/** A light tick where the phone has one: Android's vibration; on an iPhone (iOS 18 and up) flipping a hidden switch. */
-function haptic() {
-  if (navigator.vibrate) { navigator.vibrate(10); return; }
-  try {
-    const label = document.createElement('label'), input = document.createElement('input');
-    input.type = 'checkbox';
-    input.setAttribute('switch', '');
-    label.style.display = 'none';
-    label.append(input);
-    document.body.append(label);
-    label.click();
-    label.remove();
-  } catch { /* no tick */ }
-}
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

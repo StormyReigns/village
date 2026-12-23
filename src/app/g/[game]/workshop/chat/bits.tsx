@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { REASONS, type ReportReason, type Target, type ThreadData } from '../useWorkshop';
 
 // Small pieces the chat and the Workshop's Draft cards share.
@@ -111,9 +111,12 @@ export function ReportForm({ target, live, onDone }: { target: Target; live: Thr
   const [note, setNote] = useState('');
   const [sent, setSent] = useState(false);
   const { run, busy, error } = useAction();
+  // Opened from a menu, it may be below the end of the chat.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }); }, []);
   if (sent) return <p role="status" className="mt-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm text-leaf">Thanks. A moderator will take a look.</p>;
   return (
-    <form className="mt-2 grid gap-2 rounded-2xl bg-card-2 p-3 ring-1 ring-line"
+    <form ref={form} className="mt-2 grid gap-2 rounded-2xl bg-card-2 p-3 ring-1 ring-line"
       onSubmit={async (e) => { e.preventDefault(); if (reason && await run(() => live.report(target, reason, note))) { setSent(true); setTimeout(onDone, 2500); } }}>
       <p className="text-sm font-bold">What&apos;s wrong with it?</p>
       <div role="radiogroup" aria-label="Reason" className="flex flex-wrap gap-1.5">

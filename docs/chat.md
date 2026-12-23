@@ -97,8 +97,8 @@ Kept for the record; "Step 1: threads" below says what changed.
 
 ### Moderation
 
-- **Report** (any signed-in villager, on anyone else's message or Draft): under "…" on a
-  message, or the flag on a Draft. Pick a reason (Spam, Rude or hurtful, Unmarked spoiler,
+- **Report** (any signed-in villager, on anyone else's message or Draft): in a message's menu
+  ("Feedback or report", Step 7), or the flag on a Draft. Pick a reason (Spam, Rude or hurtful, Unmarked spoiler,
   Wrong or made up, Something else), add a note if you like. Then "You reported this".
   One report per person per thing; 20 reports an hour at most.
 - **Moderators** see a "…" on every message: Mark as spoiler (or unmark), and Remove (or
@@ -216,9 +216,8 @@ in the app.
   yours in a light yellow bubble on the right, as "You". Thread previews inside cards stay plain.
 - **Reactions**, Slack-style: one pill per emoji under a message, with how many; yours is
   highlighted, and tapping a pill adds yours or takes it back. Hovering a pill says who reacted.
-  The smiley beside a message (on hover with a mouse, after a tap on a phone) opens eight quick
-  reactions: 👍 👎 ❤️ 😂 🎉 👀 🙏 🤔, and "More" opens about a hundred more with a search
-  ("heart", "yes"). The lists live in `src/lib/reactions.ts`; any emoji up to 16 characters
+  The smiley beside a message (on hover with a mouse; on a phone, the held message's menu) opens the
+  quick picks and, behind "+", about a hundred more with a search ("heart", "yes"; Step 7). The lists live in `src/lib/reactions.ts`; any emoji up to 16 characters
   can be saved, so Village-made reactions (a code like "v:hammer" drawn as a picture) can come
   later without a database change. Stored in `chat_reactions`, live for everyone. System notes
   take reactions too, in the thread and on the one-line notice in the main chat.
@@ -319,6 +318,36 @@ Nothing on screen changed; this is what Builds 26 to 33 read and write (from `au
 - **Counts**: `my_chat_counts()` (unread in chats you follow, unread mentions, both counted once, for the header's
   badge) and `my_chats()` (chats you follow or posted in, newest first, with unread counts).
 - Not here yet: any screen, the bell (the inbox's own mention news still waits on `20261124000000_inbox_news.sql`).
+
+## Step 7: press and hold (built 2026-12-22, Build 30)
+
+Everything to do with a message is in one menu, opened the way phone chat apps do.
+**Code:** `src/components/chat/` (`useHold` the gesture, `MessageMenu` the menu and the hint, `reactions` the pictures,
+quick picks and full list), `Message` in `Chat.tsx`, `src/lib/reactions.ts`, `src/lib/haptic.ts`, `.msg*` in
+`globals.css` · **Tests:** `e2e/message-menu.spec.ts`, `src/lib/reactions.test.ts`, `supabase/tests/own-messages-check.mjs`
+· **SQL:** `20261224000000_own_messages.sql`.
+
+- **Opening it.** Phone: hold about 450 ms (the Home button's reader and thresholds, `GESTURE`), with a light tick. A
+  finger that moves, a list that scrolls or a second finger cancels it; a touch that lands while the list still glides only
+  stops it. Computer: right-click opens it at the pointer, and "…" shows on hover and keyboard focus. The browser's own menu
+  stays on links, pictures, text boxes and selected words, and with Shift.
+- **On a phone** the message lifts off a dimmed page with the menu under it. A tap outside, Escape or Back closes it (it's a
+  step in the history). The toolbar is gone from touch screens but still reachable by a screen reader.
+- **What's in it**: the reactions row, Reply, Copy link, Copy text (names, not codes; not an unopened spoiler), Feedback or
+  report (on your own: Edit and Remove instead), then a moderator's tools. Signed out: the two copies.
+- **Quick picks**: the forum's 6 most used reactions (its newest 1000, read once and kept 10 minutes), filled up from 👍 👎 ❤️
+  😂 🎉 👀. "+" opens every one, with the search. A pill under a message keeps its own hold: who reacted.
+- **Reactions are pictures** (Twemoji, `public/reactions`, CC BY 4.0, credited in the front page's footer), because the
+  system's own emoji differ between an iPhone and a computer. What's stored is still the emoji. After adding one to
+  `reactions.ts`, run `scripts/build-reactions.mjs`; a test fails if a picture is missing.
+- **Edit**: words only (a post's title is its own line), then "edited" with the time in its tip. Not a poll's question once
+  someone has voted. **Remove**: two taps, hidden from everyone but moderators, its pictures deleted; a forum post others
+  replied to stays. 60 of each an hour. Moderators can read the "Earlier wording" of an edited message.
+- **The hint** (`message-hold`): touch screens, signed in. After 2.5 seconds in a chat the lowest whole message slides aside and
+  shows three reactions behind it. At most 3 times, never after the menu was first opened by a hold; it waits while another hint
+  shows. Reduced motion: none.
+- **On iPhones** the word-select and picture callouts are off on messages; Copy text replaces them.
+- Later: custom reaction packs.
 
 ## Proposal: one stream, threads that surface (2026-11-01, step 1 built)
 
@@ -459,6 +488,10 @@ Dated, newest last, each with why.
   message box. In the main chat a short faint line in the middle separates one person's turn
   from the next (not inside a run of grouped messages, and not in threads, which have their
   ruled lines).
+
+- 2026-12-22 (Matt): a message's options are behind a press and hold, like phone chat apps, and authors can edit and remove
+  their own messages, with the earlier wording kept for moderators. Why: the toolbar took room on every message on a phone, and
+  the kept wording stops someone rewriting a rude message after it's reported.
 
 ## Open questions
 

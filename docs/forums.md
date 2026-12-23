@@ -126,6 +126,11 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
 - **Known gap**: posting moves your read mark in the database, which then skips clearing an older tag above it. The site
   reads the chat before it posts to avoid this; a tag that still slips through clears on a later read.
 
+## Press and hold (Build 30)
+
+A message's menu (react, Reply, Copy link, Copy text, Report, and Edit and Remove on your own) is the same in every forum and
+Workshop chat: `docs/chat.md`, "Step 7".
+
 ## Feedback on this Block (Build 27)
 
 In every Block's Share menu. It opens `/talk?topic=blocks&about=<game>/<page>/<block>`: the post is started with the
@@ -134,6 +139,6 @@ Block's card in it and its title written ("Feedback on Units (Fortune's Weave)")
 
 ## Not yet
 
-- Editing a post, moving it to another topic, pinning.
+- Moving a post to another topic, pinning.
 - The list reads the newest 200 posts and 1000 messages of a forum; past that it needs a count from the database.
 - Topics a moderator adds need a screen (`addTopic` is ready). A Page can't be addressed `forum`: that's the forum's.

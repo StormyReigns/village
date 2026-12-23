@@ -46,6 +46,22 @@ export function insertPick(text: string, start: number, caret: number, label: st
   return { text: text.slice(0, start) + put + text.slice(caret), caret: start + put.length };
 }
 
+/** A sent message's words back in the box, to edit: each code as its name again, and what those names stand for, so
+ *  encodeRefs puts the codes back. One without a name here (null), or whose name another already has, stays a code. */
+export function decodeRefs(body: string, label: (r: Ref) => string | null, person: (id: string) => string | null) {
+  const picked: { label: string; mark: '#' | '@'; token: string }[] = [];
+  const text = splitRefs(body).map((p) => {
+    if ('text' in p) return p.text;
+    const mark = 'ref' in p ? '#' as const : '@' as const;
+    const token = 'ref' in p ? refToken(p.ref) : mentionToken(p.mention), name = 'ref' in p ? label(p.ref) : person(p.mention);
+    const had = picked.find((x) => x.mark === mark && x.label === name);
+    if (!name || (had && had.token !== token)) return token;
+    if (!had) picked.push({ label: name, mark, token });
+    return mark + name;
+  }).join('');
+  return { text, picked };
+}
+
 /** On sending: each picked "#Eshmel" or "@Ana" still in the text becomes its code. */
 export function encodeRefs(text: string, picked: { label: string; mark: '#' | '@'; token: string }[]) {
   let out = text;

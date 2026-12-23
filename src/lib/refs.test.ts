@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeRefs, insertPick, mentionsIn, mentionToken, plainRefs, refsIn, refToken, splitRefs, typedMark } from './refs.ts';
+import { decodeRefs, encodeRefs, insertPick, mentionsIn, mentionToken, plainRefs, refsIn, refToken, splitRefs, typedMark } from './refs.ts';
 
 const eshmel = { game: 'fortunes-weave', key: 'card:1b2c' };
 const ana = '5f3a0000-0000-4000-8000-000000000001';
@@ -20,6 +20,17 @@ test('picking writes the name, and sending writes the code', () => {
   assert.deepEqual(insertPick('hey @an', 4, 7, 'Ana', '@'), { text: 'hey @Ana ', caret: 9 });
   const sent = encodeRefs('@Ana see #Eshmel', [{ label: 'Eshmel', mark: '#', token: refToken(eshmel) }, { label: 'Ana', mark: '@', token: mentionToken(ana) }]);
   assert.equal(sent, `<@${ana}> see <#fortunes-weave:card:1b2c>`);
+});
+
+test('editing shows names and saves the same codes; an unknown or doubled name stays a code', () => {
+  const ben = '5f3a0000-0000-4000-8000-000000000002';
+  const body = `Ask ${mentionToken(ana)} about ${refToken(eshmel)}, not ${mentionToken(ben)}`;
+  const names = decodeRefs(body, () => 'Eshmel', (id) => (id === ana ? 'Ana' : null));
+  assert.equal(names.text, `Ask @Ana about #Eshmel, not ${mentionToken(ben)}`);
+  assert.equal(encodeRefs(names.text, names.picked), body);
+  const same = decodeRefs(body, () => 'Eshmel', () => 'Ana');
+  assert.equal(same.text, `Ask @Ana about #Eshmel, not ${mentionToken(ben)}`);
+  assert.equal(encodeRefs(same.text, same.picked), body);
 });
 
 test('a message reads back with its references and mentions', () => {

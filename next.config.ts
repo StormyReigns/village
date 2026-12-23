@@ -36,6 +36,10 @@ const nextConfig: NextConfig = {
       // Listed after the rule above so it wins: these headers replace the route's own.
       source: '/api/picture',
       headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'; sandbox; frame-ancestors 'none'" }],
+    }, {
+      // The reactions' pictures never change (their name is the emoji's), so a browser asks for each once.
+      source: '/reactions/:file*',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
     }, { source: '/sw.js', headers: [
       { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
       { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },

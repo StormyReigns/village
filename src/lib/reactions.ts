@@ -2,10 +2,25 @@
 // characters), so any emoji works, and later the Village can add its own reactions under a
 // code (say "v:hammer") that the chat draws as a picture. To offer more emoji, add them here.
 
-/** The row that opens beside a message: one tap to react. */
-export const QUICK = ['👍', '👎', '❤️', '😂', '🎉', '👀', '🙏', '🤔'];
+/** One tap to react: a forum's most used ones, filled up from these where it has fewer. */
+export const QUICK = ['👍', '👎', '❤️', '😂', '🎉', '👀'];
 
-/** Behind "More": grouped, each with words to search by. */
+/** A forum's quick picks: the ones used most there, then the starter set. On a tie the starter set's order, then the
+ *  order they were first seen in. */
+export function topReactions(used: readonly string[], max = QUICK.length): string[] {
+  const counts = new Map<string, number>();
+  for (const e of used) counts.set(e, (counts.get(e) ?? 0) + 1);
+  const place = (e: string) => { const i = QUICK.indexOf(e); return i < 0 ? QUICK.length : i; };
+  const ranked = [...counts].sort((a, b) => b[1] - a[1] || place(a[0]) - place(b[0])).map(([e]) => e);
+  return [...new Set([...ranked, ...QUICK])].slice(0, max);
+}
+
+/** The Twemoji file an emoji is drawn from (public/reactions, made by scripts/build-reactions.mjs), named as Twemoji
+ *  names them: its code points, without the "show as a picture" mark unless it's part of a joined emoji. */
+export const reactionFile = (emoji: string) =>
+  [...(emoji.includes('\u200d') ? emoji : emoji.replace(/\ufe0f/g, ''))].map((c) => c.codePointAt(0)!.toString(16)).join('-');
+
+/** Behind "+": grouped, each with words to search by. */
 export const MORE: { group: string; items: [emoji: string, words: string][] }[] = [
   {
     group: 'Feelings',

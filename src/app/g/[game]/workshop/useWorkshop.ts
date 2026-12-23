@@ -40,6 +40,8 @@ export interface ChatMessage {
   /** Only moderators ever see removed messages. */
   removed: boolean;
   createdAt: string;
+  /** When its words last changed (20261224000000_own_messages.sql). */
+  editedAt: string | null;
   author: Author;
 }
 
@@ -149,14 +151,9 @@ type Row = Record<string, unknown>;
 // nothing breaks before it is.
 const PROFILE = '*';
 const MESSAGE_COLUMNS = 'id, body, block_key, linked_draft_id, thread_key, spoiler, removed_at, created_at, author_id';
-const MESSAGE = `${MESSAGE_COLUMNS}, kind, event, attachments, reply_to, poll, author:profiles!chat_messages_author_id_fkey(${PROFILE})`;
-// Until the system-notes SQL (20261101120000_chat_reactions_system.sql) is run, the database
-// has no kind or event, so the chat reads without them rather than going dark.
+// Every column, so a read never names one the database doesn't have yet.
+const MESSAGE = `*, author:profiles!chat_messages_author_id_fkey(${PROFILE})`;
 const DRAFT_COLUMNS = `id, block_key, kind, title, content, card_id, base_revision_id, source, theory, status, decline_reason, created_at, author_id, author:profiles!drafts_author_id_fkey(${PROFILE})`;
-// Before the polls SQL (20261202000000_chat_polls.sql) the chat reads without polls, and before
-// the system-notes SQL without those too.
-const NO_POLL = MESSAGE.replace('reply_to, poll, ', 'reply_to, ');
-const OLD_MESSAGE = NO_POLL.replace('kind, event, attachments, reply_to, ', '');
 const missingColumn = (e: { message?: string } | null) => Boolean(e && /(kind|event|thread_key|attachments|reply_to|poll)\b.*does not exist|does not exist.*(kind|event|attachments|reply_to|poll)/.test(e.message ?? ''));
 
 function toAuthor(p: Row | null | undefined, id: string): Author {
@@ -172,7 +169,7 @@ function toMessage(r: Row, author: Author): ChatMessage {
     attachments: Array.isArray(r.attachments) ? (r.attachments as Attachment[]) : [], replyTo: (r.reply_to as number) ?? null,
     poll: toPoll(r.poll),
     spoiler: Boolean(r.spoiler), removed: Boolean(r.removed_at),
-    createdAt: r.created_at as string, author,
+    createdAt: r.created_at as string, editedAt: (r.edited_at as string) ?? null, author,
   };
 }
 
@@ -188,6 +185,11 @@ export interface ThreadScope { keys: string[]; draftIds: string[]; cardId?: stri
 const placeColumn = (gameId: string, s: ThreadScope | null): [string, string] => (s?.place ? ['scope', s.place] : ['game_id', gameId]);
 /** The messages of one thread, by key or by the Drafts they're linked to (as loadThread reads them). */
 const threadOr = (s: ThreadScope) => [...s.keys.map((k) => `thread_key.eq.${k}`), ...(s.draftIds.length ? [`linked_draft_id.in.(${s.draftIds.join(',')})`] : [])].join(',');
+
+/** Every picture a message put in storage, its poll's too. */
+const picturesOf = (m?: ChatMessage) => [...(m?.attachments.map((a) => a.path) ?? []), ...(m?.poll?.options.flatMap((o) => (o.image ? [o.image.path] : [])) ?? [])];
+/** Before 20261224000000_own_messages.sql is run. */
+const notReady = (e: { code?: string }) => (e.code === 'PGRST202' ? 'Changing your messages is almost ready: the database needs one more update.' : null);
 
 /** One person's reaction to a message. */
 export interface Reaction { emoji: string; by: string; name: string }
@@ -356,9 +358,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       if (!mod) q = q.is('removed_at', null);
       return q;
     };
-    let { data, error } = await read(MESSAGE);
-    if (missingColumn(error)) ({ data, error } = await read(NO_POLL));
-    if (missingColumn(error)) ({ data, error } = await read(OLD_MESSAGE));
+    const { data, error } = await read(MESSAGE);
     if (error) throw error;
     if (scoped) threadIds.current = ((data ?? []) as unknown as Row[]).map((r) => r.id as number);
     const list = ((data ?? []) as unknown as Row[]).reverse().map((r) => {
@@ -393,9 +393,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       if (!mod) q = q.is('removed_at', null);
       return q;
     };
-    let { data, error } = await read(MESSAGE);
-    if (missingColumn(error)) ({ data, error } = await read(NO_POLL));
-    if (missingColumn(error)) ({ data, error } = await read(OLD_MESSAGE));
+    const { data, error } = await read(MESSAGE);
     if (error) return;
     const found = ((data ?? []) as unknown as Row[]).map((r) => {
       const a = toAuthor(r.author as Row, r.author_id as string);
@@ -598,9 +596,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const db = browserClient();
     if (!db) return null;
     const read = (columns: string) => db.from('chat_messages').select(columns).eq('game_id', gameId).eq('id', id).maybeSingle();
-    let { data, error } = await read(MESSAGE);
-    if (missingColumn(error)) ({ data, error } = await read(NO_POLL));
-    if (missingColumn(error)) ({ data, error } = await read(OLD_MESSAGE));
+    const { data, error } = await read(MESSAGE);
     if (error || !data) return null;
     const r = data as unknown as Row;
     const m = toMessage(r, toAuthor(r.author as Row, r.author_id as string));
@@ -635,7 +631,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: here }, ({ new: r }) => {
         setMessages((list) => (r.removed_at && !mod
           ? list.filter((m) => m.id !== r.id)
-          : list.map((m) => (m.id === r.id ? { ...m, spoiler: Boolean(r.spoiler), removed: Boolean(r.removed_at), poll: toPoll(r.poll) ?? m.poll } : m))));
+          : list.map((m) => (m.id === r.id ? { ...m, body: (r.body as string | undefined) ?? m.body, editedAt: (r.edited_at as string | null | undefined) ?? m.editedAt, spoiler: Boolean(r.spoiler), removed: Boolean(r.removed_at), poll: toPoll(r.poll) ?? m.poll } : m))));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'drafts', ...inGame }, soon(loadDrafts))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_votes' }, soon(loadDrafts))
@@ -818,12 +814,39 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       await closeReports({ messageId: id }, 'resolved');
       // The pictures bucket is public, so a removed message's pictures are deleted too, or
       // they'd stay reachable by their address. (Restoring the message can't bring them back.)
-      const gone = messages.find((m) => m.id === id);
-      const paths = [...(gone?.attachments.map((a) => a.path) ?? []), ...(gone?.poll?.options.flatMap((o) => (o.image ? [o.image.path] : [])) ?? [])];
+      const paths = picturesOf(messages.find((m) => m.id === id));
       if (paths.length) await db.storage.from('chat-images').remove(paths);
     }
     return finish(error);
   }, [meId, closeReports, finish, messages]);
+
+  /** Changes the words of your own message. Returns an error in plain words, or null. */
+  const editMessage = useCallback(async (id: number, body: string) => {
+    const db = browserClient();
+    if (!db || !meId) return 'Sign in first.';
+    const { error } = await db.rpc('edit_message', { mid: id, words: body });
+    if (error) return notReady(error) ?? plainError(error.message);
+    setMessages((list) => list.map((m) => (m.id === id && m.body !== body.trim() ? { ...m, body: body.trim(), editedAt: new Date().toISOString() } : m)));
+    return null;
+  }, [meId]);
+
+  /** Takes your own message away, and its pictures, as a moderator's removal does. */
+  const removeOwnMessage = useCallback(async (id: number) => {
+    const db = browserClient();
+    if (!db || !meId) return 'Sign in first.';
+    const { error } = await db.rpc('remove_message', { mid: id });
+    if (error) return notReady(error) ?? plainError(error.message);
+    const paths = picturesOf(messages.find((m) => m.id === id));
+    if (paths.length) await db.storage.from('chat-images').remove(paths);
+    setMessages((list) => list.filter((m) => m.id !== id));
+    return finish(null);
+  }, [meId, messages, finish]);
+
+  /** For moderators: what a message said before each edit, oldest first; or an error in plain words. */
+  const earlierWords = useCallback(async (id: number): Promise<{ body: string; at: string }[] | string> => {
+    const { data, error } = await browserClient()?.from('chat_message_edits').select('body, replaced_at').eq('message_id', id).order('id') ?? { data: null, error: { message: 'network' } };
+    return error ? plainError(error.message) : ((data ?? []) as Row[]).map((r) => ({ body: r.body as string, at: r.replaced_at as string }));
+  }, []);
 
   const markSpoiler = useCallback(async (id: number, spoiler: boolean) => {
     const db = browserClient();
@@ -908,8 +931,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
 
   return {
     state, messages, reactions, pollVotes, drafts: shownDrafts, reports, myReports, mod,
-    send, loadThread, loadMessage, react, votePoll, closePoll, postDraft, vote, view, report, loadDrafts,
-    moderate: { removeMessage, markSpoiler, publish, restore, decide, dismissReports, removeQuestion, removeVideo, removeTierReason },
+    send, loadThread, loadMessage, react, editMessage, removeOwnMessage, votePoll, closePoll, postDraft, vote, view, report, loadDrafts,
+    moderate: { removeMessage, markSpoiler, earlierWords, publish, restore, decide, dismissReports, removeQuestion, removeVideo, removeTierReason },
   };
 }
 
@@ -917,5 +940,5 @@ export type WorkshopData = ReturnType<typeof useWorkshop>;
 
 /** What a thread's panel uses of the Workshop's data, so a thread can open on its own over the app
  *  (docs/ghost-drafts-map.md, answer 5). The whole Workshop's data fits it as it is. */
-export type ThreadData = Pick<WorkshopData, 'state' | 'send' | 'loadThread' | 'react' | 'reactions' | 'pollVotes' | 'votePoll' | 'closePoll' | 'myReports' | 'report' | 'mod'>
-  & { moderate: Pick<WorkshopData['moderate'], 'removeMessage' | 'markSpoiler'> };
+export type ThreadData = Pick<WorkshopData, 'state' | 'send' | 'loadThread' | 'react' | 'editMessage' | 'removeOwnMessage' | 'reactions' | 'pollVotes' | 'votePoll' | 'closePoll' | 'myReports' | 'report' | 'mod'>
+  & { moderate: Pick<WorkshopData['moderate'], 'removeMessage' | 'markSpoiler' | 'earlierWords'> };

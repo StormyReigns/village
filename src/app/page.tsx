@@ -54,6 +54,7 @@ export default async function VillageSquare() {
           </nav>
           <p className="max-w-xl sm:text-right">
             Made by players, for players. What villagers write is shared under CC BY-SA, with sources cited.
+            Reaction pictures: <a href="https://github.com/jdecked/twemoji" className="underline underline-offset-2 hover:text-ink">Twemoji</a>, CC BY 4.0.
             Unofficial fan project, not affiliated with Nintendo, Intelligent Systems, or any game publisher.
           </p>
         </div>

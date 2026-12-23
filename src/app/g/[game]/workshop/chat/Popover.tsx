@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { SkinPortal } from '@/components/SkinPortal';
 
 /**
@@ -9,8 +9,10 @@ import { SkinPortal } from '@/components/SkinPortal';
  * stays on screen, and closes on a click anywhere else, on Escape, or when the chat scrolls. In the game app it keeps
  * the screen's skin (SkinPortal), e.g. the Home button's menus (Build 22).
  */
-export function Popover({ anchor, open, onClose, align = 'end', label, boxClassName = '', children }: {
+export function Popover({ anchor, at: point, open, onClose, align = 'end', label, boxClassName = '', style, children }: {
   anchor: RefObject<HTMLElement | null>;
+  /** Opens at this point on the screen instead (a right-click). */
+  at?: { x: number; y: number };
   open: boolean;
   onClose: () => void;
   /** Line up with the button's left edge ('start') or right edge ('end'). */
@@ -18,21 +20,23 @@ export function Popover({ anchor, open, onClose, align = 'end', label, boxClassN
   label: string;
   /** Extra classes for the box (the Home button's menu opens with its own motion). */
   boxClassName?: string;
+  style?: CSSProperties;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const px = point?.x, py = point?.y;
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
 
   // Place it once it's drawn and its size is known.
   useLayoutEffect(() => {
     if (!open) return;
     const place = () => {
-      const a = anchor.current?.getBoundingClientRect(), b = box.current?.getBoundingClientRect();
+      const a = px === undefined ? anchor.current?.getBoundingClientRect() : new DOMRect(px, py, 0, 0), b = box.current?.getBoundingClientRect();
       if (!a || !b) return;
-      const gap = 6, edge = 8;
+      const gap = px === undefined ? 6 : 2, edge = 8;
       const below = a.bottom + gap + b.height <= window.innerHeight - edge;
       const top = Math.min(window.innerHeight - b.height - edge, below ? a.bottom + gap : Math.max(edge, a.top - gap - b.height));
-      const left = Math.min(Math.max(edge, align === 'end' ? a.right - b.width : a.left), window.innerWidth - b.width - edge);
+      const left = Math.min(Math.max(edge, align === 'end' && px === undefined ? a.right - b.width : a.left), window.innerWidth - b.width - edge);
       setAt({ top, left });
     };
     place();
@@ -40,7 +44,7 @@ export function Popover({ anchor, open, onClose, align = 'end', label, boxClassN
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
     if (box.current) ro?.observe(box.current);
     return () => ro?.disconnect();
-  }, [open, anchor, align]);
+  }, [open, anchor, align, px, py]);
 
   // Focus moves into the box when it opens, and back to its button when it closes, unless
   // you've already clicked something else.
@@ -77,7 +81,7 @@ export function Popover({ anchor, open, onClose, align = 'end', label, boxClassN
   return (
     <SkinPortal><div ref={box} role="dialog" aria-label={label}
       className={`fixed z-(--z-pop) rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line ${boxClassName}`}
-      style={at ? { top: at.top, left: at.left } : { top: 0, left: 0, visibility: 'hidden' }}>
+      style={at ? { ...style, top: at.top, left: at.left } : { ...style, top: 0, left: 0, visibility: 'hidden' }}>
       {children}
     </div></SkinPortal>
   );

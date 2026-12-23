@@ -4,7 +4,7 @@ import { useGameSymbols } from '@/components/GameSymbol';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChartBarBig, Check, ChevronDown, CornerUpLeft, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ChartBarBig, ChevronDown, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon, type RouteOption } from '@/components/app/EntryPanel';
@@ -15,13 +15,12 @@ import { Tip } from '@/components/Tip';
 import type { Villager } from '@/components/useVillager';
 import { sharePath } from '@/data/pages/links';
 import { blockThread, buildStream, draftThread, entryThread, marketDayOf, resolveThread, streamAt, threadOf, type ThreadKey } from '@/lib/threads';
-import { encodeRefs, insertPick, mentionsIn, mentionToken, plainRefs, refsIn as refs, refToken, splitRefs, typedMark } from '@/lib/refs';
+import { decodeRefs, encodeRefs, insertPick, mentionsIn, mentionToken, plainRefs, refsIn as refs, refToken, splitRefs, typedMark } from '@/lib/refs';
 import { chatLink, findLinks, linksIn, messageLink, messagePath, ownHosts, villagePath, withoutOwnLinks, youTube } from '@/lib/links';
 import { MessageCard, MessageWord, OutLink, ThingCard, ThingWord } from '@/components/forum/LinkCards';
 import { LinkedWindow } from '@/components/forum/ChatWindow';
 import { rank, type Searchable } from '@/lib/search';
 import { byFields } from '@/lib/fields';
-import { findReactions, QUICK } from '@/lib/reactions';
 import { browserClient } from '@/lib/supabase/browser';
 import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
 import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage, type LiveDraft, type Reaction, type ThreadData } from '../useWorkshop';
@@ -36,12 +35,17 @@ import { useTrail } from '@/components/forum/useChatStop';
 import { chatId } from '@/lib/chat-trail';
 import { forget, recall, recallWords, remember } from '@/lib/unsent-chat';
 import { useHistorySheet } from '@/components/useHistorySheet';
-import { MAIN_CHAT, splitPost } from '@/lib/forum';
+import { joinPost, MAIN_CHAT, splitPost, tidyTitle, TITLE_MAX } from '@/lib/forum';
 import { gamePlace, postThread, type Place as ChatPlace } from '@/lib/chat-data';
 import { peopleFor } from '@/lib/my-chats';
 import { FollowButton } from '@/components/chat/FollowButton';
 import { knownName, usePeople, useTagName } from '@/components/chat/people';
 import { useReading } from '@/components/chat/useReading';
+import { HOLD_HINT, HOLD_VARS, MessageMenu, usePeek, type MenuWay } from '@/components/chat/MessageMenu';
+import { Emoji, ReactionRow, usePicks, useWarmPicks } from '@/components/chat/reactions';
+import { useHold } from '@/components/chat/useHold';
+import { SkinPortal } from '@/components/SkinPortal';
+import { hintDone } from '@/lib/hints';
 import { DEFAULT_HOURS, pollProblem, pollToSend, type PollOption } from '@/lib/polls';
 
 // The Workshop's chat (docs/chat.md): one stream for the whole game, and a thread for each
@@ -286,41 +290,6 @@ function ThreadIcon({ info, small = false, tiny = false }: { info: ThreadInfo; s
   );
 }
 
-/**
- * Picking a reaction: the quick row (src/lib/reactions.ts), and "More" for the rest, with a
- * search ("heart", "yes").
- */
-function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
-  const [more, setMore] = useState(false);
-  const [query, setQuery] = useState('');
-  const found = [...new Set(findReactions(query))];
-  return (
-    <div role="group" aria-label="React" className="grid w-[17.5rem] max-w-[calc(100vw-1rem)] gap-1">
-      <div className="flex flex-wrap items-center gap-0.5">
-        {QUICK.map((e) => (
-          <button key={e} type="button" onClick={() => onPick(e)} aria-label={`React with ${e}`}
-            className="grid size-8 place-items-center rounded-full text-lg leading-none hover:bg-card-2">{e}</button>
-        ))}
-        <button type="button" onClick={() => setMore(!more)} aria-expanded={more}
-          className="h-8 rounded-full px-2.5 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink">{more ? 'Less' : 'More'}</button>
-      </div>
-      {more && (
-        <div className="grid gap-1 border-t border-line pt-1">
-          <input data-find autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search: heart, yes, fire" aria-label="Search reactions"
-            className="rounded-full bg-card-2 px-3 py-1.5 text-sm outline-none ring-1 ring-line placeholder:text-muted focus:ring-2 focus:ring-sky" />
-          <div className="grid max-h-44 grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] gap-0.5 overflow-y-auto overscroll-contain">
-            {found.map((e) => (
-              <button key={e} type="button" onClick={() => onPick(e)} aria-label={`React with ${e}`}
-                className="grid size-8 place-items-center rounded-full text-lg leading-none hover:bg-card-2">{e}</button>
-            ))}
-            {found.length === 0 && <p className="col-span-full px-2 py-1 text-xs text-muted">No match. Try another word.</p>}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** "Ana", "Ana and Ben", "Ana, Ben and 3 others", with you as "You". */
 function whoReacted(people: Reaction[], me: Villager | null | undefined) {
   const names = people.map((p) => (me && p.by === me.id ? 'You' : p.name));
@@ -328,11 +297,20 @@ function whoReacted(people: Reaction[], me: Villager | null | undefined) {
   return `${names.slice(0, 2).join(', ')} and ${names.length - 2} other${names.length === 3 ? '' : 's'}`;
 }
 
+/** The forum this chat is in: a game's, the site's, or Village talk. */
+function useChatPlace(): ChatPlace {
+  const links = useContext(ChatLinks);
+  return links?.place ?? gamePlace(links?.gameId ?? '');
+}
+/** The reactions you've given a message. */
+const mineOn = (m: ChatMessage, me: Villager | null | undefined, live: ThreadData) => (live.reactions.get(m.id) ?? []).filter((r) => r.by === me?.id).map((r) => r.emoji);
+
 /**
  * The smiley that adds a reaction: the picker floats beside it, over the chat, and closes once
  * you pick, or click anywhere else.
  */
-function ReactButton({ m, live, className = '' }: { m: ChatMessage; live: ThreadData; className?: string }) {
+function ReactButton({ m, me, live, className = '' }: { m: ChatMessage; me: Villager; live: ThreadData; className?: string }) {
+  const place = useChatPlace();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const button = useRef<HTMLButtonElement>(null);
@@ -350,7 +328,7 @@ function ReactButton({ m, live, className = '' }: { m: ChatMessage; live: Thread
         </button>
       </Tip>
       <Popover anchor={button} open={open} onClose={close} label="React">
-        <ReactionPicker onPick={pick} />
+        <ReactionRow place={place} mine={mineOn(m, me, live)} onPick={pick} />
         {error && <p role="status" className="px-2 pb-1 text-xs text-berry">{error}</p>}
       </Popover>
     </>
@@ -372,17 +350,17 @@ function Reactions({ m, me, live, centered = false }: {
   if (!groups.length && !error) return null;
   const toggle = async (emoji: string) => setError((await live.react(m.id, emoji)) ?? '');
   return (
-    <div className={'mt-1 grid gap-1 ' + (centered ? 'justify-items-center' : 'justify-items-start')}>
+    <div data-reactions className={'mt-1 grid gap-1 ' + (centered ? 'justify-items-center' : 'justify-items-start')}>
       {groups.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {groups.map((g) => {
             const yours = Boolean(me && g.people.some((p) => p.by === me.id));
             return (
-              <Tip key={g.emoji} text={`${whoReacted(g.people, me)} reacted with ${g.emoji}${me ? '' : '. Sign in to react'}`}>
+              <Tip key={g.emoji} text={<>{whoReacted(g.people, me)} reacted with <Emoji emoji={g.emoji} />{me ? '' : '. Sign in to react'}</>}>
                 <button type="button" onClick={() => { if (me) toggle(g.emoji); }} aria-pressed={yours} aria-label={`${g.emoji} ${g.people.length}`}
                   className={'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ring-1 ' + (yours ? 'ring-ink/50' : 'bg-card ring-line hover:ring-ink')}
                   style={yours ? { background: 'color-mix(in srgb, var(--signal) 30%, var(--card))' } : undefined}>
-                  <span className="text-sm leading-none">{g.emoji}</span>{g.people.length}
+                  <Emoji emoji={g.emoji} className="size-3.5" />{g.people.length}
                 </button>
               </Tip>
             );
@@ -455,31 +433,59 @@ function SystemMark({ size = 22 }: { size?: number }) {
   );
 }
 
-export function Message({ m, me, live, compact = false, small = false, grouped = false, onReply }: {
+export function Message({ m, me, live, compact = false, small = false, grouped = false, peek = false, onReply, onRemoved }: {
   m: ChatMessage; me: Villager | null | undefined; live: ThreadData; compact?: boolean;
   /** Carries on from the same person's message just before: no name or picture again. */
   grouped?: boolean;
   /** Inside a thread: a little smaller than the main chat, as a part of it. */
   small?: boolean;
+  /** The hint: it slides aside for a beat and shows the reactions behind it (usePeek). */
+  peek?: boolean;
   /** Answer this message: the box quotes it until you send. */
   onReply?: (m: ChatMessage) => void;
+  /** Its author took it away. */
+  onRemoved?: () => void;
 }) {
   const [shown, setShown] = useState(false);
-  const [tools, setTools] = useState(false);
+  const [menu, setMenu] = useState<MenuWay | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [earlier, setEarlier] = useState<{ body: string; at: string }[] | null>(null);
+  const [toast, setToast] = useState('');
+  const row = useRef<HTMLLIElement>(null);
   const [reporting, setReporting] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const closeMenu = useCallback(() => setTools(false), []);
+  // Back closes the menu before it leaves the chat.
+  const step = useHistorySheet(menu !== null, useCallback(() => { setMenu(null); setSure(false); }, []));
+  const openMenu = (way: MenuWay) => {
+    if (menu !== null || compact) return;
+    setMenu(way);
+    step.push();
+    // They've found it: the hint has done its job.
+    if (way === 'hold') hintDone(HOLD_HINT.name);
+  };
+  const { touched } = useHold(row, () => openMenu('hold'));
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 2400);
+    return () => clearTimeout(t);
+  }, [toast]);
   const { run, busy, error } = useAction();
   const own = me?.id === m.author.id && !me.practice;
   const reported = live.myReports.has(targetKey({ messageId: m.id }));
   const canReport = Boolean(me) && !own;
-  // Everyone can copy a link to a message; reporting and moderating add to the same menu.
-  const hasTools = true;
-  const [copied, setCopied] = useState(false);
   const links = useContext(ChatLinks);
-  const copyLink = async () => {
-    if (!links) return;
-    try { await navigator.clipboard.writeText(linkTo(links, m.id)); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
+  const place = useChatPlace();
+  const copy = async (words: string, said: string) => {
+    step.close();
+    try { await navigator.clipboard.writeText(words); setToast(said); } catch { setToast("Couldn't copy it"); }
+  };
+  // What it says in plain words, names instead of codes.
+  const plain = links ? plainRefs(m.body, (r) => (r.game === links.gameId ? links.threads.info(links.threads.resolve(r.key)).title : 'a thread'), links.threads.personName).trim() : m.body;
+  const react = async (emoji: string) => { step.close(); await run(() => live.react(m.id, emoji)); };
+  const showEarlier = async () => {
+    step.close();
+    await run(async () => { const was = await live.moderate.earlierWords(m.id); if (typeof was === 'string') return was; setEarlier(was); return null; });
   };
   const system = m.kind === 'system';
 
@@ -503,16 +509,26 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
   // In full: a compact row, the way work chats look (agreed 2026-11-12): picture, name and time
   // on one line, the words under them. A message that carries on from the same person a moment
   // later shows without the name and picture again. Your own messages sit with everyone else's,
-  // marked by a yellow edge and "You"; one that mentions you has a light yellow wash. Reacting,
-  // replying and the options float at the row's top right: on hover with a mouse, always on a
-  // touch screen.
+  // marked by a yellow edge and "You"; one that mentions you has a light yellow wash. Everything to
+  // do with it is in its menu (MessageMenu.tsx): press and hold, right-click, or the "…" that floats at
+  // the row's top right with react and reply, on hover or keyboard focus.
   // A forum post's first message opens with its title (src/lib/forum.ts); hidden words keep it in view.
   const post = m.threadKey && m.threadKey === postThread(m.id) ? splitPost(m.body) : null;
   const words = post ? { ...m, body: post.rest } : m;
   const mentionsYou = Boolean(me && !own && mentionsIn(m.body).includes(me.id));
   return (
-    <li id={`msg-${m.id}`}
-      className={'group relative flex scroll-my-6 gap-2.5 px-3 outline-none [@media(hover:hover)]:hover:bg-ink/[0.03] '
+    <li ref={row} id={`msg-${m.id}`} data-message={m.id} data-peek={peek ? '' : undefined}
+      onContextMenu={(e) => {
+        // The menu is drawn elsewhere on the page, but React passes its clicks up here.
+        if (!row.current?.contains(e.target as Node)) return;
+        const on = e.target as Element;
+        if (touched()) { e.preventDefault(); return; }
+        // The browser's own menu stays for what it's needed for: a link, a picture, chosen words, a text box.
+        if (e.shiftKey || on.closest('a[href], img, input, textarea, [data-chat-window]') || window.getSelection()?.toString()) return;
+        e.preventDefault();
+        openMenu({ x: e.clientX, y: e.clientY });
+      }}
+      className={'msg group relative flex scroll-my-6 gap-2.5 px-3 outline-none [@media(hover:hover)]:hover:bg-ink/[0.03] '
         + (grouped ? 'py-0.5 ' : 'pt-1 pb-0.5 ') + (m.removed ? 'opacity-50 ' : '')
         + (own ? 'shadow-[inset_3px_0_0_var(--signal)] ' : '')}
       style={mentionsYou ? { background: 'color-mix(in srgb, var(--signal) 14%, transparent)', boxShadow: 'inset 3px 0 0 var(--signal)' } : undefined}>
@@ -521,7 +537,7 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
           ? <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="hidden pt-0.5 text-[10px] leading-5 text-muted group-hover:block">{timeOf(m.createdAt)}</time></Tip>
           : <Avatar name={m.author.name} url={m.author.avatarUrl} size={small ? 28 : 32} />}
       </div>
-      <div className="min-w-0 flex-1 [@media(hover:none)]:pr-20">
+      <div className="min-w-0 flex-1">
         {!grouped && (
           <p className="flex flex-wrap items-baseline gap-x-2">
             {/* A name opens that villager's public page (/u/name). */}
@@ -532,6 +548,7 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
           </p>
         )}
         {m.replyTo && <Quote id={m.replyTo} />}
+        {editing ? <EditMessage m={m} me={me} live={live} onDone={() => setEditing(false)} /> : <>
         {post && <h3 className="mb-1 break-words font-display text-xl leading-tight">{post.title}</h3>}
         {m.spoiler && !shown ? (
           <button onClick={() => setShown(true)} className="mt-0.5 inline-flex items-center gap-1.5 rounded-lg bg-ink/80 px-3 py-1 text-sm font-bold text-paper">
@@ -541,56 +558,117 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
           <>
             {m.poll ? <PollCard m={words} me={me} live={live} small={small} />
               : words.body && <div className={'whitespace-pre-wrap break-words ' + (small ? 'text-sm' : 'text-[15px] leading-snug')}><MessageText body={words.body} /></div>}
+            {m.editedAt && <Tip bare text={`Edited ${fullTime(m.editedAt)}`}><span className="text-xs text-muted">edited</span></Tip>}
             <Pictures list={m.attachments} m={m} />
             <LinkedCard body={m.body} />
           </>
         )}
+        </>}
+        {earlier && <EarlierWords list={earlier} onClose={() => setEarlier(null)} />}
         <Reactions m={m} me={me} live={live} />
         {error && <p role="status" className="mt-1 text-sm text-berry">{error}</p>}
         {reporting && !reported && <ReportForm target={{ messageId: m.id }} live={live} onDone={() => setReporting(false)} />}
       </div>
-      {(me || hasTools) && (
-        <div className={'absolute right-2 top-1 flex items-center gap-0.5 rounded-lg bg-card p-0.5 shadow-soft ring-1 ring-line '
-          + (tools ? '' : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100')}>
-          {me && <ReactButton m={m} live={live} />}
-          {me && onReply && !m.removed && (
-            <Tip text="Reply">
-              <button type="button" onClick={() => onReply(m)} aria-label="Reply"
-                className="grid size-7 place-items-center rounded-md text-muted hover:bg-card-2 hover:text-ink">
-                <CornerUpLeft size={16} aria-hidden="true" />
-              </button>
-            </Tip>
-          )}
-          {hasTools && (
-            <button ref={menuButton} type="button" onClick={() => setTools(!tools)} aria-expanded={tools} aria-label="Message options"
+      {peek && <Peek />}
+      <div data-message-tools className={'absolute right-2 top-1 flex items-center gap-0.5 rounded-lg bg-card p-0.5 shadow-soft ring-1 ring-line '
+        + (menu !== null && menu !== 'hold' ? '' : 'pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100')}>
+        {me && !m.removed && <ReactButton m={m} me={me} live={live} />}
+        {me && onReply && !m.removed && (
+          <Tip text="Reply">
+            <button type="button" onClick={() => onReply(m)} aria-label="Reply"
               className="grid size-7 place-items-center rounded-md text-muted hover:bg-card-2 hover:text-ink">
-              <MoreHorizontal size={16} aria-hidden="true" />
+              <CornerUpLeft size={16} aria-hidden="true" />
             </button>
+          </Tip>
+        )}
+        <button ref={menuButton} type="button" onClick={() => (menu !== null ? step.close() : openMenu('more'))} aria-haspopup="dialog" aria-expanded={menu !== null} aria-label="Message options"
+          className="grid size-7 place-items-center rounded-md text-muted hover:bg-card-2 hover:text-ink">
+          <MoreHorizontal size={16} aria-hidden="true" />
+        </button>
+      </div>
+      <MessageMenu way={menu} row={row} more={menuButton} onClose={step.close}>
+        <div className="grid gap-0.5 text-sm">
+          {me && !m.removed && <><ReactionRow place={place} mine={mineOn(m, me, live)} onPick={react} /><hr className="my-0.5 border-line" /></>}
+          {me && onReply && !m.removed && <MenuItem onClick={() => { step.close(); onReply(m); }} icon={<CornerUpLeft size={15} aria-hidden="true" />}>Reply</MenuItem>}
+          {links && <MenuItem onClick={() => copy(linkTo(links, m.id), 'Link copied')} icon={<Link2 size={15} aria-hidden="true" />}>Copy link</MenuItem>}
+          {/* A spoiler's words are copied once they're showing. */}
+          {plain && (!m.spoiler || shown) && <MenuItem onClick={() => copy(plain, 'Text copied')} icon={<Copy size={15} aria-hidden="true" />}>Copy text</MenuItem>}
+          {own && !m.removed && !(m.poll && live.pollVotes.get(m.id)?.length) && (
+            <MenuItem onClick={() => { step.close(); setEditing(true); }} icon={<PenLine size={15} aria-hidden="true" />}>Edit</MenuItem>
           )}
-          {/* The options float beside the dots, over the chat, and close on any other click. */}
-          <Popover anchor={menuButton} open={tools} onClose={closeMenu} label="Message options">
-            <div className="grid min-w-44 gap-0.5 text-sm">
-              <MenuItem onClick={copyLink} icon={copied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}>{copied ? 'Link copied' : 'Copy link'}</MenuItem>
-              {canReport && (reported
-                ? <p className="px-3 py-1.5 text-xs font-bold text-muted">You reported this</p>
-                : <MenuItem onClick={() => { closeMenu(); setReporting(true); }} icon={<Flag size={15} aria-hidden="true" />}>Report</MenuItem>)}
-              {live.mod && (
-                <>
-                  <MenuItem disabled={busy} onClick={() => { closeMenu(); run(() => live.moderate.markSpoiler(m.id, !m.spoiler)); }} icon={<EyeOff size={15} aria-hidden="true" />}>
-                    {m.spoiler ? 'Unmark spoiler' : 'Mark as spoiler'}
-                  </MenuItem>
-                  <MenuItem tone={m.removed ? 'plain' : 'bad'} disabled={busy} onClick={() => { closeMenu(); run(() => live.moderate.removeMessage(m.id, !m.removed)); }}
-                    icon={m.removed ? <RotateCcw size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
-                    note={m.removed ? "The words come back; deleted pictures don't" : m.attachments.length ? 'Its pictures are deleted for good' : undefined}>
-                    {m.removed ? 'Restore' : 'Remove'}
-                  </MenuItem>
-                </>
-              )}
-            </div>
-          </Popover>
+          {own && !live.mod && (
+            <MenuItem tone="bad" disabled={busy} note={sure ? (m.attachments.length ? "Its pictures go too, and you can't undo it" : "You can't undo it") : undefined} icon={<Trash2 size={15} aria-hidden="true" />}
+              onClick={async () => { if (!sure) { setSure(true); return; } step.close(); if (await run(() => live.removeOwnMessage(m.id))) onRemoved?.(); }}>
+              {sure ? 'Tap again to remove it' : 'Remove'}
+            </MenuItem>
+          )}
+          {canReport && (reported
+            ? <p className="px-3 py-1.5 text-xs font-bold text-muted">You reported this</p>
+            : <MenuItem onClick={() => { step.close(); setReporting(true); }} icon={<Flag size={15} aria-hidden="true" />}>Feedback or report</MenuItem>)}
+          {live.mod && (
+            <>
+              <hr className="my-0.5 border-line" />
+              {m.editedAt && <MenuItem onClick={showEarlier} icon={<History size={15} aria-hidden="true" />}>Earlier wording</MenuItem>}
+              <MenuItem disabled={busy} onClick={() => { step.close(); run(() => live.moderate.markSpoiler(m.id, !m.spoiler)); }} icon={<EyeOff size={15} aria-hidden="true" />}>
+                {m.spoiler ? 'Unmark spoiler' : 'Mark as spoiler'}
+              </MenuItem>
+              <MenuItem tone={m.removed ? 'plain' : 'bad'} disabled={busy} onClick={() => { step.close(); run(() => live.moderate.removeMessage(m.id, !m.removed)); }}
+                icon={m.removed ? <RotateCcw size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
+                note={m.removed ? "The words come back; deleted pictures don't" : m.attachments.length ? 'Its pictures are deleted for good' : undefined}>
+                {m.removed ? 'Restore' : 'Remove'}
+              </MenuItem>
+            </>
+          )}
         </div>
+      </MessageMenu>
+      {toast && (
+        <SkinPortal>
+          <p role="status" className="fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-(--z-toast) mx-auto w-max rounded-full bg-ink px-4 py-2 text-sm font-bold text-white shadow-soft">{toast}</p>
+        </SkinPortal>
       )}
     </li>
+  );
+}
+
+/** The reactions a message has behind it, while the hint slides it aside. */
+function Peek() {
+  const quick = usePicks(useChatPlace());
+  return <span aria-hidden="true" className="msg-peek">{quick.slice(0, 3).map((e) => <Emoji key={e} emoji={e} className="size-5" />)}</span>;
+}
+
+/** Changing the words of your own message, where it is. A forum post's title is its own line. */
+function EditMessage({ m, me, live, onDone }: { m: ChatMessage; me: Villager | null | undefined; live: ThreadData; onDone: () => void }) {
+  const links = useContext(ChatLinks);
+  const post = m.threadKey === postThread(m.id) ? splitPost(m.body) : null;
+  const [title, setTitle] = useState(post?.title ?? '');
+  const [start] = useState(() => decodeRefs(post ? post.rest : m.body, (r) => {
+    const at = links && r.game === links.gameId ? links.threads.info(links.threads.resolve(r.key)) : null;
+    return at && at.kind !== 'unknown' ? at.title : null;
+  }, (id) => links?.threads.people.find((p) => p.id === id)?.name ?? knownName(id) ?? null));
+  return (
+    <div className="my-1 grid gap-1.5">
+      {post && <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX} aria-label="Title"
+        className="h-10 w-full rounded-lg bg-card px-3 font-bold ring-1 ring-line outline-none focus:ring-2 focus:ring-sky" />}
+      <Composer me={me} compact placeholder="Your message" label="Edit your message"
+        edit={{ ...start, ready: post ? Boolean(tidyTitle(title)) : undefined, bare: Boolean(post) || m.attachments.length > 0, onCancel: onDone }}
+        onSend={async (body) => {
+          const error = await live.editMessage(m.id, post ? joinPost(title, body) : body);
+          if (!error) onDone();
+          return error;
+        }} />
+      <button type="button" onClick={onDone} className="justify-self-start rounded-full px-3 py-1 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink">Cancel</button>
+    </div>
+  );
+}
+
+/** For moderators: what an edited message said before, oldest first. */
+function EarlierWords({ list, onClose }: { list: { body: string; at: string }[]; onClose: () => void }) {
+  return (
+    <section aria-label="Earlier wording" className="mt-2 grid gap-2 rounded-2xl bg-card-2 p-3 text-sm ring-1 ring-line">
+      <p className="flex items-center font-bold">Earlier wording<button type="button" onClick={onClose} className="ml-auto rounded-full px-2 py-0.5 text-xs text-muted hover:text-ink">Close</button></p>
+      {list.map((w, i) => <p key={i} className="whitespace-pre-wrap break-words"><span className="block text-xs text-muted">Until {fullTime(w.at)}</span>{w.body ? <MessageText body={w.body} inline /> : 'No words'}</p>)}
+      {!list.length && <p className="text-muted">Nothing kept.</p>}
+    </section>
   );
 }
 
@@ -638,7 +716,7 @@ function SystemLine({ m, me, live }: { m: ChatMessage; me: Villager | null | und
       </div>
       {me && (
         <span className="absolute right-2 top-0.5 rounded-lg bg-card p-0.5 shadow-soft ring-1 ring-line [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
-          <ReactButton m={m} live={live} />
+          <ReactButton m={m} me={me} live={live} />
         </span>
       )}
     </li>
@@ -710,7 +788,7 @@ function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | unde
         </p>
         <div className="mt-1 flex items-start gap-1">
           <div className="min-w-0 flex-1"><Reactions m={m} me={me} live={live} /></div>
-          {me && <span className="shrink-0"><ReactButton m={m} live={live} /></span>}
+          {me && <span className="shrink-0"><ReactButton m={m} me={me} live={live} /></span>}
         </div>
       </div>
     </li>
@@ -774,7 +852,7 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
         {changes.length > 0 && <ChangeList changes={changes} />}
         <div className="mt-1 flex items-start gap-1">
           <div className="min-w-0 flex-1"><Reactions m={m} me={me} live={live} /></div>
-          {me && <span className="shrink-0"><ReactButton m={m} live={live} /></span>}
+          {me && <span className="shrink-0"><ReactButton m={m} me={me} live={live} /></span>}
         </div>
       </div>
     </li>
@@ -848,7 +926,7 @@ const gist = (m: ChatMessage, links: { threads: Threads } | null) => {
  * finds Eshmel) and "@" lists people (@an finds Ana); picking writes #Eshmel or @Ana, and
  * sending turns them into links. Pictures can also be pasted in.
  */
-export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post, keep, here = NOBODY }: {
+export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post, edit, keep, here = NOBODY }: {
   me: Villager | null | undefined; placeholder: string; onSend: (body: string, spoiler: boolean, extra: Extra) => Promise<string | null>;
   /** What the box is called, where there's more than one on the page. */
   label?: string;
@@ -861,6 +939,9 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   /** Writing a new forum post: a taller box whose words are optional, `ready` once it has a title. Enter starts a new
    *  line. `words`: they aren't optional (its title is written for them). */
   post?: { ready: boolean; words?: boolean };
+  /** Changing a message already sent: its words, whether it may go without any (`bare`), and `ready` where something
+   *  else has to be right first. */
+  edit?: { text: string; picked: { label: string; mark: '#' | '@'; token: string }[]; bare: boolean; ready?: boolean; onCancel: () => void };
   /** The message being answered, quoted above the box until it's sent or cancelled. */
   replyTo?: ChatMessage | null;
   onCancelReply?: () => void;
@@ -871,7 +952,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   here?: ChatMessage['author'][];
 }) {
   const [kept] = useState(() => recall<KeptBox>(keep ?? []));
-  const [text, setText] = useState(kept?.text ?? '');
+  const [text, setText] = useState(kept?.text ?? edit?.text ?? '');
   const field = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const [spoiler, setSpoiler] = useState(kept?.spoiler ?? false);
@@ -879,7 +960,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   const [error, setError] = useState('');
   const links = useContext(ChatLinks);
   const [caret, setCaret] = useState(0);
-  const [picked, setPicked] = useState<{ label: string; mark: '#' | '@'; token: string }[]>(kept?.picked ?? []);
+  const [picked, setPicked] = useState<{ label: string; mark: '#' | '@'; token: string }[]>(kept?.picked ?? edit?.picked ?? []);
   const [sel, setSel] = useState(0);
   const [hidden, setHidden] = useState(false);
   const [pictures, setPictures] = useState<KeptBox['pictures']>(kept?.rest?.pictures ?? []);
@@ -927,6 +1008,9 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   }, [text]);
   // Choosing Reply puts the cursor in the box.
   useEffect(() => { if (replyTo) field.current?.focus(); }, [replyTo]);
+  // Editing opens with the cursor after the last word.
+  const editing = Boolean(edit);
+  useEffect(() => { const el = field.current; if (editing && el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, [editing]);
 
   if (me === null) return compact ? null : <div className="mt-auto p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"><SignInPrompt next={signInNext} forWhat="join the talk">Sign in to chat</SignInPrompt></div>;
 
@@ -961,7 +1045,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
       // A post's title is its poll's question (the button waits for one), so its words stay optional.
       const problem = pollProblem(post ? 'title' : text, pollChoices);
       if (problem) { setError(problem); return; }
-    } else if (post ? !canSend : !body && !pictures.length) return;
+    } else if (post || edit ? !canSend : !body && !pictures.length) return;
     setBusy(true);
     const attachments: Attachment[] = [];
     for (const p of pollChoices ? [] : pictures) {
@@ -984,7 +1068,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
     const err = await onSend(body, spoiler, { attachments, replyTo: replyTo?.id ?? null, poll });
     setBusy(false);
     setError(err ?? '');
-    if (!err) {
+    if (!err && !edit) {
       // Sent, even if the player has moved on to another chat meanwhile.
       if (keep) forget(keep);
       setText(''); setSpoiler(false); setPicked([]); setCaret(0);
@@ -1000,7 +1084,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   // Enter sends and Shift+Enter starts a new line. On a phone (no hover, an on-screen keyboard)
   // Enter starts a new line, and the Send button sends.
   const enterSends = () => !post && typeof window !== 'undefined' && !window.matchMedia('(hover: none)').matches;
-  const canSend = post ? post.ready && (!post.words || Boolean(text.trim())) : Boolean(text.trim() || (pictures.length && !pollChoices));
+  const canSend = edit ? edit.ready !== false && (edit.bare || Boolean(text.trim())) : post ? post.ready && (!post.words || Boolean(text.trim())) : Boolean(text.trim() || (pictures.length && !pollChoices));
   const startPoll = () => {
     setPollChoices([{ label: '' }, { label: '' }]);
     setError('');
@@ -1075,6 +1159,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
           }}
           onKeyDown={(e) => {
             if (!picking) {
+              if (e.key === 'Escape' && edit) { e.preventDefault(); e.stopPropagation(); edit.onCancel(); return; }
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && enterSends()) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
               return;
             }
@@ -1105,14 +1190,16 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
             </Tip>
           </>
         )}
-        <Tip text="Spoiler: hide this message behind a tap" className="shrink-0">
+        {!edit && <Tip text="Spoiler: hide this message behind a tap" className="shrink-0">
           <button type="button" onClick={() => setSpoiler(!spoiler)} aria-pressed={spoiler}
             className={'grid place-items-center ' + (compact ? 'rounded-full ' : 'rounded-lg ') + size + ' ' + (spoiler ? 'bg-ink text-paper' : 'text-muted hover:bg-card-2 hover:text-ink')}>
             <EyeOff size={compact ? 14 : 16} aria-hidden="true" /><span className="sr-only">Spoiler</span>
           </button>
-        </Tip>
+        </Tip>}
         {!compact && <span className="ml-1 hidden truncate text-xs text-muted sm:inline">{links?.threads.options.length ? '# a thing · ' : ''}@ a person</span>}
-        {compact ? (
+        {edit ? (
+          <button disabled={busy || !canSend} className="btn-primary h-7 shrink-0 rounded-full px-3 text-xs font-bold disabled:opacity-50">{busy ? 'Saving…' : 'Save'}</button>
+        ) : compact ? (
           <button disabled={busy || !canSend} className={'btn-primary grid place-items-center rounded-full disabled:opacity-50 ' + size} aria-label={busy ? 'Sending' : 'Send'}>
             <Send size={14} aria-hidden="true" />
           </button>
@@ -1250,6 +1337,8 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
   const last = messages.at(-1);
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
   const game = links?.gameId ?? '';
+  const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
+  useWarmPicks(gamePlace(game), Boolean(game && me));
   // Narrowed to a Page, the newest on screen isn't the chat's newest, so nothing is marked read by it.
   const reading = useReading({
     chat: id, ref: game ? { place: gamePlace(game), thread: null } : null, me: me?.id, last: last?.id,
@@ -1279,7 +1368,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
           <p className="text-sm text-muted">Say what you&apos;ve found or what you&apos;re stuck on. Messages show up for everyone here right away.</p>
         </div></div>
       ) : (
-        <ul ref={list} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={WALL_LIST} style={PLAIN}>
+        <ul ref={list} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={WALL_LIST} style={{ ...PLAIN, ...HOLD_VARS }}>
           {items.map((x, i) => {
             const at = streamAt(x);
             const prev = items[i - 1];
@@ -1289,7 +1378,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
             return (
               <Fragment key={key}>
                 {(!prevAt || !sameDay(prevAt, at)) ? <DayDivider iso={at} /> : !grouped && <TurnLine />}
-                {x.kind === 'message' ? <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} />
+                {x.kind === 'message' ? <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id} />
                   : x.kind === 'system' ? <SystemLine m={x.m} me={me} live={live} />
                   : x.kind === 'week' ? <WeekLine marketDay={x.marketDay} notes={x.notes} me={me} live={live} />
                   : <ThreadCard info={threads.info(x.key)} messages={x.messages} onOpen={() => onOpen(x.key)} />}
@@ -1373,6 +1462,8 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
     chat: id, ref: info.kind === 'unknown' ? null : { place: links?.place ?? gamePlace(gameId), thread: info.key }, me: me?.id, last: last?.id,
     mine: messages.filter((m) => m.author.id === me?.id).length, ready: live.state === 'ready', olderKeys,
   });
+  const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
+  useWarmPicks(links?.place ?? gamePlace(gameId), Boolean(me));
   const post = info.kind === 'post';
   const backWords = backTo === 'Chat' ? 'Back to the whole chat' : `Back to the ${backTo.toLowerCase()}`;
   const href = !inApp && info.block && info.entry ? sharePath(gameId, info.block.page, info.block, info.entry) : null;
@@ -1433,7 +1524,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
         {onFold && <FoldButton onFold={onFold} className="ml-0! lg:hidden" />}
       </ChatHeader>
       <ul ref={list} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={WALL_LIST}
-        style={{ ...THREAD_WALL, boxShadow: `inset 4px 0 0 ${info.block ? 'var(--' + info.block.page.tint + ')' : 'var(--ink)'}` }}>
+        style={{ ...THREAD_WALL, ...HOLD_VARS, boxShadow: `inset 4px 0 0 ${info.block ? 'var(--' + info.block.page.tint + ')' : 'var(--ink)'}` }}>
         {timeline.length === 0 && post && (
           <li className="m-auto py-8 text-sm text-muted">{live.state === 'loading' ? 'Opening the chat…' : live.state === 'offline' ? "Couldn't reach the village. Refresh to try again." : 'This chat is no longer here.'}</li>
         )}
@@ -1454,7 +1545,8 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
               {divider}
               {x.m.kind === 'system'
                 ? <SystemNote m={x.m} info={info} me={me} live={live} />
-                : <Message m={x.m} me={me} live={live} small onReply={setReplyTo} grouped={grouped} />}
+                : <Message m={x.m} me={me} live={live} small onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id}
+                    onRemoved={post && info.key === postThread(x.m.id) ? onBack : undefined} />}
             </Fragment>
           ) : (
           <Fragment key={`d${x.d.id}`}>

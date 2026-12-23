@@ -250,6 +250,13 @@ Since 2026-11-12:
   topics, 3 marks from the backfill, the four triggers and ten functions there, signed-out visitors can't follow,
   players can't write marks). If 20261124000000_inbox_news.sql is ever run, mentions would also reach the bell: drop
   its mention part first.
+- **Editing and removing your own messages** (Build 30, 2026-12-22; docs/chat.md, "Step 7"): 20261224000000_own_messages.sql
+  adds `chat_messages.edited_at` (stamped by the database only), `chat_message_edits` (the words before each change; read by
+  the place's moderators, written by a trigger, no client writes or deletes) and two functions for signed-in players,
+  `edit_message` and `remove_message` (author only, words only, 60 of each an hour in `write_log`; not a voted poll's question;
+  not a post others replied to). No policy on `chat_messages` changes. Tests: `supabase/tests/own-messages-check.mjs` (as anon,
+  a stranger and a new game's starter; runs twice). Reviewed by the hub checklist in the same chat. **Run by Matt 2026-12-23** (checked live: the whole readout
+  true, the policies on `chat_messages` as before).
 - **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
   20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
   20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.

@@ -285,6 +285,29 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .ch { transform: none; transition: none; }
 }
 
+/* A chat message under a finger (Build 30, src/components/chat/): a hold opens its menu, so on a touch screen the phone's
+   own word picking and link and picture menus stay out of the way (the menu has Copy text). While it's held a wash fills
+   it, as the Home button's ring does; held, a picture of it lifts off the dimmed page. The hint slides one message aside
+   to show the reactions behind it. */
+@media (hover: none) {
+  .msg { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .msg :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+}
+.msg[data-pressing] { background-color: color-mix(in srgb, var(--ink) 7%, transparent); }
+.msg-peek { position: absolute; right: 0.75rem; top: 50%; display: flex; gap: 0.375rem; transform: translateY(-50%); opacity: 0; }
+/* Cut off at its edges, but never squeezed: the list is a column that would shrink a row that hides its overflow. */
+.msg[data-peek] { overflow: clip; flex-shrink: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .msg[data-pressing] { transition: background-color var(--hm-hold-fill) linear; }
+  .msg[data-peek] > :not(.msg-peek, [data-message-tools]) { animation: msg-nudge var(--hm-hint) var(--hm-ease); }
+  .msg[data-peek] > .msg-peek { animation: msg-peek var(--hm-hint) var(--hm-ease); }
+  .msg-lift { animation: msg-lift var(--hm-menu) var(--hm-ease) both; }
+  .msg-lift { transform: scale(1.015); }
+  @keyframes msg-nudge { 0%, 100% { transform: none; } 28%, 62% { transform: translateX(-6rem); } }
+  @keyframes msg-peek { 0%, 100% { opacity: 0; transform: translate(1rem, -50%); } 28%, 62% { opacity: 1; transform: translateY(-50%); } }
+  @keyframes msg-lift { from { transform: translateY(var(--from)); box-shadow: none; } to { transform: scale(1.015); } }
+}
+
 /* The Workbench: how the Workshop's editors look, so they never pass for the app. A faint dot
    grid behind the form, white boxes edged in ink, and a yellow ring on the one being typed in.
    Previews keep the app's own look (a Page tint behind white cards). Unlayered, so it wins
