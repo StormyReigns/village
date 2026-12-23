@@ -4,7 +4,8 @@
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts` · **Data:**
-`src/lib/chat-data.ts` · No SQL of its own.
+`src/lib/chat-data.ts` · SQL: `20261223000000_forum_pictures.sql`, checked by
+`supabase/tests/forum-pictures-check.mjs`.
 
 ## What it is
 
@@ -37,14 +38,15 @@ page's footer, and the path on top of every chat.
 - **Rising** (`risingScore`): (1 + 2 per reply + 1 per reaction) ÷ (1 + quiet hours ÷ 12), over the last 14 days, listed
   games only, five shown.
 - **Your games**: opened on this device lately, or built for; someone new sees every game.
+- **Pictures** work the same everywhere (posts, replies, poll choices). A game's go in its own folder of `chat-images`;
+  the site forum's in `_site/`, Village talk's in `_talk/` (`pictureFolder`, 20261223000000_forum_pictures.sql, run
+  2026-12-22). There, you and the Village moderators can delete.
 - **Empty topic**: one friendly line and "Start one".
 - **Taps**: a new post is 2 (New post, Post) plus typing the title; the topic is already picked. A vote on a waiting
   update from the forum is 1.
 
 ## Not yet
 
-- **Pictures outside a game.** The storage rules file every chat picture under a game, so the site forum and Village
-  talk have no picture button. Needs a database change.
 - Follow buttons, unread marks and the header's count (the data is there: Build 25).
 - Editing a post, moving it to another topic, pinning.
 - The list reads the newest 200 posts and 1000 messages of a forum; past that it needs a count from the database.

@@ -46,6 +46,10 @@ export const WORKSHOP_TOPIC = 'workshop';
 
 export const forumPath = (p: Place) => (p.scope === 'game' ? `/g/${p.game}/forum` : p.scope === 'site' ? '/forum' : '/talk');
 /** A forum (on a topic), a chat in it, or one message in that chat. */
+/** The chat-images folder a place's pictures go in. Outside a game it starts with "_", which no game's id can
+ *  (20261223000000_forum_pictures.sql allows just these two). */
+export const pictureFolder = (p: Place) => (p.scope === 'game' ? p.game : `_${p.scope}`);
+
 export function forumHref(p: Place, at: { topic?: string | null; chat?: string | null; msg?: number | null } = {}): string {
   const q = [
     at.topic && at.topic !== 'all' && `topic=${encodeURIComponent(at.topic)}`,

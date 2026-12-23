@@ -138,11 +138,12 @@ export interface DraftChoice { label: string; file?: File; preview?: string }
  * The poll part of the message box: 2 to 4 choices, each with an optional picture, and how long it
  * runs. The question is whatever is typed in the box above.
  */
-export function PollForm({ choices, onChoices, hours, onHours, onRemove, pictures = true }: {
+export function PollForm({ choices, onChoices, hours, onHours, onRemove, hint = 'type the question above' }: {
   choices: DraftChoice[]; onChoices: (c: DraftChoice[]) => void;
   hours: number; onHours: (h: number) => void; onRemove: () => void;
-  /** Whether a choice can have a picture (not outside a game yet). */
-  pictures?: boolean;
+  /** Where the question goes. */
+  hint?: string;
+
 }) {
   const picker = useRef<HTMLInputElement>(null);
   const forChoice = useRef(0);
@@ -181,7 +182,7 @@ export function PollForm({ choices, onChoices, hours, onHours, onRemove, picture
           set(i, { file, preview: URL.createObjectURL(file) });
         }} />
       <p className="flex items-center gap-1.5 text-xs font-bold text-muted">
-        <ChartBarBig size={14} className="shrink-0" aria-hidden="true" /> <span className="min-w-0 truncate">Poll · type the question above</span>
+        <ChartBarBig size={14} className="shrink-0" aria-hidden="true" /> <span className="min-w-0 truncate">Poll · {hint}</span>
         <button type="button" onClick={onRemove} className="ml-auto shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 font-bold text-muted hover:bg-card-2 hover:text-ink">Remove poll</button>
       </p>
       <ol className="grid gap-1.5">
@@ -196,7 +197,7 @@ export function PollForm({ choices, onChoices, hours, onHours, onRemove, picture
                   <X size={10} aria-hidden="true" />
                 </button>
               </span>
-            ) : pictures && (
+            ) : (
               <Tip bare text="Add a picture"><button type="button" onClick={() => { forChoice.current = i; picker.current?.click(); }} aria-label={`Add a picture to choice ${i + 1}`} className="grid size-8 shrink-0 place-items-center rounded-md text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
                 <ImagePlus size={15} aria-hidden="true" />
               </button></Tip>

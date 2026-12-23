@@ -13,7 +13,7 @@ import { ScrollRow } from '@/components/ScrollRow';
 import { useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 import { isPostThread, placeOf, SITE, TALK } from '@/lib/chat-data';
-import { crumbs, emptyLine, forumHref, forumPath, rising } from '@/lib/forum';
+import { pictureFolder, crumbs, emptyLine, forumHref, forumPath, rising } from '@/lib/forum';
 import { messagePath } from '@/lib/links';
 import { ChatLinks, useThreads } from '@/app/g/[game]/workshop/chat/Chat';
 import { ChatPath } from './ChatPath';
@@ -63,7 +63,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
       </header>
       {lost && <p role="status" className="rounded-2xl bg-card-2 px-4 py-2 text-sm ring-1 ring-line">That message is no longer here.</p>}
       {writing && (
-        <ChatLinks.Provider value={{ gameId: '', threads, routes: NONE, open: () => {}, pictures: false }}>
+        <ChatLinks.Provider value={{ gameId: '', threads, routes: NONE, open: () => {}, folder: pictureFolder(place) }}>
           <NewPost key={on} place={place} topics={topics} start={on === 'all' ? topics[0].key : on} onClose={() => setWriting(false)}
             onPosted={(thread) => { setWriting(false); reload(); router.push(forumHref(place, { chat: thread })); }} />
         </ChatLinks.Provider>

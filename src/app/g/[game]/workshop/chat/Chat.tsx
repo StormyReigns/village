@@ -180,8 +180,8 @@ export interface ChatLinksValue {
   gameId: string; threads: Threads; open: (key: ThreadKey) => void; routes: RouteOption[]; me?: string | null; jump?: (id: number) => void;
   /** The address of one message, where it isn't the Workshop's (a forum post's). */
   link?: (id: number) => string;
-  /** False where pictures can't be shared yet: outside a game (the storage rules file each one under a game). */
-  pictures?: boolean;
+  /** The chat-images folder pictures go in, where it isn't the game's (pictureFolder in src/lib/forum.ts). */
+  folder?: string;
 }
 export const ChatLinks = createContext<ChatLinksValue | null>(null);
 /** A message's whole address, to copy. */
@@ -421,7 +421,7 @@ function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
       {viewing !== null && shown.length > 0 && (
         <Lightbox start={Math.max(0, viewing)} by={by} when={clock(m.createdAt)} onClose={() => setViewing(null)}
           messageLink={links ? linkTo(links, m.id) : location.href}
-          pictures={shown.map((a, i) => ({ url: imageUrl(a.path), name: `village-${links?.gameId ?? 'chat'}-${m.id}-${i + 1}.${a.path.split('.').pop()}` }))} />
+          pictures={shown.map((a, i) => ({ url: imageUrl(a.path), name: `village-${links?.gameId || 'chat'}-${m.id}-${i + 1}.${a.path.split('.').pop()}` }))} />
       )}
     </div>
   );
@@ -904,9 +904,8 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
     requestAnimationFrame(() => { field.current?.focus(); field.current?.setSelectionRange(next.caret, next.caret); });
   };
 
-  const canPicture = links?.pictures !== false;
   const addPictures = (list: FileList | File[]) => {
-    if (!canPicture) { setError("Pictures can't be shared here yet. A link to one works."); return; }
+
     const images = [...list].filter((f) => f.type.startsWith('image/'));
     if (!images.length) return;
     setError(pictures.length + images.length > 4 ? 'Four pictures at most on one message.' : '');
@@ -922,13 +921,14 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
     const body = encodeRefs(text.trim(), picked);
     if (busy || !me || !links) return;
     if (pollChoices) {
-      const problem = pollProblem(text, pollChoices);
+      // A post's title is its poll's question (the button waits for one), so its words stay optional.
+      const problem = pollProblem(post ? 'title' : text, pollChoices);
       if (problem) { setError(problem); return; }
     } else if (post ? !post.ready : !body && !pictures.length) return;
     setBusy(true);
     const attachments: Attachment[] = [];
     for (const p of pollChoices ? [] : pictures) {
-      const up = await uploadChatImage(links.gameId, me.id, p.file);
+      const up = await uploadChatImage(links.folder ?? links.gameId, me.id, p.file);
       if (typeof up === 'string') { setBusy(false); setError(up); return; }
       attachments.push(up);
     }
@@ -938,7 +938,7 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
       const options: PollOption[] = [];
       for (const c of pollChoices.filter((x) => x.label.trim())) {
         if (!c.file) { options.push({ label: c.label }); continue; }
-        const up = await uploadChatImage(links.gameId, me.id, c.file);
+        const up = await uploadChatImage(links.folder ?? links.gameId, me.id, c.file);
         if (typeof up === 'string') { setBusy(false); setError(up); return; }
         options.push({ label: c.label, image: up });
       }
@@ -1045,19 +1045,19 @@ export function Composer({ me, placeholder, onSend, id, compact = false, replyTo
             else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setHidden(true); }
           }}
           role="combobox" aria-expanded={picking} aria-controls={listId} aria-autocomplete="list"
-          className={'max-h-40 min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices ? 'Ask your question' : placeholder} aria-label={pollChoices ? 'The poll question' : placeholder} />
-        {pollChoices && !compact && <PollForm choices={pollChoices} onChoices={setPollChoices} hours={hours} onHours={setHours} onRemove={endPoll} pictures={canPicture} />}
+          className={'max-h-40 min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices && !post ? 'Ask your question' : placeholder} aria-label={pollChoices && !post ? 'The poll question' : placeholder} />
+        {pollChoices && !compact && <PollForm choices={pollChoices} onChoices={setPollChoices} hours={hours} onHours={setHours} onRemove={endPoll} hint={post ? 'the title is the question' : undefined} />}
         <div className={compact ? 'contents' : 'flex items-center gap-0.5 px-1 pb-1'}>
         {!compact && (
           <>
             <input ref={files} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple className="hidden"
               onChange={(e) => { if (e.target.files) addPictures(e.target.files); e.target.value = ''; }} />
-            {canPicture && <Tip text="Add a picture (or paste one)" className="shrink-0">
+            <Tip text="Add a picture (or paste one)" className="shrink-0">
               <button type="button" onClick={() => files.current?.click()} disabled={pictures.length >= 4 || Boolean(pollChoices)}
                 className={'grid place-items-center rounded-lg text-muted hover:bg-card-2 hover:text-ink disabled:opacity-40 ' + size}>
                 <ImagePlus size={16} aria-hidden="true" /><span className="sr-only">Add a picture</span>
               </button>
-            </Tip>}
+            </Tip>
             <Tip text={pollChoices ? 'Remove the poll' : 'Make a poll: ask, and let people pick'} className="shrink-0">
               <button type="button" onClick={pollChoices ? endPoll : startPoll} aria-pressed={Boolean(pollChoices)} disabled={pictures.length > 0}
                 className={'grid place-items-center rounded-lg disabled:opacity-40 ' + size + ' ' + (pollChoices ? 'bg-ink text-paper' : 'text-muted hover:bg-card-2 hover:text-ink')}>

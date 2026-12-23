@@ -219,7 +219,6 @@ test('Village talk: its chips, a post there, and a link to one message', async (
   await page.getByRole('button', { name: 'Start one' }).click();
   const box = page.getByRole('region', { name: 'New post' });
   await expect(box.getByRole('radio', { name: 'Blocks' })).toBeChecked();
-  await expect(box.getByRole('button', { name: 'Add a picture' })).toHaveCount(0);
   await box.getByLabel('Title').fill('Ties in tier lists?');
   await box.getByRole('button', { name: 'Post', exact: true }).click();
   await expect(path(page).getByRole('link')).toHaveText(['Village', 'Village talk', 'Blocks', 'Ties in tier lists?']);
@@ -231,6 +230,47 @@ test('Village talk: its chips, a post there, and a link to one message', async (
   await page.goto('/forum?msg=800006');
   await expect(page).toHaveURL(/\/talk\?chat=post:800006&msg=800006/);
   await expect(page.getByRole('region', { name: 'Thread: The map jumps when I zoom' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('pictures outside a game: on a site post, and on a Village talk poll, each in its own folder', async ({ page }) => {
+  const errors = watch(page), w = await world(), sent: string[] = [], pic = 'src/app/icon.png';
+  await fakeSignIn(page, 30);
+  await stand(page, w);
+  await page.route(`${supabaseUrl()}/storage/v1/object/**`, (r) => {
+    const at = new URL(r.request().url()).pathname.split('/storage/v1/object/')[1];
+    if (r.request().method() !== 'POST') return r.fulfill({ path: pic });
+    sent.push(at);
+    return json(r, { Id: 'x', Key: at });
+  });
+  const box = page.getByRole('region', { name: 'New post' });
+  await page.goto('/forum');
+  await page.getByRole('button', { name: 'New post' }).click();
+  await box.getByLabel('Title').fill('Look at my shelf');
+  let pick = page.waitForEvent('filechooser');
+  await box.getByRole('button', { name: 'Add a picture' }).click();
+  await (await pick).setFiles(pic);
+  await box.getByRole('button', { name: 'Post', exact: true }).click();
+  const room = page.getByRole('region', { name: 'Thread: Look at my shelf' });
+  await expect(room.locator('img[src*="/chat-images/_site/"]')).toBeVisible();
+  expect(sent[0]).toMatch(new RegExp(`^chat-images/_site/${ME}/[^/]+$`));
+  expect(w.rows.at(-1)).toMatchObject({ scope: 'site', attachments: [{ path: sent[0].replace('chat-images/', '') }] });
+  await fitsScreen(page);
+  await shoot(page, 'forum-picture');
+
+  await page.goto('/talk');
+  await page.getByRole('button', { name: 'New post' }).click();
+  await box.getByLabel('Title').fill('Which icon?');
+  await box.getByRole('button', { name: /poll/i }).click();
+  await box.getByLabel('Choice 1', { exact: true }).fill('This one');
+  await box.getByLabel('Choice 2', { exact: true }).fill('The old one');
+  pick = page.waitForEvent('filechooser');
+  await box.getByRole('button', { name: 'Add a picture to choice 1' }).click();
+  await (await pick).setFiles(pic);
+  await box.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(page).toHaveURL(/\/talk\?chat=post:/);
+  expect(sent[1]).toMatch(new RegExp(`^chat-images/_talk/${ME}/[^/]+$`));
+  expect(w.rows.at(-1)).toMatchObject({ scope: 'talk', poll: { options: [{ label: 'This one', image: { path: sent[1].replace('chat-images/', '') } }, { label: 'The old one' }] } });
   expect(errors).toEqual([]);
 });
 

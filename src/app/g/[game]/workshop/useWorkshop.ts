@@ -290,8 +290,9 @@ export async function uploadPicture(bucket: 'chat-images' | 'guide-pictures' | '
   return { path, w: p.w, h: p.h };
 }
 
-/** Puts a picture in the chat-images bucket, under game/you/, ready to send. Returns it, or an error in plain words. */
-export const uploadChatImage = (gameId: string, meId: string, file: File) => uploadPicture('chat-images', gameId, meId, file);
+/** Puts a picture in the chat-images bucket, under folder/you/ (a game's id, or pictureFolder in src/lib/forum.ts),
+ *  ready to send. Returns it, or an error in plain words. */
+export const uploadChatImage = (folder: string, meId: string, file: File) => uploadPicture('chat-images', folder, meId, file);
 
 /**
  * `want` is a Draft a link asked to open (?draft=…). If it's older than the newest 200 Drafts,

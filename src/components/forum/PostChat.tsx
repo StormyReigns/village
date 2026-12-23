@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useVillager } from '@/components/useVillager';
 import type { Place } from '@/lib/chat-data';
-import { crumbs, forumHref, splitPost } from '@/lib/forum';
+import { pictureFolder, crumbs, forumHref, splitPost } from '@/lib/forum';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, ThreadPanel, useThreads, type Placed, type ThreadInfo } from '@/app/g/[game]/workshop/chat/Chat';
 import { showInList } from '@/app/g/[game]/workshop/chat/bits';
@@ -49,7 +49,7 @@ export function PostChat({ place, gameName, thread, topic, msg, blocks = NONE, r
   useShowMessage(msg, live.state === 'ready');
   return (
     <ChatLinks.Provider value={{
-      gameId, threads, routes, me: me?.id ?? null, link, pictures: place.scope === 'game',
+      gameId, threads, routes, me: me?.id ?? null, link, folder: pictureFolder(place),
       open: (key) => router.push(forumHref(place, { chat: key })), jump: (id) => showInList(document.getElementById(`msg-${id}`)),
     }}>
       <ChatRoom inGame={place.scope === 'game'}>

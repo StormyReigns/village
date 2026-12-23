@@ -2,8 +2,13 @@
 // The forums' rules (docs/forums.md): titles, addresses, the path, Rising, and which Workshop chats show under All.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crumbs, emptyLine, forumHref, joinPost, rising, risingScore, showsInAll, splitPost, TITLE_MAX, workshopChats, workshopInAll } from './forum.ts';
+import { crumbs, emptyLine, forumHref, joinPost, pictureFolder, rising, risingScore, showsInAll, splitPost, TITLE_MAX, workshopChats, workshopInAll } from './forum.ts';
 import { gamePlace, SITE, TALK } from './chat-data.ts';
+
+test('pictures outside a game go in a folder no game can be named', () => {
+  assert.equal(pictureFolder(gamePlace('fw')), 'fw');
+  assert.deepEqual([pictureFolder(SITE), pictureFolder(TALK)], ['_site', '_talk']);
+});
 
 test('a title is the first line, and comes back the same', () => {
   const body = joinPost('  Best Kokiri\nSword route ', ' From the hole.\n\nThen left. ');
