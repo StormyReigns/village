@@ -31,7 +31,12 @@ import { ago, carriesOn, clock, dayLabel, fullTime, timeOf, ReportForm, sameDay,
 import { MenuItem, Popover } from './Popover';
 import { Lightbox } from './Lightbox';
 import { PollCard, PollForm, type DraftChoice } from './Poll';
-import { splitPost } from '@/lib/forum';
+import { ChatHeader } from '@/components/forum/ChatHeader';
+import { useTrail } from '@/components/forum/useChatStop';
+import { chatId } from '@/lib/chat-trail';
+import { forget, recall, recallWords, remember } from '@/lib/unsent-chat';
+import { useHistorySheet } from '@/components/useHistorySheet';
+import { MAIN_CHAT, splitPost } from '@/lib/forum';
 import { postThread } from '@/lib/chat-data';
 import { DEFAULT_HOURS, pollProblem, pollToSend, type PollOption } from '@/lib/polls';
 
@@ -385,6 +390,8 @@ function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
   // Tapping one opens the viewer over the page, at that picture.
   const [viewing, setViewing] = useState<number | null>(null);
   const links = useContext(ChatLinks);
+  // Back closes the picture before it leaves the chat.
+  const step = useHistorySheet(viewing !== null, useCallback(() => setViewing(null), []));
   if (!list.length) return null;
   const by = m.author.name;
   const shown = list.filter((a) => !gone.includes(a.path));
@@ -394,7 +401,7 @@ function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
       {list.map((a) => gone.includes(a.path) ? (
         <p key={a.path} className="rounded-xl bg-card-2 px-3 py-2 text-xs text-muted ring-1 ring-line">Picture removed</p>
       ) : (
-        <button key={a.path} type="button" onClick={() => setViewing(shown.indexOf(a))} aria-label={`Open the picture shared by ${by}`}
+        <button key={a.path} type="button" onClick={() => { setViewing(shown.indexOf(a)); step.push(); }} aria-label={`Open the picture shared by ${by}`}
           className="block cursor-zoom-in overflow-hidden rounded-xl bg-card-2 ring-1 ring-line hover:ring-ink">
           {/* eslint-disable-next-line @next/next/no-img-element -- a villager's picture from our own storage, any size */}
           <img src={imageUrl(a.path)} alt={`Picture shared by ${by}`} loading="lazy"
@@ -404,7 +411,7 @@ function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
         </button>
       ))}
       {viewing !== null && shown.length > 0 && (
-        <Lightbox start={Math.max(0, viewing)} by={by} when={clock(m.createdAt)} onClose={() => setViewing(null)}
+        <Lightbox start={Math.max(0, viewing)} by={by} when={clock(m.createdAt)} onClose={step.close}
           messageLink={links ? linkTo(links, m.id) : location.href}
           pictures={shown.map((a, i) => ({ url: imageUrl(a.path), name: `village-${links?.gameId || 'chat'}-${m.id}-${i + 1}.${a.path.split('.').pop()}` }))} />
       )}
@@ -810,6 +817,9 @@ function LinkedCard({ body }: { body: string }) {
   );
 }
 
+/** What a message box keeps beside its words while the page lives (src/lib/unsent-chat.ts). */
+interface KeptBox { pictures: { file: File; preview: string }[]; poll: DraftChoice[] | null; hours: number }
+
 /** What a message carries besides its words. */
 export interface Extra { attachments: Attachment[]; replyTo: number | null; poll?: { options: PollOption[]; ends_at: string } | null }
 
@@ -827,7 +837,7 @@ const gist = (m: ChatMessage, links: { threads: Threads } | null) => {
  * finds Eshmel) and "@" lists people (@an finds Ana); picking writes #Eshmel or @Ana, and
  * sending turns them into links. Pictures can also be pasted in.
  */
-export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post }: {
+export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post, keep }: {
   me: Villager | null | undefined; placeholder: string; onSend: (body: string, spoiler: boolean, extra: Extra) => Promise<string | null>;
   /** What the box is called, where there's more than one on the page. */
   label?: string;
@@ -843,22 +853,43 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   /** The message being answered, quoted above the box until it's sent or cancelled. */
   replyTo?: ChatMessage | null;
   onCancelReply?: () => void;
+  /** Keeps what's typed under this name (and finds it under the older ones after it), so leaving the chat and coming back
+   *  loses nothing (src/lib/unsent-chat.ts). */
+  keep?: string[];
 }) {
-  const [text, setText] = useState('');
+  const [kept] = useState(() => recall<KeptBox>(keep ?? []));
+  const [text, setText] = useState(kept?.text ?? '');
   const field = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
-  const [spoiler, setSpoiler] = useState(false);
+  const [spoiler, setSpoiler] = useState(kept?.spoiler ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const links = useContext(ChatLinks);
   const [caret, setCaret] = useState(0);
-  const [picked, setPicked] = useState<{ label: string; mark: '#' | '@'; token: string }[]>([]);
+  const [picked, setPicked] = useState<{ label: string; mark: '#' | '@'; token: string }[]>(kept?.picked ?? []);
   const [sel, setSel] = useState(0);
   const [hidden, setHidden] = useState(false);
-  const [pictures, setPictures] = useState<{ file: File; preview: string }[]>([]);
+  const [pictures, setPictures] = useState<KeptBox['pictures']>(kept?.rest?.pictures ?? []);
   // A poll being written: its choices and how long it runs. The question is the box's words.
-  const [pollChoices, setPollChoices] = useState<DraftChoice[] | null>(null);
-  const [hours, setHours] = useState<number>(DEFAULT_HOURS);
+  const [pollChoices, setPollChoices] = useState<DraftChoice[] | null>(kept?.rest?.poll ?? null);
+  const [hours, setHours] = useState<number>(kept?.rest?.hours ?? DEFAULT_HOURS);
+  const keepAs = keep?.join('\n');
+  // Kept as it's typed. After a refresh only the words are left, read once the page has started.
+  const started = useRef(Boolean(kept));
+  useEffect(() => {
+    if (keepAs === undefined) return;
+    const keys = keepAs.split('\n');
+    if (!started.current) {
+      started.current = true;
+      const words = text ? null : recallWords(keys);
+      if (words) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- reading this tab's storage after hydration
+        setText(words.text); setPicked(words.picked); setSpoiler(words.spoiler);
+        return;
+      }
+    }
+    remember(keys, { text, picked, spoiler, rest: { pictures, poll: pollChoices, hours } satisfies KeptBox }, !text && !pictures.length && !pollChoices);
+  }, [keepAs, text, picked, spoiler, pictures, pollChoices, hours]);
 
   const listId = useId();
   const typed = links ? typedMark(text, caret) : null;
@@ -940,6 +971,8 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
     setBusy(false);
     setError(err ?? '');
     if (!err) {
+      // Sent, even if the player has moved on to another chat meanwhile.
+      if (keep) forget(keep);
       setText(''); setSpoiler(false); setPicked([]); setCaret(0);
       pictures.forEach((p) => URL.revokeObjectURL(p.preview));
       setPictures([]);
@@ -1091,6 +1124,9 @@ export function sendToThread(live: ThreadData, info: ThreadInfo) {
   });
 }
 
+/** Where a chat's unsent words are kept: under its own name, or one it had before (a new entry's update). */
+export const keepNames = (gameId: string, info: ThreadInfo) => [...new Set([info.key, ...info.storedKeys])].map((k) => chatId(gameId, k));
+
 /** A thread in the stream: what it's about, its latest words, and a box to reply right there. */
 function ThreadCard({ info, messages, onOpen, as: Box = 'li' }: {
   info: ThreadInfo; messages: ChatMessage[]; onOpen: () => void;
@@ -1120,6 +1156,14 @@ function ThreadCard({ info, messages, onOpen, as: Box = 'li' }: {
       </button></Tip>
     </Box>
   );
+}
+
+/** The message being answered in a chat, kept while the page lives, like the words in its box. */
+const replying = new Map<string, ChatMessage>();
+function useReplyTo(chat: string) {
+  const [replyTo, set] = useState<ChatMessage | null>(() => replying.get(chat) ?? null);
+  const setReplyTo = useCallback((m: ChatMessage | null) => { if (m) replying.set(chat, m); else replying.delete(chat); set(m); }, [chat]);
+  return [replyTo, setReplyTo] as const;
 }
 
 /** Keeps the newest message in view, unless you've scrolled up to read. */
@@ -1180,13 +1224,15 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
 }) {
   // A week's "was updated in the app" notices are one line, by Market Day (the 2026-12-10 review).
   const items = useMemo(() => buildStream(messages, threads.byId, marketDayOf), [messages, threads.byId]);
-  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const links = useContext(ChatLinks);
+  const id = chatId(links?.gameId ?? '', MAIN_CHAT);
+  const [replyTo, setReplyTo] = useReplyTo(id);
   const last = messages.at(-1);
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
 
   return (
     <section aria-label="Chat" className={'relative flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-ink text-paper ring-1 ring-ink in-data-[phone-chat]:min-h-0 lg:min-h-0 ' + className}>
-      <div className="flex min-h-10 flex-wrap items-center gap-x-2 px-3 py-1">
+      <ChatHeader id={id} dark className="flex min-h-10 flex-wrap items-center gap-x-2 px-3 py-1">
         {path && <div className="basis-full pt-0.5">{path}</div>}
         {bar && <span className="mr-1 shrink-0">{bar}</span>}
         <h2 className="font-display text-base">Chat</h2>
@@ -1196,7 +1242,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
           </span>
         )}
         {onFold && <FoldButton onFold={onFold} />}
-      </div>
+      </ChatHeader>
       {live.state === 'loading' ? (
         <div className="grid flex-1 place-items-center bg-card py-10 text-sm text-muted">Opening the workshop doors…</div>
       ) : messages.length === 0 ? (
@@ -1206,7 +1252,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
           <p className="text-sm text-muted">Say what you&apos;ve found or what you&apos;re stuck on. Messages show up for everyone here right away.</p>
         </div></div>
       ) : (
-        <ul ref={list} onScroll={onScroll} aria-live="polite" className={WALL_LIST} style={PLAIN}>
+        <ul ref={list} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={WALL_LIST} style={PLAIN}>
           {items.map((x, i) => {
             const at = streamAt(x);
             const prev = items[i - 1];
@@ -1231,7 +1277,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
           )}
         </ul>
       )}
-      <Composer id="chat-input" me={me} placeholder={topic ? `Message about ${topic.label}` : 'Message everyone'}
+      <Composer id="chat-input" me={me} keep={[id]} placeholder={topic ? `Message about ${topic.label}` : 'Message everyone'}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)}
         onSend={(body, spoiler, extra) => live.send(body, { blockKey: topic?.key ?? null, spoiler, ...extra })} />
     </section>
@@ -1270,7 +1316,12 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
   className?: string;
 }) {
   const { loadThread } = live;
-  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const id = chatId(gameId, info.key);
+  const [replyTo, setReplyTo] = useReplyTo(id);
+  // With the previous chat's name in the header, the arrow back would say the same thing twice: it goes where the path
+  // already does, or (in the Workshop) just where the name does.
+  const { here, prev } = useTrail();
+  const named = here?.id === id && prev !== null && (backTo === 'Forum' || prev.id === chatId(gameId, MAIN_CHAT));
   const keys = info.storedKeys.join('|');
   const draftIds = info.drafts.map((d) => d.id).join(',');
   // The whole history, past the newest messages the Workshop loads.
@@ -1305,10 +1356,10 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
         onBack();
       }}>
       {/* Phones: "← Chat ›" and the fold on the first line, the thread's name on the next. */}
-      <div className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1">
+      <ChatHeader id={id} dark className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1">
         {bar && <span className="shrink-0">{bar}</span>}
         {/* A thread is a part of the main chat, so its heading says so: Chat › Eshmel. */}
-        {onBack && (
+        {onBack && !named && (
           <Tip text={backWords} className="shrink-0">
             <button onClick={onBack} aria-label={backWords}
               className="inline-flex h-8 items-center gap-0.5 rounded-full pl-1 pr-2 text-sm font-bold text-signal hover:bg-white/10">
@@ -1318,7 +1369,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
         )}
         {/* The path: its own first line on wide screens; on phones it shares the first line with the way back. */}
         {path && !post && <div className="min-w-0 flex-1 lg:order-first lg:basis-full lg:pt-0.5">{path}</div>}
-        {onBack && !post && <span aria-hidden="true" className="max-lg:hidden -mx-1 shrink-0 text-paper/50">›</span>}
+        {onBack && !named && !post && <span aria-hidden="true" className="max-lg:hidden -mx-1 shrink-0 text-paper/50">›</span>}
         {/* A post's title is the last part of its path and the top of its first message, so it isn't said again here. */}
         {post ? <><h2 className="sr-only">{info.title}</h2><div className="min-w-0 flex-1 py-1">{path}</div></> : <div className="flex min-w-0 flex-1 items-center gap-2 max-lg:order-last max-lg:basis-full">
           <ThreadIcon info={info} tiny />
@@ -1340,8 +1391,8 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
           )}
         </div>}
         {onFold && <FoldButton onFold={onFold} className="lg:hidden" />}
-      </div>
-      <ul ref={list} onScroll={onScroll} aria-live="polite" className={WALL_LIST}
+      </ChatHeader>
+      <ul ref={list} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={WALL_LIST}
         style={{ ...THREAD_WALL, boxShadow: `inset 4px 0 0 ${info.block ? 'var(--' + info.block.page.tint + ')' : 'var(--ink)'}` }}>
         {timeline.length === 0 && post && (
           <li className="m-auto py-8 text-sm text-muted">{live.state === 'loading' ? 'Opening the chat…' : live.state === 'offline' ? "Couldn't reach the village. Refresh to try again." : 'This chat is no longer here.'}</li>
@@ -1391,7 +1442,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
         </div>
       )}
       {askSignIn && <SignInSheet next={signInNext ?? (typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search)} forWhat="join the talk" onClose={() => setAskSignIn(false)} />}
-      <Composer me={me} placeholder={post ? 'Reply' : `Message about ${info.title}`} onSend={send} signInNext={signInNext}
+      <Composer me={me} placeholder={post ? 'Reply' : `Message about ${info.title}`} onSend={send} signInNext={signInNext} keep={keepNames(gameId, info)}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />
     </section>
   );

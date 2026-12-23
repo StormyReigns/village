@@ -2,7 +2,7 @@
 
 import { useGameSymbols } from '@/components/GameSymbol';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   Shapes, ArrowDown, Wrench, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, EyeOff, FileText, Flag, Hammer, MapPin, MessageCircle, PanelLeftOpen, PenLine, Plus, ClipboardPaste,
   RotateCcw, Search, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, X, BookOpenText,
@@ -33,6 +33,8 @@ import {
 } from './useWorkshop';
 import { ChatLinks, MessageText, Stream, ThreadPanel, useThreads, type Placed } from './chat/Chat';
 import { DraftVotes } from './DraftVotes';
+import { useChatStop } from '@/components/forum/useChatStop';
+import { chatId, freshState, wasReturnedTo } from '@/lib/chat-trail';
 import { ChatPath } from '@/components/forum/ChatPath';
 import { crumbs, forumHref, MAIN_CHAT } from '@/lib/forum';
 import { gamePlace, isPostThread } from '@/lib/chat-data';
@@ -233,7 +235,7 @@ export function Workshop({ game, pages, routes }: {
     if (!tabP) return;
     const url = new URL(window.location.href);
     url.searchParams.delete('tab');
-    window.history.replaceState({}, '', url); // a fresh state, so Next notices the change
+    window.history.replaceState(freshState(), '', url); // a fresh state, so Next notices the change
   }, [tabP]);
   // ?page= is followed on its own: the Workshop also writes it (below), and that mustn't
   // reopen whatever a link once opened.
@@ -251,7 +253,7 @@ export function Workshop({ game, pages, routes }: {
     if (url.searchParams.get('page') === want) return;
     if (want) url.searchParams.set('page', want);
     else url.searchParams.delete('page');
-    window.history.replaceState({}, '', url); // a fresh state, so Next notices the change
+    window.history.replaceState(freshState(), '', url); // a fresh state, so Next notices the change
   }, [chip, pages]);
   // The open folder stays in view: on a phone the strip slides along to it (only the strip,
   // never the page).
@@ -296,7 +298,7 @@ export function Workshop({ game, pages, routes }: {
     setPasting(null);
     // Drop ?paste= so a refresh doesn't reopen it.
     const url = new URL(window.location.href);
-    if (url.searchParams.has('paste')) { url.searchParams.delete('paste'); window.history.replaceState({}, '', url); }
+    if (url.searchParams.has('paste')) { url.searchParams.delete('paste'); window.history.replaceState(freshState(), '', url); }
   };
 
   const closeForm = () => {
@@ -310,7 +312,7 @@ export function Workshop({ game, pages, routes }: {
     url.searchParams.delete('theory');
     url.searchParams.delete('add');
     url.searchParams.delete('resume');
-    window.history.replaceState({}, '', url); // a fresh state, so Next notices the change
+    window.history.replaceState(freshState(), '', url); // a fresh state, so Next notices the change
   };
 
   const drafts = live.drafts;
@@ -452,35 +454,57 @@ export function Workshop({ game, pages, routes }: {
     else if (threadFromEdit) { setThread(null); setThreadFromEdit(false); }
   }
   /** Opens a thread. Over an editor on a phone, it stays in the chat that's over the edit. */
-  const openThread = (key: ThreadKey, overEdit = false) => {
-    setThread(threads.resolve(key));
+  const openThread = (key: ThreadKey, overEdit = false, how: 'pushState' | 'replaceState' = 'pushState') => {
+    const to = threads.resolve(key);
+    if (to !== thread) window.history[how]({ villageThread: to }, '');
+    setThread(to);
     setThreadFromEdit(false);
     setDetail(null);
     setChatFolded(false);
     if (!overEdit) setPhoneTab('chat');
   };
+  /** Back to the main chat by its own button: a step of its own, like any jump between chats. */
+  const closeThread = () => {
+    if (thread && !threadFromEdit) window.history.pushState({}, '');
+    setThread(null);
+    setThreadFromEdit(false);
+  };
+  // The thread open beside the chat is a step in the history (Build 28), so Back returns to the chat it was opened from,
+  // and an open editor stays as it is. An editor's own thread comes and goes with the editor.
+  const followStep = useEffectEvent(() => {
+    const at = (window.history.state as { villageThread?: ThreadKey } | null)?.villageThread;
+    if (at) { setThread(at); setThreadFromEdit(false); setPhoneTab('chat'); } else if (!threadFromEdit) setThread(null);
+  });
+  useEffect(() => {
+    const follow = () => followStep();
+    follow();
+    window.addEventListener('popstate', follow);
+    return () => window.removeEventListener('popstate', follow);
+  }, []);
   const threadInfo = thread ? threads.info(thread) : null;
+  useChatStop(chatId(game.id, threadInfo?.key ?? MAIN_CHAT), !threadInfo ? 'Workshop' : threadInfo.kind === 'unknown' ? null : threadInfo.kind === 'setup' && threadInfo.block ? threadInfo.block.title : threadInfo.title);
   const threadMessages = thread ? threads.inThread(thread) : [];
 
   /**
    * Shows one message: opens the chat (and its thread, if it's in one), scrolls to it and
    * flashes it. Fetches it first if it's older than the newest 300.
    */
-  const jump = async (id: number) => {
+  const jump = async (id: number, how: 'pushState' | 'replaceState' = 'pushState') => {
     const m = live.messages.find((x) => x.id === id) ?? await live.loadMessage(id);
     if (!m) { setJumpNote('That message is no longer here.'); setTimeout(() => setJumpNote(''), 4000); return; }
     // A link to a forum post's message: it's in the game's forum.
     if (isPostThread(m.threadKey)) { router.replace(forumHref(gamePlace(game.id), { chat: m.threadKey, msg: m.id })); return; }
     const key = threadOf(m, threads.byId);
-    if (key) openThread(key);
-    else { setThread(null); setDetail(null); setChatFolded(false); setPhoneTab('chat'); }
+    if (key) openThread(key, false, how);
+    else { closeThread(); setDetail(null); setChatFolded(false); setPhoneTab('chat'); }
     setTimeout(() => showInList(document.getElementById(`msg-${id}`)), 400);
   };
   useEffect(() => {
     if (!pendingMsg || live.state !== 'ready') return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- following a link once the chat has loaded
     setPendingMsg(null);
-    jump(pendingMsg);
+    // Part of opening the page, not a step of its own; and coming back, the chat opens where it was left.
+    if (!wasReturnedTo()) jump(pendingMsg, 'replaceState');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- jump reads the latest chat
   }, [pendingMsg, live.state]);
   // Mentions of you since you last had the chat open (on this device): a small "@" badge on the
@@ -511,7 +535,7 @@ export function Workshop({ game, pages, routes }: {
   const foldChat = () => (wideNow() ? setChatFolded(true) : setPhoneTab('work'));
   const unfoldChat = () => (wideNow() ? setChatFolded(false) : setPhoneTab('chat'));
   const threadPanel = (extra: { onBack?: () => void; onFold?: () => void; bar?: React.ReactNode; className?: string }) => threadInfo && (
-    <ThreadPanel info={threadInfo} messages={threadMessages} me={me} live={live} gameId={game.id} onDraft={setDetail} path={pathTo(threadInfo.key, threadInfo.title)}
+    <ThreadPanel key={threadInfo.key} info={threadInfo} messages={threadMessages} me={me} live={live} gameId={game.id} onDraft={setDetail} path={pathTo(threadInfo.key, threadInfo.title)}
       onEdit={threadInfo.key === editThread || !threadInfo.block ? undefined
         : threadInfo.kind === 'setup' ? () => setSetup(threadInfo.block!.id)
         : threadInfo.kind === 'entry' && threadInfo.entry ? () => setForm({ blockId: threadInfo.block!.id, entryId: threadInfo.entry!.id })
@@ -629,7 +653,7 @@ export function Workshop({ game, pages, routes }: {
         </div>
         {threadInfo && (
           <div data-chat-col className={(phoneTab === 'chat' ? 'flex' : 'hidden') + ' min-h-0 min-w-0 flex-1 flex-col gap-2 lg:w-[var(--chat-w,26rem)] lg:flex-none lg:shrink-0 2xl:w-[var(--chat-w,30rem)] ' + (chatFolded ? 'lg:hidden' : 'lg:flex')}>
-            {threadPanel({ onBack: () => setThread(null), onFold: foldChat })}
+            {threadPanel({ onBack: closeThread, onFold: foldChat })}
           </div>
         )}
         {!chatFolded && (
@@ -941,7 +965,7 @@ export function Workshop({ game, pages, routes }: {
         <div role="dialog" aria-modal="true" aria-label="Chat" className="rise fixed inset-0 z-(--z-sheet) flex h-[100dvh] flex-col bg-card"
           onKeyDown={(e) => { if (e.key === 'Escape') setChatOver(null); }}>
           {threadInfo ? threadPanel({
-            onBack: () => setThread(null),
+            onBack: closeThread,
             bar: <EditSwap on="chat" count={chatCount} editLabel={`Back to ${editLabel}`} onEdit={() => setChatOver(null)} />,
             className: 'rounded-none ring-0',
           }) : (

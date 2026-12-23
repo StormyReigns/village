@@ -1,5 +1,6 @@
 'use client';
 
+import { freshState } from '@/lib/chat-trail';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, CircleHelp, FileText, Flag, Link2, Merge, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import type { Page } from '@/data/pages';
@@ -221,7 +222,7 @@ export function QuestionsTab({ data, pages, blocks, page, drafts, me, mod, query
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the address after hydration
     setFocus(id);
     url.searchParams.delete('q');
-    window.history.replaceState({}, '', url);
+    window.history.replaceState(freshState(), '', url);
   }, []);
   const act = useAction();
   const titleOf = (key: string | null) => pages.find((p) => p.id === key)?.title;

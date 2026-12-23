@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/chat-links.spec.ts` (both over `e2e/forum-world.ts`) · **Data:**
@@ -74,6 +74,34 @@ One conversation that shows up in many places, never copies of it.
   In a window's short messages links are words. If the database can't be reached, a plain link.
 - What a link points at is read when it shows and kept for 30 seconds (`linked.ts`).
 - **Copy link** is in a message's "More" menu.
+
+## Moving between chats (Build 28)
+
+**Code:** `src/lib/chat-trail.ts` (which chats came before and after, and each one's spot), `useChatStop.ts` (saves and
+restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-swipe.ts` (every threshold),
+`src/lib/hints.ts` with `src/components/useHint.ts` (the shared hint), `src/lib/unsent-chat.ts` (words not sent yet),
+`.ch-*` in `globals.css` · **Tests:** `e2e/chat-moves.spec.ts` and the unit tests beside each file.
+
+- **Every jump is a step in the browser's history**: between chats and forum lists, a live window's Open, a thread opened
+  in the Workshop, the chat's sheet over an entry, a picture in a chat. So the phone's back swipe, the browser's buttons
+  and Alt+Left / Alt+Right all work, one step at a time. A profile or an entry's card opened from a chat is a page, so
+  Back returns from it to the chat first.
+- **Back returns to the exact message**: the first message in view goes back to the same place in its list, held there
+  for 2.5 seconds while older messages and pictures load. A refresh, and the "‹ Back to …" pill, do the same. It wins over the
+  message in the address (`?msg=`), which only counts the first time.
+- **Words in the box are kept** per chat for the tab, a window's box and the chat's own being the same words. Pictures
+  and polls being written last until the page is refreshed.
+- **The header's first line**: "‹ the previous chat" on the left, faint, and the next one on the right once there is one.
+  They're buttons, and go from chat to chat, past any profile or card in between. Steps within one chat count as one. With
+  the name there, the "← Forum" arrow steps aside (the path has the same way up).
+- **The swipe**, on the header only: right goes back, left goes forward. 56 px at any speed, or 28 px if it's quick (0.5 px a
+  ms); mostly sideways (upright travel at most half); settled as a swipe or not after 8 px; never from the outer 30 px of the
+  screen, which are the phone's own.
+- **The hint**: after a jump into a chat, 2 seconds without a touch or key, the header nudges 8 px and the name shows clearly,
+  on the Home button's timing (`HOME_MOTION.idleHintMs`). At most 3 times, never again after a swipe or a tap on a name,
+  remembered on the device and, signed in, on the account (user metadata `hints`). Reduced motion: only the name brightens.
+- **Older browsers** (iPhones before iOS 26.2) don't name their history steps: there the header's back is one plain step
+  back, which may be a profile or a card opened in between.
 
 ## Feedback on this Block (Build 27)
 

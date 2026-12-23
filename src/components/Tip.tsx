@@ -2,7 +2,7 @@
 
 import { cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CONTROL, HOLD_MS, HOLD_SLOP, LINK, TOUCH_TIP_MS, placeTip, touchKind } from '@/lib/tip';
+import { CONTROL, HOLD_MS, HOLD_SLOP, LINK, SWIPED, TOUCH_TIP_MS, placeTip, touchKind } from '@/lib/tip';
 
 /**
  * The one tooltip (Matt, 2026-12-12: one style and one behavior everywhere; never a `title` attribute). The rules
@@ -69,6 +69,7 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener(SWIPED, hide);
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     window.addEventListener('resize', hide);
     const auto = open === 'touch' ? setTimeout(hide, TOUCH_TIP_MS) : undefined;
@@ -76,6 +77,7 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
       clearTimeout(auto);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener(SWIPED, hide);
       window.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('resize', hide);
     };

@@ -9,6 +9,8 @@ import { entryThread, threadOf } from '@/lib/threads';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
 import { ChatPath } from '@/components/forum/ChatPath';
+import { useChatStop } from '@/components/forum/useChatStop';
+import { chatId } from '@/lib/chat-trail';
 import { useGame } from '@/components/GamesProvider';
 import { gamePlace } from '@/lib/chat-data';
 import { crumbs } from '@/lib/forum';
@@ -34,6 +36,7 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
   const gameName = useGame(gameId)?.shortTitle ?? null;
   const me = useVillager();
   const key = entryThread(block.id, entry);
+  useChatStop(chatId(gameId, key), entry.name);
   const live = useWorkshop(gameId, me, null, { keys: [key], draftIds, cardId: entry.ref?.card ?? null });
   const drafts = useMemo(() => live.drafts.filter((d) => d.cardId === entry.ref?.card).sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [live.drafts, entry.ref?.card]);
   const byId = useMemo(() => new Map(drafts.map((d) => [d.id, d])), [drafts]);

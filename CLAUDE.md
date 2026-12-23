@@ -18,6 +18,9 @@ Community-built companion apps for games, with a village theme. Two layers:
 The forums (each game's, the site's, and Village talk; the one chat look, the path on top, and the setting for Workshop
 chats in All): `docs/forums.md`.
 
+Hints that teach a gesture use the one helper (`useHint`, `src/lib/hints.ts`): the thing itself moves, after a pause, a few
+times at most, and never again once they've done it.
+
 What each Block does, and where it's used: the roadmap, `docs/blocks/README.md`, and one spec per
 Block in `docs/blocks/` (the source of truth: read the Block's spec before working on it).
 Integrations (phone app, Discord, Spreadsheets, wiki links) have specs there too. The front page (the

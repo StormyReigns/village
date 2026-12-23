@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
+import { carrySpot } from '@/lib/chat-trail';
 import { askRestore, isGameApp, readSpot, type Spot } from '@/lib/back-spot';
 
 /**
@@ -26,6 +27,8 @@ export function BackPill() {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
         e.preventDefault();
         askRestore(spot);
+        // A chat scrolls inside its own box: that spot comes along too.
+        carrySpot(spot.href);
         router.push(spot.href, { scroll: false });
       }}
       className="flex min-w-0 max-w-[9rem] items-center gap-0.5 rounded-full bg-white/10 py-1 pl-1 pr-2.5 text-sm font-bold text-white ring-1 ring-white/15 hover:bg-white/20 sm:max-w-[16rem]">

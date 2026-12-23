@@ -15,7 +15,10 @@ import { browserClient } from '@/lib/supabase/browser';
 import { isPostThread, SITE, TALK } from '@/lib/chat-data';
 import { pictureFolder, crumbs, emptyLine, forumHref, forumPath, rising } from '@/lib/forum';
 import { ChatLinks, useThreads } from '@/app/g/[game]/workshop/chat/Chat';
+import { ChatHeader } from './ChatHeader';
 import { ChatPath } from './ChatPath';
+import { useChatStop } from './useChatStop';
+import { listId } from '@/lib/chat-trail';
 import { GoneNote, PostChat, useMessageHome } from './PostChat';
 import { EmptyTopic, ListLoading, ListOffline, NewPost, NewPostButton, PostCard, TopicChips } from './parts';
 import { usePosts, useTopics } from './usePosts';
@@ -47,6 +50,10 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
   // What the message box needs, with no game to point into.
   const threads = useThreads(NONE, NONE, NONE);
 
+  // The list is a stop on the way back; an open chat is its own (PostChat).
+  const list = listId(forumPath(place));
+  useChatStop(isPostThread(chat) || (msg && !chat && !lost) ? null : list, words.title);
+
   const topic = topics.find((t) => t.key === params.get('topic')) ?? null;
   const on = topic?.key ?? 'all';
   if (chat && isPostThread(chat)) {
@@ -55,6 +62,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
   const shown = posts.filter((p) => on === 'all' || p.topic?.key === on);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <ChatHeader id={list} className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <ChatPath parts={crumbs(place, null, topic)} />
       <header className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
@@ -63,6 +71,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
         </div>
         {!writing && !about && <NewPostButton onClick={() => setWriting(true)} />}
       </header>
+      </ChatHeader>
       {lost && <GoneNote />}
       {(writing || about) && (
         <ChatLinks.Provider value={{ gameId: '', threads, routes: NONE, open: () => {}, folder: pictureFolder(place) }}>

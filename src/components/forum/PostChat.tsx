@@ -11,6 +11,8 @@ import { showInList } from '@/app/g/[game]/workshop/chat/bits';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { ChatPath } from './ChatPath';
 import { useMessage } from './linked';
+import { useChatStop } from './useChatStop';
+import { chatId, wasReturnedTo } from '@/lib/chat-trail';
 
 const NONE: never[] = [];
 
@@ -20,10 +22,10 @@ export function ChatRoom({ inGame, children }: { inGame: boolean; children: Reac
 }
 
 /** Brings the message an address names (?msg=) into view once the chat has it: an older one arrives with the thread's
- *  whole history, a moment after the newest. */
+ *  whole history, a moment after the newest. Coming back to the chat, it opens where it was left instead. */
 export function useShowMessage(id: number | null, ready: boolean) {
   useEffect(() => {
-    if (!id || !ready) return;
+    if (!id || !ready || wasReturnedTo()) return;
     let tries = 0;
     const t = setInterval(() => {
       const el = document.getElementById(`msg-${id}`);
@@ -65,10 +67,12 @@ export function PostChat({ place, gameName, thread, topic, msg, blocks = NONE, r
   const gameId = place.scope === 'game' ? place.game : '';
   const live = useWorkshop(gameId, me, null, { keys: [thread], draftIds: [], ...(place.scope === 'game' ? {} : { place: place.scope }) });
   const threads = useThreads(blocks, live.drafts, live.messages);
-  const title = useMemo(() => {
+  const named = useMemo(() => {
     const root = live.messages.find((m) => `post:${m.id}` === thread);
-    return root ? splitPost(root.body).title : 'Chat';
+    return root ? splitPost(root.body).title : null;
   }, [live.messages, thread]);
+  const title = named ?? 'Chat';
+  useChatStop(chatId(gameId, thread), named);
   const info: ThreadInfo = { key: thread, title, where: topic?.name ?? '', kind: 'post', drafts: NONE, storedKeys: useMemo(() => [thread], [thread]) };
   const link = useCallback((id: number) => forumHref(place, { chat: thread, msg: id }), [place, thread]);
   useShowMessage(msg, live.state === 'ready');

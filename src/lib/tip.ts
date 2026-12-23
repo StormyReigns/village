@@ -40,5 +40,7 @@ export const GAP = 12;
 export const HOLD_MS = 500;
 /** A finger that moves this far is scrolling, not holding. */
 export const HOLD_SLOP = 10;
+/** Sent to the window when a touch turns out to be a swipe (a chat's header): the tip its landing opened closes. */
+export const SWIPED = 'village:swiped';
 /** A touch tip closes by itself after this long. */
 export const TOUCH_TIP_MS = 4000;

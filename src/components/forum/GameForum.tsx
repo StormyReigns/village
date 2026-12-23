@@ -8,10 +8,13 @@ import type { Page } from '@/data/pages';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { useVillager } from '@/components/useVillager';
 import { gamePlace, isPostThread } from '@/lib/chat-data';
-import { crumbs, emptyLine, forumHref, MAIN_CHAT, showsInAll, workshopChats, workshopInAll, WORKSHOP_TOPIC } from '@/lib/forum';
+import { crumbs, emptyLine, forumHref, forumPath, MAIN_CHAT, showsInAll, workshopChats, workshopInAll, WORKSHOP_TOPIC } from '@/lib/forum';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, Stream, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
+import { ChatHeader } from './ChatHeader';
 import { ChatPath } from './ChatPath';
+import { useChatStop } from './useChatStop';
+import { chatId, listId } from '@/lib/chat-trail';
 import { ChatWindow, Subject } from './ChatWindow';
 import { ChatRoom, GoneNote, MessageGone, PostChat, useMessageHome, useShowMessage } from './PostChat';
 import { EmptyTopic, ListLoading, ListOffline, mainButton, NewPost, NewPostButton, PostCard, TopicChips } from './parts';
@@ -51,6 +54,13 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   // A chat you just replied to stays where it is in the list, under your eyes, until you come back.
   const [stay, setStay] = useState<Record<string, string>>({});
 
+  // This chat, or the list, is a stop on the way back. A post is its own (PostChat); an update's chat may have moved to
+  // its entry, which isn't known until its update has loaded.
+  const list = listId(forumPath(place)), settling = chat ? chat.startsWith('draft:') && live.state === 'loading' : Boolean(msg) && !lost;
+  const about = chat && !isPostThread(chat) && chat !== MAIN_CHAT ? threads.info(threads.resolve(chat)) : null;
+  useChatStop(settling || isPostThread(chat) ? null : chat ? chatId(game.id, about?.key ?? MAIN_CHAT) : list,
+    !chat ? `${game.shortTitle} forum` : !about ? 'Workshop chat' : about.kind === 'unknown' ? null : about.kind === 'setup' && about.block ? about.block.title : about.title);
+
   const rule = workshopInAll(params.get('workshop_in_all'));
   const workshop = useMemo(() => workshopChats(live.messages, live.drafts), [live.messages, live.drafts]);
   const items = [
@@ -67,7 +77,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
 
   const open = (key: string) => router.push(forumHref(place, { chat: key }));
   if (chat) {
-    const info = chat === MAIN_CHAT ? null : threads.info(threads.resolve(chat));
+    const info = about;
     const path = <ChatPath dark parts={crumbs(place, game.shortTitle, null, { key: chat, title: info?.title ?? 'Workshop chat' })} />;
     return (
       <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, windows: true, here: info?.key }}>
@@ -92,11 +102,13 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   return (
     <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, windows: true }}>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+        <ChatHeader id={list} className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <ChatPath parts={crumbs(place, game.shortTitle, topic)} />
         <header className="flex items-center gap-3">
           <h1 className="min-w-0 flex-1 font-display text-2xl leading-tight">Forum</h1>
           {!writing && (inWorkshop ? sayHi('Message the Workshop') : <NewPostButton onClick={() => setWriting(true)} />)}
         </header>
+        </ChatHeader>
         {lost && <GoneNote />}
         <TopicChips place={place} topics={chips} on={on} />
         {writing && !inWorkshop && (
@@ -106,7 +118,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
         {items.length > 0 ? (
           <ul className="grid gap-2.5" aria-label="Chats">
             {items.slice(0, max).map((x) => (x.post ? <PostCard key={x.key} post={x.post} />
-              : <li key={x.key} className={x.chat!.waiting.length ? 'm-[5px]' : ''}><ChatWindow gameId={game.id} info={x.chat!.key ? threads.info(x.chat!.key) : null} messages={x.chat!.messages} live={live} me={me} at={x.chat!.at}
+              : <li key={x.key} data-chat-row={x.key} className={x.chat!.waiting.length ? 'm-[5px]' : ''}><ChatWindow gameId={game.id} info={x.chat!.key ? threads.info(x.chat!.key) : null} messages={x.chat!.messages} live={live} me={me} at={x.chat!.at}
                 onSent={() => setStay((s) => ({ ...s, [x.key]: x.at }))} /></li>))}
           </ul>
         ) : waiting ? <ListLoading /> : offline ? <ListOffline /> : (

@@ -45,7 +45,7 @@ export const cardStyle = 'surface block rounded-2xl p-3.5 sm:p-4';
 export function PostCard({ post, path }: { post: Post; path?: string }) {
   const words = post.spoiler ? '' : withoutOwnLinks(plainRefs(post.rest, () => 'a thing', () => 'someone'), ownHosts());
   return (
-    <li>
+    <li data-chat-row={post.thread}>
       <Link href={forumHref(post.place, { chat: post.thread })} className={cardStyle + ' hover:ring-1 hover:ring-ink'}>
         {(path || post.topic) && <span className="block truncate text-xs font-bold text-muted">{path ?? post.topic?.name}</span>}
         <span className="block break-words font-display text-lg leading-tight">{post.title}</span>

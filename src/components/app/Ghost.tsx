@@ -467,7 +467,7 @@ const loadTalk = () => (talkLoading ??= import('./DiscussionSheet').then((m) => 
 /**
  * "Discussion (4)", or "Discuss" when nobody has said anything yet (Build 16; on every entry's card from Build 27): the
  * entry's one chat, opened as a sheet over the app. Opening it is a step in the browser's history, so the phone's Back closes it and leaves the
- * ghost where it was.
+ * ghost where it was; Back to that step from another chat opens it again (Build 28).
  */
 function GhostTalk({ gameId, block, entry, routes, ghost, ghosts, startOpen, onPick }: {
   gameId: string; block: Block; entry: Entry; routes: RouteName[]; ghosts: Ghost[]; startOpen: boolean;
@@ -498,11 +498,22 @@ function GhostTalk({ gameId, block, entry, routes, ghost, ghosts, startOpen, onP
   const show = useCallback(() => {
     setOpen(true);
     if (!pushed.current) {
-      window.history.pushState({ villageTalk: true }, '', window.location.href);
+      window.history.pushState({ villageTalk: key }, '', window.location.href);
       pushed.current = true;
     }
     if (!TalkSheet) loadTalk().then(() => loaded(), () => {});
-  }, []);
+  }, [key]);
+  // Back (or forward) to the step this chat was opened in, from a chat it led to: open again.
+  useEffect(() => {
+    const reopen = () => {
+      if (pushed.current || (window.history.state as { villageTalk?: string } | null)?.villageTalk !== key) return;
+      pushed.current = true;
+      show();
+    };
+    reopen();
+    window.addEventListener('popstate', reopen);
+    return () => window.removeEventListener('popstate', reopen);
+  }, [key, show]);
   const shut = useCallback(() => {
     setOpen(false);
     if (pushed.current) { pushed.current = false; window.history.back(); }
@@ -511,7 +522,7 @@ function GhostTalk({ gameId, block, entry, routes, ghost, ghosts, startOpen, onP
   useEffect(() => {
     if (!open) return;
     const onPop = () => {
-      if ((window.history.state as { villageTalk?: boolean } | null)?.villageTalk) return;
+      if ((window.history.state as { villageTalk?: string } | null)?.villageTalk) return;
       if (pushed.current) { pushed.current = false; setOpen(false); recount(); }
     };
     window.addEventListener('popstate', onPop);

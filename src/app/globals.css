@@ -218,6 +218,38 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .top-bar:has([data-back-pill]) .top-bar-word { display: none; }
 }
 
+/* A chat's header (Build 28, src/components/forum/ChatHeader.tsx): the previous chat's name faint at its left edge and
+   the next one's at its right, both clearer as a swipe goes their way and yellow once letting go would act. The header
+   follows the finger a little (--ch-x). The hint is the Home button's idle motion, sideways (--hm-*, home-motion.ts). */
+.ch {
+  --ch-clear: var(--ink);
+  --ch-faint: var(--muted);
+  --ch-act: var(--ink);
+  touch-action: pan-y;
+  transform: translateX(var(--ch-x, 0px));
+  transition: transform var(--hm-release) var(--hm-ease);
+}
+.ch-dark {
+  --ch-clear: var(--paper);
+  --ch-faint: color-mix(in srgb, var(--paper) 62%, transparent);
+  --ch-act: var(--signal);
+}
+.ch[data-dragging] { transition: transform 70ms linear; }
+.ch-label { color: var(--ch-faint); transition: color var(--hm-release) var(--hm-ease); }
+.ch-label:is(:hover, :focus-visible) { color: var(--ch-clear); }
+.ch[data-dragging] .ch-back { color: color-mix(in srgb, var(--ch-act) calc(var(--ch-back, 0) * 100%), var(--ch-faint)); }
+.ch[data-dragging] .ch-ahead { color: color-mix(in srgb, var(--ch-act) calc(var(--ch-ahead, 0) * 100%), var(--ch-faint)); }
+.ch[data-hint] .ch-back { color: var(--ch-clear); }
+@media (prefers-reduced-motion: no-preference) {
+  .ch[data-hint] { animation: ch-nudge var(--hm-hint) var(--hm-ease); }
+  .ch[data-hint] .ch-back { animation: ch-show var(--hm-hint) var(--hm-ease); }
+  @keyframes ch-nudge { 0%, 100% { transform: none; } 28%, 62% { transform: translateX(8px); } }
+  @keyframes ch-show { 0%, 100% { color: var(--ch-faint); } 25%, 70% { color: var(--ch-clear); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch { transform: none; transition: none; }
+}
+
 /* The Workbench: how the Workshop's editors look, so they never pass for the app. A faint dot
    grid behind the form, white boxes edged in ink, and a yellow ring on the one being typed in.
    Previews keep the app's own look (a Page tint behind white cards). Unlayered, so it wins
