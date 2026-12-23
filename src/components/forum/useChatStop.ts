@@ -1,12 +1,18 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useSyncExternalStore } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { arrive, getServerTrail, getTrail, leave, nameStop, onLeaving, saveSpot, stepKey, subscribeTrail, type Spot } from '@/lib/chat-trail';
 import { pageScrollY, scrollPageTo } from '@/lib/scroll-lock';
 
 /** The chat open now and the ones before and after it (src/lib/chat-trail.ts). */
-export const useTrail = () => useSyncExternalStore(subscribeTrail, getTrail, getServerTrail);
+export function useTrail() {
+  // A chat says it's open as it's drawn (useChatStop), which is before React's own listening starts: heard here too, so
+  // the header has its way back in the very first frame and never moves under a press.
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => subscribeTrail(again), []);
+  return useSyncExternalStore(subscribeTrail, getTrail, getServerTrail);
+}
 
 /** How long a spot is held while the chat fills in around it (older messages, pictures, live windows)... */
 const SETTLE_MS = 2500;
