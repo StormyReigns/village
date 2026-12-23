@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowUp, Hammer, House, MessageCircle, MoreHorizontal, Share2, Users } from 'lucide-react';
 import { GESTURE, HomeGesture, type GestureResult } from '@/lib/home-gesture';
 import { HOME_MOTION, follow, hintStrength, nextHint, type Hint } from '@/lib/home-motion';
 import { stopGlide } from '@/lib/scroll-lock';
+import { usePagePath } from '@/components/usePagePath';
 import { shareLink } from '@/components/ShareButton';
 import { SkinPortal } from '@/components/SkinPortal';
 import { MenuItem, Popover } from '@/app/g/[game]/workshop/chat/Popover';
@@ -101,7 +102,7 @@ export function HomeStick({ gameId, gameTitle, pages, current, variant, children
   children?: ReactNode;
 }) {
   const router = useRouter();
-  const path = usePathname() || '';
+  const path = usePagePath();
   const home = `/g/${gameId}`;
   const btn = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
   const more = useRef<HTMLButtonElement>(null);

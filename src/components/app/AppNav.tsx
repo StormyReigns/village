@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { WorkshopLink } from '@/components/PageLinks';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft, Hammer, MessagesSquare } from 'lucide-react';
@@ -11,6 +10,7 @@ import { TINT } from './tint';
 import { Piece } from '@/components/Piece';
 import { initials } from './entries';
 import { HomeStick } from './HomeStick';
+import { usePagePath } from '@/components/usePagePath';
 import { useHomeSide } from './useHomeSide';
 import { HOME_SIDE_JS } from '@/lib/home-side';
 import { homeMotionCss } from '@/lib/home-motion';
@@ -32,7 +32,7 @@ function GameMark({ game }: { game: NavGame }) {
  * top bar (in the app's layout) carries the game's name, the Workshop and your account.
  */
 export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
-  const path = usePathname() || '';
+  const path = usePagePath();
   const home = `/g/${game.id}`;
   const current = pages.find((p) => path.startsWith(`${home}/${p.id}`));
 

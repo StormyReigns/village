@@ -4,7 +4,7 @@
 (the button and its menus), `src/components/app/HomeTools.tsx` (the swipe-up sheet), `src/lib/home-gesture.ts` (which
 gesture a touch was, every threshold), `src/lib/home-motion.ts` (every timing and distance of its motion),
 `src/lib/home-side.ts` (left or right), `.hb-*` in `globals.css` and `skins/fantasy.css` (the look),
-`src/components/credits/FoundIt.tsx` · **Tests:** `e2e/home-button.spec.ts`, `src/lib/home-gesture.test.ts`,
+`src/components/credits/FoundIt.tsx`, `src/components/usePagePath.ts` (where you are, right from the first moment) · **Tests:** `e2e/home-button.spec.ts`, `e2e/nav-start.spec.ts`, `src/lib/home-gesture.test.ts`,
 `src/lib/home-motion.test.ts`
 
 ## What it is
