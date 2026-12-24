@@ -209,7 +209,7 @@ function StaffChat({ meId, siteMod }: { meId: string; siteMod: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  const cols = 'id, author_id, body, reply_to, created_at, removed_at, author:profiles!staff_messages_author_id_fkey(display_name, username, picture, avatar_url)';
+  const cols = 'id, author_id, body, reply_to, created_at, removed_at, author:profiles!staff_messages_author_id_fkey(*)';
 
   const load = useCallback(async () => {
     const db = browserClient();
