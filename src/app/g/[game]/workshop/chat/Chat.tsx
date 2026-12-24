@@ -92,7 +92,7 @@ const THREAD_WALL: React.CSSProperties = {
   scrollbarColor: 'color-mix(in srgb, var(--ink) 25%, transparent) transparent',
 };
 /** The message list: edge to edge in the chat box (which has 1rem of padding), on the wallpaper. */
-const WALL_LIST = 'grid text-ink min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start overflow-y-auto overflow-x-hidden overscroll-contain py-1';
+const WALL_LIST = 'grid bg-card text-ink min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start overflow-y-auto overflow-x-hidden overscroll-contain py-1';
 /** The main chat's list: plain white, like a work tool, with a thin scrollbar at the edge. */
 const PLAIN: React.CSSProperties = {
   backgroundColor: 'var(--card)',
@@ -1433,7 +1433,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
       {live.state === 'loading' ? (
         <div className="grid flex-1 place-items-center bg-card py-10 text-sm text-muted">Opening the workshop doors…</div>
       ) : messages.length === 0 ? (
-        <div className="grid flex-1 place-items-center px-3 text-ink" style={PLAIN}><div className="grid max-w-sm justify-items-center gap-2 py-10 text-center">
+        <div className="grid flex-1 place-items-center bg-card px-3 text-ink" style={PLAIN}><div className="grid max-w-sm justify-items-center gap-2 py-10 text-center">
           <span className="grid size-14 place-items-center rounded-full bg-sky-soft text-sky"><MessageCircle aria-hidden="true" /></span>
           <h3 className="font-display text-xl">{topic ? `Nothing about ${topic.label} yet` : 'The village is quiet'}</h3>
           <p className="text-sm text-muted">Say what you&apos;ve found or what you&apos;re stuck on. Messages show up for everyone here right away.</p>
@@ -1596,7 +1596,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
         {onFold && <FoldButton onFold={onFold} className="ml-0! lg:hidden" />}
       </ChatHeader>
       <ul ref={list} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={WALL_LIST}
-        style={{ ...THREAD_WALL, ...HOLD_VARS, boxShadow: `inset 4px 0 0 ${info.block ? 'var(--' + info.block.page.tint + ')' : 'var(--ink)'}` }}>
+        style={{ ...THREAD_WALL, ...HOLD_VARS, boxShadow: `inset 4px 0 0 ${info.block ? 'var(--' + info.block.page.tint + ')' : 'var(--chat-edge, var(--ink))'}` }}>
         {timeline.length === 0 && post && (
           <li className="m-auto py-8 text-sm text-muted">{live.state === 'loading' ? 'Opening the chat…' : live.state === 'offline' ? "Couldn't reach the village. Refresh to try again." : 'This chat is no longer here.'}</li>
         )}
