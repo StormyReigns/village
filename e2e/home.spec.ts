@@ -162,13 +162,28 @@ function bannerProblems() {
 }
 
 /**
- * Plays the banner on the page's own clock for `cycles` cards, checking every half second. Screenshots of the first
+ * Opens the front page with its clock already held, so a slow computer can't let the banner play on before the test
+ * looks. The page needs a little time to swap the banner in, so it's given small steps until it has (the ghost waits
+ * PACE.ghost, far longer than one step).
+ */
+async function openHeld(page: Page) {
+  await page.clock.install();
+  // Well ahead of now: pausing at a moment already gone by is an error, and nothing is loaded yet to notice the jump.
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.goto('/');
+  await expect(async () => {
+    await page.clock.runFor(50);
+    await expect(page.locator('.banner-stage')).toHaveCount(1, { timeout: 100 });
+  }).toPass();
+  await expect(card(page)).toBeVisible();
+}
+
+/**
+ * Plays the banner (opened with openHeld) on the page's own clock for `cycles` cards, checking every half second. Screenshots of the first
  * card's start, middle and end when `name` is given.
  */
 async function playCycles(page: Page, cycles: number, name?: string) {
   const phone = test.info().project.name === 'phone';
-  await expect(card(page)).toBeVisible();
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
   const seen: string[] = [];
   const shots = new Set<string>();
   let done = 0, last = '', height = 0, header = 0;
@@ -207,8 +222,7 @@ test('the card cycle: no overlaps, steady height, the pill clear (signed in)', a
   test.setTimeout(120_000);
   const errors = watch(page);
   await fakeSignIn(page);
-  await page.clock.install();
-  await page.goto('/');
+  await openHeld(page);
   if (test.info().project.name === 'desktop') {
     await expect(page.locator('[data-banner-pill]').getByRole('button', { name: /Signed in as/ })).toBeVisible();
     // The diagonal split, as before.
@@ -223,25 +237,14 @@ test('the card cycle: no overlaps, steady height, the pill clear (signed in)', a
 
 test('signed out, the pill stays clear too', async ({ page }) => {
   test.skip(test.info().project.name === 'phone', 'on a phone the pill sits beside the logo, above the strip');
-  // The clock is held before the page loads: on a slow load the card had crossed before the test looked. The page
-  // needs a little time to swap the banner in, so it's given small steps until it has (the ghost waits PACE.ghost).
-  await page.clock.install();
-  await page.clock.pauseAt(Date.now() + 1000);
-  await page.goto('/');
-  await expect(async () => {
-    await page.clock.runFor(50);
-    await expect(page.locator('.banner-stage')).toHaveCount(1, { timeout: 100 });
-  }).toPass();
+  await openHeld(page);
   await expect(page.locator('[data-banner-pill]').getByRole('button', { name: 'Sign in' })).toBeVisible();
   await playCycles(page, 1);
 });
 
 test('on a computer the card crosses the line and the next ghost waits behind', async ({ page }) => {
   test.skip(test.info().project.name === 'phone', 'on a phone the card changes in place');
-  await page.clock.install();
-  await page.goto('/');
-  await expect(card(page)).toBeVisible();
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+  await openHeld(page);
   const queued = page.locator('[data-banner-queued="1"]');
   await expect(queued).toBeVisible();
   // One face in the waiting stack: the ghost after it is a blank edge.

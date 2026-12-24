@@ -8,6 +8,9 @@ const storage = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL('/storage/v1/obje
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // Next's own badge in the corner (local development only) sat over the page and took clicks meant for it on a
+  // phone-sized screen. Errors still show.
+  devIndicators: false,
   images: {
     remotePatterns: storage ? [storage] : [],
     qualities: [75],
