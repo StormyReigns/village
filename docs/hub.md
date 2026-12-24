@@ -257,6 +257,14 @@ Since 2026-11-12:
   not a post others replied to). No policy on `chat_messages` changes. Tests: `supabase/tests/own-messages-check.mjs` (as anon,
   a stranger and a new game's starter; runs twice). Reviewed by the hub checklist in the same chat. **Run by Matt 2026-12-23** (checked live: the whole readout
   true, the policies on `chat_messages` as before).
+- **System lines in the forum** (Build 32, 2026-12-23; docs/forums.md, "System lines"): 20261225000000_forum_lines.sql adds
+  `forum_lines` (a private queue: row security on, no policies, no grants), `forum_line_rules()` (every threshold and limit)
+  and triggers on `chat_reactions`, `drafts` and `draft_batches` (all wrapped, `raise warning`) that queue a line and call
+  `post_forum_lines()`; a pg_cron job (`village-forum-lines`, every 10 minutes) posts what had to wait. Every function is
+  definer with `search_path` set, and callable by nobody. `chat_messages_thread_key_check` now also takes `line:<id>`, for
+  system messages only. No policy changes. Tests: `supabase/tests/forum-lines-check.mjs` (as anon, a stranger, a moderator
+  and a new game's starter; runs twice). Reviewed by the hub checklist in the same chat. **Run by Matt 2026-12-23** (checked live: the
+  three triggers and the timer on, the list closed to players and visitors, only the milestones already passed in it).
 - **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
   20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
   20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.

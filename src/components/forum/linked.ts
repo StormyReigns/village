@@ -156,6 +156,8 @@ export interface FoundMessage {
   line: string;
   /** What its chat is about: the last part of its path. */
   chat: string;
+  /** It's about a spoiler entry, so `chat` doesn't name it. */
+  hidden: boolean;
   topic: { key: string; name: string } | null;
   /** Its chat, opened at it. */
   href: string;
@@ -176,7 +178,7 @@ export const findMessage = (id: number): Promise<FoundMessage | null> => once(`m
   const place = m && placeOf(m.scope as string, (m.game_id as string) ?? null);
   if (!m || !place) return null;
   let key = (m.thread_key as string) ?? (m.linked_draft_id ? `draft:${m.linked_draft_id}` : null);
-  let chat = 'Workshop chat', topic = (m.topic as FoundMessage['topic']) ?? null;
+  let chat = 'Workshop chat', hidden = false, topic = (m.topic as FoundMessage['topic']) ?? null;
   if (isPostThread(key)) {
     const root = key === `post:${id}` ? m : await read(Number(key.slice(5)));
     chat = root ? splitPost(root.body as string).title : 'A removed post';
@@ -184,11 +186,13 @@ export const findMessage = (id: number): Promise<FoundMessage | null> => once(`m
   } else if (key && place.scope === 'game') {
     const thing = await findThing({ game: place.game, key });
     key = thing?.key ?? key;
-    chat = thing?.title ?? 'Something no longer here';
+    // A spoiler entry's name is what's hidden, here as on its own card.
+    hidden = Boolean(thing?.entry?.spoiler);
+    chat = hidden ? 'A spoiler entry' : thing?.title ?? 'Something no longer here';
   } else if (place.scope !== 'game') return null;
   const a = m.author as Row | null, username = (a?.username as string) ?? 'villager';
   return {
-    id, place, key, chat, topic, author: { id: m.author_id as string, username, name: (a?.display_name as string) || username, avatarUrl: avatarOf(a) },
+    id, place, key, chat, hidden, topic, author: { id: m.author_id as string, username, name: (a?.display_name as string) || username, avatarUrl: avatarOf(a) },
     line: firstLine({ body: m.body as string, spoiler: Boolean(m.spoiler), pictures: Array.isArray(m.attachments) ? m.attachments.length : 0 }),
     href: forumHref(place, { chat: key ?? MAIN_CHAT, msg: id }),
   };
@@ -197,6 +201,17 @@ export const findMessage = (id: number): Promise<FoundMessage | null> => once(`m
 /** Where a message is, as its card says it: "Village talk › Bugs › The map jumps". */
 export const messagePlace = (m: FoundMessage, gameName: string | null) =>
   crumbs(m.place, gameName, m.topic, { key: m.key ?? MAIN_CHAT, title: m.chat }).slice(m.place.scope === 'site' ? 0 : 1).map((c) => c.label).join(' › ');
+
+// People ---------------------------------------------------------------------------------------------------------------
+
+/** These people as they're named now, in this order; anyone who's gone is left out. */
+export const findPeople = (ids: string[]): Promise<Person[]> => once(`people:${ids.join()}`, async () => {
+  const found = new Map(rows(await database().from('profiles').select('*').in('id', ids)).map((r) => [r.id as string, r]));
+  return ids.flatMap((id): Person[] => {
+    const r = found.get(id);
+    return r ? [{ id, username: r.username as string, name: (r.display_name as string) || (r.username as string), avatarUrl: avatarOf(r) }] : [];
+  });
+});
 
 // In a component -------------------------------------------------------------------------------------------------------
 
@@ -216,3 +231,4 @@ function useLooked<T>(key: string | null, read: () => Promise<T | null>): Looked
 }
 export const useThing = (r: ThingRef | null) => useLooked(r && refKey(r), () => findThing(r!));
 export const useMessage = (id: number | null) => useLooked(id === null ? null : String(id), () => findMessage(id!));
+export const usePeopleNamed = (ids: string[]) => useLooked(ids.length ? ids.join() : null, () => findPeople(ids));

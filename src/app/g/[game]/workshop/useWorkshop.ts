@@ -52,7 +52,9 @@ export interface Attachment { path: string; w: number; h: number }
 export interface ChatEvent {
   /** batch_…: a batch of rows pasted from a sheet (20261112000000_draft_batches.sql), which has no
    *  single Draft: its id, and how many rows went out or were set aside. */
-  type: 'published' | 'declined' | 'batch_published' | 'batch_declined' | 'withdrawn' | 'replaced';
+  type: 'published' | 'declined' | 'batch_published' | 'batch_declined' | 'withdrawn' | 'replaced'
+    /** The forum's own lines (20261225000000_forum_lines.sql, src/lib/forum-lines.ts): never in the Workshop. */
+    | 'win' | 'busy' | 'milestone';
   draft: string;
   batch?: string;
   shipped?: number;
@@ -67,6 +69,15 @@ export interface ChatEvent {
   /** A moderator brought a removed entry back (20261120120000_bring_back_entries.sql). */
   restored?: boolean;
   reason?: string | null;
+  /** A win: what kind of Draft it was, the parts it changed ('icon', 'stats:hp'), and who built it, authors first. */
+  action?: string;
+  parts?: string[];
+  builders?: string[];
+  /** A batch's win: its Block and how many entries. A milestone: how many entries the game has. */
+  block?: string;
+  count?: number;
+  /** A busy comment: the message. */
+  message?: number;
 }
 
 export type DraftAction = 'edit' | 'remove' | 'add_page' | 'add_block' | 'setup' | 'game';

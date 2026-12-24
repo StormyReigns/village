@@ -116,7 +116,8 @@ const after = await db.query(`select (select count(*)::int from public.drafts wh
   (select status from public.draft_batches where id = '${b1}') as status`);
 const a = after.rows[0];
 a.stable === 2 && a.cards === 2 && a.cai === 'Fixed' && a.status === 'stable' ? ok('its rows are in the app: Goliath added, Cai fixed') : bad('after ship ' + JSON.stringify(a));
-const notes = await db.query(`select event->>'type' as type, thread_key from public.chat_messages where kind = 'system'`);
+// The Workshop's notes; the forum's own line for it is checked in forum-lines-check.mjs.
+const notes = await db.query(`select event->>'type' as type, thread_key from public.chat_messages where kind = 'system' and thread_key not like 'line:%'`);
 notes.rows.length === 1 && notes.rows[0].type === 'batch_published' && notes.rows[0].thread_key === 'block:units'
   ? ok('one chat note for the batch, none per row') : bad('notes ' + JSON.stringify(notes.rows));
 // (A first harvest also brings "You're a Builder" since 20261124000000: that's title news, not about the rows.)

@@ -138,6 +138,27 @@ Workshop chat: `docs/chat.md`, "Step 7".
 `#` in any box picks a Block or entry from any game; `/` presses the chat's own buttons: `docs/chat.md`, "Step 8".
 `?new=1` on a forum's address opens it with a new post started, on the `?topic=` given.
 
+## System lines (Build 32)
+
+The Village's own lines in a game's All: a comment getting attention, or something that went live and who built it.
+**Code:** `src/lib/forum-lines.ts` (the words), `ForumLine.tsx`, `.forum-line` in `globals.css` · **SQL:**
+`20261225000000_forum_lines.sql`, checked by `supabase/tests/forum-lines-check.mjs` · **Tests:** `e2e/forum-lines.spec.ts`.
+
+- **Every threshold and limit** is in one database function, `forum_line_rules()`; change a number there and nowhere else.
+- **Busy comment**: 5 reactions from 3 different people, its author's own not counted, in any of the game's chats. Once per
+  message, ever. It shows with the message's live card.
+- **Win**: an update goes live (an entry, a fix, a setup, a new Page or Block; not removals or game settings). It says what
+  changed when it's one part ("Anna's growths went live"), names its builders from `draft_credits` with links, and shows
+  the entry's live card. A batch makes one line, with its Block's card. Only authors are in `draft_credits` today, so a win
+  names one builder until something credits the others.
+- **Milestone**: 100, 250, 500, 1000, 2500, 5000, 10000 and 25000 live entries, once each. Ones already passed when this
+  was added are never celebrated.
+- **Limits**: 3 lines a game in any 24 hours, all kinds together. Those that don't fit wait, wins and milestones before busy
+  comments, and a timer (`village-forum-lines`, every 10 minutes) posts them as room opens. After 2 days they're dropped.
+- **Where**: only in All. Never in a topic, the Workshop, your chats or the number on the bubble: each line has a thread key
+  of its own (`line:<id>`) that only the database can write. They can be reacted to, not replied to.
+- A line whose comment or entry has been removed doesn't show. A spoiler entry isn't named.
+
 ## Feedback on this Block (Build 27)
 
 In every Block's Share menu. It opens `/talk?topic=blocks&about=<game>/<page>/<block>`: the post is started with the

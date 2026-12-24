@@ -325,7 +325,7 @@ const mineOn = (m: ChatMessage, me: Villager | null | undefined, live: ThreadDat
  * The smiley that adds a reaction: the picker floats beside it, over the chat, and closes once
  * you pick, or click anywhere else.
  */
-function ReactButton({ m, me, live, className = '' }: { m: ChatMessage; me: Villager; live: ThreadData; className?: string }) {
+export function ReactButton({ m, me, live, className = '' }: { m: ChatMessage; me: Villager; live: ThreadData; className?: string }) {
   const place = useChatPlace();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
@@ -352,9 +352,9 @@ function ReactButton({ m, me, live, className = '' }: { m: ChatMessage; me: Vill
 }
 
 /** Reactions under a message, Slack-style: one pill per emoji with how many, yours highlighted. */
-function Reactions({ m, me, live, centered = false }: {
+export function Reactions({ m, me, live, centered = false }: {
   m: ChatMessage; me: Villager | null | undefined; live: ThreadData;
-  /** Under a system line in the main chat, which sits in the middle. */
+  /** Under a line in the forum, which sits in the middle (ForumLine.tsx). */
   centered?: boolean;
 }) {
   const [error, setError] = useState('');

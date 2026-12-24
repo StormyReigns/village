@@ -33,6 +33,9 @@ export function draftThread(d: DraftLike): ThreadKey {
   return ofBlock && d.blockKey ? blockThread(d.blockKey) : `draft:${d.id}`;
 }
 
+/** A line the Village posts in a game's forum (src/lib/forum-lines.ts): each has a key of its own, 'line:<id>'. */
+export const isForumLine = (m: { kind?: 'chat' | 'system'; threadKey: string | null }) => m.kind === 'system' && Boolean(m.threadKey?.startsWith('line:'));
+
 /** A new entry's thread moves to its card once the Draft is published, and a setup's is its Block's. */
 export function resolveThread(key: ThreadKey, drafts: Map<string, DraftLike>): ThreadKey {
   if (!key.startsWith('draft:')) return key;
@@ -78,6 +81,8 @@ export function buildStream<M extends MessageLike>(messages: M[], drafts: Map<st
   const weeks = new Map<string, M[]>();
   const items: StreamItem<M>[] = [];
   for (const m of messages) {
+    // The forum's own lines (src/lib/forum-lines.ts) are never the Workshop's.
+    if (isForumLine(m)) continue;
     if (m.kind === 'system') {
       if (m.event?.type !== 'published' && m.event?.type !== 'batch_published') continue;
       // With weekOf, a week's notices become one line (the 2026-12-10 review: a hundred

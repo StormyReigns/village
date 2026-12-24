@@ -253,6 +253,14 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .your-chats { margin: var(--chats-top) 1rem 1rem min(var(--chats-left), calc(100vw - 27rem)); }
 }
 
+/* The Village's own lines in a game's forum (Build 32, components/forum/ForumLine.tsx): small and centered, between two
+   short rules in the look's accent (the chat bubble's green, Pixel's wood, Fantasy's gold). */
+.forum-line { --line-accent: var(--leaf); }
+[data-skin="pixel"] .forum-line { --line-accent: var(--wood); }
+[data-skin="fantasy"] .forum-line { --line-accent: var(--gold); }
+.forum-line-mark { color: var(--line-accent); }
+.forum-line-mark::before, .forum-line-mark::after { content: ""; flex: 0 1 4rem; height: 2px; background: var(--line-accent); opacity: 0.45; }
+
 /* A chat's header (Build 28, src/components/forum/ChatHeader.tsx): the previous chat's name faint at its left edge and
    the next one's at its right, both clearer as a swipe goes their way and yellow once letting go would act. The header
    follows the finger a little (--ch-x). The hint is the Home button's idle motion, sideways (--hm-*, home-motion.ts). */

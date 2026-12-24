@@ -64,7 +64,8 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
       if (!box.current?.contains(t) && !anchor.current?.contains(t)) onClose();
     };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
-    const scroll = (e: Event) => { if (!box.current?.contains(e.target as Node)) onClose(); };
+    // Only what its button is in: the phone's Page bar nudging itself aside isn't the chat scrolling.
+    const scroll = (e: Event) => { if (!anchor.current || (e.target as Node).contains(anchor.current)) onClose(); };
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('keydown', key, true);
     window.addEventListener('scroll', scroll, true);

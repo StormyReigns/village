@@ -16,6 +16,8 @@ import { ChatPath } from './ChatPath';
 import { useChatStop } from './useChatStop';
 import { chatId, listId } from '@/lib/chat-trail';
 import { ChatWindow, Subject } from './ChatWindow';
+import { ForumLine } from './ForumLine';
+import { isForumLine } from '@/lib/threads';
 import { ChatRoom, GoneNote, MessageGone, PostChat, useMessageHome, useShowMessage } from './PostChat';
 import { EmptyTopic, ListLoading, ListOffline, mainButton, NewPost, NewPostButton, PostCard, TopicChips } from './parts';
 import { usePosts, useTopics } from './usePosts';
@@ -67,8 +69,10 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const rule = workshopInAll(params.get('workshop_in_all'));
   const workshop = useMemo(() => workshopChats(live.messages, live.drafts), [live.messages, live.drafts]);
   const items = [
-    ...(on === WORKSHOP_TOPIC ? [] : posts.filter((p) => on === 'all' || p.topic?.key === on).map((post) => ({ at: post.lastAt, key: post.thread, post, chat: null }))),
-    ...(on === 'all' ? workshop.filter((c) => showsInAll(c, rule)) : on === WORKSHOP_TOPIC ? workshop : []).map((c) => ({ at: stay[c.key ?? MAIN_CHAT] ?? c.at, key: c.key ?? MAIN_CHAT, post: null, chat: c })),
+    ...(on === WORKSHOP_TOPIC ? [] : posts.filter((p) => on === 'all' || p.topic?.key === on).map((post) => ({ at: post.lastAt, key: post.thread, post, chat: null, line: null }))),
+    // The Village's own lines (busy comments, wins) are only in All.
+    ...(on === 'all' ? live.messages.filter((m) => isForumLine(m) && !m.removed) : []).map((line) => ({ at: line.createdAt, key: line.threadKey!, post: null, chat: null, line })),
+    ...(on === 'all' ? workshop.filter((c) => showsInAll(c, rule)) : on === WORKSHOP_TOPIC ? workshop : []).map((c) => ({ at: stay[c.key ?? MAIN_CHAT] ?? c.at, key: c.key ?? MAIN_CHAT, post: null, chat: c, line: null })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
   if (chat && isPostThread(chat)) {
@@ -121,6 +125,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
         {items.length > 0 ? (
           <ul className="grid gap-2.5" aria-label="Chats">
             {items.slice(0, max).map((x) => (x.post ? <PostCard key={x.key} post={x.post} />
+              : x.line ? <ForumLine key={x.key} gameId={game.id} gameName={game.shortTitle} m={x.line} me={me} live={live} />
               : <li key={x.key} data-chat-row={x.key} className={x.chat!.waiting.length ? 'm-[5px]' : ''}><ChatWindow gameId={game.id} info={x.chat!.key ? threads.info(x.chat!.key) : null} messages={x.chat!.messages} live={live} me={me} at={x.chat!.at}
                 onSent={() => setStay((s) => ({ ...s, [x.key]: x.at }))} /></li>))}
           </ul>
