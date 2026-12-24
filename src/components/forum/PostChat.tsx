@@ -71,7 +71,7 @@ export function PostChat({ place, gameName, thread, topic, msg, blocks = NONE, r
   useChatStop(chatId(gameId, thread), named);
   const info: ThreadInfo = { key: thread, title, where: topic?.name ?? '', kind: 'post', drafts: NONE, storedKeys: useMemo(() => [thread], [thread]) };
   const link = useCallback((id: number) => forumHref(place, { chat: thread, msg: id }), [place, thread]);
-  useShowMessage(msg, live.state === 'ready');
+  useShowMessage(msg, live.messages.length > 0);
   return (
     <ChatLinks.Provider value={{
       gameId, place, threads, routes, me: me?.id ?? null, link, folder: pictureFolder(place),

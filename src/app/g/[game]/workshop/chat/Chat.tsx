@@ -19,7 +19,7 @@ import { decodeRefs, dropPick, encodeRefs, insertPick, mentionsIn, mentionToken,
 import { chatLink, findLinks, linksIn, messageLink, messagePath, ownHosts, villagePath, withoutOwnLinks, youTube } from '@/lib/links';
 import { chatHref, MessageCard, MessageWord, OutLink, ThingCard, ThingWord } from '@/components/forum/LinkCards';
 import { knownThing } from '@/components/forum/linked';
-import { LinkedWindow } from '@/components/forum/ChatWindow';
+import { LinkedWindow, subjectHref } from '@/components/forum/ChatWindow';
 import { rank } from '@/lib/search';
 import { entryThing, pickLabel, thingsOn, type GameThing, type PickThing } from '@/lib/thing-search';
 import { commandsFor, typedCommand, type ChatCommand, type CommandChat } from '@/lib/chat-commands';
@@ -28,6 +28,7 @@ import { usePickThings } from '@/components/chat/things';
 import { useGames } from '@/components/GamesProvider';
 import { browserClient } from '@/lib/supabase/browser';
 import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
+import { Picture } from './Picture';
 import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage, type LiveDraft, type Reaction, type ThreadData } from '../useWorkshop';
 import { changesBetween } from '@/lib/changes';
 import { ChangeList } from '../EntryForm';
@@ -85,7 +86,7 @@ const PLAIN: React.CSSProperties = {
   scrollbarWidth: 'thin',
   scrollbarColor: 'color-mix(in srgb, var(--ink) 25%, transparent) transparent',
 };
-const LIST = 'grid bg-card text-ink min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start overflow-y-auto overflow-x-hidden overscroll-contain border-y border-line py-1';
+const LIST = '@container/list grid bg-card text-ink min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start overflow-y-auto overflow-x-hidden overscroll-contain border-y border-line py-1';
 /** A chat's frame: the line on top, the messages, the box (globals.css, "The forum shell"). */
 const FRAME = 'chat-frame ';
 
@@ -109,10 +110,11 @@ function ChatList({ id, listRef, onScroll, children }: { id: string; listRef: Re
 
 /**
  * A short, faint line in the middle between one person's turn and the next (agreed 2026-11-12),
- * so a busy chat reads as separate posts without boxes round them.
+ * so a busy chat reads as separate posts without boxes round them. In a wide chat it runs the width of the words instead,
+ * or it would hang in the empty middle.
  */
 function TurnLine() {
-  return <li aria-hidden="true" className="mx-auto my-1 h-px w-24 bg-ink/20" />;
+  return <li aria-hidden="true" className="mx-auto my-1 h-px w-24 bg-ink/20 @3xl/list:ml-[54px] @3xl/list:mr-3 @3xl/list:my-2 @3xl/list:w-auto @3xl/list:bg-line" />;
 }
 
 /** "Today ———": where a new day starts in a list. */
@@ -229,7 +231,7 @@ function refName(r: Ref, links: Pick<ChatLinksValue, 'gameId' | 'threads' | 'spo
   return t ? (t.entry?.spoiler ? 'a spoiler' : t.title) : null;
 }
 
-/** A message's words, with each "#" reference as a tag in its Page's color that opens the thread. `inline`: links to
+/** A message's words, with each "#" reference as a tag in its Page's color that opens the thing in the app. `inline`: links to
  *  Village as words, not cards (it's in a line of text). */
 export function MessageText({ body, inline = false }: { body: string; inline?: boolean }) {
   const links = useContext(ChatLinks);
@@ -249,15 +251,12 @@ export function MessageText({ body, inline = false }: { body: string; inline?: b
         if (!links) return <span key={i} className="font-bold">#a thread</span>;
         const here = p.ref.game === links.gameId ? links.threads.info(links.threads.resolve(p.ref.key)) : null;
         // In another game, or not loaded here: looked up. Something removed or hidden since reads as plain words.
-        if (!here || here.kind === 'unknown') return <ThingWord key={i} at={p.ref} chat onLeave={links.leave} />;
+        if (!here || here.kind === 'unknown') return <ThingWord key={i} at={p.ref} tag onLeave={links.leave} />;
         const tint = here.block?.page.tint;
-        return (
-          <button key={i} type="button" onClick={() => links.open(here.key)}
-            className="rounded-md px-1 font-bold hover:underline"
-            style={tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined}>
-            #{nameOf(here, links)}
-          </button>
-        );
+        const href = subjectHref(links.gameId, here);
+        const look = { className: 'rounded-md px-1 font-bold hover:underline', style: tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined };
+        return href ? <Link key={i} href={href} onClick={links.leave} {...look}>#{nameOf(here, links)}</Link>
+          : <button key={i} type="button" onClick={() => links.open(here.key)} {...look}>#{nameOf(here, links)}</button>;
       })}
     </>
   );
@@ -396,7 +395,8 @@ export function Reactions({ m, me, live, centered = false }: {
   );
 }
 
-/** Pictures on a message: one shown large, several in a grid. Tap one to see it full size. */
+/** Pictures on a message (`.chat-picture`, `.chat-pictures` in globals.css): one at its own shape, exactly as wide as it
+ *  is, never in a box; several as one tidy tile. Tap one to see it full size. */
 function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
   // A picture deleted with its removed message (and the message restored since) says so.
   const [gone, setGone] = useState<string[]>([]);
@@ -408,19 +408,17 @@ function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
   if (!list.length) return null;
   const by = m.author.name;
   const shown = list.filter((a) => !gone.includes(a.path));
-  const one = list.length === 1;
+  const one = list.length === 1, a0 = list[0];
+  // Its own shape, short of a sliver: a very long screenshot is cut to fit and opens in full.
+  const shape = one && a0.w && a0.h ? { '--pic-w': `${a0.w}px`, '--pic-ratio': Math.min(5, Math.max(0.42, a0.w / a0.h)) } as React.CSSProperties : undefined;
   return (
-    <div className={'mt-1.5 grid gap-1 ' + (one ? '' : 'grid-cols-2')}>
+    <div className={one ? 'chat-picture' : 'chat-pictures'} data-shaped={shape ? '' : undefined} data-count={one ? undefined : list.length} style={shape}>
       {list.map((a) => gone.includes(a.path) ? (
-        <p key={a.path} className="rounded-xl bg-card-2 px-3 py-2 text-xs text-muted ring-1 ring-line">Picture removed</p>
+        <p key={a.path} className="self-stretch rounded-xl bg-card-2 px-3 py-2 text-xs text-muted">Picture removed</p>
       ) : (
         <button key={a.path} type="button" onClick={() => { setViewing(shown.indexOf(a)); step.push(); }} aria-label={`Open the picture shared by ${by}`}
-          className="block cursor-zoom-in overflow-hidden rounded-xl bg-card-2 ring-1 ring-line hover:ring-ink">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a villager's picture from our own storage, any size */}
-          <img src={imageUrl(a.path)} alt={`Picture shared by ${by}`} loading="lazy"
-            className={one ? 'max-h-72 w-auto max-w-full object-contain' : 'aspect-square size-full object-cover'}
-            style={one && a.w && a.h ? { aspectRatio: `${a.w} / ${a.h}` } : undefined}
-            onError={() => setGone((g) => [...g, a.path])} />
+          className="chat-picture-open">
+          <Picture a={a} px={one ? 576 : 384} alt={`Picture shared by ${by}`} onGone={() => setGone((g) => [...g, a.path])} />
         </button>
       ))}
       {viewing !== null && shown.length > 0 && (
@@ -580,7 +578,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
         ) : (
           <>
             {m.poll ? <PollCard m={words} me={me} live={live} titled={post?.title} />
-              : words.body && <div className="whitespace-pre-wrap break-words text-[15px] leading-snug"><MessageText body={words.body} /></div>}
+              : words.body && <div className="max-w-[56rem] whitespace-pre-wrap break-words text-[15px] leading-snug"><MessageText body={words.body} /></div>}
             {m.editedAt && <Tip bare text={`Edited ${fullTime(m.editedAt)}`}><span className="text-xs text-muted">edited</span></Tip>}
             <Pictures list={m.attachments} m={m} />
             <LinkedCard body={m.body} />
@@ -1317,23 +1315,28 @@ function ThreadCard({ info, messages, onOpen, as: Box = 'li' }: {
   const talk = messages.filter((m) => !m.removed && m.kind !== 'system');
   const last = talk.at(-1);
   // One line, like a thread summary in a work chat: what it's about, how many replies, the
-  // latest words, and Open. Its Page color runs down the left edge.
+  // latest words, and Chat. Its picture and name open the thing itself, the rest its chat (Matt, 2026-12-23). Its Page
+  // color runs down the left edge.
+  const href = links && subjectHref(links.gameId, info);
+  const name = <><ThreadIcon info={info} tiny /><b className="min-w-0 truncate">{info.title}</b></>;
   return (
     <Box className={Box === 'li' ? 'py-1 pl-[54px] pr-3' : 'mt-1.5'}>
-      <Tip bare text="Open this thread"><button type="button" onClick={onOpen}
-        className="flex w-full min-w-0 items-center gap-2 rounded-lg border-l-[3px] bg-card-2/60 px-2 py-1.5 text-left ring-1 ring-line hover:bg-card hover:ring-ink"
+      <div className="flex w-full min-w-0 items-stretch rounded-lg border-l-[3px] bg-card-2/60 text-left text-[13px] ring-1 ring-line hover:bg-card hover:ring-ink"
         style={{ borderLeftColor: info.block ? `var(--${info.block.page.tint})` : 'var(--ink)' }}>
-        <ThreadIcon info={info} tiny />
-        <span className="min-w-0 flex-1 truncate text-[13px]">
-          <b>{info.title}</b>
+        {href ? <Link href={href} onClick={links?.leave} className="flex min-w-0 max-w-[60%] items-center gap-2 py-1.5 pl-2 hover:underline">{name}</Link>
+          : <span className="flex min-w-0 max-w-[60%] items-center gap-2 py-1.5 pl-2">{name}</span>}
+        <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-1 pr-2 text-left">
+        <span className="min-w-0 flex-1 truncate">
+          <span className="sr-only">{info.title}</span>
           <span className="text-muted">
-            {' · '}{talk.length ? `${talk.length} ${talk.length === 1 ? 'reply' : 'replies'}` : 'no replies yet'}
+            {'· '}{talk.length ? `${talk.length} ${talk.length === 1 ? 'reply' : 'replies'}` : 'no replies yet'}
             {last ? ` · ${last.author.name}: ${last.spoiler ? 'Spoiler' : gist(last, links)}` : ''}
           </span>
         </span>
         {last && <time dateTime={last.createdAt} className="shrink-0 text-xs text-muted">{clock(last.createdAt)}</time>}
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-sky">Open<PanelRight size={13} aria-hidden="true" /></span>
-      </button></Tip>
+        <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-sky">Chat<PanelRight size={13} aria-hidden="true" /></span>
+        </button>
+      </div>
     </Box>
   );
 }
@@ -1350,13 +1353,23 @@ function useReplyTo(chat: string) {
 function useStickToBottom(lastId: number | undefined, me: Villager | null | undefined, lastAuthor?: string) {
   const el = useRef<HTMLUListElement | null>(null);
   const stick = useRef(true);
-  const watcher = useRef<ResizeObserver | null>(null);
+  /** Where the list was last known to be, to tell a move the browser hasn't reported yet. */
+  const at = useRef(0);
+  const watcher = useRef<{ disconnect: () => void } | null>(null);
+  const settle = useCallback((node: HTMLUListElement, mine = false) => {
+    // Moved up to a message (the last one read, a linked one) with the scroll event still to come: leave it there.
+    const left = node.scrollHeight - node.scrollTop - node.clientHeight;
+    if (node.scrollTop < at.current - 2 && left > 2) stick.current = left < 80;
+    if (stick.current || mine) node.scrollTop = node.scrollHeight;
+    at.current = node.scrollTop;
+  }, []);
   useEffect(() => {
-    if (el.current && (stick.current || (me && lastAuthor === me.id))) el.current.scrollTop = el.current.scrollHeight;
-  }, [lastId, me, lastAuthor]);
+    if (el.current) settle(el.current, Boolean(me && lastAuthor === me.id));
+  }, [lastId, me, lastAuthor, settle]);
   // The list only appears once the chat has loaded, so it's set up as it appears: it opens at
   // the newest message, and when it gets shorter (a phone keyboard opening, the window
-  // resizing) the newest message stays in view if that's where you were.
+  // resizing), or something in it grows (a linked entry's card filling in), the newest message stays in view if that's
+  // where you were.
   const list = useCallback((node: HTMLUListElement | null) => {
     el.current = node;
     watcher.current?.disconnect();
@@ -1364,12 +1377,19 @@ function useStickToBottom(lastId: number | undefined, me: Villager | null | unde
     if (!node) return;
     node.scrollTop = node.scrollHeight;
     if (typeof ResizeObserver === 'undefined') return;
-    watcher.current = new ResizeObserver(() => { if (stick.current) node.scrollTop = node.scrollHeight; });
-    watcher.current.observe(node);
-  }, []);
+    at.current = node.scrollTop;
+    const sizes = new ResizeObserver(() => settle(node));
+    const all = () => { sizes.observe(node); for (const row of node.children) sizes.observe(row); };
+    const rows = new MutationObserver(all);
+    all();
+    rows.observe(node, { childList: true });
+    watcher.current = { disconnect: () => { sizes.disconnect(); rows.disconnect(); } };
+  }, [settle]);
   const onScroll = () => {
     const node = el.current;
-    if (node) stick.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+    if (!node) return;
+    stick.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+    at.current = node.scrollTop;
   };
   return { list, onScroll };
 }
@@ -1436,7 +1456,7 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
         )}
       </ChatHeader>
       {top && <div className="chat-top shrink-0 px-3 sm:px-4">{top}</div>}
-      {live.state === 'loading' ? (
+      {live.state === 'loading' && messages.length === 0 ? (
         <div className="grid flex-1 place-items-center bg-card py-10 text-sm text-muted">Opening the workshop doors…</div>
       ) : messages.length === 0 ? (
         <div className="grid flex-1 place-items-center bg-card px-3 text-ink" style={PLAIN}><div className="grid max-w-sm justify-items-center gap-2 py-10 text-center">

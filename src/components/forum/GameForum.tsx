@@ -52,7 +52,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const msg = Number(params.get('msg')) || null;
   const lost = useMessageHome(!chat ? msg : null);
   const inWorkshopChat = chat && !isPostThread(chat) ? msg : null;
-  useShowMessage(inWorkshopChat, live.state === 'ready');
+  useShowMessage(inWorkshopChat, live.messages.length > 0);
   // The main chat shows its newest messages; one older than those is fetched for its link.
   const { loadMessage, state: liveState } = live;
   useEffect(() => { if (inWorkshopChat && liveState === 'ready') loadMessage(inWorkshopChat).catch(() => {}); }, [inWorkshopChat, liveState, loadMessage]);

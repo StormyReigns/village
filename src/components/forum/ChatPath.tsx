@@ -1,22 +1,38 @@
-import { Fragment } from 'react';
+'use client';
+
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Crumb } from '@/lib/forum';
+import { pressed } from '@/lib/pressed';
 
 /**
  * Where a forum or chat lives, on its one line: Village › Ocarina of Time › Help › Best Kokiri Sword route. Each part opens
  * that level; the last is where you are, so a tap leaves you there. Where there isn't room the middle parts are cut short,
  * never the last: a long title takes a second line. `onGo` runs as a part is followed, for a chat opened over the page.
+ * It holds still under a press: a title arriving just then squeezed the parts, and the press landed on the next one.
  */
 export function ChatPath({ parts, onGo, label = 'Where this is', here = true }: {
   parts: Crumb[]; onGo?: () => void; label?: string;
   /** Off on a window into a chat that's elsewhere: every part is a way there. */
   here?: boolean;
 }) {
+  const [held, setHeld] = useState<Crumb[] | null>(() => (pressed() ? parts : null));
+  useEffect(() => {
+    if (!held) return;
+    // Let go while the page was starting.
+    if (pressed() === false) { const t = setTimeout(() => setHeld(null), 0); return () => clearTimeout(t); }
+    // After the click that a lift makes.
+    const free = () => setTimeout(() => setHeld(null), 0);
+    window.addEventListener('pointerup', free);
+    window.addEventListener('pointercancel', free);
+    return () => { window.removeEventListener('pointerup', free); window.removeEventListener('pointercancel', free); };
+  }, [held]);
+  const shown = held ?? parts;
   return (
-    <nav aria-label={label} className="min-w-0 flex-1">
+    <nav aria-label={label} onPointerDown={() => setHeld(shown)} className="min-w-0 flex-1">
       <ol className="flex min-w-0 items-center text-[13px] leading-4 text-muted">
-        {parts.map((p, i) => {
-          const end = i === parts.length - 1, last = here && end;
+        {shown.map((p, i) => {
+          const end = i === shown.length - 1, last = here && end;
           return (
             <Fragment key={p.href + i}>
               {i > 0 && <li aria-hidden="true" className="shrink-0 px-0.5 opacity-60">›</li>}

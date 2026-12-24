@@ -90,8 +90,8 @@ const steps = () => nav()?.entries().map((e) => e.key) ?? order().keys;
 
 /**
  * Runs in the server's HTML as a chat header's last child: on a page load (a refresh, a link opened in this tab) it puts
- * the names of the chats before and after this one in their places (`.ch-room`), before the header is drawn, so the path
- * beside them never moves as the page starts. When it did, a press begun just then was lost (2026-12-23).
+ * the arrows to the chats before and after this one in their places (`.ch-way`), before the header is drawn, so nothing
+ * beside them moves as the page starts. When it did, a press begun just then was lost (2026-12-23).
  */
 export const WAY_JS = `(function(){try{var h=document.currentScript.parentNode,id=h.getAttribute('data-chat-header'),`
   + `r=function(k){return JSON.parse(sessionStorage.getItem(k)||'null')},s={},n=window.navigation,c=n&&n.currentEntry&&n.currentEntry.key,`

@@ -69,7 +69,7 @@ const any = (r: Record<string, unknown>, f: string) => parts(f).some((x) => one(
 export function ask<T extends Record<string, unknown>>(url: string, rows: T[]): T[] {
   const p = new URL(url).searchParams;
   return rows.filter((r) => [...p].every(([k, f]) => {
-    if (['select', 'order', 'limit', 'offset', 'columns'].includes(k)) return true;
+    if (['select', 'order', 'limit', 'offset', 'columns', 'apikey'].includes(k)) return true;
     if (k === 'or') return any(r, f);
     return fits(r[k], f);
   }));

@@ -5,6 +5,10 @@ import { REASONS, type ReportReason, type Target, type ThreadData } from '../use
 
 // Small pieces the chat and the Workshop's Draft cards share.
 
+// Made once: `toLocaleString` makes a new one every time, half a millisecond a message.
+const SHORT = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const FULL = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' });
+
 /** "just now", "5m", "3h", or a date. Only ever runs in the browser. */
 export function ago(iso: string) {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -20,7 +24,7 @@ export function ago(iso: string) {
  */
 export function clock(iso: string) {
   const d = new Date(iso), now = new Date();
-  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const time = SHORT.format(d);
   if (d.toDateString() === now.toDateString()) return time;
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
@@ -51,10 +55,10 @@ export const carriesOn = (prev: { author: { id: string }; createdAt: string; kin
     && new Date(m.createdAt).getTime() - new Date(prev.createdAt).getTime() < 5 * 60_000 && sameDay(prev.createdAt, m.createdAt));
 
 /** Just the time ("3:42 PM"), for lists whose day dividers already say the day. */
-export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+export const timeOf = (iso: string) => SHORT.format(new Date(iso));
 
 /** The full date and time, for a tooltip. */
-export const fullTime = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' });
+export const fullTime = (iso: string) => FULL.format(new Date(iso));
 
 /**
  * Brings a message into the middle of its chat list and flashes it, scrolling only the list,

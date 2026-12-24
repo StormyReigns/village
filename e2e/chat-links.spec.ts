@@ -30,7 +30,7 @@ test('a reply in a forum window is in the chat at its home, and the other way ro
   await shoot(page, 'window-forum');
 
   // Its home, with the entry on top.
-  await eshmel.getByRole('link', { name: "Open Eshmel's chat" }).click();
+  await eshmel.getByRole('link', { name: 'Chat: Eshmel' }).click();
   await expect(page).toHaveURL(new RegExp(`/forum\\?chat=card:${w.card}`));
   const about = page.getByRole('region', { name: 'About: Eshmel' });
   await expect(about).toBeVisible();
@@ -93,7 +93,7 @@ test('a window shows the latest three, and a waiting update opens with its ghost
   await expect(eshmel).not.toContainText('Is her chapter 3 line right?');
   // Signed out, it reads and asks you in.
   await expect(eshmel.getByRole('button', { name: 'Sign in to reply' })).toBeVisible();
-  await windowOf(page, 'Maud the Miller').getByRole('link', { name: "Open Maud the Miller's chat" }).click();
+  await windowOf(page, 'Maud the Miller').getByRole('link', { name: 'Chat: Maud the Miller' }).click();
   await expect(page).toHaveURL(new RegExp(`chat=draft:${DRAFT}`));
   const ghost = page.getByRole('region', { name: 'About: Maud the Miller' });
   await expect(ghost).toHaveClass(/ghost-part/);
@@ -161,6 +161,43 @@ test('a message link opens at its message from a cold load, with a still outline
   await expect(list(page)).toBeVisible();
   await page.goto(`/g/${GAME}/forum?chat=card:${w.card}&msg=800300`);
   await expect(page.getByText('That message is no longer available.')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a shared entry: its name, picture and tag open it in the app, "Chat" its chat', async ({ page }) => {
+  const errors = watch(page), w = await world(), entry = new RegExp(`/g/${GAME}/units\\?e=units\\.eshmel`);
+  w.drafts.length = 0;
+  const said = `Ask <#${GAME}:card:${w.card}> about it`;
+  w.rows.push(message(800080, said, 1, { thread_key: 'post:800001' }), message(800081, said, 1));
+  await fakeSignIn(page, 30);
+  await stand(page, w);
+  const post = `/g/${GAME}/forum?chat=post:800001`, eshmel = windowOf(page, 'Eshmel');
+  await page.goto(post);
+  await expect(eshmel.getByRole('combobox')).toBeVisible();
+  await expect(eshmel.getByRole('link', { name: 'Chat: Eshmel' })).toHaveText('Chat');
+  await expect(page.locator('#msg-800080').getByRole('link', { name: '#Eshmel' })).toHaveAttribute('href', entry);
+  await eshmel.scrollIntoViewIfNeeded();
+  await shoot(page, 'shared-entry');
+  await eshmel.getByRole('link', { name: 'Eshmel', exact: true }).click();
+  await expect(page).toHaveURL(entry);
+  await expect(page.getByRole('button', { name: /^Discussion/ }).first()).toBeVisible();
+  await shoot(page, 'shared-entry-open');
+  await page.goto(post);
+  await eshmel.locator('a[aria-hidden="true"]').click();
+  await expect(page).toHaveURL(entry);
+  await page.goto(post);
+  await eshmel.getByRole('link', { name: 'Chat: Eshmel' }).click();
+  await expect(page).toHaveURL(new RegExp(`chat=card:${w.card}`));
+
+  // The Workshop's one-line card parts the same way.
+  await page.goto(`/g/${GAME}/workshop?tab=chat`);
+  const line = page.locator('#msg-800081');
+  await expect(line.getByRole('button', { name: /^Eshmel.*repl.*Chat$/ })).toBeVisible();
+  await expect(line.getByRole('link', { name: '#Eshmel' })).toHaveAttribute('href', entry);
+  await fitsScreen(page);
+  await shoot(page, 'shared-entry-workshop');
+  await line.getByRole('link', { name: 'Eshmel', exact: true }).click();
+  await expect(page).toHaveURL(entry);
   expect(errors).toEqual([]);
 });
 

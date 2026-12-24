@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, MessageCircle } from 'lucide-react';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { BuilderName } from '@/components/BuilderName';
 import { useGame } from '@/components/GamesProvider';
@@ -32,7 +32,7 @@ const DOES: Record<LiveDraft['action'], string> = { edit: 'New entry', remove: '
 const isWaiting = (d: LiveDraft) => d.status === 'open' || d.status === 'checking';
 
 /** Where the thing itself is: a waiting update over its entry, else the entry or Block in the app, else its update. */
-function subjectHref(gameId: string, info: ThreadInfo, draft?: LiveDraft): string | null {
+export function subjectHref(gameId: string, info: ThreadInfo, draft: LiveDraft | undefined = info.drafts.filter(isWaiting).at(-1)): string | null {
   const { block, entry } = info;
   const at = block && entry ? { page: block.page.id, block: block.id, slug: entry.id, type: block.type } : null;
   if (draft) return (at && draft.action !== 'remove' ? ghostHref(gameId, at, draft.id) : null) ?? draftHref(gameId, draft.id);
@@ -89,7 +89,8 @@ export function Subject({ gameId, info, live, me }: { gameId: string; info: Thre
 
 /**
  * A live window into a chat that lives elsewhere: its path, what it's about, its latest three messages and a box that
- * replies in the chat itself. "Open" goes to its home. With an update waiting for votes it wears the ghost look, with
+ * replies in the chat itself. Its picture and name open the thing in the app, "Chat" its chat's home (Matt, 2026-12-23).
+ * With an update waiting for votes it wears the ghost look, with
  * its vote buttons.
  */
 export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
@@ -104,6 +105,9 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
   const gameName = useGame(gameId)?.shortTitle ?? gameId, place = gamePlace(gameId);
   const title = (info?.kind === 'setup' && info.block ? info.block.title : info?.title) ?? 'Workshop chat', home = forumHref(place, { chat: info?.key ?? MAIN_CHAT });
   const waiting = (info?.drafts ?? []).filter(isWaiting), draft = waiting.at(-1);
+  const leave = useContext(ChatLinks)?.leave;
+  // The Workshop's main chat is about nothing but itself.
+  const thing = (info && subjectHref(gameId, info, draft)) ?? home;
   const talk = messages.filter((m) => m.kind !== 'system' && !m.removed);
   const last = at ?? talk.at(-1)?.createdAt;
   const send = async (body: string, spoiler: boolean) => {
@@ -121,12 +125,13 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
       {/* The path's last part is the title under it. */}
       <div className="-mb-1 -mt-2.5"><ChatPath parts={crumbs(place, gameName)} label={`Where ${title} is`} here={false} /></div>
       <div className="@container mt-1"><div className="flex items-center gap-3">
-        <ThingIcon block={info?.block} page={info?.block?.page} content={contentOf(info)} />
+        {/* The name says where it goes, so the picture beside it is left out for a keyboard and a screen reader. */}
+        <Link href={thing} onClick={leave} tabIndex={-1} aria-hidden="true" className="shrink-0"><ThingIcon block={info?.block} page={info?.block?.page} content={contentOf(info)} /></Link>
         <div className="min-w-0 flex-1">
-          <h3 className="break-words font-display text-lg leading-tight"><Link href={home} className="hover:underline">{title}</Link></h3>
+          <h3 className="break-words font-display text-lg leading-tight"><Link href={thing} onClick={leave} className="block py-1.5 hover:underline">{title}</Link></h3>
           {draft && <WaitingLine draft={draft} more={waiting.length - 1} />}
         </div>
-        <Link href={home} aria-label={`Open ${title}'s chat`} className="btn-quiet inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-sm font-bold @2xs:px-3"><span className="hidden @2xs:inline">Open</span> <ArrowRight size={14} aria-hidden="true" /></Link>
+        <Link href={home} onClick={leave} aria-label={`Chat: ${title}`} className="btn-quiet inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-sm font-bold @2xs:px-3"><MessageCircle size={14} aria-hidden="true" /> <span className="hidden @2xs:inline">Chat</span></Link>
       </div></div>
       {talk.length > 0 && <ul className="mt-2.5 grid gap-2" aria-label="Latest messages">{talk.slice(-3).map((m) => <Message key={m.id} m={m} me={me} live={live} compact />)}</ul>}
       <div className="mt-2.5">
@@ -154,7 +159,7 @@ export function LinkedWindow({ game, at }: { game: string; at: ThreadKey }) {
     watch.observe(box.current);
     return () => watch.disconnect();
   }, [seen]);
-  return <div ref={box} className="mt-1.5 max-w-lg text-left">{seen ? <Found game={game} at={at} /> : <Shape />}</div>;
+  return <div ref={box} className="mt-1.5 max-w-lg text-left @3xl/list:max-w-2xl">{seen ? <Found game={game} at={at} /> : <Shape />}</div>;
 }
 const Shape = () => <div role="status" aria-label="Loading a chat" className="surface h-40 animate-pulse rounded-2xl motion-reduce:animate-none" />;
 
@@ -171,6 +176,8 @@ function Live({ thing }: { thing: Thing }) {
   const { game, key } = thing;
   const me = useVillager();
   const router = useRouter();
+  // A chat over the app closes as a link here leaves it.
+  const leave = useContext(ChatLinks)?.leave;
   const [line] = useState(() => crypto.randomUUID());
   const live = useWorkshop(game, me, null, {
     keys: [key], draftIds: thing.draftId ? [thing.draftId] : [], cardId: thing.entry?.ref?.card ?? null,
@@ -184,8 +191,8 @@ function Live({ thing }: { thing: Thing }) {
   const keys = info.storedKeys.join('|'), drafts = info.drafts.map((d) => d.id).join(',');
   useEffect(() => { loadThread(keys.split('|'), drafts ? drafts.split(',') : []).catch(() => {}); }, [loadThread, keys, drafts]);
   const open = useCallback((k: ThreadKey) => router.push(forumHref(gamePlace(game), { chat: k })), [router, game]);
-  const links = useMemo(() => ({ gameId: game, threads, routes: NONE as RouteOption[], me: me?.id ?? null, open }), [game, threads, me, open]);
-  if (live.state === 'loading') return <Shape />;
+  const links = useMemo(() => ({ gameId: game, threads, routes: NONE as RouteOption[], me: me?.id ?? null, open, leave }), [game, threads, me, open, leave]);
+  if (live.state === 'loading' && !live.messages.length) return <Shape />;
   return (
     <ChatLinks.Provider value={links}>
       <ChatWindow gameId={game} info={info.kind === 'unknown' ? { ...info, title: thing.title } : info} messages={threads.inThread(key)} me={me} live={live} />

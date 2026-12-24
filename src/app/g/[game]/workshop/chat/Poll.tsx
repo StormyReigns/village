@@ -4,6 +4,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, 
 import { Check, ImagePlus, Maximize2, Plus, Trophy, X } from 'lucide-react';
 import type { Villager } from '@/components/useVillager';
 import { endsIn, isOpen, LENGTHS, MAX_CHOICES, MAX_LABEL, result, tally, type Poll, type PollVote } from '@/lib/polls';
+import { Picture } from './Picture';
 import { imageUrl, type ChatMessage, type ThreadData } from '../useWorkshop';
 import { clock, useAction } from './bits';
 import { ChatLinks, linkTo, MessageText } from './Chat';
@@ -126,9 +127,7 @@ export function PollCard({ m, me, live, titled }: { m: ChatMessage; me: Villager
                   <span className="poll-picture">
                     <span aria-hidden="true" className="absolute inset-0 grid place-items-center"><Piece size={52} color="rgb(255 255 255 / 0.14)" /></span>
                     {o.image && (
-                      // eslint-disable-next-line @next/next/no-img-element -- a villager's picture from our own storage
-                      <img src={imageUrl(o.image.path)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover"
-                        onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+                      <Picture a={o.image} px={384} alt="" className="absolute inset-0 size-full object-cover not-data-there:invisible" />
                     )}
                   </span>
                 )}

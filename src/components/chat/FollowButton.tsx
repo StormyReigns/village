@@ -12,10 +12,10 @@ export function FollowButton({ me, reading }: { me: { id: string } | null | unde
   const path = usePathname() || '/';
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState('');
-  if (me === undefined) return null;
   const on = reading.follow === 'self' || reading.follow === 'auto';
-  // Its room is kept while it's looked up, so the header doesn't shift.
-  const looking = me !== null && reading.follow === undefined;
+  // Its room is kept while it's looked up (and before that, who you are), so the path beside it doesn't shift: a press
+  // begun just then landed on another part of it (2026-12-23).
+  const looking = me === undefined || (me !== null && reading.follow === undefined);
   return (
     <>
       <button type="button" aria-pressed={on} disabled={looking} data-follow data-command="follow"

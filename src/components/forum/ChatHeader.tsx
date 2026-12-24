@@ -6,6 +6,7 @@ import { go, WAY_JS, wasReturnedTo } from '@/lib/chat-trail';
 import { HeaderSwipe, SWIPE } from '@/lib/chat-swipe';
 import { follow, hintStrength, HOME_MOTION } from '@/lib/home-motion';
 import { SWIPED } from '@/lib/tip';
+import { Tip } from '@/components/Tip';
 import { useHint } from '@/components/useHint';
 import { useTrail } from './useChatStop';
 
@@ -18,11 +19,13 @@ const noChange = () => () => {};
 const MOTION = { '--hm-ease': HOME_MOTION.ease, '--hm-release': `${HOME_MOTION.releaseMs}ms`, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties;
 
 /**
- * The one line on top of every chat and forum list (docs/forums.md, "One shell"): the previous chat's name, faint, on the
- * left, the path, the next chat's once there is one, then what the page offers (`children`). Both names are ways there,
- * and so is a swipe on the line: right goes back, left goes forward (src/lib/chat-swipe.ts). Nothing else in the chat
- * takes the swipe. The first few times someone jumps from one chat to another it shows itself: once they pause, the line
- * nudges sideways and the name shows clearly for a beat.
+ * The one line on top of every chat and forum list (docs/forums.md, "One shell"): the path on the left, then what the page
+ * offers (`children`), and at the right end the two arrows, back to the chat before and forward to the one after (Matt,
+ * 2026-12-23: the chats' names on both sides of the path read as one confusing trail). Each arrow's tip names its chat.
+ * They're there once there's somewhere to go, always as a pair, so neither moves. A swipe on the line does the same: right
+ * goes back, left goes forward (src/lib/chat-swipe.ts). Nothing else in the chat takes the swipe. The first few times
+ * someone jumps from one chat to another it shows itself: once they pause, the line nudges sideways and the arrow shows
+ * clearly for a beat.
  */
 export function ChatHeader({ id, path, className = '', children }: {
   /** Which chat it's the header of (chatId, listId): only the open one's has the way back. */
@@ -103,14 +106,16 @@ export function ChatHeader({ id, path, className = '', children }: {
   const tap = (way: 'back' | 'forward') => { done(); go(way); };
   return (
     <div ref={box} data-chat-header={id} data-hint={showing ? '' : undefined} className={'ch @container ' + className} style={MOTION}>
-      {back ? <button type="button" onClick={() => tap('back')} aria-label={`Back to ${back.label}`} className="ch-label ch-back">
-        <ChevronLeft size={16} className="shrink-0" aria-hidden="true" /><span className="truncate">{back.label}</span>
-      </button> : !here && <span className="ch-room ch-room-back ch-label" aria-hidden="true" suppressHydrationWarning />}
       {path}
-      {ahead ? <button type="button" onClick={() => tap('forward')} aria-label={`Forward to ${ahead.label}`} className="ch-label ch-ahead">
-        <span className="truncate max-sm:hidden">{ahead.label}</span><ChevronRight size={16} className="shrink-0" aria-hidden="true" />
-      </button> : !here && <span className="ch-room ch-room-ahead ch-label" aria-hidden="true" suppressHydrationWarning />}
       {children}
+      {(back || ahead || !here) && (
+        <span className="ch-way" data-waiting={here ? undefined : ''}>
+          {back ? <Tip text={`Back to ${back.label}`} className="shrink-0"><button type="button" onClick={() => tap('back')} aria-label={`Back to ${back.label}`} className="ch-arrow ch-back"><ChevronLeft size={18} aria-hidden="true" /></button></Tip>
+            : <span className="ch-arrow ch-room-back" aria-hidden="true" suppressHydrationWarning><ChevronLeft size={18} /></span>}
+          {ahead ? <Tip text={`Forward to ${ahead.label}`} className="shrink-0"><button type="button" onClick={() => tap('forward')} aria-label={`Forward to ${ahead.label}`} className="ch-arrow ch-ahead"><ChevronRight size={18} aria-hidden="true" /></button></Tip>
+            : <span className="ch-arrow ch-room-ahead" aria-hidden="true" suppressHydrationWarning><ChevronRight size={18} /></span>}
+        </span>
+      )}
       {firstPaint && <script dangerouslySetInnerHTML={{ __html: WAY_JS }} />}
     </div>
   );

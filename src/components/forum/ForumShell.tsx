@@ -5,6 +5,9 @@ import { useParams } from 'next/navigation';
 import { useSkin } from '@/components/useSkin';
 import { useViewAsSetting } from '@/components/viewAs';
 import { skinScript } from '@/lib/skins';
+import { earlyScript } from '@/lib/early-chat';
+import { PRESSED_JS } from '@/lib/pressed';
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/config';
 import { ChatHeader } from './ChatHeader';
 import { ChatPath } from './ChatPath';
 import { ListLoading, TopicChips } from './parts';
@@ -17,6 +20,8 @@ import type { Place } from '@/lib/chat-data';
 // It sits outside the skins: only the page's tint and the accent follow the game's (`--forum-*` in globals.css).
 
 const noChange = () => () => {};
+/** Asks for the open chat's words as the page's HTML arrives, not once its code has (src/lib/early-chat.ts). */
+const EARLY = earlyScript(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /** The page under the top bar. `inGame`: room for the phone's bar along the bottom, and the tint of the game's skin. */
 export function ForumShell({ inGame = false, children }: { inGame?: boolean; children: ReactNode }) {
@@ -39,8 +44,10 @@ export function ForumShell({ inGame = false, children }: { inGame?: boolean; chi
   }, []);
   return (
     <div ref={box} data-forum-shell data-look={inGame ? skin : undefined} data-in-game={inGame ? '' : undefined} suppressHydrationWarning className="forum-shell flex min-h-0 flex-1 flex-col">
+      {firstPaint && <script dangerouslySetInnerHTML={{ __html: PRESSED_JS }} />}
+      {firstPaint && EARLY && <script dangerouslySetInnerHTML={{ __html: EARLY }} />}
       {script && <script dangerouslySetInnerHTML={{ __html: script }} />}
-      <main className="mx-auto flex min-h-0 w-full max-w-[45rem] flex-1 flex-col">{children}</main>
+      <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col">{children}</main>
     </div>
   );
 }

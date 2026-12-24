@@ -17,6 +17,7 @@ import { ownHosts, withoutOwnLinks, type VillagePath } from '@/lib/links';
 import { useGame } from '@/components/GamesProvider';
 import { ago } from '@/app/g/[game]/workshop/chat/bits';
 import { Composer } from '@/app/g/[game]/workshop/chat/Chat';
+import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
 import { ThingCard } from './LinkCards';
 import { useThing } from './linked';
 import type { Post, TopicChoice } from './usePosts';
@@ -44,15 +45,19 @@ export const cardStyle = 'surface block rounded-2xl p-3.5 sm:p-4';
 
 /** A post in a list: its title, who started it, and how busy it is. `path` says where it lives (Rising). */
 export function PostCard({ post, path }: { post: Post; path?: string }) {
+  const warm = () => { warmPosts([post]).catch(() => {}); };
   const words = post.spoiler ? '' : withoutOwnLinks(plainRefs(post.rest, () => 'a thing', () => 'someone'), ownHosts());
   return (
-    <li data-chat-row={post.thread}>
-      <Link href={forumHref(post.place, { chat: post.thread })} className={cardStyle + ' hover:ring-1 hover:ring-ink'}>
+    // About to be opened (the pointer's on it, or a finger): its chat is read now, so it's there on the tap.
+    <li data-chat-row={post.thread} onPointerEnter={warm} onPointerDown={warm} onFocus={warm}>
+      <Link href={forumHref(post.place, { chat: post.thread })} className={cardStyle + ' hover:ring-1 hover:ring-ink lg:flex lg:items-center lg:gap-6 lg:py-2.5'}>
+        <span className="block min-w-0 lg:flex-1">
         {(path || post.topic) && <span className="block truncate text-xs font-bold text-muted">{path ?? post.topic?.name}</span>}
         <span className="block break-words font-display text-lg leading-tight">{post.title}</span>
         {post.spoiler ? <span className="mt-1 inline-flex items-center gap-1 text-sm text-muted"><EyeOff size={13} aria-hidden="true" /> Spoilers inside</span>
-          : words && <span className="mt-0.5 line-clamp-2 break-words text-sm text-muted">{words}</span>}
-        <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+          : words && <span className="mt-0.5 line-clamp-2 break-words text-sm text-muted lg:line-clamp-1">{words}</span>}
+        </span>
+        <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted lg:mt-0 lg:w-72 lg:shrink-0">
           <span className="inline-flex min-w-0 items-center gap-1.5"><Avatar name={post.author.name} url={post.author.avatarUrl} size={18} /><BuilderName person={post.author} link={false} /></span>
           <Busy replies={post.replies} reactions={post.reactions} />
           <span>{post.lastBy ? `${post.lastBy}, ` : ''}{ago(post.lastAt)}</span>

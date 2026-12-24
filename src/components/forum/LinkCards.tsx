@@ -97,16 +97,18 @@ export function MessageWord({ id }: { id: number }) {
   return m ? <Link href={m.href} className="font-bold text-(--forum-link,var(--sky)) hover:underline">{m.author.name}&apos;s message</Link> : <span className="text-muted">a message</span>;
 }
 
-/** Something by its name: "#Eshmel". With `chat`, a "#" pick, which opens its chat; else it opens the thing. */
-export function ThingWord({ at, chat = false, onLeave }: { at: ThingRef; chat?: boolean; onLeave?: () => void }) {
+/** Something by its name, opening the thing itself. `tag`: a "#" pick, "#Eshmel" (Matt, 2026-12-23: a name opens the
+ *  entry, not its chat). `chat`: a chat's own address, which reads the same and opens the chat. */
+export function ThingWord({ at, tag = false, chat = false, onLeave }: { at: ThingRef; tag?: boolean; chat?: boolean; onLeave?: () => void }) {
+  const hash = tag || chat;
   const { state, data: t } = useThing(at);
-  if (state === 'gone') return <span className="text-muted">{chat ? '#something no longer available' : 'something no longer available'}</span>;
-  if (!t) return <span className="text-muted">{chat ? '#…' : 'a link'}</span>;
+  if (state === 'gone') return <span className="text-muted">{hash ? '#something no longer available' : 'something no longer available'}</span>;
+  if (!t) return <span className="text-muted">{hash ? '#…' : 'a link'}</span>;
   const tint = t.page?.tint;
   return (
     <Link href={chat ? chatHref(t.game, t.key) : t.href} onClick={onLeave} className="rounded-md px-1 font-bold hover:underline"
       style={tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined}>
-      {chat ? '#' : ''}{t.entry?.spoiler ? 'a spoiler' : t.title}
+      {hash ? '#' : ''}{t.entry?.spoiler ? 'a spoiler' : t.title}
     </Link>
   );
 }

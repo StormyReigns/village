@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Route } from '@playwright/test';
 import { GAME, KESTREL, ME, message, stand, world, type World } from './forum-world';
 import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
@@ -26,10 +26,13 @@ async function open(page: Page, w: World, start: Record<number, number[]>) {
   await stand(page, w);
   const sent = await votes(page, start);
   const pics: Record<string, string> = { a: '#7a3b52,#e9a26b', b: '#1d4e63,#7fd1c0', c: '#3d2f72,#c99bf0', d: '#4a5a22,#e8d36a' };
-  await page.route(`${supabaseUrl()}/storage/v1/object/public/chat-images/**`, (r) => {
+  const draw = (r: Route) => {
     const [from, to] = (pics[/(\w)\.png/.exec(r.request().url())?.[1] ?? 'a'] ?? pics.a).split(',');
     return r.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="800" height="600" fill="url(#g)"/><circle cx="400" cy="270" r="120" fill="#fff" opacity=".35"/><path d="M160 600q240-330 480 0z" fill="#fff" opacity=".35"/></svg>` });
-  });
+  };
+  // The picture itself, and the shrunk copy the chat asks for.
+  await page.route(`${supabaseUrl()}/storage/v1/object/public/chat-images/**`, draw);
+  await page.route(/\/_next\/image\?url=[^&]*chat-images/, draw);
   await page.goto(`/g/${GAME}/forum?chat=post:800001`);
   return sent;
 }

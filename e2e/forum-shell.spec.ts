@@ -59,7 +59,8 @@ test('every forum and chat page is the one shell, with no side menu', async ({ p
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), a).toBeLessThanOrEqual(0);
   }
   expect([...columns], 'the same column on every page').toHaveLength(1);
-  if (!phone()) expect(Number([...columns][0].split(' ')[1])).toBe(720);
+  // As wide as the top bar's own content (max-w-6xl).
+  if (!phone()) expect(Number([...columns][0].split(' ')[1])).toBe(1152);
   expect(errors).toEqual([]);
 });
 

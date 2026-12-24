@@ -21,6 +21,9 @@ const WIDTHS = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 
 const widthFor = (px: number) => WIDTHS.find((w) => w >= px) ?? WIDTHS[WIDTHS.length - 1];
 const optimized = (src: string, w: number) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75`;
 
+/** A shrunk copy, `px` wide or the next size up, of a picture in our own storage; null for any other picture. */
+export const optimizedPicture = (src: string, px: number) => (process.env.NEXT_PUBLIC_SUPABASE_URL && src.startsWith(STORAGE) ? optimized(src, widthFor(px)) : null);
+
 /** The picture's sources at a piece's width: a shrunk copy (and a sharper one for 2x screens) for
  *  our own storage, else the address as it is. A picture covers the piece, so it asks a little wider. */
 export function pieceImage(src: string, size: number | 'fill'): { src: string; srcSet?: string } {

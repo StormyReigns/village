@@ -26,12 +26,14 @@ page's footer, and the path on top of every chat.
 
 Matt, 2026-12-22: Village, a game and the Workshop each felt like a different place, and too much sat above the chat.
 
-- **`ForumShell`** holds every forum and chat page: a 720 px column in the middle, the page's tint behind it, no side menu.
+- **`ForumShell`** holds every forum and chat page: one column as wide as the top bar's own content (1152 px; Matt, 2026-12-23: 720 left a
+  computer's screen empty), the page's tint behind it, no side menu. Words stop at 896 px, so a line stays readable; a post in
+  a list is one row with its numbers at the right.
   A game's forum has its own layout, `src/app/g/[game]/(forum)/layout.tsx`: the app's top bar and the phone's bar along the
   bottom (`AppFrame.tsx`), without the sidebar. Its Pages are a tap away on the game's name in the top bar.
-- **The top** is one 36 px line (`ChatHeader`): the previous chat's name, faint; the path; and at the right a round "+" for a
+- **The top** is one 36 px line (`ChatHeader`): the path on the left; at the right a round "+" for a
   new post (in the Workshop topic it opens the Workshop's chat), or in a chat its small buttons (Fix, See it in the app,
-  Follow). No title: the path's last part is it, and screen readers get a hidden one.
+  Follow), then the arrows back and forward (Matt, 2026-12-23). No title: the path's last part is it, and screen readers get a hidden one.
 - **The topics** (`ForumList`) are the row under it. They stick under the top bar as the list scrolls. In a chat they're gone.
 - **One look.** The shell sits *outside* `data-skin`, so no skin's rule reaches a message, the box or a card. A skin gives
   it three colors by `data-look` (globals.css, "The forum shell"): `--forum-tint` (the page), `--forum-accent` (the "+", the
@@ -93,10 +95,11 @@ One conversation that shows up in many places, never copies of it.
 - **On the entry's card**, "Discuss" / "Discussion (4)" opens the same chat as a sheet, with or without an update
   waiting. Timeline rows don't have it yet.
 - **Anywhere else it's a window** (`ChatWindow`): path, what it's about, the latest three messages, a reply box and
-  "Open". In a game's All and Workshop lists, and under any message that links the chat ("#Eshmel", or its address)
+  "Chat". Its picture and name open the thing in the app (a waiting update: over its entry), "Chat" goes to the chat's
+  home (Matt, 2026-12-23; both went to the chat, and the button said "Open"). In a game's All and Workshop lists, and under any message that links the chat ("#Eshmel", or its address)
   in any forum (`LinkedWindow`, which loads as it comes into view, on a live line of its own). A reply writes to the one
   chat. After your own reply a window keeps its place in the list until you come back. The Workshop keeps its one-line
-  cards for its own game's chats, since those open beside the chat.
+  cards for its own game's chats, since those open beside the chat; their name and "Chat" part the same way.
 - **One thing, one chat**: a new entry's update has `draft:<id>` until it's published, then its card's. A Block's setup
   updates talk in the Block's chat (`block:<key>`); until Build 27 each had its own beside it. They're joined where chats
   are worked out (`draftThread`, `src/lib/threads.ts`), so older messages stay where they're stored and show there. The
@@ -130,19 +133,48 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
   message in the address (`?msg=`), which only counts the first time.
 - **Words in the box are kept** per chat for the tab, a window's box and the chat's own being the same words. Pictures
   and polls being written last until the page is refreshed.
-- **On the one line**: "‹ the previous chat" on the left, faint, and the next one on the right once there is one (on a
-  phone just its arrow).
-  They're buttons, and go from chat to chat, past any profile or card in between. Steps within one chat count as one.
-- **On a page load** both names are in their places before the line is drawn (`WAY_JS`), so nothing in it moves as the page
-  starts. Before 2026-12-23 it pushed the path down, and a press begun just then was lost.
+- **On the one line**: two arrows at the right end, ‹ › (Matt, 2026-12-23; the chats' names used to sit on both sides of the
+  path and read as part of it). Each one's tip names its chat. They show once there's somewhere to go, always as a pair, the
+  one with nowhere to go faint, so neither moves. They go from chat to chat, past any profile or card in between. Steps within one chat count as one.
+- **On a page load** the arrows are in their places before the line is drawn (`WAY_JS`), so nothing in it moves as the page
+  starts. Before 2026-12-23 it pushed the path down, and a press begun just then was lost. For the same reason the Follow
+  bell's room is kept from the start, and the path holds still while it's pressed, even before the app has started
+  (`src/lib/pressed.ts`): a post's title arriving squeezed its parts under the finger.
 - **The swipe**, on the header only: right goes back, left goes forward. 56 px at any speed, or 28 px if it's quick (0.5 px a
   ms); mostly sideways (upright travel at most half); settled as a swipe or not after 8 px; never from the outer 30 px of the
   screen, which are the phone's own.
-- **The hint**: after a jump into a chat, 2 seconds without a touch or key, the header nudges 8 px and the name shows clearly,
-  on the Home button's timing (`HOME_MOTION.idleHintMs`). At most 3 times, never again after a swipe or a tap on a name,
-  remembered on the device and, signed in, on the account (user metadata `hints`). Reduced motion: only the name brightens.
+- **The hint**: after a jump into a chat, 2 seconds without a touch or key, the header nudges 8 px and the back arrow shows clearly,
+  on the Home button's timing (`HOME_MOTION.idleHintMs`). At most 3 times, never again after a swipe or a tap on an arrow,
+  remembered on the device and, signed in, on the account (user metadata `hints`). Reduced motion: only the arrow brightens.
 - **Older browsers** (iPhones before iOS 26.2) don't name their history steps: there the header's back is one plain step
   back, which may be a profile or a card opened in between.
+
+## Pictures in a chat (2026-12-23)
+
+- **One picture** is exactly as wide as it is, never in a box across the chat: its own shape, no frame but a hairline inside
+  the edge, at most 576 px wide and 448 px tall (352 on a phone), never blown up. Its room is kept while it loads. One more
+  than 2.4 times as tall as it's wide is cut to fit and opens in full.
+- **Two to four** are one tile with one outline.
+- The chat asks for a copy shrunk to that size (`shrunk`, Next's optimizer), then the picture itself if that fails. Tapping
+  opens the full one. GIFs are never shrunk: they'd stop moving. **Code:** `chat/Picture.tsx`, `.chat-picture*` in `globals.css`.
+
+## Fast to open (2026-12-23)
+
+- **Kept as last seen** (`src/lib/chat-kept.ts`): a chat or list seen before is on screen in the first frame, and the
+  database's answer brings it up to date. For the page, and on the device for a week (24 at most). Never removed messages, never
+  your own votes. A message removed since can show for the moment until the answer is in.
+- **Read ahead** (`warmPosts`): the ten posts at the top of a list, in one read once the page is quiet, and any post the
+  pointer is on. Not with the phone's data saver on.
+- **Asked early** (`src/lib/early-chat.ts`): on a page load the HTML itself asks for the open post's messages, or the list's
+  posts, while the code is still on its way. The script and the app must ask the same question: `early-chat.test.ts`. Change
+  what a chat reads there, not in `useWorkshop`.
+- **Asked once** (`src/lib/supabase/shared-fetch.ts`): the same read twice within 100 ms is one.
+- **Words first**: a chat is ready once its messages are in; reactions, votes and reports fill in.
+- **Measured** with `node scripts/perf-chat.mjs`, old and new builds on the same computer, in ms:
+  reopening a chat 136 → 13; opening one from the list 203 → 29; opening its link again 180 → 55; its link in a fresh browser
+  468 → 253; the list 552 → 275; its picture 694 → 260 (74 KB → 17). On a slowed computer (4x, like a phone): reopening
+  170 → 62, from the list 324 → 150, a fresh link 863 → 690. What's left on a fresh link is the page's own code arriving.
+- **Tests:** `e2e/chat-fast.spec.ts`.
 
 ## Always in reach (Build 29)
 
