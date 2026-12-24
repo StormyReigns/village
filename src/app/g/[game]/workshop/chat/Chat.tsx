@@ -579,7 +579,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
           </button>
         ) : (
           <>
-            {m.poll ? <PollCard m={words} me={me} live={live} />
+            {m.poll ? <PollCard m={words} me={me} live={live} titled={post?.title} />
               : words.body && <div className="whitespace-pre-wrap break-words text-[15px] leading-snug"><MessageText body={words.body} /></div>}
             {m.editedAt && <Tip bare text={`Edited ${fullTime(m.editedAt)}`}><span className="text-xs text-muted">edited</span></Tip>}
             <Pictures list={m.attachments} m={m} />
@@ -1246,7 +1246,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
             else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setShut(commands.length ? 0 : typed?.start ?? null); }
           }}
           role="combobox" aria-expanded={picking} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={picking ? `${listId}-${Math.min(sel, choices.length - 1)}` : undefined}
-          className={'min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices && !post ? 'Ask your question' : compact || edit || post?.words ? placeholder : `${placeholder} · # to add a Block`} aria-label={pollChoices && !post ? 'The poll question' : label ?? placeholder} />
+          className={'min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (pollChoices && !post ? 'font-bold placeholder:font-normal ' : '') + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices && !post ? 'Ask your question' : compact || edit || post?.words ? placeholder : `${placeholder} · # to add a Block`} aria-label={pollChoices && !post ? 'The poll question' : label ?? placeholder} />
         {pollChoices && !compact && <PollForm choices={pollChoices} onChoices={setPollChoices} hours={hours} onHours={setHours} onRemove={endPoll} hint={post ? 'the title is the question' : undefined} />}
         <div className={compact ? 'contents' : 'flex items-center gap-0.5 px-1 pb-1'}>
         {!compact && (

@@ -548,14 +548,15 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     // The newest 5000, so a big game drops its oldest votes, not its newest (review-load.ts).
     const { data, error } = await newestRows<Row>(() => {
       const q = db.from('chat_poll_votes')
-        .select('message_id, choice, profile_id, voted_at, profile:profiles!chat_poll_votes_profile_id_fkey(username, display_name)');
+        .select(`message_id, choice, profile_id, voted_at, profile:profiles!chat_poll_votes_profile_id_fkey(${PROFILE})`);
       return (scoped ? q.in('message_id', threadIds.current) : q.eq('game_id', gameId)) as unknown as Query<Row>;
     }, 'voted_at', ['message_id', 'profile_id']);
     if (error) return;
     const next = new Map<number, PollVote[]>();
     for (const r of (data ?? []) as Row[]) {
       const list = next.get(r.message_id as number) ?? [];
-      list.push({ choice: r.choice as number, by: r.profile_id as string, name: toAuthor(r.profile as Row, r.profile_id as string).name });
+      const a = toAuthor(r.profile as Row, r.profile_id as string);
+      list.push({ choice: r.choice as number, by: a.id, name: a.name, avatarUrl: a.avatarUrl });
       next.set(r.message_id as number, list);
     }
     setPollVotes(next);
@@ -662,7 +663,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_poll_votes', ...inGame }, async ({ eventType, new: n, old: o }) => {
         if (eventType === 'DELETE') { setPollVotes((map) => setVote(map, o.message_id as number, o.profile_id as string, null)); return; }
         const a = await authorFor(n.profile_id as string);
-        setPollVotes((map) => setVote(map, n.message_id as number, a.id, { choice: n.choice as number, by: a.id, name: a.name }));
+        setPollVotes((map) => setVote(map, n.message_id as number, a.id, { choice: n.choice as number, by: a.id, name: a.name, avatarUrl: a.avatarUrl }));
       })
       .subscribe();
     channel.current = ch;
@@ -761,7 +762,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (!db || !meId) return 'Sign in to vote.';
     const before = (pollVotes.get(messageId) ?? []).find((v) => v.by === meId) ?? null;
     const a = await authorFor(meId);
-    const next = before?.choice === choice ? null : { choice, by: meId, name: a.name };
+    const next = before?.choice === choice ? null : { choice, by: meId, name: a.name, avatarUrl: a.avatarUrl };
     setPollVotes((map) => setVote(map, messageId, meId, next));
     const { error } = !next
       ? await db.from('chat_poll_votes').delete().eq('message_id', messageId).eq('profile_id', meId)

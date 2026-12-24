@@ -284,19 +284,26 @@ when it ends, votes named.
   letters at most) and, if wanted, a picture; Enter in a choice moves to the next or adds one.
   It ends in 1 hour, 1 day (the default) or 3 days. Send becomes "Post poll". Pictures on the
   message itself step aside while a poll is open. Works in the main chat and in threads.
-- **In the chat**: the question in bold with the poll mark, then the choices: rows of words, or
-  picture tiles two across (the corner button opens a picture full size without voting). Each
-  has a bar, its count and who picked it ("You, Theo and 3 more"; hover for everyone). Your
-  pick has the yellow ring and a tick. One tap votes, another tap moves your vote, tapping yours
-  takes it back. Under it: "4 votes · ends in 21h", and "End poll now" for the asker and moderators.
-- **Ended**: no more taps; the winner gets a trophy and the line says "Ended · Head only won · 3 of
-  4 votes", a tie, or no votes. It ends on time by itself, without a reload.
+- **The card** (redesigned 2026-12-23; Matt: "premium and beautiful, rather than just a box for every option"): one ink
+  card, its choices the bands of one chart; a band's length is its share, the percent big at its right, up to three faces of
+  who picked it. Beside each choice you can still pick is a piece in the split outline. One tap votes: the piece snaps solid
+  with a tick, the band sweeps to its new length in yellow (a skin's accent) and the number counts with it; another tap moves
+  your vote, tapping yours takes it back. Words change color exactly at the band's edge (drawn twice, the second cut to the
+  band). The one ahead is a lighter band. Its ink is fixed, so it's the same card in every look.
+- **With pictures**: edge to edge, each over its own band, the whole tile takes the tap; the corner opens it full size. Two
+  or four are two across; three are three across, or rows on a phone, so none is bigger than the others.
+- **Under it**: a ring that empties, "Ends in 21h", and "4 votes", which opens who picked what by name. "End poll" for the
+  asker and moderators takes two taps, since it can't be undone.
+- **A forum post's poll**: the post's title is the question, its words are plain words, and the card starts at its choices.
+- **Ended**: no more taps; the winner's band turns white with a trophy (yellow if it was yours), your own pick keeps its
+  yellow, the rest step back. It ends on time by itself, without a reload.
+- **Writing one**: the same ink card in the message box; a choice's piece is an outline until it has a name, then snaps solid.
 - Quotes, "Replying to" lines and thread rows show "Poll: <question>".
 - **Data**: `chat_messages.poll` (choices and `ends_at`, tidied and limited to 3 days by the
   database), `chat_poll_votes` (one per person per poll, live for everyone), `close_poll()`.
   Votes can't change after a poll ends. Removing a message deletes its choices' pictures too.
   Needs `20261202000000_chat_polls.sql`; before it, the chat works as before and posting a poll
-  says the database needs an update. (`src/lib/polls.ts`, `chat/Poll.tsx`)
+  says the database needs an update. (`src/lib/polls.ts`, `chat/Poll.tsx`, `.poll` in globals.css, `e2e/polls.spec.ts`)
 - Not yet: a note in the chat when a poll ends, or a ping to the asker.
 
 ## Step 6: the data under the forums (built 2026-12-22, Build 25)

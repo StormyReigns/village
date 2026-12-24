@@ -396,6 +396,78 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   @keyframes msg-lift { from { transform: translateY(var(--from)); box-shadow: none; } to { transform: scale(1.015); } }
 }
 
+/* A poll (docs/chat.md, "Step 5: polls"; chat/Poll.tsx): one ink card, its choices the bands of one chart, a band's length
+   its share. Your pick is yellow (a skin's accent), like everywhere. Its ink is fixed, so it's the same card in every
+   look. --share and --count are registered, so a vote slides the band and counts the number up with it. */
+@property --share { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --count { syntax: "<integer>"; inherits: true; initial-value: 0; }
+.poll {
+  --poll-bg: #15171c;
+  --poll-pick: var(--forum-accent, var(--signal));
+  --poll-fill: #34373e;   /* a band */
+  --poll-on: #fff;        /* words on it */
+  overflow: hidden; border-radius: 1rem; background: var(--poll-bg); color: #fff; container-type: inline-size;
+}
+.poll :focus-visible:not(input) { outline-color: var(--poll-pick); outline-offset: -3px; }
+.poll a { color: inherit; }
+.poll-bands { display: grid; gap: 2px; }
+.poll-choice { position: relative; min-width: 0; }
+.poll-choice[data-ahead] { --poll-fill: #4a4e57; }
+.poll[data-ended] .poll-choice { --poll-fill: #2a2d33; }
+.poll[data-ended] .poll-choice:not([data-won], [data-picked]) .poll-band { color: rgb(255 255 255 / 0.7); }
+.poll .poll-choice[data-won] { --poll-fill: #fff; --poll-on: #15171c; }
+.poll .poll-choice[data-picked] { --poll-fill: var(--poll-pick); --poll-on: #15171c; }
+.poll-vote { position: relative; display: block; width: 100%; height: 100%; text-align: left; background: rgb(255 255 255 / 0.05); }
+.poll-vote:disabled { cursor: default; }
+.poll-bar { position: relative; display: block; height: 100%; }
+.poll-band { display: flex; align-items: center; gap: 0.625rem; min-height: 3.25rem; height: 100%; padding: 0.5rem 1rem; }
+.poll-fill {
+  position: absolute; inset: 0; background: var(--poll-fill); color: var(--poll-on);
+  clip-path: inset(0 calc(100% - var(--share) * 1%) 0 0 round 0 0.5rem 0.5rem 0);
+}
+.poll-mark:empty { display: none; }
+.poll-mark { flex-shrink: 0; line-height: 0; }
+.poll-label { flex: 1 1 0%; min-width: 0; overflow-wrap: anywhere; font-size: 15px; line-height: 1.25; font-weight: 600; }
+.poll-face { border-radius: 999px; box-shadow: 0 0 0 2px var(--poll-bg); }
+.poll-fill .poll-face { box-shadow: 0 0 0 2px var(--poll-fill); }
+.poll-face + .poll-face { margin-left: -5px; }
+.poll-pct { flex-shrink: 0; min-width: 3.1rem; text-align: right; font-size: 1.25rem; line-height: 1; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.poll-pct::after { counter-reset: poll var(--count); content: counter(poll) "%"; }
+
+/* With pictures: edge to edge, each over its own band; the whole tile takes the tap. Three on a narrow screen are rows,
+   so none of them is bigger than the others. */
+.poll-bands[data-pictures] { grid-template-columns: 1fr 1fr; }
+.poll-bands[data-pictures] .poll-choice { display: grid; grid-template-rows: auto 1fr; }
+.poll-picture { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #24272d; }
+.poll-bands[data-pictures="2"] .poll-picture { aspect-ratio: 1; }
+.poll-bands[data-pictures] .poll-vote { position: static; }
+.poll-bands[data-pictures] .poll-vote::before { content: ""; position: absolute; inset: 0; z-index: 1; }
+.poll-bands[data-pictures] .poll-band { display: grid; grid-template-columns: auto 1fr auto; align-content: space-between; gap: 0.5rem 0.625rem; padding: 0.625rem 0.75rem; }
+.poll-bands[data-pictures] .poll-label { grid-area: 1 / 2 / auto / -1; align-self: center; }
+.poll-bands[data-pictures] .poll-choice:not(:has(.poll-mark > *)) .poll-label { grid-column: 1 / -1; }
+.poll-bands[data-pictures] .poll-mark { grid-area: 1 / 1; }
+.poll-bands[data-pictures] .poll-faces { grid-area: 2 / 1 / auto / 3; }
+.poll-bands[data-pictures] .poll-pct { grid-area: 2 / 3; }
+.poll-zoom { position: absolute; z-index: 2; top: 0; right: 0; display: grid; width: 44px; height: 44px; place-items: center; color: #fff; }
+.poll-zoom > span { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 0.5rem; background: rgb(21 23 28 / 0.72); }
+.poll-zoom:hover > span { background: #15171c; }
+@container (min-width: 28rem) { .poll-bands[data-pictures="3"] { grid-template-columns: repeat(3, 1fr); } }
+@container (max-width: 27.99rem) {
+  .poll-bands[data-pictures="3"] { grid-template-columns: 1fr; }
+  .poll-bands[data-pictures="3"] .poll-choice { grid-template: auto / 7rem 1fr; }
+  .poll-bands[data-pictures="3"] .poll-zoom { right: auto; left: calc(7rem - 44px); }
+}
+
+@media (hover: hover) {
+  .poll-vote:enabled:hover { background: rgb(255 255 255 / 0.12); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .poll-vote { transition: --share 0.6s cubic-bezier(0.2, 0.85, 0.25, 1), --count 0.6s cubic-bezier(0.2, 0.85, 0.25, 1), background-color 0.15s; }
+  .poll-fill { transition: background-color 0.25s; }
+  .poll-vote:enabled:active .poll-mark { transform: scale(0.88); }
+  .poll-mark { transition: transform 0.15s; }
+}
+
 /* The card out of an avatar (Build 33, components/chat/AvatarCard.tsx): it grows from the avatar, and slides back in. */
 @media (prefers-reduced-motion: no-preference) {
   .avatar-card { animation: avatar-card var(--ac-ms) var(--ac-ease) backwards; }

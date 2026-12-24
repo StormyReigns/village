@@ -5,8 +5,8 @@
 
 export interface PollOption { label: string; image?: { path: string; w: number; h: number } }
 export interface Poll { options: PollOption[]; endsAt: string }
-/** One person's vote: which choice (0 to 3), who, and their name to show. */
-export interface PollVote { choice: number; by: string; name: string }
+/** One person's vote: which choice (0 to 3), who, and their name and picture to show. */
+export interface PollVote { choice: number; by: string; name: string; avatarUrl?: string | null }
 
 export const MAX_CHOICES = 4;
 export const MAX_LABEL = 80;
@@ -78,10 +78,4 @@ export function result(poll: Poll, votes: PollVote[]) {
   const of = `${counts[leaders[0]]} of ${total} ${total === 1 ? 'vote' : 'votes'}`;
   if (leaders.length > 1) return `Ended · tied: ${leaders.map((i) => poll.options[i].label).join(' and ')} (${counts[leaders[0]]} each)`;
   return `Ended · ${poll.options[leaders[0]].label} won · ${of}`;
-}
-
-/** "You, Theo, Kai" or "You, Theo and 3 more", for under a choice. */
-export function voterLine(names: string[], max = 3) {
-  if (names.length <= max) return names.join(', ');
-  return `${names.slice(0, max - 1).join(', ')} and ${names.length - max + 1} more`;
 }

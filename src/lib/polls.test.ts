@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { endsIn, isOpen, pollProblem, pollToSend, result, tally, toPoll, voterLine, type Poll } from './polls.ts';
+import { endsIn, isOpen, pollProblem, pollToSend, result, tally, toPoll, type Poll } from './polls.ts';
 
 const NOW = Date.parse('2026-11-21T12:00:00Z');
 const poll: Poll = { options: [{ label: 'Head only' }, { label: 'Shoulders' }, { label: 'Full' }], endsAt: '2026-11-22T12:00:00Z' };
@@ -48,10 +48,4 @@ test('counting votes, the leaders, and the result line', () => {
   assert.equal(result(poll, votes.slice(0, 2)), 'Ended · tied: Head only and Shoulders (1 each)');
   assert.equal(result(poll, []), 'Ended · no votes');
   assert.deepEqual(tally(poll, []).leaders, []);
-});
-
-test('who voted, kept short', () => {
-  assert.equal(voterLine(['You', 'Ana']), 'You, Ana');
-  assert.equal(voterLine(['You', 'Ana', 'Theo']), 'You, Ana, Theo');
-  assert.equal(voterLine(['You', 'Ana', 'Theo', 'Kai', 'Mo']), 'You, Ana and 3 more');
 });
