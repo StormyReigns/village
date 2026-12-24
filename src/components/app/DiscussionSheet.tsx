@@ -10,6 +10,7 @@ import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
 import { ChatPath } from '@/components/forum/ChatPath';
 import { useChatStop } from '@/components/forum/useChatStop';
+import { useKeyboard } from '@/components/forum/useKeyboard';
 import { chatId } from '@/lib/chat-trail';
 import { useGame } from '@/components/GamesProvider';
 import { gamePlace } from '@/lib/chat-data';
@@ -37,6 +38,7 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
   const me = useVillager();
   const key = entryThread(block.id, entry);
   useChatStop(chatId(gameId, key), entry.name);
+  useKeyboard(true);
   const live = useWorkshop(gameId, me, null, { keys: [key], draftIds, cardId: entry.ref?.card ?? null });
   const drafts = useMemo(() => live.drafts.filter((d) => d.cardId === entry.ref?.card).sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [live.drafts, entry.ref?.card]);
   const byId = useMemo(() => new Map(drafts.map((d) => [d.id, d])), [drafts]);
@@ -49,16 +51,16 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
   const info = threads.info(key);
   const links = useMemo(() => ({ gameId, threads, routes, me: me?.id ?? null, open: () => {}, here: key, leave: onLeave }), [gameId, threads, routes, me, key, onLeave]);
   return (
-    <Overlay onClose={onClose} className="flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
+    <Overlay plain onClose={onClose} className="above-keyboard flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
       <div role="dialog" aria-modal="true" aria-label={`Discussion: ${entry.name}`} onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
-        className="rise flex h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] shadow-soft sm:h-[80dvh] sm:rounded-[2rem]">
+        className="rise flex h-[88%] w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] bg-(--forum-tint) text-ink shadow-soft in-data-keyboard:h-full sm:h-[85%] sm:rounded-[2rem]">
         <ChatLinks.Provider value={links}>
         <ThreadPanel info={info} messages={messages} me={me} live={live} gameId={gameId} inApp
-          path={<ChatPath dark onGo={onLeave} parts={crumbs(gamePlace(gameId), gameName, null, { key, title: entry.name })} />}
-          onDraft={onDraft} quickReplies={QUICK} signInNext={signInNext} className="min-h-0 rounded-none ring-0"
+          path={<ChatPath onGo={onLeave} parts={crumbs(gamePlace(gameId), gameName, null, { key, title: entry.name })} />}
+          onDraft={onDraft} quickReplies={QUICK} signInNext={signInNext} className="min-h-0 rounded-none bg-transparent shadow-none"
           bar={(
-            <button type="button" onClick={onClose} aria-label="Close discussion" className="grid size-8 place-items-center rounded-full text-paper hover:bg-white/10">
+            <button type="button" onClick={onClose} aria-label="Close discussion" className="grid size-8 place-items-center rounded-full text-ink hover:bg-card-2">
               <X size={18} aria-hidden="true" />
             </button>
           )} />

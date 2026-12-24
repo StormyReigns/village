@@ -10,7 +10,7 @@ Tests: `src/lib/skins.test.ts`
 
 A skin changes how a game's app is drawn, not what it says or where things are. The first one is **Pixel**: an
 optional look for players of pixel-art games, so the companion app feels like the game's own menus. The clean
-look stays the default. Skins are for the game app only; the village square, the Workshop and share pictures keep
+look stays the default. Forums and chats take only a skin's tint and accent (docs/forums.md, "One shell"). Skins are for the game app only; the village square, the Workshop and share pictures keep
 the clean look.
 
 **Each skin is a whole world** (Matt, 2026-12-12, after the first version: "so that each skin feels more

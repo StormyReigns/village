@@ -64,7 +64,11 @@ export function forumHref(p: Place, at: { topic?: string | null; chat?: string |
 export const feedbackHref = (game: string, page: string, block: string) => `/talk?topic=blocks&about=${game}/${page}/${block}`;
 
 /** One part of the path on top: its name and the level it opens. */
-export interface Crumb { label: string; href: string }
+export interface Crumb {
+  label: string; href: string;
+  /** Goes there without leaving the page (the Workshop's own chat, from one of its threads). */
+  go?: () => void;
+}
 
 /** Village › Ocarina of Time › Help › Best Kokiri Sword route. The site forum is the Village level itself. */
 export function crumbs(p: Place, gameName: string | null, topic?: { key: string; name: string } | null, chat?: { key: string; title: string } | null): Crumb[] {

@@ -89,18 +89,17 @@ function tell(next: Trail) { trail = next; listeners.forEach((fn) => fn()); }
 const steps = () => nav()?.entries().map((e) => e.key) ?? order().keys;
 
 /**
- * Runs in the server's HTML as a chat header's first child: on a page load (a refresh, a link opened in this tab) it says
- * whether there's a chat before or after this one, before the header is drawn, so the line naming them has its room from
- * the start. Without it the line pushed the path down as someone was pressing it, and the press was lost (2026-12-23).
- * data-way: "back" when there's one before (the way up steps aside for it), else "ahead".
+ * Runs in the server's HTML as a chat header's last child: on a page load (a refresh, a link opened in this tab) it puts
+ * the names of the chats before and after this one in their places (`.ch-room`), before the header is drawn, so the path
+ * beside them never moves as the page starts. When it did, a press begun just then was lost (2026-12-23).
  */
 export const WAY_JS = `(function(){try{var h=document.currentScript.parentNode,id=h.getAttribute('data-chat-header'),`
   + `r=function(k){return JSON.parse(sessionStorage.getItem(k)||'null')},s={},n=window.navigation,c=n&&n.currentEntry&&n.currentEntry.key,`
   + `o=c?n.entries().map(function(e){return e.key}):(r(${JSON.stringify(ORDER)})||{keys:[]}).keys,`
   + `k=c||(history.state||{}).villageStop,i=o.indexOf(k);if(i<0)i=o.length;`
-  + `(r(${JSON.stringify(STOPS)})||[]).forEach(function(x){s[x.key]=x.id});`
-  + `var w=function(l){return l.some(function(x){return s[x]&&s[x]!==id})};`
-  + `if(w(o.slice(0,i)))h.setAttribute('data-way','back');else if(w(o.slice(i+1)))h.setAttribute('data-way','ahead')}catch(e){}})()`;
+  + `(r(${JSON.stringify(STOPS)})||[]).forEach(function(x){s[x.key]=x});`
+  + `var w=function(l,q){for(var j=0;j<l.length;j++){var x=s[l[j]];if(x&&x.id!==id){h.querySelector(q).setAttribute('data-name',x.label);return}}};`
+  + `w(o.slice(0,i).reverse(),'.ch-room-back');w(o.slice(i+1),'.ch-room-ahead')}catch(e){}})()`;
 
 /** The step now open is this chat. Says which step it is, and the spot to go back to, if it was here before. `label` is
  *  null while its name is still loading. */

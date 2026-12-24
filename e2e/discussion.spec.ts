@@ -177,3 +177,28 @@ test("a withdrawn update's talk still reads in the Workshop", async ({ page }) =
   await expect(thread).toContainText('withdrawn by its author');
   expect(errors).toEqual([]);
 });
+
+test('on a phone the sheet keeps to what the keyboard leaves, in the one chat look', async ({ page }) => {
+  test.skip(test.info().project.name !== 'phone', 'a phone thing');
+  const errors = watch(page), chat = await freshChat();
+  // As iPhone Safari does it: only the part in view shrinks (forum-shell.spec.ts has the rest).
+  await page.addInitScript(() => {
+    const real = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')!.get!, w = window as unknown as { keyboard: number };
+    w.keyboard = 0;
+    Object.defineProperty(VisualViewport.prototype, 'height', { get() { return real.call(this) - w.keyboard; } });
+  });
+  await fakeSignIn(page, 30);
+  await stand(page, chat);
+  await page.goto(`/g/${GAME}/units?e=units.eshmel`);
+  await openGhost(page);
+  await card(page).getByRole('button', { name: 'Discussion (2)' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Discussion: Eshmel' }), field = sheet.getByRole('combobox');
+  await expect(sheet).toContainText('Saw the Vandhal line in chapter 3.');
+  await expect(page.locator('[data-look] [data-chat-list]')).toHaveCount(1);
+  await field.tap();
+  const inView = await page.evaluate(() => { (window as unknown as { keyboard: number }).keyboard = 330; window.visualViewport!.dispatchEvent(new Event('resize')); return window.visualViewport!.height; });
+  await expect.poll(() => sheet.locator('.chat-box').evaluate((e) => Math.round(e.getBoundingClientRect().bottom))).toBe(Math.round(inView));
+  await expect(sheet.getByRole('button', { name: 'Close discussion' })).toBeInViewport();
+  await shoot(page, 'shell-keyboard-sheet');
+  expect(errors).toEqual([]);
+});

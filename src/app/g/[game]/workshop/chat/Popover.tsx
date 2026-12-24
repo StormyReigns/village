@@ -34,8 +34,10 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
       const a = px === undefined ? anchor.current?.getBoundingClientRect() : new DOMRect(px, py, 0, 0), b = box.current?.getBoundingClientRect();
       if (!a || !b) return;
       const gap = px === undefined ? 6 : 2, edge = 8;
-      const below = a.bottom + gap + b.height <= window.innerHeight - edge;
-      const top = Math.min(window.innerHeight - b.height - edge, below ? a.bottom + gap : Math.max(edge, a.top - gap - b.height));
+      // What's in view: a phone's keyboard covers the rest.
+      const vv = window.visualViewport, screen = Math.min(window.innerHeight, vv && vv.scale < 1.02 ? vv.offsetTop + vv.height : Infinity);
+      const below = a.bottom + gap + b.height <= screen - edge;
+      const top = Math.min(screen - b.height - edge, below ? a.bottom + gap : Math.max(edge, a.top - gap - b.height));
       const left = Math.min(Math.max(edge, align === 'end' && px === undefined ? a.right - b.width : a.left), window.innerWidth - b.width - edge);
       setAt({ top, left });
     };
@@ -43,7 +45,9 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
     // "More" makes the picker taller: place it again when its size changes.
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
     if (box.current) ro?.observe(box.current);
-    return () => ro?.disconnect();
+    // A phone's keyboard going away makes room: placed again, not closed.
+    window.visualViewport?.addEventListener('resize', place);
+    return () => { ro?.disconnect(); window.visualViewport?.removeEventListener('resize', place); };
   }, [open, anchor, align, px, py]);
 
   // Focus moves into the box when it opens, and back to its button when it closes, unless
@@ -66,15 +70,17 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
     // Only what its button is in: the phone's Page bar nudging itself aside isn't the chat scrolling.
     const scroll = (e: Event) => { if (!anchor.current || (e.target as Node).contains(anchor.current)) onClose(); };
+    const width = window.innerWidth;
+    const resized = () => { if (window.innerWidth !== width) onClose(); };
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('keydown', key, true);
     window.addEventListener('scroll', scroll, true);
-    window.addEventListener('resize', onClose);
+    window.addEventListener('resize', resized);
     return () => {
       document.removeEventListener('pointerdown', outside, true);
       document.removeEventListener('keydown', key, true);
       window.removeEventListener('scroll', scroll, true);
-      window.removeEventListener('resize', onClose);
+      window.removeEventListener('resize', resized);
     };
   }, [open, onClose, anchor]);
 

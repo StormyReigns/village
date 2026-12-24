@@ -94,7 +94,7 @@ export function MessageCard({ id, url, jump, onLeave }: { id: number; url: strin
 export function MessageWord({ id }: { id: number }) {
   const { state, data: m } = useMessage(id);
   if (state === 'gone') return <span className="text-muted">a message no longer available</span>;
-  return m ? <Link href={m.href} className="font-bold text-sky hover:underline">{m.author.name}&apos;s message</Link> : <span className="text-muted">a message</span>;
+  return m ? <Link href={m.href} className="font-bold text-(--forum-link,var(--sky)) hover:underline">{m.author.name}&apos;s message</Link> : <span className="text-muted">a message</span>;
 }
 
 /** Something by its name: "#Eshmel". With `chat`, a "#" pick, which opens its chat; else it opens the thing. */
@@ -116,6 +116,6 @@ export const chatHref = (game: string, key: ThreadKey) => forumHref(gamePlace(ga
 export function OutLink({ url }: { url: string }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc"
-      className="break-all font-bold text-sky underline decoration-sky/40 underline-offset-2 hover:decoration-sky">{url.replace(/^https?:\/\//, '')}</a>
+      className="break-all font-bold text-(--forum-link,var(--sky)) underline underline-offset-2">{url.replace(/^https?:\/\//, '')}</a>
   );
 }

@@ -123,12 +123,12 @@ test('reduced motion: nothing by itself, a tap still opens it', async ({ page })
 });
 
 for (const skin of ['pixel', 'fantasy']) {
-  test(`it wears the ${skin} skin`, async ({ page }) => {
+  test(`it looks the same in the ${skin} skin, as everything in a chat does`, async ({ page }) => {
     await talk(page);
     await page.addInitScript(([g, s]) => localStorage.setItem(`village:${g}:skin`, JSON.stringify(s)), [GAME, skin]);
     await open(page, IN_GAME, 841020);
     await page.locator('#msg-841020 [data-avatar]').click();
-    await expect(page.locator(`.skin-portal[data-skin="${skin}"] [data-avatar-card]`)).toBeVisible();
+    await expect(page.locator(`.skin-portal[data-look="${skin}"]:not([data-skin]) [data-avatar-card]`)).toBeVisible();
     await page.waitForTimeout(350);
     await shoot(page, `avatar-card-${skin}`);
   });

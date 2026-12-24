@@ -207,7 +207,9 @@ test('a Workshop chat is the same in the Workshop and in the forum, and posts st
   await expect(thread).toContainText('Checking tonight.');
   await expect(thread.getByRole('heading', { name: /Eshmel/ })).toBeVisible();
   await shoot(page, 'forum-workshop-chat');
-  await thread.getByRole('button', { name: 'Back to the whole chat' }).click();
+  // The path is the way back, without leaving the Workshop.
+  await expect(path(page).getByRole('link')).toHaveText(['Village', NAME, 'Workshop chat', 'Eshmel']);
+  await path(page).getByRole('link', { name: 'Workshop chat' }).click();
   const stream = page.getByRole('region', { name: 'Chat', exact: true });
   await expect(stream.getByRole('button', { name: /Eshmel.*2 replies/ })).toBeVisible();
   await expect(stream).not.toContainText('second key');

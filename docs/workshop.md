@@ -11,7 +11,8 @@ How the Workshop itself works, apart from any one Block. Each Block's own editor
 
 - **Chat and work, one at a time on phones.** No Build/Chat switch (Matt, 2026-11-15). The chat folds
   to a thin bar on the left, with its count and an "@" for mentions. On phones the bar shows beside the
-  work, and the chat's fold button goes back to it. On wide screens the chat starts open beside the
+  work, and the chat's fold button goes back to it. Open, the chat is the whole screen, without the Workshop's title
+  and Page tabs (docs/forums.md, "One shell"). On wide screens the chat starts open beside the
   work on every visit (the fold isn't remembered), and folds to the same bar.
 - **The work column's top row:** the Page's name on the left; search, Drafts / In the app / Questions,
   and Add Block on the right, on every screen size. No "In the app" subtitle. While searching on a

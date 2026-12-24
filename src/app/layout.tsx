@@ -31,7 +31,9 @@ export const metadata: Metadata = {
 // "cover" makes iPhones say how much room their home swipe and rounded corners need
 // (env(safe-area-inset-*) in CSS); without it that comes out as zero in the phone app, and
 // the bottom bar sat right on the swipe. The body keeps clear of the sides in landscape.
-export const viewport: Viewport = { colorScheme: "light", viewportFit: "cover" };
+// "resizes-content": on Android the keyboard makes the page shorter, so a chat's reply box sits on it (docs/forums.md, "The
+// reply box"); iPhone Safari doesn't know it, and useKeyboard.ts does the same there.
+export const viewport: Viewport = { colorScheme: "light", viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Every game, from the database (docs/games.md), for the parts of the site that run in the browser. Cached.

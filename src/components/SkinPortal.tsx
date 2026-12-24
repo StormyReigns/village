@@ -9,15 +9,20 @@ import { createPortal } from 'react-dom';
  * screen (the Workshop) it brings nothing. The wrapper takes no space (display: contents); skins leave out their
  * backdrop for it (.skin-portal).
  */
-export function SkinPortal({ children }: { children: ReactNode }) {
+export function SkinPortal({ children, plain = false }: { children: ReactNode; /** Brings only the skin's tint and accent, for a chat over the app (docs/forums.md, "One chat look"). */ plain?: boolean }) {
   const here = useRef<HTMLSpanElement>(null);
   const [skin, setSkin] = useState<string>();
+  const [look, setLook] = useState<string>();
   // Before the first paint, so the clean look never flashes.
-  useLayoutEffect(() => { setSkin(here.current?.closest('[data-skin]')?.getAttribute('data-skin') ?? undefined); }, []);
+  useLayoutEffect(() => {
+    const from = (mark: string) => here.current?.closest(`[${mark}]`)?.getAttribute(mark) ?? undefined;
+    // Opened from a forum or a chat, which only take a skin's tint and accent.
+    setSkin(from('data-skin')); setLook(from('data-look'));
+  }, []);
   return (
     <>
       <span ref={here} hidden />
-      {createPortal(<div data-skin={skin} className="skin-portal contents">{children}</div>, document.body)}
+      {createPortal(<div data-skin={plain ? undefined : skin} data-look={plain ? skin ?? look ?? 'clean' : look} className="skin-portal contents">{children}</div>, document.body)}
     </>
   );
 }

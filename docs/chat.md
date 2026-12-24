@@ -527,6 +527,9 @@ Dated, newest last, each with why.
   message box. In the main chat a short faint line in the middle separates one person's turn
   from the next (not inside a run of grouped messages, and not in threads, which have their
   ruled lines).
+- 2026-12-23 (Matt, Build 26b): one look for every chat, in every skin. The ink bars, the ruled lines and the smaller words in
+  threads are gone: one light line on top, the same white rows with the faint line between turns, the same box
+  (docs/forums.md, "One shell"). Why: each place felt like a different one.
 
 - 2026-12-22 (Matt): a message's options are behind a press and hold, like phone chat apps, and authors can edit and remove
   their own messages, with the earlier wording kept for moderators. Why: the toolbar took room on every message on a phone, and

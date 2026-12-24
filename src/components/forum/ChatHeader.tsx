@@ -18,16 +18,18 @@ const noChange = () => () => {};
 const MOTION = { '--hm-ease': HOME_MOTION.ease, '--hm-release': `${HOME_MOTION.releaseMs}ms`, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties;
 
 /**
- * A chat's header (or a forum list's): its first line has the previous chat's name, faint, on the left, and the next
- * one's on the right once there is one. Both are ways there, and so is a swipe on the header: right goes back, left goes
- * forward (src/lib/chat-swipe.ts). Nothing else in the chat takes the swipe. The first few times someone jumps from one
- * chat to another it shows itself: once they pause, the header nudges sideways and the name shows clearly for a beat.
+ * The one line on top of every chat and forum list (docs/forums.md, "One shell"): the previous chat's name, faint, on the
+ * left, the path, the next chat's once there is one, then what the page offers (`children`). Both names are ways there,
+ * and so is a swipe on the line: right goes back, left goes forward (src/lib/chat-swipe.ts). Nothing else in the chat
+ * takes the swipe. The first few times someone jumps from one chat to another it shows itself: once they pause, the line
+ * nudges sideways and the name shows clearly for a beat.
  */
-export function ChatHeader({ id, dark = false, className = '', children }: {
+export function ChatHeader({ id, path, className = '', children }: {
   /** Which chat it's the header of (chatId, listId): only the open one's has the way back. */
   id: string;
-  /** On a chat's ink bar. */
-  dark?: boolean; className?: string; children: React.ReactNode;
+  /** Where it is (ChatPath). */
+  path?: React.ReactNode;
+  className?: string; children?: React.ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const { here, prev, next } = useTrail();
@@ -99,23 +101,17 @@ export function ChatHeader({ id, dark = false, className = '', children }: {
   }, []);
 
   const tap = (way: 'back' | 'forward') => { done(); go(way); };
-  const label = 'ch-label inline-flex h-8 min-w-0 items-center gap-0.5 rounded-full text-sm font-bold ' + (dark ? 'hover:bg-white/10 ' : 'hover:bg-card-2 ');
   return (
-    <div ref={box} data-chat-header={id} data-hint={showing ? '' : undefined} suppressHydrationWarning className={'ch ' + (dark ? 'ch-dark ' : '') + className} style={MOTION}>
-      {firstPaint && <script dangerouslySetInnerHTML={{ __html: WAY_JS }} />}
-      {/* The room for the line below, on a page load, until it's known which chats they are (WAY_JS). */}
-      {!here && <div className="ch-room" aria-hidden="true" />}
-      {(back || ahead) && (
-        <div className="flex min-w-0 basis-full items-center justify-between gap-3">
-          {back ? <button type="button" onClick={() => tap('back')} aria-label={`Back to ${back.label}`} className={label + 'ch-back -ml-1 pr-2.5'}>
-            <ChevronLeft size={16} className="shrink-0" aria-hidden="true" /><span className="truncate">{back.label}</span>
-          </button> : <span />}
-          {ahead && <button type="button" onClick={() => tap('forward')} aria-label={`Forward to ${ahead.label}`} className={label + 'ch-ahead -mr-1 pl-2.5'}>
-            <span className="truncate">{ahead.label}</span><ChevronRight size={16} className="shrink-0" aria-hidden="true" />
-          </button>}
-        </div>
-      )}
+    <div ref={box} data-chat-header={id} data-hint={showing ? '' : undefined} className={'ch @container ' + className} style={MOTION}>
+      {back ? <button type="button" onClick={() => tap('back')} aria-label={`Back to ${back.label}`} className="ch-label ch-back">
+        <ChevronLeft size={16} className="shrink-0" aria-hidden="true" /><span className="truncate">{back.label}</span>
+      </button> : !here && <span className="ch-room ch-room-back ch-label" aria-hidden="true" suppressHydrationWarning />}
+      {path}
+      {ahead ? <button type="button" onClick={() => tap('forward')} aria-label={`Forward to ${ahead.label}`} className="ch-label ch-ahead">
+        <span className="truncate max-sm:hidden">{ahead.label}</span><ChevronRight size={16} className="shrink-0" aria-hidden="true" />
+      </button> : !here && <span className="ch-room ch-room-ahead ch-label" aria-hidden="true" suppressHydrationWarning />}
       {children}
+      {firstPaint && <script dangerouslySetInnerHTML={{ __html: WAY_JS }} />}
     </div>
   );
 }

@@ -38,7 +38,7 @@ function useNow(endsAt: string) {
  * tapping yours takes it back. Counts show to everyone from the start. Once it ends, the winner
  * gets a trophy and the choices stop taking taps.
  */
-export function PollCard({ m, me, live, small = false }: { m: ChatMessage; me: Villager | null | undefined; live: ThreadData; small?: boolean }) {
+export function PollCard({ m, me, live }: { m: ChatMessage; me: Villager | null | undefined; live: ThreadData }) {
   const poll = m.poll!;
   const links = useContext(ChatLinks);
   const now = useNow(poll.endsAt);
@@ -58,7 +58,7 @@ export function PollCard({ m, me, live, small = false }: { m: ChatMessage; me: V
 
   return (
     <div role="group" aria-label="Poll" className="mt-0.5 grid max-w-md gap-1.5">
-      <p className={'flex items-start gap-1.5 break-words font-bold ' + (small ? 'text-sm' : 'text-[15px] leading-snug')}>
+      <p className={'flex items-start gap-1.5 break-words font-bold ' + 'text-[15px] leading-snug'}>
         <ChartBarBig size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
         <span className="min-w-0"><span className="sr-only">Poll: </span><MessageText body={m.body} /></span>
       </p>

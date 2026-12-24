@@ -4,9 +4,9 @@ import { notFound } from 'next/navigation';
 import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { GameForum } from '@/components/forum/GameForum';
-import { ListLoading } from '@/components/forum/parts';
+import { ForumLoading } from '@/components/forum/ForumShell';
 
-// A game's forum (docs/forums.md), in the game's app and its skin.
+// A game's forum (docs/forums.md), in the shell every forum shares (layout.tsx).
 
 export async function generateStaticParams() {
   return (await getGames()).map((g) => ({ game: g.id }));
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/forum'>)
 }
 
 export default function ForumPage({ params }: PageProps<'/g/[game]/forum'>) {
-  return <Suspense fallback={<ListLoading />}><Forum params={params} /></Suspense>;
+  return <Suspense fallback={<ForumLoading />}><Forum params={params} /></Suspense>;
 }
 
 async function Forum({ params }: { params: PageProps<'/g/[game]/forum'>['params'] }) {

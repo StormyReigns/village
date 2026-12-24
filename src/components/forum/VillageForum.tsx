@@ -15,19 +15,18 @@ import { browserClient } from '@/lib/supabase/browser';
 import { isPostThread, SITE, TALK } from '@/lib/chat-data';
 import { pictureFolder, crumbs, emptyLine, forumHref, forumPath, rising } from '@/lib/forum';
 import { ChatLinks, useThreads } from '@/app/g/[game]/workshop/chat/Chat';
-import { ChatHeader } from './ChatHeader';
-import { ChatPath } from './ChatPath';
+import { ForumList } from './ForumShell';
 import { useChatStop } from './useChatStop';
 import { listId } from '@/lib/chat-trail';
 import { GoneNote, PostChat, useMessageHome } from './PostChat';
-import { EmptyTopic, ListLoading, ListOffline, NewPost, NewPostButton, PostCard, TopicChips } from './parts';
+import { AddButton, EmptyTopic, ListLoading, ListOffline, NewPost, PostCard, StartOne } from './parts';
 import { usePosts, useTopics } from './usePosts';
 
 const STEP = 30;
 const NONE: never[] = [];
 const WORDS = {
-  site: { title: 'Village forum', about: 'Every game in one square.', other: { place: TALK, label: 'Village talk', about: 'Ideas and bugs for Village itself' } },
-  talk: { title: 'Village talk', about: 'Tell us what to fix, change or build next on Village itself.', other: { place: SITE, label: 'Village forum', about: 'Every game in one square' } },
+  site: { title: 'Village forum', other: { place: TALK, label: 'Village talk', about: 'Ideas and bugs for Village itself' } },
+  talk: { title: 'Village talk', other: { place: SITE, label: 'Village forum', about: 'Every game in one square' } },
 };
 
 /** The two forums outside any game (docs/forums.md), one layout: the site forum (your games and what's rising above its
@@ -64,17 +63,8 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
   }
   const shown = posts.filter((p) => on === 'all' || p.topic?.key === on);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <ChatHeader id={list} className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <ChatPath parts={crumbs(place, null, topic)} />
-      <header className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display text-2xl leading-tight">{words.title}</h1>
-          <p className="text-sm text-muted">{words.about}</p>
-        </div>
-        {!writing && !about && <NewPostButton onClick={() => setWriting(true)} />}
-      </header>
-      </ChatHeader>
+    <ForumList id={list} title={words.title} path={crumbs(place, null, topic)} place={place} topics={topics} on={on}
+      action={!writing && !about && <AddButton label="New post" onClick={() => setWriting(true)} />}>
       {lost && <GoneNote />}
       {(writing || about) && (
         <ChatLinks.Provider value={{ gameId: '', threads, routes: NONE, open: () => {}, folder: pictureFolder(place) }}>
@@ -83,20 +73,20 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
             onPosted={(thread) => { setStarted(false); reload(); router[about || asked ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
         </ChatLinks.Provider>
       )}
-      {scope === 'site' && <><YourGames /><Rising /></>}
+      {/* A topic is its posts alone; the whole square starts with your games and what's rising. */}
+      {scope === 'site' && on === 'all' && <><YourGames /><Rising /></>}
       <section aria-label="Posts" className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
-        {scope === 'site' && <h2 className="mt-2 font-display text-lg">Around the village</h2>}
-        <TopicChips place={place} topics={topics} on={on} />
+        {scope === 'site' && on === 'all' && <h2 className="mt-2 font-display text-lg">Around the village</h2>}
         {shown.length > 0 ? <ul className="grid gap-2.5" aria-label="Chats">{shown.slice(0, max).map((p) => <PostCard key={p.id} post={p} />)}</ul>
           : state === 'loading' ? <ListLoading /> : state === 'offline' ? <ListOffline />
-          : !writing && !about && <EmptyTopic line={emptyLine(scope, on)}><NewPostButton onClick={() => setWriting(true)}>Start one</NewPostButton></EmptyTopic>}
+          : !writing && !about && <EmptyTopic line={emptyLine(scope, on)}><StartOne onClick={() => setWriting(true)} /></EmptyTopic>}
         {shown.length > max && <button type="button" onClick={() => setMax(max + STEP)} className="btn-quiet justify-self-center rounded-full px-4 py-2 text-sm font-bold">Show more</button>}
       </section>
       <Link href={forumPath(words.other.place)} className="surface mt-2 flex items-center gap-3 rounded-2xl px-4 py-3 hover:ring-1 hover:ring-ink">
         <span className="min-w-0 flex-1"><b className="block">{words.other.label}</b><span className="text-sm text-muted">{words.other.about}</span></span>
         <ArrowRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
       </Link>
-    </div>
+    </ForumList>
   );
 }
 
@@ -106,11 +96,11 @@ function Rising() {
   const { posts, state } = usePosts('games');
   const top = useMemo(() => {
     const names = new Map(listed(games).map((g) => [g.id, g.shortTitle]));
-    return rising(posts.flatMap((p) => (p.place.scope === 'game' && names.has(p.place.game) ? [{ ...p, path: `${names.get(p.place.game)} › ${p.topic?.name ?? 'Forum'}` }] : [])));
+    return rising(posts.flatMap((p) => (p.place.scope === 'game' && names.has(p.place.game) ? [{ ...p, path: `Rising in ${names.get(p.place.game)} › ${p.topic?.name ?? 'Forum'}` }] : [])));
   }, [posts, games]);
   return (
     <section aria-label="Rising" className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
-      <h2 className="mt-2 font-display text-lg">Rising</h2>
+      <h2 className="sr-only">Rising</h2>
       {top.length > 0 ? <ul className="grid gap-2.5">{top.map((p) => <PostCard key={p.id} post={p} path={p.path} />)}</ul>
         : state === 'loading' ? <div role="status" aria-label="Loading" className="surface h-20 animate-pulse rounded-2xl motion-reduce:animate-none" />
         : <p className="text-sm text-muted">{state === 'offline' ? "Couldn't reach the village just now." : 'Nothing is rising yet. Start a chat in your game and it could be the first.'}</p>}
@@ -144,13 +134,13 @@ function YourGames() {
   if (!row.length) return null;
   return (
     <section aria-label="Your games" className="grid grid-cols-[minmax(0,1fr)] gap-2">
-      <h2 className="mt-2 font-display text-lg">{yours.length ? 'Your games' : 'Pick your game'}</h2>
+      <h2 className="sr-only">{yours.length ? 'Your games' : 'Pick your game'}</h2>
       <ScrollRow progress={false}>
         <ul className="flex w-max">
           {row.map((g) => (
             <li key={g.id} className="shrink-0 p-0.5 pr-2">
-              <Link href={`/g/${g.id}/forum`} className="surface flex items-center gap-2.5 rounded-2xl py-2 pl-2.5 pr-4 font-bold hover:ring-1 hover:ring-ink">
-                <Piece size={40} color="var(--ink)" image={g.cover}>{g.cover ? null : initials(g.shortTitle)}</Piece>{g.shortTitle}
+              <Link href={`/g/${g.id}/forum`} className="surface flex items-center gap-2 rounded-full py-1 pl-1.5 pr-3.5 text-sm font-bold hover:ring-1 hover:ring-ink">
+                <Piece size={30} color="var(--ink)" image={g.cover}>{g.cover ? null : initials(g.shortTitle)}</Piece>{g.shortTitle}
               </Link>
             </li>
           ))}

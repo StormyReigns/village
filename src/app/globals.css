@@ -254,35 +254,111 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 
 /* The Village's own lines in a game's forum (Build 32, components/forum/ForumLine.tsx): small and centered, between two
-   short rules in the look's accent (the chat bubble's green, Pixel's wood, Fantasy's gold). */
+   short rules in the chat bubble's green, the same in every look. */
 .forum-line { --line-accent: var(--leaf); }
-[data-skin="pixel"] .forum-line { --line-accent: var(--wood); }
-[data-skin="fantasy"] .forum-line { --line-accent: var(--gold); }
 .forum-line-mark { color: var(--line-accent); }
 .forum-line-mark::before, .forum-line-mark::after { content: ""; flex: 0 1 4rem; height: 2px; background: var(--line-accent); opacity: 0.45; }
 
-/* A chat's header (Build 28, src/components/forum/ChatHeader.tsx): the previous chat's name faint at its left edge and
-   the next one's at its right, both clearer as a swipe goes their way and yellow once letting go would act. The header
-   follows the finger a little (--ch-x). The hint is the Home button's idle motion, sideways (--hm-*, home-motion.ts). */
+/* ===== The forum shell (Build 26b, docs/forums.md, "One shell"; src/components/forum/ForumShell.tsx) =====
+   Every forum and chat page is this one column. It's outside the skins, so its rows, box and cards are the same
+   everywhere; a skin gives it these three colors and nothing else. The tints are pale, so the same words read on all. */
+.forum-shell, [data-look] {
+  --forum-tint: var(--paper);
+  --forum-accent: var(--signal);  /* the "+", the topic chosen, the edge of your own messages; always under ink */
+  --forum-link: var(--sky);       /* links in words */
+}
+[data-look="pixel"] { --forum-tint: #f8ecd0; --forum-accent: #eda64c; --forum-link: #8a4b1c; }
+[data-look="fantasy"] { --forum-tint: #eae6f8; --forum-accent: #dcb866; --forum-link: #5a3dbd; }
+.forum-shell { background: var(--forum-tint); }
+.forum-list { padding-bottom: 2.5rem; }
+/* Clear of the phone's bar along the bottom. */
+[data-in-game] .forum-list { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+.forum-topics { position: sticky; top: calc(var(--bar-h, 60px) - 1px); z-index: 10; padding: 0 0.75rem 0.25rem; background: var(--forum-tint); }
+@media (min-width: 40rem) {
+  .forum-topics { padding-inline: 1rem; }
+}
+@media (min-width: 64rem) {
+  [data-in-game] .forum-list { padding-bottom: 4rem; }
+  .forum-shell [data-open-chat] { border-inline: 1px solid var(--line); }
+}
+
+/* An open chat is as tall as what's in view: the screen, or what the keyboard leaves of it (useKeyboard.ts). It hangs
+   from the top, never from the bottom, where iPhone Safari would put it behind the keyboard, and the page itself doesn't
+   scroll, so nothing slides. "phone": only on phones (the Workshop, where a computer has the work beside it). Next keeps
+   a screen you've left in the page, hidden (display: none), so a hidden one doesn't count. */
+.page-layer:has([data-open-chat=""]:not([style*="display: none"] *)) {
+  position: fixed; top: var(--vv-top, 0px); left: 0; right: 0; height: var(--vv-h, 100dvh); overflow: hidden;
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+}
+@media (max-width: 63.99rem) {
+  .page-layer:has([data-open-chat="phone"]:not([style*="display: none"] *)) {
+  position: fixed; top: var(--vv-top, 0px); left: 0; right: 0; height: var(--vv-h, 100dvh); overflow: hidden;
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+  }
+}
+/* A chat over the page (the entry card's Discussion) keeps to the same space. */
+.above-keyboard { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100dvh); }
+/* A chat's frame: the line, the messages, the box. An open chat is the page itself, so there it has no edge. */
+@layer components {
+  .chat-frame {
+    position: relative; display: flex; flex-direction: column; flex: 1 1 0%; min-width: 0; min-height: 28rem; overflow: hidden;
+    border-radius: 0.75rem; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--line);
+  }
+  [data-open-chat=""] .chat-frame { min-height: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  @media (min-width: 64rem) { .chat-frame { min-height: 0; } }
+  @media (max-width: 63.99rem) {
+    [data-open-chat="phone"] .chat-frame { min-height: 0; border-radius: 0; box-shadow: none; }
+  }
+}
+/* The keyboard is up: what a chat is about steps aside, so the talk has the room. */
+[data-keyboard] .chat-top { display: none; }
+/* The box's own bottom edge: clear of the phone's home swipe, unless the keyboard is what's under it. */
+.chat-box { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+[data-keyboard] .chat-box { padding-bottom: 0.375rem; }
+
+/* The phone's bar and Home button step out of the way of an open chat, and of typing (Android's shorter page would lift
+   them onto the keyboard). Hidden, not removed: the bar would forget how far it was scrolled. */
+.page-layer:has([data-open-chat=""]:not([style*="display: none"] *)) nav.fixed[aria-label="Pages"] { visibility: hidden; transform: translateY(110%); }
+@media (hover: none) {
+  .page-layer:has(:is(textarea, input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="url"])):focus) nav.fixed[aria-label="Pages"] { visibility: hidden; transform: translateY(110%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-layer:has([data-forum-shell]:not([style*="display: none"] *)) nav.fixed[aria-label="Pages"] { transition: transform 0.18s ease-out, visibility 0.18s; }
+}
+
+/* The line on top of every chat and forum list (Build 28; one line from Build 26b; src/components/forum/ChatHeader.tsx):
+   the previous chat's name faint at its left end and the next one's at its right, both clearer as a swipe goes their way
+   and in ink once letting go would act. The line follows the finger a little (--ch-x). The hint is the Home button's idle
+   motion, sideways (--hm-*, home-motion.ts). */
 .ch {
   --ch-clear: var(--ink);
   --ch-faint: var(--muted);
   --ch-act: var(--ink);
+  display: flex; flex-wrap: wrap; align-items: center; flex-shrink: 0; column-gap: 0.375rem;
+  min-height: 2.25rem; padding-inline: 0.75rem;
   touch-action: pan-y;
   transform: translateX(var(--ch-x, 0px));
   transition: transform var(--hm-release) var(--hm-ease);
 }
-.ch-dark {
-  --ch-clear: var(--paper);
-  --ch-faint: color-mix(in srgb, var(--paper) 62%, transparent);
-  --ch-act: var(--signal);
+@media (min-width: 40rem) { .forum-shell .ch { padding-inline: 1rem; } }
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  /* Clear of the logo, which hangs below the bar here. */
+  .forum-shell :is(.forum-topics, .ch) { padding-left: 7rem; }
 }
-/* On a page load, the room for the line naming the chats either side, before they're known; the way up is already aside. */
-.ch-room { display: none; }
-.ch[data-way] > .ch-room { display: block; height: 2rem; flex-basis: 100%; }
-.ch[data-way="back"] > .ch-room ~ .ch-up { display: none; }
+.ch-label {
+  display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; height: 2.25rem; max-width: 5.25rem;
+  font-size: 0.75rem; font-weight: 700; color: var(--ch-faint);
+  transition: color var(--hm-release) var(--hm-ease);
+}
+.ch-label:is(.ch-back, .ch-room-back) { margin-left: -0.375rem; padding-right: 0.375rem; border-right: 1px solid var(--line); }
+@container (min-width: 34rem) { .ch-label { max-width: 11rem; } }
+/* On a page load, those names before the page has started (WAY_JS): the same words in the same room. */
+.ch-room:not([data-name]) { display: none; }
+.ch-room::before { content: attr(data-name); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-room-back::before { padding-left: 18px; }
+.ch-room-ahead::before { padding-right: 18px; }
+@media (max-width: 39.99rem) { .ch-room-ahead::before { content: ""; padding-right: 16px; } }
 .ch[data-dragging] { transition: transform 70ms linear; }
-.ch-label { color: var(--ch-faint); transition: color var(--hm-release) var(--hm-ease); }
 .ch-label:is(:hover, :focus-visible) { color: var(--ch-clear); }
 .ch[data-dragging] .ch-back { color: color-mix(in srgb, var(--ch-act) calc(var(--ch-back, 0) * 100%), var(--ch-faint)); }
 .ch[data-dragging] .ch-ahead { color: color-mix(in srgb, var(--ch-act) calc(var(--ch-ahead, 0) * 100%), var(--ch-faint)); }

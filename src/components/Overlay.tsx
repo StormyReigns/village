@@ -31,7 +31,7 @@ export const SHEET = 'flex items-end justify-center bg-ink/30 backdrop-blur-sm s
  * `onClose`. The sheet itself should stop its clicks from reaching here (onClick={(e) => e.stopPropagation()}).
  * `layer` lifts it to another layer, e.g. "toast".
  */
-export function Overlay({ onClose, children, className = SHEET, style, layer = 'sheet', lock = true, ...rest }: {
+export function Overlay({ onClose, children, className = SHEET, style, layer = 'sheet', lock = true, plain, ...rest }: {
   onClose?: () => void;
   children: ReactNode;
   className?: string;
@@ -39,12 +39,14 @@ export function Overlay({ onClose, children, className = SHEET, style, layer = '
   layer?: 'sheet' | 'toast';
   /** Hold the page still (on by default). */
   lock?: boolean;
+  /** A chat, which no skin restyles (SkinPortal). */
+  plain?: boolean;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'style' | 'onClick' | 'children'>) {
   const here = useInBrowser();
   useScrollLock(lock && here);
   if (!here) return null;
   return (
-    <SkinPortal>
+    <SkinPortal plain={plain}>
       {/* Clicks stop here: the sheet lives elsewhere in the page, but React still passes its clicks up to whatever
           opened it (a card, a link), which mustn't react to them. */}
       <div {...rest} className={'overlay fixed inset-0 overscroll-contain ' + className}

@@ -1,9 +1,9 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
-`usePosts`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/chat-links.spec.ts` (both over `e2e/forum-world.ts`) · **Data:**
+`usePosts`, `ForumShell`, `useKeyboard`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
 `src/lib/chat-data.ts` · SQL: `20261223000000_forum_pictures.sql`, checked by
 `supabase/tests/forum-pictures-check.mjs`.
 
@@ -22,12 +22,51 @@ The address says what's open (`?topic=help`, `?chat=post:12`, `&msg=15`), so Bac
 `/town-hall` goes to `/forum`. Ways in: "Forum" in a game's navigation (sidebar, and the last tab on phones), the front
 page's footer, and the path on top of every chat.
 
+## One shell (Build 26b)
+
+Matt, 2026-12-22: Village, a game and the Workshop each felt like a different place, and too much sat above the chat.
+
+- **`ForumShell`** holds every forum and chat page: a 720 px column in the middle, the page's tint behind it, no side menu.
+  A game's forum has its own layout, `src/app/g/[game]/(forum)/layout.tsx`: the app's top bar and the phone's bar along the
+  bottom (`AppFrame.tsx`), without the sidebar. Its Pages are a tap away on the game's name in the top bar.
+- **The top** is one 36 px line (`ChatHeader`): the previous chat's name, faint; the path; and at the right a round "+" for a
+  new post (in the Workshop topic it opens the Workshop's chat), or in a chat its small buttons (Fix, See it in the app,
+  Follow). No title: the path's last part is it, and screen readers get a hidden one.
+- **The topics** (`ForumList`) are the row under it. They stick under the top bar as the list scrolls. In a chat they're gone.
+- **One look.** The shell sits *outside* `data-skin`, so no skin's rule reaches a message, the box or a card. A skin gives
+  it three colors by `data-look` (globals.css, "The forum shell"): `--forum-tint` (the page), `--forum-accent` (the "+", the
+  topic chosen, the edge of your own messages) and `--forum-link`. Send stays yellow everywhere ("act on this"). A chat over
+  the app (`DiscussionSheet`) and pop-ups opened from a chat do the same (`SkinPortal`, `plain`). Never style a chat by skin.
+- **An open chat** (`ChatRoom`, `data-open-chat`) is as tall as the screen; only its messages scroll. The phone's bar and Home
+  button are hidden until you leave it (hidden, not removed, so the bar keeps its place).
+- **The Workshop**: on a phone its chat is an open chat like any other (`data-open-chat="phone"`), without the Workshop's title
+  and Page tabs. On a computer the same chat stands beside the work, the one place a chat shares the page. A thread's path
+  has "Workshop chat" in it, which goes back without leaving the page.
+- **Pixels above the first post or message**, 390 px wide, before and after: a game's forum 216 and 140 (260 and 140 coming
+  from the Workshop, whose name had its own row), the Village forum 332 and 189, Village talk 244 and 140, the Workshop's
+  chat 269 and 100, a post 140 and 100, an entry's chat 231 and 158. The top bar is 64 of each.
+
+### The reply box
+
+- **On the keyboard.** iPhone Safari lays the keyboard over the page; Android Chrome makes the page shorter
+  (`interactiveWidget` in `layout.tsx`). `useKeyboard.ts` reads `window.visualViewport` and gives an open chat exactly the
+  height in view and its place (`--vv-h`, `--vv-top`), hung from the top, never the bottom. The newest message stays above the
+  box (`useStickToBottom`). While it's up, what the chat is about steps aside (`.chat-top`).
+- **Putting it away**: tap a message, pull the chat down to read back, or the phone's own button.
+- **Five lines**, then it scrolls inside itself (a new post, eight). Enter sends on a computer, Shift+Enter starts a line; on a
+  phone Enter starts a line and Send, in the box, sends.
+- **The "#", "@" and "/" lists** open above the box, inside what's in view; so does a message's menu (`Popover`).
+- **Typing anywhere in a game's app** hides the phone's bar, or Android would lift it onto the keyboard.
+- A desktop browser has no keyboard to test with: `e2e/forum-shell.spec.ts` shrinks the visual viewport the way Safari does.
+  A real iPhone and Android check comes after any change here.
+
 ## Rules
 
 - **One chat look.** Every chat (a post, an entry's, an update's, a Block's setup) is `ThreadPanel`; the Workshop's main
   chat is `Stream`. Same rows, box, quotes and spoilers. The Staff room is the one exception (its own table).
 - **The path** (`ChatPath`): Village › Ocarina of Time › Help › the post, or Village › Ocarina of Time › Kokiri Sword for
-  an entry's chat. Each part opens that level. On narrow screens it wraps; a very long middle part is cut, the last never.
+  an entry's chat. Each part opens that level. It's one line: the middle parts are cut short first, the last never (a long
+  title takes a second line).
 - **Titles.** A post is one message: its first line is the title, a blank line, then the words (`joinPost`, `splitPost`).
   A title is required, words aren't. A spoiler post hides its words; its title stays in view.
 - **Workshop chats in All**: `WORKSHOP_IN_ALL` in `src/lib/forum.ts`, `'immediate'` (now) or `'after_first_reply'`. For
@@ -91,11 +130,11 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
   message in the address (`?msg=`), which only counts the first time.
 - **Words in the box are kept** per chat for the tab, a window's box and the chat's own being the same words. Pictures
   and polls being written last until the page is refreshed.
-- **The header's first line**: "‹ the previous chat" on the left, faint, and the next one on the right once there is one.
-  They're buttons, and go from chat to chat, past any profile or card in between. Steps within one chat count as one. With
-  the name there, the "← Forum" arrow steps aside (the path has the same way up).
-- **On a page load** the line has its room before the header is drawn (`WAY_JS`), so nothing in the header moves as it
-  fills in. Before 2026-12-23 it pushed the path down, and a press begun just then was lost.
+- **On the one line**: "‹ the previous chat" on the left, faint, and the next one on the right once there is one (on a
+  phone just its arrow).
+  They're buttons, and go from chat to chat, past any profile or card in between. Steps within one chat count as one.
+- **On a page load** both names are in their places before the line is drawn (`WAY_JS`), so nothing in it moves as the page
+  starts. Before 2026-12-23 it pushed the path down, and a press begun just then was lost.
 - **The swipe**, on the header only: right goes back, left goes forward. 56 px at any speed, or 28 px if it's quick (0.5 px a
   ms); mostly sideways (upright travel at most half); settled as a swipe or not after 8 px; never from the outer 30 px of the
   screen, which are the phone's own.

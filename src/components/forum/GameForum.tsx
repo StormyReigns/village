@@ -11,15 +11,15 @@ import { gamePlace, isPostThread } from '@/lib/chat-data';
 import { crumbs, emptyLine, forumHref, forumPath, MAIN_CHAT, showsInAll, workshopChats, workshopInAll, WORKSHOP_TOPIC } from '@/lib/forum';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, Stream, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
-import { ChatHeader } from './ChatHeader';
 import { ChatPath } from './ChatPath';
 import { useChatStop } from './useChatStop';
 import { chatId, listId } from '@/lib/chat-trail';
 import { ChatWindow, Subject } from './ChatWindow';
 import { ForumLine } from './ForumLine';
 import { isForumLine } from '@/lib/threads';
-import { ChatRoom, GoneNote, MessageGone, PostChat, useMessageHome, useShowMessage } from './PostChat';
-import { EmptyTopic, ListLoading, ListOffline, mainButton, NewPost, NewPostButton, PostCard, TopicChips } from './parts';
+import { ChatRoom, ForumList } from './ForumShell';
+import { GoneNote, MessageGone, PostChat, useMessageHome, useShowMessage } from './PostChat';
+import { AddButton, EmptyTopic, ListLoading, ListOffline, mainButton, NewPost, PostCard, StartOne } from './parts';
 import { usePosts, useTopics } from './usePosts';
 
 const STEP = 30;
@@ -80,22 +80,21 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   }
 
   // On the way to a message's chat.
-  if (msg && !chat && !lost) return <ListLoading />;
+  if (msg && !chat && !lost) return <div className="p-3"><ListLoading /></div>;
 
   const open = (key: string) => router.push(forumHref(place, { chat: key }));
   if (chat) {
     const info = about;
-    const path = <ChatPath dark parts={crumbs(place, game.shortTitle, null, { key: chat, title: info?.title ?? 'Workshop chat' })} />;
+    const path = <ChatPath parts={crumbs(place, game.shortTitle, null, { key: chat, title: info?.title ?? 'Workshop chat' })} />;
     return (
       <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, windows: true, here: info?.key }}>
-        <ChatRoom inGame>
-          <MessageGone id={msg} />
-          {info && <Subject gameId={game.id} info={info} live={live} me={me} />}
+        <ChatRoom>
           {info ? (
             <ThreadPanel key={info.key} info={info} messages={threads.inThread(info.key)} me={me} live={live} gameId={game.id} path={path}
-              onBack={() => router.push(forumHref(place))} backTo="Forum" onDraft={(id) => router.push(`/g/${game.id}/workshop?draft=${id}`)} />
+              top={<><MessageGone id={msg} /><Subject gameId={game.id} info={info} live={live} me={me} /></>}
+              onBack={() => router.push(forumHref(place))} onDraft={(id) => router.push(`/g/${game.id}/workshop?draft=${id}`)} />
           ) : (
-            <Stream topic={null} onAll={() => {}} messages={live.messages} me={me} live={live} threads={threads} onOpen={open} path={path} />
+            <Stream topic={null} onAll={() => {}} messages={live.messages} me={me} live={live} threads={threads} onOpen={open} path={path} top={<MessageGone id={msg} />} />
           )}
         </ChatRoom>
       </ChatLinks.Provider>
@@ -105,19 +104,12 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const inWorkshop = on === WORKSHOP_TOPIC;
   const waiting = (!inWorkshop && state === 'loading') || ((inWorkshop || on === 'all') && live.state === 'loading');
   const offline = inWorkshop ? live.state === 'offline' : state === 'offline';
-  const sayHi = (words: string) => <Link href={forumHref(place, { chat: MAIN_CHAT })} className={mainButton}><Send size={15} aria-hidden="true" /> {words}</Link>;
+  const sayHi = <Link href={forumHref(place, { chat: MAIN_CHAT })} className={mainButton}><Send size={15} aria-hidden="true" /> Start one</Link>;
   return (
     <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, windows: true }}>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-        <ChatHeader id={list} className="grid grid-cols-[minmax(0,1fr)] gap-3">
-        <ChatPath parts={crumbs(place, game.shortTitle, topic)} />
-        <header className="flex items-center gap-3">
-          <h1 className="min-w-0 flex-1 font-display text-2xl leading-tight">Forum</h1>
-          {!writing && (inWorkshop ? sayHi('Message the Workshop') : <NewPostButton onClick={() => setWriting(true)} />)}
-        </header>
-        </ChatHeader>
+      <ForumList id={list} title={`${game.shortTitle} forum`} path={crumbs(place, game.shortTitle, topic)} place={place} topics={chips} on={on}
+        action={inWorkshop ? <AddButton label="Message the Workshop" href={forumHref(place, { chat: MAIN_CHAT })} /> : !writing && <AddButton label="New post" onClick={() => setWriting(true)} />}>
         {lost && <GoneNote />}
-        <TopicChips place={place} topics={chips} on={on} />
         {writing && !inWorkshop && (
           <NewPost key={on} place={place} topics={topics} start={on === 'all' ? 'help' : on} onClose={() => setWriting(false)}
             onPosted={(thread) => { setStarted(false); reload(); router[asked ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
@@ -130,10 +122,10 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
                 onSent={() => setStay((s) => ({ ...s, [x.key]: x.at }))} /></li>))}
           </ul>
         ) : waiting ? <ListLoading /> : offline ? <ListOffline /> : (
-          !writing && <EmptyTopic line={emptyLine('game', on)}>{inWorkshop ? sayHi('Start one') : <NewPostButton onClick={() => setWriting(true)}>Start one</NewPostButton>}</EmptyTopic>
+          !writing && <EmptyTopic line={emptyLine('game', on)}>{inWorkshop ? sayHi : <StartOne onClick={() => setWriting(true)} />}</EmptyTopic>
         )}
         {items.length > max && <button type="button" onClick={() => setMax(max + STEP)} className="btn-quiet justify-self-center rounded-full px-4 py-2 text-sm font-bold">Show more</button>}
-      </div>
+      </ForumList>
     </ChatLinks.Provider>
   );
 }

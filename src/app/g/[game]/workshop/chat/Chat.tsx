@@ -4,7 +4,7 @@ import { useGameSymbols } from '@/components/GameSymbol';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChartBarBig, ChevronDown, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
+import { ChartBarBig, ChevronDown, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon, type RouteOption } from '@/components/app/EntryPanel';
@@ -36,7 +36,7 @@ import { MenuItem, Popover } from './Popover';
 import { Lightbox } from './Lightbox';
 import { PollCard, PollForm, type DraftChoice } from './Poll';
 import { ChatHeader } from '@/components/forum/ChatHeader';
-import { useTrail } from '@/components/forum/useChatStop';
+import { typingIn } from '@/components/forum/useKeyboard';
 import { chatId } from '@/lib/chat-trail';
 import { forget, recall, recallWords, remember } from '@/lib/unsent-chat';
 import { useHistorySheet } from '@/components/useHistorySheet';
@@ -78,32 +78,38 @@ export interface ThreadInfo {
   storedKeys: ThreadKey[];
 }
 
-/**
- * Both chats have an ink top and bottom, like the site's top bar (agreed 2026-11-02). Between
- * them the main chat is plain white rows, like a work tool (2026-11-12; it had a village
- * wallpaper before); a thread is the builders' notebook for one thing: white paper with faint
- * ruled lines that scroll with the messages.
- */
-const THREAD_WALL: React.CSSProperties = {
-  backgroundColor: 'var(--card)',
-  backgroundImage: 'repeating-linear-gradient(transparent 0 23px, var(--line) 23px 24px)',
-  backgroundAttachment: 'local',
-  scrollbarWidth: 'thin',
-  scrollbarColor: 'color-mix(in srgb, var(--ink) 25%, transparent) transparent',
-};
-/** The message list: edge to edge in the chat box (which has 1rem of padding), on the wallpaper. */
-const WALL_LIST = 'grid bg-card text-ink min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start overflow-y-auto overflow-x-hidden overscroll-contain py-1';
-/** The main chat's list: plain white, like a work tool, with a thin scrollbar at the edge. */
+/** The message list: plain white, like a work tool, with a thin scrollbar at the edge. The same for every chat, in every
+ *  skin (docs/forums.md, "One chat look"). */
 const PLAIN: React.CSSProperties = {
   backgroundColor: 'var(--card)',
   scrollbarWidth: 'thin',
   scrollbarColor: 'color-mix(in srgb, var(--ink) 25%, transparent) transparent',
 };
+const LIST = 'grid bg-card text-ink min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start overflow-y-auto overflow-x-hidden overscroll-contain border-y border-line py-1';
+/** A chat's frame: the line on top, the messages, the box (globals.css, "The forum shell"). */
+const FRAME = 'chat-frame ';
+
+/** Every chat's messages. On a phone, tapping one or pulling the chat down to read back puts the keyboard away. */
+function ChatList({ id, listRef, onScroll, children }: { id: string; listRef: React.Ref<HTMLUListElement>; onScroll: () => void; children: React.ReactNode }) {
+  const touch = useRef({ y: 0, at: -Infinity });
+  const away = (list: HTMLElement) => {
+    const el = typingIn();
+    // A message being changed is typed in here, in the list itself.
+    if (el && !list.contains(el)) el.blur();
+  };
+  return (
+    <ul ref={listRef} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={LIST} style={{ ...PLAIN, ...HOLD_VARS }}
+      onTouchStart={(e) => { touch.current = { y: e.touches[0].clientY, at: performance.now() }; }}
+      onTouchMove={(e) => { if (e.touches[0].clientY - touch.current.y > 12) away(e.currentTarget); }}
+      onClickCapture={(e) => { if (performance.now() - touch.current.at < 1000) away(e.currentTarget); }}>
+      {children}
+    </ul>
+  );
+}
 
 /**
  * A short, faint line in the middle between one person's turn and the next (agreed 2026-11-12),
- * so a busy chat reads as separate posts without boxes round them. The main chat only: a
- * thread already has its ruled lines.
+ * so a busy chat reads as separate posts without boxes round them.
  */
 function TurnLine() {
   return <li aria-hidden="true" className="mx-auto my-1 h-px w-24 bg-ink/20" />;
@@ -234,7 +240,7 @@ export function MessageText({ body, inline = false }: { body: string; inline?: b
         if ('mention' in p) {
           const you = links?.me === p.mention;
           return (
-            <span key={i} className={'rounded-md px-1 font-bold ' + (you ? 'text-ink' : 'text-sky')}
+            <span key={i} className={'rounded-md px-1 font-bold ' + (you ? 'text-ink' : 'text-(--forum-link,var(--sky))')}
               style={you ? { background: 'color-mix(in srgb, var(--signal) 45%, transparent)' } : undefined}>
               @<TagName id={p.mention} />
             </span>
@@ -451,12 +457,10 @@ function SystemMark({ size = 22 }: { size?: number }) {
   );
 }
 
-export function Message({ m, me, live, compact = false, small = false, grouped = false, peek = false, onReply, onRemoved }: {
+export function Message({ m, me, live, compact = false, grouped = false, peek = false, onReply, onRemoved }: {
   m: ChatMessage; me: Villager | null | undefined; live: ThreadData; compact?: boolean;
   /** Carries on from the same person's message just before: no name or picture again. */
   grouped?: boolean;
-  /** Inside a thread: a little smaller than the main chat, as a part of it. */
-  small?: boolean;
   /** The hint: it slides aside for a beat and shows the reactions behind it (usePeek). */
   peek?: boolean;
   /** Answer this message: the box quotes it until you send. */
@@ -548,20 +552,20 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
       }}
       className={'msg group relative flex scroll-my-6 gap-2.5 px-3 outline-none [@media(hover:hover)]:hover:bg-ink/[0.03] '
         + (grouped ? 'py-0.5 ' : 'pt-1 pb-0.5 ') + (m.removed ? 'opacity-50 ' : '')
-        + (own ? 'shadow-[inset_3px_0_0_var(--signal)] ' : '')}
+        + (own ? 'shadow-[inset_3px_0_0_var(--forum-accent,var(--signal))] ' : '')}
       style={mentionsYou ? { background: 'color-mix(in srgb, var(--signal) 14%, transparent)', boxShadow: 'inset 3px 0 0 var(--signal)' } : undefined}>
       <div className="w-8 shrink-0">
         {grouped
           ? <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="hidden pt-0.5 text-[10px] leading-5 text-muted group-hover:block">{timeOf(m.createdAt)}</time></Tip>
-          : own ? <Avatar name={m.author.name} url={m.author.avatarUrl} size={small ? 28 : 32} />
-          : <AvatarButton person={m.author} place={place} size={small ? 28 : 32} />}
+          : own ? <Avatar name={m.author.name} url={m.author.avatarUrl} size={32} />
+          : <AvatarButton person={m.author} place={place} size={32} />}
       </div>
       <div className="min-w-0 flex-1">
         {!grouped && (
           <p className="flex flex-wrap items-baseline gap-x-2">
             {/* A name opens that villager's public page (/u/name). */}
-            {own ? <span className={'font-extrabold ' + (small ? 'text-[13px]' : 'text-sm')}>You</span>
-              : <Link href={`/u/${m.author.username}`} className={'font-extrabold hover:underline ' + (small ? 'text-[13px]' : 'text-sm')}>{m.author.name}</Link>}
+            {own ? <span className="text-sm font-extrabold">You</span>
+              : <Link href={`/u/${m.author.username}`} className="text-sm font-extrabold hover:underline">{m.author.name}</Link>}
             <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{timeOf(m.createdAt)}</time></Tip>
             {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">Removed · only moderators see it</span>}
           </p>
@@ -575,8 +579,8 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
           </button>
         ) : (
           <>
-            {m.poll ? <PollCard m={words} me={me} live={live} small={small} />
-              : words.body && <div className={'whitespace-pre-wrap break-words ' + (small ? 'text-sm' : 'text-[15px] leading-snug')}><MessageText body={words.body} /></div>}
+            {m.poll ? <PollCard m={words} me={me} live={live} />
+              : words.body && <div className="whitespace-pre-wrap break-words text-[15px] leading-snug"><MessageText body={words.body} /></div>}
             {m.editedAt && <Tip bare text={`Edited ${fullTime(m.editedAt)}`}><span className="text-xs text-muted">edited</span></Tip>}
             <Pictures list={m.attachments} m={m} />
             <LinkedCard body={m.body} />
@@ -1014,6 +1018,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
     remember(keys, { text, picked, spoiler, rest: { pictures, poll: pollChoices, hours } satisfies KeptBox }, !text && !pictures.length && !pollChoices);
   }, [keepAs, text, picked, spoiler, pictures, pollChoices, hours]);
 
+  const lines = post ? 8 : 5;
   const listId = useId();
   const names = picked.filter((p) => p.mark === '#').map((p) => p.label);
   const typed = links ? typedMark(text, caret, names) : null;
@@ -1043,7 +1048,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
     : typed.mark === '@' ? (typed.query ? 'No one by that name.' : 'Type a name to tag someone.')
     : typed.query ? null : 'Type a name to add a Block or anything in one, from any game.';
   const chips = stillIn(text, picked).filter((p) => p.mark === '#');
-  // The box grows with what's written, up to about six lines, then scrolls. An empty box keeps
+  // The box grows with what's written, up to five lines (a new post, eight), then scrolls inside itself. An empty box keeps
   // its natural one-line size: a box drawn while hidden (a phone's Build tab, the chat still
   // loading) measures nothing, and pinning that would leave it squashed until you typed.
   useEffect(() => {
@@ -1051,15 +1056,16 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
     if (!el) return;
     el.style.height = 'auto';
     if (!text || !el.scrollHeight) return;
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [text]);
+    const { lineHeight, paddingTop, paddingBottom } = getComputedStyle(el);
+    el.style.height = `${Math.min(el.scrollHeight, lines * parseFloat(lineHeight) + parseFloat(paddingTop) + parseFloat(paddingBottom))}px`;
+  }, [text, lines]);
   // Choosing Reply puts the cursor in the box.
   useEffect(() => { if (replyTo) field.current?.focus(); }, [replyTo]);
   // Editing opens with the cursor after the last word.
   const editing = Boolean(edit);
   useEffect(() => { const el = field.current; if (editing && el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, [editing]);
 
-  if (me === null) return compact ? null : <div className="mt-auto p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"><SignInPrompt next={signInNext} forWhat="join the talk">Sign in to chat</SignInPrompt></div>;
+  if (me === null) return compact ? null : <div className="chat-box mt-auto p-2"><SignInPrompt next={signInNext} forWhat="join the talk">Sign in to chat</SignInPrompt></div>;
 
   const pick = (label: string, token: string) => {
     if (!typed) return;
@@ -1162,9 +1168,9 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   };
 
   return (
-    <div className={'relative ' + (compact ? '' : 'mt-auto p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]')}>
+    <div className={'relative ' + (compact ? '' : 'chat-box mt-auto p-2')}>
       {picking && (
-        <ul id={listId} role="listbox" aria-label={commands.length ? 'Shortcuts' : typed?.mark === '#' ? 'Point at something' : 'Mention someone'} className="absolute inset-x-0 bottom-full z-(--z-pop) mb-2 max-h-[min(23rem,45dvh)] overflow-y-auto overscroll-contain rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line">
+        <ul id={listId} role="listbox" aria-label={commands.length ? 'Shortcuts' : typed?.mark === '#' ? 'Point at something' : 'Mention someone'} className="absolute inset-x-0 bottom-full z-(--z-pop) mb-2 max-h-[min(23rem,calc(var(--vv-h,100dvh)*0.45))] overflow-y-auto overscroll-contain rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line">
           {choices.map((o, i) => (
             <li key={o.key} id={`${listId}-${i}`} role="option" aria-selected={i === sel} ref={i === sel ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}>
               <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={o.choose} onMouseEnter={() => setSel(i)}
@@ -1224,8 +1230,9 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
           onBlur={() => setHidden(true)}
           onFocus={() => {
             setHidden(false);
-            // Phones: once the keyboard is up, make sure the box is above it.
-            setTimeout(() => field.current?.scrollIntoView({ block: 'nearest' }), 350);
+            // A box in a page that scrolls (a forum's list): once the keyboard is up, make sure it's above it. An open
+            // chat's own box is always there (useKeyboard.ts), and moving the page for it would only make it jump.
+            setTimeout(() => { const el = field.current; if (el && document.activeElement === el && !el.closest('[data-open-chat], .above-keyboard')) el.scrollIntoView({ block: 'nearest' }); }, 350);
           }}
           onKeyDown={(e) => {
             if (!picking) {
@@ -1239,7 +1246,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
             else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setShut(commands.length ? 0 : typed?.start ?? null); }
           }}
           role="combobox" aria-expanded={picking} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={picking ? `${listId}-${Math.min(sel, choices.length - 1)}` : undefined}
-          className={'max-h-40 min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices && !post ? 'Ask your question' : compact || edit || post?.words ? placeholder : `${placeholder} · # to add a Block`} aria-label={pollChoices && !post ? 'The poll question' : label ?? placeholder} />
+          className={'min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices && !post ? 'Ask your question' : compact || edit || post?.words ? placeholder : `${placeholder} · # to add a Block`} aria-label={pollChoices && !post ? 'The poll question' : label ?? placeholder} />
         {pollChoices && !compact && <PollForm choices={pollChoices} onChoices={setPollChoices} hours={hours} onHours={setHours} onRemove={endPoll} hint={post ? 'the title is the question' : undefined} />}
         <div className={compact ? 'contents' : 'flex items-center gap-0.5 px-1 pb-1'}>
         {!compact && (
@@ -1367,16 +1374,13 @@ function useStickToBottom(lastId: number | undefined, me: Villager | null | unde
   return { list, onScroll };
 }
 
-/** Folds the chat to a thin bar on the left, at the top right of the chat's heading. */
+const LINE_BUTTON = 'grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink';
+/** Folds the chat to a thin bar on the left (on a phone, back to the work), at the right end of the chat's line. */
 function FoldButton({ onFold, className = '' }: { onFold: () => void; className?: string }) {
   return (
-    <span className={'ml-auto shrink-0 ' + className}>
-      <Tip text="Fold the chat away, for more room">
-        <button onClick={onFold} aria-label="Fold the chat away" className="-mr-1.5 grid size-8 place-items-center rounded-full text-paper/70 hover:bg-white/10 hover:text-paper">
-          <PanelLeftClose size={17} aria-hidden="true" />
-        </button>
-      </Tip>
-    </span>
+    <Tip text="Fold the chat away, for more room" className={'shrink-0 ' + className}>
+      <button onClick={onFold} aria-label="Fold the chat away" className={LINE_BUTTON}><PanelLeftClose size={17} aria-hidden="true" /></button>
+    </Tip>
   );
 }
 
@@ -1384,7 +1388,7 @@ function FoldButton({ onFold, className = '' }: { onFold: () => void; className?
 const talkers = (messages: ChatMessage[]) => messages.filter((m) => m.kind !== 'system').map((m) => m.author).reverse();
 
 /** The game's one chat: messages to everyone, and a card for each thread that's talking. */
-export function Stream({ topic, onAll, onFold, bar, path, className = '', messages, me, live, threads, onOpen }: {
+export function Stream({ topic, onAll, onFold, bar, path, top, className = '', messages, me, live, threads, onOpen }: {
   /** A Page chosen in the chips: the stream narrows to it. */
   topic: { key: string; label: string } | null; onAll: () => void;
   /** Folds the chat to a thin bar on the left (on phones, back to the work). */
@@ -1393,6 +1397,8 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
   bar?: React.ReactNode;
   /** Where this chat lives (ChatPath), on its first line. */
   path?: React.ReactNode;
+  /** Between the line and the messages. */
+  top?: React.ReactNode;
   className?: string;
   messages: ChatMessage[];
   me: Villager | null | undefined; live: ThreadData; threads: Threads;
@@ -1417,19 +1423,19 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
   });
 
   return (
-    <section aria-label="Chat" className={'relative flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-ink text-paper ring-1 ring-ink in-data-[phone-chat]:min-h-0 lg:min-h-0 ' + className}>
-      <ChatHeader id={id} dark className="flex min-h-10 flex-wrap items-center gap-x-2 px-3 py-1">
-        {path && <div className="basis-full pt-0.5">{path}</div>}
-        {bar && <span className="mr-1 shrink-0">{bar}</span>}
-        <h2 className="font-display text-base">Chat</h2>
+    <section aria-label="Chat" className={FRAME + className}>
+      <h2 className="sr-only">Chat</h2>
+      <ChatHeader id={id} path={path}>
+        {bar && <span className="shrink-0">{bar}</span>}
         <FollowButton me={me} reading={reading} />
+        {onFold && <FoldButton onFold={onFold} />}
         {topic && (
-          <span className="order-last basis-full pb-0.5 text-xs text-paper/70">
-            {topic.label} only · <button onClick={onAll} className="font-bold text-signal underline underline-offset-2">show all</button>
+          <span className="basis-full pb-1.5 text-xs text-muted">
+            {topic.label} only · <button onClick={onAll} className="font-bold text-ink underline underline-offset-2">show all</button>
           </span>
         )}
-        {onFold && <FoldButton onFold={onFold} className="ml-0!" />}
       </ChatHeader>
+      {top && <div className="chat-top shrink-0 px-3 sm:px-4">{top}</div>}
       {live.state === 'loading' ? (
         <div className="grid flex-1 place-items-center bg-card py-10 text-sm text-muted">Opening the workshop doors…</div>
       ) : messages.length === 0 ? (
@@ -1439,7 +1445,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
           <p className="text-sm text-muted">Say what you&apos;ve found or what you&apos;re stuck on. Messages show up for everyone here right away.</p>
         </div></div>
       ) : (
-        <ul ref={list} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={WALL_LIST} style={{ ...PLAIN, ...HOLD_VARS }}>
+        <ChatList id={id} listRef={list} onScroll={onScroll}>
           {items.map((x, i) => {
             const at = streamAt(x);
             const prev = items[i - 1];
@@ -1462,7 +1468,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
               It&apos;s quiet in here. Ask where something is, share something you found, or just say hi. Everyone here sees it right away.
             </li>
           )}
-        </ul>
+        </ChatList>
       )}
       <Composer id="chat-input" me={me} keep={[id]} here={here} placeholder="Message" label={topic ? `Message about ${topic.label}` : 'Message everyone'}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)}
@@ -1479,7 +1485,7 @@ const DRAFT_STATUS: Record<string, string> = {
  * One thread on its own: everything said about the thing, with its Drafts in the timeline so
  * feedback and votes sit beside the talk that led to them.
  */
-export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo = 'Chat', onFold, onDraft, onEdit, bar, path, className = '', quickReplies, signInNext, inApp = false }: {
+export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, onDraft, onEdit, bar, path, top, className = '', quickReplies, signInNext, inApp = false }: {
   info: ThreadInfo; messages: ChatMessage[]; me: Villager | null | undefined; live: ThreadData; gameId: string;
   /** One-tap answers above the box (a Draft's talk over the app), sent as ordinary messages. */
   quickReplies?: string[];
@@ -1489,10 +1495,10 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
   inApp?: boolean;
   /** Phones: folds the chat away, back to the work. */
   onFold?: () => void;
-  /** Back to the stream, where the two don't fit side by side. */
+  /** The level above, for Escape and for a post its author took away; on screen, the path is the way there. */
   onBack?: () => void;
-  /** What the way back is called: the Workshop's "Chat", or the forum. */
-  backTo?: string;
+  /** Between the line and the messages: what the chat is about, at its home. */
+  top?: React.ReactNode;
   /** Opens a Draft's card, to read it and vote. */
   onDraft: (draftId: string) => void;
   /** Opens the entry's editor (not shown while it's already open). */
@@ -1505,10 +1511,6 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
   const { loadThread } = live;
   const id = chatId(gameId, info.key);
   const [replyTo, setReplyTo] = useReplyTo(id);
-  // With the previous chat's name in the header, the arrow back would say the same thing twice: it goes where the path
-  // already does, or (in the Workshop) just where the name does.
-  const { here, prev } = useTrail();
-  const named = here?.id === id && prev !== null && (backTo === 'Forum' || prev.id === chatId(gameId, MAIN_CHAT));
   const keys = info.storedKeys.join('|');
   const draftIds = info.drafts.map((d) => d.id).join(',');
   // The whole history, past the newest messages the Workshop loads.
@@ -1520,7 +1522,6 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
   ].sort((a, b) => a.at.localeCompare(b.at)), [messages, info.drafts]);
   const last = messages.at(-1);
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
-  const people = new Set(messages.map((m) => m.author.id)).size;
   const talked = useMemo(() => talkers(messages), [messages]);
   const links = useContext(ChatLinks);
   // A Block's chat also holds its setups' older ones, still stored (and marked read) under their own names; an entry's are
@@ -1537,7 +1538,6 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
   useIdleCards(id, live.state === 'ready' && me !== undefined);
   useWarmPicks(links?.place ?? gamePlace(gameId), Boolean(me));
   const post = info.kind === 'post';
-  const backWords = backTo === 'Chat' ? 'Back to the whole chat' : `Back to the ${backTo.toLowerCase()}`;
   const href = !inApp && info.block && info.entry ? sharePath(gameId, info.block.page, info.block, info.entry) : null;
   const send = sendToThread(live, info);
   const [quickNote, setQuickNote] = useState('');
@@ -1550,53 +1550,31 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
   return (
     // Escape goes back to the main chat, unless you're partway through writing a message.
     <section aria-label={`Thread: ${info.title}`}
-      className={'relative flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-ink text-paper ring-1 ring-ink in-data-[phone-chat]:min-h-0 lg:min-h-0 ' + className}
+      className={FRAME + className}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || !onBack || e.defaultPrevented) return;
         if (e.target instanceof HTMLInputElement && e.target.value.trim()) return;
         e.stopPropagation();
         onBack();
       }}>
-      {/* Phones: "← Chat ›" and the fold on the first line, the thread's name on the next. */}
-      <ChatHeader id={id} dark className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1">
-        {bar && <span className="shrink-0">{bar}</span>}
-        {/* A thread is a part of the main chat, so its heading says so: Chat › Eshmel. */}
-        {onBack && !named && (
-          <Tip text={backWords} className={'shrink-0' + (backTo === 'Forum' ? ' ch-up' : '')}>
-            <button onClick={onBack} aria-label={backWords}
-              className="inline-flex h-8 items-center gap-0.5 rounded-full pl-1 pr-2 text-sm font-bold text-signal hover:bg-white/10">
-              <ArrowLeft size={16} aria-hidden="true" /> <span className={post ? 'max-sm:hidden' : ''}>{backTo}</span>
-            </button>
+      <h2 className="sr-only">{info.title}</h2>
+      <ChatHeader id={id} path={path}>
+        {onEdit && (
+          <button onClick={onEdit} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-bold hover:bg-card-2">
+            <PenLine size={13} aria-hidden="true" />{info.kind === 'setup' ? 'Set up' : 'Fix'}
+          </button>
+        )}
+        {href && (
+          <Tip text="See it in the app" className="shrink-0">
+            <a href={href} aria-label="See it in the app" data-command="entry" className={LINE_BUTTON}><ExternalLink size={15} aria-hidden="true" /></a>
           </Tip>
         )}
-        {/* The path: its own first line on wide screens; on phones it shares the first line with the way back. */}
-        {path && !post && <div className="min-w-0 flex-1 lg:order-first lg:basis-full lg:pt-0.5">{path}</div>}
-        {onBack && !named && !post && <span aria-hidden="true" className={'max-lg:hidden -mx-1 shrink-0 text-paper/50' + (backTo === 'Forum' ? ' ch-up' : '')}>›</span>}
-        {/* A post's title is the last part of its path and the top of its first message, so it isn't said again here. */}
-        {post ? <><h2 className="sr-only">{info.title}</h2><div className="min-w-0 flex-1 py-1.5">{path}</div></> : <div className="flex min-w-0 flex-1 items-center gap-2 max-lg:order-last max-lg:basis-full">
-          <ThreadIcon info={info} tiny />
-          <Tip bare text={`${info.title} · ${info.where}`}><h2 className="min-w-0 flex-1 truncate text-sm">
-            <span className="font-display">{info.title}</span>
-            <span className="text-xs text-paper/60">{' · '}{info.where}{people ? ` · ${people} ${people === 1 ? 'person' : 'people'}` : ''}</span>
-          </h2></Tip>
-          {onEdit && (
-            <button onClick={onEdit} className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-bold text-signal hover:bg-white/10">
-              <PenLine size={13} aria-hidden="true" />{info.kind === 'setup' ? 'Set up' : 'Fix'}
-            </button>
-          )}
-          {href && (
-            <Tip text="See it in the app" className="shrink-0">
-              <a href={href} aria-label="See it in the app" data-command="entry" className="grid size-7 place-items-center rounded-md text-paper/70 hover:bg-white/10 hover:text-paper">
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>
-            </Tip>
-          )}
-        </div>}
         {info.kind !== 'unknown' && <FollowButton me={me} reading={reading} />}
-        {onFold && <FoldButton onFold={onFold} className="ml-0! lg:hidden" />}
+        {bar && <span className="shrink-0">{bar}</span>}
+        {onFold && <FoldButton onFold={onFold} className="lg:hidden" />}
       </ChatHeader>
-      <ul ref={list} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={WALL_LIST}
-        style={{ ...THREAD_WALL, ...HOLD_VARS, boxShadow: `inset 4px 0 0 ${info.block ? 'var(--' + info.block.page.tint + ')' : 'var(--chat-edge, var(--ink))'}` }}>
+      {top && <div className="chat-top shrink-0 px-3 sm:px-4">{top}</div>}
+      <ChatList id={id} listRef={list} onScroll={onScroll}>
         {timeline.length === 0 && post && (
           <li className="m-auto py-8 text-sm text-muted">{live.state === 'loading' ? 'Opening the chat…' : live.state === 'offline' ? "Couldn't reach the village. Refresh to try again." : 'This chat is no longer here.'}</li>
         )}
@@ -1611,13 +1589,13 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
           const prevMessage = prev && 'm' in prev ? prev.m : undefined;
           // A post stands on its own: its author's first reply shows as a message, not as more of the post.
           const grouped = 'm' in x && x.m.kind !== 'system' && !(post && i === 1) && carriesOn(prevMessage, x.m);
-          const divider = (!prev || !sameDay(prev.at, x.at)) && <DayDivider iso={x.at} />;
+          const divider = !prev || !sameDay(prev.at, x.at) ? <DayDivider iso={x.at} /> : !grouped && <TurnLine />;
           return 'm' in x ? (
             <Fragment key={`m${x.m.id}`}>
               {divider}
               {x.m.kind === 'system'
                 ? <SystemNote m={x.m} info={info} me={me} live={live} />
-                : <Message m={x.m} me={me} live={live} small onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id}
+                : <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id}
                     onRemoved={post && info.key === postThread(x.m.id) ? onBack : undefined} />}
             </Fragment>
           ) : (
@@ -1636,13 +1614,13 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
           </Fragment>
           );
         })}
-      </ul>
+      </ChatList>
       {quickReplies && quickReplies.length > 0 && (
         <div role="group" aria-label="Quick replies" className="flex flex-wrap gap-1.5 px-3 pt-2">
           {quickReplies.map((q) => (
-            <button key={q} type="button" onClick={() => quick(q)} className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-paper ring-1 ring-white/20 hover:bg-white/20">{q}</button>
+            <button key={q} type="button" onClick={() => quick(q)} className="rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">{q}</button>
           ))}
-          {quickNote && <p role="alert" className="basis-full text-xs text-signal">{quickNote}</p>}
+          {quickNote && <p role="alert" className="basis-full text-xs text-berry">{quickNote}</p>}
         </div>
       )}
       {askSignIn && <SignInSheet next={signInNext ?? (typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search)} forWhat="join the talk" onClose={() => setAskSignIn(false)} />}

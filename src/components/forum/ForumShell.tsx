@@ -1,0 +1,76 @@
+'use client';
+
+import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useParams } from 'next/navigation';
+import { useSkin } from '@/components/useSkin';
+import { useViewAsSetting } from '@/components/viewAs';
+import { skinScript } from '@/lib/skins';
+import { ChatHeader } from './ChatHeader';
+import { ChatPath } from './ChatPath';
+import { ListLoading, TopicChips } from './parts';
+import { useKeyboard } from './useKeyboard';
+import type { Crumb } from '@/lib/forum';
+import type { Place } from '@/lib/chat-data';
+
+// The one shell of every forum and chat page (docs/forums.md, "One shell"): the site forum, Village talk, each game's
+// forum, and any chat opened in them. One column, one line on top (the path and what it offers), one row of topics.
+// It sits outside the skins: only the page's tint and the accent follow the game's (`--forum-*` in globals.css).
+
+const noChange = () => () => {};
+
+/** The page under the top bar. `inGame`: room for the phone's bar along the bottom, and the tint of the game's skin. */
+export function ForumShell({ inGame = false, children }: { inGame?: boolean; children: ReactNode }) {
+  const { game } = useParams<{ game?: string }>();
+  const [skin] = useSkin(game ?? '');
+  const firstPaint = useSyncExternalStore(noChange, () => false, () => true);
+  const script = inGame && game && firstPaint ? skinScript(game, 'data-look') : null;
+  const box = useRef<HTMLDivElement>(null);
+  useKeyboard();
+  // The topics stick right under the top bar, whatever its height in this skin.
+  useLayoutEffect(() => {
+    const el = box.current, bar = document.querySelectorAll<HTMLElement>('.top-bar');
+    const shown = [...bar].find((b) => b.offsetHeight);
+    if (!el || !shown) return;
+    const fit = () => { if (shown.offsetHeight) el.style.setProperty('--bar-h', `${shown.offsetHeight}px`); };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(shown);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={box} data-forum-shell data-look={inGame ? skin : undefined} data-in-game={inGame ? '' : undefined} suppressHydrationWarning className="forum-shell flex min-h-0 flex-1 flex-col">
+      {script && <script dangerouslySetInnerHTML={{ __html: script }} />}
+      <main className="mx-auto flex min-h-0 w-full max-w-[45rem] flex-1 flex-col">{children}</main>
+    </div>
+  );
+}
+
+/** A forum's list: the line, its topics (they stay in view as the list scrolls), then the posts. `title`: the page's name
+ *  for screen readers; the path's last part says it on screen. */
+export function ForumList({ id, title, path, action, place, topics, on, children }: {
+  /** The list, as a stop on the way back (listId). */
+  id: string;
+  title: string; path: Crumb[]; /** The round "+". */ action?: ReactNode;
+  place: Place; topics: { key: string; name: string }[]; on: string; children: ReactNode;
+}) {
+  return (
+    <div className="forum-list">
+      <h1 className="sr-only">{title}</h1>
+      <ChatHeader id={id} path={<ChatPath parts={path} />}>{action}</ChatHeader>
+      <div data-topics className="forum-topics"><TopicChips place={place} topics={topics} on={on} /></div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 px-3 sm:px-4">{children}</div>
+    </div>
+  );
+}
+
+/** The list's shape while the page arrives. */
+export const ForumLoading = () => <div className="forum-list"><div className="ch" /><div className="h-11" /><div className="px-3 sm:px-4"><ListLoading /></div></div>;
+
+/** An open chat: it fills the screen under the top bar, its box at the bottom, above the keyboard once that's open. The
+ *  phone's bar and Home button are away while it's open (`[data-open-chat]` in globals.css). */
+export function ChatRoom({ children }: { children: ReactNode }) {
+  useKeyboard(true);
+  // A moderator seeing the site as someone else has a reminder pinned at the bottom.
+  const viewingAs = useViewAsSetting() !== 'self';
+  return <div data-open-chat="" className={'flex min-h-0 flex-1 flex-col ' + (viewingAs ? 'pb-20' : '')}>{children}</div>;
+}

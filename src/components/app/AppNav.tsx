@@ -31,7 +31,7 @@ function GameMark({ game }: { game: NavGame }) {
  * The game app's navigation: a sidebar on computers, a bottom tab bar on phones. The ink
  * top bar (in the app's layout) carries the game's name, the Workshop and your account.
  */
-export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
+export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: NavPage[]; /** Only the bar (the forum has no sidebar). */ bar?: boolean }) {
   const path = usePagePath();
   const home = `/g/${game.id}`;
   const current = pages.find((p) => path.startsWith(`${home}/${p.id}`));
@@ -39,7 +39,7 @@ export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
   return (
     <>
       {/* Computers: sidebar */}
-      <aside className="hidden lg:col-start-1 lg:row-start-1 lg:block">
+      {!bar && <aside className="hidden lg:col-start-1 lg:row-start-1 lg:block">
         {/* One column the sidebar's width, so nothing inside can push it under the Blocks (the Look
             switch did, 2026-12-12). */}
         <div className="sticky top-20 grid grid-cols-[minmax(0,1fr)] gap-4">
@@ -67,8 +67,7 @@ export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
             })}
           </nav>
           <div className="grid gap-1 px-2 text-sm font-bold">
-            <Link href={`${home}/forum`} aria-current={path === `${home}/forum` ? 'page' : undefined}
-              className={'flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-card hover:text-ink ' + (path === `${home}/forum` ? 'bg-card text-ink' : 'text-muted')}>
+            <Link href={`${home}/forum`} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
               <MessagesSquare size={16} className="text-sky" aria-hidden="true" /> Forum
             </Link>
             <WorkshopLink gameId={game.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
@@ -79,7 +78,7 @@ export function AppNav({ game, pages }: { game: NavGame; pages: NavPage[] }) {
             </Link>
           </div>
         </div>
-      </aside>
+      </aside>}
 
       <TabBar game={game} home={home} pages={pages} path={path} current={current} />
     </>

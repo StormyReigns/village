@@ -284,7 +284,9 @@ export function HomeStick({ gameId, gameTitle, pages, current, variant, children
       timer = window.setTimeout(play, HOME_MOTION.idleAfterMs);
     };
     const play = () => {
-      if (document.visibilityState !== 'visible' || box.dataset.pressed !== undefined) return wait();
+      if (document.visibilityState !== 'visible' || box.dataset.pressed !== undefined
+        // Out of the way of an open chat (docs/forums.md).
+        || getComputedStyle(box).visibility === 'hidden') return wait();
       let shown = 0;
       try {
         const at = Number(sessionStorage.getItem(HINT_AT) || 0);

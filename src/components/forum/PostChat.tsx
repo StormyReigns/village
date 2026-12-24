@@ -10,16 +10,12 @@ import { ChatLinks, ThreadPanel, useThreads, type Placed, type ThreadInfo } from
 import { showInList } from '@/app/g/[game]/workshop/chat/bits';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { ChatPath } from './ChatPath';
+import { ChatRoom } from './ForumShell';
 import { useMessage } from './linked';
 import { useChatStop } from './useChatStop';
 import { chatId, wasReturnedTo } from '@/lib/chat-trail';
 
 const NONE: never[] = [];
-
-/** An open chat's room: as tall as the screen allows, so its box stays in view above a phone's tab bar. */
-export function ChatRoom({ inGame, children }: { inGame: boolean; children: React.ReactNode }) {
-  return <div data-phone-chat className={'flex min-h-80 flex-col ' + (inGame ? 'h-[calc(100dvh-10.5rem-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-8rem)]' : 'h-[calc(100dvh-7rem)]')}>{children}</div>;
-}
 
 /** Brings the message an address names (?msg=) into view once the chat has it: an older one arrives with the thread's
  *  whole history, a moment after the newest. Coming back to the chat, it opens where it was left instead. */
@@ -81,11 +77,10 @@ export function PostChat({ place, gameName, thread, topic, msg, blocks = NONE, r
       gameId, place, threads, routes, me: me?.id ?? null, link, folder: pictureFolder(place),
       open: (key) => router.push(forumHref(place, { chat: key })), windows: true, here: thread,
     }}>
-      <ChatRoom inGame={place.scope === 'game'}>
-        <MessageGone id={msg} />
+      <ChatRoom>
         <ThreadPanel info={info} messages={live.messages} me={me} live={live} gameId={gameId} onDraft={() => {}}
-          onBack={() => router.push(forumHref(place, { topic: topic?.key }))} backTo="Forum"
-          path={<ChatPath dark parts={crumbs(place, gameName, topic, { key: thread, title })} />} />
+          onBack={() => router.push(forumHref(place, { topic: topic?.key }))} top={<MessageGone id={msg} />}
+          path={<ChatPath parts={crumbs(place, gameName, topic, { key: thread, title })} />} />
       </ChatRoom>
     </ChatLinks.Provider>
   );

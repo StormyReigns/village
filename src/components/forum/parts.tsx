@@ -7,6 +7,7 @@ import { Avatar } from '@/components/Avatar';
 import { BuilderName } from '@/components/BuilderName';
 import { ScrollRow } from '@/components/ScrollRow';
 import { SignInPrompt } from '@/components/SignInPrompt';
+import { Tip } from '@/components/Tip';
 import { useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 import { postChatMessage, type Place } from '@/lib/chat-data';
@@ -22,8 +23,8 @@ import type { Post, TopicChoice } from './usePosts';
 
 // What the three forums are made of (docs/forums.md): topic chips, a post's card, the new post box and the empty line.
 
-const chip = 'inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-sm font-bold ring-1 ';
-const chipOn = 'bg-signal text-[#15171c] ring-signal', chipOff = 'bg-card text-ink ring-line hover:ring-ink';
+const chip = 'inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm font-bold ring-1 ';
+const chipOn = 'bg-(--forum-accent,var(--signal)) text-[#15171c] ring-(--forum-accent,var(--signal))', chipOff = 'bg-card text-ink ring-line hover:ring-ink';
 
 /** The topics across the top: links, so Back works and a topic can be shared. */
 export function TopicChips({ place, topics, on }: { place: Place; topics: { key: string; name: string }[]; on: string }) {
@@ -151,6 +152,17 @@ export function NewPost({ place, topics, start, about, onPosted, onClose }: {
   );
 }
 
-export function NewPostButton({ onClick, children = 'New post' }: { onClick: () => void; children?: React.ReactNode }) {
-  return <button type="button" onClick={onClick} className={mainButton}><Plus size={16} aria-hidden="true" /> {children}</button>;
+/** The small round "+" at the right end of a forum's line: a new post, or, for a chat elsewhere, the way there (`href`). */
+export function AddButton({ label, onClick, href }: { label: string; onClick?: () => void; href?: string }) {
+  const look = 'grid size-8 place-items-center rounded-full bg-(--forum-accent,var(--signal)) text-[#15171c] hover:brightness-105';
+  const plus = <Plus size={18} strokeWidth={2.6} aria-hidden="true" />;
+  return (
+    <Tip text={label} className="shrink-0">
+      {href ? <Link href={href} aria-label={label} className={look}>{plus}</Link> : <button type="button" onClick={onClick} aria-label={label} className={look}>{plus}</button>}
+    </Tip>
+  );
+}
+/** The way in from an empty topic. */
+export function StartOne({ onClick }: { onClick: () => void }) {
+  return <button type="button" onClick={onClick} className={mainButton}><Plus size={16} aria-hidden="true" /> Start one</button>;
 }

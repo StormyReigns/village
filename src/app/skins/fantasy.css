@@ -184,13 +184,6 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, [style*="display: no
 [data-skin="fantasy"] .decoration-berry { text-decoration-color: var(--berry-lit); }
 /* Words that were the page color on an ink bar (the video credit). */
 [data-skin="fantasy"] .text-paper { color: var(--fx-ink); }
-/* The same, fainter (a chat's path and header), and the names of the chats before and after. */
-[data-skin="fantasy"] .text-paper\/70 { color: color-mix(in srgb, var(--fx-ink) 70%, transparent); }
-[data-skin="fantasy"] .text-paper\/60 { color: color-mix(in srgb, var(--fx-ink) 60%, transparent); }
-[data-skin="fantasy"] .text-paper\/50 { color: color-mix(in srgb, var(--fx-ink) 50%, transparent); }
-[data-skin="fantasy"] .hover\:text-paper:hover { color: var(--fx-ink); }
-[data-skin="fantasy"] [data-chat-list] { --chat-edge: var(--gold-dk); }
-[data-skin="fantasy"] .ch { --ch-clear: var(--fx-ink); --ch-faint: color-mix(in srgb, var(--fx-ink) 62%, transparent); }
 
 /* ---- Buttons. The main one is gilded: signal yellow struck like a gold coin, with a warm glow. */
 [data-skin="fantasy"] .btn-primary {

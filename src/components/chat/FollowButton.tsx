@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { BellPlus, Check } from 'lucide-react';
+import { BellPlus, BellRing } from 'lucide-react';
 import { SignInSheet } from '@/components/SignInPrompt';
 import type { Reading } from './useReading';
 
@@ -20,10 +20,11 @@ export function FollowButton({ me, reading }: { me: { id: string } | null | unde
     <>
       <button type="button" aria-pressed={on} disabled={looking} data-follow data-command="follow"
         onClick={async () => { if (!me) { setAsking(true); return; } setError((await reading.toggle()) ?? ''); }}
-        className={'ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-bold hover:bg-white/10 ' + (looking ? 'invisible ' : '') + (on ? 'text-paper/70' : 'text-signal')}>
-        {on ? <Check size={14} aria-hidden="true" /> : <BellPlus size={14} aria-hidden="true" />}{on ? 'Following' : 'Follow'}
+        className={'inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-xs font-bold hover:bg-card-2 ' + (looking ? 'invisible ' : '') + (on ? 'text-muted' : 'text-ink')}>
+        {/* Just the bell where the path needs the room. */}
+        {on ? <BellRing size={16} aria-hidden="true" /> : <BellPlus size={16} aria-hidden="true" />}<span className="sr-only @lg:not-sr-only">{on ? 'Following' : 'Follow'}</span>
       </button>
-      {error && <p role="status" className="order-last basis-full pb-1 text-xs text-signal">{error}</p>}
+      {error && <p role="status" className="order-last basis-full pb-1 text-xs text-berry">{error}</p>}
       {asking && <SignInSheet next={typeof window === 'undefined' ? path : window.location.pathname + window.location.search} onClose={() => setAsking(false)} />}
     </>
   );

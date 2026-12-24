@@ -56,9 +56,9 @@ of its own so the headings are never touched; never with reduced motion or in a 
 four sections moving together. The noise was drawn over a region 20% bigger than its tile, so it repeated out of step
 with the tile. Each mist tile now draws its noise over exactly the tile, stitched to meet itself at the edges.
 
-**Chats** (2026-12-23): a chat is a dark bar (`bg-ink`) with glass inside, and glass only gets light words back through its class
-(`bg-card`), never an inline color. Faded words on a bar (`text-paper/70`, `/60`, `/50`) are listed in the skin's file; a new
-strength needs a line there. `e2e/chat-skins.spec.ts` measures every word in a chat against what's behind it, in each look.
+**Chats** (2026-12-23, Build 26b): this skin has no rules for chats. Forums and chats sit outside every skin and take only its
+tint, accent and link color (`[data-look="fantasy"]` in globals.css; docs/forums.md, "One shell"). `e2e/chat-skins.spec.ts`
+measures every word in a chat against what's behind it, in each look.
 
 ## Open
 

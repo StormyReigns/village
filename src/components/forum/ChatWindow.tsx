@@ -72,13 +72,13 @@ export function Subject({ gameId, info, live, me }: { gameId: string; info: Thre
   const title = info.kind === 'setup' && info.block ? info.block.title : info.title;
   return (
     <section aria-label={`About: ${title}`} data-ghost={draft ? 'waiting' : undefined}
-      className={'mb-2 shrink-0 ' + (draft ? 'ghost-part mx-[5px] mt-3 p-2.5' : 'surface rounded-2xl p-2.5')}>
+      className={'mb-2 shrink-0 ' + (draft ? 'ghost-part mx-[5px] mt-3 p-2' : 'surface rounded-2xl px-2 py-1')}>
       {draft && <span className="ghost-tag">Waiting for votes</span>}
       <Link href={href} className="group flex items-center gap-3">
         <ThingIcon block={info.block} page={info.block?.page} content={contentOf(info)} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-display text-lg leading-tight group-hover:underline">{title}</span>
-          {draft ? <WaitingLine draft={draft} more={waiting.length - 1} /> : <span className="block truncate text-sm text-muted">{info.where}</span>}
+          <span className="block truncate font-display leading-tight group-hover:underline">{title}</span>
+          {draft ? <WaitingLine draft={draft} more={waiting.length - 1} /> : <span className="block truncate text-xs text-muted">{info.where}</span>}
         </span>
         {!draft && <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-muted group-hover:text-ink">Open <ArrowRight size={15} aria-hidden="true" /></span>}
       </Link>
@@ -119,7 +119,7 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
       className={'whitespace-normal text-ink ' + (draft ? 'ghost-part p-3' : 'surface rounded-2xl p-3.5 sm:p-4')}>
       {draft && <span className="ghost-tag">Waiting for votes</span>}
       {/* The path's last part is the title under it. */}
-      <ChatPath parts={crumbs(place, gameName)} label={`Where ${title} is`} here={false} />
+      <div className="-mb-1 -mt-2.5"><ChatPath parts={crumbs(place, gameName)} label={`Where ${title} is`} here={false} /></div>
       <div className="@container mt-1"><div className="flex items-center gap-3">
         <ThingIcon block={info?.block} page={info?.block?.page} content={contentOf(info)} />
         <div className="min-w-0 flex-1">

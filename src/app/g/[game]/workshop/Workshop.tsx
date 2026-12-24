@@ -36,6 +36,7 @@ import { DraftVotes } from './DraftVotes';
 import { useChatStop } from '@/components/forum/useChatStop';
 import { chatId, freshState, wasReturnedTo } from '@/lib/chat-trail';
 import { ChatPath } from '@/components/forum/ChatPath';
+import { useKeyboard } from '@/components/forum/useKeyboard';
 import { crumbs, forumHref, MAIN_CHAT } from '@/lib/forum';
 import { gamePlace, isPostThread } from '@/lib/chat-data';
 import { ago, ReportForm, showInList, SmallButton, useAction } from './chat/bits';
@@ -511,6 +512,8 @@ export function Workshop({ game, pages, routes }: {
   // way into the chat, until you look.
   const [mentionsSeen, setMentionsSeen] = useStored(`village:${game.id}:mentions-seen`, '');
   const unseenMentions = myId ? live.messages.filter((m) => m.author.id !== myId && m.createdAt > mentionsSeen && mentionsIn(m.body).includes(myId)).length : 0;
+  // A phone's keyboard: the open chat keeps to what's in view above it.
+  useKeyboard(true, !beside && (phoneTab === 'chat' || (Boolean(editing) && chatOver === editKey)));
   const chatShowing = phoneTab === 'chat' || (beside && !chatFolded);
   useEffect(() => {
     if (chatShowing && unseenMentions) setMentionsSeen(new Date().toISOString());
@@ -543,7 +546,12 @@ export function Workshop({ game, pages, routes }: {
       {...extra} />
   );
   // Where each chat lives, on its first line (docs/forums.md).
-  const pathTo = (key: string, title: string) => <ChatPath dark parts={crumbs(gamePlace(game.id), game.shortTitle, null, { key, title })} />;
+  const pathTo = (key: string, title: string) => {
+    const parts = crumbs(gamePlace(game.id), game.shortTitle, null, { key, title });
+    // A thread sits in the Workshop's chat, which is right here: back to it without leaving the page.
+    if (key !== MAIN_CHAT) parts.splice(-1, 0, { label: 'Workshop chat', href: forumHref(gamePlace(game.id), { chat: MAIN_CHAT }), go: closeThread });
+    return <ChatPath parts={parts} />;
+  };
   const chatCount = threadInfo ? threadMessages.filter((m) => !m.removed).length : chat.length;
 
   return (
@@ -551,15 +559,13 @@ export function Workshop({ game, pages, routes }: {
     <AnsweringQuestion.Provider value={questionBody}>
     <WorkshopGame.Provider value={{ gameId: game.id, pages }}>
     <TrySetup.Provider value={(d) => { setTrying(d); setSetup(d.blockKey); }}>
-    {/* On phones the Chat tab fills the screen like the wide layout: messages scroll inside it
-        and the message box stays at the bottom (page.tsx sizes the screen from data-phone-chat). */}
-    <main data-phone-chat={phoneTab === 'chat' || undefined}
-      className={'mx-auto flex w-full max-w-screen-2xl flex-1 flex-col px-4 pb-6 pt-5 sm:px-6 lg:min-h-0 lg:pb-4 lg:pt-4 max-lg:data-[phone-chat]:min-h-0 '
-        + (viewingAs ? 'max-lg:data-[phone-chat]:pb-20' : 'max-lg:data-[phone-chat]:pb-3')}>
+    {/* On phones the Chat tab is an open chat like any other (docs/forums.md, "One shell"): its one line on top, then
+        messages, then the box. The title and the Pages are the work's, so they wait there. */}
+    <main data-open-chat={phoneTab === 'chat' ? 'phone' : undefined}
+      className={'mx-auto flex w-full max-w-screen-2xl flex-1 flex-col px-4 pb-6 pt-5 sm:px-6 lg:min-h-0 lg:pb-4 lg:pt-4 max-lg:data-open-chat:min-h-0 max-lg:data-open-chat:p-0 '
+        + (viewingAs ? 'max-lg:data-open-chat:pb-20' : '')}>
       {/* The Workshop's name and guides. The ink bar above (page.tsx) has the way out and your account. */}
-      {/* On a short phone screen (the keyboard is up) the chat needs the room: the title and the
-          Page chips step aside while the Chat tab is open. */}
-      <header className="flex flex-wrap items-center gap-3 max-lg:in-data-[phone-chat]:[@media(max-height:560px)]:hidden">
+      <header className="flex flex-wrap items-center gap-3 max-lg:in-data-open-chat:hidden">
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-muted">Workshop</p>
           <h1 className="font-display text-2xl leading-tight">{game.shortTitle}</h1>
@@ -582,7 +588,7 @@ export function Workshop({ game, pages, routes }: {
           tab is the front folder, cut into that edge, with its symbol in a piece. Everything
           (all Pages at once) is its own solid ink folder, set apart from the rest. */}
       {/* The "+" for a new Page is pinned on the right, always in view; the tabs scroll behind it. */}
-      <div className="relative -mx-4 mt-3 flex shrink-0 items-end px-4 pt-1 max-lg:in-data-[phone-chat]:[@media(max-height:560px)]:hidden">
+      <div className="relative -mx-4 mt-3 flex shrink-0 items-end px-4 pt-1 max-lg:in-data-open-chat:hidden">
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 bottom-0 h-0.5"
           style={{ background: chip === 'all' ? 'var(--ink)' : chip === 'notice' ? 'var(--muted)' : `var(--${pages.find((p) => p.id === chip)?.tint ?? 'ink'})` }} />
         <div className="min-w-0 flex-1">
@@ -614,7 +620,7 @@ export function Workshop({ game, pages, routes }: {
 
       {/* Two columns that fill the screen on wide ones, each scrolling on its own: the chat, and
           the work (Drafts, what's in the app, or an open editor). On phones, one at a time. */}
-      <div ref={columns} className="mt-3 flex min-h-0 flex-1 flex-row gap-2 lg:gap-4"
+      <div ref={columns} className="mt-3 flex min-h-0 max-lg:in-data-open-chat:mt-0 flex-1 flex-row gap-2 lg:gap-4"
         style={shownChatWidth ? { ['--chat-w' as string]: `${shownChatWidth}px` } : undefined}>
         {/* The folded chat: on phones whenever the work is showing, on wide screens once folded.
             Its icons stay in view while a phone scrolls the work. */}
@@ -962,18 +968,18 @@ export function Workshop({ game, pages, routes }: {
       {/* On smaller screens the chat opens over the editor, with the same switch in the same
           place, so it feels like flipping between the two rather than leaving the edit. */}
       {editing && !beside && chatOver === editKey && (
-        <div role="dialog" aria-modal="true" aria-label="Chat" className="rise fixed inset-0 z-(--z-sheet) flex h-[100dvh] flex-col bg-card"
+        <div role="dialog" aria-modal="true" aria-label="Chat" className="above-keyboard rise fixed inset-x-0 z-(--z-sheet) flex flex-col bg-paper"
           onKeyDown={(e) => { if (e.key === 'Escape') setChatOver(null); }}>
           {threadInfo ? threadPanel({
             onBack: closeThread,
             bar: <EditSwap on="chat" count={chatCount} editLabel={`Back to ${editLabel}`} onEdit={() => setChatOver(null)} />,
-            className: 'rounded-none ring-0',
+            className: 'min-h-0 rounded-none shadow-none',
           }) : (
             <Stream
               topic={current ? { key: current.id, label: current.title } : null}
               onAll={() => setChip('all')}
               bar={<EditSwap on="chat" count={chatCount} editLabel={`Back to ${editLabel}`} onEdit={() => setChatOver(null)} />}
-              className="rounded-none ring-0"
+              className="min-h-0 rounded-none shadow-none"
               path={pathTo(MAIN_CHAT, 'Workshop chat')}
               messages={chat}
               me={me}

@@ -28,11 +28,12 @@ export const skinKey = (gameId: string) => `village:${gameId}:skin`;
 /**
  * The tiny script that puts this device's pick on a game's screens while the page is still arriving, so the
  * clean look never flashes first. It runs as the first thing inside the element it marks. Only for game
- * addresses we make (letters, digits, dashes), so nothing typed into an address can reach the script.
+ * addresses we make (letters, digits, dashes), so nothing typed into an address can reach the script. `as`: the mark it
+ * leaves; the forums take only a skin's tint and accent, by 'data-look' (docs/forums.md, "One chat look").
  */
-export function skinScript(gameId: string): string | null {
+export function skinScript(gameId: string, as: 'data-skin' | 'data-look' = 'data-skin'): string | null {
   if (!/^[a-z0-9-]{1,64}$/.test(gameId)) return null;
   return `(function(){try{var v=JSON.parse(localStorage.getItem(${JSON.stringify(skinKey(gameId))})||'null');`
     // Above 0: any skin but the clean one, which the page already has.
-    + `if(${JSON.stringify(IDS)}.indexOf(v)>0)document.currentScript.parentNode.setAttribute('data-skin',v)}catch(e){}})()`;
+    + `if(${JSON.stringify(IDS)}.indexOf(v)>0)document.currentScript.parentNode.setAttribute('${as}',v)}catch(e){}})()`;
 }

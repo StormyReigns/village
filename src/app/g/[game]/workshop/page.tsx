@@ -42,8 +42,8 @@ async function LoadedWorkshop({ params }: { params: PageProps<'/g/[game]/worksho
   const routes = game.paths?.options.map((o) => ({ key: o.key, label: o.label })) ?? [];
   return (
     // Everything in the Workshop takes the game's genre shade. On wide screens it fills the
-    // screen exactly, and its columns scroll on their own; so does the chat on phones.
-    <GameShade className="thin-scroll flex flex-1 flex-col lg:h-dvh lg:flex-none lg:overflow-hidden max-lg:has-[[data-phone-chat]]:h-dvh max-lg:has-[[data-phone-chat]]:flex-none max-lg:has-[[data-phone-chat]]:overflow-hidden">
+    // screen exactly, and its columns scroll on their own; so does the chat on phones (globals.css, "An open chat").
+    <GameShade className="thin-scroll flex flex-1 flex-col lg:h-dvh lg:flex-none lg:overflow-hidden max-lg:min-h-0">
       <TopBar compact wide actions={
         <>
           <OpenAppLink gameId={game.id} pageIds={pages.map((p) => p.id)} label="Open the app"
