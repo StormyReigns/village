@@ -45,7 +45,7 @@ the Workshop. Every report from a player is urgent for staff, not only the serio
   last two. Each gets an inbox notice (`report_new`), and the header bubble counts it and turns red. In the inbox, the bell and
   "Chats" it stands in red. Looking at the inbox doesn't clear it: opening the report does, or anyone handling it.
 - **The block on top of the Staff room** (`OpenReports.tsx`, from `staff_reports()`): newest first, one row per reported thing,
-  with the reasons, the message's first line, its path, when, and who reported. **Open** goes to the message; **Handled** and
+  with the reasons, the message's first line, its path, when, and who reported. **Open**, or tapping the report itself, goes to the message; **Handled** and
   **Hide message** close every report on it, with an optional reason only staff see (`handle_report()`). Two taps each.
 - **Open** (and the feed's line) lands on the message, scrolled to and highlighted, in a game or outside one, also when it's
   hidden: moderators see it marked "Removed". Everyone else gets "no longer available".

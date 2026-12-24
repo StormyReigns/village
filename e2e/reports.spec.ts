@@ -84,7 +84,7 @@ test('a report turns the number red, shows on top of the Staff room, and Open la
   expect(top.y + top.height).toBeLessThanOrEqual(chat.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await shoot(page, 'reports-staff-room');
-  await r.getByRole('link', { name: 'Open' }).click();
+  await r.getByRole('link', { name: 'Open', exact: true }).click();
   await expect(row(page, RUDE)).toBeInViewport();
   await expect(row(page, RUDE)).toHaveAttribute('data-found', /.*/);
   await expect(row(page, RUDE)).toHaveAttribute('data-flagged', '');
@@ -100,13 +100,17 @@ test('a report turns the number red, shows on top of the Staff room, and Open la
 test('Open works for Village talk and for a hidden message, and the feed links to the message', async ({ page }) => {
   await desk(page);
   await page.goto('/staff');
-  await report(page, 51).getByRole('link', { name: 'Open' }).click();
+  await report(page, 51).getByRole('link', { name: 'Open', exact: true }).click();
   await expect(page).toHaveURL(/\/talk\?/);
   await expect(row(page, TALK)).toBeInViewport();
   await expect(row(page, TALK)).toHaveAttribute('data-flagged', '');
+  // Tapping the report itself does the same.
+  await page.goto('/staff');
+  await report(page, 50).getByText('You are all terrible at this game').click();
+  await expect(row(page, RUDE)).toBeInViewport();
   await page.goto('/staff');
   await expect(report(page, 52)).toContainText('Already hidden');
-  await report(page, 52).getByRole('link', { name: 'Open' }).click();
+  await report(page, 52).getByRole('link', { name: 'Open', exact: true }).click();
   await expect(row(page, HIDDEN)).toBeInViewport();
   await expect(row(page, HIDDEN)).toContainText('Removed · only moderators see it');
   await expect(page.getByText('That message is no longer available.')).toHaveCount(0);

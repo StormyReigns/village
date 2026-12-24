@@ -83,6 +83,8 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
 
   return (
     <li data-report={r.id} className="px-4 py-3">
+      {/* The whole report opens it, like a line in the feed; Open says so. */}
+      <Link href={reportHref(r)} onClick={seen} data-report-words className="-mx-2 -mt-1 block rounded-xl px-2 pb-1 pt-1 hover:bg-report/10">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <span className="rounded-full bg-report px-2 py-0.5 text-xs font-bold text-white">{reasons}</span>
         {r.hidden && <span className="rounded-full bg-card px-2 py-0.5 text-xs font-bold text-report ring-1 ring-report/40">Already hidden</span>}
@@ -94,6 +96,7 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
       <p className="mt-0.5 text-xs text-muted">{at ? messagePlace(at, game) : [game ?? 'Village', r.message_id ? null : `A ${reportedThing(r)}`].filter(Boolean).join(' › ')}</p>
       {names && <p className="mt-0.5 text-xs text-muted">Reported by <b className="text-ink">{names}</b></p>}
       {notes.map((n) => <p key={n.id} className="mt-1 break-words border-l-2 border-report/40 pl-2 text-sm">“{n.note}”{notes.length > 1 && n.by && <span className="text-xs text-muted"> {n.by}</span>}</p>)}
+      </Link>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Link href={reportHref(r)} onClick={seen} className={act + 'btn-primary'}>Open</Link>
         {r.can_act ? (
