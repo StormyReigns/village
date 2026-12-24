@@ -7,7 +7,7 @@
 `src/lib/tier-share.ts`) · **Database:** `supabase/migrations/20261109000000_tier_lists.sql` (reviewed by the hub
 2026-11-08), then `seed-app.sql` (adds Fortune's Weave · Unit tiers), then
 `20261109120000_tier_lists_submit.sql` (submitting, unique lists, sharing by list, removed reasons per player; reviewed by the hub, an earlier version run by Matt 2026-11-08), then
-`20261229000000_tier_removed_reasons.sql` (the removed-reasons part live never got; waits on Matt's run)
+`20261229000000_tier_removed_reasons.sql` (the removed-reasons part live never got; run by Matt 2026-12-24)
 
 A Block of its own (Matt, 2026-11-08): a **Tier list** Block sits on a Page and ranks the pieces of
 another Block on that Page, like "Unit tiers" ranking Units. A builder can limit it to some routes

@@ -278,7 +278,7 @@ Since 2026-11-12:
   20261229000000_tier_removed_reasons.sql adds that table and the two functions, and nothing else. When a review changes a file
   Matt already ran, give the change its own migration. Tests: `supabase/tests/removed-reasons-check.mjs` (starts from live's older
   functions; as anon, a stranger, a new game's starter, the player and a moderator; runs twice). Reviewed by the hub checklist in
-  the same chat. **Waits on Matt's run.**
+  the same chat. **Run by Matt 2026-12-24** (checked live: the table is closed to players, both functions use it, both lists as before).
 - **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
   20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
   20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.
