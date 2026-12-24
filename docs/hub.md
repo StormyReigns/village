@@ -265,6 +265,15 @@ Since 2026-11-12:
   system messages only. No policy changes. Tests: `supabase/tests/forum-lines-check.mjs` (as anon, a stranger, a moderator
   and a new game's starter; runs twice). Reviewed by the hub checklist in the same chat. **Run by Matt 2026-12-23** (checked live: the
   three triggers and the timer on, the list closed to players and visitors, only the milestones already passed in it).
+- **Database speed** (Build 11, audit batch E, 2026-12-24): 20261228000000_database_speed.sql wraps `auth.uid()` in every
+  `public` rule that calls it (rewritten from the live rules, read back, and stopped if anything else would differ), merges the
+  two read rules on `tier_placements`, adds 68 indexes so every foreign key has one (67 live: `tier_removed_reasons` isn't there), and gives `moderators` (a number column:
+  its `game_id` can be empty), `tier_list_saves` and `party_plan_saves` a primary key. Left alone: storage rules, the 5 "unused"
+  indexes, and `chat_thread_marks` (no primary key, a unique index instead). If an older migration is rerun, rerun this after it.
+  Write new rules with `(select auth.uid())`, and index new foreign keys. Tests: `supabase/tests/speed-check.mjs` (what six kinds
+  of people can read, change and delete, before and after; runs twice). Reviewed by the hub checklist in the same chat.
+  **Run by Matt 2026-12-24** (checked live: the readout true, the advisor down to `chat_thread_marks` and unused indexes).
+  Found on the way: `tier_removed_reasons` is missing live, though 20261109120000's functions write to it. Not looked into yet.
 - **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
   20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
   20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.
