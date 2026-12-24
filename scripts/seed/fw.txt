@@ -1,0 +1,173 @@
+== fw-first | fw/help | 430 | 300
+sally: Which Flame Lord should I start with? || I've finished the prologue and now it wants me to choose. I'm frozen. ~~ 👍1
+ren: Any of them. You'll want to play the others later anyway: your map, finished subquests, Blessings and supports carry over once a route is finished. ~~ 👍1
+tome: Pick the one you like looking at. I'm serious. You'll be together for a long time. ~~ ❤️2
+garum: #[units/Dietrich]. he has a lion
+crit>4: #[units/Theodora] has a wolf
+garum: a wolf is a dog with a schedule ~~ 😂4
+sally: this is not helping but i'm enjoying it
+ren: If you like recruiting, check people's cards first. A few won't join certain lords: #[units/Peppe] turns Leda down, and #[units/Seteth] can't be recruited by Dietrich. ~~ 👍2
+sally>8: oh that's useful!! going with #[units/Cai] then. foxes
+
+== fw-class | fw/help | 240 | 238
+cucco: How do I change class? || I have a license in my bag and no idea what to do with it.
+ren: Go to the Exam Proctor in Hightown, right beside the vendor. #[how-to/Change class] has the steps. Aim for a pass chance of 75% or more. ~~ 👍2
+
+== fw-gifts | fw/help | 190 | 95
+garum: Best gift to carry around at all times? || I'm building an emergency gift bag.
+tome: #[Kitten Figurine]. The list of people who like it is longer than my supports list. ~~ 👍1
+nayru: Seconding the kitten. It works on two of the four lords as well.
+garum: noted. and is #[Rancid Garum] ever the right answer
+tome>4: For exactly five people, and I worry about all of them. ~~ 😂4
+prof: I have ninety gifts and I'm keeping them for the right moment. ~~ 😂1
+ren>6: Gifts reset on Sunday, Prof. The right moment was last week. ~~ 😂4
+prof: Oh no.
+
+== fw-recruit | fw/help | 150 | 9
+ren: Recruiting: what to check before Part I ends || Short version, because this one hurts: recruiting only works in Part I. Before you move on, look through #[block:last-chances]. ~~ 👍11 ❤️3
+sally: ONLY part one?? ~~ 👀1
+ren>2: Only Part I. The good news is that everyone you recruit, on any route, comes along to Part III. ~~ 👍1
+tome: Supports too. Conversations from Part I can't be watched once you're in Part II, so clear them at the Inn. ~~ 👍2
+hook: How early is too early to recruit? I keep getting people at low level.
+ren: Later gives them better levels and gear, earlier gives you more time to train them. I go early for anyone I want in my main party.
+garum: i recruited #[units/Loretta] by carrying three iron swords to her like a cat with a bird ~~ 😂12 ❤️3
+pixel: That's worth a line on her card, minus the cat.
+garum>8: the cat stays
+nayru: How does everyone get Renown up in time? I'm always one level short.
+ren: Paralogues. Each one pays 150. Pick the ones closing soonest and work backwards. ~~ 👍1
+epona: And the dates really are tight. #[last-chances/Bertrand's Paralogue: Friendly Match with Brigid's King] gives Dietrich a single day. ~~ 👀2
+crit: a single DAY
+epona>13: One day. Mark your calendar, then mark it again.
+sally: i missed it. it was yesterday. in the game. i'm looking at the calendar ~~ ❤️4
+ren: Sally, there's always the next route. Everything carries over. That's the kindest thing about this game. ~~ ❤️1
+sally: ok. ok! next route. i'm fine
+cucco: i'm writing all of this on paper ~~ ❤️1
+tome: This thread should be a guide. @MATT is there a good spot for a "before Part I ends" one? ~~ 👍1
+pixel: I'd help write it. We've got half of it here already. ~~ 👍1
+ren: Same. I'll bring the dates.
+
+== fw-story-routes | fw/story | 360 | 200
+tome: Did your second route change how you saw the first? || No spoilers in the title, tag the rest. ~~ 👍1
+prof!: Yes. A scene I'd read as cold on the first route turned out to be someone being careful. I had to put the controller down.
+nayru!: The lords talk about each other very differently when they think nobody's listening. ~~ ❤️1
+crit: i did not read any of it. i was looking at the combat arts ~~ 😂1
+tome>4: This is why your supports are all at one. ~~ 😂4
+prof: He's going to be so surprised in Part II.
+crit: why. what happens. nobody tell me. wait, do ~~ 😂1
+tome: No.
+
+== fw-story-eshmel | fw/story | 170 | 14
+epona: Eshmel appreciation thread || There from the first minute, on every route. #[units/Eshmel] deserves flowers. ~~ ❤️4 🎉1
+sally: agreed. they feel like home
+garum: who else is there for you at Game Start. nobody. eshmel ~~ ❤️1
+tome: A good trick by the writers: whoever you choose, you've already got one friend. ~~ 👍2
+ren: I give them a gift every week even when I don't need the points. ~~ ❤️1
+prof: I've been saving a gift for them.
+ren>6: PROF ~~ 😂4
+prof: It's a very good gift.
+nayru: Give it to them on Sunday. We'll all watch.
+prof: I gave it. They liked it. I feel lighter. ~~ 🎉13 ❤️8
+epona: This is the best thread on this website. ~~ ❤️1
+
+== fw-build-tank | fw/builds | 220 | 4
+crit: Is a pure dodge build better than a wall? || I say yes. I've said it loudly at home and now I'm saying it here. ~~ 👍4
+hook: A wall never has a bad day. Dodge has a bad day once, and then you reload. ~~ 👍1
+crit>2: you can't be hit if you aren't there
+hook: You were there. I saw the screenshot. ~~ 😂4
+dora: dodge. always dodge. #[classes/Pugilist] gets an avoid skill and suddenly everyone's a dancer
+ren: Depends on the map. Against mages a heavy unit just stands there and melts.
+nayru: I run one of each and put a healer behind them. Boring, alive. ~~ 👍2
+crit>7: "boring, alive" on my gravestone, crossed out ~~ 😂1
+tome: Numbers people: does avoid even keep up later on? I'd love to see a chart instead of a feeling. ~~ 👍2
+ren: I kept notes on my second route. Early on, avoid wins. Later it depends far more on terrain than on the class.
+hook>10: So: wall.
+crit>10: So: dodge. ~~ 😂2
+ren: You've both read half of a sentence. ~~ 😂3
+garum: third option: #[classes/Armored Ornius Rider]. it's a wall that leaves ~~ 😂9 👍4
+hook: That's cheating, and I'd like one.
+sally: what's an ornius
+garum>16: a friend ~~ ❤️1
+dora: ok let's test it. same map, one dodge team, one wall team, count the reloads ~~ 👍4
+hook: Accepted. Hard mode, no rewinds.
+crit: accepted. i won't be needing rewinds
+crit: how many #[Divine Sand] does a rewind cost on hard. asking for later ~~ 😂14
+ren>21: Five. ~~ 😂2
+dora: wall team result: zero reloads, eleven years ~~ 😂3
+crit: dodge team result: three reloads, very stylish
+nayru: So we've learned nothing? ~~ 😂2
+tome: We've learned that the right answer was the bird. ~~ 😂3
+garum: IT WAS ALWAYS THE BIRD ~~ 🎉4
+crit: rematch this weekend. new map. bring snacks
+hook: The wall will be there. It's a wall. ~~ 😂1
+
+== fw-build-levin | fw/builds | 100 | 50
+nayru: Who's your Levin Sword user? || Range 1 to 2 on a sword feels made for somebody with good magic and a bad sense of danger. ~~ 👍1
+tome: Anyone who'd be a mage but refuses to stand at the back. #[Levin Sword] also unlocks Lightning Strike, don't forget. ~~ 👍1
+dora: me. in spirit
+ren: Port armory at Callianeira if you want one early. The crates are a gamble. ~~ 👍1
+crit>4: gamble you say ~~ 😂1
+ren: No. ~~ 😂2
+
+== fw-build-party | fw/builds | 270 | 26
+sally: Show me your party of ten and one sentence why || I need ideas and I like reading about people's little guys. ~~ ❤️1
+garum: ten people who like garum. we're very happy and we smell ~~ 😂4
+tome: I built mine in #[block:your-party]. One sentence: everyone can heal, nobody has to.
+prof: One sentence: these are the ones I couldn't bring myself to bench. ~~ ❤️1
+hook: Six walls, two mages, a dancer and #[units/Io], who joined at 20 and has never once complained.
+crit: ten sword users ~~ 😂1
+ren>6: That's the sentence?
+crit: that's the sentence ~~ 😂1
+sally: i love every one of these. i'm stealing the garum one ~~ 😂2
+epona: Mine's mostly riders. One sentence: if I can park it, I'll bring it. ~~ 😂1
+
+== fw-fish | fw/help | 7 | 1
+prof: Is there any reason not to hoard fish? || I have forty-one. I'm asking generally.
+garum: no reason. forty-one is a start ~~ 😂2
+ren: Some of them trade for things you'll want. Five Talto Goby gets you a #[Vulnerary], for one.
+prof>3: So they're potions. In a sense, I've been hoarding potions. ~~ 😂2
+ren: What have I done. ~~ 😂1
+
+== fw-main | fw/main | 340 | 3
+tome: I've started checking the gift lists against my own notes. #[block:items] is in good shape, but a few "really liked by" lines look short to me. ~~ 👍1
+pixel: Lovely. Post them as fixes one at a time, it's easier for people to vote on.
+tome: Will do. Is anyone else on Items this week?
+moss: I'm on places. The mines first, since the ore lists are what people look up.
+pixel: I'd like to give #[block:last-chances] a pass too. Guides disagree on some of the dates by a day or two.
+ren>5: I can check Theodora's side. I'm on Chapter 10 and I wrote the dates down as they came up.
+pixel: Amazing. That's exactly what's missing. ~~ ❤️1
+moss: Small thing: does #[Hundred-Hole Cave] really have only three chests? I counted three, but the name makes me suspicious.
+tome: Three for me as well.
+garum: a hundred holes and three chests. rude ~~ 😂2
+ren: Theodora's dates are done through 9/25. They all match what's here. ~~ 🎉1
+pixel: That's a really nice kind of "nothing to fix". ~~ 👍1
+tome: Mysteries question: has anybody actually had #[units/Anna] join? I've done her paralogue on two routes now and nothing.
+ren: Nothing for me either.
+moss>13: Same. Three of us now. Maybe it's something in Part II?
+tome: Let's keep notes in her chat so it's all in one place. ~~ 👍2
+
+== fw-anna | fw/card:units/Anna | 80 | 2
+tome: Collecting what we know about how she joins. Done so far: her paralogue on Cai's and Dietrich's routes, no recruit option after either. ~~ 👍1
+ren: Theodora's route: did the paralogue, high Renown, gave gifts. Nothing. ~~ 👀1
+crit: have you tried paying her ~~ 😂3
+tome>3: ...I haven't, actually.
+garum: she's a merchant. this may be a money situation ~~ 😂4
+ren: Testing tonight with a full wallet. ~~ 👀1
+moss: Could it need all four routes finished? I'm two away, so I can check later. ~~ 👍1
+ren: Full wallet: nothing. But she looked at it. ~~ 😂3
+
+== fw-kitten | fw/card:items/Kitten Figurine | 140 | 60
+nayru: Seventeen people like this. Seventeen! ~~ 👍1
+garum: it's a small cat. what did you expect ~~ 😂1
+prof: I have six. They live on a shelf. I don't give them away.
+nayru>3: That explains so much. ~~ 😂2
+
+== fw-classes-block | fw/block:classes | 230 | 110
+hook: Would it help to sort these by what you need for the exam? I always know my weapon ranks, never the class name.
+pixel: You can filter by tier now, but not by rank. It's a good idea for Village talk! ~~ 👍1
+hook: Posting it there. ~~ 👍1
+
+== fw-loretta | fw/card:units/Loretta | 110 | 45
+garum: she wanted three iron swords and i respect that ~~ 😂1
+sally: do they have to be new? asking because mine have been through a lot
+ren>2: Mine weren't, and she took them. ~~ 👍1
+sally: a true professional

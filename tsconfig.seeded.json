@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "paths": { "@/*": ["./src/*"], "@playwright/test": ["./e2e/seeded.ts"] } }
+}

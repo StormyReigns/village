@@ -8,6 +8,7 @@ import { FIRST_TOPICS, RISING_DAYS, splitPost } from '@/lib/forum';
 import { keep, recall } from '@/lib/chat-kept';
 import { POST_ROOT, POST_WORDS, POSTS_MAX, WORDS_MAX } from '@/lib/early-chat';
 import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
+import { nameRefs } from './linked';
 
 // The posts a forum lists (docs/forums.md): each with its topic, how many replies and reactions it has, and when someone
 // last spoke. An open post's own chat is the Workshop's chat code (useWorkshop's scope), not this.
@@ -86,6 +87,8 @@ export function usePosts(from: Place | 'games') {
       const all = await loadPosts(scope === 'games' ? 'games' : placeOf(scope, game)!, (p) => setPosts((had) => (had.length ? had : p)));
       setPosts(all); setState('ready');
       keep(kept, all.slice(0, 60));
+      // Then the # tags in their previews get their names.
+      if (all.some((p) => !p.spoiler && p.rest.includes('<#'))) nameRefs(all.filter((p) => !p.spoiler).map((p) => p.rest)).then(() => setPosts((p) => [...p]));
       const quiet = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
       quiet(() => { warmPosts(all.slice(0, AHEAD)).catch(() => {}); });
     } catch { setState((s) => (s === 'ready' ? s : 'offline')); }

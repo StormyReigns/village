@@ -236,6 +236,8 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   search, sign-in; under 2 minutes); `npm run test:quick -- items` adds an area's spec. `npm run test:full`
   (same as `npm run smoke`) runs everything, four tests at a time. `SMOKE_URL=<site>` runs either
   against another copy, such as the live site. A new area gets its own spec file, not a bigger quick set.
+- Seed content for the forums and chats (made up, only staff see it): `npm run seed:add`, `seed:remove`, `seed:counts`;
+  `npm run test:seed` runs the browser tests with it in view. See `docs/forums.md`, "Seed content".
 - `node scripts/perf-phone.mjs [label]`: the phone speed check (Pixel 7 screen, CPU slowed 4x) against a
   production build on port 3100 (`npm run build`, then `npx next start -p 3100`): page-jump time, long tasks,
   dropped frames, layout shift, and tray drag delay and redraws. `PERF_ONLY=trays|navs`, `PERF_URL=<site>`.

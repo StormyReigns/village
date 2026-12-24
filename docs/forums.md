@@ -256,6 +256,24 @@ card at once. In every forum and Workshop chat. **Code:** `src/lib/avatar-card.t
 - **Reduced motion**: never by itself; a tap opens it in place. **Screen readers**: the avatar's name has the highlights.
 - Timings: `AVATAR_CARD` (4 s still, 4 s out, 240 ms each way). **Taps**: 1 to the card, 2 to the profile.
 
+## Seed content (Build 34)
+
+Made-up villagers and conversations, so the forums can be judged while they're empty. **Only the Village's staff sees them**
+(Matt, 2026-12-24): visitors never do. **Code:** `scripts/seed.ts`, the words in `scripts/seed/*.txt` (how to write them is on
+top of `scripts/seed/build.ts`), the cast in `src/lib/seed-lines.ts` · **SQL:** `20261226000000_seed_content.sql`, checked by
+`supabase/tests/seed-check.mjs` · **Tests:** `src/lib/seed-lines.test.ts`.
+
+- **Commands**: `npm run seed:add` (nothing happens if it's there), `seed:remove` (all of it and nothing else, with counts before
+  and after), `seed:counts`, `seed:check` (a dry run), `seed:show -- everyone` or `-- me`. They need `SUPABASE_SECRET_KEY` in
+  `.env.local` (never in the site's code or on Vercel). Without it: `select public.seed_remove();` in the SQL Editor.
+- **What's seed**: accounts whose ids start `5eed0000-0000-4000-8000-`, all they wrote and reacted to, and what's listed in
+  `seed_rows` (the follows made for Matt, the win line). They can't sign in and never make entries, drafts, votes or badges.
+- **A real reply in a made-up post** is hidden when the seed is removed, never deleted.
+- **System lines**: one busy comment a game, and one win, about a real update and its real builder.
+- **Tested with it in view**: `npm run test:seed` is the whole browser suite with the seed showing to the tests only
+  (`e2e/seeded.ts`). Never use `seed:show -- everyone` for that: visitors would see it.
+- **To change the words**: edit the text, then `seed:remove` and `seed:add`. Times are counted back from the moment it's added.
+
 ## Feedback on this Block (Build 27)
 
 In every Block's Share menu. It opens `/talk?topic=blocks&about=<game>/<page>/<block>`: the post is started with the

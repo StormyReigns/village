@@ -19,7 +19,7 @@ import { ago } from '@/app/g/[game]/workshop/chat/bits';
 import { Composer } from '@/app/g/[game]/workshop/chat/Chat';
 import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
 import { ThingCard } from './LinkCards';
-import { useThing } from './linked';
+import { refLabel, useThing } from './linked';
 import type { Post, TopicChoice } from './usePosts';
 
 // What the three forums are made of (docs/forums.md): topic chips, a post's card, the new post box and the empty line.
@@ -46,7 +46,7 @@ export const cardStyle = 'surface block rounded-2xl p-3.5 sm:p-4';
 /** A post in a list: its title, who started it, and how busy it is. `path` says where it lives (Rising). */
 export function PostCard({ post, path }: { post: Post; path?: string }) {
   const warm = () => { warmPosts([post]).catch(() => {}); };
-  const words = post.spoiler ? '' : withoutOwnLinks(plainRefs(post.rest, () => 'a thing', () => 'someone'), ownHosts());
+  const words = post.spoiler ? '' : withoutOwnLinks(plainRefs(post.rest, refLabel, () => 'someone'), ownHosts());
   return (
     // About to be opened (the pointer's on it, or a finger): its chat is read now, so it's there on the tap.
     <li data-chat-row={post.thread} onPointerEnter={warm} onPointerDown={warm} onFocus={warm}>

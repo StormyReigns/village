@@ -10,6 +10,7 @@ import { SkinPortal } from '@/components/SkinPortal';
 import { AVATAR_CARD, avatarLabel, cardGame, highlights, type Highlight, type LiveTable } from '@/lib/avatar-card';
 import type { Place } from '@/lib/chat-data';
 import { HOME_MOTION } from '@/lib/home-motion';
+import { seedLine } from '@/lib/seed-lines';
 import { avatars, closeCard, listen, openCard, sawCard, stateOf } from './idle-card';
 
 interface Person { id: string; name: string; username: string; avatarUrl?: string | null }
@@ -35,9 +36,11 @@ export function AvatarButton({ person, place, size }: { person: Person; place: P
   const state = useSyncExternalStore(listen, () => stateOf(id), () => null);
   const ranks = useBuilderRanks(), live = useLiveTable(), games = useGames();
   const game = cardGame(place);
-  const list = useMemo(() => (ranks && live
+  // A made-up villager (the seed content) has a playful line instead: they never build anything.
+  const line = seedLine(person.id);
+  const list = useMemo((): Highlight[] | null => (line ? [{ kind: 'title', text: line }] : ranks && live
     ? highlights(live[person.id], rankFor({ id: person.id, name: person.name }, ranks), game, (g) => games.find((x) => x.id === g)?.shortTitle ?? g)
-    : null), [ranks, live, games, game, person.id, person.name]);
+    : null), [line, ranks, live, games, game, person.id, person.name]);
 
   const any = list ? list.length > 0 : undefined;
   useEffect(() => {

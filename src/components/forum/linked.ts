@@ -10,7 +10,7 @@ import { isPostThread, placeOf, type Place } from '@/lib/chat-data';
 import { crumbs, forumHref, MAIN_CHAT, splitPost } from '@/lib/forum';
 import { blockThread, draftThread, entryThread, type ThreadKey } from '@/lib/threads';
 import { ownHosts, withoutOwnLinks, type VillagePath } from '@/lib/links';
-import { plainRefs } from '@/lib/refs';
+import { plainRefs, refsIn, type Ref } from '@/lib/refs';
 import type { Person } from './usePosts';
 
 // What a link in a chat points at (docs/forums.md, "Links are live cards"): an entry, a Block, an update or a message,
@@ -145,6 +145,29 @@ const seen = new Map<string, Thing>();
 /** One already looked up on this page, for its name in a line of words. */
 export const knownThing = (r: ThingRef) => seen.get(refKey(r));
 
+/** The names # tags show in a line of plain words (a post's preview, a chat's latest words). Kept as long as the page. */
+const names = new Map<string, string>();
+export const refLabel = (r: Ref) => names.get(refKey({ game: r.game, key: r.key as ThreadKey })) ?? 'a thing';
+/** Reads the names these words need: a game's entries together, by name only; the rest one by one. One that can't be read
+ *  stays "a thing". */
+export async function nameRefs(bodies: string[]): Promise<void> {
+  const want = new Map(bodies.flatMap(refsIn).map((r) => [refKey({ game: r.game, key: r.key as ThreadKey }), r]));
+  for (const k of names.keys()) want.delete(k);
+  const say = (k: string, title: string, spoiler: boolean) => names.set(k, spoiler ? 'a spoiler' : title);
+  const cards = [...want.values()].filter((r) => r.key.startsWith('card:')).map((r) => r.key.slice(5));
+  const groups = Array.from({ length: Math.ceil(cards.length / 60) }, (_, i) => cards.slice(i * 60, i * 60 + 60));
+  await Promise.all([
+    ...groups.map(async (ids) => {
+      const found = rows(await database().from('card_pointers').select('card:cards!inner(id, game_id), revision:card_revisions(name:content->>name, spoiler:content->spoiler)').eq('channel', 'stable').in('card_id', ids));
+      for (const r of found) { const c = r.card as Row, v = r.revision as Row | null; if (v?.name) say(`${c.game_id}|card:${c.id}`, v.name as string, Boolean(v.spoiler)); }
+    }),
+    ...[...want].filter(([, r]) => !r.key.startsWith('card:')).map(async ([k, r]) => {
+      const t = await findThing({ game: r.game, key: r.key as ThreadKey });
+      if (t) say(k, t.title, Boolean(t.entry?.spoiler));
+    }),
+  ].map((p) => p.catch(() => {})));
+}
+
 // Messages -------------------------------------------------------------------------------------------------------------
 
 export interface FoundMessage {
@@ -166,7 +189,7 @@ export interface FoundMessage {
 /** The first line of a message as plain words: "Spoiler" when hidden, and a link to our own site isn't words. */
 export function firstLine(m: { body: string; spoiler: boolean; pictures?: number }, person: (id: string) => string = () => 'someone'): string {
   if (m.spoiler) return 'Spoiler';
-  const words = withoutOwnLinks(plainRefs(m.body, () => 'a thing', person), ownHosts());
+  const words = withoutOwnLinks(plainRefs(m.body, refLabel, person), ownHosts());
   return words.split('\n')[0].trim() || (m.pictures ? 'A picture' : m.body.trim() ? 'A link' : '');
 }
 
@@ -190,6 +213,7 @@ export const findMessage = (id: number): Promise<FoundMessage | null> => once(`m
     hidden = Boolean(thing?.entry?.spoiler);
     chat = hidden ? 'A spoiler entry' : thing?.title ?? 'Something no longer here';
   } else if (place.scope !== 'game') return null;
+  if (!m.spoiler) await nameRefs([m.body as string]);
   const a = m.author as Row | null, username = (a?.username as string) ?? 'villager';
   return {
     id, place, key, chat, hidden, topic, author: { id: m.author_id as string, username, name: (a?.display_name as string) || username, avatarUrl: avatarOf(a) },

@@ -4,7 +4,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { isPostThread, myChats, placeArgs, type ChatRef } from '@/lib/chat-data';
 import { crumbs, forumHref, forumPath, MAIN_CHAT, splitPost } from '@/lib/forum';
 import { joinSame, listChats, type ListedChat } from '@/lib/my-chats';
-import { findCards, findThing, firstLine, type Thing } from '@/components/forum/linked';
+import { findCards, findThing, firstLine, nameRefs, type Thing } from '@/components/forum/linked';
 import { mentionsIn } from '@/lib/refs';
 import { knownName, lookUp } from './people';
 import { readMentions } from './useReading';
@@ -68,7 +68,9 @@ export async function loadYourChats(me: string): Promise<ChatRow[]> {
     for (const r of (data ?? []) as unknown as Row[]) words.set(r.id as number, r);
   }
 
-  // Whoever those words tag, by name.
+  // Whoever and whatever those words tag, by name.
+  const latest = list.flatMap((c) => { const w = c.lastId ? words.get(c.lastId) : undefined; return w && !w.spoiler ? [w.body as string] : []; });
+  await nameRefs(latest);
   await lookUp(list.flatMap((c) => mentionsIn((c.lastId && (words.get(c.lastId)?.body as string)) || '')).filter((id) => id !== me));
   const person = (id: string) => (id === me ? 'you' : knownName(id) ?? 'someone');
 

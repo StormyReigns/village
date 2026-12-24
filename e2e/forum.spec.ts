@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { DRAFT, GAME, ME, message, NAME, stand, world } from './forum-world';
+import { DRAFT, GAME, ME, message, NAME, post, stand, world } from './forum-world';
 import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 26 (docs/forums.md): a game's forum, the site forum and Village talk, over the stand-in in forum-world.ts.
@@ -36,6 +36,18 @@ test('a game forum: its chips, posts, and the Workshop chats among them', async 
   await chips(page).getByRole('link', { name: 'Story' }).click();
   await expect(page.getByText('No theories yet.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start one' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a # in a post shows its name in the list, never "a thing"', async ({ page }) => {
+  const errors = watch(page), w = await world();
+  await stand(page, w);
+  w.rows.push(post(800060, 'Who carries you?', `<#${GAME}:card:${w.card}> does, and <#${GAME}:block:units> is where I look.`, 1, 'builds'));
+  for (const at of [`/g/${GAME}/forum`, '/forum']) {
+    await page.goto(at);
+    await expect(page.locator('[data-chat-row="post:800060"]')).toContainText('#Eshmel does, and #');
+    await expect(page.locator('[data-chat-row="post:800060"]')).not.toContainText('a thing');
+  }
   expect(errors).toEqual([]);
 });
 

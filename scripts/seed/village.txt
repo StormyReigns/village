@@ -1,0 +1,117 @@
+== site-next | site/general | 380 | 6
+nut: What game should Village add next? || One game per reply, and say what its first page should be. I'll go first: a cooking game, and the first page is "Burnt". ~~ 👍4
+hook: Anything with a grappling hook. First page: Ledges. ~~ 😂1
+tome: A big old RPG with too many books in it. First page: Books. ~~ ❤️2
+sally: a farming one! first page: who likes which present ~~ 👍3
+moss: Something with a huge map and no pins on it yet. I'd like to be the pins. ~~ ❤️2
+crit: a fighting game. first page: excuses ~~ 😂15 👍3
+prof>6: Second page: more excuses. ~~ 😂2
+dora: a platformer with a proper speedrun crowd. page one: routes. page two: arguments about routes ~~ 👍1
+epona: Anything with a horse. I'm a simple person. ~~ ❤️2
+nayru: A creature collector would suit this so well. First page: where to find each one, and at what time of day. ~~ 👍11 🎉2
+pixel: +1 to Nayru's. The checklist would be a joy to fill in. ~~ 👍2
+garum: a restaurant one, so i can write about sauce
+garum: it doesn't have to be a restaurant one. any game. i'll find the sauce ~~ 😂3
+cucco: can i vote for one i haven't played yet? it looks cozy ~~ ❤️2
+nut>14: That's the best reason so far
+ren: Tallying: creature collector and the farming one are ahead. "Sauce" is third. ~~ 😂4 👍1
+crit: excuses was robbed ~~ 😂1
+
+== site-intros | site/general | 490 | 11
+epona: Say hello! Who are you and what are you playing? || I'll start: Epona, but I'm not a horse. Replaying Ocarina for the fifth time, mostly for the riding. ~~ ❤️4
+nayru: Nayru here. I answer questions about temples and I have opinions about blue crystals. ~~ ❤️1
+cucco: hi! i'm new to all of this. first zelda. please be gentle, the chickens weren't ~~ ❤️11 😂6
+epona>3: Welcome!! You're going to have a wonderful time.
+crit: crit. i play everything on hard and i'm fine ~~ 😂1
+tome: I collect in-game books. All of them. In every game. I've read about a third. ~~ 😂2
+prof: Professor of Potions, retired. I have never used one. ~~ 😂3
+garum: i like fish sauce and turn-based combat ~~ 😂4
+moss: I draw maps for games that already have maps. ~~ ❤️1
+sally: Sally! i do every side quest before the main one. in one game i've never seen the main one ~~ ❤️4
+ren: Ren. Spreadsheets. Hello. ~~ 😂1
+hook: Hook. I judge a game by whether you can grapple to the roof. ~~ 👍2
+dora: dora, i go fast and miss everything, then come here to find out what i missed ~~ 😂3
+pixel: Pixel. I like tidying up lists. If you see me fixing a comma, look away. ~~ 😂2
+nut: I sell nuts ~~ 😂3
+cucco: everyone here is so nice?? i'm going to finish the forest for you ~~ ❤️12 🎉3
+
+== site-block | site/general | 250 | 80
+pixel: Favourite Block so far, and why? || Mine's #[fw:block:last-chances]. It has saved me from myself more than once. ~~ 👍1
+moss: #[oot:block:collectibles]. Ticking something off a map is the best feeling on a phone. ~~ 👍2
+tome: #[fw:block:items], purely because someone typed out every gift. Heroes. ~~ ❤️1
+garum: seconding items. more fish in there than in the sea ~~ 😂2
+ren: #[fw:block:your-party]. It ended an argument I was having with my own notebook. ~~ 😂1
+dora: the ones i can read with one thumb while the boss is loading ~~ 👍2
+
+== site-spoilers | site/ideas | 180 | 100
+sally: Could I mark how far I am, so spoilers know? || I keep the spoiler eye closed, but some things aren't spoilers any more once I've passed them. ~~ 👍3
+nayru: A "I'm up to here" setting per game would be lovely. ~~ 👍2
+prof: Agreed, as long as it never guesses. I'd rather tap one thing too many than read one thing too many. ~~ 👍1
+sally>3: yes!! ask me, don't guess
+
+== site-night | site/ideas | 48 | 5
+dora: A "what did I miss" button for when you've been away || You know when you come back after a week and there are 200 messages. Just the good bits, please. ~~ 👍4
+crit: the good bits are all mine ~~ 😂1
+dora>2: they'd be under "excuses" ~~ 😂4
+epona: The chats with the most reactions since I was last here would already do it for me. ~~ 👍1
+
+== talk-weight | talk/blocks | 200 | 22
+tome: Items Block needs a weight column || When I'm sorting out my bag I want to see what's heavy without opening every item. #[fw:block:items] ~~ 👍4
+ren: Yes. Sortable, please, so the heavy things float to the top. Which is wrong physically but right for me. ~~ 😂3
+prof: I'd rather not know what my bag weighs. ~~ 😂4
+pixel: Is weight the same number for everyone, or does it change by route?
+tome>4: Same for everyone, as far as I can tell. One number per item.
+pixel: Then it's just one more field. That's an easy one to suggest in Set up. ~~ 👍1
+hook: Would it make the table too wide on a phone? It's already a sideways scroll for me. ~~ 👍1
+tome: Good point. Hidden until you ask for it, maybe? ~~ 👍1
+garum: put it in the fish section only ~~ 😂2
+
+== talk-exam | talk/blocks | 108 | 70
+hook: Classes: filter by the ranks I already have || I know I have Swords C. I don't know which classes that opens. #[fw:block:classes] ~~ 👍1
+ren: This would replace a sheet I keep. I'd be glad to lose it. ~~ 👍1
+sally: yes please, i keep opening them one by one
+
+== talk-foes | talk/blocks | 60 | 8
+pixel: A "what to use" line on Foes cards || We tried a few in the chat on #[oot:block:foes] and they work really well when they're under ten words. ~~ 👍1
+nayru: Happy to write the first batch for Ocarina.
+crit: happy to write the wrong ones ~~ 😂2
+pixel>3: You laugh, but "what doesn't work" might be useful too. ~~ 👍1
+
+== talk-pins | talk/bugs | 160 | 4
+moss: Map pins are hard to tap on phone || When two pins sit close together I nearly always get the wrong one. Worst around Kakariko. #[oot:block:collectibles] ~~ 👍4
+cucco: oh good, i thought it was my thumbs ~~ 😂1
+epona: Zooming in all the way helps a bit, but then you've lost where you are.
+dora: a list of what's under your finger would fix it. tap, pick, done ~~ 👍2
+moss>4: That would do it.
+hook: Which phone, Moss? It's fine on mine until about four pins overlap.
+moss: A small one, a few years old. So probably the worst case. ~~ 👍1
+pixel: Small phones are most phones, though. It's worth fixing for the worst case. ~~ 👍1
+
+== talk-scroll | talk/bugs | 72 | 68
+sally: The page jumped when I came back to it || Only once, in the Items list, after I'd locked my phone for a while. I can't make it happen again.
+pixel: Thanks for saying so anyway! If it happens again, note which list and roughly how far down you were. ~~ 👍1
+
+== talk-compare | talk/ideas | 140 | 18
+ren: Compare two entries side by side || Two swords, two units, two anything. I keep flicking between tabs like it's a tennis match. ~~ 👍12 ❤️1
+tome: Yes!! And show only the rows that differ. ~~ 👍2
+crit: compare me to hook ~~ 😂1
+hook>3: Rows that differ: reloads. ~~ 😂14
+crit: i walked into that
+ren: Dodge build. ~~ 😂3
+
+== talk-long | talk/ideas | 30 | 3
+prof: A shelf for things I'm saving for later || Entries, guides, a good reply in a chat. I'd put them on my shelf, and I'd look at them, and I would feel calm.
+
+I know I could just write them down. I have written them down. I have four notebooks, and the thing I want is always in the fifth one, which I haven't bought yet. What I'd like is one place that comes with me: tap once to keep something, tap again to let it go, and a list I can sort by game. If it's an entry, show me its picture, because I remember pictures and forget names. If it's a message, show me who said it, because I remember Garum. ~~ ❤️4 👍1
+garum: everyone remembers garum ~~ 😂3
+sally: i would use this every day
+nayru: Would you ever take anything OFF the shelf, Prof?
+prof>4: Let's not get ahead of ourselves. ~~ 😂4
+
+== matt-post | matt/post | 5 | 4
+nut>r225: "This is a test" is exactly how every great shop started. Congratulations on your opening ~~ 😂1
+epona: Nice to see somebody trying the place out! ~~ ❤️1
+
+== matt-card | matt/card | 6 | 3
+pixel>r234: The second test looks good from here. It's got its own live window on the forum, too.
+crit: test three: does it dodge ~~ 😂2
