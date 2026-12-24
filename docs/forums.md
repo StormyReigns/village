@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -36,7 +36,7 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
   Follow), then the arrows back and forward (Matt, 2026-12-23). No title: the path's last part is it, and screen readers get a hidden one.
 - **The topics** (`ForumList`) are the row under it. They stick under the top bar as the list scrolls. In a chat they're gone.
 - **One look.** The shell sits *outside* `data-skin`, so no skin's rule reaches a message, the box or a card. A skin gives
-  it three colors by `data-look` (globals.css, "The forum shell"): `--forum-tint` (the page), `--forum-accent` (the "+", the
+  it its colors by `data-look` (globals.css, "The forum shell"; three more under "Alive"): `--forum-tint` (the page), `--forum-accent` (the "+", the
   topic chosen, the edge of your own messages) and `--forum-link`. Send stays yellow everywhere ("act on this"). A chat over
   the app (`DiscussionSheet`) and pop-ups opened from a chat do the same (`SkinPortal`, `plain`). Never style a chat by skin.
 - **An open chat** (`ChatRoom`, `data-open-chat`) is as tall as the screen; only its messages scroll. The phone's bar and Home
@@ -255,6 +255,34 @@ card at once. In every forum and Workshop chat. **Code:** `src/lib/avatar-card.t
 - **A tap on the card** opens their profile as a page, so Back returns to the message. Your own avatar isn't a button.
 - **Reduced motion**: never by itself; a tap opens it in place. **Screen readers**: the avatar's name has the highlights.
 - Timings: `AVATAR_CARD` (4 s still, 4 s out, 240 ms each way). **Taps**: 1 to the card, 2 to the profile.
+
+## Alive (Build 35, 2026-12-24)
+
+"Feeling alive is a major goal and most important takeaway" (Matt). **Code:** `src/lib/forum-live.ts` (every number, `LIVE`,
+and the rules), `src/components/forum/here.ts` and `LiveDot.tsx`, `src/components/chat/typing.ts`, `TypingLine.tsx` and
+`live-table.ts`, "Alive" in `globals.css` · **SQL:** none · **Tests:** `e2e/forum-live.spec.ts` (over `e2e/live-line.ts`, a
+stand-in live line several browsers share), `src/lib/forum-live.test.ts`, `avatar-card.test.ts`.
+
+- **Here now**: "12 here now" on a forum list's top line, from 3 people; below that, nothing. It counts browsers with the forum
+  or any chat of it on screen (the Workshop's chat and an entry's Discussion included), signed in or not. Someone who leaves or
+  hides the tab counts for 2 minutes more. One presence line per forum (`here:<game>`, `here:_site`, `here:_talk`), joined by
+  `ChatHeader`, which every chat and list has. All that's sent is a random name for the browser: two tabs are one person, a
+  phone and a computer are two. You see who has left only since you arrived, so two people's numbers can differ for 2 minutes.
+- **Live dots**: beside the last-active time of a post, or of a chat's window in a list, whose newest message is under 5 minutes
+  old. It pulses for the first minute.
+- **Typing**: "DekuNutDealer is typing…" or "2 people are typing…", just above an open chat's box. A broadcast on the line the
+  chat already has, at most every 2 seconds; cleared 4 seconds after the last key, when the box is emptied, or on send (6
+  seconds after the last word from someone whose connection dropped). It carries an id and the chat, never a name or words:
+  the name is looked up. Only signed-in people send it. Never in lists or windows. Anyone can listen to these lines, and a
+  determined visitor could pretend someone is typing; stopping that needs private lines (a database change).
+- **Name colors** in messages and on the avatar card: moderators one, builders (an entry live in this game; outside a game,
+  in any) another. Three colors in the skin's set: `--forum-live`, `--forum-moderator`, `--forum-builder`. Who's who comes from
+  `builder_credit`, by `/api/highlights`; the Founder counts as a moderator.
+  **Known gap**: a moderator with no credit in that game isn't in it, and `moderators` can only be read for yourself, so their
+  name stays plain. Fixing it needs a small database function.
+- **Honest numbers**: seed accounts can't sign in, and a typing note in a seed account's name is ignored. A browser driven by a
+  program (our own tests on the live site, crawlers: `navigator.webdriver`) never joins or types.
+- **Reduced motion**: dots stay still, and the typing line opens at once.
 
 ## Seed content (Build 34)
 

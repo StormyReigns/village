@@ -49,6 +49,9 @@ import { HOLD_HINT, HOLD_VARS, MessageMenu, usePeek, type MenuWay } from '@/comp
 import { Emoji, ReactionRow, usePicks, useWarmPicks } from '@/components/chat/reactions';
 import { useHold } from '@/components/chat/useHold';
 import { AvatarButton } from '@/components/chat/AvatarCard';
+import { useNameRole } from '@/components/chat/live-table';
+import { useTyping } from '@/components/chat/typing';
+import { TypingLine } from '@/components/chat/TypingLine';
 import { useIdleCards } from '@/components/chat/idle-card';
 import { SkinPortal } from '@/components/SkinPortal';
 import { hintDone } from '@/lib/hints';
@@ -496,6 +499,8 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
   const canReport = Boolean(me) && !own;
   const links = useContext(ChatLinks);
   const place = useChatPlace();
+  // A moderator's or builder's name has its color (globals.css, "Alive").
+  const role = useNameRole(m.author.id, place) ?? undefined;
   const copy = async (words: string, said: string) => {
     step.close();
     try { await navigator.clipboard.writeText(words); setToast(said); } catch { setToast("Couldn't copy it"); }
@@ -516,7 +521,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
         {system ? <SystemMark /> : <Avatar name={m.author.name} url={m.author.avatarUrl} size={22} />}
         <div className="min-w-0 flex-1 text-sm">
           <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-bold">{system ? 'Village' : own ? 'You' : m.author.name}</span>
+            <span data-role={system || own ? undefined : role} className="chat-name font-bold">{system ? 'Village' : own ? 'You' : m.author.name}</span>
             <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{clock(m.createdAt)}</time></Tip>
           </p>
           {m.spoiler ? <p className="text-muted">Spoiler · open the chat to read it</p>
@@ -563,7 +568,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
           <p className="flex flex-wrap items-baseline gap-x-2">
             {/* A name opens that villager's public page (/u/name). */}
             {own ? <span className="text-sm font-extrabold">You</span>
-              : <Link href={`/u/${m.author.username}`} className="text-sm font-extrabold hover:underline">{m.author.name}</Link>}
+              : <Link href={`/u/${m.author.username}`} data-role={role} className="chat-name text-sm font-extrabold hover:underline">{m.author.name}</Link>}
             <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{timeOf(m.createdAt)}</time></Tip>
             {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">Removed · only moderators see it</span>}
           </p>
@@ -953,7 +958,7 @@ const gist = (m: ChatMessage, links: ChatLinksValue | null) => {
  * sending turns them into links. "/" in an empty box lists shortcuts to the buttons around it
  * (src/lib/chat-commands.ts). Pictures can also be pasted in.
  */
-export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post, edit, keep, here = NOBODY, about = null }: {
+export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post, edit, keep, here = NOBODY, about = null, onTyping }: {
   me: Villager | null | undefined; placeholder: string; onSend: (body: string, spoiler: boolean, extra: Extra) => Promise<string | null>;
   /** What the box is called, where there's more than one on the page. */
   label?: string;
@@ -979,6 +984,8 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   here?: ChatMessage['author'][];
   /** What this chat is about, for its "/" shortcuts. */
   about?: ThreadInfo | null;
+  /** An open chat's box: it's being typed in (`true`), or was emptied or sent (useTyping). */
+  onTyping?: (typing: boolean) => void;
 }) {
   const [kept] = useState(() => recall<KeptBox>(keep ?? []));
   const [text, setText] = useState(kept?.text ?? edit?.text ?? '');
@@ -1113,6 +1120,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
       if (problem) { setError(problem); return; }
     } else if (post || edit ? !canSend : !body && !pictures.length) return;
     setBusy(true);
+    onTyping?.(false);
     const attachments: Attachment[] = [];
     for (const p of pollChoices ? [] : pictures) {
       const up = await uploadChatImage(links.folder ?? links.gameId, me.id, p.file);
@@ -1218,6 +1226,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
             const said = e.target.value;
             setText(said); track(e.target); setHidden(false); setSel(0); if (error) setError('');
             const slash = typedCommand(said);
+            onTyping?.(Boolean(said.trim()) && slash === null);
             if (slash !== null) setButtons(buttonsNear(e.target));
             if (shut !== null && shut !== (slash !== null ? 0 : typedMark(said, e.target.selectionStart ?? said.length, names)?.start)) setShut(null);
           }}
@@ -1434,6 +1443,7 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
   const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
   useIdleCards(id, live.state === 'ready' && me !== undefined);
   useWarmPicks(gamePlace(game), Boolean(game && me));
+  const typing = useTyping(live.typing, MAIN_CHAT, me?.id);
   // Narrowed to a Page, the newest on screen isn't the chat's newest, so nothing is marked read by it.
   const reading = useReading({
     chat: id, ref: game ? { place: gamePlace(game), thread: null } : null, me: me?.id, last: last?.id,
@@ -1443,7 +1453,7 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
   return (
     <section aria-label="Chat" className={FRAME + className}>
       <h2 className="sr-only">Chat</h2>
-      <ChatHeader id={id} path={path}>
+      <ChatHeader id={id} place={gamePlace(game)} path={path}>
         {bar && <span className="shrink-0">{bar}</span>}
         <FollowButton me={me} reading={reading} />
         {onFold && <FoldButton onFold={onFold} />}
@@ -1488,7 +1498,8 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
           )}
         </ChatList>
       )}
-      <Composer id="chat-input" me={me} keep={[id]} here={here} placeholder="Message" label={topic ? `Message about ${topic.label}` : 'Message everyone'}
+      <TypingLine line={typing.line} />
+      <Composer id="chat-input" onTyping={typing.onTyping} me={me} keep={[id]} here={here} placeholder="Message" label={topic ? `Message about ${topic.label}` : 'Message everyone'}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)}
         onSend={(body, spoiler, extra) => live.send(body, { blockKey: topic?.key ?? null, spoiler, ...extra })} />
     </section>
@@ -1555,6 +1566,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
   const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
   useIdleCards(id, live.state === 'ready' && me !== undefined);
   useWarmPicks(links?.place ?? gamePlace(gameId), Boolean(me));
+  const typing = useTyping(live.typing, info.key, me?.id);
   const post = info.kind === 'post';
   const href = !inApp && info.block && info.entry ? sharePath(gameId, info.block.page, info.block, info.entry) : null;
   const send = sendToThread(live, info);
@@ -1576,7 +1588,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
         onBack();
       }}>
       <h2 className="sr-only">{info.title}</h2>
-      <ChatHeader id={id} path={path}>
+      <ChatHeader id={id} place={links?.place ?? gamePlace(gameId)} path={path}>
         {onEdit && (
           <button onClick={onEdit} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-bold hover:bg-card-2">
             <PenLine size={13} aria-hidden="true" />{info.kind === 'setup' ? 'Set up' : 'Fix'}
@@ -1642,7 +1654,8 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
         </div>
       )}
       {askSignIn && <SignInSheet next={signInNext ?? (typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search)} forWhat="join the talk" onClose={() => setAskSignIn(false)} />}
-      <Composer me={me} placeholder={post ? 'Reply' : 'Message'} label={post ? undefined : `Message about ${info.title}`} about={info} onSend={send} signInNext={signInNext} keep={keepNames(gameId, info)} here={talked}
+      <TypingLine line={typing.line} />
+      <Composer onTyping={typing.onTyping} me={me} placeholder={post ? 'Reply' : 'Message'} label={post ? undefined : `Message about ${info.title}`} about={info} onSend={send} signInNext={signInNext} keep={keepNames(gameId, info)} here={talked}
         replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />
     </section>
   );

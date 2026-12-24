@@ -8,6 +8,8 @@ import { follow, hintStrength, HOME_MOTION } from '@/lib/home-motion';
 import { SWIPED } from '@/lib/tip';
 import { Tip } from '@/components/Tip';
 import { useHint } from '@/components/useHint';
+import type { Place } from '@/lib/chat-data';
+import { useBeHere } from './here';
 import { useTrail } from './useChatStop';
 
 /** The back hint: after this long without a touch or key in a chat just jumped to, on this many jumps at most. */
@@ -27,14 +29,17 @@ const MOTION = { '--hm-ease': HOME_MOTION.ease, '--hm-release': `${HOME_MOTION.r
  * someone jumps from one chat to another it shows itself: once they pause, the line nudges sideways and the arrow shows
  * clearly for a beat.
  */
-export function ChatHeader({ id, path, className = '', children }: {
+export function ChatHeader({ id, place, path, className = '', children }: {
   /** Which chat it's the header of (chatId, listId): only the open one's has the way back. */
   id: string;
+  /** The forum it belongs to: whoever has this line on screen counts as here (here.ts). */
+  place: Place;
   /** Where it is (ChatPath). */
   path?: React.ReactNode;
   className?: string; children?: React.ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  useBeHere(place, box);
   const { here, prev, next } = useTrail();
   const on = here?.id === id, back = on ? prev : null, ahead = on ? next : null;
   // True only while the server's HTML is what's on screen (and while the app takes it over).

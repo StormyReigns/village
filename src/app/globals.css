@@ -269,7 +269,33 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 [data-look="pixel"] { --forum-tint: #f8ecd0; --forum-accent: #eda64c; --forum-link: #8a4b1c; }
 [data-look="fantasy"] { --forum-tint: #eae6f8; --forum-accent: #dcb866; --forum-link: #5a3dbd; }
+/* Its live dots and the names of moderators and builders (Build 35). On :root too: a chat in the Workshop, or over the app,
+   isn't in the shell. Each reads on white and is never the look's link color. */
+:root, .forum-shell, [data-look] { --forum-live: #1c9850; --forum-moderator: #7c4bc0; --forum-builder: #0c7478; }
+[data-look="pixel"] { --forum-live: #5b8a2c; --forum-moderator: #8b2f6b; --forum-builder: #3a6b1f; }
+[data-look="fantasy"] { --forum-live: #1c8f74; --forum-moderator: #a3306a; --forum-builder: #17706a; }
 .forum-shell { background: var(--forum-tint); }
+
+/* Alive (Build 35, docs/forums.md, "Alive"). A post someone just spoke in: a small dot by its time, pulsing for the first
+   minute (LiveDot.tsx). Names in a chat: the color and nothing else. Typing: a line that opens above the box. */
+.live-dot { display: inline-block; flex-shrink: 0; width: 0.4375rem; height: 0.4375rem; border-radius: 999px; background: var(--forum-live); }
+.chat-name[data-role="moderator"] { color: var(--forum-moderator); }
+.chat-name[data-role="builder"] { color: var(--forum-builder); }
+.typing-line { display: grid; flex-shrink: 0; grid-template-rows: 0fr; opacity: 0; }
+.typing-line[data-typing] { grid-template-rows: 1fr; opacity: 1; }
+.typing-dots { display: inline-flex; flex-shrink: 0; gap: 3px; }
+.typing-dots i { width: 5px; height: 5px; border-radius: 999px; background: var(--forum-live); }
+@media (prefers-reduced-motion: no-preference) {
+  .live-dot[data-live-dot="pulse"] { animation: live-dot 1.8s ease-out infinite; }
+  @keyframes live-dot { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--forum-live) 55%, transparent); } 70%, to { box-shadow: 0 0 0 0.4375rem transparent; } }
+  .here-now { animation: here-now 0.3s ease-out; }
+  @keyframes here-now { from { opacity: 0; } }
+  .typing-line { transition: grid-template-rows 0.18s ease-out, opacity 0.18s ease-out; }
+  .typing-line[data-typing] .typing-dots i { animation: typing-dot 1.2s ease-in-out infinite; }
+  .typing-line[data-typing] .typing-dots i:nth-child(2) { animation-delay: 0.15s; }
+  .typing-line[data-typing] .typing-dots i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typing-dot { 0%, 60%, 100% { transform: none; opacity: 0.45; } 30% { transform: translateY(-2px); opacity: 1; } }
+}
 .forum-list { padding-bottom: 2.5rem; }
 /* Clear of the phone's bar along the bottom. */
 [data-in-game] .forum-list { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }

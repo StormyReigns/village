@@ -16,6 +16,9 @@ import { setShown } from '@/components/app/shows';
 import { isPostThread, type Place } from '@/lib/chat-data';
 import { keep, recall } from '@/lib/chat-kept';
 import { MESSAGE, THREAD_MAX } from '@/lib/early-chat';
+import { readNote } from '@/lib/forum-live';
+import { isSeed } from '@/lib/seed-lines';
+import { TypingRoom } from '@/components/chat/typing';
 
 // Everything the Workshop reads and writes: chat, Drafts, votes, views, reports and
 // moderator actions, kept live with Supabase Realtime. Row-level security in the
@@ -401,6 +404,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   const authors = useRef(new Map<string, Author>());
   const channel = useRef<RealtimeChannel | null>(null);
   const shownGame = useRef<string | null>(null);
+  /** Who's typing, in any chat this line carries (an open chat shows its own). */
+  const [typing] = useState(() => new TypingRoom());
   const router = useRouter();
   // As it was last seen, before the first frame is drawn; `state` still says loading until the database has answered.
   const kept = seenName(gameId, scoped);
@@ -723,6 +728,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const ch = db.channel(scoped?.window ? `window:${scoped.window}` : post ? `chat:${here}:${post}` : `workshop:${gameId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: here }, async ({ new: r }) => {
         if (post ? r.thread_key !== post : isPostThread((r.thread_key as string) ?? null)) return;
+        typing.stop(r.author_id as string);
         addMessage(toMessage(r, await authorFor(r.author_id as string)));
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_messages', filter: here }, ({ new: r }) => {
@@ -736,6 +742,11 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       // Villagers can't see a message or Draft once it's removed, so the database can't
       // tell them it changed. Moderators send this nudge to everyone instead.
       .on('broadcast', { event: 'refresh' }, soon(reloadAll))
+      .on('broadcast', { event: 'typing' }, async ({ payload }) => {
+        const note = readNote(payload);
+        if (!note || note.by === meId || isSeed(note.by)) return;
+        if (note.stop) typing.stop(note.by); else typing.hear(note, (await authorFor(note.by)).name);
+      })
       // Reactions arrive and leave one at a time.
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_reactions', ...inGame }, async ({ new: r }) => {
         const a = await authorFor(r.profile_id as string);
@@ -752,9 +763,12 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       })
       .subscribe();
     channel.current = ch;
+    // Only on a line that's up: otherwise it would go as a web request of its own. A program's browser (our tests on the
+    // live site) isn't a person typing.
+    typing.connect(navigator.webdriver ? null : (note) => { if (ch.state === 'joined') ch.send({ type: 'broadcast', event: 'typing', payload: note }).catch(() => {}); });
 
-    return () => { chat.runs.delete(mine); clearTimeout(timer); channel.current = null; db.removeChannel(ch); };
-  }, [gameId, mod, scoped, kept, reloadAll, loadMessages, loadDrafts, loadReports, loadReactions, loadPollVotes, authorFor, addMessage]);
+    return () => { chat.runs.delete(mine); clearTimeout(timer); channel.current = null; typing.connect(null); db.removeChannel(ch); };
+  }, [gameId, meId, typing, mod, scoped, kept, reloadAll, loadMessages, loadDrafts, loadReports, loadReactions, loadPollVotes, authorFor, addMessage]);
 
   const nudge = useCallback(() => {
     channel.current?.send({ type: 'broadcast', event: 'refresh', payload: {} });
@@ -1027,7 +1041,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   }, [closeReports, finish]);
 
   return {
-    state, messages, reactions, pollVotes, drafts: shownDrafts, reports, myReports, mod,
+    state, messages, reactions, pollVotes, typing, drafts: shownDrafts, reports, myReports, mod,
     send, loadThread, loadMessage, react, editMessage, removeOwnMessage, votePoll, closePoll, postDraft, vote, view, report, loadDrafts,
     moderate: { removeMessage, markSpoiler, earlierWords, publish, restore, decide, dismissReports, removeQuestion, removeVideo, removeTierReason },
   };
@@ -1037,5 +1051,5 @@ export type WorkshopData = ReturnType<typeof useWorkshop>;
 
 /** What a thread's panel uses of the Workshop's data, so a thread can open on its own over the app
  *  (docs/ghost-drafts-map.md, answer 5). The whole Workshop's data fits it as it is. */
-export type ThreadData = Pick<WorkshopData, 'state' | 'send' | 'loadThread' | 'react' | 'editMessage' | 'removeOwnMessage' | 'reactions' | 'pollVotes' | 'votePoll' | 'closePoll' | 'myReports' | 'report' | 'mod'>
+export type ThreadData = Pick<WorkshopData, 'state' | 'send' | 'loadThread' | 'react' | 'editMessage' | 'removeOwnMessage' | 'reactions' | 'pollVotes' | 'votePoll' | 'closePoll' | 'myReports' | 'report' | 'mod' | 'typing'>
   & { moderate: Pick<WorkshopData['moderate'], 'removeMessage' | 'markSpoiler' | 'earlierWords'> };

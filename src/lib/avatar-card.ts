@@ -24,8 +24,18 @@ export const AVATAR_CARD = {
   max: 3,
 } as const;
 
-/** What someone has live, per game: [entries, fixes, confirmed by others, answers that became entries]. */
-export type LiveTable = Record<string, Record<string, [number, number, number, number]>>;
+/** What someone has live, per game: [entries, fixes, confirmed by others, answers that became entries], then a 1 if they
+ *  moderate that game. */
+export type LiveTable = Record<string, Record<string, [number, number, number, number, 1?]>>;
+
+/** Whose name has a color in a chat (Build 35): a moderator's, or a builder's with at least one entry live. Of the same
+ *  games as the card's work: this one in a game's chats, any elsewhere. The Founder moderates everywhere. */
+export type NameRole = 'moderator' | 'builder';
+export function nameRole(live: LiveTable[string] | undefined, rank: BuilderRank | undefined, game: string | null): NameRole | null {
+  const rows = Object.entries(live ?? {}).filter(([g]) => game === null || g === game).map(([, r]) => r);
+  if (rank?.founder || rows.some((r) => r[4])) return 'moderator';
+  return rows.some((r) => r[0] > 0) ? 'builder' : null;
+}
 
 /** One highlight: something they built, a badge, or their title. */
 export interface Highlight { kind: 'built' | 'badge' | 'title'; text: string }

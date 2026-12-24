@@ -7,26 +7,15 @@ import { Avatar } from '@/components/Avatar';
 import { rankFor, useBuilderRanks } from '@/components/BuilderName';
 import { useGames } from '@/components/GamesProvider';
 import { SkinPortal } from '@/components/SkinPortal';
-import { AVATAR_CARD, avatarLabel, cardGame, highlights, type Highlight, type LiveTable } from '@/lib/avatar-card';
+import { AVATAR_CARD, avatarLabel, cardGame, highlights, nameRole, type Highlight, type NameRole } from '@/lib/avatar-card';
 import type { Place } from '@/lib/chat-data';
 import { HOME_MOTION } from '@/lib/home-motion';
 import { seedLine } from '@/lib/seed-lines';
+import { useLiveTable } from './live-table';
 import { avatars, closeCard, listen, openCard, sawCard, stateOf } from './idle-card';
 
 interface Person { id: string; name: string; username: string; avatarUrl?: string | null }
 
-let table: Promise<LiveTable> | null = null;
-/** What every builder has live, read once a visit (null until it arrives). */
-function useLiveTable(): LiveTable | null {
-  const [got, setGot] = useState<LiveTable | null>(null);
-  useEffect(() => {
-    let live = true;
-    table ??= fetch('/api/highlights').then((r): Promise<LiveTable> | LiveTable => (r.ok ? r.json() : {})).catch(() => { table = null; return {}; });
-    table.then((t) => { if (live) setGot(t); });
-    return () => { live = false; };
-  }, []);
-  return got;
-}
 
 /** Someone else's avatar in a chat: a tap opens the card of what they built; so does stopping on their message
  *  (idle-card.ts). A screen reader hears the same highlights as its name. */
@@ -63,7 +52,7 @@ export function AvatarButton({ person, place, size }: { person: Person; place: P
         }}>
         <Avatar name={person.name} url={person.avatarUrl} size={size} />
       </button>
-      {state && <Card person={person} list={list ?? []} state={state} avatar={button} />}
+      {state && <Card role={nameRole(live?.[person.id], rankFor({ id: person.id, name: person.name }, ranks), game)} person={person} list={list ?? []} state={state} avatar={button} />}
     </>
   );
 }
@@ -71,7 +60,7 @@ export function AvatarButton({ person, place, size }: { person: Person; place: P
 const ICON = { built: Hammer, badge: Award, title: Sparkles };
 const GAP = 6, EDGE = 8;
 
-function Card({ person, list, state, avatar }: { person: Person; list: Highlight[]; state: 'idle' | 'tap' | 'leaving'; avatar: RefObject<HTMLButtonElement | null> }) {
+function Card({ person, role, list, state, avatar }: { person: Person; role: NameRole | null; list: Highlight[]; state: 'idle' | 'tap' | 'leaving'; avatar: RefObject<HTMLButtonElement | null> }) {
   const box = useRef<HTMLAnchorElement>(null);
   const [at, setAt] = useState<{ left: number; top: number; x: number; below: boolean } | null>(null);
 
@@ -121,7 +110,7 @@ function Card({ person, list, state, avatar }: { person: Person; list: Highlight
           left: at?.left ?? 0, top: at?.top ?? 0, transformOrigin: `${at?.x ?? 0}px ${at?.below ? '0%' : '100%'}`, visibility: at ? undefined : 'hidden',
         } as CSSProperties}>
         <span className="flex items-center gap-1 font-display text-base leading-tight">
-          <span className="min-w-0 truncate">{person.name}</span><ChevronRight size={15} className="shrink-0 text-muted" aria-hidden="true" />
+          <span data-role={role ?? undefined} className="chat-name min-w-0 truncate">{person.name}</span><ChevronRight size={15} className="shrink-0 text-muted" aria-hidden="true" />
         </span>
         {list.length ? (
           <span className="mt-1.5 grid gap-1">

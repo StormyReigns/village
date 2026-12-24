@@ -21,6 +21,7 @@ import { DraftVotes } from '@/app/g/[game]/workshop/DraftVotes';
 import { ago } from '@/app/g/[game]/workshop/chat/bits';
 import { ChatPath } from './ChatPath';
 import { chatHref, Gone, ThingCard, ThingIcon } from './LinkCards';
+import { LiveDot } from './LiveDot';
 import { Busy } from './parts';
 import { useThing, type Thing } from './linked';
 
@@ -140,7 +141,7 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
       </div>
       {draft && <VoteRow draft={draft} live={live} me={me} href={subjectHref(gameId, info!, draft)!} />}
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-        <Busy replies={talk.length} noun="message" />{last && <span>{ago(last)}</span>}
+        <Busy replies={talk.length} noun="message" />{last && <span className="inline-flex items-center gap-1.5">{talk.length > 0 && <LiveDot at={talk.at(-1)!.createdAt} />}{ago(last)}</span>}
       </p>
     </section>
   );

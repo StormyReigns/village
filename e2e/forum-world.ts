@@ -42,7 +42,8 @@ export async function world(): Promise<World> {
 }
 
 export const author = (id: string) => (id === ME ? { id, username: 'newcomer', display_name: 'Newcomer' } : { id, username: 'kestrel_fw', display_name: 'Kestrel' });
-export const dress = (r: Row) => ({ ...r, author: author(r.author_id), topic: TOPICS.find((t) => t.id === r.topic_id) ?? null });
+type Who = (id: string) => object | null;
+export const dress = (r: Row, who?: Who) => ({ ...r, author: who?.(r.author_id) ?? author(r.author_id), topic: TOPICS.find((t) => t.id === r.topic_id) ?? null });
 
 /** One PostgREST filter against a value: eq, is, in, like, gte and their not.s, as far as the forums use them. */
 export function fits(v: unknown, f: string): boolean {
@@ -75,7 +76,8 @@ export function ask<T extends Record<string, unknown>>(url: string, rows: T[]): 
   }));
 }
 
-export async function stand(page: Page, w: World) {
+/** `who`: names for people other than these two. */
+export async function stand(page: Page, w: World, who?: Who) {
   const base = supabaseUrl();
   const none = (t: string) => page.route(`${base}/rest/v1/${t}*`, (r) => json(r, []));
   await Promise.all(['draft_scores', 'draft_shows', 'chat_reactions', 'chat_poll_votes', 'draft_credits'].map(none));
@@ -93,14 +95,14 @@ export async function stand(page: Page, w: World) {
       // As the database does: a post names its own thread.
       const row = message(id, b.body, 0, { ...b, scope: b.scope ?? 'game', thread_key: b.topic_id ? `post:${id}` : b.thread_key ?? null });
       w.rows.push(row);
-      return json(route, dress(row), 201);
+      return json(route, dress(row, who), 201);
     }
     if (r.method() === 'HEAD') {
       // A count, in a header the page may read across origins.
       const n = ask(r.url(), w.rows).length;
       return route.fulfill({ status: 200, headers: { 'content-range': `0-${Math.max(n - 1, 0)}/${n}`, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '' });
     }
-    const list = ask(r.url(), w.rows).sort((a, b) => b.id - a.id).map(dress);
+    const list = ask(r.url(), w.rows).sort((a, b) => b.id - a.id).map((x) => dress(x, who));
     return one ? (list[0] ? json(route, list[0]) : json(route, null, 406)) : json(route, list);
   });
 }

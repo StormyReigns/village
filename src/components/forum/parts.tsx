@@ -19,6 +19,7 @@ import { ago } from '@/app/g/[game]/workshop/chat/bits';
 import { Composer } from '@/app/g/[game]/workshop/chat/Chat';
 import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
 import { ThingCard } from './LinkCards';
+import { LiveDot } from './LiveDot';
 import { refLabel, useThing } from './linked';
 import type { Post, TopicChoice } from './usePosts';
 
@@ -60,7 +61,7 @@ export function PostCard({ post, path }: { post: Post; path?: string }) {
         <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted lg:mt-0 lg:w-72 lg:shrink-0">
           <span className="inline-flex min-w-0 items-center gap-1.5"><Avatar name={post.author.name} url={post.author.avatarUrl} size={18} /><BuilderName person={post.author} link={false} /></span>
           <Busy replies={post.replies} reactions={post.reactions} />
-          <span>{post.lastBy ? `${post.lastBy}, ` : ''}{ago(post.lastAt)}</span>
+          <span className="inline-flex min-w-0 items-center gap-1.5"><LiveDot at={post.lastAt} /><span className="truncate">{post.lastBy ? `${post.lastBy}, ` : ''}{ago(post.lastAt)}</span></span>
         </span>
       </Link>
     </li>

@@ -10,6 +10,7 @@ import { PRESSED_JS } from '@/lib/pressed';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/config';
 import { ChatHeader } from './ChatHeader';
 import { ChatPath } from './ChatPath';
+import { useHereLine } from './here';
 import { ListLoading, TopicChips } from './parts';
 import { useKeyboard } from './useKeyboard';
 import type { Crumb } from '@/lib/forum';
@@ -62,10 +63,14 @@ export function ForumList({ id, title, path, action, place, topics, on, children
   title: string; path: Crumb[]; /** The round "+". */ action?: ReactNode;
   place: Place; topics: { key: string; name: string }[]; on: string; children: ReactNode;
 }) {
+  const here = useHereLine(place);
   return (
     <div className="forum-list">
       <h1 className="sr-only">{title}</h1>
-      <ChatHeader id={id} path={<ChatPath parts={path} />}>{action}</ChatHeader>
+      <ChatHeader id={id} place={place} path={<ChatPath parts={path} />}>
+        {here && <span data-here-now className="here-now shrink-0 whitespace-nowrap text-xs text-muted">{here}</span>}
+        {action}
+      </ChatHeader>
       <div data-topics className="forum-topics"><TopicChips place={place} topics={topics} on={on} /></div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 px-3 sm:px-4">{children}</div>
     </div>

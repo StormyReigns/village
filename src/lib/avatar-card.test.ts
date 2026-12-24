@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { avatarLabel, cardGame, highlights, type LiveTable } from './avatar-card.ts';
+import { avatarLabel, cardGame, highlights, nameRole, type LiveTable } from './avatar-card.ts';
 import { gamePlace, SITE, TALK } from './chat-data.ts';
 
 const name = (g: string) => ({ oot: 'OoT', fw: 'Fortune' })[g] ?? g;
@@ -28,4 +28,15 @@ test('nothing built here: only their marks, never work from another game; a newc
   assert.deepEqual(words(undefined, undefined, null, name), []);
   assert.equal(avatarLabel('Kai', []), 'Kai');
   assert.equal(avatarLabel('Kai', highlights(live, undefined, 'fw', name)), 'Kai, 1 entry live in Fortune');
+});
+
+test('a name has a color for a moderator, and for a builder with an entry live: in this game, or in any outside one', () => {
+  const who: LiveTable[string] = { oot: [3, 0, 0, 0, 1], fw: [1, 0, 0, 0] };
+  assert.equal(nameRole(who, undefined, 'oot'), 'moderator');
+  assert.equal(nameRole(who, undefined, 'fw'), 'builder');
+  assert.equal(nameRole(who, undefined, null), 'moderator');
+  assert.equal(nameRole({ fw: [0, 4, 2, 1] }, undefined, 'fw'), null, 'fixes alone are not an entry');
+  assert.equal(nameRole({ fw: [5, 0, 0, 0] }, { changes: 5 }, 'oot'), null, 'built for another game');
+  assert.equal(nameRole(undefined, { changes: 0, founder: true }, 'oot'), 'moderator');
+  assert.equal(nameRole(undefined, undefined, null), null);
 });
