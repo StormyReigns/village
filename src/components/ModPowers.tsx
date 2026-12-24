@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { Check, Eye, Users } from 'lucide-react';
+import { Check, Eye, House, Users } from 'lucide-react';
+import { chosenHome, setHome } from './home/home-choice';
 import { setViewAs, type ViewAs } from './viewAs';
 
 const VIEWS: { key: ViewAs; label: string; note: string }[] = [
@@ -22,6 +23,12 @@ export function ModPowers({ view, close }: { view: ViewAs; close: () => void }) 
       <Link href="/staff" onClick={close} className="flex items-center gap-2 rounded-xl px-3 py-2 font-bold hover:bg-card-2">
         <Users size={16} className="text-leaf" aria-hidden="true" /> Staff room
       </Link>
+      {/* Build 37: the new front page, on or off for this browser (src/lib/home-switch.ts). */}
+      <button type="button" role="switch" aria-checked={chosenHome() === 'new'} onClick={() => setHome(chosenHome() === 'new' ? 'old' : 'new')}
+        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-bold hover:bg-card-2">
+        <House size={16} className="text-sky" aria-hidden="true" /> New home page
+        <span className={'ml-auto rounded-full px-2 py-0.5 text-xs ring-1 ' + (chosenHome() === 'new' ? 'bg-leaf text-paper ring-leaf' : 'text-muted ring-line')}>{chosenHome() === 'new' ? 'On' : 'Off'}</span>
+      </button>
       <p className="px-3 pb-1 pt-2 font-bold">See the site as</p>
       <ul role="radiogroup" aria-label="See the site as" className="grid gap-1">
         {VIEWS.map((v) => (

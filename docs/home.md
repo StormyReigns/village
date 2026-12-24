@@ -8,6 +8,46 @@ Most wanted; `Square.tsx`: the sections;
 published Drafts and videos, cached), `src/lib/banner.ts` and `banner-data.ts` (the banner's cards; tested in
 `banner.test.ts`), `src/lib/banner-pace.ts` (the card's timings, all in one place), `e2e/home.spec.ts` · No SQL: everything it reads was already public.
 
+## The new home (Build 37, 2026-12-24), behind a switch
+
+"I'm still not happy with the home page. The header doesn't feel like a header; it feels like more content and buttons …
+Reddit's landing page pulls me into something of interest instantly" (Matt). So: a plain header, find your game, and what's
+happening right now. Everything under this section is the **old home**, still the standard one at `/`.
+
+**Code:** `src/app/home/new/page.tsx`; `src/components/home/`: `HomeBar`, `HomeStrip`, `HomeTiles`, `HomeFeed`,
+`HomeAccount`, `HomeEarly`, `HomeFooter` (both homes'); `src/lib/home-feed.ts` (which rows, in what order),
+`src/lib/home-built.ts` (fresh builds in words; both homes') · **SQL:** none · **Tests:** `e2e/home-new.spec.ts`,
+`src/lib/home-feed.test.ts`
+
+- **The switch** (`src/lib/home-switch.ts`): `/?home=new` and `/?home=old` always show the one they name; `HOME_DEFAULT` says
+  which `/` shows. **To swap, change that one line.** It becomes address rules in `next.config.ts`, so both pages stay ready-made
+  (restart `npm run dev` if it doesn't pick the change up). Staff have "New home page" in their menu (a cookie, `village-home`,
+  for that browser): then `/` and the logo go to the new one. Until the swap, search engines are told to skip the new one.
+- **The header**: the game header's own bar (`TopBar plain`), 64 px like it: the logo, a search icon (to the big search, from
+  anywhere down the page) and the green chat bubble, as a button of its own. No account there, so **Sign in / Your profile is at
+  the bottom**, with staff's way back to the old home. The wordmark is whole, as on the old one.
+- **Find your game**: the same search (`GameBrowser home`: no chips), so a miss still says "No app for X yet" with Start it and
+  Ask for it; signing in to ask comes back to this home. Under it the gems, small: three to a row on a phone. The games this
+  device opened lately come first, the latest saying **Continue** (in place before the page's code has loaded: `HomeEarly`).
+  Five games and "Your game next?", then "All N games".
+- **What's happening**: ten rows of busy threads (Rising's posts and score, last 14 days, games' forums only) and fresh builds
+  (Just built's, in its words). Six threads when there's plenty of both; either fills in for the other. Your games' rows first,
+  then the newest activity. A row is one line and its path: a thread has who started it, its replies, "3 here now" (from three
+  people, as in the forums; on a phone it takes the replies' place) and the live dot, and opens in its forum; a build has its
+  piece and builder and opens its entry. New messages arrive by themselves. The home listens for "here now" without being
+  counted in it (`useWatchHere`). Then "More in the forums". With no rows at all, the section isn't there (`/lab/home-feed` is
+  the feed with no builds, for the test).
+- **The build animation** (`HomeStrip`): the banner's card changing in place (`BannerStage inPlace`), in a 144 px strip under the
+  bar on a device's first visit to this home. One card (about 12 seconds), then the strip folds away for good, also if they left
+  halfway (`village:home-played`). It stays, finished, if someone is typing in the search. Reduced motion: the finished card, for
+  that visit. Any time: "What is Village?" at the bottom.
+- **Most wanted** is under the feed, smaller.
+- **Left out**: the diagonal banner with its line, "Start building" and the video card; the Try chips; the Market Day countdown,
+  account menu and inbox bell in the header; Just built as its own section; Built by the village and the Founding Builder spots;
+  "Know a game? Help build its app"; the creators' videos and Discord lines.
+- **Taps**: 1 to a thread, an entry or a game. **How far down** the feed's first row sits at 390 px: 517 px on a first visit
+  (with the strip), 373 px after.
+
 ## Why
 
 Matt, 2026-12-11, the goal: helpful players' knowledge is scattered (Reddit answers, tier lists, guides); Village pulls

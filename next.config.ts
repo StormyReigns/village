@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { homeRewrites } from "./src/lib/home-switch";
 
 // Pictures people upload live in our Supabase storage. Next's optimizer serves them shrunk to the
 // size a piece shows them at (src/components/Piece.tsx), sharp instead of scaled down in the browser.
@@ -51,7 +52,12 @@ const nextConfig: NextConfig = {
   // Browsers still ask for /favicon.ico now and then (going Back, say) even though every page names its icon
   // (src/app/icon.png); it was a 404, which the browser tests count as an error (Build 22, 2026-12-21).
   async rewrites() {
-    return [{ source: '/favicon.ico', destination: '/icon.png' }];
+    return {
+      // Which front page "/" shows (Build 37): the switch is src/lib/home-switch.ts.
+      beforeFiles: homeRewrites(),
+      afterFiles: [{ source: '/favicon.ico', destination: '/icon.png' }],
+      fallback: [],
+    };
   },
   // The game app used to live at /g/<game>/p, and before that had block and card pages.
   async redirects() {

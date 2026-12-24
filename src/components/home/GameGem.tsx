@@ -144,7 +144,8 @@ function Rising({ peek, slot, delay, onTurn }: { peek: Peek; slot: Slot; delay: 
     </span>
   );
 }
-export function GameGem({ game, peeks, live }: { game: Game; peeks: Peek[]; live: GameLive }) {
+/** `small` (Build 37): the new home's tile, its strip two short words. `back`: the game this device opened last. */
+export function GameGem({ game, peeks, live, small = false, back = false }: { game: Game; peeks: Peek[]; live: GameLive; small?: boolean; back?: boolean }) {
   const [slots, setSlots] = useState<Slot[]>(() => START.map((s, k) => ({ ...s, peek: k % Math.max(1, peeks.length) })));
   const reroll = (k: number) => setSlots((cur) => cur.map((s, j) => j !== k ? s : {
     peek: pick(peeks.length, cur.map((o) => o.peek)),
@@ -166,7 +167,7 @@ export function GameGem({ game, peeks, live }: { game: Game; peeks: Peek[]; live
   const phase = phaseOf(game.id);
 
   return (
-    <Link href={`/g/${game.id}`} aria-label={`${game.title}: ${what}. ${now}`} className="gem-tile flex h-full flex-col text-ink" style={{ '--gem': shadeHex(game.hue, game.shade) } as CSSProperties}>
+    <Link href={`/g/${game.id}`} aria-label={`${back ? 'Continue ' : ''}${game.title}: ${what}. ${now}`} className="gem-tile flex h-full flex-col text-ink" style={{ '--gem': shadeHex(game.hue, game.shade) } as CSSProperties}>
       <span className={`gem block${seen ? '' : ' gem-still'}`}>
         {/* On the page under the stone: a dark contact shadow and a wider glow in its color, like light through glass. */}
         <span className="gem-glow" aria-hidden="true" />
@@ -199,8 +200,9 @@ export function GameGem({ game, peeks, live }: { game: Game; peeks: Peek[]; live
           stone rests on, so they read as one thing. What it's played on and what kind of game, then what's live in it
           now: its entries and the updates waiting for players to check. */}
       <span className="gem-label gem-strip" aria-hidden="true">
-        <span className="font-bold">{what}</span>
-        <span data-gem-live className="text-muted">{now}</span>
+        {back ? <span data-continue className="btn-primary self-start rounded-full px-2 text-xs font-bold leading-[18px]">Continue</span>
+          : <span className={'font-bold' + (small ? ' truncate' : '')}>{small ? game.genre : what}</span>}
+        <span data-gem-live className={'text-muted' + (small ? ' truncate' : '')}>{small ? now.split(' · ')[0] : now}</span>
       </span>
     </Link>
   );
@@ -208,7 +210,7 @@ export function GameGem({ game, peeks, live }: { game: Game; peeks: Peek[]; live
 
 /** A game that isn't here yet: any Builder can start it (docs/games.md). An empty emerald cut in the split outline,
  *  "not built yet", with its name in the middle like the others, on a stand in the same split outline. */
-export function StartGem() {
+export function StartGem({ small = false }: { small?: boolean }) {
   return (
     <Link href="/start" className="gem-tile flex h-full flex-col text-ink">
       <span className="gem block">
@@ -229,8 +231,12 @@ export function StartGem() {
         </span>
       </span>
       <span className="gem-label gem-label-new gem-strip">
-        <span className="text-muted">Its Workshop opens right away.</span>
-        <span className="btn-primary self-start rounded-full px-3 py-1 text-[13px] font-bold">Start a game</span>
+        {small ? <><span className="truncate font-bold">Start a game</span><span className="truncate text-muted">Any game</span></> : (
+          <>
+            <span className="text-muted">Its Workshop opens right away.</span>
+            <span className="btn-primary self-start rounded-full px-3 py-1 text-[13px] font-bold">Start a game</span>
+          </>
+        )}
       </span>
     </Link>
   );

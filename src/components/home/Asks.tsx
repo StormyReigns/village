@@ -17,7 +17,11 @@ const wantedChanged = () => window.dispatchEvent(new Event(WANTED_CHANGED));
 const startHref = (name: string) => `/start?name=${encodeURIComponent(askName(name))}`;
 
 /** Where signing in from "Ask for it" comes back to: the front page, the search filled in, the ask sent. */
-export const askReturn = (name: string) => `/?q=${encodeURIComponent(askName(name))}&ask=1`;
+export function askReturn(name: string) {
+  // The front page asked for by address (/?home=new, Build 37) is the one to come back to.
+  const home = new URLSearchParams(window.location.search).get('home');
+  return `/?${home ? `home=${encodeURIComponent(home)}&` : ''}q=${encodeURIComponent(askName(name))}&ask=1`;
+}
 
 /** The search found no game called `name`. `autoAsk`: back from signing in to ask, so ask now. */
 export function NoGameYet({ name, autoAsk = false }: { name: string; autoAsk?: boolean }) {
@@ -124,8 +128,9 @@ export function NoGameYet({ name, autoAsk = false }: { name: string; autoAsk?: b
 /**
  * Most wanted, under the gems: the games players asked for most, each with how many and Start it. About five, then
  * "See all". Read in the browser after the page shows (counts change with every ask); hidden while there are none.
+ * `small`: below the new home's feed (Build 37).
  */
-export function MostWanted() {
+export function MostWanted({ small = false }: { small?: boolean }) {
   const [list, setList] = useState<Wanted[] | null>(null);
   const [all, setAll] = useState(false);
   useEffect(() => {
@@ -145,15 +150,15 @@ export function MostWanted() {
   if (!shown.length) return null;
   const more = !all && wantedOrder(list ?? [], 50).length > 5;
   return (
-    <section className="mt-14" aria-labelledby="most-wanted">
-      <h2 id="most-wanted" className="font-display text-2xl leading-tight sm:text-3xl">Most wanted</h2>
-      <p className="mt-1.5 max-w-2xl text-muted">Games players have asked for. Know one well? Start its app.</p>
-      <ol className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+    <section className={small ? 'mt-8' : 'mt-14'} aria-labelledby="most-wanted">
+      <h2 id="most-wanted" className={small ? 'font-display text-lg leading-tight' : 'font-display text-2xl leading-tight sm:text-3xl'}>Most wanted</h2>
+      {!small && <p className="mt-1.5 max-w-2xl text-muted">Games players have asked for. Know one well? Start its app.</p>}
+      <ol className={small ? 'mt-2 grid gap-1.5 sm:grid-cols-2' : 'mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3'}>
         {shown.map((w) => (
-          <li key={w.name_key} data-wanted className="surface flex items-center gap-3 rounded-2xl p-3">
+          <li key={w.name_key} data-wanted className={'surface flex items-center gap-3 rounded-2xl ' + (small ? 'px-3 py-1.5 text-sm' : 'p-3')}>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold leading-tight">{w.name}</span>
-              <span data-asks={w.asks} className="block text-sm text-muted">{w.asks.toLocaleString('en-US')} {w.asks === 1 ? 'player wants it' : 'players want it'}</span>
+              <span data-asks={w.asks} className={'block text-muted ' + (small ? 'text-xs' : 'text-sm')}>{w.asks.toLocaleString('en-US')} {w.asks === 1 ? 'player wants it' : 'players want it'}</span>
             </span>
             <Link href={startHref(w.name)} aria-label={`Start ${w.name}`} className="btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold">
               <Hammer size={14} aria-hidden="true" /> Start it

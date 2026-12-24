@@ -27,7 +27,10 @@ function myName(): string {
 const HANDOVER_MS = 1000;
 
 class Room {
-  private users = 0;
+  /** Those with the forum open, who are counted; and those only reading the number (the home's feed), who aren't. */
+  private open = { here: 0, watching: 0 };
+  private joined = false;
+  private counted = false;
   private around = new Around();
   private line: RealtimeChannel | null = null;
   private leaving: Promise<unknown> | null = null;
@@ -38,36 +41,46 @@ class Room {
   constructor(topic: string) { this.topic = topic; }
 
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
-  private wanted = () => this.users > 0 && document.visibilityState === 'visible';
+  private anyone = () => this.open.here + this.open.watching > 0;
+  private wanted = () => this.anyone() && document.visibilityState === 'visible';
 
-  enter() {
-    this.users += 1;
-    if (this.users === 1) document.addEventListener('visibilitychange', this.look);
+  enter(as: 'here' | 'watching' = 'here') {
+    // Adding the same listener twice is one listener.
+    document.addEventListener('visibilitychange', this.look);
+    this.open[as] += 1;
     this.look();
     return () => {
-      this.users -= 1;
+      this.open[as] -= 1;
       setTimeout(() => {
-        if (this.users) return;
-        document.removeEventListener('visibilitychange', this.look);
+        if (!this.anyone()) document.removeEventListener('visibilitychange', this.look);
         this.look();
       }, HANDOVER_MS);
     };
+  }
+
+  /** On the line, say you're here only while the forum is open. */
+  private count() {
+    const line = this.line, here = this.open.here > 0;
+    if (!line || !this.joined || this.counted === here) return;
+    this.counted = here;
+    (here ? line.track({}) : line.untrack()).catch(() => {});
   }
 
   private look = () => {
     const db = browserClient();
     if (!db || navigator.webdriver) return;
     if (this.wanted()) {
-      if (this.line) return;
+      if (this.line) { this.count(); return; }
       // The same line can't be joined again until it's been left.
       if (this.leaving) { this.leaving.then(this.look); return; }
       const line = db.channel(`here:${this.topic}`, { config: { presence: { key: myName() } } });
       this.line = line;
       line.on('presence', { event: 'sync' }, () => { if (this.line === line) this.saw(Object.keys(line.presenceState())); })
-        .subscribe((status) => { if (status === 'SUBSCRIBED' && this.line === line) line.track({}).catch(() => {}); });
+        .subscribe((status) => { if (status === 'SUBSCRIBED' && this.line === line) { this.joined = true; this.counted = false; this.count(); } });
     } else if (this.line) {
       const line = this.line;
       this.line = null;
+      this.joined = this.counted = false;
       this.saw([]);
       const left: Promise<unknown> = db.removeChannel(line).catch(() => {}).then(() => { if (this.leaving === left) this.leaving = null; });
       this.leaving = left;
@@ -112,6 +125,15 @@ export function useBeHere(place: Place, box: RefObject<HTMLElement | null>) {
     look();
     return () => { watch.disconnect(); leave?.(); };
   }, [scope, game, box]);
+}
+
+/** Listens to these games' forums for their "here now" without being counted in any (the home's feed, Build 37). */
+export function useWatchHere(games: string[]) {
+  const list = [...new Set(games)].sort().join(' ');
+  useEffect(() => {
+    const leave = list.split(' ').filter(Boolean).map((game) => roomOf(placeOf('game', game)!).enter('watching'));
+    return () => leave.forEach((go) => go());
+  }, [list]);
 }
 
 /** "12 here now", or nothing. */

@@ -43,25 +43,27 @@ export function Wordmark({ className = '', glitch = false, slice = true }: { cla
  * the wordmark on phones, where the screen's own name needs the room. The logo is bigger
  * than the bar and hangs over its lower edge; the wordmark tucks over it in an ink glow.
  */
-export function TopBar({ children, actions, compact = false, wide = false }: { children?: ReactNode; actions?: ReactNode; compact?: boolean; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean }) {
+export function TopBar({ children, actions, compact = false, wide = false, plain = false, home = '/' }: { children?: ReactNode; actions?: ReactNode; compact?: boolean; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean;
+  /** The logo and `actions` alone, the chat bubble among them (the new home, Build 37). */ plain?: boolean; /** Where the logo goes. */ home?: string }) {
   return (
     <header className="top-bar sticky top-0 z-(--z-sticky) bg-ink text-white">
       <div className={`mx-auto flex w-full ${wide ? "max-w-screen-2xl" : "max-w-6xl"} items-center gap-3 px-4 py-2.5 sm:px-6`}>
-        <Link href="/" aria-label="Village square" className="flex shrink-0 items-center rounded-lg">
+        <Link href={home} aria-label="Village square" className="flex shrink-0 items-center rounded-lg">
           {/* On wider screens it hangs below the bar, taking 38px of its height. On phones it sits inside
               the bar, where hanging over the Page looked like a mistake (review, 2026-11-20). */}
           <LogoMark height={68} className="-my-1 h-[42px] w-auto drop-shadow-[0_3px_4px_rgb(0_0_0/0.3)] sm:-mb-[26px] sm:-mt-1 sm:h-[68px]" />
           {/* Nudged down toward the logo's middle (which sits below the bar's), but only
               so far that the "g" stays inside the bar. */}
           <span className={`top-bar-word relative ml-1 translate-y-[4px] ${compact ? 'hidden sm:flex' : 'flex'}`}>
-            <Wordmark className="text-[26px] [text-shadow:0_0_2px_var(--ink),0_0_4px_var(--ink),0_0_8px_var(--ink)]" />
+            {/* Whole on the front page, like the old one's (Matt, 2026-12-12). */}
+            <Wordmark slice={!plain} className="text-[26px] [text-shadow:0_0_2px_var(--ink),0_0_4px_var(--ink),0_0_8px_var(--ink)]" />
           </span>
         </Link>
         {/* Your chats, out of the "e" (Build 29): a button of its own beside the logo's link. */}
-        <ChatBubble className={compact ? 'max-sm:-mx-3.5 sm:-ml-5' : '-ml-5'} />
+        {!plain && <ChatBubble className={compact ? 'max-sm:-mx-3.5 sm:-ml-5' : '-ml-5'} />}
         {/* "‹ Back to …" on Village-level pages reached from a game (hidden inside a game's app). */}
         {/* It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>). */}
-        <Suspense fallback={null}><BackPill /></Suspense>
+        {!plain && <Suspense fallback={null}><BackPill /></Suspense>}
         {children}
         <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
       </div>

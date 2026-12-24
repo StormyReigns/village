@@ -28,8 +28,8 @@ export function LiveBanner({ games }: { games: Game[] }) {
 
 const appsOf = (games: Game[]) => Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) })));
 
-/** "Find your game": the search, which also looks inside every game's app. Spoilers stay out. */
-async function BannerSearch({ games }: { games: Game[] }) {
+/** "Find your game": the search, which also looks inside every game's app. Spoilers stay out. `home`: the new home's. */
+export async function BannerSearch({ games, home = false }: { games: Game[]; home?: boolean }) {
   const apps = await appsOf(games);
   const hits = apps.flatMap(({ game: g, pages }) => pages.flatMap((p) => p.blocks.flatMap((b) => b.entries.filter((e) => !e.spoiler).map((e): EntryHit => ({
     key: `${g.id}.${b.id}.${e.id}`, game: g.shortTitle, name: e.name,
@@ -37,18 +37,21 @@ async function BannerSearch({ games }: { games: Game[] }) {
     href: sharePath(g.id, p, b, e),
     text: [e.description, ...e.sections.map((x) => x.text), ...Object.values(e.categories)].join(' '),
   })))));
-  return <GameBrowser banner games={games} entries={hits} />;
+  return <GameBrowser banner home={home} games={games} entries={hits} />;
 }
 
 /** The banner's cards: entries published in the last burst, and the hand-picked set (src/lib/banner.ts). */
-async function BannerCards({ games }: { games: Game[] }) {
+export async function bannerCards(games: Game[]) {
   const [apps, rows] = await Promise.all([appsOf(games), bannerRows(games.map((g) => g.id))]);
   const build = (list: BannerRow[]) => list.flatMap((r) => {
     const app = apps.find((a) => a.game.id === r.gameId);
     const card = app && cardOf(r, app.game, app.pages, { symbolOf: symbolFor, hrefOf: (p, b, e) => sharePath(app.game.id, p, b, e) });
     return card ? [card] : [];
   });
-  return <BannerStage live={build(rows.live)} fallback={build(rows.fallback)} max={BANNER_MAX} />;
+  return { live: build(rows.live), fallback: build(rows.fallback) };
+}
+async function BannerCards({ games }: { games: Game[] }) {
+  return <BannerStage {...await bannerCards(games)} max={BANNER_MAX} />;
 }
 
 /** The video card: a still of real pieces from the most popular game's app until the highlights video exists. */

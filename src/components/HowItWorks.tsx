@@ -52,7 +52,7 @@ export function HowItWorks() {
   );
 }
 
-function Sheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ label = 'How it works', onClose, children }: { label?: string; onClose: () => void; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.focus();
@@ -62,7 +62,7 @@ function Sheet({ onClose, children }: { onClose: () => void; children: React.Rea
   }, [onClose]);
   return (
     <Overlay onClose={onClose}>
-      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="How it works" onClick={(e) => e.stopPropagation()}
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
         className="rise max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[2rem] bg-card p-5 shadow-soft outline-none sm:rounded-[2rem] sm:p-6">
         <div className="flex justify-end">
           <button onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>

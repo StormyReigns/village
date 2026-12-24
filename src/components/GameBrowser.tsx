@@ -14,6 +14,10 @@ import { NoGameYet } from './home/Asks';
 /** Something inside a game's app that the home search can find ("goliath" → Fortune's Weave › Goliath). */
 export interface EntryHit { key: string; game: string; name: string; where: string; href: string; text: string }
 
+/** The new home's search box on screen, for the search icon in its header. Next keeps a page you left, hidden, so there can
+ *  be another. */
+export const findBox = () => [...document.querySelectorAll<HTMLInputElement>('[data-find-game]')].find((el) => el.offsetParent);
+
 const gameText = (g: Game) => ({ name: `${g.title} ${g.shortTitle} ${(g.aliases ?? []).join(' ')}`, text: `${g.genre} ${g.platform}` });
 
 /**
@@ -24,8 +28,10 @@ const gameText = (g: Game) => ({ name: `${g.title} ${g.shortTitle} ${(g.aliases 
  *
  * `banner` (Build 19): in the front page's banner the box fills its column, the chips keep to one line, and the
  * results open as a panel under the box, over the page (Escape or the X clears it). The finding is the same.
+ *
+ * `home` (Build 37): the new home's, the banner's without the chips (its tiles are right under it).
  */
-export function GameBrowser({ games, entries = [], banner = false }: { games: Game[]; entries?: EntryHit[]; banner?: boolean }) {
+export function GameBrowser({ games, entries = [], home = false, banner = home }: { games: Game[]; entries?: EntryHit[]; banner?: boolean; home?: boolean }) {
   const [q, setQ] = useState('');
   const [going, setGoing] = useState<string | null>(null);
   // Back from signing in to ask for a game (?q=<name>&ask=1, Build 20): the search filled in, and the ask sent.
@@ -79,10 +85,11 @@ export function GameBrowser({ games, entries = [], banner = false }: { games: Ga
     <>
       <Search size={20} className="shrink-0 text-muted" aria-hidden="true" />
       <input
+        data-find-game={home ? '' : undefined}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         className="w-full bg-transparent text-base text-ink outline-none placeholder:text-muted sm:text-lg"
-        placeholder={banner ? 'Find your game, or anything in it' : 'Find a game, or anything in one'}
+        placeholder={home ? 'Find your game' : banner ? 'Find your game, or anything in it' : 'Find a game, or anything in one'}
         aria-label="Search games and everything in them"
       />
       {q && (
@@ -164,7 +171,7 @@ export function GameBrowser({ games, entries = [], banner = false }: { games: Ga
           {box}
         </label>
         {/* One line of chips, kept at its height so nothing jumps when "Back to …" fills in. */}
-        <div ref={row} data-chips className="mt-2.5 flex h-9 flex-wrap items-center gap-2 overflow-hidden text-sm">{chips}</div>
+        {!home && <div ref={row} data-chips className="mt-2.5 flex h-9 flex-wrap items-center gap-2 overflow-hidden text-sm">{chips}</div>}
         {results}
       </div>
     );

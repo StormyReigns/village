@@ -724,6 +724,38 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   @keyframes banner-drop { from { opacity: 0; translate: 0 -8px; } }
 }
 
+/* The new home (Build 37, docs/home.md). The build animation is the banner's own card, changing in place at every width:
+   in the first visit's strip, which folds away once it has played, and behind "What is Village?". */
+.home-strip { display: none; grid-template-rows: 1fr; position: relative; isolation: isolate; box-shadow: inset 0 -1px 0 var(--line); background: var(--card); }
+.home-strip[data-on] { display: grid; }
+.home-strip::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, #8b3dff 10%, transparent) 0 2px, transparent 2px 10px) color-mix(in srgb, #8b3dff 5%, var(--card));
+}
+.home-strip:has(.banner-stage[data-step="done"])::before { opacity: 0; }
+.home-stage { --banner-card-h: 124px; }
+.home-stage .banner-stage { position: relative; inset: auto; width: auto; }
+.home-stage :is(.banner-card, .banner-slot) { width: 100%; }
+.home-stage .banner-moving { transform: none; animation-name: banner-in; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-strip::before { transition: opacity var(--pace-settle) ease; }
+  .home-strip { transition: grid-template-rows var(--fold) ease; }
+}
+.home-strip[data-on="fold"] { grid-template-rows: 0fr; }
+/* Its games: three to a row on a phone, so what's happening is close under them; a centered row on a computer. */
+.home-tiles { display: flex; flex-wrap: wrap; gap: 14px 10px; }
+.home-tiles > li { width: calc((100% - 20px) / 3); }
+.home-tiles .gem { width: 92%; }
+.home-tiles .gem-label.gem-strip { gap: 1px; padding-inline: 8px; padding-bottom: 7px; font-size: 12px; border-radius: 14px; }
+.home-tiles .gem-label > * { max-width: 100%; }
+@media (min-width: 40rem) {
+  .home-tiles { justify-content: center; gap: 20px 16px; }
+  .home-tiles > li { width: 128px; }
+}
+/* The chat bubble as a button of its own, not out of the "e". */
+.chat-bubble-alone .chat-bubble-art { left: 8px; bottom: 9px; }
+.chat-bubble-alone .chat-bubble-badge { left: 25px; top: 2px; }
+
 /* The Workbench's typing boxes stay plain: white, a dashed edge (stronger on hover and focus) and the yellow ring
    on the one being typed in. Not search and filter boxes (bg-transparent inside a pill, or data-find). */
 .workbench :is(textarea, [contenteditable="true"], input:is(:not([type]), [type="text"], [type="number"], [type="email"], [type="url"], [type="tel"], [type="date"], [type="password"])):not(.bg-transparent, [data-find]) {
