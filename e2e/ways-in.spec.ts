@@ -126,13 +126,21 @@ test('an entry with messages has the bubble and its number beside a wordless pen
   await expect(talk).toHaveText('1');
   await expect(fix).toHaveText('');
   await expect(fix.locator('svg')).toBeVisible();
-  // Side by side, on one line, apart.
-  const [t, f] = [(await talk.boundingBox())!, (await fix.boundingBox())!];
+  // Side by side, on one line, apart. Measured in one go: the card is still sliding in.
+  const [t, f] = await card(page).evaluate((el) => ['[data-ghost-talk]', '[data-tool="fix"]'].map((q) => { const { x, y, width, height } = el.querySelector(q)!.getBoundingClientRect(); return { x, y, width, height }; }));
   expect(Math.abs(t.y + t.height / 2 - f.y - f.height / 2)).toBeLessThan(2);
   expect(f.x - t.x - t.width).toBeGreaterThanOrEqual(2);
   expect(f.x - t.x - t.width).toBeLessThan(24);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  if (!phone()) { await fix.hover(); await expect(page.getByRole('tooltip')).toContainText('Fix'); await page.mouse.move(0, 0); }
+  if (!phone()) {
+    // What loads above the card pushes it down a moment later, out from under the mouse, which closes the tip: point again.
+    await expect(async () => {
+      await page.mouse.move(0, 0);
+      await fix.hover();
+      await expect(page.getByRole('tooltip')).toContainText('Fix', { timeout: 1500 });
+    }).toPass();
+    await page.mouse.move(0, 0);
+  }
   await corner(page);
   await shoot(page, 'ways-entry');
   await talk.click();
