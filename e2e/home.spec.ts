@@ -223,8 +223,15 @@ test('the card cycle: no overlaps, steady height, the pill clear (signed in)', a
 
 test('signed out, the pill stays clear too', async ({ page }) => {
   test.skip(test.info().project.name === 'phone', 'on a phone the pill sits beside the logo, above the strip');
+  // The clock is held before the page loads: on a slow load the card had crossed before the test looked. The page
+  // needs a little time to swap the banner in, so it's given small steps until it has (the ghost waits PACE.ghost).
   await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
   await page.goto('/');
+  await expect(async () => {
+    await page.clock.runFor(50);
+    await expect(page.locator('.banner-stage')).toHaveCount(1, { timeout: 100 });
+  }).toPass();
   await expect(page.locator('[data-banner-pill]').getByRole('button', { name: 'Sign in' })).toBeVisible();
   await playCycles(page, 1);
 });
