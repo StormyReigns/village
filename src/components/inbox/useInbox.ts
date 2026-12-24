@@ -5,7 +5,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { missingTable } from '@/lib/questions';
 import { mentionsIn, plainRefs } from '@/lib/refs';
 import { useGames } from '@/components/GamesProvider';
-import { INBOX_COLUMNS, isMention, mentionItem, toInboxItem, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
+import { INBOX_COLUMNS, isMention, isReport, mentionItem, toInboxItem, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
 import { useVillager } from '../useVillager';
 
 type Row = Record<string, unknown>;
@@ -53,7 +53,7 @@ export function useInbox(size: number) {
     // What the items point at. Inbox items carry ids, not words, so removed things don't linger.
     const ids = (type: string, key: string) => [...new Set(list.filter((x) => x.type === type && x.payload[key] != null).map((x) => String(x.payload[key])))];
     const questionIds = ids('question_answered', 'question');
-    const messageIds = [...ids('mention', 'message'), ...ids('chat_reply', 'message'), ...ids('draft_activity', 'message')].map(Number).filter(Boolean);
+    const messageIds = [...ids('mention', 'message'), ...ids('report_new', 'message'), ...ids('chat_reply', 'message'), ...ids('draft_activity', 'message')].map(Number).filter(Boolean);
     const [q, m] = await Promise.all([
       questionIds.length ? db.from('questions').select('id, body, spoiler, reply').in('id', questionIds) : null,
       messageIds.length ? db.from('chat_messages').select('id, body, spoiler, author_id').in('id', messageIds) : null,
@@ -97,14 +97,14 @@ export function useInbox(size: number) {
     return () => { db.removeChannel(ch); if (timer.current) clearTimeout(timer.current); };
   }, [meId, load]);
 
-  /** Marks everything unread as read. Returns the ids that were unread. */
+  /** Marks everything unread as read, but for reports, which wait until they're opened or handled. Returns the ids. */
   const markAllRead = useCallback(async () => {
-    const unread = items?.filter((x) => !x.readAt).map((x) => x.id) ?? [];
+    const unread = items?.filter((x) => !x.readAt && !isReport(x)).map((x) => x.id) ?? [];
     if (!unread.length || !meId) return unread;
     const now = new Date().toISOString();
     seeMentions(unread);
-    setItems((list) => list?.map((x) => (x.readAt ? x : { ...x, readAt: now })) ?? list);
-    await browserClient()?.from('inbox').update({ read_at: now }).eq('profile_id', meId).is('read_at', null);
+    setItems((list) => list?.map((x) => (x.readAt || isReport(x) ? x : { ...x, readAt: now })) ?? list);
+    await browserClient()?.from('inbox').update({ read_at: now }).eq('profile_id', meId).neq('type', 'report_new').is('read_at', null);
     return unread;
   }, [items, meId]);
 

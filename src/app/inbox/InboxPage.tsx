@@ -5,7 +5,7 @@ import { BellDot, X } from 'lucide-react';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { useInbox } from '@/components/inbox/useInbox';
 import { InboxRow } from '@/components/inbox/InboxRow';
-import { GROUPS, groupOf, isMention, type Group } from '@/lib/inbox';
+import { GROUPS, groupOf, isMention, isReport, type Group } from '@/lib/inbox';
 import { ScrollRow } from '@/components/ScrollRow';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip } from '@/components/ViewSelect';
@@ -35,7 +35,7 @@ export function InboxPage() {
   // Reading the page reads what's new (and anything that arrives while it's open).
   useEffect(() => {
     if (!items) return;
-    const unread = items.filter((x) => !x.readAt && !kept.current.has(x.id)).map((x) => x.id);
+    const unread = items.filter((x) => !x.readAt && !isReport(x) && !kept.current.has(x.id)).map((x) => x.id);
     if (!unread.length) return;
     setFresh((s) => new Set([...s, ...unread]));
     markRead(unread).catch(() => {});

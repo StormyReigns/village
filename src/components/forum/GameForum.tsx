@@ -91,10 +91,10 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
         <ChatRoom>
           {info ? (
             <ThreadPanel key={info.key} info={info} messages={threads.inThread(info.key)} me={me} live={live} gameId={game.id} path={path}
-              top={<><MessageGone id={msg} /><Subject gameId={game.id} info={info} live={live} me={me} /></>}
+              top={<><MessageGone id={msg} mod={live.mod} /><Subject gameId={game.id} info={info} live={live} me={me} /></>}
               onBack={() => router.push(forumHref(place))} onDraft={(id) => router.push(`/g/${game.id}/workshop?draft=${id}`)} />
           ) : (
-            <Stream topic={null} onAll={() => {}} messages={live.messages} me={me} live={live} threads={threads} onOpen={open} path={path} top={<MessageGone id={msg} />} />
+            <Stream topic={null} onAll={() => {}} messages={live.messages} me={me} live={live} threads={threads} onOpen={open} path={path} top={<MessageGone id={msg} mod={live.mod} />} />
           )}
         </ChatRoom>
       </ChatLinks.Provider>

@@ -498,6 +498,8 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
   const own = me?.id === m.author.id && !me.practice;
   const reported = live.myReports.has(targetKey({ messageId: m.id }));
   const canReport = Boolean(me) && !own;
+  /** Reported and not handled yet: only staff who can act on it see that. */
+  const flagged = live.mod && live.flagged.has(m.id);
   const links = useContext(ChatLinks);
   const place = useChatPlace();
   // A moderator's or builder's name has its color (globals.css, "Alive").
@@ -543,7 +545,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
   const words = post ? { ...m, body: post.rest } : m;
   const mentionsYou = Boolean(me && !own && mentionsIn(m.body).includes(me.id));
   return (
-    <li ref={row} id={`msg-${m.id}`} data-message={m.id} data-grouped={grouped ? '' : undefined} data-peek={peek ? '' : undefined}
+    <li ref={row} id={`msg-${m.id}`} data-message={m.id} data-grouped={grouped ? '' : undefined} data-flagged={flagged ? '' : undefined} data-peek={peek ? '' : undefined}
       onContextMenu={(e) => {
         // The menu is drawn elsewhere on the page, but React passes its clicks up here.
         if (!row.current?.contains(e.target as Node)) return;
@@ -558,6 +560,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
         + (grouped ? 'py-0.5 ' : 'pt-1 pb-0.5 ') + (m.removed ? 'opacity-50 ' : '')
         + (own ? 'shadow-[inset_3px_0_0_var(--forum-accent,var(--signal))] ' : '')}
       style={mentionsYou ? { background: 'color-mix(in srgb, var(--signal) 14%, transparent)', boxShadow: 'inset 3px 0 0 var(--signal)' } : undefined}>
+      {flagged && <span aria-hidden="true" className="pointer-events-none absolute inset-x-1 inset-y-0 rounded-xl border-2 border-report/55" />}
       <div className="w-8 shrink-0">
         {grouped
           ? <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="hidden pt-0.5 text-[10px] leading-5 text-muted group-hover:block">{timeOf(m.createdAt)}</time></Tip>
@@ -574,6 +577,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
             {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">Removed · only moderators see it</span>}
           </p>
         )}
+        {flagged && <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-report"><Flag size={12} aria-hidden="true" /> Reported · only moderators see this</p>}
         {m.replyTo && <Quote id={m.replyTo} />}
         {editing ? <EditMessage m={m} me={me} live={live} onDone={() => setEditing(false)} /> : <>
         {post && <h3 className="mb-1 break-words font-display text-xl leading-tight">{post.title}</h3>}

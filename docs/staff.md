@@ -2,7 +2,8 @@
 
 **Status:** First version live 2026-11-22 (Matt ran `20261205000000_staff_room.sql`) ·
 **Code:** `src/app/staff/page.tsx`, `src/components/staff/StaffRoom.tsx` · **Database:**
-`supabase/migrations/20261205000000_staff_room.sql`, tested in `supabase/tests/staff-check.mjs`
+`supabase/migrations/20261205000000_staff_room.sql`, tested in `supabase/tests/staff-check.mjs`; reports:
+`20261227000000_reports_reach_staff.sql`, tested in `reports-check.mjs` and `e2e/reports.spec.ts`
 
 One shared place for everyone who moderates, at `/staff`, linked from the account menu (your avatar, top right).
 
@@ -22,6 +23,7 @@ a time with the chat first.
 
 ## What staff see
 
+- **On top, open reports** in red, when there are any (see Reports).
 - **Left, tools:** "Needs you": each game you moderate with Drafts waiting, flags and Notice Board items, each
   opening that Workshop. "The village": villagers (new this week), active this week, games live and being
   built, entries published this week. "Go to": every game's Workshop and app, Start a game, Town Hall.
@@ -33,6 +35,28 @@ a time with the chat first.
   - moderator actions: Drafts declined or hidden, chat messages hidden, flags handled;
   - reports: flags and "Was this right?" reports as they come in;
   - new games and Builders: games started and launched, a villager's first Draft.
+
+## Reports
+
+Matt, 2026-12-24: he reported a message as "Rude or hurtful" and nothing reached him; the only trace was a feed line that opened
+the Workshop. Every report from a player is urgent for staff, not only the serious kinds.
+
+- **Who's told:** that game's moderators, every Village-wide moderator and the Founder. For the site forum and Village talk, the
+  last two. Each gets an inbox notice (`report_new`), and the header bubble counts it and turns red. In the inbox, the bell and
+  "Chats" it stands in red. Looking at the inbox doesn't clear it: opening the report does, or anyone handling it.
+- **The block on top of the Staff room** (`OpenReports.tsx`, from `staff_reports()`): newest first, one row per reported thing,
+  with the reasons, the message's first line, its path, when, and who reported. **Open** goes to the message; **Handled** and
+  **Hide message** close every report on it, with an optional reason only staff see (`handle_report()`). Two taps each.
+- **Open** (and the feed's line) lands on the message, scrolled to and highlighted, in a game or outside one, also when it's
+  hidden: moderators see it marked "Removed". Everyone else gets "no longer available".
+- **In its chat** a message with an open report has a red outline and "Reported · only moderators see this", for those who can
+  act on it. "See the site as a villager" hides it, and the red number.
+- **The person reported never learns who reported them.** The notice names nobody. A moderator who is reported isn't told, and
+  doesn't see that report in the block, the feed, the counts or the table. Other staff see that a report exists; who sent it, its
+  note and a hidden message's words show only to those who can act on it, since anyone can start a game and so be staff.
+- While Matt is the only Village-wide moderator, a report about Matt outside another moderator's game reaches nobody.
+
+Not built yet: a message back to the reporter, muting or banning, and a log of moderators' actions.
 
 ## Who's staff
 

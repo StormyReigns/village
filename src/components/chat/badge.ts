@@ -17,11 +17,11 @@ const SOON_MS = 1200;
 /** As many chats as one live line can watch. */
 const WATCHED = 100;
 
-export interface Badge { count: number; /** Goes up with every fresh read, so an open list reads itself again. */ version: number }
-const NONE: Badge = { count: 0, version: 0 };
+export interface Badge { count: number; /** Reports nobody has handled and you haven't opened: staff only (docs/staff.md). */ reports: number; /** Goes up with every fresh read, so an open list reads itself again. */ version: number }
+const NONE: Badge = { count: 0, reports: 0, version: 0 };
 let badge = NONE;
 const listeners = new Set<() => void>();
-const set = (count: number) => { badge = { count, version: badge.version + 1 }; listeners.forEach((fn) => fn()); };
+const set = (count: number, reports: number) => { badge = { count, reports, version: badge.version + 1 }; listeners.forEach((fn) => fn()); };
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export const useBadge = () => useSyncExternalStore(subscribe, () => badge, () => NONE);
 export const badgeNow = () => badge.count;
@@ -29,6 +29,12 @@ export const badgeNow = () => badge.count;
 let who: string | null = null, users = 0, stop: (() => void) | null = null, refresh: () => void = () => {}, follows: () => void = () => {};
 /** Something was read: count again. */
 export const chatsChanged = () => refresh();
+/** A report was handled: count again. */
+export const reportsChanged = () => refresh();
+/** Reports opened since the last count: by the message, or by the report itself. */
+let opened: { message?: number; flag?: number }[] = [];
+/** You've opened a report, or arrived at a message that may have one: its notice is read. Nothing for anyone who has none. */
+export const reportSeen = (what: { message?: number; flag?: number }) => { opened.push(what); refresh(); };
 /** A chat was followed or unfollowed: count again, and watch the new set. */
 export const followsChanged = () => { follows(); refresh(); };
 
@@ -36,10 +42,21 @@ function start(me: string): () => void {
   const db = browserClient();
   if (!db) return () => {};
   let over = false, timer: ReturnType<typeof setTimeout> | undefined, line: RealtimeChannel | null = null, watching = '';
+  /** Unread notices of reports, once the ones just opened are read. */
+  const readReports = async (): Promise<number | null> => {
+    const { data, error } = await db.from('inbox').select('id, payload').eq('profile_id', me).eq('type', 'report_new').is('read_at', null).limit(200);
+    if (error) return null;
+    const just = opened;
+    opened = [];
+    const rows = (data ?? []) as { id: number; payload: { message?: number; flag?: number } | null }[];
+    const read = rows.filter((x) => just.some((o) => (o.flag ? o.flag === x.payload?.flag : o.message === x.payload?.message)));
+    if (read.length) await db.from('inbox').update({ read_at: new Date().toISOString() }).in('id', read.map((x) => x.id));
+    return rows.length - read.length;
+  };
   const count = async () => {
-    const r = await myChatCounts(db).catch(() => null);
+    const [r, reports] = await Promise.all([myChatCounts(db).catch(() => null), readReports().catch(() => null)]);
     // One that couldn't be read keeps the number it had.
-    if (!over && r?.ok) set(r.data.total);
+    if (!over && (r?.ok || reports !== null)) set(r?.ok ? r.data.total : badge.count, reports ?? badge.reports);
   };
   const soon = () => { clearTimeout(timer); timer = setTimeout(count, SOON_MS); };
   const watch = async () => {
@@ -51,7 +68,8 @@ function start(me: string): () => void {
     if (line) db.removeChannel(line);
     watching = keys;
     line = db.channel(`badge:${me}:${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_mentions', filter: `profile_id=eq.${me}` }, soon);
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_mentions', filter: `profile_id=eq.${me}` }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inbox', filter: `profile_id=eq.${me}` }, soon);
     if (keys) line.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `thread_key=in.(${keys})` }, soon);
     line.subscribe();
   };
@@ -102,5 +120,5 @@ export function useBadgeLive(me: string | null | undefined) {
       setTimeout(() => { if (users === 0) { stop?.(); stop = null; who = null; } }, 1000);
     };
   }, [me]);
-  useEffect(() => { if (me === null && badge.count) set(0); }, [me]);
+  useEffect(() => { if (me === null && (badge.count || badge.reports)) set(0, 0); }, [me]);
 }

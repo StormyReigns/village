@@ -14,6 +14,7 @@ import { newestRows, reviewDrafts, type Query } from '@/lib/review-load';
 import { optimizedPicture } from '@/components/Piece';
 import { setShown } from '@/components/app/shows';
 import { isPostThread, type Place } from '@/lib/chat-data';
+import { REASONS, type ReportReason } from '@/lib/reports';
 import { keep, recall } from '@/lib/chat-kept';
 import { MESSAGE, THREAD_MAX } from '@/lib/early-chat';
 import { readNote } from '@/lib/forum-live';
@@ -130,14 +131,7 @@ export interface NewDraft {
   question?: { id: string; reply: string };
 }
 
-export type ReportReason = 'spam' | 'rude' | 'spoiler' | 'wrong' | 'other';
-export const REASONS: { key: ReportReason; label: string }[] = [
-  { key: 'spam', label: 'Spam' },
-  { key: 'rude', label: 'Rude or hurtful' },
-  { key: 'spoiler', label: 'Unmarked spoiler' },
-  { key: 'wrong', label: 'Wrong or made up' },
-  { key: 'other', label: 'Something else' },
-];
+export { REASONS, type ReportReason };
 
 /** What's being reported: a chat message, a Draft, a question, a video or a tier list reason. */
 export type Target = { messageId: number } | { draftId: string } | { questionId: string } | { videoId: string } | { tierReasonId: string };
@@ -396,6 +390,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   const [drafts, setDrafts] = useState<LiveDraft[]>([]);
   const [reports, setReports] = useState<ReportGroup[]>([]);
   const [myReports, setMyReports] = useState<Set<string>>(new Set());
+  /** Messages with an open report, for staff who can act on it (the database gives nobody else any). */
+  const [flagged, setFlagged] = useState<Set<number>>(new Set());
   /** Reactions on each message, oldest first. */
   const [reactions, setReactions] = useState<Map<number, Reaction[]>>(new Map());
   /** Votes on each poll, in the order they came. */
@@ -581,7 +577,12 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   /** Your own reports (so buttons can say "Reported"), and for moderators, every open one. */
   const loadReports = useCallback(async () => {
     const db = browserClient();
+    if (!db || !meId || !mod) setFlagged((s) => (s.size ? new Set() : s));
     if (!db || !meId) { setMyReports(new Set()); setReports([]); return; }
+    if (mod) {
+      db.from('flags').select('message_id').eq('status', 'open').not('message_id', 'is', null).order('id', { ascending: false }).limit(500)
+        .then(({ data, error }) => { if (!error) setFlagged(new Set((data ?? []).map((r) => r.message_id as number))); });
+    }
     // Questions can be reported once the Questions SQL is run; until then, read without them.
     const mineOf = (cols: string) => db.from('flags').select(cols).eq('reporter_id', meId);
     // Videos can be reported once the Videos SQL is run; until then, read without them.
@@ -1041,7 +1042,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   }, [closeReports, finish]);
 
   return {
-    state, messages, reactions, pollVotes, typing, drafts: shownDrafts, reports, myReports, mod,
+    state, messages, reactions, pollVotes, typing, drafts: shownDrafts, reports, myReports, flagged, mod,
     send, loadThread, loadMessage, react, editMessage, removeOwnMessage, votePoll, closePoll, postDraft, vote, view, report, loadDrafts,
     moderate: { removeMessage, markSpoiler, earlierWords, publish, restore, decide, dismissReports, removeQuestion, removeVideo, removeTierReason },
   };
@@ -1051,5 +1052,5 @@ export type WorkshopData = ReturnType<typeof useWorkshop>;
 
 /** What a thread's panel uses of the Workshop's data, so a thread can open on its own over the app
  *  (docs/ghost-drafts-map.md, answer 5). The whole Workshop's data fits it as it is. */
-export type ThreadData = Pick<WorkshopData, 'state' | 'send' | 'loadThread' | 'react' | 'editMessage' | 'removeOwnMessage' | 'reactions' | 'pollVotes' | 'votePoll' | 'closePoll' | 'myReports' | 'report' | 'mod' | 'typing'>
+export type ThreadData = Pick<WorkshopData, 'state' | 'send' | 'loadThread' | 'react' | 'editMessage' | 'removeOwnMessage' | 'reactions' | 'pollVotes' | 'votePoll' | 'closePoll' | 'myReports' | 'flagged' | 'report' | 'mod' | 'typing'>
   & { moderate: Pick<WorkshopData['moderate'], 'removeMessage' | 'markSpoiler' | 'earlierWords'> };

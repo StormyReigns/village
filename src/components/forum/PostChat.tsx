@@ -13,6 +13,7 @@ import { ChatPath } from './ChatPath';
 import { ChatRoom } from './ForumShell';
 import { useMessage } from './linked';
 import { useChatStop } from './useChatStop';
+import { reportSeen } from '@/components/chat/badge';
 import { chatId, wasReturnedTo } from '@/lib/chat-trail';
 
 const NONE: never[] = [];
@@ -27,16 +28,16 @@ export function useShowMessage(id: number | null, ready: boolean) {
       const el = document.getElementById(`msg-${id}`);
       // Its list has to be on screen and settled (the first tries let the newest messages land).
       tries += 1;
-      if (el?.offsetParent && tries > 1) { clearInterval(t); showInList(el, true); } else if (tries > 80) clearInterval(t);
+      if (el?.offsetParent && tries > 1) { clearInterval(t); showInList(el, true); reportSeen({ message: id }); } else if (tries > 80) clearInterval(t);
     }, 150);
     return () => clearInterval(t);
   }, [id, ready]);
 }
 
 /** Says so, over a chat, when the message its address names was removed. */
-export function MessageGone({ id }: { id: number | null }) {
-  const { state } = useMessage(id);
-  return id !== null && state === 'gone' ? <GoneNote /> : null;
+export function MessageGone({ id, mod }: { id: number | null; /** Moderators still see it in the chat, marked removed. */ mod: boolean }) {
+  const { state, data } = useMessage(id, true);
+  return id !== null && (state === 'gone' || (data?.removed && !mod)) ? <GoneNote /> : null;
 }
 export const GoneNote = () => <p role="status" className="mb-2 shrink-0 rounded-2xl bg-card-2 px-4 py-2 text-sm ring-1 ring-line">That message is no longer available.</p>;
 
@@ -44,7 +45,7 @@ export const GoneNote = () => <p role="status" className="mb-2 shrink-0 rounded-
  *  at the message. True if the message is gone. */
 export function useMessageHome(id: number | null): boolean {
   const router = useRouter();
-  const { state, data } = useMessage(id);
+  const { state, data } = useMessage(id, true);
   const href = data?.href;
   useEffect(() => { if (href) router.replace(href); }, [href, router]);
   return id !== null && (state === 'gone' || state === 'offline');
@@ -79,7 +80,7 @@ export function PostChat({ place, gameName, thread, topic, msg, blocks = NONE, r
     }}>
       <ChatRoom>
         <ThreadPanel info={info} messages={live.messages} me={me} live={live} gameId={gameId} onDraft={() => {}}
-          onBack={() => router.push(forumHref(place, { topic: topic?.key }))} top={<MessageGone id={msg} />}
+          onBack={() => router.push(forumHref(place, { topic: topic?.key }))} top={<MessageGone id={msg} mod={live.mod} />}
           path={<ChatPath parts={crumbs(place, gameName, topic, { key: thread, title })} />} />
       </ChatRoom>
     </ChatLinks.Provider>

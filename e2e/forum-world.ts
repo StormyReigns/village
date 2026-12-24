@@ -9,7 +9,7 @@ export const DRAFT = '00000000-0000-4000-8000-0000000000c1';
 export const at = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 
 export type Row = Record<string, unknown> & { id: number; body: string; thread_key: string | null; scope: string; game_id: string | null; topic_id: string | null; created_at: string; author_id: string };
-export interface World { card: string; rows: Row[]; drafts: Record<string, unknown>[]; votes: Record<string, unknown>[] }
+export interface World { card: string; rows: Row[]; drafts: Record<string, unknown>[]; votes: Record<string, unknown>[]; /** Signed in as a moderator: only they are given removed messages, as the database does. */ staff?: boolean }
 export const TOPICS = [['game', 'help', 'Help'], ['game', 'story', 'Story'], ['game', 'builds', 'Builds'], ['site', 'general', 'General'], ['site', 'ideas', 'Ideas'], ['talk', 'blocks', 'Blocks'], ['talk', 'ideas', 'Ideas'], ['talk', 'bugs', 'Bugs']]
   .map(([scope, key, name], i) => ({ id: `t-${scope}-${key}`, scope, game_id: null, key, name, position: i }));
 
@@ -90,6 +90,7 @@ export async function stand(page: Page, w: World, who?: Who) {
   });
   await page.route(`${base}/rest/v1/chat_messages*`, (route) => {
     const r = route.request(), one = r.headers().accept?.includes('vnd.pgrst.object');
+    const readable = w.rows.filter((x) => w.staff || !x.removed_at);
     if (r.method() === 'POST') {
       const b = r.postDataJSON(), id = 800100 + w.rows.length;
       // As the database does: a post names its own thread.
@@ -99,10 +100,10 @@ export async function stand(page: Page, w: World, who?: Who) {
     }
     if (r.method() === 'HEAD') {
       // A count, in a header the page may read across origins.
-      const n = ask(r.url(), w.rows).length;
+      const n = ask(r.url(), readable).length;
       return route.fulfill({ status: 200, headers: { 'content-range': `0-${Math.max(n - 1, 0)}/${n}`, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '' });
     }
-    const list = ask(r.url(), w.rows).sort((a, b) => b.id - a.id).map((x) => dress(x, who));
+    const list = ask(r.url(), readable).sort((a, b) => b.id - a.id).map((x) => dress(x, who));
     return one ? (list[0] ? json(route, list[0]) : json(route, null, 406)) : json(route, list);
   });
 }

@@ -1,0 +1,176 @@
+import { test, expect, type Page } from '@playwright/test';
+import { ask, at, author, GAME, KESTREL, ME, message, stand, world, type World } from './forum-world';
+import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+
+// Reports reach staff (docs/staff.md, "Reports"): the red number and notice, the Staff room's block, Open at the message,
+// and the red outline only staff see. Who the database tells, and what it lets each person read, is checked in
+// supabase/tests/reports-check.mjs; the stand-in here answers as it does.
+const RUDE = 840001, TALK = 840002, HIDDEN = 840003;
+interface Flag extends Record<string, unknown> { id: number; message_id: number; game_id: string | null; reason: string; status: string; created_at: string }
+interface Notice extends Record<string, unknown> { id: number; profile_id: string; game_id: string | null; type: string; payload: Record<string, unknown>; read_at: string | null; created_at: string }
+interface Desk extends World { flags: Flag[]; notices: Notice[]; handled: Record<string, unknown>[] }
+
+async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN] } = {}): Promise<Desk> {
+  const base = supabaseUrl(), w: Desk = { ...await world(), staff, flags: [], notices: [], handled: [] };
+  // Enough talk above and below that landing on the message means scrolling to it.
+  const line = (i: number) => message(841000 + i, `Line ${i}, a few words long.`, 5 - i / 20, { thread_key: 'post:800001' });
+  w.rows.push(...Array.from({ length: 40 }, (_, i) => line(i)));
+  w.rows.push(
+    message(RUDE, 'You are all terrible at this game', 4.01, { thread_key: 'post:800001' }),
+    message(TALK, 'Nobody asked for your map', 2, { scope: 'talk', game_id: null, thread_key: 'post:800006' }),
+    message(HIDDEN, 'Something already hidden', 1, { thread_key: 'post:800003', removed_at: at(0.5) }),
+  );
+  reports.forEach((id, i) => {
+    const m = w.rows.find((r) => r.id === id)!, created_at = at(0.4 + i / 10);
+    w.flags.push({ id: 50 + i, message_id: id, game_id: m.game_id, reason: i ? 'spam' : 'rude', status: 'open', created_at });
+    w.notices.push({ id: 90 + i, profile_id: ME, game_id: m.game_id, type: 'report_new', payload: { flag: 50 + i, message: id, reason: i ? 'spam' : 'rude' }, read_at: null, created_at });
+  });
+  await fakeSignIn(page, 30);
+  await stand(page, w);
+  if (staff) await page.route(`${base}/rest/v1/moderators*`, (r) => json(r, [{ game_id: null }]));
+  // Only staff are given others' reports.
+  await page.route(`${base}/rest/v1/flags*`, (r) => json(r, staff && !r.request().url().includes('reporter_id') ? ask(r.request().url(), w.flags) : []));
+  await page.route(`${base}/rest/v1/inbox*`, (r) => {
+    const mine = staff ? ask(r.request().url(), w.notices) : [];
+    if (r.request().method() === 'PATCH') { mine.forEach((n) => Object.assign(n, r.request().postDataJSON())); return r.fulfill({ status: 204 }); }
+    return json(r, mine);
+  });
+  await page.route(`${base}/rest/v1/staff_messages*`, (r) => json(r, []));
+  const rpc = (name: string, answer: (a: Record<string, unknown>) => unknown) => page.route(`${base}/rest/v1/rpc/${name}*`, (r) => json(r, answer(r.request().postDataJSON() ?? {})));
+  await rpc('staff_stats', () => ({ villagers: 2, new_villagers: 0, active_this_week: 1, published_this_week: 0, games: [{ id: GAME, title: "Fortune's Weave", moderate: true, drafts: 0, flags: 1 }] }));
+  const open = () => w.flags.filter((f) => f.status === 'open');
+  await rpc('staff_feed', () => open().map((f) => ({ at: f.created_at, kind: 'flag', game_id: f.game_id, who: KESTREL, who_name: 'Robin', title: f.reason, detail: null, draft_id: null, card_id: null, block_key: null, message_id: f.message_id, ref_id: f.id })));
+  await rpc('staff_reports', () => open().map((f) => {
+    const m = w.rows.find((r) => r.id === f.message_id)!;
+    return {
+      id: f.id, at: f.created_at, reason: f.reason, note: null, game_id: f.game_id, reporter_id: 'r', reporter_name: 'Robin', can_act: true, message_id: f.message_id,
+      draft_id: null, question_id: null, video_id: null, tier_placement_id: null, community_id: null, body: m.body, spoiler: false, hidden: Boolean(m.removed_at), attachments: [],
+      author_id: m.author_id, author_name: author(m.author_id).display_name,
+    };
+  }));
+  await rpc('handle_report', (a) => {
+    w.handled.push(a);
+    const f = w.flags.find((x) => x.id === a.p_flag)!;
+    f.status = 'resolved';
+    w.notices.filter((n) => n.payload.flag === f.id).forEach((n) => { n.read_at = new Date().toISOString(); });
+    if (a.p_hide) w.rows.find((r) => r.id === f.message_id)!.removed_at = new Date().toISOString();
+    return null;
+  });
+  // Nothing here reaches the real site's readers.
+  await page.route(`${base}/realtime/v1/api/broadcast/**`, (r) => r.fulfill({ status: 202 }));
+  return w;
+}
+
+const badge = (page: Page) => page.locator('.chat-bubble:visible [data-badge]');
+const block = (page: Page) => page.getByRole('region', { name: 'Open reports' });
+const report = (page: Page, id: number) => block(page).locator(`[data-report="${id}"]`);
+const row = (page: Page, id: number) => page.locator(`#msg-${id}`);
+const RED = 'rgb(207, 42, 36)';
+
+test('a report turns the number red, shows on top of the Staff room, and Open lands on the message', async ({ page }) => {
+  const errors = watch(page);
+  const w = await desk(page);
+  await page.goto('/staff');
+  await expect(badge(page)).toHaveText('3');
+  await expect(badge(page)).toHaveCSS('background-color', RED);
+  await expect(page.locator('.chat-bubble:visible')).toHaveAccessibleName('Chats, 3 reports');
+  const r = report(page, 50);
+  await expect(block(page).locator('[data-report]')).toHaveCount(3);
+  await expect(block(page).locator('[data-report]').first()).toHaveAttribute('data-report', '50');
+  for (const words of ['Rude or hurtful', 'You are all terrible at this game', 'Where do I find the second key?', 'Reported by Robin']) await expect(r).toContainText(words);
+  // Above the chat, the feed and the phone's tabs.
+  const top = (await block(page).boundingBox())!;
+  const chat = (await page.getByRole('region', { name: 'Staff chat' }).boundingBox())!;
+  expect(top.y + top.height).toBeLessThanOrEqual(chat.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shoot(page, 'reports-staff-room');
+  await r.getByRole('link', { name: 'Open' }).click();
+  await expect(row(page, RUDE)).toBeInViewport();
+  await expect(row(page, RUDE)).toHaveAttribute('data-found', /.*/);
+  await expect(row(page, RUDE)).toHaveAttribute('data-flagged', '');
+  await expect(row(page, RUDE)).toContainText('Reported · only moderators see this');
+  await expect(page.locator('[data-flagged]')).toHaveCount(1);
+  await shoot(page, 'reports-message');
+  // Opened, so its notice is read; the others wait.
+  await expect(badge(page)).toHaveText('2');
+  expect(w.notices.map((n) => Boolean(n.read_at))).toEqual([true, false, false]);
+  expect(errors).toEqual([]);
+});
+
+test('Open works for Village talk and for a hidden message, and the feed links to the message', async ({ page }) => {
+  await desk(page);
+  await page.goto('/staff');
+  await report(page, 51).getByRole('link', { name: 'Open' }).click();
+  await expect(page).toHaveURL(/\/talk\?/);
+  await expect(row(page, TALK)).toBeInViewport();
+  await expect(row(page, TALK)).toHaveAttribute('data-flagged', '');
+  await page.goto('/staff');
+  await expect(report(page, 52)).toContainText('Already hidden');
+  await report(page, 52).getByRole('link', { name: 'Open' }).click();
+  await expect(row(page, HIDDEN)).toBeInViewport();
+  await expect(row(page, HIDDEN)).toContainText('Removed · only moderators see it');
+  await expect(page.getByText('That message is no longer available.')).toHaveCount(0);
+  await page.goto('/staff');
+  if (test.info().project.name === 'phone') await page.getByRole('button', { name: 'Site feed' }).click();
+  const lines = page.locator('[data-kind="flag"] a');
+  await expect(lines).toHaveCount(3);
+  expect(await lines.evaluateAll((all) => all.map((a) => a.getAttribute('href')))).toEqual([`/g/${GAME}/forum?msg=${RUDE}`, `/forum?msg=${TALK}`, `/g/${GAME}/forum?msg=${HIDDEN}`]);
+});
+
+test('Handled, with a reason, and Hide message close a report and its notice', async ({ page }) => {
+  const errors = watch(page);
+  const w = await desk(page);
+  await page.goto('/staff');
+  await expect(badge(page)).toHaveText('3');
+  await report(page, 50).getByRole('button', { name: 'Handled' }).click();
+  await report(page, 50).getByLabel(/^Why/).fill('Talked to them');
+  await report(page, 50).getByRole('button', { name: 'Mark handled' }).click();
+  await expect(report(page, 50)).toHaveCount(0);
+  await expect(badge(page)).toHaveText('2');
+  await report(page, 51).getByRole('button', { name: 'Hide message' }).click();
+  await report(page, 51).getByRole('button', { name: 'Hide it and close' }).click();
+  await expect(report(page, 51)).toHaveCount(0);
+  await expect(badge(page)).toHaveText('1');
+  // One that's hidden already can't be hidden again.
+  await expect(report(page, 52).getByRole('button', { name: 'Hide message' })).toHaveCount(0);
+  expect(w.handled).toEqual([{ p_flag: 50, p_hide: false, p_why: 'Talked to them' }, { p_flag: 51, p_hide: true, p_why: null }]);
+  expect(errors).toEqual([]);
+});
+
+test('the inbox shows a report in red, and looking at it is not opening it', async ({ page }) => {
+  const errors = watch(page);
+  const w = await desk(page, { reports: [RUDE] });
+  await page.goto('/inbox');
+  const item = page.locator('li[data-report]');
+  await expect(item).toContainText('Reported: Rude or hurtful');
+  await expect(item).toContainText('You are all terrible at this game');
+  await expect(badge(page)).toHaveText('1');
+  await page.waitForTimeout(1000);
+  expect(w.notices[0].read_at).toBeNull();
+  await shoot(page, 'reports-inbox');
+  await item.getByRole('link', { name: 'open it' }).click();
+  await expect(row(page, RUDE)).toBeInViewport();
+  await expect(badge(page)).toHaveCount(0);
+  expect(w.notices[0].read_at).not.toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('players see no sign of a report', async ({ page }) => {
+  await desk(page, { staff: false });
+  await page.goto(`/g/${GAME}/forum?msg=${RUDE}`);
+  await expect(row(page, RUDE)).toBeInViewport();
+  await page.waitForTimeout(1000);
+  await expect(page.locator('[data-flagged]')).toHaveCount(0);
+  await expect(page.getByText('only moderators see this')).toHaveCount(0);
+  await expect(badge(page)).toHaveCount(0);
+});
+
+test('a moderator seeing the site as a villager has no red number or outline', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('village:view-as', 'villager'));
+  await desk(page);
+  await page.goto(`/g/${GAME}/forum?msg=${RUDE}`);
+  await expect(row(page, RUDE)).toBeInViewport();
+  await page.waitForTimeout(1000);
+  await expect(page.locator('[data-flagged]')).toHaveCount(0);
+  await expect(badge(page)).toHaveCount(0);
+});

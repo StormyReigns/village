@@ -184,6 +184,8 @@ export interface FoundMessage {
   topic: { key: string; name: string } | null;
   /** Its chat, opened at it. */
   href: string;
+  /** Hidden or taken back: only found when asked for, and only by those who may still read it. */
+  removed: boolean;
 }
 
 /** The first line of a message as plain words: "Spoiler" when hidden, and a link to our own site isn't words. */
@@ -193,15 +195,19 @@ export function firstLine(m: { body: string; spoiler: boolean; pictures?: number
   return words.split('\n')[0].trim() || (m.pictures ? 'A picture' : m.body.trim() ? 'A link' : '');
 }
 
-/** One message and where its chat is now, or null once it's removed (or isn't anywhere a chat opens). */
-export const findMessage = (id: number): Promise<FoundMessage | null> => once(`message:${id}`, async () => {
-  const columns = 'id, body, spoiler, scope, game_id, thread_key, linked_draft_id, attachments, author_id, topic:chat_topics(key, name), author:profiles!chat_messages_author_id_fkey(*)';
-  const read = async (n: number) => rows(await database().from('chat_messages').select(columns).eq('id', n).is('removed_at', null))[0];
+/** One message and where its chat is now, or null once it's removed (or isn't anywhere a chat opens). `hidden`: a removed
+ *  one too, for the moderators the database still shows it to. */
+export const findMessage = (id: number, hidden = false): Promise<FoundMessage | null> => once(`message:${id}${hidden ? ':hidden' : ''}`, async () => {
+  const columns = 'id, body, spoiler, scope, game_id, thread_key, linked_draft_id, attachments, removed_at, author_id, topic:chat_topics(key, name), author:profiles!chat_messages_author_id_fkey(*)';
+  const read = async (n: number) => {
+    const q = database().from('chat_messages').select(columns).eq('id', n);
+    return rows(await (hidden ? q : q.is('removed_at', null)))[0];
+  };
   const m = await read(id);
   const place = m && placeOf(m.scope as string, (m.game_id as string) ?? null);
   if (!m || !place) return null;
   let key = (m.thread_key as string) ?? (m.linked_draft_id ? `draft:${m.linked_draft_id}` : null);
-  let chat = 'Workshop chat', hidden = false, topic = (m.topic as FoundMessage['topic']) ?? null;
+  let chat = 'Workshop chat', secret = false, topic = (m.topic as FoundMessage['topic']) ?? null;
   if (isPostThread(key)) {
     const root = key === `post:${id}` ? m : await read(Number(key.slice(5)));
     chat = root ? splitPost(root.body as string).title : 'A removed post';
@@ -210,13 +216,13 @@ export const findMessage = (id: number): Promise<FoundMessage | null> => once(`m
     const thing = await findThing({ game: place.game, key });
     key = thing?.key ?? key;
     // A spoiler entry's name is what's hidden, here as on its own card.
-    hidden = Boolean(thing?.entry?.spoiler);
-    chat = hidden ? 'A spoiler entry' : thing?.title ?? 'Something no longer here';
+    secret = Boolean(thing?.entry?.spoiler);
+    chat = secret ? 'A spoiler entry' : thing?.title ?? 'Something no longer here';
   } else if (place.scope !== 'game') return null;
   if (!m.spoiler) await nameRefs([m.body as string]);
   const a = m.author as Row | null, username = (a?.username as string) ?? 'villager';
   return {
-    id, place, key, chat, hidden, topic, author: { id: m.author_id as string, username, name: (a?.display_name as string) || username, avatarUrl: avatarOf(a) },
+    id, place, key, chat, hidden: secret, topic, removed: Boolean(m.removed_at), author: { id: m.author_id as string, username, name: (a?.display_name as string) || username, avatarUrl: avatarOf(a) },
     line: firstLine({ body: m.body as string, spoiler: Boolean(m.spoiler), pictures: Array.isArray(m.attachments) ? m.attachments.length : 0 }),
     href: forumHref(place, { chat: key ?? MAIN_CHAT, msg: id }),
   };
@@ -254,5 +260,5 @@ function useLooked<T>(key: string | null, read: () => Promise<T | null>): Looked
   return got.key === key && key !== null ? got.is : { state: 'loading', data: null };
 }
 export const useThing = (r: ThingRef | null) => useLooked(r && refKey(r), () => findThing(r!));
-export const useMessage = (id: number | null) => useLooked(id === null ? null : String(id), () => findMessage(id!));
+export const useMessage = (id: number | null, hidden = false) => useLooked(id === null ? null : `${id}${hidden}`, () => findMessage(id!, hidden));
 export const usePeopleNamed = (ids: string[]) => useLooked(ids.length ? ids.join() : null, () => findPeople(ids));

@@ -7,6 +7,7 @@ import { Bell, Inbox as InboxIcon } from 'lucide-react';
 import { useInbox } from './inbox/useInbox';
 import { InboxRow } from './inbox/InboxRow';
 import { LiveNotice } from './inbox/LiveNotice';
+import { isReport } from '@/lib/inbox';
 
 // Your inbox: news written for you by the database (docs/inbox.md, src/lib/inbox.ts), shown
 // behind a bell in the top bar with a dot while anything is unread. The bell is the quick look;
@@ -48,7 +49,7 @@ export function InboxBell({ dark = false }: { dark?: boolean }) {
         className={'relative -my-1 grid size-11 shrink-0 place-items-center rounded-full ' + (dark ? 'text-white/85 hover:bg-white/10 hover:text-white' : 'text-muted hover:bg-card-2 hover:text-ink') + (onInboxPage ? (dark ? ' bg-white/10' : ' bg-card-2') : '')}>
         <Bell size={18} aria-hidden="true" />
         {unread.length > 0 && (
-          <span aria-hidden="true" className={'absolute right-2.5 top-2.5 size-2.5 rounded-full bg-signal ring-2 ' + (dark ? 'ring-ink' : 'ring-card')} />
+          <span aria-hidden="true" className={'absolute right-2.5 top-2.5 size-2.5 rounded-full ring-2 ' + (unread.some(isReport) ? 'bg-report ' : 'bg-signal ') + (dark ? 'ring-ink' : 'ring-card')} />
         )}
       </button>
       {/* A fix of yours went live: a moment to share it, once (docs/rewards.md). Not on the inbox page, which lists it. */}

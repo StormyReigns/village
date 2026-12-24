@@ -26,6 +26,14 @@ test('a change that isn’t an entry (a Page, a setup) has nothing to share', ()
   assert.doesNotMatch(d.body ?? '', /Share/);
 });
 
+test('a report names its reason and opens at the message, never who sent it', () => {
+  const at = { ...ctx, messages: new Map([[5, { body: 'A rude thing', spoiler: false, author: 'k' }]]) } as unknown as InboxContext;
+  const d = describe(item('report_new', { flag: 2, message: 5, reason: 'rude' }), at, plain);
+  assert.deepEqual([d.title, d.body, d.href, d.icon], ['Reported: Rude or hurtful', 'A rude thing', '/g/fw/forum?msg=5', 'report']);
+  assert.equal(describe({ ...item('report_new', { flag: 3, message: 5, reason: 'spam' }), gameId: null }, ctx, plain).href, '/forum?msg=5');
+  assert.equal(groupOf('report_new'), 'reports');
+});
+
 test('a tag or a reply in any chat is news, quiet once seen here or read in its chat', () => {
   const row = { message_id: 40, why: 'reply', game_id: null, read_at: null, created_at: '2026-12-22T10:00:00Z' };
   const x = mentionItem(row, 0);

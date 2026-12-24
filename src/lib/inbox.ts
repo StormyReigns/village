@@ -4,6 +4,7 @@
 
 import { answerHref, type AnswerPlace } from './questions.ts';
 import { messagePath } from './links.ts';
+import { reasonLabel, reportHref } from './reports.ts';
 import { ROLE, TENURE } from './ranks.ts';
 
 export interface InboxItem {
@@ -29,10 +30,13 @@ export function mentionItem(r: Row, seen: number): InboxItem {
     readAt: (r.read_at as string) ?? (id <= seen ? at : null), createdAt: at,
   };
 }
+/** A player's report, for staff: read once it's opened or handled, never by only looking at the list (docs/staff.md). */
+export const isReport = (x: Pick<InboxItem, 'type'>) => x.type === 'report_new';
 export const isMention = (x: Pick<InboxItem, 'id'>) => x.id < 0;
 
 /** The filters on the inbox page, in order. Each item belongs to one. */
 export const GROUPS = [
+  { key: 'reports', label: 'Reports' },
   { key: 'talk', label: 'Mentions and replies' },
   { key: 'drafts', label: 'Your Drafts' },
   { key: 'questions', label: 'Questions' },
@@ -41,6 +45,7 @@ export const GROUPS = [
 export type Group = (typeof GROUPS)[number]['key'] | 'other';
 
 export function groupOf(type: string): Group {
+  if (type === 'report_new') return 'reports';
   if (type === 'mention' || type === 'chat_reply' || type === 'draft_activity') return 'talk';
   if (type.startsWith('draft_') || type.startsWith('batch_')) return 'drafts';
   if (type.startsWith('question_')) return 'questions';
@@ -49,7 +54,7 @@ export function groupOf(type: string): Group {
 }
 
 /** The icon each item shows (names from lucide-react, picked in the component). */
-export type Icon = 'question' | 'mention' | 'reply' | 'shipped' | 'declined' | 'batch' | 'community' | 'title' | 'badge' | 'news';
+export type Icon = 'question' | 'mention' | 'reply' | 'shipped' | 'declined' | 'batch' | 'community' | 'title' | 'badge' | 'news' | 'report';
 
 /** What's read from elsewhere to describe items: the words of questions and messages, and names. */
 export interface InboxContext {
@@ -89,6 +94,13 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
   const msg = (id: unknown) => (id == null ? undefined : ctx.messages.get(n(id)));
 
   switch (item.type) {
+    case 'report_new': {
+      const m = msg(p.message);
+      return {
+        icon: 'report', title: `Reported: ${reasonLabel(p.reason)}`, body: !m ? undefined : m.spoiler ? 'Spoiler · open it to read' : plain(m.body), quote: Boolean(m && !m.spoiler),
+        href: reportHref({ game_id: g, message_id: p.message == null ? null : n(p.message), draft_id: s(p.draft) ?? null }), link: 'open it',
+      };
+    }
     case 'question_answered': {
       const href = g ? answerHref(g, p as AnswerPlace) ?? undefined : undefined;
       // The question's words come from the question itself, so a removed one isn't shown.

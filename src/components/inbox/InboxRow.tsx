@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { AtSign, Award, CircleCheck, CircleHelp, CircleX, Layers, Leaf, Megaphone, MessageCircle, Users, type LucideIcon } from 'lucide-react';
-import { ago, describe, type Icon, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
+import { AtSign, Award, CircleCheck, CircleHelp, CircleX, Flag, Layers, Leaf, Megaphone, MessageCircle, Users, type LucideIcon } from 'lucide-react';
+import { reportSeen } from '@/components/chat/badge';
+import { ago, describe, isReport, type Icon, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
 import { ShareButton } from '@/components/ShareButton';
 
 const ICONS: Record<Icon, { icon: LucideIcon; tint: string }> = {
@@ -16,6 +17,7 @@ const ICONS: Record<Icon, { icon: LucideIcon; tint: string }> = {
   title: { icon: Award, tint: 'sun' },
   badge: { icon: Leaf, tint: 'leaf' },
   news: { icon: Megaphone, tint: 'slate' },
+  report: { icon: Flag, tint: 'report' },
 };
 
 /**
@@ -29,19 +31,22 @@ export function InboxRow({ item, ctx, plain, fresh, game, onOpen, actions }: {
 }) {
   const d = describe(item, ctx, plain);
   const { icon: Glyph, tint } = ICONS[d.icon];
+  // A report stays red until it's opened or handled.
+  const waiting = isReport(item) && !item.readAt;
+  const open = () => { if (isReport(item)) reportSeen({ flag: Number(item.payload.flag) }); onOpen?.(); };
   const gameName = game && item.gameId ? ctx.games.get(item.gameId) : undefined;
   return (
-    <li className={'group flex gap-3 rounded-xl px-2.5 py-2.5 ' + (fresh ? 'bg-sun-soft' : '')}>
+    <li data-report={waiting ? '' : undefined} className={'group flex gap-3 rounded-xl px-2.5 py-2.5 ' + (waiting ? 'bg-report-soft ring-1 ring-inset ring-report/40' : fresh ? 'bg-sun-soft' : '')}>
       <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full" style={{ background: `var(--${tint}-soft)`, color: `var(--${tint})` }}>
         <Glyph size={15} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-bold leading-snug">{d.title}</span>
+        <span className={'block font-bold leading-snug ' + (waiting ? 'text-report' : '')}>{d.title}</span>
         {d.body && <span className={'mt-0.5 block line-clamp-3 break-words ' + (d.quote ? 'border-l-2 border-line pl-2 text-ink/80' : '')}>{d.body}</span>}
         <span className="mt-1 block text-xs text-muted">
           {ago(item.createdAt)}
           {gameName && <> · {gameName}</>}
-          {d.href && <> · <Link href={d.href} onClick={onOpen} className="font-bold text-ink underline">{d.link ?? 'open'}</Link></>}
+          {d.href && <> · <Link href={d.href} onClick={open} className="font-bold text-ink underline">{d.link ?? 'open'}</Link></>}
         </span>
       </span>
       {d.share && <ShareButton path={d.share.path} title={d.share.title} what="entry" tint="leaf" className="mt-0.5" />}

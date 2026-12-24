@@ -6,6 +6,7 @@ import { HOME_MOTION } from '@/lib/home-motion';
 import { holdScroll } from '@/lib/scroll-lock';
 import { useHint } from '@/components/useHint';
 import { useHistorySheet } from '@/components/useHistorySheet';
+import { useViewAsSetting } from '@/components/viewAs';
 import { useBadge, useBadgeLive, useMyId } from './badge';
 import { BubbleArt } from './BubbleArt';
 
@@ -19,13 +20,15 @@ const YourChats = lazy(() => import('./YourChats'));
 export function ChatBubble({ className = '' }: { className?: string }) {
   const me = useMyId();
   useBadgeLive(me);
-  const { count } = useBadge();
+  const { count, reports: waiting } = useBadge();
+  // Seeing the site as someone else, a moderator has no reports.
+  const reports = useViewAsSetting() === 'self' ? waiting : 0;
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<{ left: number; top: number }>({ left: 16, top: 64 });
   const step = useHistorySheet(open, useCallback(() => setOpen(false), []));
   const button = useRef<HTMLButtonElement>(null), art = useRef<HTMLSpanElement>(null);
   const { showing, done } = useHint(BUBBLE.hint.name, open ? null : 'header', BUBBLE.hint);
-  const text = me ? badgeText(count) : '';
+  const text = me ? badgeText(count + reports) : '';
 
   // Now and then it breathes.
   const latest = useRef({ count: 0, busy: false });
@@ -57,14 +60,14 @@ export function ChatBubble({ className = '' }: { className?: string }) {
   return (
     <>
       <button ref={button} type="button" onClick={show} aria-haspopup="dialog" aria-expanded={open} data-command="chats" data-hint={showing ? '' : undefined}
-        aria-label={text ? `Chats, ${text} new` : 'Chats'} className={'chat-bubble ' + className}
+        aria-label={!text ? 'Chats' : `Chats, ${[count && `${badgeText(count)} new`, reports && `${reports} ${reports === 1 ? 'report' : 'reports'}`].filter(Boolean).join(', ')}`} className={'chat-bubble ' + className}
         style={{ '--hm-ease': HOME_MOTION.ease, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties}>
         <span ref={art} aria-hidden="true" className="chat-bubble-art">
           <BubbleArt />
         </span>
-        {text && <span aria-hidden="true" data-badge className="chat-bubble-badge">{text}</span>}
+        {text && <span aria-hidden="true" data-badge data-reports={reports ? '' : undefined} className={'chat-bubble-badge ' + (reports ? 'bg-report! text-white!' : '')}>{text}</span>}
       </button>
-      {open && <Suspense fallback={null}><YourChats me={me} at={at} onClose={step.close} onLeave={step.leave} /></Suspense>}
+      {open && <Suspense fallback={null}><YourChats me={me} reports={reports} at={at} onClose={step.close} onLeave={step.leave} /></Suspense>}
     </>
   );
 }

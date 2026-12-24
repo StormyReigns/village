@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight, Flag, X } from 'lucide-react';
 import { listed } from '@/data/games';
 import { useGames } from '@/components/GamesProvider';
 import { Overlay } from '@/components/Overlay';
@@ -32,8 +32,8 @@ const CHIPS: { key: ChatFilter; name: string; empty: string }[] = [
  * leads. A sheet on a phone, a panel under the bubble on a computer. Tapping a chat takes over the sheet's own step in the
  * history, so Back from it returns to the page this was opened on.
  */
-export default function YourChats({ me, at, onClose, onLeave }: {
-  me: string | null | undefined; at: { left: number; top: number }; onClose: () => void; onLeave: () => void;
+export default function YourChats({ me, reports = 0, at, onClose, onLeave }: {
+  me: string | null | undefined; /** Reports waiting for you (staff only). */ reports?: number; at: { left: number; top: number }; onClose: () => void; onLeave: () => void;
 }) {
   const { version } = useBadge();
   const names = useGames();
@@ -92,6 +92,11 @@ export default function YourChats({ me, at, onClose, onLeave }: {
           <h2 className="font-display text-xl">{none ? 'Chats' : 'Your chats'}</h2>
           <button type="button" onClick={onClose} aria-label="Close chats" className="-mr-1.5 ml-auto grid size-11 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><X size={18} aria-hidden="true" /></button>
         </div>
+        {reports > 0 && (
+          <Link href="/staff" replace onClick={onLeave} className="mx-4 mb-2.5 flex items-center gap-2 rounded-xl bg-report px-3 py-2.5 text-sm font-bold text-white">
+            <Flag size={16} aria-hidden="true" /> {reports === 1 ? '1 report needs you' : `${reports} reports need you`} <ArrowRight size={15} className="ml-auto" aria-hidden="true" />
+          </Link>
+        )}
         {me && !none && (
           <div role="group" aria-label="Show" className="flex gap-1.5 px-4 pb-2.5">
             {CHIPS.map((c) => (

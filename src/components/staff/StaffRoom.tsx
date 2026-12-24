@@ -13,6 +13,8 @@ import { avatarOf } from '@/lib/avatar';
 import { browserClient } from '@/lib/supabase/browser';
 import { ScrollRow } from '@/components/ScrollRow';
 import { useViewSetting } from '@/components/useViewSetting';
+import { messageHref, reasonLabel } from '@/lib/reports';
+import { OpenReports } from './OpenReports';
 
 // The Staff room (docs/staff.md, Matt 2026-11-22): three panels like the Workshop. Left: tools, the site's
 // numbers, what's waiting in each game, and links. Middle: the staff chat. Right: the site feed, everything
@@ -104,12 +106,13 @@ export function StaffRoom() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-screen-2xl px-4 pb-6 pt-4 sm:px-6">
+    <main className="mx-auto w-full max-w-screen-2xl px-4 pb-6 pt-4 sm:px-6 lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col">
+      <OpenReports gameName={(id) => games.get(id)?.title ?? id} ago={ago} />
       {/* On a phone, one panel at a time; the chat first. */}
       <div className="mb-3 flex gap-1 rounded-full bg-card p-1 ring-1 ring-line lg:hidden">
         {tab('tools', 'Tools')}{tab('chat', 'Staff chat')}{tab('feed', 'Site feed')}
       </div>
-      <div className="grid gap-4 lg:h-[calc(100dvh-7rem)] lg:grid-cols-[17rem_minmax(0,1fr)_23rem]">
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[17rem_minmax(0,1fr)_23rem]">
         <section aria-label="Tools and numbers" className={(panel === 'tools' ? 'block' : 'hidden') + ' min-h-0 overflow-y-auto lg:block'}>
           <Tools stats={stats} />
         </section>
@@ -317,16 +320,17 @@ const LINE: Record<string, { icon: typeof Activity; verb: string; tone: string }
   declined: { icon: XCircle, verb: 'declined', tone: 'text-muted' },
   hidden: { icon: EyeOff, verb: 'hid', tone: 'text-berry' },
   chat_hidden: { icon: MessageSquareOff, verb: 'hid a chat message', tone: 'text-berry' },
-  report_handled: { icon: ShieldCheck, verb: 'handled a flag', tone: 'text-muted' },
-  flag: { icon: Flag, verb: 'flagged', tone: 'text-berry' },
+  report_handled: { icon: ShieldCheck, verb: 'handled a report', tone: 'text-muted' },
+  flag: { icon: Flag, verb: 'reported something', tone: 'text-report' },
   report: { icon: Flag, verb: 'reported an entry', tone: 'text-sun' },
   game_started: { icon: Sparkles, verb: 'started a game:', tone: 'text-plum' },
   game_launched: { icon: Rocket, verb: 'launched', tone: 'text-plum' },
   first_draft: { icon: Users, verb: 'sent their first Draft:', tone: 'text-sky' },
 };
 
-/** Where a feed line goes: the Draft in its Workshop, the game, or its Workshop. */
+/** Where a feed line goes: the message it's about, the Draft in its Workshop, the game, or its Workshop. */
 function hrefOf(r: FeedRow) {
+  if (r.message_id) return messageHref(r.game_id, r.message_id);
   if (!r.game_id) return undefined;
   if (r.kind === 'game_started' || r.kind === 'game_launched') return `/g/${r.game_id}`;
   if (r.draft_id) return `/g/${r.game_id}/workshop?draft=${r.draft_id}`;
@@ -389,8 +393,8 @@ function SiteFeed({ games }: { games: Map<string, GameRow> }) {
             <>
               <Icon size={16} className={`mt-0.5 shrink-0 ${l.tone}`} aria-hidden="true" />
               <span className="min-w-0 flex-1 text-sm leading-snug">
-                <b>{who}</b> {l.verb}{what && <> <span className="font-bold">{what}</span></>}
-                {r.kind === 'flag' && r.title && <span className="text-muted"> as {r.title}</span>}
+                <b>{who}</b> {r.kind === 'flag' && r.message_id ? 'reported a message:' : l.verb}{what && <> <span className="font-bold">{what}</span></>}
+                {r.kind === 'flag' && r.title && <span className="font-bold text-report"> {reasonLabel(r.title)}</span>}
                 {r.kind === 'report_handled' && r.detail && <span className="text-muted"> ({r.detail})</span>}
                 {(r.kind === 'chat_hidden' || r.kind === 'report') && r.title && <span className="block truncate text-muted">“{r.kind === 'report' ? (r.detail ?? (r.title === 'confirm' ? 'I can confirm' : 'Not quite')) : r.title}”</span>}
                 {r.kind === 'declined' && r.detail && <span className="block truncate text-muted">{r.detail}</span>}
@@ -400,7 +404,7 @@ function SiteFeed({ games }: { games: Map<string, GameRow> }) {
             </>
           );
           return (
-            <li key={`${r.kind}-${r.at}-${i}`}>
+            <li key={`${r.kind}-${r.at}-${i}`} data-kind={r.kind} className={r.kind === 'flag' ? 'bg-report-soft' : undefined}>
               {href ? <Link href={href} className="flex items-start gap-2.5 px-4 py-2.5 hover:bg-card-2">{inner}</Link>
                 : <div className="flex items-start gap-2.5 px-4 py-2.5">{inner}</div>}
             </li>
