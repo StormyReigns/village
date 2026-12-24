@@ -273,7 +273,12 @@ Since 2026-11-12:
   Write new rules with `(select auth.uid())`, and index new foreign keys. Tests: `supabase/tests/speed-check.mjs` (what six kinds
   of people can read, change and delete, before and after; runs twice). Reviewed by the hub checklist in the same chat.
   **Run by Matt 2026-12-24** (checked live: the readout true, the advisor down to `chat_thread_marks` and unused indexes).
-  Found on the way: `tier_removed_reasons` is missing live, though 20261109120000's functions write to it. Not looked into yet.
+- **Taken-down tier reasons stay down** (2026-12-24): live had an earlier 20261109120000_tier_lists_submit.sql than the file (no
+  `tier_removed_reasons`, older `remove_tier_reason` and `tier_write`), so nothing failed, but a removed reason could come back.
+  20261229000000_tier_removed_reasons.sql adds that table and the two functions, and nothing else. When a review changes a file
+  Matt already ran, give the change its own migration. Tests: `supabase/tests/removed-reasons-check.mjs` (starts from live's older
+  functions; as anon, a stranger, a new game's starter, the player and a moderator; runs twice). Reviewed by the hub checklist in
+  the same chat. **Waits on Matt's run.**
 - **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
   20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
   20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.

@@ -6,7 +6,8 @@
 `src/app/g/[game]/(app)/tiers/[list]/` (a shared list at `/g/<game>/tiers/<id>` and its picture, `src/lib/og-tiers.tsx`,
 `src/lib/tier-share.ts`) · **Database:** `supabase/migrations/20261109000000_tier_lists.sql` (reviewed by the hub
 2026-11-08), then `seed-app.sql` (adds Fortune's Weave · Unit tiers), then
-`20261109120000_tier_lists_submit.sql` (submitting, unique lists, sharing by list, removed reasons per player; reviewed by the hub, run by Matt 2026-11-08)
+`20261109120000_tier_lists_submit.sql` (submitting, unique lists, sharing by list, removed reasons per player; reviewed by the hub, an earlier version run by Matt 2026-11-08), then
+`20261229000000_tier_removed_reasons.sql` (the removed-reasons part live never got; waits on Matt's run)
 
 A Block of its own (Matt, 2026-11-08): a **Tier list** Block sits on a Page and ranks the pieces of
 another Block on that Page, like "Unit tiers" ranking Units. A builder can limit it to some routes
@@ -166,7 +167,7 @@ comes in slice 2; until then the starter data sets them (Fortune's Weave · Unit
 
 - **Reports**: a flag can point at a reason (`flags.tier_placement_id`); a moderator removes the
   reason (`remove_tier_reason`), the placement stays, and its reports close. The removed words are
-  kept (`removed_reason`) so the player's next autosave can't put them back; new words still save.
+  kept per player and entry (`tier_removed_reasons`), so they go from all of that player's lists and can't come back; new words still save.
   The player's device drops the old words the next time it loads their list from the account.
   Moderators can read placements (not whose list), so a reported reason shows on the Notice Board.
 
