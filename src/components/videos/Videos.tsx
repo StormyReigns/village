@@ -46,7 +46,7 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   color?: string;
   className?: string;
   /** Where "Add a video" goes while there are no videos yet, instead of in place. An open guide
-   *  puts it beside "Fix this guide", so a writers' prompt stays out of what players read. */
+   *  puts it under the guide, so a writers' prompt stays out of what players read. */
   addTo?: Element | null;
 }) {
   const me = useVillager();

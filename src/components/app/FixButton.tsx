@@ -2,6 +2,10 @@ import Link from 'next/link';
 import { Pencil } from 'lucide-react';
 import { Tip } from '@/components/Tip';
 
+/** The yellow pencil's look, wherever an entry is fixed: no word on it (Matt, 2026-12-24), "Fix" is its name and tip. */
+export const FIX_LOOK = 'btn-primary grid size-8 shrink-0 place-items-center rounded-full';
+export const FixPencil = () => <Pencil size={15} strokeWidth={2.5} aria-hidden="true" />;
+
 /**
  * Fix this entry: the yellow pencil at the top of an entry's card or profile, where a Block keeps its "+" Add
  * (Matt, 2026-12-20). Entries are fixed in yellow, Blocks are added to in the split outline (`btn-add`), in every skin.
@@ -13,11 +17,8 @@ export function FixButton({ href, className = '', editable = false }: {
   editable?: boolean;
 }) {
   return (
-    <Tip text="Say what's wrong and fix it here. Other players check it before it goes in" className={`shrink-0 ${className}`}>
-      <Link data-capture-hide href={href} aria-label="Suggest a fix"
-        className={'btn-primary inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-bold' + (editable ? ' editable' : '')}>
-        <Pencil size={14} strokeWidth={2.5} aria-hidden="true" /> Fix
-      </Link>
+    <Tip text="Fix. Other players check it before it goes in" className={`shrink-0 ${className}`}>
+      <Link data-capture-hide data-tool="fix" href={href} aria-label="Fix" className={FIX_LOOK + (editable ? ' editable' : '')}><FixPencil /></Link>
     </Tip>
   );
 }

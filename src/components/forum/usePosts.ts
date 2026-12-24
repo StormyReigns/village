@@ -76,8 +76,9 @@ export async function loadPosts(from: Place | 'games', first?: (posts: Post[]) =
 /** The posts at the top of a list have their chats read ahead, once the page is quiet. */
 const AHEAD = 10;
 
-/** A forum's posts, newest talk first, kept live. */
-export function usePosts(from: Place | 'games') {
+/** A forum's posts, newest talk first, kept live. `line`: a name for its own live line, where the same list may be on the
+ *  page twice (the chat home over the site forum): two can't share one. */
+export function usePosts(from: Place | 'games', line = '') {
   const scope = from === 'games' ? 'games' : from.scope, game = from !== 'games' && from.scope === 'game' ? from.game : null;
   const [posts, setPosts] = useState<Post[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'offline'>('loading');
@@ -104,11 +105,11 @@ export function usePosts(from: Place | 'games') {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => { clearTimeout(timer); timer = setTimeout(load, 400); };
     const filter = game ? `game_id=eq.${game}` : `scope=eq.${scope === 'games' ? 'game' : scope}`;
-    const ch = db.channel(`forum:${game ?? scope}`)
+    const ch = db.channel(`forum:${game ?? scope}${line && `:${line}`}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter }, ({ new: r }) => { if (isPostThread((r.thread_key as string) ?? null)) soon(); })
       .subscribe();
     return () => { clearTimeout(timer); db.removeChannel(ch); };
-  }, [load, scope, game]);
+  }, [load, scope, game, line]);
   return { posts, state, reload: load };
 }
 

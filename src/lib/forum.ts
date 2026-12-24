@@ -97,6 +97,15 @@ export function risingScore(a: Activity, now = Date.now()): number {
 export const rising = <T extends Activity>(posts: T[], max = 5, now = Date.now()): T[] =>
   posts.map((p) => ({ p, s: risingScore(p, now) })).sort((a, b) => b.s - a.s).slice(0, max).map((x) => x.p);
 
+/** "Busy now" in the chat home: the most rising posts in your games; in every listed game when you have none, or when
+ *  nobody has spoken in yours lately. */
+export function busyNow<T extends Activity & { place: Place }>(posts: T[], yours: string[], listed: string[], max = 5, now = Date.now()): T[] {
+  const lately = (at: string) => now - new Date(at).getTime() < RISING_DAYS * 86400000;
+  const of = (games: string[]) => posts.filter((p) => p.place.scope === 'game' && games.includes(p.place.game) && lately(p.lastAt));
+  const mine = of(yours);
+  return rising(mine.length ? mine : of(listed), max, now);
+}
+
 // Workshop chats in a game's forum -----------------------------------------------------------------------------------
 
 interface Msg { id: number; threadKey: string | null; draftId: string | null; createdAt: string; kind?: 'chat' | 'system'; removed?: boolean }

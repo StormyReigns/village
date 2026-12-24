@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -92,8 +92,8 @@ One conversation that shows up in many places, never copies of it.
 
 - **Its home** is `/g/<game>/forum?chat=<key>`, with the thing on top (`Subject`): the entry or the Block, or the update
   waiting for votes in the ghost look with its vote buttons. The thing links to itself in the app.
-- **On the entry's card**, "Discuss" / "Discussion (4)" opens the same chat as a sheet, with or without an update
-  waiting. Timeline rows don't have it yet.
+- **On the entry's card and the Block's header**, a small green bubble with its number opens the same chat as a sheet, with
+  or without an update waiting ("Ways in", below).
 - **Anywhere else it's a window** (`ChatWindow`): path, what it's about, the latest three messages, a reply box and
   "Chat". Its picture and name open the thing in the app (a waiting update: over its entry), "Chat" goes to the chat's
   home (Matt, 2026-12-23; both went to the chat, and the button said "Open"). In a game's All and Workshop lists, and under any message that links the chat ("#Eshmel", or its address)
@@ -199,10 +199,35 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
   at the last message you read.
 - **Follow / Following** is in each chat's header, one tap. A chat you start is followed by itself; nothing else is.
 - **@** offers the people in the chat first, then others.
-- **Your chats** (a sheet on phones, a panel on computers; Back closes it): everything you've posted in or follow,
-  newest first, each with its path, its unread count and the latest words. All, Unread, Tagged. **Taps**: 2 to any chat of yours.
+- **The chat home** (Build 36; a sheet on phones, a panel on computers; Back closes it) is what the bubble opens.
+  - **Your chats** on top: everything you've posted in or follow, newest first, each with its path, its unread count and the
+    latest words. All, Unread, Tagged. Five show, then "Show all" (`CHAT_HOME`), so the whole is one scroll on a phone.
+  - **Busy now** under them: the five most rising posts (`busyNow` in `src/lib/forum.ts`) in your games, or in every listed
+    game if you have none or yours have been quiet for 14 days, with live dots. "See all" goes to the site forum. It reads
+    posts, as Rising does: an entry's or a Block's chat isn't in it.
+  - **No chats yet, or signed out**: Busy now leads, with "Jump in anywhere."
+  - **Taps**: 2 to any chat of yours, or any busy one.
 - **Known gap**: posting moves your read mark in the database, which then skips clearing an older tag above it. The site
   reads the chat before it posts to avoid this; a tag that still slips through clears on a later read.
+
+## Ways in (Build 36, 2026-12-24)
+
+"Getting to the chat and in and out of it feels a little sloppy" (Matt). **Code:** `src/components/app/Talk.tsx` (the icon, the
+menu, the sheet and the hint), `talk-counts.ts` beside it (every count on the page in one question), `chat/BubbleArt.tsx` (the
+one bubble shape), `.talk-icon` in `globals.css` · **SQL:** none · **Tests:** `e2e/ways-in.spec.ts`.
+
+- **The icon**: the header's bubble, small, with its number of messages, only where a chat has some. On an entry's card it's left
+  of the pencil (a profile, an entry's sheet, a Timeline's step, a guide), and in a Block's header left of Share. The same icon
+  serves an update open on the card; "Discussion (4)" and "Discuss" are gone. Lists and grids of entries have none.
+- **It never looks like the pencil**: a green bubble with ink beside it and nothing around it, against a yellow disc, in every skin.
+- **A Block's number** counts its setups' older messages too, as its chat shows them.
+- **Press and hold** (`useHold`, the messages' own; a right-click on a computer) opens a small menu: "Start a chat" (or
+  "Discussion (4)"), Fix or Add, Share. The last two press the card's own buttons. Hold an entry's card anywhere but on a
+  button or link; for a Block, hold its name. So on a phone, words on a card can't be picked by holding them.
+  With a keyboard or a screen reader, "Start a chat" is a button of its own that shows when focused.
+- **The hint**: 2.5 seconds without a touch after an entry's icon comes into view, it bounces once (`TALK_HINT`). Twice at
+  most, never after a tap, one icon at a time, none under reduced motion.
+- **Taps**: 1 to a chat with messages; a hold and 1 to start one.
 
 ## Press and hold (Build 30)
 

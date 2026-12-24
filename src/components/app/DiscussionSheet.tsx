@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import type { Block, Entry, Page } from '@/data/pages';
 import { Overlay } from '@/components/Overlay';
 import { useVillager } from '@/components/useVillager';
-import { entryThread, threadOf } from '@/lib/threads';
+import { blockThread, draftThread, entryThread, threadOf } from '@/lib/threads';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
 import { ChatPath } from '@/components/forum/ChatPath';
@@ -23,10 +23,12 @@ const QUICK = ['Matches mine', 'Different in mine', 'Where is this from?'];
 /**
  * A Draft's talk over the app (Build 16, docs/blocks/ghosts.md): the entry's Workshop thread as a sheet from the
  * bottom, with its messages, reactions and the same box to write in. It loads that one thread only (useWorkshop's
- * scope), never the whole Workshop. Loaded when first opened (Ghost.tsx), like the fix sheet's form.
+ * scope), never the whole Workshop. A Block's chat opens the same way. Loaded when first wanted (Talk.tsx), like the fix sheet's form.
  */
 export default function DiscussionSheet({ gameId, page, block, entry, draftIds, routes, signInNext, onDraft, onLeave, onClose }: {
-  gameId: string; page: Pick<Page, 'id' | 'title' | 'tint'> | null; block: Block; entry: Entry; draftIds: string[]; routes: RouteOption[];
+  gameId: string; page: Pick<Page, 'id' | 'title' | 'tint'> | null; block: Block; draftIds: string[]; routes: RouteOption[];
+  /** None: the Block's own chat. */
+  entry?: Entry;
   signInNext: string;
   /** A Draft in the thread's timeline was tapped. */
   onDraft: (draftId: string) => void;
@@ -36,11 +38,11 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
 }) {
   const gameName = useGame(gameId)?.shortTitle ?? null;
   const me = useVillager();
-  const key = entryThread(block.id, entry);
-  useChatStop(chatId(gameId, key), entry.name);
+  const key = entry ? entryThread(block.id, entry) : blockThread(block.id), name = entry?.name ?? block.title;
+  useChatStop(chatId(gameId, key), name);
   useKeyboard(true);
-  const live = useWorkshop(gameId, me, null, { keys: [key], draftIds, cardId: entry.ref?.card ?? null });
-  const drafts = useMemo(() => live.drafts.filter((d) => d.cardId === entry.ref?.card).sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [live.drafts, entry.ref?.card]);
+  const live = useWorkshop(gameId, me, null, { keys: [key], draftIds, cardId: entry?.ref?.card ?? null, block: entry ? null : block.id });
+  const drafts = useMemo(() => live.drafts.filter((d) => draftThread(d) === key).sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [live.drafts, key]);
   const byId = useMemo(() => new Map(drafts.map((d) => [d.id, d])), [drafts]);
   // Live updates come for the whole game: only this thread's words show.
   const messages = useMemo(() => live.messages.filter((m) => threadOf(m, byId) === key), [live.messages, byId, key]);
@@ -52,13 +54,13 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
   const links = useMemo(() => ({ gameId, threads, routes, me: me?.id ?? null, open: () => {}, here: key, leave: onLeave }), [gameId, threads, routes, me, key, onLeave]);
   return (
     <Overlay plain onClose={onClose} className="above-keyboard flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
-      <div role="dialog" aria-modal="true" aria-label={`Discussion: ${entry.name}`} onClick={(e) => e.stopPropagation()}
+      <div role="dialog" aria-modal="true" aria-label={`Discussion: ${name}`} onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
         className="rise flex h-[88%] w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] bg-(--forum-tint) text-ink shadow-soft in-data-keyboard:h-full sm:h-[85%] sm:rounded-[2rem]">
         <ChatLinks.Provider value={links}>
         <ThreadPanel info={info} messages={messages} me={me} live={live} gameId={gameId} inApp
-          path={<ChatPath onGo={onLeave} parts={crumbs(gamePlace(gameId), gameName, null, { key, title: entry.name })} />}
-          onDraft={onDraft} quickReplies={QUICK} signInNext={signInNext} className="min-h-0 rounded-none bg-transparent shadow-none"
+          path={<ChatPath onGo={onLeave} parts={crumbs(gamePlace(gameId), gameName, null, { key, title: name })} />}
+          onDraft={onDraft} quickReplies={entry ? QUICK : undefined} signInNext={signInNext} className="min-h-0 rounded-none bg-transparent shadow-none"
           bar={(
             <button type="button" onClick={onClose} aria-label="Close discussion" className="grid size-8 place-items-center rounded-full text-ink hover:bg-card-2">
               <X size={18} aria-hidden="true" />

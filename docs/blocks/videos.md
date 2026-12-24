@@ -78,7 +78,7 @@ appropriate depending on when and where"):
   your choice shows in yellow), a report flag, and "+2 more", which opens the rest in a sheet, best
   first. Then "Add a video".
 - **A guide with no videos yet** (2026-11-16, from the Guides design review): no "See it done"
-  part; "Add a video" sits under the guide beside "Fix this guide" (`addTo` on `Videos`), so a
+  part; "Add a video" sits under the guide (`addTo` on `Videos`), so a
   writers' prompt stays out of what players read mid-game.
 - **Removing** (Matt, 2026-11-08):
   - **Players** report a video with the flag ("Wrong or out of date", "Unmarked spoiler", "Spam or

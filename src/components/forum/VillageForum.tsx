@@ -1,17 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
-import { listed, type Game } from '@/data/games';
+import { listed } from '@/data/games';
 import { initials } from '@/components/app/entries';
 import { useGames } from '@/components/GamesProvider';
-import { RECENT_GAMES } from '@/components/home/RememberGame';
 import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
-import { useVillager } from '@/components/useVillager';
-import { browserClient } from '@/lib/supabase/browser';
 import { isPostThread, SITE, TALK } from '@/lib/chat-data';
 import { pictureFolder, crumbs, emptyLine, forumHref, forumPath, rising } from '@/lib/forum';
 import { ChatLinks, useThreads } from '@/app/g/[game]/workshop/chat/Chat';
@@ -21,6 +18,7 @@ import { listId } from '@/lib/chat-trail';
 import { GoneNote, PostChat, useMessageHome } from './PostChat';
 import { AddButton, EmptyTopic, ListLoading, ListOffline, NewPost, PostCard, StartOne } from './parts';
 import { usePosts, useTopics } from './usePosts';
+import { useYourGames } from './useYourGames';
 
 const STEP = 30;
 const NONE: never[] = [];
@@ -111,25 +109,7 @@ function Rising() {
 /** The forums of the games you've opened on this device or built for; someone new sees every game. */
 function YourGames() {
   const games = listed(useGames());
-  const me = useVillager();
-  const [visited, setVisited] = useState<string[]>([]);
-  const [built, setBuilt] = useState<string[]>([]);
-  useEffect(() => {
-    try {
-      const v: unknown = JSON.parse(localStorage.getItem(RECENT_GAMES) ?? '[]');
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading device storage after hydration
-      if (Array.isArray(v)) setVisited(v.filter((g): g is string => typeof g === 'string'));
-    } catch { /* storage unavailable: every game shows */ }
-  }, []);
-  const id = me?.id;
-  useEffect(() => {
-    if (!id) return;
-    let gone = false;
-    browserClient()?.from('drafts').select('game_id').eq('author_id', id).order('created_at', { ascending: false }).limit(200)
-      .then(({ data }) => { if (!gone) setBuilt([...new Set((data ?? []).map((r) => r.game_id as string))]); }, () => {});
-    return () => { gone = true; };
-  }, [id]);
-  const yours = [...new Set([...visited, ...(id ? built : [])])].map((g) => games.find((x) => x.id === g)).filter((g): g is Game => Boolean(g));
+  const { yours } = useYourGames();
   const row = yours.length ? yours : games;
   if (!row.length) return null;
   return (

@@ -32,6 +32,7 @@ import { Picture } from './Picture';
 import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage, type LiveDraft, type Reaction, type ThreadData } from '../useWorkshop';
 import { ago, carriesOn, clock, dayLabel, fullTime, timeOf, ReportForm, sameDay, showInList, useAction } from './bits';
 import { MenuItem, Popover } from './Popover';
+import { FIX_LOOK, FixPencil } from '@/components/app/FixButton';
 import { Lightbox } from './Lightbox';
 import { PollCard, PollForm, type DraftChoice } from './Poll';
 import { ChatHeader } from '@/components/forum/ChatHeader';
@@ -1590,9 +1591,9 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
       <h2 className="sr-only">{info.title}</h2>
       <ChatHeader id={id} place={links?.place ?? gamePlace(gameId)} path={path}>
         {onEdit && (
-          <button onClick={onEdit} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-bold hover:bg-card-2">
-            <PenLine size={13} aria-hidden="true" />{info.kind === 'setup' ? 'Set up' : 'Fix'}
-          </button>
+          <Tip text={info.kind === 'setup' ? 'Set up' : 'Fix'} className="shrink-0">
+            <button onClick={onEdit} aria-label={info.kind === 'setup' ? 'Set up' : 'Fix'} className={FIX_LOOK}><FixPencil /></button>
+          </Tip>
         )}
         {href && (
           <Tip text="See it in the app" className="shrink-0">

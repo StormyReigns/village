@@ -27,5 +27,13 @@ export const nextBreath = (random = Math.random()) => Math.round(between(BUBBLE.
 export const breathScale = (way = Math.random(), far = Math.random()) => 1 + (way < 0.5 ? -1 : 1) * between(BUBBLE.size, far);
 export const breathes = (count: number, still: boolean, rule: BubbleIdle = BUBBLE_IDLE) => !still && (rule === 'always' || count > 0);
 
+/** The chat home it opens (Build 36): how many of your chats show before "Show all", and how many busy ones under them,
+ *  so it stays one scroll on a phone. */
+export const CHAT_HOME = { yours: 5, busy: 5 } as const;
+
+/** The small bubble on an entry with a chat (components/app/Talk.tsx): one small bounce after this long without a touch
+ *  (ms), twice ever, and never again after a tap. */
+export const TALK_HINT = { name: 'entry-chat', afterMs: 2500, max: 2, polite: true } as const;
+
 /** The number on the bubble: nothing at none, and never wider than "99+". */
 export const badgeText = (n: number) => (n <= 0 ? '' : n > 99 ? '99+' : String(Math.floor(n)));

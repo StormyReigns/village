@@ -3,7 +3,7 @@
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, Pencil, StickyNote, TriangleAlert, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, StickyNote, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route } from '@/data/pages';
 import { ShareButton } from '@/components/ShareButton';
 import { entrySharePath } from '@/components/shareVersions';
@@ -26,6 +26,8 @@ import { useViewSetting } from '@/components/useViewSetting';
 import { Overlay } from '@/components/Overlay';
 import { fieldPart } from '@/lib/changes';
 import { useFixSheet } from '@/components/fix/FixSheet';
+import { createPortal } from 'react-dom';
+import { FixButton } from './FixButton';
 import { GhostBody, GhostMark, useGhostView } from './Ghost';
 
 /** What a guide card needs from its Block (a Workshop sample has no entries or id). */
@@ -72,6 +74,8 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const top = useRef<HTMLDivElement>(null);
   // The row under the guide, where "Add a video" waits until a guide has one.
   const [after, setAfter] = useState<HTMLSpanElement | null>(null);
+  // Its chat and pencil, beside Share: drawn by the guide's own card, which they open and edit.
+  const [tools, setTools] = useState<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     if (!entry) return;
@@ -96,7 +100,8 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
           <button data-capture-hide type="button" onClick={close} className="-ml-1 inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-bold text-muted hover:bg-card-2 hover:text-ink">
             <ArrowLeft size={16} aria-hidden="true" /> All guides
           </button>
-          <span data-capture-hide className="ml-auto text-xs font-bold text-muted">{along.length > 1 && `${at + 1} of ${along.length}`}</span>
+          <span data-capture-hide className="ml-auto text-xs font-bold text-muted"><span className="hidden sm:inline">{along.length > 1 && `${at + 1} of ${along.length}`}</span></span>
+          <span ref={setTools} className="flex min-w-8 shrink-0 items-center gap-1" />
           {/* This guide's own link, always in view: it's what gets pasted in Discord or attached elsewhere. */}
           <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, entry)} title={entry.name} what="guide" tint={ctx.tint} />
           <button data-capture-hide type="button" onClick={() => prev && go(prev)} disabled={!prev} aria-label={prev ? `Previous: ${prev.name}` : 'Previous'}
@@ -104,14 +109,10 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
           <button data-capture-hide type="button" onClick={() => next && go(next)} disabled={!next} aria-label={next ? `Next: ${next.name}` : 'Next'}
             className="grid size-10 place-items-center rounded-full hover:bg-card-2 disabled:opacity-30"><ChevronRight size={20} aria-hidden="true" /></button>
         </div>
-        <GuideReader key={entry.id} block={block} entry={entry} ctx={ctx} videoAddTo={after} hidden={Boolean(hidden)}>
+        <GuideReader key={entry.id} block={block} entry={entry} ctx={ctx} videoAddTo={after} tools={tools} hidden={Boolean(hidden)}>
         {/* Who built this guide, each with their title (docs/rewards.md). */}
         <EntryBuiltBy gameId={ctx.gameId} cardId={entry.ref?.card} className="mt-2 px-1" />
         <div data-capture-hide className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <Link href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${entry.id}`}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
-            <Pencil size={14} aria-hidden="true" /> Fix this guide
-          </Link>
           <span ref={setAfter} className="contents" />
           {next && (
             <button type="button" onClick={() => go(next)} className="ml-auto inline-flex min-w-0 items-center gap-1 rounded-full px-3 py-1.5 font-bold hover:bg-card-2">
@@ -219,15 +220,17 @@ function GuideRow({ entry, block, color, onOpen }: { entry: Entry; block: Block;
  * and the tip. Also the Workshop's preview, so it must look exactly like the app.
  */
 /** The open guide's card, with its waiting updates (Ghost.tsx): the cue above it, the bar over its top edge. */
-function GuideReader({ block, entry, ctx, videoAddTo, hidden, children }: {
+function GuideReader({ block, entry, ctx, videoAddTo, tools, hidden, children }: {
   block: Block; entry: Entry; ctx: BlockContext; videoAddTo: Element | null;
   /** A spoiler guide, covered until the player asks. */
   hidden: boolean;
-  /** The row under the guide (who built it, "Fix this guide", Next): its fix link opens edit mode here. */
+  /** The place for its chat and pencil, on the line above the guide. */
+  tools: Element | null;
+  /** The row under the guide (who built it, Next). */
   children: React.ReactNode;
 }) {
   const box = useRef<HTMLElement>(null);
-  // "Fix this guide" turns the guide itself into the editor (Build 17), over the app, never off to the Workshop.
+  // Its pencil turns the guide itself into the editor (Build 17), over the app, never off to the Workshop.
   const focus = useRef<(id: string) => void>(() => {});
   const fix = useFixSheet({ gameId: ctx.gameId, blockId: block.id, entryId: entry.id, routes: ctx.routes, card: { path: `${block.title} › ${entry.name}` }, onPosted: (id) => focus.current(id) });
   const ghost = useGhostView({ gameId: ctx.gameId, block, entry, routes: ctx.routes, host: box, onEdit: (g) => fix.openReplace(g.draft.id, g.draft.content) });
@@ -243,6 +246,7 @@ function GuideReader({ block, entry, ctx, videoAddTo, hidden, children }: {
   if (fix.editing) return <div className="mt-2">{fix.editor}</div>;
   return (
     <div onClickCapture={fix.onClickCapture}>
+      {tools && createPortal(<>{!hidden && ghost.talk}<FixButton href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${entry.id}`} editable={ghostOpen} /></>, tools)}
       {hidden ? (
         <article className="mt-2 rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5">
           <div className="grid justify-items-center gap-2 py-6 text-center">
@@ -262,7 +266,6 @@ function GuideReader({ block, entry, ctx, videoAddTo, hidden, children }: {
         </>
       )}
       {fix.note && <div className="mt-2">{fix.note}</div>}
-      {!hidden && ghost.talk}
       {children}
     </div>
   );

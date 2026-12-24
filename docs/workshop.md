@@ -178,7 +178,7 @@ Matt: building should feel easy for a player mid-game on a phone. The rules are 
 - **Two buttons** (Matt, 2026-12-20): every change to the app either adds something new to a Block or fixes an
   entry that's there, and each has one look in every skin. Add is a "+" in the split outline (`btn-add`, the brand's
   "not built yet") at the right end of the Block's header, also on "Add the first one" and the map's "Add it". Fix is
-  the yellow pencil (`FixButton`, `btn-primary`) in the same spot on an entry's card and a character's profile, no
+  the yellow pencil (`FixButton`, `btn-primary`; no word on it from Build 36, "Fix" is its label and tip) in the same spot on an entry's card and a character's profile, no
   longer at the bottom of the card, so it never needs a scroll. A field's pencil turns that yellow when pointed at, and
   a missing part's "Add it" is yellow too: it changes the entry, so it's a fix. Videos, questions, your own tier list
   and Builder tools are not suggestions to a list and keep their own looks.

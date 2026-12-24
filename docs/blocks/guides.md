@@ -79,7 +79,7 @@ What this means for the design:
   builders' order. The starter order: "In short" in a box tinted the Page color, "Watch out"
   in a red box, the numbered steps down a line in the Page color, and the tip as the sticky
   note. "See it done" (videos) sits under "In short" only once the guide has a video. Under
-  the guide: "Fix this guide" (opens the Workshop form), "Add a video" while it has none, and
+  the guide: "Add a video" while it has none, and
   "Next: <name>".
 - **Steps**: a spoiler step shows as the chat's "Spoiler · tap to show" until tapped, its
   picture included. A picture sits under its step; tapping it shows it over the whole screen.

@@ -130,6 +130,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
         <div className="flex items-center gap-1 px-4 pt-3">
           <p className="min-w-0 truncate text-xs font-bold uppercase tracking-wide text-muted">{block.title}{at >= 0 && <span data-capture-hide>{` · ${at + 1} of ${list.length}`}</span>}</p>
           <span className="ml-auto" />
+          {!fix.editing && ghost.talk}
           {/* In ghost view it carries the "you can edit this" outline (Build 17). */}
           {!fix.editing && <FixButton href={`/g/${gameId}/workshop?fix=${block.id}.${entry.id}`} className="mr-1" editable={ghost.open} />}
           <ShareButton path={sharePath} title={entry.name} what="entry" className="mr-1" />
@@ -194,7 +195,6 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
             </button>
           )}
 
-          {!fix.editing && ghost.talk}
           {entry.source && <p className="mt-6 text-xs text-muted">Source: {entry.source}</p>}
           <EntryBuiltBy gameId={gameId} cardId={entry.ref?.card} className={entry.source ? 'mt-1' : 'mt-6'} />
         </div>

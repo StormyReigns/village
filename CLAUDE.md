@@ -105,7 +105,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   yellow and violet split, was the old banner logo's look and is unused for now.)
 - **Add and Fix** (Matt, 2026-12-20): the two ways to change the app look the same in every skin. Adding something
   new to a Block is a "+" in the split outline (`btn-add` in globals.css), at the right end of the Block's header.
-  Fixing an entry is the yellow pencil (`FixButton`, `src/components/app/FixButton.tsx`) in the same spot on the
+  Fixing an entry is the yellow pencil, no word on it (`FixButton`, `src/components/app/FixButton.tsx`) in the same spot on the
   entry's card. Anything that changes an entry (a field's pencil, a missing part's "Add it") follows Fix; anything
   that adds to a Block follows Add. Spec: `docs/workshop.md`, "Two buttons".
 - **Colors**: ink #15171c and signal yellow #FFC53D frame every screen (ink top bar,

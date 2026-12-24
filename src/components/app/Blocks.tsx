@@ -45,6 +45,7 @@ import { ViewSelect } from '@/components/ViewSelect';
 import { useFixSheet } from '@/components/fix/FixSheet';
 import { FixButton } from './FixButton';
 import { GhostBody, GhostMark, useGhostView } from './Ghost';
+import { Talk } from './Talk';
 import { BuiltByLine, useGameCredits } from '@/components/BuilderName';
 
 export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContext }) {
@@ -57,7 +58,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   }), [page, revealed]);
   // An intro that asks you to pick a Flame Lord is done once you have.
   const intro = block.intro && !(block.byRoute && ctx.route !== 'all' && /^pick your/i.test(block.intro)) ? block.intro : null;
-  // A guide open in its Guides Block has its own share and "Fix this guide": the Block's tools
+  // A guide open in its Guides Block has its own chat, pencil and share: the Block's tools
   // step aside so there's one share button and the guide starts higher.
   const { open } = useOpenEntry();
   const reading = block.type === 'guide' && Boolean(open?.startsWith(`${block.id}.`));
@@ -80,12 +81,14 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   // Who built this Block: everyone whose change to it reached the app, the latest first (docs/rewards.md).
   const builtBy = useGameCredits(ctx.gameId)?.blocks[block.id] ?? [];
   // "+" opens a sheet over the app to add something, and comes back here when sent (src/components/fix/FixSheet.tsx).
+  // Its name is what's held for its menu.
+  const head = useRef<HTMLDivElement>(null);
   const adding = useFixSheet({ gameId: ctx.gameId, blockId: block.id, routes: ctx.routes });
   return (
     <section id={block.id} data-capture onClickCapture={adding.onClickCapture} aria-labelledby={`${block.id}-title`} className="app-block min-w-0 scroll-mt-20 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
       {/* One slim row: the Block's name and its tools. Its intro is read out but not shown, to keep
           the entries near the top. While searching, the box takes the name's place. */}
-      <div className="flex items-center gap-2">
+      <div ref={head} data-block-head className="flex items-center gap-2">
         <BlockIcon name={block.icon} size={18} className={`shrink-0 ${t.text}`} />
         <div className={boxOpen ? 'sr-only' : 'min-w-0 flex-1'}>
           <h2 id={`${block.id}-title`} className="truncate font-display text-lg leading-tight">{block.title}</h2>
@@ -112,11 +115,13 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
         )}
         {/* Download as a spreadsheet (docs/blocks/spreadsheets.md). */}
         {sheet && !reading && <SheetButton block={block} ctx={ctx} />}
+        {/* Its chat, once someone has said something, and the menu a new one starts from. */}
+        {!reading && !boxOpen && <Talk gameId={ctx.gameId} block={block} routes={ctx.routes} host={head} />}
         {!reading && <ShareButton path={withVersion(sharePath(ctx.gameId, ctx.page, block), version)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint}
           feedback={feedbackHref(ctx.gameId, ctx.page.id, block.id)} />}
         {add && !reading && (
           <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it`} className="shrink-0">
-            <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
+            <Link data-tool="add" href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
               className="btn-add inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold">
               <Plus size={15} strokeWidth={2.5} aria-hidden="true" /><span className="hidden sm:inline">Add</span>
             </Link>
@@ -415,6 +420,7 @@ function TimelineRow({ e, block, ctx, extra, name }: { e: Entry; block: Block; c
                 </h3>
               </div>
               <div className="flex shrink-0 items-center gap-1">
+                {ghost.talk}
                 <FixButton href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${e.id}`} editable={ghostOpen} />
                 <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="entry" tint={ctx.tint} quiet />
               </div>

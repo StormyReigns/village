@@ -267,7 +267,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
     drag.current = { x: p.clientX, y: p.clientY, dx: 0 };
   };
   const move = (p: React.PointerEvent) => {
-    if (ghostOpen) return;
+    if (ghostOpen || card.current?.dataset.menu !== undefined) return;
     const d = drag.current;
     if (!d) return;
     const mx = p.clientX - d.x, my = p.clientY - d.y;
@@ -304,6 +304,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
       {!fix.editing && ghost.bar}
       <div className="flex items-center gap-1">
         <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted"><span data-capture-hide>{n} of {of}</span></p>
+        {!fix.editing && ghost.talk}
         {!fix.editing && <FixButton href={`/g/${ctx.gameId}/workshop?fix=${block.id}.${e.id}`} className="mr-1" editable={ghostOpen} />}
         {/* Always shown: "quiet" hides it on computers until you point at a card, which suits lists, not one profile. */}
         <ShareButton path={entrySharePath(ctx.gameId, ctx.page, block, e)} title={e.name} what="character" tint={ctx.tint} />
@@ -328,7 +329,6 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
         )}
         {fix.note && <div className="mt-4">{fix.note}</div>}
         {fix.sheet}
-        {!fix.editing && ghost.talk}
         {e.source && <p className="mt-4 text-xs text-muted">Source: {e.source}</p>}
         {/* Who built this character, each with their title (docs/rewards.md). */}
         <EntryBuiltBy gameId={ctx.gameId} cardId={e.ref?.card} className={e.source ? 'mt-1' : 'mt-4'} />

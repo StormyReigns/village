@@ -1,11 +1,7 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, MessageCircle, Pencil, X } from 'lucide-react';
-import { entryThread } from '@/lib/threads';
-import { gamePlace } from '@/lib/chat-data';
-import { forumHref } from '@/lib/forum';
-import { FixSeed } from '@/components/fix/seed';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Check, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { Block, Entry, Route } from '@/data/pages';
 import type { Change, RouteName } from '@/lib/changes';
@@ -16,6 +12,7 @@ import { useVillager } from '@/components/useVillager';
 import { SignInSheet } from '@/components/SignInPrompt';
 import { recheck, reloadWaiting, useCheck, useGhosts } from './waiting';
 import { setShown, useShows } from './shows';
+import { Talk } from './Talk';
 
 // A waiting update drawn over the live entry, on its own card (Build 14, docs/blocks/ghosts.md). The card's parts
 // wrap themselves in GhostMark (the frame: violet dashed edge and hatch, a "New" or "Removed" tag) and GhostBody
@@ -330,18 +327,14 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
         <p role="status" data-posted className="rounded-2xl bg-leaf-soft px-3 py-2 text-sm font-bold text-leaf">Your update is up and shows in your app. Others can check it now.</p>
       )}
       <GhostActions gameId={gameId} ghost={ghost} onGone={close} onEdit={onEdit} />
-      <GhostTalk gameId={gameId} block={block} entry={entry} routes={routes} ghost={ghost} ghosts={ghosts} startOpen={talkNow}
-        onPick={(id) => { const n = ghosts.findIndex((g) => g.draft.id === id); if (n >= 0) setAt(n); else router.push(`/g/${gameId}/workshop?draft=${id}`); }} />
     </div>
   ) : null;
 
-  const pickDraft = (id: string) => { const n = ghosts.findIndex((g) => g.draft.id === id); if (n >= 0) show(n); else router.push(`/g/${gameId}/workshop?draft=${id}`); };
-  /** The entry's chat, on its own card: there whether or not an update is waiting (docs/forums.md, "One home per chat").
-   *  In ghost view the update's line above the card has it. */
-  const talk = !open && entry.ref ? (
-    <div data-capture-hide className="mt-4">
-      <GhostTalk key={entry.id} gameId={gameId} block={block} entry={entry} routes={routes} ghosts={ghosts} startOpen={false} onPick={pickDraft} />
-    </div>
+  const pickDraft = (id: string) => { const n = ghosts.findIndex((g) => g.draft.id === id); if (n >= 0) { if (open) setAt(n); else show(n); } else router.push(`/g/${gameId}/workshop?draft=${id}`); };
+  /** The entry's chat and the card's press-and-hold menu, for the card's corner beside the pencil: the same one whether or
+   *  not an update is open (docs/forums.md, "Ways in"). */
+  const talk = entry.ref ? (
+    <Talk key={entry.id} gameId={gameId} block={block} entry={entry} routes={routes} host={host} ghost={ghost} ghosts={ghosts} startOpen={talkNow} onPick={pickDraft} />
   ) : null;
 
   /** The card, wrapped for ghost view: marks placed by key, or the whole card marked for a removal. */
@@ -445,116 +438,5 @@ function GhostActions({ gameId, ghost, onGone, onEdit }: { gameId: string; ghost
       {note && <p role="alert" className="text-sm text-berry">{note}</p>}
       {signIn && <SignInSheet next={back()} forWhat="say you saw this in your game" onClose={() => setSignIn(false)} />}
     </div>
-  );
-}
-
-/** How many messages the entry's thread has (players' words, not notes), as the Workshop counts them. */
-async function talkCount(gameId: string, key: string, draftIds: string): Promise<number> {
-  const db = browserClient();
-  if (!db) return 0;
-  const { count } = await db.from('chat_messages').select('id', { count: 'exact', head: true })
-    .eq('game_id', gameId).eq('kind', 'chat').is('removed_at', null)
-    .or([`thread_key.eq.${key}`, ...(draftIds ? [`linked_draft_id.in.(${draftIds})`] : [])].join(','));
-  return count ?? 0;
-}
-
-// The talk's sheet is loaded the first time a ghost opens, so a tap on "Discussion" opens it without waiting.
-type Sheet = typeof import('./DiscussionSheet').default;
-let TalkSheet: Sheet | null = null;
-let talkLoading: Promise<Sheet> | null = null;
-const loadTalk = () => (talkLoading ??= import('./DiscussionSheet').then((m) => (TalkSheet = m.default)).catch((err) => { talkLoading = null; throw err; }));
-
-/**
- * "Discussion (4)", or "Discuss" when nobody has said anything yet (Build 16; on every entry's card from Build 27): the
- * entry's one chat, opened as a sheet over the app. Opening it is a step in the browser's history, so the phone's Back closes it and leaves the
- * ghost where it was; Back to that step from another chat opens it again (Build 28).
- */
-function GhostTalk({ gameId, block, entry, routes, ghost, ghosts, startOpen, onPick }: {
-  gameId: string; block: Block; entry: Entry; routes: RouteName[]; ghosts: Ghost[]; startOpen: boolean;
-  /** The update it's opened from; none on the entry's own card, whose chat is the same one. */
-  ghost?: Ghost; onPick: (draftId: string) => void;
-}) {
-  const page = useContext(FixSeed);
-  const key = entryThread(block.id, entry);
-  const draftIds = ghosts.map((g) => g.draft.id).join(',');
-  const [count, setCount] = useState<number | null>(null);
-  const [open, setOpen] = useState(false);
-  const [, loaded] = useReducer((n: number) => n + 1, 0);
-  // Counted again each time the sheet closes (something may have been said).
-  const [asked, recount] = useReducer((n: number) => n + 1, 0);
-  const pushed = useRef(false);
-  useEffect(() => {
-    let live = true;
-    talkCount(gameId, key, draftIds).then((n) => { if (live) setCount(n); }, () => {});
-    return () => { live = false; };
-  }, [gameId, key, draftIds, asked]);
-  // On an ordinary card it waits until the card has settled: most players are only reading.
-  const soon = ghost ? 0 : 1500;
-  useEffect(() => {
-    const t = setTimeout(() => { loadTalk().then(() => loaded(), () => {}); }, soon);
-    return () => clearTimeout(t);
-  }, [soon]);
-
-  const show = useCallback(() => {
-    setOpen(true);
-    if (!pushed.current) {
-      window.history.pushState({ villageTalk: key }, '', window.location.href);
-      pushed.current = true;
-    }
-    if (!TalkSheet) loadTalk().then(() => loaded(), () => {});
-  }, [key]);
-  // Back (or forward) to the step this chat was opened in, from a chat it led to: open again.
-  useEffect(() => {
-    const reopen = () => {
-      if (pushed.current || (window.history.state as { villageTalk?: string } | null)?.villageTalk !== key) return;
-      pushed.current = true;
-      show();
-    };
-    reopen();
-    window.addEventListener('popstate', reopen);
-    return () => window.removeEventListener('popstate', reopen);
-  }, [key, show]);
-  const shut = useCallback(() => {
-    setOpen(false);
-    if (pushed.current) { pushed.current = false; window.history.back(); }
-    recount();
-  }, []);
-  useEffect(() => {
-    if (!open) return;
-    const onPop = () => {
-      if ((window.history.state as { villageTalk?: string } | null)?.villageTalk) return;
-      if (pushed.current) { pushed.current = false; setOpen(false); recount(); }
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, [open]);
-  const started = useRef(false);
-  useEffect(() => {
-    if (!startOpen || started.current) return;
-    started.current = true;
-    show();
-  }, [startOpen, show]);
-
-  // Signing in from the sheet comes back to this update with its talk open; from the entry's card, to the chat's home.
-  const next = () => {
-    if (!ghost) return forumHref(gamePlace(gameId), { chat: key });
-    const u = new URL(window.location.href);
-    u.searchParams.set('ghost', ghost.draft.id);
-    u.searchParams.set('talk', '1');
-    return u.pathname + u.search;
-  };
-  const Sheet = TalkSheet;
-  return (
-    <>
-      <button type="button" onClick={show} data-ghost-talk
-        className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
-        <MessageCircle size={15} aria-hidden="true" /> {count ? `Discussion (${count})` : 'Discuss'}
-      </button>
-      {open && Sheet && (
-        <Sheet gameId={gameId} page={page && page.blocks.some((b) => b.id === block.id) ? page : null} block={block} entry={entry}
-          draftIds={draftIds ? draftIds.split(',') : []} routes={routes} signInNext={next()}
-          onDraft={(id) => { shut(); onPick(id); }} onLeave={() => { pushed.current = false; setOpen(false); }} onClose={shut} />
-      )}
-    </>
   );
 }

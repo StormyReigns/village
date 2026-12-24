@@ -73,7 +73,7 @@ const inSite = (id: number, body: string, h: number, more: Partial<Row> = {}) =>
 
 const bubble = (page: Page) => page.locator('.chat-bubble:visible');
 const badge = (page: Page) => bubble(page).locator('[data-badge]');
-const panel = (page: Page) => page.getByRole('dialog', { name: 'Your chats' });
+const panel = (page: Page) => page.getByRole('dialog', { name: 'Chats' });
 /** Coming back to the tab reads the number again, as its live line would. */
 const look = (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
 /** Opens the panel; a tap before the page has started up is lost. */
@@ -126,7 +126,7 @@ test('the number counts a tag, a reply and a followed post, never other talk; re
   const errors = watch(page), w = await reach(page);
   w.marks.push(mark('post:800005', { follow: 'self' }), mark('post:800001', { scope: 'game', game_id: GAME, last_read_id: 800002 }), mark('post:800006', { scope: 'talk', last_read_id: 800006 }));
   await page.goto('/builders');
-  await expect(bubble(page)).toHaveAccessibleName('Your chats');
+  await expect(bubble(page)).toHaveAccessibleName('Chats');
   // Talk in a forum, and in a chat only posted in: not for you.
   says(w, post(800050, 'Anyone here?', 'Hello.', 0, 'help'));
   says(w, message(800051, 'Still looking.', 0, { thread_key: 'post:800001' }));
@@ -143,7 +143,7 @@ test('the number counts a tag, a reply and a followed post, never other talk; re
   says(w, message(800054, `Ask <@${ME}>.`, 0, { scope: 'talk', game_id: null, thread_key: 'post:800006' }), 'tag');
   await look(page);
   await expect(badge(page)).toHaveText('3');
-  await expect(bubble(page)).toHaveAccessibleName('Your chats, 3 new');
+  await expect(bubble(page)).toHaveAccessibleName('Chats, 3 new');
   await shoot(page, 'reach-badge');
   // The tag is news in the inbox too, and opening that doesn't read the chat.
   await page.route(`${supabaseUrl()}/rest/v1/profiles?*id=in*`, (r) => json(r, [author(KESTREL)]));
@@ -227,12 +227,12 @@ test('your chats: every place, newest first, with what is new; opens at the last
   expect(errors).toEqual([]);
 });
 
-test('nothing yet: one friendly line and the way to the forum', async ({ page }) => {
+test('nothing yet: a friendly line, and See all goes to the forum', async ({ page }) => {
   await reach(page);
   await page.goto('/builders');
   await open(page);
   await expect(panel(page)).toContainText('No chats yet.');
-  await panel(page).getByRole('link', { name: 'Visit the Village forum' }).click();
+  await panel(page).getByRole('link', { name: 'See all in the Village forum' }).click();
   await expect(page).toHaveURL(/\/forum$/);
   await expect(panel(page)).toHaveCount(0);
 });

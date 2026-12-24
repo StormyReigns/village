@@ -151,7 +151,7 @@ export function ShareButton({ path, title, what, className = '', quiet = false, 
   const copied = Boolean(toast) && !busy && !toast?.startsWith('!');
   const choice = 'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-card-2 focus-visible:bg-card-2';
   const trigger = (
-    <button type="button" onClick={toggle} aria-label={`Share ${title}`} aria-expanded={menu ? open : undefined} aria-haspopup={menu ? 'dialog' : undefined}
+    <button type="button" onClick={toggle} data-tool="share" aria-label={`Share ${title}`} aria-expanded={menu ? open : undefined} aria-haspopup={menu ? 'dialog' : undefined}
       className={(quiet ? 'grid size-7 place-items-center rounded-full transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 ' : 'grid size-8 place-items-center rounded-full ring-1 transition ') + (copied ? 'bg-leaf text-white ring-leaf opacity-100' : open ? 'text-ink ring-ink opacity-100' : quiet ? 'text-muted/70 hover:text-ink' : 'text-muted ring-line hover:text-ink hover:ring-ink')}>
       {copied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
     </button>

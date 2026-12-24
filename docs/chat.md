@@ -172,8 +172,8 @@ What reads as unclear or inconsistent today, from walking the moments above.
   message: the entry's piece (or the Block's symbol for a setup), its name, where it lives,
   how many messages and Drafts, the last two messages, and a reply box. A reply typed there
   lands in the thread. Tapping the card opens the thread.
-- **The thread panel**: the piece, name and where, how many people are talking, "Fix" (or
-  "Set up") to open its editor and "See it in the app". Messages and the thread's Drafts in
+- **The thread panel**: the piece, name and where, how many people are talking, the yellow pencil (its
+  tip says "Fix" or "Set up") to open its editor and "See it in the app". Messages and the thread's Drafts in
   one timeline; each Draft says who posted it and its status, with "Vote" or "See Draft" to
   open it. Opening a thread loads its whole history, past the newest 300 messages.
 - **Where it sits**: on the widest screens (2xl) the thread opens beside the stream; on other

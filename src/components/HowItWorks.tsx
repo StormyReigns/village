@@ -13,7 +13,7 @@ import { Overlay } from '@/components/Overlay';
 const STEPS = [
   {
     icon: PencilLine, tint: 'leaf', title: 'Write it',
-    body: 'Tap the yellow "Fix" on anything in the app, "+ Add" on a list, or "New" in the Workshop. You see how it will look as you type, and your writing is kept until you send it, even if you sign in partway.',
+    body: 'Tap the yellow pencil on anything in the app, "+ Add" on a list, or "New" in the Workshop. You see how it will look as you type, and your writing is kept until you send it, even if you sign in partway.',
   },
   {
     icon: Users, tint: 'sky', title: 'Villagers check it',
@@ -47,7 +47,7 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-sm text-muted">Want to talk it through? Tap &ldquo;Discuss&rdquo; on any Draft, or say hello in the Workshop chat.</p>
+      <p className="mt-4 text-sm text-muted">Want to talk it through? Tap &ldquo;Chat&rdquo; on any Draft, or say hello in the Workshop chat.</p>
     </div>
   );
 }

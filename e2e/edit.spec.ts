@@ -71,7 +71,7 @@ const editor = (page: Page) => page.locator('[data-card-editor]');
 /** Fix on Eshmel's card, once the page shows Eshmel (it opens on the first character until it reads the address). */
 async function fixEshmel(page: Page) {
   await expect(card(page).getByRole('heading', { level: 2, name: /^Eshmel/ })).toBeVisible();
-  await card(page).getByRole('link', { name: 'Suggest a fix' }).click();
+  await card(page).getByRole('link', { name: 'Fix', exact: true }).click();
   await expect(editor(page)).toBeVisible();
 }
 
@@ -117,7 +117,7 @@ test('Fix turns the card into the editor: a stat and a recruit row, posted as on
   await expect(card(page).locator('[data-posted]')).toHaveText('Your update is up and shows in your app. Others can check it now.');
   await expect(card(page).getByRole('checkbox', { name: 'Show in my app' })).toBeChecked();
   // Ghost view: its ways in carry the outline; the ghost keeps its own violet look.
-  await expect(card(page).getByRole('link', { name: 'Suggest a fix' })).toHaveClass(/editable/);
+  await expect(card(page).getByRole('link', { name: 'Fix', exact: true })).toHaveClass(/editable/);
   await expect(card(page).locator('[data-ghost]').first()).toHaveClass(/ghost-part/);
   await card(page).locator('[data-posted]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shoot(page, 'card-posted');
@@ -205,7 +205,7 @@ test('a guide is fixed in place, over the app', async ({ page }) => {
   await fakeSignIn(page, 30);
   await stand(page, db);
   await page.goto(`/g/${GAME}/guides?e=how-to.recruit-a-unit`);
-  await page.getByRole('link', { name: 'Fix this guide' }).click();
+  await page.getByRole('link', { name: 'Fix', exact: true }).click();
   await expect(editor(page)).toContainText('Fixing Recruitment');
   await expect(page).toHaveURL(/\/guides/);
   expect(errors).toEqual([]);
@@ -219,7 +219,7 @@ test('a Timeline row has its own Fix', async ({ page }) => {
   await page.goto(`/g/${GAME}/story`);
   const row = page.locator('#story li').first();
   const name = (await row.locator('h3').first().textContent())!.trim();
-  await row.getByRole('link', { name: 'Suggest a fix' }).click();
+  await row.getByRole('link', { name: 'Fix', exact: true }).click();
   await expect(editor(page)).toContainText('Fixing');
   await expect(editor(page)).toContainText(name.split(' ')[0]);
   await expect(page).toHaveURL(/\/story/);

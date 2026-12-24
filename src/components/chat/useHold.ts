@@ -27,9 +27,9 @@ function gliding(el: HTMLElement) {
 /** Things in a message with a hold, or a text box, of their own: a reaction says who reacted, a live window is its own chat. */
 const OWN = 'input, textarea, select, form, [data-reactions] button, [data-chat-window]';
 
-/** Calls `onHold` when a finger rests on `row`. `touched()` says whether a finger was just on it, for the menu event a
+/** Calls `onHold` when a finger rests on `row`, but not on what has a hold of its `own` (entries and Blocks: app/Talk.tsx). `touched()` says whether a finger was just on it, for the menu event a
  *  phone sends on its own long-press. */
-export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void) {
+export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void, own = OWN) {
   const act = useRef(onHold);
   useEffect(() => { act.current = onHold; });
   const last = useRef(-Infinity);
@@ -61,7 +61,7 @@ export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void) 
       // A second finger is a pinch.
       if (g) { g.cancel(); rest(); return; }
       held = false;
-      if ((e.target as Element).closest(OWN)) return;
+      if ((e.target as Element).closest(own)) return;
       const t = e.changedTouches[0], t0 = performance.now();
       last.current = t0;
       g = new HomeGesture(t.clientX, t.clientY, t0, gliding(el));
@@ -110,6 +110,6 @@ export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void) 
       el.removeEventListener('touchend', end);
       el.removeEventListener('touchcancel', cancel);
     };
-  }, [row]);
+  }, [row, own]);
   return { touched: () => performance.now() - last.current < 1000 };
 }

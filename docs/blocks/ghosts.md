@@ -52,10 +52,10 @@ Taps: 1 to see the first update (the cue), 1 more per update.
 
 ## The talk over the app (Build 16, 2026-12-20)
 
-- Under a ghost, and from Build 27 on the entry's own card too (docs/forums.md, "One home per chat"), "Discussion (4)"
-  (players' messages in the entry's thread), or "Discuss" when there are none. It
-  opens the entry's Workshop thread as a sheet over the app (`DiscussionSheet.tsx`, loaded the first time a ghost
-  opens; in the one chat look, whatever the app's skin): its messages, reactions, polls and the same box, plus three quick replies above it ("Matches mine",
+- The small green bubble beside the pencil, the same one with or without a ghost open (Build 36, docs/forums.md, "Ways in";
+  it was "Discussion (4)" under the ghost), or "Start a chat" in the card's press-and-hold menu when nobody has spoken. It
+  opens the entry's Workshop thread as a sheet over the app (`DiscussionSheet.tsx`, loaded once a chat
+  here can be opened; in the one chat look, whatever the app's skin): its messages, reactions, polls and the same box, plus three quick replies above it ("Matches mine",
   "Different in mine", "Where is this from?"), sent as ordinary messages. A Draft in its timeline ("Vote", "See
   Draft") steps the ghost to it, or opens the Workshop for one that isn't waiting.
 - It loads that one thread only: `useWorkshop(game, me, null, scope)` reads the thread's messages, its Drafts, and the

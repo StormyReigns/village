@@ -2,7 +2,7 @@
 // The forums' rules (docs/forums.md): titles, addresses, the path, Rising, and which Workshop chats show under All.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crumbs, emptyLine, forumHref, joinPost, pictureFolder, rising, risingScore, showsInAll, splitPost, TITLE_MAX, workshopChats, workshopInAll } from './forum.ts';
+import { busyNow, crumbs, emptyLine, forumHref, joinPost, pictureFolder, rising, risingScore, showsInAll, splitPost, TITLE_MAX, workshopChats, workshopInAll } from './forum.ts';
 import { gamePlace, SITE, TALK } from './chat-data.ts';
 
 test('pictures outside a game go in a folder no game can be named', () => {
@@ -66,4 +66,15 @@ test('the setting: right away, or once someone replies', () => {
 
 test('every topic has a friendly line, a new one too', () => {
   for (const t of ['all', 'help', 'speedruns']) assert.ok(emptyLine('game', t).length > 10);
+});
+
+test('busy now: your games, or every listed one when you have none or yours are quiet', () => {
+  const now = Date.UTC(2026, 11, 24), at = (h: number) => new Date(now - h * 3600000).toISOString();
+  const p = (id: string, game: string, replies: number, h = 1) => ({ id, place: gamePlace(game), replies, reactions: 0, lastAt: at(h) });
+  const posts = [p('a', 'oot', 1), p('b', 'fw', 9), p('c', 'fw', 3), p('d', 'hidden', 50), p('e', 'quiet', 5, 24 * 20)];
+  const ids = (yours: string[], max = 5) => busyNow(posts, yours, ['oot', 'fw', 'quiet'], max, now).map((x) => x.id);
+  assert.deepEqual(ids(['oot']), ['a']);
+  assert.deepEqual(ids([]), ['b', 'c', 'a']);
+  assert.deepEqual(ids(['quiet']), ['b', 'c', 'a']);
+  assert.deepEqual(ids([], 2), ['b', 'c']);
 });

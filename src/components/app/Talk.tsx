@@ -1,0 +1,210 @@
+'use client';
+
+import { useCallback, useContext, useEffect, useReducer, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useRouter } from 'next/navigation';
+import { MessageCircle, Pencil, Plus, Share2 } from 'lucide-react';
+import type { Block, Entry } from '@/data/pages';
+import type { RouteName } from '@/lib/changes';
+import type { Ghost } from '@/lib/ghost';
+import { badgeText, TALK_HINT } from '@/lib/chat-bubble';
+import { gamePlace } from '@/lib/chat-data';
+import { forumHref } from '@/lib/forum';
+import { HOME_MOTION } from '@/lib/home-motion';
+import { blockThread, entryThread } from '@/lib/threads';
+import { CONTROL } from '@/lib/tip';
+import { MenuItem, Popover } from '@/app/g/[game]/workshop/chat/Popover';
+import { BubbleArt } from '@/components/chat/BubbleArt';
+import { useHold } from '@/components/chat/useHold';
+import { FixSeed } from '@/components/fix/seed';
+import { Tip } from '@/components/Tip';
+import { useHint } from '@/components/useHint';
+import { useTalkCount } from './talk-counts';
+
+// The sheet's code is fetched once a chat here could be opened, so a tap on the bubble opens it without waiting.
+type Sheet = typeof import('./DiscussionSheet').default;
+let TalkSheet: Sheet | null = null;
+let talkLoading: Promise<Sheet> | null = null;
+const loadTalk = () => (talkLoading ??= import('./DiscussionSheet').then((m) => (TalkSheet = m.default)).catch((err) => { talkLoading = null; throw err; }));
+
+const NO_GHOSTS: Ghost[] = [];
+/** Things on a card with a tap or a long-press of their own: holding them isn't holding the card. */
+const OWN = `${CONTROL}, form, [contenteditable="true"], iframe, video, canvas`;
+/** The one icon on the page that may bounce: the first in view. */
+let bouncer: symbol | null = null;
+
+/**
+ * An entry's or a Block's way into its one chat (Build 36, docs/forums.md, "Ways in"): a small bubble with its number of
+ * messages, only when there are any, in the corner beside the pencil or Share; and the press-and-hold menu (a right-click on
+ * a computer) of `host`, where a new chat starts. It opens as a sheet over the app, a step in the browser's history, so the
+ * phone's Back closes it and leaves what was under it; Back to that step from another chat opens it again (Build 28).
+ */
+export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GHOSTS, startOpen = false, onPick }: {
+  gameId: string; block: Block; routes: RouteName[];
+  /** None: the Block's own chat. */
+  entry?: Entry;
+  /** What's held for the menu: the entry's card, or the Block's name. */
+  host: RefObject<HTMLElement | null>;
+  /** The update showing on the card, if one is: signing in comes back to it. */
+  ghost?: Ghost | null; ghosts?: Ghost[]; startOpen?: boolean;
+  /** An update in the talk was tapped. */
+  onPick?: (draftId: string) => void;
+}) {
+  const router = useRouter();
+  const seed = useContext(FixSeed), page = seed?.blocks.some((b) => b.id === block.id) ? seed : null;
+  const key = entry ? entryThread(block.id, entry) : blockThread(block.id);
+  const draftIds = ghosts.map((g) => g.draft.id).join(',');
+  // A Block only being tried out in the Workshop has no chat.
+  const real = Boolean(entry || page);
+  const [count, recount] = useTalkCount(gameId, real ? key : null, draftIds);
+  const [open, setOpen] = useState(false);
+  const [, loaded] = useReducer((n: number) => n + 1, 0);
+  const pushed = useRef(false);
+  const some = Boolean(count);
+  useEffect(() => {
+    if (!some) return;
+    // It waits until the page has settled: most players are only reading.
+    const t = setTimeout(() => { loadTalk().then(() => loaded(), () => {}); }, 1500);
+    return () => clearTimeout(t);
+  }, [some]);
+
+  const show = useCallback(() => {
+    setOpen(true);
+    if (!pushed.current) {
+      window.history.pushState({ villageTalk: key }, '', window.location.href);
+      pushed.current = true;
+    }
+    if (!TalkSheet) loadTalk().then(() => loaded(), () => {});
+  }, [key]);
+  // Back (or forward) to the step this chat was opened in, from a chat it led to: open again.
+  useEffect(() => {
+    const reopen = () => {
+      if (pushed.current || (window.history.state as { villageTalk?: string } | null)?.villageTalk !== key) return;
+      pushed.current = true;
+      show();
+    };
+    reopen();
+    window.addEventListener('popstate', reopen);
+    return () => window.removeEventListener('popstate', reopen);
+  }, [key, show]);
+  // Counted again each time the sheet closes (something may have been said).
+  const shut = useCallback(() => {
+    setOpen(false);
+    if (pushed.current) { pushed.current = false; window.history.back(); }
+    recount();
+  }, [recount]);
+  useEffect(() => {
+    if (!open) return;
+    const onPop = () => {
+      if ((window.history.state as { villageTalk?: string } | null)?.villageTalk) return;
+      if (pushed.current) { pushed.current = false; setOpen(false); recount(); }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [open, recount]);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!startOpen || started.current) return;
+    started.current = true;
+    show();
+  }, [startOpen, show]);
+
+  // The menu, where the finger or the mouse is.
+  const [menu, setMenu] = useState<{ x: number; y: number; tools: string[] } | null>(null);
+  const spot = useRef<HTMLSpanElement>(null), finger = useRef({ x: 0, y: 0 });
+  const closeMenu = useCallback(() => setMenu(null), []);
+  /** The card's own buttons, so the menu does exactly what they do. */
+  const tool = (name: string) => (host.current?.closest('[data-capture]') ?? host.current)?.querySelector<HTMLElement>(`[data-tool="${name}"]`);
+  const openMenu = (at: { x: number; y: number }) => {
+    if (!real) return;
+    loadTalk().then(() => loaded(), () => {});
+    setMenu({ ...at, tools: [entry ? 'fix' : 'add', 'share'].filter((t) => tool(t)) });
+  };
+  const press = (name: string) => { setMenu(null); tool(name)?.click(); };
+  const { touched } = useHold(host, () => openMenu(finger.current), OWN);
+  const latest = useRef({ openMenu, touched });
+  useEffect(() => { latest.current = { openMenu, touched }; });
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const down = (e: TouchEvent) => { const t = e.changedTouches[0]; finger.current = { x: t.clientX, y: t.clientY }; };
+    const context = (e: MouseEvent) => {
+      if ((e.target as Element).closest(OWN)) return;
+      // A phone sends this for its own long-press: the hold has it already.
+      if (latest.current.touched()) { e.preventDefault(); return; }
+      // Words picked to be copied keep the browser's own menu.
+      if (window.getSelection()?.toString()) return;
+      e.preventDefault();
+      latest.current.openMenu({ x: e.clientX, y: e.clientY });
+    };
+    el.addEventListener('touchstart', down, { passive: true });
+    el.addEventListener('contextmenu', context);
+    return () => { el.removeEventListener('touchstart', down); el.removeEventListener('contextmenu', context); };
+  }, [host]);
+  // The card holds still under its menu (a profile slides with a finger).
+  const menuOpen = menu !== null;
+  useEffect(() => {
+    const el = host.current;
+    if (!menuOpen || !el) return;
+    el.setAttribute('data-menu', '');
+    return () => el.removeAttribute('data-menu');
+  }, [menuOpen, host]);
+
+  // The hint, on entries only: the first icon in view, one at a time.
+  const icon = useRef<HTMLButtonElement>(null), who = useRef(Symbol());
+  const [inView, setInView] = useState(false);
+  const hints = Boolean(entry) && some;
+  useEffect(() => {
+    const el = icon.current, id = who.current;
+    if (!hints || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const free = () => { if (bouncer === id) bouncer = null; };
+    const io = new IntersectionObserver((seen) => {
+      const now = seen.at(-1)!.isIntersecting;
+      if (now) bouncer ??= id; else free();
+      setInView(now && bouncer === id);
+    }, { threshold: 1 });
+    io.observe(el);
+    return () => { io.disconnect(); free(); };
+  }, [hints]);
+  const { showing, done } = useHint(TALK_HINT.name, hints && inView && !open && !menuOpen ? key : null, TALK_HINT);
+  const tap = () => { done(); show(); };
+
+  // Signing in from the sheet comes back to this update with its talk open; from the card or a Block, to the chat's home.
+  const next = () => {
+    if (!ghost) return forumHref(gamePlace(gameId), { chat: key });
+    const u = new URL(window.location.href);
+    u.searchParams.set('ghost', ghost.draft.id);
+    u.searchParams.set('talk', '1');
+    return u.pathname + u.search;
+  };
+  const Sheet = TalkSheet, name = entry ? 'Discussion' : `${block.title} discussion`;
+  return (
+    <>
+      <span ref={spot} hidden />
+      {some ? (
+        <Tip text={`${name}: ${count} ${count === 1 ? 'message' : 'messages'}`} className="shrink-0">
+          <button ref={icon} type="button" onClick={tap} data-capture-hide data-ghost-talk={entry ? '' : undefined} data-block-talk={entry ? undefined : ''}
+            aria-label={`${name} (${count})`} data-hint={showing ? '' : undefined} className="talk-icon"
+            style={{ '--hm-ease': HOME_MOTION.ease, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties}>
+            <span className="talk-icon-art"><BubbleArt width={22} /></span>{badgeText(count!)}
+          </button>
+        </Tip>
+      ) : count === 0 && (
+        // The way in without a finger or a mouse: it shows only while the keyboard is on it.
+        <button type="button" onClick={show} data-capture-hide className="sr-only focus-visible:not-sr-only focus-visible:shrink-0 focus-visible:rounded-full focus-visible:px-3 focus-visible:text-sm focus-visible:font-bold">Start a chat{entry ? '' : ` about ${block.title}`}</button>
+      )}
+      <Popover anchor={spot} at={menu ?? undefined} open={menuOpen} onClose={closeMenu} label={`${entry?.name ?? block.title} options`}>
+        <div data-hold-menu className="grid min-w-44 gap-0.5 text-sm">
+          <MenuItem onClick={() => { setMenu(null); tap(); }} icon={<MessageCircle size={15} aria-hidden="true" />}>{some ? `Discussion (${count})` : 'Start a chat'}</MenuItem>
+          {menu?.tools.includes('fix') && <MenuItem onClick={() => press('fix')} icon={<Pencil size={15} aria-hidden="true" />}>Fix</MenuItem>}
+          {menu?.tools.includes('add') && <MenuItem onClick={() => press('add')} icon={<Plus size={15} aria-hidden="true" />}>Add</MenuItem>}
+          {menu?.tools.includes('share') && <MenuItem onClick={() => press('share')} icon={<Share2 size={15} aria-hidden="true" />}>Share</MenuItem>}
+        </div>
+      </Popover>
+      {open && Sheet && (
+        <Sheet gameId={gameId} page={page} block={block} entry={entry} draftIds={draftIds ? draftIds.split(',') : []} routes={routes} signInNext={next()}
+          onDraft={(id) => { shut(); if (onPick) onPick(id); else router.push(`/g/${gameId}/workshop?draft=${id}`); }}
+          onLeave={() => { pushed.current = false; setOpen(false); }} onClose={shut} />
+      )}
+    </>
+  );
+}

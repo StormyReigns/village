@@ -57,7 +57,7 @@ const description = (page: import('@playwright/test').Page) => cardEditor(page).
 /** Opens Gladiator's card and its edit mode, with every field showing. */
 async function fixGladiator(page: import('@playwright/test').Page, id = 'gladiator') {
   await page.goto(`/g/fortunes-weave/classes?e=classes.${id}`);
-  const fix = page.getByRole('link', { name: 'Suggest a fix' });
+  const fix = page.getByRole('link', { name: 'Fix', exact: true });
   await fix.scrollIntoViewIfNeeded();
   await fix.click();
   await expect(cardEditor(page)).toBeVisible();
@@ -109,7 +109,7 @@ test('two unsent fixes on two entries both survive a reload, and the editor show
 
   // Gladiator's fix comes back on Gladiator, and its editor says Diviner has some too.
   await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
-  await page.getByRole('link', { name: 'Suggest a fix' }).click();
+  await page.getByRole('link', { name: 'Fix', exact: true }).click();
   await expect(cardEditor(page).locator('#entry-form')).toBeVisible();
   await expect.poll(typed).toContain('Hits hard up close.');
   const other = cardEditor(page).locator('[data-unsent-other]');
@@ -133,7 +133,7 @@ test('walkthroughs: a fix, something new, a new Block', async ({ page }) => {
   const errors = watch(page);
   // A fix: open the card (1), Suggest a fix (2), type in the field, Post (3).
   await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
-  const fix = page.getByRole('link', { name: 'Suggest a fix' });
+  const fix = page.getByRole('link', { name: 'Fix', exact: true });
   await fix.scrollIntoViewIfNeeded();
   await fix.click();
   await cardEditor(page).locator('#entry-form textarea, #entry-form input:not([type])').first().fill('On foot, and Riding once promoted');
@@ -163,14 +163,14 @@ test('walkthroughs: a fix, something new, a new Block', async ({ page }) => {
 test('Back closes the card editor, leaving the card open on the same page', async ({ page }) => {
   const errors = watch(page);
   await page.goto('/g/fortunes-weave/classes?e=classes.gladiator');
-  const fix = page.getByRole('link', { name: 'Suggest a fix' });
+  const fix = page.getByRole('link', { name: 'Fix', exact: true });
   await fix.scrollIntoViewIfNeeded();
   await fix.click();
   await expect(cardEditor(page)).toBeVisible();
   await page.goBack();
   await expect(cardEditor(page)).toHaveCount(0);
   expect(new URL(page.url()).search).toBe('?e=classes.gladiator');
-  await expect(page.getByRole('link', { name: 'Suggest a fix' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Fix', exact: true })).toBeVisible();
   expect(errors, 'console errors closing the card editor with Back').toEqual([]);
 });
 
