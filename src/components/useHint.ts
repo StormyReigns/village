@@ -6,6 +6,9 @@ import { hintDone, hintShown, mayShow, readHint } from '@/lib/hints';
 
 /** When the hint showing now is over (performance.now()), so a polite one can wait its turn. */
 let showingUntil = 0;
+/** For something else that moves by itself (an avatar's card): how long a hint still shows, and taking a turn like one. */
+export const hintBusyMs = () => showingUntil - performance.now();
+export const claimHint = (ms: number) => { showingUntil = performance.now() + ms; };
 
 /**
  * Shows a hint where a gesture happens (src/lib/hints.ts): true for a beat, as long as the Home button's idle hint, once

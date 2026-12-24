@@ -159,6 +159,27 @@ The Village's own lines in a game's All: a comment getting attention, or somethi
   of its own (`line:<id>`) that only the database can write. They can be reacted to, not replied to.
 - A line whose comment or entry has been removed doesn't show. A spoiler entry isn't named.
 
+## Idle avatar card (Build 33)
+
+Stop on a message and a small card slides out of its author's avatar: what they've built. A tap on any avatar opens the same
+card at once. In every forum and Workshop chat. **Code:** `src/lib/avatar-card.ts` (the settings and the words),
+`src/components/chat/idle-card.ts` (when), `AvatarCard.tsx` beside it, `/api/highlights`, `.avatar-card` in `globals.css` ·
+**SQL:** none (Build 7's `builder_credit`) · **Tests:** `e2e/avatar-card.spec.ts`, `src/lib/avatar-card.test.ts`.
+
+- **By itself** after 4 seconds without a scroll, key or touch, for the message nearest the middle of the screen. A message
+  that carries on a turn uses the avatar at the top of that turn, if it's in view. One card at a time on the whole page; once
+  per person per visit to the chat (a tap counts); never for your own messages or someone with nothing to show; never while
+  a menu or sheet is open, or a hint is showing.
+- **It slides back** after 4 seconds, or on a scroll, a key or a tap elsewhere. It waits while the mouse or keyboard is on it.
+- **What it says**, three at most: what's live ("12 entries live in Ocarina of Time"), the Founding Builder number or
+  Founder, the building title; with room left, fixes live, then credit from others. Never posts or votes.
+- **Whose work**: `CARD_CREDIT`, `'here'` (a game's chats count that game, elsewhere everything) or `'overall'`.
+- **Left out on purpose**: a title's Keeper stars (one per 25 changes: a tally) and its first half ("Seasoned", which counts
+  weeks with a chat message).
+- **A tap on the card** opens their profile as a page, so Back returns to the message. Your own avatar isn't a button.
+- **Reduced motion**: never by itself; a tap opens it in place. **Screen readers**: the avatar's name has the highlights.
+- Timings: `AVATAR_CARD` (4 s still, 4 s out, 240 ms each way). **Taps**: 1 to the card, 2 to the profile.
+
 ## Feedback on this Block (Build 27)
 
 In every Block's Share menu. It opens `/talk?topic=blocks&about=<game>/<page>/<block>`: the post is started with the

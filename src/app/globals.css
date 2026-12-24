@@ -320,6 +320,14 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   @keyframes msg-lift { from { transform: translateY(var(--from)); box-shadow: none; } to { transform: scale(1.015); } }
 }
 
+/* The card out of an avatar (Build 33, components/chat/AvatarCard.tsx): it grows from the avatar, and slides back in. */
+@media (prefers-reduced-motion: no-preference) {
+  .avatar-card { animation: avatar-card var(--ac-ms) var(--ac-ease) backwards; }
+  .avatar-card[data-avatar-card="leaving"] { animation: avatar-card-back var(--ac-ms) var(--ac-ease) forwards; }
+  @keyframes avatar-card { from { transform: translateY(var(--ac-from)) scale(0.1); opacity: 0; } }
+  @keyframes avatar-card-back { to { transform: translateY(var(--ac-from)) scale(0.1); opacity: 0; } }
+}
+
 /* The Workbench: how the Workshop's editors look, so they never pass for the app. A faint dot
    grid behind the form, white boxes edged in ink, and a yellow ring on the one being typed in.
    Previews keep the app's own look (a Page tint behind white cards). Unlayered, so it wins

@@ -49,6 +49,8 @@ import { useReading } from '@/components/chat/useReading';
 import { HOLD_HINT, HOLD_VARS, MessageMenu, usePeek, type MenuWay } from '@/components/chat/MessageMenu';
 import { Emoji, ReactionRow, usePicks, useWarmPicks } from '@/components/chat/reactions';
 import { useHold } from '@/components/chat/useHold';
+import { AvatarButton } from '@/components/chat/AvatarCard';
+import { useIdleCards } from '@/components/chat/idle-card';
 import { SkinPortal } from '@/components/SkinPortal';
 import { hintDone } from '@/lib/hints';
 import { DEFAULT_HOURS, pollProblem, pollToSend, type PollOption } from '@/lib/polls';
@@ -533,7 +535,7 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
   const words = post ? { ...m, body: post.rest } : m;
   const mentionsYou = Boolean(me && !own && mentionsIn(m.body).includes(me.id));
   return (
-    <li ref={row} id={`msg-${m.id}`} data-message={m.id} data-peek={peek ? '' : undefined}
+    <li ref={row} id={`msg-${m.id}`} data-message={m.id} data-grouped={grouped ? '' : undefined} data-peek={peek ? '' : undefined}
       onContextMenu={(e) => {
         // The menu is drawn elsewhere on the page, but React passes its clicks up here.
         if (!row.current?.contains(e.target as Node)) return;
@@ -551,7 +553,8 @@ export function Message({ m, me, live, compact = false, small = false, grouped =
       <div className="w-8 shrink-0">
         {grouped
           ? <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="hidden pt-0.5 text-[10px] leading-5 text-muted group-hover:block">{timeOf(m.createdAt)}</time></Tip>
-          : <Avatar name={m.author.name} url={m.author.avatarUrl} size={small ? 28 : 32} />}
+          : own ? <Avatar name={m.author.name} url={m.author.avatarUrl} size={small ? 28 : 32} />
+          : <AvatarButton person={m.author} place={place} size={small ? 28 : 32} />}
       </div>
       <div className="min-w-0 flex-1">
         {!grouped && (
@@ -1405,6 +1408,7 @@ export function Stream({ topic, onAll, onFold, bar, path, className = '', messag
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
   const game = links?.gameId ?? '';
   const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
+  useIdleCards(id, live.state === 'ready' && me !== undefined);
   useWarmPicks(gamePlace(game), Boolean(game && me));
   // Narrowed to a Page, the newest on screen isn't the chat's newest, so nothing is marked read by it.
   const reading = useReading({
@@ -1530,6 +1534,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, backTo =
     mine: messages.filter((m) => m.author.id === me?.id).length, ready: live.state === 'ready', olderKeys,
   });
   const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
+  useIdleCards(id, live.state === 'ready' && me !== undefined);
   useWarmPicks(links?.place ?? gamePlace(gameId), Boolean(me));
   const post = info.kind === 'post';
   const backWords = backTo === 'Chat' ? 'Back to the whole chat' : `Back to the ${backTo.toLowerCase()}`;
