@@ -213,8 +213,10 @@ great. What a shared link shows:
   `/embed/page|tiers|plans/…` (`src/lib/share-more.ts`). Linked from the head (`discordEmbedIcons` in
   `src/lib/site.ts`), since Next.js only writes meta and link tags there. Under 3,000 bytes; the Open
   Graph tags stay as the fallback.
-- **The share menu** on every Block and entry: "Copy link" (phones: "Share link") and "Copy as image" (phones,
-  and browsers that can't copy pictures: "Download image"). "Share card" (the summary card picture as a file) was
+- **The share menu** on every Block and entry: "Copy link" (phones: "Share link") and "Copy as image", on
+  computers and phones alike (2026-12-24; it was left out on phones before). Phones also get "Download image", and
+  it takes Copy's place in browsers that can't copy pictures. A copy the browser refuses saves the file instead,
+  and says so. "Share card" (the summary card picture as a file) was
   taken out (Matt, 2026-12-12: "not useful"); the card still shows under every pasted link. Near the bottom of the
   screen the menu opens upward; on a phone it's a sheet over the whole page, above any sheet the button sits in.
   Every card that opens has one (audit 2026-12-12): a Block's header, entry panels, character cards, open guides,
@@ -233,8 +235,8 @@ great. What a shared link shows:
   sites load with CORS (our storage and YouTube thumbnails allow it), else through `/api/picture`, our own proxy
   for a short list of picture hosts (YouTube, Discord's CDN, Google avatars, our storage); any that still fail are
   named in the message. A playing YouTube video (an iframe) is left out. Says "Copied, paste it in Discord", or
-  what failed. About 2 to 4 seconds. Checked in `e2e/share-cards.spec.ts` (a PNG on the clipboard on a computer,
-  a saved PNG on a phone).
+  what failed. About 2 to 4 seconds. Checked in `e2e/share-cards.spec.ts` (a PNG on the clipboard on a computer
+  and a phone, a saved PNG on a phone, and both fallbacks).
   - Known gap: a picture's layout follows the 800px frame, but parts that are drawn by measuring the screen in
     code (not CSS) keep their on-screen size.
 - **Speed**: Discord allows 10 seconds for the page and pictures together. Portraits are small

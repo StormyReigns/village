@@ -12,7 +12,7 @@ import { useScrollLock } from './Overlay';
 /** Where a share path's picture footer comes from: /g/a/b/c?v=x → /api/share-footer/a/b/c. */
 const footerPath = (path: string) => cardImagePath(path)?.replace(/^\/og\//, '/api/share-footer/').replace(/\?.*$/, '') ?? null;
 
-/** Saves a picture as a file: the fallback where pictures can't be copied (phones, some browsers). */
+/** Saves a picture as a file: the choice beside copying on phones, and the fallback where pictures can't be copied. */
 export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -24,14 +24,19 @@ export function saveFile(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** A phone or tablet: worked mainly by touch. */
+const touch = () => window.matchMedia('(pointer: coarse)').matches;
+
+/** Whether this browser can copy a picture at all. Never decided by the kind of device: phones can too. */
+const canCopyImage = () => typeof ClipboardItem !== 'undefined' && Boolean(navigator.clipboard?.write);
+
 /**
  * Shares a link to a place on the site: the phone's own share menu on phones, a copied link on
  * computers. Says which happened, so the caller can show "Link copied".
  */
 export async function shareLink(path: string, title: string): Promise<'shared' | 'copied' | 'shown'> {
   const url = window.location.origin + path;
-  const phone = window.matchMedia('(pointer: coarse)').matches;
-  if (phone && navigator.share) {
+  if (touch() && navigator.share) {
     try { await navigator.share({ title, url }); } catch { /* closed the share menu */ }
     return 'shared';
   }
@@ -46,7 +51,7 @@ export async function shareLink(path: string, title: string): Promise<'shared' |
 
 /**
  * A small share button. Blocks and entries get a menu: their link (the phone's own share menu, or
- * copied on a computer) or a picture of them (Copy as image). Other links share straight away. The link opens
+ * copied on a computer) or a picture of them (Copy as image; phones can also download it). Other links share straight away. The link opens
  * straight to the Block or entry, and shows a preview card where it's pasted.
  */
 export function ShareButton({ path, title, what, className = '', quiet = false, feedback }: {
@@ -95,7 +100,7 @@ export function ShareButton({ path, title, what, className = '', quiet = false, 
       return;
     }
     if (!open) {
-      setUp((box.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight - (feedback ? 290 : 220));
+      setUp((box.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight - (feedback ? 290 : 220) - (canCopyImage() && touch() ? 64 : 0));
       setSheet(!window.matchMedia('(min-width: 640px)').matches);
       // The picture's footer (who built it, when it changed) and the capture code, ready for Copy as image.
       const fp = footerPath(path);
@@ -113,8 +118,8 @@ export function ShareButton({ path, title, what, className = '', quiet = false, 
   };
 
   // Copy as image: a literal picture of the Block or entry around this button, as the page shows it.
-  const canCopyImage = () => typeof ClipboardItem !== 'undefined' && Boolean(navigator.clipboard?.write) && !window.matchMedia('(pointer: coarse)').matches;
-  const asImage = async () => {
+  // Offered wherever the browser can copy a picture, phones included; anywhere else it's a download.
+  const asImage = async (how: 'copy' | 'save') => {
     setOpen(false);
     const target = box.current?.closest<HTMLElement>('[data-capture]');
     if (!target) { setToast('!Couldn’t find what to picture here'); return; }
@@ -126,20 +131,24 @@ export function ShareButton({ path, title, what, className = '', quiet = false, 
       return captureElement(target, await (footer.current ?? Promise.resolve({ game: '' })));
     })();
     try {
-      if (canCopyImage()) {
-        // Started inside the tap, with the picture to follow (Safari needs it this way).
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': made.then((r) => r.blob) })]);
-      } else {
-        saveFile((await made).blob, name);
+      let copied = false;
+      if (how === 'copy') {
+        try {
+          // Started inside the tap, with the picture to follow (Safari needs it this way): no await before it.
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': made.then((r) => r.blob) })]);
+          copied = true;
+        } catch (err) {
+          console.warn('[copy as image] not copied, saving it instead:', err);
+        }
       }
+      // If the picture itself failed, this is where it says so.
       const r = await made;
-      const copied = canCopyImage();
+      if (!copied) saveFile(r.blob, name);
       const missing = r.failed.length ? ` Pictures from ${r.failed.join(', ')} couldn’t be included.` : '';
-      setToast((copied ? 'Copied, paste it in Discord' : 'Image saved. Attach it in Discord') + (r.cut ? ' (cut short, it’s very long)' : '') + missing);
+      setToast((copied ? 'Copied, paste it in Discord' : how === 'copy' ? 'This browser didn’t allow copying, so the image was saved. Attach it in Discord' : 'Image saved. Attach it in Discord') + (r.cut ? ' (cut short, it’s very long)' : '') + missing);
       if (r.failed.length) console.warn('[copy as image] pictures left out:', r.failed);
     } catch (err) {
-      const why = err instanceof DOMException && err.name === 'NotAllowedError' ? 'this browser didn’t allow copying a picture. Try Download image on your phone, or another browser'
-        : err instanceof Error ? err.message : 'something went wrong';
+      const why = err instanceof Error ? err.message : 'something went wrong';
       console.warn('[copy as image]', err);
       setToast(`!Couldn’t make the picture: ${why}`);
     } finally {
@@ -147,7 +156,7 @@ export function ShareButton({ path, title, what, className = '', quiet = false, 
     }
   };
 
-  const phone = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+  const phone = typeof window !== 'undefined' && touch();
   const copied = Boolean(toast) && !busy && !toast?.startsWith('!');
   const choice = 'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-card-2 focus-visible:bg-card-2';
   const trigger = (
@@ -172,10 +181,18 @@ export function ShareButton({ path, title, what, className = '', quiet = false, 
               <Link2 size={20} className="mt-0.5 shrink-0 text-sky" aria-hidden="true" />
               <span><span className="block font-bold">{phone ? 'Share link' : 'Copy link'}</span><span className="block text-xs text-muted">Shows a preview card where you paste it</span></span>
             </button>
-            <button type="button" onClick={asImage} disabled={busy} className={choice}>
-              {canCopyImage() ? <Camera size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" /> : <Download size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" />}
-              <span><span className="block font-bold">{canCopyImage() ? 'Copy as image' : 'Download image'}</span><span className="block text-xs text-muted">A picture of it exactly as it looks here</span></span>
-            </button>
+            {canCopyImage() && (
+              <button type="button" onClick={() => asImage('copy')} disabled={busy} className={choice}>
+                <Camera size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" />
+                <span><span className="block font-bold">Copy as image</span><span className="block text-xs text-muted">A picture of it exactly as it looks here</span></span>
+              </button>
+            )}
+            {(phone || !canCopyImage()) && (
+              <button type="button" onClick={() => asImage('save')} disabled={busy} className={choice}>
+                <Download size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" />
+                <span><span className="block font-bold">Download image</span><span className="block text-xs text-muted">{canCopyImage() ? 'The same picture, saved as a file' : 'A picture of it exactly as it looks here'}</span></span>
+              </button>
+            )}
             {feedback && (
               <Link href={feedback} onClick={() => setOpen(false)} className={choice + ' border-t border-line'}>
                 <MessageCircle size={20} className="mt-0.5 shrink-0 text-plum" aria-hidden="true" />

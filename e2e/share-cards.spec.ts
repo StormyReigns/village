@@ -68,9 +68,8 @@ test('every Block page has a real, dated share card', async ({ request }, info) 
   expect(problems, problems.join('\n')).toEqual([]);
 });
 
-// "Copy as image": a literal picture of the entry, copied where the browser allows it, else saved as a file.
-test('Copy as image puts a real PNG on the clipboard', async ({ page, context }, info) => {
-  test.skip(info.project.name !== 'desktop', 'computers copy; phones download (the next test)');
+// "Copy as image": a literal picture of the entry, copied where the browser allows it (computers and phones), else saved as a file.
+test('Copy as image puts a real PNG on the clipboard', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/g/fortunes-weave/units/alexandra');
   await page.getByRole('button', { name: 'Share Alexandra' }).first().click();
@@ -84,7 +83,25 @@ test('Copy as image puts a real PNG on the clipboard', async ({ page, context },
   expect(size, 'PNG bytes on the clipboard').toBeGreaterThan(20_000);
 });
 
-test('Download image saves a real PNG where pictures can’t be copied', async ({ page }, info) => {
+test('Copy as image is left out where the browser can’t copy pictures, with Download in its place', async ({ page }) => {
+  await page.addInitScript(() => { Reflect.deleteProperty(window, 'ClipboardItem'); });
+  await page.goto('/g/fortunes-weave/units/alexandra');
+  await page.getByRole('button', { name: 'Share Alexandra' }).first().click();
+  await expect(page.getByRole('button', { name: 'Download image' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy as image' })).toHaveCount(0);
+});
+
+test('a refused copy saves the picture instead', async ({ page }) => {
+  await page.addInitScript(() => { Clipboard.prototype.write = () => Promise.reject(new DOMException('no', 'NotAllowedError')); });
+  await page.goto('/g/fortunes-weave/units/alexandra');
+  await page.getByRole('button', { name: 'Share Alexandra' }).first().click();
+  const download = page.waitForEvent('download', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Copy as image' }).click();
+  expect((await download).suggestedFilename()).toBe('alexandra-village.png');
+  await expect(page.getByRole('status').filter({ hasText: 'the image was saved' })).toBeVisible();
+});
+
+test('Download image saves a real PNG on a phone', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'once, at phone width');
   await page.goto('/g/fortunes-weave/items/bakul');
   await page.getByRole('button', { name: 'Share Bakul' }).first().click();
