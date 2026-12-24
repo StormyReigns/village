@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -195,8 +195,8 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
   one clear pop, after 2 seconds without a touch, with the shared hint helper; it shows once.
 - **The number** counts only what's aimed at you: tags, direct replies, and new posts in chats you follow, since you last
   read them. Never general forum talk. 99+ at most. Live, with a look every minute in case the live line drops.
-- **Reading** a message is having it on screen. That moves your read mark and clears its part of the number; a chat opens
-  at the last message you read.
+- **Reading** a message is having it on screen. That moves your read mark and clears its part of the number. Where a chat
+  opens: "Reading", below.
 - **Follow / Following** is in each chat's header, one tap. A chat you start is followed by itself; nothing else is.
 - **@** offers the people in the chat first, then others.
 - **The chat home** (Build 36; a sheet on phones, a panel on computers; Back closes it) is what the bubble opens.
@@ -209,6 +209,36 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
   - **Taps**: 2 to any chat of yours, or any busy one.
 - **Known gap**: posting moves your read mark in the database, which then skips clearing an older tag above it. The site
   reads the chat before it posts to avoid this; a tag that still slips through clears on a later read.
+
+## Reading (Build 38, 2026-12-24)
+
+"Knowing where you are and how to get where you want with minimal mental load" (Matt). **Code:** `src/lib/new-part.ts` (every
+number and rule, `NEW_PART`), `src/components/chat/useReading.ts` (does it), `new-rows.ts` (the tint), `JumpButton.tsx`,
+`src/lib/read-marks.ts`, "The new part" in `globals.css` · **SQL:** none (Build 25's read marks) · **Tests:**
+`e2e/reading.spec.ts`, `src/lib/new-part.test.ts`.
+
+- **Where a chat opens**: at its first new message, with up to 3 before it and never lower than 40% down the list. Nothing new:
+  the newest. New is what the unread count counts: other people's messages after your read mark.
+- **Never opened**: a post starts at its question, and so does an entry's or a Block's chat. The Workshop's main chat, which has
+  no question, starts at its newest with nothing tinted.
+- **What wins over that**: going Back (where you left it), a message's own link, and a scroll or key of yours while it loads.
+  From Your chats, a chat you were only tagged in opens at the tag.
+- **The tint**: each new message lies on a wash of the look's accent (20%), and loses it once it's been on screen for 1 second,
+  fading over 0.6. A hidden tab doesn't count. One that arrives while you're there is tinted the same way. In a post never
+  opened, everything is new and tinted.
+- **"New"** sits above the first new message until you leave the chat. Not where all of it is new: there's nothing to divide. If
+  something comes in while you're further up or in another tab, it goes above that.
+- **The button** hangs over the messages' bottom edge, so it's above the box and the keyboard. "↓ 12 new" counts new messages still
+  below the screen (99+ at most) in the accent; with none below, a plain ↓ once you're a whole screen up. Pressing it leaves the
+  keyboard as it was. What it skips stays tinted, though the chat counts as read to the newest message seen, as it always has.
+- **Lists** keep bold and the count. No tinted rows.
+- **Draft**: a chat with something unsent in its box shows a "Draft" tag in Your chats in place of its last line, until it's sent or
+  cleared. Kept for the tab, as the words are. (Matt's word here: elsewhere "Draft" means a sent suggestion.) A chat you've never
+  posted in or followed isn't in Your chats, so its unsent words don't show there.
+- **In its place at once**: this device keeps the last read message of 200 chats, so a chat is placed before the database answers.
+  Signed out, that's the only mark: the question the first time, where you left off after that.
+- **Reduced motion**: the tint goes in one step, and the button jumps.
+- **Taps**: 0 to what's new, 1 to the newest.
 
 ## Ways in (Build 36, 2026-12-24)
 

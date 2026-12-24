@@ -46,6 +46,7 @@ import { peopleFor } from '@/lib/my-chats';
 import { FollowButton } from '@/components/chat/FollowButton';
 import { knownName, usePeople, useTagName } from '@/components/chat/people';
 import { useReading } from '@/components/chat/useReading';
+import { JumpButton } from '@/components/chat/JumpButton';
 import { HOLD_HINT, HOLD_VARS, MessageMenu, usePeek, type MenuWay } from '@/components/chat/MessageMenu';
 import { Emoji, ReactionRow, usePicks, useWarmPicks } from '@/components/chat/reactions';
 import { useHold } from '@/components/chat/useHold';
@@ -94,21 +95,26 @@ const LIST = '@container/list grid bg-card text-ink min-h-0 flex-1 grid-cols-[mi
 /** A chat's frame: the line on top, the messages, the box (globals.css, "The forum shell"). */
 const FRAME = 'chat-frame ';
 
-/** Every chat's messages. On a phone, tapping one or pulling the chat down to read back puts the keyboard away. */
-function ChatList({ id, listRef, onScroll, children }: { id: string; listRef: React.Ref<HTMLUListElement>; onScroll: () => void; children: React.ReactNode }) {
+/** Every chat's messages, and the button to the newest over their end. On a phone, tapping one or pulling the chat down to read back puts the keyboard away. */
+function ChatList({ id, listRef, onScroll, children }: { id: string; listRef: (node: HTMLUListElement | null) => void; onScroll: () => void; children: React.ReactNode }) {
   const touch = useRef({ y: 0, at: -Infinity });
+  const [node, setNode] = useState<HTMLUListElement | null>(null);
+  const both = useCallback((el: HTMLUListElement | null) => { listRef(el); setNode(el); }, [listRef]);
   const away = (list: HTMLElement) => {
     const el = typingIn();
     // A message being changed is typed in here, in the list itself.
     if (el && !list.contains(el)) el.blur();
   };
   return (
-    <ul ref={listRef} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={LIST} style={{ ...PLAIN, ...HOLD_VARS }}
+    <>
+    <ul ref={both} onScroll={onScroll} data-chat-list={id} aria-live="polite" className={LIST} style={{ ...PLAIN, ...HOLD_VARS }}
       onTouchStart={(e) => { touch.current = { y: e.touches[0].clientY, at: performance.now() }; }}
       onTouchMove={(e) => { if (e.touches[0].clientY - touch.current.y > 12) away(e.currentTarget); }}
       onClickCapture={(e) => { if (performance.now() - touch.current.at < 1000) away(e.currentTarget); }}>
       {children}
     </ul>
+    <JumpButton list={node} />
+    </>
   );
 }
 
@@ -118,7 +124,7 @@ function ChatList({ id, listRef, onScroll, children }: { id: string; listRef: Re
  * or it would hang in the empty middle.
  */
 function TurnLine() {
-  return <li aria-hidden="true" className="mx-auto my-1 h-px w-24 bg-ink/20 @3xl/list:ml-[54px] @3xl/list:mr-3 @3xl/list:my-2 @3xl/list:w-auto @3xl/list:bg-line" />;
+  return <li aria-hidden="true" className="turn-line mx-auto my-1 h-px w-24 bg-ink/20 @3xl/list:ml-[54px] @3xl/list:mr-3 @3xl/list:my-2 @3xl/list:w-auto @3xl/list:bg-line" />;
 }
 
 /** "Today ———": where a new day starts in a list. */
@@ -127,6 +133,16 @@ function DayDivider({ iso }: { iso: string }) {
     <li role="separator" aria-label={dayLabel(iso)}
       className="flex items-center gap-2 px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-muted after:h-px after:flex-1 after:bg-line">
       {dayLabel(iso)}
+    </li>
+  );
+}
+
+/** "New ———": above the first message that was new as the chat opened, until you leave it (useReading.ts). */
+function NewDivider() {
+  return (
+    <li role="separator" aria-label="New messages" data-new-line
+      className="flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold uppercase leading-4 tracking-wide after:h-0.5 after:flex-1 after:rounded-full after:bg-(--forum-accent,var(--signal))">
+      <span className="rounded-full bg-(--forum-accent,var(--signal)) px-2 text-[#15171c]">New</span>
     </li>
   );
 }
@@ -1416,6 +1432,9 @@ function FoldButton({ onFold, className = '' }: { onFold: () => void; className?
   );
 }
 
+/** Other people's messages still here, by number: what can be new to you. */
+const othersIn = (messages: ChatMessage[], me: Villager | null | undefined) => messages.filter((m) => m.kind !== 'system' && !m.removed && m.author.id !== me?.id).map((m) => m.id);
+
 /** Who has spoken, the latest first. */
 const talkers = (messages: ChatMessage[]) => messages.filter((m) => m.kind !== 'system').map((m) => m.author).reverse();
 
@@ -1450,9 +1469,13 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
   useWarmPicks(gamePlace(game), Boolean(game && me));
   const typing = useTyping(live.typing, MAIN_CHAT, me?.id);
   // Narrowed to a Page, the newest on screen isn't the chat's newest, so nothing is marked read by it.
+  // Threads show as cards here, and are read in their own chats.
+  const said = useMemo(() => messages.filter((m) => !m.threadKey && !m.draftId), [messages]);
+  const all = useMemo(() => said.map((m) => m.id), [said]), fresh = useMemo(() => othersIn(said, me), [said, me]);
   const reading = useReading({
-    chat: id, ref: game ? { place: gamePlace(game), thread: null } : null, me: me?.id, last: last?.id,
-    mine: messages.filter((m) => m.author.id === me?.id).length, ready: live.state === 'ready' && !topic, olderKeys: '',
+    kind: 'main', all, fresh, on: !topic,
+    chat: id, ref: game ? { place: gamePlace(game), thread: null } : null, me: me && me.id, last: last?.id,
+    mine: messages.filter((m) => m.author.id === me?.id).length, ready: live.state === 'ready', olderKeys: '',
   });
 
   return (
@@ -1484,10 +1507,12 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
             const prev = items[i - 1];
             const prevAt = prev ? streamAt(prev) : null;
             const key = x.kind === 'thread' ? x.key : x.kind === 'week' ? `week:${x.marketDay}` : x.m.id;
-            const grouped = x.kind === 'message' && prev?.kind === 'message' && carriesOn(prev.m, x.m);
+            const isNew = x.kind === 'message' && x.m.id === reading.newAt;
+            const grouped = !isNew && x.kind === 'message' && prev?.kind === 'message' && carriesOn(prev.m, x.m);
             return (
               <Fragment key={key}>
-                {(!prevAt || !sameDay(prevAt, at)) ? <DayDivider iso={at} /> : !grouped && <TurnLine />}
+                {(!prevAt || !sameDay(prevAt, at)) ? <DayDivider iso={at} /> : !grouped && !isNew && <TurnLine />}
+                {isNew && <NewDivider />}
                 {x.kind === 'message' ? <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id} />
                   : x.kind === 'system' ? <SystemLine m={x.m} me={me} live={live} />
                   : x.kind === 'week' ? <WeekLine marketDay={x.marketDay} notes={x.notes} me={me} live={live} />
@@ -1548,7 +1573,8 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
   const keys = info.storedKeys.join('|');
   const draftIds = info.drafts.map((d) => d.id).join(',');
   // The whole history, past the newest messages the Workshop loads.
-  useEffect(() => { loadThread(keys.split('|'), draftIds ? draftIds.split(',') : []).catch(() => {}); }, [loadThread, keys, draftIds]);
+  const [whole, setWhole] = useState('');
+  useEffect(() => { loadThread(keys.split('|'), draftIds ? draftIds.split(',') : []).catch(() => {}).then(() => setWhole(keys)); }, [loadThread, keys, draftIds]);
 
   const timeline = useMemo(() => [
     ...messages.map((m) => ({ at: m.createdAt, m })),
@@ -1564,8 +1590,10 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
     const k = m.threadKey ?? (m.draftId ? `draft:${m.draftId}` : null);
     return m.kind !== 'system' && k && k !== info.key ? [k] : [];
   }))].join('|') : '';
+  const all = useMemo(() => messages.map((m) => m.id), [messages]), fresh = useMemo(() => othersIn(messages, me), [messages, me]);
   const reading = useReading({
-    chat: id, ref: info.kind === 'unknown' ? null : { place: links?.place ?? gamePlace(gameId), thread: info.key }, me: me?.id, last: last?.id,
+    kind: info.kind === 'post' ? 'post' : 'chat', all, fresh, whole: whole === keys,
+    chat: id, ref: info.kind === 'unknown' ? null : { place: links?.place ?? gamePlace(gameId), thread: info.key }, me: me && me.id, last: last?.id,
     mine: messages.filter((m) => m.author.id === me?.id).length, ready: live.state === 'ready', olderKeys,
   });
   const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
@@ -1623,11 +1651,13 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
           const prev = timeline[i - 1];
           const prevMessage = prev && 'm' in prev ? prev.m : undefined;
           // A post stands on its own: its author's first reply shows as a message, not as more of the post.
-          const grouped = 'm' in x && x.m.kind !== 'system' && !(post && i === 1) && carriesOn(prevMessage, x.m);
-          const divider = !prev || !sameDay(prev.at, x.at) ? <DayDivider iso={x.at} /> : !grouped && <TurnLine />;
+          const isNew = 'm' in x && x.m.id === reading.newAt;
+          const grouped = 'm' in x && !isNew && x.m.kind !== 'system' && !(post && i === 1) && carriesOn(prevMessage, x.m);
+          const divider = !prev || !sameDay(prev.at, x.at) ? <DayDivider iso={x.at} /> : !grouped && !isNew && <TurnLine />;
           return 'm' in x ? (
             <Fragment key={`m${x.m.id}`}>
               {divider}
+              {isNew && <NewDivider />}
               {x.m.kind === 'system'
                 ? <SystemNote m={x.m} info={info} me={me} live={live} />
                 : <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id}

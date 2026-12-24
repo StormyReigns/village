@@ -219,6 +219,8 @@ test('a moderator reads the earlier wording of an edited message', async ({ page
 
 test('signed out: the copies only', async ({ page }) => {
   await talk(page, { signedIn: false });
+  // A visitor who has read this chat before, so it opens at its newest (a first visit starts at the question).
+  await page.addInitScript(() => localStorage.setItem('village:read-marks', JSON.stringify({ who: '', at: { 'site||post:800005': 1e12 } })));
   await open(page);
   await openMenu(page, THEIRS);
   await expect(menu(page).getByRole('button')).toHaveText(['Copy link', 'Copy text']);

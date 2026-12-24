@@ -71,6 +71,8 @@ export function showInList(el: HTMLElement | null, arriving = false) {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const list = el.closest('ul');
   if (list) {
+    // It's been put somewhere on purpose: opening the chat no longer moves it (useReading.ts).
+    list.dataset.shown = '';
     const e = el.getBoundingClientRect(), l = list.getBoundingClientRect();
     list.scrollBy({ top: e.top - l.top - (l.height - e.height) / 2, behavior: arriving || still ? 'auto' : 'smooth' });
   }

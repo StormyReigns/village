@@ -73,7 +73,11 @@ export async function fakeSignIn(page: Page, daysOld = 1) {
     ? json(route, [])
     : route.fulfill({ status: route.request().method() === 'DELETE' ? 204 : 201 }));
   // Chats (Build 29): this account follows and has nothing new, unless a spec stands in more (chat-reach.spec.ts).
-  for (const t of ['chat_thread_marks', 'chat_mentions', 'inbox', 'rpc/my_chats', 'rpc/mark_chat_read', 'rpc/follow_chat_thread']) await page.route(`${base}/rest/v1/${t}*`, (route) => json(route, []));
+  await page.route(`${base}/rest/v1/chat_thread_marks*`, (route) => {
+    const q = new URL(route.request().url()).searchParams;
+    return json(route, q.has('follow') ? [] : [{ thread_key: q.get('thread_key')?.startsWith('eq.') ? q.get('thread_key')!.slice(3) : null, follow: null, last_read_id: 1e12 }]);
+  });
+  for (const t of ['chat_mentions', 'inbox', 'rpc/my_chats', 'rpc/mark_chat_read', 'rpc/follow_chat_thread']) await page.route(`${base}/rest/v1/${t}*`, (route) => json(route, []));
   await page.route(`${base}/rest/v1/rpc/my_chat_counts*`, (route) => json(route, [{ threads: 0, mentions: 0, total: 0 }]));
   // Anything else goes to the real database as a visitor (the made-up token would be refused).
   await page.route(`${base}/rest/v1/**`, (route) => {

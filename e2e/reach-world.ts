@@ -1,0 +1,75 @@
+import { expect, type Page } from '@playwright/test';
+import { ask, ME, message, stand, world, type Row, type World } from './forum-world';
+import { fakeSignIn, json, supabaseUrl } from './helpers';
+
+// Read marks, follows and mentions over the forums' stand-in database (chat-reach.spec.ts, reading.spec.ts). The real
+// one's side (what counts, who may) is checked in supabase/tests/chat-data-check.mjs; this answers as it does.
+export interface Mark { scope: string; game_id: string | null; thread_key: string | null; follow: string | null; posted: boolean; last_read_id: number }
+export interface Mention { message_id: number; why: 'tag' | 'reply'; scope: string; game_id: string | null; thread_key: string | null; read_at: string | null; created_at: string }
+export interface Reach extends World { marks: Mark[]; mentions: Mention[] }
+
+const same = (a: Pick<Mark, 'scope' | 'game_id' | 'thread_key'>, b: Pick<Mark, 'scope' | 'game_id' | 'thread_key'>) => a.scope === b.scope && a.game_id === b.game_id && a.thread_key === b.thread_key;
+const rowsOf = (w: Reach, m: Pick<Mark, 'scope' | 'game_id' | 'thread_key'>) => w.rows.filter((r) => same(r as unknown as Mark, m));
+const fresh = (w: Reach, m: Mark) => rowsOf(w, m).filter((r) => r.id > m.last_read_id && r.author_id !== ME);
+
+/** Kestrel says something, as the database would record it: a tag or a reply is a mention. */
+export function says(w: Reach, row: Row, why?: 'tag' | 'reply') {
+  w.rows.push(row);
+  if (why) w.mentions.push({ message_id: row.id, why, scope: row.scope, game_id: row.game_id, thread_key: row.thread_key, read_at: null, created_at: row.created_at });
+}
+
+export async function reach(page: Page): Promise<Reach> {
+  const w: Reach = { ...await world(), marks: [], mentions: [] }, base = supabaseUrl();
+  await fakeSignIn(page, 30);
+  await stand(page, w);
+  // What the database does as you post, caught up on before each answer: the first message of a thread follows it, and
+  // any message moves your mark.
+  let done = w.rows.length;
+  const catchUp = () => {
+    for (; done < w.rows.length; done++) {
+      const row = w.rows[done];
+      if (row.author_id !== ME) continue;
+      const had = w.marks.find((m) => same(m, row as unknown as Mark));
+      if (had) { had.posted = true; had.last_read_id = row.id; continue; }
+      const started = rowsOf(w, row as unknown as Mark)[0] === row;
+      w.marks.push({ scope: row.scope, game_id: row.game_id, thread_key: row.thread_key, follow: started ? 'auto' : null, posted: true, last_read_id: row.id });
+    }
+  };
+  await page.route(`${base}/rest/v1/chat_thread_marks*`, (r) => { catchUp(); return json(r, ask(r.request().url().replace(/follow=in\.\([^)]*\)/, 'limit=1'), w.marks as unknown as Record<string, unknown>[])
+    .filter((m) => !r.request().url().includes('follow=in') || m.follow === 'self' || m.follow === 'auto')); });
+  await page.route(`${base}/rest/v1/chat_mentions*`, (r) => json(r, w.mentions.filter((m) => !r.request().url().includes('read_at=is.null') || !m.read_at)));
+  const rpc = (name: string, answer: (args: Record<string, never>) => unknown) => page.route(`${base}/rest/v1/rpc/${name}*`, (r) => { catchUp(); return json(r, answer(r.request().postDataJSON() ?? {})); });
+  const following = (m: Mark) => m.follow === 'self' || m.follow === 'auto';
+  await rpc('my_chat_counts', () => {
+    const ids = new Set([...w.marks.filter(following).flatMap((m) => fresh(w, m).map((r) => r.id)), ...w.mentions.filter((m) => !m.read_at).map((m) => m.message_id)]);
+    return [{ threads: 0, mentions: 0, total: ids.size }];
+  });
+  await rpc('my_chats', () => w.marks.filter((m) => following(m) || (m.posted && m.follow !== 'off')).map((m) => {
+    const last = rowsOf(w, m).sort((a, b) => a.id - b.id).at(-1);
+    return { ...m, unread: fresh(w, m).length, last_id: last?.id ?? null, last_at: last?.created_at ?? null };
+  }).sort((a, b) => String(b.last_at).localeCompare(String(a.last_at))));
+  await rpc('chat_thread_rows', (a) => rowsOf(w, { scope: a.p_scope, game_id: a.p_game, thread_key: a.p_key }).sort((x, y) => y.id - x.id).slice(0, 1));
+  const markOf = (a: Record<string, never>) => {
+    const at = { scope: a.p_scope as string, game_id: a.p_game as string | null, thread_key: a.p_thread as string | null };
+    let m = w.marks.find((x) => same(x, at));
+    if (!m) { m = { ...at, follow: null, posted: false, last_read_id: 0 }; w.marks.push(m); }
+    return m;
+  };
+  await rpc('follow_chat_thread', (a) => { const m = markOf(a); m.follow = a.p_follow ? 'self' : 'off'; if (!m.last_read_id) m.last_read_id = Math.max(0, ...rowsOf(w, m).map((r) => r.id)); return null; });
+  await rpc('mark_chat_read', (a) => {
+    const m = markOf(a), upto = Math.min(a.p_upto as number, Math.max(0, ...rowsOf(w, m).map((r) => r.id)));
+    if (upto <= m.last_read_id) return null;
+    m.last_read_id = upto;
+    for (const x of w.mentions) if (same(x, m) && x.message_id <= upto) x.read_at ??= new Date().toISOString();
+    return null;
+  });
+  return w;
+}
+export const mark = (thread_key: string | null, more: Partial<Mark> = {}): Mark => ({ scope: 'site', game_id: null, thread_key, follow: null, posted: true, last_read_id: 800005, ...more });
+export const inSite = (id: number, body: string, h: number, more: Partial<Row> = {}) => message(id, body, h, { scope: 'site', game_id: null, thread_key: 'post:800005', ...more });
+
+export const bubble = (page: Page) => page.locator('.chat-bubble:visible');
+export const badge = (page: Page) => bubble(page).locator('[data-badge]');
+export const panel = (page: Page) => page.getByRole('dialog', { name: 'Chats' });
+/** Opens the panel; a tap before the page has started up is lost. */
+export const open = (page: Page) => expect(async () => { if (!await panel(page).isVisible()) await bubble(page).click({ timeout: 1000 }); await expect(panel(page)).toBeVisible({ timeout: 1000 }); }).toPass();

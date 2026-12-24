@@ -446,6 +446,15 @@ button.ch-arrow:hover { background: var(--card-2); }
 /* While a finger rests on a message, and in the menu that opens under it, no words can be picked. */
 html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 [data-message-menu="hold"] :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+/* The new part (Build 38, src/components/chat/new-rows.ts): messages you haven't seen lie on a soft wash of the look's
+   accent, joined across the thin line between two turns. Each fades once it's been on screen a second; the time is
+   NEW_PART.fadeMs (src/lib/new-part.ts). Behind the words, so they read as they always do. */
+.msg[data-new] { isolation: isolate; }
+.msg[data-new]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--forum-accent, var(--signal)) 20%, transparent); pointer-events: none; }
+.turn-line + .msg[data-new]::before { top: -9px; }
+@container list (min-width: 48rem) { .turn-line + .msg[data-new]::before { top: -17px; } }
+.msg[data-new="read"]::before { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .msg[data-new="read"]::before { transition: opacity 0.6s ease-out; } }
 /* The wash lies over the message, so one with a color of its own (it mentions you) fills the same. */
 .msg:is([data-pressing], [data-released])::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); opacity: 0; pointer-events: none; }
 .msg[data-pressing]::after { opacity: 0.07; }

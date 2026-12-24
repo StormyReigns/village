@@ -13,10 +13,11 @@ import { useYourGames } from '@/components/forum/useYourGames';
 import { ago } from '@/app/g/[game]/workshop/chat/bits';
 import { badgeText, CHAT_HOME } from '@/lib/chat-bubble';
 import { chatId } from '@/lib/chat-trail';
-import { busyNow, crumbs, forumHref, forumPath } from '@/lib/forum';
+import { busyNow, crumbs, forumHref, forumPath, MAIN_CHAT } from '@/lib/forum';
 import { SITE } from '@/lib/chat-data';
 import { filterChats, refId, type ChatFilter } from '@/lib/my-chats';
 import { useBadge } from './badge';
+import { hasUnsent } from '@/lib/unsent-chat';
 import { loadYourChats, type ChatRow } from './your-chats';
 import { openAt } from './useReading';
 
@@ -148,8 +149,8 @@ function BusyNow({ game, leads, onLeave }: { game: (id: string) => string; leads
 }
 
 /** One chat in either list: where it is, its name and a line, with how fresh it is at the right. */
-function Line({ href, onGo, path, title, line, strong = false, side, under, id, busy }: {
-  href: string; onGo: () => void; path: string[]; title: string; line?: string; strong?: boolean; side: ReactNode; under?: ReactNode;
+function Line({ href, onGo, path, title, line, draft = false, strong = false, side, under, id, busy }: {
+  href: string; onGo: () => void; path: string[]; title: string; line?: string; /** Something is written in its box and not sent. */ draft?: boolean; strong?: boolean; side: ReactNode; under?: ReactNode;
   id?: string; busy?: string;
 }) {
   return (
@@ -160,7 +161,8 @@ function Line({ href, onGo, path, title, line, strong = false, side, under, id, 
         <span className="min-w-0 flex-1">
           <span className="block truncate text-xs text-muted">{path.join(' › ')}</span>
           <span className={'block truncate ' + (strong ? 'font-extrabold' : 'font-bold')}>{title}</span>
-          {line && <span className={'block truncate text-sm ' + (strong ? 'text-ink' : 'text-muted')}>{line}</span>}
+          {draft ? <span className="block text-sm"><span data-draft className="inline-block rounded-md bg-card-2 px-1.5 text-xs font-bold leading-5 text-ink ring-1 ring-line">Draft</span></span>
+            : line && <span className={'block truncate text-sm ' + (strong ? 'text-ink' : 'text-muted')}>{line}</span>}
         </span>
         <span className="grid shrink-0 justify-items-end gap-1 pt-0.5 text-xs text-muted">{side}{under}</span>
       </Link>
@@ -169,10 +171,10 @@ function Line({ href, onGo, path, title, line, strong = false, side, under, id, 
 }
 
 function Row({ chat: c, game, onLeave }: { chat: ChatRow; game: (id: string) => string; onLeave: () => void }) {
-  const { place, thread } = c.ref;
+  const { place, thread } = c.ref, chat = chatId(place.scope === 'game' ? place.game : '', thread ?? MAIN_CHAT);
   return (
-    <Line href={c.href} id={refId(c.ref)} path={c.path(game)} title={c.title} line={c.line} strong={c.unread > 0}
-      onGo={() => { openAt(chatId(place.scope === 'game' ? place.game : '', thread ?? 'main'), c.openAt); onLeave(); }}
+    <Line href={c.href} id={refId(c.ref)} path={c.path(game)} title={c.title} line={c.line} draft={hasUnsent([chat])} strong={c.unread > 0}
+      onGo={() => { openAt(chat, c.openAt); onLeave(); }}
       side={c.lastAt && <time dateTime={c.lastAt}>{ago(c.lastAt)}</time>}
       // Yellow is what the bubble counts; gray is talk in a chat you posted in but don't follow.
       under={c.unread > 0 && <span className={'rounded-full px-1.5 text-center font-bold leading-5 ' + (c.aimed ? 'bg-signal text-[#15171c]' : 'bg-card-2 text-muted ring-1 ring-line')}>{badgeText(c.unread)}<span className="sr-only"> new</span></span>} />

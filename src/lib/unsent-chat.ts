@@ -20,6 +20,12 @@ export function recallWords(keys: string[]): Words | null {
   }
   return null;
 }
+/** Whether a chat has something written and not sent, for its "Draft" tag in Your chats. */
+export function hasUnsent(keys: string[]): boolean {
+  const v = recall(keys);
+  // This page only keeps what isn't empty: words, or pictures or a poll without any.
+  return v ? Boolean(v.text.trim()) || !v.text : Boolean(recallWords(keys)?.text.trim());
+}
 export function forget(keys: string[]) {
   for (const k of keys) {
     live.delete(k);
