@@ -339,7 +339,10 @@ quick picks and full list), `Message` in `Chat.tsx`, `src/lib/reactions.ts`, `sr
   stops it. Computer: right-click opens it at the pointer, and "…" shows on hover and keyboard focus. The browser's own menu
   stays on links, pictures, text boxes and selected words, and with Shift.
 - **On a phone** the message lifts off a dimmed page with the menu under it. A tap outside, Escape or Back closes it (it's a
-  step in the history). The toolbar is gone from touch screens but still reachable by a screen reader.
+  step in the history). It's one motion (Matt, 2026-12-24: it popped in): the message sinks a little and darkens as it's held,
+  lifts off its place as the page dims, and its menu unfolds under it; closing takes it back the same way. The menu itself is gone
+  at once, what fades is a picture of it, so the next tap never waits. Timings: `HOLD_MOTION` in `src/lib/home-motion.ts`.
+  Reduced motion: it just appears. The toolbar is gone from touch screens but still reachable by a screen reader.
 - **What's in it**: the reactions row, Reply, Copy link, Copy text (names, not codes; not an unopened spoiler), Feedback or
   report (on your own: Edit and Remove instead), then a moderator's tools. Signed out: the two copies.
 - **Quick picks**: the forum's 6 most used reactions (its newest 1000, read once and kept 10 minutes), filled up from 👍 👎 ❤️
@@ -353,7 +356,9 @@ quick picks and full list), `Message` in `Chat.tsx`, `src/lib/reactions.ts`, `sr
 - **The hint** (`message-hold`): touch screens, signed in. After 2.5 seconds in a chat the lowest whole message slides aside and
   shows three reactions behind it. At most 3 times, never after the menu was first opened by a hold; it waits while another hint
   shows. Reduced motion: none.
-- **On iPhones** the word-select and picture callouts are off on messages; Copy text replaces them.
+- **On iPhones** the word-select and picture callouts are off on messages; Copy text replaces them. They're off for the whole page
+  while a finger rests on a message, and in its menu: the menu opens under that finger, and the iPhone picked its words
+  (Matt, 2026-12-24).
 - Later: custom reaction packs.
 
 ## Step 8: `#` in every game, and `/` shortcuts (built 2026-12-23, Build 31)

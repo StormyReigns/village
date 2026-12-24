@@ -24,6 +24,7 @@ import { CharacterInputs } from './CharacterInputs';
 import { useWide } from './split';
 import { EditorShell } from './EditorShell';
 import { changesBetween } from '@/lib/changes';
+import { ChangeList } from './ChangeList';
 import { clearUnsent, hasWriting, listUnsent, readUnsent, saveUnsent, type Unsent } from './unsent';
 import { uploadPicture, type NewDraft } from './useWorkshop';
 import { PictureInput } from './PictureInput';
@@ -809,19 +810,4 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
 
 }
 
-/** Old and new, side by side, for each field that changes. */
-export function ChangeList({ changes }: { changes: ReturnType<typeof changesBetween> }) {
-  return (
-    <ul className="mt-2 grid gap-2 text-sm">
-      {changes.map((c) => (
-        <li key={c.label}>
-          <p className="font-bold">{c.label}</p>
-          {c.before && <p className="whitespace-pre-wrap rounded-lg bg-berry-soft px-2 py-1 text-berry line-through decoration-berry/50">{c.before}</p>}
-          {c.after
-            ? <p className="mt-0.5 whitespace-pre-wrap rounded-lg bg-leaf-soft px-2 py-1 text-leaf">{c.after}</p>
-            : <p className="mt-0.5 text-xs text-muted">Removed</p>}
-        </li>
-      ))}
-    </ul>
-  );
-}
+export { ChangeList };

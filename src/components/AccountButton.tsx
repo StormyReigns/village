@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { usePathname } from 'next/navigation';
 import { LogOut, UserPen, X } from 'lucide-react';
 import { hasPowers, seenAs, signOut, useAccount, type Villager } from './useVillager';
@@ -9,8 +9,23 @@ import { setViewAs, useViewAsSetting, type ViewAs } from './viewAs';
 import { ModPowers, ViewAsReminder } from './ModPowers';
 import { SignInForm } from './SignInForm';
 import { Avatar } from './Avatar';
-import { InboxBell } from './Inbox';
 import { Overlay } from './Overlay';
+
+/** The inbox bell. Only someone signed in has one, and it shows once its news is in, so its code comes after the page's own.
+ *  Fetched here, not with lazy() and Suspense: React holds updates back while those wait, and the front page's banner
+ *  is one of them (2026-12-24). */
+let loaded: ComponentType<{ dark?: boolean }> | null = null;
+function LateBell({ dark }: { dark: boolean }) {
+  const [Bell, setBell] = useState(() => loaded);
+  useEffect(() => {
+    if (Bell) return;
+    let gone = false;
+    // Without a connection there's no news either: the next page tries again.
+    import('./Inbox').then((m) => { loaded = m.InboxBell; if (!gone) setBell(() => m.InboxBell); }, () => {});
+    return () => { gone = true; };
+  }, [Bell]);
+  return Bell && <Bell dark={dark} />;
+}
 
 /**
  * "Sign in" when signed out; your avatar with a small menu when signed in. Moderators find their
@@ -76,7 +91,7 @@ function Account({ villager, quiet, dark, powers }: { villager: Villager | null 
   return (
     <div ref={box} className="relative flex items-center gap-1">
       {/* Replies to your questions, and other news for you (src/components/Inbox.tsx). */}
-      <InboxBell dark={dark} />
+      <LateBell dark={dark} />
       <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={`Signed in as ${villager.displayName}`}
         className="btn-quiet flex items-center gap-2 rounded-full p-1 text-sm font-bold sm:pr-3">
         <span className="relative">

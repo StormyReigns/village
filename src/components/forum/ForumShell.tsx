@@ -44,8 +44,10 @@ export function ForumShell({ inGame = false, children }: { inGame?: boolean; chi
   }, []);
   return (
     <div ref={box} data-forum-shell data-look={inGame ? skin : undefined} data-in-game={inGame ? '' : undefined} suppressHydrationWarning className="forum-shell flex min-h-0 flex-1 flex-col">
+      {/* First, and an async module: a plain script in the page waits for the stylesheets above it, and holds up what's
+          below it. */}
+      {firstPaint && EARLY && <script type="module" async dangerouslySetInnerHTML={{ __html: EARLY }} />}
       {firstPaint && <script dangerouslySetInnerHTML={{ __html: PRESSED_JS }} />}
-      {firstPaint && EARLY && <script dangerouslySetInnerHTML={{ __html: EARLY }} />}
       {script && <script dangerouslySetInnerHTML={{ __html: script }} />}
       <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col">{children}</main>
     </div>

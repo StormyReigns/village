@@ -5,11 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pencil, TriangleAlert, X } from 'lucide-react';
 import { FixButton } from './FixButton';
 import type { Block, Entry, EntryContent, Route } from '@/data/pages';
-import { BlockIcon } from '@/components/Icon';
-import { symbolFor } from './symbols';
+import { EntryIcon } from './EntryIcon';
 import { ShareButton } from '@/components/ShareButton';
 import { RichText } from './TextLinks';
-import { colorFor, initials, tintFor, useTicks } from './entries';
+import { tintFor, useTicks } from './entries';
 import { Piece, preloadPiece } from '@/components/Piece';
 import type { Mention } from '@/data/pages/links';
 import { heatFill, placeText, statFacts } from '@/lib/stats';
@@ -55,24 +54,9 @@ export function Lines({ text, skip }: { text: string; skip?: string }) {
   return <ul className="grid gap-1">{lines.map((l, i) => <li key={i} className="flex gap-2"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-muted/60" /><span><RichText text={l} skip={skip} /></span></li>)}</ul>;
 }
 
-/**
- * An entry as a piece: its picture, or its initials below the slice. In a Page it takes
- * the Page's `color`; elsewhere (Workshop, search) a steady color from its type.
- */
 export { symbolFor } from './symbols';
+export { EntryIcon } from './EntryIcon';
 
-export function EntryIcon({ entry, block, size = 'md', color }: {
-  entry: EntryContent; block: Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'symbols' | 'filters'>>; size?: 'sm' | 'md' | 'lg'; color?: string;
-}) {
-  const px = size === 'lg' ? 136 : size === 'sm' ? 46 : 64;
-  const symbol = symbolFor(entry, block);
-  return (
-    <Piece size={px} color={color ?? colorFor(Object.values(entry.categories)[0] ?? block.title)} image={entry.icon} frame={entry.iconFrame}>
-      {entry.icon ? null : symbol ? <BlockIcon name={symbol} size={Math.round(px * 0.2)} strokeWidth={2.4} />
-        : initials(entry.name) || <BlockIcon name={block.icon} size={Math.round(px * 0.2)} />}
-    </Piece>
-  );
-}
 
 /** Fetches the picture an entry's card will show, at the card's size (see EntryDetails), before it opens. */
 export function preloadEntryCard(entry: Pick<Entry, 'icon' | 'iconFrame'>, block: Pick<Block, 'type'>) {

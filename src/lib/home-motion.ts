@@ -42,6 +42,16 @@ export const HOME_MOTION = {
   idleGapMs: 60_000,
 } as const;
 
+/** A chat message held with a finger (src/components/chat/MessageMenu.tsx): one motion from the press to the menu and back. */
+export const HOLD_MOTION = {
+  /** The message sinks to this size as it's held, and lifts to this once it is. */
+  press: 0.98, lift: 1.015,
+  /** The page dimming, the message rising and its menu unfolding (ms); the menu starts this much later. */
+  openMs: 280, menuLagMs: 40,
+  /** All of it going back (ms). */
+  closeMs: 190,
+} as const;
+
 /** The rubber band: follows `ratio` of the finger at first, never past `max`. */
 export function follow(d: number, ratio: number = HOME_MOTION.followRatio, max: number = HOME_MOTION.followMaxPx): number {
   return max * Math.tanh((d * ratio) / max);

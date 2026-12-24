@@ -255,6 +255,46 @@ test.describe('on a phone', () => {
     expect(errors).toEqual([]);
   });
 
+  test('one motion, there and back: it sinks, lifts off its place, and returns; no words are picked', async ({ page }) => {
+    const errors = watch(page);
+    await talk(page);
+    await open(page);
+    const picks = () => page.evaluate(() => getComputedStyle(document.documentElement).userSelect);
+    const it = row(page, THEIRS), home = (await it.boundingBox())!, at = await spot(page, THEIRS);
+    // Let go early: it settles back.
+    const early = await finger(page, at);
+    await expect(it).toHaveAttribute('data-pressing', '');
+    expect(await picks(), 'under a resting finger').toBe('none');
+    await early.up();
+    await expect(it).not.toHaveAttribute('data-pressing', '');
+    expect(await picks()).not.toBe('none');
+    await page.waitForTimeout(400);
+    await expect(it).not.toHaveAttribute('data-released', '');
+    expect(await it.boundingBox()).toEqual(home);
+    await expect(menu(page)).toHaveCount(0);
+    // Held: its picture is the only one of it, and the menu's own words can't be picked.
+    const f = await finger(page, at);
+    await expect(menu(page)).toBeVisible();
+    await expect(it).toHaveCSS('opacity', '0');
+    await expect(menu(page)).toHaveCSS('user-select', 'none');
+    expect(await menu(page).evaluate((el) => !el.dispatchEvent(new Event('selectstart', { bubbles: true, cancelable: true }))), 'picking is refused').toBe(true);
+    await f.up();
+    await page.waitForTimeout(400);
+    // Gone at once for whoever taps next; what fades is a picture.
+    await page.evaluate(() => {
+      const w = window as unknown as { faded: number };
+      w.faded = 0;
+      new MutationObserver(() => { w.faded = Math.max(w.faded, document.querySelector('[data-closing] .msg-lift')?.getAnimations().length ?? 0); }).observe(document.body, { childList: true });
+    });
+    await page.touchscreen.tap(page.viewportSize()!.width / 2, 30);
+    await expect(menu(page)).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { faded: number }).faded), 'it goes back in one motion').toBe(1);
+    await expect(page.locator('[data-closing]')).toHaveCount(0);
+    await expect(it).toHaveCSS('opacity', '1');
+    expect(await it.boundingBox()).toEqual(home);
+    expect(errors).toEqual([]);
+  });
+
   test('a moved finger, a scroll or a short tap opens nothing', async ({ page }) => {
     await talk(page);
     await open(page);

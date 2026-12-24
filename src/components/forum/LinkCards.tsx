@@ -5,7 +5,7 @@ import { Unlink } from 'lucide-react';
 import type { Block, EntryContent, Page } from '@/data/pages';
 import { Avatar } from '@/components/Avatar';
 import { BlockIcon } from '@/components/Icon';
-import { EntryIcon } from '@/components/app/EntryPanel';
+import { EntryIcon } from '@/components/app/EntryIcon';
 import { useGame } from '@/components/GamesProvider';
 import { showInList } from '@/app/g/[game]/workshop/chat/bits';
 import { blockTypeInfo } from '@/lib/block-types';

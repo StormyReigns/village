@@ -166,9 +166,14 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
 - **Read ahead** (`warmPosts`): the ten posts at the top of a list, in one read once the page is quiet, and any post the
   pointer is on. Not with the phone's data saver on.
 - **Asked early** (`src/lib/early-chat.ts`): on a page load the HTML itself asks for the open post's messages, or the list's
-  posts, while the code is still on its way. The script and the app must ask the same question: `early-chat.test.ts`. Change
+  posts, while the code is still on its way. It's an async module script, first in the shell: a plain one waits for the
+  stylesheets (about 140 ms on the live site, 2026-12-24). The script and the app must ask the same question: `early-chat.test.ts`. Change
   what a chat reads there, not in `useWorkshop`.
 - **Asked once** (`src/lib/supabase/shared-fetch.ts`): the same read twice within 100 ms is one.
+- **Only its own code** (2026-12-24): a forum page doesn't bring the entry card, the entry editor or the maps. The small parts it
+  shares with them have files of their own (`EntryIcon.tsx`, `ChangeList.tsx`): import those, never `EntryPanel` or `EntryForm`,
+  from chat code. What a Draft changed (`DraftChanges`) and the inbox bell load when shown. A quarter less code to
+  download: 475 to 356 KB; a fresh link on a slowed phone with 4G 1086 to 952 ms.
 - **Words first**: a chat is ready once its messages are in; reactions, votes and reports fill in.
 - **Measured** with `node scripts/perf-chat.mjs`, old and new builds on the same computer, in ms:
   reopening a chat 136 → 13; opening one from the list 203 → 29; opening its link again 180 → 55; its link in a fresh browser

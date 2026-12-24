@@ -3,7 +3,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { GESTURE, HomeGesture } from '@/lib/home-gesture';
 import { haptic } from '@/lib/haptic';
-import { HOME_MOTION } from '@/lib/home-motion';
+import { HOLD_MOTION, HOME_MOTION } from '@/lib/home-motion';
 import { SWIPED } from '@/lib/tip';
 
 // Press and hold on a chat message (Build 30, docs/chat.md): the Home button's gesture reader and thresholds
@@ -37,15 +37,25 @@ export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void) 
     const el = row.current;
     if (!el) return;
     watchScrolling();
-    let g: HomeGesture | null = null, finger: number | null = null, timer = 0, press = 0, held = false;
-    const rest = () => {
+    let g: HomeGesture | null = null, finger: number | null = null, timer = 0, press = 0, ease = 0, held = false;
+    const root = document.documentElement;
+    /** The message settles back: a finger that lifted or moved off isn't a hold. */
+    const letGo = () => {
       clearTimeout(timer); clearTimeout(press);
-      g = null; finger = null;
+      if (el.dataset.pressing === undefined) return;
       delete el.dataset.pressing;
+      el.dataset.released = '';
+      clearTimeout(ease);
+      ease = window.setTimeout(() => { delete el.dataset.released; }, HOLD_MOTION.closeMs);
+    };
+    const rest = () => {
+      letGo();
+      g = null; finger = null;
+      delete root.dataset.holding;
       window.removeEventListener('scroll', scrolled, { capture: true });
     };
     // A list moving under the finger is a scroll, not a hold.
-    const scrolled = (e: Event) => { if (g && (e.target as Node).contains(el)) { g.scrolled(); clearTimeout(timer); clearTimeout(press); delete el.dataset.pressing; } };
+    const scrolled = (e: Event) => { if (g && (e.target as Node).contains(el)) { g.scrolled(); letGo(); } };
     const find = (e: TouchEvent) => [...e.changedTouches].find((t) => t.identifier === finger);
     const start = (e: TouchEvent) => {
       // A second finger is a pinch.
@@ -58,7 +68,13 @@ export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void) 
       finger = t.identifier;
       window.addEventListener('scroll', scrolled, { capture: true, passive: true });
       if (g.stopper) return;
-      press = window.setTimeout(() => { el.dataset.pressing = ''; }, HOME_MOTION.ringDelayMs);
+      press = window.setTimeout(() => {
+        delete el.dataset.released;
+        el.dataset.pressing = '';
+        // An iPhone picks words from whatever is under the finger half a second in, which by then is the menu that opened
+        // there: nothing on the page can be picked while a finger rests on a message (globals.css).
+        root.dataset.holding = '';
+      }, HOME_MOTION.ringDelayMs);
       timer = window.setTimeout(() => {
         if (!g?.holdDue(t0 + GESTURE.holdMs)) return;
         held = true;
@@ -73,7 +89,7 @@ export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void) 
       const t = find(e);
       if (!g || !t || held) return;
       g.move(t.clientX, t.clientY);
-      if (g.dragging) { clearTimeout(timer); clearTimeout(press); delete el.dataset.pressing; }
+      if (g.dragging) letGo();
     };
     const end = (e: TouchEvent) => {
       if (!g || !find(e)) return;

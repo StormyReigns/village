@@ -1,13 +1,13 @@
 'use client';
 
-import { useGameSymbols } from '@/components/GameSymbol';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChartBarBig, ChevronDown, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
-import { EntryIcon, type RouteOption } from '@/components/app/EntryPanel';
+import { EntryIcon } from '@/components/app/EntryIcon';
+import type { RouteOption } from '@/components/app/EntryPanel';
 import { SignInPrompt, SignInSheet } from '@/components/SignInPrompt';
 import { Avatar } from '@/components/Avatar';
 import { BuilderName } from '@/components/BuilderName';
@@ -30,8 +30,6 @@ import { browserClient } from '@/lib/supabase/browser';
 import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
 import { Picture } from './Picture';
 import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage, type LiveDraft, type Reaction, type ThreadData } from '../useWorkshop';
-import { changesBetween } from '@/lib/changes';
-import { ChangeList } from '../EntryForm';
 import { ago, carriesOn, clock, dayLabel, fullTime, timeOf, ReportForm, sameDay, showInList, useAction } from './bits';
 import { MenuItem, Popover } from './Popover';
 import { Lightbox } from './Lightbox';
@@ -62,6 +60,8 @@ import { DEFAULT_HOURS, pollProblem, pollToSend, type PollOption } from '@/lib/p
 
 /** A Block together with the Page it sits on. */
 export type Placed = Block & { page: Page };
+
+const DraftChanges = lazy(() => import('./DraftChanges'));
 
 /** What a thread is about, for its card and its panel. */
 export interface ThreadInfo {
@@ -815,8 +815,6 @@ function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | unde
 
 /** A single Draft published or declined, with what changed. */
 function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me: Villager | null | undefined; live: ThreadData }) {
-  // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
-  const gameSymbols = useGameSymbols();
   const links = useContext(ChatLinks);
   const ev = m.event;
   const draft = ev ? links?.threads.byId.get(ev.draft) : undefined;
@@ -837,8 +835,6 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
   // A moderator brought it back (20261120120000_bring_back_entries.sql); the note links the removal.
   const restored = published && Boolean(ev?.restored);
   const removed = published && !restored && (ev?.removed || draft?.action === 'remove');
-  const changes = published && !removed && !restored && draft && info.block && before !== undefined && links
-    ? changesBetween(before ?? undefined, draft.content, info.block, links.routes, gameSymbols) : [];
   // Who wrote it, credited with their title (BuilderName). Worded "by X" so no possessive follows the marks.
   const writer = draft ? <BuilderName person={draft.author} /> : null;
   const mod = <BuilderName person={m.author} />;
@@ -867,7 +863,9 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
         ) : (
           <p>{mod} declined {writer ? <>a Draft by {writer}</> : 'a Draft'}{ev?.reason ? <>: “{ev.reason}”</> : '.'}</p>
         )}
-        {changes.length > 0 && <ChangeList changes={changes} />}
+        {published && !removed && !restored && draft && info.block && before !== undefined && links && (
+          <Suspense fallback={null}><DraftChanges before={before ?? undefined} after={draft.content} block={info.block} routes={links.routes} /></Suspense>
+        )}
         <div className="mt-1 flex items-start gap-1">
           <div className="min-w-0 flex-1"><Reactions m={m} me={me} live={live} /></div>
           {me && <span className="shrink-0"><ReactButton m={m} me={me} live={live} /></span>}

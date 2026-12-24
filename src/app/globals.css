@@ -400,19 +400,33 @@ button.ch-arrow:hover { background: var(--card-2); }
   .msg { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .msg :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 }
-.msg[data-pressing] { background-color: color-mix(in srgb, var(--ink) 7%, transparent); }
+/* While a finger rests on a message, and in the menu that opens under it, no words can be picked. */
+html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+[data-message-menu="hold"] :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+/* The wash lies over the message, so one with a color of its own (it mentions you) fills the same. */
+.msg:is([data-pressing], [data-released])::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); opacity: 0; pointer-events: none; }
+.msg[data-pressing]::after { opacity: 0.07; }
+.msg[data-held] { opacity: 0; }
 .msg-peek { position: absolute; right: 0.75rem; top: 50%; display: flex; gap: 0.375rem; transform: translateY(-50%); opacity: 0; }
 /* Cut off at its edges, but never squeezed: the list is a column that would shrink a row that hides its overflow. */
 .msg[data-peek] { overflow: clip; flex-shrink: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .msg[data-pressing] { transition: background-color var(--hm-hold-fill) linear; }
+  .msg[data-pressing] { transform: scale(var(--msg-press)); border-radius: 0.75rem; transition: transform var(--hm-hold-fill) ease-out; }
+  .msg[data-pressing]::after { animation: msg-wash var(--hm-hold-fill) linear; }
+  .msg[data-released] { transition: transform var(--msg-close) var(--hm-ease); }
   .msg[data-peek] > :not(.msg-peek, [data-message-tools]) { animation: msg-nudge var(--hm-hint) var(--hm-ease); }
   .msg[data-peek] > .msg-peek { animation: msg-peek var(--hm-hint) var(--hm-ease); }
-  .msg-lift { animation: msg-lift var(--hm-menu) var(--hm-ease) both; }
-  .msg-lift { transform: scale(1.015); }
+  .msg-dim { animation: msg-dim var(--msg-open) ease-out both; }
+  .msg-lift { transform: scale(var(--msg-up)); animation: msg-lift var(--msg-open) var(--hm-ease) both; }
+  .msg-menu { transform-origin: 2rem 0; animation: msg-menu var(--msg-open) var(--hm-ease) var(--msg-lag) both; }
+  [data-closing] :is(.msg-dim, .msg-lift, .msg-menu) { animation: none; }
   @keyframes msg-nudge { 0%, 100% { transform: none; } 28%, 62% { transform: translateX(-6rem); } }
   @keyframes msg-peek { 0%, 100% { opacity: 0; transform: translate(1rem, -50%); } 28%, 62% { opacity: 1; transform: translateY(-50%); } }
-  @keyframes msg-lift { from { transform: translateY(var(--from)); box-shadow: none; } to { transform: scale(1.015); } }
+  @keyframes msg-dim { from { opacity: 0; } }
+  @keyframes msg-wash { from { opacity: 0; } }
+  /* It takes over from the pressed message, at its size and in its wash. */
+  @keyframes msg-lift { from { transform: translateY(var(--from)) scale(var(--msg-press)); box-shadow: none; background-color: color-mix(in srgb, var(--ink) 7%, var(--card)); } }
+  @keyframes msg-menu { from { transform: translateY(-6px) scale(0.92); opacity: 0; } }
 }
 
 /* A poll (docs/chat.md, "Step 5: polls"; chat/Poll.tsx): one ink card, its choices the bands of one chart, a band's length
