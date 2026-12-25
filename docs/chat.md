@@ -344,7 +344,7 @@ quick picks and full list), `Message` in `Chat.tsx`, `src/lib/reactions.ts`, `sr
   lifts off its place as the page dims, and its menu unfolds under it; closing takes it back the same way. The menu itself is gone
   at once, what fades is a picture of it, so the next tap never waits. Timings: `HOLD_MOTION` in `src/lib/home-motion.ts`.
   Reduced motion: it just appears. The toolbar is gone from touch screens but still reachable by a screen reader.
-- **What's in it**: the reactions row, Reply, Copy link, Copy text (names, not codes; not an unopened spoiler), Feedback or
+- **What's in it**: the reactions row, Reply, "Best answer" (a reply in a Help post, for its asker or a moderator), Copy link, Copy text (names, not codes; not an unopened spoiler), Feedback or
   report (on your own: Edit and Remove instead), then a moderator's tools. Signed out: the two copies.
 - **Quick picks**: the forum's 6 most used reactions (its newest 1000, read once and kept 10 minutes), filled up from 👍 👎 ❤️
   😂 🎉 👀. "+" opens every one, with the search. A pill under a message keeps its own hold: who reacted.

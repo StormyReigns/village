@@ -25,8 +25,8 @@ export const AVATAR_CARD = {
 } as const;
 
 /** What someone has live, per game: [entries, fixes, confirmed by others, answers that became entries], then a 1 if they
- *  moderate that game. */
-export type LiveTable = Record<string, Record<string, [number, number, number, number, 1?]>>;
+ *  moderate that game (else 0 or nothing), then their helpful answers in its Help posts, if any. */
+export type LiveTable = Record<string, Record<string, [number, number, number, number, (0 | 1)?, number?]>>;
 
 /** Whose name has a color in a chat (Build 35): a moderator's, or a builder's with at least one entry live. Of the same
  *  games as the card's work: this one in a game's chats, any elsewhere. The Founder moderates everywhere. */
@@ -50,7 +50,7 @@ export const cardGame = (place: Place, rule: CardCredit = CARD_CREDIT) => (rule 
  */
 export function highlights(live: LiveTable[string] | undefined, rank: BuilderRank | undefined, game: string | null, nameOf: (game: string) => string): Highlight[] {
   const rows = Object.entries(live ?? {}).filter(([g]) => game === null || g === game)
-    .map(([g, [entries, fixes, confirmed, answers]]) => ({ g, count: { entries, fixes, confirmed, answers, week: 0 } satisfies LiveCount }));
+    .map(([g, [entries, fixes, confirmed, answers, , helpful = 0]]) => ({ g, count: { entries, fixes, confirmed, answers, helpful, week: 0 } satisfies LiveCount }));
   const all = addUp(rows.map((r) => r.count));
   const where = (key: 'entries' | 'fixes') => {
     const on = rows.filter((r) => r.count[key]);

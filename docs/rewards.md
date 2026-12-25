@@ -122,6 +122,11 @@ your own work never counts. For gamers: it should look good and be easy to share
 - **Counted by the database** (`20261219300000_builder_credit.sql`): `entry_credit(game)` per entry (who added it,
   whose fixes still show) and `builder_credit(game, who)` per builder per game (entries live, fixes live, yes votes
   from others, answers that became entries, live changes in the last 7 days, moderator). Read only.
+- **Helpful answers** (Build 39, 2026-12-24, `20261231200000_answers_and_votes.sql`): `builder_credit` also counts someone's replies in a
+  game's Help posts that another player said helped, or that the asker or a moderator marked best (docs/forums.md, "Votes"). Each reply once,
+  worth 2 like the rest of the credit from others. Not on your own question, not marked only by yourself, not from seed accounts. It shows as
+  "2 helpful answers" on the Builders page and the avatar card, and "Helpful answers: 2" on a profile. Someone who has only answered is on
+  the Builders page but isn't counted in "Built by N builders" (`buildersOf`).
 - **"Still shows"**: a fix counts while at least one part it changed (the parts Build 1's merge compares: name,
   picture, each other top-level key, each stat, each section by label) has the value it gave. What a fix changed is
   its version against the one just before it, so a merged fix is judged by what it really changed. An entry a Draft
@@ -133,7 +138,7 @@ your own work never counts. For gamers: it should look good and be easy to share
   fixers are both named. No line without builder data. Left out of Copy as image pictures. Share pictures and each
   Block's "Built by" use the same live credit (`entryCredits`, `blockCredits`, `gameCredits` in `credits-data.ts`).
 - **Builders page** (`/g/<game>/credits`, kept so shared links work; titled Builders, in the game's skin): "This week"
-  from `market_day_builders`, then everyone ranked by credit (entries + fixes + 2 × (yes votes from others + answers),
+  from `market_day_builders`, then everyone ranked by credit (entries + fixes + 2 × (yes votes from others + answers + helpful answers),
   `rankBuilders`), each with title, Founding number and a Moderator mark (not ranked differently), then Creators. The
   game home's "Built by N builders ›" counts the same list and opens it; it replaces the top-3 "Built by" line and the
   old "Credits: who built this app" link at the bottom.

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Download, MessageCircleQuestion, Star, ThumbsUp } from 'lucide-react';
+import { Camera, Download, Lightbulb, MessageCircleQuestion, Star, ThumbsUp } from 'lucide-react';
 import { LogoMark } from '@/components/Logo';
 import { useGames } from '@/components/GamesProvider';
 import { saveFile } from '@/components/ShareButton';
@@ -26,7 +26,7 @@ export function useBuilderCredit(profileId: string | null | undefined): GameCred
     db.rpc('builder_credit', { g: null, who: profileId }).then(({ data, error }) => {
       if (!live) return;
       const rows = error ? [] : ((data ?? []) as (LiveCount & { game_id: string })[]).map((r) => ({
-        game: r.game_id, entries: r.entries, fixes: r.fixes, confirmed: r.confirmed, answers: r.answers, week: r.week,
+        game: r.game_id, entries: r.entries, fixes: r.fixes, confirmed: r.confirmed, answers: r.answers, helpful: r.helpful ?? 0, week: r.week,
       }));
       setGot({ id: profileId, rows: rows.sort((a, b) => (b.entries + b.fixes) - (a.entries + a.fixes)) });
     });
@@ -123,7 +123,7 @@ export function BuilderHeadline({ profileId, name, title, stars, badges, founder
         )}
       </div>
 
-      {(all.confirmed > 0 || all.answers > 0) && (
+      {(all.confirmed > 0 || all.answers > 0 || all.helpful > 0) && (
         <p className="mt-3 flex flex-wrap gap-2 text-sm">
           {all.confirmed > 0 && (
             <span data-confirmed className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 font-bold ring-1 ring-line">
@@ -133,6 +133,11 @@ export function BuilderHeadline({ profileId, name, title, stars, badges, founder
           {all.answers > 0 && (
             <span data-answers className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 font-bold ring-1 ring-line">
               <MessageCircleQuestion size={14} className="text-sky" aria-hidden="true" /> Answers that became entries: {all.answers}
+            </span>
+          )}
+          {all.helpful > 0 && (
+            <span data-helpful className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 font-bold ring-1 ring-line">
+              <Lightbulb size={14} className="text-sun" aria-hidden="true" /> Helpful answers: {all.helpful}
             </span>
           )}
         </p>

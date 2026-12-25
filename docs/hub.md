@@ -311,6 +311,11 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
   last file: run that again after. Tests: `supabase/tests/review-fixes-check.mjs`. **Run by Matt 2026-12-24** (checked live, reading only), and he turned the hook on.
 - **Safety gaps** (2026-12-24): 20261231300000_safety_gaps.sql, before the site that goes with it: a message's pictures must be its
   author's own, private signal lines, new-account limits. Tests: `safety-gaps-check.mjs`. Run and checked live 2026-12-24.
+- **This helped, best answers, Agree/Disagree** (2026-12-24, docs/forums.md "Votes"): 20261231200000_answers_and_votes.sql, after
+  20261230300000. `chat_topics.kind`, `chat_votes` (own rows only), `chat_answers`, `vote_chat`, `mark_best_answer`, `chat_vote_counts`;
+  `builder_credit` gains `helpful`; the seed functions take votes. Rerunning 20261220100000_limits.sql or
+  20261219300000_builder_credit.sql undoes part of it: run this one again after. Tests: `answers-check.mjs`.
+  **Run by Matt 2026-12-24** (its own readout, all true).
 - **Staff is Village-wide only** (2026-12-24, docs/staff.md): 20261231100000_staff_village_wide.sql, after the review fixes.
   `is_staff()` is now `runs_village(auth.uid())`. Rerunning 20261205000000_staff_room.sql undoes it: run this one again after. Tests:
   `staff-check.mjs`, `reports-check.mjs`. **Run by Matt 2026-12-24** (checked live, reading only).

@@ -23,6 +23,12 @@ test('what they built, their badge and their title, three at most', () => {
   assert.deepEqual(words(live, undefined, 'oot', name), ['12 entries live in OoT', '3 fixes live in OoT', '4 confirmed by others']);
 });
 
+test('someone who helps: their helpful answers, after what they built', () => {
+  assert.deepEqual(words({ oot: [0, 0, 0, 0, 0, 3] }, undefined, 'oot', name), ['3 helpful answers']);
+  assert.deepEqual(words({ oot: [2, 0, 0, 0, 1, 1] }, undefined, 'oot', name), ['2 entries live in OoT', '1 helpful answer']);
+  assert.equal(nameRole({ oot: [0, 0, 0, 0, 0, 3] }, undefined, 'oot'), null, 'helping is not moderating');
+});
+
 test('nothing built here: only their marks, never work from another game; a newcomer has none', () => {
   assert.deepEqual(words({ oot: [2, 0, 0, 0] }, { changes: 2, founder: true }, 'fw', name), ['Founder', 'Builder']);
   assert.deepEqual(words(undefined, undefined, null, name), []);

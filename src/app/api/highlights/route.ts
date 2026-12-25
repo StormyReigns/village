@@ -7,6 +7,9 @@ import type { LiveTable } from '@/lib/avatar-card';
 export async function GET() {
   const byGame = await villageBuilderCredit((await getGames()).map((g) => g.id));
   const out: LiveTable = {};
-  for (const [game, builders] of Object.entries(byGame)) for (const b of builders) (out[b.id] ??= {})[game] = b.moderator ? [b.entries, b.fixes, b.confirmed, b.answers, 1] : [b.entries, b.fixes, b.confirmed, b.answers];
+  for (const [game, builders] of Object.entries(byGame)) for (const b of builders) {
+    const built = [b.entries, b.fixes, b.confirmed, b.answers] as const;
+    (out[b.id] ??= {})[game] = b.helpful ? [...built, b.moderator ? 1 : 0, b.helpful] : b.moderator ? [...built, 1] : [...built];
+  }
   return Response.json(out, { headers: { 'Cache-Control': 'public, max-age=300, s-maxage=300' } });
 }

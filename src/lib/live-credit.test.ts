@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  NONE, addUp, builtByCount, builtByOf, builtWords, entryCreditParts, entryCreditWords, foundingLeft, rankBuilders, rowWords,
+  NONE, addUp, buildersOf, builtByCount, builtByOf, builtWords, entryCreditParts, entryCreditWords, foundingLeft, rankBuilders, rowWords,
   unpackEntry, weekTop, weekWords, type LiveBuilder,
 } from './live-credit.ts';
 
@@ -24,8 +24,11 @@ test('credit from others counts most; moderators are ranked like everyone', () =
     b('Voted', { fixes: 2, confirmed: 2 }), // 2 + 2×2 = 6
     b('Mod', { fixes: 5, moderator: true }),
     b('Answer', { entries: 1, answers: 1 }), // 1 + 2 = 3
+    b('Helped', { helpful: 2 }), // 2×2 = 4
   ]);
-  assert.deepEqual(got.map((x) => x.name), ['Voted', 'Lots', 'Mod', 'Answer']);
+  assert.deepEqual(got.map((x) => x.name), ['Voted', 'Lots', 'Mod', 'Helped', 'Answer']);
+  // Credited for helping, but "Built by 12 builders" counts only those who built.
+  assert.deepEqual(buildersOf(got).map((x) => x.name), ['Voted', 'Lots', 'Mod', 'Answer']);
 });
 
 test('the profile headline hides zero lines', () => {
@@ -36,10 +39,12 @@ test('the profile headline hides zero lines', () => {
   assert.equal(builtWords({ entries: 1200, fixes: 0 }), '1,200 entries live');
   assert.equal(rowWords({ ...NONE, fixes: 3, confirmed: 2, answers: 1 }), '3 fixes live · 2 confirmed by others · 1 answer became an entry');
   assert.equal(rowWords({ ...NONE, confirmed: 1 }), '1 confirmed by others');
+  assert.equal(rowWords({ ...NONE, helpful: 1 }), '1 helpful answer');
+  assert.equal(rowWords({ ...NONE, fixes: 1, helpful: 2 }), '1 fix live · 2 helpful answers');
 });
 
 test('counts add up across games', () => {
-  assert.deepEqual(addUp([{ ...NONE, entries: 361, fixes: 4, week: 10 }, { ...NONE, fixes: 170, week: 2 }]), { entries: 361, fixes: 174, confirmed: 0, answers: 0, week: 12 });
+  assert.deepEqual(addUp([{ ...NONE, entries: 361, fixes: 4, week: 10 }, { ...NONE, fixes: 170, week: 2 }]), { entries: 361, fixes: 174, confirmed: 0, answers: 0, helpful: 0, week: 12 });
   assert.deepEqual(addUp([]), NONE);
 });
 

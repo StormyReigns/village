@@ -11,11 +11,11 @@ sally>8: oh that's useful!! going with #[units/Cai] then. foxes
 
 == fw-class | fw/help | 240 | 238
 cucco: How do I change class? || I have a license in my bag and no idea what to do with it.
-ren: Go to the Exam Proctor in Hightown, right beside the vendor. #[how-to/Change class] has the steps. Aim for a pass chance of 75% or more. ~~ 👍2
+ren: Go to the Exam Proctor in Hightown, right beside the vendor. #[how-to/Change class] has the steps. Aim for a pass chance of 75% or more. ~~ 👍2 helped4 best
 
 == fw-gifts | fw/help | 190 | 95
 garum: Best gift to carry around at all times? || I'm building an emergency gift bag.
-tome: #[Kitten Figurine]. The list of people who like it is longer than my supports list. ~~ 👍1
+tome: #[Kitten Figurine]. The list of people who like it is longer than my supports list. ~~ 👍1 helped2
 nayru: Seconding the kitten. It works on two of the four lords as well.
 garum: noted. and is #[Rancid Garum] ever the right answer
 tome>4: For exactly five people, and I worry about all of them. ~~ 😂4
@@ -27,14 +27,14 @@ prof: Oh no.
 ren: Recruiting: what to check before Part I ends || Short version, because this one hurts: recruiting only works in Part I. Before you move on, look through #[block:last-chances]. ~~ 👍11 ❤️3
 sally: ONLY part one?? ~~ 👀1
 ren>2: Only Part I. The good news is that everyone you recruit, on any route, comes along to Part III. ~~ 👍1
-tome: Supports too. Conversations from Part I can't be watched once you're in Part II, so clear them at the Inn. ~~ 👍2
+tome: Supports too. Conversations from Part I can't be watched once you're in Part II, so clear them at the Inn. ~~ 👍2 helped6 best
 hook: How early is too early to recruit? I keep getting people at low level.
 ren: Later gives them better levels and gear, earlier gives you more time to train them. I go early for anyone I want in my main party.
 garum: i recruited #[units/Loretta] by carrying three iron swords to her like a cat with a bird ~~ 😂12 ❤️3
 pixel: That's worth a line on her card, minus the cat.
 garum>8: the cat stays
 nayru: How does everyone get Renown up in time? I'm always one level short.
-ren: Paralogues. Each one pays 150. Pick the ones closing soonest and work backwards. ~~ 👍1
+ren: Paralogues. Each one pays 150. Pick the ones closing soonest and work backwards. ~~ 👍1 helped3
 epona: And the dates really are tight. #[last-chances/Bertrand's Paralogue: Friendly Match with Brigid's King] gives Dietrich a single day. ~~ 👀2
 crit: a single DAY
 epona>13: One day. Mark your calendar, then mark it again.
@@ -57,7 +57,7 @@ crit: why. what happens. nobody tell me. wait, do ~~ 😂1
 tome: No.
 
 == fw-story-eshmel | fw/story | 170 | 14
-epona: Eshmel appreciation thread || There from the first minute, on every route. #[units/Eshmel] deserves flowers. ~~ ❤️4 🎉1
+epona: Eshmel appreciation thread || There from the first minute, on every route. #[units/Eshmel] deserves flowers. ~~ ❤️4 🎉1 agree7 disagree5
 sally: agreed. they feel like home
 garum: who else is there for you at Game Start. nobody. eshmel ~~ ❤️1
 tome: A good trick by the writers: whoever you choose, you've already got one friend. ~~ 👍2
@@ -70,7 +70,7 @@ prof: I gave it. They liked it. I feel lighter. ~~ 🎉13 ❤️8
 epona: This is the best thread on this website. ~~ ❤️1
 
 == fw-build-tank | fw/builds | 220 | 4
-crit: Is a pure dodge build better than a wall? || I say yes. I've said it loudly at home and now I'm saying it here. ~~ 👍4
+crit: Is a pure dodge build better than a wall? || I say yes. I've said it loudly at home and now I'm saying it here. ~~ 👍4 agree9 disagree2
 hook: A wall never has a bad day. Dodge has a bad day once, and then you reload. ~~ 👍1
 crit>2: you can't be hit if you aren't there
 hook: You were there. I saw the screenshot. ~~ 😂4
@@ -101,7 +101,7 @@ crit: rematch this weekend. new map. bring snacks
 hook: The wall will be there. It's a wall. ~~ 😂1
 
 == fw-build-levin | fw/builds | 100 | 50
-nayru: Who's your Levin Sword user? || Range 1 to 2 on a sword feels made for somebody with good magic and a bad sense of danger. ~~ 👍1
+nayru: Who's your Levin Sword user? || Range 1 to 2 on a sword feels made for somebody with good magic and a bad sense of danger. ~~ 👍1 agree2 disagree1
 tome: Anyone who'd be a mage but refuses to stand at the back. #[Levin Sword] also unlocks Lightning Strike, don't forget. ~~ 👍1
 dora: me. in spirit
 ren: Port armory at Callianeira if you want one early. The crates are a gamble. ~~ 👍1

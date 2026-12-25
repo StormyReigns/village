@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -343,6 +343,35 @@ stand-in live line several browsers share), `src/lib/forum-live.test.ts`, `avata
   program (our own tests on the live site, crawlers: `navigator.webdriver`) never joins or types.
 - **Reduced motion**: dots stay still, and the typing line opens at once.
 
+## Votes (Build 39, 2026-12-24)
+
+What a topic is for decides what its posts get: Help is for answers, Story, Builds and ideas are for opinions. **Code:**
+`src/lib/forum-votes.ts` (words and sums), `usePostVotes.ts` and `PostVotes.tsx` in `src/components/forum/`, `PinnedAnswer` and
+`Message` in `Chat.tsx` · **SQL:** `20261231200000_answers_and_votes.sql`, checked by `supabase/tests/answers-check.mjs` ·
+**Tests:** `e2e/answers.spec.ts`, `src/lib/forum-votes.test.ts`.
+
+- **Where the settings are**, all in the database: which topics are for what is `chat_topics.kind` (`help`: a game's Help;
+  `opinion`: a game's Story and Builds, the site's Ideas, Village talk's Blocks and Ideas; empty: neither). How many votes show
+  the bar is `forum_vote_rules()` (5).
+- **This helped**, under every reply in a Help post but your own: one per person, a second tap takes it back. A small count, never
+  a score, and nothing votes a reply down. Your own says "Helped 3 people".
+- **Best answer**: the asker or a moderator, from the reply's press-and-hold menu, one a post. It shows right under the question
+  with "See it in the chat"; the reply stays where it was said, with the label by its name. When it's the first reply it's
+  already there, so it's only labeled. The post says "Answered" in lists. The same menu takes it off.
+- **Agree and Disagree**, under the post itself, never on replies. One vote each: the other side moves it, the same side takes it
+  back. The thin bar has no numbers; a tap (or the mouse over it) says "12 agree · 5 disagree". It's hidden until you've voted or 5
+  have, and the database doesn't send the split before that. In lists it's a small bar. A poll has no Agree or Disagree: it
+  asks its own question.
+- **Votes are private**: you can read only your own; everyone else gets counts (`chat_vote_counts`).
+- **Credit**: a reply in a game's Help that someone else said helped, or the asker or a moderator marked best, is one helpful answer
+  for its author, however many taps it has (`helpful` in `builder_credit`; docs/rewards.md).
+- **Live**: a browser that votes tells the others reading that post to read the counts again, at most every 3 seconds (its own
+  line, `votes:<post>`; it carries nothing).
+- **Later: a best answer into a Draft in one tap.** It would be one more item beside "Best answer" in `Message`'s menu (`Chat.tsx`)
+  and a button on `PinnedAnswer`, for the reply's author and builders, opening the entry form with the reply's words and
+  its link as the source. The answerer should be credited (`draft_credits`), and it still needs the author's yes.
+- **Taps**: 1 for This helped, Agree or Disagree; a hold and 1 for the best answer.
+
 ## Seed content (Build 34)
 
 Made-up villagers and conversations, so the forums can be judged while they're empty. **Only the Village's staff sees them**
@@ -357,6 +386,8 @@ top of `scripts/seed/build.ts`), the cast in `src/lib/seed-lines.ts` · **SQL:**
   `seed_rows` (the follows made for Matt, the win line). They can't sign in and never make entries, drafts, votes or badges.
 - **A real reply in a made-up post** is hidden when the seed is removed, never deleted.
 - **System lines**: one busy comment a game, and one win, about a real update and its real builder.
+- **Votes** (Build 39): some Help posts have a best answer and taps, some opinions have votes, written after a message's reactions
+  (`helped4 best`, `agree9 disagree2`). They're marked seed, go with `seed:remove`, and never give anyone credit.
 - **Tested with it in view**: `npm run test:seed` is the whole browser suite with the seed showing to the tests only
   (`e2e/seeded.ts`). Never use `seed:show -- everyone` for that: visitors would see it.
 - **To change the words**: edit the text, then `seed:remove` and `seed:add`. Times are counted back from the moment it's added.

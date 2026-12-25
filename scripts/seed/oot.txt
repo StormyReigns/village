@@ -1,9 +1,9 @@
 == oot-water | oot/help | 330 | 40
 nut: Water Temple: I have drained it, filled it, and lost my mind || I have one small key fewer than I have locked doors. The water is at the middle. Where did I leave it? ~~ 😂4
-nayru: Classic. When you raise the water to the middle level, a block in the central tower floats up. There's a hole under it. Everyone misses it. ~~ 👍3
+nayru: Classic. When you raise the water to the middle level, a block in the central tower floats up. There's a hole under it. Everyone misses it. ~~ 👍3 helped3
 nut>2: there is a WHAT ~~ 😂2
 crit: the hole. THE hole. we have all met the hole ~~ 😂1
-epona: Put your #[Iron Boots] on once you're standing where the block was and just sink. The key's down there. ~~ 👍1
+epona: Put your #[Iron Boots] on once you're standing where the block was and just sink. The key's down there. ~~ 👍1 helped7 best
 cucco: is this the temple everyone warns you about? i'm still in the forest and already nervous
 nayru>6: It's not as bad as its reputation, honestly. Look at the map after every water change and you'll be fine.
 crit>7: "not as bad as its reputation" is what the hole wants you to think ~~ 😂2
@@ -17,18 +17,18 @@ dora: I do the whole place in one water cycle but that's a sickness, not a tip ~
 epona>15: Please never type "one water cycle" at someone who just found the hole. ~~ 😂2
 nut: boss door is open. going in. if I don't come back, my nuts go to @cucco ~~ 😂1
 cucco: i accept
-hook: #[foes/Morpha] tip: stand in a corner and pull the core out with the #[Longshot]. It feels rude. It works. ~~ 👍2
+hook: #[foes/Morpha] tip: stand in a corner and pull the core out with the #[Longshot]. It feels rude. It works. ~~ 👍2 helped2
 nut: Update: it felt rude. It worked. ~~ 🎉1
 nayru: Welcome to the other side of the Water Temple. We have snacks. ~~ ❤️2
 
 == oot-biggoron | oot/help | 210 | 190
 sally: Do I need to keep the Claim Check? || Biggoron gave me a #[Claim Check] and told me to come back. Do I lose the sword if I hand it over?
-epona: Hand it over once a few days have passed and you get the #[Biggoron Sword] for good. It doesn't break like the #[Giant's Knife]. Play the #[Sun's Song] a few times to skip the wait. ~~ 👍1
+epona: Hand it over once a few days have passed and you get the #[Biggoron Sword] for good. It doesn't break like the #[Giant's Knife]. Play the #[Sun's Song] a few times to skip the wait. ~~ 👍1 helped2 best
 sally: perfect, thank you! ~~ ❤️1
 
 == oot-lens | oot/help | 160 | 155
 cucco: Where do I get the thing that sees fake walls? || Someone on the road said I need it before the Shadow Temple.
-nayru: That's the #[Lens of Truth], at the bottom of the well in Kakariko. You have to go as a child.
+nayru: That's the #[Lens of Truth], at the bottom of the well in Kakariko. You have to go as a child. ~~ helped1
 
 == oot-storms | oot/help | 90 | 20
 sally: Which songs can I miss? || I like to finish everything before I move on. Is there a song I can lock myself out of?
@@ -39,7 +39,7 @@ hook: He's angry BECAUSE of you. It's a whole time loop. Don't think about it at
 prof: It opens more holes in the ground than any other song. Play it wherever the scenery looks suspicious. ~~ 👍1
 
 == oot-story-sheik | oot/story | 400 | 280
-epona: When did you work out who Sheik is? || First time through, no hints. Be honest. Please tag your answers as spoilers, @cucco is reading. ~~ 👀1
+epona: When did you work out who Sheik is? || First time through, no hints. Be honest. Please tag your answers as spoilers, @cucco is reading. ~~ 👀1 agree8 disagree3
 cucco: i am reading. i am covering one eye ~~ 😂2
 hook!: Not until the reveal in the Temple of Time. I was ten and I gasped out loud. ~~ ❤️1
 prof!: The harp gave it away for me. Who else would teach you Zelda's family songs?
@@ -50,7 +50,7 @@ epona: I love that nobody here got it cleanly.
 cucco: i have learned nothing and i'm proud of all of you ~~ ❤️1
 
 == oot-story-kid | oot/story | 260 | 60
-moss: The saddest place in Hyrule is Lon Lon Ranch as an adult || Not a temple, not the ruined market. The ranch, when the song's the same and nothing else is. ~~ ❤️2
+moss: The saddest place in Hyrule is Lon Lon Ranch as an adult || Not a temple, not the ruined market. The ranch, when the song's the same and nothing else is. ~~ ❤️2 agree3
 epona: I came here to type this. #[Malon] singing over there, and you can tell she's tired. ~~ ❤️1
 dora: counterpoint: the empty market. there was a dog there. where's the dog ~~ 😂2
 moss>3: I didn't need this today.
@@ -98,7 +98,7 @@ crit: fine. revised list tonight. sticks are moving to C. don't make it weird ~~
 nut: C!!! @MATT you saw it, you're a witness ~~ 😂2
 
 == oot-run | oot/builds | 480 | 5
-dora: Post your run: three hearts, one weird rule || Three hearts the whole way, plus one rule you make up yourself. Post your rule, then how far you got. ~~ 👍3 🎉1
+dora: Post your run: three hearts, one weird rule || Three hearts the whole way, plus one rule you make up yourself. Post your rule, then how far you got. ~~ 👍3 🎉1 agree5 disagree4
 dora: I'll start. Rule: no shield. Made it to #[King Dodongo] and then had some time to think. ~~ 😂2
 crit: rule: i may never walk, only roll. status: Kakariko. injuries: many ~~ 😂3
 nut: Rule: Deku Nuts before every fight. Got through the Deku Tree. #[foes/Gohma] never saw anything coming. She has one eye and I ruined it ~~ 😂2
@@ -130,7 +130,7 @@ hook: Water Temple tonight. Pray for me and my boots.
 cucco: second try! got to the third door. it was a good door ~~ 🎉3
 
 == oot-skulltula | oot/builds | 130 | 28
-moss: A sane order for 100 Gold Skulltulas || I'm doing them by area, child first, then adult. #[block:collectibles] has most of them with a spot each. Anyone found a better order? ~~ 👍2
+moss: A sane order for 100 Gold Skulltulas || I'm doing them by area, child first, then adult. #[block:collectibles] has most of them with a spot each. Anyone found a better order? ~~ 👍2 agree6 disagree1
 epona: Plant every #[Magic Bean] as a child as you go. Half the adult ones are a bean ride away. ~~ 👍1
 prof: Do the night ones in batches. #[Sun's Song], walk the town, Sun's Song again. ~~ 👍1
 crit: my order is: whichever one is making the noise

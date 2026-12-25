@@ -44,19 +44,19 @@ ren: #[fw:block:your-party]. It ended an argument I was having with my own noteb
 dora: the ones i can read with one thumb while the boss is loading ~~ 👍2
 
 == site-spoilers | site/ideas | 180 | 100
-sally: Could I mark how far I am, so spoilers know? || I keep the spoiler eye closed, but some things aren't spoilers any more once I've passed them. ~~ 👍3
+sally: Could I mark how far I am, so spoilers know? || I keep the spoiler eye closed, but some things aren't spoilers any more once I've passed them. ~~ 👍3 agree9
 nayru: A "I'm up to here" setting per game would be lovely. ~~ 👍2
 prof: Agreed, as long as it never guesses. I'd rather tap one thing too many than read one thing too many. ~~ 👍1
 sally>3: yes!! ask me, don't guess
 
 == site-night | site/ideas | 48 | 5
-dora: A "what did I miss" button for when you've been away || You know when you come back after a week and there are 200 messages. Just the good bits, please. ~~ 👍4
+dora: A "what did I miss" button for when you've been away || You know when you come back after a week and there are 200 messages. Just the good bits, please. ~~ 👍4 agree6 disagree1
 crit: the good bits are all mine ~~ 😂1
 dora>2: they'd be under "excuses" ~~ 😂4
 epona: The chats with the most reactions since I was last here would already do it for me. ~~ 👍1
 
 == talk-weight | talk/blocks | 200 | 22
-tome: Items Block needs a weight column || When I'm sorting out my bag I want to see what's heavy without opening every item. #[fw:block:items] ~~ 👍4
+tome: Items Block needs a weight column || When I'm sorting out my bag I want to see what's heavy without opening every item. #[fw:block:items] ~~ 👍4 agree8 disagree3
 ren: Yes. Sortable, please, so the heavy things float to the top. Which is wrong physically but right for me. ~~ 😂3
 prof: I'd rather not know what my bag weighs. ~~ 😂4
 pixel: Is weight the same number for everyone, or does it change by route?
@@ -67,12 +67,12 @@ tome: Good point. Hidden until you ask for it, maybe? ~~ 👍1
 garum: put it in the fish section only ~~ 😂2
 
 == talk-exam | talk/blocks | 108 | 70
-hook: Classes: filter by the ranks I already have || I know I have Swords C. I don't know which classes that opens. #[fw:block:classes] ~~ 👍1
+hook: Classes: filter by the ranks I already have || I know I have Swords C. I don't know which classes that opens. #[fw:block:classes] ~~ 👍1 agree3
 ren: This would replace a sheet I keep. I'd be glad to lose it. ~~ 👍1
 sally: yes please, i keep opening them one by one
 
 == talk-foes | talk/blocks | 60 | 8
-pixel: A "what to use" line on Foes cards || We tried a few in the chat on #[oot:block:foes] and they work really well when they're under ten words. ~~ 👍1
+pixel: A "what to use" line on Foes cards || We tried a few in the chat on #[oot:block:foes] and they work really well when they're under ten words. ~~ 👍1 agree5 disagree1
 nayru: Happy to write the first batch for Ocarina.
 crit: happy to write the wrong ones ~~ 😂2
 pixel>3: You laugh, but "what doesn't work" might be useful too. ~~ 👍1
@@ -92,7 +92,7 @@ sally: The page jumped when I came back to it || Only once, in the Items list, a
 pixel: Thanks for saying so anyway! If it happens again, note which list and roughly how far down you were. ~~ 👍1
 
 == talk-compare | talk/ideas | 140 | 18
-ren: Compare two entries side by side || Two swords, two units, two anything. I keep flicking between tabs like it's a tennis match. ~~ 👍12 ❤️1
+ren: Compare two entries side by side || Two swords, two units, two anything. I keep flicking between tabs like it's a tennis match. ~~ 👍12 ❤️1 agree11 disagree1
 tome: Yes!! And show only the rows that differ. ~~ 👍2
 crit: compare me to hook ~~ 😂1
 hook>3: Rows that differ: reloads. ~~ 😂14

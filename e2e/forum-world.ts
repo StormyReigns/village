@@ -9,9 +9,10 @@ export const DRAFT = '00000000-0000-4000-8000-0000000000c1';
 export const at = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 
 export type Row = Record<string, unknown> & { id: number; body: string; thread_key: string | null; scope: string; game_id: string | null; topic_id: string | null; created_at: string; author_id: string };
-export interface World { card: string; rows: Row[]; drafts: Record<string, unknown>[]; votes: Record<string, unknown>[]; /** Signed in as a moderator: only they are given removed messages, as the database does. */ staff?: boolean }
+export interface World { card: string; rows: Row[]; drafts: Record<string, unknown>[]; votes: Record<string, unknown>[]; /** Signed in as a moderator: only they are given removed messages, as the database does. */ staff?: boolean;
+  /** Taps on messages (This helped, Agree, Disagree), and each Help post's best answer. */ taps: { message: number; who: string; value: 1 | -1 }[]; best: Record<number, number> }
 export const TOPICS = [['game', 'help', 'Help'], ['game', 'story', 'Story'], ['game', 'builds', 'Builds'], ['site', 'general', 'General'], ['site', 'ideas', 'Ideas'], ['talk', 'blocks', 'Blocks'], ['talk', 'ideas', 'Ideas'], ['talk', 'bugs', 'Bugs']]
-  .map(([scope, key, name], i) => ({ id: `t-${scope}-${key}`, scope, game_id: null, key, name, position: i }));
+  .map(([scope, key, name], i) => ({ id: `t-${scope}-${key}`, scope, game_id: null, key, name, position: i, kind: `${scope}/${key}` === 'game/help' ? 'help' : ['game/story', 'game/builds', 'site/ideas', 'talk/blocks', 'talk/ideas'].includes(`${scope}/${key}`) ? 'opinion' : null }));
 
 export const message = (id: number, body: string, h: number, more: Partial<Row> = {}): Row => ({
   id, body, thread_key: null, scope: 'game', game_id: GAME, topic_id: null, created_at: at(h), author_id: KESTREL, linked_draft_id: null,
@@ -24,7 +25,7 @@ export async function world(): Promise<World> {
   const res = await fetch(`${supabaseUrl()}/rest/v1/card_pointers?select=card:cards!inner(id,slug,block_key,game_id),revision:card_revisions(id,content)&channel=eq.stable&card.game_id=eq.${GAME}&card.block_key=eq.units&card.slug=eq.eshmel`, { headers: { apikey: supabaseKey() } });
   const [e] = await res.json() as { card: { id: string }; revision: { id: number; content: Record<string, unknown> } }[];
   return {
-    card: e.card.id, votes: [],
+    card: e.card.id, votes: [], taps: [], best: {},
     drafts: [{
       id: DRAFT, game_id: GAME, status: 'open', card_id: null, block_key: 'units', base_revision_id: null, action: 'edit', kind: 'fact', theory: false, title: 'Maud the Miller',
       content: { ...e.revision.content, name: 'Maud the Miller' }, source: 'I saw it in my game', decline_reason: null, question_id: null, reply: null, batch_id: null,
@@ -82,6 +83,25 @@ export async function stand(page: Page, w: World, who?: Who) {
   const none = (t: string) => page.route(`${base}/rest/v1/${t}*`, (r) => json(r, []));
   await Promise.all(['draft_scores', 'draft_shows', 'chat_reactions', 'chat_poll_votes', 'draft_credits'].map(none));
   await page.route(`${base}/rest/v1/chat_topics*`, (r) => json(r, TOPICS.filter((t) => fits(t.scope, new URL(r.request().url()).searchParams.get('scope') ?? ''))));
+  // Votes and best answers (Build 39), counted as chat_vote_counts counts them: a split only for whoever voted, or from 5.
+  const counts = (ids: number[]) => ids.flatMap((id) => {
+    const on = w.taps.filter((t) => t.message === id), mine = on.find((t) => t.who === ME)?.value ?? null, topic = TOPICS.find((t) => t.id === w.rows.find((x) => x.id === id)?.topic_id);
+    const opinion = topic?.kind === 'opinion', open = opinion && (mine !== null || on.length >= 5);
+    return on.length ? [{ message_id: id, helped: opinion ? 0 : on.length, agree: open ? on.filter((t) => t.value === 1).length : null, disagree: open ? on.filter((t) => t.value === -1).length : null, votes: on.length, mine }] : [];
+  });
+  await page.route(`${base}/rest/v1/rpc/chat_vote_counts*`, (r) => json(r, counts(r.request().postDataJSON().ids)));
+  await page.route(`${base}/rest/v1/rpc/vote_chat*`, (r) => {
+    const { p_message, p_value } = r.request().postDataJSON();
+    w.taps = w.taps.filter((t) => t.message !== p_message || t.who !== ME);
+    if (p_value) w.taps.push({ message: p_message, who: ME, value: p_value });
+    return json(r, counts([p_message]));
+  });
+  await page.route(`${base}/rest/v1/rpc/mark_best_answer*`, (r) => {
+    const { p_message, p_on } = r.request().postDataJSON(), post = Number(w.rows.find((x) => x.id === p_message)!.thread_key!.slice(5));
+    if (p_on) w.best[post] = p_message; else delete w.best[post];
+    return json(r, null);
+  });
+  await page.route(`${base}/rest/v1/chat_answers*`, (r) => json(r, ask(r.request().url(), Object.entries(w.best).map(([post_id, message_id]) => ({ post_id: Number(post_id), message_id, game_id: GAME })))));
   await page.route(`${base}/rest/v1/drafts*`, (r) => json(r, ask(r.request().url(), w.drafts)));
   await page.route(`${base}/rest/v1/draft_votes*`, (r) => {
     if (r.request().method() === 'GET') return json(r, w.votes);

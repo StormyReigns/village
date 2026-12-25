@@ -46,7 +46,7 @@ export function DraftVotes({ draft, me, onVote }: { draft: LiveDraft; me: Villag
   );
 }
 
-function VoteButton({ on, onClick, icon, label, children }: { on: boolean; onClick: () => void; icon: React.ReactNode; label?: string; children?: React.ReactNode }) {
+export function VoteButton({ on, onClick, icon, label, children }: { on: boolean; onClick: () => void; icon: React.ReactNode; label?: string; children?: React.ReactNode }) {
   return (
     <button onClick={onClick} aria-pressed={on} aria-label={label}
       className={'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold ring-1 ' + (on ? 'bg-leaf text-paper ring-leaf' : 'bg-card ring-line hover:ring-leaf')}>

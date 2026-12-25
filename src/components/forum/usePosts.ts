@@ -8,16 +8,22 @@ import { FIRST_TOPICS, RISING_DAYS, splitPost } from '@/lib/forum';
 import { keep, recall } from '@/lib/chat-kept';
 import { POST_ROOT, POST_WORDS, POSTS_MAX, WORDS_MAX } from '@/lib/early-chat';
 import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
+import { topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
 import { nameRefs } from './linked';
+import { readVotes } from './usePostVotes';
 
 // The posts a forum lists (docs/forums.md): each with its topic, how many replies and reactions it has, and when someone
 // last spoke. An open post's own chat is the Workshop's chat code (useWorkshop's scope), not this.
 
 export interface Person { id: string; name: string; username: string; avatarUrl?: string | null }
 export interface Post {
-  id: number; thread: string; place: Place; topic: { key: string; name: string } | null;
+  id: number; thread: string; place: Place; topic: { key: string; name: string; kind?: TopicKind } | null;
   title: string; rest: string; spoiler: boolean; author: Person;
   replies: number; reactions: number; at: string; lastAt: string; lastBy: string | null;
+  /** A Help post with a best answer. */
+  answered?: boolean;
+  /** An opinion post's votes, its split hidden until you've voted or enough people have. */
+  votes?: VoteCount;
 }
 export interface TopicChoice { id: string | null; key: string; name: string }
 
@@ -49,7 +55,8 @@ export async function loadPosts(from: Place | 'games', first?: (posts: Post[]) =
   const roots = [...((newest?.data ?? []) as unknown as Row[])];
   const have = new Set(roots.map((r) => `post:${r.id}`));
   const missing = [...new Set(lines.map((w) => w.thread_key as string))].filter((k) => isPostThread(k) && !have.has(k)).slice(0, 200);
-  const reactions = new Map<number, number>(), late = missing.map((k) => Number(k.slice(5)));
+  let split: Map<number, VoteCount> | null = null;
+  const answered = new Set<number>(), reactions = new Map<number, number>(), late = missing.map((k) => Number(k.slice(5)));
   const replies = new Map<string, Row[]>();
   for (const w of lines) if (`post:${w.id}` !== w.thread_key) replies.set(w.thread_key as string, [...(replies.get(w.thread_key as string) ?? []), w]);
   const done = () => roots.flatMap((r): Post[] => {
@@ -60,17 +67,24 @@ export async function loadPosts(from: Place | 'games', first?: (posts: Post[]) =
       id: r.id as number, thread, place, topic: (r.topic as Post['topic']) ?? null, ...splitPost(r.body as string), spoiler: Boolean(r.spoiler),
       author: person(r.author as Row, r.author_id as string), replies: answers.length, reactions: reactions.get(r.id as number) ?? 0,
       at: r.created_at as string, lastAt: (last?.created_at ?? r.created_at) as string, lastBy: last ? person(last.author as Row, last.author_id as string).name : null,
+      ...(answered.has(r.id as number) ? { answered: true } : {}), ...(split?.has(r.id as number) ? { votes: split.get(r.id as number) } : {}),
     }];
   }).sort((a, b) => b.lastAt.localeCompare(a.lastAt));
   if (!late.length) first?.(done());
   const ids = [...roots.map((r) => r.id as number), ...late];
-  const [more, liked] = await Promise.all([
+  // Which are opinions is known for the ones listed; an older one spoken in again is asked about too.
+  const opinions = [...roots.filter((r) => topicKind((r.topic as Row | null)?.kind) === 'opinion').map((r) => r.id as number), ...late];
+  const [more, liked, best, votes] = await Promise.all([
     late.length ? talk(POST_ROOT).in('id', late) : null,
     ids.length ? db.from('chat_reactions').select('message_id').in('message_id', ids) : null,
+    ids.length ? db.from('chat_answers').select('post_id').in('post_id', ids) : null,
+    readVotes(opinions).catch(() => null),
   ]);
   if (more?.error) throw more.error;
   roots.push(...((more?.data ?? []) as unknown as Row[]));
   for (const r of (liked?.data ?? []) as { message_id: number }[]) reactions.set(r.message_id, (reactions.get(r.message_id) ?? 0) + 1);
+  for (const r of (best?.data ?? []) as { post_id: number }[]) answered.add(Number(r.post_id));
+  split = votes;
   return done();
 }
 
@@ -88,7 +102,8 @@ export function usePosts(from: Place | 'games', line = '', older = false) {
     try {
       const all = await loadPosts(scope === 'games' ? 'games' : placeOf(scope, game)!, (p) => setPosts((had) => (had.length ? had : p)), older);
       setPosts(all); setState('ready');
-      keep(kept, all.slice(0, 60));
+      // Without the votes: a split you see because you voted isn't the next person's to see.
+      keep(kept, all.slice(0, 60).map((p) => ({ ...p, votes: undefined })));
       // Then the # tags in their previews get their names.
       if (all.some((p) => !p.spoiler && p.rest.includes('<#'))) nameRefs(all.filter((p) => !p.spoiler).map((p) => p.rest)).then(() => setPosts((p) => [...p]));
       const quiet = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));

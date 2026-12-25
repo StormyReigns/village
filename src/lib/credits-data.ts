@@ -107,7 +107,7 @@ export async function foundingSpots(gameIds: string[]): Promise<{ taken: number;
   return { taken: taken.count ?? 0, of: badge.data.max_awards as number };
 }
 
-type CreditCountRow = { game_id: string; profile_id: string; entries: number; fixes: number; confirmed: number; answers: number; week: number; moderator: boolean };
+type CreditCountRow = { game_id: string; profile_id: string; entries: number; fixes: number; confirmed: number; answers: number; helpful: number; week: number; moderator: boolean };
 
 /** Builder credit rows as Builders page rows, by game: names, pictures and Founding numbers, the most credit first. */
 async function asBuilders(rows: CreditCountRow[], gameIds: string[]): Promise<Read<Record<string, LiveBuilder[]>>> {
@@ -119,7 +119,7 @@ async function asBuilders(rows: CreditCountRow[], gameIds: string[]): Promise<Re
     const f = numbers.get(r.profile_id);
     (by[r.game_id] ??= []).push({
       id: r.profile_id, name: nameOf(p), ...(p?.username ? { username: p.username } : {}), avatar: avatarOf(p),
-      entries: r.entries, fixes: r.fixes, confirmed: r.confirmed, answers: r.answers, week: r.week,
+      entries: r.entries, fixes: r.fixes, confirmed: r.confirmed, answers: r.answers, helpful: r.helpful ?? 0, week: r.week,
       ...(r.moderator ? { moderator: true } : {}), ...(f ? { founding: f } : {}), ...(p?.is_founder ? { founder: true } : {}),
     });
   }

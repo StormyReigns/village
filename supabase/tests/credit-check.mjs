@@ -28,9 +28,10 @@ await db.exec(`
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `);
 for (const f of files) {
-  try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
+  const text = readFileSync(join(process.argv[2], f), 'utf8');
+  // Twice, in its own place: a later file (Build 39) gives builder_credit one more column.
+  try { await db.exec(text); if (f.includes('builder_credit')) await db.exec(text); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
-await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('builder_credit'))), 'utf8'));
 ok('migrations applied, and the credit SQL runs twice');
 
 const id = (n) => `${String(n).repeat(8)}-${String(n).repeat(4)}-${String(n).repeat(4)}-${String(n).repeat(4)}-${String(n).repeat(12)}`;

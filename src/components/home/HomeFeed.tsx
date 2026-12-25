@@ -22,6 +22,7 @@ import { plainRefs } from '@/lib/refs';
 import type { PieceLook } from '@/lib/home';
 import { FEED, homeBuilds, homeChat } from '@/lib/home-feed';
 import { PeekPiece } from './Square';
+import { PostState } from '@/components/forum/PostVotes';
 import { useBuildChats, useFeedPosts, type Inside } from './useFeedPosts';
 
 /** A fresh build, as the strip shows it. `card`: its entry, whose chat it opens once it has one. */
@@ -123,6 +124,7 @@ function PostRow(shown: Shown) {
       <p className="mt-1.5 flex items-center gap-1.5 text-sm">
         <Avatar name={who.name} url={who.avatarUrl} size={20} />
         <span data-feed-reply={last ? 'new' : undefined} className="min-w-0 flex-1 truncate"><b className="text-muted"><BuilderName person={who} link={false} marks={false} /></b> {line}</span>
+        <PostState post={p} />
         <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-muted">
           {p.replies ? <><MessageCircle size={13} aria-hidden="true" /> {p.replies}<span className="sr-only">{p.replies === 1 ? ' reply' : ' replies'}</span></> : <span className="text-ink">Be the first to reply</span>}
         </span>
@@ -169,6 +171,7 @@ function PostCard(shown: Shown) {
         </ul>
       )}
       <p className="mt-2.5 flex items-center gap-3 text-xs font-bold text-muted">
+        <PostState post={p} />
         {p.replies ? <span className="inline-flex items-center gap-1"><MessageCircle size={13} aria-hidden="true" /> {p.replies} {p.replies === 1 ? 'reply' : 'replies'}</span> : <span className="text-ink">Be the first to reply</span>}
         {p.reactions > 0 && <span className="inline-flex items-center gap-1"><SmilePlus size={13} aria-hidden="true" /> {p.reactions}<span className="sr-only"> reactions</span></span>}
       </p>

@@ -87,7 +87,7 @@ else if (command === 'show') {
 } else if (command === 'check') {
   const seed = await build(), name = new Map(SEED_CAST.map((c, i) => [seedId(i + 1), c.key as string]));
   table(perForum(seed));
-  console.log(`${seed.accounts.length} accounts, ${seed.messages.length} messages, ${seed.reactions.length} reactions`);
+  console.log(`${seed.accounts.length} accounts, ${seed.messages.length} messages, ${seed.reactions.length} reactions, ${seed.votes.length} votes, ${seed.answers.length} best answers`);
   if (arg === 'replies') for (const m of seed.messages) if (m.reply) {
     const to = seed.messages.find((x) => x.key === m.reply)!;
     console.log(`${m.key} ${name.get(m.author)}: ${m.body.slice(0, 70)}   <-   ${name.get(to.author)}: ${to.body.replace(/\s+/g, ' ').slice(0, 70)}`);

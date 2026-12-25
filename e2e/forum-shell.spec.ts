@@ -14,7 +14,8 @@ async function busyWorld() {
   for (let i = 0; i < 30; i++) {
     const author_id = i % 3 ? KESTREL : ME;
     w.rows.push(message(842000 + i, `Main chat line ${i}`, 3 - i / 15, { author_id }), message(843000 + i, `Reply number ${i}, with a few more words.`, 3 - i / 15, { thread_key: 'post:800001', author_id }),
-      message(844000 + i, `Talk line ${i}`, 3 - i / 15, { thread_key: 'post:800006', scope: 'talk', game_id: null, author_id }));
+      message(844000 + i, `Talk line ${i}`, 3 - i / 15, { thread_key: 'post:800006', scope: 'talk', game_id: null, author_id }),
+      message(845000 + i, `Builds line ${i}`, 3 - i / 15, { thread_key: 'post:800003', author_id }));
   }
   return w;
 }
@@ -162,7 +163,8 @@ test('a chat in Village talk and the Workshop\'s own chat have the same rows as 
     await page.waitForTimeout(500);
     return page.locator(`#msg-${id}`).evaluate((row) => [...row.querySelectorAll('p, a, button, [data-avatar], span')].slice(0, 6).map((e) => { const s = getComputedStyle(e); return `${e.tagName} ${s.fontSize} ${s.fontWeight} ${s.lineHeight} ${s.padding}`; }).concat(`${getComputedStyle(row).padding} ${Math.round(row.getBoundingClientRect().height)}`));
   };
-  const game = await at(POST, 843028);
+  // Not a Help post: a reply there has "This helped" under it (Build 39).
+  const game = await at(`/g/${GAME}/forum?chat=post:800003`, 845028);
   expect(await at('/talk?chat=post:800006', 844028)).toEqual(game);
   await shoot(page, 'shell-talk-chat');
   expect(await at(`/g/${GAME}/forum?chat=main`, 842028)).toEqual(game);

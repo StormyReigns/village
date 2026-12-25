@@ -9,7 +9,7 @@ import { sharePath } from '@/data/pages/links';
 import { builderRanks, entryCreditPacked, gameBuilderCredit, gameVideos, recentThanks } from '@/lib/credits-data';
 import { BuilderName } from '@/components/BuilderName';
 import { creatorsOf, type FeaturedVideo } from '@/lib/credits';
-import { addUp, builtEntries, builtWords, rowWords, type LiveBuilder } from '@/lib/live-credit';
+import { addUp, buildersOf, builtEntries, builtWords, rowWords, type LiveBuilder } from '@/lib/live-credit';
 import type { RankTable } from '@/lib/builder-credit';
 import { thumbUrl } from '@/lib/videos';
 import { Avatar } from '@/components/Avatar';
@@ -118,7 +118,7 @@ async function Builders({ params }: { params: PageProps<'/g/[game]/credits'>['pa
   }
   const built = builtEntries(packed, cards);
   const stats = [
-    { n: builders.length, label: builders.length === 1 ? 'builder' : 'builders' },
+    { n: buildersOf(builders).length, label: buildersOf(builders).length === 1 ? 'builder' : 'builders' },
     { n: total.entries + total.fixes, label: total.entries + total.fixes === 1 ? 'change live' : 'changes live' },
     { n: creators.length, label: creators.length === 1 ? 'creator' : 'creators' },
   ];

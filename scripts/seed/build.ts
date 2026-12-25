@@ -2,7 +2,8 @@
 //
 // == key | place/topic | started, hours ago | last message, hours ago     (place: oot, fw, site, talk; or a chat: oot/main,
 //                                                                          oot/card:items/Hover Boots, fw/block:classes)
-// who: words || more words ~~ 👍3 😂1      "||" ends a post's title; after "~~", its reactions
+// who: words || more words ~~ 👍3 😂1      "||" ends a post's title; after "~~", its reactions,
+//                                         and its votes: helped4 and best on an answer in Help, agree9 disagree2 on an opinion's post
 // who>4: words                            a reply to the chat's 4th message (r225: to the real message 225)
 // who!: words                             a spoiler. A line that starts with no name carries on the message above it
 // In the words: @who tags someone (@MATT: Matt), #[Name] or #[block/Name] an entry, #[block:items] a Block; #[fw:...] from elsewhere
@@ -39,6 +40,7 @@ function times(key: string, count: number, from: number, to: number, now: number
 
 export function buildSeed(files: string[], w: World) {
   const messages: Message[] = [], reactions: { key: string; profile: string; emoji: string; at: string }[] = [];
+  const votes: { key: string; profile: string; value: 1 | -1; at: string }[] = [], answers: { key: string; at: string }[] = [];
   const said = (g: string | null, words: string, key: string) => words
     .replace(/#\[([^\]]+)\]/g, (_, name: string) => {
       const m = /^(oot|fw):(.+)$/.exec(name), game = m ? GAMES[m[1] as Short] : g, what = m ? m[2] : name;
@@ -79,15 +81,24 @@ export function buildSeed(files: string[], w: World) {
         reply: m[3] && !m[2] ? `${key}#${m[3]}` : null, reply_id: m[2] ? Number(m[3]) : null,
         body: said(game, text.replace(' || ', '\n\n').trim(), id), spoiler: !!m[4], at: new Date(at[i]).toISOString(),
       });
+      // Everyone but the author, in an order of their own for each message and each kind of tap.
+      const others = (kind: string) => SEED_CAST.map((c) => who(c.key)).filter((p) => p !== author).sort((a, b) => dice(id + kind + a) - dice(id + kind + b));
+      const when = (profile: string) => new Date(Math.min(at[i] + dice(id + profile) * 5 * HOUR, w.now - 60000)).toISOString();
+      let voted = 0;
       for (const like of likes.trim().split(/\s+/).filter(Boolean)) {
+        if (like === 'best') { answers.push({ key: id, at: new Date(Math.min(at[i] + HOUR, w.now - 60000)).toISOString() }); continue; }
+        const vote = /^(helped|agree|disagree)(\d+)$/.exec(like);
+        if (vote) {
+          const list = others('vote').slice(voted, voted += Number(vote[2]));
+          for (const profile of list) votes.push({ key: id, profile, value: vote[1] === 'disagree' ? -1 : 1, at: when(profile) });
+          continue;
+        }
         const [, emoji, n] = /^(\D+)(\d+)$/.exec(like) ?? []; if (!emoji) throw new Error(`${id}: ${like}?`);
-        // Whoever comes first differs by message and by emoji; never the author.
-        SEED_CAST.map((c) => who(c.key)).filter((p) => p !== author).sort((a, b) => dice(id + emoji + a) - dice(id + emoji + b)).slice(0, Number(n))
-          .forEach((profile) => reactions.push({ key: id, profile, emoji, at: new Date(Math.min(at[i] + dice(id + profile) * 5 * HOUR, w.now - 60000)).toISOString() }));
+        others(emoji).slice(0, Number(n)).forEach((profile) => reactions.push({ key: id, profile, emoji, at: when(profile) }));
       }
     });
   }
   messages.sort((a, b) => a.at.localeCompare(b.at) || a.key.localeCompare(b.key, 'en', { numeric: true }));
   const accounts = SEED_CAST.map((c, i) => ({ id: seedId(i + 1), username: c.name.toLowerCase(), name: c.name, at: new Date(w.now - (24 + dice(c.key) * 30) * 24 * HOUR).toISOString() }));
-  return { accounts, messages, reactions };
+  return { accounts, messages, reactions, votes, answers };
 }

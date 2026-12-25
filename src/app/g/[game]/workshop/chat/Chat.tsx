@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ChartBarBig, ChevronDown, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
+import { ChartBarBig, ChevronDown, CircleCheck, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon } from '@/components/app/EntryIcon';
@@ -50,6 +50,8 @@ import { JumpButton } from '@/components/chat/JumpButton';
 import { HOLD_HINT, HOLD_VARS, MessageMenu, usePeek, type MenuWay } from '@/components/chat/MessageMenu';
 import { Emoji, ReactionRow, usePicks, useWarmPicks } from '@/components/chat/reactions';
 import { useHold } from '@/components/chat/useHold';
+import { Agree, BestTag, Helped } from '@/components/forum/PostVotes';
+import { PostVotesContext } from '@/components/forum/usePostVotes';
 import { AvatarButton } from '@/components/chat/AvatarCard';
 import { useNameRole } from '@/components/chat/live-table';
 import { useTyping } from '@/components/chat/typing';
@@ -532,6 +534,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
     await run(async () => { const was = await live.moderate.earlierWords(m.id); if (typeof was === 'string') return was; setEarlier(was); return null; });
   };
   const system = m.kind === 'system';
+  const postVotes = useContext(PostVotesContext);
 
   // A small preview inside a thread's card: a line or two, no bubble.
   if (compact) {
@@ -559,6 +562,10 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
   // A forum post's first message opens with its title (src/lib/forum.ts); hidden words keep it in view.
   const post = m.threadKey && m.threadKey === postThread(m.id) ? splitPost(m.body) : null;
   const words = post ? { ...m, body: post.rest } : m;
+  // A post's votes (docs/forums.md, "Votes"): its replies can help, or the post itself is agreed with. A poll asks its own question.
+  const votes = postVotes?.thread === m.threadKey && !m.removed ? postVotes : null;
+  const answer = votes?.kind === 'help' && !post ? votes : null, opinion = votes?.kind === 'opinion' && post && !m.poll ? votes : null;
+  const isBest = answer?.best === m.id;
   const mentionsYou = Boolean(me && !own && mentionsIn(m.body).includes(me.id));
   return (
     <li ref={row} id={`msg-${m.id}`} data-message={m.id} data-grouped={grouped ? '' : undefined} data-flagged={flagged ? '' : undefined} data-peek={peek ? '' : undefined}
@@ -590,6 +597,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
             {own ? <span className="text-sm font-extrabold">You</span>
               : <Link href={`/u/${m.author.username}`} data-role={role} className="chat-name text-sm font-extrabold hover:underline">{m.author.name}</Link>}
             <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{timeOf(m.createdAt)}</time></Tip>
+            {isBest && <span className="self-center"><BestTag /></span>}
             {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">Removed · only moderators see it</span>}
           </p>
         )}
@@ -613,6 +621,8 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
         </>}
         {earlier && <EarlierWords list={earlier} onClose={() => setEarlier(null)} />}
         <Reactions m={m} me={me} live={live} />
+        {answer && <Helped votes={answer} id={m.id} own={own} me={me} />}
+        {opinion && <Agree votes={opinion} id={m.id} me={me} />}
         {error && <p role="status" className="mt-1 text-sm text-berry">{error}</p>}
         {reporting && !reported && <ReportForm target={{ messageId: m.id }} live={live} onDone={() => setReporting(false)} />}
       </div>
@@ -637,6 +647,11 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
         <div className="grid gap-0.5 text-sm">
           {me && !m.removed && <><ReactionRow place={place} mine={mineOn(m, me, live)} onPick={react} /><hr className="my-0.5 border-line" /></>}
           {me && onReply && !m.removed && <MenuItem onClick={() => { step.close(); onReply(m); }} icon={<CornerUpLeft size={15} aria-hidden="true" />}>Reply</MenuItem>}
+          {answer && me && (answer.asker || live.mod) && (
+            <MenuItem disabled={busy} onClick={() => { step.close(); run(() => answer.mark(m.id, !isBest)); }} icon={<CircleCheck size={15} aria-hidden="true" />}>
+              {isBest ? 'Not the best answer' : 'Best answer'}
+            </MenuItem>
+          )}
           {links && <MenuItem onClick={() => copy(linkTo(links, m.id), 'Link copied')} icon={<Link2 size={15} aria-hidden="true" />}>Copy link</MenuItem>}
           {/* A spoiler's words are copied once they're showing. */}
           {plain && (!m.spoiler || shown) && <MenuItem onClick={() => copy(plain, 'Text copied')} icon={<Copy size={15} aria-hidden="true" />}>Copy text</MenuItem>}
@@ -673,6 +688,22 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
           <p role="status" className="fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-(--z-toast) mx-auto w-max rounded-full bg-ink px-4 py-2 text-sm font-bold text-white shadow-soft">{toast}</p>
         </SkinPortal>
       )}
+    </li>
+  );
+}
+
+/** The best answer, right under the question. The reply itself stays where it was said; a tap goes to it. */
+function PinnedAnswer({ m }: { m: ChatMessage }) {
+  const links = useContext(ChatLinks);
+  return (
+    <li data-best-answer={m.id} className="mx-3 my-1.5 rounded-xl bg-card px-3 py-2 ring-1 ring-line">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+        <BestTag />
+        <Avatar name={m.author.name} url={m.author.avatarUrl} size={20} /><BuilderName person={m.author} />
+        <button type="button" onClick={() => showInList(document.getElementById(`msg-${m.id}`))} className="-my-1 ml-auto rounded-full px-2 py-1.5 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink">See it in the chat</button>
+      </p>
+      {m.spoiler ? <p className="mt-1 text-sm text-muted">Spoiler · see it in the chat</p>
+        : <div className="mt-1 line-clamp-6 whitespace-pre-wrap break-words text-[15px] leading-snug">{m.body.trim() ? <MessageText body={m.body} /> : gist(m, links)}</div>}
     </li>
   );
 }
@@ -1601,6 +1632,9 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
   useWarmPicks(links?.place ?? gamePlace(gameId), Boolean(me));
   const typing = useTyping(live.typing, info.key, me?.id);
   const post = info.kind === 'post';
+  const votes = useContext(PostVotesContext), bestId = post ? votes?.best ?? null : null;
+  // Already right under the question: its own label is enough.
+  const pinned = bestId && messages[1]?.id !== bestId ? messages.find((m) => m.id === bestId && !m.removed) : undefined;
   const href = !inApp && info.block && info.entry ? sharePath(gameId, info.block.page, info.block, info.entry) : null;
   const send = sendToThread(live, info);
   const [quickNote, setQuickNote] = useState('');
@@ -1652,7 +1686,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
           const prevMessage = prev && 'm' in prev ? prev.m : undefined;
           // A post stands on its own: its author's first reply shows as a message, not as more of the post.
           const isNew = 'm' in x && x.m.id === reading.newAt;
-          const grouped = 'm' in x && !isNew && x.m.kind !== 'system' && !(post && i === 1) && carriesOn(prevMessage, x.m);
+          const grouped = 'm' in x && !isNew && x.m.kind !== 'system' && !(post && i === 1) && x.m.id !== bestId && carriesOn(prevMessage, x.m);
           const divider = !prev || !sameDay(prev.at, x.at) ? <DayDivider iso={x.at} /> : !grouped && !isNew && <TurnLine />;
           return 'm' in x ? (
             <Fragment key={`m${x.m.id}`}>
@@ -1662,6 +1696,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
                 ? <SystemNote m={x.m} info={info} me={me} live={live} />
                 : <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id}
                     onRemoved={post && info.key === postThread(x.m.id) ? onBack : undefined} />}
+              {pinned && i === 0 && <PinnedAnswer m={pinned} />}
             </Fragment>
           ) : (
           <Fragment key={`d${x.d.id}`}>

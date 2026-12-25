@@ -1,22 +1,22 @@
 // Builder credit from what's live (Build 7, docs/rewards.md "Credit from what's live"): entries a builder added
 // that are still in the app, fixes of theirs that still show, and credit from others (yes votes from other people,
-// answers that became entries). Counted by the database (builder_credit and entry_credit,
+// answers that became entries, and from Build 39 replies that helped in a game's Help posts). Counted by the database (builder_credit and entry_credit,
 // 20261219300000_builder_credit.sql); the wording, the order and the packing are here so they can be tested.
 
 import type { Credit } from './just-built.ts';
 
 /** What a builder has to show, in one game or added up. */
-export interface LiveCount { entries: number; fixes: number; confirmed: number; answers: number; week: number }
+export interface LiveCount { entries: number; fixes: number; confirmed: number; answers: number; /** Replies in Help posts that others said helped, or marked best. */ helpful: number; week: number }
 
 /** One builder on a Builders page. */
 export interface LiveBuilder extends LiveCount, Credit {
   id: string; avatar?: string | null; moderator?: boolean; founding?: number; founder?: boolean;
 }
 
-export const NONE: LiveCount = { entries: 0, fixes: 0, confirmed: 0, answers: 0, week: 0 };
+export const NONE: LiveCount = { entries: 0, fixes: 0, confirmed: 0, answers: 0, helpful: 0, week: 0 };
 
-/** Credit from others counts most: a yes vote or an answer is worth two of your own entries or fixes. */
-export const creditScore = (c: LiveCount) => c.entries + c.fixes + 2 * (c.confirmed + c.answers);
+/** Credit from others counts most: a yes vote, an answer or a helpful reply (once, however many it helped) is worth two of your own entries or fixes. */
+export const creditScore = (c: LiveCount) => c.entries + c.fixes + 2 * (c.confirmed + c.answers + c.helpful);
 
 /** A game's builders, the most credit first; then the most built; then A to Z. Moderators aren't treated differently. */
 export function rankBuilders<T extends LiveBuilder>(list: T[]): T[] {
@@ -26,7 +26,7 @@ export function rankBuilders<T extends LiveBuilder>(list: T[]): T[] {
 /** Counts added up (a profile's games, a game's builders). */
 export function addUp(rows: LiveCount[]): LiveCount {
   return rows.reduce((t, r) => ({
-    entries: t.entries + r.entries, fixes: t.fixes + r.fixes, confirmed: t.confirmed + r.confirmed, answers: t.answers + r.answers, week: t.week + r.week,
+    entries: t.entries + r.entries, fixes: t.fixes + r.fixes, confirmed: t.confirmed + r.confirmed, answers: t.answers + r.answers, helpful: t.helpful + r.helpful, week: t.week + r.week,
   }), NONE);
 }
 
@@ -44,15 +44,19 @@ export function builtParts(c: Pick<LiveCount, 'entries' | 'fixes'>): string[] {
 export const builtWords = (c: Pick<LiveCount, 'entries' | 'fixes'>) => builtParts(c).join(' · ');
 
 /** Credit from others, short, for a Builders page row: "3 confirmed by others", "1 answer became an entry". */
-export function fromOthersParts(c: Pick<LiveCount, 'confirmed' | 'answers'>): string[] {
+export function fromOthersParts(c: Pick<LiveCount, 'confirmed' | 'answers' | 'helpful'>): string[] {
   return [
     ...(c.confirmed ? [`${c.confirmed.toLocaleString('en-US')} confirmed by others`] : []),
     ...(c.answers ? [count(c.answers, 'answer became an entry', 'answers became entries')] : []),
+    ...(c.helpful ? [count(c.helpful, 'helpful answer', 'helpful answers')] : []),
   ];
 }
 
 /** A Builders page row's line: what they built, then credit from others. */
 export const rowWords = (c: LiveCount) => [...builtParts(c), ...fromOthersParts(c)].join(' · ');
+
+/** The ones who built something: someone who has only answered in the forum is credited, but isn't counted in "Built by". */
+export const buildersOf = <T extends LiveCount>(list: T[]) => list.filter((b) => b.entries + b.fixes + b.confirmed + b.answers > 0);
 
 /** "Built by 1 builder", "Built by 12 builders". */
 export const builtByCount = (n: number) => `Built by ${count(n, 'builder', 'builders')}`;

@@ -41,6 +41,17 @@ test('the conversations read: in order, in the past, replies to what came before
     assert.ok(m.body.length > 0 && m.body.length < 4000);
   });
   for (const r of seed.reactions) assert.notEqual(seed.messages[place.get(r.key)!].author, r.profile);
+  // Votes only where the site has them: taps on answers in a game's Help, agree or disagree on an opinion's post; one each.
+  const opinions = ['game/story', 'game/builds', 'site/ideas', 'talk/blocks', 'talk/ideas'], said = (k: string) => seed.messages[place.get(k)!];
+  for (const v of seed.votes) {
+    const m = said(v.key), on = m.topic ? m : said(m.thread!.slice(1)), spot = `${on.scope}/${on.topic}`;
+    assert.ok(m.topic ? opinions.includes(spot) : spot === 'game/help' && v.value === 1, `${v.key} can't be voted on`);
+    assert.notEqual(m.author, v.profile);
+  }
+  assert.equal(new Set(seed.votes.map((v) => v.key + v.profile)).size, seed.votes.length);
+  const answered = seed.answers.map((a) => said(a.key).thread!);
+  assert.ok(answered.length >= 3 && new Set(answered).size === answered.length);
+  for (const t of answered) assert.equal(said(t.slice(1)).topic, 'help');
   const counts = seed.messages.map((m) => seed.reactions.filter((r) => r.key === m.key).length);
   assert.ok(counts.filter((n) => n <= 2).length > counts.length * 0.75, 'most messages have two reactions at most');
 });

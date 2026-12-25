@@ -12,6 +12,14 @@ earlier builds are in git and in each spec.
 - **SQL**: `20261231300000_safety_gaps.sql` (run). **Specs**: `docs/staff.md`, `docs/forums.md`. **Tests**: `safety-gaps-check.mjs`,
   `live-signals.test.ts`, `forum.test.ts`.
 
+## 2026-12-24: Build 39, This helped, best answers and Agree/Disagree
+
+- **Help posts**: "This helped" under each reply, and one best answer, pinned under the question. Lists say "Answered".
+- **Opinion posts**: Agree and Disagree under the post, with a thin bar once you've voted or 5 people have.
+- **Credit**: helpful answers count with the credit from others. **Seed**: some votes and best answers.
+- **SQL**: `20261231200000_answers_and_votes.sql` (run). **Specs**: `docs/forums.md` ("Votes"), `docs/rewards.md`. **Tests**:
+  `answers-check.mjs`, `e2e/answers.spec.ts`, `forum-votes.test.ts`.
+
 ## 2026-12-24: The Staff room is for Village-wide moderators only
 
 - **Now** a game's moderator, so anyone who starts a game, no longer gets the staff chat, the site feed or other games' reports.

@@ -20,6 +20,7 @@ import { noticeBoardHref } from '@/lib/reports';
 import { isStaff, useAccount } from '@/components/useVillager';
 import { useBadge } from './badge';
 import { hasUnsent } from '@/lib/unsent-chat';
+import { PostState } from '@/components/forum/PostVotes';
 import { loadYourChats, type ChatRow } from './your-chats';
 import { openAt } from './useReading';
 
@@ -140,7 +141,7 @@ function BusyNow({ game, leads, onLeave }: { game: (id: string) => string; leads
               <Line key={p.thread} href={forumHref(p.place, { chat: p.thread })} onGo={onLeave} busy={p.thread}
                 path={crumbs(p.place, p.place.scope === 'game' ? game(p.place.game) : null, p.topic).slice(1).map((c) => c.label)} title={p.title}
                 side={<span className="inline-flex items-center gap-2.5"><LiveDot at={p.lastAt} /><time dateTime={p.lastAt}>{ago(p.lastAt)}</time></span>}
-                under={p.replies > 0 && <span>{p.replies} {p.replies === 1 ? 'reply' : 'replies'}</span>} />
+                under={<span className="inline-flex items-center gap-2"><PostState post={p} />{p.replies > 0 && <span>{p.replies} {p.replies === 1 ? 'reply' : 'replies'}</span>}</span>} />
             ))}
           </ul>
         ) : <p className="px-4 py-3 text-sm text-muted">{state === 'offline' ? "Couldn't reach the village just now." : 'All quiet. Start a chat in your game and it could be the first.'}</p>}
