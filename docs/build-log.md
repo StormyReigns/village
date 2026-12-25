@@ -3,6 +3,11 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-24: The new home is the standard one
+
+- **Now** `/` is the new home (Builds 37 and 37b). The old one stays at `/?home=old`, skipped by search engines. To swap back:
+  `HOME_DEFAULT` in `src/lib/home-switch.ts`. **Spec**: `docs/home.md`.
+
 ## 2026-12-24: Header: no white gap on iPhone bounce
 
 - **Seen** (Matt, on an iPhone, in Safari and in Chrome): scrolled back up past the top, the page bounced and white showed above the header.

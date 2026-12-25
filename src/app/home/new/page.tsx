@@ -20,7 +20,7 @@ import { HOME_DEFAULT, homeHref } from '@/lib/home-switch';
 import { withCovers } from '@/lib/pictures';
 
 // The new front page (Build 37, docs/home.md, "The new home"), served at "/" by src/lib/home-switch.ts: a plain header,
-// find your game, and what's happening right now. For now behind /?home=new.
+// find your game, and what's happening right now. The standard one since 2026-12-24.
 
 export const metadata: Metadata = { alternates: { canonical: '/' }, ...(HOME_DEFAULT === 'new' ? {} : { robots: { index: false } }) };
 

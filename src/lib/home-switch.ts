@@ -5,7 +5,7 @@
 
 export type HomeKind = 'old' | 'new';
 
-export const HOME_DEFAULT: HomeKind = 'old';
+export const HOME_DEFAULT: HomeKind = 'new';
 
 /** The staff menu's choice, for this browser. */
 export const HOME_COOKIE = 'village-home';

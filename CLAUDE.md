@@ -66,7 +66,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   for every kind of gamer. The frame is flat and quiet; the piece is the brand. Mockups:
   the "Block Silhouettes" canvas (https://claude.ai/artifact/5Zz5xxgX5BFR1Y8PkMyjJ3),
   boards 13 to 15. Rolled out across the site 2026-10-25; the village theme lives in the
-  words (Workshop, Notice Board, Market Day). No made-up art: the front page header is a banner of real
+  words (Workshop, Notice Board, Market Day). No made-up art: the front page's animation (and the old home's banner) is real
   entries, a ghost becoming an entry (Build 19, 2026-12-20, docs/home.md; replaces the AI-made hill picture,
   `public/village/banner.jpg`, now unused).
 - **Data**: our own words, sources cited, no leaks; contributions under CC BY-SA. Game art

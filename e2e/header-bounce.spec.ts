@@ -61,7 +61,7 @@ for (const [skin, color] of Object.entries(SKINS)) {
 
 test('the new home, pulled past the top, shows only the header\'s color above it', async ({ page }) => {
   // Where Matt saw it (Chrome on an iPhone, 2026-12-24).
-  await page.goto('/?home=new');
+  await page.goto('/');
   await expect(page.locator('.top-bar:visible')).toBeVisible();
   await expect.poll(() => status(page)).toBe(SKINS.clean);
   await page.evaluate((px) => { document.body.style.position = 'relative'; document.body.style.top = `${px}px`; }, PULL);
@@ -70,7 +70,7 @@ test('the new home, pulled past the top, shows only the header\'s color above it
   await shoot(page, 'header-pull-home');
 });
 
-test('the status bar follows the page and the look; the front page is as it was', async ({ page }) => {
+test('the status bar follows the page and the look; the old front page is as it was', async ({ page }) => {
   await page.goto('/builders');
   await expect.poll(() => status(page)).toBe(SKINS.clean);
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(21, 23, 28)');
@@ -89,6 +89,9 @@ test('the status bar follows the page and the look; the front page is as it was'
   // Out of the game, by a link: the ink again, with the game's screen still kept by Next.
   await page.getByRole('link', { name: 'Village square' }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/$/);
+  await expect.poll(() => status(page)).toBe(SKINS.clean);
+  await page.goto('/?home=old');
+  await expect(page.locator('header.home-banner')).toBeVisible();
   await expect.poll(() => status(page)).toBeUndefined();
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });

@@ -186,13 +186,15 @@ test('"@" offers people in the chat first, then others by name', async ({ page }
   await expect(page.getByText('@Kesana')).toBeVisible();
 });
 
+/** The old front page (docs/home.md): its bar is its own. */
+const OLD = '/?home=old';
 test('the header stays on every Village page, over nothing it covers', async ({ page }) => {
-  for (const path of ['/', '/forum', '/talk', '/builders', '/inbox', '/me', '/start', '/signin', '/offline', '/u/nobody-by-this-name']) {
+  for (const path of ['/', OLD, '/forum', '/talk', '/builders', '/inbox', '/me', '/start', '/signin', '/offline', '/u/nobody-by-this-name']) {
     await page.goto(path);
-    const bar = path === '/' ? page.locator('.home-bar') : page.locator('.top-bar:visible');
+    const bar = path === OLD ? page.locator('.home-bar') : page.locator('.top-bar:visible');
     await expect(bar, path).toHaveCount(1);
     // At the top, the page starts under the bar.
-    if (path !== '/') {
+    if (path !== OLD) {
       const gap = await page.evaluate(() => {
         const bottom = [...document.querySelectorAll('.top-bar')].find((e) => (e as HTMLElement).offsetParent !== null || e.getBoundingClientRect().height)!.getBoundingClientRect().bottom;
         const main = [...document.querySelectorAll('main')].find((e) => e.getBoundingClientRect().height)!;
@@ -206,7 +208,7 @@ test('the header stays on every Village page, over nothing it covers', async ({ 
     await expect.poll(() => page.evaluate(() => scrollY), { message: path }).toBeGreaterThan(300);
     await expect.poll(async () => Math.round((await bar.boundingBox())!.y), { message: `${path} sticks` }).toBe(0);
     await expect(bubble(page), path).toBeInViewport();
-    if (path === '/') { await expect(bar).toHaveAttribute('data-stuck', ''); await shoot(page, 'reach-home-stuck'); }
+    if (path === OLD) { await expect(bar).toHaveAttribute('data-stuck', ''); await shoot(page, 'reach-home-stuck'); }
   }
 });
 

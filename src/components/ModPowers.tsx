@@ -23,7 +23,7 @@ export function ModPowers({ view, close }: { view: ViewAs; close: () => void }) 
       <Link href="/staff" onClick={close} className="flex items-center gap-2 rounded-xl px-3 py-2 font-bold hover:bg-card-2">
         <Users size={16} className="text-leaf" aria-hidden="true" /> Staff room
       </Link>
-      {/* Build 37: the new front page, on or off for this browser (src/lib/home-switch.ts). */}
+      {/* Build 37: the new front page (the standard one), or the old for this browser (src/lib/home-switch.ts). */}
       <button type="button" role="switch" aria-checked={chosenHome() === 'new'} onClick={() => setHome(chosenHome() === 'new' ? 'old' : 'new')}
         className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-bold hover:bg-card-2">
         <House size={16} className="text-sky" aria-hidden="true" /> New home page

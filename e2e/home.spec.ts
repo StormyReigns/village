@@ -6,11 +6,14 @@ import { PACE, SETTLE } from '../src/lib/banner-pace';
 // right (a strip under the search on a phone). Which cards it picks (the 24-hour window, the cap, no spoilers, the
 // fallback) is checked in src/lib/banner.test.ts; here, that it draws, works and stays still when asked.
 
+/** The old front page: "/" is the new one since 2026-12-24 (home-new.spec.ts). */
+const HOME = '/?home=old';
+
 const card = (page: Page) => page.locator('[data-banner-card]').first();
 
 test('the banner draws, with its card and both actions', async ({ page }) => {
   const errors = watch(page);
-  await page.goto('/');
+  await page.goto(HOME);
   const banner = page.locator('header.home-banner');
   await expect(banner.getByRole('textbox', { name: 'Search games and everything in them' })).toBeVisible();
   await expect(banner.getByRole('link', { name: 'Start building' })).toBeVisible();
@@ -44,7 +47,7 @@ test('the banner in the fantasy skin keeps to the skin', async ({ page }) => {
 
 test('the search works from the banner', async ({ page }) => {
   const errors = watch(page);
-  await page.goto('/');
+  await page.goto(HOME);
   const box = page.locator('header.home-banner').getByRole('textbox', { name: 'Search games and everything in them' });
   // Typing before the page has started up is lost, so type until the results show.
   await expect(async () => {
@@ -59,7 +62,7 @@ test('the search works from the banner', async ({ page }) => {
 
 test('with reduced motion the card is finished and still', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto(HOME);
   await expect(card(page)).toHaveAttribute('data-state', 'entry');
   await expect(card(page)).toContainText('Added by');
   const first = await card(page).getAttribute('data-banner-card');
@@ -73,7 +76,7 @@ test('with reduced motion the card is finished and still', async ({ page }) => {
 });
 
 test('the card starts as a ghost and becomes the entry', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(HOME);
   await expect(card(page)).toHaveAttribute('data-state', 'ghost');
   await expect(card(page)).toHaveClass(/ghost-part/);
   // The pace is in src/lib/banner-pace.ts: it waits, crosses (computers), fills in, then turns solid.
@@ -83,7 +86,7 @@ test('the card starts as a ghost and becomes the entry', async ({ page }) => {
 
 test('tapping a finished card opens its entry', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto(HOME);
   const href = await card(page).getAttribute('href');
   expect(href).toMatch(/^\/g\/[a-z0-9-]+\/[a-z0-9-]+\//);
   // The app may move a short entry address to its own form (/g/<game>/<page>?e=<block>.<entry>): either way, that entry.
@@ -170,7 +173,7 @@ async function openHeld(page: Page) {
   await page.clock.install();
   // Well ahead of now: pausing at a moment already gone by is an error, and nothing is loaded yet to notice the jump.
   await page.clock.pauseAt(Date.now() + 60_000);
-  await page.goto('/');
+  await page.goto(HOME);
   await expect(async () => {
     await page.clock.runFor(50);
     await expect(page.locator('.banner-stage')).toHaveCount(1, { timeout: 100 });
@@ -262,7 +265,7 @@ test('on a computer the card crosses the line and the next ghost waits behind', 
 
 test('the video slot shows its placeholder', async ({ page }) => {
   test.skip(test.info().project.name === 'phone', 'the video card is on computers only');
-  await page.goto('/');
+  await page.goto(HOME);
   // While the page streams in, the slot's loading copy can still be there beside it for a moment: the last is the real one.
   const slot = page.locator('[data-video-placeholder]').last();
   await expect(slot).toBeVisible();
@@ -317,7 +320,7 @@ test('the games come straight after the search, with a slim live strip', async (
   const errors = watch(page);
   // A returning player: "Back to" fills in beside the Try chips.
   await page.addInitScript(() => localStorage.setItem('village:recent-games', JSON.stringify(['fortunes-weave'])));
-  await page.goto('/');
+  await page.goto(HOME);
   const gems = page.locator('[data-gems]');
   await expect(gems).toBeVisible();
   const head = (await banner(page).boundingBox())!;
@@ -348,7 +351,7 @@ test('the games come straight after the search, with a slim live strip', async (
 
 test('a search with no game offers Start it and Ask for it', async ({ page }) => {
   await fakeAsks(page);
-  await page.goto('/');
+  await page.goto(HOME);
   await search(page, 'Elden Ring');
   const box = page.locator('[data-no-game]');
   await expect(box).toContainText('No app for “Elden Ring” yet');
@@ -359,7 +362,7 @@ test('a search with no game offers Start it and Ask for it', async ({ page }) =>
 
 test('signed out, Ask for it opens the sign-in sheet', async ({ page }) => {
   await fakeAsks(page);
-  await page.goto('/');
+  await page.goto(HOME);
   await search(page, 'Elden Ring');
   await page.locator('[data-no-game]').getByRole('button', { name: 'Ask for it' }).click();
   await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
@@ -369,7 +372,7 @@ test('signed out, Ask for it opens the sign-in sheet', async ({ page }) => {
 test('asking counts once and survives a reload', async ({ page }) => {
   await fakeSignIn(page);
   const asks = await fakeAsks(page);
-  await page.goto('/');
+  await page.goto(HOME);
   await search(page, 'Elden Ring');
   const box = page.locator('[data-no-game]');
   await box.getByRole('button', { name: 'Ask for it' }).click();
@@ -386,7 +389,7 @@ test('asking counts once and survives a reload', async ({ page }) => {
 
 test('most wanted is hidden with no asks', async ({ page }) => {
   await fakeAsks(page, []);
-  await page.goto('/');
+  await page.goto(HOME);
   await expect(page.locator('[data-gems]')).toBeVisible();
   await page.waitForLoadState('networkidle').catch(() => {});
   await expect(page.getByRole('heading', { name: 'Most wanted' })).toHaveCount(0);
@@ -400,7 +403,7 @@ test('most wanted lists the most asked for first, two asks or more, each with St
     // One player alone: never listed (Matt, 2026-12-21), so a name only they typed stays off the page.
     { name: 'Just Me', name_key: 'justme', asks: 1 },
   ]);
-  await page.goto('/');
+  await page.goto(HOME);
   const section = page.getByRole('region', { name: 'Most wanted' });
   await expect(section).toBeVisible();
   await expect(section.locator('[data-wanted]')).toHaveCount(3);
@@ -412,7 +415,7 @@ test('most wanted lists the most asked for first, two asks or more, each with St
 });
 
 test('Just built says what changed', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(HOME);
   const rows = page.locator('[data-built-row]');
   await expect(rows.first()).toBeVisible();
   // Rows from published fixes name the change ("Pin placed", "Symbols updated"); none says only "updated" when its

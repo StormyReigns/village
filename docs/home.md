@@ -8,11 +8,11 @@ Most wanted; `Square.tsx`: the sections;
 published Drafts and videos, cached), `src/lib/banner.ts` and `banner-data.ts` (the banner's cards; tested in
 `banner.test.ts`), `src/lib/banner-pace.ts` (the card's timings, all in one place), `e2e/home.spec.ts` · No SQL: everything it reads was already public.
 
-## The new home (Builds 37 and 37b, 2026-12-24), behind a switch
+## The new home (Builds 37 and 37b, 2026-12-24), the standard one
 
 "I'm still not happy with the home page. The header doesn't feel like a header; it feels like more content and buttons …
 Reddit's landing page pulls me into something of interest instantly" (Matt). So: a plain header, find your game, and what's
-happening right now. Everything under this section is the **old home**, still the standard one at `/`.
+happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it default"). Everything under this section is the **old home**, kept at `/?home=old`.
 
 **Code:** `src/app/home/new/page.tsx`; `src/components/home/`: `HomeBar`, `HomeStrip`, `HomeTiles`, `HomeFeed`,
 `HomeEarly`, `HomeFooter` (both homes'); `src/lib/home-feed.ts` (which rows, in what order),
@@ -21,8 +21,8 @@ happening right now. Everything under this section is the **old home**, still th
 
 - **The switch** (`src/lib/home-switch.ts`): `/?home=new` and `/?home=old` always show the one they name; `HOME_DEFAULT` says
   which `/` shows. **To swap, change that one line.** It becomes address rules in `next.config.ts`, so both pages stay ready-made
-  (restart `npm run dev` if it doesn't pick the change up). Staff have "New home page" in their menu (a cookie, `village-home`,
-  for that browser): then `/` and the logo go to the new one. Until the swap, search engines are told to skip the new one.
+  (restart `npm run dev` if it doesn't pick the change up). Staff have "New home page" in their menu, on; off (a cookie, `village-home`,
+  for that browser) and `/` and the logo go to the old one. Search engines are told to skip whichever isn't the standard one.
 - **The header** (changed 2026-12-24, after Matt tried it: "Chat bubble looks best next to the village, I don't see my avatar, or bell
   which hold critical options"): the bar every page has, 64 px: the logo, the chat bubble out of the "e", the bell and your account.
   One thing more: a search icon, to the big search from anywhere down the page. The wordmark is whole, as on the old one. Signing in

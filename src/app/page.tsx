@@ -1,10 +1,12 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { getGames } from '@/lib/games-data';
 import { listed, type Game } from '@/data/games';
 import { Piece } from '@/components/Piece';
 import { withCovers } from '@/lib/pictures';
 import { getApp } from '@/lib/app-data';
 import { recentBuilds, recentVideos, waitingCounts } from '@/lib/home-data';
+import { HOME_DEFAULT } from '@/lib/home-switch';
 import { foundingSpots, villageBuilderCredit } from '@/lib/credits-data';
 import { BuiltByVillage } from '@/components/home/BuiltByVillage';
 import { entryCount, gemPeeksOf } from '@/lib/home';
@@ -26,6 +28,9 @@ import { LiveBanner } from '@/components/home/BannerParts';
 //  - a helper (the people answering questions on Reddit, making tier lists): how easy it is and how they're
 //    credited (Help build it), and the creators and Discords Village works with (Where players are).
 // Everything shown comes from the games' apps and the village's records: nothing is made up for the page.
+
+/** Search engines are given only the standard home. */
+export const metadata: Metadata = HOME_DEFAULT === 'old' ? {} : { alternates: { canonical: '/' }, robots: { index: false } };
 
 export default async function VillageSquare() {
   // Every game, from the database (docs/games.md); cached, so the page still prerenders.

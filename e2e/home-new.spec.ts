@@ -4,10 +4,10 @@ import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 import { LiveLine } from './live-line';
 import { PACE } from '../src/lib/banner-pace';
 
-// The new home (Build 37, docs/home.md, "The new home"), behind /?home=new: a plain header, find your game, and what's
+// The new home (Build 37, docs/home.md, "The new home"): a plain header, find your game, and what's
 // happening. Threads are stood in (forum-world.ts); builds and games are the real ones. Which rows the feed picks, and the
 // switch's rules: src/lib/home-feed.test.ts.
-const HOME = '/?home=new';
+const HOME = '/';
 const phone = () => test.info().project.name === 'phone';
 const bar = (page: Page) => page.locator('.top-bar:visible');
 const box = (page: Page) => page.locator('[data-find-game]:visible');
@@ -80,9 +80,9 @@ test('a search finds a game, and a miss offers Start it and Ask for it, back to 
   await none.getByRole('button', { name: 'Ask for it' }).click();
   await expect(page.getByRole('dialog', { name: 'Sign in' })).toContainText('Sign in to ask for Elden Ring');
   // Signed in, they land here again with the search filled in.
-  await page.goto('/?home=new&q=Elden%20Ring');
+  await page.goto('/?q=Elden%20Ring');
   await expect(none).toContainText('Elden Ring');
-  await expect(page).toHaveURL(/\/\?home=new$/);
+  await expect(page).toHaveURL(/[^/]\/$/);
   expect(errors).toEqual([]);
 });
 
@@ -130,13 +130,13 @@ test('conversation leads, live, and each opens its chat; builds are a strip belo
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum\\?chat=post(:|%3A)800001`));
   await expect(page.locator('#msg-800001')).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/\?home=new$/);
+  await expect(page).toHaveURL(/[^/]\/$/);
   // A reply opens its post at that reply.
   await reply('Third waterfall').click();
   await expect(page).toHaveURL(/msg=800002/);
   await expect(page.locator('#msg-800002')).toBeInViewport();
   await page.goBack();
-  await expect(page).toHaveURL(/\/\?home=new$/);
+  await expect(page).toHaveURL(/[^/]\/$/);
   const build = row(page, 'build').first().getByRole('link'), href = (await build.getAttribute('href'))!;
   await build.click();
   // The app may give a short entry address its own form (?e=<block>.<entry>): either way, that entry.
@@ -258,27 +258,30 @@ test('with reduced motion the strip is the finished card, still', async ({ page 
   await expect(strip(page).locator('[data-banner-card]')).toHaveAttribute('data-state', 'entry');
 });
 
-test('the old home is unchanged at /', async ({ page }) => {
-  await page.goto('/');
+test('the old home is at /?home=old, for people only, and the new one still has its own address', async ({ page }) => {
+  const robots = page.locator('meta[name="robots"]');
+  await page.goto('/?home=old');
   await expect(page.locator('header.home-banner')).toBeVisible();
   for (const name of ['Just built', 'Built by the village', /Know a game/]) await expect(page.getByRole('heading', { name }).or(page.getByRole('link', { name })).first()).toBeAttached();
   await expect(page.locator('.home-strip')).toHaveCount(0);
   await expect(box(page)).toHaveCount(0);
+  await expect(robots).toHaveAttribute('content', /noindex/);
   await shoot(page, 'home-old');
+  for (const path of ['/?home=new', '/']) {
+    await page.goto(path);
+    await expect(box(page)).toBeVisible();
+    await expect(robots).toHaveCount(0);
+  }
 });
 
-test('staff can keep the new home on, and go back', async ({ page }) => {
+test('staff can go back to the old home for their browser, and return', async ({ page }) => {
   await beenHere(page);
   await fakeSignIn(page, 30);
   await page.route(`${supabaseUrl()}/rest/v1/moderators*`, (r) => json(r, [{ game_id: null }]));
   await page.goto('/builders');
-  await page.getByRole('button', { name: /Signed in as/ }).click();
-  const on = page.getByRole('switch', { name: /New home page/ });
-  await expect(on).toHaveAttribute('aria-checked', 'false');
-  await on.click();
+  // Through links, not only a fresh page.
+  await bar(page).getByRole('link', { name: 'Village square' }).click();
   await expect(box(page)).toBeVisible();
-  await expect(page).toHaveURL(/:\d+\/$|[^/]\/$/);
-  // Through a link too, not only a fresh page.
   await page.locator('[data-game-tile]').first().getByRole('link').click();
   await expect(page).toHaveURL(/\/g\//);
   await bar(page).getByRole('link', { name: 'Village square' }).click();
@@ -286,11 +289,19 @@ test('staff can keep the new home on, and go back', async ({ page }) => {
   // The copy Next kept of the first one is hidden: the icon goes to the search on screen.
   await bar(page).getByRole('button', { name: 'Find your game' }).click();
   await expect(box(page)).toBeFocused();
-  // And back by the same switch, now in this home's own bar, beside the bell.
   await bar(page).getByRole('button', { name: /Signed in as/ }).click();
   await shoot(page, 'home-new-signed-in');
-  await page.getByRole('switch', { name: /New home page/ }).click();
+  const on = page.getByRole('switch', { name: /New home page/ });
+  await expect(on).toHaveAttribute('aria-checked', 'true');
+  await on.click();
   await expect(page.locator('header.home-banner')).toBeVisible();
+  await expect(page).toHaveURL(/[^/]\/$/);
+  // And on again, from any page's menu.
+  await page.goto('/builders');
+  await page.getByRole('button', { name: /Signed in as/ }).click();
+  await expect(on).toHaveAttribute('aria-checked', 'false');
+  await on.click();
+  await expect(box(page)).toBeVisible();
 });
 
 test('at 390 px the first row of the feed is on the first screen', async ({ page }) => {

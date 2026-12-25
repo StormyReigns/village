@@ -146,9 +146,9 @@ test('the builder card fits a 375px screen and shares as a small picture', async
   }
 });
 
-test('the front page has a small "Built by the village" row and the Founding spots left', async ({ page }) => {
+test('the old front page has a small "Built by the village" row and the Founding spots left', async ({ page }) => {
   const errors = watch(page);
-  await page.goto('/');
+  await page.goto('/?home=old');
   const row = page.locator('section[aria-labelledby="built-by-village"]');
   await expect(row).toBeVisible();
   await expect(row).toContainText(/Founding Builder spots left: \d+ of \d+/);
