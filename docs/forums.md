@@ -325,11 +325,15 @@ stand-in live line several browsers share), `src/lib/forum-live.test.ts`, `avata
   phone and a computer are two. You see who has left only since you arrived, so two people's numbers can differ for 2 minutes.
 - **Live dots**: beside the last-active time of a post, or of a chat's window in a list, whose newest message is under 5 minutes
   old. It pulses for the first minute.
-- **Typing**: "DekuNutDealer is typing…" or "2 people are typing…", just above an open chat's box. A broadcast on the line the
-  chat already has, at most every 2 seconds; cleared 4 seconds after the last key, when the box is emptied, or on send (6
+- **Typing**: "DekuNutDealer is typing…" or "2 people are typing…", just above an open chat's box. A broadcast on the chat's
+  signal line (below), at most every 2 seconds; cleared 4 seconds after the last key, when the box is emptied, or on send (6
   seconds after the last word from someone whose connection dropped). It carries an id and the chat, never a name or words:
-  the name is looked up. Only signed-in people send it. Never in lists or windows. Anyone can listen to these lines, and a
-  determined visitor could pretend someone is typing; stopping that needs private lines (a database change).
+  the name is looked up. Only signed-in people send it. Never in lists or windows.
+- **Signal lines** (`src/lib/live-signals.ts`, `20261231300000_safety_gaps.sql`): "typing", "read again" (`refresh`, after a
+  moderator hides something) and "a vote moved" (`votes`) go on a private line beside the chat's own, `signals:<its line>`.
+  Everyone may listen; only someone signed in and not muted everywhere may send. Each browser reads everything again at most
+  every 5 seconds and Drafts every 3, however many signals come. A signed-in player could still pretend that someone else is
+  typing. "Here now" stays a public line, because visitors count too; it carries only random names, so its number can be faked.
 - **Name colors** in messages and on the avatar card: moderators one, builders (an entry live in this game; outside a game,
   in any) another. Three colors in the skin's set: `--forum-live`, `--forum-moderator`, `--forum-builder`. Who's who comes from
   `builder_credit`, by `/api/highlights`; the Founder counts as a moderator.

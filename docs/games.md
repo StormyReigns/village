@@ -55,7 +55,8 @@ where to help while it's being built.
    pictures and the app's shortcuts (`listed`), out of search engines, and its app home says it hasn't launched.
    Tests: `supabase/tests/start-game-check.mjs`.
 3. **Launch.** "I'd use this" votes on a game being built, from signed-in players other than its starter. At
-   5, it launches by itself (a trigger, which must never fail the vote). The total shows, never who voted (`game_vote_count()`, 20261230300000). Village moderators get "Launch now"
+   5, it launches by itself (a trigger, which must never fail the vote). A new account can't vote yet
+   (docs/staff.md, "New accounts"). The total shows, never who voted (`game_vote_count()`, 20261230300000). Village moderators get "Launch now"
    and "Take it down" (spam, duplicates, games we shouldn't host).
    **Built 2026-11-22.** `LaunchCard.tsx` on the app home of a game that hasn't launched: "3 of 5 players would use
    it", five pieces (solid for each vote, split outlines for the rest), "I'd use this" (take it back while it

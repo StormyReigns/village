@@ -17,7 +17,9 @@ import { isPostThread, type Place } from '@/lib/chat-data';
 import { REASONS, type ReportReason } from '@/lib/reports';
 import { keep, recall } from '@/lib/chat-kept';
 import { MESSAGE, THREAD_MAX } from '@/lib/early-chat';
+import { ownPictures } from '@/lib/forum';
 import { readNote } from '@/lib/forum-live';
+import { allowance, paced, signalLine, SIGNALS } from '@/lib/live-signals';
 import { isSeed } from '@/lib/seed-lines';
 import { TypingRoom } from '@/components/chat/typing';
 
@@ -253,7 +255,7 @@ export async function warmPosts(posts: { thread: string; place: Place; lastAt: s
 }
 
 /** Every picture a message put in storage, its poll's too. */
-const picturesOf = (m?: ChatMessage) => [...(m?.attachments.map((a) => a.path) ?? []), ...(m?.poll?.options.flatMap((o) => (o.image ? [o.image.path] : [])) ?? [])];
+const picturesOf = (m: ChatMessage | undefined, folder: string) => ownPictures([...(m?.attachments.map((a) => a.path) ?? []), ...(m?.poll?.options.flatMap((o) => (o.image ? [o.image.path] : [])) ?? [])], m?.author.id, [folder]);
 /** Before 20261224000000_own_messages.sql is run. */
 const notReady = (e: { code?: string }) => (e.code === 'PGRST202' ? 'Changing your messages is almost ready: the database needs one more update.' : null);
 
@@ -407,6 +409,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   const router = useRouter();
   // As it was last seen, before the first frame is drawn; `state` still says loading until the database has answered.
   const kept = seenName(gameId, scoped);
+  /** Where this place's pictures are kept. */
+  const folder = scoped?.place ? `_${scoped.place}` : gameId;
   useLayoutEffect(() => {
     const had = recall<Seen>(kept);
     if (!had) return;
@@ -728,7 +732,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const post = scoped?.keys.find(isPostThread);
     const here = placeColumn(gameId, scoped).join('=eq.');
     const inGame = scoped?.place ? {} : { filter: `game_id=eq.${gameId}` };
-    const ch = db.channel(scoped?.window ? `window:${scoped.window}` : post ? `chat:${here}:${post}` : `workshop:${gameId}`)
+    const topic = scoped?.window ? `window:${scoped.window}` : post ? `chat:${here}:${post}` : `workshop:${gameId}`;
+    const ch = db.channel(topic)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: here }, async ({ new: r }) => {
         if (post ? r.thread_key !== post : isPostThread((r.thread_key as string) ?? null)) return;
         typing.stop(r.author_id as string);
@@ -740,18 +745,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
           : list.map((m) => (m.id === r.id ? { ...m, body: (r.body as string | undefined) ?? m.body, editedAt: (r.edited_at as string | null | undefined) ?? m.editedAt, spoiler: Boolean(r.spoiler), removed: Boolean(r.removed_at), poll: toPoll(r.poll) ?? m.poll } : m))));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'drafts', ...inGame }, soon(loadDrafts))
-      // Only your own votes come from the database (they're private); others' Workshops say when a total moved.
+      // Only your own votes come from the database (they're private); others' Workshops say when a total moved (below).
       .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_votes' }, soon(loadDrafts))
-      .on('broadcast', { event: 'votes' }, soon(loadDrafts))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'flags', ...inGame }, soon(loadReports))
-      // Villagers can't see a message or Draft once it's removed, so the database can't
-      // tell them it changed. Moderators send this nudge to everyone instead.
-      .on('broadcast', { event: 'refresh' }, soon(reloadAll))
-      .on('broadcast', { event: 'typing' }, async ({ payload }) => {
-        const note = readNote(payload);
-        if (!note || note.by === meId || isSeed(note.by)) return;
-        if (note.stop) typing.stop(note.by); else typing.hear(note, (await authorFor(note.by)).name);
-      })
       // Reactions arrive and leave one at a time.
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_reactions', ...inGame }, async ({ new: r }) => {
         const a = await authorFor(r.profile_id as string);
@@ -767,16 +763,36 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
         setPollVotes((map) => setVote(map, n.message_id as number, a.id, { choice: n.choice as number, by: a.id, name: a.name, avatarUrl: a.avatarUrl }));
       })
       .subscribe();
-    channel.current = ch;
+    // What players' browsers tell each other, on a private line of its own: if it can't be joined, all of the above goes on.
+    const again = paced(() => { reloadAll().catch(() => {}); }, SIGNALS.refreshMs), totals = paced(() => { loadDrafts().catch(() => {}); }, SIGNALS.votesMs);
+    const heard = allowance(SIGNALS.typing, SIGNALS.typingMs);
+    const signals = db.channel(signalLine(topic), { config: { private: true } })
+      .on('broadcast', { event: 'votes' }, totals.call)
+      // Villagers can't see a message or Draft once it's removed, so the database can't
+      // tell them it changed. Moderators send this nudge to everyone instead.
+      .on('broadcast', { event: 'refresh' }, again.call)
+      .on('broadcast', { event: 'typing' }, async ({ payload }) => {
+        const note = readNote(payload);
+        if (!note || note.by === meId || isSeed(note.by) || !heard()) return;
+        if (note.stop) typing.stop(note.by); else typing.hear(note, (await authorFor(note.by)).name);
+      });
+    // Who may join is decided by who's signed in, so that has to be known first. Refused is refused: no trying again.
+    let left = false;
+    db.realtime.setAuth().catch(() => {}).then(() => {
+      if (!left) signals.subscribe((status, err) => { if (status === 'CHANNEL_ERROR' && /unauthorized|permission/i.test(err?.message ?? '')) db.removeChannel(signals); });
+    });
+    channel.current = signals;
     // Only on a line that's up: otherwise it would go as a web request of its own. A program's browser (our tests on the
     // live site) isn't a person typing.
-    typing.connect(navigator.webdriver ? null : (note) => { if (ch.state === 'joined') ch.send({ type: 'broadcast', event: 'typing', payload: note }).catch(() => {}); });
+    typing.connect(navigator.webdriver ? null : (note) => { if (signals.state === 'joined') signals.send({ type: 'broadcast', event: 'typing', payload: note }).catch(() => {}); });
 
-    return () => { chat.runs.delete(mine); clearTimeout(timer); channel.current = null; typing.connect(null); db.removeChannel(ch); };
+    return () => { chat.runs.delete(mine); clearTimeout(timer); again.stop(); totals.stop(); left = true; channel.current = null; typing.connect(null); db.removeChannel(ch); db.removeChannel(signals); };
   }, [gameId, meId, typing, mod, scoped, kept, reloadAll, loadMessages, loadDrafts, loadReports, loadReactions, loadPollVotes, authorFor, addMessage]);
 
   const nudge = useCallback(() => {
-    channel.current?.send({ type: 'broadcast', event: 'refresh', payload: {} });
+    const line = channel.current;
+    if (line?.state === 'joined') line.send({ type: 'broadcast', event: 'refresh', payload: {} }).catch(() => {});
+    else line?.httpSend('refresh', {}).catch(() => {});
   }, []);
 
   /** Posts a chat message. Returns an error in plain words, or null. */
@@ -933,11 +949,11 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       await closeReports({ messageId: id }, 'resolved');
       // The pictures bucket is public, so a removed message's pictures are deleted too, or
       // they'd stay reachable by their address. (Restoring the message can't bring them back.)
-      const paths = picturesOf(messages.find((m) => m.id === id));
+      const paths = picturesOf(messages.find((m) => m.id === id), folder);
       if (paths.length) await db.storage.from('chat-images').remove(paths);
     }
     return finish(error);
-  }, [meId, closeReports, finish, messages]);
+  }, [meId, folder, closeReports, finish, messages]);
 
   /** Changes the words of your own message. Returns an error in plain words, or null. */
   const editMessage = useCallback(async (id: number, body: string) => {
@@ -955,11 +971,11 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (!db || !meId) return 'Sign in first.';
     const { error } = await db.rpc('remove_message', { mid: id });
     if (error) return notReady(error) ?? plainError(error.message);
-    const paths = picturesOf(messages.find((m) => m.id === id));
+    const paths = picturesOf(messages.find((m) => m.id === id), folder);
     if (paths.length) await db.storage.from('chat-images').remove(paths);
     setMessages((list) => list.filter((m) => m.id !== id));
     return finish(null);
-  }, [meId, messages, finish]);
+  }, [meId, folder, messages, finish]);
 
   /** For moderators: what a message said before each edit, oldest first; or an error in plain words. */
   const earlierWords = useCallback(async (id: number): Promise<{ body: string; at: string }[] | string> => {

@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-24: Pictures, live signals and new accounts
+
+- **Pictures**: a message can only list its author's own, checked by the database and again before any file is deleted.
+- **Live signals**: typing, "read again" and "a vote moved" go on private lines that only signed-in players can send on, and are
+  acted on every few seconds at most (`src/lib/live-signals.ts`).
+- **New accounts** (first 2 days, Discord under 30 days old): lower chat and Draft limits, no vote to launch a game.
+- **SQL**: `20261231300000_safety_gaps.sql` (run). **Specs**: `docs/staff.md`, `docs/forums.md`. **Tests**: `safety-gaps-check.mjs`,
+  `live-signals.test.ts`, `forum.test.ts`.
+
 ## 2026-12-24: The Staff room is for Village-wide moderators only
 
 - **Now** a game's moderator, so anyone who starts a game, no longer gets the staff chat, the site feed or other games' reports.

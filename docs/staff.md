@@ -72,6 +72,16 @@ From the review of 2026-12-24 (finding 3.1). Run by Matt 2026-12-24: `2026123010
 - Nobody mutes themselves, a Village-wide moderator or the Founder. A game's moderator can't lift or replace a mute the village
   set there. Every mute is kept, lifted or not. 60 an hour.
 
+## New accounts
+
+`20261231300000_safety_gaps.sql` (2026-12-24). An account is new for its first 2 days, unless its Discord account is over 30 days
+old: a friend a Builder invites isn't slowed down, a throwaway is. Village-wide moderators never are. While new:
+- 5 chat messages a minute and 60 an hour (10 a minute for everyone else).
+- 60 Drafts a day (300 for everyone else); no limit of this kind in a game they moderate, or for batches.
+- No "I'd use this" vote, so five throwaway accounts can't launch a game. The message says when they can.
+
+Videos (3 a day in the first week) and starting games (one a day, everyone) have their own.
+
 ## What a game's moderator can touch
 
 Anyone can start a game and so moderate it (`20261230000000_moderator_limits.sql`, run by Matt 2026-12-24). On messages: mark a

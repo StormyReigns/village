@@ -145,7 +145,7 @@ for (const [scope, game, topic] of [['game', "'fw'", 'help'], ['site', 'null', '
 }
 
 // 6. Pictures and polls -----------------------------------------------------------------------------------------------------
-const pic = await say(A, { body: `'Look'`, attachments: `'[{"path":"fw/${A}/a.png","w":1,"h":1}]'` });
+const pic = await say(A, { body: `'Look'`, attachments: `'[{"path":"fw/${A}/aaaaaaaa-1111-4111-8111-111111111111.png","w":1,"h":1}]'` });
 await works(A, `select public.edit_message(${pic}, '')`, 'a picture can lose its words');
 is((await row(pic)).attachments.length === 1, '...and keeps the picture');
 const poll = await say(A, { body: `'Who is best?'`, poll: `jsonb_build_object('options', '[{"label":"Ash"},{"label":"Dawn"}]'::jsonb, 'ends_at', now() + interval '1 day')` });

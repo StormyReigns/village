@@ -2,8 +2,15 @@
 // The forums' rules (docs/forums.md): titles, addresses, the path, Rising, and which Workshop chats show under All.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { busyNow, crumbs, emptyLine, forumHref, joinPost, pictureFolder, rising, risingScore, showsInAll, splitPost, TITLE_MAX, workshopChats, workshopInAll } from './forum.ts';
+import { busyNow, crumbs, emptyLine, forumHref, joinPost, ownPictures, pictureFolder, rising, risingScore, showsInAll, splitPost, TITLE_MAX, workshopChats, workshopInAll } from './forum.ts';
 import { gamePlace, SITE, TALK } from './chat-data.ts';
+
+test('only the pictures a message’s author put there are ever deleted with it', () => {
+  const f = 'aaaaaaaa-1111-4111-8111-111111111111.webp';
+  assert.deepEqual(ownPictures([`fw/ana/${f}`, `fw/ben/${f}`, `oot/ana/${f}`, `fw/ana/../ben/${f}`, `fw/ana/${f}/x`, 'fw/ana/', 'fw', ''], 'ana', ['fw']), [`fw/ana/${f}`]);
+  assert.deepEqual(ownPictures([`_talk/ana/${f}`], 'ana', ['_site', '_talk']), [`_talk/ana/${f}`]);
+  assert.deepEqual(ownPictures([`fw//${f}`, `fw/undefined/${f}`], undefined, ['fw']), []);
+});
 
 test('pictures outside a game go in a folder no game can be named', () => {
   assert.equal(pictureFolder(gamePlace('fw')), 'fw');

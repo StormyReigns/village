@@ -309,6 +309,8 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
   `draft_vote_counts`, `batch_vote_counts`, `game_vote_count`, `vote_weeks`; 20 functions now run signed out). A new table players
   write to needs `zz_not_muted` too. Rerunning 20261220100000_limits.sql or 20261219100000_profile_counts.sql undoes part of the
   last file: run that again after. Tests: `supabase/tests/review-fixes-check.mjs`. **Run by Matt 2026-12-24** (checked live, reading only), and he turned the hook on.
+- **Safety gaps** (2026-12-24): 20261231300000_safety_gaps.sql, before the site that goes with it: a message's pictures must be its
+  author's own, private signal lines, new-account limits. Tests: `safety-gaps-check.mjs`. Run and checked live 2026-12-24.
 - **Staff is Village-wide only** (2026-12-24, docs/staff.md): 20261231100000_staff_village_wide.sql, after the review fixes.
   `is_staff()` is now `runs_village(auth.uid())`. Rerunning 20261205000000_staff_room.sql undoes it: run this one again after. Tests:
   `staff-check.mjs`, `reports-check.mjs`. **Run by Matt 2026-12-24** (checked live, reading only).

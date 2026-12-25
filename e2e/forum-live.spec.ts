@@ -119,7 +119,8 @@ test('typing shows in another browser, then clears by itself or on send', async 
   await stand(page, w);
   const other = await second(browser, page, w, line), theirs = watch(other);
   await Promise.all([page.goto(CHAT), other.goto(CHAT)]);
-  const chats = () => line.topics().filter((t) => t.endsWith(':post:800001')).length;
+  // Its private line for signals, beside the one messages come on.
+  const chats = () => line.topics().filter((t) => t.startsWith('signals:') && t.endsWith(':post:800001')).length;
   await expect.poll(chats).toBe(2);
   const box = page.locator('[data-open-chat]:visible').getByRole('combobox', { name: 'Reply' });
   await box.pressSequentially('Behind the third waterfall, left of the statue, up', { delay: 100 });
@@ -150,7 +151,7 @@ test('two typing are counted, another chat’s and made-up names aren’t shown,
   await stand(page, w);
   await page.route(`${supabaseUrl()}/rest/v1/profiles*`, (r) => json(r, { id: WREN, username: 'wren', display_name: 'Wren' }));
   await page.goto(CHAT);
-  await expect.poll(() => line.topics().some((t) => t.endsWith(':post:800001'))).toBe(true);
+  await expect.poll(() => line.topics().some((t) => t.startsWith('signals:') && t.endsWith(':post:800001'))).toBe(true);
   // The line carries whatever anyone sends.
   const tell = (payload: object) => line.relay(':post:800001', payload);
   tell({ by: KESTREL, in: 'post:800003' });
@@ -165,6 +166,28 @@ test('two typing are counted, another chat’s and made-up names aren’t shown,
   // Signed out there's no box to type in, so nothing was sent.
   await expect(page.locator('[data-open-chat]:visible').getByRole('combobox')).toHaveCount(0);
   expect(line.notes.filter((n) => n.event === 'typing')).toEqual([]);
+});
+
+test('a flood of "read again" signals is one reading, and only the private line is listened to', async ({ page }) => {
+  const w = await world(), line = new LiveLine();
+  await line.serve(page);
+  await stand(page, w);
+  await page.goto(CHAT);
+  const on = (start: string) => line.topics().find((t) => t.startsWith(start) && t.endsWith(':post:800001'));
+  await expect.poll(() => Boolean(on('signals:chat:') && on('chat:'))).toBe(true);
+  await page.waitForTimeout(1500);
+  let reads = 0;
+  page.on('request', (r) => { if (/rest\/v1\/chat_messages\?/.test(r.url())) reads++; });
+  // The open line, where anyone could send one.
+  line.relay(on('chat:')!, {}, 'refresh', true);
+  await page.waitForTimeout(1000);
+  expect(reads, 'the open line is ignored').toBe(0);
+  for (let i = 0; i < 30; i++) { line.relay(on('signals:')!, {}, 'refresh'); await page.waitForTimeout(80); }
+  const once = reads;
+  expect(once, 'the first is acted on').toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  expect(reads, 'the rest wait their turn').toBe(once);
+  await expect.poll(() => reads, { message: 'the last one still counts' }).toBe(once * 2);
 });
 
 for (const look of ['clean', 'pixel', 'fantasy']) {

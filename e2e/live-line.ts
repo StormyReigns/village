@@ -82,9 +82,9 @@ export class LiveLine {
     this.guests.get(topic)!.delete(who);
     this.diff(topic, {}, { [who]: m });
   }
-  /** A typing note put straight on the lines whose topic ends so, whatever it says. */
-  relay(end: string, payload: object) {
-    for (const j of this.joined) if (j.topic.endsWith(end)) j.ws.send(JSON.stringify([null, null, j.topic, 'broadcast', { type: 'broadcast', event: 'typing', payload }]));
+  /** A typing note (or another signal) put straight on the lines whose topic ends so, whatever it says. */
+  relay(end: string, payload: object, event = 'typing', exact = false) {
+    for (const j of this.joined) if (exact ? j.topic === `realtime:${end}` : j.topic.endsWith(end)) j.ws.send(JSON.stringify([null, null, j.topic, 'broadcast', { type: 'broadcast', event, payload }]));
   }
   /** A new message reaches everyone listening for messages. */
   say(record: object) {

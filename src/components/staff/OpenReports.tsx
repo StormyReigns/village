@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, EyeOff, Flag } from 'lucide-react';
 import { browserClient } from '@/lib/supabase/browser';
 import { isPostThread } from '@/lib/chat-data';
+import { ownPictures } from '@/lib/forum';
+import { signalLine } from '@/lib/live-signals';
 import { gatherReports, reasonLabel, reportedThing, reportHref, type OpenReport, type ReportRow } from '@/lib/reports';
 import { firstLine, messagePlace, useMessage, type FoundMessage } from '@/components/forum/linked';
 import { reportSeen, reportsChanged } from '@/components/chat/badge';
@@ -71,7 +73,7 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
     if (e) { setBusy(false); setError(/fetch|network/i.test(e.message) ? "Couldn't reach the village. Try again." : e.message); onDone().catch(() => {}); return; }
     if (doing === 'hide' && r.message_id) {
       // As a moderator's Remove in the chat does: its pictures would stay reachable by their address otherwise.
-      const paths = (r.attachments ?? []).map((a) => a.path);
+      const paths = ownPictures((r.attachments ?? []).map((a) => a.path), r.author_id, r.game_id ? [r.game_id] : ['_site', '_talk']);
       if (paths.length) await db.storage.from('chat-images').remove(paths);
       tellReaders(r.game_id, at);
     }
@@ -139,7 +141,7 @@ function tellReaders(game: string | null, at: FoundMessage | null) {
   const topics = [...(game ? [`workshop:${game}`] : []),
     ...(isPostThread(at.key) ? [`chat:${game ? `game_id=eq.${game}` : `scope=eq.${at.place.scope}`}:${at.key}`] : [])];
   for (const topic of topics) {
-    const line = db.channel(topic);
-    line.httpSend('refresh', {}).catch(() => {}).finally(() => { db.removeChannel(line); });
+    const line = db.channel(signalLine(topic), { config: { private: true } });
+    db.realtime.setAuth().then(() => line.httpSend('refresh', {})).catch(() => {}).finally(() => { db.removeChannel(line); });
   }
 }

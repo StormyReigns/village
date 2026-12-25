@@ -49,6 +49,15 @@ export const forumPath = (p: Place) => (p.scope === 'game' ? `/g/${p.game}/forum
  *  (20261223000000_forum_pictures.sql allows just these two). */
 export const pictureFolder = (p: Place) => (p.scope === 'game' ? p.game : `_${p.scope}`);
 
+const FILE = /^[0-9a-f-]{36}\.(webp|jpg|png|gif)$/;
+/** Of the pictures a message lists, the ones its author put there: folder/author/file. The database asks the same of new
+ *  messages (20261231300000_safety_gaps.sql); it's asked again before any file is deleted, so a message can never name
+ *  someone else's. `folders`: where that message's pictures can be. */
+export const ownPictures = (paths: string[], author: string | null | undefined, folders: string[]) => paths.filter((p) => {
+  const [folder, who, file, ...more] = p.split('/');
+  return Boolean(author) && folders.includes(folder) && who === author && FILE.test(file ?? '') && !more.length;
+});
+
 /** A forum (on a topic), a chat in it, or one message in that chat. `write`: with a new post started. */
 export function forumHref(p: Place, at: { topic?: string | null; chat?: string | null; msg?: number | null; write?: boolean } = {}): string {
   const q = [
