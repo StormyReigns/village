@@ -32,7 +32,7 @@ async function talk(page: Page, { reactions = [] as string[], signedIn = true } 
     return json(r, []);
   });
   // The nudge to other open chats goes over plain HTTP while the live socket isn't up; the real one refuses a made-up sign-in.
-  await page.route(`${base}/realtime/v1/api/broadcast*`, (r) => r.fulfill({ status: 202 }));
+  await page.route(`${base}/realtime/v1/api/broadcast/**`, (r) => r.fulfill({ status: 202 }));
   // As the database's own functions do (supabase/tests/own-messages-check.mjs checks the real ones).
   await page.route(`${base}/rest/v1/rpc/edit_message*`, (r) => {
     const { mid, words } = r.request().postDataJSON(), row = w.rows.find((x) => x.id === mid)!;

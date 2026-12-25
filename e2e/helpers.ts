@@ -81,6 +81,17 @@ export async function fakeSignIn(page: Page, daysOld = 1) {
   await page.route(`${base}/rest/v1/rpc/can_pin*`, (route) => json(route, false));
   for (const t of ['chat_saves', 'chat_mentions', 'inbox', 'rpc/my_chats', 'rpc/mark_chat_read', 'rpc/follow_chat_thread']) await page.route(`${base}/rest/v1/${t}*`, (route) => json(route, []));
   await page.route(`${base}/rest/v1/rpc/my_chat_counts*`, (route) => json(route, [{ threads: 0, mentions: 0, total: 0 }]));
+  // The live line refuses a made-up sign-in too, and would be asked again every few seconds: it's answered here, and says
+  // nothing. A spec's own stand-in (live-line.ts), on its page, goes first.
+  await page.context().routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
+    ws.onMessage((raw) => {
+      if (typeof raw !== 'string') return;
+      const [join, ref, topic, event, payload] = JSON.parse(raw);
+      const asked = ((payload?.config?.postgres_changes ?? []) as object[]).map((c, i) => ({ ...c, id: i + 1 }));
+      if (ref) ws.send(JSON.stringify([join, ref, topic, 'phx_reply', { status: 'ok', response: event === 'phx_join' ? { postgres_changes: asked } : {} }]));
+    });
+  });
+  await page.context().route(`${base}/realtime/v1/api/broadcast/**`, (route) => route.fulfill({ status: 202 }));
   // Anything else goes to the real database as a visitor (the made-up token would be refused).
   await page.route(`${base}/rest/v1/**`, (route) => {
     const h = route.request().headers();

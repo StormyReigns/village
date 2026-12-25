@@ -209,8 +209,29 @@ test('no answer from the database says so, and is not "nothing found"', async ({
   await page.route(`${supabaseUrl()}/rest/v1/rpc/search_chats*`, (r) => r.abort());
   await fromForum(page);
   await box(page).fill('key');
-  await expect(sheet(page)).toContainText("Couldn't reach the village");
+  await expect(sheet(page)).toContainText("Couldn't reach the chats");
   await expect(sheet(page)).not.toContainText('Nothing found');
+});
+
+test('a slow half never holds the chats up, and a failed one says so', async ({ page }) => {
+  await start(page);
+  let go = () => {};
+  const held = new Promise<void>((r) => { go = r; });
+  await page.route('**/api/things*', async (r) => { await held; await r.continue().catch(() => {}); });
+  await fromForum(page);
+  await box(page).fill('key');
+  await expect(found(page, 800020)).toBeVisible();
+  await expect(sheet(page)).toContainText('Looking for entries and Blocks');
+  // Nothing among the chats isn't "nothing found" while the rest is still coming.
+  await box(page).fill('units');
+  await expect(sheet(page).getByRole('status', { name: 'Searching' })).toBeVisible();
+  await expect(sheet(page)).not.toContainText('Nothing found');
+  go();
+  await expect(group(page, 'Blocks').locator('[data-found-thing="block:units"]')).toBeVisible();
+  await page.route('**/api/things*', (r) => r.abort());
+  await box(page).fill('waterfall');
+  await expect(found(page, 800002)).toBeVisible();
+  await expect(sheet(page)).toContainText("Couldn't reach entries and Blocks");
 });
 
 test('the real database gives a visitor no made-up message', async () => {

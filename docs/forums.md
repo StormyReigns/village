@@ -432,6 +432,8 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
 - **One question a pause** (200 ms, the "#" list's own). The search function runs as its owner, because under the players' reading
   rules Postgres can't use a word index; so those rules are written out inside it. **Change who can read a chat message, and change
   `search_chats` too.** Rerunning `20261220100000_limits.sql` stops signed-out visitors searching: run the search SQL again after it.
+- **Two halves**: chats show as soon as they're in; entries and Blocks follow. If one half can't be reached the other still shows, and it says
+  which is missing. "Nothing found" only once both have answered.
 - **Nothing found**: "Ask in the forum" starts a Help post (`?new=1&title=`) with the words as its title; outside a game, a General one,
   since the site forum has no Help.
 - **Taps**: 2 to a result from a forum (the glass, the result) plus typing; 3 from anywhere else.

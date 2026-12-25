@@ -10,52 +10,71 @@ import { mentionsIn } from '@/lib/refs';
 import { lookUp } from './people';
 import { PAUSE_MS } from './things';
 
-export interface Found { chats: FoundMessage[]; entries: FoundThing[]; blocks: FoundThing[] }
-type Answer = { key: string; found: Found } | { key: string; found: null };
+export interface Things { entries: FoundThing[]; blocks: FoundThing[] }
+/** One half of an answer: what it found, or that it's still coming, or couldn't be had. */
+export type Half<T> = T | 'waiting' | 'failed';
+interface Answer { key: string; chats: Half<FoundMessage[]>; things: Half<Things> }
+const NOTHING: Things = { entries: [], blocks: [] };
+/** How long chats wait for the names behind their "#" and "@" codes before showing without. */
+const NAMES_MS = 500;
 
-async function ask(q: string, here: string, f: Filters, open: string[], signal: AbortSignal): Promise<Found> {
+async function askThings(q: string, here: string, f: Filters, open: string[], signal: AbortSignal): Promise<Things> {
+  // The site's own two forums have no entries.
+  if (onlyMessages(f) || f.only.startsWith('_')) return NOTHING;
+  const game = here.startsWith('_') ? '' : here;
+  const r = await fetch(`/api/things?${new URLSearchParams({ full: '1', q, ...(game ? { game } : {}), ...(f.only ? { only: f.only } : {}), ...(open.length ? { spoilers: open.join() } : {}) })}`, { signal });
+  if (!r.ok) throw new Error('offline');
+  return r.json() as Promise<Things>;
+}
+
+async function askChats(q: string, here: string, f: Filters, open: string[], signal: AbortSignal): Promise<FoundMessage[]> {
   const db = browserClient();
   if (!db) throw new Error('offline');
-  const place = (code: string) => (code.startsWith('_') ? '' : code);
-  // The site's own two forums have no entries.
-  const things = onlyMessages(f) || f.only.startsWith('_') ? null
-    : fetch(`/api/things?${new URLSearchParams({ full: '1', q, ...(place(here) ? { game: place(here) } : {}), ...(f.only ? { only: f.only } : {}), ...(open.length ? { spoilers: open.join() } : {}) })}`, { signal })
-      .then((r) => { if (!r.ok) throw new Error('offline'); return r.json() as Promise<Pick<Found, 'entries' | 'blocks'>>; });
-  const [{ data, error }, named] = await Promise.all([db.rpc('search_chats', searchArgs(q, here, f, open)).abortSignal(signal), things]);
+  const { data, error } = await db.rpc('search_chats', searchArgs(q, here, f, open)).abortSignal(signal);
   if (error) throw new Error(error.message);
-  const chats = ((data ?? []) as FoundRow[]).flatMap((r) => toFound(r) ?? []);
-  // What their "#" and "@" codes are called; one that can't be read says "a thing" or "someone".
-  const said = chats.map((m) => m.body);
-  await Promise.all([nameRefs(said), lookUp(said.flatMap(mentionsIn))]).catch(() => {});
-  return { chats, entries: named?.entries ?? [], blocks: named?.blocks ?? [] };
+  return ((data ?? []) as FoundRow[]).flatMap((r) => toFound(r) ?? []);
 }
 
 /**
- * What the words typed find, asked once a moment after the typing stops (the "#" list's own pause). Until the next answer
- * is in, the last one stays. `found` null: nothing asked yet.
+ * What the words typed find, asked once a moment after the typing stops (the "#" list's own pause). Chats show as soon as
+ * they're in, and entries and Blocks when they are: a slow half never holds the chats up. Until the next answer's chats are in,
+ * the last answer stays.
  */
-export function useSearch(typed: string, here: string, f: Filters): { q: string; found: Found | null; state: 'idle' | 'loading' | 'ready' | 'offline' } {
+export function useSearch(typed: string, here: string, f: Filters): { q: string; chats: Half<FoundMessage[]>; things: Half<Things>; loading: boolean } {
   const games = useGames(), q = wanted(typed);
   const [got, setGot] = useState<Answer | null>(null);
   // Answers already had, for going back a letter or taking a chip off.
-  const [kept] = useState(() => new Map<string, Found>());
+  const [kept] = useState(() => new Map<string, Answer>());
   const key = useMemo(() => (q ? JSON.stringify([q, f]) : ''), [q, f]);
   useEffect(() => {
     if (!key) return;
     const stop = new AbortController();
     const timer = setTimeout(async () => {
       const had = kept.get(key);
-      if (had) { setGot({ key, found: had }); return; }
+      if (had) { setGot(had); return; }
+      const now: Answer = { key, chats: 'waiting', things: 'waiting' };
+      // Entries that come first wait for the chats above them, so nothing moves under a finger.
+      const show = () => {
+        if (stop.signal.aborted || now.chats === 'waiting') return;
+        setGot({ ...now });
+        if (typeof now.chats !== 'string' && typeof now.things !== 'string') kept.set(key, { ...now });
+      };
+      const open = games.map((g) => g.id).filter(spoilersOn);
+      askThings(q, here, f, open, stop.signal).then((x) => { now.things = x; }, () => { now.things = 'failed'; }).then(show);
       try {
-        const found = await ask(q, here, f, games.map((g) => g.id).filter(spoilersOn), stop.signal);
-        if (stop.signal.aborted) return;
-        kept.set(key, found);
-        setGot({ key, found });
-      } catch { if (!stop.signal.aborted) setGot({ key, found: null }); }
+        const chats = await askChats(q, here, f, open, stop.signal), said = chats.map((m) => m.body);
+        // What their codes are called; one that can't be read says "a thing" or "someone". Late names are filled in.
+        const names = Promise.all([nameRefs(said), lookUp(said.flatMap(mentionsIn))]).catch(() => {});
+        let shown = false;
+        names.then(() => { if (shown) { now.chats = [...chats]; show(); } });
+        await Promise.race([names, new Promise((r) => setTimeout(r, NAMES_MS))]);
+        now.chats = chats;
+        shown = true;
+      } catch { now.chats = 'failed'; }
+      show();
     }, kept.has(key) ? 0 : PAUSE_MS);
     return () => { clearTimeout(timer); stop.abort(); };
   }, [key, q, here, f, games, kept]);
-  if (!key) return { q, found: null, state: 'idle' };
-  const state = got?.key !== key ? 'loading' : got.found ? 'ready' : 'offline';
-  return { q, found: got?.found ?? null, state };
+  if (!key || !got) return { q, chats: 'waiting', things: 'waiting', loading: Boolean(key) };
+  return { q, chats: got.chats, things: got.things, loading: got.key !== key };
 }

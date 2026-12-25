@@ -28,7 +28,8 @@ export default function SearchSheet({ here, only = '', onClose, onGo }: { here: 
   const games = useGames();
   const [typed, setTyped] = useState('');
   const [on, setOn] = useState<Filters>({ ...NO_FILTERS, only });
-  const { q, found, state } = useSearch(typed, here, on);
+  const { q, chats: said, things, loading } = useSearch(typed, here, on);
+  const chats = typeof said === 'string' ? null : said, named = typeof things === 'string' ? null : things;
   const input = useRef<HTMLInputElement>(null);
   const name = (id: string) => games.find((g) => g.id === id)?.shortTitle ?? id;
 
@@ -45,13 +46,16 @@ export default function SearchSheet({ here, only = '', onClose, onGo }: { here: 
 
   // Who to pick from: whoever was in the results before one was picked.
   const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
-  const [seen, setSeen] = useState(found);
-  if (found !== seen) { setSeen(found); if (found && !on.from) setPeople(peopleIn(found.chats)); }
+  const [seen, setSeen] = useState(chats);
+  if (chats !== seen) { setSeen(chats); if (chats && !on.from) setPeople(peopleIn(chats)); }
 
   const shownGames = listed(games);
   const places = [...shownGames, ...games.filter((g) => g.id === here && !shownGames.includes(g))].map((g) => ({ code: g.id, name: g.shortTitle }))
     .concat([{ code: placeCode(SITE), name: 'Village forum' }, { code: placeCode(TALK), name: 'Village talk' }]);
-  const results = q ? found : null, none = state === 'ready' && results && !results.chats.length && !results.entries.length && !results.blocks.length;
+  const offline = !loading && said === 'failed' && things === 'failed';
+  const none = !loading && chats?.length === 0 && named && !named.entries.length && !named.blocks.length;
+  // Nothing to show yet: no answer at all, or no chats and the rest still coming.
+  const waiting = said === 'waiting' || (things === 'waiting' && !chats?.length);
   const filtered = JSON.stringify(on) !== JSON.stringify(NO_FILTERS);
   const askAt = askHref(placeFromCode(on.only || here || placeCode(SITE)), typed);
 
@@ -60,7 +64,7 @@ export default function SearchSheet({ here, only = '', onClose, onGo }: { here: 
     e.preventDefault();
     onGo(href);
   };
-  const chats = results?.chats.map((m) => <Message key={m.id} m={m} q={q} game={name} onClick={go(m.href)} />) ?? [];
+  const messages = chats?.map((m) => <Message key={m.id} m={m} q={q} game={name} onClick={go(m.href)} />) ?? [];
   const thing = (t: FoundThing) => <Thing key={`${t.game}|${t.key}`} t={t} q={q} game={name(t.game)} onClick={go(t.href)} />;
   return (
     <Overlay plain onClose={close} className="flex items-stretch justify-center bg-ink/30 backdrop-blur-sm sm:items-start sm:p-6 sm:pt-[8dvh]">
@@ -83,10 +87,10 @@ export default function SearchSheet({ here, only = '', onClose, onGo }: { here: 
           {(people.length > 0 || on.from) && <Pick label="From" value={on.from} onChange={(from) => setOn({ ...on, from })} none="From someone" said="From " options={people.map((p) => ({ value: p.id, label: p.name }))} />}
         </div>
         {/* A finger on the results puts the phone's keyboard away, which would cover the last of them. */}
-        <div onTouchMove={() => input.current?.blur()} aria-busy={state === 'loading'} className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {state === 'offline' ? <p role="status" className="m-4 rounded-2xl bg-berry-soft px-4 py-3 text-sm text-berry">Couldn&apos;t reach the village just now. Check your connection and type again.</p>
-            : state === 'idle' ? <p className="px-6 py-10 text-center text-sm text-muted">Every chat, entry and Block, down to the replies. Someone may have asked already.</p>
-            : !results ? <div role="status" aria-label="Searching" className="grid gap-2 p-4">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-card-2 motion-reduce:animate-none" />)}</div>
+        <div onTouchMove={() => input.current?.blur()} aria-busy={Boolean(q) && (loading || waiting || things === 'waiting')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {!q ? <p className="px-6 py-10 text-center text-sm text-muted">Every chat, entry and Block, down to the replies. Someone may have asked already.</p>
+            : offline ? <Missed>Couldn&apos;t reach the village just now. Check your connection and type again.</Missed>
+            : waiting ? <div role="status" aria-label="Searching" className="grid gap-2 p-4">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-card-2 motion-reduce:animate-none" />)}</div>
             : none ? (
               <div role="status" className="grid justify-items-center gap-3 px-6 py-10 text-center">
                 <p>Nothing found{filtered ? ' here' : ''}. Yours could be the question everyone finds next.</p>
@@ -95,10 +99,13 @@ export default function SearchSheet({ here, only = '', onClose, onGo }: { here: 
               </div>
             ) : (
               <>
+                {said === 'failed' && <Missed>Couldn&apos;t reach the chats just now. Type again to retry.</Missed>}
                 {/* A new search starts each list short again. */}
-                <Group key={`c${q}`} title="Chats" rows={chats} />
-                <Group key={`e${q}`} title="Entries" rows={results.entries.map(thing)} />
-                <Group key={`b${q}`} title="Blocks" rows={results.blocks.map(thing)} />
+                <Group key={`c${q}`} title="Chats" rows={messages} />
+                <Group key={`e${q}`} title="Entries" rows={named?.entries.map(thing) ?? []} />
+                <Group key={`b${q}`} title="Blocks" rows={named?.blocks.map(thing) ?? []} />
+                {things === 'waiting' && <p role="status" className="px-4 py-3 text-sm text-muted">Looking for entries and Blocks…</p>}
+                {things === 'failed' && <Missed>Couldn&apos;t reach entries and Blocks just now. Type again to retry.</Missed>}
               </>
             )}
         </div>
@@ -116,6 +123,8 @@ function Pick({ label, value, onChange, none, said = '', options }: { label: str
     </select>
   );
 }
+
+const Missed = ({ children }: { children: ReactNode }) => <p role="status" className="m-4 rounded-2xl bg-berry-soft px-4 py-3 text-sm text-berry">{children}</p>;
 
 function Group({ title, rows }: { title: string; rows: ReactNode[] }) {
   const [whole, setWhole] = useState(false);
