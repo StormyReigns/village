@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-25: Less background work for the database
+
+- **Discord timer**: every 2 minutes instead of every minute, and it stops at once when nothing waits. "Send a test" posts right away.
+- **Timers' log**: a daily job (`village-cron-log-cleanup`) keeps the last 3 days. **Live tables**: `chat_answers` taken out; nothing listened.
+- **SQL**: `20261231600000_background_load.sql` (not run yet). **Spec**: `docs/blocks/discord.md`. **Tests**: `background-load-check.mjs`.
+
 ## 2026-12-25: Home search finds games only
 
 - **Find your game** on the home lists games by name, short name or alias, never what's inside them. No match: Start it or Ask for it,

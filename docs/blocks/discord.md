@@ -259,8 +259,8 @@ New tables, so Matt runs SQL (reviewed by the hub first). Checked in
   when queued, when sent. No read rule for anyone.
 - Functions: `set_discord_hook`, `remove_discord_hook`, `discord_hook_status` (moderators
   only; returns the last 4 and settings, never the link), `discord_send_test`, and
-  `discord_flush` (run by pg_cron each minute: posts each game's queue when it's ready, notes
-  failures). A trigger on Drafts queues a line when one is published.
+  `discord_flush` (run by pg_cron every 2 minutes from `20261231600000_background_load.sql`, and by a test as it's sent:
+  posts each game's queue when it's ready, notes failures; does nothing when nothing waits). A trigger on Drafts queues a line when one is published.
 - **communities**: game, kind (Discord or link), the Discord invite code and guild id (so a
   server is listed once per game) or the link and its typed name, pitch, who listed it, status (waiting, live, declined, broken, removed), who decided.
   **community_votes**: one per player per listing, +1 or -1, totals shared through a tally
