@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { GAME, NAME, message, stand, world } from './forum-world';
+import { at, GAME, NAME, message, post, stand, world } from './forum-world';
 import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 import { LiveLine } from './live-line';
 import { PACE } from '../src/lib/banner-pace';
@@ -22,15 +22,16 @@ const beenHere = (page: Page, recent: string[] = []) => page.addInitScript((g) =
 const quiet = async (page: Page) => { const w = await world(); w.rows = []; await stand(page, w); };
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-test('a plain bar as tall as a game’s, then the search, then the games', async ({ page }) => {
+test('the usual bar, as tall as a game’s, then the search, then the games', async ({ page }) => {
   const errors = watch(page);
   await beenHere(page);
   await stand(page, await world());
   await page.goto(HOME);
-  // The logo, the search icon and the chat bubble; nothing else, and no words.
-  await expect(bar(page).locator('a, button')).toHaveCount(3);
-  for (const [role, name] of [['link', 'Village square'], ['button', 'Find your game'], ['button', 'Chats']] as const) await expect(bar(page).getByRole(role, { name })).toBeVisible();
-  await expect(bar(page)).toHaveText('village');
+  // The logo with the chat bubble beside it, then the search icon and Sign in.
+  await expect(bar(page).locator('a, button')).toHaveCount(4);
+  for (const [role, name] of [['link', 'Village square'], ['button', 'Chats'], ['button', 'Find your game'], ['button', 'Sign in']] as const) await expect(bar(page).getByRole(role, { name })).toBeVisible();
+  const x = async (name: string) => (await bar(page).getByRole('button', { name }).boundingBox())!.x;
+  expect(await x('Chats')).toBeLessThan(await x('Find your game') - 40);
   await expect(strip(page)).toBeHidden();
   await expect(page.locator('[data-game-tile]').first()).toBeVisible();
   const tall = (await bar(page).boundingBox())!.height;
@@ -85,41 +86,58 @@ test('a search finds a game, and a miss offers Start it and Ask for it, back to 
   expect(errors).toEqual([]);
 });
 
-test('the feed mixes threads and builds, live, and each opens in its home', async ({ page }) => {
+test('conversation leads, live, and each opens its chat; builds are a strip below', async ({ page }) => {
   const errors = watch(page), w = await world(), line = new LiveLine();
   await beenHere(page);
   await line.serve(page);
   w.rows.push(message(800060, 'Just found it!', 0, { thread_key: 'post:800001' }));
   await stand(page, w);
+  await page.route(`${supabaseUrl()}/rest/v1/chat_reactions*`, (r) => json(r, r.request().url().includes('800002') ? ['a', 'b'].map((who) => ({ message_id: 800002, emoji: '👍', profile_id: who, created_at: message(1, '', 1).created_at, profile: { username: who, display_name: who } })) : []));
   await page.goto(HOME);
   await expect(row(page, 'build').first()).toBeVisible();
   const key = row(page, 'thread').filter({ hasText: 'Where do I find the second key?' });
-  // Spoken in just now: first, with its dot. Its path says where it lives; the site forum's posts aren't a game's.
+  // Each kind of link on a card: its title, one reply.
+  const opens = (card: typeof key) => card.getByRole('heading').getByRole('link'), reply = (words: string) => key.locator('[data-feed-reply]').filter({ hasText: words });
+  // The busiest first, with its dot. Its path says where it lives; the site forum's posts aren't a game's.
   await expect(feed(page).locator('[data-feed-row]').first()).toContainText('Where do I find the second key?');
   await expect(key).toContainText(`${NAME} › Help`);
   await expect(key).toContainText('2 replies');
+  // Readable without opening it: its words, the most liked reply and the newest.
+  await expect(key).toContainText('I have looked behind every waterfall.');
+  await expect(reply('Third waterfall, behind the statue.')).toContainText('Top reply');
+  await expect(reply('Just found it!')).toHaveAttribute('data-feed-reply', 'new');
+  await expect(row(page, 'thread').filter({ hasText: 'Tank Eshmel' })).toContainText('Be the first to reply');
   await expect(key.locator('[data-live-dot]')).toHaveCount(1);
   await expect(feed(page)).not.toContainText('What are you playing this week?');
-  expect(await feed(page).locator('[data-feed-row]').count()).toBeLessThanOrEqual(10);
+  // The builds are fewer, and all under the conversations.
+  expect(await row(page, 'build').count()).toBeLessThan(await row(page, 'thread').count());
+  expect((await row(page, 'build').first().boundingBox())!.y).toBeGreaterThan((await row(page, 'thread').last().boundingBox())!.y);
   // Who's in that forum, without counting this page among them.
   await expect.poll(() => line.topics()).toContain(`here:${GAME}`);
   for (const who of ['a', 'b']) line.arrive(GAME, who);
   await page.waitForTimeout(500);
   await expect(feed(page).locator('[data-here-now]')).toHaveCount(0);
   line.arrive(GAME, 'c');
-  await expect(key.locator('[data-here-now]')).toHaveText('· 3 here now');
-  // A new message moves its thread up as it's said.
+  await expect(key.locator('[data-here-now]')).toHaveText('3 here now');
+  // A new message shows in its post as it's said.
   const fresh = message(800061, 'Really?', 0, { thread_key: 'post:800003' });
   w.rows.push(fresh);
   line.say(fresh);
-  await expect(feed(page).locator('[data-feed-row]').first()).toContainText('Tank Eshmel actually works');
+  await expect(row(page, 'thread').filter({ hasText: 'Tank Eshmel' }).locator('[data-feed-reply]')).toContainText('Really?');
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
   await shoot(page, 'home-new-feed');
-  await key.click();
+  await opens(key).click();
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum\\?chat=post(:|%3A)800001`));
   await expect(page.locator('#msg-800001')).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/\?home=new$/);
-  const build = row(page, 'build').first(), href = (await build.getAttribute('href'))!;
+  // A reply opens its post at that reply.
+  await reply('Third waterfall').click();
+  await expect(page).toHaveURL(/msg=800002/);
+  await expect(page.locator('#msg-800002')).toBeInViewport();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/\?home=new$/);
+  const build = row(page, 'build').first().getByRole('link'), href = (await build.getAttribute('href'))!;
   await build.click();
   // The app may give a short entry address its own form (?e=<block>.<entry>): either way, that entry.
   const [, , game, pageId, item] = href.split('/');
@@ -127,28 +145,60 @@ test('the feed mixes threads and builds, live, and each opens in its home', asyn
   expect(errors).toEqual([]);
 });
 
-test('your games’ rows come first', async ({ page }) => {
+test('your games come first', async ({ page }) => {
   await beenHere(page, ['ocarina-of-time']);
   await stand(page, await world());
   await page.goto(HOME);
-  await expect(feed(page).locator('[data-feed-row]').first()).toContainText('Ocarina of Time');
-  await expect(row(page, 'thread').first()).toContainText(NAME);
+  await expect(row(page, 'build').first()).toContainText('Ocarina of Time');
+  // A post still leads, though none is in that game.
+  await expect(feed(page).locator('[data-feed-row]').first()).toContainText(NAME);
 });
 
-test('with no threads and no builds the feed isn’t there', async ({ page }) => {
-  await quiet(page);
-  const asked = page.waitForResponse((r) => r.url().includes('/rest/v1/chat_messages'));
-  await page.goto('/lab/home-feed');
-  await asked;
-  await page.waitForTimeout(800);
-  await expect(feed(page)).toHaveCount(0);
-  await expect(page.getByText("What's happening")).toHaveCount(0);
-});
-
-test('and with threads alone it is', async ({ page }) => {
+test('a build people talk about shows how much, and opens that chat', async ({ page }) => {
+  await beenHere(page);
   await stand(page, await world());
+  // Two messages on the first entry asked about, whichever the site has just built.
+  let card = '';
+  await page.route(`${supabaseUrl()}/rest/v1/chat_messages*`, (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    if (q.get('select') !== 'thread_key' || !q.get('thread_key')?.includes('draft:')) return r.fallback();
+    card = q.get('thread_key')!.match(/card:[0-9a-f-]+/)![0];
+    return json(r, [{ thread_key: card }, { thread_key: card }]);
+  });
+  await page.goto(HOME);
+  const talked = row(page, 'build').filter({ has: page.locator('[data-build-chat]') });
+  await expect(talked).toHaveCount(1);
+  await expect(talked).toContainText('2 messages');
+  await talked.getByRole('link').click();
+  await expect(page).toHaveURL(new RegExp(`/g/[a-z0-9-]+/forum\\?chat=${card.replace(':', '(:|%3A)')}`));
+});
+
+test('a quiet site still has conversation: older talk, a starter, then the made-up, and a way in', async ({ page }) => {
+  const errors = watch(page), w = await world(), old = (id: number, title: string, days: number) => post(id, title, 'Some words.', days * 24, 'help');
+  const seed = '5eed0000-0000-4000-8000-000000000001';
+  w.rows = [old(800021, 'What do you wish you’d known?', 1), old(800022, 'An old question', 40), message(800023, 'An old answer', 39 * 24, { thread_key: 'post:800022' }),
+    { ...old(800024, 'Made up', 0), author_id: seed, created_at: at(1) }];
+  await stand(page, w);
   await page.goto('/lab/home-feed');
-  await expect(row(page, 'thread')).toHaveCount(2);
+  await expect(row(page, 'thread').getByRole('heading')).toHaveText(['An old question', 'What do you wish you’d known?', 'Made up']);
+  await expect(row(page, 'thread').first()).toContainText('An old answer');
+  const ask = feed(page).locator('[data-feed-ask]').first();
+  await expect(ask).toContainText('Ask something about');
+  await shoot(page, 'home-new-quiet');
+  await ask.click();
+  await expect(page).toHaveURL(/\/g\/[a-z0-9-]+\/forum\?topic=help&new=1$/);
+  expect(errors).toEqual([]);
+});
+
+test('with nothing said at all there’s still a way in', async ({ page }) => {
+  await beenHere(page);
+  await quiet(page);
+  await page.goto('/lab/home-feed');
+  await expect(feed(page).locator('[data-feed-ask]')).toHaveCount(2);
+  await expect(row(page, 'thread')).toHaveCount(0);
+  await page.goto(HOME);
+  await expect(feed(page).locator('[data-feed-ask]')).toHaveCount(2);
+  await expect(row(page, 'build')).toHaveCount(2);
 });
 
 test('the animation plays once, folds away, and isn’t there on the second visit', async ({ page }) => {
@@ -221,7 +271,10 @@ test('staff can keep the new home on, and go back', async ({ page }) => {
   // The copy Next kept of the first one is hidden: the icon goes to the search on screen.
   await bar(page).getByRole('button', { name: 'Find your game' }).click();
   await expect(box(page)).toBeFocused();
-  await page.getByRole('button', { name: 'Old home page' }).click();
+  // And back by the same switch, now in this home's own bar, beside the bell.
+  await bar(page).getByRole('button', { name: /Signed in as/ }).click();
+  await shoot(page, 'home-new-signed-in');
+  await page.getByRole('switch', { name: /New home page/ }).click();
   await expect(page.locator('header.home-banner')).toBeVisible();
 });
 
@@ -238,4 +291,15 @@ test('at 390 px the first row of the feed is on the first screen', async ({ page
   console.log(`first feed row at 390 px: ${first} px down on a first visit, ${second} px after`);
   expect(first).toBeLessThan(600);
   expect(second).toBeLessThan(450);
+});
+
+test('with 24 games the feed stays where it was: five, and the rest a tap away', async ({ page }) => {
+  await page.goto('/lab/home-games');
+  const tiles = page.locator('[data-game-tile]');
+  await expect(tiles).toHaveCount(5);
+  await shoot(page, 'home-new-many-games');
+  await page.getByRole('button', { name: 'All 24 games' }).click();
+  await expect(tiles).toHaveCount(24);
+  await shoot(page, 'home-new-many-games-open');
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
 });

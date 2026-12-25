@@ -1,31 +1,80 @@
 import { rising, RISING_DAYS, type Activity } from './forum.ts';
 
-// "What's happening" on the new home (Build 37, docs/home.md): busy threads and fresh builds in one list. Which ones, and
-// in what order; drawn by src/components/home/HomeFeed.tsx.
+// "What's happening" on the new home (Builds 37 and 37b, docs/home.md): conversation first, and what was just built in a
+// smaller strip under it. Which ones, and in what order; drawn by src/components/home/HomeFeed.tsx.
 
 export const FEED = {
-  /** Rows before "More in the forums". */
-  rows: 10,
-  /** Of those, threads when there's plenty of both. Either kind fills what the other is short of. */
-  threads: 6,
+  /** Conversations at most. */
+  rows: 8,
+  /** With fewer real ones than this the feed is quiet: it's filled up to here, and has a way in to ask something. */
+  quiet: 5,
+  /** Starter threads nobody has answered yet, at most. */
+  starters: 3,
+  /** "Ask something about …", at most. */
+  asks: 2,
+  /** Builds in the strip at most, and always fewer than the conversations when there are two or more. */
+  built: 4,
 } as const;
 
-export interface FeedThread extends Activity { place: { scope: string; game?: string } }
-export interface FeedBuild { game: string; at: string }
-export type FeedRow<T, B> = { kind: 'thread'; at: string; game: string; item: T } | { kind: 'build'; at: string; game: string; item: B };
+export interface FeedThread extends Activity { id: number; title: string; place: { scope: string; game?: string }; author: { id: string } }
+export interface FeedBuild { game: string; page: string; at: string }
+
+/** Made-up villagers (Build 34, scripts/seed.ts): their ids start with this. Only staff are given what they wrote. */
+const SEED_ID = '5eed0000-0000-4000-8000-';
+const time = (at: string) => new Date(at).getTime();
+
+/** A few starters with different titles: a different question from each game before a second from any. */
+function starters<T extends FeedThread>(threads: T[], games: string[], max: number): T[] {
+  const of = games.map((g) => threads.filter((t) => t.place.game === g).sort((a, b) => b.id - a.id)).filter((l) => l.length);
+  const out: T[] = [];
+  for (let round = 0; round < Math.max(0, ...of.map((l) => l.length)); round++) {
+    of.forEach((list, i) => {
+      const t = list[(round + i) % list.length];
+      if (round < list.length && out.length < max && !out.some((x) => x.title === t.title)) out.push(t);
+    });
+  }
+  return out;
+}
 
 /**
- * The busiest threads (Rising, over its last days) and the newest builds, in listed games. Your games' come first, both
- * in what's picked and in the list; then the newest activity.
+ * The conversations, in listed games' forums: the busiest of the last days (Rising), your games' first. When they're few,
+ * the latest older ones, then the pinned starters nobody has answered yet, then the seed: real talk always ranks above both.
  */
-export function homeFeed<T extends FeedThread, B extends FeedBuild>(threads: T[], builds: B[], yours: string[], listed: string[], now = Date.now()): FeedRow<T, B>[] {
-  const mine = (r: { game: string }) => (yours.includes(r.game) ? 0 : 1);
-  const lately = (at: string) => now - new Date(at).getTime() < RISING_DAYS * 86400000;
-  const talk = rising(threads.filter((t) => t.place.scope === 'game' && listed.includes(t.place.game ?? '') && lately(t.lastAt)), Infinity, now)
-    .map((item): FeedRow<T, B> => ({ kind: 'thread', at: item.lastAt, game: item.place.game!, item })).sort((a, b) => mine(a) - mine(b));
-  const newest = (a: { at: string }, b: { at: string }) => new Date(b.at).getTime() - new Date(a.at).getTime();
-  const built = builds.filter((b) => listed.includes(b.game))
-    .map((item): FeedRow<T, B> => ({ kind: 'build', at: item.at, game: item.game, item })).sort((a, b) => mine(a) - mine(b) || newest(a, b));
-  const n = Math.min(talk.length, Math.max(FEED.threads, FEED.rows - built.length));
-  return [...talk.slice(0, n), ...built.slice(0, FEED.rows - n)].sort((a, b) => mine(a) - mine(b) || newest(a, b));
+export function homeChat<T extends FeedThread>(threads: T[], pins: number[], yours: string[], listed: string[], now = Date.now()): { rows: T[]; quiet: boolean } {
+  const mine = (t: T) => (yours.includes(t.place.game!) ? 0 : 1);
+  const here = threads.filter((t) => t.place.scope === 'game' && listed.includes(t.place.game ?? ''));
+  const seed = here.filter((t) => t.author.id.startsWith(SEED_ID)), waiting = here.filter((t) => pins.includes(t.id) && !t.replies);
+  const real = here.filter((t) => !seed.includes(t) && !waiting.includes(t));
+  const lately = (t: T) => now - time(t.lastAt) < RISING_DAYS * 86400000;
+  const active = rising(real.filter(lately), Infinity, now).sort((a, b) => mine(a) - mine(b));
+  const older = real.filter((t) => !lately(t)).sort((a, b) => mine(a) - mine(b) || time(b.lastAt) - time(a.lastAt));
+  const rows = active.slice(0, FEED.rows);
+  const fill = (more: T[]) => { rows.push(...more.slice(0, Math.max(0, FEED.quiet - rows.length))); };
+  fill(older);
+  const quiet = rows.length < FEED.quiet;
+  fill(starters(waiting, [...yours.filter((g) => listed.includes(g)), ...listed.filter((g) => !yours.includes(g))], FEED.starters));
+  fill(rising(seed, Infinity, now).sort((a, b) => mine(a) - mine(b)));
+  return { rows, quiet };
+}
+
+/** The strip's builds: your games' first, then the newest of each Page before a second from any, so a big batch on one Page
+ *  isn't all there is. `rows`: how many conversations are above it. */
+export function homeBuilds<B extends FeedBuild>(builds: B[], yours: string[], listed: string[], rows: number): B[] {
+  const mine = (b: B) => (yours.includes(b.game) ? 0 : 1);
+  const seen = new Map<string, number>();
+  const nth = new Map(builds.filter((b) => listed.includes(b.game)).sort((a, b) => time(b.at) - time(a.at)).map((b) => {
+    const page = `${b.game}/${b.page}`, n = seen.get(page) ?? 0;
+    seen.set(page, n + 1);
+    return [b, n];
+  }));
+  return [...nth.keys()].sort((a, b) => mine(a) - mine(b) || nth.get(a)! - nth.get(b)! || time(b.at) - time(a.at))
+    .slice(0, rows ? Math.min(FEED.built, Math.max(1, rows - 1)) : 2);
+}
+
+/** The replies a post shows under it: the one with the most reactions, if any has one, and the newest. In the order they were said. */
+export function shownReplies<R extends { id: number; reactions: number }>(replies: R[]): { reply: R; top: boolean }[] {
+  const byNew = [...replies].sort((a, b) => b.id - a.id);
+  const top = byNew.reduce<R | null>((best, r) => (r.reactions > (best?.reactions ?? 0) ? r : best), null);
+  const out = top ? [top, ...byNew.filter((r) => r !== top).slice(0, 1)] : byNew.slice(0, 2);
+  return out.sort((a, b) => a.id - b.id).map((reply) => ({ reply, top: reply === top }));
 }

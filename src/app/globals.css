@@ -761,9 +761,6 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   .home-tiles { justify-content: center; gap: 20px 16px; }
   .home-tiles > li { width: 128px; }
 }
-/* The chat bubble as a button of its own, not out of the "e". */
-.chat-bubble-alone .chat-bubble-art { left: 8px; bottom: 9px; }
-.chat-bubble-alone .chat-bubble-badge { left: 25px; top: 2px; }
 
 /* The Workbench's typing boxes stay plain: white, a dashed edge (stronger on hover and focus) and the yellow ring
    on the one being typed in. Not search and filter boxes (bg-transparent inside a pill, or data-find). */

@@ -1,13 +1,13 @@
 'use client';
 
 import { Search } from 'lucide-react';
-import { ChatBubble } from '@/components/chat/ChatBubble';
+import { AccountButton } from '@/components/AccountButton';
 import { findBox } from '@/components/GameBrowser';
 import { TopBar } from '@/components/Logo';
 import { homeHref } from '@/lib/home-switch';
 
-/** The new home's header (Build 37, docs/home.md): the game header's own bar, holding only the logo, a search icon and the
- *  chat bubble. The icon goes to the big search under the bar, from anywhere down the page. */
+/** The new home's header (Build 37, docs/home.md): the bar every page has, with the chat bubble out of the "e", your bell and
+ *  your account, and one more: a search icon, which goes to the big search under the bar from anywhere down the page. */
 export function HomeBar() {
   const find = () => {
     // Focused in the tap itself, or an iPhone won't open its keyboard.
@@ -15,12 +15,12 @@ export function HomeBar() {
     window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   };
   return (
-    <TopBar plain home={homeHref('new')} actions={
+    <TopBar front home={homeHref('new')} actions={
       <>
-        <button type="button" onClick={find} aria-label="Find your game" className="grid size-11 place-items-center rounded-full text-white/85 hover:bg-white/10 hover:text-white">
-          <Search size={22} strokeWidth={2.4} aria-hidden="true" />
+        <button type="button" onClick={find} aria-label="Find your game" className="-mr-1 grid size-10 place-items-center rounded-full text-white/85 hover:bg-white/10 hover:text-white">
+          <Search size={21} strokeWidth={2.4} aria-hidden="true" />
         </button>
-        <ChatBubble className="chat-bubble-alone" />
+        <AccountButton quiet dark next={homeHref('new')} />
       </>
     } />
   );

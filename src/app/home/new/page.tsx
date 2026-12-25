@@ -5,10 +5,9 @@ import { symbolFor } from '@/components/app/symbols';
 import { GameBrowser } from '@/components/GameBrowser';
 import { MostWanted } from '@/components/home/Asks';
 import { BannerSearch, bannerCards } from '@/components/home/BannerParts';
-import { HomeAccount } from '@/components/home/HomeAccount';
 import { HomeBar } from '@/components/home/HomeBar';
 import { HomeEarly } from '@/components/home/HomeEarly';
-import { HomeFeed, type Build } from '@/components/home/HomeFeed';
+import { HomeFeed, type Built } from '@/components/home/HomeFeed';
 import { HomeFooter } from '@/components/home/HomeFooter';
 import { HomeStrip, WhatIsVillage } from '@/components/home/HomeStrip';
 import { HomeTiles } from '@/components/home/HomeTiles';
@@ -16,7 +15,7 @@ import { getApp } from '@/lib/app-data';
 import { getGames } from '@/lib/games-data';
 import { entryCount, gemPeeksOf } from '@/lib/home';
 import { builtOf, entriesFound } from '@/lib/home-built';
-import { recentBuilds, waitingCounts } from '@/lib/home-data';
+import { pinnedPosts, recentBuilds, waitingCounts } from '@/lib/home-data';
 import { HOME_DEFAULT, homeHref } from '@/lib/home-switch';
 import { withCovers } from '@/lib/pictures';
 
@@ -42,7 +41,6 @@ export default async function NewHome() {
       </main>
       <HomeFooter home={homeHref('new')}>
         <Suspense fallback={null}><About games={games} /></Suspense>
-        <HomeAccount />
       </HomeFooter>
     </>
   );
@@ -51,29 +49,30 @@ export default async function NewHome() {
 const Strip = async ({ games }: { games: Game[] }) => <HomeStrip {...await bannerCards(games)} />;
 const About = async ({ games }: { games: Game[] }) => <WhatIsVillage {...await bannerCards(games)} />;
 
-/** Fresh builds handed to the feed, which picks from them: enough that your games have theirs. */
+/** Fresh builds the feed's strip picks from: enough that every game has its own. */
 const BUILDS = 40;
 
 async function Now({ games }: { games: Game[] }) {
   const ids = games.map((g) => g.id);
-  const [apps, builds, waiting] = await Promise.all([
-    Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) }))), recentBuilds(ids), waitingCounts(ids),
+  const [apps, builds, waiting, pins] = await Promise.all([
+    Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) }))), recentBuilds(ids), waitingCounts(ids), pinnedPosts(),
   ]);
-  const { byKey } = entriesFound(apps);
+  const { byKey, byCard } = entriesFound(apps);
   const { drops, lines } = builtOf(apps, builds, byKey, BUILDS);
-  const fresh = drops.flatMap((d) => d.items).map((it): Build => {
+  const cardOf = new Map([...byCard].map(([card, found]) => [found.peek.key, card]));
+  const fresh = drops.flatMap((d) => d.items).map((it): Built => {
     const { peek, game, gameId, page } = byKey.get(it.key)!, line = lines.get(it.draft);
     const { image, symbol, initials, color } = peek;
     return {
-      id: it.draft, game: gameId, at: it.at, href: peek.href, look: { image: line?.image ?? image, symbol, initials, color },
-      words: line ? `${peek.name}: ${line.text}` : `${peek.name} ${it.fresh ? 'is new in the app' : 'was updated'}`,
-      path: `${game} › ${page}`, by: it.by.name,
+      id: it.draft, card: cardOf.get(peek.key) ?? null, game: gameId, page, at: it.at, href: peek.href, name: peek.name,
+      words: line?.text ?? (it.fresh ? 'New in the app' : 'Updated'), path: `${game} › ${page}`,
+      look: { image: line?.image ?? image, symbol, initials, color },
     };
   });
   return (
     <>
       <HomeTiles tiles={apps.map(({ game, pages }) => ({ game, peeks: gemPeeksOf(game, pages, symbolFor), live: { entries: entryCount(pages), waiting: waiting[game.id] ?? 0 } }))} />
-      <HomeFeed builds={fresh} />
+      <HomeFeed builds={fresh} pins={pins} />
     </>
   );
 }

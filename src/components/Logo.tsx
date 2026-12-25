@@ -43,8 +43,8 @@ export function Wordmark({ className = '', glitch = false, slice = true }: { cla
  * the wordmark on phones, where the screen's own name needs the room. The logo is bigger
  * than the bar and hangs over its lower edge; the wordmark tucks over it in an ink glow.
  */
-export function TopBar({ children, actions, compact = false, wide = false, plain = false, home = '/' }: { children?: ReactNode; actions?: ReactNode; compact?: boolean; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean;
-  /** The logo and `actions` alone, the chat bubble among them (the new home, Build 37). */ plain?: boolean; /** Where the logo goes. */ home?: string }) {
+export function TopBar({ children, actions, compact = false, wide = false, front = false, home = '/' }: { children?: ReactNode; actions?: ReactNode; compact?: boolean; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean;
+  /** The front page (Build 37): the word whole, and no way "back". */ front?: boolean; /** Where the logo goes. */ home?: string }) {
   return (
     <header className="top-bar sticky top-0 z-(--z-sticky) bg-ink text-white">
       <div className={`mx-auto flex w-full ${wide ? "max-w-screen-2xl" : "max-w-6xl"} items-center gap-3 px-4 py-2.5 sm:px-6`}>
@@ -56,14 +56,14 @@ export function TopBar({ children, actions, compact = false, wide = false, plain
               so far that the "g" stays inside the bar. */}
           <span className={`top-bar-word relative ml-1 translate-y-[4px] ${compact ? 'hidden sm:flex' : 'flex'}`}>
             {/* Whole on the front page, like the old one's (Matt, 2026-12-12). */}
-            <Wordmark slice={!plain} className="text-[26px] [text-shadow:0_0_2px_var(--ink),0_0_4px_var(--ink),0_0_8px_var(--ink)]" />
+            <Wordmark slice={!front} className="text-[26px] [text-shadow:0_0_2px_var(--ink),0_0_4px_var(--ink),0_0_8px_var(--ink)]" />
           </span>
         </Link>
         {/* Your chats, out of the "e" (Build 29): a button of its own beside the logo's link. */}
-        {!plain && <ChatBubble className={compact ? 'max-sm:-mx-3.5 sm:-ml-5' : '-ml-5'} />}
+        <ChatBubble className={compact ? 'max-sm:-mx-3.5 sm:-ml-5' : '-ml-5'} />
         {/* "‹ Back to …" on Village-level pages reached from a game (hidden inside a game's app). */}
         {/* It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>). */}
-        {!plain && <Suspense fallback={null}><BackPill /></Suspense>}
+        {!front && <Suspense fallback={null}><BackPill /></Suspense>}
         {children}
         <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
       </div>

@@ -34,20 +34,21 @@ function LateBell({ dark }: { dark: boolean }) {
 /**
  * `quiet` shows "Sign in" as a plain text link, for headers where it shouldn't compete.
  * `dark` suits it to the ink top bar.
+ * `next`: where signing in comes back to, if not this page.
  */
-export function AccountButton({ quiet = false, dark = false }: { quiet?: boolean; dark?: boolean }) {
+export function AccountButton({ quiet = false, dark = false, next }: { quiet?: boolean; dark?: boolean; next?: string }) {
   const real = useAccount();
   const view = useViewAsSetting();
-  if (!hasPowers(real)) return <Account villager={real} quiet={quiet} dark={dark} />;
+  if (!hasPowers(real)) return <Account villager={real} quiet={quiet} dark={dark} next={next} />;
   return (
     <>
-      <Account villager={seenAs(real, view)} quiet={quiet} dark={dark} powers={view} />
+      <Account villager={seenAs(real, view)} quiet={quiet} dark={dark} next={next} powers={view} />
       <ViewAsReminder view={view} />
     </>
   );
 }
 
-function Account({ villager, quiet, dark, powers }: { villager: Villager | null | undefined; quiet: boolean; dark: boolean; powers?: ViewAs }) {
+function Account({ villager, quiet, dark, next, powers }: { villager: Villager | null | undefined; quiet: boolean; dark: boolean; next?: string; powers?: ViewAs }) {
   const path = usePathname() || '/';
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -78,7 +79,7 @@ function Account({ villager, quiet, dark, powers }: { villager: Villager | null 
                 <h2 className="font-display text-2xl">Join the village</h2>
                 <button onClick={() => setOpen(false)} className="ml-auto grid size-9 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
               </div>
-              <SignInForm next={path} />
+              <SignInForm next={next ?? path} />
             </div>
           </Overlay>
         )}

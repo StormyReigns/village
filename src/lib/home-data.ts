@@ -45,6 +45,15 @@ export async function recentBuilds(gameIds: string[]): Promise<GameBuiltRow[]> {
   });
 }
 
+/** The pinned starter threads' posts (Build 37b, 20261231000000_starter_threads.sql). None until that has been run. */
+export async function pinnedPosts(): Promise<number[]> {
+  'use cache';
+  cacheLife('minutes');
+  if (!supabaseConfigured) return [];
+  const { data, error } = await db().from('pinned_posts').select('message_id').limit(200);
+  return error ? [] : ((data ?? []) as { message_id: number }[]).map((r) => r.message_id);
+}
+
 /** Updates waiting for players to check, per game, for the gems (Build 20): one query for the whole page. */
 export async function waitingCounts(gameIds: string[]): Promise<Record<string, number>> {
   'use cache';

@@ -28,8 +28,9 @@ const person = (r: Row | null | undefined, id: string): Person => {
 };
 
 /** Reads a place's posts, or with 'games' the ones people have spoken in lately in every game. Throws if it can't.
+ *  `older`: with 'games', the newest posts whenever they were, not only the last days' (the home, when it's quiet).
  *  `first` has them a trip sooner, before their reactions are counted, when there's nothing else to wait for. */
-export async function loadPosts(from: Place | 'games', first?: (posts: Post[]) => void): Promise<Post[]> {
+export async function loadPosts(from: Place | 'games', first?: (posts: Post[]) => void, older = false): Promise<Post[]> {
   const db = browserClient();
   if (!db) throw new Error('offline');
   const talk = (columns: string) => {
@@ -38,10 +39,10 @@ export async function loadPosts(from: Place | 'games', first?: (posts: Post[]) =
   };
   // The newest words said in any post, then the newest posts; a busy older post is fetched by its id.
   let said = talk(POST_WORDS).like('thread_key', 'post:%');
-  if (from === 'games') said = said.gte('created_at', new Date(Date.now() - RISING_DAYS * 86400000).toISOString());
+  if (from === 'games' && !older) said = said.gte('created_at', new Date(Date.now() - RISING_DAYS * 86400000).toISOString());
   const [words, newest] = await Promise.all([
     said.order('id', { ascending: false }).limit(WORDS_MAX),
-    from === 'games' ? null : talk(POST_ROOT).not('topic_id', 'is', null).order('id', { ascending: false }).limit(POSTS_MAX),
+    from === 'games' && !older ? null : talk(POST_ROOT).not('topic_id', 'is', null).order('id', { ascending: false }).limit(POSTS_MAX),
   ]);
   if (words.error || newest?.error) throw words.error ?? newest!.error;
   const lines = (words.data ?? []) as unknown as Row[];
@@ -78,14 +79,14 @@ const AHEAD = 10;
 
 /** A forum's posts, newest talk first, kept live. `line`: a name for its own live line, where the same list may be on the
  *  page twice (the chat home over the site forum): two can't share one. */
-export function usePosts(from: Place | 'games', line = '') {
+export function usePosts(from: Place | 'games', line = '', older = false) {
   const scope = from === 'games' ? 'games' : from.scope, game = from !== 'games' && from.scope === 'game' ? from.game : null;
   const [posts, setPosts] = useState<Post[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'offline'>('loading');
-  const kept = `posts:${game ?? scope}`;
+  const kept = `posts:${game ?? scope}${older ? ':older' : ''}`;
   const load = useCallback(async () => {
     try {
-      const all = await loadPosts(scope === 'games' ? 'games' : placeOf(scope, game)!, (p) => setPosts((had) => (had.length ? had : p)));
+      const all = await loadPosts(scope === 'games' ? 'games' : placeOf(scope, game)!, (p) => setPosts((had) => (had.length ? had : p)), older);
       setPosts(all); setState('ready');
       keep(kept, all.slice(0, 60));
       // Then the # tags in their previews get their names.
@@ -93,7 +94,7 @@ export function usePosts(from: Place | 'games', line = '') {
       const quiet = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
       quiet(() => { warmPosts(all.slice(0, AHEAD)).catch(() => {}); });
     } catch { setState((s) => (s === 'ready' ? s : 'offline')); }
-  }, [scope, game, kept]);
+  }, [scope, game, kept, older]);
   // As it was last seen, before the first frame is drawn.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reading what this device kept, after hydration
   useLayoutEffect(() => { const had = recall<Post[]>(kept); if (had) setPosts((p) => (p.length ? p : had)); }, [kept]);
