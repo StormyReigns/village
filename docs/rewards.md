@@ -122,6 +122,8 @@ your own work never counts. For gamers: it should look good and be easy to share
 - **Counted by the database** (`20261219300000_builder_credit.sql`): `entry_credit(game)` per entry (who added it,
   whose fixes still show) and `builder_credit(game, who)` per builder per game (entries live, fixes live, yes votes
   from others, answers that became entries, live changes in the last 7 days, moderator). Read only.
+- **Faster** (2026-12-25, `20261231700000_faster_credit.sql`): the same counts, starting from published Drafts and taking apart only
+  the versions a fix is judged by; one builder's credit reads only their own work. `faster-credit-check.mjs` holds it to the first version's answers.
 - **Helpful answers** (Build 39, 2026-12-24, `20261231200000_answers_and_votes.sql`): `builder_credit` also counts someone's replies in a
   game's Help posts that another player said helped, or that the asker or a moderator marked best (docs/forums.md, "Votes"). Each reply once,
   worth 2 like the rest of the credit from others. Not on your own question, not marked only by yourself, not from seed accounts. It shows as

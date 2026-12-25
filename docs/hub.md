@@ -311,6 +311,9 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
   last file: run that again after. Tests: `supabase/tests/review-fixes-check.mjs`. **Run by Matt 2026-12-24** (checked live, reading only), and he turned the hook on.
 - **Safety gaps** (2026-12-24): 20261231300000_safety_gaps.sql, before the site that goes with it: a message's pictures must be its
   author's own, private signal lines, new-account limits. Tests: `safety-gaps-check.mjs`. Run and checked live 2026-12-24.
+- **Faster builder credit** (2026-12-25, docs/rewards.md): 20261231700000_faster_credit.sql, after 20261231200000. `credit_drafts` takes the
+  builder too and starts from published Drafts; the same answers, compared before and after in its own readout. Rerunning 20261231200000 makes one
+  builder's credit slow again: run this one after. Tests: `faster-credit-check.mjs`. **Run by Matt 2026-12-25** (its own readout, all true).
 - **Search** (2026-12-25, docs/forums.md "Search"): 20261231500000_search.sql, any time after 20261231400000. `search_chats` runs as its
   owner and writes out who may read a chat message, so a change to those rules changes it too. Rerunning
   20261220100000_limits.sql stops visitors searching: run this again after it.
