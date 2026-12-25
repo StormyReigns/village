@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { SITE_URL } from '@/lib/site';
 import { Cinzel, Pixelify_Sans, Rubik } from "next/font/google";
 import "./globals.css";
 import { VideoDock } from "@/components/videos/VideoDock";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { GamesProvider } from "@/components/GamesProvider";
+import { HeaderColor } from "@/components/HeaderColor";
 import { getGames } from "@/lib/games-data";
 
 // One family for everything (brand rules in CLAUDE.md): heavy for names, regular for reading.
@@ -27,7 +29,8 @@ export const metadata: Metadata = {
 };
 
 // Always light, even when the device is in dark mode.
-// No site-wide theme color: shared Pages set their own, which Discord uses for the preview edge.
+// No site-wide theme color: shared Pages set their own, which Discord uses for the preview edge. In the browser,
+// HeaderColor puts the header's color ahead of it.
 // "cover" makes iPhones say how much room their home swipe and rounded corners need
 // (env(safe-area-inset-*) in CSS); without it that comes out as zero in the phone app, and
 // the bottom bar sat right on the swipe. The body keeps clear of the sides in landscape.
@@ -46,6 +49,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <div className="page-layer">{children}</div>
         {/* The one video player, so a video keeps playing while you scroll or change Pages. */}
         <VideoDock />
+        {/* The phone's status bar, in the header's color. It reads the address, so it waits in its own boundary. */}
+        <Suspense fallback={null}><HeaderColor /></Suspense>
         {/* Offline reading for the phone app (public/sw.js). */}
         <ServiceWorker />
         </GamesProvider>

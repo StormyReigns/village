@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-24: Header: no white gap on iPhone bounce
+
+- **Seen** (Matt, on an iPhone, in Safari and in Chrome): scrolled back up past the top, the page bounced and white showed above the header.
+- **Now** the area above the header is the header's color: ink, the Pixel skin's wood, the Fantasy skin's night. The phone's
+  status bar takes the same one (`src/components/HeaderColor.tsx`). The page under the header keeps its own background.
+- **The bounce** is off on iPhones, but not while a chat is open. With it goes Safari's own pull to refresh on those
+  pages. Android is as it was.
+- **The home page**: the new one is covered (it has the header bar). The old one isn't: its top line isn't the bar.
+- **Test**: `e2e/header-bounce.spec.ts`. The bounce itself can only be seen on a real iPhone.
+
 ## 2026-12-24: Build 37b, the new home's feed leads with chat
 
 - **Now** (`/?home=new`; `/` is unchanged): conversations first, each opening its chat; what was just built is a small strip under them.

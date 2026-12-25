@@ -106,13 +106,15 @@
 [data-skin="fantasy"]:not(.tip, .skin-portal)::before { background-image: var(--fx-stars-a); }
 [data-skin="fantasy"]:not(.tip, .skin-portal)::after { background-image: var(--fx-stars-b); background-position: 130px 70px; opacity: 0.7; }
 
-/* The page's own canvas (what a phone shows past either end when it over-scrolls) and its scrollbar join the night
+/* The page's own canvas (what a phone shows past either end when it over-scrolls: the top bar's top edge, globals.css,
+   "Above the header") and its scrollbar join the night
    while a game's screens are showing in this skin. Next keeps a screen you've left in the page, hidden
    (display: none), so a hidden one doesn't count. */
 html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, [style*="display: none"])) {
-  background-color: var(--fx-canvas, #100c28);
+  --above-header: #08061a;
+  background-color: var(--above-header);
   color-scheme: dark;
-  scrollbar-color: rgb(242 234 217 / 0.25) transparent;
+  scrollbar-color: rgb(242 234 217 / 0.25) #100c28;
 }
 
 /* A Page is a realm: its color rises from the top of its field like light over the horizon, and its title is

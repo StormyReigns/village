@@ -1,0 +1,94 @@
+import { test, expect, type Page } from '@playwright/test';
+import { shoot, watch } from './helpers';
+
+// Above the header (CLAUDE.md): an iPhone pulled past the top shows the page's canvas, which has the header's color in
+// every skin, and the status bar takes the same one. Chrome doesn't bounce, so the pull is played by hand: the page is
+// moved down and what shows above it is read from the picture. Chats and the keyboard: forum-shell.spec.ts.
+
+test.beforeEach(async ({ page }) => { if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 }); });
+
+const GAME = 'fortunes-weave', PULL = 90;
+const SKINS = { clean: '#15171c', pixel: '#93592e', fantasy: '#08061a' };
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const status = (page: Page) => page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content);
+
+/** The colors at these heights, near the left edge, as drawn: in the page's pixels, or the screen's own (`device`). */
+async function drawn(page: Page, ys: number[], scale: 'css' | 'device' = 'css') {
+  const shot = (await page.screenshot({ caret: 'initial', scale })).toString('base64');
+  return page.evaluate(async ([src, at]) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${src}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d')!;
+    g.drawImage(img, 0, 0);
+    return at.map((y) => [...g.getImageData(3, y, 1, 1).data].slice(0, 3));
+  }, [shot, ys] as const);
+}
+
+for (const [skin, color] of Object.entries(SKINS)) {
+  test(`pulled past the top, only the header's color shows above it: ${skin}`, async ({ page }) => {
+    const errors = watch(page);
+    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`village:${GAME}:skin`, JSON.stringify(skin)]);
+    await page.goto(`/g/${GAME}/units`);
+    await expect(page.locator('#units')).toBeVisible();
+    await expect.poll(() => status(page)).toBe(color);
+    const bar = page.locator('.top-bar:visible');
+    // Down the page, the header stays at the top.
+    await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+    expect(Math.round((await bar.boundingBox())!.y)).toBe(0);
+    // Back up, and past the top.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    const height = (await bar.boundingBox())!.height;
+    const before = await drawn(page, [height + 6, 700]);
+    await page.evaluate((px) => { document.body.style.position = 'relative'; document.body.style.top = `${px}px`; }, PULL);
+    expect(Math.round((await bar.boundingBox())!.y)).toBe(PULL);
+    const [top, middle, edge] = await drawn(page, [2, PULL / 2, PULL - 2]);
+    for (const c of [top, middle, edge]) expect(c).toEqual(rgb(color));
+    // No hairline where the two meet, on the screen's own pixels.
+    const seam = Math.floor(PULL * await page.evaluate(() => devicePixelRatio));
+    for (const c of await drawn(page, [seam - 1, seam, seam + 1], 'device')) for (const [i, v] of rgb(color).entries()) expect(Math.abs(c[i] - v)).toBeLessThan(5);
+    await shoot(page, `header-pull-${skin}`);
+    await page.evaluate(() => { document.body.style.position = ''; document.body.style.top = ''; });
+    // Under the header the page keeps its own color.
+    expect(await drawn(page, [height + 6, 700])).toEqual(before);
+    for (const c of before) expect(c).not.toEqual(rgb(color));
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the new home, pulled past the top, shows only the header\'s color above it', async ({ page }) => {
+  // Where Matt saw it (Chrome on an iPhone, 2026-12-24).
+  await page.goto('/?home=new');
+  await expect(page.locator('.top-bar:visible')).toBeVisible();
+  await expect.poll(() => status(page)).toBe(SKINS.clean);
+  await page.evaluate((px) => { document.body.style.position = 'relative'; document.body.style.top = `${px}px`; }, PULL);
+  for (const c of await drawn(page, [2, PULL / 2, PULL - 2])) expect(c).toEqual(rgb(SKINS.clean));
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 245, 247)');
+  await shoot(page, 'header-pull-home');
+});
+
+test('the status bar follows the page and the look; the front page is as it was', async ({ page }) => {
+  await page.goto('/builders');
+  await expect.poll(() => status(page)).toBe(SKINS.clean);
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(21, 23, 28)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 245, 247)');
+  await page.goto(`/g/${GAME}`);
+  const menu = page.getByRole('group', { name: 'Look' });
+  await expect(async () => {
+    if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Look: Clean' }).click();
+    await expect(menu).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20000 });
+  for (const [name, color] of [['Pixel', SKINS.pixel], ['Fantasy', SKINS.fantasy]]) {
+    await menu.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    await expect.poll(() => status(page)).toBe(color);
+  }
+  await page.keyboard.press('Escape');
+  // Out of the game, by a link: the ink again, with the game's screen still kept by Next.
+  await page.getByRole('link', { name: 'Village square' }).locator('visible=true').first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(() => status(page)).toBeUndefined();
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});

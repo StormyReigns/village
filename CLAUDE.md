@@ -35,7 +35,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   keeps it updated, and reports to Matt directly.
 - **The hub** (`Village · Main`) keeps the roadmap and reviews **database changes only** (new
   migrations, RLS, triggers, SQL functions) before Matt runs them. Its notes, and the review
-  checklist, are in `docs/hub.md`.
+  checklist, are in `docs/hub.md`. What changed, newest first: `docs/build-log.md`.
 - **Shared code needs no go-ahead.** Check `git status` first, stage only your own files by name,
   and name the shared files you touched in the commit message.
 - **One check per change.** Whoever pushes checks the deploy and the live site, once.
@@ -179,6 +179,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   change) calls `holdScroll()` in the tap itself (`src/lib/scroll-lock.ts`). The sheet inside stops its own clicks (`onClick={(e) => e.stopPropagation()}`). One
   exception: the Workshop's editor (`EditorShell`) stays in the page (a column on computers, a modal on phones) so a
   resize never loses unsaved work; it still holds the page still. 3D effects (the gems' tilt) only with a mouse.
+- **Above the header** (2026-12-24): what an iPhone shows above the top bar when it bounces is `<html>`'s background, so on every
+  page with the bar it's `--above-header`, the color of the bar's top edge (globals.css; each skin sets its own), and
+  `HeaderColor` gives the phone's status bar the same one. A new skin, or a new color for the bar, sets it too.
 - **Editable** (Build 17, 2026-12-20; replaces the hammer-and-wrench pattern): one look for "you can edit this", an amber
   dashed outline (`--editable` and the `editable` class in globals.css), the same in every skin. It shows only while
   editing (an entry card in edit mode, an editor's editing area in `EditorShell`, your Party plan, your own tier list)

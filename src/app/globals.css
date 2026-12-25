@@ -83,6 +83,23 @@ body {
 html, body { overflow-x: clip; }
 html { touch-action: manipulation; }
 
+/* Above the header (2026-12-24): an iPhone pulled past the top shows the page's canvas, <html>'s background, so it takes
+   the color of the header's top edge, and HeaderColor.tsx gives the status bar the same one. Pixel's plank is below and
+   Fantasy's night in skins/fantasy.css. <body> paints the page's own background under the header. Next keeps a screen
+   you've left in the page, hidden (display: none), so a hidden one doesn't count. */
+html:has(.top-bar:not([style*="display: none"] *)) {
+  --above-header: #15171c;
+  background-color: var(--above-header);
+  /* The canvas would show through a see-through scrollbar track. */
+  scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) var(--paper);
+}
+/* Over the seam: pulled to half a pixel, the page's background shone through as a hairline on the header's top edge. */
+.top-bar::before { content: ""; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: 3px; background: var(--above-header); pointer-events: none; }
+/* iPhones only, so Android keeps its pull to refresh: the page doesn't bounce. An open chat is left as it was. */
+@supports (-webkit-touch-callout: none) {
+  html:has(.top-bar:not([style*="display: none"] *)):not(:has([data-open-chat]:not([style*="display: none"] *))) { overscroll-behavior-y: none; }
+}
+
 /* Layers (CLAUDE.md, "Layers"; 2026-12-14): one scale for what sits over what, page < sticky header < tray < sheet <
    toast. The page (everything a route draws) is one sealed layer, `.page-layer` in layout.tsx, so nothing in it (a
    gem's tilt and blur, a sticky header, a pinned row) can ever rise above a sheet. Sheets, modals and toasts are
@@ -1056,6 +1073,8 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 [data-skin="pixel"] .btn-add { box-shadow: inset 0 0 0 var(--px) var(--ink), calc(-1 * var(--px)) var(--px) 0 #8b3dff, var(--px) calc(-1 * var(--px)) 0 #ff2bd6; }
 [data-skin="pixel"] .btn-add:hover { background-color: #fff0cc; }
 
+/* The canvas above it: the plank's top edge, its color under the light on it. */
+html:has([data-skin="pixel"]:not([style*="display: none"], [style*="display: none"] *) .top-bar) { --above-header: #93592e; }
 /* The top bar is a wooden plank. Its own buttons are parchment, or yellow when they're the main one. */
 [data-skin="pixel"] .top-bar {
   background-color: var(--wood);
