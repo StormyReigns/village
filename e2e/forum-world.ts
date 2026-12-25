@@ -81,7 +81,7 @@ export function ask<T extends Record<string, unknown>>(url: string, rows: T[]): 
 export async function stand(page: Page, w: World, who?: Who) {
   const base = supabaseUrl();
   const none = (t: string) => page.route(`${base}/rest/v1/${t}*`, (r) => json(r, []));
-  await Promise.all(['draft_scores', 'draft_shows', 'chat_reactions', 'chat_poll_votes', 'draft_credits'].map(none));
+  await Promise.all(['draft_scores', 'draft_shows', 'chat_reactions', 'chat_poll_votes', 'draft_credits', 'pinned_posts'].map(none));
   await page.route(`${base}/rest/v1/chat_topics*`, (r) => json(r, TOPICS.filter((t) => fits(t.scope, new URL(r.request().url()).searchParams.get('scope') ?? ''))));
   // Votes and best answers (Build 39), counted as chat_vote_counts counts them: a split only for whoever voted, or from 5.
   const counts = (ids: number[]) => ids.flatMap((id) => {

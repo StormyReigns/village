@@ -21,13 +21,15 @@ import { isStaff, useAccount } from '@/components/useVillager';
 import { useBadge } from './badge';
 import { hasUnsent } from '@/lib/unsent-chat';
 import { PostState } from '@/components/forum/PostVotes';
-import { loadYourChats, type ChatRow } from './your-chats';
+import { loadSaved, loadYourChats, type ChatRow, type SavedRow } from './your-chats';
+import { useSaves } from './saves';
 import { openAt } from './useReading';
 
-const CHIPS: { key: ChatFilter; name: string; empty: string }[] = [
+const CHIPS: { key: ChatFilter | 'saved'; name: string; empty: string }[] = [
   { key: 'all', name: 'All', empty: 'No chats yet. Say something anywhere and it lands here.' },
   { key: 'unread', name: 'Unread', empty: 'All caught up. Nothing new for you.' },
   { key: 'tagged', name: 'Tagged', empty: 'Nobody has tagged you yet. Give them something to talk about.' },
+  { key: 'saved', name: 'Saved', empty: 'Nothing saved yet. Hold a message and tap Save to keep it here.' },
 ];
 
 /**
@@ -43,7 +45,7 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave }: {
   const names = useGames();
   const [rows, setRows] = useState<ChatRow[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [on, setOn] = useState<ChatFilter>('all');
+  const [on, setOn] = useState<ChatFilter | 'saved'>('all');
   const [whole, setWhole] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.focus(); }, []);
@@ -61,9 +63,10 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave }: {
   }, [me, version]);
 
   const game = (id: string) => names.find((g) => g.id === id)?.shortTitle ?? id;
-  const shown = rows ? filterChats(rows, on) : [];
+  const saves = useSaves(me);
+  const shown = rows && on !== 'saved' ? filterChats(rows, on) : [];
   // Nothing of your own yet (or signed out): what's busy leads.
-  const none = me === null || rows?.length === 0;
+  const none = me === null || (rows?.length === 0 && !saves?.size && on !== 'saved');
   const busy = <BusyNow key="busy" game={game} leads={none} onLeave={onLeave} />;
   const yours = (
     <section key="yours" aria-label="Your chats">
@@ -72,7 +75,8 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave }: {
           <p>Sign in and your chats from every game gather here.</p>
           <SignInPrompt>Sign in</SignInPrompt>
         </div>
-      ) : failed && !rows ? (
+      ) : on === 'saved' && me ? <Saved me={me} game={game} count={saves?.size} onLeave={onLeave} />
+      : failed && !rows ? (
         <p role="status" className="m-4 rounded-2xl bg-berry-soft px-4 py-3 text-sm text-berry">Couldn&apos;t reach the village just now. Close this and try again.</p>
       ) : !rows ? <Waiting label="Loading your chats" />
         : shown.length === 0 ? <p className="px-6 py-6 text-center text-sm text-muted">{CHIPS.find((c) => c.key === on)!.empty}</p> : (
@@ -150,13 +154,13 @@ function BusyNow({ game, leads, onLeave }: { game: (id: string) => string; leads
 }
 
 /** One chat in either list: where it is, its name and a line, with how fresh it is at the right. */
-function Line({ href, onGo, path, title, line, draft = false, strong = false, side, under, id, busy }: {
+function Line({ href, onGo, path, title, line, draft = false, strong = false, side, under, id, busy, saved }: {
   href: string; onGo: () => void; path: string[]; title: string; line?: string; /** Something is written in its box and not sent. */ draft?: boolean; strong?: boolean; side: ReactNode; under?: ReactNode;
-  id?: string; busy?: string;
+  id?: string; busy?: string; saved?: number;
 }) {
   return (
     <li className="border-b border-line last:border-b-0">
-      <Link href={href} replace data-your-chat={id} data-busy-chat={busy}
+      <Link href={href} replace data-your-chat={id} data-busy-chat={busy} data-saved={saved}
         onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) onGo(); }}
         className="flex items-start gap-3 px-4 py-2.5 hover:bg-card-2 focus-visible:-outline-offset-2">
         <span className="min-w-0 flex-1">
@@ -168,6 +172,32 @@ function Line({ href, onGo, path, title, line, draft = false, strong = false, si
         <span className="grid shrink-0 justify-items-end gap-1 pt-0.5 text-xs text-muted">{side}{under}</span>
       </Link>
     </li>
+  );
+}
+
+/** What you saved, the newest first; each opens its chat at that message. `count` changes as you save, and it's read again. */
+function Saved({ me, game, count, onLeave }: { me: string; game: (id: string) => string; count?: number; onLeave: () => void }) {
+  const [rows, setRows] = useState<SavedRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    loadSaved(me).then((r) => { if (!gone) { setRows(r); setFailed(false); } }, () => { if (!gone) setFailed(true); });
+    return () => { gone = true; };
+  }, [me, count]);
+  if (!rows) return failed ? <p role="status" className="m-4 rounded-2xl bg-berry-soft px-4 py-3 text-sm text-berry">Couldn&apos;t reach the village just now. Close this and try again.</p> : <Waiting label="Loading what you saved" />;
+  if (!rows.length) return <p className="px-6 py-6 text-center text-sm text-muted">{CHIPS.find((c) => c.key === 'saved')!.empty}</p>;
+  return (
+    <>
+      <ul aria-label="Saved">
+        {rows.slice(0, whole ? undefined : CHAT_HOME.yours).map((s) => (
+          <Line key={s.id} href={s.href} onGo={onLeave} saved={s.id} path={s.path(game)} title={s.title} line={s.line} side={<time dateTime={s.savedAt}>{ago(s.savedAt)}</time>} />
+        ))}
+      </ul>
+      {!whole && rows.length > CHAT_HOME.yours && (
+        <button type="button" onClick={() => setWhole(true)} className="block w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-card-2 focus-visible:-outline-offset-2">Show all {rows.length}</button>
+      )}
+    </>
   );
 }
 

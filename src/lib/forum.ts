@@ -115,6 +115,22 @@ export function busyNow<T extends Activity & { place: Place }>(posts: T[], yours
   return rising(mine.length ? mine : of(listed), max, now);
 }
 
+/** When a game's forum counts as quiet, and what it borrows then (docs/forums.md, "Quiet forums"): fewer than `posts` posts
+ *  with a word said in the last `days` days, and up to `show` busy threads from elsewhere. */
+export const QUIET = { posts: 5, days: 3, show: 3 } as const;
+export const isQuiet = (posts: { lastAt: string }[], now = Date.now()): boolean =>
+  posts.filter((p) => now - new Date(p.lastAt).getTime() < QUIET.days * 86400000).length < QUIET.posts;
+/** The busiest threads outside this game: the site forum's and other listed games', only ones people are answering. */
+export function busyElsewhere<T extends Activity & { place: Place }>(posts: T[], here: string, listed: string[], now = Date.now()): T[] {
+  return rising(posts.filter(({ place: p, replies, lastAt }) => replies > 0 && now - new Date(lastAt).getTime() < RISING_DAYS * 86400000
+    && (p.scope === 'site' || (p.scope === 'game' && p.game !== here && listed.includes(p.game)))), QUIET.show, now);
+}
+
+/** Pinned posts on top, the newest pin first; the rest in the order they came. */
+export function pinnedFirst<T extends { pinned?: string }>(posts: T[]): T[] {
+  return [...posts.filter((p) => p.pinned).sort((a, b) => b.pinned!.localeCompare(a.pinned!)), ...posts.filter((p) => !p.pinned)];
+}
+
 // Workshop chats in a game's forum -----------------------------------------------------------------------------------
 
 interface Msg { id: number; threadKey: string | null; draftId: string | null; createdAt: string; kind?: 'chat' | 'system'; removed?: boolean }

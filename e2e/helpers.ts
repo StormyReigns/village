@@ -77,7 +77,9 @@ export async function fakeSignIn(page: Page, daysOld = 1) {
     const q = new URL(route.request().url()).searchParams;
     return json(route, q.has('follow') ? [] : [{ thread_key: q.get('thread_key')?.startsWith('eq.') ? q.get('thread_key')!.slice(3) : null, follow: null, last_read_id: 1e12 }]);
   });
-  for (const t of ['chat_mentions', 'inbox', 'rpc/my_chats', 'rpc/mark_chat_read', 'rpc/follow_chat_thread']) await page.route(`${base}/rest/v1/${t}*`, (route) => json(route, []));
+  // Saves, and whether you may pin: signed-in only too (pins.spec.ts stands in more).
+  await page.route(`${base}/rest/v1/rpc/can_pin*`, (route) => json(route, false));
+  for (const t of ['chat_saves', 'chat_mentions', 'inbox', 'rpc/my_chats', 'rpc/mark_chat_read', 'rpc/follow_chat_thread']) await page.route(`${base}/rest/v1/${t}*`, (route) => json(route, []));
   await page.route(`${base}/rest/v1/rpc/my_chat_counts*`, (route) => json(route, [{ threads: 0, mentions: 0, total: 0 }]));
   // Anything else goes to the real database as a visitor (the made-up token would be refused).
   await page.route(`${base}/rest/v1/**`, (route) => {

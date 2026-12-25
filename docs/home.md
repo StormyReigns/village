@@ -43,7 +43,7 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   ranks above both; an answered starter is real talk. Quiet also shows "Ask something about X" for two games, one tap to a new post. Seed is
   known by its author's id (`5eed0000-…`), only staff are ever given it, and `npm run seed:remove` takes it away.
 - **Starters** (`20261231000000_starter_threads.sql`, checked by `supabase/tests/starters-check.mjs`): three posts a game by the Founder,
-  listed in `pinned_posts` (everyone reads, only the SQL Editor writes). The feed works without it: until it's run there are no pins.
+  listed in `pinned_posts` with a `key` (what people pin since has none, and isn't a starter; docs/forums.md, "Pins"). The feed works without it: until it's run there are no pins.
   Run it again after a game is added.
 - **Just built** is a small sideways strip under the conversations: at most four, always fewer than the conversations when there are two
   or more, a second from the same Page only after every other Page had one (`homeBuilds`). One with a chat shows how many messages

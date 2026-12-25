@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-25: Build 40, pins, Save and Busy elsewhere
+
+- **Pins**: moderators, and a game's top 5 builders with 10 things live, pin up to 3 posts a forum; a fourth asks which to replace.
+- **Save**: in every message's menu; what you saved is under a Saved chip in Your chats, and only you can read it.
+- **Quiet forums**: a game's forum with fewer than 5 posts active in 3 days shows up to 3 busy threads from elsewhere.
+- **SQL**: `20261231400000_pins_and_saves.sql` (run). **Spec**: `docs/forums.md` ("Pins", "Save", "Quiet forums"). **Tests**:
+  `pins-check.mjs`, `e2e/pins.spec.ts`, `forum.test.ts`.
+
 ## 2026-12-24: Pictures, live signals and new accounts
 
 - **Pictures**: a message can only list its author's own, checked by the database and again before any file is deleted.

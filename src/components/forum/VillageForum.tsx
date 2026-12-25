@@ -10,7 +10,7 @@ import { useGames } from '@/components/GamesProvider';
 import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
 import { isPostThread, SITE, TALK } from '@/lib/chat-data';
-import { pictureFolder, crumbs, emptyLine, forumHref, forumPath, rising } from '@/lib/forum';
+import { pictureFolder, crumbs, emptyLine, forumHref, forumPath, pinnedFirst, rising } from '@/lib/forum';
 import { ChatLinks, useThreads } from '@/app/g/[game]/workshop/chat/Chat';
 import { ForumList } from './ForumShell';
 import { useChatStop } from './useChatStop';
@@ -59,7 +59,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
   if (chat && isPostThread(chat)) {
     return <PostChat key={chat} place={place} gameName={null} thread={chat} topic={posts.find((p) => p.thread === chat)?.topic ?? null} msg={msg} />;
   }
-  const shown = posts.filter((p) => on === 'all' || p.topic?.key === on);
+  const shown = pinnedFirst(posts.filter((p) => on === 'all' || p.topic?.key === on));
   return (
     <ForumList id={list} title={words.title} path={crumbs(place, null, topic)} place={place} topics={topics} on={on}
       action={!writing && !about && <AddButton label="New post" onClick={() => setWriting(true)} />}>

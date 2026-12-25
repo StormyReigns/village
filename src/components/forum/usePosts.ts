@@ -4,13 +4,14 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import { isPostThread, listTopics, placeOf, type Place } from '@/lib/chat-data';
-import { FIRST_TOPICS, RISING_DAYS, splitPost } from '@/lib/forum';
+import { FIRST_TOPICS, pinnedFirst, RISING_DAYS, splitPost } from '@/lib/forum';
 import { keep, recall } from '@/lib/chat-kept';
 import { POST_ROOT, POST_WORDS, POSTS_MAX, WORDS_MAX } from '@/lib/early-chat';
 import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
 import { topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
 import { nameRefs } from './linked';
 import { readVotes } from './usePostVotes';
+import { PINS_CHANGED, readPins } from './usePins';
 
 // The posts a forum lists (docs/forums.md): each with its topic, how many replies and reactions it has, and when someone
 // last spoke. An open post's own chat is the Workshop's chat code (useWorkshop's scope), not this.
@@ -20,6 +21,8 @@ export interface Post {
   id: number; thread: string; place: Place; topic: { key: string; name: string; kind?: TopicKind } | null;
   title: string; rest: string; spoiler: boolean; author: Person;
   replies: number; reactions: number; at: string; lastAt: string; lastBy: string | null;
+  /** Pinned to the top of its forum, and when. */
+  pinned?: string;
   /** A Help post with a best answer. */
   answered?: boolean;
   /** An opinion post's votes, its split hidden until you've voted or enough people have. */
@@ -46,15 +49,18 @@ export async function loadPosts(from: Place | 'games', first?: (posts: Post[]) =
   // The newest words said in any post, then the newest posts; a busy older post is fetched by its id.
   let said = talk(POST_WORDS).like('thread_key', 'post:%');
   if (from === 'games' && !older) said = said.gte('created_at', new Date(Date.now() - RISING_DAYS * 86400000).toISOString());
-  const [words, newest] = await Promise.all([
+  const [words, newest, pins] = await Promise.all([
     said.order('id', { ascending: false }).limit(WORDS_MAX),
     from === 'games' && !older ? null : talk(POST_ROOT).not('topic_id', 'is', null).order('id', { ascending: false }).limit(POSTS_MAX),
+    from === 'games' ? [] : readPins(from).catch(() => []),
   ]);
   if (words.error || newest?.error) throw words.error ?? newest!.error;
   const lines = (words.data ?? []) as unknown as Row[];
   const roots = [...((newest?.data ?? []) as unknown as Row[])];
   const have = new Set(roots.map((r) => `post:${r.id}`));
-  const missing = [...new Set(lines.map((w) => w.thread_key as string))].filter((k) => isPostThread(k) && !have.has(k)).slice(0, 200);
+  const pinned = new Map(pins.map((p) => [p.id, p.at]));
+  // However old, a pinned post is in the list.
+  const missing = [...new Set([...pinned].map(([id]) => `post:${id}`).concat(lines.map((w) => w.thread_key as string)))].filter((k) => isPostThread(k) && !have.has(k)).slice(0, 200);
   let split: Map<number, VoteCount> | null = null;
   const answered = new Set<number>(), reactions = new Map<number, number>(), late = missing.map((k) => Number(k.slice(5)));
   const replies = new Map<string, Row[]>();
@@ -67,6 +73,7 @@ export async function loadPosts(from: Place | 'games', first?: (posts: Post[]) =
       id: r.id as number, thread, place, topic: (r.topic as Post['topic']) ?? null, ...splitPost(r.body as string), spoiler: Boolean(r.spoiler),
       author: person(r.author as Row, r.author_id as string), replies: answers.length, reactions: reactions.get(r.id as number) ?? 0,
       at: r.created_at as string, lastAt: (last?.created_at ?? r.created_at) as string, lastBy: last ? person(last.author as Row, last.author_id as string).name : null,
+      ...(pinned.has(r.id as number) ? { pinned: pinned.get(r.id as number) } : {}),
       ...(answered.has(r.id as number) ? { answered: true } : {}), ...(split?.has(r.id as number) ? { votes: split.get(r.id as number) } : {}),
     }];
   }).sort((a, b) => b.lastAt.localeCompare(a.lastAt));
@@ -103,7 +110,7 @@ export function usePosts(from: Place | 'games', line = '', older = false) {
       const all = await loadPosts(scope === 'games' ? 'games' : placeOf(scope, game)!, (p) => setPosts((had) => (had.length ? had : p)), older);
       setPosts(all); setState('ready');
       // Without the votes: a split you see because you voted isn't the next person's to see.
-      keep(kept, all.slice(0, 60).map((p) => ({ ...p, votes: undefined })));
+      keep(kept, pinnedFirst(all).slice(0, 60).map((p) => ({ ...p, votes: undefined })));
       // Then the # tags in their previews get their names.
       if (all.some((p) => !p.spoiler && p.rest.includes('<#'))) nameRefs(all.filter((p) => !p.spoiler).map((p) => p.rest)).then(() => setPosts((p) => [...p]));
       const quiet = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
@@ -124,7 +131,8 @@ export function usePosts(from: Place | 'games', line = '', older = false) {
     const ch = db.channel(`forum:${game ?? scope}${line && `:${line}`}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter }, ({ new: r }) => { if (isPostThread((r.thread_key as string) ?? null)) soon(); })
       .subscribe();
-    return () => { clearTimeout(timer); db.removeChannel(ch); };
+    window.addEventListener(PINS_CHANGED, load);
+    return () => { clearTimeout(timer); window.removeEventListener(PINS_CHANGED, load); db.removeChannel(ch); };
   }, [load, scope, game, line]);
   return { posts, state, reload: load };
 }

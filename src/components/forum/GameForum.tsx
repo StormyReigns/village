@@ -8,13 +8,14 @@ import type { Page } from '@/data/pages';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { useVillager } from '@/components/useVillager';
 import { gamePlace, isPostThread } from '@/lib/chat-data';
-import { crumbs, emptyLine, forumHref, forumPath, MAIN_CHAT, showsInAll, workshopChats, workshopInAll, WORKSHOP_TOPIC } from '@/lib/forum';
+import { crumbs, emptyLine, forumHref, forumPath, isQuiet, MAIN_CHAT, pinnedFirst, showsInAll, workshopChats, workshopInAll, WORKSHOP_TOPIC } from '@/lib/forum';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, Stream, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
 import { ChatPath } from './ChatPath';
 import { useChatStop } from './useChatStop';
 import { chatId, listId } from '@/lib/chat-trail';
 import { ChatWindow, Subject } from './ChatWindow';
+import { BusyElsewhere } from './BusyElsewhere';
 import { ForumLine } from './ForumLine';
 import { isForumLine } from '@/lib/threads';
 import { ChatRoom, ForumList } from './ForumShell';
@@ -68,12 +69,13 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
 
   const rule = workshopInAll(params.get('workshop_in_all'));
   const workshop = useMemo(() => workshopChats(live.messages, live.drafts), [live.messages, live.drafts]);
-  const items = [
-    ...(on === WORKSHOP_TOPIC ? [] : posts.filter((p) => on === 'all' || p.topic?.key === on).map((post) => ({ at: post.lastAt, key: post.thread, post, chat: null, line: null }))),
+  const inTopic = pinnedFirst(on === WORKSHOP_TOPIC ? [] : posts.filter((p) => on === 'all' || p.topic?.key === on)).map((post) => ({ at: post.lastAt, key: post.thread, post, chat: null, line: null }));
+  const items = [...inTopic.filter((x) => x.post.pinned), ...[
+    ...inTopic.filter((x) => !x.post.pinned),
     // The Village's own lines (busy comments, wins) are only in All.
     ...(on === 'all' ? live.messages.filter((m) => isForumLine(m) && !m.removed) : []).map((line) => ({ at: line.createdAt, key: line.threadKey!, post: null, chat: null, line })),
     ...(on === 'all' ? workshop.filter((c) => showsInAll(c, rule)) : on === WORKSHOP_TOPIC ? workshop : []).map((c) => ({ at: stay[c.key ?? MAIN_CHAT] ?? c.at, key: c.key ?? MAIN_CHAT, post: null, chat: c, line: null })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
+  ].sort((a, b) => b.at.localeCompare(a.at))];
 
   if (chat && isPostThread(chat)) {
     return <PostChat key={chat} place={place} gameName={game.shortTitle} thread={chat} topic={posts.find((p) => p.thread === chat)?.topic ?? null} msg={msg} blocks={blocks} routes={routes} />;
@@ -125,6 +127,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
           !writing && <EmptyTopic line={emptyLine('game', on)}>{inWorkshop ? sayHi : <StartOne onClick={() => setWriting(true)} />}</EmptyTopic>
         )}
         {items.length > max && <button type="button" onClick={() => setMax(max + STEP)} className="btn-quiet justify-self-center rounded-full px-4 py-2 text-sm font-bold">Show more</button>}
+        {on === 'all' && state === 'ready' && isQuiet(posts) && <BusyElsewhere here={game.id} />}
       </ForumList>
     </ChatLinks.Provider>
   );

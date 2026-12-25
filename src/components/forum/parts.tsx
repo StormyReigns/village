@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { EyeOff, MessageCircle, MessagesSquare, Plus, SmilePlus } from 'lucide-react';
+import { EyeOff, MessageCircle, MessagesSquare, Pin, Plus, SmilePlus } from 'lucide-react';
 import { Avatar } from '@/components/Avatar';
 import { BuilderName } from '@/components/BuilderName';
 import { ScrollRow } from '@/components/ScrollRow';
@@ -54,7 +54,7 @@ export function PostCard({ post, path }: { post: Post; path?: string }) {
     <li data-chat-row={post.thread} onPointerEnter={warm} onPointerDown={warm} onFocus={warm}>
       <Link href={forumHref(post.place, { chat: post.thread })} className={cardStyle + ' hover:ring-1 hover:ring-ink lg:flex lg:items-center lg:gap-6 lg:py-2.5'}>
         <span className="block min-w-0 lg:flex-1">
-        {(path || post.topic) && <span className="block truncate text-xs font-bold text-muted">{path ?? post.topic?.name}</span>}
+        {(path || post.topic) && <span className="block truncate text-xs font-bold text-muted">{!path && post.pinned && <span data-pinned><Pin size={12} className="mr-1 inline -translate-y-px" aria-hidden="true" /><span className="sr-only">Pinned · </span></span>}{path ?? post.topic?.name}</span>}
         <span className="block break-words font-display text-lg leading-tight">{post.title}</span>
         {post.spoiler ? <span className="mt-1 inline-flex items-center gap-1 text-sm text-muted"><EyeOff size={13} aria-hidden="true" /> Spoilers inside</span>
           : words && <span className="mt-0.5 line-clamp-2 break-words text-sm text-muted lg:line-clamp-1">{words}</span>}

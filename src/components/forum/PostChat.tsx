@@ -13,6 +13,7 @@ import { ChatPath } from './ChatPath';
 import { ChatRoom } from './ForumShell';
 import { useMessage } from './linked';
 import { PostVotesContext, usePostVotes } from './usePostVotes';
+import { PostPinContext, usePostPin } from './usePins';
 import type { TopicKind } from '@/lib/forum-votes';
 import { useChatStop } from './useChatStop';
 import { reportSeen } from '@/components/chat/badge';
@@ -74,6 +75,7 @@ export function PostChat({ place, gameName, thread, topic, msg, blocks = NONE, r
   useChatStop(chatId(gameId, thread), named);
   const info: ThreadInfo = { key: thread, title, where: topic?.name ?? '', kind: 'post', drafts: NONE, storedKeys: useMemo(() => [thread], [thread]) };
   const votes = usePostVotes({ thread, known: topic?.kind ?? undefined, messages: live.messages, me });
+  const pin = usePostPin(place, thread, me, live.mod);
   const link = useCallback((id: number) => forumHref(place, { chat: thread, msg: id }), [place, thread]);
   useShowMessage(msg, live.messages.length > 0);
   return (
@@ -82,11 +84,11 @@ export function PostChat({ place, gameName, thread, topic, msg, blocks = NONE, r
       open: (key) => router.push(forumHref(place, { chat: key })), windows: true, here: thread,
     }}>
       <ChatRoom>
-        <PostVotesContext.Provider value={votes}>
+        <PostVotesContext.Provider value={votes}><PostPinContext.Provider value={pin}>
         <ThreadPanel info={info} messages={live.messages} me={me} live={live} gameId={gameId} onDraft={() => {}}
           onBack={() => router.push(forumHref(place, { topic: topic?.key }))} top={<MessageGone id={msg} mod={live.mod} />}
           path={<ChatPath parts={crumbs(place, gameName, topic, { key: thread, title })} />} />
-        </PostVotesContext.Provider>
+        </PostPinContext.Provider></PostVotesContext.Provider>
       </ChatRoom>
     </ChatLinks.Provider>
   );

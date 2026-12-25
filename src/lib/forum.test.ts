@@ -2,7 +2,7 @@
 // The forums' rules (docs/forums.md): titles, addresses, the path, Rising, and which Workshop chats show under All.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { busyNow, crumbs, emptyLine, forumHref, joinPost, ownPictures, pictureFolder, rising, risingScore, showsInAll, splitPost, TITLE_MAX, workshopChats, workshopInAll } from './forum.ts';
+import { busyElsewhere, busyNow, crumbs, emptyLine, forumHref, isQuiet, joinPost, ownPictures, pictureFolder, pinnedFirst, rising, risingScore, showsInAll, splitPost, TITLE_MAX, workshopChats, workshopInAll } from './forum.ts';
 import { gamePlace, SITE, TALK } from './chat-data.ts';
 
 test('only the pictures a message’s author put there are ever deleted with it', () => {
@@ -84,4 +84,24 @@ test('busy now: your games, or every listed one when you have none or yours are 
   assert.deepEqual(ids([]), ['b', 'c', 'a']);
   assert.deepEqual(ids(['quiet']), ['b', 'c', 'a']);
   assert.deepEqual(ids([], 2), ['b', 'c']);
+});
+
+test('a forum is quiet under 5 posts with a word in the last 3 days', () => {
+  const now = Date.parse('2026-12-25T12:00:00Z'), at = (h: number) => ({ lastAt: new Date(now - h * 3600000).toISOString() });
+  assert.equal(isQuiet([], now), true);
+  assert.equal(isQuiet([at(1), at(2), at(3), at(71), at(73), at(900)], now), true);
+  assert.equal(isQuiet([at(1), at(2), at(3), at(71), at(71.9)], now), false);
+});
+
+test('busy elsewhere: the site and other listed games, answered lately, three at most', () => {
+  const now = Date.parse('2026-12-25T12:00:00Z');
+  const p = (id: string, place: ReturnType<typeof gamePlace> | typeof SITE, replies: number, h = 1) => ({ id, place, replies, reactions: 0, lastAt: new Date(now - h * 3600000).toISOString() });
+  const posts = [p('here', gamePlace('fw'), 90), p('a', gamePlace('oot'), 2), p('site', SITE, 9), p('talk', TALK, 50), p('hidden', gamePlace('hidden'), 50), p('alone', SITE, 0), p('old', SITE, 80, 24 * 20)];
+  const ids = (list: typeof posts) => busyElsewhere(list, 'fw', ['fw', 'oot'], now).map((x) => x.id);
+  assert.deepEqual(ids(posts), ['site', 'a']);
+  assert.deepEqual(ids([...posts, p('b', SITE, 5), p('c', SITE, 4)]), ['site', 'b', 'c']);
+});
+
+test('pins go on top, the newest pin first; the rest keep their order', () => {
+  assert.deepEqual(pinnedFirst([{ id: 1 }, { id: 2, pinned: '2026-12-01' }, { id: 3 }, { id: 4, pinned: '2026-12-02' }]).map((p) => p.id), [4, 2, 1, 3]);
 });

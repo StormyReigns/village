@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ChartBarBig, ChevronDown, CircleCheck, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
+import { Bookmark, ChartBarBig, ChevronDown, CircleCheck, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Pin as PinIcon, PinOff, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon } from '@/components/app/EntryIcon';
@@ -52,6 +52,8 @@ import { Emoji, ReactionRow, usePicks, useWarmPicks } from '@/components/chat/re
 import { useHold } from '@/components/chat/useHold';
 import { Agree, BestTag, Helped } from '@/components/forum/PostVotes';
 import { PostVotesContext } from '@/components/forum/usePostVotes';
+import { PostPinContext, type Pin } from '@/components/forum/usePins';
+import { saveMessage, useSaves } from '@/components/chat/saves';
 import { AvatarButton } from '@/components/chat/AvatarCard';
 import { useNameRole } from '@/components/chat/live-table';
 import { useTyping } from '@/components/chat/typing';
@@ -477,6 +479,8 @@ function SystemMark({ size = 22 }: { size?: number }) {
   );
 }
 
+const focusOn = (el: HTMLElement | null) => { el?.focus({ preventScroll: true }); };
+
 export function Message({ m, me, live, compact = false, grouped = false, peek = false, onReply, onRemoved }: {
   m: ChatMessage; me: Villager | null | undefined; live: ThreadData; compact?: boolean;
   /** Carries on from the same person's message just before: no name or picture again. */
@@ -492,13 +496,15 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
   const [menu, setMenu] = useState<MenuWay | null>(null);
   const [editing, setEditing] = useState(false);
   const [sure, setSure] = useState(false);
+  /** Every place is taken: the pins to choose from, in the menu's place. */
+  const [swap, setSwap] = useState<Pin[] | null>(null);
   const [earlier, setEarlier] = useState<{ body: string; at: string }[] | null>(null);
   const [toast, setToast] = useState('');
   const row = useRef<HTMLLIElement>(null);
   const [reporting, setReporting] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   // Back closes the menu before it leaves the chat.
-  const step = useHistorySheet(menu !== null, useCallback(() => { setMenu(null); setSure(false); }, []));
+  const step = useHistorySheet(menu !== null, useCallback(() => { setMenu(null); setSure(false); setSwap(null); }, []));
   const openMenu = (way: MenuWay) => {
     if (menu !== null || compact) return;
     setMenu(way);
@@ -534,7 +540,8 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
     await run(async () => { const was = await live.moderate.earlierWords(m.id); if (typeof was === 'string') return was; setEarlier(was); return null; });
   };
   const system = m.kind === 'system';
-  const postVotes = useContext(PostVotesContext);
+  const postVotes = useContext(PostVotesContext), postPin = useContext(PostPinContext);
+  const saved = useSaves(me?.id)?.has(m.id) ?? false;
 
   // A small preview inside a thread's card: a line or two, no bubble.
   if (compact) {
@@ -566,6 +573,14 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
   const votes = postVotes?.thread === m.threadKey && !m.removed ? postVotes : null;
   const answer = votes?.kind === 'help' && !post ? votes : null, opinion = votes?.kind === 'opinion' && post && !m.poll ? votes : null;
   const isBest = answer?.best === m.id;
+  const pinning = post && postPin?.thread === m.threadKey && !m.removed ? postPin : null;
+  const pin = (instead?: number) => run(async () => {
+    const r = await pinning!.pin(instead);
+    if (r.full) { setSwap(r.full); return null; }
+    step.close();
+    if (!r.error) setToast('Pinned to the top');
+    return r.error ?? null;
+  });
   const mentionsYou = Boolean(me && !own && mentionsIn(m.body).includes(me.id));
   return (
     <li ref={row} id={`msg-${m.id}`} data-message={m.id} data-grouped={grouped ? '' : undefined} data-flagged={flagged ? '' : undefined} data-peek={peek ? '' : undefined}
@@ -644,7 +659,15 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
         </button>
       </div>
       <MessageMenu way={menu} row={row} more={menuButton} onClose={step.close}>
-        <div className="grid gap-0.5 text-sm">
+        {swap ? (
+          <div className="grid max-w-72 gap-0.5 text-sm" role="group" aria-label="Replace a pin">
+            {/* The menu's own buttons have gone, so the keyboard lands here. */}
+            <p ref={focusOn} tabIndex={-1} className="px-3 py-1.5 text-muted outline-none">{swap.length} posts are pinned already. Replace which one?</p>
+            {swap.map((p) => <MenuItem key={p.id} disabled={busy} onClick={() => pin(p.id)} icon={<PinIcon size={15} aria-hidden="true" />}><span className="line-clamp-2 break-words">{p.title}</span></MenuItem>)}
+            <hr className="my-0.5 border-line" />
+            <MenuItem onClick={step.close} icon={<X size={15} aria-hidden="true" />}>Cancel</MenuItem>
+          </div>
+        ) : <div className="grid gap-0.5 text-sm">
           {me && !m.removed && <><ReactionRow place={place} mine={mineOn(m, me, live)} onPick={react} /><hr className="my-0.5 border-line" /></>}
           {me && onReply && !m.removed && <MenuItem onClick={() => { step.close(); onReply(m); }} icon={<CornerUpLeft size={15} aria-hidden="true" />}>Reply</MenuItem>}
           {answer && me && (answer.asker || live.mod) && (
@@ -652,6 +675,15 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
               {isBest ? 'Not the best answer' : 'Best answer'}
             </MenuItem>
           )}
+          {me && !m.removed && (
+            <MenuItem disabled={busy} note={saved ? 'Tap to take it off' : undefined} icon={<Bookmark size={15} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />}
+              onClick={async () => { step.close(); if (await run(() => saveMessage(me.id, m.id, !saved)) && !saved) setToast('Saved. Find it in Your chats'); }}>
+              {saved ? 'Saved' : 'Save'}
+            </MenuItem>
+          )}
+          {pinning && (pinning.pinned
+            ? <MenuItem disabled={busy} onClick={async () => { step.close(); if (await run(pinning.unpin)) setToast('Unpinned'); }} icon={<PinOff size={15} aria-hidden="true" />}>Unpin</MenuItem>
+            : <MenuItem disabled={busy} onClick={() => pin()} icon={<PinIcon size={15} aria-hidden="true" />}>Pin to the top</MenuItem>)}
           {links && <MenuItem onClick={() => copy(linkTo(links, m.id), 'Link copied')} icon={<Link2 size={15} aria-hidden="true" />}>Copy link</MenuItem>}
           {/* A spoiler's words are copied once they're showing. */}
           {plain && (!m.spoiler || shown) && <MenuItem onClick={() => copy(plain, 'Text copied')} icon={<Copy size={15} aria-hidden="true" />}>Copy text</MenuItem>}
@@ -681,7 +713,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
               </MenuItem>
             </>
           )}
-        </div>
+        </div>}
       </MessageMenu>
       {toast && (
         <SkinPortal>

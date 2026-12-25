@@ -1,10 +1,11 @@
 'use client';
 
 import { browserClient } from '@/lib/supabase/browser';
-import { isPostThread, myChats, placeArgs, type ChatRef } from '@/lib/chat-data';
+import { isPostThread, myChats, placeArgs, placeOf, type ChatRef } from '@/lib/chat-data';
 import { crumbs, forumHref, forumPath, MAIN_CHAT, splitPost } from '@/lib/forum';
 import { joinSame, listChats, type ListedChat } from '@/lib/my-chats';
 import { findCards, findThing, firstLine, nameRefs, type Thing } from '@/components/forum/linked';
+import type { ThreadKey } from '@/lib/threads';
 import { mentionsIn } from '@/lib/refs';
 import { knownName, lookUp } from './people';
 import { readMentions } from './useReading';
@@ -25,6 +26,23 @@ type Row = Record<string, unknown>;
 const MAX = 60;
 const LINE = 'id, body, spoiler, kind, attachments, created_at, topic:chat_topics(key, name), author:profiles!chat_messages_author_id_fkey(username, display_name)';
 
+const thingName = (game: string, key: string) => `${game}|${key}`;
+/** What each chat is about. Entries are read a game at a time; the few others one by one. One that can't be read now still
+ *  shows, without its name. */
+async function thingsOf(refs: ChatRef[]): Promise<Map<string, Thing | null>> {
+  const cards = new Map<string, Set<string>>(), others = new Map<string, { game: string; key: string }>(), things = new Map<string, Thing | null>();
+  for (const { place, thread } of refs) {
+    if (place.scope !== 'game' || !thread || thread.startsWith('post:')) continue;
+    if (thread.startsWith('card:')) cards.set(place.game, (cards.get(place.game) ?? new Set()).add(thread.slice(5)));
+    else others.set(thingName(place.game, thread), { game: place.game, key: thread });
+  }
+  await Promise.all([
+    ...[...cards].map(async ([game, ids]) => { for (const t of await findCards(game, [...ids]).catch(() => [])) things.set(thingName(game, t.key), t); }),
+    ...[...others].map(async ([name, r]) => { things.set(name, await findThing(r as { game: string; key: ThreadKey }).catch(() => null)); }),
+  ]);
+  return things;
+}
+
 export async function loadYourChats(me: string): Promise<ChatRow[]> {
   const db = browserClient();
   if (!db) throw new Error('offline');
@@ -33,18 +51,8 @@ export async function loadYourChats(me: string): Promise<ChatRow[]> {
   const known = new Set(mine.data.map((c) => c.ref.thread));
   const listed = listChats(mine.data, mentions).slice(0, MAX);
 
-  // What each is about. Entries are read a game at a time; the few others one by one. One that can't be read now still
-  // shows, without its name.
-  const cards = new Map<string, string[]>();
-  for (const { ref: { place, thread } } of listed) if (place.scope === 'game' && thread?.startsWith('card:')) cards.set(place.game, [...(cards.get(place.game) ?? []), thread.slice(5)]);
-  const things = new Map<string, Thing | null>();
-  const name = (game: string, key: string) => `${game}|${key}`;
-  await Promise.all([
-    ...[...cards].map(async ([game, ids]) => { for (const t of await findCards(game, ids).catch(() => [])) things.set(name(game, t.key), t); }),
-    ...listed.map(async ({ ref: { place, thread } }) => {
-      if (place.scope !== 'game' || !thread || thread.startsWith('card:') || isPostThread(thread)) return;
-      things.set(name(place.game, thread), await findThing({ game: place.game, key: thread }).catch(() => null));
-    }),
+  const [things] = await Promise.all([
+    thingsOf(listed.map((c) => c.ref)),
     // A chat you're only tagged in: its newest message, as my_chats gives for the others.
     ...listed.filter((c) => !known.has(c.ref.thread)).slice(0, 10).map(async (c) => {
       const { p_scope, p_game } = placeArgs(c.ref.place);
@@ -53,10 +61,10 @@ export async function loadYourChats(me: string): Promise<ChatRow[]> {
       if (newest) { c.lastId = Number(newest.id); c.lastAt = newest.created_at as string; }
     }),
   ]);
-  const thingOf = (r: ChatRef) => (r.place.scope === 'game' && r.thread ? things.get(name(r.place.game, r.thread)) ?? null : null);
+  const thingOf = (r: ChatRef) => (r.place.scope === 'game' && r.thread ? things.get(thingName(r.place.game, r.thread)) ?? null : null);
   const list = joinSame(listed, (r) => { const t = thingOf(r); return t && t.key !== r.thread ? { ...r, thread: t.key } : r; });
   // Under the name its chat has now, too.
-  for (const t of [...things.values()]) if (t) things.set(name(t.game, t.key), t);
+  for (const t of [...things.values()]) if (t) things.set(thingName(t.game, t.key), t);
 
   // Their latest words, and the posts' own first messages for their titles.
   const ids = new Set<number>();
@@ -85,6 +93,47 @@ export async function loadYourChats(me: string): Promise<ChatRow[]> {
       path: (gameName) => [...crumbs(place, place.scope === 'game' ? gameName(place.game) : null, root?.topic as { key: string; name: string } | null).map((x) => x.label), ...(thing?.page ? [thing.page.title] : [])],
       line: last?.kind === 'system' ? said || 'An update changed' : said && by ? `${(by.display_name as string) || (by.username as string)}: ${said}` : said,
       href: thread || place.scope === 'game' ? forumHref(place, { chat: thread ?? MAIN_CHAT }) : forumPath(place),
+    };
+  });
+}
+
+// What you saved -------------------------------------------------------------------------------------------------------
+
+export interface SavedRow { id: number; savedAt: string; title: string; path: ChatRow['path']; /** Who wrote it. */ line: string; href: string }
+
+/** Your saved messages, the newest saved first, each with where it was said. One that was removed since isn't here. */
+export async function loadSaved(me: string): Promise<SavedRow[]> {
+  const db = browserClient();
+  if (!db) throw new Error('offline');
+  const { data, error } = await db.from('chat_saves').select(`created_at, message:chat_messages!inner(${LINE}, scope, game_id, thread_key, linked_draft_id)`)
+    .eq('profile_id', me).is('message.removed_at', null).order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  const list = ((data ?? []) as unknown as { created_at: string; message: Row }[]).flatMap(({ created_at, message: m }) => {
+    const place = placeOf(m.scope as string, (m.game_id as string) ?? null);
+    const thread = (m.thread_key as string) ?? (m.linked_draft_id ? `draft:${m.linked_draft_id}` : null);
+    return place ? [{ savedAt: created_at, m, ref: { place, thread } as ChatRef }] : [];
+  });
+  const said = list.filter((x) => !x.m.spoiler).map((x) => x.m.body as string);
+  const roots = [...new Set(list.flatMap(({ ref: { thread } }) => (isPostThread(thread) ? [Number(thread.slice(5))] : [])))];
+  const [things, posts] = await Promise.all([
+    thingsOf(list.map((x) => x.ref)),
+    roots.length ? db.from('chat_messages').select('id, body, topic:chat_topics(key, name)').in('id', roots).is('removed_at', null) : null,
+    nameRefs(said),
+    lookUp(said.flatMap(mentionsIn).filter((id) => id !== me)),
+  ]);
+  const rootOf = new Map(((posts?.data ?? []) as unknown as Row[]).map((r) => [`post:${r.id}`, r]));
+  const person = (id: string) => (id === me ? 'you' : knownName(id) ?? 'someone');
+  return list.map(({ savedAt, m, ref: { place, thread } }) => {
+    const id = Number(m.id), post = thread === `post:${id}`, root = isPostThread(thread) ? rootOf.get(thread) : undefined;
+    const thing = place.scope === 'game' && thread ? things.get(thingName(place.game, thread)) : null, by = m.author as Row | null;
+    // The post it answers, or what the chat is about; a spoiler entry isn't named.
+    const chat = post ? [] : isPostThread(thread) ? [root ? splitPost(root.body as string).title : 'A removed post'] : !thread ? ['Workshop chat'] : [thing?.entry?.spoiler ? 'A spoiler entry' : thing?.title ?? 'Something no longer here'];
+    return {
+      id, savedAt, line: (by?.display_name as string) || (by?.username as string) || 'A villager',
+      title: post ? splitPost(m.body as string).title : firstLine({ body: m.body as string, spoiler: Boolean(m.spoiler), pictures: Array.isArray(m.attachments) ? m.attachments.length : 0 }, person),
+      path: (gameName) => [...crumbs(place, place.scope === 'game' ? gameName(place.game) : null, root?.topic as { key: string; name: string } | null).map((c) => c.label), ...chat],
+      // An update's chat may have moved to its entry since: its message's own address finds where it is now.
+      href: isPostThread(thread) ? forumHref(place, { chat: thread, msg: id }) : forumHref(place, { msg: id }),
     };
   });
 }

@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -261,7 +261,7 @@ one bubble shape), `.talk-icon` in `globals.css` · **SQL:** none · **Tests:** 
 
 ## Press and hold (Build 30)
 
-A message's menu (react, Reply, Copy link, Copy text, Report, and Edit and Remove on your own) is the same in every forum and
+A message's menu (react, Reply, Save, Copy link, Copy text, Report, and Edit and Remove on your own; Pin for those who may) is the same in every forum and
 Workshop chat: `docs/chat.md`, "Step 7".
 
 ## # and / (Build 31)
@@ -372,6 +372,43 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   its link as the source. The answerer should be credited (`draft_credits`), and it still needs the author's yes.
 - **Taps**: 1 for This helped, Agree or Disagree; a hold and 1 for the best answer.
 
+## Pins (Build 40, 2026-12-25)
+
+**Code:** `src/components/forum/usePins.ts`, `pinnedFirst` in `src/lib/forum.ts`, the menu in `Message` (`Chat.tsx`) · **SQL:**
+`20261231400000_pins_and_saves.sql` (run 2026-12-25), checked by `supabase/tests/pins-check.mjs` · **Tests:** `e2e/pins.spec.ts`.
+
+- **Who**: a game's moderators in their game; Village-wide moderators and the Founder everywhere; and a game's **top builders**: the
+  top 5 on its Builders page (same credit, same order; level with the fifth counts) with at least 10 entries and fixes live.
+  The numbers, and the 3 pins a forum, are one line in the database: `forum_pin_rules()`. The site repeats none of them.
+- **How**: "Pin to the top" in the post's own press-and-hold menu; "Unpin" there takes it off. With 3 up, the menu asks which to
+  replace. Anyone who may pin may unpin or replace any pin. Never on a reply.
+- **Where**: on top of All and of the post's topic, the newest pin first, with a small pin by the topic's name and nothing else
+  different. However old, a pinned post is in the list.
+- **Starters**: each game's three starter threads (Build 37b) are its first pins. An unpinned one is never posted again. After
+  rerunning `20261231000000_starter_threads.sql` for a new game, rerun `20261231400000_pins_and_saves.sql`.
+- **A post hidden or taken down** loses its pin. Made-up (seed) posts can't be pinned: visitors would see a place taken by nothing.
+- Others see a new pin the next time the list is read, not live.
+- **Taps**: a hold and 1; 2 when one has to make room.
+
+## Save (Build 40, 2026-12-25)
+
+**Code:** `src/components/chat/saves.ts`, `loadSaved` in `your-chats.ts`, `Saved` in `YourChats.tsx` · **SQL** and **tests**: as Pins.
+
+- **"Save"** is in every message's and post's menu, in every forum and Workshop chat (not the Staff room, nor the Village's own
+  lines). It then says "Saved", and a tap takes it off.
+- **The Saved chip** in Your chats (the chat home): the newest saved first, each with its path and who said it, opening its chat at
+  that message. The time is when you saved it. Someone with saves and no chats of their own has the chips too.
+- **Private**: a table of its own, `chat_saves`, that only you can read. `chat_thread_marks` has one row a chat, so it can't say which message.
+- 1000 at most, 120 changes an hour. A removed message leaves the list; a seed one goes with `seed:remove`.
+- **Taps**: a hold and 1 to save; 3 back to it (the bubble, Saved, the message).
+
+## Quiet forums (Build 40, 2026-12-25)
+
+- A game's forum with fewer than 5 posts spoken in during the last 3 days shows **Busy elsewhere** at the end of All: up to 3 of the
+  most rising threads from the site forum and other listed games, each with its path. Workshop chats don't count as posts here.
+- Only threads somebody has answered, in the last 14 days. With none, there's no section. Once the forum has 5, it's gone.
+- The numbers are `QUIET` in `src/lib/forum.ts`; the section is `BusyElsewhere.tsx`.
+
 ## Seed content (Build 34)
 
 Made-up villagers and conversations, so the forums can be judged while they're empty. **Only the Village's staff sees them**
@@ -400,6 +437,6 @@ Block's card in it and its title written ("Feedback on Units (Fortune's Weave)")
 
 ## Not yet
 
-- Moving a post to another topic, pinning.
+- Moving a post to another topic. Remind me and group DMs (after launch).
 - The list reads the newest 200 posts and 1000 messages of a forum; past that it needs a count from the database.
 - Topics a moderator adds need a screen (`addTopic` is ready). A Page can't be addressed `forum`: that's the forum's.
