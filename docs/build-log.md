@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-25: The browser tests stop leaning on the live database
+
+- **Why it froze**: about 98% of a day's database requests came from our own network, mostly test runs. The tests ran on
+  `npm run dev`, which skips the site's cache for them: the front page read the database 20 times a view, not 0.
+- **Now**: they run on a built copy (`scripts/test-site.mjs`, port 3200), built only when something changed or after 6 hours.
+- **Still there**: the test browsers' own reads and live updates. A separate test database would end those.
+- **No SQL**, and nothing on the live site changes.
+
 ## 2026-12-25: Build 42, wins that feel like wins, and a polish pass
 
 - **Confetti**: under a second, from the thing itself, when your update goes live, your reply is the best answer, or you mark one. Once
@@ -14,8 +22,8 @@ earlier builds are in git and in each spec.
 
 ## 2026-12-25: Faster builder credit
 
-- **Same answers, less work**: credit took every version of every entry apart each time it was asked for, and caused most of the database's
-  timeouts. Now it reads only what a fix is judged by, and one builder's credit reads only their work. Live, from about 350 ms to 130-150 ms a
+- **Same answers, less work**: credit took every version of every entry apart each time it was asked for, and was often what
+  timed out (the stalls themselves came from test runs, above). Now it reads only what a fix is judged by, and one builder's credit reads only their work. Live, from about 350 ms to 130-150 ms a
   request, of which about 90 is the trip.
 - **SQL**: `20261231700000_faster_credit.sql` (run). **Spec**: `docs/rewards.md`. **Tests**: `faster-credit-check.mjs`.
 
