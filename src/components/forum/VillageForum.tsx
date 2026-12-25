@@ -66,7 +66,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
       {lost && <GoneNote />}
       {(writing || about) && (
         <ChatLinks.Provider value={{ gameId: '', threads, routes: NONE, open: () => {}, folder: pictureFolder(place) }}>
-          <NewPost key={on} place={place} topics={topics} start={on === 'all' ? topics[0].key : on} about={about}
+          <NewPost key={on} place={place} topics={topics} start={on === 'all' ? topics[0].key : on} about={about} title={asked ? params.get('title') ?? '' : ''}
             onClose={() => { setWriting(false); if (about) router.replace(forumHref(place, { topic: 'blocks' })); }}
             onPosted={(thread) => { setStarted(false); reload(); router[about || asked ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
         </ChatLinks.Provider>

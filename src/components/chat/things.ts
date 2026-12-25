@@ -6,7 +6,7 @@ import { spoilersOn } from '@/components/usePlayerPrefs';
 import { findThings, mixThings, PICK_ROWS, type GameThing, type PickThing } from '@/lib/thing-search';
 
 /** How long the typing stops before the other games are asked. */
-const PAUSE_MS = 200;
+export const PAUSE_MS = 200;
 
 /**
  * The rows for the "#" being typed (null: none is). This game's come from what the page already has (`mine`), at once; the

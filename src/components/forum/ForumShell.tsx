@@ -8,7 +8,7 @@ import { skinScript } from '@/lib/skins';
 import { earlyScript } from '@/lib/early-chat';
 import { PRESSED_JS } from '@/lib/pressed';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/config';
-import { ChatHeader } from './ChatHeader';
+import { ChatHeader, InForum } from './ChatHeader';
 import { ChatPath } from './ChatPath';
 import { useHereLine } from './here';
 import { ListLoading, TopicChips } from './parts';
@@ -50,7 +50,7 @@ export function ForumShell({ inGame = false, children }: { inGame?: boolean; chi
       {firstPaint && EARLY && <script type="module" async dangerouslySetInnerHTML={{ __html: EARLY }} />}
       {firstPaint && <script dangerouslySetInnerHTML={{ __html: PRESSED_JS }} />}
       {script && <script dangerouslySetInnerHTML={{ __html: script }} />}
-      <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col">{children}</main>
+      <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col"><InForum value>{children}</InForum></main>
     </div>
   );
 }

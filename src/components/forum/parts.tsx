@@ -104,14 +104,16 @@ export function ListOffline() {
  * A new post, in the page rather than a pop-up, so a stray tap can't lose it: a title, the chat's own message box
  * (pictures, polls, spoilers), and the topic, already picked.
  */
-export function NewPost({ place, topics, start, about, onPosted, onClose }: {
+export function NewPost({ place, topics, start, about, title: asked = '', onPosted, onClose }: {
   place: Place; topics: TopicChoice[]; /** The topic to begin on. */ start: string;
   /** Feedback on this Block: its card is in the post already and its title is written, so only the message is typed. */
   about?: VillagePath | null;
+  /** Its title, already written ("Ask in the forum", from a search). */
+  title?: string;
   onPosted: (thread: string) => void; onClose: () => void;
 }) {
   const me = useVillager();
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(tidyTitle(asked));
   const [picked, setPicked] = useState(start);
   const topic = topics.find((t) => t.key === picked) ?? topics[0];
   const thing = useThing(about ?? null), game = useGame(about?.game)?.shortTitle ?? '';
