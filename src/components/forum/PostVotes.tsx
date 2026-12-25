@@ -39,7 +39,7 @@ export function Helped({ votes, id, own, me }: { votes: PostVotes; id: number; o
   return (
     <div data-helped className="mt-0.5 flex flex-wrap items-center">
       <button type="button" onClick={() => tap(1)} aria-pressed={mine === 1} aria-label={helped ? `This helped, ${helped}` : 'This helped'}
-        className={'-ml-2 inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-bold ' + (mine === 1 ? 'text-ink ring-1 ring-ink/50' : 'text-muted hover:bg-card-2 hover:text-ink')}
+        className={'tap -ml-2 inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-bold ' + (mine === 1 ? 'text-ink ring-1 ring-ink/50' : 'text-muted hover:bg-card-2 hover:text-ink')}
         style={mine === 1 ? { background: 'color-mix(in srgb, var(--signal) 30%, var(--card))' } : undefined}>
         <Lightbulb size={14} aria-hidden="true" /> This helped{helped > 0 && <span className="tabular-nums">· {helped}</span>}
       </button>

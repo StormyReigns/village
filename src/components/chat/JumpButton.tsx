@@ -43,7 +43,7 @@ export function JumpButton({ list }: { list: HTMLElement | null }) {
       {/* Pressing it leaves the cursor in the box, so the keyboard stays up. */}
       <button type="button" data-jump onMouseDown={(e) => e.preventDefault()} onClick={go}
         aria-label={below.n ? `${badgeText(below.n)} new ${below.n === 1 ? 'message' : 'messages'} below. Go to the newest` : 'Go to the newest message'}
-        className={'absolute bottom-3 left-1/2 inline-flex h-11 min-w-11 -translate-x-1/2 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm font-bold shadow-soft ring-1 '
+        className={'jump-in absolute bottom-3 left-1/2 inline-flex h-11 min-w-11 -translate-x-1/2 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm font-bold shadow-soft ring-1 '
           + (below.n ? 'bg-(--forum-accent,var(--signal)) px-4 text-[#15171c] ring-ink/15 hover:brightness-105' : 'bg-card text-ink ring-line hover:ring-ink')}>
         <ArrowDown size={18} aria-hidden="true" />{below.n > 0 && <span>{badgeText(below.n)} new</span>}
       </button>

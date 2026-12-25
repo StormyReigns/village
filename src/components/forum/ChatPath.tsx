@@ -46,7 +46,7 @@ export function ChatPath({ parts, onGo, label = 'Where this is', here = true }: 
                     p.go?.();
                     onGo?.();
                   }}
-                  className={'px-0.5 font-bold ' + (last ? 'line-clamp-2 break-words text-ink' : 'block truncate py-2.5 hover:text-ink hover:underline')}>
+                  className={'px-0.5 font-bold ' + (last ? 'line-clamp-2 break-words text-ink' : 'block truncate py-2.5 pointer-coarse:py-3.5 hover:text-ink hover:underline')}>
                   {p.label}
                 </Link>
               </li>

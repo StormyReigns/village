@@ -52,7 +52,7 @@ export function useWarmPicks(place: Place, on: boolean) {
 export const usePicks = (place: Place) => useSyncExternalStore(
   (f) => { heard.add(f); return () => { heard.delete(f); }; }, () => picks.get(nameOf(place))?.list ?? QUICK, () => QUICK);
 
-const pickClass = 'grid shrink-0 place-items-center rounded-full hover:bg-card-2 aria-pressed:bg-card-2 aria-pressed:ring-1 aria-pressed:ring-ink/50 ';
+const pickClass = 'grid shrink-0 pointer-coarse:h-11 place-items-center rounded-full hover:bg-card-2 aria-pressed:bg-card-2 aria-pressed:ring-1 aria-pressed:ring-ink/50 ';
 
 /** Picking a reaction: the forum's six most used, and "+" for every one, with a search ("heart", "yes"). */
 export function ReactionRow({ place, mine, onPick }: { place: Place; /** The ones you've already given. */ mine: string[]; onPick: (emoji: string) => void }) {
@@ -61,16 +61,16 @@ export function ReactionRow({ place, mine, onPick }: { place: Place; /** The one
   const [query, setQuery] = useState('');
   const found = [...new Set(findReactions(query))];
   return (
-    <div role="group" aria-label="React" data-reaction-row className="grid w-[18.5rem] max-w-[calc(100vw-2rem)] gap-1">
+    <div role="group" aria-label="React" data-reaction-row className="grid w-[18.5rem] pointer-coarse:w-[19.25rem] max-w-[calc(100vw-2rem)] gap-1">
       <div className="flex items-center justify-between">
         {quick.map((e) => (
-          <button key={e} type="button" onClick={() => onPick(e)} aria-label={`React with ${e}`} aria-pressed={mine.includes(e)} className={pickClass + 'size-10'}>
+          <button key={e} type="button" onClick={() => onPick(e)} aria-label={`React with ${e}`} aria-pressed={mine.includes(e)} className={pickClass + 'size-10 pointer-coarse:w-11 max-[21.5rem]:w-10'}>
             <Emoji emoji={e} className="size-6" />
           </button>
         ))}
         <Tip text="Every reaction">
           <button type="button" onClick={() => setAll(!all)} aria-expanded={all} aria-label="Every reaction"
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-card-2 text-muted hover:text-ink">
+            className="tap grid size-10 shrink-0 place-items-center rounded-full bg-card-2 text-muted hover:text-ink">
             <Plus size={18} className={'transition-transform motion-reduce:transition-none ' + (all ? 'rotate-45' : '')} aria-hidden="true" />
           </button>
         </Tip>
@@ -79,7 +79,7 @@ export function ReactionRow({ place, mine, onPick }: { place: Place; /** The one
         <div className="grid gap-1 border-t border-line pt-1">
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search: heart, yes, fire" aria-label="Search reactions"
             className="rounded-full bg-card-2 px-3 py-1.5 text-base outline-none ring-1 ring-line placeholder:text-muted focus:ring-2 focus:ring-sky sm:text-sm" />
-          <div className="grid max-h-44 grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-0.5 overflow-y-auto overscroll-contain">
+          <div className="grid max-h-44 grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] pointer-coarse:grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-0.5 overflow-y-auto overscroll-contain">
             {found.map((e) => (
               <button key={e} type="button" onClick={() => onPick(e)} aria-label={`React with ${e}`} aria-pressed={mine.includes(e)} className={pickClass + 'size-10'}>
                 <Emoji emoji={e} className="size-6" />

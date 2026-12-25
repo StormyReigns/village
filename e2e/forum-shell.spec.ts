@@ -75,7 +75,8 @@ test('the top is one line and a row of topics, and the topics stay while the lis
   await expect(page.getByRole('button', { name: 'New post' })).toBeVisible();
   if (phone()) {
     await page.waitForTimeout(400);
-    expect(await first.evaluate((e) => e.getBoundingClientRect().top)).toBeLessThanOrEqual(142);
+    // 12 more than Build 26b's 140: the line and the topics are 44px each to tap (Build 42).
+    expect(await first.evaluate((e) => e.getBoundingClientRect().top)).toBeLessThanOrEqual(152);
   }
   await shoot(page, 'shell-game-forum');
   await page.evaluate(() => window.scrollTo(0, 900));

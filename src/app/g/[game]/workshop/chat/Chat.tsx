@@ -51,6 +51,8 @@ import { HOLD_HINT, HOLD_VARS, MessageMenu, usePeek, type MenuWay } from '@/comp
 import { Emoji, ReactionRow, usePicks, useWarmPicks } from '@/components/chat/reactions';
 import { useHold } from '@/components/chat/useHold';
 import { Agree, BestTag, Helped } from '@/components/forum/PostVotes';
+import { Cheer } from '@/components/cheer/Cheer';
+import { pausedBetween, timeWords } from '@/lib/chat-times';
 import { PostVotesContext } from '@/components/forum/usePostVotes';
 import { PostPinContext, type Pin } from '@/components/forum/usePins';
 import { saveMessage, useSaves } from '@/components/chat/saves';
@@ -137,6 +139,16 @@ function DayDivider({ iso }: { iso: string }) {
     <li role="separator" aria-label={dayLabel(iso)}
       className="flex items-center gap-2 px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-muted after:h-px after:flex-1 after:bg-line">
       {dayLabel(iso)}
+    </li>
+  );
+}
+
+/** "Tonight 8:42 PM", small and in the middle: the talk paused here (src/lib/chat-times.ts). It takes the turn line's place. */
+function PauseLine({ iso }: { iso: string }) {
+  const { day, time } = timeWords(iso);
+  return (
+    <li role="separator" aria-label={`${day} ${time}`} data-pause className="px-3 pb-1 pt-2.5 text-center text-[11px] leading-4 text-muted">
+      <time dateTime={iso}><b>{day}</b> {time}</time>
     </li>
   );
 }
@@ -612,7 +624,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
             {own ? <span className="text-sm font-extrabold">You</span>
               : <Link href={`/u/${m.author.username}`} data-role={role} className="chat-name text-sm font-extrabold hover:underline">{m.author.name}</Link>}
             <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{timeOf(m.createdAt)}</time></Tip>
-            {isBest && <span className="self-center"><BestTag /></span>}
+            {isBest && <span className="self-center"><Cheer win={own || votes?.marked === m.id ? `best:${m.id}` : null} me={me}><BestTag /></Cheer></span>}
             {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">Removed · only moderators see it</span>}
           </p>
         )}
@@ -725,14 +737,14 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
 }
 
 /** The best answer, right under the question. The reply itself stays where it was said; a tap goes to it. */
-function PinnedAnswer({ m }: { m: ChatMessage }) {
+function PinnedAnswer({ m, me }: { m: ChatMessage; me: Villager | null | undefined }) {
   const links = useContext(ChatLinks);
   return (
     <li data-best-answer={m.id} className="mx-3 my-1.5 rounded-xl bg-card px-3 py-2 ring-1 ring-line">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-        <BestTag />
+        <Cheer win={me?.id === m.author.id ? `best:${m.id}` : null} me={me}><BestTag /></Cheer>
         <Avatar name={m.author.name} url={m.author.avatarUrl} size={20} /><BuilderName person={m.author} />
-        <button type="button" onClick={() => showInList(document.getElementById(`msg-${m.id}`))} className="-my-1 ml-auto rounded-full px-2 py-1.5 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink">See it in the chat</button>
+        <button type="button" onClick={() => showInList(document.getElementById(`msg-${m.id}`))} className="tap -my-1 ml-auto rounded-full px-2 py-1.5 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink">See it in the chat</button>
       </p>
       {m.spoiler ? <p className="mt-1 text-sm text-muted">Spoiler · see it in the chat</p>
         : <div className="mt-1 line-clamp-6 whitespace-pre-wrap break-words text-[15px] leading-snug">{m.body.trim() ? <MessageText body={m.body} /> : gist(m, links)}</div>}
@@ -969,7 +981,7 @@ function VideoCard({ url, id, start }: { url: string; id: string; start?: number
   const at = start ? `${Math.floor(start / 60)}:${String(start % 60).padStart(2, '0')}` : null;
   return (
     <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc"
-      className="mt-2 block w-full max-w-72 overflow-hidden rounded-2xl bg-card text-left ring-1 ring-line hover:ring-ink">
+      className="mt-2 block w-full max-w-72 overflow-hidden rounded-xl bg-card text-left ring-1 ring-line hover:ring-ink">
       <span className="relative block aspect-video bg-ink">
         {/* eslint-disable-next-line @next/next/no-img-element -- a thumbnail from YouTube's own servers */}
         <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" className="size-full object-cover" />
@@ -1237,7 +1249,8 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
       onCancelReply?.();
     }
   };
-  const size = 'size-7';
+  // Small to look at, 44px to tap on a phone.
+  const size = 'tap tap-room-28 size-7';
   const track = (el: HTMLTextAreaElement) => setCaret(el.selectionStart ?? el.value.length);
   // Enter sends and Shift+Enter starts a new line. On a phone (no hover, an on-screen keyboard)
   // Enter starts a new line, and the Send button sends.
@@ -1279,7 +1292,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
         <div className="mb-1.5 flex items-center gap-2 rounded-xl bg-card-2 px-3 py-1.5 text-xs text-ink ring-1 ring-line">
           <CornerUpLeft size={13} className="shrink-0 text-muted" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">Replying to <b>{replyTo.author.id === me?.id ? 'yourself' : replyTo.author.name}</b>: {gist(replyTo, links)}</span>
-          <button type="button" onClick={onCancelReply} aria-label="Don't reply" className="grid size-5 shrink-0 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
+          <button type="button" onClick={onCancelReply} aria-label="Don't reply" className="tap grid size-5 shrink-0 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
             <X size={12} aria-hidden="true" />
           </button>
         </div>
@@ -1291,7 +1304,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
               {/* eslint-disable-next-line @next/next/no-img-element -- a picture from your own device, before it's sent */}
               <img src={p.preview} alt="" className={'size-14 rounded-xl object-cover ring-1 ring-line ' + (spoiler ? 'blur-sm' : '')} />
               <button type="button" onClick={() => dropPicture(i)} aria-label="Remove this picture"
-                className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-ink text-paper ring-2 ring-card">
+                className="tap !absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-ink text-paper ring-2 ring-card">
                 <X size={11} aria-hidden="true" />
               </button>
             </div>
@@ -1370,7 +1383,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
             <Send size={14} aria-hidden="true" />
           </button>
         ) : (
-          <button disabled={busy || !canSend} className="btn-primary ml-auto inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-sm font-bold disabled:opacity-50">
+          <button disabled={busy || !canSend} className="btn-primary tap ml-auto inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-sm font-bold disabled:opacity-50">
             {busy ? 'Sending…' : post ? 'Post' : pollChoices ? 'Post poll' : 'Send'}<Send size={14} aria-hidden="true" />
           </button>
         )}
@@ -1412,7 +1425,7 @@ function ThreadCard({ info, messages, onOpen, as: Box = 'li' }: {
   const name = <><ThreadIcon info={info} tiny /><b className="min-w-0 truncate">{info.title}</b></>;
   return (
     <Box className={Box === 'li' ? 'py-1 pl-[54px] pr-3' : 'mt-1.5'}>
-      <div className="flex w-full min-w-0 items-stretch rounded-lg border-l-[3px] bg-card-2/60 text-left text-[13px] ring-1 ring-line hover:bg-card hover:ring-ink"
+      <div className="flex w-full min-w-0 items-stretch rounded-xl border-l-[3px] bg-card-2/60 text-left text-[13px] ring-1 ring-line hover:bg-card hover:ring-ink"
         style={{ borderLeftColor: info.block ? `var(--${info.block.page.tint})` : 'var(--ink)' }}>
         {href ? <Link href={href} onClick={links?.leave} className="flex min-w-0 max-w-[60%] items-center gap-2 py-1.5 pl-2 hover:underline">{name}</Link>
           : <span className="flex min-w-0 max-w-[60%] items-center gap-2 py-1.5 pl-2">{name}</span>}
@@ -1485,7 +1498,7 @@ function useStickToBottom(lastId: number | undefined, me: Villager | null | unde
   return { list, onScroll };
 }
 
-const LINE_BUTTON = 'grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink';
+const LINE_BUTTON = 'tap tap-room grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink';
 /** Folds the chat to a thin bar on the left (on a phone, back to the work), at the right end of the chat's line. */
 function FoldButton({ onFold, className = '' }: { onFold: () => void; className?: string }) {
   return (
@@ -1574,7 +1587,8 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
             const grouped = !isNew && x.kind === 'message' && prev?.kind === 'message' && carriesOn(prev.m, x.m);
             return (
               <Fragment key={key}>
-                {(!prevAt || !sameDay(prevAt, at)) ? <DayDivider iso={at} /> : !grouped && !isNew && <TurnLine />}
+                {(!prevAt || !sameDay(prevAt, at)) ? <DayDivider iso={at} />
+                  : (x.kind === 'message' || x.kind === 'thread') && pausedBetween(prevAt, at) ? <PauseLine iso={at} /> : !grouped && !isNew && <TurnLine />}
                 {isNew && <NewDivider />}
                 {x.kind === 'message' ? <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id} />
                   : x.kind === 'system' ? <SystemLine m={x.m} me={me} live={live} />
@@ -1690,7 +1704,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
       <ChatHeader id={id} place={links?.place ?? gamePlace(gameId)} path={path}>
         {onEdit && (
           <Tip text={info.kind === 'setup' ? 'Set up' : 'Fix'} className="shrink-0">
-            <button onClick={onEdit} aria-label={info.kind === 'setup' ? 'Set up' : 'Fix'} className={FIX_LOOK}><FixPencil /></button>
+            <button onClick={onEdit} aria-label={info.kind === 'setup' ? 'Set up' : 'Fix'} className={FIX_LOOK + ' tap tap-room'}><FixPencil /></button>
           </Tip>
         )}
         {href && (
@@ -1719,7 +1733,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
           // A post stands on its own: its author's first reply shows as a message, not as more of the post.
           const isNew = 'm' in x && x.m.id === reading.newAt;
           const grouped = 'm' in x && !isNew && x.m.kind !== 'system' && !(post && i === 1) && x.m.id !== bestId && carriesOn(prevMessage, x.m);
-          const divider = !prev || !sameDay(prev.at, x.at) ? <DayDivider iso={x.at} /> : !grouped && !isNew && <TurnLine />;
+          const divider = !prev || !sameDay(prev.at, x.at) ? <DayDivider iso={x.at} /> : pausedBetween(prev.at, x.at) ? <PauseLine iso={x.at} /> : !grouped && !isNew && <TurnLine />;
           return 'm' in x ? (
             <Fragment key={`m${x.m.id}`}>
               {divider}
@@ -1728,7 +1742,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
                 ? <SystemNote m={x.m} info={info} me={me} live={live} />
                 : <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id}
                     onRemoved={post && info.key === postThread(x.m.id) ? onBack : undefined} />}
-              {pinned && i === 0 && <PinnedAnswer m={pinned} />}
+              {pinned && i === 0 && <PinnedAnswer m={pinned} me={me} />}
             </Fragment>
           ) : (
           <Fragment key={`d${x.d.id}`}>

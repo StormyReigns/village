@@ -85,7 +85,7 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave, onSea
               {shown.slice(0, whole ? undefined : CHAT_HOME.yours).map((c) => <Row key={refId(c.ref)} chat={c} game={game} onLeave={onLeave} />)}
             </ul>
             {!whole && shown.length > CHAT_HOME.yours && (
-              <button type="button" onClick={() => setWhole(true)} className="block w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-card-2 focus-visible:-outline-offset-2">Show all {shown.length}</button>
+              <button type="button" onClick={() => setWhole(true)} className="block w-full px-4 py-3 text-left text-sm font-bold hover:bg-card-2 focus-visible:-outline-offset-2">Show all {shown.length}</button>
             )}
           </>
         )}
@@ -110,7 +110,7 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave, onSea
           <div role="group" aria-label="Show" className="flex gap-1.5 px-4 pb-2.5">
             {CHIPS.map((c) => (
               <button key={c.key} type="button" aria-pressed={c.key === on} onClick={() => setOn(c.key)}
-                className={'h-9 rounded-full px-3.5 text-sm font-bold ring-1 ' + (c.key === on ? 'bg-signal text-[#15171c] ring-signal' : 'bg-card text-ink ring-line hover:ring-ink')}>{c.name}</button>
+                className={'tap h-9 rounded-full px-3.5 text-sm font-bold ring-1 ' + (c.key === on ? 'bg-signal text-[#15171c] ring-signal' : 'bg-card text-ink ring-line hover:ring-ink')}>{c.name}</button>
             ))}
           </div>
         )}
@@ -123,7 +123,7 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave, onSea
 }
 
 const Waiting = ({ label }: { label: string }) => (
-  <div role="status" aria-label={label} className="grid gap-2 p-4">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-card-2 motion-reduce:animate-none" />)}</div>
+  <div role="status" aria-label={label} className="grid gap-2 p-4">{[0, 1, 2].map((i) => <div key={i} className="shimmer h-14 rounded-xl" />)}</div>
 );
 
 /** The busiest threads in your games, or in every game when you have none (or yours are quiet): Rising, with live dots. */
@@ -137,7 +137,7 @@ function BusyNow({ game, leads, onLeave }: { game: (id: string) => string; leads
       <div className="flex items-center gap-2 pl-4 pr-2 pt-2">
         <h3 className="font-display text-lg">Busy now</h3>
         <Link href={forumPath(SITE)} replace onClick={onLeave} aria-label="See all in the Village forum"
-          className="ml-auto inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-sm font-bold hover:bg-card-2">See all <ArrowRight size={14} aria-hidden="true" /></Link>
+          className="tap ml-auto inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-sm font-bold hover:bg-card-2">See all <ArrowRight size={14} aria-hidden="true" /></Link>
       </div>
       {leads && <p className="px-4 pb-1 text-sm text-muted">Jump in anywhere.</p>}
       {/* Which games are yours is settled first, so the list doesn't change under a finger. */}
@@ -198,7 +198,7 @@ function Saved({ me, game, count, onLeave }: { me: string; game: (id: string) =>
         ))}
       </ul>
       {!whole && rows.length > CHAT_HOME.yours && (
-        <button type="button" onClick={() => setWhole(true)} className="block w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-card-2 focus-visible:-outline-offset-2">Show all {rows.length}</button>
+        <button type="button" onClick={() => setWhole(true)} className="block w-full px-4 py-3 text-left text-sm font-bold hover:bg-card-2 focus-visible:-outline-offset-2">Show all {rows.length}</button>
       )}
     </>
   );
@@ -220,7 +220,7 @@ function ReportsLink({ reports, onLeave }: { reports: number; onLeave: () => voi
   const me = useAccount(), { reportGame } = useBadge();
   // Until it's known who you are, the Staff room, which shows a game's moderator the way to their own.
   return (
-    <Link href={me && !isStaff(me) && reportGame ? noticeBoardHref(reportGame) : '/staff'} replace onClick={onLeave} className="mx-4 mb-2.5 flex items-center gap-2 rounded-xl bg-report px-3 py-2.5 text-sm font-bold text-white">
+    <Link href={me && !isStaff(me) && reportGame ? noticeBoardHref(reportGame) : '/staff'} replace onClick={onLeave} className="mx-4 mb-2.5 flex min-h-11 items-center gap-2 rounded-xl bg-report px-3 py-2.5 text-sm font-bold text-white">
       <Flag size={16} aria-hidden="true" /> {reports === 1 ? '1 report needs you' : `${reports} reports need you`} <ArrowRight size={15} className="ml-auto" aria-hidden="true" />
     </Link>
   );

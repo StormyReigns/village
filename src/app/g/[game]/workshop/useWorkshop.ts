@@ -17,6 +17,7 @@ import { isPostThread, type Place } from '@/lib/chat-data';
 import { REASONS, type ReportReason } from '@/lib/reports';
 import { keep, recall } from '@/lib/chat-kept';
 import { MESSAGE, THREAD_MAX } from '@/lib/early-chat';
+import { topicKind, type TopicKind } from '@/lib/forum-votes';
 import { ownPictures } from '@/lib/forum';
 import { readNote } from '@/lib/forum-live';
 import { allowance, paced, signalLine, SIGNALS } from '@/lib/live-signals';
@@ -52,6 +53,8 @@ export interface ChatMessage {
   /** When its words last changed (20261224000000_own_messages.sql). */
   editedAt: string | null;
   author: Author;
+  /** A post's first message: what its topic is for, and its best answer. Undefined where it wasn't read. */
+  asked?: { kind: TopicKind; best: number | null };
 }
 
 /** A picture on a message: where it is in the chat-images bucket, and its size. */
@@ -181,6 +184,7 @@ function toMessage(r: Row, author: Author): ChatMessage {
     poll: toPoll(r.poll),
     spoiler: Boolean(r.spoiler), removed: Boolean(r.removed_at),
     createdAt: r.created_at as string, editedAt: (r.edited_at as string) ?? null, author,
+    ...(r.topic ? { asked: { kind: topicKind((r.topic as Row).kind), best: r.answer ? Number((r.answer as Row).message_id) : null } } : {}),
   };
 }
 

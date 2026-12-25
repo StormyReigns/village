@@ -108,6 +108,8 @@ export async function stand(page: Page, w: World, who?: Who) {
     if (r.request().method() === 'POST') w.votes.push(r.request().postDataJSON());
     return json(r, [], 201);
   });
+  /** A post is read with its best answer, as the database embeds it. */
+  const full = (x: Row) => ({ ...dress(x, who), answer: w.best[x.id] ? { message_id: w.best[x.id] } : null });
   await page.route(`${base}/rest/v1/chat_messages*`, (route) => {
     const r = route.request(), one = r.headers().accept?.includes('vnd.pgrst.object');
     const readable = w.rows.filter((x) => w.staff || !x.removed_at);
@@ -123,7 +125,7 @@ export async function stand(page: Page, w: World, who?: Who) {
       const n = ask(r.url(), readable).length;
       return route.fulfill({ status: 200, headers: { 'content-range': `0-${Math.max(n - 1, 0)}/${n}`, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '' });
     }
-    const list = ask(r.url(), readable).sort((a, b) => b.id - a.id).map((x) => dress(x, who));
+    const list = ask(r.url(), readable).sort((a, b) => b.id - a.id).map(full);
     return one ? (list[0] ? json(route, list[0]) : json(route, null, 406)) : json(route, list);
   });
 }

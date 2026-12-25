@@ -121,10 +121,10 @@ export function ChatHeader({ id, place, path, className = '', children }: {
       {children}
       {(back || ahead || !here) && (
         <span className="ch-way" data-waiting={here ? undefined : ''}>
-          {back ? <Tip text={`Back to ${back.label}`} className="shrink-0"><button type="button" onClick={() => tap('back')} aria-label={`Back to ${back.label}`} className="ch-arrow ch-back"><ChevronLeft size={18} aria-hidden="true" /></button></Tip>
-            : <span className="ch-arrow ch-room-back" aria-hidden="true" suppressHydrationWarning><ChevronLeft size={18} /></span>}
-          {ahead ? <Tip text={`Forward to ${ahead.label}`} className="shrink-0"><button type="button" onClick={() => tap('forward')} aria-label={`Forward to ${ahead.label}`} className="ch-arrow ch-ahead"><ChevronRight size={18} aria-hidden="true" /></button></Tip>
-            : <span className="ch-arrow ch-room-ahead" aria-hidden="true" suppressHydrationWarning><ChevronRight size={18} /></span>}
+          {back ? <Tip text={`Back to ${back.label}`} className="shrink-0"><button type="button" onClick={() => tap('back')} aria-label={`Back to ${back.label}`} className="ch-arrow ch-back tap tap-room"><ChevronLeft size={18} aria-hidden="true" /></button></Tip>
+            : <span className="ch-arrow ch-room-back tap-room" aria-hidden="true" suppressHydrationWarning><ChevronLeft size={18} /></span>}
+          {ahead ? <Tip text={`Forward to ${ahead.label}`} className="shrink-0"><button type="button" onClick={() => tap('forward')} aria-label={`Forward to ${ahead.label}`} className="ch-arrow ch-ahead tap tap-room"><ChevronRight size={18} aria-hidden="true" /></button></Tip>
+            : <span className="ch-arrow ch-room-ahead tap-room" aria-hidden="true" suppressHydrationWarning><ChevronRight size={18} /></span>}
         </span>
       )}
       {firstPaint && <script dangerouslySetInnerHTML={{ __html: WAY_JS }} />}

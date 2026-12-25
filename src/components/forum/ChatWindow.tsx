@@ -94,7 +94,7 @@ export function Subject({ gameId, info, live, me }: { gameId: string; info: Thre
  * With an update waiting for votes it wears the ghost look, with
  * its vote buttons.
  */
-export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
+export function ChatWindow({ gameId, info, messages, live, me, at, onSent, linked = false }: {
   gameId: string;
   /** What it's about, or null for the Workshop's main chat. */
   info: ThreadInfo | null;
@@ -102,6 +102,8 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
   messages: ChatMessage[]; live: ThreadData & Pick<WorkshopData, 'vote'>; me: Villager | null | undefined;
   /** When something last happened in it. */
   at?: string; onSent?: () => void;
+  /** Under a message that links the chat: one size, whatever is said in it, so nothing below moves as it fills in. */
+  linked?: boolean;
 }) {
   const gameName = useGame(gameId)?.shortTitle ?? gameId, place = gamePlace(gameId);
   const title = (info?.kind === 'setup' && info.block ? info.block.title : info?.title) ?? 'Workshop chat', home = forumHref(place, { chat: info?.key ?? MAIN_CHAT });
@@ -121,21 +123,22 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
   };
   return (
     <section aria-label={`Chat: ${title}`} data-chat-window={info?.key ?? MAIN_CHAT} data-ghost={draft ? 'waiting' : undefined}
-      className={'whitespace-normal text-ink ' + (draft ? 'ghost-part p-3' : 'surface rounded-2xl p-3.5 sm:p-4')}>
+      className={'whitespace-normal text-ink ' + (draft ? 'ghost-part p-3' : linked ? LINKED : 'surface rounded-2xl p-3.5 sm:p-4')}>
       {draft && <span className="ghost-tag">Waiting for votes</span>}
       {/* The path's last part is the title under it. */}
       <div className="-mb-1 -mt-2.5"><ChatPath parts={crumbs(place, gameName)} label={`Where ${title} is`} here={false} /></div>
-      <div className="@container mt-1"><div className="flex items-center gap-3">
+      <div className="@container mt-1"><div className={'flex items-center gap-3 ' + (linked ? 'h-11' : '')}>
         {/* The name says where it goes, so the picture beside it is left out for a keyboard and a screen reader. */}
         <Link href={thing} onClick={leave} tabIndex={-1} aria-hidden="true" className="shrink-0"><ThingIcon block={info?.block} page={info?.block?.page} content={contentOf(info)} /></Link>
         <div className="min-w-0 flex-1">
-          <h3 className="break-words font-display text-lg leading-tight"><Link href={thing} onClick={leave} className="block py-1.5 hover:underline">{title}</Link></h3>
+          <h3 className="break-words font-display text-lg leading-tight"><Link href={thing} onClick={leave} className={'block py-1.5 hover:underline ' + (linked ? 'truncate' : '')}>{title}</Link></h3>
           {draft && <WaitingLine draft={draft} more={waiting.length - 1} />}
         </div>
-        <Link href={home} onClick={leave} aria-label={`Chat: ${title}`} className="btn-quiet inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-sm font-bold @2xs:px-3"><MessageCircle size={14} aria-hidden="true" /> <span className="hidden @2xs:inline">Chat</span></Link>
+        <Link href={home} onClick={leave} aria-label={`Chat: ${title}`} className="btn-quiet tap inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-sm font-bold @2xs:px-3"><MessageCircle size={14} aria-hidden="true" /> <span className="hidden @2xs:inline">Chat</span></Link>
       </div></div>
-      {talk.length > 0 && <ul className="mt-2.5 grid gap-2" aria-label="Latest messages">{talk.slice(-3).map((m) => <Message key={m.id} m={m} me={me} live={live} compact />)}</ul>}
-      <div className="mt-2.5">
+      {talk.length > 0 ? <ul className={'mt-2.5 grid gap-2 ' + (linked ? 'linked-talk' : '')} aria-label="Latest messages">{talk.slice(-3).map((m) => <Message key={m.id} m={m} me={me} live={live} compact />)}</ul>
+        : linked && <p className="linked-talk mt-2.5 grid place-items-center text-sm text-muted">Nobody has talked about it yet.</p>}
+      <div className={'mt-2.5 ' + (linked ? 'flex min-h-9 flex-col justify-center' : '')}>
         {me === null ? <SignInPrompt next={home} forWhat="join the talk" className="text-sm font-bold underline underline-offset-2">Sign in to reply</SignInPrompt>
           : <Composer me={me} compact placeholder={talk.length ? 'Reply' : 'Say something'} label={`Reply in ${title}'s chat`} onSend={send} here={talk.map((m) => m.author)} about={info} keep={info ? keepNames(gameId, info) : [chatId(gameId, MAIN_CHAT)]} />}
       </div>
@@ -162,7 +165,18 @@ export function LinkedWindow({ game, at }: { game: string; at: ThreadKey }) {
   }, [seen]);
   return <div ref={box} className="mt-1.5 max-w-lg text-left @3xl/list:max-w-2xl">{seen ? <Found game={game} at={at} /> : <Shape />}</div>;
 }
-const Shape = () => <div role="status" aria-label="Loading a chat" className="surface h-40 animate-pulse rounded-2xl motion-reduce:animate-none" />;
+/** A linked chat's window: the link cards' corners and padding. */
+const LINKED = 'surface rounded-xl p-2.5';
+/** The window's own shape, part by part, while it loads: the same rows at the same heights. */
+const Shape = () => (
+  <div role="status" aria-label="Loading a chat" className={LINKED}>
+    <div className="-mb-1 -mt-2.5 flex h-9 items-center pointer-coarse:h-11"><span className="shimmer h-2.5 w-2/5 rounded-full" /></div>
+    <div className="mt-1 flex h-11 items-center gap-3"><span className="shimmer size-11 shrink-0 rounded-xl" /><span className="shimmer h-4 w-2/5 rounded-full" /></div>
+    <div className="linked-talk mt-2.5 grid content-center gap-2"><span className="shimmer h-3 w-3/5 rounded-full" /><span className="shimmer h-3 w-4/5 rounded-full" /></div>
+    <span className="shimmer mt-2.5 block h-9 rounded-[1.25rem]" />
+    <div className="mt-2 flex h-4 items-center"><span className="shimmer h-2.5 w-1/4 rounded-full" /></div>
+  </div>
+);
 
 function Found({ game, at }: { game: string; at: ThreadKey }) {
   const { state, data } = useThing(useMemo(() => ({ game, key: at }), [game, at]));
@@ -196,7 +210,7 @@ function Live({ thing }: { thing: Thing }) {
   if (live.state === 'loading' && !live.messages.length) return <Shape />;
   return (
     <ChatLinks.Provider value={links}>
-      <ChatWindow gameId={game} info={info.kind === 'unknown' ? { ...info, title: thing.title } : info} messages={threads.inThread(key)} me={me} live={live} />
+      <ChatWindow gameId={game} info={info.kind === 'unknown' ? { ...info, title: thing.title } : info} messages={threads.inThread(key)} me={me} live={live} linked />
     </ChatLinks.Provider>
   );
 }

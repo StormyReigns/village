@@ -25,6 +25,8 @@ export interface PostVotes {
   kind: TopicKind;
   /** The post's best answer, or null. */
   best: number | null;
+  /** The one you marked best on this visit. */
+  marked: number | null;
   /** You asked this. */
   asker: boolean;
   count: (id: number) => VoteCount;
@@ -36,26 +38,30 @@ export const PostVotesContext = createContext<PostVotes | null>(null);
 
 export function usePostVotes({ thread, known, messages, me }: {
   thread: string; /** Its topic's kind, if the list already had it. */ known?: TopicKind;
-  messages: { id: number; author: { id: string } }[]; me: Villager | null | undefined;
+  messages: { id: number; author: { id: string }; asked?: { kind: TopicKind; best: number | null } }[]; me: Villager | null | undefined;
 }): PostVotes {
   const root = Number(thread.slice(5));
   const [read, setRead] = useState<TopicKind>(null);
-  const kind = known ?? read;
+  // Read with the post itself, so nothing under a reply comes in late.
+  const own = messages.find((m) => m.id === root), asked = own?.asked, ask = !known && Boolean(own) && !asked;
+  const kind = known ?? asked?.kind ?? read;
   const [counts, setCounts] = useState<Map<number, VoteCount>>(new Map());
-  const [best, setBest] = useState<number | null>(null);
+  const [found, setBest] = useState<number | null>();
+  const best = found === undefined ? asked?.best ?? null : found;
+  const [marked, setMarked] = useState<number | null>(null);
   const line = useRef<RealtimeChannel | null>(null);
   /** Each read and tap has a number: an answer to an older question never replaces a newer one. */
   const turn = useRef(0);
   const meId = me?.id ?? null, waiting = me === undefined;
 
-  // The list usually knows what the topic is for; a post opened by its link asks.
+  // The list or the post itself says what the topic is for; one kept from before it did asks.
   useEffect(() => {
-    if (known) return;
+    if (!ask) return;
     let gone = false;
     browserClient()?.from('chat_messages').select('topic:chat_topics(key,name,kind)').eq('id', root).maybeSingle()
       .then(({ data }) => { if (!gone) setRead(topicKind((data as { topic?: { kind?: unknown } } | null)?.topic?.kind)); });
     return () => { gone = true; };
-  }, [known, root]);
+  }, [ask, root]);
 
   // The post itself in an opinion topic; its replies in a Help one.
   const ids = useMemo(() => (kind === 'opinion' ? String(root) : kind === 'help' ? messages.filter((m) => m.id !== root).map((m) => m.id).join() : ''), [kind, messages, root]);
@@ -109,10 +115,11 @@ export function usePostVotes({ thread, known, messages, me }: {
     setBest(on ? id : null);
     const { error } = await db.rpc('mark_best_answer', { p_message: id, p_on: on });
     if (error) { setBest(was); return plainError(error.message); }
+    setMarked(on ? id : null);
     tell();
     return null;
   }, [best, meId]);
 
   const asker = Boolean(meId && messages.some((m) => m.id === root && m.author.id === meId));
-  return useMemo(() => ({ thread, kind, best, asker, count: (id: number) => counts.get(id) ?? NO_VOTES, vote, mark }), [thread, kind, best, asker, counts, vote, mark]);
+  return useMemo(() => ({ thread, kind, best, marked, asker, count: (id: number) => counts.get(id) ?? NO_VOTES, vote, mark }), [thread, kind, best, marked, asker, counts, vote, mark]);
 }

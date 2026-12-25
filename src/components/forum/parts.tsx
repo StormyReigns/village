@@ -33,10 +33,10 @@ const chipOn = 'bg-(--forum-accent,var(--signal)) text-[#15171c] ring-(--forum-a
 export function TopicChips({ place, topics, on }: { place: Place; topics: { key: string; name: string }[]; on: string }) {
   return (
     <ScrollRow as="nav" label="Topics" progress={false}>
-      <div className="flex w-max gap-1.5 p-0.5">
+      <div className="flex w-max gap-1.5 p-0.5 pointer-coarse:py-1.5">
         {[{ key: 'all', name: 'All' }, ...topics].map((t) => (
           <Link key={t.key} href={forumHref(place, { topic: t.key })} scroll={false} aria-current={t.key === on ? 'true' : undefined}
-            className={chip + (t.key === on ? chipOn : chipOff)}>{t.name}</Link>
+            className={'tap ' + chip + (t.key === on ? chipOn : chipOff)}>{t.name}</Link>
         ))}
       </div>
     </ScrollRow>
@@ -90,11 +90,11 @@ export function EmptyTopic({ line, children }: { line: string; children: React.R
     </div>
   );
 }
-export const mainButton = 'btn-primary inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold';
+export const mainButton = 'btn-primary tap inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold';
 
 /** Placeholders in the list's shape while it loads. */
 export function ListLoading() {
-  return <div role="status" aria-label="Loading" className="grid gap-2.5">{[0, 1, 2].map((i) => <div key={i} className="surface h-24 animate-pulse rounded-2xl motion-reduce:animate-none" />)}</div>;
+  return <div role="status" aria-label="Loading" className="grid gap-2.5">{[0, 1, 2].map((i) => <div key={i} className="surface shimmer h-24 rounded-2xl" />)}</div>;
 }
 export function ListOffline() {
   return <p role="status" className="rounded-2xl bg-berry-soft px-4 py-3 text-sm text-berry">Couldn&apos;t reach the village just now. Refresh the page to try again.</p>;
@@ -124,7 +124,7 @@ export function NewPost({ place, topics, start, about, title: asked = '', onPost
     <section aria-label={heading} className="surface rise rounded-2xl p-3.5 sm:p-4">
       <div className="flex items-center gap-2">
         <h2 className="font-display text-lg">{heading}</h2>
-        <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card-2 hover:text-ink">Cancel</button>
+        <button type="button" onClick={onClose} className="tap ml-auto rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-card-2 hover:text-ink">Cancel</button>
       </div>
       {about && <ThingCard at={about} url={url} link={false} />}
       {me === null ? (
@@ -153,7 +153,7 @@ export function NewPost({ place, topics, start, about, title: asked = '', onPost
             <span className="mr-1 text-xs font-bold text-muted">Post in</span>
             {topics.map((t) => (
               <button key={t.key} type="button" role="radio" aria-checked={t.key === topic?.key} onClick={() => setPicked(t.key)}
-                className={chip + (t.key === topic?.key ? chipOn : chipOff)}>{t.name}</button>
+                className={'pointer-coarse:min-h-11 ' + chip + (t.key === topic?.key ? chipOn : chipOff)}>{t.name}</button>
             ))}
           </div>}
         </>
@@ -164,7 +164,7 @@ export function NewPost({ place, topics, start, about, title: asked = '', onPost
 
 /** The small round "+" at the right end of a forum's line: a new post, or, for a chat elsewhere, the way there (`href`). */
 export function AddButton({ label, onClick, href }: { label: string; onClick?: () => void; href?: string }) {
-  const look = 'grid size-8 place-items-center rounded-full bg-(--forum-accent,var(--signal)) text-[#15171c] hover:brightness-105';
+  const look = 'tap tap-room grid size-8 place-items-center rounded-full bg-(--forum-accent,var(--signal)) text-[#15171c] hover:brightness-105';
   const plus = <Plus size={18} strokeWidth={2.6} aria-hidden="true" />;
   return (
     <Tip text={label} className="shrink-0">

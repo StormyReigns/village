@@ -134,7 +134,7 @@ function Held({ row, onClose, children }: { row: RefObject<HTMLElement | null>; 
         <ul ref={copy} style={{ transform: `translateY(${-(at?.skip ?? 0)}px)` }} />
       </div>
       <div ref={box} role="dialog" aria-modal="true" aria-label={LABEL} tabIndex={-1} onClick={(e) => e.stopPropagation()}
-        className="msg-menu fixed left-4 rounded-2xl bg-card p-1 text-ink shadow-soft outline-none ring-1 ring-line"
+        className="msg-menu fixed left-4 max-h-[calc(var(--vv-h,100dvh)-5rem)] overflow-y-auto overscroll-contain rounded-2xl bg-card p-1 text-ink shadow-soft outline-none ring-1 ring-line"
         style={{ ...HOLD_VARS, top: at?.menu ?? 0, visibility: at ? undefined : 'hidden' }}>
         {children}
       </div>

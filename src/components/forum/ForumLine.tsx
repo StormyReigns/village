@@ -2,6 +2,7 @@
 
 import { Fragment } from 'react';
 import { Flame, Sparkles, Trophy } from 'lucide-react';
+import { Cheer } from '@/components/cheer/Cheer';
 import { BuilderName } from '@/components/BuilderName';
 import { Tip } from '@/components/Tip';
 import type { Villager } from '@/components/useVillager';
@@ -63,7 +64,8 @@ function Win(p: LineProps) {
   const words = thanks(builders.length);
   return (
     <Row {...p} icon={<Sparkles size={15} />} card={<ThingCard at={{ game: p.gameId, key }} url={chatHref(p.gameId, key)} />}>
-      <b className="text-ink">{what ? `${what} went live` : p.m.body.replace(/\.$/, '')}</b>
+      {/* Yours: a little confetti, once. */}
+      <Cheer win={data && p.me && ev.builders?.includes(p.me.id) ? `line:${p.m.id}` : null} me={p.me}><b className="text-ink">{what ? `${what} went live` : p.m.body.replace(/\.$/, '')}</b></Cheer>
       {builders.length > 0 && <>, {words.before.map((w, i) => <Fragment key={builders[i].id}>{w}<BuilderName person={builders[i]} marks={false} className="text-ink" /></Fragment>)}{words.after}</>}
     </Row>
   );

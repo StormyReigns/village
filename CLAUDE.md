@@ -167,6 +167,8 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   click anywhere, on Escape, and after 4 seconds on touch. Links and `mouseOnly` triggers (drag handles) show tips with
   a mouse only. A control that needs explaining on a phone gets a small (i) beside it (`Tip explain`), not a tap-tip.
   `bare` adds no box around the trigger.
+- **Motion and loading** (standard from 2026-12-25): one easing and set of times, `MOVE` (`src/lib/motion.ts`) and `--move-*` in
+  globals.css. A loading shape is a `.shimmer` the exact size of what replaces it. A small button gets its 44px on touch from `.tap`.
 - **Layers** (standard from 2026-12-14): one z-index scale, CSS variables in globals.css: page (`--z-page`) < sticky
   header (`--z-sticky`) < tray (`--z-tray`) < video dock (`--z-dock`) < sheet/modal (`--z-sheet`) < tooltip and
   small menu (`--z-pop`) < toast (`--z-toast`); in Tailwind, `z-(--z-sheet)`. Never a bare number like `z-[90]`.

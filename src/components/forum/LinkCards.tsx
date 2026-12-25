@@ -17,16 +17,24 @@ import { messagePlace, useMessage, useThing, type Thing, type ThingRef } from '.
 // Links to Village itself, pasted in a chat (docs/forums.md, "Links are live cards"): a message, an entry or a Block
 // shows as what it is now, in the place of its address. Made of spans, so a card can sit in the middle of a sentence.
 
-const shell = 'my-1 flex w-full max-w-sm items-center gap-2.5 whitespace-normal rounded-xl bg-card px-2.5 py-2 text-left text-sm text-ink ring-1 ring-line ';
+// Every card, loading, live or gone, is this tall with a picture this big (Build 42), so nothing under one moves as it fills in.
+const shell = 'link-card my-1 flex h-17 w-full max-w-sm items-center gap-2.5 whitespace-normal rounded-xl bg-card px-2.5 text-left text-sm leading-tight text-ink ring-1 ring-line ';
+const PICTURE = 44;
+const Slot = ({ children }: { children: React.ReactNode }) => <span className="grid size-11 shrink-0 place-items-center">{children}</span>;
 
 export function Gone() {
   return (
     <span data-link-card="gone" className={shell + 'text-muted [outline:1px_dashed_var(--line)]'}>
-      <Unlink size={16} className="shrink-0" aria-hidden="true" /> No longer available
+      <Slot><Unlink size={18} aria-hidden="true" /></Slot> No longer available
     </span>
   );
 }
-const Opening = () => <span role="status" aria-label="Loading a link" className={shell + 'h-[62px] animate-pulse motion-reduce:animate-none'} />;
+const Opening = () => (
+  <span role="status" aria-label="Loading a link" className={shell}>
+    <span className="shimmer size-11 shrink-0 rounded-xl" />
+    <span className="grid flex-1 gap-2"><span className="shimmer h-3 w-3/5 rounded-full" /><span className="shimmer h-2.5 w-2/5 rounded-full" /></span>
+  </span>
+);
 
 /** An entry's piece, or a Block's symbol (Blocks are never pieces). */
 export function ThingIcon({ block, page, content }: { block?: Block | null; page?: Pick<Page, 'tint'> | null; content?: EntryContent | null }) {
@@ -56,10 +64,10 @@ export function ThingCard({ at, url, link = true, onLeave }: { at: ThingRef; url
   const hidden = Boolean(t.entry?.spoiler);
   const inside = (
     <>
-      <ThingIcon block={t.block} page={t.page} content={hidden ? null : t.entry} />
+      <Slot><ThingIcon block={t.block} page={t.page} content={hidden ? null : t.entry} /></Slot>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 break-words font-bold">{hidden ? 'Spoiler · tap to open' : t.title}</span>
-        <span className="line-clamp-2 text-xs text-muted">{thingWhere(t, game)}</span>
+        <span className="mt-0.5 block truncate text-xs text-muted">{thingWhere(t, game)}</span>
       </span>
     </>
   );
@@ -81,10 +89,10 @@ export function MessageCard({ id, url, jump, onLeave }: { id: number; url: strin
         const here = document.getElementById(`msg-${id}`);
         if (here?.offsetParent) { e.preventDefault(); showInList(here); } else if (jump) { e.preventDefault(); jump(id); } else onLeave?.();
       }}>
-      <Avatar name={m.author.name} url={m.author.avatarUrl} size={28} />
+      <Slot><Avatar name={m.author.name} url={m.author.avatarUrl} size={PICTURE} /></Slot>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 break-words"><b>{m.author.name}</b> {m.line}</span>
-        <span className="line-clamp-2 text-xs text-muted">{messagePlace(m, game)}</span>
+        <span className="mt-0.5 block truncate text-xs text-muted">{messagePlace(m, game)}</span>
       </span>
     </Link>
   );

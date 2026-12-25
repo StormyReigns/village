@@ -3,6 +3,7 @@
 
 import { roleTitle, type BuilderRank } from './builder-credit.ts';
 import type { Place } from './chat-data.ts';
+import { MOVE } from './motion.ts';
 import { addUp, builtParts, fromOthersParts, type LiveCount } from './live-credit.ts';
 
 /**
@@ -19,7 +20,7 @@ export const AVATAR_CARD = {
   /** How long it stays out (ms). */
   showMs: 4000,
   /** Sliding out, and back (ms). */
-  slideMs: 240,
+  slideMs: MOVE.openMs,
   /** Highlights at most. */
   max: 3,
 } as const;

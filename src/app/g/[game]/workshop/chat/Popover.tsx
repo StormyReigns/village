@@ -100,7 +100,7 @@ export function MenuItem({ onClick, icon, children, note, tone = 'plain', disabl
 }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
-      className={'flex items-start gap-2 rounded-xl px-3 py-1.5 text-left font-bold hover:bg-card-2 disabled:opacity-50 ' + (tone === 'bad' ? 'text-berry' : '')}>
+      className={'flex items-start gap-2 rounded-xl px-3 py-1.5 pointer-coarse:min-h-11 pointer-coarse:items-center text-left font-bold hover:bg-card-2 disabled:opacity-50 ' + (tone === 'bad' ? 'text-berry' : '')}>
       <span className="mt-0.5 shrink-0">{icon}</span>
       <span>{children}{note && <span className="block text-xs font-normal text-muted">{note}</span>}</span>
     </button>

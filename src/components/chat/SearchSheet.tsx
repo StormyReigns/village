@@ -17,7 +17,7 @@ import { knownName } from './people';
 import { PickIcon } from './Picker';
 import { useSearch } from './search';
 
-const chip = 'inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-sm! font-bold ring-1 ';
+const chip = 'inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-sm! font-bold ring-1 ';
 const chipOn = 'bg-(--forum-accent,var(--signal)) text-[#15171c] ring-(--forum-accent,var(--signal))', chipOff = 'bg-card text-ink ring-line hover:ring-ink';
 
 /**
@@ -90,7 +90,7 @@ export default function SearchSheet({ here, only = '', onClose, onGo }: { here: 
         <div onTouchMove={() => input.current?.blur()} aria-busy={Boolean(q) && (loading || waiting || things === 'waiting')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line pb-[max(1rem,env(safe-area-inset-bottom))]">
           {!q ? <p className="px-6 py-10 text-center text-sm text-muted">Every chat, entry and Block, down to the replies. Someone may have asked already.</p>
             : offline ? <Missed>Couldn&apos;t reach the village just now. Check your connection and type again.</Missed>
-            : waiting ? <div role="status" aria-label="Searching" className="grid gap-2 p-4">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-card-2 motion-reduce:animate-none" />)}</div>
+            : waiting ? <div role="status" aria-label="Searching" className="grid gap-2 p-4">{[0, 1, 2].map((i) => <div key={i} className="shimmer h-14 rounded-xl" />)}</div>
             : none ? (
               <div role="status" className="grid justify-items-center gap-3 px-6 py-10 text-center">
                 <p>Nothing found{filtered ? ' here' : ''}. Yours could be the question everyone finds next.</p>
@@ -133,7 +133,7 @@ function Group({ title, rows }: { title: string; rows: ReactNode[] }) {
     <section aria-label={title} className="border-b border-line last:border-b-0">
       <h3 className="px-4 pb-1 pt-3 font-display text-lg">{title}</h3>
       <ul aria-label={title}>{whole ? rows : rows.slice(0, SEARCH.show)}</ul>
-      {!whole && rows.length > SEARCH.show && <button type="button" onClick={() => setWhole(true)} className="block w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-card-2 focus-visible:-outline-offset-2">Show all {rows.length}</button>}
+      {!whole && rows.length > SEARCH.show && <button type="button" onClick={() => setWhole(true)} className="block w-full px-4 py-3 text-left text-sm font-bold hover:bg-card-2 focus-visible:-outline-offset-2">Show all {rows.length}</button>}
     </section>
   );
 }

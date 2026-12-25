@@ -100,7 +100,7 @@ function Rising() {
     <section aria-label="Rising" className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
       <h2 className="sr-only">Rising</h2>
       {top.length > 0 ? <ul className="grid gap-2.5">{top.map((p) => <PostCard key={p.id} post={p} path={p.path} />)}</ul>
-        : state === 'loading' ? <div role="status" aria-label="Loading" className="surface h-20 animate-pulse rounded-2xl motion-reduce:animate-none" />
+        : state === 'loading' ? <div role="status" aria-label="Loading" className="surface shimmer h-20 rounded-2xl" />
         : <p className="text-sm text-muted">{state === 'offline' ? "Couldn't reach the village just now." : 'Nothing is rising yet. Start a chat in your game and it could be the first.'}</p>}
     </section>
   );

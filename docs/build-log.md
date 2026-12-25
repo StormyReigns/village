@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-25: Build 42, wins that feel like wins, and a polish pass
+
+- **Confetti**: under a second, from the thing itself, when your update goes live, your reply is the best answer, or you mark one. Once
+  per win per person; a still sparkle under reduced motion.
+- **Times**: a small centered time after 15 quiet minutes in a chat.
+- **Polish**: link cards are one size, loading or loaded; chats open without moving; one set of motion timings; 44 px taps on phones.
+- **No SQL.** **Spec**: `docs/forums.md` ("Wins", "Times after gaps", "Cards, motion and taps"). **Tests**: `chat-wins.spec.ts`,
+  `chat-polish.spec.ts`.
+
 ## 2026-12-25: Faster builder credit
 
 - **Same answers, less work**: credit took every version of every entry apart each time it was asked for, and caused most of the database's

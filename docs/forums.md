@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -31,7 +31,7 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
   a list is one row with its numbers at the right.
   A game's forum has its own layout, `src/app/g/[game]/(forum)/layout.tsx`: the app's top bar and the phone's bar along the
   bottom (`AppFrame.tsx`), without the sidebar. Its Pages are a tap away on the game's name in the top bar.
-- **The top** is one 36 px line (`ChatHeader`): the path on the left; at the right the search (Build 41) and a round "+" for a
+- **The top** is one line (`ChatHeader`), 36 px, 44 on a touch screen: the path on the left; at the right the search (Build 41) and a round "+" for a
   new post (in the Workshop topic it opens the Workshop's chat), or in a chat its small buttons (Fix, See it in the app,
   Follow), then the arrows back and forward (Matt, 2026-12-23). No title: the path's last part is it, and screen readers get a hidden one.
 - **The topics** (`ForumList`) are the row under it. They stick under the top bar as the list scrolls. In a chat they're gone.
@@ -47,6 +47,7 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
 - **Pixels above the first post or message**, 390 px wide, before and after: a game's forum 216 and 140 (260 and 140 coming
   from the Workshop, whose name had its own row), the Village forum 332 and 189, Village talk 244 and 140, the Workshop's
   chat 269 and 100, a post 140 and 100, an entry's chat 231 and 158. The top bar is 64 of each.
+  From Build 42 a phone's forum starts at 152: the line and the topics are 44 each, so a thumb can hit them.
 
 ### The reply box
 
@@ -116,6 +117,8 @@ One conversation that shows up in many places, never copies of it.
   In a window's short messages links are words. If the database can't be reached, a plain link.
 - What a link points at is read when it shows and kept for 30 seconds (`linked.ts`).
 - **Copy link** is in a message's "More" menu.
+- **One size** (Build 42): every link card is 68 px tall, loading, loaded or gone: 12 px corners, 10 px padding, a 44 px picture. A
+  linked chat's window keeps one height too, with room for its latest message (`LinkCards.tsx`, `LINKED` in `ChatWindow.tsx`).
 
 ## Moving between chats (Build 28)
 
@@ -464,8 +467,38 @@ In every Block's Share menu. It opens `/talk?topic=blocks&about=<game>/<page>/<b
 Block's card in it and its title written ("Feedback on Units (Fortune's Weave)"), so only the message is typed.
 **Taps**: 3 (Share, Feedback on this Block, Post).
 
+## Wins (Build 42, 2026-12-25)
+
+A small burst of confetti, 0.85 seconds, out of the thing itself. **Code:** `src/components/cheer/` (`Cheer` around the words,
+`confetti.ts` loaded only when there's one to show, 1.3 KB), `src/lib/wins.ts` · **SQL:** none · **Tests:** `e2e/chat-wins.spec.ts`,
+`src/lib/wins.test.ts`.
+
+- **When**: your own update's win line, your reply marked best answer, and a best answer you just marked. It waits until the thing
+  is on screen and still, one at a time.
+- **Once per win per person**: this device remembers the last 300; the account, the latest 24 (it travels with every signed-in
+  request, so it's short). On a new device, a win older than those 24 could cheer once more.
+- **Reduced motion**: no confetti, a still sparkle beside the words, also once.
+
+## Times after gaps (Build 42, 2026-12-25)
+
+A small centered line, "Tonight 8:42 PM", "Yesterday 11:20 AM", "Mon, Nov 10 3:05 PM", when 15 minutes or more pass between two
+messages. The one setting is `CHAT_TIMES.gapMinutes` (`src/lib/chat-times.ts`); "Tonight" starts at 6 PM. A new day keeps its own
+line. Grouped messages still show their time on hover.
+
+## Cards, motion and taps (Build 42, 2026-12-25)
+
+- **Motion**: one set, `MOVE` (`src/lib/motion.ts`) and `--move-*` in `globals.css`: one easing, 170 ms for something small, 240 to
+  open, 190 to go back, 1.6 s for a hint. `motion.test.ts` keeps the two, the Home button, the hold menu and the avatar card alike.
+- **Loading** is a `.shimmer` in the exact shape and size of what's coming, still under reduced motion.
+- **Nothing moves as a chat opens**: a post's topic and best answer are read with its messages, so "This helped" has its place from
+  the first draw. `e2e/chat-polish.spec.ts` measures every message, every frame, while cards load, and allows no move.
+- **Taps**: 44 px on touch screens in the shell's line, the topics, the message menu, the reply box and the chat home. `.tap` gives
+  a small button that room without looking bigger; `.tap-room` keeps two side by side apart.
+
 ## Not yet
 
+- Still under 44 px: names and avatars in a message, reaction pills, vote buttons on updates, and the site's top bar.
+- A window of an update waiting for votes, or of a chat that's gone or hidden, still changes height as it loads.
 - Moving a post to another topic. Remind me and group DMs (after launch).
 - The list reads the newest 200 posts and 1000 messages of a forum; past that it needs a count from the database.
 - Topics a moderator adds need a screen (`addTopic` is ready). A Page can't be addressed `forum`: that's the forum's.

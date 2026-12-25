@@ -114,6 +114,15 @@ html:has(.top-bar:not([style*="display: none"] *)) {
   --z-pop: 70;      /* tooltips and small menus, which can open on a sheet */
   --z-toast: 80;    /* short notes ("Link copied"), over everything */
 }
+/* How things move in the chats and forums (Build 42): the same ease and lengths as src/lib/motion.ts, which says what
+   each is for (motion.test.ts checks they agree). */
+:root {
+  --move-ease: cubic-bezier(0.22, 0.8, 0.32, 1);
+  --move-small: 170ms;
+  --move-open: 240ms;
+  --move-back: 190ms;
+  --move-hint: 1600ms;
+}
 .page-layer { position: relative; z-index: var(--z-page); isolation: isolate; display: flex; flex-direction: column; flex: 1 0 auto; }
 /* Its own compositing layer, so iPhone Safari can't draw a 3D-transformed or blurred layer of the page over it. */
 .overlay { transform: translateZ(0); }
@@ -180,7 +189,7 @@ html:has(.top-bar:not([style*="display: none"] *)) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rise { animation: rise 0.22s ease-out; }
+  .rise { animation: rise var(--move-open) var(--move-ease); }
   /* A board counter going up after a tick (docs/blocks/checklist.md). */
   .bump { display: inline-block; animation: bump 0.45s ease-out; }
   @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
@@ -282,6 +291,28 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .talk-icon[data-hint] .talk-icon-art { animation: talk-bounce var(--hm-hint) var(--hm-ease); }
   @keyframes talk-bounce { 0%, 60%, 100% { transform: none; } 20% { transform: translateY(-5px) scale(1.12); } 40% { transform: scale(0.95); } }
 }
+/* A place kept for something on its way (Build 42): its own shape, with light passing over it. Still under reduced motion. */
+.shimmer { position: relative; overflow: hidden; background: var(--card-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .shimmer::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--card) 75%, transparent), transparent);
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+  @keyframes shimmer { 60%, 100% { transform: translateX(100%); } }
+}
+/* The talk in a linked chat's window (ChatWindow.tsx): room for its latest message, whether there is one or not; what was
+   said before shows only as it fades off the top. */
+.linked-talk { height: 4.5rem; overflow: hidden; }
+ul.linked-talk { align-content: end; mask-image: linear-gradient(transparent, #000 0.75rem); }
+/* A small button with a full 44px to tap (Build 42), on touch screens only: it looks as it did. `tap-room` keeps two side
+   by side from sharing the same spot. */
+.tap { position: relative; }
+@media (hover: none) {
+  .tap::after { content: ""; position: absolute; inset: min(0px, calc((100% - 2.75rem) / 2)); }
+  .tap-room { margin-inline: 6px; }
+  .tap-room-28 { margin-inline: 8px; }
+}
 /* The chat home on a computer hangs under the bubble it came from. */
 @media (min-width: 40rem) {
   .your-chats { margin: var(--chats-top) 1rem 1rem min(var(--chats-left), calc(100vw - 27rem)); }
@@ -322,9 +353,11 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 @media (prefers-reduced-motion: no-preference) {
   .live-dot[data-live-dot="pulse"] { animation: live-dot 1.8s ease-out infinite; }
   @keyframes live-dot { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--forum-live) 55%, transparent); } 70%, to { box-shadow: 0 0 0 0.4375rem transparent; } }
-  .here-now { animation: here-now 0.3s ease-out; }
+  .here-now { animation: here-now var(--move-open) var(--move-ease); }
   @keyframes here-now { from { opacity: 0; } }
-  .typing-line { transition: grid-template-rows 0.18s ease-out, opacity 0.18s ease-out; }
+  .typing-line { transition: grid-template-rows var(--move-small) var(--move-ease), opacity var(--move-small) var(--move-ease); }
+  .jump-in { animation: jump-in var(--move-small) var(--move-ease); }
+  @keyframes jump-in { from { transform: translateY(8px) scale(0.92); opacity: 0; } }
   .typing-line[data-typing] .typing-dots i { animation: typing-dot 1.2s ease-in-out infinite; }
   .typing-line[data-typing] .typing-dots i:nth-child(2) { animation-delay: 0.15s; }
   .typing-line[data-typing] .typing-dots i:nth-child(3) { animation-delay: 0.3s; }
@@ -408,7 +441,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .page-layer:has(:is(textarea, input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="url"])):focus) nav.fixed[aria-label="Pages"] { visibility: hidden; transform: translateY(110%); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .page-layer:has([data-forum-shell]:not([style*="display: none"] *)) nav.fixed[aria-label="Pages"] { transition: transform 0.18s ease-out, visibility 0.18s; }
+  .page-layer:has([data-forum-shell]:not([style*="display: none"] *)) nav.fixed[aria-label="Pages"] { transition: transform var(--move-small) var(--move-ease), visibility var(--move-small); }
 }
 
 /* The line on top of every chat and forum list (Build 28; one line from Build 26b; src/components/forum/ChatHeader.tsx):
@@ -434,6 +467,11 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
    only if there's somewhere to go (WAY_JS names it). */
 .ch-way { display: inline-flex; flex-shrink: 0; margin-right: -0.375rem; }
 .ch-way[data-waiting]:not(:has([data-name])) { display: none; }
+@media (hover: none) {
+  .ch { min-height: 2.75rem; column-gap: 0; }
+  .forum-topics { padding-bottom: 0; }
+  .ch-way { margin-right: -0.75rem; }
+}
 .ch-arrow { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; color: var(--ch-faint); transition: color var(--hm-release) var(--hm-ease); }
 span.ch-arrow:not([data-name]) { opacity: 0.35; }
 button.ch-arrow:hover { background: var(--card-2); }
@@ -485,7 +523,7 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   .msg[data-released] { transition: transform var(--msg-close) var(--hm-ease); }
   .msg[data-peek] > :not(.msg-peek, [data-message-tools]) { animation: msg-nudge var(--hm-hint) var(--hm-ease); }
   .msg[data-peek] > .msg-peek { animation: msg-peek var(--hm-hint) var(--hm-ease); }
-  .msg-dim { animation: msg-dim var(--msg-open) ease-out both; }
+  .msg-dim { animation: msg-dim var(--msg-open) var(--hm-ease) both; }
   .msg-lift { transform: scale(var(--msg-up)); animation: msg-lift var(--msg-open) var(--hm-ease) both; }
   .msg-menu { transform-origin: 2rem 0; animation: msg-menu var(--msg-open) var(--hm-ease) var(--msg-lag) both; }
   [data-closing] :is(.msg-dim, .msg-lift, .msg-menu) { animation: none; }
@@ -824,7 +862,7 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   @keyframes card-in-left { from { opacity: 0; transform: translateX(-28%) rotate(-1.5deg); } to { opacity: 1; transform: none; } }
   @keyframes card-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
   /* A panel sliding out from the right edge (a tag's choices in Set up: ChoiceList.tsx). */
-  .slide-in { animation: slide-in 0.22s cubic-bezier(.2,.8,.2,1); }
+  .slide-in { animation: slide-in var(--move-open) var(--move-ease); }
   @keyframes slide-in { from { transform: translateX(100%); } to { transform: none; } }
 }
 

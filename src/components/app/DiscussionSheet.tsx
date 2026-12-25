@@ -62,7 +62,7 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
           path={<ChatPath onGo={onLeave} parts={crumbs(gamePlace(gameId), gameName, null, { key, title: name })} />}
           onDraft={onDraft} quickReplies={entry ? QUICK : undefined} signInNext={signInNext} className="min-h-0 rounded-none bg-transparent shadow-none"
           bar={(
-            <button type="button" onClick={onClose} aria-label="Close discussion" className="grid size-8 place-items-center rounded-full text-ink hover:bg-card-2">
+            <button type="button" onClick={onClose} aria-label="Close discussion" className="tap tap-room grid size-8 place-items-center rounded-full text-ink hover:bg-card-2">
               <X size={18} aria-hidden="true" />
             </button>
           )} />

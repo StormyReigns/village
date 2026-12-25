@@ -7,19 +7,20 @@
 // menu appear in place.
 
 import { GESTURE } from './home-gesture.ts';
+import { MOVE } from './motion.ts';
 
 export const HOME_MOTION = {
   /** One soft ease for everything: quick to start, long gentle settle, no overshoot. */
-  ease: 'cubic-bezier(0.22, 0.8, 0.32, 1)',
+  ease: MOVE.ease,
   /** The button sinking under a finger (ms). */
   pressMs: 110,
   /** Settling back when the finger lifts (ms). */
   releaseMs: 280,
   /** The builder tools sheet rising (ms) and how far it rises from (px). */
-  sheetMs: 240,
+  sheetMs: MOVE.openMs,
   sheetFromPx: 14,
   /** The hold menu (Back, Discussion, Share) opening (ms). */
-  menuMs: 170,
+  menuMs: MOVE.smallMs,
 
   /** While dragging, the button follows the finger this share of the way... */
   followRatio: 0.4,
@@ -37,7 +38,7 @@ export const HOME_MOTION = {
   /** The idle hint: after this long without touching or scrolling (ms)... */
   idleAfterMs: 6000,
   /** ...the button shows one thing it does, taking this long (ms)... */
-  idleHintMs: 1600,
+  idleHintMs: MOVE.hintMs,
   /** ...at most once a page visit, and never again sooner than this (ms). */
   idleGapMs: 60_000,
 } as const;
@@ -47,9 +48,9 @@ export const HOLD_MOTION = {
   /** The message sinks to this size as it's held, and lifts to this once it is. */
   press: 0.98, lift: 1.015,
   /** The page dimming, the message rising and its menu unfolding (ms); the menu starts this much later. */
-  openMs: 280, menuLagMs: 40,
+  openMs: MOVE.openMs, menuLagMs: 40,
   /** All of it going back (ms). */
-  closeMs: 190,
+  closeMs: MOVE.backMs,
 } as const;
 
 /** The rubber band: follows `ratio` of the finger at first, never past `max`. */

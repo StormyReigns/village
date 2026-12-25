@@ -4,7 +4,9 @@
 // (src/lib/supabase/shared-fetch.ts), so nothing else in the app knows. A question asked differently is just asked.
 
 /** What a chat's messages are read as (useWorkshop.ts), and a post in a list (usePosts.ts). Without spaces, as sent. */
-export const MESSAGE = '*,author:profiles!chat_messages_author_id_fkey(*)';
+// A post's own message says what its topic is for and which reply is its best answer, so the votes and the pinned answer
+// have their places from the first draw (Build 42).
+export const MESSAGE = '*,author:profiles!chat_messages_author_id_fkey(*),topic:chat_topics(kind),answer:chat_answers!chat_answers_post_id_fkey(message_id)';
 export const POST_ROOT = 'id,body,spoiler,created_at,author_id,scope,game_id,topic:chat_topics(key,name,kind),author:profiles!chat_messages_author_id_fkey(*)';
 export const POST_WORDS = 'id,thread_key,created_at,author_id,author:profiles!chat_messages_author_id_fkey(username,display_name)';
 export const THREAD_MAX = 500, WORDS_MAX = 1000, POSTS_MAX = 200;

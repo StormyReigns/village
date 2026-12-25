@@ -21,7 +21,7 @@ export function SearchButton({ place }: { place: Place }) {
     <>
       <Tip text="Search" className="shrink-0">
         <button type="button" aria-label="Search" aria-haspopup="dialog" onClick={() => { holdScroll(); setOpen(true); step.push(); }}
-          className="grid size-8 place-items-center rounded-full text-ink hover:bg-ink/10"><Search size={18} aria-hidden="true" /></button>
+          className="tap tap-room grid size-8 place-items-center rounded-full text-ink hover:bg-ink/10"><Search size={18} aria-hidden="true" /></button>
       </Tip>
       {open && <Suspense fallback={null}><SearchSheet here={here} only={here} onClose={step.close} onGo={(href) => { step.leave(); router.replace(href); }} /></Suspense>}
     </>
