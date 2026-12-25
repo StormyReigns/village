@@ -6,7 +6,7 @@ import { Search, X } from 'lucide-react';
 import type { Game } from '@/data/games';
 import { initials } from './app/entries';
 import { rank } from '@/lib/search';
-import { isShort, matchGames, nameStartsWith } from '@/lib/game-search';
+import { findGames, isShort, matchGames, nameStartsWith } from '@/lib/game-search';
 import { Continue, useLastGame } from './home/Continue';
 import { GamePicture } from './home/GamePicture';
 import { NoGameYet } from './home/Asks';
@@ -29,7 +29,8 @@ const gameText = (g: Game) => ({ name: `${g.title} ${g.shortTitle} ${(g.aliases 
  * `banner` (Build 19): in the front page's banner the box fills its column, the chips keep to one line, and the
  * results open as a panel under the box, over the page (Escape or the X clears it). The finding is the same.
  *
- * `home` (Build 37): the new home's, the banner's without the chips (its tiles are right under it).
+ * `home` (Build 37): the new home's, the banner's without the chips (its tiles are right under it). It finds games only,
+ * by name, short name or alias (Matt, 2026-12-25): what's inside a game is searched in that game.
  */
 export function GameBrowser({ games, entries = [], home = false, banner = home }: { games: Game[]; entries?: EntryHit[]; banner?: boolean; home?: boolean }) {
   const [q, setQ] = useState('');
@@ -50,10 +51,11 @@ export function GameBrowser({ games, entries = [], home = false, banner = home }
   const short = isShort(q);
   const found = useMemo(() => {
     if (!q.trim()) return [];
+    if (home) return findGames(games, q);
     const named = matchGames(games, q);
     // A longer search may also mean a genre or a game's name misspelled ("tactics", "ocarna").
     return short ? named : [...named, ...rank(games, q, gameText).filter((g) => !named.includes(g))];
-  }, [games, q, short]);
+  }, [games, q, short, home]);
   const inside = useMemo(() => {
     if (q.trim().length < 2) return [];
     return rank(short ? entries.filter((h) => nameStartsWith(h.name, q)) : entries, q, (h) => h).slice(0, 8);
@@ -90,7 +92,7 @@ export function GameBrowser({ games, entries = [], home = false, banner = home }
         onChange={(e) => setQ(e.target.value)}
         className="w-full bg-transparent text-base text-ink outline-none placeholder:text-muted sm:text-lg"
         placeholder={home ? 'Find your game' : banner ? 'Find your game, or anything in it' : 'Find a game, or anything in one'}
-        aria-label="Search games and everything in them"
+        aria-label={home ? 'Find your game' : 'Search games and everything in them'}
       />
       {q && (
         <button onClick={() => setQ('')} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2" aria-label="Clear search">
@@ -159,7 +161,7 @@ export function GameBrowser({ games, entries = [], home = false, banner = home }
         </>
       )}
       {!found.length && !inside.length && q.trim().length < 2 && (
-        <p className="mt-4 text-muted">Keep typing: a game&apos;s name, or a name you saw in the game.</p>
+        <p className="mt-4 text-muted">{home ? 'Keep typing your game’s name.' : 'Keep typing: a game’s name, or a name you saw in the game.'}</p>
       )}
     </section>
   ) : null;

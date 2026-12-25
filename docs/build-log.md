@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-25: Home search finds games only
+
+- **Find your game** on the home lists games by name, short name or alias, never what's inside them. No match: Start it or Ask for it,
+  as before. Search inside a game is unchanged, and so is the old home's (`/?home=old`).
+- **No SQL.** **Spec**: `docs/home.md` ("The new home"). **Tests**: `game-search.test.ts`, `e2e/home-new.spec.ts`.
+
 ## 2026-12-25: Build 40, pins, Save and Busy elsewhere
 
 - **Pins**: moderators, and a game's top 5 builders with 10 things live, pin up to 3 posts a forum; a fourth asks which to replace.

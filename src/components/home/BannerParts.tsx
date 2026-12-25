@@ -28,8 +28,8 @@ export function LiveBanner({ games }: { games: Game[] }) {
 
 const appsOf = (games: Game[]) => Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) })));
 
-/** "Find your game": the search, which also looks inside every game's app. Spoilers stay out. `home`: the new home's. */
-export async function BannerSearch({ games, home = false }: { games: Game[]; home?: boolean }) {
+/** The old home's search, which also looks inside every game's app (the new home's finds games only). Spoilers stay out. */
+export async function BannerSearch({ games }: { games: Game[] }) {
   const apps = await appsOf(games);
   const hits = apps.flatMap(({ game: g, pages }) => pages.flatMap((p) => p.blocks.flatMap((b) => b.entries.filter((e) => !e.spoiler).map((e): EntryHit => ({
     key: `${g.id}.${b.id}.${e.id}`, game: g.shortTitle, name: e.name,
@@ -37,7 +37,7 @@ export async function BannerSearch({ games, home = false }: { games: Game[]; hom
     href: sharePath(g.id, p, b, e),
     text: [e.description, ...e.sections.map((x) => x.text), ...Object.values(e.categories)].join(' '),
   })))));
-  return <GameBrowser banner home={home} games={games} entries={hits} />;
+  return <GameBrowser banner games={games} entries={hits} />;
 }
 
 /** The banner's cards: entries published in the last burst, and the hand-picked set (src/lib/banner.ts). */

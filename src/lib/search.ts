@@ -43,7 +43,7 @@ export function nameSearch(query: string) {
 }
 
 /** Are two words at most one letter apart? */
-function oneOff(a: string, b: string) {
+export function oneOff(a: string, b: string) {
   if (a === b) return true;
   if (Math.abs(a.length - b.length) > 1) return false;
   let i = 0;

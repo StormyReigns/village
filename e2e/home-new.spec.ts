@@ -86,6 +86,48 @@ test('a search finds a game, and a miss offers Start it and Ask for it, back to 
   expect(errors).toEqual([]);
 });
 
+test('at 390 px the search finds games only; what’s inside a game is found in that game', async ({ page }) => {
+  test.skip(!phone(), 'phones only');
+  const errors = watch(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await beenHere(page);
+  await quiet(page);
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/wanted_count*`, (r) => json(r, 0));
+  await page.goto(HOME);
+  const results = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Results' }) });
+  const links = results.getByRole('link'), none = results.locator('[data-no-game]');
+  await expect(async () => {
+    await box(page).fill('oot');
+    await expect(links).toHaveCount(1, { timeout: 1000 });
+  }).toPass();
+  for (const [q, game] of [['oot', 'ocarina-of-time'], ['zel', 'ocarina-of-time'], ['Ocarina of Time', 'ocarina-of-time'], ['fire emblem', GAME], ['weave', GAME]]) {
+    await box(page).fill(q);
+    await expect(links).toHaveCount(1);
+    await expect(links).toHaveAttribute('href', `/g/${game}`);
+    await expect(none).toHaveCount(0);
+  }
+  await shoot(page, 'home-new-games-only');
+  // A unit, an item, a Block and a made-up name: only the way to start or ask for a game.
+  for (const q of ['Alexandra', 'Hover Boots', 'Units', 'Zzyzx Quest']) {
+    await box(page).fill(q);
+    await expect(none).toContainText(`No app for “${q}” yet`);
+    await expect(none.getByRole('button', { name: 'Ask for it' })).toBeVisible();
+    await expect(links).toHaveCount(1);
+    await expect(links).toHaveText('Start it');
+  }
+  await shoot(page, 'home-new-no-entries');
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  // The same names, in their games.
+  for (const [game, name] of [[GAME, 'Alexandra'], ['ocarina-of-time', 'Hover Boots']]) {
+    await page.goto(`/g/${game}`);
+    await expect(async () => {
+      await page.getByRole('searchbox', { name: 'Search the app' }).fill(name);
+      await expect(page.getByRole('listitem').getByRole('link', { name: new RegExp(name) }).first()).toBeVisible({ timeout: 1000 });
+    }).toPass();
+  }
+  expect(errors).toEqual([]);
+});
+
 test('conversation leads, live, and each opens its chat; builds are a strip below', async ({ page }) => {
   const errors = watch(page), w = await world(), line = new LiveLine();
   await beenHere(page);

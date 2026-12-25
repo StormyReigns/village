@@ -5,7 +5,7 @@
 // with what was typed, so "oot" isn't Hover Boots and Iron Boots.
 
 import type { Game } from '../data/games.ts';
-import { words } from './search.ts';
+import { oneOff, words } from './search.ts';
 
 /** Joining words that don't count on their own ("of" alone shouldn't find Ocarina of Time). */
 const SMALL = new Set(['the', 'of', 'a', 'an', 'and', 'or', 'to', 'in', 'on']);
@@ -52,6 +52,22 @@ export function gameFit(game: Pick<Game, 'title' | 'shortTitle' | 'aliases'>, qu
 export function matchGames<G extends Pick<Game, 'title' | 'shortTitle' | 'aliases' | 'popularity'>>(games: G[], query: string): G[] {
   return games.map((g) => ({ g, fit: gameFit(g, query) })).filter((x) => x.fit > 0)
     .sort((a, b) => b.fit - a.fit || a.g.popularity - b.g.popularity).map((x) => x.g);
+}
+
+/**
+ * Games only, for the home's "Find your game": the games a search names, or, when it names none, the ones it misspells
+ * ("ocarnia of time"). Every word typed has to be in the game's names, so "Fire Bow", an item, isn't Fire Emblem. Only
+ * words of 5 letters or more may be one letter off: shorter ones are too often another word.
+ */
+export function findGames<G extends Pick<Game, 'title' | 'shortTitle' | 'aliases' | 'popularity'>>(games: G[], query: string): G[] {
+  const named = matchGames(games, query);
+  const typed = words(query).filter((w) => !SMALL.has(w));
+  if (named.length || !typed.length) return named;
+  return games.filter((g) => {
+    const { names, initials } = namesOf(g);
+    const known = [...names.flatMap((n) => n.split(' ')), ...initials];
+    return typed.every((w) => known.some((k) => k.startsWith(w) || (w.length >= 5 && oneOff(k, w))));
+  }).sort((a, b) => a.popularity - b.popularity);
 }
 
 /** A short search: 3 letters or fewer, not counting spaces. */

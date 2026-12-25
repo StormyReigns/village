@@ -4,7 +4,7 @@ import { listed, type Game } from '@/data/games';
 import { symbolFor } from '@/components/app/symbols';
 import { GameBrowser } from '@/components/GameBrowser';
 import { MostWanted } from '@/components/home/Asks';
-import { BannerSearch, bannerCards } from '@/components/home/BannerParts';
+import { bannerCards } from '@/components/home/BannerParts';
 import { HomeBar } from '@/components/home/HomeBar';
 import { HomeEarly } from '@/components/home/HomeEarly';
 import { HomeFeed, type Built } from '@/components/home/HomeFeed';
@@ -34,7 +34,7 @@ export default async function NewHome() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 sm:px-6">
         <h1 className="sr-only">Village: game companion apps, built by the players</h1>
         <div className="pt-4 sm:pt-8">
-          <Suspense fallback={<GameBrowser home games={games} />}><BannerSearch home games={games} /></Suspense>
+          <GameBrowser home games={games} />
         </div>
         <Suspense fallback={null}><Now games={games} /></Suspense>
         <MostWanted small />

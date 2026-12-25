@@ -27,7 +27,10 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   which hold critical options"): the bar every page has, 64 px: the logo, the chat bubble out of the "e", the bell and your account.
   One thing more: a search icon, to the big search from anywhere down the page. The wordmark is whole, as on the old one. Signing in
   comes back to this home. Staff go back to the old home by the same switch in their menu.
-- **Find your game**: the same search (`GameBrowser home`: no chips), so a miss still says "No app for X yet" with Start it and
+- **Find your game** finds **games only** (Matt, 2026-12-25: people here are looking for a game; it used to list Blocks' entries
+  too): by name, short name, alias or initials, refining as they type (`findGames` in `src/lib/game-search.ts`). Every word typed has to
+  be in the game's names, one letter off allowed from 5 letters, so an item called "Fire …" isn't Fire Emblem. Genres don't count.
+  What's inside a game is searched in that game. It's `GameBrowser home`, without chips; a miss still says "No app for X yet" with Start it and
   Ask for it; signing in to ask comes back to this home. Under it the gems, small: three to a row on a phone. The games this
   device opened lately come first, the latest saying **Continue** (in place before the page's code has loaded: `HomeEarly`).
   Five games and "Your game next?", then "All N games".
