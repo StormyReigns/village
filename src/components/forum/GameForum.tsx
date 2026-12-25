@@ -113,7 +113,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
         action={inWorkshop ? <AddButton label="Message the Workshop" href={forumHref(place, { chat: MAIN_CHAT })} /> : !writing && <AddButton label="New post" onClick={() => setWriting(true)} />}>
         {lost && <GoneNote />}
         {writing && !inWorkshop && (
-          <NewPost key={on} place={place} topics={topics} start={on === 'all' ? 'help' : on} onClose={() => setWriting(false)}
+          <NewPost key={on} place={place} topics={topics} start={on === 'all' ? 'help' : on} title={asked ? params.get('title') ?? '' : ''} onClose={() => setWriting(false)}
             onPosted={(thread) => { setStarted(false); reload(); router[asked ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
         )}
         {items.length > 0 ? (

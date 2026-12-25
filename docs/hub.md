@@ -311,6 +311,9 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
   last file: run that again after. Tests: `supabase/tests/review-fixes-check.mjs`. **Run by Matt 2026-12-24** (checked live, reading only), and he turned the hook on.
 - **Safety gaps** (2026-12-24): 20261231300000_safety_gaps.sql, before the site that goes with it: a message's pictures must be its
   author's own, private signal lines, new-account limits. Tests: `safety-gaps-check.mjs`. Run and checked live 2026-12-24.
+- **Search** (2026-12-25, docs/forums.md "Search"): 20261231500000_search.sql, any time after 20261231400000. `search_chats` runs as its
+  owner and writes out who may read a chat message, so a change to those rules changes it too. Rerunning
+  20261220100000_limits.sql stops visitors searching: run this again after it.
 - **This helped, best answers, Agree/Disagree** (2026-12-24, docs/forums.md "Votes"): 20261231200000_answers_and_votes.sql, after
   20261230300000. `chat_topics.kind`, `chat_votes` (own rows only), `chat_answers`, `vote_chat`, `mark_best_answer`, `chat_vote_counts`;
   `builder_credit` gains `helpful`; the seed functions take votes. Rerunning 20261220100000_limits.sql or

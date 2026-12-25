@@ -9,6 +9,16 @@ earlier builds are in git and in each spec.
   as before. Search inside a game is unchanged, and so is the old home's (`/?home=old`).
 - **No SQL.** **Spec**: `docs/home.md` ("The new home"). **Tests**: `game-search.test.ts`, `e2e/home-new.spec.ts`.
 
+## 2026-12-25: Build 41, one search across chats, entries and Blocks
+
+- **Where**: a box on top of the chat home (starts on everything, the game you're in first) and a magnifying glass on every forum's
+  line (starts on that forum).
+- **What**: every message's words, replies too, then entries and Blocks. Chips: a game, Answered, Has a card, From someone. Nothing
+  found offers "Ask in the forum", with the words already in the title.
+- **Never found**: removed messages, made-up ones for visitors, Saved, the Staff room, a spoiler post's words.
+- **SQL**: `20261231500000_search.sql` (run). **Spec**: `docs/forums.md` ("Search"). **Tests**: `search-check.mjs`,
+  `e2e/search.spec.ts`, `chat-search.test.ts`.
+
 ## 2026-12-25: Build 40, pins, Save and Busy elsewhere
 
 - **Pins**: moderators, and a game's top 5 builders with 10 things live, pin up to 3 posts a forum; a fourth asks which to replace.

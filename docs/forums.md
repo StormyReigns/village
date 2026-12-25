@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -31,7 +31,7 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
   a list is one row with its numbers at the right.
   A game's forum has its own layout, `src/app/g/[game]/(forum)/layout.tsx`: the app's top bar and the phone's bar along the
   bottom (`AppFrame.tsx`), without the sidebar. Its Pages are a tap away on the game's name in the top bar.
-- **The top** is one 36 px line (`ChatHeader`): the path on the left; at the right a round "+" for a
+- **The top** is one 36 px line (`ChatHeader`): the path on the left; at the right the search (Build 41) and a round "+" for a
   new post (in the Workshop topic it opens the Workshop's chat), or in a chat its small buttons (Fix, See it in the app,
   Follow), then the arrows back and forward (Matt, 2026-12-23). No title: the path's last part is it, and screen readers get a hidden one.
 - **The topics** (`ForumList`) are the row under it. They stick under the top bar as the list scrolls. In a chat they're gone.
@@ -408,6 +408,33 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   most rising threads from the site forum and other listed games, each with its path. Workshop chats don't count as posts here.
 - Only threads somebody has answered, in the last 14 days. With none, there's no section. Once the forum has 5, it's gone.
 - The numbers are `QUIET` in `src/lib/forum.ts`; the section is `BusyElsewhere.tsx`.
+
+## Search (Build 41, 2026-12-25)
+
+"Discord's biggest weakness is that good answers scroll away and get asked again. Village should be the memory Discord lacks"
+(Matt). **Code:** `src/lib/chat-search.ts` (every rule and the marked line), `src/components/chat/` (`SearchSheet`, `SearchButton`,
+`search.ts`), `/api/things?full=1` · **SQL:** `20261231500000_search.sql` (run 2026-12-25), checked by
+`supabase/tests/search-check.mjs` · **Tests:** `e2e/search.spec.ts`, `src/lib/chat-search.test.ts`.
+
+- **Where**: the box on top of the chat home, and the magnifying glass on the line of every forum list and chat. One sheet, a step in
+  the browser's history: Back closes it (from the chat home, back to the chat home). A forum's starts on that forum; the chat
+  home's on everything. Not on the Workshop's own chat or a chat over the app, which have no forum line.
+- **What it finds**: every message's words (replies and entry, Block and Workshop chats too), entries and Blocks by name. Grouped as
+  Chats, Entries, Blocks, five of each before "Show all" (30 messages, 20 entries and 20 Blocks at most). The place you're in first,
+  then best answers, then the newest. Half a word, a plural and a missing accent still match; "how do I get goliath" looks for goliath.
+  A message that names something with "#" is found by that name.
+- **Chips**: one forum or game; Answered (a best answer, or a post that has one); Has a card (a "#" in it); From someone (whoever is in
+  the results). The last three ask about messages, so entries and Blocks step aside.
+- **Never found**: removed messages and replies under a removed post (moderators included), made-up ones except by staff, Saved, the
+  Staff room, a message's earlier words, and a game still being built unless you're in it.
+- **Spoilers**: a spoiler post by its title only, never its words. Replies under it, and talk about a spoiler entry, only with that
+  game's spoilers showing on this device.
+- **One question a pause** (200 ms, the "#" list's own). The search function runs as its owner, because under the players' reading
+  rules Postgres can't use a word index; so those rules are written out inside it. **Change who can read a chat message, and change
+  `search_chats` too.** Rerunning `20261220100000_limits.sql` stops signed-out visitors searching: run the search SQL again after it.
+- **Nothing found**: "Ask in the forum" starts a Help post (`?new=1&title=`) with the words as its title; outside a game, a General one,
+  since the site forum has no Help.
+- **Taps**: 2 to a result from a forum (the glass, the result) plus typing; 3 from anywhere else.
 
 ## Seed content (Build 34)
 

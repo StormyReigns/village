@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { go, WAY_JS, wasReturnedTo } from '@/lib/chat-trail';
 import { HeaderSwipe, SWIPE } from '@/lib/chat-swipe';
@@ -8,12 +8,16 @@ import { follow, hintStrength, HOME_MOTION } from '@/lib/home-motion';
 import { SWIPED } from '@/lib/tip';
 import { Tip } from '@/components/Tip';
 import { useHint } from '@/components/useHint';
+import { SearchButton } from '@/components/chat/SearchButton';
 import type { Place } from '@/lib/chat-data';
 import { useBeHere } from './here';
 import { useTrail } from './useChatStop';
 
 /** The back hint: after this long without a touch or key in a chat just jumped to, on this many jumps at most. */
 export const BACK_HINT = { name: 'chat-back', afterMs: 2000, max: 3 } as const;
+
+/** On a forum's own page, not a chat beside the Workshop or over the app: there the line has the search. */
+export const InForum = createContext(false);
 
 const noChange = () => () => {};
 
@@ -40,6 +44,7 @@ export function ChatHeader({ id, place, path, className = '', children }: {
 }) {
   const box = useRef<HTMLDivElement>(null);
   useBeHere(place, box);
+  const inForum = useContext(InForum);
   const { here, prev, next } = useTrail();
   const on = here?.id === id, back = on ? prev : null, ahead = on ? next : null;
   // True only while the server's HTML is what's on screen (and while the app takes it over).
@@ -112,6 +117,7 @@ export function ChatHeader({ id, place, path, className = '', children }: {
   return (
     <div ref={box} data-chat-header={id} data-hint={showing ? '' : undefined} className={'ch @container ' + className} style={MOTION}>
       {path}
+      {inForum && <SearchButton place={place} />}
       {children}
       {(back || ahead || !here) && (
         <span className="ch-way" data-waiting={here ? undefined : ''}>

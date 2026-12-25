@@ -14,7 +14,7 @@ import { blockThing, entryThing, type GameThing, type PickThing } from '@/lib/th
 // What a chat's box shows for "#" and "/" (docs/chat.md, "Step 8"): a row of each list, and the chips for what's been picked.
 
 /** Its picture in a small piece, or its plain symbol (as in every compact list of many things). */
-function PickIcon({ thing, size }: { thing: Pick<PickThing, 'picture' | 'frame' | 'symbol' | 'tint'>; size: number }) {
+export function PickIcon({ thing, size }: { thing: Pick<PickThing, 'picture' | 'frame' | 'symbol' | 'tint'>; size: number }) {
   const color = thing.tint ? `var(--${thing.tint})` : 'var(--muted)';
   return (
     <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, color }}>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Flag, X } from 'lucide-react';
+import { ArrowRight, Flag, Search, X } from 'lucide-react';
 import { listed } from '@/data/games';
 import { useGames } from '@/components/GamesProvider';
 import { Overlay } from '@/components/Overlay';
@@ -38,8 +38,8 @@ const CHIPS: { key: ChatFilter | 'saved'; name: string; empty: string }[] = [
  * leads. A sheet on a phone, a panel under the bubble on a computer. Tapping a chat takes over the sheet's own step in the
  * history, so Back from it returns to the page this was opened on.
  */
-export default function YourChats({ me, reports = 0, at, onClose, onLeave }: {
-  me: string | null | undefined; /** Reports waiting for you (moderators only). */ reports?: number; at: { left: number; top: number }; onClose: () => void; onLeave: () => void;
+export default function YourChats({ me, reports = 0, at, onClose, onLeave, onSearch }: {
+  me: string | null | undefined; /** Reports waiting for you (moderators only). */ reports?: number; at: { left: number; top: number }; onClose: () => void; onLeave: () => void; onSearch: () => void;
 }) {
   const { version } = useBadge();
   const names = useGames();
@@ -100,6 +100,9 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave }: {
           <h2 className="font-display text-xl">{none ? 'Chats' : 'Your chats'}</h2>
           <button type="button" onClick={onClose} aria-label="Close chats" className="-mr-1.5 ml-auto grid size-11 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><X size={18} aria-hidden="true" /></button>
         </div>
+        <button type="button" onClick={onSearch} className="mx-4 mb-2.5 flex h-11 items-center gap-2.5 rounded-xl bg-card px-3 text-left text-muted ring-1 ring-line hover:ring-ink">
+          <Search size={17} aria-hidden="true" className="shrink-0" /><span className="truncate">Search chats, entries and Blocks</span>
+        </button>
         {reports > 0 && (
           <ReportsLink reports={reports} onLeave={onLeave} />
         )}
