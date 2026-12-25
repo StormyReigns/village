@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { usePathname } from 'next/navigation';
 import { LogOut, UserPen, X } from 'lucide-react';
-import { hasPowers, seenAs, signOut, useAccount, type Villager } from './useVillager';
+import { hasPowers, isStaff, seenAs, signOut, useAccount, type Villager } from './useVillager';
 import { setViewAs, useViewAsSetting, type ViewAs } from './viewAs';
 import { ModPowers, ViewAsReminder } from './ModPowers';
 import { SignInForm } from './SignInForm';
@@ -42,13 +42,13 @@ export function AccountButton({ quiet = false, dark = false, next }: { quiet?: b
   if (!hasPowers(real)) return <Account villager={real} quiet={quiet} dark={dark} next={next} />;
   return (
     <>
-      <Account villager={seenAs(real, view)} quiet={quiet} dark={dark} next={next} powers={view} />
+      <Account villager={seenAs(real, view)} quiet={quiet} dark={dark} next={next} powers={view} staff={isStaff(real)} />
       <ViewAsReminder view={view} />
     </>
   );
 }
 
-function Account({ villager, quiet, dark, next, powers }: { villager: Villager | null | undefined; quiet: boolean; dark: boolean; next?: string; powers?: ViewAs }) {
+function Account({ villager, quiet, dark, next, powers, staff = false }: { villager: Villager | null | undefined; quiet: boolean; dark: boolean; next?: string; powers?: ViewAs; staff?: boolean }) {
   const path = usePathname() || '/';
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -115,7 +115,7 @@ function Account({ villager, quiet, dark, next, powers }: { villager: Villager |
           <button onClick={async () => { await signOut(); setMenu(false); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-bold hover:bg-card-2">
             <LogOut size={16} aria-hidden="true" /> Sign out
           </button>
-          {powers && <ModPowers view={powers} close={() => setMenu(false)} />}
+          {powers && <ModPowers view={powers} staff={staff} close={() => setMenu(false)} />}
         </div>
       )}
     </div>

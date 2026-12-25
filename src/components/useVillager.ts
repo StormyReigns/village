@@ -84,6 +84,11 @@ export function hasPowers(v: Villager | null | undefined): v is Villager {
   return Boolean(v && (v.isModerator || v.isFounder));
 }
 
+/** The village's own staff: a Village-wide moderator or the Founder, not a game's moderator (is_staff in the database, docs/staff.md). */
+export function isStaff(v: Villager | null | undefined): v is Villager {
+  return Boolean(v && !v.practice && (v.isFounder || v.modGames.includes(null)));
+}
+
 /** Applies a moderator's "see it as" choice to their real account. */
 export function seenAs(real: Villager | null | undefined, view: ViewAs): Villager | null | undefined {
   if (!hasPowers(real) || view === 'self') return real;

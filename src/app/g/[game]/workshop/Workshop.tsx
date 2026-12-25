@@ -113,7 +113,7 @@ export function Workshop({ game, pages, routes }: {
     return null;
   })();
   const startPage = params.get('page') ?? (linked ? placeOf(linked.blockId)?.page.id : params.get('paste') ? placeOf(params.get('paste')!)?.page.id ?? null : null);
-  const [chip, setChip] = useState<string>(startPage && pages.some((p) => p.id === startPage) ? startPage : 'all');
+  const [chip, setChip] = useState<string>(startPage && pages.some((p) => p.id === startPage) ? startPage : params.get('tab') === 'notices' ? 'notice' : 'all');
   const [sort, setSort, sortMeta] = useViewSetting<Sort>(`${game.id}:workshop:sort`, 'standouts'); // a view setting: the default on every visit
   const [form, setForm] = useState<FormStart | null>(linked);
   // A Block being set up: a Characters (Items, Guides) Block's fields, or a Places Block's map
@@ -138,6 +138,7 @@ export function Workshop({ game, pages, routes }: {
   // ?tab=questions (from the app's "Answer in the Workshop") opens the Questions tab; ?tab=app
   // (from the app home's "needs help" lines) opens In the app.
   // ?tab=drafts and ?tab=chat come from the app's Home button (its builder tools: a Page's waiting updates, its talk).
+  // ?tab=notices (a moderator's "reports need you") opens the Notice Board.
   const tabParam = (): 'questions' | 'app' | 'drafts' | null => { const t = params.get('tab'); return t === 'questions' || t === 'app' || t === 'drafts' ? t : null; };
   const [tab, setTab] = useState<'drafts' | 'app' | 'questions' | null>(linked ? 'app' : tabParam());
   // ?draft=… (from the app's "A fix is waiting" note) opens that Draft.
@@ -231,6 +232,7 @@ export function Workshop({ game, pages, routes }: {
     setFollowedTab(tabP);
     if (tabParam()) setTab(tabParam());
     if (tabP === 'chat') { setPhoneTab('chat'); setChatFolded(false); }
+    if (tabP === 'notices') { setChip('notice'); setPhoneTab('work'); }
   }
   useEffect(() => {
     if (!tabP) return;

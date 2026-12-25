@@ -93,7 +93,7 @@ Since 2026-11-12:
   moderator (20261203000000, run 2026-11-22). Slice 4, game settings as Drafts (20261204000000, run
   2026-11-22), is live too: every item from the Ocarina early-Builder review is built.
 
-- **The Staff room** (Matt, 2026-11-22; docs/staff.md): /staff for every moderator: tools and numbers, a staff-only chat,
+- **The Staff room** (Matt, 2026-11-22; docs/staff.md): /staff, for Village-wide moderators since 2026-12-24: tools and numbers, a staff-only chat,
   and a site feed read from what the database already records. 20261205000000 (run 2026-11-22; tests:
   supabase/tests/staff-check.mjs).
 
@@ -309,3 +309,6 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
   `draft_vote_counts`, `batch_vote_counts`, `game_vote_count`, `vote_weeks`; 20 functions now run signed out). A new table players
   write to needs `zz_not_muted` too. Rerunning 20261220100000_limits.sql or 20261219100000_profile_counts.sql undoes part of the
   last file: run that again after. Tests: `supabase/tests/review-fixes-check.mjs`. **Run by Matt 2026-12-24** (checked live, reading only), and he turned the hook on.
+- **Staff is Village-wide only** (2026-12-24, docs/staff.md): 20261231100000_staff_village_wide.sql, after the review fixes.
+  `is_staff()` is now `runs_village(auth.uid())`. Rerunning 20261205000000_staff_room.sql undoes it: run this one again after. Tests:
+  `staff-check.mjs`, `reports-check.mjs`. **Run by Matt 2026-12-24** (checked live, reading only).

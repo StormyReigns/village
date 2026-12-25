@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gatherReports, reasonLabel, reportHref, reportedThing, type ReportRow } from './reports.ts';
+import { gatherReports, reasonLabel, noticeBoardHref, reportHref, reportedThing, type ReportRow } from './reports.ts';
 
 const row = (id: number, at: string, more: Partial<ReportRow> = {}): ReportRow => ({
   id, at, reason: 'rude', note: null, game_id: 'fw', reporter_id: null, reporter_name: null, can_act: true, message_id: null, draft_id: null, question_id: null,
@@ -16,6 +16,7 @@ test('Open goes to the message itself, in a game or outside one', () => {
   assert.equal(reportHref(row(1, '', { message_id: 5 })), '/g/fw/forum?msg=5');
   assert.equal(reportHref(row(1, '', { message_id: 5, game_id: null })), '/forum?msg=5');
   assert.equal(reportHref(row(1, '', { draft_id: 'd' })), '/g/fw/workshop?draft=d');
+  assert.equal(noticeBoardHref('fw'), '/g/fw/workshop?tab=notices');
   assert.equal(reportHref(row(1, '', { video_id: 'v' })), '/g/fw/workshop');
 });
 

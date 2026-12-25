@@ -17,11 +17,11 @@ const SOON_MS = 1200;
 /** As many chats as one live line can watch. */
 const WATCHED = 100;
 
-export interface Badge { count: number; /** Reports nobody has handled and you haven't opened: staff only (docs/staff.md). */ reports: number; /** Goes up with every fresh read, so an open list reads itself again. */ version: number }
-const NONE: Badge = { count: 0, reports: 0, version: 0 };
+export interface Badge { count: number; /** Reports nobody has handled and you haven't opened: moderators only (docs/staff.md). */ reports: number; /** The game of the newest of them. */ reportGame: string | null; /** Goes up with every fresh read, so an open list reads itself again. */ version: number }
+const NONE: Badge = { count: 0, reports: 0, reportGame: null, version: 0 };
 let badge = NONE;
 const listeners = new Set<() => void>();
-const set = (count: number, reports: number) => { badge = { count, reports, version: badge.version + 1 }; listeners.forEach((fn) => fn()); };
+const set = (count: number, reports: number, reportGame: string | null) => { badge = { count, reports, reportGame, version: badge.version + 1 }; listeners.forEach((fn) => fn()); };
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export const useBadge = () => useSyncExternalStore(subscribe, () => badge, () => NONE);
 export const badgeNow = () => badge.count;
@@ -43,20 +43,21 @@ function start(me: string): () => void {
   if (!db) return () => {};
   let over = false, timer: ReturnType<typeof setTimeout> | undefined, line: RealtimeChannel | null = null, watching = '';
   /** Unread notices of reports, once the ones just opened are read. */
-  const readReports = async (): Promise<number | null> => {
-    const { data, error } = await db.from('inbox').select('id, payload').eq('profile_id', me).eq('type', 'report_new').is('read_at', null).limit(200);
+  const readReports = async (): Promise<{ n: number; game: string | null } | null> => {
+    const { data, error } = await db.from('inbox').select('id, game_id, payload').eq('profile_id', me).eq('type', 'report_new').is('read_at', null).order('id', { ascending: false }).limit(200);
     if (error) return null;
     const just = opened;
     opened = [];
-    const rows = (data ?? []) as { id: number; payload: { message?: number; flag?: number } | null }[];
+    const rows = (data ?? []) as { id: number; game_id: string | null; payload: { message?: number; flag?: number } | null }[];
     const read = rows.filter((x) => just.some((o) => (o.flag ? o.flag === x.payload?.flag : o.message === x.payload?.message)));
     if (read.length) await db.from('inbox').update({ read_at: new Date().toISOString() }).in('id', read.map((x) => x.id));
-    return rows.length - read.length;
+    const left = rows.filter((x) => !read.includes(x));
+    return { n: left.length, game: left[0]?.game_id ?? null };
   };
   const count = async () => {
     const [r, reports] = await Promise.all([myChatCounts(db).catch(() => null), readReports().catch(() => null)]);
     // One that couldn't be read keeps the number it had.
-    if (!over && (r?.ok || reports !== null)) set(r?.ok ? r.data.total : badge.count, reports ?? badge.reports);
+    if (!over && (r?.ok || reports !== null)) set(r?.ok ? r.data.total : badge.count, reports ? reports.n : badge.reports, reports ? reports.game : badge.reportGame);
   };
   const soon = () => { clearTimeout(timer); timer = setTimeout(count, SOON_MS); };
   const watch = async () => {
@@ -120,5 +121,5 @@ export function useBadgeLive(me: string | null | undefined) {
       setTimeout(() => { if (users === 0) { stop?.(); stop = null; who = null; } }, 1000);
     };
   }, [me]);
-  useEffect(() => { if (me === null && (badge.count || badge.reports)) set(0, 0); }, [me]);
+  useEffect(() => { if (me === null && (badge.count || badge.reports)) set(0, 0, null); }, [me]);
 }

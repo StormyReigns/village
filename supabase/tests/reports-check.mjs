@@ -1,5 +1,7 @@
 // Checks 20261227000000_reports_reach_staff.sql: a report pings everyone who can act on it and nobody else, the person
 // reported learns nothing even when they're staff, handling it clears the notices, and direct table writes are refused.
+// The Staff Room itself is for Village-wide staff only (20261231100000_staff_village_wide.sql); a game's moderator reads their
+// game's reports in the table, as its Notice Board does.
 // Usage: node supabase/tests/reports-check.mjs supabase/migrations
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -66,30 +68,35 @@ is(await pinged(await report(V, await say(A))) === 'FMV', 'staff who report some
 const gm = await say(M), fm = await report(B, gm);
 is(await pinged(fm) === 'FV', 'a reported moderator is not pinged', await pinged(fm));
 is((await as(M, `select id from public.flags where id = ${fm}`)).length === 0, '...reads nothing of it in the table');
-is((await as(M, `select * from public.staff_reports()`)).every((r) => r.id !== fm), '...nor in the Staff Room');
-is((await as(M, `select * from public.staff_feed()`)).every((r) => r.ref_id !== fm), '...nor in the feed');
-const flags = async (who) => (await as(who, `select public.staff_stats() as s`))[0].s.games.find((g) => g.id === 'fw').flags;
-is(await flags(V) - await flags(M) === 1, '...nor in the counts');
+// The same for reported Village-wide staff, who can open the Staff Room.
+const fv = await report(B, await say(V));
+is(await pinged(fv) === 'FM', 'a reported Village-wide moderator is not pinged', await pinged(fv));
+is((await as(V, `select id from public.flags where id = ${fv}`)).length === 0, '...reads nothing of it in the table');
+is((await as(V, `select * from public.staff_reports()`)).every((r) => r.id !== fv), '...nor in the Staff Room');
+is((await as(V, `select * from public.staff_feed()`)).every((r) => r.ref_id !== fv), '...nor in the feed');
+const open = (await q(`select count(*)::int n from public.flags where status = 'open' and game_id = 'fw'`))[0].n;
+is((await as(V, `select public.staff_stats() as s`))[0].s.games.find((g) => g.id === 'fw').flags === open - 1, '...nor in the counts');
+await refused(V, `select public.handle_report(${fv})`, "...and can't handle it", /yours to handle/);
 await refused(M, `select public.handle_report(${fm})`, "...and can't handle it", /yours to handle/);
 await as(M, `update public.flags set status = 'dismissed', handled_by = '${M}' where id = ${fm}`);
 is((await q(`select status from public.flags where id = ${fm}`))[0].status === 'open', '...nor close it through the table');
 await as(V, `select public.handle_report(${fm}, false, 'Talked to them')`);
-is((await as(M, `select * from public.staff_feed()`)).every((r) => r.ref_id !== fm), '...nor see it handled');
+await as(F, `select public.handle_report(${fv}, false, 'Asked them')`);
+is((await as(V, `select * from public.staff_feed()`)).every((r) => r.ref_id !== fv), '...nor see it handled');
 is((await as(V, `select detail from public.staff_feed() where kind = 'report_handled'`))[0].detail === 'resolved: Talked to them', 'other staff see it handled, and why');
 
 // The Staff Room's list
-const seen = await as(N, `select * from public.staff_reports()`), row = seen.find((r) => r.id === f1);
-is(row && row.can_act === false && row.body.startsWith('Words'), 'all staff see every report and its words', row);
-is(row.reporter_id === null && row.reporter_name === null && row.note === null, "...but another game's moderator not who sent it", row);
-const line = async (who) => (await as(who, `select who, detail from public.staff_feed() where kind = 'flag' and ref_id = ${f1}`))[0];
-is((await line(N)).who === null && (await line(N)).detail === null && (await line(M)).who === B, '...nor in the feed', await line(N));
-const mr = (await as(M, `select reporter_id, note from public.staff_reports() where id = ${f1}`))[0];
-is(mr.reporter_id === B && mr.note === 'Please look', 'those who can act see who sent it, and their note', mr);
+const seen = await as(V, `select * from public.staff_reports()`), row = seen.find((r) => r.id === f1);
+is(row && row.can_act && row.body.startsWith('Words') && row.reporter_id === B && row.note === 'Please look', 'staff see every report, its words, who sent it and their note', row);
+is((await as(V, `select who from public.staff_feed() where kind = 'flag' and ref_id = ${f1}`))[0].who === B, '...and in the feed');
+for (const [who, m] of [[M, "its game's moderator"], [N, "another game's moderator"], [S, 'a stranger']]) for (const f of ['staff_reports', 'staff_feed', 'staff_stats']) await refused(who, `select * from public.${f}()`, `${m} can't open ${f}`, /for moderators/);
+const mr = (await as(M, `select reporter_id, note from public.flags where id = ${f1}`))[0];
+is(mr?.reporter_id === B && mr.note === 'Please look', "its game's moderator reads it on the Notice Board, with who sent it and their note", mr);
+is((await as(N, `select id from public.flags where id = ${f1}`)).length === 0, "another game's moderator reads nothing of it");
 const gone = await say(A), fg = await report(B, gone);
 await as(A, `select public.remove_message(${gone})`);
-const hid = async (who) => (await as(who, `select hidden, body from public.staff_reports() where id = ${fg}`))[0];
-is((await hid(M)).hidden && (await hid(M)).body && (await hid(N)).body === null, 'a hidden message still waits, its words only for those who can act');
-is((await as(M, `select can_act from public.staff_reports() where id = ${f1}`))[0].can_act, "its game's moderator can act on it");
+const hid = (await as(V, `select hidden, body from public.staff_reports() where id = ${fg}`))[0];
+is(hid.hidden && hid.body, 'a hidden message still waits, with its words');
 is(seen.every((r, i) => !i || seen[i - 1].at >= r.at), 'newest first');
 for (const [who, m] of [[B, 'the reporter'], [A, 'the person reported']]) await refused(who, `select * from public.staff_reports()`, `${m} can't read the list`, /for moderators/);
 await refused(null, `select * from public.staff_reports()`, 'nor can a visitor');

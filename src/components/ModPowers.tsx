@@ -13,16 +13,18 @@ const VIEWS: { key: ViewAs; label: string; note: string }[] = [
 
 /**
  * Moderator powers, as a section of the account menu (top right). Only shown to moderators and the
- * Founder. `close` shuts the menu after a choice.
+ * Founder. `staff` adds the Staff room, for Village-wide ones. `close` shuts the menu after a choice.
  */
-export function ModPowers({ view, close }: { view: ViewAs; close: () => void }) {
+export function ModPowers({ view, staff, close }: { view: ViewAs; staff: boolean; close: () => void }) {
   return (
     <div className="mt-1 border-t border-line pt-1">
       <p className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-muted">Moderator</p>
       {/* The staff's shared room: tools, the staff chat and the site feed (docs/staff.md). */}
-      <Link href="/staff" onClick={close} className="flex items-center gap-2 rounded-xl px-3 py-2 font-bold hover:bg-card-2">
-        <Users size={16} className="text-leaf" aria-hidden="true" /> Staff room
-      </Link>
+      {staff && (
+        <Link href="/staff" onClick={close} className="flex items-center gap-2 rounded-xl px-3 py-2 font-bold hover:bg-card-2">
+          <Users size={16} className="text-leaf" aria-hidden="true" /> Staff room
+        </Link>
+      )}
       {/* Build 37: the new front page (the standard one), or the old for this browser (src/lib/home-switch.ts). */}
       <button type="button" role="switch" aria-checked={chosenHome() === 'new'} onClick={() => setHome(chosenHome() === 'new' ? 'old' : 'new')}
         className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-bold hover:bg-card-2">

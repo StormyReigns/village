@@ -16,6 +16,8 @@ import { chatId } from '@/lib/chat-trail';
 import { busyNow, crumbs, forumHref, forumPath, MAIN_CHAT } from '@/lib/forum';
 import { SITE } from '@/lib/chat-data';
 import { filterChats, refId, type ChatFilter } from '@/lib/my-chats';
+import { noticeBoardHref } from '@/lib/reports';
+import { isStaff, useAccount } from '@/components/useVillager';
 import { useBadge } from './badge';
 import { hasUnsent } from '@/lib/unsent-chat';
 import { loadYourChats, type ChatRow } from './your-chats';
@@ -34,7 +36,7 @@ const CHIPS: { key: ChatFilter; name: string; empty: string }[] = [
  * history, so Back from it returns to the page this was opened on.
  */
 export default function YourChats({ me, reports = 0, at, onClose, onLeave }: {
-  me: string | null | undefined; /** Reports waiting for you (staff only). */ reports?: number; at: { left: number; top: number }; onClose: () => void; onLeave: () => void;
+  me: string | null | undefined; /** Reports waiting for you (moderators only). */ reports?: number; at: { left: number; top: number }; onClose: () => void; onLeave: () => void;
 }) {
   const { version } = useBadge();
   const names = useGames();
@@ -94,9 +96,7 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave }: {
           <button type="button" onClick={onClose} aria-label="Close chats" className="-mr-1.5 ml-auto grid size-11 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><X size={18} aria-hidden="true" /></button>
         </div>
         {reports > 0 && (
-          <Link href="/staff" replace onClick={onLeave} className="mx-4 mb-2.5 flex items-center gap-2 rounded-xl bg-report px-3 py-2.5 text-sm font-bold text-white">
-            <Flag size={16} aria-hidden="true" /> {reports === 1 ? '1 report needs you' : `${reports} reports need you`} <ArrowRight size={15} className="ml-auto" aria-hidden="true" />
-          </Link>
+          <ReportsLink reports={reports} onLeave={onLeave} />
         )}
         {me && !none && (
           <div role="group" aria-label="Show" className="flex gap-1.5 px-4 pb-2.5">
@@ -178,5 +178,16 @@ function Row({ chat: c, game, onLeave }: { chat: ChatRow; game: (id: string) => 
       side={c.lastAt && <time dateTime={c.lastAt}>{ago(c.lastAt)}</time>}
       // Yellow is what the bubble counts; gray is talk in a chat you posted in but don't follow.
       under={c.unread > 0 && <span className={'rounded-full px-1.5 text-center font-bold leading-5 ' + (c.aimed ? 'bg-signal text-[#15171c]' : 'bg-card-2 text-muted ring-1 ring-line')}>{badgeText(c.unread)}<span className="sr-only"> new</span></span>} />
+  );
+}
+
+/** To where reports are handled: the Staff room, or for a game's moderator, who can't go in, that game's Notice Board. */
+function ReportsLink({ reports, onLeave }: { reports: number; onLeave: () => void }) {
+  const me = useAccount(), { reportGame } = useBadge();
+  // Until it's known who you are, the Staff room, which shows a game's moderator the way to their own.
+  return (
+    <Link href={me && !isStaff(me) && reportGame ? noticeBoardHref(reportGame) : '/staff'} replace onClick={onLeave} className="mx-4 mb-2.5 flex items-center gap-2 rounded-xl bg-report px-3 py-2.5 text-sm font-bold text-white">
+      <Flag size={16} aria-hidden="true" /> {reports === 1 ? '1 report needs you' : `${reports} reports need you`} <ArrowRight size={15} className="ml-auto" aria-hidden="true" />
+    </Link>
   );
 }

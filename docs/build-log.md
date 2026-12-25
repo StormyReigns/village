@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-24: The Staff room is for Village-wide moderators only
+
+- **Now** a game's moderator, so anyone who starts a game, no longer gets the staff chat, the site feed or other games' reports.
+- **Their own reports**: the red "needs you" line opens their game's Notice Board (`?tab=notices`); `/staff` points there too.
+- **SQL**: `20261231100000_staff_village_wide.sql` (run). **Spec**: `docs/staff.md`. **Tests**: `staff-check.mjs`,
+  `reports-check.mjs`, `e2e/reports.spec.ts`.
+
 ## 2026-12-24: The new home is the standard one
 
 - **Now** `/` is the new home (Builds 37 and 37b). The old one stays at `/?home=old`, skipped by search engines. To swap back:

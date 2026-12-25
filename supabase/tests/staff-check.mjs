@@ -1,4 +1,5 @@
-// Checks the Staff room (20261205000000_staff_room.sql) on an in-memory Postgres with the same
+// Checks the Staff room (20261205000000_staff_room.sql, and 20261231100000_staff_village_wide.sql, which closes it to a
+// game's moderators) on an in-memory Postgres with the same
 // Supabase-like stubs as remove-check.mjs: who's staff, the staff chat (who reads, who writes, the
 // slow-down, taking a message back), the site feed and the stats, and that nobody else gets in.
 // Usage: node supabase/tests/staff-check.mjs supabase/migrations
@@ -27,7 +28,9 @@ await db.exec(`
 for (const f of files) {
   try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
-await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('staff_room'))), 'utf8'));
+const rerun = async (part) => db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes(part))), 'utf8'));
+await rerun('_staff_room');
+const readout = (await rerun('_staff_village_wide')).at(-1).rows[0];
 ok('migrations applied, and the Staff room SQL runs twice');
 
 const SITE = '11111111-1111-1111-1111-111111111111', GAMEMOD = '22222222-2222-2222-2222-222222222222';
@@ -51,38 +54,45 @@ const expectFail = async (uid, sql, label, word) => {
 };
 
 // Who's staff.
-for (const [uid, want, who] of [[SITE, true, 'a Village-wide moderator'], [GAMEMOD, true, "one game's moderator"], [FOUNDER, true, 'the Founder'], [VILLAGER, false, 'a villager']]) {
+for (const [uid, want, who] of [[SITE, true, 'a Village-wide moderator'], [GAMEMOD, false, "one game's moderator"], [FOUNDER, true, 'the Founder'], [VILLAGER, false, 'a villager']]) {
   const r = await asUser(uid, 'select public.is_staff() as s');
   r.rows[0].s === want ? ok(`${who} ${want ? 'is' : 'is not'} staff`) : bad(`${who}: is_staff ${r.rows[0].s}`);
 }
 
+Object.values(readout).filter((v) => v !== true).length === 1 && readout.somebody_is_staff === false ? ok('its readout is true on every line but "somebody is staff", with nobody here yet') : bad(`readout: ${JSON.stringify(readout)}`);
+const seen0 = (await asUser(null, 'select public.is_staff() as s')).rows[0].s;
+seen0 === false ? ok('a visitor is not staff, and may ask') : bad(`a visitor: ${seen0}`);
+
 // The staff chat.
-await asUser(GAMEMOD, `insert into public.staff_messages (author_id, body) values ('${GAMEMOD}', 'Hello staff')`);
+await asUser(FOUNDER, `insert into public.staff_messages (author_id, body) values ('${FOUNDER}', 'Hello staff')`);
 ok('staff can post in the staff chat');
 const first = (await db.query(`select id from public.staff_messages order by id limit 1`)).rows[0].id;
 await asUser(SITE, `insert into public.staff_messages (author_id, body, reply_to) values ('${SITE}', 'Hi Mira', ${first})`);
 ok('and reply to a message');
 const seen = await asUser(FOUNDER, 'select count(*)::int n from public.staff_messages');
 seen.rows[0].n === 2 ? ok('staff read the staff chat') : bad(`the Founder sees ${seen.rows[0].n}`);
+const modSees = await asUser(GAMEMOD, 'select count(*)::int n from public.staff_messages');
+modSees.rows[0].n === 0 ? ok("a game's moderator reads nothing of it") : bad(`a game's moderator sees ${modSees.rows[0].n}`);
+await expectFail(GAMEMOD, `insert into public.staff_messages (author_id, body) values ('${GAMEMOD}', 'let me in')`, "a game's moderator can't post", 'row-level security');
 const hidden = await asUser(VILLAGER, 'select count(*)::int n from public.staff_messages');
 hidden.rows[0].n === 0 ? ok('a villager reads nothing of it') : bad(`a villager sees ${hidden.rows[0].n}`);
 const anon = await asUser(null, 'select count(*)::int n from public.staff_messages');
 anon.rows[0].n === 0 ? ok('a visitor reads nothing of it') : bad(`a visitor sees ${anon.rows[0].n}`);
 await expectFail(VILLAGER, `insert into public.staff_messages (author_id, body) values ('${VILLAGER}', 'let me in')`, 'a villager can\'t post');
-await expectFail(GAMEMOD, `insert into public.staff_messages (author_id, body) values ('${SITE}', 'as Matt')`, 'no posting as someone else');
-await expectFail(GAMEMOD, `insert into public.staff_messages (author_id, body) values ('${GAMEMOD}', '   ')`, 'no empty messages');
-await asUser(GAMEMOD, `insert into public.staff_messages (author_id, body, removed_at) values ('${GAMEMOD}', 'sneaky', now())`);
+await expectFail(FOUNDER, `insert into public.staff_messages (author_id, body) values ('${SITE}', 'as Matt')`, 'no posting as someone else');
+await expectFail(FOUNDER, `insert into public.staff_messages (author_id, body) values ('${FOUNDER}', '   ')`, 'no empty messages');
+await asUser(FOUNDER, `insert into public.staff_messages (author_id, body, removed_at) values ('${FOUNDER}', 'sneaky', now())`);
 const sneaky = (await db.query(`select removed_at from public.staff_messages where body = 'sneaky'`)).rows[0];
 sneaky.removed_at === null ? ok('a new message can\'t arrive already taken back') : bad('removed_at was kept');
-await asUser(GAMEMOD, `update public.staff_messages set body = 'edited' where id = ${first}`);
+await asUser(FOUNDER, `update public.staff_messages set body = 'edited' where id = ${first}`);
 const still = (await db.query(`select body from public.staff_messages where id = ${first}`)).rows[0].body;
 still === 'Hello staff' ? ok('no editing through the table: the message is unchanged') : bad('it was edited');
 
 // Taking back.
 const matts = (await db.query(`select id from public.staff_messages where body = 'Hi Mira'`)).rows[0].id;
 await expectFail(GAMEMOD, `select public.staff_remove_message(${matts})`, "a game's moderator can't take back someone else's", 'Only the person');
-await asUser(GAMEMOD, `select public.staff_remove_message(${first})`);
-(await db.query(`select removed_by from public.staff_messages where id = ${first}`)).rows[0].removed_by === GAMEMOD ? ok('you can take back your own') : bad('own take-back failed');
+await asUser(FOUNDER, `select public.staff_remove_message(${first})`);
+(await db.query(`select removed_by from public.staff_messages where id = ${first}`)).rows[0].removed_by === FOUNDER ? ok('you can take back your own') : bad('own take-back failed');
 const sneakyId = (await db.query(`select id from public.staff_messages where body = 'sneaky'`)).rows[0].id;
 await asUser(SITE, `select public.staff_remove_message(${sneakyId})`);
 (await db.query(`select removed_by from public.staff_messages where id = ${sneakyId}`)).rows[0].removed_by === SITE ? ok('a Village-wide moderator can take back any') : bad('site take-back failed');
@@ -102,16 +112,37 @@ await db.exec(`
   insert into public.chat_messages (game_id, author_id, body) values ('fw', '${VILLAGER}', 'rude words');
   update public.chat_messages set removed_at = now(), removed_by = '${SITE}' where body = 'rude words';
 `);
-const feed = await asUser(GAMEMOD, `select kind, who_name, title from public.staff_feed(null, 50)`);
+const feed = await asUser(SITE, `select kind, who_name, title from public.staff_feed(null, 50)`);
 const kinds = feed.rows.map((r) => r.kind);
 for (const k of ['published', 'declined', 'chat_hidden', 'first_draft']) kinds.includes(k) ? ok(`the feed shows ${k}`) : bad(`no ${k} in the feed: ${kinds.join(', ')}`);
 feed.rows.find((r) => r.kind === 'published')?.who_name === 'Mira' ? ok('with who did it') : bad('no name on the published line');
-const older = await asUser(GAMEMOD, `select count(*)::int n from public.staff_feed(now() - interval '90 seconds', 50)`);
+const older = await asUser(SITE, `select count(*)::int n from public.staff_feed(now() - interval '90 seconds', 50)`);
 older.rows[0].n >= 1 && older.rows[0].n < feed.rows.length ? ok('"before" pages back through it') : bad(`paging: ${older.rows[0].n} of ${feed.rows.length}`);
 await expectFail(VILLAGER, 'select * from public.staff_feed()', 'a villager can\'t read the feed', 'for moderators');
+for (const [call, what] of [['staff_feed', 'the feed'], ['staff_stats', 'the stats'], ['staff_reports', "other games' reports"]]) {
+  await expectFail(GAMEMOD, `select * from public.${call}()`, `a game's moderator can't read ${what}`, 'for moderators');
+}
 await expectFail(null, 'select * from public.staff_feed()', 'a visitor can\'t call the feed', '');
 
 // The stats.
-const stats = (await asUser(GAMEMOD, 'select public.staff_stats() as s')).rows[0].s;
-stats.games?.find((g) => g.id === 'fw')?.mine === true && stats.games.find((g) => g.id === 'fortunes-weave')?.mine === false && typeof stats.villagers === 'number' ? ok('stats: numbers, and each game with whether it\'s yours') : bad(`stats: ${JSON.stringify(stats)}`);
+const stats = (await asUser(SITE, 'select public.staff_stats() as s')).rows[0].s;
+stats.games?.find((g) => g.id === 'fw')?.mine === true && stats.games.find((g) => g.id === 'fortunes-weave')?.mine === true && typeof stats.villagers === 'number' ? ok('stats: numbers, and each game with whether it\'s yours') : bad(`stats: ${JSON.stringify(stats)}`);
 await expectFail(VILLAGER, 'select public.staff_stats()', 'a villager can\'t read the stats', 'for moderators');
+
+// Someone who starts a game: its moderator, never staff. They keep their own game's reports, and never see made-up villagers.
+const HADES = (await asUser(VILLAGER, `select public.start_game('Hades', 'Hades', 'PC', '2020-09-17', 'Roguelike', 'fantasy') as id`)).rows[0].id;
+const now = (await asUser(VILLAGER, `select public.is_moderator('${HADES}') as mod, public.is_staff() as staff`)).rows[0];
+now.mod && !now.staff ? ok('starting a game makes you its moderator, not staff') : bad(`a starter: ${JSON.stringify(now)}`);
+await expectFail(VILLAGER, 'select * from public.staff_reports()', 'nor does it open the reports', 'for moderators');
+await db.exec(`insert into public.chat_messages (game_id, author_id, body) values ('${HADES}', '${GAMEMOD}', 'spam in Hades'), ('fw', '${GAMEMOD}', 'spam in FW');
+  insert into public.flags (game_id, message_id, reason, reporter_id) select game_id, id, 'spam', '${FOUNDER}' from public.chat_messages where body like 'spam in %'`);
+const theirs = (await asUser(VILLAGER, `select f.id, m.body from public.flags f join public.chat_messages m on m.id = f.message_id where f.status = 'open'`)).rows;
+theirs.length === 1 && theirs[0].body === 'spam in Hades' ? ok("they read their own game's reports, and only those") : bad(`a starter reads ${JSON.stringify(theirs)}`);
+await asUser(VILLAGER, `select public.handle_report(${theirs[0]?.id}, true)`);
+(await db.query(`select f.status, m.removed_by from public.flags f join public.chat_messages m on m.id = f.message_id where f.id = ${theirs[0]?.id}`)).rows[0]?.removed_by === VILLAGER ? ok('and can hide the message and close it') : bad('handling their own failed');
+const MADE_UP = '5eed0000-0000-4000-8000-000000000001';
+await db.exec(`insert into auth.users (id) values ('${MADE_UP}')`);
+for (const [uid, want, who] of [[SITE, 1, 'staff see'], [GAMEMOD, 0, "a game's moderator never sees"]]) {
+  const r = (await asUser(uid, `select count(*)::int n from public.profiles where id = '${MADE_UP}'`)).rows[0].n;
+  r === want ? ok(`${who} a made-up villager`) : bad(`${who} a made-up villager: ${r}`);
+}

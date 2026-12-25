@@ -10,7 +10,7 @@ interface Flag extends Record<string, unknown> { id: number; message_id: number;
 interface Notice extends Record<string, unknown> { id: number; profile_id: string; game_id: string | null; type: string; payload: Record<string, unknown>; read_at: string | null; created_at: string }
 interface Desk extends World { flags: Flag[]; notices: Notice[]; handled: Record<string, unknown>[] }
 
-async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN] } = {}): Promise<Desk> {
+async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN], moderates = null as string | null } = {}): Promise<Desk> {
   const base = supabaseUrl(), w: Desk = { ...await world(), staff, flags: [], notices: [], handled: [] };
   // Enough talk above and below that landing on the message means scrolling to it.
   const line = (i: number) => message(841000 + i, `Line ${i}, a few words long.`, 5 - i / 20, { thread_key: 'post:800001' });
@@ -27,9 +27,10 @@ async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN] }
   });
   await fakeSignIn(page, 30);
   await stand(page, w);
-  if (staff) await page.route(`${base}/rest/v1/moderators*`, (r) => json(r, [{ game_id: null }]));
+  if (staff) await page.route(`${base}/rest/v1/moderators*`, (r) => json(r, [{ game_id: moderates }]));
   // Only staff are given others' reports.
-  await page.route(`${base}/rest/v1/flags*`, (r) => json(r, staff && !r.request().url().includes('reporter_id') ? ask(r.request().url(), w.flags) : []));
+  await page.route(`${base}/rest/v1/flags*`, (r) => json(r, staff && !r.request().url().includes('reporter_id=')
+    ? ask(r.request().url(), w.flags).map((f) => { const m = w.rows.find((x) => x.id === f.message_id)!; return { ...f, reporter: author(KESTREL), message: { ...m, author: author(m.author_id) } }; }) : []));
   await page.route(`${base}/rest/v1/inbox*`, (r) => {
     const mine = staff ? ask(r.request().url(), w.notices) : [];
     if (r.request().method() === 'PATCH') { mine.forEach((n) => Object.assign(n, r.request().postDataJSON())); return r.fulfill({ status: 204 }); }
@@ -186,6 +187,30 @@ test('the inbox shows a report in red, and looking at it is not opening it', asy
   await expect(badge(page)).toHaveCount(0);
   expect(w.notices[0].read_at).not.toBeNull();
   expect(errors).toEqual([]);
+});
+
+test('a game’s moderator is sent to its Notice Board, not the Staff room', async ({ page }) => {
+  await desk(page, { reports: [RUDE], moderates: GAME });
+  await page.goto('/staff');
+  await expect(page.getByRole('heading', { name: 'The Staff room is for Village-wide moderators' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Staff chat' })).toHaveCount(0);
+  await expect(block(page)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Notice Board$/ })).toHaveAttribute('href', `/g/${GAME}/workshop?tab=notices`);
+  await shoot(page, 'reports-game-moderator');
+  // Their menu has no Staff room.
+  await page.getByRole('button', { name: /^Signed in as/ }).click();
+  await expect(page.getByText('See the site as', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Staff room' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // The red line in their chats leads to the board, open at the report.
+  await expect(badge(page)).toHaveText('1');
+  await page.locator('.chat-bubble:visible').click();
+  await page.getByRole('link', { name: '1 report needs you' }).click();
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/workshop`));
+  await expect(page.getByRole('heading', { name: 'Notice Board' })).toBeVisible();
+  await expect(page.getByText('You are all terrible at this game')).toBeVisible();
+  await expect(page.getByRole('button', { name: /fine, dismiss/ })).toBeVisible();
+  await shoot(page, 'reports-notice-board');
 });
 
 test('players see no sign of a report', async ({ page }) => {

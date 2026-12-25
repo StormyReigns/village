@@ -42,6 +42,9 @@ export const reportedThing = (r: ReportRow) =>
 /** A message's own link, in a game or outside one: its chat, opened at it. */
 export const messageHref = (game: string | null, id: number) => (game ? messagePath(game, id) : `/forum?msg=${id}`);
 
+/** A game's own reports, for its moderators: its Workshop's Notice Board. */
+export const noticeBoardHref = (game: string) => `/g/${game}/workshop?tab=notices`;
+
 /** Where "Open" goes: the message itself, the update in its Workshop, else the game's Workshop (its Notice Board). */
 export function reportHref(r: Pick<ReportRow, 'game_id' | 'message_id' | 'draft_id'>): string {
   if (r.message_id) return messageHref(r.game_id, r.message_id);

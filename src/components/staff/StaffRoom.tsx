@@ -8,18 +8,19 @@ import {
 } from 'lucide-react';
 import { Avatar } from '@/components/Avatar';
 import { Piece } from '@/components/Piece';
-import { useAccount, hasPowers } from '@/components/useVillager';
+import { useGames } from '@/components/GamesProvider';
+import { useAccount, isStaff } from '@/components/useVillager';
 import { avatarOf } from '@/lib/avatar';
 import { browserClient } from '@/lib/supabase/browser';
 import { ScrollRow } from '@/components/ScrollRow';
 import { useViewSetting } from '@/components/useViewSetting';
-import { messageHref, reasonLabel } from '@/lib/reports';
+import { messageHref, noticeBoardHref, reasonLabel } from '@/lib/reports';
 import { OpenReports } from './OpenReports';
 
 // The Staff room (docs/staff.md, Matt 2026-11-22): three panels like the Workshop. Left: tools, the site's
 // numbers, what's waiting in each game, and links. Middle: the staff chat. Right: the site feed, everything
 // that happened in every game (changes in the apps, moderator actions, reports, new games and Builders).
-// The database decides who's staff (is_staff: a moderator of any game, or the Founder) and serves the feed
+// The database decides who's staff (is_staff: a Village-wide moderator, or the Founder) and serves the feed
 // and numbers (staff_feed, staff_stats in 20261205000000_staff_room.sql).
 
 interface GameRow { id: string; title: string; status: string; mine: boolean; waiting: number; flags: number; notices: number }
@@ -67,7 +68,7 @@ export function StaffRoom() {
   const [problem, setProblem] = useState<'sql' | 'denied' | null>(null);
 
   useEffect(() => {
-    if (!hasPowers(me)) return;
+    if (!isStaff(me)) return;
     const db = browserClient();
     if (!db) return;
     const load = () => db.rpc('staff_stats').then(({ data, error }) => {
@@ -80,12 +81,13 @@ export function StaffRoom() {
   }, [me]);
 
   if (me === undefined) return <main className="mx-auto h-96 w-full max-w-screen-2xl animate-pulse px-4 pt-6" />;
-  if (!hasPowers(me) || problem === 'denied') {
+  if (!isStaff(me) || problem === 'denied') {
     return (
       <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-10 text-center">
         <span className="mx-auto block w-fit"><Piece size={72} outline><ShieldCheck size={20} aria-hidden="true" /></Piece></span>
-        <h1 className="mt-4 font-display text-2xl">The Staff room is for moderators</h1>
-        <p className="mt-2 text-muted">{me ? 'It’s where moderators of every game coordinate.' : 'Sign in with a moderator’s account to come in.'}</p>
+        <h1 className="mt-4 font-display text-2xl">The Staff room is for Village-wide moderators</h1>
+        <p className="mt-2 text-muted">{!me ? 'Sign in with a Village-wide moderator’s account to come in.' : me.isModerator ? 'Your own game’s reports are on its Notice Board.' : 'It’s where they look after every game.'}</p>
+        {me && <OwnBoards ids={me.modGames} />}
         {!me && <Link href="/signin?next=/staff" className="btn-primary mt-4 inline-flex rounded-full px-4 py-2 font-bold">Sign in</Link>}
       </main>
     );
@@ -124,6 +126,20 @@ export function StaffRoom() {
         </section>
       </div>
     </main>
+  );
+}
+
+/** A game's moderator who came here: the way to where their own reports are. */
+function OwnBoards({ ids }: { ids: (string | null)[] }) {
+  const games = useGames();
+  const own = ids.filter((g): g is string => g !== null);
+  if (!own.length) return null;
+  return (
+    <ul className="mt-4 flex flex-wrap justify-center gap-2">
+      {own.map((g) => (
+        <li key={g}><Link href={noticeBoardHref(g)} className="btn-primary inline-flex rounded-full px-4 py-2 font-bold">{games.find((x) => x.id === g)?.shortTitle ?? g} Notice Board</Link></li>
+      ))}
+    </ul>
   );
 }
 
