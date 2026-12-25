@@ -56,14 +56,14 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
         </div>
       ) : (
         <>
-          <ul aria-label="Conversations" className="mt-2 grid gap-2.5">
+          <ul aria-label="Conversations" className="mt-2 grid grid-cols-1 gap-2.5">
             {rows.map((p, i) => {
               const gameId = (p.place as { game: string }).game, more = { post: p, game: name(gameId), gameId, inside: inside.get(p.thread) };
               return i === 0 ? <PostCard key={p.thread} {...more} /> : <PostRow key={p.thread} {...more} />;
             })}
           </ul>
           {asks.length > 0 && (
-            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {asks.map((g) => (
                 <Link key={g.id} href={forumHref({ scope: 'game', game: g.id }, { topic: 'help', write: true })} data-feed-ask={g.id}
                   className="surface flex min-h-12 items-center gap-2.5 rounded-2xl px-3.5 py-2 text-sm font-bold hover:ring-1 hover:ring-ink">
@@ -150,7 +150,7 @@ function PostCard(shown: Shown) {
       )}
       {poll.length > 0 && <span className="mt-2.5 flex flex-wrap gap-1.5">{poll.slice(0, 4).map((o, i) => <span key={i} className="max-w-full truncate rounded-full bg-card-2 px-3 py-1 text-sm font-bold">{o}</span>)}</span>}
       {replies.length > 0 && (
-        <ul aria-label="Replies" className="relative mt-3 grid gap-1.5">
+        <ul aria-label="Replies" className="relative mt-3 grid grid-cols-1 gap-1.5">
           {replies.map(({ reply: r, top }) => (
             <li key={r.id}>
               <Link href={forumHref(p.place, { chat: p.thread, msg: r.id })} data-feed-reply={top ? 'top' : 'new'} className="flex gap-2 rounded-xl bg-card-2 px-2.5 py-2 text-sm hover:ring-1 hover:ring-line">

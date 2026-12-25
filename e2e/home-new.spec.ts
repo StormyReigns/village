@@ -154,6 +154,21 @@ test('your games come first', async ({ page }) => {
   await expect(feed(page).locator('[data-feed-row]').first()).toContainText(NAME);
 });
 
+test('long words stay inside their card, and the card on the screen', async ({ page }) => {
+  await beenHere(page);
+  const w = await world(), long = 'A very long line about the tier list that goes on well past the edge of any phone, and then some more. '.repeat(3);
+  w.rows.push(post(800031, 'Official item tier list. I will not be taking questions at this time, thank you all for coming', long, 1, 'builds'),
+    message(800032, long, 0, { thread_key: 'post:800001' }), message(800033, long, 0, { thread_key: 'post:800003' }), message(800034, 'x'.repeat(200), 0, { thread_key: 'post:800031' }));
+  await stand(page, w);
+  await page.goto(HOME);
+  await expect(row(page, 'thread')).toHaveCount(3);
+  // Measured, as the page hides what runs off its side: nothing scrolls, it's only cut.
+  const over = await feed(page).evaluate((el) => [...el.querySelectorAll('[data-feed-row="thread"], [data-feed-row="thread"] *, [data-feed-ask]')]
+    .filter((x) => !x.matches('.truncate *') && x.getBoundingClientRect().right > el.getBoundingClientRect().right + 1).map((x) => x.textContent!.slice(0, 40)));
+  expect(over).toEqual([]);
+  await shoot(page, 'home-new-long');
+});
+
 test('a build people talk about shows how much, and opens that chat', async ({ page }) => {
   await beenHere(page);
   await stand(page, await world());
