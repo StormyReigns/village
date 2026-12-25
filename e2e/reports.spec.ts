@@ -141,6 +141,35 @@ test('Handled, with a reason, and Hide message close a report and its notice', a
   expect(errors).toEqual([]);
 });
 
+test('a report’s author can be muted from it, where and how long, and a refusal is shown', async ({ page }) => {
+  const errors = watch(page), sent: Record<string, unknown>[] = [];
+  await desk(page);
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/mute_villager*`, (r) => {
+    sent.push(r.request().postDataJSON());
+    return sent.length === 1 ? json(r, 1) : json(r, { code: 'P0001', message: 'You can\'t mute another moderator.' }, 400);
+  });
+  await page.goto('/staff');
+  const r = report(page, 50);
+  await r.getByRole('button', { name: /^Mute / }).click();
+  // It starts on the game the message is in.
+  await expect(r.getByLabel('Where')).toHaveValue(GAME);
+  await expect(r.getByRole('button', { name: 'Mute', exact: true })).toBeDisabled();
+  await r.getByRole('button', { name: '30 days' }).click();
+  await r.getByLabel(/^Why/).fill('Insulting other players');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shoot(page, 'reports-mute');
+  await r.getByRole('button', { name: 'Mute', exact: true }).click();
+  await expect(r.getByRole('status')).toContainText('is muted in');
+  await r.getByRole('button', { name: /^Mute / }).click();
+  await r.getByLabel('Where').selectOption({ label: 'Everywhere' });
+  await r.getByRole('button', { name: 'Until lifted' }).click();
+  await r.getByLabel(/^Why/).fill('Again');
+  expect(errors).toEqual([]);
+  await r.getByRole('button', { name: 'Mute', exact: true }).click();
+  await expect(r.getByRole('alert')).toHaveText('You can\'t mute another moderator.');
+  expect(sent.map(({ g, days, why }) => ({ g, days, why }))).toEqual([{ g: GAME, days: 30, why: 'Insulting other players' }, { g: null, days: null, why: 'Again' }]);
+});
+
 test('the inbox shows a report in red, and looking at it is not opening it', async ({ page }) => {
   const errors = watch(page);
   const w = await desk(page, { reports: [RUDE] });

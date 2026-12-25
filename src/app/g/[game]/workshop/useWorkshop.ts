@@ -279,6 +279,8 @@ function setVote(map: Map<number, PollVote[]>, messageId: number, by: string, v:
 
 /** Turns database errors into words a villager can act on. */
 export function plainError(message: string): string {
+  // A mute says why in the moderator's own words, so it's shown as it is (20261230100000_mutes.sql).
+  if (/^You're muted /.test(message)) return message;
   if (/slow down/i.test(message)) return message.replace(/^.*?(Slow down)/i, '$1');
   if (/duplicate key|unique/i.test(message)) return "You've already reported this. A moderator will take a look.";
   if (/row-level security|permission/i.test(message)) return "That wasn't allowed. Try signing in again.";
@@ -738,7 +740,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
           : list.map((m) => (m.id === r.id ? { ...m, body: (r.body as string | undefined) ?? m.body, editedAt: (r.edited_at as string | null | undefined) ?? m.editedAt, spoiler: Boolean(r.spoiler), removed: Boolean(r.removed_at), poll: toPoll(r.poll) ?? m.poll } : m))));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'drafts', ...inGame }, soon(loadDrafts))
+      // Only your own votes come from the database (they're private); others' Workshops say when a total moved.
       .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_votes' }, soon(loadDrafts))
+      .on('broadcast', { event: 'votes' }, soon(loadDrafts))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'flags', ...inGame }, soon(loadReports))
       // Villagers can't see a message or Draft once it's removed, so the database can't
       // tell them it changed. Moderators send this nudge to everyone instead.
@@ -822,6 +826,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const { error } = value === 0
       ? await db.from('draft_votes').delete().eq('draft_id', draftId).eq('voter_id', meId)
       : await db.from('draft_votes').upsert({ draft_id: draftId, voter_id: meId, value }, { onConflict: 'draft_id,voter_id' });
+    // As with typing: only on a line that's up, and never from our tests.
+    const line = channel.current;
+    if (!error && line?.state === 'joined' && !navigator.webdriver) line.send({ type: 'broadcast', event: 'votes', payload: {} }).catch(() => {});
     await loadDrafts().catch(() => {});
     return error ? plainError(error.message) : null;
   }, [meId, loadDrafts, practicing, drafts, practiceKey]);

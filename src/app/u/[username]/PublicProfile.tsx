@@ -6,10 +6,11 @@ import { ArrowLeft, Pencil, ShieldCheck } from 'lucide-react';
 import { useGames } from '@/components/GamesProvider';
 import { Avatar } from '@/components/Avatar';
 import { Tip } from '@/components/Tip';
-import { useVillager } from '@/components/useVillager';
+import { hasPowers, useVillager } from '@/components/useVillager';
 import { GameBadges, TitleChip, draftHref, titleOf, useStanding, type Standing, type TheirDraft } from '@/components/profile/standing';
 import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/profile/VillageBadges';
 import { BuilderHeadline } from '@/components/profile/BuilderHeadline';
+import { MuteControl } from '@/components/staff/MuteControl';
 import { browserClient } from '@/lib/supabase/browser';
 import { AVATAR_BUCKET, avatarOf } from '@/lib/avatar';
 
@@ -164,6 +165,7 @@ export function PublicProfile({ username }: { username: string }) {
         {me?.isModerator && !you && person.avatarUrl && !takenDown && (
           <TakeDown person={person} onDone={() => setTakenDown(true)} />
         )}
+        {hasPowers(me) && !you && <MuteControl id={person.id} name={person.name} list />}
       </section>
 
       {/* What they built leads (docs/rewards.md): what of theirs is live, then credit from others. */}

@@ -387,7 +387,7 @@ function SiteFeed({ games }: { games: Map<string, GameRow> }) {
           const Icon = l.icon;
           const href = hrefOf(r);
           const game = r.game_id ? games.get(r.game_id)?.title ?? r.game_id : null;
-          const who = r.who_name ?? (r.kind === 'report' ? 'A visitor' : r.kind === 'game_launched' ? 'The village' : 'Someone');
+          const who = r.who_name ?? (r.kind === 'report' && (!r.game_id || games.get(r.game_id)?.mine) ? 'A visitor' : r.kind === 'game_launched' ? 'The village' : 'Someone');
           const what = r.kind === 'chat_hidden' || r.kind === 'flag' || r.kind === 'report_handled' || r.kind === 'report' ? null : r.title;
           const inner = (
             <>
@@ -396,7 +396,7 @@ function SiteFeed({ games }: { games: Map<string, GameRow> }) {
                 <b>{who}</b> {r.kind === 'flag' && r.message_id ? 'reported a message:' : l.verb}{what && <> <span className="font-bold">{what}</span></>}
                 {r.kind === 'flag' && r.title && <span className="font-bold text-report"> {reasonLabel(r.title)}</span>}
                 {r.kind === 'report_handled' && r.detail && <span className="text-muted"> ({r.detail})</span>}
-                {(r.kind === 'chat_hidden' || r.kind === 'report') && r.title && <span className="block truncate text-muted">“{r.kind === 'report' ? (r.detail ?? (r.title === 'confirm' ? 'I can confirm' : 'Not quite')) : r.title}”</span>}
+                {(r.kind === 'chat_hidden' || r.kind === 'report') && r.title && <span className="block truncate text-muted">“{r.kind === 'report' ? (r.detail || (r.title === 'confirm' ? 'I can confirm' : 'Not quite')) : r.title}”</span>}
                 {r.kind === 'declined' && r.detail && <span className="block truncate text-muted">{r.detail}</span>}
                 <span className="block text-xs text-muted">{[game, ago(r.at)].filter(Boolean).join(' · ')}</span>
               </span>

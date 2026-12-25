@@ -32,14 +32,22 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
   const load = useCallback(async () => {
     const db = browserClient();
     if (!db) return;
+    // Who voted is private, so the total comes from its own function; until its SQL is run
+    // (20261230300000_private_votes.sql), from counting the votes, as before.
+    const total = async () => {
+      const { data, error } = await db.rpc('game_vote_count', { g: gameId });
+      if (!error) return data as number;
+      const old = await db.from('game_votes').select('voter_id', { count: 'exact', head: true }).eq('game_id', gameId);
+      return old.error ? null : old.count ?? 0;
+    };
     const [all, own, mod] = await Promise.all([
-      db.from('game_votes').select('voter_id', { count: 'exact', head: true }).eq('game_id', gameId),
+      total(),
       me ? db.from('game_votes').select('voter_id').eq('game_id', gameId).eq('voter_id', me.id).maybeSingle() : Promise.resolve({ data: null }),
       me ? db.rpc('is_village_moderator') : Promise.resolve({ data: false }),
     ]);
     // Before the launch SQL is run there's no votes table: the card says what it can and offers no vote.
-    if ('error' in all && all.error) { setCount(null); return; }
-    setCount(all.count ?? 0);
+    setCount(all);
+    if (all === null) return;
     setMine(Boolean(own.data));
     setVillageMod(Boolean(mod.data));
   }, [gameId, me]);

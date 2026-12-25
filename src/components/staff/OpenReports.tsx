@@ -8,6 +8,7 @@ import { isPostThread } from '@/lib/chat-data';
 import { gatherReports, reasonLabel, reportedThing, reportHref, type OpenReport, type ReportRow } from '@/lib/reports';
 import { firstLine, messagePlace, useMessage, type FoundMessage } from '@/components/forum/linked';
 import { reportSeen, reportsChanged } from '@/components/chat/badge';
+import { MuteControl } from './MuteControl';
 
 /** Open reports, live. Null until they're in, or if they can't be read (nothing shows then). */
 function useOpenReports() {
@@ -109,6 +110,7 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
                 <EyeOff size={15} aria-hidden="true" /> Hide message
               </button>
             )}
+            {r.author_id && <MuteControl id={r.author_id} name={r.author_name ?? 'them'} gameId={r.game_id} />}
           </>
         ) : <span className="text-xs text-muted">{game ? `${game}’s moderators` : 'Village moderators'} can act on this one.</span>}
       </div>
