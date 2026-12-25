@@ -137,11 +137,11 @@ const replier = await one(B, `select follow, posted, last_read_id from public.ch
 replier?.follow === null && replier.posted && Number(replier.last_read_id) === Number(r1?.id) ? ok('a replier isn\'t made to follow it, but their read mark is at their reply') : bad('replier mark: ' + JSON.stringify(replier));
 
 // 4. Messages stay where they were posted ---------------------------------------------------------------------------
-await refused(M, `update public.chat_messages set scope = 'site', game_id = null where id = ${w?.id ?? 0}`, "a moderator moves a message to the site", 'stays where it was posted');
-await refused(M, `update public.chat_messages set thread_key = 'block:heroes' where id = ${w?.id ?? 0}`, 'a moderator moves a message into a thread', 'stays where it was posted');
-await refused(M, `update public.chat_messages set author_id = '${M}' where id = ${w?.id ?? 0}`, 'a moderator changes who wrote it', 'stays where it was posted');
+await refused(M, `update public.chat_messages set scope = 'site', game_id = null where id = ${w?.id ?? 0}`, "a moderator moves a message to the site", 'permission denied');
+await refused(M, `update public.chat_messages set thread_key = 'block:heroes' where id = ${w?.id ?? 0}`, 'a moderator moves a message into a thread', 'permission denied');
+await refused(M, `update public.chat_messages set author_id = '${M}' where id = ${w?.id ?? 0}`, 'a moderator changes who wrote it', 'permission denied');
 await works(M, `update public.chat_messages set spoiler = true where id = ${w?.id ?? 0}`, 'a moderator still marks a spoiler');
-const moved = await as(A, `update public.chat_messages set scope = 'site', game_id = null where id = ${w?.id ?? 0} returning id`);
+const moved = await as(A, `update public.chat_messages set spoiler = false where id = ${w?.id ?? 0} returning id`);
 moved.rows.length === 0 ? ok("a player can't change a message at all (no update)") : bad('A changed a message');
 
 // 5. Follow, read, unread -----------------------------------------------------------------------------------------------

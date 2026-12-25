@@ -301,3 +301,11 @@ Open, waiting on Matt:
 Each Block chat is named `Village · Block: <name>`, and integrations are `Village · <name>`. Find
 them in the sidebar or with ListAgents. The old hub chat (very long) is kept as history, renamed
 "Village · Main (old)".
+- **Review fixes** (2026-12-24): four files, in order.
+  20261230000000_moderator_limits (a moderator updates only `spoiler`, `removed_at` and `removed_by` on messages and `status` on
+  questions; `chat_guard_removal`; `staff_feed` closed for those who can't act), 20261230100000_mutes (`mutes`, one trigger
+  `zz_not_muted` on 20 tables and `storage.objects`), 20261230200000_account_checks (`only_discord_signups` for the Before User
+  Created hook, `profile_names_check`, `handle_new_user` tidied), 20261230300000_private_votes (own votes only; totals through
+  `draft_vote_counts`, `batch_vote_counts`, `game_vote_count`, `vote_weeks`; 20 functions now run signed out). A new table players
+  write to needs `zz_not_muted` too. Rerunning 20261220100000_limits.sql or 20261219100000_profile_counts.sql undoes part of the
+  last file: run that again after. Tests: `supabase/tests/review-fixes-check.mjs`. **Run by Matt 2026-12-24** (checked live, reading only), and he turned the hook on.

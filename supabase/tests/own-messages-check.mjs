@@ -102,11 +102,12 @@ for (const who of [A, M, V]) {
   await refused(who, `update public.chat_message_edits set body = 'x'`, 'changing one', 'permission denied');
   await refused(who, `delete from public.chat_message_edits`, 'deleting one', 'permission denied');
 }
-await works(M, `update public.chat_messages set body = 'Changed by a moderator' where id = ${m1}`, 'a moderator changing the words directly');
-is((await edits(M, m1)).at(-1).replaced_by === M, '...is recorded, under their name');
+// Since 20261230000000_moderator_limits.sql a moderator can't change anyone's words, or the edited time.
+await refused(M, `update public.chat_messages set body = 'Changed by a moderator' where id = ${m1}`, 'a moderator changing the words directly', 'permission denied');
+await refused(M, `update public.chat_messages set spoiler = true, edited_at = null where id = ${m1}`, '...or clearing the edited time', 'permission denied');
 const stamp = String((await row(m1)).edited_at);
-await works(M, `update public.chat_messages set spoiler = true, edited_at = null where id = ${m1}`, 'a moderator marks a spoiler');
-is(String((await row(m1)).edited_at) === stamp, "...which isn't an edit, and can't clear the edited time");
+await works(M, `update public.chat_messages set spoiler = true where id = ${m1}`, 'a moderator marks a spoiler');
+is(String((await row(m1)).edited_at) === stamp, "...which isn't an edit");
 
 // 4. Removing your own ----------------------------------------------------------------------------------------------------
 await refused(B, `select public.remove_message(${m1})`, "B removes A's message", 'only remove your own');

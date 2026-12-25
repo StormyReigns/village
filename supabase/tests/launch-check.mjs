@@ -59,8 +59,8 @@ const stamped = (await db.query(`select created_at > now() - interval '1 minute'
 stamped ? ok('the database stamps when a vote was cast') : bad('created_at');
 await as(P1, `delete from public.game_votes where game_id = '${later}' and voter_id = '${P1}'`);
 (await db.query(`select count(*)::int as n from public.game_votes where game_id = '${later}'`)).rows[0].n === 0 ? ok('a vote can be taken back') : bad('take back');
-const n = (await as(P2, `select count(*)::int as n from public.game_votes where game_id = '${later}'`)).rows[0].n;
-n === 0 ? ok('everyone can read the votes (the count shows)') : bad('read');
+const n = (await as(null, `select public.game_vote_count('${later}') as n`)).rows[0].n;
+n === 0 ? ok('everyone can read the total (who voted is private)') : bad('read');
 
 // Five launch it --------------------------------------------------------------------------------------------
 for (const p of [P1, P2, P3, P4]) await vote(p, later);

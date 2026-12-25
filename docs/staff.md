@@ -56,7 +56,30 @@ the Workshop. Every report from a player is urgent for staff, not only the serio
   note and a hidden message's words show only to those who can act on it, since anyone can start a game and so be staff.
 - While Matt is the only Village-wide moderator, a report about Matt outside another moderator's game reaches nobody.
 
-Not built yet: a message back to the reporter, muting or banning, and a log of moderators' actions.
+## Muting
+
+From the review of 2026-12-24 (finding 3.1). Run by Matt 2026-12-24: `20261230100000_mutes.sql`, tested in
+`review-fixes-check.mjs` and `e2e/reports.spec.ts`. Code: `src/components/staff/MuteControl.tsx`.
+
+- **Where to find it:** "Mute" on an open report in the Staff room, and on a villager's profile, which also lists the mutes in
+  force with Lift.
+- **Where it counts:** one game (its moderators) or everywhere (a Village-wide moderator or the Founder). **How long:** 1, 7 or
+  30 days, or until lifted. "Everywhere, until lifted" is the ban. Someone with a second Discord account can still come back.
+- **What it stops:** posting, editing words, reacting, voting, Drafts, questions and answers, videos, Communities, tier lists,
+  sharing a party and uploading pictures; everywhere also starting a game and changing their name. **What it doesn't:** reading,
+  reporting, taking their own message away, and private ticks and party plans. It's checked on the tables, not the page.
+- They're told when they try: until when, and the moderator's reason. Not who.
+- Nobody mutes themselves, a Village-wide moderator or the Founder. A game's moderator can't lift or replace a mute the village
+  set there. Every mute is kept, lifted or not. 60 an hour.
+
+## What a game's moderator can touch
+
+Anyone can start a game and so moderate it (`20261230000000_moderator_limits.sql`, run by Matt 2026-12-24). On messages: mark a
+spoiler, hide, bring back. Never the words, pictures or author. Nobody but a Village-wide moderator or the Founder brings back
+what one of them hid, or their own message someone else hid; what its author took away stays away. On questions: take one down.
+In the feed, hidden words and who sent a "Was this right?" show only to those who can act on them.
+
+Not built yet: a message back to the reporter, and a log of moderators' actions.
 
 ## Who's staff
 

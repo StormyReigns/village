@@ -42,6 +42,8 @@ for (const f of files) {
   try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_limits'))), 'utf8'));
+// The old file alone would undo the newest one's part, so that runs again after it, as in 20261230300000_private_votes.sql.
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_private_votes'))), 'utf8'));
 ok('migrations applied, and the limits SQL runs twice');
 
 const A = '11111111-1111-1111-1111-111111111111', B = '22222222-2222-2222-2222-222222222222',
@@ -176,9 +178,9 @@ await works(null, `select * from public.profile_counts('${A}')`, 'signed out, a 
 await works(B, `select * from public.discord_hook_status('fw')`, 'signed in, a sign-in function still runs');
 const anon = (await one(`select string_agg(p.proname, ',' order by p.proname) as s from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')`)).s.split(',');
-const expected = ['builder_credit', 'community_tallies', 'count_video_play', 'draft_viewer_counts', 'entry_credit', 'entry_tiers', 'is_moderator',
-  'is_staff', 'is_village_moderator', 'profile_counts', 'tier_list_count', 'tier_list_stamp', 'tier_reasons', 'tier_tallies', 'video_tallies', 'wilson_lower'];
-JSON.stringify(anon) === JSON.stringify(expected) ? ok('signed out, exactly the 16 read-only functions run') : bad('anon can run: ' + anon.join(', '));
+const expected = ['batch_vote_counts', 'builder_credit', 'community_tallies', 'count_video_play', 'draft_viewer_counts', 'draft_vote_counts', 'entry_credit', 'entry_tiers', 'game_vote_count', 'is_moderator',
+  'is_staff', 'is_village_moderator', 'profile_counts', 'tier_list_count', 'tier_list_stamp', 'tier_reasons', 'tier_tallies', 'video_tallies', 'vote_weeks', 'wilson_lower'];
+JSON.stringify(anon) === JSON.stringify(expected) ? ok('signed out, exactly the 20 read-only functions run') : bad('anon can run: ' + anon.join(', '));
 const trig = (await one(`select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prorettype = 'trigger'::regtype and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`)).n;
 trig === 0 ? ok('no trigger function can be called directly') : bad('trigger functions callable: ' + trig);

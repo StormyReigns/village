@@ -29,6 +29,8 @@ for (const f of files) {
   try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('profile_counts'))), 'utf8'));
+// The old file alone would undo the newest one's part, so that runs again after it, as in 20261230300000_private_votes.sql.
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_private_votes'))), 'utf8'));
 ok('migrations applied, and the counts SQL runs twice');
 
 const MATT = '11111111-1111-1111-1111-111111111111', MIRA = '22222222-2222-2222-2222-222222222222';

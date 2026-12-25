@@ -54,9 +54,9 @@ if (process.argv[3]) {
 }
 
 const A = '11111111-1111-1111-1111-111111111111', B = '22222222-2222-2222-2222-222222222222';
-await db.exec(`insert into auth.users (id, raw_user_meta_data) values ('${A}', '{"full_name":"Matt","avatar_url":"https://cdn.example/a.png"}'), ('${B}', '{}');`);
+await db.exec(`insert into auth.users (id, raw_user_meta_data) values ('${A}', '{"full_name":"Matt","avatar_url":"https://cdn.discordapp.com/avatars/1/a.png"}'), ('${B}', '{}');`);
 const av = await db.query(`select avatar_url from public.profiles where id = '${A}'`);
-av.rows[0]?.avatar_url === 'https://cdn.example/a.png' ? ok('new profiles get their Discord avatar') : bad('avatar ' + JSON.stringify(av.rows));
+av.rows[0]?.avatar_url === 'https://cdn.discordapp.com/avatars/1/a.png' ? ok('new profiles get their Discord avatar') : bad('avatar ' + JSON.stringify(av.rows));
 const p = await db.query(`select username, display_name from public.profiles order by username`);
 p.rows.length === 2 && p.rows.some(r => r.display_name === 'Matt') ? ok('new users get profiles: ' + p.rows.map(r => r.username).join(', ')) : bad('profile trigger');
 
