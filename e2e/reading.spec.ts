@@ -122,6 +122,8 @@ test('the button counts what is new below and goes to the newest; with nothing n
   await list(page).evaluate((l) => { l.scrollTop += 200; });
   await expect(jump(page)).not.toHaveText(`${before} new`);
   await expect(jump(page)).toHaveText(`${await below()} new`);
+  // It grows in from a little smaller: measured once it's settled (43.97 of its 44 px, a moment early, 2026-12-26).
+  await jump(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const box = (await jump(page).boundingBox())!, reply = (await page.locator('.chat-box:visible').boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(reply.y - box.y - box.height).toBeGreaterThan(0);
