@@ -32,14 +32,17 @@ import { Guides } from './Guides';
 import { TierList } from '@/components/tiers/TierList';
 import { Planner } from '@/components/planner/Planner';
 import { SheetButton } from '@/components/sheets/SheetButton';
-import { BlockSearchContext, FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
+import { BlockSearchContext, FilterChip, HiddenNote, OpenPanel, RouteMiss, searchOut, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 
 export type { BlockContext } from './blockParts';
 import { byStat } from '@/lib/stats';
 import { DEADLINE, extraFields, groupField, rowFields } from '@/lib/fields';
 import { FieldChips, FieldLines, groupsBy, hasDeadlines } from './ListFields';
 import { CollectBoard } from './CollectBoard';
+import { useCollectFilters } from './collectFilters';
+import { KeptChips, KeptMiss } from '@/components/Kept';
 import { showsBoard } from '@/lib/collect';
+import { sift } from '@/lib/kept';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
 import { useFixSheet } from '@/components/fix/FixSheet';
@@ -181,7 +184,7 @@ function NothingFound({ query, shown, block, ctx, onOpen }: {
 }
 
 function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
-  const { shown, offRoute, spoilers } = useVisible(block, ctx);
+  const { shown, out, spoilers } = useVisible(block, ctx);
   const [ticks, toggle] = useTicks(ctx.gameId);
   const recruited = shown.filter((e) => ticks.has(`recruited:${block.id}.${e.id}`)).length;
   const { set } = useOpenEntry();
@@ -217,6 +220,8 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
     if (sort === 'group' && filter) return found.sort((a, b) => a.categories[filter].localeCompare(b.categories[filter]) || byName(a, b));
     return found.sort(byName);
   }, [shown, pick, filter, query, sort, block.stats]);
+
+  const missed = searchOut(out, query, (e) => !pick || !filter || e.categories[filter] === pick);
 
   const mine = (e: Entry) => (ctx.route !== 'all' ? e.perRoute?.[ctx.route]?.[0]?.text : undefined);
   const groups = sort === 'group' && filter
@@ -261,9 +266,10 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
         </ScrollRow>
       )}
 
+      {missed.length > 0 && <RouteMiss out={missed} ctx={ctx} nothing={list.length ? undefined : query} />}
       {isMap && !asList && !query.trim() ? (
         <RegionMap block={block} ctx={ctx} regions={regionsOf(block, shown)} onOpen={setRegion} onOpenPlace={openIt} />
-      ) : list.length === 0 ? (
+      ) : list.length === 0 ? missed.length === 0 && (
         <NothingFound query={query} shown={shown} block={block} ctx={ctx} onOpen={openIt} />
       ) : groups.map(([g, es]) => (
         <div key={g || 'all'} className="mt-4">
@@ -302,7 +308,7 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
           )}
         </div>
       ))}
-      <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
+      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} searching={query.trim() !== ''} />
       <OpenPanel block={block} list={list} ctx={ctx} />
       {region && <RegionSheet region={region} block={block} ctx={ctx} onClose={() => setRegion(null)} onOpenPlace={(e) => { setRegion(null); openIt(e); }} />}
     </>
@@ -354,23 +360,25 @@ function Slot({ e, color, symbol, filter, onOpen }: { e: Entry; color: string; s
 
 /** The story as a path of chapter cards. */
 function Timeline({ block, ctx }: { block: Block; ctx: BlockContext }) {
-  const { shown, offRoute, spoilers } = useVisible(block, ctx);
+  const { shown, out, spoilers } = useVisible(block, ctx);
   const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}`);
   // Searching keeps the story's order, showing only the chapters that match.
   const found = query.trim() ? rank(shown, query, entryText) : shown;
   const steps = [...found].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name));
+  const missed = searchOut(out, query);
   const name = (r: Route) => ctx.routes.find((o) => o.key === r)?.label ?? r;
   const t = TINT[ctx.tint];
   // Fields from Set up (Boss, You get...): short lines under the title. None until a Builder sets them up.
   const extra = extraFields(block);
   return (
     <>
+      {missed.length > 0 && <RouteMiss out={missed} ctx={ctx} nothing={steps.length ? undefined : query} />}
       <ol className="relative mt-5 grid gap-4 pl-12">
         <span className={`absolute bottom-6 left-[1.2rem] top-6 w-1 rounded-full ${t.soft}`} aria-hidden="true" />
         {steps.map((e) => <TimelineRow key={e.id} e={e} block={block} ctx={ctx} extra={extra} name={name} />)}
       </ol>
-      {!steps.length && query.trim() && <p className="mt-3 text-center text-sm text-muted">Nothing matches “{query.trim()}”.</p>}
-      <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
+      {!steps.length && !missed.length && query.trim() && <p className="mt-3 text-center text-sm text-muted">Nothing matches “{query.trim()}”.</p>}
+      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} searching={query.trim() !== ''} />
     </>
   );
 }
@@ -457,7 +465,7 @@ function Options({ e, bands, items }: { e: Entry; bands?: Record<string, string[
 }
 
 function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
-  const { shown, offRoute, spoilers } = useVisible(block, ctx);
+  const { shown, out, spoilers } = useVisible(block, ctx);
   const [ticks, toggle] = useTicks(ctx.gameId);
   const me = useVillager();
   const [showDone, setShowDone] = useState(false);
@@ -483,7 +491,13 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   // picked, an entry whose deadline differs by route goes by its earliest one.
   // Searching narrows the lists below; the ring still counts everything.
   const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}`);
-  const matches = useMemo(() => (query.trim() ? new Set(rank(shown, query, entryText)) : null), [shown, query]);
+  // Who and when and With what I have (the board's switches) hold while searching too: what they leave out is said, with a
+  // tap to show it, like the route's.
+  const can = useCollectFilters(block, ctx.gameId, ticks);
+  const kept = can.kept;
+  const found = query.trim() ? sift(rank(shown, query, entryText), kept) : null;
+  const matches = found && new Set(found.shown);
+  const missed = searchOut(out, query);
   const ordered = byDeadline(shown, ctx.route).filter((e) => !matches || matches.has(e));
   // For a choose-one last chance: what each option gives, and who in your party it helps (this route's plan).
   const index = usePartyIndex(ctx.gameId);
@@ -534,14 +548,15 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   if (groups && !matches && showsBoard(block, shown.length, false)) return (
     <>
       {!me && <p className="mt-3 text-sm text-muted"><Link href={`/signin?next=${encodeURIComponent(`/g/${ctx.gameId}/${ctx.page.id}`)}`} className="font-bold text-leaf underline">Sign in</Link> to keep your ticks on every device.</p>}
-      <CollectBoard block={block} ctx={ctx} shown={shown} ticks={ticks} snapped={snapped} lastTick={lastTick} row={(e, note) => row(e, -1, true, note)} />
-      <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
+      <CollectBoard block={block} ctx={ctx} shown={shown} ticks={ticks} snapped={snapped} lastTick={lastTick} can={can} row={(e, note) => row(e, -1, true, note)} />
+      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} searching={query.trim() !== ''} />
       <OpenPanel block={block} list={shown} ctx={ctx} />
     </>
   );
 
   return (
     <>
+      <KeptChips filters={kept} className="mt-3" />
       <div className="mt-4 flex items-center gap-3 rounded-2xl bg-card-2 p-3">
         <Ring done={doneAll} total={shown.length} tint={ctx.tint} />
         <p className="text-sm">
@@ -551,6 +566,9 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
           </span>
         </p>
       </div>
+      {found && <KeptMiss out={found.out} filters={kept} nothing={ordered.length ? undefined : query.trim()} />}
+      {missed.length > 0 && <RouteMiss out={missed} ctx={ctx} nothing={ordered.length || found?.out.length ? undefined : query} />}
+      {found && !ordered.length && !found.out.length && !missed.length && <p className="mt-3 text-center text-sm text-muted">Nothing matches “{query.trim()}”.</p>}
       {groups ? groups.map((g) => {
         if (matches && !g.items.some((e) => matches.has(e))) return null; // searching: only groups with a match
         const left = g.items.filter((e) => todo.includes(e));
@@ -572,7 +590,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
           {showDone && <ul className="mt-2 grid gap-2">{done.map((e) => row(e, -1))}</ul>}
         </>
       )}
-      <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
+      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} searching={query.trim() !== ''} />
       <OpenPanel block={block} list={shown} ctx={ctx} />
     </>
   );

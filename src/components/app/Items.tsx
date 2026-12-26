@@ -20,7 +20,7 @@ import { frameStyle } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
 import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
-import { HiddenNote, OpenPanel, useBlockSearch, useOpenBlockSearch, useVisible, type BlockContext } from './blockParts';
+import { HiddenNote, OpenPanel, RouteMiss, searchOut, useBlockSearch, useOpenBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
 import { itemKind } from '@/lib/item-kinds';
 import { ItemGlyph } from './ItemGlyph';
@@ -61,7 +61,7 @@ interface Shared {
 }
 
 export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
-  const { shown, offRoute, spoilers } = useVisible(block, ctx);
+  const { shown, out, spoilers } = useVisible(block, ctx);
   const fields = useMemo(() => shownFields(block), [block]);
   const defs = useMemo(() => allStatDefs(block), [block]);
   const set = useGameSymbols(ctx.gameId);
@@ -106,6 +106,8 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
     const pool = scope ? sections.find((s) => s.name === scope)?.items ?? shown : shown;
     return rankSearch(pool, query, symbolNames);
   }, [searching, scope, sections, shown, query, symbolNames]);
+
+  const missed = searchOut(out, query);
 
   // One open row at a time, and any number of items in Compare (a view setting: gone when the player leaves). No cap
   // (Matt, 2026-12-15): Compare scrolls sideways, so more items are only more columns.
@@ -187,9 +189,10 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
             <span className="font-bold">{results.length} found</span>
             {scope && <ResetChip label={`In ${scope}`} onReset={() => setScope(null)} />}
           </div>
+          {missed.length > 0 && <div className="pb-2"><RouteMiss out={missed} ctx={ctx} nothing={results.length ? undefined : query} /></div>}
           {results.length ? (
             <ul className="grid">{results.map((e) => <DetailRow key={e.id} e={e} among={sectionOf(sections, e)} s={shared} cols={rowColumns(defs, results)} sort="" />)}</ul>
-          ) : <Nothing query={query} shown={shown} onOpen={onOpen} />}
+          ) : missed.length === 0 && <Nothing query={query} shown={shown} onOpen={onOpen} />}
         </section>
       ) : sections.map((s) => (
         <Section key={s.name} name={s.name} items={s.items} holds={s.holds} s={shared} current={s.name === current} stuck={s.name === current && stuck}
@@ -208,7 +211,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
       )}
       {comparing && <CompareSheet items={cmp.map((id) => shown.find((e) => e.id === id)).filter((e): e is Entry => Boolean(e))} s={shared} onClose={() => setComparing(false)}
         onRemove={(id) => { onCompare(id); if (cmp.length <= 2) setComparing(false); }} />}
-      <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
+      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} searching={searching} />
       <OpenPanel block={block} list={searching ? results : sections.flatMap((s) => s.items)} ctx={ctx} />
     </div>
   );

@@ -8,12 +8,13 @@ import { wordColor } from '@/lib/skins';
 import { BlockIcon, hasIcon } from '@/components/Icon';
 import { ScrollRow } from '@/components/ScrollRow';
 import { useViewSetting } from '@/components/useViewSetting';
+import { KeptChips, KeptMiss } from '@/components/Kept';
 import { choicesOf, groupField } from '@/lib/fields';
-import { areasOf, chipsOf, closestArea, countField, filterFields, meter, meterLine, metersOf, missing, needField, passes, valueIn, type Area, type Meter } from '@/lib/collect';
-import type { LinkRow } from '@/lib/entry-links';
+import { areasOf, chipsOf, closestArea, countField, meter, meterLine, metersOf, valueIn, type Area, type Meter } from '@/lib/collect';
+import { sift } from '@/lib/kept';
 import { TINT } from './tint';
 import { initials } from './entries';
-import { useBlockLinks } from './EntryLinks';
+import type { CollectFilters } from './collectFilters';
 import type { BlockContext } from './blockParts';
 
 /**
@@ -23,9 +24,7 @@ import type { BlockContext } from './blockParts';
  * what you can get now, and each area is a row that opens as a drawer you tick inside, so the list never
  * jumps. Every tick bumps its counter and says what it did in a bar at the bottom.
  */
-const NO_PICKS: Record<string, string> = {};
-
-export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row }: {
+export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can, row }: {
   block: Block; ctx: BlockContext; shown: Entry[];
   /** Ticked entries, by `${block.id}.${entry.id}`. */
   ticks: Set<string>;
@@ -33,6 +32,8 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
   snapped: string | null;
   /** The last box ticked on (its key, and a count that goes up with each tick). */
   lastTick: { key: string; at: number } | null;
+  /** Who and when, With what I have: what's on, and what each leaves out (collectFilters.ts). */
+  can: CollectFilters;
   /** The Checklist's own row for an entry (tick box, name, fields), with an optional note under it. */
   row: (e: Entry, note?: string) => ReactNode;
 }) {
@@ -54,25 +55,9 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
   const areas = useMemo(() => areasOf(shown.filter(ofKind), by, done), [shown, by, ticks, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const allAreas = useMemo(() => areasOf(shown, by, done), [shown, by, ticks]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Playing as and With what I have (docs/blocks/checklist.md, "Show what I can get"). The counted tag is
-  // picked by its counters, so it gets no chips of its own. View settings: the default on every visit.
-  const filters = filterFields(block).filter((f) => f.key !== counted?.key);
-  const [picks, setPicks] = useViewSetting<Record<string, string>>(`${ctx.gameId}:${block.id}:picks`, NO_PICKS);
-  const [haveOn, setHaveOn] = useViewSetting<boolean>(`${ctx.gameId}:${block.id}:have`, false);
-  const { targets } = useBlockLinks();
-  const need = needField(block, (id) => targets[id]?.type === 'items');
-  const rows = need ? targets[need.to!].rows : [];
-  const has = (r: LinkRow) => ticks.has(`got:${need?.to}.${r.id}`);
-  const gotCount = need ? rows.filter(has).length : 0;
-  const pickedFilters = filters.filter((f) => picks[f.key] && chipsOf(f).includes(picks[f.key]));
-  const active = pickedFilters.length > 0 || (Boolean(need) && haveOn);
-  /** Why an entry isn't for you right now ("Not as Adult", "Needs Hookshot"), or '' when it is. */
-  const whyNot = (e: Entry) => {
-    const reasons: string[] = [];
-    for (const f of pickedFilters) if (!passes(e, f, picks[f.key])) reasons.push(`Not as ${picks[f.key]}`);
-    if (need && haveOn) { const lack = missing(e, need, rows, has); if (lack.length) reasons.push(`Needs ${lack.map((r) => r.name).join(', ')}`); }
-    return reasons.join(' · ');
-  };
+  // Who and when, and With what I have (docs/blocks/checklist.md, "Show what I can get").
+  const { fields: filters, picks, setPicks, haveOn, setHaveOn, kept, whyNot, items } = can;
+  const active = kept.length > 0;
   const nowOf = (a: Area<Entry>) => (active ? a.left.filter((e) => !whyNot(e)) : a.left);
 
   // Next up: with chips on, an area you can finish now (fewest left), else the one with most you can get;
@@ -113,7 +98,8 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
   ));
 
   return (
-    <div className="mt-4 grid gap-3">
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
+      <KeptChips filters={kept} />
       {meters.length > 0 && (meters.length > 5
         ? <ScrollRow label="What to count" className="gap-1">{counterRow}</ScrollRow>
         : <div role="group" aria-label="What to count" className="flex gap-1">{counterRow}</div>)}
@@ -126,7 +112,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
           </p>
         )}
 
-      {(filters.length > 0 || need) && (
+      {(filters.length > 0 || items) && (
         <div className="flex flex-wrap items-center gap-1.5">
           {filters.map((f) => (
             <div key={f.key} role="group" aria-label={f.label} className="inline-flex items-center gap-0.5 rounded-full p-0.5 ring-1 ring-line">
@@ -142,7 +128,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
               })}
             </div>
           ))}
-          {need && (
+          {items && (
             <button onClick={() => setHaveOn(!haveOn)} aria-pressed={haveOn}
               className={'inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-sm font-bold ring-1 ' + (haveOn ? 'bg-signal text-ink ring-ink' : 'bg-card ring-line hover:ring-ink')}>
               <Check size={14} strokeWidth={3} aria-hidden="true" /> With what I have
@@ -150,9 +136,9 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
           )}
         </div>
       )}
-      {need && haveOn && gotCount === 0 && (
+      {items && haveOn && items.got === 0 && (
         <p className="px-1 text-sm text-muted">
-          Nothing is marked Got it yet. {rows[0] ? <a href={rows[0].href.split('?')[0]} className="font-bold text-ink underline">Mark what you have</a> : 'Mark what you have'} on {targets[need.to!].title}.
+          Nothing is marked Got it yet. {items.href ? <a href={items.href} className="font-bold text-ink underline">Mark what you have</a> : 'Mark what you have'} on {items.title}.
         </p>
       )}
 
@@ -169,9 +155,9 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, row 
           </span>
           <span className="btn-primary shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold ring-1 ring-ink">Open</span>
         </button>
-      ) : active && (
-        <p className="rounded-2xl bg-card-2 p-3 text-sm">Nothing left you can get like this. Change the choices above, or come back with something new.</p>
-      )}
+      ) : active && (areas.some((a) => a.left.length)
+        ? <KeptMiss out={sift(areas.flatMap((a) => a.left), kept).out} filters={kept} nothing="" className="" />
+        : <p className="rounded-2xl bg-card-2 p-3 text-sm">Everything here is found.</p>)}
 
       <ul className="grid gap-1.5">
         {areas.map((a) => {

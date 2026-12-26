@@ -12,6 +12,8 @@ import { wordColor } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
 import { ScrollRow } from '@/components/ScrollRow';
 import { usePlayerPrefs } from '@/components/usePlayerPrefs';
+import { KeptChip, KeptMiss, RouteKeptProvider } from '@/components/Kept';
+import { routeFilter } from '@/lib/kept';
 import { BlockView, type BlockContext } from './Blocks';
 import { TextLinksProvider, type TextLinkData } from './TextLinks';
 import { KinProvider } from '@/components/classes/kin';
@@ -63,24 +65,30 @@ export interface AppGame {
 
 
 /**
- * Pick your route on a Page: one small chip that opens the phone's own picker. Yellow once a
- * route is picked (yellow is "your choice"). Remembered on this device.
+ * Pick your route on a Page: one small chip that opens the phone's own picker. Remembered on this device, so once one is
+ * picked it's the chip every remembered filter shows ("Flame Lord: Cai ×"): its words change the route, the × shows All.
  */
 function RouteMenu({ game, route, onPick }: { game: AppGame; route: Route | 'all'; onPick: (r: Route | 'all') => void }) {
-  const picked = route !== 'all' ? game.routes.find((r) => r.key === route) : undefined;
+  const noun = routeNoun(game.routeQuestion);
+  const picker = (
+    <select value={route} onChange={(e) => onPick(e.target.value as Route | 'all')} aria-label={game.routeQuestion ?? 'Route'}
+      className="absolute inset-0 w-full cursor-pointer opacity-0">
+      <option value="all">All</option>
+      {game.routes.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+    </select>
+  );
+  const kept = routeFilter(route, game.routes, noun, () => onPick('all'));
+  if (kept) return <KeptChip label={kept.label} onClear={kept.clear} picker={picker} />;
   return (
-    <label className={'relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-bold ring-1 focus-within:ring-2 focus-within:ring-sky '
-      + (picked ? 'bg-signal text-ink ring-signal' : 'bg-card ring-line hover:ring-ink')}>
-      <Signpost size={14} aria-hidden="true" />
-      <span className="hidden opacity-70 sm:inline">{routeNoun(game.routeQuestion)}</span>
-      {picked?.label ?? 'All'}
-      <ChevronDown size={14} aria-hidden="true" />
-      <select value={route} onChange={(e) => onPick(e.target.value as Route | 'all')} aria-label={game.routeQuestion ?? 'Route'}
-        className="absolute inset-0 cursor-pointer opacity-0">
-        <option value="all">All</option>
-        {game.routes.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-      </select>
-    </label>
+    <Tip text={`Pick your ${noun.replace(/^Route$/, 'route')} to see only what fits your playthrough`}>
+      <span className="relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-bold ring-1 ring-line focus-within:ring-2 focus-within:ring-sky hover:ring-ink">
+        <Signpost size={14} aria-hidden="true" />
+        <span className="hidden opacity-70 sm:inline">{noun}</span>
+        All
+        <ChevronDown size={14} aria-hidden="true" />
+        {picker}
+      </span>
+    </Tip>
   );
 }
 
@@ -123,6 +131,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   const byRoute = game.routes.length > 0 && page.blocks.some((b) => b.byRoute);
   const hasSpoilers = page.blocks.some((b) => b.entries.some((e) => e.spoiler));
   const t = TINT[page.tint];
+  const kept = useMemo(() => routeFilter(prefs.route, game.routes, routeNoun(game.routeQuestion), () => setPrefs({ route: 'all' })), [prefs.route, game.routes, game.routeQuestion, setPrefs]);
   const ctx: BlockContext = {
     gameId: game.id,
     page,
@@ -130,6 +139,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
     tint: page.tint,
     route: byRoute ? prefs.route : 'all',
     routes: game.routes,
+    kept: byRoute ? kept : null,
     spoilers: prefs.spoilers,
     onShowSpoilers: () => setPrefs({ spoilers: true }),
     mentions,
@@ -167,13 +177,9 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
               </a>
             ))}
             <span className="ml-auto flex items-center gap-1.5">
-              {byRoute && (
-                <Tip text={`Pick your ${routeNoun(game.routeQuestion).replace(/^Route$/, 'route')} to see only what fits your playthrough`}>
-                  {/* Until this device's route is read, a quiet placeholder rather than a flash of "All". */}
-                  {ready ? <RouteMenu game={game} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
-                    : <span className="inline-block h-8 w-24 animate-pulse rounded-full bg-card ring-1 ring-line" aria-hidden="true" />}
-                </Tip>
-              )}
+              {/* Until this device's route is read, a quiet placeholder rather than a flash of "All". */}
+              {byRoute && (ready ? <RouteMenu game={game} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
+                : <span className="inline-block h-8 w-24 animate-pulse rounded-full bg-card ring-1 ring-line" aria-hidden="true" />)}
               {hasSpoilers && (
                 <Tip text={prefs.spoilers ? 'Spoilers are showing. Tap to hide them again' : 'Spoilers are hidden. Tap to show story secrets'}>
                   <button onClick={() => setPrefs({ spoilers: !prefs.spoilers })} aria-pressed={prefs.spoilers}
@@ -189,7 +195,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
       </header>
 
       <TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
-      <PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
+      <RouteKeptProvider value={kept}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
         <ShowNotes gameId={game.id} />
         <div className="mt-3 grid gap-3 sm:gap-4">
           {/* A Block that differs by route waits for the saved route, so it never shows All's view first. */}
@@ -198,7 +204,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
             : <BlockView key={b.id} block={b} ctx={ctx} />)}
           {questionsPage === page.id && <AllQuestions gameId={game.id} pages={pages} allPages={[page]} />}
         </div>
-      </PeekProvider>
+      </PeekProvider></RouteKeptProvider>
       </FixSeed.Provider></LinksProvider></KinProvider></TextLinksProvider>
     </div>
   );
@@ -209,7 +215,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
  * from another route says so ("Flame Lord: Leda only") and comes after your route's. Tapping one opens its
  * card on top of the home, so Back comes back to the search.
  */
-function AppSearch({ gameId, pages, route, routes, noun }: { gameId: string; pages: Page[]; route: Route | 'all'; routes: RouteOption[]; noun: string }) {
+function AppSearch({ gameId, pages, route, routes, noun, onAll }: { gameId: string; pages: Page[]; route: Route | 'all'; routes: RouteOption[]; noun: string; onAll: () => void }) {
   const qpages = useMemo(() => pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint })), [pages]);
   const [query, setQuery] = useState('');
   const all = useMemo(() => pages.flatMap((p) => p.blocks.flatMap((b) => b.entries.map((e) => ({ p, b, e })))), [pages]);
@@ -221,7 +227,11 @@ function AppSearch({ gameId, pages, route, routes, noun }: { gameId: string; pag
   const open = all.filter(({ e }) => !e.spoiler);
   const ranked = searching ? rank(open, query, view) : [];
   // Your route's entries first, then the rest, each in search order.
-  const hits = [...ranked.filter((h) => onRoute(h.e, route)), ...ranked.filter((h) => !onRoute(h.e, route))].slice(0, 12);
+  const inOrder = [...ranked.filter((h) => onRoute(h.e, route)), ...ranked.filter((h) => !onRoute(h.e, route))];
+  const hits = inOrder.slice(0, 12);
+  // A route's own matches can fill the list and push another route's off the end: the list says so.
+  const kept = routeFilter(route, routes, noun, onAll);
+  const cut = kept ? inOrder.slice(12).filter((h) => !onRoute(h.e, route)).map((h) => h.e) : [];
   const near = searching && !hits.length ? closest(open, query, view) : [];
   const spoilerHits = searching ? rank(all.filter(({ e }) => e.spoiler), query, view).length : 0;
   const example = open.find(({ b }) => b.type === 'collection')?.e.name;
@@ -273,6 +283,7 @@ function AppSearch({ gameId, pages, route, routes, noun }: { gameId: string; pag
               {near.length > 0 && <span className="text-xs font-bold uppercase tracking-wide">Did you mean</span>}
             </li>
           )}
+          {kept && cut.length > 0 && <li><KeptMiss out={cut} filters={[kept]} className="" /></li>}
           {(hits.length ? hits : near).map(row)}
           {spoilerHits > 0 && (
             <li className="px-3 py-2 text-xs text-muted">
@@ -298,6 +309,7 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
   const [prefs, setPrefs, ready] = usePlayerPrefs(game.id);
   const recent = useRecent(game.id);
   const noun = routeNoun(game.routeQuestion);
+  const kept = useMemo(() => routeFilter(prefs.route, game.routes, noun, () => setPrefs({ route: 'all' })), [prefs.route, game.routes, noun, setPrefs]);
   const stand = useMemo(() => homePage(game), [game]);
   const [ticks] = useTicks(game.id);
   const [newHereHidden, hideNewHere] = useStored(`village:${game.id}:new-here-hidden`, false);
@@ -312,13 +324,13 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
   const building = game.building || filled.total < BUILT_COUNT || filled.done / filled.total < BUILT_SHARE;
 
   return (
-    <PeekProvider gameId={game.id} page={stand} pages={pages} route={prefs.route} routes={game.routes} spoilers={prefs.spoilers}>
+    <RouteKeptProvider value={kept}><PeekProvider gameId={game.id} page={stand} pages={pages} route={prefs.route} routes={game.routes} spoilers={prefs.spoilers}>
     <div className="mt-3 grid grid-cols-1 gap-4 lg:mt-0">
       {/* The top bar already names the game; the title stays for screen readers and the tab. */}
       <h1 className="sr-only">{game.title}</h1>
 
       <div className="grid grid-cols-1 gap-2.5">
-        <AppSearch gameId={game.id} pages={pages} route={ready ? prefs.route : 'all'} routes={game.routes} noun={noun} />
+        <AppSearch gameId={game.id} pages={pages} route={ready ? prefs.route : 'all'} routes={game.routes} noun={noun} onAll={() => setPrefs({ route: 'all' })} />
         {recent.length > 0 && (
           // Scrolls like "Just built": a mouse wheel moves it sideways, and the arrows and the "how far along" bar show on
           // phones too (Matt, 2026-11-29: Recent couldn't be scrolled). The label stays put while the chips move.
@@ -380,6 +392,6 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
       <HelpBuild gameId={game.id} shortTitle={game.shortTitle} pages={pages} />
 
     </div>
-    </PeekProvider>
+    </PeekProvider></RouteKeptProvider>
   );
 }

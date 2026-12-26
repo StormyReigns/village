@@ -37,6 +37,8 @@ Matt picked **looking something up** as the moment to design around first (2026-
   (Fortune's Weave: all four Flame Lords). Wherever a list is filtered by route, the route stays in view and
   the list says what's hidden; search finds everything and labels other routes; empty states say what's on
   other routes. Why: a player who started on Cai thinks information is missing on their second Flame Lord.
+  Since Build 47 (2026-12-25) every filter does it the same way: a chip that clears it in one tap, and "Also on 2 other
+  routes: … · Show all" (CLAUDE.md, "Remembered filters"). Show all sets the route to All, so the chip and the list never disagree.
 - **Answer first, browse second.** The first thing on a screen answers the moment; the full list is one tap
   further.
 

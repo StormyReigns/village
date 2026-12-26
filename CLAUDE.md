@@ -157,6 +157,10 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   default, a `ResetChip` says so beside it ("Sorted by Best Spd · Reset"); a dropdown is a `ViewSelect`,
   which marks the last pick "· last used" without applying it. Never `useStored` for these: that's for
   layout (panel widths, folded panels) and real saved work keeps its own storage.
+- **Remembered filters** (standard from 2026-12-25): a filter never hides things unsaid. While one is on (the route, a Checklist's "Who and
+  when" and "With what I have"), a `KeptChip` near the top names it and clears it in one tap; at the default there's none. A list or
+  search it leaves something out of shows a `KeptMiss` ("Also on 2 other routes: Maria and Tobias · Show all"), never a bare empty
+  result. A new filter is one `KeptFilter` (`src/lib/kept.ts`) given to both (`src/components/Kept.tsx`).
 - **Tooltips** (standard from 2026-12-12; touch rules 2026-12-14, rules in `src/lib/tip.ts`): only `Tip`
   (`src/components/Tip.tsx`), never a `title` attribute. One style (`.tip` in globals.css, restyled per skin). With a
   mouse: shows on hover, beside what it describes. On touch: tapping a control (button, sort header, filter, toggle)

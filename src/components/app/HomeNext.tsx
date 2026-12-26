@@ -12,6 +12,8 @@ import type { RouteOption } from './EntryPanel';
 import { gist } from './Guides';
 import { onRoute, useTicks } from './entries';
 import { TINT } from './tint';
+import { KeptChip } from '@/components/Kept';
+import { routeFilter } from '@/lib/kept';
 
 // The game home's route line, "New to …?" card and "Coming up" card (docs/app-design.md, slices 1 and 1b).
 // Everything here comes from what builders set up: the game's routes, route question and when players choose,
@@ -76,7 +78,7 @@ export function routeNoun(question?: string) {
 const inText = (noun: string) => (noun === 'Route' ? 'route' : noun);
 
 /**
- * Your route, always in view on the home: "Flame Lord: Theodora · Change", opening the phone's own picker.
+ * Your route, always in view on the home: "Flame Lord: Theodora ×" and Change, opening the phone's own picker.
  * `noun` is the game's own word for a route. With none picked it stays quiet, not yellow: a new player often
  * hasn't chosen yet, so "Not chosen yet" is a fine answer, and `when` (the builders' "You choose in Chapter 8")
  * says they can wait (newcomer review, 2026-11-28).
@@ -84,15 +86,16 @@ const inText = (noun: string) => (noun === 'Route' ? 'route' : noun);
 export function RouteLine({ noun, question, when, routes, route, onPick }: {
   noun: string; question?: string; when?: string; routes: RouteOption[]; route: Route | 'all'; onPick: (r: Route | 'all') => void;
 }) {
-  const picked = route !== 'all' ? routes.find((r) => r.key === route) : undefined;
+  const picked = routeFilter(route, routes, noun, () => onPick('all'));
   const wait = when ? `${when.trim().replace(/[.!]+$/, '')}. Until you pick, you'll see every ${inText(noun)}.`
     : `Pick one for your deadlines and party. Until then, you'll see every ${inText(noun)}.`;
   return (
-    <label className="relative flex min-h-12 cursor-pointer items-center gap-2.5 rounded-2xl bg-card px-4 py-2 ring-1 ring-line hover:ring-ink focus-within:ring-2 focus-within:ring-sky">
+    <div className="relative flex min-h-12 items-center gap-2.5 rounded-2xl bg-card px-4 py-2 ring-1 ring-line hover:ring-ink focus-within:ring-2 focus-within:ring-sky">
       <Signpost size={18} className="shrink-0 text-muted" aria-hidden="true" />
       <span className="min-w-0 flex-1 leading-tight">
         {picked ? (
-          <><span className="text-muted">{noun}: </span><span className="font-bold">{picked.label}</span></>
+          // Above the picker, which covers the whole line.
+          <span className="relative z-10 inline-flex max-w-full"><KeptChip label={picked.label} onClear={picked.clear} /></span>
         ) : (
           <><span className="block font-bold">{question ?? `Pick your ${inText(noun)}`}</span>
             <span className="mt-0.5 block text-sm text-muted">{wait}</span></>
@@ -102,11 +105,11 @@ export function RouteLine({ noun, question, when, routes, route, onPick }: {
         {picked ? 'Change' : 'Pick'}<ChevronDown size={14} aria-hidden="true" />
       </span>
       <select value={route} onChange={(e) => onPick(e.target.value as Route | 'all')} aria-label={question ?? noun}
-        className="absolute inset-0 cursor-pointer opacity-0">
+        className="absolute inset-0 w-full cursor-pointer opacity-0">
         <option value="all">Not chosen yet</option>
         {routes.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
       </select>
-    </label>
+    </div>
   );
 }
 

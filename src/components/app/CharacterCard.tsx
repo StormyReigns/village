@@ -24,6 +24,7 @@ import { WikiLink } from '@/components/wiki/WikiLink';
 import { CommunityTier } from '@/components/tiers/CommunityTier';
 import { PartyMark } from '@/components/planner/PartyMark';
 import { ClassFit } from '@/components/classes/ClassFit';
+import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { groupOrder } from '@/lib/items';
 import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
@@ -96,12 +97,15 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
   const { incoming, targets } = useBlockLinks();
   const placed = placedFrom(block.fields);
   const fromAway = sample ? [] : (incoming[block.id ?? ''] ?? []).filter((inc) => !placed[inc.key]?.off)
-    .map((inc) => ({ inc, after: placed[inc.key] ? placed[inc.key].after ?? '' : undefined, rows: (inc.byName[entry.name.trim().toLowerCase()] ?? []).filter((r) => onRoute(r, route)) }))
-    .filter((x) => x.rows.length);
-  const awaySection = ({ inc, rows }: (typeof fromAway)[number]) => (
+    .map((inc) => ({ inc, after: placed[inc.key] ? placed[inc.key].after ?? '' : undefined, all: inc.byName[entry.name.trim().toLowerCase()] ?? [] }))
+    .map((x) => ({ ...x, rows: x.all.filter((r) => onRoute(r, route)), out: x.all.filter((r) => !onRoute(r, route)) }))
+    .filter((x) => x.all.length);
+  const keptRoute = useRouteKept();
+  const awaySection = ({ inc, rows, out }: (typeof fromAway)[number]) => (rows.length > 0 || keptRoute) && (
     <section key={inc.key} className="mt-4">
       <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }}>{inc.label}</h3>
       <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note={r.note} row={r} color={`var(--${inc.tint})`} /> }))} />
+      {keptRoute && <KeptMiss out={out} filters={[keptRoute]} className="mt-2" />}
     </section>
   );
   // Classes (src/lib/classes.ts): what this class leads to and comes from, at its "Leads to" spot (else
@@ -291,7 +295,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
       {fromAway.filter((x) => x.after === undefined).map(awaySection)}
       {/* Units and classes (src/components/classes): the classes for a unit, or who suits a class, after the
           card's own fields. Nothing without a kin Block, or in samples and previews. */}
-      {!sample && <ClassFit entry={entry} blockId={block.id} cast={others.map((e) => e.stats)} color={color} />}
+      {!sample && <ClassFit entry={entry} blockId={block.id} cast={others.map((e) => e.stats)} color={color} said={route !== 'all'} />}
       {/* Videos (docs/blocks/videos.md): small rows after everything else. */}
       <Videos cardId={sample ? undefined : cardIdOf(entry)} size="small" name={entry.name} color={color} className="mt-4" />
     </article>
@@ -336,6 +340,9 @@ function FieldBody({ f, v, route, routeName, name, block, onGo, color, ranks }: 
 }) {
   const mine = route !== 'all' ? v.byRoute.find(([r]) => r === route)?.[1] : undefined;
   const others = route === 'all' ? v.byRoute : [];
+  // Only other routes have words for this: it says which, instead of a name with nothing under it.
+  const keptRoute = useRouteKept();
+  const elsewhere = route !== 'all' && !mine && !v.text ? v.byRoute.map(([r]) => ({ name: routeName(r), routes: [r] })) : [];
   // A links field pointing at another Block: its entries, from the server (none in previews: plain names).
   const { targets } = useBlockLinks();
   const found = pointsAway(f, block.id) ? targets[f.to!] : undefined;
@@ -400,6 +407,7 @@ function FieldBody({ f, v, route, routeName, name, block, onGo, color, ranks }: 
           ))}
         </dl>
       )}
+      {keptRoute && <KeptMiss out={elsewhere} filters={[keptRoute]} className="mt-1.5" />}
       {v.text && body(v.text)}
     </>
   );

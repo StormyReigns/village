@@ -17,6 +17,8 @@ export interface ViewSettingMeta<T> {
   reset: () => void;
   /** The player's last pick other than the default, on this device (null if none). */
   last: T | null;
+  /** Changes it from what it is now, without counting as a pick (clearing one filter of several). */
+  change: (from: (now: T) => T) => void;
 }
 
 /**
@@ -50,7 +52,12 @@ export function useViewSetting<T>(id: string, initial: T) {
   }, [id, initial]);
   const reset = useCallback(() => setChosen(undefined), []);
 
+  const change = useCallback((from: (now: T) => T) => setChosen((c) => {
+    const v = from(c ? c.v : initial);
+    return same(v, initial) ? undefined : { v };
+  }), [initial]);
+
   const value = chosen ? chosen.v : initial;
-  const meta: ViewSettingMeta<T> = { isDefault: same(value, initial), reset, last };
+  const meta: ViewSettingMeta<T> = { isDefault: same(value, initial), reset, last, change };
   return [value, set, meta] as const;
 }

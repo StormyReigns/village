@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-25: Build 47, remembered filters never hide things
+
+- **A chip while one is on**: "Flame Lord: Cai ×" at the top of each Page the route affects, the home and a class's card. One tap on the ×
+  clears it; its words still change the route. A Checklist's "Who and when: Child" and "With what I have" get the same chip.
+- **A line pointing past it**: "Also on 1 other route: Tobias · Show all", above a search and under a list. Spoilers are counted, not named.
+- **Child/Adult and With what I have hold while searching**: opening the search used to drop them without a word.
+- **The home's search** says when another route's matches fall off its end.
+- **No SQL.** **Rule**: `CLAUDE.md` ("Remembered filters"). **Spec**: `docs/app-design.md`, `docs/blocks/checklist.md`. **Code**:
+  `src/lib/kept.ts`, `src/components/Kept.tsx`. **Tests**: `kept-filters.spec.ts`, also run on WebKit as iPhone Chrome, and `kept.test.ts`.
+
 ## 2026-12-25: Build 45, the home's cards read as live chats
 
 - **Bubbles**: each card shows its latest 2 or 3 messages as the chats do, the newest at the bottom, under a smaller title.

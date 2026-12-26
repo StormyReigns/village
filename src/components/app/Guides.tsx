@@ -19,7 +19,7 @@ import { symbolFor } from './symbols';
 import { entryText, onRoute, rememberEntry, useOpenEntry } from './entries';
 import { RichText, useEntryNames } from './TextLinks';
 import { AskFromSearch } from '@/components/questions/Questions';
-import { FilterChip, HiddenNote, useBlockSearch, useVisible, type BlockContext } from './blockParts';
+import { FilterChip, HiddenNote, RouteMiss, searchOut, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { wordColor } from '@/lib/skins';
 import { useViewSetting } from '@/components/useViewSetting';
@@ -56,7 +56,7 @@ export function gist(e: EntryContent) {
  * and the phone's back button work. Each guide leads with "In short", then its steps.
  */
 export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
-  const { shown, offRoute, spoilers } = useVisible(block, ctx);
+  const { shown, out, spoilers } = useVisible(block, ctx);
   const { open, set, close } = useOpenEntry();
   const [blockId, entryId] = open?.split('.') ?? [];
   const entry = blockId === block.id ? block.entries.find((e) => e.id === entryId) : undefined;
@@ -126,8 +126,9 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   }
 
   const searching = query.trim().length >= 2;
+  const missed = searchOut(out, query, (e) => picked === shown || e.categories[tag!.key] === pick);
   const near = searching && !list.length ? closest(picked, query, entryText) : [];
-  const offRouteHits = searching && !list.length && !ctx.spoilers
+  const spoilerHits = searching && !list.length && !ctx.spoilers
     ? rank(block.entries.filter((e) => e.spoiler && onRoute(e, ctx.route)), query, entryText).length : 0;
   // The answer often lives on another card ("how does Anna join?" is on Anna's): names only, so
   // only entries the player named turn up, never everything that mentions a word.
@@ -161,10 +162,11 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
           {chips.map((c) => <FilterChip key={c} on={pick === c} tint={ctx.tint} onClick={() => setPick(pick === c ? null : c)}>{c}</FilterChip>)}
         </ScrollRow>
       )}
+      <RouteMiss out={missed} ctx={ctx} nothing={list.length ? undefined : query} />
       <ul className="mt-2 grid gap-2">
         {list.map((e) => <GuideRow key={e.id} entry={e} block={block} color={`var(--${ctx.tint})`} onOpen={() => set(`${block.id}.${e.id}`)} />)}
       </ul>
-      {searching && !list.length && <p className="mt-3 text-sm text-muted">No guide for &ldquo;{query.trim()}&rdquo; yet.</p>}
+      {searching && !list.length && !missed.length && <p className="mt-3 text-sm text-muted">No guide for &ldquo;{query.trim()}&rdquo; yet.</p>}
       {alsoHere}
       {/* Nothing here: a stuck player wants an answer, so asking comes first and writing is the quiet way. */}
       {searching && list.length > 0 && (
@@ -180,12 +182,12 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
               <span key={e.id}>{i > 0 && ', '}<button type="button" onClick={() => set(`${block.id}.${e.id}`)} className="font-bold text-ink underline underline-offset-2">{e.name}</button></span>
             ))}?</p>
           )}
-          {offRouteHits > 0 && <p>{offRouteHits} more hidden as spoilers.</p>}
+          {spoilerHits > 0 && <p>{spoilerHits} more hidden as spoilers.</p>}
           <AskFromSearch gameId={ctx.gameId} pages={askPages} links={names} query={query} />
           <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} className="font-bold text-muted underline underline-offset-2 hover:text-ink">Know the answer? Write this guide</Link>
         </div>
       )}
-      <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
+      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} searching={query.trim() !== ''} />
     </div>
   );
 }

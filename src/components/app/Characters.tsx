@@ -17,7 +17,7 @@ import { allStatDefs, besideText, isCategory, shownFields, spotOf, valueOf } fro
 import { CharacterCard, TagPick } from './CharacterCard';
 import { symbolFor } from './symbols';
 import { entryText, initials, useOpenEntry, useTicks } from './entries';
-import { FilterChip, HiddenNote, OpenPanel, useBlockSearch, useVisible, type BlockContext } from './blockParts';
+import { FilterChip, HiddenNote, OpenPanel, RouteMiss, searchOut, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { statSort } from './StatTable';
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { useFixSheet } from '@/components/fix/FixSheet';
@@ -33,7 +33,7 @@ type Dir = -1 | 0 | 1;
  * per Block. The card is laid out by the Block's fields (see CharacterCard).
  */
 export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) {
-  const { shown, offRoute, spoilers } = useVisible(block, ctx);
+  const { shown, out, spoilers } = useVisible(block, ctx);
   // View settings: the default on every visit (useViewSetting).
   const [view, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, 'profiles');
   const [query, setQuery] = useBlockSearch(`Search ${block.title.toLowerCase()}`); // the box is in the Block's header
@@ -93,6 +93,8 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
     return found.sort(byName);
   }, [shown, pick, filter, query, sort, block]);
 
+  const missed = searchOut(out, query, (e) => !pick || !filter || e.categories[filter] === pick);
+
   // The character on the card: the one in the address (?e=), else the first.
   const [blockId, entryId] = open?.split('.') ?? [];
   const cur = list.find((e) => blockId === block.id && e.id === entryId) ?? list[0];
@@ -148,7 +150,8 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
         </div>
       )}
 
-      {list.length === 0 ? (
+      {missed.length > 0 && <RouteMiss out={missed} ctx={ctx} nothing={list.length ? undefined : query} />}
+      {list.length === 0 ? missed.length === 0 && (
         <Nothing query={query} shown={shown} onOpen={go} />
       ) : view === 'profiles' && cur ? (
         <>
@@ -162,7 +165,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
             recruited={recruits ? ticks.has(`recruited:${block.id}.${e.id}`) : undefined} />)}
         </ul>
       )}
-      <HiddenNote offRoute={offRoute} spoilers={spoilers} ctx={ctx} />
+      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} searching={query.trim() !== ''} />
       {view === 'list' && <OpenPanel block={block} list={list} ctx={ctx} />}
     </TagPick.Provider>
   );

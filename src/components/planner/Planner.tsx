@@ -16,6 +16,7 @@ import { Runs } from './Runs';
 import { MyRun } from './MyRun';
 import { valueOf } from '@/lib/fields';
 import { Tip } from '@/components/Tip';
+import { KeptMiss } from '@/components/Kept';
 
 // The Planner Block (docs/blocks/planner.md): your party for this run, picked from the roster (Units),
 // each with the next thing to do for them: recruit, get their gear, reach their next class. Saved on
@@ -242,7 +243,7 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
       {picking ? (
         <>
           {partyStrip}
-          <Picker roster={rb} entries={onThisRoute} party={plan.party} size={size} color={color} ctx={ctx}
+          <Picker roster={rb} entries={onThisRoute} away={rb.entries.filter((e) => !e.header && !onThisRoute.includes(e))} party={plan.party} size={size} color={color} ctx={ctx}
             onToggle={(id) => setPlan(plan.party.includes(id) ? removeMember(plan, id) : addMember(plan, id, size))} onDone={() => setPicking(false)} />
         </>
       ) : (
@@ -273,8 +274,8 @@ const JOIN_FILTERS: { key: JoinFilter; label: string }[] = [
   { key: 'all', label: 'Everyone' }, { key: 'recruit', label: 'You recruit' }, { key: 'auto', label: 'Join automatically' }, { key: 'later', label: 'Join later' },
 ];
 
-function Picker({ roster, entries, party, size, color, ctx, onToggle, onDone }: {
-  roster: Block; entries: Entry[]; party: string[]; size: number; color: string; ctx: BlockContext;
+function Picker({ roster, entries, away, party, size, color, ctx, onToggle, onDone }: {
+  roster: Block; entries: Entry[]; /** Who only joins on other routes. */ away: Entry[]; party: string[]; size: number; color: string; ctx: BlockContext;
   onToggle: (id: string) => void; onDone: () => void;
 }) {
   const [query, setQuery] = useState('');
@@ -298,6 +299,7 @@ function Picker({ roster, entries, party, size, color, ctx, onToggle, onDone }: 
   const hidden = entries.filter((e) => e.spoiler && !ctx.spoilers && !party.includes(e.id)).length;
   const sorted = [...shown].sort((a, b) => a.name.localeCompare(b.name));
   const full = party.length >= size;
+  const missed = !q && sorted.length ? [] : away.filter((e) => (!q || e.name.toLowerCase().includes(q)) && (!group || e.categories[groupKey] === group) && (!cls || (classKey !== undefined && e.categories[classKey] === cls)));
   const select = 'h-9 min-w-0 max-w-[11rem] rounded-full bg-card px-3 text-sm font-bold ring-1 ring-line hover:ring-ink';
 
   return (
@@ -331,7 +333,8 @@ function Picker({ roster, entries, party, size, color, ctx, onToggle, onDone }: 
       <p className="mt-2 px-1 text-sm text-muted" aria-live="polite">
         {full ? 'Your party is full: tap someone in it to take them out.' : `Tap to add, tap again to take out. ${party.length} of ${size < 100 ? size : 'any'} picked.`}
       </p>
-      {sorted.length === 0 && <p className="px-1 py-4 text-sm text-muted">Nobody like that on this route.</p>}
+      {ctx.kept && <KeptMiss out={missed} filters={[ctx.kept]} secret={(e) => Boolean(e.spoiler) && !ctx.spoilers} nothing={sorted.length ? undefined : query.trim()} action="See every run" className="mt-2" />}
+      {sorted.length === 0 && !missed.length && <p className="px-1 py-4 text-sm text-muted">Nobody like that on this route.</p>}
       {sorted.length > 0 && (
         <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-x-1 gap-y-2.5">
           {sorted.map((e) => {

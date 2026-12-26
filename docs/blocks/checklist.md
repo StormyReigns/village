@@ -82,7 +82,10 @@ The board's second job: "what can I grab right now, as I am?" Under the counters
   Checklists too), the items a player marked "Got it" count as had; the chip keeps only what needs nothing they
   lack. Names that aren't items (a Cucco) don't count against it.
 - With any chip on, each tile says "3 now", Next up picks among what you can get, and an area splits into **You can
-  get now** and **Not yet**, each with why ("Needs Hookshot", "As a child"). Each device remembers its chips.
+  get now** and **Not yet**, each with why ("Needs Hookshot", "As a child").
+- **While one is on** (Build 47, 2026-12-25) a chip at the top names it and clears it ("Who and when: Child ×"). They last while you're on
+  the Page (not between visits, since 2026-12-12), and hold in a search too: what they leave out is said, with Show all
+  ("Also 16 as Adult: …", "Also 3 that need something you don't have: …"). Found ones always show. Code: `collectFilters.ts`.
 - The item side: an item named in "You need" shows "Needed for" on its card (the links field's other side), so the
   Hookshot lists the 20 collectibles it opens up.
 

@@ -11,9 +11,12 @@ import type { Block, Entry, Page, Route, Tint } from '@/data/pages';
 import { type Mention } from '@/data/pages/links';
 import { entrySharePath } from '@/components/shareVersions';
 import { EntryPanel, type RouteOption } from './EntryPanel';
-import { onRoute, rememberEntry, useOpenEntry } from './entries';
+import { entryText, onRoute, rememberEntry, useOpenEntry } from './entries';
 import { clearKey } from './MapBlock';
 import { TINT } from './tint';
+import { KeptMiss } from '@/components/Kept';
+import type { KeptFilter } from '@/lib/kept';
+import { rank } from '@/lib/search';
 
 /** What every Block needs from the page around it. */
 export interface BlockContext {
@@ -34,6 +37,8 @@ export interface BlockContext {
   rosters?: Record<string, Roster>;
   /** Picks a route in the Page's switcher (a Planner's runs, when All is picked). */
   onPickRoute?: (route: Route) => void;
+  /** The route picked, as a filter that can be cleared (src/lib/kept.ts); null at All, or where nothing differs by route. */
+  kept?: KeptFilter<{ routes?: Route[] }> | null;
   /** Every Page in the game, for "Ask the village" and saying which Page a found entry is on. */
   pages?: QPage[];
 }
@@ -64,28 +69,37 @@ export function useBlockSearch(hint: string | null): [string, (q: string) => voi
 /** Opens the Block header's search box, where the Block has one. */
 export const useOpenBlockSearch = () => useContext(BlockSearchContext)?.open;
 
-/** Entries the player can see: on their route, and no spoilers unless they asked. */
+/** Entries the player can see: on their route, and no spoilers unless they asked. `out` is what their route leaves out. */
 export function useVisible(block: Block, ctx: BlockContext) {
   return useMemo(() => {
     const routed = block.byRoute ? block.entries.filter((e) => onRoute(e, ctx.route)) : block.entries;
     const shown = ctx.spoilers ? routed : routed.filter((e) => !e.spoiler);
-    return { shown, offRoute: block.entries.length - routed.length, spoilers: routed.length - shown.length };
+    return { shown, out: routed === block.entries ? [] : block.entries.filter((e) => !onRoute(e, ctx.route)), spoilers: routed.length - shown.length };
   }, [block, ctx.route, ctx.spoilers]);
 }
 
-export function HiddenNote({ offRoute, spoilers, ctx }: { offRoute: number; spoilers: number; ctx: BlockContext }) {
-  if (!offRoute && !spoilers) return null;
-  const lord = ctx.routes.find((r) => r.key === ctx.route)?.label;
+/** What the route leaves out of a search, best match first ([] while nothing's typed). `also` is a filter of the Block's own. */
+export function searchOut(out: Entry[], query: string, also: (e: Entry) => boolean = () => true) {
+  return query.trim() && out.length ? rank(out.filter(also), query, entryText) : [];
+}
+
+/** What the picked route leaves out, and one tap to show every route. `nothing`: what was searched, when nothing was found. */
+export function RouteMiss({ out, ctx, nothing }: { out: Entry[]; ctx: BlockContext; nothing?: string }) {
+  return ctx.kept ? <KeptMiss out={out} filters={[ctx.kept]} secret={(e) => Boolean(e.spoiler) && !ctx.spoilers} nothing={nothing?.trim()} /> : null;
+}
+
+/** Under a Block's list: what the route leaves out (a search says it above its results instead), and hidden spoilers. */
+export function HiddenNote({ out, spoilers, ctx, searching = false }: { out: Entry[]; spoilers: number; ctx: BlockContext; searching?: boolean }) {
   return (
-    <p className="mt-3 text-sm text-muted">
-      {offRoute > 0 && <>{offRoute} more on other routes than {lord}&apos;s. </>}
+    <>
+      {!searching && <RouteMiss out={out} ctx={ctx} />}
       {spoilers > 0 && (
-        <>
+        <p className="mt-3 text-sm text-muted">
           {spoilers} hidden as spoilers. <button data-capture-hide onClick={ctx.onShowSpoilers} className="font-bold text-leaf underline underline-offset-2">Show them</button>
           {ctx.onShowAllSpoilers && <span data-capture-hide> · <button onClick={ctx.onShowAllSpoilers} className="font-bold text-muted underline underline-offset-2 hover:text-ink">Show spoilers everywhere</button></span>}
-        </>
+        </p>
       )}
-    </p>
+    </>
   );
 }
 

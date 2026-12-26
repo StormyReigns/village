@@ -14,6 +14,7 @@ import { usePlayerPrefs } from '@/components/usePlayerPrefs';
 import { initials } from '@/components/app/entries';
 import { classesFor, inClass, whoSuits, type Kin, type KinRow } from '@/lib/class-fit';
 import { useKin } from './kin';
+import { KeptChips, KeptMiss, useRouteKept } from '@/components/Kept';
 import { statAbbr } from '@/lib/stats';
 import { ScrollRow } from '@/components/ScrollRow';
 import { Tip } from '@/components/Tip';
@@ -24,15 +25,18 @@ import { Tip } from '@/components/Tip';
 
 type Stats = Record<string, number | undefined> | undefined;
 
-export function ClassFit({ entry, blockId, cast, color }: {
+export function ClassFit({ entry, blockId, cast, color, said = false }: {
   entry: EntryContent; blockId?: string;
   /** The card's own Page color, for its headings. */
   color: string;
+  /** The Page around the card already shows the route's chip. */
+  said?: boolean;
   /** Everyone in the card's own Block, for "better than most of the cast". */
   cast: Stats[];
 }) {
   const kin = useKin(blockId);
   const [prefs] = usePlayerPrefs(kin?.game ?? '');
+  const route = useRouteKept();
   if (!kin || entry.header || !entry.stats) return null;
   // Only what this player can see: on the route they picked in the switcher (a Theodora player isn't
   // told about a unit only Cai can recruit), and no spoilers, by name or picture, until they show them.
@@ -40,9 +44,22 @@ export function ClassFit({ entry, blockId, cast, color }: {
   const routed = kin.rows.filter(onRoute);
   const rows = routed.filter((r) => prefs.spoilers || !r.spoiler);
 
-  return kin.side === 'classes'
-    ? <ClassesFor kin={kin} rows={rows} routed={routed} entry={entry} cast={cast} color={color} />
-    : <UnitsFor kin={kin} rows={rows} entry={entry} color={color} />;
+  // The route holds here on a Page of its own that doesn't differ by route (Classes), so the card says so itself.
+  const out = route ? kin.rows.filter((r) => !onRoute(r)) : [];
+
+  return (
+    <>
+      {kin.side === 'classes'
+        ? <ClassesFor kin={kin} rows={rows} routed={routed} entry={entry} cast={cast} color={color} />
+        : <UnitsFor kin={kin} rows={rows} entry={entry} color={color} />}
+      {route && out.length > 0 && (
+        <div data-capture-hide className="mt-3 grid gap-2">
+          {!said && <KeptChips filters={[route]} />}
+          <KeptMiss out={out} filters={[route]} secret={(r) => Boolean(r.spoiler) && !prefs.spoilers} className="" />
+        </div>
+      )}
+    </>
+  );
 }
 
 const href = (kin: Kin, r: KinRow) => `/g/${kin.game}/${kin.page}?e=${kin.block}.${r.id}`;

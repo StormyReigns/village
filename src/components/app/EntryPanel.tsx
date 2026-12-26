@@ -21,6 +21,7 @@ import { DESCRIPTION, fieldsOf, listItems, listLook } from '@/lib/fields';
 import { LinkChip, LinkRow, useBlockLinks } from './EntryLinks';
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { Overlay } from '@/components/Overlay';
+import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { useFixSheet } from '@/components/fix/FixSheet';
 import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostView } from './Ghost';
 
@@ -249,6 +250,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   onGo?: (e: Entry) => void;
 }) {
   const { targets } = useBlockLinks();
+  const keptRoute = useRouteKept();
   // Characters, Items and Classes lay themselves out by their Block's fields (an item's or class's picture is smaller).
   if (block.type === 'characters') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} size={136} />;
   if (block.type === 'items' || block.type === 'classes') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} size={96} />;
@@ -305,6 +307,11 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
             <GhostBody>{null}</GhostBody>
           </div>
         </GhostMark>
+      )}
+
+      {/* Only other routes have words of their own: it says which, instead of leaving them out unsaid. */}
+      {!mine && route !== 'all' && keptRoute && (
+        <KeptMiss out={routes.filter((r) => entry.perRoute?.[r.key]?.some((s) => !entry.sections.some((x) => x.label === s.label))).map((r) => ({ name: r.label, routes: [r.key] }))} filters={[keptRoute]} className="mt-4" />
       )}
 
       {entry.description && (
