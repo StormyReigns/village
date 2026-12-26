@@ -1,16 +1,16 @@
 # The smart Home button (working name V-Stick)
 
-**Status:** Styled, Build 23, 2026-12-21 (working version Build 22) · **Code:** `src/components/app/HomeStick.tsx`
+**Status:** In its own slot, Build 46, 2026-12-25 (styled Build 23, working version Build 22) · **Code:** `src/components/app/HomeStick.tsx`
 (the button and its menus), `src/components/app/HomeTools.tsx` (the swipe-up sheet), `src/lib/home-gesture.ts` (which
 gesture a touch was, every threshold), `src/lib/home-motion.ts` (every timing and distance of its motion),
-`src/lib/home-side.ts` (left or right), `src/lib/haptic.ts` (the tick, shared with holding a chat message, as is the gesture reader: `docs/chat.md`, "Step 7"), `.hb-*` in `globals.css` and `skins/fantasy.css` (the look),
-`src/components/credits/FoundIt.tsx`, `src/components/usePagePath.ts` (where you are, right from the first moment) · **Tests:** `e2e/home-button.spec.ts`, `e2e/nav-start.spec.ts`, `src/lib/home-gesture.test.ts`,
+`src/lib/home-side.ts` (left or right), `src/lib/nav-tabs.ts` (the tabs' colors and widths), `src/components/app/AppNav.tsx` (the bar), `src/lib/haptic.ts` (the tick, shared with holding a chat message, as is the gesture reader: `docs/chat.md`, "Step 7"), `.hb-*` in `globals.css` and `skins/fantasy.css` (the look),
+`src/components/credits/FoundIt.tsx`, `src/components/usePagePath.ts` (where you are, right from the first moment) · **Tests:** `e2e/home-button.spec.ts`, `e2e/nav.spec.ts`, `src/lib/nav-tabs.test.ts`, `e2e/nav-start.spec.ts`, `src/lib/home-gesture.test.ts`,
 `src/lib/home-motion.test.ts`
 
 ## What it is
 
-Inside a game app, the bottom bar's Home tab became one button at the bar's right (or left, the player's choice), a
-little larger than the bar and sitting over its top edge (Matt, 2026-12-16 and 2026-12-20). It reads four gestures:
+Inside a game app, the bottom bar's Home tab became one button at the bar's right (or left, the player's choice). Since
+Build 46 it's a tile like the tabs', in a slot of its own ("The bar", below). It reads four gestures:
 
 | Gesture | Opens |
 | --- | --- |
@@ -21,25 +21,52 @@ little larger than the bar and sitting over its top edge (Matt, 2026-12-16 and 2
 
 The old idea of pulling down to scroll the page is dropped. Build 23's idle hint is the only teaching.
 
+## The bar (Build 46)
+
+Matt, 2026-12-25: "I'm still not sold on the home button design. The elements are right but it looks awkwardly placed." Home
+stood half above the bar in a raised notch and covered the last tab, and only the current tab had color. Now:
+
+- **Two parts, one divider.** The tabs, then Home's slot (64 px), with one thin divider between them that moves with the
+  Left/Right setting. Nothing overlaps: the tabs scroll in their own area and stop at the divider.
+- **Half a tab says there's more.** The area shows whole tabs and exactly half of the next (four and a half on a 390 px
+  phone), cut hard, no fade, wherever the row comes to rest. A tab is never narrower than the row's longest label needs, so
+  every label shows whole; a long one ("Last chances") is set a little smaller. Once every tab fits, there's one still row.
+- **It still goes round and round** (Matt kept that on 2026-11-20), now with no line where it joins. On the game's home it
+  starts at the first Page; on a Page, that Page takes the middle place.
+- **A color for each tab.** One Village set for every game and skin (`NAV_COLOR`): the Page colors' hues, a bit muted, all at
+  one lightness that reads on white, parchment and dark glass (3:1 or more, checked in the test). The tab you're on wears
+  the Page's gem in its full color. The words stay in the skin's own ink: near-white in Fantasy, dark on Clean and Pixel's
+  light tiles, where white couldn't be read.
+
+| Tab | Color | Pages today |
+| --- | --- | --- |
+| berry | `#c24d63` | Units; Collect |
+| slate | `#697687` | Party |
+| indigo | `#5b6dcf` | Classes |
+| sun | `#ad6134` | Items |
+| plum | `#8162ca` | Last chances; People |
+| sky | `#4176be` | Story; Dungeons |
+| teal | `#218187` | World |
+| leaf | `#34844e` | Guides |
+| olive (the forum's own) | `#7d7728` | Forum |
+
+- **Per skin, only the tile, the trim and the divider change** (`.nav-tile`, `--home-trim`, `--nav-post` and `--nav-edge`):
+  Clean has a hairline and a gold outline; Pixel a wooden post that casts one hard shadow, and the tabs' own parchment tile
+  with a gold edge; Fantasy a gold rule, and obsidian edged in gold.
+
 ## The look (Build 23)
 
-Matt's notes from trying Build 22 on his phone (2026-12-21): he liked that it pops out of the bar but wanted it more
-connected to it; it should feel animated with his touch; and a little idle animation could show what it does. No
-threshold changes.
+Matt's notes from trying Build 22 on his phone (2026-12-21): it should feel animated with his touch; and a little idle
+animation could show what it does. No threshold changes. (The raised key and its bump in the bar went in Build 46.)
 
-- **Joined to the bar:** the key sits in a bump of the bar's own material: the bar's fill and its top line rise around it
-  (an SVG drawn behind the key, smooth, or stepped in whole pixels for Pixel), so it pops out and still belongs to it.
-- **The key:** a raised square with the logo's house and yellow flag and "Home" under it. Clean: ink with a soft shadow
-  and a darker lip. Pixel: a parchment slot edged in dark wood with a foot it presses down into, the label in Pixelify.
-  Fantasy: obsidian edged in gold with a faint glow, the label in Cinzel. Each skin sets it through `--hb-*` variables
-  from its own tokens; the game's shade sets its corners.
+- **The tile:** the logo's house and yellow flag with "Home" under it, the same size, line and lettering as the tabs.
 - **With a finger:** it sinks a little on press. Dragging, it follows the finger like a rubber band (40% of the way, never
   more than 14 px) and what's inside leans further, so it reads as tipping toward the swipe. No 3D (CLAUDE.md, Layers:
-  no 3D on touch). Past halfway to a swipe a chip beside it, on the tabs' side, says which way ("↑ Builder tools",
+  no 3D on touch). Past halfway to a swipe a chip just above the bar, on the tabs' side, says which way ("↑ Builder tools",
   "↓ Builders") in quiet gray; once letting go would act it turns yellow, with a light tick. Holding, a yellow ring fills
   around it clockwise (from 110 ms, so a tap never flashes it) and the menu opens as it closes.
 - **Idle hint:** after 6 seconds with no touch, scroll or key, the key quietly shows one gesture this device hasn't used
-  yet: it rises with "Builder tools" beside it, fills its ring with "Hold for page tools", or dips with "Builders". They
+  yet: it rises with "Builder tools" above the bar, fills its ring with "Hold for page tools", or dips with "Builders". They
   take turns; one is never shown again once used. At most once a page visit and a minute apart, never with a menu or
   sheet open, and gone the moment anything happens.
 - **Motion:** calm (the header animation felt too exciting): one soft ease with no overshoot, 110 ms press, 280 ms settle,

@@ -80,7 +80,7 @@ Sources: [MDN, crisp pixel art](https://developer.mozilla.org/docs/Games/Techniq
 | Windows (Blocks, home cards): parchment framed in wood, a light inner edge, the frame's dark foot | Layout, sizes, what's where |
 | A Page's color moves from its field to its title and a band across the top of each of its Blocks | Each Page's hue; the game's genre shade |
 | Ink, muted text, cards, rows and lines become browns and parchment | Reading text in Rubik |
-| The Page bar is a wooden hotbar of parchment slots, the current one ringed in red; the sidebar's Pages are the same slots | Search, routes, spoilers, every behaviour |
+| The Page bar is a wooden hotbar of parchment slots, the current one ringed in red, Home's edged in gold behind a wooden post; the sidebar's Pages are the same slots | Search, routes, spoilers, every behaviour |
 | Small corners (2 to 6px), like a game's menus | Reduced motion still means no motion |
 | The piece: the same silhouette on a pixel grid (16, 24 or 32 pixels wide by size) | |
 | Headings, names, initials, the main button: Pixelify Sans | |

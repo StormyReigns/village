@@ -13,6 +13,16 @@ earlier builds are in git and in each spec.
 - **No SQL.** **Rule**: `CLAUDE.md` ("Remembered filters"). **Spec**: `docs/app-design.md`, `docs/blocks/checklist.md`. **Code**:
   `src/lib/kept.ts`, `src/components/Kept.tsx`. **Tests**: `kept-filters.spec.ts`, also run on WebKit as iPhone Chrome, and `kept.test.ts`.
 
+## 2026-12-25: Build 46, the game app's bottom bar: Home in its own slot, a color for each page
+
+- **Two parts, one divider**: the tabs, then Home, at the same height. Home no longer stands over the bar or covers a tab, on the
+  right or the left. The old line between two tabs is gone.
+- **Half a tab shows at the end** when there are more, cut hard, no fade. Every label shows whole ("Dungeons", "Last chances").
+- **A color for each tab**, one set for every game and skin, a bit muted; the one you're on is its Page's full gem.
+- **The swipe hints** sit just above the bar, so they no longer cover a tab.
+- **No SQL.** **Spec**: `docs/home-button.md` ("The bar"). **Tests**: `nav.spec.ts` (also run on WebKit as iPhone Chrome),
+  `home-button.spec.ts`, `nav-tabs.test.ts`. **Still to check on a real iPhone**: swiping the row, and the space above the home swipe.
+
 ## 2026-12-25: Build 45, the home's cards read as live chats
 
 - **Bubbles**: each card shows its latest 2 or 3 messages as the chats do, the newest at the bottom, under a smaller title.

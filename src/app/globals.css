@@ -1151,60 +1151,36 @@ html:has([data-skin="pixel"]:not([style*="display: none"], [style*="display: non
   box-shadow: inset 0 var(--px) 0 var(--wood-hi);
   backdrop-filter: none;
 }
-[data-skin="pixel"] nav.fixed[aria-label="Pages"] .app-tabs { padding-top: 6px; padding-bottom: 2px; }
-/* No faded ends on the shelf (Matt, 2026-12-21: fades don't suit pixels): the row slides behind a hard wooden post at
-   each end, like a conveyor, and each post casts a hard two-step shadow onto the slots passing under it. */
-[data-skin="pixel"] nav.fixed[aria-label="Pages"] .app-tabs { mask-image: none !important; }
-/* The posts are part of the shelf's frame: the same dark beam as its top edge (4px) running from that edge down to
-   the bar's foot, with the frame's light bevel on the inside, and one hard shadow cast onto the slots passing under. */
-[data-skin="pixel"] .app-tabs-frame[data-loops]::before,
-[data-skin="pixel"] .app-tabs-frame[data-loops]::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: calc(-1 * max(0.25rem, env(safe-area-inset-bottom)));
-  z-index: 1;
-  width: 10px;
-  pointer-events: none;
-}
-[data-skin="pixel"] .app-tabs-frame[data-loops]::before {
-  left: 0;
-  background: linear-gradient(90deg, var(--wood-dk) 0 4px, var(--wood-hi) 4px 6px, rgb(43 20 5 / 0.3) 6px 10px);
-}
-[data-skin="pixel"] .app-tabs-frame[data-loops]::after {
-  right: 0;
-  background: linear-gradient(270deg, var(--wood-dk) 0 4px, var(--wood-hi) 4px 6px, rgb(43 20 5 / 0.3) 6px 10px);
-}
-/* At the screen's edge the frame wraps round instead: a dark edge at the screen side (the top beam turning the corner),
-   the wood, the bevel, the shadow, so no stray strip of wood stands outside the post. */
-[data-skin="pixel"] nav[data-home-side="right"] .app-tabs-frame[data-loops]::before {
-  --pad: max(0.5rem, env(safe-area-inset-left));
-  left: calc(-1 * var(--pad));
-  width: calc(var(--pad) + 6px);
-  background: linear-gradient(90deg, var(--wood-dk) 0 4px, transparent 4px var(--pad), var(--wood-hi) var(--pad) calc(var(--pad) + 2px), rgb(43 20 5 / 0.3) calc(var(--pad) + 2px));
-}
-[data-skin="pixel"] nav[data-home-side="left"] .app-tabs-frame[data-loops]::after {
-  --pad: max(0.5rem, env(safe-area-inset-right));
-  right: calc(-1 * var(--pad));
-  width: calc(var(--pad) + 6px);
-  background: linear-gradient(270deg, var(--wood-dk) 0 4px, transparent 4px var(--pad), var(--wood-hi) var(--pad) calc(var(--pad) + 2px), rgb(43 20 5 / 0.3) calc(var(--pad) + 2px));
-}
-[data-skin="pixel"] nav.fixed[aria-label="Pages"] a {
+/* Every tab, and Home, is one parchment tile. Home's is edged in gold where the others have a parchment line. */
+[data-skin="pixel"] .nav-tile {
   margin-inline: 3px;
   padding-block: 4px 3px;
   border-radius: 3px;
   background-color: var(--parchment-2);
   box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 var(--px) var(--parchment-line);
 }
-[data-skin="pixel"] nav.fixed[aria-label="Pages"] a[aria-current="page"] {
+[data-skin="pixel"] .nav-tile[data-on] {
   background-color: var(--parchment);
   box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 3px var(--slot-sel);
 }
-/* The loop's seam before Home (AppNav): a light peg standing in a wider gap of dark wood. */
-[data-skin="pixel"] nav.fixed[aria-label="Pages"] .app-tab-seam > a { margin-left: 11px; }
-[data-skin="pixel"] nav.fixed[aria-label="Pages"] .app-tab-seam::before {
-  left: 3px; top: 14px; height: 26px; border-radius: 0; background: var(--parchment);
+/* The divider is a wooden post, part of the shelf's frame: its dark beam and light bevel stand in Home's slot, and one
+   hard shadow falls on the tile passing under it (no fades on pixels, Matt, 2026-12-21). */
+[data-skin="pixel"] nav.fixed[aria-label="Pages"] {
+  --nav-post: 6px;
+  --nav-edge: linear-gradient(var(--post-to), var(--wood-hi) 0 2px, var(--wood-dk) 2px 6px);
+  --post-to: 90deg;
 }
+[data-skin="pixel"] nav.fixed[data-home-side="left"] { --post-to: 270deg; }
+[data-skin="pixel"] .app-tabs-frame::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 4px;
+  background: rgb(43 20 5 / 0.3);
+  pointer-events: none;
+}
+[data-skin="pixel"] nav[data-home-side="left"] .app-tabs-frame::after { right: auto; left: 0; }
 [data-skin="pixel"] aside nav[aria-label="Pages"] { gap: 8px; }
 [data-skin="pixel"] aside nav[aria-label="Pages"] a {
   background-color: var(--parchment-2);
@@ -1417,83 +1393,92 @@ html:has([data-skin="pixel"]:not([style*="display: none"], [style*="display: non
   }
 }
 
+/* ===== The game app's bottom bar on phones (Build 46, docs/home-button.md, "The bar"; AppNav.tsx) =====
+   Two parts side by side: the tabs, which scroll in their own area, and Home's slot, with one thin divider between them.
+   Every tab and Home is the same tile (.nav-tile); a skin dresses that tile, the divider (--nav-post wide, painted
+   --nav-edge) and Home's gold trim (--home-trim), and nothing else. The bar keeps clear of the iPhone's home swipe. */
+nav.fixed[aria-label="Pages"] {
+  --nav-foot: max(0.25rem, env(safe-area-inset-bottom));
+  --nav-post: 1px;
+  --nav-edge: var(--line);
+}
+.app-tabs-frame { container-type: inline-size; padding-left: env(safe-area-inset-left); }
+nav[data-home-side="left"] .app-tabs-frame { padding: 0 env(safe-area-inset-right) 0 0; }
+.app-tabs, .hb-slot { padding-block: 6px var(--nav-foot); }
+.nav-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 1px;
+  border-radius: var(--radius-2xl, 1rem);
+  text-align: center;
+  color: var(--ink);
+}
+.nav-label { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 700; line-height: 15px; }
+
 /* ===== The smart Home button (Build 23, docs/home-button.md; HomeStick.tsx) =====
-   A raised key sitting in a bump of the bar's own material, so it pops out of the bar and still belongs to it. The key
+   A tile like the tabs beside it, trimmed in gold, in a slot of its own at one end of the bar (Build 46; it stood over
+   the bar's edge before). The tile
    follows the finger (--hb-x, --hb-y, written by HomeStick while dragging) and what's inside leans further (--hb-lean),
    so it reads as tipping toward the swipe with no 3D (Layers: no 3D on touch). An arrow beside it shows which way once
    the drag is halfway (--hb-up, --hb-down, 0 to 1) and turns yellow when letting go would act; a yellow ring fills
-   while holding (--hb-p). Timings are CSS variables from src/lib/home-motion.ts (--hm-*). Each skin restyles it from
-   its own materials through the --hb-* variables below (Pixel here, Fantasy in skins/fantasy.css). */
+   while holding (--hb-p). Timings are CSS variables from src/lib/home-motion.ts (--hm-*). */
 @property --hb-p { syntax: "<number>"; inherits: false; initial-value: 0; }
 
 .hb-slot {
-  --hb-face: 3.5rem;
-  --hb-radius: var(--radius-2xl, 1rem);
-  /* The bump: the bar's fill and its top line, continued up around the key. */
-  --hb-cradle-fill: var(--card);
-  --hb-cradle-line: var(--line);
-  --hb-cradle-w: 1px;
-  --hb-bg: var(--ink);
-  --hb-fg: #fff;
-  --hb-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -3px 0 rgb(0 0 0 / 0.32),
-    0 8px 14px -8px rgb(21 23 28 / 0.55), 0 2px 3px -1px rgb(21 23 28 / 0.25);
-  --hb-shadow-down: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -1px 0 rgb(0 0 0 / 0.3), 0 3px 6px -4px rgb(21 23 28 / 0.5);
+  --home-trim: #e3a51b;
+  --hb-bg: transparent;
+  --hb-fg: var(--ink);
+  --hb-shadow: inset 0 0 0 1.5px var(--home-trim);
+  --hb-shadow-down: inset 0 0 0 1.5px var(--home-trim), inset 0 2px 4px rgb(21 23 28 / 0.18);
   position: relative;
   order: 2;
   flex-shrink: 0;
-  align-self: flex-start;
-  display: grid;
-  justify-items: center;
-  width: 4.25rem;
-  margin-top: -1rem;
+  box-sizing: content-box;
+  width: 4rem;
+  padding-right: env(safe-area-inset-right);
 }
-/* Left or right of the bar (src/lib/home-side.ts); the tabs take the rest. */
-nav[data-home-side="left"] .hb-slot { order: 0; }
-.hb-cradle {
+/* Left or right of the bar (src/lib/home-side.ts); the tabs take the rest, and the divider goes along. */
+nav[data-home-side="left"] .hb-slot { order: 0; padding-right: 0; padding-left: env(safe-area-inset-left); }
+.hb-slot::before {
+  content: "";
   position: absolute;
-  top: -5px;
-  left: 50%;
-  translate: -50% 0;
-  overflow: visible;
+  inset-block: 0;
+  left: 0;
+  width: var(--nav-post);
+  background: var(--nav-edge);
   pointer-events: none;
 }
-.hb-cradle-fill { fill: var(--hb-cradle-fill); }
-.hb-cradle-line { fill: none; stroke: var(--hb-cradle-line); stroke-width: var(--hb-cradle-w); }
-.hb-cradle-steps { display: none; }
+nav[data-home-side="left"] .hb-slot::before { left: auto; right: 0; }
 
 /* The hit area stays put while the face moves, so a finger never slips off it. */
 .hb-btn {
   position: relative;
   z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 4rem;
-  height: 4rem;
-  border-radius: var(--hb-radius);
+  display: block;
+  width: 100%;
+  padding-inline: calc(var(--nav-post) + 5px) 5px;
   -webkit-tap-highlight-color: transparent;
 }
+nav[data-home-side="left"] .hb-btn { padding-inline: 5px calc(var(--nav-post) + 5px); }
 .hb-btn:focus-visible { outline: none; }
-.hb-btn:focus-visible .hb-face { outline: 2px solid var(--signal); outline-offset: 3px; }
-.hb-face {
+.hb-btn:focus-visible .hb-face { outline: 2px solid var(--signal); outline-offset: 2px; }
+.hb-slot .hb-face {
   position: relative;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 2px;
-  width: var(--hb-face);
-  height: var(--hb-face);
-  border-radius: var(--hb-radius);
+  margin: 0;
   background: var(--hb-bg);
   color: var(--hb-fg);
   box-shadow: var(--hb-shadow);
   transform: translate(var(--hb-x, 0px), var(--hb-y, 0px)) scale(var(--hb-s, 1));
   transition: transform var(--hm-release) var(--hm-ease), box-shadow var(--hm-release) var(--hm-ease);
 }
+/* The same room as a tab's symbol, so the labels share one line. */
+.hb-house { display: grid; place-items: center; height: 40px; }
 .hb-house, .hb-label {
   transform: translateY(var(--hb-lean, 0px));
   transition: transform var(--hm-release) var(--hm-ease);
 }
-.hb-label { font-size: 0.6875rem; font-weight: 700; line-height: 1; }
 .hb-slot[data-pressed] .hb-face { --hb-s: 0.95; box-shadow: var(--hb-shadow-down); transition-duration: var(--hm-press); }
 /* While dragging it follows the finger closely, lifted rather than pressed. */
 .hb-slot[data-dragging] .hb-face { --hb-s: 1; box-shadow: var(--hb-shadow); transition: transform 70ms linear, box-shadow var(--hm-press) var(--hm-ease); }
@@ -1502,9 +1487,9 @@ nav[data-home-side="left"] .hb-slot { order: 0; }
 /* The hold ring: fills clockwise from the top over the hold, in yellow ("act on this") in every skin. */
 .hb-ring {
   position: absolute;
-  inset: -5px;
+  inset: -4px;
   padding: 2.5px;
-  border-radius: calc(var(--hb-radius) + 5px);
+  border-radius: calc(var(--radius-2xl, 1rem) + 4px);
   background: conic-gradient(var(--signal) calc(var(--hb-p) * 1turn), transparent 0);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
@@ -1516,10 +1501,11 @@ nav[data-home-side="left"] .hb-slot { order: 0; }
 .hb-slot[data-holding] .hb-ring { --hb-p: 1; opacity: 1; transition: --hb-p var(--hm-hold-fill) linear, opacity 80ms linear; }
 .hb-slot[data-held] .hb-ring { --hb-p: 1; opacity: 0; transition: opacity 260ms var(--hm-ease) 60ms; }
 
-/* The swipe hints, beside the key on the tabs' side, clear of the finger. */
+/* The swipe hints, just above the bar on the tabs' side: clear of the finger, and never over a tab. */
 .hb-hint {
   position: absolute;
   right: calc(100% + 2px);
+  bottom: calc(100% + 6px);
   z-index: 2;
   display: inline-flex;
   align-items: center;
@@ -1539,9 +1525,8 @@ nav[data-home-side="left"] .hb-slot { order: 0; }
 nav[data-home-side="left"] .hb-hint { right: auto; left: calc(100% + 2px); }
 /* A hint is a solid chip once it shows (see-through, it muddled the tabs under it); "faint" is its quiet gray words,
    which turn to ink on yellow once letting go would act. */
-.hb-hint-up { top: 0.25rem; opacity: min(1, calc(var(--hb-up, 0) * 40)); }
-.hb-hint-down { top: 2.25rem; opacity: min(1, calc(var(--hb-down, 0) * 40)); }
-.hb-hint-hold { top: 1.25rem; }
+.hb-hint-up { opacity: min(1, calc(var(--hb-up, 0) * 40)); }
+.hb-hint-down { opacity: min(1, calc(var(--hb-down, 0) * 40)); }
 .hb-slot[data-armed] :is(.hb-hint-up, .hb-hint-down) { background: var(--signal); color: #15171c; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1580,47 +1565,24 @@ nav[data-home-side="left"] .hb-hint { right: auto; left: calc(100% + 2px); }
   .hb-hint { transition: none; }
 }
 
-/* Clean: the bar is a raised surface (a soft shadow up onto the page) and the bump is part of it, its shadow carrying
-   up around the key; the key sits in a recessed socket in the bump, so it reads as built into the bar (Matt,
-   2026-12-21: "you almost can't tell the home button is integrated"). */
-/* Its top edge is darker than the page's hairlines (Matt, 2026-12-21: the bar hardly stood apart from a Block behind
-   it), and the bump's outline is the same edge. */
+/* Clean: the bar is a raised surface (a soft shadow up onto the page). Its top edge is darker than the page's hairlines
+   (Matt, 2026-12-21: the bar hardly stood apart from a Block behind it), and the divider is the same line. */
 [data-skin="clean"] nav.fixed[aria-label="Pages"] {
   --bar-edge: color-mix(in srgb, var(--ink) 24%, var(--line));
+  --nav-edge: var(--bar-edge);
   border-top-color: var(--bar-edge);
   box-shadow: 0 -8px 18px -12px rgb(21 23 28 / 0.3);
 }
-[data-skin="clean"] .hb-cradle { filter: drop-shadow(0 -4px 5px rgb(21 23 28 / 0.1)); }
-[data-skin="clean"] .hb-slot {
-  --hb-cradle-line: var(--bar-edge, var(--line));
-  --hb-socket: color-mix(in srgb, var(--ink) 7%, var(--card));
-  --hb-socket-shadow: inset 0 2px 3px rgb(21 23 28 / 0.2), inset 0 0 0 1px rgb(21 23 28 / 0.08);
-}
-.hb-btn::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: calc(var(--hb-radius) + 4px);
-  background: var(--hb-socket, transparent);
-  box-shadow: var(--hb-socket-shadow, none);
-}
 
-/* Pixel: a parchment slot on the wooden shelf, the bump stepped in whole pixels, a dark foot it presses into. */
+/* Pixel: Home is the tabs' own parchment tile with the gold trim in place of its parchment line. */
 [data-skin="pixel"] .hb-slot {
-  --hb-radius: 4px;
-  --hb-cradle-fill: var(--wood);
-  --hb-cradle-line: var(--wood-dk);
-  --hb-cradle-w: 4px;
-  --hb-bg: var(--parchment);
-  --hb-fg: var(--ink);
-  --hb-shadow: 0 0 0 2px var(--wood-dk), 0 4px 0 2px var(--wood-dk), inset 0 0 0 2px var(--parchment-line), inset 0 -4px 0 0 var(--parchment-2);
-  --hb-shadow-down: 0 0 0 2px var(--wood-dk), 0 2px 0 2px var(--wood-dk), inset 0 0 0 2px var(--parchment-line), inset 0 2px 0 0 var(--parchment-2);
+  --home-trim: #f2b01e;
+  --hb-bg: var(--parchment-2);
+  --hb-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 3px var(--home-trim);
+  --hb-shadow-down: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 3px var(--home-trim), inset 0 5px 0 0 var(--parchment-line);
 }
-[data-skin="pixel"] .hb-cradle-smooth { display: none; }
-[data-skin="pixel"] .hb-cradle-steps { display: block; }
-/* A pixel key presses down rather than shrinking. */
+/* A pixel tile presses down rather than shrinking. */
 [data-skin="pixel"] .hb-slot[data-pressed]:not([data-dragging]) .hb-face { --hb-s: 1; --hb-y: 2px; }
-[data-skin="pixel"] .hb-label { font-family: var(--font-pixel-stack); font-weight: 400; font-size: 0.625rem; }
 [data-skin="pixel"] .hb-hint { border-radius: 4px; }
 [data-skin="pixel"] .hb-ring { border-radius: 6px; }
 

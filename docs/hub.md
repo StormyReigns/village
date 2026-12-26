@@ -55,7 +55,7 @@ links. The roadmap is in `docs/blocks/README.md`. All migrations up to 202611180
 
 Since 2026-11-12:
 - The bottom bar is one looping, swipeable row of every Page (no More tray). Matt kept it on 2026-11-20 when a review
-  asked for a More tray again; don't bring the tray back without asking.
+  asked for a More tray again; don't bring the tray back without asking. Since Build 46 Home has its own slot beside it.
 - The top of every Page is slim: a title row with the questions bar, then one row for Block
   tabs, the route drop-down and the spoiler eye. Page and Block descriptions are no longer shown.
 - **No hourly limit on Drafts** (Matt, 2026-11-14; 20261117120000). Still no hourly limit, but since 2026-12-20

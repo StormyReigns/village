@@ -26,7 +26,7 @@ What each Block does, and where it's used: the roadmap, `docs/blocks/README.md`,
 Block in `docs/blocks/` (the source of truth: read the Block's spec before working on it).
 Integrations (phone app, Discord, Spreadsheets, wiki links) have specs there too. The front page (the
 village square) has its own: `docs/home.md`. The game app's smart Home button (tap, swipe up, swipe down, hold; its look,
-left or right, motion timings in `src/lib/home-motion.ts`): `docs/home-button.md`. Skins (optional looks for the game app): `docs/skins.md` (how they
+left or right, motion timings in `src/lib/home-motion.ts`) and the bottom bar it sits in (one color per tab for every skin, `src/lib/nav-tabs.ts`): `docs/home-button.md`. Skins (optional looks for the game app): `docs/skins.md` (how they
 work, and Pixel) and `docs/skins-fantasy.md`.
 
 ## How we work (leaner from 2026-11-12)

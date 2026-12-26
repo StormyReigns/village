@@ -24,10 +24,10 @@ import type { NavPage } from './AppNav';
 // With a mouse or keyboard a click is the tap, and a menu (right-click, or the "…" that shows on focus) has
 // everything else, so nothing is phone-only. On computers the sidebar's "App home" carries the same menu.
 //
-// Build 23 gave it its look and motion (`.hb-*` in globals.css, timings in src/lib/home-motion.ts): a raised key
-// sitting in a bump of the bar's own material, so it belongs to the bar; it follows the finger and leans toward a
-// swipe, an arrow beside it shows which way past halfway, a ring fills while holding, and now and then, when the
-// page has been still a while, it quietly shows one gesture the player hasn't used yet. Left or right of the bar
+// Build 23 gave it its motion (`.hb-*` in globals.css, timings in src/lib/home-motion.ts); since Build 46 it's a tile
+// like the tabs', trimmed in gold, in a slot of its own at one end of the bar. It follows the finger and leans toward a
+// swipe, an arrow above it shows which way past halfway, a ring fills while holding, and now and then, when the page
+// has been still a while, it quietly shows one gesture the player hasn't used yet. Left or right of the bar
 // (src/lib/home-side.ts).
 
 /** Gestures this device has used, so the idle hint stops showing them. */
@@ -51,7 +51,7 @@ function markUsed(g: Hint) {
 /** The Home key's face: Village's house with its yellow flag (the logo's), drawn as a line icon. */
 function HouseFlag() {
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" className="hb-house">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
       <path d="M12 7.2V2.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <path d="M12.4 2.2 18 3.9l-5.6 1.7z" fill="var(--signal)" />
       <path d="M4 12.2 12 7l8 5.2V20a1 1 0 0 1-1 1h-4.6v-5.2H9.6V21H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
@@ -383,19 +383,11 @@ export function HomeStick({ gameId, gameTitle, pages, current, variant, children
     );
   }
 
-  // The bar's button: the slot (placed left or right by CSS, from the bar's data-home-side), a bump of the bar's own
-  // material behind the key (two drawings: smooth, and stepped for Pixel), the key itself on a steady hit area (the
-  // face moves, the button doesn't, so a finger never slips off it), the hold ring, and the two swipe hints beside it.
+  // The bar's button: the slot (placed left or right by CSS, from the bar's data-home-side, with the bar's one divider on
+  // the tabs' side), the tile itself on a steady hit area (the face moves, the button doesn't, so a finger never slips
+  // off it), the hold ring, and the two swipe hints beside it.
   return (
     <div ref={slot} className="hb-slot group" data-side={side}>
-      <svg className="hb-cradle hb-cradle-smooth" viewBox="0 0 94 24" width="94" height="24" aria-hidden="true">
-        <path className="hb-cradle-fill" d="M0 20.5C7 20.5 9 18 10 14L12 7C13 3.5 15.5 2 19 2H75C78.5 2 81 3.5 82 7L84 14C85 18 87 20.5 94 20.5V24H0Z" />
-        <path className="hb-cradle-line" d="M0 20.5C7 20.5 9 18 10 14L12 7C13 3.5 15.5 2 19 2H75C78.5 2 81 3.5 82 7L84 14C85 18 87 20.5 94 20.5" />
-      </svg>
-      <svg className="hb-cradle hb-cradle-steps" viewBox="0 0 94 24" width="94" height="24" shapeRendering="crispEdges" aria-hidden="true">
-        <path className="hb-cradle-fill" d="M0 19H6V15H10V7H14V5H18V3H76V5H80V7H84V15H88V19H94V24H0Z" />
-        <path className="hb-cradle-line" d="M0 19H6V15H10V7H14V5H18V3H76V5H80V7H84V15H88V19H94" />
-      </svg>
       <button ref={btn} type="button" data-home-stick aria-describedby={hint} onContextMenu={onContextMenu}
         onClick={(e) => {
           // A finger is read by the touch listeners; this is a mouse click or the keyboard.
@@ -403,10 +395,10 @@ export function HomeStick({ gameId, gameTitle, pages, current, variant, children
           goHome();
         }}
         className="hb-btn touch-none select-none [-webkit-touch-callout:none]">
-        <span className="hb-face">
+        <span className="hb-face nav-tile">
           <span className="hb-ring" aria-hidden="true" />
-          <HouseFlag />
-          <span className="hb-label">Home</span>
+          <span className="hb-house"><HouseFlag /></span>
+          <span className="hb-label nav-label">Home</span>
         </span>
       </button>
       <span className="hb-hint hb-hint-up pop" aria-hidden="true"><ArrowUp size={13} strokeWidth={2.6} />Builder tools</span>

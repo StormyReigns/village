@@ -52,13 +52,14 @@ export function BlockIcon({ name, ...props }: { name: string } & LucideProps) {
 /**
  * A Page's symbol in navigation (brand rules in CLAUDE.md): plain in `color`, or inside a
  * piece of that color when it's the Page you're on. Both take the same space, so nothing
- * shifts when the choice moves.
+ * shifts when the choice moves. `rest`: the plain symbol's color, used exactly as given (the phone's bar has one set for
+ * every skin, src/lib/nav-tabs.ts).
  */
-export function NavSymbol({ name, color, on, size = 40 }: { name: string; color: string; on: boolean; size?: number }) {
+export function NavSymbol({ name, color, rest, on, size = 40 }: { name: string; color: string; rest?: string; on: boolean; size?: number }) {
   const icon = Math.round(size * 0.4);
   if (on) return <Piece size={size} color={color}><BlockIcon name={name} size={icon} strokeWidth={2.4} /></Piece>;
   return (
-    <span className="grid shrink-0 place-items-center" style={{ width: size, height: pieceHeight(size), color: wordColor(color) }}>
+    <span className="grid shrink-0 place-items-center" style={{ width: size, height: pieceHeight(size), color: rest ?? wordColor(color) }}>
       <BlockIcon name={name} size={icon + 4} />
     </span>
   );

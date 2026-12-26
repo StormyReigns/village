@@ -267,22 +267,19 @@ test.describe('on a phone', () => {
       const face = page.locator('.hb-face');
       await expect(face).toBeVisible();
       const look = await face.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor + getComputedStyle(el).backgroundImage, w: el.getBoundingClientRect().width }));
-      expect(look.w).toBeGreaterThan(50);
-      // The bump in the bar's material: stepped in Pixel, smooth elsewhere.
-      await expect(page.locator(s === 'pixel' ? '.hb-cradle-steps' : '.hb-cradle-smooth')).toBeVisible();
-      await expect(page.locator(s === 'pixel' ? '.hb-cradle-smooth' : '.hb-cradle-steps')).toBeHidden();
-      if (s === 'clean') expect(look.bg).toContain('rgb(21, 23, 28)');
-      if (s === 'pixel') expect(look.bg).not.toContain('rgb(21, 23, 28)');
+      expect(look.w).toBeGreaterThan(44);
+      if (s === 'clean') expect(look.bg).toBe('rgba(0, 0, 0, 0)none');
+      if (s === 'pixel') expect(look.bg).toContain('rgb(244, 207, 141)');
       if (s === 'fantasy') expect(look.bg).toContain('radial-gradient');
       await noBadge(page);
-      if (s !== 'pixel') await shoot(page, `home-button-${s}-right`);
+      await shoot(page, `home-button-${s}-right`);
       await page.evaluate(() => localStorage.setItem('village:home-side', 'left'));
       await page.reload();
       await expect(face).toBeVisible();
       expect(await sideOf(page)).toBe('left');
       await page.waitForLoadState('networkidle').catch(() => {});
       await noBadge(page);
-      if (s !== 'pixel') await shoot(page, `home-button-${s}-left`);
+      await shoot(page, `home-button-${s}-left`);
       expect(errors, 'console errors').toEqual([]);
     });
   }
