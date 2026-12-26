@@ -30,7 +30,7 @@ export function ForumLine(p: LineProps) {
 
 function Row({ m, me, live, icon, card, children }: LineProps & { icon: React.ReactNode; card?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <li data-forum-line={m.event?.type} className="forum-line grid justify-items-center px-3 py-2 text-center text-[13px] leading-snug text-muted">
+    <li data-forum-line={m.event?.type} className="forum-line grid grid-cols-1 justify-items-center px-3 py-2 text-center text-[13px] leading-snug text-muted">
       <span className="forum-line-mark flex w-full items-center justify-center gap-2" aria-hidden="true">{icon}</span>
       <p className="mt-1 max-w-md [overflow-wrap:anywhere]">{children}</p>
       {card && <div className="flex w-full justify-center">{card}</div>}

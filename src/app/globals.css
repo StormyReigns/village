@@ -286,6 +286,9 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .talk-icon:hover { background: var(--card-2); }
 .talk-icon svg { display: block; overflow: visible; }
 .talk-icon .bubble-round { stroke: color-mix(in srgb, var(--bubble) 65%, #15171c); stroke-width: 1.5; }
+/* Nobody has spoken yet: the same bubble as an outline, waiting to be filled. */
+.talk-icon[data-quiet] { --bubble-dots: var(--muted); padding: 0 0.125rem; }
+.talk-icon[data-quiet] :is(.bubble-round, .bubble-pixel) { fill: transparent; stroke: var(--muted); }
 .talk-icon-art { transform-origin: 20% 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .talk-icon[data-hint] .talk-icon-art { animation: talk-bounce var(--hm-hint) var(--hm-ease); }

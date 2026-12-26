@@ -317,6 +317,9 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
 - **Search** (2026-12-25, docs/forums.md "Search"): 20261231500000_search.sql, any time after 20261231400000. `search_chats` runs as its
   owner and writes out who may read a chat message, so a change to those rules changes it too. Rerunning
   20261220100000_limits.sql stops visitors searching: run this again after it.
+- **Closest matches** (2026-12-25, docs/forums.md "Search"): 20261231800000_closest_matches.sql, any time after 20261231500000. The rules on who
+  may find what move, word for word, from `search_chats` into `chat_search_find` (nobody calls it from outside), and `search_chats_close` asks it
+  for half the words or more. Rerunning 20261231500000 or 20261220100000_limits.sql: run this again after. Tests: `search-check.mjs`. **Not reviewed or run yet.**
 - **This helped, best answers, Agree/Disagree** (2026-12-24, docs/forums.md "Votes"): 20261231200000_answers_and_votes.sql, after
   20261230300000. `chat_topics.kind`, `chat_votes` (own rows only), `chat_answers`, `vote_chat`, `mark_best_answer`, `chat_vote_counts`;
   `builder_credit` gains `helpful`; the seed functions take votes. Rerunning 20261220100000_limits.sql or

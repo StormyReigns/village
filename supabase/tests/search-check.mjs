@@ -1,12 +1,14 @@
 // Checks 20261231500000_search.sql (Build 41): one search across every chat finds words inside replies, half words, plain forms
 // and "#" names; and never a removed message, a made-up one (but for staff), a spoiler, or anything private, whoever asks.
+// 20261231800000_closest_matches.sql runs on top throughout: everything still holds, and a search no message has every word of
+// finds the closest ones, never more than the full search may.
 // Usage: node supabase/tests/search-check.mjs supabase/migrations
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const db = new PGlite();
-const files = readdirSync(process.argv[2]).filter((f) => f.endsWith('.sql')).sort(), mine = files.find((f) => f.endsWith('_search.sql'));
+const files = readdirSync(process.argv[2]).filter((f) => f.endsWith('.sql')).sort(), mine = files.find((f) => f.endsWith('_search.sql')), closest = files.find((f) => f.endsWith('_closest_matches.sql'));
 const read = (f) => readFileSync(join(process.argv[2], f), 'utf8');
 const is = (good, m, got) => { if (good) console.log('  ok   ' + m); else { console.log('  FAIL ' + m + (got === undefined ? '' : ': ' + JSON.stringify(got))); process.exitCode = 1; } };
 await db.exec(`
@@ -30,9 +32,15 @@ const q = async (text) => (await db.query(text)).rows;
 const rules = () => q(`select tablename, policyname, qual, with_check, roles::text from pg_policies order by 1, 2`);
 const was = JSON.stringify(await rules());
 await run(mine); await run(mine);
+const both = async () => { await run(mine); await run(closest); };
+await both(); await run(closest);
+is(JSON.stringify(await rules()) === was, 'nor do the closest matches change one');
 is(JSON.stringify(await rules()) === was, 'no table rule changes');
 const readout = async () => Object.values((await q(read(mine).split('-- 4. Readout')[1].replace(/^[^\n]*\n/, '')))[0]);
 is((await readout()).every((v) => v === true), 'the SQL runs twice, and its readout says true on every line', await readout());
+
+const readout2 = async () => Object.values((await q(read(closest).split('-- 4. Readout')[1].replace(/^[^\n]*\n/, '')))[0]);
+is((await readout2()).every((v) => v === true), 'and so says theirs', await readout2());
 
 const id = (n) => `${String(n).padStart(8, '0')}-1111-4111-8111-111111111111`;
 const [ANA, BO, MOD, VIL, NEW] = [1, 2, 3, 4, 5].map(id), SEED = '5eed0000-0000-4000-8000-000000000001';
@@ -62,9 +70,10 @@ async function say(who, body, { topic = null, thread = null, game = 'oot', scope
   await db.exec(`update public.chat_messages set created_at = created_at - interval '1 hour'`);
   return Number((who === SEED ? await q(text) : await as(who, text))[0].id);
 }
-const find = (words, opts = {}, who = null) => as(who, `select * from public.search_chats(${[`p_words => ${s(words)}`,
+const find = (words, opts = {}, who = null, fn = 'search_chats') => as(who, `select * from public.${fn}(${[`p_words => ${s(words)}`,
   ...Object.entries(opts).map(([k, v]) => `p_${k} => ${Array.isArray(v) ? `array[${v.map(s)}]::text[]` : typeof v === 'boolean' ? v : s(v)}`)].join(', ')})`);
 const ids = async (...a) => (await find(...a)).map((r) => Number(r.id));
+const near = async (words, opts, who) => (await find(words, opts, who, 'search_chats_close')).map((r) => Number(r.id));
 const same = (a, b) => [...a].sort().join() === [...b].sort().join();
 const NOBODY = [];
 const refused = async (who, text, m) => { try { await as(who, text); is(false, m + ': allowed'); } catch (e) { is(/permission denied|row-level security/.test(e.message), m, e.message); } };
@@ -100,6 +109,13 @@ await say(BO, 'columns look tidy', { draft: setup });
 is((await find('columns'))[0]?.thread_key === 'block:swords', 'a setup\'s talk is its Block\'s');
 await db.exec(`insert into public.chat_messages (game_id, author_id, body, kind, event) values ('oot', '${ANA}', 'systemnote published', 'system', '{"type":"published"}')`);
 is(same(await ids('systemnote'), NOBODY), 'the Village\'s own lines aren\'t found');
+
+// 1b. The closest, when no message has every word -----------------------------------------------------------------------------
+const temple = await say(ANA, 'Water Temple: I have drained it\n\nWhere is the small key?', { topic: 'help' }), tunic = await say(BO, 'The Goron one sells for a lot, that tunic'), water = await say(BO, 'water is wet');
+for (const words of ['stuck in water temple', 'through the water temple', 'beat water temple boss']) is(same(await ids(words), NOBODY) && same(await near(words), [temple]), `"${words}" finds the Water Temple post, not every "water"`, await near(words));
+is(same(await near('goron tunic price'), [tunic]), '"goron tunic price" finds the tunic\'s');
+is(same(await near('water zyzzyva'), [temple, water, post]) && same(await near('zyzzyva'), NOBODY) && same(await near('zyzzyva quokka'), NOBODY) && same(await near('water quokka zyzzyva'), NOBODY), 'one of two will do; one of three, or none, won\'t');
+is(same(await near('kokiri zyzzyva'), [named]) && same(await near("'; ( & | ! :* \\ ''"), NOBODY) && same(await near(null), NOBODY), 'a "#" name counts, and odd signs are no error');
 
 // 2. Order and filters --------------------------------------------------------------------------------------------------------
 const site = await say(BO, 'lightning on the site', { scope: 'site', topic: 'general' }), fw = await say(BO, 'lightning in the Weave', { game: 'fw' });
@@ -149,20 +165,34 @@ is(!Object.keys((await find('better'))[0]).some((k) => /save|removed|marked/.tes
 await say(BO, 'axolotl', { game: 'wip' });
 is(same(await ids('axolotl'), NOBODY) && (await ids('axolotl', { here: 'wip' })).length === 1, 'a game still being built: only from inside it');
 
+// The closest matches follow every rule above: a word that's nowhere, beside one that is.
+for (const [who, name] of [[null, 'a visitor'], [BO, 'a player'], [NEW, 'a newcomer'], [MOD, "a game's moderator"]]) {
+  const got = [];
+  for (const w of ['narwhal', 'ocelot', 'platypus', 'marmoset', 'walrus', 'ganon', 'axolotl', 'capybara']) got.push(...await near(`${w} zyzzyva`, {}, who));
+  got.push(...await near('quetzal zyzzyva', { open: ['oot'] }, who));
+  is(!got.length, `closest: nothing removed, made up, hidden, spoiling, gone, private or half built for ${name}`, got);
+}
+is(same(await near('marmoset zyzzyva', { open: ['oot'] }), [under]) && same(await near('ocelot zyzzyva', {}, VIL), [made, real]), 'and what may be found, is');
+
 // 5. Who may do what ----------------------------------------------------------------------------------------------------------
 const own = (await as(NEW, `select public.start_game('Hades', 'Hades', 'PC', '2020-09-17', 'Roguelike', 'fantasy') as id`))[0].id;
 is(same(await ids('narwhal', { only: own }, NEW), NOBODY) && same(await ids('narwhal', {}, NEW), NOBODY) && same(await ids('ocelot', {}, NEW), NOBODY), 'a new game\'s starter finds no more than anyone');
 for (const fn of [`chat_search_plain('x')`, `chat_search_words('x', false, false)`, `chat_search_things('x', false)`]) await refused(null, `select public.${fn}`, `a visitor can't call ${fn}`);
 await refused(null, `insert into public.chat_messages (scope, author_id, body) values ('site', '${ANA}', 'x')`, 'nor write a message');
+const inner = `select * from public.chat_search_find(to_tsquery('simple', 'narwhal'), null, null, '{}', false, false, null)`;
+for (const [who, name] of [[null, 'a visitor'], [BO, 'a player'], [NEW, "a new game's starter"]]) {
+  await refused(who, inner, `${name} can't call the inner search`);
+  await refused(who, `select public.chat_search_terms('x y', true)`, 'nor its word splitter');
+}
 // Rerunning the limits file takes back visitors' grants, as it does for the vote counts: running this again gives them back.
 await run(files.find((f) => f.includes('_limits')));
 is((await readout())[1] === false, 'after rerunning the limits SQL the readout says visitors can\'t search');
-await run(mine);
-is(same(await ids('passage'), [reply]) && (await readout()).every((v) => v === true), 'and running this again puts it right');
+await both();
+is(same(await ids('passage'), [reply]) && same(await near('passage zyzzyva'), [reply]) && (await readout()).every((v) => v === true), 'and running this again puts it right');
 
 // Like the live database on 2026-12-25: 20261125000000_profile_pictures.sql was never run, so profiles has no picture.
 await db.exec(`alter table public.profiles drop column picture cascade`);
-await run(mine);
+await both();
 is((await readout()).every((v) => v === true) && (await find('passage'))[0]?.picture === null, 'it runs and finds without the profile pictures SQL too');
 
 // 6. Speed: 20,000 messages ---------------------------------------------------------------------------------------------------
@@ -173,6 +203,10 @@ await db.exec(`set session_replication_role = replica;
 const plan = (await q(`explain select id from public.chat_messages m where m.removed_at is null and m.kind = 'chat'
   and (public.chat_search_words(m.body, m.spoiler, m.topic_id is not null) @@ to_tsquery('simple', 'passage:*') or public.chat_search_things(m.body, m.spoiler) && array['x'])`)).map((x) => x['QUERY PLAN']).join('\n');
 is(/chat_search_words_idx/.test(plan) && /chat_search_things_idx/.test(plan) && !/Seq Scan/.test(plan), 'the indexes are used', plan);
+for (const words of ['usual zyzzyva', 'filler number zyzzyva quokka chatter busy evening usual', 'aa bb cc dd ee ff gg hh']) {
+  const at = performance.now(), n = (await near(words, { here: 'oot' })).length, ms = Math.round(performance.now() - at);
+  is(n <= 30 && ms < 3000, `closest to "${words}" among 20,000 messages: ${n} found in ${ms} ms`);
+}
 for (const words of ['passage', 'fi']) {
   const at = performance.now(), n = (await find(words, { here: 'oot' })).length, ms = Math.round(performance.now() - at);
   is(n > 0 && n <= 30, `"${words}" among 20,000 messages: ${n} found in ${ms} ms`);

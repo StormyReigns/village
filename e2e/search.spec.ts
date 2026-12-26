@@ -16,8 +16,8 @@ const where = (page: Page) => sheet(page).getByLabel('Which forum or game');
 test.use({ actionTimeout: 15_000 });
 
 type Asked = { p_words: string; p_here: string | null; p_only: string | null; p_open: string[]; p_answered: boolean; p_things: boolean; p_from: string | null };
-async function start(page: Page): Promise<Reach & { asked: Asked[] }> {
-  const w = Object.assign(await reach(page), { asked: [] as Asked[] });
+async function start(page: Page): Promise<Reach & { asked: Asked[]; /** What the closest matches were asked for. */ close: string[] }> {
+  const w = Object.assign(await reach(page), { asked: [] as Asked[], close: [] as string[] });
   w.rows.push(
     message(800020, `The iron key opens it, see <#${GAME}:card:${w.card}>`, 2, { thread_key: 'post:800001', author_id: ME }),
     post(800021, 'Key to the ending', 'The butler did it.', 20, 'story'), message(800022, 'Any key will do', 1, { scope: 'site', game_id: null, thread_key: 'post:800005' }),
@@ -27,12 +27,14 @@ async function start(page: Page): Promise<Reach & { asked: Asked[] }> {
   w.best[800001] = 800002;
   const topicOf = (r: Row | undefined) => TOPICS.find((t) => t.id === r?.topic_id);
   await page.route(`${supabaseUrl()}/rest/v1/rpc/search_chats*`, (r) => {
-    const a = r.request().postDataJSON() as Asked;
-    w.asked.push(a);
+    const a = r.request().postDataJSON() as Asked, near = r.request().url().includes('search_chats_close');
+    // The closest: half the words will do.
+    const enough = (n: number, of: number) => n >= (near ? Math.ceil(of / 2) : of);
+    if (near) w.close.push(a.p_words); else w.asked.push(a);
     const place = (x: Row) => (x.scope === 'game' ? x.game_id! : `_${x.scope}`);
     const hits = w.rows.filter((x) => {
       const words = (x.spoiler ? x.body.split('\n')[0] : x.body).toLowerCase().split(/[^a-z0-9]+/);
-      return !x.removed_at && a.p_words.split(' ').every((q) => words.some((y) => y.startsWith(q))) && (!a.p_only || place(x) === a.p_only) && (!a.p_from || x.author_id === a.p_from)
+      return !x.removed_at && enough(a.p_words.split(' ').filter((q) => words.some((y) => y.startsWith(q))).length, a.p_words.split(' ').length) && (!a.p_only || place(x) === a.p_only) && (!a.p_from || x.author_id === a.p_from)
         && (!a.p_things || x.body.includes('<#')) && (!a.p_answered || x.id in w.best || Object.values(w.best).includes(x.id));
     });
     return json(r, hits.sort((x, y) => Number(place(y) === a.p_here) - Number(place(x) === a.p_here) || y.id - x.id).map((x) => {
@@ -72,10 +74,116 @@ test('a word inside a reply finds that reply, and opens its chat at it', async (
   await expect(page.locator('#msg-800002')).toBeInViewport();
   await page.waitForTimeout(800);
   await shoot(page, 'search-opened');
+  // Back is the search as it was, and Back again the forum.
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
+  await expect(box(page)).toHaveValue('statue');
+  await expect(hit).toBeVisible();
+  await page.goBack();
   await expect(sheet(page)).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
+  await expect(page.getByRole('list', { name: 'Chats' })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('Back from a result: the words, chips, long list and place are all as they were, for one result after another', async ({ page }) => {
+  const errors = watch(page), w = await start(page);
+  for (let i = 0; i < 24; i++) w.rows.push(message(800100 + i, `Spare key number ${i}`, 30 + i, { thread_key: 'post:800003' }));
+  await fromForum(page);
+  await where(page).selectOption('');
+  await box(page).fill('key');
+  await sheet(page).getByLabel('From', { exact: true }).selectOption(KESTREL);
+  // That answer is in.
+  await expect.poll(() => w.asked.at(-1)?.p_from).toBe(KESTREL);
+  await expect(sheet(page).locator('[data-search-results]')).toHaveAttribute('aria-busy', 'false');
+  await group(page, 'Chats').getByRole('button', { name: /^Show all/ }).click();
+  const results = sheet(page).locator('[data-search-results]'), down = () => results.evaluate((el) => el.scrollTop);
+  for (const id of [800110, 800105]) {
+    // The sheet has slid in: a click on something still moving makes Playwright scroll the list itself.
+    await page.waitForTimeout(600);
+    await found(page, id).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const at = await down(), asked = w.asked.length;
+    expect(at).toBeGreaterThan(200);
+    await found(page, id).click();
+    await expect(page).toHaveURL(new RegExp(`msg=${id}`));
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(page.locator(`#msg-${id}`)).toBeInViewport();
+    await page.goBack();
+    await expect(found(page, id)).toBeInViewport();
+    await expect.poll(async () => Math.abs(await down() - at)).toBeLessThanOrEqual(2);
+    await expect(box(page)).toHaveValue('key');
+    await expect(where(page)).toHaveValue('');
+    await expect(sheet(page).getByLabel('From', { exact: true })).toHaveValue(KESTREL);
+    // The result is ready for the keyboard, not the box, so no phone's keyboard comes up; and nothing was asked again.
+    await expect(found(page, id)).toBeFocused();
+    expect(w.asked.length).toBe(asked);
+  }
+  await page.waitForTimeout(300);
+  await shoot(page, 'search-back');
+  // A refresh there keeps it too, and the X still closes it onto the forum.
+  await page.reload();
+  await expect(box(page)).toHaveValue('key');
+  await expect(found(page, 800105)).toBeVisible();
+  await sheet(page).getByRole('button', { name: 'Close search' }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
+  expect(errors).toEqual([]);
+});
+
+test('Back from an entry the search found, and the page under it is where it was', async ({ page }) => {
+  const errors = watch(page);
+  await start(page);
+  await page.goto(`/g/${GAME}/units`);
+  await expect(page.locator('#units [data-block-head]')).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
+  const top = await page.evaluate(() => scrollY);
+  expect(top).toBeGreaterThan(100);
+  await open(page);
+  await panel(page).getByRole('button', { name: 'Search chats, entries and Blocks' }).click();
+  await box(page).fill('statue');
+  await found(page, 800002).click();
+  await expect(page).toHaveURL(/chat=post:800001/);
+  await page.goBack();
+  await expect(box(page)).toHaveValue('statue');
+  await page.keyboard.press('Escape');
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(panel(page)).toBeVisible();
+  await page.goBack();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/units`));
+  await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - top)).toBeLessThanOrEqual(2);
+  expect(errors).toEqual([]);
+});
+
+test('no message with every word: the closest, said so, with a way to ask', async ({ page }) => {
+  const errors = watch(page), w = await start(page);
+  await fromForum(page);
+  await box(page).fill('stuck on the second key zyzzyva');
+  const near = group(page, 'Closest chats');
+  await expect(near).toContainText('No message has every word. These come closest');
+  await expect(found(page, 800001)).toBeVisible();
+  expect(w.close).toEqual(['stuck second key zyzzyva']);
+  await page.waitForTimeout(400);
+  await shoot(page, 'search-closest');
+  // With every word there it's asked no second time, nor for one word.
+  await box(page).fill('second key');
+  await expect(group(page, 'Chats').getByRole('heading')).toHaveText('Chats');
+  await box(page).fill('zyzzyva');
+  await expect(sheet(page)).toContainText('Nothing found');
+  expect(w.close).toHaveLength(1);
+  await box(page).fill('stuck on the second key zyzzyva');
+  await near.getByRole('link', { name: 'ask in the forum' }).click();
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('stuck on the second key zyzzyva');
+  expect(errors).toEqual([]);
+});
+
+test('before the closest-matches SQL is run, no full match is still "Nothing found"', async ({ page }) => {
+  await start(page);
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/search_chats_close*`, (r) => json(r, { code: 'PGRST202', message: 'Could not find the function' }, 404));
+  await fromForum(page);
+  await box(page).fill('quokka zyzzyva');
+  await expect(sheet(page)).toContainText('Nothing found');
+  await expect(sheet(page)).not.toContainText("Couldn't reach");
 });
 
 test('entries and Blocks have their own groups, and open their card', async ({ page }) => {
@@ -137,10 +245,16 @@ test('a forum starts on itself; the chat home on everything, the game you are in
   await found(page, 800022).click();
   await expect(page).toHaveURL(/\/forum\?chat=post:800005&msg=800022/);
   await expect(panel(page)).toHaveCount(0);
-  // One step back is the page it all started from.
+  // Back through each: the search, the chat home, then the page it all started from.
   await page.goBack();
+  await expect(box(page)).toHaveValue('key');
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
+  await page.goBack();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(panel(page)).toBeVisible();
+  await page.goBack();
   await expect(panel(page)).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
   expect(errors).toEqual([]);
 });
 

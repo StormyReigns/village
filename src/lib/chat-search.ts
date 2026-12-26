@@ -1,6 +1,7 @@
 // The one search across chats, entries and Blocks (Build 41, docs/forums.md, "Search"): what's asked, what comes back, and
 // the line each result shows with the match marked. The sheet is src/components/chat/SearchSheet.tsx; the database's side,
-// search_chats (20261231500000_search.sql), decides what may be found at all.
+// search_chats (20261231500000_search.sql), decides what may be found at all, and search_chats_close which come closest when no
+// message has every word (20261231800000_closest_matches.sql).
 
 import { placeOf, type Place } from './chat-data.ts';
 import { crumbs, forumHref, MAIN_CHAT, splitPost } from './forum.ts';
@@ -18,6 +19,19 @@ export interface Filters { /** Just this place (placeCode), or ''. */ only: stri
 export const NO_FILTERS: Filters = { only: '', answered: false, things: false, from: '' };
 /** These ask about messages, so entries and Blocks step aside. */
 export const onlyMessages = (f: Filters) => f.answered || f.things || Boolean(f.from);
+
+/** A search left for one of its results, kept in its step of the browser's history: Back opens it the same (SearchHost.tsx). */
+export interface KeptSearch {
+  here: string; typed: string; on: Filters;
+  /** Who "From someone" lists. */
+  people: { id: string; name: string }[];
+  /** The groups showing all of theirs. */
+  whole: string[];
+  /** How far down the results were, and the one picked. */
+  top: number; href: string;
+  /** How far down the page under it was. */
+  y?: number;
+}
 
 /** What to look for in what's typed: "how do I get goliath" looks for "goliath". Empty until there's enough. */
 export function wanted(typed: string): string {

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { SITE_URL } from '@/lib/site';
 import { Cinzel, Pixelify_Sans, Rubik } from "next/font/google";
 import "./globals.css";
+import { SearchHost } from "@/components/chat/SearchHost";
 import { VideoDock } from "@/components/videos/VideoDock";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { GamesProvider } from "@/components/GamesProvider";
@@ -49,6 +50,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <div className="page-layer">{children}</div>
         {/* The one video player, so a video keeps playing while you scroll or change Pages. */}
         <VideoDock />
+        {/* The one search, over any page, and still there when Back returns to it. */}
+        <SearchHost />
         {/* The phone's status bar, in the header's color. It reads the address, so it waits in its own boundary. */}
         <Suspense fallback={null}><HeaderColor /></Suspense>
         {/* Offline reading for the phone app (public/sw.js). */}

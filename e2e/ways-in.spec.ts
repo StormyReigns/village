@@ -10,14 +10,15 @@ const UNIT = `/g/${GAME}/units?e=units.eshmel`;
 const phone = () => test.info().project.name === 'phone';
 const home = (page: Page) => page.getByRole('dialog', { name: 'Chats' });
 const card = (page: Page) => page.locator('#units [data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
-const icon = (page: Page) => page.locator('[data-ghost-talk]');
+/** An entry's bubble with a number on it. */
+const icon = (page: Page) => page.locator('[data-ghost-talk]:not([data-quiet])');
 const menu = (page: Page) => page.locator('[data-hold-menu]');
 /** Hints that would move something else, already seen. */
 const calm = (page: Page, more: object = {}) => page.addInitScript((h) => { if (!localStorage.getItem('village:hints')) localStorage.setItem('village:hints', JSON.stringify(h)); }, { 'chat-bubble': { shown: 1, done: true }, ...more });
 const seen = { 'entry-chat': { shown: 2, done: true } };
 
 /** The card's corner in the middle of the screen, still, for a picture. */
-const corner = async (page: Page) => { await icon(page).first().evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(400); };
+const corner = async (page: Page) => { await card(page).locator('[data-ghost-talk]').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(400); };
 
 async function openHome(page: Page) {
   await expect(async () => {
@@ -151,7 +152,7 @@ test('an entry with messages has the bubble and its number beside a wordless pen
   expect(errors).toEqual([]);
 });
 
-test('an entry with none has no bubble: holding the card starts a chat', async ({ page }) => {
+test('an entry with none has a quiet bubble with no number: one tap starts a chat, and so does holding the card', async ({ page }) => {
   const errors = watch(page);
   await calm(page, seen);
   await start(page, (w) => { w.rows = w.rows.filter((r) => !r.thread_key?.startsWith('card:')); });
@@ -161,8 +162,17 @@ test('an entry with none has no bubble: holding the card starts a chat', async (
   // The page opens on the first character until it has read the address.
   await expect(card(page).getByRole('heading', { level: 2 }).first()).toHaveText('Eshmel');
   await expect(card(page).getByRole('link', { name: 'Fix', exact: true })).toBeVisible();
-  await expect(icon(page)).toHaveCount(0);
-  await expect(page.locator('[data-block-talk]')).toHaveCount(0);
+  const quiet = card(page).getByRole('button', { name: 'Start a chat', exact: true });
+  await expect(quiet).toHaveText('');
+  await expect(quiet).toHaveAttribute('data-quiet', '');
+  await expect(page.locator('[data-block-talk]').first()).toHaveAccessibleName(/^Start a chat about /);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await corner(page);
+  await shoot(page, 'ways-quiet');
+  await quiet.click();
+  await sheetSays(page, 'Eshmel', 'Start the thread');
+  await page.goBack();
+  await expect(page.getByRole('dialog', { name: 'Discussion: Eshmel' })).toHaveCount(0);
   await hold(page, card(page).getByRole('heading', { level: 2 }).first());
   await expect(menu(page).getByRole('button')).toHaveText(['Start a chat', 'Fix', 'Share']);
   await shoot(page, 'ways-hold');
@@ -197,6 +207,26 @@ test("a Block's chat: its bubble in the header, and holding its name starts one"
   await page.keyboard.press('Escape');
   await expect(menu(page)).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('the quiet bubble shows clearly in every skin, on an entry and a Block', async ({ page }) => {
+  await calm(page, seen);
+  await start(page, (w) => { w.rows = w.rows.filter((r) => !r.thread_key?.startsWith('card:')); });
+  for (const skin of ['plain', 'pixel', 'fantasy']) {
+    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [skinKey(GAME), JSON.stringify(skin)]);
+    await page.goto(UNIT);
+    if (skin !== 'plain') await expect(page.locator(`[data-skin="${skin}"]`).first()).toBeAttached();
+    const quiet = card(page).getByRole('button', { name: 'Start a chat', exact: true });
+    // The page opens on the first character until it has read the address.
+    await expect(card(page).getByRole('heading', { level: 2 }).first()).toHaveText('Eshmel');
+    await expect(quiet).toBeVisible();
+    // An outline: nothing inside, and a line that shows.
+    const look = await quiet.evaluate((el) => { const p = getComputedStyle([...el.querySelectorAll('path')].find((x) => getComputedStyle(x).display !== 'none')!); return [p.fill, p.stroke, p.strokeWidth]; });
+    expect(look[0], skin).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+    expect(look[1], skin).not.toMatch(/none|rgba\(0, 0, 0, 0\)/);
+    await corner(page);
+    await shoot(page, `ways-quiet-${skin}`);
+  }
 });
 
 test('the bubble and the pencil look different side by side in every skin', async ({ page }) => {

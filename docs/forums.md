@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25; a bubble on every entry and Block, Back to the search, closest matches: Run A, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -249,7 +249,8 @@ number and rule, `NEW_PART`), `src/components/chat/useReading.ts` (does it), `ne
 menu, the sheet and the hint), `talk-counts.ts` beside it (every count on the page in one question), `chat/BubbleArt.tsx` (the
 one bubble shape), `.talk-icon` in `globals.css` · **SQL:** none · **Tests:** `e2e/ways-in.spec.ts`.
 
-- **The icon**: the header's bubble, small, with its number of messages, only where a chat has some. On an entry's card it's left
+- **The icon**: the header's bubble, small, with its number of messages. Nobody has spoken yet: the same bubble as a gray outline with
+  no number, "Start a chat" (2026-12-25; before, nothing showed, and 919 of 926 live entries had no way in but a hold). On an entry's card it's left
   of the pencil (a profile, an entry's sheet, a Timeline's step, a guide), and in a Block's header left of Share. The same icon
   serves an update open on the card; "Discussion (4)" and "Discuss" are gone. Lists and grids of entries have none.
 - **It never looks like the pencil**: a green bubble with ink beside it and nothing around it, against a yellow disc, in every skin.
@@ -257,10 +258,10 @@ one bubble shape), `.talk-icon` in `globals.css` · **SQL:** none · **Tests:** 
 - **Press and hold** (`useHold`, the messages' own; a right-click on a computer) opens a small menu: "Start a chat" (or
   "Discussion (4)"), Fix or Add, Share. The last two press the card's own buttons. Hold an entry's card anywhere but on a
   button or link; for a Block, hold its name. So on a phone, words on a card can't be picked by holding them.
-  With a keyboard or a screen reader, "Start a chat" is a button of its own that shows when focused.
+
 - **The hint**: 2.5 seconds without a touch after an entry's icon comes into view, it bounces once (`TALK_HINT`). Twice at
-  most, never after a tap, one icon at a time, none under reduced motion.
-- **Taps**: 1 to a chat with messages; a hold and 1 to start one.
+  most, never after a tap, one icon at a time, none under reduced motion. The outline never bounces.
+- **Taps**: 1 to any entry's or Block's chat, or to start it.
 
 ## Press and hold (Build 30)
 
@@ -416,8 +417,8 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
 
 "Discord's biggest weakness is that good answers scroll away and get asked again. Village should be the memory Discord lacks"
 (Matt). **Code:** `src/lib/chat-search.ts` (every rule and the marked line), `src/components/chat/` (`SearchSheet`, `SearchButton`,
-`search.ts`), `/api/things?full=1` · **SQL:** `20261231500000_search.sql` (run 2026-12-25), checked by
-`supabase/tests/search-check.mjs` · **Tests:** `e2e/search.spec.ts`, `src/lib/chat-search.test.ts`.
+`SearchHost`, `search.ts`), `/api/things?full=1` · **SQL:** `20261231500000_search.sql` (run 2026-12-25), then
+`20261231800000_closest_matches.sql` (not run yet), both checked by `supabase/tests/search-check.mjs` · **Tests:** `e2e/search.spec.ts`, `src/lib/chat-search.test.ts`.
 
 - **Where**: the box on top of the chat home, and the magnifying glass on the line of every forum list and chat. One sheet, a step in
   the browser's history: Back closes it (from the chat home, back to the chat home). A forum's starts on that forum; the chat
@@ -426,6 +427,13 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   Chats, Entries, Blocks, five of each before "Show all" (30 messages, 20 entries and 20 Blocks at most). The place you're in first,
   then best answers, then the newest. Half a word, a plural and a missing accent still match; "how do I get goliath" looks for goliath.
   A message that names something with "#" is found by that name.
+- **The closest** (2026-12-25): when no message has every word, the ones with the most of them show under "Closest chats", which says so
+  and offers "ask in the forum". At least half the words have to be there, and small ones ("through", "about") don't count: "stuck in
+  water temple" finds the Water Temple post, not every "water". A second question to the database (`search_chats_close`), asked
+  only when the first finds nothing.
+- **Back from a result** (2026-12-25) is the search as it was: words, chips, a list opened with "Show all", and how far down. No keyboard
+  comes up. Back again is what the search was opened over (the forum, or the chat home and then its page), where it was. The search
+  is one for the whole site (`SearchHost`, in the root layout), and keeps itself in its own step of the history.
 - **Chips**: one forum or game; Answered (a best answer, or a post that has one); Has a card (a "#" in it); From someone (whoever is in
   the results). The last three ask about messages, so entries and Blocks step aside.
 - **Never found**: removed messages and replies under a removed post (moderators included), made-up ones except by staff, Saved, the
@@ -433,8 +441,8 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
 - **Spoilers**: a spoiler post by its title only, never its words. Replies under it, and talk about a spoiler entry, only with that
   game's spoilers showing on this device.
 - **One question a pause** (200 ms, the "#" list's own). The search function runs as its owner, because under the players' reading
-  rules Postgres can't use a word index; so those rules are written out inside it. **Change who can read a chat message, and change
-  `search_chats` too.** Rerunning `20261220100000_limits.sql` stops signed-out visitors searching: run the search SQL again after it.
+  rules Postgres can't use a word index; so those rules are written out inside it, once, in `chat_search_find`. **Change who can read a chat message, and
+  change `chat_search_find` too.** Rerunning `20261220100000_limits.sql` stops signed-out visitors searching: run both search SQL files again after it.
 - **Two halves**: chats show as soon as they're in; entries and Blocks follow. If one half can't be reached the other still shows, and it says
   which is missing. "Nothing found" only once both have answered.
 - **Nothing found**: "Ask in the forum" starts a Help post (`?new=1&title=`) with the words as its title; outside a game, a General one,

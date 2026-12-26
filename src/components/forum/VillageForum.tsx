@@ -75,7 +75,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
       {scope === 'site' && on === 'all' && <><YourGames /><Rising /></>}
       <section aria-label="Posts" className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
         {scope === 'site' && on === 'all' && <h2 className="mt-2 font-display text-lg">Around the village</h2>}
-        {shown.length > 0 ? <ul className="grid gap-2.5" aria-label="Chats">{shown.slice(0, max).map((p) => <PostCard key={p.id} post={p} />)}</ul>
+        {shown.length > 0 ? <ul className="grid grid-cols-1 gap-2.5" aria-label="Chats">{shown.slice(0, max).map((p) => <PostCard key={p.id} post={p} />)}</ul>
           : state === 'loading' ? <ListLoading /> : state === 'offline' ? <ListOffline />
           : !writing && !about && <EmptyTopic line={emptyLine(scope, on)}><StartOne onClick={() => setWriting(true)} /></EmptyTopic>}
         {shown.length > max && <button type="button" onClick={() => setMax(max + STEP)} className="btn-quiet justify-self-center rounded-full px-4 py-2 text-sm font-bold">Show more</button>}
@@ -99,7 +99,7 @@ function Rising() {
   return (
     <section aria-label="Rising" className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
       <h2 className="sr-only">Rising</h2>
-      {top.length > 0 ? <ul className="grid gap-2.5">{top.map((p) => <PostCard key={p.id} post={p} path={p.path} />)}</ul>
+      {top.length > 0 ? <ul className="grid grid-cols-1 gap-2.5">{top.map((p) => <PostCard key={p.id} post={p} path={p.path} />)}</ul>
         : state === 'loading' ? <div role="status" aria-label="Loading" className="surface shimmer h-20 rounded-2xl" />
         : <p className="text-sm text-muted">{state === 'offline' ? "Couldn't reach the village just now." : 'Nothing is rising yet. Start a chat in your game and it could be the first.'}</p>}
     </section>

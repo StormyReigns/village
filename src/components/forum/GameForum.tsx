@@ -117,7 +117,8 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
             onPosted={(thread) => { setStarted(false); reload(); router[asked ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
         )}
         {items.length > 0 ? (
-          <ul className="grid gap-2.5" aria-label="Chats">
+          // One column no wider than the screen: a card's long words would stretch it (2026-12-25, "getting attention" lines).
+          <ul className="grid grid-cols-1 gap-2.5" aria-label="Chats">
             {items.slice(0, max).map((x) => (x.post ? <PostCard key={x.key} post={x.post} />
               : x.line ? <ForumLine key={x.key} gameId={game.id} gameName={game.shortTitle} m={x.line} me={me} live={live} />
               : <li key={x.key} data-chat-row={x.key} className={x.chat!.waiting.length ? 'm-[5px]' : ''}><ChatWindow gameId={game.id} info={x.chat!.key ? threads.info(x.chat!.key) : null} messages={x.chat!.messages} live={live} me={me} at={x.chat!.at}

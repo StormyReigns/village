@@ -34,8 +34,8 @@ let bouncer: symbol | null = null;
 
 /**
  * An entry's or a Block's way into its one chat (Build 36, docs/forums.md, "Ways in"): a small bubble with its number of
- * messages, only when there are any, in the corner beside the pencil or Share; and the press-and-hold menu (a right-click on
- * a computer) of `host`, where a new chat starts. It opens as a sheet over the app, a step in the browser's history, so the
+ * messages, or a quiet one with no number while nobody has spoken (2026-12-25), in the corner beside the pencil or Share; and
+ * the press-and-hold menu (a right-click on a computer) of `host`. It opens as a sheet over the app, a step in the browser's history, so the
  * phone's Back closes it and leaves what was under it; Back to that step from another chat opens it again (Build 28).
  */
 export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GHOSTS, startOpen = false, onPick }: {
@@ -177,20 +177,19 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
     return u.pathname + u.search;
   };
   const Sheet = TalkSheet, name = entry ? 'Discussion' : `${block.title} discussion`;
+  // On its way to the bubble: the sheet's code, for one nobody has spoken in, which isn't fetched ahead.
+  const near = () => { if (!TalkSheet) loadTalk().then(() => loaded(), () => {}); };
   return (
     <>
       <span ref={spot} hidden />
-      {some ? (
-        <Tip text={`${name}: ${count} ${count === 1 ? 'message' : 'messages'}`} className="shrink-0">
-          <button ref={icon} type="button" onClick={tap} data-capture-hide data-ghost-talk={entry ? '' : undefined} data-block-talk={entry ? undefined : ''}
-            aria-label={`${name} (${count})`} data-hint={showing ? '' : undefined} className="talk-icon"
+      {real && (
+        <Tip text={some ? `${name}: ${count} ${count === 1 ? 'message' : 'messages'}` : entry ? 'Start a chat' : `Start a chat about ${block.title}`} className="shrink-0">
+          <button ref={icon} type="button" onClick={tap} onPointerEnter={near} onFocus={near} data-capture-hide data-ghost-talk={entry ? '' : undefined} data-block-talk={entry ? undefined : ''}
+            aria-label={some ? `${name} (${count})` : entry ? 'Start a chat' : `Start a chat about ${block.title}`} data-quiet={some ? undefined : ''} data-hint={showing ? '' : undefined} className="talk-icon"
             style={{ '--hm-ease': HOME_MOTION.ease, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties}>
-            <span className="talk-icon-art"><BubbleArt width={22} /></span>{badgeText(count!)}
+            <span className="talk-icon-art"><BubbleArt width={22} /></span>{some && badgeText(count!)}
           </button>
         </Tip>
-      ) : count === 0 && (
-        // The way in without a finger or a mouse: it shows only while the keyboard is on it.
-        <button type="button" onClick={show} data-capture-hide className="sr-only focus-visible:not-sr-only focus-visible:shrink-0 focus-visible:rounded-full focus-visible:px-3 focus-visible:text-sm focus-visible:font-bold">Start a chat{entry ? '' : ` about ${block.title}`}</button>
       )}
       <Popover anchor={spot} at={menu ?? undefined} open={menuOpen} onClose={closeMenu} label={`${entry?.name ?? block.title} options`}>
         <div data-hold-menu className="grid min-w-44 gap-0.5 text-sm">

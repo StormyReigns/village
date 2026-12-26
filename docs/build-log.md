@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-25: The chat check's Run A: into every chat, and back from a search
+
+- **Every entry and Block has its chat's bubble**: a gray outline until somebody speaks. One tap, where it took a hidden hold and a tap.
+- **Back from a search result** returns to the results as they were: words, chips, how far down.
+- **Search shows the closest** when no message has every word, and says so.
+- **A game's forum fits a phone** with a "getting attention" line in it; every card used to run off the right edge.
+- **SQL**: `20261231800000_closest_matches.sql` (not run yet; the site works before and after it). **Spec**: `docs/forums.md` ("Ways in",
+  "Search"). **Tests**: `search.spec.ts`, `ways-in.spec.ts`, `forum-lines.spec.ts`, `search-check.mjs`.
+
 ## 2026-12-25: The browser tests stop leaning on the live database
 
 - **Why it froze**: about 98% of a day's database requests came from our own network, mostly test runs. The tests ran on

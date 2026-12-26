@@ -86,3 +86,15 @@ test('the lines wear each skin', async ({ page }) => {
     await shoot(page, `forum-lines-${skin}`);
   }
 });
+
+test('a long "getting attention" line keeps every card inside the screen', async ({ page }) => {
+  const { w } = await withLines(page);
+  // As long as a title and a message get: the line's card used to push the whole list off a phone's right edge.
+  w.rows.find((r) => r.id === 800001)!.body = 'Post your run: three hearts, one weird rule, and nothing you would ever normally bring along\n\nGo on then.';
+  w.rows.find((r) => r.id === 800002)!.body = 'i left the village and then everything went wrong at once '.repeat(6);
+  w.rows.push(message(800064, 'A comment is getting attention.', 0.1, { kind: 'system', thread_key: 'line:800064', event: { type: 'busy', message: 800002 } }));
+  await page.goto(`/g/${GAME}/forum`);
+  await expect(line(page, 'busy').first().locator('[data-link-card="message"]')).toBeVisible();
+  const past = await list(page).evaluate((el) => [...el.querySelectorAll('li, [data-link-card]')].filter((x) => x.getBoundingClientRect().right > innerWidth - 8).length);
+  expect(past).toBe(0);
+});

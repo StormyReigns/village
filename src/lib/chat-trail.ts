@@ -147,6 +147,16 @@ export function freshState() {
   return { ...(villageThread && { villageThread }), ...(villageStop && { villageStop }) };
 }
 
+/** This step is a sheet over a chat (the search), about to lead somewhere: it's that chat too, left at the same spot, for
+ *  when Back returns to it. */
+export function sameStop() {
+  const from = trail.here, key = stepKey();
+  if (!from || !key || key === from.key) return;
+  const spot = read<Record<string, Spot>>(SPOTS, {})[from.key];
+  write(STOPS, [...read<Stop[]>(STOPS, []).filter((s) => s.key !== key), { ...from, key }].slice(-MAX));
+  if (spot) saveSpot(key, spot);
+}
+
 /** What saves the open chat's spot, run just before the header leaves it. */
 export function onLeaving(fn: () => void) { flush = fn; return () => { if (flush === fn) flush = () => {}; }; }
 

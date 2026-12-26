@@ -88,9 +88,9 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
     <section id={block.id} data-capture onClickCapture={adding.onClickCapture} aria-labelledby={`${block.id}-title`} className="app-block min-w-0 scroll-mt-20 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
       {/* One slim row: the Block's name and its tools. Its intro is read out but not shown, to keep
           the entries near the top. While searching, the box takes the name's place. */}
-      <div ref={head} data-block-head className="flex items-center gap-2">
+      <div ref={head} data-block-head className="flex items-center gap-1 sm:gap-2">
         <BlockIcon name={block.icon} size={18} className={`shrink-0 ${t.text}`} />
-        <div className={boxOpen ? 'sr-only' : 'min-w-0 flex-1'}>
+        <div className={boxOpen ? 'sr-only' : 'ml-1 min-w-0 flex-1 sm:ml-0'}>
           <h2 id={`${block.id}-title`} className="truncate font-display text-lg leading-tight">{block.title}</h2>
           {intro && <p className="sr-only">{intro}</p>}
         </div>
@@ -115,7 +115,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
         )}
         {/* Download as a spreadsheet (docs/blocks/spreadsheets.md). */}
         {sheet && !reading && <SheetButton block={block} ctx={ctx} />}
-        {/* Its chat, once someone has said something, and the menu a new one starts from. */}
+        {/* Its chat, and the menu held for. */}
         {!reading && !boxOpen && <Talk gameId={ctx.gameId} block={block} routes={ctx.routes} host={head} />}
         {!reading && <ShareButton path={withVersion(sharePath(ctx.gameId, ctx.page, block), version)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint}
           feedback={feedbackHref(ctx.gameId, ctx.page.id, block.id)} />}
