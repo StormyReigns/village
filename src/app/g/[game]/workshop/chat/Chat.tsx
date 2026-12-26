@@ -45,6 +45,7 @@ import { gamePlace, postThread, type Place as ChatPlace } from '@/lib/chat-data'
 import { peopleFor } from '@/lib/my-chats';
 import { FollowButton } from '@/components/chat/FollowButton';
 import { knownName, usePeople, useTagName } from '@/components/chat/people';
+import { useReplyNow } from '@/components/chat/reply-now';
 import { useReading } from '@/components/chat/useReading';
 import { JumpButton } from '@/components/chat/JumpButton';
 import { HOLD_HINT, HOLD_VARS, MessageMenu, usePeek, type MenuWay } from '@/components/chat/MessageMenu';
@@ -1159,6 +1160,8 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   }, [text, lines]);
   // Choosing Reply puts the cursor in the box.
   useEffect(() => { if (replyTo) field.current?.focus(); }, [replyTo]);
+  // "Reply…" on the home's card came here to type.
+  useReplyNow(field, edit ? undefined : keepAs, me);
   // Editing opens with the cursor after the last word.
   const editing = Boolean(edit);
   useEffect(() => { const el = field.current; if (editing && el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, [editing]);

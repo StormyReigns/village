@@ -134,21 +134,18 @@ test('conversation leads, live, and each opens its chat; builds are a strip belo
   await line.serve(page);
   w.rows.push(message(800060, 'Just found it!', 0, { thread_key: 'post:800001' }));
   await stand(page, w);
-  await page.route(`${supabaseUrl()}/rest/v1/chat_reactions*`, (r) => json(r, r.request().url().includes('800002') ? ['a', 'b'].map((who) => ({ message_id: 800002, emoji: '👍', profile_id: who, created_at: message(1, '', 1).created_at, profile: { username: who, display_name: who } })) : []));
   await page.goto(HOME);
   await expect(row(page, 'build').first()).toBeVisible();
   const key = row(page, 'thread').filter({ hasText: 'Where do I find the second key?' });
-  // Each kind of link on a card: its title, one reply.
-  const opens = (card: typeof key) => card.getByRole('heading').getByRole('link'), reply = (words: string) => key.locator('[data-feed-reply]').filter({ hasText: words });
+  // Each kind of link on a card: its title, one message.
+  const opens = (card: typeof key) => card.getByRole('heading').getByRole('link'), reply = (words: string) => key.locator('[data-bubble]').filter({ hasText: words });
   // The busiest first, with its dot. Its path says where it lives; the site forum's posts aren't a game's.
   await expect(feed(page).locator('[data-feed-row]').first()).toContainText('Where do I find the second key?');
   await expect(key).toContainText(`${NAME} › Help`);
   await expect(key).toContainText('2 replies');
-  // Readable without opening it: its words, the most liked reply and the newest.
-  await expect(key).toContainText('I have looked behind every waterfall.');
-  await expect(reply('Third waterfall, behind the statue.')).toContainText('Top reply');
-  await expect(reply('Just found it!')).toHaveAttribute('data-feed-reply', 'new');
-  await expect(row(page, 'thread').filter({ hasText: 'Tank Eshmel' })).toContainText('Be the first to reply');
+  // Readable without opening it: what was said, the newest at the bottom.
+  await expect(key.locator('[data-bubble]')).toContainText(['I have looked behind every waterfall.', 'Third waterfall, behind the statue.', 'Just found it!']);
+  await expect(row(page, 'thread').filter({ hasText: 'Tank Eshmel' })).toContainText('Say something first…');
   await expect(key.locator('[data-live-dot]')).toHaveCount(1);
   await expect(feed(page)).not.toContainText('What are you playing this week?');
   // The builds are fewer, and all under the conversations.
@@ -165,7 +162,7 @@ test('conversation leads, live, and each opens its chat; builds are a strip belo
   const fresh = message(800061, 'Really?', 0, { thread_key: 'post:800003' });
   w.rows.push(fresh);
   line.say(fresh);
-  await expect(row(page, 'thread').filter({ hasText: 'Tank Eshmel' }).locator('[data-feed-reply]')).toContainText('Really?');
+  await expect(row(page, 'thread').filter({ hasText: 'Tank Eshmel' }).locator('[data-bubble]').last()).toContainText('Really?');
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await shoot(page, 'home-new-feed');
   await opens(key).click();
@@ -174,7 +171,7 @@ test('conversation leads, live, and each opens its chat; builds are a strip belo
   await page.goBack();
   await expect(page).toHaveURL(/[^/]\/$/);
   // A reply opens its post at that reply.
-  await reply('Third waterfall').click();
+  await reply('Third waterfall').getByRole('link').click();
   await expect(page).toHaveURL(/msg=800002/);
   await expect(page.locator('#msg-800002')).toBeInViewport();
   await page.goBack();

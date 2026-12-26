@@ -20,11 +20,11 @@ const FIND_MS = 150;
 
 // Opening at the last message read -------------------------------------------------------------------------------------
 
-let wanted: { chat: string; id: number } | null = null;
+let wanted: { chat: string; id: number | 'newest' } | null = null;
 const OPEN_AT = 'village:open-at';
-/** The next time this chat (chatId) shows, it opens after `id`, the last message read, or at it if none was. Null: at its
- *  newest. */
-export function openAt(chat: string, id: number | null) {
+/** The next time this chat (chatId) shows, it opens after `id`, the last message read, or at it if none was; or at its
+ *  newest, whatever is new in it. Null: where it would by itself. */
+export function openAt(chat: string, id: number | 'newest' | null) {
   wanted = id === null ? null : { chat, id };
   // It may be open already, under the list.
   window.dispatchEvent(new Event(OPEN_AT));
@@ -87,7 +87,7 @@ function place(chat: string, mark: number | undefined, fresh: number[], kind: Ch
   // Going back to a chat returns to the message it was left at (useChatStop), and an address may name one (useShowMessage).
   if (wasReturnedTo() || list.dataset.shown !== undefined) return true;
   if (want === null && new URLSearchParams(window.location.search).has('msg')) return true;
-  const to = want === null ? opening(mark, fresh, kind) : mark === 0 ? want : firstAfter(fresh, want) ?? 'newest';
+  const to = want === null ? opening(mark, fresh, kind) : want === 'newest' ? want : mark === 0 ? want : firstAfter(fresh, want) ?? 'newest';
   if (typeof to !== 'number') { put(list, to === 'start' ? 0 : list.scrollHeight); return true; }
   const rows = messagesIn(list), i = rows.findIndex((el) => idOf(el) >= to);
   if (i < 0) return false;

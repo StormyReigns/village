@@ -1,13 +1,17 @@
 import { rising, RISING_DAYS, type Activity } from './forum.ts';
 
-// "What's happening" on the new home (Builds 37 and 37b, docs/home.md): conversation first, and what was just built in a
-// smaller strip under it. Which ones, and in what order; drawn by src/components/home/HomeFeed.tsx.
+// "What's happening" on the new home (Builds 37, 37b and 45, docs/home.md): conversation first, and what was just built in a
+// smaller strip under it. Which ones, in what order, and how much of each; drawn by src/components/home/HomeFeed.tsx.
 
 export const FEED = {
-  /** Conversations at most. */
-  rows: 8,
+  /** Conversations at most. Each shows its talk, so four are about as long as eight titles were (Build 45). */
+  rows: 4,
+  /** The latest messages a card shows: the one that leads, one people are talking in, any other. */
+  lead: 5, live: 3, calm: 2,
+  /** "4 talking": from this many people, who spoke within this long. */
+  talkers: 2, talkingMs: 24 * 3600000,
   /** With fewer real ones than this the feed is quiet: it's filled up to here, and has a way in to ask something. */
-  quiet: 5,
+  quiet: 4,
   /** Starter threads nobody has answered yet, at most. */
   starters: 3,
   /** "Ask something about …", at most. */
@@ -37,7 +41,8 @@ function starters<T extends FeedThread>(threads: T[], games: string[], max: numb
 }
 
 /**
- * The conversations, in listed games' forums: the busiest of the last days (Rising), your games' first. When they're few,
+ * The conversations, in listed games' forums, from the last days: the busiest (Rising) leads, whichever game it's in, then
+ * your games' first. When they're few,
  * the latest older ones, then the pinned starters nobody has answered yet, then the seed: real talk always ranks above both.
  */
 export function homeChat<T extends FeedThread>(threads: T[], pins: number[], yours: string[], listed: string[], now = Date.now()): { rows: T[]; quiet: boolean } {
@@ -46,7 +51,8 @@ export function homeChat<T extends FeedThread>(threads: T[], pins: number[], you
   const seed = here.filter((t) => t.author.id.startsWith(SEED_ID)), waiting = here.filter((t) => pins.includes(t.id) && !t.replies);
   const real = here.filter((t) => !seed.includes(t) && !waiting.includes(t));
   const lately = (t: T) => now - time(t.lastAt) < RISING_DAYS * 86400000;
-  const active = rising(real.filter(lately), Infinity, now).sort((a, b) => mine(a) - mine(b));
+  const [busiest, ...others] = rising(real.filter(lately), Infinity, now);
+  const active = busiest ? [busiest, ...others.sort((a, b) => mine(a) - mine(b))] : [];
   const older = real.filter((t) => !lately(t)).sort((a, b) => mine(a) - mine(b) || time(b.lastAt) - time(a.lastAt));
   const rows = active.slice(0, FEED.rows);
   const fill = (more: T[]) => { rows.push(...more.slice(0, Math.max(0, FEED.quiet - rows.length))); };
@@ -71,10 +77,13 @@ export function homeBuilds<B extends FeedBuild>(builds: B[], yours: string[], li
     .slice(0, rows ? Math.min(FEED.built, Math.max(1, rows - 1)) : 2);
 }
 
-/** The replies a post shows under it: the one with the most reactions, if any has one, and the newest. In the order they were said. */
-export function shownReplies<R extends { id: number; reactions: number }>(replies: R[]): { reply: R; top: boolean }[] {
-  const byNew = [...replies].sort((a, b) => b.id - a.id);
-  const top = byNew.reduce<R | null>((best, r) => (r.reactions > (best?.reactions ?? 0) ? r : best), null);
-  const out = top ? [top, ...byNew.filter((r) => r !== top).slice(0, 1)] : byNew.slice(0, 2);
-  return out.sort((a, b) => a.id - b.id).map((reply) => ({ reply, top: reply === top }));
+/** Who has spoken in the last day, the latest first; nobody when it's only one person. */
+export function talking<P extends { id: string }>(said: { author: P; createdAt: string }[], now = Date.now()): P[] {
+  const people = new Map<string, P>();
+  for (const m of [...said].sort((a, b) => time(b.createdAt) - time(a.createdAt))) {
+    if (now - time(m.createdAt) < FEED.talkingMs && !people.has(m.author.id)) people.set(m.author.id, m.author);
+  }
+  return people.size >= FEED.talkers ? [...people.values()] : [];
 }
+/** How many of its latest messages a card shows. */
+export const messagesShown = (leads: boolean, talkers: number): number => (leads ? FEED.lead : talkers ? FEED.live : FEED.calm);

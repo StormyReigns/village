@@ -242,7 +242,7 @@ number and rule, `NEW_PART`), `src/components/chat/useReading.ts` (does it), `ne
 - **Never opened**: a post starts at its question, and so does an entry's or a Block's chat. The Workshop's main chat, which has
   no question, starts at its newest with nothing tinted.
 - **What wins over that**: going Back (where you left it), a message's own link, and a scroll or key of yours while it loads.
-  From Your chats, a chat you were only tagged in opens at the tag.
+  From Your chats, a chat you were only tagged in opens at the tag. "Reply…" on the home's cards opens at the newest (docs/home.md).
 - **The tint**: each new message lies on a wash of the look's accent (20%), and loses it once it's been on screen for 1 second,
   fading over 0.6. A hidden tab doesn't count. One that arrives while you're there is tinted the same way. In a post never
   opened, everything is new and tinted.

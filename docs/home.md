@@ -15,8 +15,8 @@ Reddit's landing page pulls me into something of interest instantly" (Matt). So:
 happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it default"). Everything under this section is the **old home**, kept at `/?home=old`.
 
 **Code:** `src/app/home/new/page.tsx`; `src/components/home/`: `HomeBar`, `HomeStrip`, `HomeTiles`, `HomeFeed`,
-`HomeEarly`, `HomeFooter` (both homes'); `src/lib/home-feed.ts` (which rows, in what order),
-`src/lib/home-built.ts` (fresh builds in words; both homes') · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`,
+`HomeEarly`, `HomeFooter` (both homes'); `src/lib/home-feed.ts` (which rows, in what order, how much of each),
+`src/lib/home-built.ts` (fresh builds in words; both homes') · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`, `e2e/home-chats.spec.ts`,
 `src/lib/home-feed.test.ts`
 
 - **The switch** (`src/lib/home-switch.ts`): `/?home=new` and `/?home=old` always show the one they name; `HOME_DEFAULT` says
@@ -35,13 +35,22 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   device opened lately come first, the latest saying **Continue** (in place before the page's code has loaded: `HomeEarly`).
   Five games and "Your game next?", then "All N games".
 - **What's happening: conversation leads** (Build 37b, 2026-12-24: "The new home's feed links updates rather than chat … pull people into
-  conversation as quickly as possible … alive, never empty or dead"). Up to eight conversations from games' forums, your games
-  first, then the most rising (`homeChat`). Each opens its **chat**, with no message named, so it lands where "Reading" in
-  `docs/forums.md` says. The **first** is readable without opening it: who wrote it, three lines of its words, its picture or poll, its
-  most liked reply ("Top reply") and its newest; a reply opens the chat at that reply. The **others** are three lines: where, the title, and
-  the latest message with who said it and the number of replies. "3 here now" (from three people) and the live dot as in the forums; new
-  messages arrive by themselves, and the home listens without being counted (`useWatchHere`). Spoiler posts show only their title.
-- **Never empty**: with fewer than five real ones it's *quiet* (`FEED.quiet`), and fills up to five: the latest older conversations, then
+  conversation as quickly as possible … alive, never empty or dead"). Up to four conversations from games' forums (`homeChat`): the most
+  rising one leads, whichever game it's in, then your games' first. Spoiler posts show only their title.
+- **Cards read as chats** (Build 45, 2026-12-25: "it isn't obvious these are chats. They read like article headlines"). Each card: where it
+  lives, the title, then its latest messages as bubbles (`Bubble`: the chat's own row, picture, name and words, on a soft ground), the
+  newest at the bottom, new ones arriving by themselves. The one that **leads** is a little larger: five messages, and the post's picture (160 px tall
+  at most) or poll. One people are talking in shows three, any other two. The post's own words count as its first message; a post that is only a title
+  has it in the bubble. Older messages in the smaller cards are one line. Every number: `FEED` in `src/lib/home-feed.ts`.
+- **Reply from the card**: a box like the chat's small one, "Reply…", or "Say something first…" when nobody has. It's a link: it opens the chat at its **newest** message with
+  the keyboard up; nothing is typed on the home. An iPhone only brings the keyboard up for a box focused in the tap itself, so the tap
+  focuses an unseen stand-in and the chat's box takes over (`src/components/chat/reply-now.ts`). Signed out: the same place, with "Sign in to
+  chat". Anywhere else on the card opens the chat where "Reading" in `docs/forums.md` says; a bubble, at that message.
+- **Signs of life**: "4 talking" with up to three faces, when two or more people spoke in the last day; otherwise the time. The dot is Build 35's (a
+  message in the last 5 minutes), and "3 here now" counts the whole forum, as there: nothing knows who is in one chat. The home listens without being
+  counted (`useWatchHere`).
+- **Length**: four cards, where there were eight. At 390 px with every message long, 1283 px against 1121 before; shorter talk, about the same.
+- **Never empty**: with fewer than four real ones it's *quiet* (`FEED.quiet`), and fills up to four: the latest older conversations, then
   up to three pinned **starters** nobody has answered (a different question from each game), then the seed. Real talk always
   ranks above both; an answered starter is real talk. Quiet also shows "Ask something about X" for two games, one tap to a new post. Seed is
   known by its author's id (`5eed0000-…`), only staff are ever given it, and `npm run seed:remove` takes it away.

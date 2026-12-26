@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-25: Build 45, the home's cards read as live chats
+
+- **Bubbles**: each card shows its latest 2 or 3 messages as the chats do, the newest at the bottom, under a smaller title.
+- **Reply…** on every card ("Say something first…" when nobody has): one tap opens the chat at its newest message, keyboard up.
+- **Signs of life**: faces and "4 talking" when two or more spoke in the last day; quiet ones keep their time.
+- **The busiest leads**, whichever game it's in, with up to 5 messages. Four cards in place of eight, so the page stays about as long. The
+  "Top reply" is gone from the home.
+- **No SQL.** **Spec**: `docs/home.md` ("Cards read as chats"). **Tests**: `home-chats.spec.ts`, `home-new.spec.ts`, `home-feed.test.ts`.
+  **Still to check on a real iPhone**: the keyboard staying up on the way into the chat.
+
 ## 2026-12-25: Build 44, chat follow-ups from Matt's Dec 24 notes
 
 - **Back and forward on every page**: the forums' line (the path, then ‹ ›) is under the header everywhere, for the home-screen app,

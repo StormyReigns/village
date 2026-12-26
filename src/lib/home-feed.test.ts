@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FEED, homeBuilds, homeChat, shownReplies } from './home-feed.ts';
+import { FEED, homeBuilds, homeChat, messagesShown, talking } from './home-feed.ts';
 import { homeHref, homeRewrites } from './home-switch.ts';
 
 const now = Date.parse('2026-12-24T12:00:00Z');
@@ -13,8 +13,8 @@ const ids = (list: { id: number | string }[]) => list.map((r) => r.id);
 const games = ['a', 'b'], DAY = 24;
 const many = <T>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i));
 
-test('the busiest conversations lead, your games first, eight at most', () => {
-  assert.deepEqual(ids(homeChat([thread(1, 'a', 1, 9), thread(2, 'b', 5), thread(3, 'a', 1, 20)], [], ['b'], games, now).rows), [2, 3, 1]);
+test('the busiest leads, whichever game it is in, then your games first, four at most', () => {
+  assert.deepEqual(ids(homeChat([thread(1, 'a', 1, 9), thread(2, 'b', 5), thread(3, 'a', 1, 20)], [], ['b'], games, now).rows), [3, 2, 1]);
   const full = homeChat(many(20, (i) => thread(i, 'a', i + 1)), [], [], games, now);
   assert.equal(full.rows.length, FEED.rows);
   assert.equal(full.quiet, false);
@@ -26,14 +26,14 @@ test('unlisted games and the site forum are left out', () => {
 
 test('a quiet site fills up: older talk, then starters, then the seed, real talk always first', () => {
   const seed = many(9, (i) => thread(100 + i, 'a', 1, 50, { author: { id: SEED } }));
-  const { rows, quiet } = homeChat([...seed, thread(1, 'a', 30 * DAY), thread(2, 'a', 40 * DAY, 3), thread(3, 'b', 200), thread(9, 'b', 20 * DAY)], [9], [], games, now);
-  assert.deepEqual(ids(rows).slice(0, 4), [3, 1, 2, 9]);
+  const { rows, quiet } = homeChat([...seed, thread(1, 'a', 30 * DAY), thread(3, 'b', 200), thread(9, 'b', 20 * DAY)], [9], [], games, now);
+  assert.deepEqual(ids(rows).slice(0, 3), [3, 1, 9]);
   assert.equal(rows.length, FEED.quiet);
-  assert.ok(rows[4].author.id === SEED);
+  assert.ok(rows[3].author.id === SEED);
   assert.equal(quiet, true);
   // With enough real talk, older or not, neither starters nor seed show.
   const busy = homeChat([...seed, ...many(5, (i) => thread(i, 'a', 30 * DAY)), thread(9, 'b', 1)], [9], [], games, now);
-  assert.deepEqual([ids(busy.rows).sort(), busy.quiet], [[0, 1, 2, 3, 4], false]);
+  assert.deepEqual([ids(busy.rows).sort(), busy.quiet], [[0, 1, 2, 3], false]);
   assert.deepEqual(homeChat([], [], [], games, now), { rows: [], quiet: true });
 });
 
@@ -57,13 +57,17 @@ test('builds are fewer than the conversations, your games first, and one busy Pa
   assert.deepEqual(ids(homeBuilds(batch, ['b'], games, 8)), ['4', '1', '3', '2']);
 });
 
-test('a post shows its most liked reply and its newest, in the order they were said', () => {
-  const r = (id: number, reactions = 0) => ({ id, reactions });
-  const said = (list: { id: number; reactions: number }[]) => shownReplies(list).map((x) => [x.reply.id, x.top]);
-  assert.deepEqual(said([r(1), r(2, 5), r(3, 1), r(4)]), [[2, true], [4, false]]);
-  assert.deepEqual(said([r(1), r(2), r(3)]), [[2, false], [3, false]]);
-  assert.deepEqual(said([r(1, 1), r(2, 3)]), [[1, false], [2, true]]);
-  assert.deepEqual(said([]), []);
+test('who is talking: two people or more in the last day, the latest first, each once', () => {
+  const said = (...list: [string, number][]) => list.map(([id, h]) => ({ author: { id }, createdAt: ago(h) }));
+  const who = (...list: [string, number][]) => talking(said(...list), now).map((p) => p.id);
+  assert.deepEqual(who(['ana', 5], ['ben', 1], ['ana', 0.5], ['cy', 23]), ['ana', 'ben', 'cy']);
+  // One person answering themselves isn't a conversation, nor is yesterday's.
+  assert.deepEqual(who(['ana', 5], ['ana', 1]), []);
+  assert.deepEqual(who(['ana', 1], ['ben', 25]), []);
+});
+
+test('the one that leads shows five messages, one being talked in three, a calm one two', () => {
+  assert.deepEqual([messagesShown(true, 0), messagesShown(false, 2), messagesShown(false, 0)], [5, 3, 2]);
 });
 
 test('the switch: the standard home has the plain address, and the rewrites follow it', () => {
