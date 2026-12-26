@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: Moderation: the mod team, @mods, 1-hour bans, the log, and word to the reporter (Build 51)
+
+- **The team**: Admin (Matt), ArchMods and game mods, chosen by hand in the Staff room. Game mods now come into it.
+- **"@" offers the mods first**, and a tag tells the whole group. "@mods" is the game's own.
+- **1-hour bans**, from a message, a report or a profile. Each waits for an ArchMod to extend, keep or retract it.
+- **The mod log**: who did what, to whom, when and why. It starts today.
+- **The reporter gets a message**, with Yes or No to an update; the answer is on the report.
+- **SQL**: `20270101000000_mod_team.sql` (run). **Spec**: `docs/staff.md`. **Tests**: `mod-team-check.mjs`, `e2e/mods.spec.ts`.
+
 ## 2026-12-26: The Home button is a thumbstick: smooth, and swipe up searches
 
 - **A new look**: a round cap in a well with a small arrow up, so it looks like something to push. Its own materials in each skin.

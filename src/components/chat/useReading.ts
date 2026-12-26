@@ -51,7 +51,8 @@ export async function readMentions(all = false, why?: Mention['why']): Promise<M
   if (!db) return [];
   let q = db.from('chat_mentions').select('message_id, why, scope, game_id, thread_key, read_at, created_at');
   if (!all) q = q.is('read_at', null);
-  if (why) q = q.eq('why', why);
+  // A call for the mods you're one of is a tag too.
+  if (why) q = why === 'tag' ? q.in('why', ['tag', 'mods']) : q.eq('why', why);
   const { data, error } = await q.order('message_id', { ascending: false }).limit(200);
   if (error) throw new Error(error.message);
   return ((data ?? []) as Record<string, unknown>[]).map(toMention).filter((m): m is Mention => m !== null);

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Bookmark, ChartBarBig, ChevronDown, CircleCheck, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Pin as PinIcon, PinOff, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
+import { Bookmark, ChartBarBig, ChevronDown, CircleCheck, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MicOff, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Pin as PinIcon, PinOff, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon } from '@/components/app/EntryIcon';
@@ -12,10 +12,12 @@ import { SignInPrompt, SignInSheet } from '@/components/SignInPrompt';
 import { Avatar } from '@/components/Avatar';
 import { BuilderName } from '@/components/BuilderName';
 import { Tip } from '@/components/Tip';
-import type { Villager } from '@/components/useVillager';
+import { canModerate, type Villager } from '@/components/useVillager';
+import { MuteControl } from '@/components/staff/MuteControl';
 import { sharePath } from '@/data/pages/links';
 import { blockThread, buildStream, draftThread, marketDayOf, resolveThread, streamAt, threadOf, type ThreadKey } from '@/lib/threads';
-import { decodeRefs, dropPick, encodeRefs, insertPick, mentionsIn, mentionToken, plainRefs, refsIn as refs, refToken, splitRefs, stillIn, typedMark, type Ref } from '@/lib/refs';
+import { decodeRefs, dropPick, encodeRefs, insertPick, mentionsIn, mentionToken, modsIn, plainRefs, refsIn as refs, refToken, splitRefs, stillIn, typedMark, type Ref } from '@/lib/refs';
+import { ARCHMODS, encodeModTags, findModTags, modLabel, modTags, tagsFirst } from '@/lib/mod-tags';
 import { chatLink, findLinks, linksIn, messageLink, messagePath, ownHosts, villagePath, withoutOwnLinks, youTube } from '@/lib/links';
 import { chatHref, MessageCard, MessageWord, OutLink, ThingCard, ThingWord } from '@/components/forum/LinkCards';
 import { knownThing } from '@/components/forum/linked';
@@ -23,7 +25,7 @@ import { subjectHref } from '@/components/forum/ChatWindow';
 import { rank } from '@/lib/search';
 import { entryThing, pickLabel, thingsOn, type GameThing, type PickThing } from '@/lib/thing-search';
 import { commandsFor, typedCommand, type ChatCommand, type CommandChat } from '@/lib/chat-commands';
-import { buttonsNear, CommandRow, PickChip, press, ThingRow } from '@/components/chat/Picker';
+import { buttonsNear, CommandRow, ModTagRow, PickChip, press, ThingRow } from '@/components/chat/Picker';
 import { usePickThings } from '@/components/chat/things';
 import { useGames } from '@/components/GamesProvider';
 import { browserClient } from '@/lib/supabase/browser';
@@ -285,6 +287,7 @@ export function MessageText({ body, inline = false }: { body: string; inline?: b
             </span>
           );
         }
+        if ('mods' in p) return <ModsWord key={i} game={p.mods} />;
         if (!links) return <span key={i} className="font-bold">#a thread</span>;
         const here = p.ref.game === links.gameId ? links.threads.info(links.threads.resolve(p.ref.key)) : null;
         // In another game, or not loaded here: looked up. Something removed or hidden since reads as plain words.
@@ -302,6 +305,11 @@ export function MessageText({ body, inline = false }: { body: string; inline?: b
 function TagName({ id }: { id: string }) {
   const here = useContext(ChatLinks)?.threads.people.find((p) => p.id === id)?.name;
   return <>{useTagName(id, here)}</>;
+}
+/** A tag for a group of mods: "@oot-mods". */
+function ModsWord({ game }: { game: string | null }) {
+  const games = useGames();
+  return <span data-mod-tag={game ?? ARCHMODS} className="rounded-md px-1 font-bold text-(--forum-link,var(--sky))">@{game ? modLabel(game, games) : ARCHMODS}</span>;
 }
 export type Threads = ReturnType<typeof useThreads>;
 
@@ -518,6 +526,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
   const row = useRef<HTMLLIElement>(null);
   const card = useId();
   const [reporting, setReporting] = useState(false);
+  const [banning, setBanning] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   // Back closes the menu before it leaves the chat.
   const step = useHistorySheet(menu !== null, useCallback(() => { setMenu(null); setSure(false); setSwap(null); }, []));
@@ -597,7 +606,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
     if (!r.error) setToast('Pinned to the top');
     return r.error ?? null;
   });
-  const mentionsYou = Boolean(me && !own && mentionsIn(m.body).includes(me.id));
+  const mentionsYou = Boolean(me && !own && (mentionsIn(m.body).includes(me.id) || modsIn(m.body).some((g) => canModerate(me, g ?? ''))));
   return (
     <li ref={row} id={`msg-${m.id}`} data-message={m.id} data-grouped={grouped ? '' : undefined} data-flagged={flagged ? '' : undefined} data-peek={peek ? '' : undefined}
       onContextMenu={(e) => {
@@ -654,6 +663,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
         {answer && <Helped votes={answer} id={m.id} own={own} me={me} />}
         {opinion && <Agree votes={opinion} id={m.id} me={me} />}
         {error && <p role="status" className="mt-1 text-sm text-berry">{error}</p>}
+        {banning && <div className="mt-2"><MuteControl id={m.author.id} name={m.author.name} gameId={place.scope === 'game' ? place.game : null} onClose={() => setBanning(false)} /></div>}
         {reporting && !reported && <ReportForm target={{ messageId: m.id }} live={live} onDone={() => setReporting(false)} />}
       </div>
       {peek && <Peek />}
@@ -726,6 +736,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
                 note={m.removed ? "The words come back; deleted pictures don't" : m.attachments.length ? 'Its pictures are deleted for good' : undefined}>
                 {m.removed ? 'Restore' : 'Remove'}
               </MenuItem>
+              {!own && <MenuItem tone="bad" onClick={() => { step.close(); setBanning(true); }} icon={<MicOff size={15} aria-hidden="true" />}>Ban for 1 hour</MenuItem>}
             </>
           )}
         </div>}
@@ -766,7 +777,8 @@ function EditMessage({ m, me, live, onDone }: { m: ChatMessage; me: Villager | n
   const links = useContext(ChatLinks);
   const post = m.threadKey === postThread(m.id) ? splitPost(m.body) : null;
   const [title, setTitle] = useState(post?.title ?? '');
-  const [start] = useState(() => decodeRefs(post ? post.rest : m.body, (r) => refName(r, links), (id) => links?.threads.people.find((p) => p.id === id)?.name ?? knownName(id) ?? null));
+  const games = useGames();
+  const [start] = useState(() => decodeRefs(post ? post.rest : m.body, (r) => refName(r, links), (id) => links?.threads.people.find((p) => p.id === id)?.name ?? knownName(id) ?? null, (g) => (g ? modLabel(g, games) : ARCHMODS)));
   return (
     <div className="my-1 grid gap-1.5">
       {post && <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX} aria-label="Title"
@@ -1141,13 +1153,19 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   const byName = (list: { id: string; name: string; username: string }[]) => rank(list, typed!.query, (p) => ({ name: p.name, text: p.username }));
   const found = usePeople(typed?.mark === '@' && !hidden ? typed.query : null);
   const people = typed?.mark === '@' && links && shut !== typed.start ? peopleFor(byName(here), [...byName(links.threads.people), ...found], me?.id) : [];
+  // The mods, for "@" (docs/staff.md, "Calling the mods"): this game's first.
+  const calls = modTags(games, (place.scope === 'game' && place.game) || null);
+  const mods = typed?.mark === '@' && links && shut !== typed.start ? findModTags(calls, games, typed.query) : [];
+  const modRows = mods.map((t) => ({ key: t.token, row: <ModTagRow tag={t} />, choose: () => pick(t.label, t.token) }));
   // The rows of whichever list is open, and what choosing each does.
-  const choices: { key: string; row: React.ReactNode; choose: () => void }[] = commands.length
+  type Choice = { key: string; row: React.ReactNode; choose: () => void };
+  const withMods = (list: Choice[]): Choice[] => (tagsFirst(typed?.query ?? '') ? [...modRows, ...list] : [...list, ...modRows]);
+  const choices: Choice[] = commands.length
     ? commands.map((c) => ({ key: `/${c.name}`, row: <CommandRow command={c} chat={chat} />, choose: () => run(c) }))
     : typed?.mark === '#' ? things.map((t) => ({ key: `${t.game}|${t.key}`, row: <ThingRow thing={t} />, choose: () => pickThing(t) }))
-    : people.map((p) => ({ key: p.id, choose: () => pick(p.name, mentionToken(p.id)), row: (
+    : withMods(people.map((p) => ({ key: p.id, choose: () => pick(p.name, mentionToken(p.id)), row: (
       <span className="flex min-w-0 items-baseline gap-2 text-sm"><span className="shrink-0 font-bold">@{p.name}</span><span className="min-w-0 truncate text-xs text-muted">@{p.username}</span></span>
-    ) }));
+    ) })));
   const picking = !hidden && choices.length > 0;
   // "@" with no one to pick says why, so it doesn't look broken; so does a lone "#" where there's no game to list from.
   const nobody = !typed || !links || hidden || shut === typed.start || choices.length ? null
@@ -1217,7 +1235,8 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const body = encodeRefs(text.trim(), picked);
+    // Editing tells nobody, so a tag typed into an old message stays words.
+    const body = edit ? encodeRefs(text.trim(), picked) : encodeModTags(encodeRefs(text.trim(), picked), calls);
     if (busy || !me || !links) return;
     if (pollChoices) {
       // A post's title is its poll's question (the button waits for one), so its words stay optional.

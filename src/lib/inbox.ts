@@ -26,7 +26,7 @@ export const toInboxItem = (r: Row): InboxItem => ({
 export function mentionItem(r: Row, seen: number): InboxItem {
   const id = Number(r.message_id), at = r.created_at as string;
   return {
-    id: -id, gameId: (r.game_id as string) ?? null, type: r.why === 'reply' ? 'chat_reply' : 'mention', payload: { message: id },
+    id: -id, gameId: (r.game_id as string) ?? null, type: r.why === 'reply' ? 'chat_reply' : 'mention', payload: { message: id, ...(r.why === 'mods' ? { mods: true } : {}) },
     readAt: (r.read_at as string) ?? (id <= seen ? at : null), createdAt: at,
   };
 }
@@ -45,7 +45,7 @@ export const GROUPS = [
 export type Group = (typeof GROUPS)[number]['key'] | 'other';
 
 export function groupOf(type: string): Group {
-  if (type === 'report_new') return 'reports';
+  if (type === 'report_new' || type === 'report_sent' || type === 'ban_review') return 'reports';
   if (type === 'mention' || type === 'chat_reply' || type === 'draft_activity') return 'talk';
   if (type.startsWith('draft_') || type.startsWith('batch_')) return 'drafts';
   if (type.startsWith('question_')) return 'questions';
@@ -116,7 +116,7 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
       const m = msg(p.message);
       const href = p.message == null ? workshop : g ? messagePath(g, n(p.message)) : `/forum?msg=${n(p.message)}`;
       return {
-        icon: item.type === 'chat_reply' ? 'reply' : 'mention', title: `${who(p.by)} ${item.type === 'chat_reply' ? 'replied to' : 'mentioned'} you`,
+        icon: item.type === 'chat_reply' ? 'reply' : 'mention', title: `${who(p.by)} ${p.mods ? 'called the mods' : item.type === 'chat_reply' ? 'replied to you' : 'mentioned you'}`,
         // A removed message isn't readable any more, so it isn't shown.
         body: !m ? undefined : m.spoiler || p.spoiler ? 'Spoiler · open it to read' : plain(m.body), quote: Boolean(m && !m.spoiler),
         href, link: 'reply',
@@ -179,6 +179,9 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
   if (item.type === 'picture_removed') {
     return { icon: 'news', title: 'A moderator took down your profile picture', body: s(p.reason) ? `“${s(p.reason)}”` : undefined, href: '/me', link: 'choose another' };
   }
+  // Who's banned and why, for the ArchMods; the review itself is in the Staff Room.
+  if (item.type === 'ban_review') return { icon: 'report', title: s(p.title) ?? 'A ban to review', body: s(p.body), href: '/staff', link: 'review it' };
+  if (item.type === 'mod_added') return { icon: 'title', title: s(p.title) ?? 'You’re a mod now', body: s(p.body), href: '/staff', link: 'the Staff Room' };
   const icon: Icon = item.type.startsWith('batch_') ? 'batch' : item.type.startsWith('community_') ? 'community' : 'news';
   return { icon, title: s(p.title) ?? 'News from the village', body: s(p.body), href: s(p.href) };
 }

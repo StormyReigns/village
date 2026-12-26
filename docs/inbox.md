@@ -38,6 +38,9 @@ News is written only by the database. Kinds (`type`), and the filter each sits u
 | `title_up` / `badge_up` | your title moved up (tenure or role, Keeper stars); a game badge got its color or a leaf | Titles and badges |
 | `badge_new` | a village badge was given to you, e.g. "You're Founding Builder #12" (docs/rewards.md) | Titles and badges |
 | `report_new` | for staff: a player reported something they can act on. Red, and unread until opened or handled (docs/staff.md) | Reports |
+| `report_sent` | your report reached the staff; asks if you'd like an update, Yes or No (docs/staff.md) | Reports |
+| `ban_review` | for ArchMods and the Admin: a 1-hour ban to extend, keep or retract | Reports |
+| `mod_added` | you were made a mod | (All) |
 | `community_*` | a community you listed was approved or declined | (All) |
 
 - **Tags and replies in chats** (Build 29) are read from `chat_mentions` rather than written as inbox rows, and shown among

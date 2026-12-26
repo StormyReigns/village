@@ -1,17 +1,18 @@
 'use client';
 
 import { useMemo } from 'react';
-import { X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 import { useGame } from '@/components/GamesProvider';
 import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
 import { useThing } from '@/components/forum/linked';
 import type { ChatCommand, CommandChat } from '@/lib/chat-commands';
 import { COMMAND_BUTTONS, type CommandButton } from '@/lib/chat-commands';
+import type { ModTag } from '@/lib/mod-tags';
 import { refsIn } from '@/lib/refs';
 import { blockThing, entryThing, type GameThing, type PickThing } from '@/lib/thing-search';
 
-// What a chat's box shows for "#" and "/" (docs/chat.md, "Step 8"): a row of each list, and the chips for what's been picked.
+// What a chat's box shows for "#", "/" and the mods under "@" (docs/chat.md, "Step 8"): a row of each list, and the chips for what's been picked.
 
 /** Its picture in a small piece, or its plain symbol (as in every compact list of many things). */
 export function PickIcon({ thing, size }: { thing: Pick<PickThing, 'picture' | 'frame' | 'symbol' | 'tint'>; size: number }) {
@@ -35,6 +36,16 @@ export function ThingRow({ thing }: { thing: GameThing }) {
         </span>
       </span>
     </>
+  );
+}
+
+/** A group of mods to call. */
+export function ModTagRow({ tag }: { tag: ModTag }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2 text-sm">
+      <ShieldCheck size={16} className="shrink-0 text-muted" aria-hidden="true" /><span className="shrink-0 font-bold">@{tag.label}</span>
+      <span className="min-w-0 truncate text-xs text-muted">{tag.says}</span>
+    </span>
   );
 }
 

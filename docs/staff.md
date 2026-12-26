@@ -3,7 +3,9 @@
 **Status:** First version live 2026-11-22 (Matt ran `20261205000000_staff_room.sql`) ·
 **Code:** `src/app/staff/page.tsx`, `src/components/staff/StaffRoom.tsx` · **Database:**
 `supabase/migrations/20261205000000_staff_room.sql`, tested in `supabase/tests/staff-check.mjs`; reports:
-`20261227000000_reports_reach_staff.sql`, tested in `reports-check.mjs` and `e2e/reports.spec.ts`
+`20261227000000_reports_reach_staff.sql`, tested in `reports-check.mjs` and `e2e/reports.spec.ts`; the mod team, tags,
+1-hour bans, the log and the message to the reporter (Build 51, 2026-12-26): `20270101000000_mod_team.sql` (run by Matt 2026-12-26),
+tested in `mod-team-check.mjs`, `src/lib/mod-tags.test.ts`, `mod-log.test.ts` and `e2e/mods.spec.ts`
 
 One shared place for the village's own staff (see "Who's staff"), at `/staff`, linked from the account menu (your avatar, top right).
 
@@ -23,18 +25,49 @@ a time with the chat first.
 
 ## What staff see
 
-- **On top, open reports** in red, when there are any (see Reports).
+- **On top, open reports** in red, when there are any (see Reports), then **bans to review** (see 1-hour bans).
 - **Left, tools:** "Needs you": each game with Drafts waiting, flags and Notice Board items, each
   opening that Workshop. "The village": villagers (new this week), active this week, games live and being
-  built, entries published this week. "Go to": every game's Workshop and app, Start a game, Town Hall.
+  built, entries published this week. "Mod team" (see The team). "Go to": every game's Workshop and app, Start a game, Town Hall.
 - **Middle, the staff chat:** only staff can read or write it. Replies, links, taking back your own message
   (a Village-wide moderator or the Founder can take back any), 20 messages a minute at most, live.
-- **Right, the site feed:** newest first, filterable (Everything, Changes, Moderators, Reports, Games and
+- **Right, the site feed or the mod log** (a switch on top; on a phone, tabs of their own: Tools, Staff chat, Site feed, Mod log).
+  **The site feed:** newest first, filterable (Everything, Changes, Moderators, Reports, Games and
   Builders), "Older" pages back. Each line says who did what, in which game, and links to it:
   - changes in the apps: entries published, removed, brought back;
   - moderator actions: Drafts declined or hidden, chat messages hidden, flags handled;
   - reports: flags and "Was this right?" reports as they come in;
   - new games and Builders: games started and launched, a villager's first Draft.
+
+## The team
+
+Matt, 2026-12-26 (Build 51): "User safety comes first (firefighting), then site and app management and cleanup."
+
+| | What they can do | Chosen by |
+|---|---|---|
+| **Admin** (Matt, the Founder) | everything an ArchMod can, and choosing ArchMods | |
+| **ArchMod** (a `moderators` row without a game; "Village-wide moderator" in older notes) | every mod tool in every game; reviews bans; chooses game mods | the Admin |
+| **Game mod** (a row with a game and `appointed_at`) | their game's reports, messages and 1-hour bans; the Staff room | ArchMods and the Admin |
+| **Starter** (a row with a game, no `appointed_at`) | someone who started a game: the same tools in it, not the Staff room | starting the game |
+
+- **Where:** "Mod team" in the Staff room's tools (`ModTeam.tsx`): find someone by name, choose what they look after. A starter
+  has "Make a mod". They're told in their inbox (`mod_added`). Removing asks once more. 30 changes an hour.
+- A game mod in the Staff room reads the staff chat, the log and every open report. Another game's says neither who reported nor
+  the note, and has nothing to press.
+- `staff_team()`, `appoint_moderator()`, `remove_moderator()`. Nobody writes to `moderators` directly.
+
+## Calling the mods
+
+- **"@" alone in any chat** offers the mods first: this game's, the ArchMods, then each other game's; where there's no game, the
+  ArchMods lead. People in the chat follow. Typing a game's name or short name narrows it. From 3 letters the mods stay on top;
+  under that, people do, so "@an" and Enter is Ana.
+- A game's tag is its first short name no other game uses ("@oot-mods", "@fe-mods": `aliases`), else its address (`modLabel`).
+- **"@mods" and "@moderators"** typed by hand are this game's mods; with no game, the ArchMods. Typed into an old message while
+  editing, they're only words: an edit tells nobody.
+- It's a code in the message (`<@mods:game>`, `<@archmods>`, src/lib/refs.ts). The database tells everyone in the group, except the
+  writer: the bubble's number, "Tagged" and the inbox ("Kestrel called the mods"). A game nobody else moderates reaches the ArchMods
+  and the Admin, so a call never goes unheard.
+- 3 groups a message at most; 10 such messages an hour for anyone who isn't staff. Nobody may take a name ending in "mods".
 
 ## Reports
 
@@ -58,12 +91,12 @@ the Workshop. Every report from a player is urgent for staff, not only the serio
 
 ## Muting
 
-From the review of 2026-12-24 (finding 3.1). Run by Matt 2026-12-24: `20261230100000_mutes.sql`, tested in
+From the review of 2026-12-24 (finding 3.1); from 2026-12-26 for ArchMods and the Admin only, since a game's mod has the 1-hour ban. Run by Matt 2026-12-24: `20261230100000_mutes.sql`, tested in
 `review-fixes-check.mjs` and `e2e/reports.spec.ts`. Code: `src/components/staff/MuteControl.tsx`.
 
-- **Where to find it:** "Mute" on an open report in the Staff room, and on a villager's profile, which also lists the mutes in
+- **Where to find it:** "Ban or mute" on an open report in the Staff room, and on a villager's profile, which also lists the mutes in
   force with Lift.
-- **Where it counts:** one game (its moderators) or everywhere (a Village-wide moderator or the Founder). **How long:** 1, 7 or
+- **Where it counts:** one game or everywhere. **How long:** 1 hour (a ban, below), 1, 7 or
   30 days, or until lifted. "Everywhere, until lifted" is the ban. Someone with a second Discord account can still come back.
 - **What it stops:** posting, editing words, reacting, voting, Drafts, questions and answers, videos, Communities, tier lists,
   sharing a party and uploading pictures; everywhere also starting a game and changing their name. **What it doesn't:** reading,
@@ -71,6 +104,38 @@ From the review of 2026-12-24 (finding 3.1). Run by Matt 2026-12-24: `2026123010
 - They're told when they try: until when, and the moderator's reason. Not who.
 - Nobody mutes themselves, a Village-wide moderator or the Founder. A game's moderator can't lift or replace a mute the village
   set there. Every mute is kept, lifted or not. 60 an hour.
+
+## 1-hour bans
+
+For something that can't wait. A game's mod bans in their game; ArchMods and the Admin anywhere. It stops what a mute stops.
+
+- **Where to find it:** "Ban for 1 hour" in a message's menu, on an open report, and on a profile. It asks why; the person reads it.
+- **Every one opens a review**: ArchMods and the Admin get it in their inbox (`ban_review`), and it waits on top of the Staff room
+  (`BansToReview.tsx`), also once the hour is over. **Extend** (1, 7 or 30 days, or until lifted, counted from now), **Keep** (it
+  ends after its hour) or **Retract** (it ends now and is marked as a mistake), with an optional reason for staff.
+- Not on someone already banned or muted there, and not again for a day by that game's mods after a retract there. Nobody bans
+  themselves, an ArchMod or the Admin.
+- `ban_villager()`, `staff_bans()`, `review_ban()`. A game's mod sees the reviews and can't decide them.
+
+## The mod log
+
+Every moderator's action: who, what, to whom, when, and why if they said (`ModLog.tsx`, words in `src/lib/mod-log.ts`, from
+`staff_log()`). By game, 50 at a time. Staff only.
+
+- One trigger (`log_mod_action`) on each table a moderator acts on writes it, so an action is logged however it's made: messages,
+  Drafts, batches, reports, questions, videos, communities, pins, best answers, topics, Pages, Blocks, a game's settings and status,
+  Discord, creator notes, bans, mutes and the team. A failed log line never stops the action.
+- It starts on 2026-12-26; nothing older is in it. What someone does to their own things isn't logged. Changes to the same Block
+  within 10 minutes are one line.
+- A ban, mute or report about a member of staff is left out of the log they see.
+- Another action needs its words in `LOG_WORDS`; `mod-log.test.ts` fails without them.
+
+## The message to the reporter
+
+- Everyone who reports gets "Your report was sent" in their inbox (`report_sent`), with "Do you require an update from the staff
+  team?" and **Yes** and **No** (`ReportAnswer.tsx`, `answer_report()`). They can change it.
+- The answer shows on the report in the Staff room, and a Yes on its line in the log. The person reported never sees any of it.
+- **Not built:** sending the update. Staff write to them in the forum for now.
 
 ## New accounts
 
@@ -87,30 +152,28 @@ Videos (3 a day in the first week) and starting games (one a day, everyone) have
 Anyone can start a game and so moderate it (`20261230000000_moderator_limits.sql`, run by Matt 2026-12-24). On messages: mark a
 spoiler, hide, bring back. Never the words, pictures or author. Nobody but a Village-wide moderator or the Founder brings back
 what one of them hid, or their own message someone else hid; what its author took away stays away. On questions: take one down.
-The Staff room isn't theirs (see "Who's staff").
-
-Not built yet: a message back to the reporter, and a log of moderators' actions.
+The Staff room isn't theirs until an ArchMod or the Admin chooses them (see "The team").
 
 ## Who's staff
 
-Village-wide moderators and the Founder (Matt, 2026-12-24: "Village-wide only"; `20261231100000_staff_village_wide.sql`, run
-by Matt 2026-12-24).
-Starting a game makes you its moderator, and that used to make you staff. A game's moderator keeps everything in their own game;
+The Admin, the ArchMods and the game mods they chose (Matt, 2026-12-26: "All reports go to the Staff Room for all mods").
+Starting a game makes you its moderator, not staff. A starter keeps their tools in their own game;
 `/staff` shows them the way to its Notice Board. `is_staff()` decides, in the database, and also who sees the seed content.
 
 ## How the feed works
 
 It's read from what the database already records (Drafts' decisions, `removed_by` on chat, flags, reports,
 games' `created_by` and `launched_at`), so nothing new is logged and nothing in the apps changed. Things that
-leave no trace yet don't appear: setups saved directly by a moderator, a game taken down, a poll ended early.
+leave no trace there (setups saved directly by a moderator, a poll ended early) are in the mod log.
 
 ## Decisions
 
 - 2026-11-22: open to every moderator; all four kinds of feed lines; named "Staff room" at `/staff` (Matt).
 - 2026-12-24: Village-wide moderators and the Founder only; replaces "open to every moderator" (Matt).
+- 2026-12-26: Admin, ArchMods and game mods chosen by hand; replaces "Village-wide moderators and the Founder only" (Matt).
 
 ## Later
 
-- Moderator actions that leave no trace today (direct setup saves, take-downs, polls ended), via a small log.
+- Sending a reporter the update they asked for, from the report.
 - Unread marks on the staff chat, and a ping in the inbox for a reply.
 - Per-game staff notes, handover ("I'm away this week"), and who's on.

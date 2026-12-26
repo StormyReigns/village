@@ -20,6 +20,8 @@ export interface ReportRow {
   reporter_id: string | null; reporter_name: string | null; can_act: boolean;
   message_id: number | null; draft_id: string | null; question_id: string | null; video_id: string | null; tier_placement_id: string | null; community_id: string | null;
   body: string | null; spoiler: boolean; hidden: boolean; attachments: { path: string }[] | null; author_id: string | null; author_name: string | null;
+  /** The reporter's answer to "Do you require an update?": null until they say. */
+  wants_update?: boolean | null;
 }
 /** Everything reported about one thing, newest first; the first row speaks for it. */
 export interface OpenReport { key: string; rows: ReportRow[] }

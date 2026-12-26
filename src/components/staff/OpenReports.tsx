@@ -38,7 +38,7 @@ export function OpenReports({ gameName, ago }: { gameName: (id: string) => strin
   const { reports, load } = useOpenReports();
   if (!reports?.length) return null;
   return (
-    <section aria-label="Open reports" className="thin-scroll mb-3 shrink-0 rounded-2xl bg-report-soft ring-2 ring-report lg:max-h-[45%] lg:overflow-y-auto">
+    <section aria-label="Open reports" className="thin-scroll mb-3 shrink-0 rounded-2xl bg-report-soft ring-2 ring-report lg:max-h-[40%] lg:overflow-y-auto">
       <h2 className="flex items-center gap-2 px-4 pb-1 pt-3 font-display text-lg text-report">
         <Flag size={18} aria-hidden="true" /> {reports.length === 1 ? '1 open report' : `${reports.length} open reports`}
       </h2>
@@ -62,6 +62,8 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
   const reasons = [...new Set(report.rows.map((x) => reasonLabel(x.reason)))].join(', ');
   const names = [...new Set(report.rows.map((x) => x.reporter_name).filter(Boolean))].join(', ');
   const notes = report.rows.flatMap((x) => (x.note ? [{ id: x.id, by: x.reporter_name, note: x.note }] : []));
+  // Who asked to hear back, by name where they may be named.
+  const asks = report.rows.filter((x) => typeof x.wants_update === 'boolean');
   const seen = () => { for (const x of report.rows) reportSeen({ flag: x.id }); };
 
   const finish = async () => {
@@ -78,6 +80,7 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
       tellReaders(r.game_id, at);
     }
     reportsChanged();
+    window.dispatchEvent(new Event('village:mods-changed'));
     await onDone().catch(() => {});
     setBusy(false);
     setDoing(null);
@@ -98,6 +101,11 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
       </p>
       <p className="mt-0.5 text-xs text-muted">{at ? messagePlace(at, game) : [game ?? 'Village', r.message_id ? null : `A ${reportedThing(r)}`].filter(Boolean).join(' › ')}</p>
       {names && <p className="mt-0.5 text-xs text-muted">Reported by <b className="text-ink">{names}</b></p>}
+      {asks.map((x) => (
+        <p key={x.id} data-wants-update={String(x.wants_update)} className="mt-0.5 text-xs text-muted">
+          {x.reporter_name ?? 'The reporter'} {x.wants_update ? <b className="text-report">wants an update</b> : 'doesn’t need an update'}
+        </p>
+      ))}
       {notes.map((n) => <p key={n.id} className="mt-1 break-words border-l-2 border-report/40 pl-2 text-sm">“{n.note}”{notes.length > 1 && n.by && <span className="text-xs text-muted"> {n.by}</span>}</p>)}
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -114,7 +122,7 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
             )}
             {r.author_id && <MuteControl id={r.author_id} name={r.author_name ?? 'them'} gameId={r.game_id} />}
           </>
-        ) : <span className="text-xs text-muted">{game ? `${game}’s moderators` : 'Village moderators'} can act on this one.</span>}
+        ) : <span className="text-xs text-muted">{game ? `${game}’s moderators` : 'ArchMods'} can act on this one.</span>}
       </div>
       {doing && (
         <form className="mt-2 grid gap-2 rounded-xl bg-card p-3 ring-1 ring-line" onSubmit={(e) => { e.preventDefault(); finish(); }}>

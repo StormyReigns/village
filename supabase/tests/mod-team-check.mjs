@@ -1,0 +1,240 @@
+// Checks 20270101000000_mod_team.sql (Build 51, docs/staff.md): appointing and removing, mod tags, 1-hour bans and their review, the
+// log, and the message to a reporter; each also tried straight at the tables, as a visitor, a stranger and a new game's starter.
+// Usage: node supabase/tests/mod-team-check.mjs supabase/migrations
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const db = new PGlite(), dir = process.argv[2];
+const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort(), mine = files.find((f) => f.endsWith('_mod_team.sql'));
+const is = (good, m, got) => { if (good) console.log('  ok   ' + m); else { console.log('  FAIL ' + m + (got === undefined ? '' : ': ' + JSON.stringify(got))); process.exitCode = 1; } };
+await db.exec(`
+  create role anon nologin; create role authenticated nologin;
+  create schema auth;
+  create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}');
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to anon, authenticated;
+  grant execute on function auth.uid() to anon, authenticated;
+  grant usage on schema public to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on sequences to anon, authenticated;
+  alter default privileges in schema public grant execute on functions to anon, authenticated;
+`);
+const run = async (f) => { try { return (await db.exec(readFileSync(join(dir, f), 'utf8'))).at(-1); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); } };
+for (const f of files.filter((f) => f < mine)) await run(f);
+
+// A and B play; S starts a game; M and N will be game mods; V and W ArchMods (W appointed here); F is the Founder (Admin).
+const id = (n) => `${String(n).repeat(8)}-${String(n).repeat(4)}-${String(n).repeat(4)}-${String(n).repeat(4)}-${String(n).repeat(12)}`;
+const people = { A: id(1), B: id(2), S: id(3), M: id(4), N: id(5), V: id(6), W: id(7), F: id(8) };
+const { A, B, S, M, N, V, W, F } = people, name = Object.fromEntries(Object.entries(people).map(([k, v]) => [v, k]));
+await db.exec(`
+  insert into auth.users (id) values ${Object.values(people).map((x) => `('${x}')`)};
+  insert into public.games (id, title, short_title, status, preset) values ('fw', 'Fire Emblem Fortune''s Weave', 'Fortune''s Weave', 'live', 'tactics-rpg'), ('oot', 'Ocarina of Time', 'Ocarina', 'live', 'tactics-rpg');
+  insert into public.moderators (profile_id, game_id) values ('${V}', null), ('${F}', null);
+  update public.profiles set is_founder = true where id = '${F}';
+`);
+const q = async (text) => (await db.query(text)).rows;
+const as = (who, text) => db.transaction(async (tx) => {
+  await tx.exec(`set local role ${who ? 'authenticated' : 'anon'}; select set_config('request.jwt.claim.sub', '${who ?? ''}', true);`);
+  return (await tx.query(text)).rows;
+});
+async function refused(who, text, m, why = /permission denied|row-level security/) { try { await as(who, text); is(false, m + ' (it went through)'); } catch (e) { is(why.test(e.message), m, e.message); } }
+async function works(who, text, m) { try { const r = await as(who, text); is(true, m); return r; } catch (e) { is(false, m, e.message); return []; } }
+let n = 0;
+const say = async (who, body = `Words ${++n}`, game = 'fw', extra = '') => (await as(who, game.length < 6 && !['site', 'talk'].includes(game)
+  ? `insert into public.chat_messages (game_id, author_id, body ${extra && ', reply_to'}) values ('${game}', '${who}', '${body}' ${extra && ', ' + extra}) returning id`
+  : `insert into public.chat_messages (scope, author_id, body, topic_id) select '${game}', '${who}', '${body}', id from public.chat_topics where scope = '${game}' limit 1 returning id`))[0].id;
+const appoint = (whom, g) => `select public.appoint_moderator('${whom}', ${g ? `'${g}'` : 'null'})`, remove = (whom, g) => appoint(whom, g).replace('appoint_', 'remove_');
+const log = async () => q(`select action, actor, target, game_id, reason, subject from public.mod_log order by id desc`);
+const last = async (action, actor, target, game, reason) => { const l = (await log())[0]; return l?.action === action && l.actor === actor && l.target === target && l.game_id === (game ?? null) && l.reason === (reason ?? null); };
+
+await as(S, `select public.start_game('Zed Quest', 'Zed', 'PC', '2027-02-01'::date, 'RPG', 'fantasy')`);
+await run(mine);
+const readout = (await run(mine)).rows[0];
+is(Object.values(readout).every((v) => v === true), 'it runs twice and its readout is all true', readout);
+is((await q(`select (select count(*) from public.mod_log) + (select count(*) from public.inbox) + (select count(*) from public.mutes) as n`))[0].n == 0, 'running it logs, sends and bans nothing');
+
+console.log('Appointing');
+const staff = async (who) => (await as(who, `select public.is_staff() s`))[0].s;
+for (const [who, m] of [[A, 'a player'], [S, 'a starter']]) for (const g of ['fw', 'zed', null]) await refused(who, appoint(A === who ? B : A, g), `${m} can't appoint (${g ?? 'ArchMod'})`, /Only (ArchMods|the Admin)/);
+await refused(null, appoint(A, 'fw'), 'nor a visitor');
+await refused(V, appoint(M, null), "an ArchMod can't appoint ArchMods", /Only the Admin/);
+await works(V, appoint(M, 'fw'), 'an ArchMod appoints a game mod');
+is(await last('mod_added', V, M, 'fw') && await staff(M), '...logged, and they are in the Staff Room');
+is((await as(M, `select payload ->> 'title' t from public.inbox where type = 'mod_added'`))[0]?.t === "You're a mod of Fortune's Weave now", '...and told');
+await refused(V, appoint(M, 'fw'), 'not twice', /already a mod/);
+await works(F, appoint(N, 'oot'), 'the Admin appoints a game mod');
+await works(F, appoint(W, null), 'and an ArchMod');
+await refused(V, remove(W, null), "an ArchMod can't remove an ArchMod", /Only the Admin/);
+await refused(V, remove(F, null), 'or the Admin', /Only the Admin/);
+await refused(F, remove(F, null), 'nor can the Admin be removed', /stays/);
+await refused(M, appoint(A, 'fw'), "a game mod can't appoint in their own game", /Only ArchMods/);
+await refused(M, remove(N, 'oot'), 'or remove', /Only ArchMods/);
+await refused(V, appoint(W, 'fw'), 'an ArchMod needs no game', /whole village/);
+await refused(V, appoint(A, 'nope'), 'a game that is not there', /isn't here/);
+is(!(await staff(S)), 'a starter is still not staff');
+for (const who of [null, A, S, M]) for (const s of [`insert into public.moderators (profile_id, game_id) values ('${who ?? A}', null)`, `update public.moderators set appointed_at = now()`, `delete from public.moderators`]) await refused(who, s, `${who ? name[who] : 'a visitor'} can't ${s.split(' ')[0]} moderators by hand`);
+const team = await as(M, `select * from public.staff_team()`);
+is(team.map((t) => name[t.profile_id] + ':' + t.role).join(' ') === 'F:admin V:archmod W:archmod M:mod N:mod S:starter' && team.every((t) => !t.can_remove), 'the team, as a game mod sees it', team.map((t) => name[t.profile_id] + ':' + t.role));
+is((await as(V, `select * from public.staff_team()`)).filter((t) => t.can_remove).map((t) => name[t.profile_id]).join('') === 'MNS', 'an ArchMod may remove game mods only');
+for (const who of [A, S]) for (const f of ['staff_team()', 'staff_bans()', 'staff_log()']) await refused(who, `select * from public.${f}`, `${name[who]} can't read ${f}`, /for moderators/);
+for (const f of ['staff_team()', 'staff_bans()', 'staff_log()']) await refused(null, `select * from public.${f}`, `nor a visitor ${f}`);
+is((await q(`select public.staff_like_name('OoT-Mods', '${A}') a, public.staff_like_name('ArchMod', '${A}') b, public.staff_like_name('Modest', '${A}') c`)).every((r) => r.a && r.b && !r.c), 'nobody names themselves like a mod tag');
+
+console.log('Tags');
+const tagged = async (mid, why = 'mods') => (await q(`select profile_id from public.chat_mentions where message_id = ${mid} and why = '${why}'`)).map((r) => name[r.profile_id]).sort().join('');
+const t1 = await say(A, 'Help <@mods:fw>');
+is(await tagged(t1) === 'M', "a game's tag reaches its mods", await tagged(t1));
+is(await tagged(await say(A, 'Help <@mods:oot>', 'talk')) === 'N', "from Village talk, a game's tag reaches that game's mods");
+is(await tagged(await say(A, 'Help <@archmods>', 'talk')) === 'FVW', '@archmods reaches every ArchMod and the Admin');
+is(await tagged(await say(M, 'Me <@mods:fw>')) === 'FVW', 'the only mod of a game tagging its mods reaches the ArchMods, not themself');
+const t2 = await say(A, `<@${M}> and <@mods:fw>`);
+is(await tagged(t2) === '' && await tagged(t2, 'tag') === 'M', 'someone tagged by name as well hears of it once');
+is(await tagged(await say(A, 'plain @mods text')) === '', 'only a picked tag counts');
+await refused(A, `insert into public.chat_messages (game_id, author_id, body) values ('fw', '${A}', '<@mods:a> <@mods:b> <@mods:c> <@archmods>')`, 'four groups in one message', /3 groups/);
+await db.exec(`insert into public.write_log (who, kind) select '${B}', 'mod_call' from generate_series(1, 10)`);
+await db.exec(`delete from public.chat_messages where author_id = '${A}' and body like '%plain%'`);
+await refused(B, `insert into public.chat_messages (game_id, author_id, body) values ('fw', '${B}', '<@mods:fw>')`, 'an eleventh call in an hour', /10 times this hour/);
+await works(B, `insert into public.chat_messages (game_id, author_id, body) values ('fw', '${B}', 'hello')`, 'they can still talk');
+await refused(A, `insert into public.chat_mentions (message_id, profile_id, why, scope) values (${t1}, '${B}', 'mods', 'game')`, 'nobody writes a tag by hand');
+
+console.log('1-hour bans');
+await db.exec(`update public.chat_messages set created_at = created_at - interval '1 hour'`);
+const ban = (whom, g, why = 'Insulting other players') => `select public.ban_villager('${whom}', ${g ? `'${g}'` : 'null'}, '${why}') id`;
+const post = (who, g) => `insert into public.chat_messages (game_id, author_id, body) values ('${g}', '${who}', 'hi')`;
+for (const [who, g, m] of [[A, 'fw', 'a player'], [S, 'fw', "another game's starter"], [M, 'oot', 'a game mod in another game'], [M, null, 'a game mod everywhere']]) await refused(who, ban(B, g), `${m} can't ban`, /Only a moderator/);
+await refused(null, ban(B, 'fw'), 'nor a visitor');
+await refused(M, `select public.mute_villager('${A}', 'fw', 7, 'Too long')`, 'a game mod can no longer mute for days', /1 hour/);
+await refused(M, ban(V, 'fw'), 'nobody bans an ArchMod', /another moderator/);
+await refused(M, ban(A, 'fw', ' '), 'a reason is needed', /Say why/);
+const b1 = (await works(M, ban(A, 'fw'), 'a game mod bans someone in their game'))[0]?.id;
+is((await q(`select until - created_at = interval '1 hour' ok from public.mutes where id = ${b1}`))[0].ok, '...for exactly an hour');
+is(await last('banned', M, A, 'fw', 'Insulting other players'), '...logged with the reason');
+await refused(A, post(A, 'fw'), '...they can’t post there', /^You're muted in this game/);
+await works(A, post(A, 'oot'), '...but can in another game');
+await refused(M, ban(A, 'fw'), 'not again while it lasts', /already banned/);
+const pinged = async (b, unread = '') => (await q(`select profile_id from public.inbox where type = 'ban_review' and payload ->> 'ban' = '${b}' ${unread && 'and read_at is null'}`)).map((r) => name[r.profile_id]).sort().join('');
+is(await pinged(b1) === 'FVW', 'the ArchMods and the Admin are told there is a review');
+const open = (await as(V, `select * from public.staff_bans()`));
+is(open.length === 1 && open[0].id === b1 && open[0].in_force && open[0].can_review && !(await as(N, `select * from public.staff_bans()`))[0].can_review, 'it waits in the Staff Room; only ArchMods may decide');
+for (const who of [M, N, A, S]) await refused(who, `select public.review_ban(${b1}, 'keep')`, `${name[who]} can't review it`, /Only ArchMods/);
+await db.exec(`update public.mutes set until = now() - interval '1 second', created_at = created_at - interval '1 hour' where id = ${b1}`);
+await works(A, post(A, 'fw'), 'when the hour is over they can post again');
+is((await as(V, `select in_force from public.staff_bans()`))[0]?.in_force === false, 'and the review still waits');
+await refused(V, `select public.review_ban(${b1}, 'forget')`, 'only the three decisions', /Extend it/);
+await refused(V, `select public.review_ban(${b1}, 'extend', 400)`, 'and the lengths offered', /Pick 1/);
+await works(V, `select public.review_ban(${b1}, 'extend', 7, 'Third time')`, 'an ArchMod extends it');
+await refused(A, post(A, 'fw'), '...banned again', /^You're muted in this game/);
+is((await q(`select until > now() + interval '6 days' and by_village and review is null ok from public.mutes where profile_id = '${A}' and lifted_at is null and until > now()`))[0]?.ok, '...for 7 days from now, set by the village');
+is(await last('ban_extended', V, A, 'fw', 'Third time') && await pinged(b1, 'unread') === '', '...logged, and the notices are read');
+await refused(W, `select public.review_ban(${b1}, 'keep')`, 'decided once', /already decided/);
+const seven = (await q(`select max(id) id from public.mutes`))[0].id;
+await refused(M, `select public.unmute_villager(${seven})`, "a game mod can't lift the ArchMods' ban", /Village moderator/);
+await works(V, `select public.unmute_villager(${seven})`, 'an ArchMod can');
+is(await last('mute_lifted', V, A, 'fw'), '...logged');
+const b2 = (await as(M, ban(B, 'fw')))[0].id;
+await works(W, `select public.review_ban(${b2}, 'keep')`, 'keep: decided');
+await refused(B, post(B, 'fw'), '...the hour stands', /^You're muted/);
+is(await last('ban_kept', W, B, 'fw'), '...logged');
+await db.exec(`update public.mutes set until = now() - interval '1 second' where id = ${b2}`);
+const b3 = (await as(M, ban(B, 'fw')))[0].id;
+await works(F, `select public.review_ban(${b3}, 'retract', null, 'Not that bad')`, 'retract: decided by the Admin');
+await works(B, post(B, 'fw'), '...they can post at once');
+is(await last('ban_retracted', F, B, 'fw', 'Not that bad'), '...logged');
+await refused(M, ban(B, 'fw'), "and the game mod can't put it straight back", /took back a ban/);
+const b4 = (await works(V, ban(B, null), 'an ArchMod bans for an hour everywhere'))[0]?.id;
+await refused(B, post(B, 'oot'), '...in every game', /^You're muted in the village/);
+is(await pinged(b4) === 'FW', '...and the others hear of it');
+await works(V, `select public.unmute_villager(${b4})`, 'lifting one that waits for review');
+is((await q(`select review from public.mutes where id = ${b4}`))[0].review === 'retracted' && (await as(V, `select * from public.staff_bans()`)).length === 0, '...decides it');
+await works(S, ban(A, 'zed'), "a starter bans in the game they started");
+is((await as(V, `select game_id from public.staff_bans()`))[0]?.game_id === 'zed', '...and that waits for review too');
+for (const who of [null, A, S, M]) for (const s of [`select * from public.mutes`, `update public.mutes set review = 'kept'`, `insert into public.mutes (profile_id, reason) values ('${B}', 'xxx')`]) await refused(who, s, `${who ? name[who] : 'a visitor'} can't ${s.split(' ')[0]} bans by hand`);
+
+console.log('Reports');
+const reported = await say(A, 'Something rude');
+await as(B, `insert into public.flags (message_id, reason, note, reporter_id) values (${reported}, 'rude', 'Please look', '${B}')`);
+const f1 = (await q(`select id from public.flags where message_id = ${reported}`))[0].id;
+const letter = (await as(B, `select payload p from public.inbox where type = 'report_sent'`))[0]?.p;
+is(letter?.body === "Your report of 'Rude or hurtful' on Fortune's Weave was sent to the Village Staff. They will review it and follow up when able.", 'the reporter gets the message', letter);
+is((await q(`select count(*)::int n from public.inbox where type = 'report_sent' and profile_id <> '${B}'`))[0].n === 0, '...and nobody else');
+const post2 = await say(A, 'A post', 'talk');
+await as(M, `insert into public.flags (message_id, reason, reporter_id) values (${post2}, 'spam', '${M}')`);
+is(/^Village talk › /.test((await as(M, `select payload ->> 'where' w from public.inbox where type = 'report_sent'`))[0]?.w), 'outside a game it says where too');
+is((await as(V, `select wants_update w from public.staff_reports() where id = ${f1}`))[0].w === null, 'no answer yet');
+for (const who of [A, S, V]) await refused(who, `select public.answer_report(${f1}, true)`, `${name[who]} can't answer for them`, /isn't yours/);
+await refused(null, `select public.answer_report(${f1}, true)`, 'nor a visitor');
+await refused(B, `update public.flags set wants_update = true where id = ${f1}`, 'nor anyone at the table');
+await works(B, `select public.answer_report(${f1}, true)`, 'the reporter says Yes');
+is((await as(V, `select wants_update w from public.staff_reports() where id = ${f1}`))[0].w === true, '...and the Staff Room shows it');
+await works(B, `select public.answer_report(${f1}, false)`, 'and may change it to No');
+is((await as(B, `select payload -> 'answer' a from public.inbox where type = 'report_sent'`))[0].a === false, '...which their message remembers');
+await as(B, `select public.answer_report(${f1}, true)`);
+const nr = (await as(N, `select can_act, reporter_id, note from public.staff_reports() where id = ${f1}`))[0];
+is(nr && !nr.can_act && nr.reporter_id === null && nr.note === null, "another game's mod sees the report, not who sent it, and can't act", nr);
+await refused(N, `select public.handle_report(${f1})`, '...really', /yours to handle/);
+await as(S, `insert into public.flags (message_id, reason, reporter_id) values (${reported}, 'spam', '${S}')`);
+await works(M, `select public.handle_report(${f1}, true, 'Second warning')`, "its game's mod hides it");
+const handled = (await as(V, `select * from public.staff_log()`)).slice(0, 2);
+is(handled.map((l) => l.action).sort().join() === 'message_hidden,report_handled' && handled.every((l) => l.target === A && l.actor === M), 'two reports on it: one line handled, one hidden', handled);
+is(handled.find((l) => l.action === 'report_handled').wants_update === true && handled.find((l) => l.action === 'report_handled').reason === 'Second warning', '...with the reason, and that an update was asked for');
+is((await as(N, `select reason r from public.staff_log() where action = 'report_handled'`))[0].r === null, "another game's mod sees no reason");
+const about = await say(M, 'A mod being rude');
+await as(B, `insert into public.flags (message_id, reason, reporter_id) values (${about}, 'rude', '${B}')`);
+const fm = (await q(`select id from public.flags where message_id = ${about}`))[0].id;
+is((await as(M, `select id from public.staff_reports()`)).every((r) => r.id !== fm), 'a reported mod sees nothing of it in the Staff Room');
+await as(V, `select public.handle_report(${fm})`);
+is((await as(M, `select target from public.staff_log() where action = 'report_handled'`)).every((l) => l.target !== M) && (await as(V, `select target from public.staff_log() where action = 'report_handled'`)).some((l) => l.target === M), '...nor in the log, where others see it');
+is(!JSON.stringify(await as(M, `select * from public.staff_log()`)).includes(B.slice(0, 8)) || (await as(M, `select * from public.staff_log() where action like 'report%'`)).every((l) => l.actor !== B && l.target !== B), 'the log never names a reporter');
+
+console.log('The log');
+const did = async (who, text, action, target, m, game = 'fw') => { const was = (await log()).length; await works(who, text, m); const l = (await log()).slice(0, -was || undefined); is(l.length === 1 && l[0].action === action && l[0].actor === who && l[0].target === target && l[0].game_id === game, `...one line: ${action}`, l); };
+const m1 = await say(A);
+await did(M, `update public.chat_messages set removed_at = now(), removed_by = '${M}' where id = ${m1}`, 'message_hidden', A, 'hiding a message');
+await did(M, `update public.chat_messages set removed_at = null, removed_by = null where id = ${m1}`, 'message_restored', A, 'bringing it back');
+await did(M, `update public.chat_messages set spoiler = true where id = ${m1}`, 'spoiler_marked', A, 'marking a spoiler');
+is(!JSON.stringify(await q(`select * from public.mod_log`)).includes('Words'), 'no message’s words are kept in it');
+await db.exec(`insert into public.app_pages (game_id, page_key, title, short, position) values ('fw', 'people', 'People', 'People', 0);
+  insert into public.game_blocks (game_id, block_key, page_key, type, title) values ('fw', 'x', 'people', 'characters', 'X')`);
+const draft = async () => (await as(A, `insert into public.drafts (game_id, block_key, kind, title, content, author_id, status) values ('fw', 'x', 'fact', 'Vee ${++n}', '{"name":"Vee ${n}"}', '${A}', 'open') returning id`))[0].id;
+const d1 = await draft(), d2 = await draft();
+await did(M, `update public.drafts set status = 'declined', decided_by = '${M}', decided_at = now(), decline_reason = 'Needs a source' where id = '${d1}'`, 'draft_declined', A, 'declining an update');
+is((await log())[0].reason === 'Needs a source', '...with why');
+await did(M, `select public.ship_draft('${d2}')`, 'draft_published', A, 'publishing one');
+const qn = (await as(A, `insert into public.questions (game_id, body, asked_by) values ('fw', 'Where is it?', '${A}') returning id`))[0].id;
+await did(M, `update public.questions set status = 'removed' where id = '${qn}'`, 'question_removed', A, 'taking a question down');
+await did(M, `update public.games set platform = 'Switch 2' where id = 'fw'`, 'settings_changed', null, 'changing a setting');
+await did(M, `update public.game_blocks set title = 'Y' where game_id = 'fw' and block_key = 'x'`, 'block_changed', null, 'changing a Block');
+await did(M, `select public.rename_pages('fw', '[{"key":"people","title":"Folk","short":"Folk"}]', '[{"key":"people","title":"People","short":"People"}]')`, 'page_renamed', null, 'renaming a Page');
+await did(M, `select public.add_chat_topic('game', 'fw', 'lore', 'Lore')`, 'topic_added', null, 'adding a topic');
+const top = (await as(A, `insert into public.chat_messages (game_id, author_id, body, topic_id) select 'fw', '${A}', 'Pin me', id from public.chat_topics where key = 'help' and scope = 'game' limit 1 returning id`))[0].id;
+await did(M, `select public.pin_post(${top})`, 'post_pinned', A, 'pinning a post');
+await did(M, `update public.chat_messages set removed_at = now() where id = ${top}`, 'message_hidden', A, 'hiding a pinned post');
+await did(V, `select public.launch_game('zed')`, 'game_launched', null, 'launching a game', 'zed');
+const quiet = (await log()).length;
+const own = await say(A);
+await as(A, `select public.remove_message(${own})`);
+await as(A, `insert into public.drafts (game_id, block_key, kind, title, content, author_id, status) values ('fw', 'x', 'fact', 'T', '{"name":"T"}', '${A}', 'open')`);
+const mown = await say(M); await as(M, `select public.remove_message(${mown})`);
+is((await log()).length === quiet, 'what people do to their own things isn’t logged');
+for (const who of [null, A, S, M, V, F]) for (const s of [`select * from public.mod_log`, `insert into public.mod_log (action) values ('xx')`, `update public.mod_log set reason = 'x'`, `delete from public.mod_log`]) await refused(who, s, `${who ? name[who] : 'a visitor'} can't ${s.split(' ')[0]} the log by hand`);
+const all = await as(M, `select id from public.staff_log(null, 200)`), page = await as(M, `select id from public.staff_log(${all[4].id}, 3)`);
+is(page.map((l) => l.id).join() === all.slice(5, 8).map((l) => l.id).join(), 'older lines come a page at a time');
+is((await as(V, `select game_id from public.staff_log(null, 200, 'zed')`)).every((l) => l.game_id === 'zed'), 'one game at a time');
+
+console.log('Removing');
+await works(V, remove(M, 'fw'), 'an ArchMod removes a game mod');
+is(await last('mod_removed', V, M, 'fw') && !(await staff(M)), '...logged, and out of the Staff Room');
+await refused(M, ban(A, 'fw'), '...with no powers left', /Only a moderator/);
+is(await tagged(await say(A, 'Anyone? <@mods:fw>')) === 'FVW', "a game with no mods: its tag reaches the ArchMods");
+await works(F, remove(N, 'oot'), 'the Admin removes a game mod');
+await works(F, remove(W, null), 'and an ArchMod');
+await works(V, appoint(S, 'zed'), 'a starter can be appointed in their own game');
+is(await staff(S), '...and is staff then');
+is((await q(`select count(*)::int n from public.moderators where profile_id = '${S}'`))[0].n === 1, '...still one row');
+await works(V, ban(S, 'zed'), 'an ArchMod can ban a game mod');
+is((await as(S, `select * from public.staff_bans()`)).every((b) => b.who !== S) && (await as(S, `select * from public.staff_log()`)).every((l) => !(l.target === S && l.action === 'banned')), '...who isn’t told who did it');
+
+// What live runs now, to compare before anything is run there.
+if (process.argv[3] === 'hashes') console.log(JSON.stringify(await q(`select proname, md5(replace(prosrc, E'\\r', '')) h from pg_proc where proname in ('chat_thread_news')`)));

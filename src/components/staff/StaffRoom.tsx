@@ -9,18 +9,22 @@ import {
 import { Avatar } from '@/components/Avatar';
 import { Piece } from '@/components/Piece';
 import { useGames } from '@/components/GamesProvider';
-import { useAccount, isStaff } from '@/components/useVillager';
+import { isArchMod, isStaff, useAccount, type Villager } from '@/components/useVillager';
 import { avatarOf } from '@/lib/avatar';
 import { browserClient } from '@/lib/supabase/browser';
 import { ScrollRow } from '@/components/ScrollRow';
 import { useViewSetting } from '@/components/useViewSetting';
 import { messageHref, noticeBoardHref, reasonLabel } from '@/lib/reports';
+import { BansToReview } from './BansToReview';
+import { ModLog } from './ModLog';
+import { ModTeam } from './ModTeam';
 import { OpenReports } from './OpenReports';
 
 // The Staff room (docs/staff.md, Matt 2026-11-22): three panels like the Workshop. Left: tools, the site's
 // numbers, what's waiting in each game, and links. Middle: the staff chat. Right: the site feed, everything
 // that happened in every game (changes in the apps, moderator actions, reports, new games and Builders).
-// The database decides who's staff (is_staff: a Village-wide moderator, or the Founder) and serves the feed
+// On top, what can't wait: open reports and 1-hour bans to review. The right panel is the site feed or the mod log.
+// The database decides who's staff (is_staff: the Admin, ArchMods and the game mods they chose) and serves the feed
 // and numbers (staff_feed, staff_stats in 20261205000000_staff_room.sql).
 
 interface GameRow { id: string; title: string; status: string; mine: boolean; waiting: number; flags: number; notices: number }
@@ -37,7 +41,7 @@ interface Msg {
   author?: { display_name?: string | null; username?: string; picture?: string | null; avatar_url?: string | null } | null;
 }
 
-type Panel = 'tools' | 'chat' | 'feed';
+type Panel = 'tools' | 'chat' | 'feed' | 'log';
 type FeedFilter = 'all' | 'changes' | 'mod' | 'reports' | 'games';
 const FILTER_OF: Record<string, FeedFilter> = {
   published: 'changes', removed: 'changes', restored: 'changes',
@@ -64,6 +68,8 @@ function ago(iso: string) {
 export function StaffRoom() {
   const me = useAccount();
   const [panel, setPanel] = useState<Panel>('chat');
+  // On a computer the feed and the log share the right panel.
+  const [right, setRight] = useState<'feed' | 'log'>('feed');
   const [stats, setStats] = useState<Stats | null>(null);
   const [problem, setProblem] = useState<'sql' | 'denied' | null>(null);
 
@@ -85,8 +91,8 @@ export function StaffRoom() {
     return (
       <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-10 text-center">
         <span className="mx-auto block w-fit"><Piece size={72} outline><ShieldCheck size={20} aria-hidden="true" /></Piece></span>
-        <h1 className="mt-4 font-display text-2xl">The Staff room is for Village-wide moderators</h1>
-        <p className="mt-2 text-muted">{!me ? 'Sign in with a Village-wide moderator’s account to come in.' : me.isModerator ? 'Your own game’s reports are on its Notice Board.' : 'It’s where they look after every game.'}</p>
+        <h1 className="mt-4 font-display text-2xl">The Staff room is for the mod team</h1>
+        <p className="mt-2 text-muted">{!me ? 'Sign in with a moderator’s account to come in.' : me.isModerator ? 'Your own game’s reports are on its Notice Board.' : 'It’s where they look after the village.'}</p>
         {me && <OwnBoards ids={me.modGames} />}
         {!me && <Link href="/signin?next=/staff" className="btn-primary mt-4 inline-flex rounded-full px-4 py-2 font-bold">Sign in</Link>}
       </main>
@@ -102,27 +108,40 @@ export function StaffRoom() {
   }
 
   const games = new Map((stats?.games ?? []).map((g) => [g.id, g]));
-  const tab = (key: Panel, label: string) => (
-    <button key={key} onClick={() => setPanel(key)} aria-pressed={panel === key}
-      className={'flex-1 rounded-full px-3 py-2 text-sm font-bold ' + (panel === key ? 'bg-ink text-white' : 'text-muted hover:text-ink')}>{label}</button>
+  const tab = (key: Panel, label: string, on = panel === key) => (
+    <button key={key} onClick={() => { setPanel(key); if (key === 'feed' || key === 'log') setRight(key); }} aria-pressed={on}
+      className={'flex-1 whitespace-nowrap rounded-full px-1.5 py-2 text-sm font-bold ' + (on ? 'bg-ink text-white' : 'text-muted hover:text-ink')}>{label}</button>
   );
+
+  const rightTabs = (
+    <>
+      <h2 className="font-display text-lg leading-tight lg:sr-only">{right === 'feed' ? 'Site feed' : 'Mod log'}</h2>
+      <div className="hidden gap-1 rounded-full bg-card-2 p-1 lg:flex">{tab('feed', 'Site feed', right === 'feed')}{tab('log', 'Mod log', right === 'log')}</div>
+    </>
+  );
+  const side = (key: 'feed' | 'log') => (panel === key ? 'flex' : 'hidden') + (right === key ? ' lg:flex' : ' lg:hidden') + ' h-[calc(100dvh-10rem)] min-h-0 flex-col rounded-2xl bg-card ring-1 ring-line lg:h-auto';
 
   return (
     <main className="mx-auto w-full max-w-screen-2xl px-4 pb-6 pt-4 sm:px-6 lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col">
       <OpenReports gameName={(id) => games.get(id)?.title ?? id} ago={ago} />
+      <BansToReview gameName={(id) => games.get(id)?.title ?? id} ago={ago} />
       {/* On a phone, one panel at a time; the chat first. */}
       <div className="mb-3 flex gap-1 rounded-full bg-card p-1 ring-1 ring-line lg:hidden">
-        {tab('tools', 'Tools')}{tab('chat', 'Staff chat')}{tab('feed', 'Site feed')}
+        {tab('tools', 'Tools')}{tab('chat', 'Staff chat')}{tab('feed', 'Site feed')}{tab('log', 'Mod log')}
       </div>
       <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[17rem_minmax(0,1fr)_23rem]">
         <section aria-label="Tools and numbers" className={(panel === 'tools' ? 'block' : 'hidden') + ' min-h-0 overflow-y-auto lg:block'}>
-          <Tools stats={stats} />
+          <Tools stats={stats} me={me} />
         </section>
         <section aria-label="Staff chat" className={(panel === 'chat' ? 'flex' : 'hidden') + ' h-[calc(100dvh-10rem)] min-h-0 flex-col rounded-2xl bg-card ring-1 ring-line lg:flex lg:h-auto'}>
-          <StaffChat meId={me.id} siteMod={me.isFounder || me.modGames.includes(null)} />
+          <StaffChat meId={me.id} siteMod={isArchMod(me)} />
         </section>
-        <section aria-label="Site feed" className={(panel === 'feed' ? 'flex' : 'hidden') + ' h-[calc(100dvh-10rem)] min-h-0 flex-col rounded-2xl bg-card ring-1 ring-line lg:flex lg:h-auto'}>
-          <SiteFeed games={games} />
+        <section aria-label="Site feed" className={side('feed')}>
+          <SiteFeed games={games} tabs={rightTabs} />
+        </section>
+        {/* Read only once it's opened. */}
+        <section aria-label="Mod log" className={side('log')}>
+          {right === 'log' && <ModLog games={stats?.games ?? []} ago={ago} tabs={rightTabs} />}
         </section>
       </div>
     </main>
@@ -145,7 +164,7 @@ function OwnBoards({ ids }: { ids: (string | null)[] }) {
 
 // ------------------------------------------------------------------ Left: tools, numbers, links
 
-function Tools({ stats }: { stats: Stats | null }) {
+function Tools({ stats, me }: { stats: Stats | null; me: Villager }) {
   const tile = (label: string, n: number | undefined, sub?: string) => (
     <div className="rounded-2xl bg-card p-3 ring-1 ring-line">
       <p className="text-xs font-bold uppercase tracking-wide text-muted">{label}</p>
@@ -178,6 +197,8 @@ function Tools({ stats }: { stats: Stats | null }) {
           </ul>
         )}
       </div>
+
+      <ModTeam me={me} />
 
       <div>
         <h2 className="px-1 font-display text-lg">The village</h2>
@@ -353,7 +374,7 @@ function hrefOf(r: FeedRow) {
   return `/g/${r.game_id}/workshop`;
 }
 
-function SiteFeed({ games }: { games: Map<string, GameRow> }) {
+function SiteFeed({ games, tabs }: { games: Map<string, GameRow>; tabs: React.ReactNode }) {
   const [rows, setRows] = useState<FeedRow[]>([]);
   const [filter, setFilter] = useViewSetting<FeedFilter>('staff:feed', 'all'); // a view setting: the default on every visit
   const [more, setMore] = useState(true);
@@ -388,7 +409,7 @@ function SiteFeed({ games }: { games: Map<string, GameRow> }) {
   return (
     <>
       <div className="border-b border-line px-4 py-3">
-        <h2 className="font-display text-lg leading-tight">Site feed</h2>
+        {tabs}
         <ScrollRow label="Filter" className="mt-2 flex gap-1.5">
           {FILTERS.map((f) => (
             <button key={f.key} onClick={() => setFilter(f.key)} aria-pressed={filter === f.key}

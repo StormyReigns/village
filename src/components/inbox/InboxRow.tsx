@@ -5,6 +5,7 @@ import { AtSign, Award, CircleCheck, CircleHelp, CircleX, Flag, Layers, Leaf, Me
 import { reportSeen } from '@/components/chat/badge';
 import { ago, describe, isReport, type Icon, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
 import { ShareButton } from '@/components/ShareButton';
+import { ReportAnswer } from './ReportAnswer';
 
 const ICONS: Record<Icon, { icon: LucideIcon; tint: string }> = {
   question: { icon: CircleHelp, tint: 'sky' },
@@ -42,7 +43,8 @@ export function InboxRow({ item, ctx, plain, fresh, game, onOpen, actions }: {
       </span>
       <span className="min-w-0 flex-1">
         <span className={'block font-bold leading-snug ' + (waiting ? 'text-report' : '')}>{d.title}</span>
-        {d.body && <span className={'mt-0.5 block line-clamp-3 break-words ' + (d.quote ? 'border-l-2 border-line pl-2 text-ink/80' : '')}>{d.body}</span>}
+        {d.body && <span className={'mt-0.5 block break-words ' + (item.type === 'report_sent' ? '' : 'line-clamp-3 ') + (d.quote ? 'border-l-2 border-line pl-2 text-ink/80' : '')}>{d.body}</span>}
+        {item.type === 'report_sent' && <ReportAnswer flag={Number(item.payload.flag)} answer={item.payload.answer as boolean | undefined} />}
         <span className="mt-1 block text-xs text-muted">
           {ago(item.createdAt)}
           {gameName && <> · {gameName}</>}

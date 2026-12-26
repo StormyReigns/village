@@ -220,7 +220,7 @@ right end, same height and place. It scrolls away with the page, as the header d
 - **Reading** a message is having it on screen. That moves your read mark and clears its part of the number. Where a chat
   opens: "Reading", below.
 - **Follow / Following** is in each chat's header, one tap. A chat you start is followed by itself; nothing else is.
-- **@** offers the people in the chat first, then others.
+- **@** alone offers the mods first (docs/staff.md, "Calling the mods"), then the people in the chat, then others.
 - **The chat home** (Build 36; a sheet on phones, a panel on computers; Back closes it) is what the bubble opens.
   - **Your chats** on top: everything you've posted in or follow, newest first, each with its path, its unread count and the
     latest words. All, Unread, Tagged, Saved. Five show, then "Show all" (`CHAT_HOME`), so the whole is one scroll on a phone.

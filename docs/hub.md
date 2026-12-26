@@ -317,6 +317,10 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
 - **Search** (2026-12-25, docs/forums.md "Search"): 20261231500000_search.sql, any time after 20261231400000. `search_chats` runs as its
   owner and writes out who may read a chat message, so a change to those rules changes it too. Rerunning
   20261220100000_limits.sql stops visitors searching: run this again after it.
+- **Mod team** (2026-12-26, docs/staff.md): 20270101000000_mod_team.sql, after 20261231950000. New table `mod_log` (closed to clients) and one
+  logging trigger on 17 tables; `moderators`, `mutes` and `flags` gain columns; `is_staff` lets in appointed game mods; longer mutes are the
+  ArchMods' only. Rerunning 20261230100000, 20261230200000, 20261222000000, 20261227000000 or 20261231100000: run this again after.
+  Tests: `mod-team-check.mjs`. **Run by Matt 2026-12-26** (its own readout, all true; checked live, reading only).
 - **Page names** (2026-12-26, docs/workshop.md "Renaming a Page"): 20261231950000_page_names.sql, after 20261215000000 and 20261220100000.
   `rename_pages` (the game's moderators, 60 an hour), `ship_game` also takes `pages`, and nobody updates `app_pages` directly. Rerunning
   20261204000000 or 20261215000000 puts the old `ship_game` back: run this one again after. Tests: `page-names-check.mjs`.

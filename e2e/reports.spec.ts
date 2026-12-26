@@ -49,6 +49,9 @@ async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN], 
       author_id: m.author_id, author_name: author(m.author_id).display_name,
     };
   }));
+  // The rest of the Staff room is mods.spec.ts's.
+  await rpc('staff_bans', () => []);
+  await rpc('staff_team', () => []);
   await rpc('handle_report', (a) => {
     w.handled.push(a);
     const f = w.flags.find((x) => x.id === a.p_flag)!;
@@ -151,17 +154,19 @@ test('a report’s author can be muted from it, where and how long, and a refusa
   });
   await page.goto('/staff');
   const r = report(page, 50);
-  await r.getByRole('button', { name: /^Mute / }).click();
+  await r.getByRole('button', { name: /^Ban or mute / }).click();
   // It starts on the game the message is in.
   await expect(r.getByLabel('Where')).toHaveValue(GAME);
-  await expect(r.getByRole('button', { name: 'Mute', exact: true })).toBeDisabled();
+  // An hour's ban unless they choose longer.
+  await expect(r.getByRole('button', { name: 'Ban for 1 hour', exact: true })).toBeDisabled();
   await r.getByRole('button', { name: '30 days' }).click();
+  await expect(r.getByRole('button', { name: 'Mute', exact: true })).toBeDisabled();
   await r.getByLabel(/^Why/).fill('Insulting other players');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await shoot(page, 'reports-mute');
   await r.getByRole('button', { name: 'Mute', exact: true }).click();
   await expect(r.getByRole('status')).toContainText('is muted in');
-  await r.getByRole('button', { name: /^Mute / }).click();
+  await r.getByRole('button', { name: /^Ban or mute / }).click();
   await r.getByLabel('Where').selectOption({ label: 'Everywhere' });
   await r.getByRole('button', { name: 'Until lifted' }).click();
   await r.getByLabel(/^Why/).fill('Again');
@@ -192,7 +197,7 @@ test('the inbox shows a report in red, and looking at it is not opening it', asy
 test('a game’s moderator is sent to its Notice Board, not the Staff room', async ({ page }) => {
   await desk(page, { reports: [RUDE], moderates: GAME });
   await page.goto('/staff');
-  await expect(page.getByRole('heading', { name: 'The Staff room is for Village-wide moderators' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The Staff room is for the mod team' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Staff chat' })).toHaveCount(0);
   await expect(block(page)).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Notice Board$/ })).toHaveAttribute('href', `/g/${GAME}/workshop?tab=notices`);

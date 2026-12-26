@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeRefs, dropPick, encodeRefs, stillIn, insertPick, mentionsIn, mentionToken, plainRefs, refsIn, refToken, splitRefs, typedMark } from './refs.ts';
+import { decodeRefs, dropPick, encodeRefs, stillIn, insertPick, mentionsIn, mentionToken, modsIn, modToken, plainRefs, refsIn, refToken, splitRefs, typedMark } from './refs.ts';
 
 const eshmel = { game: 'fortunes-weave', key: 'card:1b2c' };
 const ana = '5f3a0000-0000-4000-8000-000000000001';
@@ -55,4 +55,15 @@ test('a message reads back with its references and mentions', () => {
   assert.deepEqual(mentionsIn(body), [ana]);
   assert.equal(plainRefs(body, () => 'Eshmel', () => 'Ana'), 'see #Eshmel, @Ana');
   assert.deepEqual(splitRefs('no codes, <#nope> <@nope>'), [{ text: 'no codes, <#nope> <@nope>' }]);
+});
+
+test('a tag for the mods is a code of its own, and comes back as its name to edit', () => {
+  const body = `${modToken('ocarina-of-time')} and ${modToken(null)}, see <@${ana}>`;
+  assert.equal(body, `<@mods:ocarina-of-time> and <@archmods>, see <@${ana}>`);
+  assert.deepEqual(modsIn(body), ['ocarina-of-time', null]);
+  assert.deepEqual(mentionsIn(body), [ana]);
+  assert.equal(plainRefs(body, () => '', () => 'Ana'), '@mods and @ArchMods, see @Ana');
+  const back = decodeRefs(body, () => null, () => 'Ana', (g) => (g ? 'oot-mods' : 'archmods'));
+  assert.equal(back.text, '@oot-mods and @archmods, see @Ana');
+  assert.equal(encodeRefs(back.text, back.picked), body);
 });

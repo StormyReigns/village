@@ -4,15 +4,19 @@
 //   <#fortunes-weave:card:1b2c…>
 // Typing @an and picking Ana does the same for a person, by their account id:
 //   <@5f3a…>
-// The message shows them as #Eshmel (opens his thread) and @Ana.
+// Tagging the mods is a code of its own (src/lib/mod-tags.ts), a game's or the whole village's:
+//   <@mods:ocarina-of-time>  <@archmods>
+// The message shows them as #Eshmel (opens his thread), @Ana and @oot-mods.
 
 export interface Ref { game: string; key: string }
-export type Part = { text: string } | { ref: Ref } | { mention: string };
+export type Part = { text: string } | { ref: Ref } | { mention: string } | { mods: string | null };
 
-const TOKEN = /<#([a-z0-9-]+):((?:card|draft|block|entry):[^>\s]+)>|<@([0-9a-f-]{36})>/g;
+const TOKEN = /<#([a-z0-9-]+):((?:card|draft|block|entry):[^>\s]+)>|<@([0-9a-f-]{36})>|<@(archmods|mods:[a-z0-9-]{1,64})>/g;
 
 export const refToken = (r: Ref) => `<#${r.game}:${r.key}>`;
 export const mentionToken = (id: string) => `<@${id}>`;
+/** A game's mods, or the ArchMods (null). */
+export const modToken = (game: string | null) => (game ? `<@mods:${game}>` : '<@archmods>');
 
 /** A message's text with its references and mentions picked out, in order. */
 export function splitRefs(body: string): Part[] {
@@ -20,7 +24,7 @@ export function splitRefs(body: string): Part[] {
   let at = 0;
   for (const m of body.matchAll(TOKEN)) {
     if (m.index > at) parts.push({ text: body.slice(at, m.index) });
-    parts.push(m[3] ? { mention: m[3] } : { ref: { game: m[1], key: m[2] } });
+    parts.push(m[4] ? { mods: m[4] === 'archmods' ? null : m[4].slice(5) } : m[3] ? { mention: m[3] } : { ref: { game: m[1], key: m[2] } });
     at = m.index + m[0].length;
   }
   if (at < body.length) parts.push({ text: body.slice(at) });
@@ -29,10 +33,12 @@ export function splitRefs(body: string): Part[] {
 
 export const refsIn = (body: string): Ref[] => splitRefs(body).flatMap((p) => ('ref' in p ? [p.ref] : []));
 export const mentionsIn = (body: string): string[] => splitRefs(body).flatMap((p) => ('mention' in p ? [p.mention] : []));
+/** The groups of mods it tags: games, and null for the ArchMods. */
+export const modsIn = (body: string): (string | null)[] => splitRefs(body).flatMap((p) => ('mods' in p ? [p.mods] : []));
 
 /** The message as plain words, each reference written as #Name and each mention as @Name. */
 export const plainRefs = (body: string, label: (r: Ref) => string, person: (id: string) => string = () => 'someone') =>
-  splitRefs(body).map((p) => ('ref' in p ? `#${label(p.ref)}` : 'mention' in p ? `@${person(p.mention)}` : p.text)).join('');
+  splitRefs(body).map((p) => ('ref' in p ? `#${label(p.ref)}` : 'mention' in p ? `@${person(p.mention)}` : 'mods' in p ? (p.mods ? '@mods' : '@ArchMods') : p.text)).join('');
 
 /**
  * The "#esh" or "@an" being typed just before the cursor, if any: which mark, where it starts, what follows. A "#" name
@@ -70,12 +76,13 @@ export function insertPick(text: string, start: number, caret: number, label: st
 
 /** A sent message's words back in the box, to edit: each code as its name again, and what those names stand for, so
  *  encodeRefs puts the codes back. One without a name here (null), or whose name another already has, stays a code. */
-export function decodeRefs(body: string, label: (r: Ref) => string | null, person: (id: string) => string | null) {
+export function decodeRefs(body: string, label: (r: Ref) => string | null, person: (id: string) => string | null, mods: (game: string | null) => string | null = () => null) {
   const picked: { label: string; mark: '#' | '@'; token: string }[] = [];
   const text = splitRefs(body).map((p) => {
     if ('text' in p) return p.text;
     const mark = 'ref' in p ? '#' as const : '@' as const;
-    const token = 'ref' in p ? refToken(p.ref) : mentionToken(p.mention), name = 'ref' in p ? label(p.ref) : person(p.mention);
+    const token = 'ref' in p ? refToken(p.ref) : 'mods' in p ? modToken(p.mods) : mentionToken(p.mention);
+    const name = 'ref' in p ? label(p.ref) : 'mods' in p ? mods(p.mods) : person(p.mention);
     const had = picked.find((x) => x.mark === mark && x.label === name);
     if (!name || (had && had.token !== token)) return token;
     if (!had) picked.push({ label: name, mark, token });

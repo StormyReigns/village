@@ -63,3 +63,12 @@ test('a numbered badge tells you your number', () => {
   assert.equal(groupOf('badge_new'), 'titles');
   assert.equal(describe(item('badge_new', { badge: 'launch-crew-fw', name: 'Launch Crew' }), ctx, plain).title, 'A new badge: Launch Crew');
 });
+
+test('a call for the mods says so, and the mod team’s and reporters’ news open where they should', () => {
+  const call = mentionItem({ message_id: 9, why: 'mods', game_id: 'fw', created_at: '2026-12-26T10:00:00Z' }, 0);
+  assert.equal(describe({ ...call, payload: { ...call.payload, by: 'm' } }, ctx, plain).title, 'Matt called the mods');
+  assert.equal(describe(item('ban_review', { title: 'A 1-hour ban to review', body: 'Robin: Spamming' }), ctx, plain).href, '/staff');
+  assert.equal(describe(item('mod_added', { title: 'You’re a mod of OoT now' }), ctx, plain).href, '/staff');
+  assert.equal(describe(item('report_sent', { title: 'Your report was sent', body: 'It was sent.' }), ctx, plain).href, undefined);
+  assert.deepEqual(['report_sent', 'ban_review'].map(groupOf), ['reports', 'reports']);
+});

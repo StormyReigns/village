@@ -144,7 +144,7 @@ is((await vote(P2, a1, 'null')) === undefined, 'though a vote on it can be taken
 // 6. Limits and mutes -------------------------------------------------------------------------------------------------------
 await db.exec(`insert into public.write_log (who, kind) select '${P6}', 'chat_vote' from generate_series(1, 120)`);
 await refused(P6, `select * from public.vote_chat(${idea}, 1)`, '120 votes an hour at most', 'Slow down');
-await as(MOD, `select public.mute_villager('${P4}', 'fw', 1, 'Testing it')`);
+await as(VIL, `select public.mute_villager('${P4}', 'fw', 1, 'Testing it')`);
 await refused(P4, `select * from public.vote_chat(${a2}, 1)`, "someone muted in the game can't vote there", "You're muted");
 is((await vote(P4, idea, -1)).mine === -1, 'but can outside it');
 await as(VIL, `select public.mute_villager('${ASK}', null, 1, 'Testing it')`);

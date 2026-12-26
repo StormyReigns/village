@@ -120,7 +120,7 @@ export function ReportForm({ target, live, onDone }: { target: Target; live: Thr
   // Opened from a menu, it may be below the end of the chat.
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }); }, []);
-  if (sent) return <p role="status" className="mt-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm text-leaf">Thanks. A moderator will take a look.</p>;
+  if (sent) return <p role="status" className="mt-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm text-leaf">Thanks. It went to the Village Staff, and there’s a message in your inbox.</p>;
   return (
     <form ref={form} className="mt-2 grid gap-2 rounded-2xl bg-card-2 p-3 ring-1 ring-line"
       onSubmit={async (e) => { e.preventDefault(); if (reason && await run(() => live.report(target, reason, note))) { setSent(true); setTimeout(onDone, 2500); } }}>

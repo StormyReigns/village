@@ -20,6 +20,8 @@ export interface Villager {
   isModerator: boolean;
   /** Games they moderate; null means every game. */
   modGames: (string | null)[];
+  /** Chosen as a mod by an ArchMod or the Admin, not only the starter of a game: one of the staff (docs/staff.md, "The team"). */
+  appointed?: boolean;
   /** A moderator seeing the site as a villager: their own posts are treated as someone else's. */
   practice?: boolean;
 }
@@ -45,7 +47,7 @@ export function useAccount(): Villager | null | undefined {
       if (!user) { if (!cancelled) setVillager(null); return; }
       const [{ data }, mods] = await Promise.all([
         db.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-        db.from('moderators').select('game_id').eq('profile_id', user.id),
+        db.from('moderators').select('game_id, appointed_at').eq('profile_id', user.id),
       ]);
       const meta = user.user_metadata ?? {};
       if (!cancelled) setVillager({
@@ -58,6 +60,7 @@ export function useAccount(): Villager | null | undefined {
         isFounder: Boolean(data?.is_founder),
         isModerator: Boolean(mods.data?.length),
         modGames: (mods.data ?? []).map((m) => m.game_id as string | null),
+        appointed: (mods.data ?? []).some((m) => Boolean(m.appointed_at)),
       });
     };
     db.auth.getUser().then(({ data }) => load(data.user));
@@ -84,8 +87,14 @@ export function hasPowers(v: Villager | null | undefined): v is Villager {
   return Boolean(v && (v.isModerator || v.isFounder));
 }
 
-/** The village's own staff: a Village-wide moderator or the Founder, not a game's moderator (is_staff in the database, docs/staff.md). */
+/** The mod team: the Admin, the ArchMods and the game mods they chose, not someone who only started a game (is_staff in the
+ *  database, docs/staff.md). They have the Staff Room. */
 export function isStaff(v: Villager | null | undefined): v is Villager {
+  return Boolean(v && (isArchMod(v) || (!v.practice && v.appointed)));
+}
+
+/** An ArchMod, who looks after every game, or the Admin (runs_village in the database). */
+export function isArchMod(v: Villager | null | undefined): boolean {
   return Boolean(v && !v.practice && (v.isFounder || v.modGames.includes(null)));
 }
 
@@ -93,7 +102,7 @@ export function isStaff(v: Villager | null | undefined): v is Villager {
 export function seenAs(real: Villager | null | undefined, view: ViewAs): Villager | null | undefined {
   if (!hasPowers(real) || view === 'self') return real;
   if (view === 'visitor') return null;
-  return { ...real, isModerator: false, modGames: [], practice: true };
+  return { ...real, isModerator: false, modGames: [], appointed: false, practice: true };
 }
 
 /** Whether these moderator tools apply on this game (never while seeing the site as someone else). */
