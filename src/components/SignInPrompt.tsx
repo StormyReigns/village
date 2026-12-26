@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import { Overlay } from './Overlay';
@@ -28,11 +28,16 @@ export function SignInPrompt({ children, back = '', next, forWhat, className = '
 
 /** The sign-in sheet: Discord or an emailed link, over whatever the player was doing. */
 export function SignInSheet({ next, forWhat, onClose }: { next: string; forWhat?: string; onClose: () => void }) {
+  // Escape closes this sheet only, never the chat or form under it, wherever the keyboard is: the button that opened it is
+  // often still the one with it. Heard first, before anything on the page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
   return (
     <Overlay onClose={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}
-        // Escape closes this sheet only, not the form under it.
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
         className="rise w-full max-w-md rounded-t-[2rem] bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-soft sm:rounded-[2rem] sm:pb-6">
         <div className="mb-3 flex items-center gap-3">
           <h2 className="font-display text-2xl">{forWhat ? 'Sign in to send' : 'Join the village'}</h2>

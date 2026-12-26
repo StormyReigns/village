@@ -19,7 +19,7 @@ import { decodeRefs, dropPick, encodeRefs, insertPick, mentionsIn, mentionToken,
 import { chatLink, findLinks, linksIn, messageLink, messagePath, ownHosts, villagePath, withoutOwnLinks, youTube } from '@/lib/links';
 import { chatHref, MessageCard, MessageWord, OutLink, ThingCard, ThingWord } from '@/components/forum/LinkCards';
 import { knownThing } from '@/components/forum/linked';
-import { LinkedWindow, subjectHref } from '@/components/forum/ChatWindow';
+import { subjectHref } from '@/components/forum/ChatWindow';
 import { rank } from '@/lib/search';
 import { entryThing, pickLabel, thingsOn, type GameThing, type PickThing } from '@/lib/thing-search';
 import { commandsFor, typedCommand, type ChatCommand, type CommandChat } from '@/lib/chat-commands';
@@ -143,12 +143,13 @@ function DayDivider({ iso }: { iso: string }) {
   );
 }
 
-/** "Tonight 8:42 PM", small and in the middle: the talk paused here (src/lib/chat-times.ts). It takes the turn line's place. */
+/** "Tonight 8:42 PM", small and in the middle: the talk paused here (src/lib/chat-times.ts). It takes the turn line's place, and
+ *  it's the time of the message under it, which shows none of its own (`timed`). */
 function PauseLine({ iso }: { iso: string }) {
   const { day, time } = timeWords(iso);
   return (
     <li role="separator" aria-label={`${day} ${time}`} data-pause className="px-3 pb-1 pt-2.5 text-center text-[11px] leading-4 text-muted">
-      <time dateTime={iso}><b>{day}</b> {time}</time>
+      <Tip bare text={fullTime(iso)}><time dateTime={iso}><b>{day}</b> {time}</time></Tip>
     </li>
   );
 }
@@ -239,9 +240,9 @@ export interface ChatLinksValue {
   place?: ChatPlace;
   /** Shows any message of the game without leaving the page (the Workshop); elsewhere a message link is a page change. */
   jump?: (id: number) => void;
-  /** Chats a message points at show as live windows (the forums), not the Workshop's one-line cards. */
-  windows?: boolean;
-  /** The chat this is, so a link to it isn't a window into itself. */
+  /** Chats a message points at show as small cards (the forums), not the Workshop's one-line ones. */
+  cards?: boolean;
+  /** The chat this is, so a link to it isn't a card for itself. */
   here?: ThreadKey;
   /** The Workshop, whose builders see its game's spoilers everywhere. Elsewhere a spoiler's name stays covered. */
   spoilers?: boolean;
@@ -493,10 +494,12 @@ function SystemMark({ size = 22 }: { size?: number }) {
 
 const focusOn = (el: HTMLElement | null) => { el?.focus({ preventScroll: true }); };
 
-export function Message({ m, me, live, compact = false, grouped = false, peek = false, onReply, onRemoved }: {
+export function Message({ m, me, live, compact = false, grouped = false, timed = false, peek = false, onReply, onRemoved }: {
   m: ChatMessage; me: Villager | null | undefined; live: ThreadData; compact?: boolean;
   /** Carries on from the same person's message just before: no name or picture again. */
   grouped?: boolean;
+  /** Its time is in the line above it (PauseLine). */
+  timed?: boolean;
   /** The hint: it slides aside for a beat and shows the reactions behind it (usePeek). */
   peek?: boolean;
   /** Answer this message: the box quotes it until you send. */
@@ -603,7 +606,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
         const on = e.target as Element;
         if (touched()) { e.preventDefault(); return; }
         // The browser's own menu stays for what it's needed for: a link, a picture, chosen words, a text box.
-        if (e.shiftKey || on.closest('a[href], img, input, textarea, [data-chat-window]') || window.getSelection()?.toString()) return;
+        if (e.shiftKey || on.closest('a[href], img, input, textarea') || window.getSelection()?.toString()) return;
         e.preventDefault();
         openMenu({ x: e.clientX, y: e.clientY });
       }}
@@ -623,7 +626,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
             {/* The name opens the same card as the avatar; the card, their public page (/u/name). */}
             {own ? <NameButton card={card} className="text-sm font-extrabold">You</NameButton>
               : <NameButton card={card} role={role} className="chat-name text-sm font-extrabold">{m.author.name}</NameButton>}
-            <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{timeOf(m.createdAt)}</time></Tip>
+            {!timed && <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{timeOf(m.createdAt)}</time></Tip>}
             {isBest && <span className="self-center"><Cheer win={own || votes?.marked === m.id ? `best:${m.id}` : null} me={me}><BestTag /></Cheer></span>}
             {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">Removed · only moderators see it</span>}
           </p>
@@ -743,7 +746,7 @@ function PinnedAnswer({ m, me }: { m: ChatMessage; me: Villager | null | undefin
     <li data-best-answer={m.id} className="mx-3 my-1.5 rounded-xl bg-card px-3 py-2 ring-1 ring-line">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
         <Cheer win={me?.id === m.author.id ? `best:${m.id}` : null} me={me}><BestTag /></Cheer>
-        <Avatar name={m.author.name} url={m.author.avatarUrl} size={20} /><BuilderName person={m.author} />
+        <Avatar name={m.author.name} url={m.author.avatarUrl} size={20} /><BuilderName person={m.author} stars={false} />
         <button type="button" onClick={() => showInList(document.getElementById(`msg-${m.id}`))} className="tap -my-1 ml-auto rounded-full px-2 py-1.5 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink">See it in the chat</button>
       </p>
       {m.spoiler ? <p className="mt-1 text-sm text-muted">Spoiler · see it in the chat</p>
@@ -903,7 +906,7 @@ function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | unde
       <div className="px-3 py-2 text-sm">
         <p>{m.body}</p>
         <p className="mt-0.5 text-muted">
-          {published ? <>Approved by <BuilderName person={m.author} className="text-ink" />: {ev.shipped ?? 0} published{ev.aside ? `, ${ev.aside} set aside as Drafts of their own` : ''}.</> : <>Declined by <BuilderName person={m.author} className="text-ink" />.</>}
+          {published ? <>Approved by <BuilderName person={m.author} stars={false} className="text-ink" />: {ev.shipped ?? 0} published{ev.aside ? `, ${ev.aside} set aside as Drafts of their own` : ''}.</> : <>Declined by <BuilderName person={m.author} stars={false} className="text-ink" />.</>}
         </p>
         <div className="mt-1 flex items-start gap-1">
           <div className="min-w-0 flex-1"><Reactions m={m} me={me} live={live} /></div>
@@ -937,8 +940,8 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
   const restored = published && Boolean(ev?.restored);
   const removed = published && !restored && (ev?.removed || draft?.action === 'remove');
   // Who wrote it, credited with their title (BuilderName). Worded "by X" so no possessive follows the marks.
-  const writer = draft ? <BuilderName person={draft.author} /> : null;
-  const mod = <BuilderName person={m.author} />;
+  const writer = draft ? <BuilderName person={draft.author} stars={false} /> : null;
+  const mod = <BuilderName person={m.author} stars={false} />;
   return (
     <li className="mx-3 my-0.5 overflow-hidden rounded-xl bg-card ring-1 ring-ink/70">
       <div className="flex items-center gap-2 bg-ink py-1 pl-1 pr-3 text-xs font-bold text-paper">
@@ -998,10 +1001,10 @@ function VideoCard({ url, id, start }: { url: string; id: string; start?: number
 }
 
 /**
- * The first chat a message points at ("#Eshmel", or a chat's own address), under it: a live window into it
- * (ChatWindow.tsx). In the Workshop, where that chat opens beside this one, it's the thread's one-line card. Failing
- * that, a YouTube link gets a picture of the video. Anything else picked with "#" in the same message is a small card
- * under it.
+ * What a message points at ("#Eshmel", or a chat's own address), under it: a small card each, all alike (Run B,
+ * docs/forums.md, "Links are live cards"). A "#" opens the thing, a chat's address its chat. In the Workshop, where the
+ * first one's chat opens beside this one, that's the thread's one-line card. Failing any, a YouTube link gets a picture of
+ * the video.
  */
 function LinkedCard({ body }: { body: string }) {
   const links = useContext(ChatLinks);
@@ -1011,27 +1014,31 @@ function LinkedCard({ body }: { body: string }) {
   // Not the chat it's in.
   const elsewhere = (r: Ref) => !(r.game === links.gameId && home(r) === links.here);
   const picked = refs(body), pasted = urls.map((u) => chatLink(u, ownHosts())).filter((r) => r !== null);
-  const to = [...picked, ...pasted].find(elsewhere);
-  if (!to) {
+  const to = new Map<string, Ref & { chat: boolean }>();
+  for (const [list, chat] of [[picked, false], [pasted, true]] as const) for (const r of list) {
+    const key = home(r), id = `${r.game}|${key}`;
+    if (elsewhere(r) && !to.has(id)) to.set(id, { game: r.game, key, chat });
+  }
+  if (!to.size) {
     if (picked.length || pasted.length) return null;
     const video = urls.map((u) => ({ u, v: youTube(u) })).find((x) => x.v);
     return video ? <VideoCard url={video.u} id={video.v!.id} start={video.v!.start} /> : null;
   }
-  const key = home(to), others = new Map(picked.filter((r) => elsewhere(r) && !(r.game === to.game && home(r) === key)).map((r) => [`${r.game}|${home(r)}`, { game: r.game, key: home(r) }]));
-  const info = links.windows || to.game !== links.gameId ? null : links.threads.info(key);
   return (
     <>
-      {!info || info.kind === 'unknown' ? <LinkedWindow game={to.game} at={key} /> : (
-        <div className="text-left">
-          <ThreadCard as="div" info={info} messages={links.threads.inThread(key)} onOpen={() => links.open(key)} />
-        </div>
-      )}
-      {[...others.values()].slice(0, MORE_CARDS).map((r) => <ThingCard key={r.game + r.key} at={r} url={window.location.origin + chatHref(r.game, r.key)} onLeave={links.leave} />)}
+      {[...to.values()].slice(0, MAX_CARDS).map((r, i) => {
+        const info = i > 0 || links.cards || r.game !== links.gameId ? null : links.threads.info(r.key);
+        return info && info.kind !== 'unknown' ? (
+          <div key={r.game + r.key} className="text-left">
+            <ThreadCard as="div" info={info} messages={links.threads.inThread(r.key)} onOpen={() => links.open(r.key)} />
+          </div>
+        ) : <ThingCard key={r.game + r.key} at={r} chat={r.chat} url={window.location.origin + chatHref(r.game, r.key)} onLeave={links.leave} />;
+      })}
     </>
   );
 }
-/** Small cards under a message at most, after the first thing's; the rest read as names. */
-const MORE_CARDS = 5;
+/** Cards under a message at most; the rest read as names. */
+const MAX_CARDS = 6;
 
 /** What a message box keeps beside its words while the page lives (src/lib/unsent-chat.ts). */
 interface KeptBox { pictures: { file: File; preview: string }[]; poll: DraftChoice[] | null; hours: number }
@@ -1586,12 +1593,12 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
             const key = x.kind === 'thread' ? x.key : x.kind === 'week' ? `week:${x.marketDay}` : x.m.id;
             const isNew = x.kind === 'message' && x.m.id === reading.newAt;
             const grouped = !isNew && x.kind === 'message' && prev?.kind === 'message' && carriesOn(prev.m, x.m);
+            const newDay = !prevAt || !sameDay(prevAt, at), paused = !newDay && (x.kind === 'message' || x.kind === 'thread') && pausedBetween(prevAt, at);
             return (
               <Fragment key={key}>
-                {(!prevAt || !sameDay(prevAt, at)) ? <DayDivider iso={at} />
-                  : (x.kind === 'message' || x.kind === 'thread') && pausedBetween(prevAt, at) ? <PauseLine iso={at} /> : !grouped && !isNew && <TurnLine />}
+                {newDay ? <DayDivider iso={at} /> : paused ? <PauseLine iso={at} /> : !grouped && !isNew && <TurnLine />}
                 {isNew && <NewDivider />}
-                {x.kind === 'message' ? <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id} />
+                {x.kind === 'message' ? <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} timed={paused} peek={peek === x.m.id} />
                   : x.kind === 'system' ? <SystemLine m={x.m} me={me} live={live} />
                   : x.kind === 'week' ? <WeekLine marketDay={x.marketDay} notes={x.notes} me={me} live={live} />
                   : <ThreadCard info={threads.info(x.key)} messages={x.messages} onOpen={() => onOpen(x.key)} />}
@@ -1733,14 +1740,15 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
           // A post stands on its own: its author's first reply shows as a message, not as more of the post.
           const isNew = 'm' in x && x.m.id === reading.newAt;
           const grouped = 'm' in x && !isNew && x.m.kind !== 'system' && !(post && i === 1) && x.m.id !== bestId && carriesOn(prevMessage, x.m);
-          const divider = !prev || !sameDay(prev.at, x.at) ? <DayDivider iso={x.at} /> : pausedBetween(prev.at, x.at) ? <PauseLine iso={x.at} /> : !grouped && !isNew && <TurnLine />;
+          const newDay = !prev || !sameDay(prev.at, x.at), paused = !newDay && pausedBetween(prev.at, x.at);
+          const divider = newDay ? <DayDivider iso={x.at} /> : paused ? <PauseLine iso={x.at} /> : !grouped && !isNew && <TurnLine />;
           return 'm' in x ? (
             <Fragment key={`m${x.m.id}`}>
               {divider}
               {isNew && <NewDivider />}
               {x.m.kind === 'system'
                 ? <SystemNote m={x.m} info={info} me={me} live={live} />
-                : <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} peek={peek === x.m.id}
+                : <Message m={x.m} me={me} live={live} onReply={setReplyTo} grouped={grouped} timed={paused} peek={peek === x.m.id}
                     onRemoved={post && info.key === postThread(x.m.id) ? onBack : undefined} />}
               {pinned && i === 0 && <PinnedAnswer m={pinned} me={me} />}
             </Fragment>
@@ -1750,7 +1758,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
           <li className="mx-3 my-0.5 flex items-center gap-2.5 rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-line">
             <FileText size={16} className="shrink-0 text-muted" aria-hidden="true" />
             <span className="min-w-0 flex-1">
-              <BuilderName person={x.d.author} /> posted {x.d.action === 'add_page' ? 'a new Page' : x.d.action === 'add_block' ? 'a new Block' : x.d.action === 'remove' ? 'a request to remove it' : x.d.action === 'setup' ? 'a new setup' : x.d.action === 'game' ? 'new game settings' : x.d.cardId ? 'a fix' : 'a new entry'}
+              <BuilderName person={x.d.author} stars={false} /> posted {x.d.action === 'add_page' ? 'a new Page' : x.d.action === 'add_block' ? 'a new Block' : x.d.action === 'remove' ? 'a request to remove it' : x.d.action === 'setup' ? 'a new setup' : x.d.action === 'game' ? 'new game settings' : x.d.cardId ? 'a fix' : 'a new entry'}
               <span className="text-muted"> · {ago(x.d.createdAt)} · {DRAFT_STATUS[x.d.status] ?? x.d.status}</span>
             </span>
             <button onClick={() => onDraft(x.d.id)} className="shrink-0 rounded-full bg-card px-2.5 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">

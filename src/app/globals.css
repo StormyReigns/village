@@ -271,6 +271,8 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   background: var(--signal); color: #15171c; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center;
   box-shadow: 0 0 0 2px var(--ink);
 }
+/* On a phone, where a game's name comes right after the bubble, the number grows back over the bubble, not onto the name. */
+@media (width < 40rem) { .chat-bubble[data-tight] .chat-bubble-badge { left: auto; right: 5px; } }
 .home-bar .chat-bubble-badge { box-shadow: 0 0 0 2px var(--card); }
 @media (prefers-reduced-motion: no-preference) {
   /* The first visit's hint: one clear pop out of the letter, on the Home button's timing (--hm-*, home-motion.ts). */
@@ -304,10 +306,6 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   }
   @keyframes shimmer { 60%, 100% { transform: translateX(100%); } }
 }
-/* The talk in a linked chat's window (ChatWindow.tsx): room for its latest message, whether there is one or not; what was
-   said before shows only as it fades off the top. */
-.linked-talk { height: 4.5rem; overflow: hidden; }
-ul.linked-talk { align-content: end; mask-image: linear-gradient(transparent, #000 0.75rem); }
 /* A small button with a full 44px to tap (Build 42), on touch screens only: it looks as it did. `tap-room` keeps two side
    by side from sharing the same spot. */
 .tap { position: relative; }

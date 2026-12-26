@@ -64,7 +64,7 @@ export function TopBar({ children, actions, compact = false, wide = false, front
           </span>
         </Link>
         {/* Your chats, out of the "e" (Build 29): a button of its own beside the logo's link. */}
-        <ChatBubble className={compact ? 'max-sm:-mx-3.5 sm:-ml-5' : '-ml-5'} />
+        <ChatBubble tight={compact} className={compact ? 'max-sm:-mx-3.5 sm:-ml-5' : '-ml-5'} />
         {/* "‹ Back to …" on Village-level pages reached from a game (hidden inside a game's app). */}
         {/* It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>). */}
         {!front && <Suspense fallback={null}><BackPill /></Suspense>}

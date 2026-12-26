@@ -39,8 +39,8 @@ async function watchMoves(page: Page) {
 }
 const moves = (page: Page) => page.evaluate(() => (window as unknown as { moves: unknown[] }).moves);
 
-/** The heights of the cards and chat windows on screen, or of their loading shapes. */
-const sizes = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-link-card],[aria-label="Loading a link"],[aria-label="Loading a chat"],[data-chat-window]')].filter((e) => e.offsetHeight).map((e) => e.offsetHeight));
+/** The heights of the cards on screen, or of their loading shapes. */
+const sizes = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-link-card],[aria-label="Loading a link"]')].filter((e) => e.offsetHeight).map((e) => e.offsetHeight));
 
 for (const how of ['link', 'list'] as const) {
   test(`nothing moves as a chat with cards opens (by its ${how})`, async ({ page, baseURL }) => {
@@ -69,15 +69,10 @@ for (const how of ['link', 'list'] as const) {
     await expect(page.locator('[data-link-card="gone"]')).toBeVisible();
     await page.waitForTimeout(1500);
     if (how === 'link') await shoot(page, 'chat-cards-loaded');
-    expect(loading.length).toBeGreaterThan(4);
+    // Every link and every "#" is the same small card.
+    expect(loading).toEqual(Array(6).fill(68));
     expect(await sizes(page)).toEqual(loading);
     expect(await moves(page)).toEqual([]);
-    // The ones further down load as they come near, at the size their shapes had.
-    await page.locator(`#msg-${HELP + 6}`).scrollIntoViewIfNeeded();
-    await expect(page.getByLabel(/^Loading a (link|chat)$/)).toHaveCount(0);
-    await page.waitForTimeout(600);
-    expect(await sizes(page)).toEqual(loading);
-    if (how === 'link') await shoot(page, 'chat-windows-loaded');
     expect(errors).toEqual([]);
   });
 }
@@ -101,6 +96,10 @@ test('a time line shows after 15 quiet minutes, and not after 5', async ({ page 
   // Each sits right above the message that broke the quiet.
   const order = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-pause],[data-message]')].filter((e) => e.offsetHeight).map((e) => e.dataset.message ?? 'pause'));
   expect(order).toEqual([T, T + 1, 'pause', T + 2, T + 3, 'pause', T + 4].map(String));
+  // One time each: the line's own, or the one beside the name, never both.
+  const beside = (n: number) => page.locator(`#msg-${T + n} time`).filter({ visible: true });
+  for (const n of [2, 4]) await expect(beside(n)).toHaveCount(0);
+  await expect(beside(0)).toHaveCount(1);
   await shoot(page, 'chat-time-line');
   expect(errors).toEqual([]);
 });

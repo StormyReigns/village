@@ -23,6 +23,16 @@ earlier builds are in git and in each spec.
 - **No SQL.** **Spec**: `docs/forums.md` ("On every page", "Always in reach", "Avatar card", "One home per chat"). **Tests**:
   `chat-follow-ups.spec.ts`, also run on WebKit as iPhone Chrome.
 
+## 2026-12-25: The chat check's Run B: calmer chats
+
+- **A "#" or a chat's link in a message is a small card**, all alike. The full window, with its own box and Send, stays in lists.
+- **One time per message**: under a time line, none beside the name.
+- **A first visit isn't tinted.** Only what's new since your last visit is.
+- **No star count** beside names in the feed, the forums and chats.
+- **Small ones**: Escape closes only the sign-in sheet; the bubble's number clears the game's name on a phone; Busy now skips what's
+  in Your chats; one way back on the site forum.
+- **No SQL.** **Spec**: `docs/forums.md` ("Calmer"). **Tests**: `chat-calm.spec.ts` and the chat specs.
+
 ## 2026-12-25: The chat check's Run A: into every chat, and back from a search
 
 - **Every entry and Block has its chat's bubble**: a gray outline until somebody speaks. One tap, where it took a hidden hold and a tap.

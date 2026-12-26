@@ -61,7 +61,9 @@ test('the bubble opens the chat home: your chats, then the five busiest, with a 
   const errors = watch(page);
   await calm(page);
   const w = await start(page, busier);
-  const chats = [...w.rows.filter((r) => r.thread_key?.startsWith('post:84') && r.thread_key === `post:${r.id}`), { thread_key: `card:${w.card}` }];
+  // Seven chats of your own, two of them busy: those two aren't said again under Busy now.
+  for (let i = 0; i < 4; i++) w.rows.push(post(841000 + i, `Old post ${i}`, 'Words.', 24 * 40, 'help'));
+  const chats = [840040, 840030, 841000, 841001, 841002, 841003].map((id) => ({ thread_key: `post:${id}` as string })).concat({ thread_key: `card:${w.card}` });
   await page.route(`${supabaseUrl()}/rest/v1/rpc/my_chats*`, (r) => json(r, chats.map((c, i) => ({ scope: 'game', game_id: GAME, thread_key: c.thread_key, follow: 'self', posted: true, last_read_id: 899999, unread: 0, last_id: 800004 - i, last_at: new Date(Date.now() - i * 3600000).toISOString() }))));
   await page.goto('/builders');
   await openHome(page);
@@ -69,8 +71,10 @@ test('the bubble opens the chat home: your chats, then the five busiest, with a 
   // Five of the seven, then the rest on a tap.
   await expect(mine).toHaveCount(5);
   for (const name of ['All', 'Unread', 'Tagged']) await expect(home(page).getByRole('button', { name, exact: true })).toBeVisible();
-  await expect(busy).toHaveCount(5);
+  await expect(mine.first()).toContainText('Busy post 4');
   await expect(busy.first()).toContainText('Busy post 5');
+  await expect(busy.filter({ hasText: /Busy post [34]/ })).toHaveCount(0);
+  await expect(busy.nth(1)).toContainText('Busy post 2');
   await expect(busy.first().locator('[data-live-dot]')).toHaveCount(1);
   await expect(busy.nth(1).locator('[data-live-dot]')).toHaveCount(0);
   await expect(home(page)).not.toContainText('Jump in anywhere.');

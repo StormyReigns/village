@@ -5,7 +5,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { followChat, markChatRead, markMentionsRead, placeArgs, type ChatRef, type Follow } from '@/lib/chat-data';
 import { refId, staleMentions, toMention, type Mention } from '@/lib/my-chats';
 import { wasReturnedTo } from '@/lib/chat-trail';
-import { firstAfter, newLine, NEW_PART, opening, type ChatKind } from '@/lib/new-part';
+import { firstAfter, newLine, newSince, NEW_PART, opening, type ChatKind } from '@/lib/new-part';
 import { deviceMark, saveDeviceMark } from '@/lib/read-marks';
 import { badgeNow, chatsChanged, followsChanged } from './badge';
 import { watchNew, type NewRows } from './new-rows';
@@ -170,7 +170,7 @@ export function useReading({ chat, ref, kind, me, all, fresh, last, mine, ready,
     if (!last || !on) return;
     const known = ready && whole && upto !== undefined;
     if (known && v.since === undefined) {
-      v.since = upto === null || (upto === 0 && kind === 'main') ? last : upto;
+      v.since = newSince(upto, last);
       const first = newLine(v.since, all, fresh);
       // Drawn first, then this runs again.
       if (first !== newAt) { setLine(first === null ? undefined : { chat, at: first }); return; }

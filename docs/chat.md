@@ -380,9 +380,9 @@ published yet), never by a hint; the box's faint words say "Message · # to add 
   `#`), or at `? ! , ;`. A `#` nobody picked from is sent as plain text.
 - **Picked**: `#Iron Boots` in the words, and a chip above the box with its game and an ×. Two things by one name: the second
   reads `#Beth (Ocarina of Time)`.
-- **Sent**: the first thing gets its live window (its one-line card in the Workshop, for its own game), as since Build 27; up to
-  five more get a small live card. The tag opens the thing in the app, as a card's name does; "Chat" on the card
-  opens its chat (Matt, 2026-12-23).
+- **Sent**: each thing gets a small live card, six at most (Run B, 2026-12-25; the first used to get a whole window). In the
+  Workshop the first of its own game gets its one-line card. The tag and the card open the thing in the app; "Chat" on the
+  one-line card opens its chat (Matt, 2026-12-23).
 - **Spoilers**: left out of the list unless the player has them showing in that game. In a message a spoiler's name reads "a
   spoiler" and its card is covered, for everyone. The Workshop shows its own game's, as it does everywhere.
 - **`/` shortcuts** show only when `/` starts an otherwise empty box, and not in a new post or an edit. Each *presses* the real

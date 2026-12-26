@@ -68,8 +68,8 @@ const PILL = 'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounde
  * something that's already a link or a button (a tile, a card, a Draft's row): there the marks aren't focusable either,
  * but still show their tooltip on hover or a tap. The name keeps the text color around it (a skin may change it).
  */
-export function BuilderName({ person, link = true, marks = true, className = '' }: {
-  person: CreditPerson; link?: boolean; marks?: boolean; className?: string;
+export function BuilderName({ person, link = true, marks = true, stars = true, className = '' }: {
+  person: CreditPerson; link?: boolean; marks?: boolean; /** Off in the feed, the forums and chats: a tally beside a name there reads as a score. */ stars?: boolean; className?: string;
 }) {
   const table = useBuilderRanks();
   const rank = rankFor(person, table);
@@ -85,8 +85,8 @@ export function BuilderName({ person, link = true, marks = true, className = '' 
         <Tip bare text={titleTip(rank)}>
           <span tabIndex={link ? 0 : undefined} className={`${PILL} bg-card-2 text-muted ring-1 ring-line`}>
             {title.name}
-            {title.stars > 0 && <><Star size={9} className="fill-current" aria-hidden="true" />{title.stars}</>}
-            {title.stars > 0 && <span className="sr-only"> stars</span>}
+            {stars && title.stars > 0 && <><Star size={9} className="fill-current" aria-hidden="true" />{title.stars}</>}
+            {stars && title.stars > 0 && <span className="sr-only"> stars</span>}
           </span>
         </Tip>
       )}

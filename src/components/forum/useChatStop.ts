@@ -14,7 +14,7 @@ export function useTrail() {
   return useSyncExternalStore(subscribeTrail, getTrail, getServerTrail);
 }
 
-/** How long a spot is held while the chat fills in around it (older messages, pictures, live windows)... */
+/** How long a spot is held while the chat fills in around it (older messages, pictures)... */
 const SETTLE_MS = 2500;
 /** ...and how long to wait for its message to load at all. */
 const GIVE_UP_MS = 15_000;

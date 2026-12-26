@@ -81,7 +81,7 @@ export function PostChat({ place, gameName, thread, topic, msg, blocks = NONE, r
   return (
     <ChatLinks.Provider value={{
       gameId, place, threads, routes, me: me?.id ?? null, link, folder: pictureFolder(place),
-      open: (key) => router.push(forumHref(place, { chat: key })), windows: true, here: thread,
+      open: (key) => router.push(forumHref(place, { chat: key })), cards: true, here: thread,
     }}>
       <ChatRoom>
         <PostVotesContext.Provider value={votes}><PostPinContext.Provider value={pin}>

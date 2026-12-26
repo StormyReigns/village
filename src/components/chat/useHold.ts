@@ -24,8 +24,8 @@ function gliding(el: HTMLElement) {
   return false;
 }
 
-/** Things in a message with a hold, or a text box, of their own: a reaction says who reacted, a live window is its own chat. */
-const OWN = 'input, textarea, select, form, [data-reactions] button, [data-chat-window]';
+/** Things in a message with a hold, or a text box, of their own: a reaction says who reacted. */
+const OWN = 'input, textarea, select, form, [data-reactions] button';
 
 /** Calls `onHold` when a finger rests on `row`, but not on what has a hold of its `own` (entries and Blocks: app/Talk.tsx). `touched()` says whether a finger was just on it, for the menu event a
  *  phone sends on its own long-press. */

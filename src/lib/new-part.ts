@@ -31,7 +31,11 @@ export function opening(mark: number | undefined, fresh: number[], kind: ChatKin
   return firstAfter(fresh, mark) ?? 'newest';
 }
 
-/** The message with "New" above it, or null: nothing is new, or all of it is, so there's no old part to divide from. */
+/** Everything after this is tinted as new. `last`: the chat's newest message as it opened. A chat never opened, or one whose mark
+ *  can't be read, has nothing tinted: only what comes in from then on. */
+export const newSince = (mark: number | null, last: number) => mark || last;
+
+/** The message with "New" above it, or null: nothing is new, or it was never opened, so there's no old part to divide from. */
 export const newLine = (mark: number, all: number[], fresh: number[]) => {
   const first = firstAfter(fresh, mark);
   return mark > 0 && first !== null && all.some((n) => n < first) ? first : null;

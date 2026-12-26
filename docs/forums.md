@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25; a bubble on every entry and Block, Back to the search, closest matches: Run A, 2026-12-25; the arrows on every page, Tagged goes to the tag, the avatar card on a tap only, live boxes open their chat: Build 44, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25; a bubble on every entry and Block, Back to the search, closest matches: Run A, 2026-12-25; small cards only in messages, one time each, less tint: Run B, 2026-12-25; the arrows on every page, Tagged goes to the tag, the avatar card on a tap only, live boxes open their chat: Build 44, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, `WayLine`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -95,13 +95,16 @@ One conversation that shows up in many places, never copies of it.
   waiting for votes in the ghost look with its vote buttons. The thing links to itself in the app.
 - **On the entry's card and the Block's header**, a small green bubble with its number opens the same chat as a sheet, with
   or without an update waiting ("Ways in", below).
-- **Anywhere else it's a window** (`ChatWindow`): path, what it's about, the latest three messages, a reply box and
+- **In a game's All and Workshop lists it's a window** (`ChatWindow`): path, what it's about, the latest three messages, a reply box and
   a small "See in app". **The whole box opens the chat's home** (Build 44, Matt, 2026-12-24; from 2026-12-23 its picture and name
   opened the thing in the app, which is now the small link's job). What has a tap of its own keeps it: the path, a card in a message,
-  the reply box, the vote buttons. A waiting update has no small link: "See it" by its votes goes there. In a game's All and Workshop lists, and under any message that links the chat ("#Eshmel", or its address)
-  in any forum (`LinkedWindow`, which loads as it comes into view, on a live line of its own). A reply writes to the one
-  chat. After your own reply a window keeps its place in the list until you come back. The Workshop keeps its one-line
-  cards for its own game's chats, since those open beside the chat; their name and "Chat" part the same way.
+  the reply box, the vote buttons. A waiting update has no small link: "See it" by its votes goes there. A reply writes to the one
+  chat. After your own reply a window keeps its place in the list until you come back.
+- **Under a message that links it, it's a small card** (Run B, 2026-12-25; until then a whole window, with its own box and Send, so a
+  message held a chat in a chat). Every "#" and every chat's address gets the same card, six at most. A "#" card opens the thing,
+  which has its chat's bubble; the card of a chat's own address says "Chat · Units" and opens the chat. An update waiting for votes
+  is a small card too: its vote buttons are where it opens. The Workshop keeps its one-line card for the first thing of its own
+  game, since that chat opens beside this one.
 - **One thing, one chat**: a new entry's update has `draft:<id>` until it's published, then its card's. A Block's setup
   updates talk in the Block's chat (`block:<key>`); until Build 27 each had its own beside it. They're joined where chats
   are worked out (`draftThread`, `src/lib/threads.ts`), so older messages stay where they're stored and show there. The
@@ -115,11 +118,11 @@ One conversation that shows up in many places, never copies of it.
   available."
 - **Pasted in any chat**, a link to Village shows as what it is now: a message (author, first line, path), an entry or a
   Block (picture, name, game). Removed or hidden: "No longer available". A spoiler's words, name and picture stay hidden.
-  In a window's short messages links are words. If the database can't be reached, a plain link.
+  In a window's short messages links are words, and a "#" gets its card too ("One home per chat", above). If the database can't be reached, a plain link.
 - What a link points at is read when it shows and kept for 30 seconds (`linked.ts`).
 - **Copy link** is in a message's "More" menu.
-- **One size** (Build 42): every link card is 68 px tall, loading, loaded or gone: 12 px corners, 10 px padding, a 44 px picture. A
-  linked chat's window keeps one height too, with room for its latest message (`LinkCards.tsx`, `LINKED` in `ChatWindow.tsx`).
+- **One size** (Build 42): every link card is 68 px tall, loading, loaded or gone: 12 px corners, 10 px padding, a 44 px picture
+  (`LinkCards.tsx`).
 
 ## Moving between chats (Build 28)
 
@@ -164,7 +167,8 @@ right end, same height and place. It scrolls away with the page, as the header d
 - **One pair on a screen**: a forum has its chat line; the Workshop has the page's on a computer and the chat's on a phone.
 - **`TopBar` draws it** (`at`: the page's name and game; `null` where a chat line is there already), so a new page has it by itself.
 - **Not there**: the old front page (`/?home=old`), `/embed` and `/lab`.
-- The "‹ Back to …" pill in the ink bar stays: it goes straight back to the game, however many stops ago.
+- The "‹ Back to …" pill in the ink bar stays: it goes straight back to the game, however many stops ago. Not on the site forum or Village
+  talk while the arrow has somewhere to go ("Calmer", below).
 - **Tests:** `e2e/chat-follow-ups.spec.ts`.
 
 ## Pictures in a chat (2026-12-23)
@@ -223,7 +227,7 @@ right end, same height and place. It scrolls away with the page, as the header d
   - **Tagged** (Build 44) lists the messages that tag you, not chats: where, who, the first line and when, newest first, "New" until
     you've read it. A tap opens the chat at that message, in the middle and flashed, as Saved does (`loadTagged`, `Messages`).
   - **Busy now** under them: the five most rising posts (`busyNow` in `src/lib/forum.ts`) in your games, or in every listed
-    game if you have none or yours have been quiet for 14 days, with live dots. "See all" goes to the site forum. It reads
+    game if you have none or yours have been quiet for 14 days, with live dots. Never one that's in Your chats, right above it (Run B). "See all" goes to the site forum. It reads
     posts, as Rising does: an entry's or a Block's chat isn't in it.
   - **No chats yet, or signed out**: Busy now leads, with "Jump in anywhere."
   - **Taps**: 2 to any chat of yours, or any busy one.
@@ -244,9 +248,10 @@ number and rule, `NEW_PART`), `src/components/chat/useReading.ts` (does it), `ne
 - **What wins over that**: going Back (where you left it), a message's own link, and a scroll or key of yours while it loads.
   From Your chats, a chat you were only tagged in opens at the tag. "Reply…" on the home's cards opens at the newest (docs/home.md).
 - **The tint**: each new message lies on a wash of the look's accent (20%), and loses it once it's been on screen for 1 second,
-  fading over 0.6. A hidden tab doesn't count. One that arrives while you're there is tinted the same way. In a post never
-  opened, everything is new and tinted.
-- **"New"** sits above the first new message until you leave the chat. Not where all of it is new: there's nothing to divide. If
+  fading over 0.6. A hidden tab doesn't count. One that arrives while you're there is tinted the same way. In a chat never
+  opened nothing is tinted but what comes in while you're there (`newSince`; Run B, 2026-12-25: all of it used to be, and a page all
+  in yellow points at nothing).
+- **"New"** sits above the first new message until you leave the chat. Not on a first visit: there's nothing to divide. If
   something comes in while you're further up or in another tab, it goes above that.
 - **The button** hangs over the messages' bottom edge, so it's above the box and the keyboard. "↓ 12 new" counts new messages still
   below the screen (99+ at most) in the accent; with none below, a plain ↓ once you're a whole screen up. Pressing it leaves the
@@ -507,6 +512,19 @@ A small burst of confetti, 0.85 seconds, out of the thing itself. **Code:** `src
 A small centered line, "Tonight 8:42 PM", "Yesterday 11:20 AM", "Mon, Nov 10 3:05 PM", when 15 minutes or more pass between two
 messages. The one setting is `CHAT_TIMES.gapMinutes` (`src/lib/chat-times.ts`); "Tonight" starts at 6 PM. A new day keeps its own
 line. Grouped messages still show their time on hover.
+**One time per message** (Run B, 2026-12-25): the message under a time line shows none beside its name; the line's tip has the full
+date. Under a new day's line, which has no time in it, the message keeps its own.
+
+## Calmer (Run B, 2026-12-25)
+
+The chat check's small fixes. **Tests:** `e2e/chat-calm.spec.ts`, and the specs of the parts named above.
+
+- **No star count** beside a name in the feed, the forum lists and chats (`stars={false}` on `BuilderName`): "Keeper", not "Keeper ★ 21".
+  Profiles, credits and "Built by" lines keep it.
+- **Escape on the sign-in sheet** closes only the sheet, wherever the keyboard is (`SignInSheet`).
+- **The bubble's number** grows back over the bubble on a phone, never onto the game's name (`data-tight`).
+- **One way back on the site forum and Village talk**: the top bar's "‹ Back to …" shows only while the line's own back arrow has
+  nowhere to go (`BackPill`).
 
 ## Cards, motion and taps (Build 42, 2026-12-25)
 

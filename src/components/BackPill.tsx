@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import { carrySpot } from '@/lib/chat-trail';
+import { useTrail } from '@/components/forum/useChatStop';
 import { askRestore, isGameApp, readSpot, type Spot } from '@/lib/back-spot';
 
 /**
  * "‹ Back to Gladiator" in the ink bar of a Village-level page (a profile, the Workshop, the inbox) reached from
  * inside a game: back to that exact spot, scroll included (BackSpot keeps it). Small, beside the logo; on a phone it
- * takes the wordmark's place (globals.css). Opened directly there's no spot, and nothing shows. Never in a game's app.
+ * takes the wordmark's place (globals.css). Opened directly there's no spot, and nothing shows. Never in a game's app. In the
+ * site forum and Village talk only while the chat line's own back arrow has nowhere to go: one way back, not two.
  */
 export function BackPill() {
   const path = usePathname();
@@ -20,7 +22,8 @@ export function BackPill() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- this tab's storage, read after hydration
     setSpot(isGameApp(path) ? null : readSpot());
   }, [path]);
-  if (!spot) return null;
+  const { here, prev } = useTrail();
+  if (!spot || (/^\/(forum|talk)$/.test(path) && (!here || prev))) return null;
   return (
     <Link href={spot.href} data-back-pill aria-label={`Back to ${spot.label}`}
       onClick={(e) => {

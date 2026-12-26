@@ -77,11 +77,11 @@ test('a Help post never opened starts at the question; signed out too', async ({
   for (let i = 0; i < 40; i++) says(w, message(811000 + i, `An answer, number ${i}.`, 3 - i / 20, { thread_key: 'post:800001' }));
   await page.goto(HELP);
   await expect(row(page, 800001).getByRole('heading')).toBeInViewport();
-  await expect(row(page, 811000)).toHaveAttribute('data-new', '');
+  await expect(jump(page)).toHaveAccessibleName('Go to the newest message');
   expect(await list(page).evaluate((l) => l.scrollTop)).toBe(0);
-  // All of it is new, so there's nothing to divide.
+  // A first visit: nothing to tint, nothing to divide.
+  await expect(page.locator('[data-new]')).toHaveCount(0);
   await expect(divider(page)).toHaveCount(0);
-  await expect(jump(page)).toContainText('new');
   await shoot(page, 'reading-question');
   // Signed out: the question the first time, then where this device left off.
   const visitor = await (await context.browser()!.newContext({ viewport: page.viewportSize() })).newPage();

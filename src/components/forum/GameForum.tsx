@@ -89,7 +89,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
     const info = about;
     const path = <ChatPath parts={crumbs(place, game.shortTitle, null, { key: chat, title: info?.title ?? 'Workshop chat' })} />;
     return (
-      <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, windows: true, here: info?.key }}>
+      <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, cards: true, here: info?.key }}>
         <ChatRoom>
           {info ? (
             <ThreadPanel key={info.key} info={info} messages={threads.inThread(info.key)} me={me} live={live} gameId={game.id} path={path}
@@ -108,7 +108,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const offline = inWorkshop ? live.state === 'offline' : state === 'offline';
   const sayHi = <Link href={forumHref(place, { chat: MAIN_CHAT })} className={mainButton}><Send size={15} aria-hidden="true" /> Start one</Link>;
   return (
-    <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, windows: true }}>
+    <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, cards: true }}>
       <ForumList id={list} title={`${game.shortTitle} forum`} path={crumbs(place, game.shortTitle, topic)} place={place} topics={chips} on={on}
         action={inWorkshop ? <AddButton label="Message the Workshop" href={forumHref(place, { chat: MAIN_CHAT })} /> : !writing && <AddButton label="New post" onClick={() => setWriting(true)} />}>
         {lost && <GoneNote />}

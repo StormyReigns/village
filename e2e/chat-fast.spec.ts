@@ -126,7 +126,9 @@ test('a card that fills in late leaves the newest message in view', async ({ pag
   for (let i = 0; i < 20; i++) w.rows.push(message(840070 + i, i === 17 ? `See <#fortunes-weave:card:${w.card}>` : `Line ${i}.`, 3 - i / 10, inPost));
   await page.route(`${supabaseUrl()}/rest/v1/card_pointers*`, async (r) => { await new Promise((ok) => setTimeout(ok, 1200)); return r.fallback(); });
   await page.goto('/forum?chat=post:800005');
-  await expect(page.locator('#msg-840087').getByRole('link', { name: 'Chat: Eshmel' })).toBeAttached();
+  // Its loading shape first, so the card really does come late.
+  await expect(page.locator('#msg-840087').getByLabel('Loading a link')).toBeAttached();
+  await expect(page.locator('#msg-840087 [data-link-card="entry"]')).toContainText('Eshmel');
   await page.waitForTimeout(300);
   expect(await page.locator('[data-chat-list]').evaluate((l) => l.scrollHeight - l.scrollTop - l.clientHeight)).toBeLessThanOrEqual(2);
   await expect(page.locator('#msg-840089')).toBeInViewport();

@@ -53,8 +53,9 @@ export function thingWhere(t: Thing, gameName: string) {
   return [type, gameName].filter(Boolean).join(' · ');
 }
 
-/** An entry or a Block: its picture, name and game. `link` off where it's only shown (the box you're writing in). */
-export function ThingCard({ at, url, link = true, onLeave }: { at: ThingRef; url: string; link?: boolean; onLeave?: () => void }) {
+/** An entry or a Block: its picture, name and game. `link` off where it's only shown (the box you're writing in). `chat`: its
+ *  chat's own address was shared, so the card says so and opens the chat. */
+export function ThingCard({ at, url, link = true, chat = false, onLeave }: { at: ThingRef; url: string; link?: boolean; chat?: boolean; onLeave?: () => void }) {
   const { state, data: t } = useThing(at);
   const game = useGame(at.game)?.shortTitle ?? at.game;
   if (state === 'loading') return <Opening />;
@@ -67,11 +68,11 @@ export function ThingCard({ at, url, link = true, onLeave }: { at: ThingRef; url
       <Slot><ThingIcon block={t.block} page={t.page} content={hidden ? null : t.entry} /></Slot>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 break-words font-bold">{hidden ? 'Spoiler · tap to open' : t.title}</span>
-        <span className="mt-0.5 block truncate text-xs text-muted">{thingWhere(t, game)}</span>
+        <span className="mt-0.5 block truncate text-xs text-muted">{chat && 'Chat · '}{thingWhere(t, game)}</span>
       </span>
     </>
   );
-  return link ? <Link href={t.href} onClick={onLeave} data-link-card={t.kind} className={shell + 'hover:ring-ink'}>{inside}</Link>
+  return link ? <Link href={chat ? chatHref(t.game, t.key) : t.href} onClick={onLeave} data-link-card={t.kind} className={shell + 'hover:ring-ink'}>{inside}</Link>
     : <span data-link-card={t.kind} className={shell}>{inside}</span>;
 }
 

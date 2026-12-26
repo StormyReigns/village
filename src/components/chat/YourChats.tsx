@@ -68,7 +68,7 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave, onSea
   const shown = rows && (on === 'all' || on === 'unread') ? filterChats(rows, on) : [];
   // Nothing of your own yet (or signed out): what's busy leads.
   const none = me === null || (rows?.length === 0 && !saves?.size && on !== 'saved');
-  const busy = <BusyNow key="busy" game={game} leads={none} onLeave={onLeave} />;
+  const busy = <BusyNow key="busy" game={game} leads={none} yourChats={rows ?? (me === null || failed ? NO_ROWS : null)} onLeave={onLeave} />;
   const yours = (
     <section key="yours" aria-label="Your chats">
       {me === null ? (
@@ -127,12 +127,18 @@ const Waiting = ({ label }: { label: string }) => (
   <div role="status" aria-label={label} className="grid gap-2 p-4">{[0, 1, 2].map((i) => <div key={i} className="shimmer h-14 rounded-xl" />)}</div>
 );
 
-/** The busiest threads in your games, or in every game when you have none (or yours are quiet): Rising, with live dots. */
-function BusyNow({ game, leads, onLeave }: { game: (id: string) => string; leads: boolean; onLeave: () => void }) {
+const NO_ROWS: ChatRow[] = [];
+/** The busiest threads in your games, or in every game when you have none (or yours are quiet): Rising, with live dots. Not
+ *  the ones in Your chats, which are right above (`yourChats`, null while they load). */
+function BusyNow({ game, leads, yourChats, onLeave }: { game: (id: string) => string; leads: boolean; yourChats: ChatRow[] | null; onLeave: () => void }) {
   const all = useGames();
-  const { yours, ready } = useYourGames();
+  const { yours, ready: gamesReady } = useYourGames();
+  const ready = gamesReady && yourChats !== null;
   const { posts, state } = usePosts('games', 'home');
-  const top = useMemo(() => busyNow(posts, yours.map((g) => g.id), listed(all).map((g) => g.id), CHAT_HOME.busy), [posts, yours, all]);
+  const top = useMemo(() => {
+    const had = new Set(yourChats?.map((c) => refId(c.ref)));
+    return busyNow(posts.filter((p) => !had.has(refId({ place: p.place, thread: p.thread }))), yours.map((g) => g.id), listed(all).map((g) => g.id), CHAT_HOME.busy);
+  }, [posts, yours, all, yourChats]);
   return (
     <section aria-label="Busy now" className="pb-2">
       <div className="flex items-center gap-2 pl-4 pr-2 pt-2">
@@ -141,7 +147,7 @@ function BusyNow({ game, leads, onLeave }: { game: (id: string) => string; leads
           className="tap ml-auto inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-sm font-bold hover:bg-card-2">See all <ArrowRight size={14} aria-hidden="true" /></Link>
       </div>
       {leads && <p className="px-4 pb-1 text-sm text-muted">Jump in anywhere.</p>}
-      {/* Which games are yours is settled first, so the list doesn't change under a finger. */}
+      {/* Which games and chats are yours is settled first, so the list doesn't change under a finger. */}
       {(!ready || state === 'loading') && !(ready && top.length) ? <Waiting label="Loading what's busy" />
         : top.length ? (
           <ul aria-label="Busy now">
@@ -152,7 +158,7 @@ function BusyNow({ game, leads, onLeave }: { game: (id: string) => string; leads
                 under={<span className="inline-flex items-center gap-2"><PostState post={p} />{p.replies > 0 && <span>{p.replies} {p.replies === 1 ? 'reply' : 'replies'}</span>}</span>} />
             ))}
           </ul>
-        ) : <p className="px-4 py-3 text-sm text-muted">{state === 'offline' ? "Couldn't reach the village just now." : 'All quiet. Start a chat in your game and it could be the first.'}</p>}
+        ) : <p className="px-4 py-3 text-sm text-muted">{state === 'offline' ? "Couldn't reach the village just now." : yourChats?.length ? 'Nothing else is busy right now.' : 'All quiet. Start a chat in your game and it could be the first.'}</p>}
     </section>
   );
 }

@@ -60,7 +60,7 @@ export function PostCard({ post, path }: { post: Post; path?: string }) {
           : words && <span className="mt-0.5 line-clamp-2 break-words text-sm text-muted lg:line-clamp-1">{words}</span>}
         </span>
         <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted lg:mt-0 lg:w-72 lg:shrink-0">
-          <span className="inline-flex min-w-0 items-center gap-1.5"><Avatar name={post.author.name} url={post.author.avatarUrl} size={18} /><BuilderName person={post.author} link={false} /></span>
+          <span className="inline-flex min-w-0 items-center gap-1.5"><Avatar name={post.author.name} url={post.author.avatarUrl} size={18} /><BuilderName person={post.author} link={false} stars={false} /></span>
           <PostState post={post} />
           <Busy replies={post.replies} reactions={post.reactions} />
           <span className="inline-flex min-w-0 items-center gap-1.5"><LiveDot at={post.lastAt} /><span className="truncate">{post.lastBy ? `${post.lastBy}, ` : ''}{ago(post.lastAt)}</span></span>

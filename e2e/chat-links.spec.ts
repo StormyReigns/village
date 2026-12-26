@@ -53,7 +53,7 @@ test('a reply in a forum window is in the chat at its home, and the other way ro
   expect(errors).toEqual([]);
 });
 
-test('windows update as messages come in: in the game forum, and linked from another', async ({ page, baseURL }) => {
+test('a window in the game forum updates as messages come in', async ({ page }) => {
   const errors = watch(page), w = await world(), say: ((row: object) => void)[] = [];
   // The live line, stood in: it says yes to every channel, then tells each that asked about new messages.
   await page.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
@@ -66,20 +66,15 @@ test('windows update as messages come in: in the game forum, and linked from ano
       if (ids.length) say.push((record) => ws.send(JSON.stringify([join, null, topic, 'postgres_changes', { ids, data: { schema: 'public', table: 'chat_messages', type: 'INSERT', commit_timestamp: new Date().toISOString(), columns: [], record, errors: null } }])));
     });
   });
-  w.rows.push(message(800070, `Join in: ${new URL(baseURL!).origin}/g/${GAME}/forum?chat=card:${w.card}`, 1, { scope: 'site', game_id: null, thread_key: 'post:800005' }));
   await stand(page, w);
-  for (const [at, id] of [[`/g/${GAME}/forum`, 800071], ['/forum?chat=post:800005', 800072]] as const) {
-    say.length = 0;
-    await page.goto(at);
-    const eshmel = windowOf(page, 'Eshmel');
-    await eshmel.scrollIntoViewIfNeeded();
-    await expect(eshmel).toContainText('Is her chapter 3 line right?');
-    // The chat you're in and the window in it are each on their own line.
-    await expect.poll(() => say.length).toBeGreaterThanOrEqual(at.startsWith('/forum') ? 2 : 1);
-    await page.waitForTimeout(300);
-    say.forEach((tell) => tell(message(id, `Just in, ${id}.`, 0, { thread_key: `card:${w.card}` })));
-    await expect(eshmel).toContainText(`Just in, ${id}.`);
-  }
+  await page.goto(`/g/${GAME}/forum`);
+  const eshmel = windowOf(page, 'Eshmel');
+  await eshmel.scrollIntoViewIfNeeded();
+  await expect(eshmel).toContainText('Is her chapter 3 line right?');
+  await expect.poll(() => say.length).toBeGreaterThanOrEqual(1);
+  await page.waitForTimeout(300);
+  say.forEach((tell) => tell(message(800071, 'Just in.', 0, { thread_key: `card:${w.card}` })));
+  await expect(eshmel).toContainText('Just in.');
   expect(errors).toEqual([]);
 });
 
@@ -117,8 +112,8 @@ test('message, entry, Block and chat links are live cards in another forum', asy
   await expect(said).toContainText('Kestrel');
   await expect(said).toContainText('Third waterfall, behind the statue.');
   await expect(said).toContainText(`${NAME} › Help › Where do I find the second key?`);
-  await expect(cards(page, 'entry')).toContainText('Eshmel');
-  await expect(cards(page, 'entry')).toContainText(NAME);
+  // The entry's own link, then its chat's: the same card, saying which.
+  await expect(cards(page, 'entry')).toHaveText([new RegExp(`Eshmel.*${NAME}`), new RegExp(`Eshmel.*Chat · .*${NAME}`)]);
   await expect(cards(page, 'block')).toContainText(`Block · ${NAME}`);
   await expect(cards(page, 'gone')).toHaveText(['No longer available', 'No longer available']);
   await expect(page.getByText('You should never read this.')).toHaveCount(0);
@@ -127,14 +122,13 @@ test('message, entry, Block and chat links are live cards in another forum', asy
   await said.scrollIntoViewIfNeeded();
   await shoot(page, 'message-link-card');
 
-  // The linked chat is a window: a reply in it goes to that chat, not this one.
-  const eshmel = windowOf(page, 'Eshmel');
-  await eshmel.scrollIntoViewIfNeeded();
-  await expect(eshmel).toContainText('Is her chapter 3 line right?');
-  await eshmel.getByRole('combobox').fill('From the site forum.');
-  await eshmel.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(eshmel).toContainText('From the site forum.');
-  await expect.poll(() => w.rows.at(-1)).toMatchObject({ body: 'From the site forum.', thread_key: `card:${w.card}`, game_id: GAME });
+  // No chat inside a message: one box to write in, and the linked chat is a tap away.
+  await expect(page.locator('[data-chat-window]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toHaveCount(1);
+  await cards(page, 'entry').nth(1).click();
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum\\?chat=card:${w.card}`));
+  await page.goBack();
+  await expect(said).toBeVisible();
 
   // The card opens at the message, in its own forum.
   await said.click();
@@ -164,26 +158,23 @@ test('a message link opens at its message from a cold load, with a still outline
   expect(errors).toEqual([]);
 });
 
-test('a shared entry: its tag and the small link open it in the app, the box its chat', async ({ page }) => {
+test('a shared entry: its card and tag open it in the app', async ({ page }) => {
   const errors = watch(page), w = await world(), entry = new RegExp(`/g/${GAME}/units\\?e=units\\.eshmel`);
   w.drafts.length = 0;
   const said = `Ask <#${GAME}:card:${w.card}> about it`;
   w.rows.push(message(800080, said, 1, { thread_key: 'post:800001' }), message(800081, said, 1));
   await fakeSignIn(page, 30);
   await stand(page, w);
-  const post = `/g/${GAME}/forum?chat=post:800001`, eshmel = windowOf(page, 'Eshmel');
+  const post = `/g/${GAME}/forum?chat=post:800001`, eshmel = cards(page, 'entry');
   await page.goto(post);
-  await expect(eshmel.getByRole('combobox')).toBeVisible();
+  await expect(eshmel).toHaveText(new RegExp(`Eshmel.*${NAME}`));
   await expect(page.locator('#msg-800080').getByRole('link', { name: '#Eshmel' })).toHaveAttribute('href', entry);
   await eshmel.scrollIntoViewIfNeeded();
   await shoot(page, 'shared-entry');
-  await eshmel.getByRole('link', { name: 'See Eshmel in the app' }).click();
+  await eshmel.click();
   await expect(page).toHaveURL(entry);
   await expect(page.getByRole('button', { name: /^Discussion/ }).first()).toBeVisible();
   await shoot(page, 'shared-entry-open');
-  await page.goto(post);
-  await eshmel.getByRole('link', { name: 'Chat: Eshmel' }).click({ position: { x: 6, y: 6 } });
-  await expect(page).toHaveURL(new RegExp(`chat=card:${w.card}`));
 
   // The Workshop's one-line card parts the same way.
   await page.goto(`/g/${GAME}/workshop?tab=chat`);

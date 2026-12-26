@@ -19,7 +19,7 @@ const YourChats = lazy(() => import('./YourChats'));
  * header: opens the chat home (YourChats.tsx), with a number for what's new and aimed at you. Its own button beside the logo's link, 44px
  * each way. Its look per skin is `.chat-bubble` in globals.css and skins/fantasy.css; its motion, src/lib/chat-bubble.ts.
  */
-export function ChatBubble({ className = '' }: { className?: string }) {
+export function ChatBubble({ className = '', tight = false }: { className?: string; /** A name comes right after it on a phone. */ tight?: boolean }) {
   const me = useMyId();
   useBadgeLive(me);
   const { count, reports: waiting } = useBadge();
@@ -67,7 +67,7 @@ export function ChatBubble({ className = '' }: { className?: string }) {
   }, [adopt, place]);
   return (
     <>
-      <button ref={button} type="button" onClick={show} aria-haspopup="dialog" aria-expanded={open} data-command="chats" data-hint={showing ? '' : undefined}
+      <button ref={button} type="button" onClick={show} aria-haspopup="dialog" aria-expanded={open} data-command="chats" data-tight={tight ? '' : undefined} data-hint={showing ? '' : undefined}
         aria-label={!text ? 'Chats' : `Chats, ${[count && `${badgeText(count)} new`, reports && `${reports} ${reports === 1 ? 'report' : 'reports'}`].filter(Boolean).join(', ')}`} className={'chat-bubble ' + className}
         style={{ '--hm-ease': HOME_MOTION.ease, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties}>
         <span ref={art} aria-hidden="true" className="chat-bubble-art">

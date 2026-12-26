@@ -193,9 +193,7 @@ function toMessage(r: Row, author: Author): ChatMessage {
  *  talk (docs/forums.md), so there's no game to read it by. */
 export interface ThreadScope { keys: string[]; draftIds: string[]; cardId?: string | null; place?: 'site' | 'talk';
   /** A Block's chat: its setup Drafts belong to it. */
-  block?: string | null;
-  /** A live window beside other chats on the page: a name for its own live line. */
-  window?: string }
+  block?: string | null }
 /** The column and value that say where the messages are: a game, or a place outside one. */
 const placeColumn = (gameId: string, s: ThreadScope | null): [string, string] => (s?.place ? ['scope', s.place] : ['game_id', gameId]);
 /** The messages of one thread, by key or by the Drafts they're linked to (as loadThread reads them). */
@@ -736,7 +734,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const post = scoped?.keys.find(isPostThread);
     const here = placeColumn(gameId, scoped).join('=eq.');
     const inGame = scoped?.place ? {} : { filter: `game_id=eq.${gameId}` };
-    const topic = scoped?.window ? `window:${scoped.window}` : post ? `chat:${here}:${post}` : `workshop:${gameId}`;
+    const topic = post ? `chat:${here}:${post}` : `workshop:${gameId}`;
     const ch = db.channel(topic)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: here }, async ({ new: r }) => {
         if (post ? r.thread_key !== post : isPostThread((r.thread_key as string) ?? null)) return;

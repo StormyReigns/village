@@ -97,8 +97,9 @@ test('picking from two games: chips in the box, live cards once sent', async ({ 
   await expect.poll(() => w.rows.at(-1)!.body).toMatch(new RegExp(`^Try <#${OOT}:card:[^>]+> with <#${GAME}:card:${w.card}> and$`));
   await expect(chips(page)).toHaveCount(0);
   const sent = page.locator('[data-message]').last();
-  await expect(sent.getByRole('region', { name: 'Chat: Iron Boots' })).toBeVisible();
-  await expect(sent.locator('[data-link-card="entry"]')).toContainText('Eshmel');
+  // One look for both: a small card each, no chat inside the message.
+  await expect(sent.locator('[data-link-card="entry"]')).toContainText(['Iron Boots', 'Eshmel']);
+  await expect(sent.locator('textarea')).toHaveCount(0);
   await expect(sent.getByRole('link', { name: '#Iron Boots' })).toBeVisible();
   await sent.scrollIntoViewIfNeeded();
   await shoot(page, 'picker-sent');
