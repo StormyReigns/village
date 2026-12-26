@@ -25,6 +25,7 @@ import { StatTable, statSort } from './StatTable';
 import { itemKind } from '@/lib/item-kinds';
 import { ItemGlyph } from './ItemGlyph';
 import { Overlay } from '@/components/Overlay';
+import { tagText } from '@/lib/tags';
 
 // The Items Block (docs/blocks/items.md, the 2026-12-13 redesign). Players open it between fights to decide what
 // to buy, what to go after and who to equip, mostly on a phone. Items sit in sections by their type (the Block's
@@ -77,7 +78,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const rankKey = useMemo(() => fields.find((f) => isCategory(f) && !f.spoiler && /rank/i.test(f.key) && shown.some((e) => isRank(e.categories[f.key])))?.key, [fields, shown]);
   // The sections: the Block's first tag (its type), else the first tag with two or more values.
   const catField = useMemo(() => {
-    const tags = fields.filter((f) => isCategory(f) && !f.spoiler && new Set(shown.map((e) => e.categories[f.key]).filter(Boolean)).size > 1);
+    const tags = fields.filter((f) => isCategory(f) && !f.many && !f.spoiler && new Set(shown.map((e) => e.categories[f.key]).filter(Boolean)).size > 1);
     return tags.find((t) => t.key === block.filters?.[0]) ?? tags.find((t) => t.key !== rankKey) ?? tags[0];
   }, [fields, shown, block.filters, rankKey]);
   const catKey = catField?.key;
@@ -739,7 +740,7 @@ function compareRows(items: Entry[], s: Shared): CmpRow[] {
     if (!values.some(Boolean)) continue;
     const base = { key: f.key, label: f.label, values, spoiler: f.spoiler };
     if ((f.kind === 'text' || f.kind === 'number') && !isCategory(f) && isMeasure(values)) stats.push({ ...base, tab: 'stats', kind: 'span' });
-    else details.push({ ...base, tab: 'details', kind: f === s.symField ? 'symbols' : f === s.srcField ? 'source' : f === s.whoField ? 'who' : isCategory(f) ? 'tag' : 'text' });
+    else details.push({ ...base, tab: 'details', kind: f === s.symField ? 'symbols' : f === s.srcField ? 'source' : f === s.whoField ? 'who' : isCategory(f) ? 'tag' : 'text', ...(f.many ? { values: values.map((v) => tagText(v) || undefined) } : {}) });
   }
   return [...stats, ...details];
 }

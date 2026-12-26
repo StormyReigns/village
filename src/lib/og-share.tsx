@@ -23,6 +23,7 @@ import { shortDate } from './share-version';
 import { countWords, type ShareInfo } from './share-card';
 import type { Tint } from '@/data/pages';
 import type { Shade } from './shades';
+import { tagValues, tagText } from './tags';
 
 // The share card for a Block or entry (docs/blocks/discord.md): the picture Discord shows under a
 // shared link. Each kind of Block gets its own layout: a portrait grid for people and things, rows
@@ -73,7 +74,7 @@ export function fallbackCard({ tint = 'leaf', shade, kicker = 'Village', title }
 async function entryCard(info: ShareInfo, updated?: string) {
   const { game, page, block } = info;
   const entry = info.entry!;
-  const type = Object.values(entry.categories)[0];
+  const type = tagText(Object.values(entry.categories)[0]);
   // Who built it, on the bottom line: every share credits its builders and Village at once.
   // As plain words with each builder's title and Founding number (docs/rewards.md), shortened to fit the pill.
   const [image, credits, ranks] = await Promise.all([entry.spoiler ? null : pictureData(entry.icon, 300, PICTURE_BUDGET, entry.iconFrame), entryCredits(game.id, entry.ref?.card), getGames().then((gs) => builderRanks(gs.map((g) => g.id)))]);
@@ -85,7 +86,7 @@ async function entryCard(info: ShareInfo, updated?: string) {
   if (!image && !entry.spoiler && isRank(rank) && numbers.length) {
     const where = entry.sections.find((s) => /where/i.test(s.label))?.text.split('\n').map((l) => l.trim()).filter(Boolean);
     return rankCard({
-      rank: rank.trim().toUpperCase(), type: entry.categories['Weapon type'], symbol: Object.values(entry.categories).map((v) => block.symbols?.[v]).find((n) => n && OG_ICONS[n]),
+      rank: rank.trim().toUpperCase(), type: entry.categories['Weapon type'], symbol: Object.values(entry.categories).flatMap(tagValues).map((v) => block.symbols?.[v]).find((n) => n && OG_ICONS[n]),
       kicker: `${game.shortTitle} · ${block.title}`, title: entry.name, stats: numbers,
       where: where?.find((l) => !/^also\b/i.test(l)) ?? where?.[0], by, updated,
     });
@@ -149,7 +150,7 @@ async function frame(info: ShareInfo, body: ReactNode, updated?: string) {
 /** An entry's piece on a card: its picture; else its group's symbol (a weapon type) on a white piece; else its initials. */
 function EntryPiece({ entry, symbols, image, size, color, label }: { entry: Entry; symbols?: Record<string, string>; image: string | null; size: number; color: string; label?: string }) {
   if (image) return <OgPicturePiece width={size} image={image} />;
-  const symbol = label ? undefined : Object.values(entry.categories).map((v) => symbols?.[v]).find((n) => n && OG_ICONS[n]);
+  const symbol = label ? undefined : Object.values(entry.categories).flatMap(tagValues).map((v) => symbols?.[v]).find((n) => n && OG_ICONS[n]);
   if (!symbol) return <OgPiece width={size} fill="white" label={label ?? initials(entry.name)} labelColor={color} fontSize={Math.round(size * (label ? 0.3 : 0.24))} />;
   const h = Math.round(size * V.height / V.width);
   const icon = Math.round(size * 0.42);

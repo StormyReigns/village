@@ -174,7 +174,8 @@ One screen that fills in as you go, not a wizard of separate pages:
 - **Rows the app has but the sheet doesn't are left alone.** Pasting never deletes an entry.
 - **Numbers and stats** must be numbers ("14", "2.5"); "1,200" is read as 1200 for stats.
   A number field keeps what's typed if it isn't a number ("1,200 G"), as in the form.
-- **Tags** take any text. **Toggles** must be one of their two choices (case doesn't matter).
+- **Tags** take any text. A tag that can have more than one (`docs/blocks/characters.md`) takes one per line, or commas, spelled
+  as its list has them. **Toggles** must be one of their two choices (case doesn't matter).
   **Yes or no** takes Yes, No, Y, N, True, False.
 - **Lists and other entries**: one per line inside the cell, as Download writes them.
 - A leading `'` that Download added to keep text safe is taken off again.

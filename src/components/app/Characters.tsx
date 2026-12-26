@@ -23,8 +23,12 @@ import { EntryBuiltBy } from './EntryBuiltBy';
 import { useFixSheet } from '@/components/fix/FixSheet';
 import { useGhostView } from './Ghost';
 import { useWaitingCounts } from './waiting';
+import { KeptChips, KeptMiss } from '@/components/Kept';
+import type { KeptFilter } from '@/lib/kept';
+import { hasTag, holdsSeveral, passesPicks, pickCounts, tagCounts, tagText, togglePick, type Picked } from '@/lib/tags';
 
 type View = 'profiles' | 'list';
+const NO_PICKS: Picked[] = [];
 type Dir = -1 | 0 | 1;
 
 /**
@@ -37,7 +41,8 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   // View settings: the default on every visit (useViewSetting).
   const [view, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, 'profiles');
   const [query, setQuery] = useBlockSearch(`Search ${block.title.toLowerCase()}`); // the box is in the Block's header
-  const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null);
+  // Everything picked, across tags: an entry shows when it has them all (src/lib/tags.ts).
+  const [picks, setPicks, picksMeta] = useViewSetting<Picked[]>(`${ctx.gameId}:${block.id}:picks`, NO_PICKS);
   const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, 'az');
   const { open, set } = useOpenEntry();
   const [ticks, toggle] = useTicks(ctx.gameId);
@@ -49,17 +54,20 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   // the first: the ones with at least two different values here. The Block's own filter is
   // the default on every visit.
   const tags = useMemo(() => fields.filter((f) => isCategory(f) && !f.spoiler)
-    .filter((f) => new Set(shown.map((e) => e.categories[f.key]).filter(Boolean)).size > 1), [fields, shown]);
+    .filter((f) => tagCounts(shown, f.key).length > 1), [fields, shown]);
   const fallback = tags.find((t) => t.key === block.filters?.[0])?.key ?? tags[0]?.key ?? '';
   const [groupBy, setGroupBy, groupMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:groupBy`, fallback);
   // A tag tapped on a card counts even when everyone shares it.
   const filter = groupBy && (tags.some((t) => t.key === groupBy) || shown.some((e) => e.categories[groupBy])) ? groupBy : fallback || undefined;
   const filterLabel = tags.find((t) => t.key === filter)?.label ?? filter;
-  const chooseGroup = (key: string) => { setGroupBy(key); setPick(null); };
+  const labelOf = (key: string) => fields.find((f) => f.key === key)?.label ?? key;
+  // Whether a tag's picks add up (an entry can have both) or swap.
+  const adds = (key: string) => Boolean(fields.find((f) => f.key === key)?.many) || holdsSeveral(shown, key);
+  const unpick = (p: Picked) => picksMeta.change((now) => now.filter((x) => x.key !== p.key || x.value !== p.value));
   // A tag tapped on a card: everyone with it, in the List, with that tag's chip on.
   const showTag = (key: string, value: string) => {
     setGroupBy(key);
-    setPick(value);
+    setPicks([{ key, value }]);
     setQuery('');
     switchTo('list');
     top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -68,32 +76,34 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   // The chip that's on stays in sight, even far along the row (after a tag was tapped, say).
   const chips = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!pick) return;
+    if (!picks.length) return;
     chips.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-  }, [pick, filter]);
+  }, [picks, filter]);
   // Games where people join you get a "Recruited" tick on each one.
   const recruits = fields.some((f) => /recruit/i.test(`${f.key} ${f.label}`));
 
-  const values = useMemo(() => {
-    if (!filter) return [];
-    const counts = new Map<string, number>();
-    for (const e of shown) if (e.categories[filter]) counts.set(e.categories[filter], (counts.get(e.categories[filter]) ?? 0) + 1);
-    return [...counts.entries()];
-  }, [shown, filter]);
+  const several = filter ? adds(filter) : false;
+  const { all, values } = useMemo(() => (filter ? pickCounts(shown, filter, picks, several) : { all: shown.length, values: [] }), [shown, filter, picks, several]);
 
   const list = useMemo(() => {
-    const found = shown.filter((e) => !pick || !filter || e.categories[filter] === pick);
+    const found = shown.filter((e) => passesPicks(e, picks));
     if (query.trim()) return rank(found, query, entryText);
     const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
     if (sort === 'za') return found.sort((a, b) => byName(b, a));
     const by = sort.startsWith('group:') ? sort.slice(6) : null;
-    if (by) return found.sort((a, b) => (a.categories[by] ?? '\uffff').localeCompare(b.categories[by] ?? '\uffff') || byName(a, b));
+    if (by) return found.sort((a, b) => (tagText(a.categories[by]) || '\uffff').localeCompare(tagText(b.categories[by]) || '\uffff') || byName(a, b));
     const def = allStatDefs(block).find((d) => sort === statSort(d.key));
     if (def) return found.sort((a, b) => byStat(def)(a, b) || byName(a, b));
     return found.sort(byName);
-  }, [shown, pick, filter, query, sort, block]);
+  }, [shown, picks, query, sort, block]);
 
-  const missed = searchOut(out, query, (e) => !pick || !filter || e.categories[filter] === pick);
+  const missed = searchOut(out, query, (e) => passesPicks(e, picks));
+  // The picks as filters that say what they leave out of a search (CLAUDE.md, "Remembered filters").
+  const kept: KeptFilter<Entry>[] = picks.map((p) => ({
+    id: `${p.key}:${p.value}`, label: `${labelOf(p.key)}: ${p.value}`, passes: (e) => hasTag(e, p.key, p.value),
+    where: () => `without ${p.value}`, clear: () => unpick(p),
+  }));
+  const unmatched = picks.length ? searchOut(shown.filter((e) => !passesPicks(e, picks)), query) : [];
 
   // The character on the card: the one in the address (?e=), else the first.
   const [blockId, entryId] = open?.split('.') ?? [];
@@ -124,34 +134,37 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
           <ViewSelect value={sort} meta={sortMeta} label="Sort" chip="Sorted by" onChange={(v) => {
             setSort(v);
             // Sorting by a tag also brings its chips up for filtering.
-            if (v.startsWith('group:')) chooseGroup(v.slice(6));
+            if (v.startsWith('group:')) setGroupBy(v.slice(6));
           }} options={[{ value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' },
             ...tags.map((t) => ({ value: `group:${t.key}`, label: `By ${t.label.toLowerCase()}` })),
             ...allStatDefs(block).map((d) => ({ value: statSort(d.key), label: `Best ${d.label.toLowerCase()}` }))]} />
         )}
-        {!groupMeta.isDefault && filter !== fallback && <ResetChip label={`Filtered by ${filterLabel}`} onReset={() => { groupMeta.reset(); setPick(null); }} />}
+        {!groupMeta.isDefault && filter !== fallback && <ResetChip label={`Filtered by ${filterLabel}`} onReset={() => { groupMeta.reset(); picksMeta.reset(); }} />}
       </div>
-      {values.length > 1 && (
+      {(values.length > 1 || picks.length > 0) && (
         <div ref={chips}>
         <ScrollRow className="-mx-1 mt-2 flex items-center gap-1.5 px-1 py-1" role="group" label={`Filter by ${filterLabel}`}>
           {/* Which tag the chips filter by, when there's more than one to choose from. */}
           {tags.length > 1 && (
             <label className="shrink-0">
               <span className="sr-only">Filter by</span>
-              <select value={filter} onChange={(e) => chooseGroup(e.target.value)}
+              <select value={filter} onChange={(e) => setGroupBy(e.target.value)}
                 className="max-w-32 rounded-full bg-card px-2.5 py-1 text-sm font-bold text-muted ring-1 ring-line hover:text-ink">
                 {tags.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
               </select>
             </label>
           )}
-          <FilterChip on={!pick} tint={ctx.tint} onClick={() => setPick(null)}>All · {shown.length}</FilterChip>
-          {values.map(([v, n]) => <FilterChip key={v} on={pick === v} tint={ctx.tint} onClick={() => setPick(pick === v ? null : v)}>{v} · {n}</FilterChip>)}
+          <FilterChip on={!picks.some((p) => p.key === filter)} tint={ctx.tint} onClick={() => setPicks(picks.filter((p) => p.key !== filter))}>All · {all}</FilterChip>
+          {values.map(([v, n]) => <FilterChip key={v} on={picks.some((p) => p.key === filter && p.value === v)} tint={ctx.tint} onClick={() => filter && setPicks(togglePick(picks, { key: filter, value: v }, several))}>{v} · {n}</FilterChip>)}
         </ScrollRow>
         </div>
       )}
+      {/* More than one thing picked, or one on a tag whose chips aren't up: each says so, and clears in one tap. */}
+      {(picks.length > 1 || picks.some((p) => p.key !== filter)) && <KeptChips filters={kept} className="mt-2" />}
 
       {missed.length > 0 && <RouteMiss out={missed} ctx={ctx} nothing={list.length ? undefined : query} />}
-      {list.length === 0 ? missed.length === 0 && (
+      {unmatched.length > 0 && <KeptMiss out={unmatched} filters={kept} secret={(e) => Boolean(e.spoiler) && !ctx.spoilers} nothing={list.length || missed.length ? undefined : query.trim()} />}
+      {list.length === 0 ? missed.length === 0 && unmatched.length === 0 && (
         <Nothing query={query} shown={shown} onOpen={go} />
       ) : view === 'profiles' && cur ? (
         <>
@@ -348,7 +361,7 @@ function Row({ e, block, color, first, onOpen, recruited, waiting }: { e: Entry;
     .map((f) => valueOf(e, f)).map((v) => v.text ?? v.byRoute[0]?.[1]).filter(Boolean) as string[];
   const besideField = fields.find((f) => spotOf(f) === 'beside');
   const beside = besideField && text('beside')[0] ? besideText(besideField, text('beside')[0]) : undefined;
-  const sub = [text('tags', 'tag')[0], text('meta', 'place')[0]].filter(Boolean).join(' · ');
+  const sub = [tagText(text('tags', 'tag')[0]), text('meta', 'place')[0]].filter(Boolean).join(' · ');
   const when = text('meta', 'when')[0];
   return (
     <li className={first ? '' : 'border-t border-line'}>

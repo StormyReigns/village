@@ -4,6 +4,7 @@
 
 import type { Block, BlockType, Choice, EntryContent, FieldDef, FieldKind, Route, Section, StatDef } from '@/data/pages/types';
 import { STEPS, TIP, WATCH_OUT, WRITEUP } from './guides.ts';
+import { joinTags } from './tags.ts';
 
 /** Fields whose values are the entry's own description and stats, not a section. */
 export const DESCRIPTION = '@description';
@@ -368,7 +369,10 @@ export function johnDoe(block: Pick<Block, 'fields' | 'stats'> & Partial<Pick<Bl
     }
     const v = (item ? ITEM_SAMPLE[f.key] : guide ? GUIDE_SAMPLE[f.key] : klass ? CLASS_SAMPLE[f.key] : check ? CHECKLIST_SAMPLE[f.key] : story ? TIMELINE_SAMPLE[f.key] : undefined) ?? (/\bage\b/i.test(f.label) ? '30' : f.kind === 'tag' ? f.label : f.kind === 'playable' ? toggleOptions(f)[0]
       : item && f.kind === 'links' ? 'Sample part: 2' : SAMPLE[f.kind]);
-    if (isCategory(f)) categories[f.key] = v;
+    // A tag that holds several shows two, so builders see how it will look.
+    const two = choicesOf(f).slice(0, 2).map((c) => c.name);
+    if (f.kind === 'tag' && f.many) categories[f.key] = joinTags(two.length > 1 ? two : [f.label, 'Another']);
+    else if (isCategory(f)) categories[f.key] = v;
     else sections.push({ label: f.key, text: v });
   }
   const defs = shownFields(block).filter((f) => f.kind === 'chart').flatMap((f) => chartDefs(block, f));

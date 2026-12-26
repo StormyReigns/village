@@ -4,6 +4,7 @@
 import type { Block, EntryContent, Page } from '../data/pages/types.ts';
 import { blockThread, entryThread, type ThreadKey } from './threads.ts';
 import { rankNames } from './search.ts';
+import { tagValues } from './tags.ts';
 
 /** One row of the "#" list. */
 export interface PickThing {
@@ -42,7 +43,7 @@ type Placed = Pick<Block, 'id' | 'type' | 'title' | 'icon' | 'look' | 'symbols' 
 
 export function entryThing(block: Omit<Placed, 'entries'>, tint: Page['tint'] | undefined, e: EntryContent, key: ThreadKey): PickThing {
   const set = block.symbols ?? {}, tags = e.categories ?? {};
-  const symbol = set[tags[block.filters?.[0] ?? '']] ?? Object.values(tags).map((v) => set[v]).find(Boolean) ?? block.icon;
+  const symbol = tagValues(tags[block.filters?.[0] ?? '']).map((v) => set[v]).find(Boolean) ?? Object.values(tags).flatMap(tagValues).map((v) => set[v]).find(Boolean) ?? block.icon;
   return { key, name: e.name, tag: entryTag(block), tint, symbol, ...(e.icon ? { picture: e.icon, frame: e.iconFrame } : {}), ...(e.spoiler ? { spoiler: true } : {}) };
 }
 export const blockThing = (block: Pick<Block, 'id' | 'title' | 'icon'>, tint: Page['tint'] | undefined): PickThing =>

@@ -17,6 +17,7 @@ import { MAX_SLOT, STEP_LABEL, nextStep, slotKeyFor, tidySetup, type PlanSetup, 
 import { bandOrder, classShape } from '@/lib/classes';
 import { setupContent } from '@/lib/setup-draft';
 import type { NewDraft } from './useWorkshop';
+import { tagCounts } from '@/lib/tags';
 
 // Set up for a Planner Block (docs/blocks/planner.md, slice 3), on the Workbench: which Characters Block a
 // party comes from, its size, the fields that say how to get a unit, the Classes Block for class steps,
@@ -178,7 +179,7 @@ export function PlannerSetup({ gameId, block, blocks, canSave, signedIn = false,
               {slots.map((s, i) => {
                 const from = itemBlocks.find((b) => b.id === s.from);
                 const tags = from ? shownFields(from).filter((f) => f.kind === 'tag') : [];
-                const values = s.tag?.key && from ? [...new Set(from.entries.map((e) => e.categories[s.tag!.key]).filter(Boolean))] : [];
+                const values = s.tag?.key && from ? tagCounts(from.entries, s.tag.key).map(([v]) => v) : [];
                 return (
                   <li key={s.key} className="grid gap-2 rounded-2xl bg-card p-2.5 ring-1 ring-line">
                     <div className="flex items-center gap-2">

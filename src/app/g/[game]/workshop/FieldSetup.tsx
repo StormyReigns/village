@@ -33,6 +33,7 @@ import { DEADLINE, ROW_MAX, extraFields, groupField, listLook, rowFields } from 
 import { FieldChips, FieldLines, fieldText } from '@/components/app/ListFields';
 import { EntryDetails } from '@/components/app/EntryPanel';
 import type { NewDraft } from './useWorkshop';
+import { tagsOf } from '@/lib/tags';
 
 const input = 'w-full rounded-xl bg-card px-2.5 py-1.5 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-sky';
 const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-');
@@ -440,6 +441,15 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                   </div>
                 );
               })()}
+              {/* Not where each entry sits in one place: an Items category or rank, a Classes band. */}
+              {f.kind === 'tag' && !f.off && !list && (f.many || !(
+                (item && (/rank/i.test(f.key) || f.key === (block.filters?.[0] ?? fields.find((x) => x.kind === 'tag' && !x.off)?.key)))
+                || (block.type === 'classes' && classShape({ ...draft, entries: block.entries }).band === f.key))) && (
+                <label className="flex items-center gap-1.5 text-xs text-muted">
+                  <input type="checkbox" checked={Boolean(f.many)} onChange={(e) => patch(i, { many: e.target.checked || undefined })} className="size-3.5 accent-[var(--color-ink)]" />
+                  Can have more than one
+                </label>
+              )}
               {f.kind === 'playable' && !f.off && (
                 <div className="grid gap-1 text-xs">
                   <span className="font-bold text-muted">The two choices</span>
@@ -499,8 +509,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
             const f = fields[listing];
             const counts = new Map<string, number>();
             for (const e of block.entries) {
-              const v = !e.header ? e.categories[f.key]?.trim() : '';
-              if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+              if (!e.header) for (const v of tagsOf(e, f.key)) counts.set(v, (counts.get(v) ?? 0) + 1);
             }
             return (
               <ChoiceList label={f.label} choices={f.choices} used={[...counts]}

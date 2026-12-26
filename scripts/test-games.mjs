@@ -10,6 +10,15 @@ export const MADE_UP_PLAYER = 'aaaaaaaa-9999-4999-8999-aaaaaaaaaaaa';
 /** Their one entry, Rowan, by game. */
 export const cardOf = (game) => `00000000-0000-4000-8000-00000000a00${MADE_UP.indexOf(game) + 1}`;
 
+/** A made-up game nobody changes, with a cast whose tags hold several values (src/lib/tags.ts, e2e/tags.spec.ts). */
+export const CAST = 'made-up-cast';
+const CAST_LIST = [['Ember', 'Burn\nFly', 'Warm'], ['Cinder', 'Burn', 'Dark'], ['Gale', 'Fly\nSearch', 'Bright'], ['Brook', 'Water', 'Dark'], ['Wick', 'Burn\nSearch', 'Dark'], ['Moss', '', 'Bright']];
+const CAST_FIELDS = [
+  { key: 'Job', label: 'Job', kind: 'tag', many: true, choices: ['Burn', 'Fly', 'Search', 'Water'].map((name) => ({ name })) },
+  { key: 'Home', label: 'Home', kind: 'tag' },
+  { key: 'Recruit', label: 'How to recruit', kind: 'longtext' },
+];
+
 const at = '2026-12-01T12:00:00Z';
 const game = (id) => ({ id, title: 'The Made-up Tower', short_title: 'Tower', platform: 'PC', release_date: '2027-06-01', status: 'draft', next: null, hue: 'plum',
   genre: 'Puzzle', shade: 'standard', cover: null, popularity: 9999, paths: null, moved_pages: null, aliases: null, created_by: MADE_UP_PLAYER, symbols: null, wiki: null });
@@ -19,16 +28,18 @@ const pages = () => [
 ];
 const block = (game_id, block_key, page_key, title, type, position) => ({ game_id, block_key, page_key, title, type, position, icon: 'Users', look: null, intro: null, filters: [], by_route: false });
 const blocks = (id) => [block(id, 'heroes', 'units', 'Heroes', 'characters', 0), block(id, 'places', 'world', 'Places', 'guide', 1)];
+const cast = () => CAST_LIST.map(([name, Job, Home], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000b00${i + 1}`, game_id: CAST, block_key: 'cast', slug: name.toLowerCase(), position: i },
+  revision: { id: 900101 + i, content: { name, sections: [], categories: { ...(Job ? { Job } : {}), Home } } } }));
 const pointer = (id) => ({ updated_at: at, card: { id: cardOf(id), game_id: id, block_key: 'heroes', slug: 'rowan', position: 0 },
   revision: { id: 900001 + MADE_UP.indexOf(id), content: { name: 'Rowan', description: 'Keeps the tower.', sections: [], categories: {} } } });
 
 /** The made-up games' answers: a list of rows (or { status, body }), or null for a question that isn't about them. */
 export function madeUpGames() {
-  const named = new Map(MADE_UP.map((id) => [id, pages()]));
+  const named = new Map([...MADE_UP.map((id) => [id, pages()]), [CAST, [{ page_key: 'cast', title: 'Cast', short: 'Cast', icon: 'Users', tint: 'sky', blurb: '', position: 0 }]]]);
   const is = (q, key) => (q.get(key)?.startsWith('eq.') ? q.get(key).slice(3) : null);
   return {
     /** Added to the list of every game. */
-    games: () => MADE_UP.map(game),
+    games: () => [...MADE_UP, CAST].map(game),
     answer(method, url, body, authorization = '') {
       const u = new URL(url, 'http://x'), q = u.searchParams, path = u.pathname;
       if (path === '/auth/v1/user' && method === 'GET') {
@@ -56,9 +67,10 @@ export function madeUpGames() {
       const id = is(q, 'game_id') ?? is(q, 'card.game_id');
       if (!named.has(id)) return null;
       if (path === '/rest/v1/app_pages') return named.get(id);
-      if (path === '/rest/v1/game_blocks') return blocks(id);
+      if (path === '/rest/v1/game_blocks') return id === CAST ? [{ ...block(CAST, 'cast', 'cast', 'Cast', 'characters', 0), filters: ['Job'], fields: CAST_FIELDS }] : blocks(id);
       if (path === '/rest/v1/card_pointers') {
         const only = q.get('card.id') ?? q.get('card.slug'), row = pointer(id);
+        if (id === CAST) return cast().filter((c) => !only || only.includes(c.card.id) || only.includes(c.card.slug));
         return !only || only.includes(row.card.id) || /\browan\b/.test(only) ? [row] : [];
       }
       return null;

@@ -132,3 +132,15 @@ test('a batch is titled from its counts and source', () => {
   const { rows } = paste(weapons, 'Name\tMight\nAura\t1\nBrand New Blade\t5\nAnother Blade\t6');
   assert.equal(batchTitle(rows, "Mira's stat sheet"), "2 new and 1 fixed from Mira's stat sheet");
 });
+
+test('a tag that holds several: one per line or by commas, spelled as its list has them, and back unchanged', () => {
+  const pals: Block = {
+    id: 'pals', type: 'characters', title: 'Pals', icon: 'Users',
+    fields: [{ key: 'Job', label: 'Job', kind: 'tag', many: true, choices: [{ name: 'Burn' }, { name: 'Fly' }] }],
+    entries: [{ id: 'ember', name: 'Ember', sections: [], categories: { Job: 'Burn\nFly' } }],
+  };
+  const cols = pasteColumns(pals, { routes: [], link: () => '' });
+  const rows = (text: string) => { const t = readTable(text); return matchRows(pals, cols, t, guessColumns(t[0], cols)); };
+  assert.deepEqual(rows('Name\tJob\nEmber\t"Burn\nFly"\nGale\tfly, burn\nMoss\t').map((x) => x.status), ['same', 'new', 'new']);
+  assert.equal(rows('Name\tJob\nGale\tfly, burn')[0].content?.categories.Job, 'Fly\nBurn');
+});

@@ -2,6 +2,8 @@
 // Plain and tested (tiers.test.ts); the database only stores lists and counts
 // (supabase/migrations/20261109000000_tier_lists.sql).
 
+import { tagValues } from './tags.ts';
+
 /** One tier. The key never changes, so renaming a tier keeps every list. */
 export interface Tier { key: string; label: string }
 
@@ -39,7 +41,7 @@ export const tiersOf = (setup?: Partial<TierSetup> | null): Tier[] => (setup?.ti
 /** Is this entry in the tier list, given its optional route and group limits? */
 export function inLimits(e: { routes?: string[]; categories?: Record<string, string> }, setup?: Partial<TierSetup> | null): boolean {
   if (setup?.routes?.length && e.routes?.length && !e.routes.some((r) => setup.routes!.includes(r))) return false;
-  if (setup?.tag?.values.length && !setup.tag.values.includes(e.categories?.[setup.tag.key] ?? '')) return false;
+  if (setup?.tag?.values.length && !tagValues(e.categories?.[setup.tag.key]).some((v) => setup.tag!.values.includes(v))) return false;
   return true;
 }
 

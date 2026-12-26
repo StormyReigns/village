@@ -69,6 +69,8 @@ export interface FieldDef {
    *  optional info. On a Classes Block the band tag's choices are the ladder's bands, and their
    *  info heads each band (what the tier takes). Missing: any value can be typed, as before. */
   choices?: Choice[];
+  /** Tags: an entry can have more than one (a Pokémon's two specialties), kept one per line (src/lib/tags.ts). */
+  many?: boolean;
   /** Items: shown on the item's tile as well as in its full view (three at most). Retired with the tiles
    *  (2026-12-13): kept so older setups still read, but nothing shows it. */
   tile?: boolean;

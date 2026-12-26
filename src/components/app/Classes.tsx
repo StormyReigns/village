@@ -15,6 +15,7 @@ import { bandOf, bandOrder, choiceFor, classShape, rankLine } from '@/lib/classe
 import { entryText, initials, useOpenEntry } from './entries';
 import { FilterChip, OpenPanel, useBlockSearch, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
+import { tagText, hasTag, tagCounts } from '@/lib/tags';
 
 type View = 'ladder' | 'list' | 'compare';
 
@@ -49,17 +50,12 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
 
   // Chips: the first tag that isn't the bands' (Moves: On foot, Riding, Flying...).
   const chipTag = useMemo(() => shownFields(block).filter((f) => isCategory(f) && f.key !== shape.band && !f.spoiler)
-    .find((f) => new Set(shown.map((e) => e.categories[f.key]).filter(Boolean)).size > 1), [block, shown, shape.band]);
-  const chipValues = useMemo(() => {
-    if (!chipTag) return [];
-    const counts = new Map<string, number>();
-    for (const e of shown) if (e.categories[chipTag.key]) counts.set(e.categories[chipTag.key], (counts.get(e.categories[chipTag.key]) ?? 0) + 1);
-    return [...counts];
-  }, [shown, chipTag]);
+    .find((f) => tagCounts(shown, f.key).length > 1), [block, shown, shape.band]);
+  const chipValues = useMemo(() => (chipTag ? tagCounts(shown, chipTag.key) : []), [shown, chipTag]);
 
   const statDef = useMemo(() => defs.find((d) => sort.startsWith(statSort(d.key))), [defs, sort]);
   const list = useMemo(() => {
-    const found = shown.filter((e) => !pick || !chipTag || e.categories[chipTag.key] === pick);
+    const found = shown.filter((e) => !pick || !chipTag || hasTag(e, chipTag.key, pick));
     if (query.trim()) return rank(found, query, entryText);
     const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
     if (sort === 'za') return found.sort((a, b) => byName(b, a));
@@ -81,7 +77,7 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
     })).filter((b) => b.items.length || b.hidden);
   }, [banded, tiers, headers, list, classes, ctx.spoilers, pick, shape.band, opened]);
   // Under each class's name: its skill ranks when the Block has them, else its chip tag (Plate, Riding...).
-  const subline = (e: Entry) => (shape.ranks ? rankLine(e, shape.ranks) : chipTag ? e.categories[chipTag.key] ?? '' : '');
+  const subline = (e: Entry) => (shape.ranks ? rankLine(e, shape.ranks) : chipTag ? tagText(e.categories[chipTag.key]) : '');
 
   const views: [View, string, typeof LayoutGrid][] = [['ladder', 'Ladder', LayoutGrid], ['list', 'List', LayoutList], ...(defs.length ? [['compare', 'Compare', Table2] as [View, string, typeof LayoutGrid]] : [])];
   const routeNames = (rs?: Route[]) => (rs ?? []).map((r) => ctx.routes.find((o) => o.key === r)?.label ?? r).join(', ');
@@ -214,7 +210,7 @@ function Row({ e, sub, color, first, routes, tag, onOpen }: { e: Entry; sub: str
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2">
             <span className="truncate font-bold">{e.name}</span>
-            {tag && e.categories[tag] && <span className="rounded-full bg-card-2 px-2 text-[11px] font-bold">{e.categories[tag]}</span>}
+            {tag && e.categories[tag] && <span className="rounded-full bg-card-2 px-2 text-[11px] font-bold">{tagText(e.categories[tag])}</span>}
           </span>
           <span className="truncate text-sm text-muted">{sub}{routes && <>{sub && ' · '}<Lock size={11} strokeWidth={2.5} className="inline align-[-1px]" aria-label="Only on" /> {routes}</>}</span>
         </span>

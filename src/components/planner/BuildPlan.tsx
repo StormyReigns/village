@@ -14,6 +14,7 @@ import { groupOrder } from '@/lib/items';
 import { buildOf, setClassStep, slotCount, slotsOf, toggleGear, toggleStepDone, type Plan, type PlanSetup, type PlanSlot, type Roster } from '@/lib/planner';
 import { TieChips, type Tie } from './TieChips';
 import type { ClassLadder } from './sources';
+import { tagsOf } from '@/lib/tags';
 
 // A party member's plan (docs/blocks/planner.md, slice 2), at the top of their card on the Party Page:
 // a class for each tier of the Classes ladder, and items in each gear slot. Planned is the split
@@ -200,10 +201,10 @@ function GearPicker({ slot, entries, chosen, count, color, ctx, blockTitle, filt
 }) {
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
-  const fits = entries.filter((e) => !e.header && (!slot.tag || slot.tag.values.includes(e.categories[slot.tag.key] ?? ''))
+  const fits = entries.filter((e) => !e.header && (!slot.tag || tagsOf(e, slot.tag.key).some((v) => slot.tag!.values.includes(v)))
     && (ctx.spoilers || !e.spoiler || chosen.includes(e.id)) && (!q || e.name.toLowerCase().includes(q)));
   const key = filters?.[0];
-  const grouped = fits.reduce((m, e) => { const g = (key && e.categories[key]) || 'Others'; m.set(g, [...(m.get(g) ?? []), e]); return m; }, new Map<string, Entry[]>());
+  const grouped = fits.reduce((m, e) => { const g = (key && tagsOf(e, key)[0]) || 'Others'; m.set(g, [...(m.get(g) ?? []), e]); return m; }, new Map<string, Entry[]>());
   // In the Items Block's order: letter ranks best first (S, A, B...), else as they come.
   const groups = groupOrder([...grouped.keys()]).map((g) => [g, grouped.get(g)!] as const);
   const full = chosen.length >= count;

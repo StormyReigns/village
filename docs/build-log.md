@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: Tags that hold several, and filters that combine
+
+- **A tag can hold more than one**: "Can have more than one" in Set up. A pill each on the card, "tap every one it has" in the form,
+  one per line when pasting. For Characters, Guides, Classes and Items.
+- **Filters combine on Characters**: Burn, then a Dark habitat, shows who is both. Each pick shows as a chip that clears in one tap,
+  and a search says what the picks leave out.
+- **Why now**: Pokopia, where most Pokémon have several specialties or favorites. Its 394 are ready to paste (`docs/drafts/`).
+- **No SQL**: the values sit one per line where the one value was.
+- **Spec**: `docs/blocks/characters.md`, "Tags that hold several". **Tests**: `tags.test.ts`, `e2e/tags.spec.ts`.
+
 ## 2026-12-26: Two chats can run tests at once without breaking each other's
 
 - **The clash**: every run kept its results in one folder, and starting a run empties it. A small run in one chat took the files from under

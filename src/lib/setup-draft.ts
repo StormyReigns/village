@@ -72,6 +72,7 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
       if (b.kind !== f.kind) out.push(`${f.label} becomes ${kindWord(f.kind)}`);
       if (Boolean(b.off) !== Boolean(f.off)) out.push(`${f.off ? 'Switches off' : 'Switches on'} ${f.label}`);
       if (Boolean(b.spoiler) !== Boolean(f.spoiler)) out.push(f.spoiler ? `${f.label} is now a spoiler` : `${f.label} is no longer a spoiler`);
+      if (Boolean(b.many) !== Boolean(f.many)) out.push(f.many ? `${f.label} can have more than one` : `${f.label} goes back to one each`);
       if (Boolean(b.tile) !== Boolean(f.tile)) out.push(f.tile ? `Shows ${f.label} on tiles` : `Takes ${f.label} off tiles`);
       if (Boolean(b.beside) !== Boolean(f.beside)) out.push(f.beside ? `Moves ${f.label} beside the name` : `Moves ${f.label} back from beside the name`);
       if (Boolean(b.group) !== Boolean(f.group)) out.push(f.group ? `Groups the list by ${f.label}` : `Stops grouping the list by ${f.label}`);

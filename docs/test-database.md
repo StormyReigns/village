@@ -22,6 +22,7 @@ was cancelled at the 3-second limit.
   memory: open by their address, on no list, and the live database never hears of them. The site's server believes one made-up
   sign-in, their moderator's. So `page-names.spec.ts` renames a Page through the real screens and sees the new name.
 - **The live line**: says "connected" and stays quiet.
+- **A made-up cast** (`made-up-cast`, same file) nobody changes: six characters whose tags hold several, for `tags.spec.ts`.
 - **Signing in**: answered here, as the live database answers a made-up sign-in.
 
 If the numbers look off, check the live database's own log too: the stand-in can only count what passes through it.

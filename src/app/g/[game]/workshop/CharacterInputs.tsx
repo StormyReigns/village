@@ -13,7 +13,8 @@ import { Tip } from '@/components/Tip';
 import { SymbolBadge, useGameSymbols } from '@/components/GameSymbol';
 import { sourceLine, symbolIds, type SourceKind } from '@/lib/symbol-library';
 import { StatRow } from './StatRow';
-import { ChipPick, byUse } from './ChipPick';
+import { ChipPick, TagsPick, byUse } from './ChipPick';
+import { tagValues } from '@/lib/tags';
 
 /** A Block a link field points at, as the form needs it (docs/blocks/entry-links.md). */
 export interface LinkTarget { title: string; names: string[]; add: (name: string) => string }
@@ -75,7 +76,7 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
 }) {
   // Values other characters already have, most used first, so the same thing is written the same way.
   const values = (f: FieldDef) => block.entries.map((e) => (isCategory(f) ? e.categories[f.key] : e.sections.find((s) => s.label === f.key)?.text)?.trim());
-  const used = (f: FieldDef) => byUse(values(f)).filter((v) => v.length <= 40);
+  const used = (f: FieldDef) => byUse(f.kind === 'tag' ? values(f).flatMap(tagValues) : values(f)).filter((v) => v.length <= 40);
 
   // Guides: one body, Quick steps or Write-up, which the writer picks (docs/blocks/guides.md).
   const bodies = block.type === 'guide' ? shownFields(block).filter((f) => f.kind === 'steps' || f.kind === 'writeup') : [];
@@ -238,6 +239,16 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
                     className={'rounded-full px-3 py-1 ' + (now === o ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>{o || 'Not sure'}</button>
                 ))}
               </div>
+            </div>
+          );
+        }
+        // A tag that holds several ("Can have more than one"): tap every one it has, from its list or what others use.
+        if (f.kind === 'tag' && (f.many || tagValues(v).length > 1)) {
+          const list = choicesOf(f);
+          return (
+            <div key={f.key} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
+              <span className="text-sm font-bold">{f.label} <span className="font-normal text-muted">(tap every one it has)</span></span>
+              <TagsPick value={v} choices={list} options={list.length ? list.map((c) => c.name) : used(f)} onChange={put} label={f.label} />
             </div>
           );
         }

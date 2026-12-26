@@ -24,6 +24,7 @@ import { Overlay } from '@/components/Overlay';
 import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { useFixSheet } from '@/components/fix/FixSheet';
 import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostView } from './Ghost';
+import { tagText } from '@/lib/tags';
 
 
 /** Parts most entries in this Block have, which this one is missing: invitations to add them. */
@@ -281,7 +282,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
           {block.type === 'collection' && <WikiLink cardId={cardIdOf(entry)} className="mt-0.5" />}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {Object.entries(entry.categories).map(([k, v]) => (
-              <GhostMark key={k} k={`cat:${k}`} inline><span className={'rounded-full px-2 py-0.5 text-xs font-bold ' + tintFor(v)}><GhostBody inline>{v}</GhostBody></span></GhostMark>
+              <GhostMark key={k} k={`cat:${k}`} inline><span className={'rounded-full px-2 py-0.5 text-xs font-bold ' + tintFor(v)}><GhostBody inline>{tagText(v)}</GhostBody></span></GhostMark>
             ))}
             {entry.routes?.length ? (
               <GhostMark k="routes" inline><span className="rounded-full bg-card-2 px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line"><GhostBody inline>{entry.routes.map(name).join(', ')} only</GhostBody></span></GhostMark>

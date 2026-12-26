@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import type { Block, Entry, StatDef } from '@/data/pages';
 import { heatFill, placeText, statFacts } from '@/lib/stats';
 import { Tip } from '@/components/Tip';
+import { tagText } from '@/lib/tags';
 
 // The "table" look for a Collection: every entry's stats side by side, each column colored
 // from worse (gray) to better (the Page's color) like the heatmaps players make. Tap a column
@@ -124,7 +125,7 @@ export function StatTable({ block, entries, among, sort, onSort, onOpen, filter,
                 className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-paper"><ArrowUpRight size={13} aria-hidden="true" /></button>
             )}
           </span>
-          {filter && e.categories[filter] && !(sections && filter === groupBy?.key) && <span className="block text-xs text-muted">{e.categories[filter]}</span>}
+          {filter && e.categories[filter] && !(sections && filter === groupBy?.key) && <span className="block text-xs text-muted">{tagText(e.categories[filter])}</span>}
           </div>
         </th>
         {defs.map((d) => cell(d, e))}

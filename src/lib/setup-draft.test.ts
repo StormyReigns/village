@@ -120,3 +120,9 @@ test('a map Draft names its straightening, labels and zones', () => {
   assert.deepEqual(setupChanges({ type: 'collection', map: now }, { map: { ...now, straight: { ...now.straight, picture: 'g' } } }), []);
   assert.deepEqual(setupChanges({ type: 'collection', map: now }, { map: { ...now, straight: undefined } }), ['No longer straightened']);
 });
+
+test('a tag that can have more than one says so, both ways', () => {
+  const one: FieldDef = { key: 'Job', label: 'Job', kind: 'tag' }, several: FieldDef = { ...one, many: true };
+  assert.deepEqual(setupChanges({ type: 'characters' as const, fields: [one] }, { fields: [several] }), ['Job can have more than one']);
+  assert.deepEqual(setupChanges({ type: 'characters' as const, fields: [several] }, { fields: [one] }), ['Job goes back to one each']);
+});

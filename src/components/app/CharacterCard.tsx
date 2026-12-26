@@ -29,7 +29,8 @@ import { groupOrder } from '@/lib/items';
 import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
 import { fieldPart } from '@/lib/changes';
-import { GhostBody, GhostMark, StatDiff, useGhostStat } from './Ghost';
+import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostWords } from './Ghost';
+import { tagValues } from '@/lib/tags';
 
 /**
  * Set by the Characters Block: tapping a tag on a card (a group, a class, Playable or NPC)
@@ -180,13 +181,20 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
                   </GhostMark>
                 );
               }
+              const look = f === firstTag ? { background: `color-mix(in srgb, ${color} 14%, var(--card))`, color: wordColor(color) } : { background: 'var(--card-2)' };
+              // A tag that holds several: a pill for each, every one of them tappable.
+              if (f.kind === 'tag' && tagValues(v).length > 1) return (
+                <GhostMark key={f.key} k={fieldPart(f)} inline>
+                  <Spoiler f={f} on={spoilers} small><TagPills values={tagValues(v)} style={look} onPick={pickTag ? (x) => pickTag(f.key, x) : undefined} /></Spoiler>
+                </GhostMark>
+              );
               return (
                 <GhostMark key={f.key} k={fieldPart(f)} inline>
                 <Spoiler f={f} on={spoilers} small>
                   {/* A yes shows with a tick, so it reads as "yes, this one is" rather than a tag. */}
                   <Pill onPick={pickTag && f.kind === 'tag' && v ? () => pickTag(f.key, v) : undefined} what={v}
                     className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold"
-                    style={f === firstTag ? { background: `color-mix(in srgb, ${color} 14%, var(--card))`, color: wordColor(color) } : { background: 'var(--card-2)' }}>
+                    style={look}>
                     {f.kind === 'yesno' ? <><Check size={12} strokeWidth={3} aria-hidden="true" />{f.label}</> : <GhostBody inline>{v}</GhostBody>}
                   </Pill>
                 </Spoiler>
@@ -299,6 +307,18 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
       {/* Videos (docs/blocks/videos.md): small rows after everything else. */}
       <Videos cardId={sample ? undefined : cardIdOf(entry)} size="small" name={entry.name} color={color} className="mt-4" />
     </article>
+  );
+}
+
+/** A tag's several values, a pill each. In a waiting update that changes them, one pill says what changes. */
+function TagPills({ values, style, onPick }: { values: string[]; style: React.CSSProperties; onPick?: (v: string) => void }) {
+  const changed = useGhostWords();
+  const pill = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold';
+  if (changed) return <span className={pill} style={style}><GhostBody inline>{values.join(', ')}</GhostBody></span>;
+  return (
+    <span className="inline-flex flex-wrap gap-1.5">
+      {values.map((x) => <Pill key={x} onPick={onPick ? () => onPick(x) : undefined} what={x} className={pill} style={style}><GhostBody inline>{x}</GhostBody></Pill>)}
+    </span>
   );
 }
 

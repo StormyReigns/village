@@ -4,6 +4,7 @@ import { parseSteps, parseWriteup, sectionWords, stepWords } from './guides.ts';
 import { spotChange } from './world-map.ts';
 import { wikiFixOf } from './wiki.ts';
 import type { GameSymbol } from './symbol-library.ts';
+import { tagText } from './tags.ts';
 
 // What a Draft changes compared with the entry on Stable, field by field, in words.
 // Moved here from the Workshop (Build 14, 2026-12-20) so the app's ghost view and the tests can use it.
@@ -69,7 +70,7 @@ export function changesBetween(before: EntryContent | undefined, after: EntryCon
     return t;
   };
   for (const k of new Set([...Object.keys(before?.categories ?? {}), ...Object.keys(after.categories)])) {
-    add(`cat:${k}`, k, before?.categories?.[k], after.categories[k]);
+    add(`cat:${k}`, k, tagText(before?.categories?.[k]), tagText(after.categories[k]));
   }
   for (const label of new Set([...(before?.sections ?? []).map((s) => s.label), ...after.sections.map((s) => s.label)])) {
     const name = fields.find((f) => f.key === label)?.label ?? label;

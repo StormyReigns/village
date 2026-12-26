@@ -5,6 +5,7 @@
 
 import type { Block, Entry, EntryContent, Route, Section } from '@/data/pages/types';
 import { DESCRIPTION, FROM, byFields, chartDefs, entriesOf, isCategory, listLook, shownFields, STATS, toggleOptions } from './fields.ts';
+import { readTags } from './tags.ts';
 
 /** A Block whose columns are its fields: the fields Blocks, and a Checklist or Timeline once a Builder has set it up
  *  (docs/blocks/checklist.md). Before that, a Checklist or Timeline keeps the older columns. */
@@ -129,6 +130,8 @@ function columnsOf(block: Block, entries: Entry[], o: SheetOptions): Column[] {
           if (pick == null) return `${f.label} must be ${yes} or ${no}: "${v}"`;
           setCategory(c, f.key, pick);
         } });
+      } else if (f.kind === 'tag' && f.many) {
+        cols.push({ header: f.label, aliases, get: (e) => blank(e.categories[f.key]), put: (c, v) => setCategory(c, f.key, readTags(v, f.choices)) });
       } else if (isCategory(f)) {
         cols.push({ header: f.label, aliases, get: (e) => blank(e.categories[f.key]), put: (c, v) => setCategory(c, f.key, v) });
       } else if (f.kind === 'yesno') {

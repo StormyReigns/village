@@ -8,6 +8,7 @@ import type { Block, BlockType, Entry, FieldDef } from '../data/pages/types.ts';
 import { DESCRIPTION, STATS, TIER, fieldsOf, valueOf } from './fields.ts';
 import { STEPS, TIP, WRITEUP, parseSteps, parseWriteup } from './guides.ts';
 import { statAbbr } from './stats.ts';
+import { tagText, tagsOf } from './tags.ts';
 
 /** One answer: a label and its lines ("Recruit": "Cai: Support 2, Renown 7", one route per line). */
 export interface ShareField { label: string; lines: string[] }
@@ -92,7 +93,7 @@ export function shareFacts(block: Block, entry: Entry, routeNames: Record<string
   const tagKeys = block.fields?.length ? fields.filter((f) => !f.off && !f.spoiler && f.kind === 'tag').map((f) => f.key) : [];
   const weapon = cats.Rank && cats['Weapon type'] ? `${cats.Rank.trim()}-rank ${cats['Weapon type'].trim()}` : '';
   const tags = Object.entries(cats).filter(([k, v]) => v && k !== v && (!weapon || (k !== 'Rank' && k !== 'Weapon type')) && (!tagKeys.length || tagKeys.includes(k)) && !fields.some((f) => f.key === k && f.spoiler));
-  const line = [weapon, ...tags.map(([, v]) => v)].filter(Boolean).join(' · ');
+  const line = [weapon, ...tags.map(([, v]) => tagText(v))].filter(Boolean).join(' · ');
 
   // A question ("Who is the masked knight?"): what's known is the answer, across the whole width.
   if (entry.name.trim().endsWith('?') && about) return { line, wide: true, fields: [{ label: 'What we know so far', lines: [flat(about)] }] };
@@ -199,7 +200,7 @@ export function blockFacts(block: Block, shown: Entry[], game: string): ShareFac
   // Grouped by the Block's first filter (Group, Weapon type...), biggest groups first.
   const by = block.filters?.[0];
   const groups = new Map<string, string[]>();
-  if (by) for (const e of shown) { const g = e.categories[by]?.trim(); if (g) groups.set(g, [...(groups.get(g) ?? []), e.name]); }
+  if (by) for (const e of shown) for (const g of tagsOf(e, by)) groups.set(g, [...(groups.get(g) ?? []), e.name]);
   if (groups.size > 1) {
     const sorted = [...groups].sort((a, b) => b[1].length - a[1].length);
     const top = sorted.slice(0, 6).map(([g, names]) => `${g} (${names.length}): ${nameLine(names, 5)}`);

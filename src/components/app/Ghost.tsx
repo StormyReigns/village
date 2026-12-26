@@ -100,6 +100,13 @@ export function GhostBody({ inline = false, children }: { inline?: boolean; chil
   );
 }
 
+/** Whether a GhostBody here writes the change out itself (old words struck beside new), so its children don't show. */
+export function useGhostWords() {
+  const changes = useContext(MarkChanges);
+  const scope = useContext(GhostScope);
+  return Boolean(changes?.length && scope && scope.mode !== 'pending' && markOf(changes) === 'changed');
+}
+
 /** Words kept, struck (old) and highlighted (new). */
 export function Diff({ before, after }: { before?: string; after?: string }) {
   const pieces = wordDiff(before, after);

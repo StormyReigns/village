@@ -17,6 +17,7 @@ import { MyRun } from './MyRun';
 import { valueOf } from '@/lib/fields';
 import { Tip } from '@/components/Tip';
 import { KeptMiss } from '@/components/Kept';
+import { tagText, hasTag, tagCounts } from '@/lib/tags';
 
 // The Planner Block (docs/blocks/planner.md): your party for this run, picked from the roster (Units),
 // each with the next thing to do for them: recruit, get their gear, reach their next class. Saved on
@@ -286,20 +287,20 @@ function Picker({ roster, entries, away, party, size, color, ctx, onToggle, onDo
   const groupKey = roster.filters?.[0] ?? 'Group';
   const classKey = (roster.fields ?? []).find((f) => !f.off && f.kind === 'tag' && /class|role/i.test(`${f.key} ${f.label}`))?.key;
   const kinds = useMemo(() => new Map(entries.map((e) => [e.id, joinKind(e, ctx.route)])), [entries, ctx.route]);
-  const values = (key?: string) => key ? [...new Set(entries.map((e) => e.categories[key]).filter(Boolean))].sort() : [];
+  const values = (key?: string) => (key ? tagCounts(entries, key).map(([v]) => v).sort() : []);
   const groups = values(groupKey), classes = values(classKey);
   const fits = (e: Entry) => {
     const k = kinds.get(e.id)!.kind;
     if (join === 'recruit' && k !== 'none') return false;
     if (join === 'auto' && k !== 'auto' && k !== 'lord') return false;
     if (join === 'later' && k !== 'later') return false;
-    return (!group || e.categories[groupKey] === group) && (!cls || (classKey !== undefined && e.categories[classKey] === cls));
+    return (!group || hasTag(e, groupKey, group)) && (!cls || (classKey !== undefined && hasTag(e, classKey, cls)));
   };
   const shown = entries.filter((e) => (ctx.spoilers || !e.spoiler || party.includes(e.id)) && (!q || e.name.toLowerCase().includes(q)) && fits(e));
   const hidden = entries.filter((e) => e.spoiler && !ctx.spoilers && !party.includes(e.id)).length;
   const sorted = [...shown].sort((a, b) => a.name.localeCompare(b.name));
   const full = party.length >= size;
-  const missed = !q && sorted.length ? [] : away.filter((e) => (!q || e.name.toLowerCase().includes(q)) && (!group || e.categories[groupKey] === group) && (!cls || (classKey !== undefined && e.categories[classKey] === cls)));
+  const missed = !q && sorted.length ? [] : away.filter((e) => (!q || e.name.toLowerCase().includes(q)) && (!group || hasTag(e, groupKey, group)) && (!cls || (classKey !== undefined && hasTag(e, classKey, cls))));
   const select = 'h-9 min-w-0 max-w-[11rem] rounded-full bg-card px-3 text-sm font-bold ring-1 ring-line hover:ring-ink';
 
   return (
@@ -341,7 +342,7 @@ function Picker({ roster, entries, away, party, size, color, ctx, onToggle, onDo
             const on = party.includes(e.id);
             const k = kinds.get(e.id)!;
             const off = k.kind === 'unplannable' && !on;
-            const sub = [e.categories[groupKey], classKey ? e.categories[classKey] : undefined].filter(Boolean).join(' · ');
+            const sub = [tagText(e.categories[groupKey]), classKey ? tagText(e.categories[classKey]) : undefined].filter(Boolean).join(' · ');
             return (
               <li key={e.id}>
                 <Tip bare text={k.label}><button onClick={() => onToggle(e.id)} aria-pressed={on} disabled={!on && full}

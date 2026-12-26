@@ -83,6 +83,7 @@ import type { ViewSettingMeta } from '@/components/useViewSetting';
 import { draftState } from '@/lib/draft-states';
 import { Overlay } from '@/components/Overlay';
 import { Popover } from './chat/Popover';
+import { tagsOf } from '@/lib/tags';
 
 type Sort = 'standouts' | 'new' | 'needs' | 'shipped';
 const SORTS: { key: Sort; label: string }[] = [
@@ -1549,7 +1550,7 @@ function groupsOf(b: Page['blocks'][number], list: Entry[]) {
   if (!tag || list.length <= 12) return null;
   const by = new Map<string, Entry[]>();
   for (const e of list) {
-    const v = e.categories[tag.key]?.trim() ?? '';
+    const v = tagsOf(e, tag.key)[0] ?? '';
     by.set(v, [...(by.get(v) ?? []), e]);
   }
   const named = [...by.keys()].filter(Boolean);

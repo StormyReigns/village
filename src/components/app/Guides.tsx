@@ -29,6 +29,7 @@ import { useFixSheet } from '@/components/fix/FixSheet';
 import { createPortal } from 'react-dom';
 import { FixButton } from './FixButton';
 import { GhostBody, GhostMark, useGhostView } from './Ghost';
+import { tagText, hasTag, tagCounts } from '@/lib/tags';
 
 /** What a guide card needs from its Block (a Workshop sample has no entries or id). */
 type GuideBlock = Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'type' | 'fields' | 'symbols' | 'filters' | 'entries'>>;
@@ -65,9 +66,9 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const fields = shownFields(block);
   // A tag with two or more values here (Kind, Difficulty...) gives chips to narrow the list.
   const tag = useMemo(() => fields.filter((f) => isCategory(f) && !f.spoiler)
-    .find((f) => new Set(shown.map((e) => e.categories[f.key]).filter(Boolean)).size > 1), [fields, shown]);
-  const chips = tag ? [...new Set(shown.map((e) => e.categories[tag.key]).filter(Boolean))] : [];
-  const picked = tag && pick && chips.includes(pick) ? shown.filter((e) => e.categories[tag.key] === pick) : shown;
+    .find((f) => tagCounts(shown, f.key).length > 1), [fields, shown]);
+  const chips = tag ? tagCounts(shown, tag.key).map(([v]) => v) : [];
+  const picked = tag && pick && chips.includes(pick) ? shown.filter((e) => hasTag(e, tag.key, pick)) : shown;
   const list = query.trim() ? rank(picked, query, entryText) : picked;
   const names = useEntryNames();
   const own = useMemo(() => new Set(block.entries.map((e) => e.name)), [block.entries]);
@@ -126,7 +127,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   }
 
   const searching = query.trim().length >= 2;
-  const missed = searchOut(out, query, (e) => picked === shown || e.categories[tag!.key] === pick);
+  const missed = searchOut(out, query, (e) => picked === shown || hasTag(e, tag!.key, pick!));
   const near = searching && !list.length ? closest(picked, query, entryText) : [];
   const spoilerHits = searching && !list.length && !ctx.spoilers
     ? rank(block.entries.filter((e) => e.spoiler && onRoute(e, ctx.route)), query, entryText).length : 0;
@@ -299,7 +300,7 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
         {at('tags').length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {at('tags').map((f) => {
-              const v = forRoute(valueOf(entry, f), route);
+              const v = f.kind === 'tag' ? tagText(valueOf(entry, f).text) : forRoute(valueOf(entry, f), route);
               if (f.kind === 'yesno' && !/^y/i.test(v)) return null;
               return <GhostMark key={f.key} k={fieldPart(f)} inline><span className="rounded-full bg-card px-2.5 py-0.5 text-sm font-bold ring-1 ring-line"><Covered f={f} on={spoilers} small>{f.kind === 'yesno' ? f.label : <GhostBody inline>{v}</GhostBody>}</Covered></span></GhostMark>;
             })}

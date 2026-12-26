@@ -83,6 +83,24 @@ unchanged.
 **Fortune's Weave · Units** uses the common fields plus Group (tag), with "How to recruit"
 kept as `Recruit` and "Likes and gifts" switched on as `Likes`. Each faction has a symbol.
 
+### Tags that hold several (2026-12-26)
+
+A tag can hold more than one value: a job each for a Pokémon that can Burn and Fly, a weapon list for a class. In Set up, a
+tag's row has **Can have more than one** (Characters, Guides, Classes and Items; not the tag that puts an entry in one place: an Items category or rank, a Classes band).
+
+- **On the card**: a pill for each. A tap on one shows everyone who has it, whatever else they have.
+- **In the form**: a chip for each choice, "tap every one it has". Without a list of choices, a box adds a new one.
+- **Filters combine** (Characters). Pick Burn, change the tag to Ideal habitat, pick Dark: only who is both. In a tag that
+  holds several, two picks mean "has both"; in one that holds one, another pick swaps. A chip's number is who'd be left after
+  tapping it, and a value nobody left has isn't offered. With two picks, or one on a tag whose chips aren't up, each shows as a
+  chip that clears in one tap; a search the picks leave something out of says so ("Also without Water: Ember · Show all").
+- **Items, Guides and Classes** still filter by one tag at a time; an entry with several is under each.
+- **Kept as**: the values one per line in the entry's same `categories` value, so nothing changed in the database and a tag can
+  be switched either way without losing anything. Switched back, an entry with several keeps them until someone fixes it.
+- **Pasting**: one per line in a cell, or with commas (`docs/blocks/spreadsheets.md`).
+
+Code: `src/lib/tags.ts` (reading, counting, picking), `TagsPick` in `ChipPick.tsx`. Tests: `tags.test.ts`, `e2e/tags.spec.ts`.
+
 ## Builders
 
 In the Workshop, **Set up** on a Characters Block opens the field setup: switch fields on
@@ -187,6 +205,9 @@ own, with a thin line between them; on a phone the sheet opens at the size it wa
   charts. Why: webs are what players expect, the heat colors answer "how does this one
   compare", and games like Fire Emblem need both base stats and growths. Matt: Characters
   is the foundation; if other Blocks need adjusting because of it, that comes later.
+- 2026-12-26: tags can hold several, and filters combine. Why: 183 of Pokopia's 394 Pokémon have two specialties and nearly all
+  have five favorites, and the question in play is "who can Burn and lives somewhere dark?". Any cast with several jobs, skills
+  or likes needs the same.
 
 ## Open questions
 

@@ -1,5 +1,6 @@
 import type { Block, EntryContent } from '@/data/pages';
 import { hasIcon } from '@/components/Icon';
+import { tagValues, tagsOf } from '@/lib/tags';
 
 /**
  * The symbol for an entry, when its Block sets one for a tag value: its group's (the first
@@ -8,7 +9,7 @@ import { hasIcon } from '@/components/Icon';
  */
 export function symbolFor(entry: EntryContent, block: Partial<Pick<Block, 'symbols' | 'filters'>>) {
   if (!block.symbols) return undefined;
-  const first = block.filters?.[0] ? block.symbols[entry.categories[block.filters[0]]] : undefined;
-  if (hasIcon(first)) return first;
-  return Object.values(entry.categories).map((v) => block.symbols![v]).find(hasIcon);
+  const first = block.filters?.[0] ? tagsOf(entry, block.filters[0]).map((v) => block.symbols![v]).find(hasIcon) : undefined;
+  if (first) return first;
+  return Object.values(entry.categories).flatMap(tagValues).map((v) => block.symbols![v]).find(hasIcon);
 }
