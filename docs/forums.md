@@ -438,7 +438,7 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
 "Discord's biggest weakness is that good answers scroll away and get asked again. Village should be the memory Discord lacks"
 (Matt). **Code:** `src/lib/chat-search.ts` (every rule and the marked line), `src/components/chat/` (`SearchSheet`, `SearchButton`,
 `SearchHost`, `search.ts`), `/api/things?full=1` · **SQL:** `20261231500000_search.sql` (run 2026-12-25), then
-`20261231800000_closest_matches.sql` (not run yet), both checked by `supabase/tests/search-check.mjs` · **Tests:** `e2e/search.spec.ts`, `src/lib/chat-search.test.ts`.
+`20261231800000_closest_matches.sql` (run), both checked by `supabase/tests/search-check.mjs` · **Tests:** `e2e/search.spec.ts`, `src/lib/chat-search.test.ts`.
 
 - **Where**: the box on top of the chat home, and the magnifying glass on the line of every forum list and chat. One sheet, a step in
   the browser's history: Back closes it (from the chat home, back to the chat home). A forum's starts on that forum; the chat
@@ -487,6 +487,7 @@ top of `scripts/seed/build.ts`), the cast in `src/lib/seed-lines.ts` · **SQL:**
   (`helped4 best`, `agree9 disagree2`). They're marked seed, go with `seed:remove`, and never give anyone credit.
 - **Tested with it in view**: `npm run test:seed` is the whole browser suite with the seed showing to the tests only
   (`e2e/seeded.ts`). Never use `seed:show -- everyone` for that: visitors would see it.
+- **Matt's own message**: one made-up chat (`matt-card`) answers a real one of his (234, on Tobias). Once he removes it, that chat is left out.
 - **To change the words**: edit the text, then `seed:remove` and `seed:add`. Times are counted back from the moment it's added.
 
 ## Feedback on this Block (Build 27)

@@ -4,7 +4,7 @@
 //                                                                          oot/card:items/Hover Boots, fw/block:classes)
 // who: words || more words ~~ 👍3 😂1      "||" ends a post's title; after "~~", its reactions,
 //                                         and its votes: helped4 and best on an answer in Help, agree9 disagree2 on an opinion's post
-// who>4: words                            a reply to the chat's 4th message (r225: to the real message 225)
+// who>4: words                            a reply to the chat's 4th message (r234: to the real message 234)
 // who!: words                             a spoiler. A line that starts with no name carries on the message above it
 // In the words: @who tags someone (@MATT: Matt), #[Name] or #[block/Name] an entry, #[block:items] a Block; #[fw:...] from elsewhere
 import { SEED_CAST, seedId } from '../../src/lib/seed-lines.ts';
@@ -12,7 +12,7 @@ import { SEED_CAST, seedId } from '../../src/lib/seed-lines.ts';
 export const GAMES = { oot: 'ocarina-of-time', fw: 'fortunes-weave' } as const;
 type Short = keyof typeof GAMES;
 export interface Entry { id: string; game: string; block: string; name: string; spoiler: boolean }
-export interface World { matt: string; entries: Entry[]; blocks: { game: string; key: string }[]; post: string; card: string; now: number }
+export interface World { matt: string; entries: Entry[]; blocks: { game: string; key: string }[]; /** The real chat 'matt/card' talks in; null leaves that chat out. */ card: string | null; now: number }
 export interface Message { key: string; author: string; scope: string; game: string | null; topic: string | null; thread: string | null;
   reply: string | null; reply_id: number | null; body: string; spoiler: boolean; at: string }
 
@@ -61,7 +61,8 @@ export function buildSeed(files: string[], w: World) {
     const cut = where.indexOf('/'), place = where.slice(0, cut), spot = where.slice(cut + 1);
     let game: string | null = GAMES[place as Short] ?? null, scope = game ? 'game' : place, topic: string | null = null, thread: string | null = null;
     if (place === 'matt') {
-      if (spot === 'post') { scope = 'site'; thread = w.post; } else { scope = 'game'; game = GAMES.fw; thread = w.card; }
+      if (!w.card) continue;
+      scope = 'game'; game = GAMES.fw; thread = w.card;
     } else if (spot.startsWith('card:')) thread = /card:[^>]+/.exec(said(game, `#[${spot.slice(5)}]`, key))![0];
     else if (spot.startsWith('block:')) thread = /block:[^>]+/.exec(said(game, `#[${spot}]`, key))![0];
     else if (spot !== 'main') topic = spot;

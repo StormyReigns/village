@@ -31,7 +31,11 @@ test('the conversations read: in order, in the past, replies to what came before
     }
   }
   // The same name can be in two Blocks (Ganon and people): keep the Block a line asks for.
-  const seed = buildSeed(files, { matt: 'matt', entries, blocks, post: 'post:1', card: 'card:1', now });
+  const seed = buildSeed(files, { matt: 'matt', entries, blocks, card: 'card:1', now });
+  // The chat about a real message of Matt's goes when that message does, and nothing else with it.
+  const without = buildSeed(files, { matt: 'matt', entries, blocks, card: null, now });
+  assert.deepEqual(without.messages, seed.messages.filter((m) => !m.key.startsWith('matt-card#')));
+  assert.ok(without.messages.length < seed.messages.length && without.messages.every((m) => m.reply_id === null));
   assert.ok(seed.messages.length > 300);
   const place = new Map(seed.messages.map((m, i) => [m.key, i]));
   seed.messages.forEach((m, i) => {

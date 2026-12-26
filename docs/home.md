@@ -57,6 +57,9 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
 - **Starters** (`20261231000000_starter_threads.sql`, checked by `supabase/tests/starters-check.mjs`): three posts a game by the Founder,
   listed in `pinned_posts` with a `key` (what people pin since has none, and isn't a starter; docs/forums.md, "Pins"). The feed works without it: until it's run there are no pins.
   Run it again after a game is added.
+  Fortune's Weave and Ocarina have questions of their own (`20261231900000_starter_questions.sql`, checked by
+  `starter-questions-check.mjs`; run 2026-12-25); a new game starts with the three general ones. One somebody has answered keeps its words.
+  Answers to start them off: `docs/day-one.md`.
 - **Just built** is a small sideways strip under the conversations: at most four, always fewer than the conversations when there are two
   or more, a second from the same Page only after every other Page had one (`homeBuilds`). One with a chat shows how many messages
   and opens that chat; otherwise its entry. `/lab/home-feed` is the feed with no builds and one pin; `/lab/home-games` the tiles with 24 games.

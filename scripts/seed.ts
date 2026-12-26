@@ -11,8 +11,8 @@ import { SEED_CAST, seedId } from '../src/lib/seed-lines.ts';
 import { buildSeed, GAMES, type Entry } from './seed/build.ts';
 
 const MATT = 'stormyreigns';
-/** Matt's own post and entry chat, where someone answers him. */
-const POST = 'post:225', CARD = 'card:7094d99d-ae4d-4e5a-931d-dfb95600eeeb';
+/** The entry chat where someone answers a real message of Matt's ("Another test"). Once that's gone, so is the made-up chat about it. */
+const CARD = 'card:7094d99d-ae4d-4e5a-931d-dfb95600eeeb', CARD_MESSAGE = 234;
 /** The popular messages that make a system line, one a game. */
 const BUSY = ['oot-run#22', 'fw-story-eshmel#10'];
 /** A real update that went live: the win line is about it, and names whoever really built it. */
@@ -48,12 +48,12 @@ async function build() {
   }
   const [blocks, matt, mine] = await Promise.all([
     db.from('game_blocks').select('game_id, block_key'), db.from('profiles').select('id').eq('username', MATT).single(),
-    db.from('chat_messages').select('id').in('id', [225, 234]).is('removed_at', null),
+    db.from('chat_messages').select('id').eq('id', CARD_MESSAGE).is('removed_at', null),
   ]);
-  if (blocks.error || matt.error) stop('Could not read the Blocks or your profile: ' + (blocks.error ?? matt.error)!.message);
-  if (mine.data?.length !== 2) stop('Your two test messages (225 and 234) that villagers answer are gone. Change POST and CARD in scripts/seed.ts.');
+  const failed = blocks.error ?? matt.error ?? mine.error;
+  if (failed) stop('Could not read the Blocks, your profile or your message: ' + failed.message);
   const files = readdirSync('scripts/seed').filter((f) => f.endsWith('.txt')).sort().map((f) => readFileSync(`scripts/seed/${f}`, 'utf8'));
-  const seed = buildSeed(files, { matt: matt.data!.id, entries, blocks: blocks.data!.map((b) => ({ game: b.game_id, key: b.block_key })), post: POST, card: CARD, now: Date.now() });
+  const seed = buildSeed(files, { matt: matt.data!.id, entries, blocks: blocks.data!.map((b) => ({ game: b.game_id, key: b.block_key })), card: mine.data!.length ? CARD : null, now: Date.now() });
   const has = (k: string) => seed.messages.find((m) => m.key === k) ?? stop(`No message ${k}`)!;
   BUSY.forEach(has);
   return { ...seed, busy: BUSY, wins: WINS, follows: FOLLOWS.map(([k, unread]) => { const m = has(`${k}#1`); return { who: matt.data!.id, scope: m.scope, game: m.game, thread: `@${k}#1`, unread }; }) };

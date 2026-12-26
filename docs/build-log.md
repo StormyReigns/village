@@ -95,6 +95,14 @@ earlier builds are in git and in each spec.
 - **No SQL.** **Rule**: `CLAUDE.md` ("Remembered filters"). **Spec**: `docs/app-design.md`, `docs/blocks/checklist.md`. **Code**:
   `src/lib/kept.ts`, `src/components/Kept.tsx`. **Tests**: `kept-filters.spec.ts`, also run on WebKit as iPhone Chrome, and `kept.test.ts`.
 
+## 2026-12-25: The chat check's Run C: alive on day one
+
+- **Each game asks its own questions**: the six pinned starters, where both games had the same three. An answered one is never reworded.
+- **The test post is taken down** ("This is a test", 225, and what's under it), and the seed script no longer needs it.
+- **Answers to post**, checked against the app's entries, and a message for friends: `docs/day-one.md`.
+- **SQL**: `20261231900000_starter_questions.sql` (run). **Spec**: `docs/home.md` ("Starters"). **Tests**: `starter-questions-check.mjs`,
+  `seed-lines.test.ts`.
+
 ## 2026-12-25: Build 46, the game app's bottom bar: Home in its own slot, a color for each page
 
 - **Two parts, one divider**: the tabs, then Home, at the same height. Home no longer stands over the bar or covers a tab, on the
@@ -141,7 +149,7 @@ earlier builds are in git and in each spec.
 - **Back from a search result** returns to the results as they were: words, chips, how far down.
 - **Search shows the closest** when no message has every word, and says so.
 - **A game's forum fits a phone** with a "getting attention" line in it; every card used to run off the right edge.
-- **SQL**: `20261231800000_closest_matches.sql` (not run yet; the site works before and after it). **Spec**: `docs/forums.md` ("Ways in",
+- **SQL**: `20261231800000_closest_matches.sql` (run; the site works before and after it). **Spec**: `docs/forums.md` ("Ways in",
   "Search"). **Tests**: `search.spec.ts`, `ways-in.spec.ts`, `forum-lines.spec.ts`, `search-check.mjs`.
 
 ## 2026-12-25: The browser tests stop leaning on the live database
@@ -172,7 +180,7 @@ earlier builds are in git and in each spec.
 
 - **Discord timer**: every 2 minutes instead of every minute, and it stops at once when nothing waits. "Send a test" posts right away.
 - **Timers' log**: a daily job (`village-cron-log-cleanup`) keeps the last 3 days. **Live tables**: `chat_answers` taken out; nothing listened.
-- **SQL**: `20261231600000_background_load.sql` (not run yet). **Spec**: `docs/blocks/discord.md`. **Tests**: `background-load-check.mjs`.
+- **SQL**: `20261231600000_background_load.sql` (run). **Spec**: `docs/blocks/discord.md`. **Tests**: `background-load-check.mjs`.
 
 ## 2026-12-25: Home search finds games only
 

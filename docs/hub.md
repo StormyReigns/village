@@ -317,6 +317,10 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
 - **Search** (2026-12-25, docs/forums.md "Search"): 20261231500000_search.sql, any time after 20261231400000. `search_chats` runs as its
   owner and writes out who may read a chat message, so a change to those rules changes it too. Rerunning
   20261220100000_limits.sql stops visitors searching: run this again after it.
+- **Starter questions** (2026-12-25, docs/home.md "Starters"): 20261231900000_starter_questions.sql, after 20261231000000. Words only, no table,
+  function or rule: rewords the untouched starters, hides the test post 225 and what's under it (not if a real person is in it). Safe to
+  rerun. Tests: `starter-questions-check.mjs`. Reviewed by the hub checklist in the same chat (the live triggers on `chat_messages` are
+  the repo's; rehearsed with Windows line endings). **Run by Matt 2026-12-25** (its own readout, all true; checked live).
 - **Mod team** (2026-12-26, docs/staff.md): 20270101000000_mod_team.sql, after 20261231950000. New table `mod_log` (closed to clients) and one
   logging trigger on 17 tables; `moderators`, `mutes` and `flags` gain columns; `is_staff` lets in appointed game mods; longer mutes are the
   ArchMods' only. Rerunning 20261230100000, 20261230200000, 20261222000000, 20261227000000 or 20261231100000: run this again after.
@@ -327,7 +331,8 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
   **Run by Matt 2026-12-26** (its own readout, all true; checked live, reading only). The hub hasn't reviewed it.
 - **Closest matches** (2026-12-25, docs/forums.md "Search"): 20261231800000_closest_matches.sql, any time after 20261231500000. The rules on who
   may find what move, word for word, from `search_chats` into `chat_search_find` (nobody calls it from outside), and `search_chats_close` asks it
-  for half the words or more. Rerunning 20261231500000 or 20261220100000_limits.sql: run this again after. Tests: `search-check.mjs`. **Not reviewed or run yet.**
+  for half the words or more. Rerunning 20261231500000 or 20261220100000_limits.sql: run this again after. Tests: `search-check.mjs`.
+  **Live** (checked 2026-12-25, reading only: its four functions and who may call them match the file). No hub review is noted.
 - **This helped, best answers, Agree/Disagree** (2026-12-24, docs/forums.md "Votes"): 20261231200000_answers_and_votes.sql, after
   20261230300000. `chat_topics.kind`, `chat_votes` (own rows only), `chat_answers`, `vote_chat`, `mark_best_answer`, `chat_vote_counts`;
   `builder_credit` gains `helpful`; the seed functions take votes. Rerunning 20261220100000_limits.sql or
