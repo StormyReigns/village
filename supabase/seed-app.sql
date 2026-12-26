@@ -11,7 +11,7 @@ insert into public.app_pages (game_id, page_key, title, short, icon, tint, blurb
   ('fortunes-weave', 'story', 'Story', 'Story', 'Flag', 'sky', 'The parts of the story in order, kept spoiler-light.', 5),
   ('fortunes-weave', 'world', 'World', 'World', 'MapPin', 'teal', 'Dungeons and places worth visiting, and the foes waiting in them.', 6),
   ('fortunes-weave', 'guides', 'Guides', 'Guides', 'BookOpen', 'leaf', 'How the game''s systems work, and the questions nobody has answered yet.', 7)
-on conflict (game_id, page_key) do update set title = excluded.title, short = excluded.short, icon = excluded.icon,
+on conflict (game_id, page_key) do update set icon = excluded.icon,
   tint = excluded.tint, blurb = excluded.blurb, position = excluded.position;
 
 insert into public.game_blocks (game_id, block_key, title, position, page_key, type, look, icon, intro, filters, by_route, stat_name, stats, symbols, fields, tier_setup, plan_setup) values
@@ -54,7 +54,7 @@ insert into public.app_pages (game_id, page_key, title, short, icon, tint, blurb
   ('ocarina-of-time', 'items', 'Items', 'Items', 'Backpack', 'sun', 'Gear, songs and key items: where to find them and what they do.', 2),
   ('ocarina-of-time', 'world', 'World', 'World', 'MapPin', 'teal', 'Places to explore, and the foes you will meet there.', 3),
   ('ocarina-of-time', 'guides', 'Guides', 'Guides', 'BookOpen', 'leaf', 'How things work, and the questions nobody has answered yet.', 4)
-on conflict (game_id, page_key) do update set title = excluded.title, short = excluded.short, icon = excluded.icon,
+on conflict (game_id, page_key) do update set icon = excluded.icon,
   tint = excluded.tint, blurb = excluded.blurb, position = excluded.position;
 
 insert into public.game_blocks (game_id, block_key, title, position, page_key, type, look, icon, intro, filters, by_route, stat_name, stats, symbols, fields, tier_setup, plan_setup) values

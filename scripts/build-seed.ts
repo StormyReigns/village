@@ -25,7 +25,8 @@ for (const [game, pages] of Object.entries(GAMES)) {
   out.push(`-- ${game}`);
   out.push('insert into public.app_pages (game_id, page_key, title, short, icon, tint, blurb, position) values');
   out.push(pages.map((p, i) => `  (${q(game)}, ${q(p.id)}, ${q(p.title)}, ${q(p.short)}, ${q(p.icon)}, ${q(p.tint)}, ${q(p.blurb)}, ${i})`).join(',\n'));
-  out.push('on conflict (game_id, page_key) do update set title = excluded.title, short = excluded.short, icon = excluded.icon,');
+  // A Page's names stay as they are: builders rename Pages in Game settings (20261231950000_page_names.sql).
+  out.push('on conflict (game_id, page_key) do update set icon = excluded.icon,');
   out.push('  tint = excluded.tint, blurb = excluded.blurb, position = excluded.position;');
   out.push('');
 

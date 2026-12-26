@@ -6,6 +6,7 @@
 //   not asked before    asked live once, two at a time at most, then saved (a failure never is)
 //   a change to data    refused, and the test run fails (e2e/test-db-check.ts)
 //   the live line       says "connected" and stays quiet
+//   a made-up game      answered from memory, and tests may change it (scripts/test-games.mjs)
 //
 // It asks as a signed-out visitor, with the public key, whoever the page says is signed in. The copy (.test-db/) has
 // players' names and messages in it, so git leaves it out. It starts again after a day, or with:
@@ -17,6 +18,7 @@ import { createServer } from 'node:http';
 import { request } from 'node:https';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { madeUpGames } from './test-games.mjs';
 
 export const COPY = '.test-db';
 export const MAX_AGE = 24 * 60 * 60 * 1000;
@@ -94,7 +96,7 @@ const askHttps = (url, { method, headers, body, signal }) => new Promise((done, 
 
 /** Runs it. `live` and `key`: the live database's address and public key. */
 export async function startTestDb({ port, live, key, dir = COPY, say = (words) => console.error(`[test database] ${words}`), ask = askHttps, pauseMs = 1000 }) {
-  const known = new Map(), coming = new Map();
+  const known = new Map(), coming = new Map(), madeUp = madeUpGames();
   const counts = { saved: 0, live: 0, failed: 0, changes: [] };
   mkdirSync(dir, { recursive: true });
 
@@ -167,6 +169,12 @@ export async function startTestDb({ port, live, key, dir = COPY, say = (words) =
     }
     const parts = [];
     for await (const p of req) parts.push(p);
+    const words = Buffer.concat(parts).toString('utf8');
+    const ours = madeUp.answer(req.method, req.url, words, req.headers.authorization);
+    if (ours) {
+      if (!Array.isArray(ours)) return own(ours.status, ours.body);
+      return own(200, req.headers.accept?.includes('vnd.pgrst.object') ? ours[0] : ours);
+    }
     const what = sort(req.method, path);
     if (what === 'change') {
       counts.changes.push(`${req.method} ${path}`);
@@ -174,7 +182,11 @@ export async function startTestDb({ port, live, key, dir = COPY, say = (words) =
       return own(403, { code: 'TESTS', message: `The tests may not change the database: ${req.method} ${path}. Stand in for it (page.route).` });
     }
     if (what !== 'read') return own(what.status, what.body);
-    const a = await answer(req.method, req.url, req.headers, Buffer.concat(parts).toString('utf8'));
+    const a = await answer(req.method, req.url, req.headers, words);
+    // The list of every game has the made-up ones too.
+    if (req.method === 'GET' && a.status === 200 && /^\/rest\/v1\/games\?select=(\*|%2A)$/i.test(req.url)) {
+      return send(200, JSON.stringify([...JSON.parse(local(a).toString('utf8')), ...madeUp.games()]), a.headers);
+    }
     return send(a.status, req.method === 'HEAD' ? undefined : local(a), a.headers);
   }
 

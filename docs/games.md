@@ -71,6 +71,7 @@ where to help while it's being built.
    moderators save directly; anyone else signed in sends a Draft (action 'game', block '@game'), shown on its card
    with what changes in words and the new cover. `ship_game` checks it all and refuses settings changed since they
    were sent. The wiki keeps its own editor (WikiCheck). Tests: `supabase/tests/game-settings-check.mjs`.
+   From 2026-12-26 it also renames the game's Pages (docs/workshop.md, "Renaming a Page").
 
 Later: new games start with no Pages, instead of prebuilt ones like `src/data/pages/ocarina-of-time.ts`.
 

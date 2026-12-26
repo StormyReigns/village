@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: Build 49, rename a Page in Game settings
+
+- **Pages** is a new part of Game settings: each Page's name, and its shorter word in the phone's bottom bar, which follows the name as you
+  type. Moderators save it; anyone else's goes in the same Draft as the other settings, and its card says "Renames the Page Units to Heroes".
+- **Links never break**: a Page's address was set when it was made and stays, so shared links, chats, # cards and bookmarks need no redirect.
+- **The starter file** (`seed-app.sql`) no longer puts old names back when it's rerun.
+- **Fixed on the way**: on the tests' copy of the site, saving any game settings made games' pages answer with an error (Next couldn't
+  draw them again while running). And on a computer, a game not launched yet had no search box on its home.
+- **SQL**: `20261231950000_page_names.sql` (run). **Spec**: `docs/workshop.md` ("Renaming a Page"). **Tests**: `page-names.spec.ts`, also run
+  on WebKit as iPhone Chrome, `page-names-check.mjs`, `game-settings.test.ts`.
+
 ## 2026-12-26: The browser tests ask the live database once a day, not thousands of times
 
 - **Saved answers**: the tests' copy of the site reads from a small stand-in on this computer. A full run sent the live database 5,738

@@ -52,12 +52,12 @@ export function supabaseKey(): string {
 
 /**
  * Signs in a made-up account, `daysOld` days old: a session cookie (for the site being tested) its Supabase client reads, and the
- * database's answers about who that is. Other database requests go through as a signed-out visitor.
+ * database's answers about who that is. Other database requests go through as a signed-out visitor. `id`: another made-up
+ * player, such as the one who moderates the made-up games (scripts/test-games.mjs).
  */
-export async function fakeSignIn(page: Page, daysOld = 1) {
+export async function fakeSignIn(page: Page, daysOld = 1, id = '99999999-9999-4999-8999-999999999999') {
   const base = supabaseUrl();
   const ref = new URL(base).hostname.split('.')[0];
-  const id = '99999999-9999-4999-8999-999999999999';
   const created = new Date(Date.now() - daysOld * 86400000).toISOString();
   const user = { id, aud: 'authenticated', role: 'authenticated', email: 'new@example.test', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: created };
   const b64 = (s: string) => Buffer.from(s).toString('base64url');

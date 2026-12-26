@@ -148,3 +148,22 @@ test('the copy starts again after a day', async () => {
   assert.equal(again.asked.length, 1);
   await again.db.close();
 });
+
+test('a made-up game is on the list, its Pages can be renamed, and the live database never hears of it', async () => {
+  const s = await stand(rows), game = 'made-up-phone';
+  const get = async (path: string) => (await fetch(`${s.base}/rest/v1/${path}`)).json();
+  const rename = (g: string, title: string, was: string) => fetch(`${s.base}/rest/v1/rpc/rename_pages`, { method: 'POST',
+    body: JSON.stringify({ p_game: g, p_pages: [{ key: 'units', title, short: title }], p_before: [{ key: 'units', title: was, short: was }] }) });
+  const names = async (g: string) => (await get(`app_pages?select=title&game_id=eq.${g}`)).map((p: { title: string }) => p.title);
+  assert.deepEqual((await get('games?select=*')).map((g: { id: unknown }) => g.id), [1, 'made-up-desktop', game, 'made-up-iphone']);
+  assert.equal(s.asked.length, 1);
+  assert.equal((await rename(game, 'Heroes', 'Units')).status, 204);
+  assert.deepEqual([await names(game), await names('made-up-desktop')], [['Heroes', 'World'], ['Units', 'World']]);
+  assert.equal((await rename(game, 'Cast', 'Units')).status, 400, 'renamed since');
+  // A real game is never renamed, and its Pages are the live ones.
+  assert.equal((await rename('ocarina-of-time', 'Heroes', 'Units')).status, 401);
+  assert.equal(s.asked.length, 1);
+  await get('app_pages?select=title&game_id=eq.ocarina-of-time');
+  assert.equal(s.asked.length, 2);
+  await s.db.close();
+});

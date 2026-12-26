@@ -18,6 +18,9 @@ was cancelled at the 3-second limit.
   `page.route`, as every test does.
 - **Pictures**: saved too. Entries keep a picture's full live address, so the stand-in puts its own address in its answers.
   Without that the browsers loaded them from the live site full size: 6,656 downloads in one run.
+- **Made-up games**: three small games (`scripts/test-games.mjs`), one for each browser size, that tests may change. They live in
+  memory: open by their address, on no list, and the live database never hears of them. The site's server believes one made-up
+  sign-in, their moderator's. So `page-names.spec.ts` renames a Page through the real screens and sees the new name.
 - **The live line**: says "connected" and stays quiet.
 - **Signing in**: answered here, as the live database answers a made-up sign-in.
 
@@ -48,7 +51,7 @@ The end of every run says how much was asked: "Database: 4454 answers from the s
 
 ## What it doesn't do
 
-- Tests can't really post or vote. None did before. `npm test` checks the database's rules on an in-memory Postgres; if tests ever
+- Tests can't really post or vote (renaming a made-up game's Page is the one change they can make). `npm test` checks the database's rules on an in-memory Postgres; if tests ever
   need to write, a real database on this computer is the next step.
 - For up to a day a test can miss a change in the live content.
 - Two full runs at once still share this computer, so it stays one at a time.

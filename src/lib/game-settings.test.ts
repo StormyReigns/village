@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedSettings, gameSettingsOf, routeKey, settingsChanges, settingsContent, settingsOfRow, type GameSettings } from './game-settings.ts';
+import { changedSettings, gameSettingsOf, pageNamesProblem, renamedPages, routeKey, settingsChanges, settingsContent, settingsOfRow, shortFor, type GameSettings } from './game-settings.ts';
 
 const row = { title: 'Hollow Spire', short_title: 'Spire', platform: 'PC', release_date: '2027-02-01', genre: 'Metroidvania', shade: 'fantasy', cover: null, paths: null };
 const was = settingsOfRow(row);
@@ -49,4 +49,27 @@ test('what a symbol set Draft changes, in words', () => {
   const lines = settingsChanges({ symbols: [fire, ice] }, { symbols: [{ ...fire, name: 'Flame' }, { id: 'wind', name: 'Wind', glyph: 'Wind', color: 'teal' }] });
   assert.deepEqual(lines, ['Symbols: + Wind', 'Symbols: − Ice', 'Renames the symbol Fire to Flame']);
   assert.equal(settingsOfRow({ title: 'X', symbols: [fire] }).symbols?.length, 1);
+});
+
+test("a renamed Page is sent with what it was called, and its address never is", () => {
+  const units = { key: 'units', title: 'Units', short: 'Units' }, world = { key: 'world', title: 'World', short: 'World' };
+  const renamed = renamedPages([units, world], [{ ...units, title: '  Heroes  and foes ', short: 'Heroes' }, world]);
+  assert.deepEqual(renamed, { pages: [{ key: 'units', title: 'Heroes and foes', short: 'Heroes' }], before: [units] });
+  const c = settingsContent(was, was, renamed);
+  assert.deepEqual([c.game, c.before], [{ pages: renamed.pages }, { pages: [units] }]);
+  assert.ok(gameSettingsOf(c));
+  assert.deepEqual(settingsChanges(c.before, c.game), ['Renames the Page Units to Heroes and foes']);
+  assert.deepEqual(settingsChanges({ pages: [units] }, { pages: [{ ...units, short: 'Cast' }] }), ["In the phone's bottom bar, Units is Cast"]);
+  assert.deepEqual(renamedPages([units, world], [units, { ...world, title: 'World ' }]).pages, []);
+  assert.deepEqual(settingsContent(was, { ...was, genre: 'Action' }, renamedPages([units], [units])).game, { genre: 'Action' });
+});
+
+test("a Page's word in the bottom bar follows its name, and two Pages never share a name", () => {
+  assert.equal(shortFor('Last chances'), 'Last chances');
+  assert.equal(shortFor('Hearts and Skulltulas'), 'Hearts');
+  assert.equal(shortFor('The Lost Woods of Hyrule'), 'Lost');
+  assert.equal(shortFor('Supercalifragilistic'), 'Supercalifra');
+  assert.equal(pageNamesProblem([{ key: 'a', title: 'World', short: '' }, { key: 'b', title: ' ', short: '' }]), 'Every Page needs a name.');
+  assert.match(pageNamesProblem([{ key: 'a', title: 'World', short: '' }, { key: 'b', title: 'world ', short: '' }]) ?? '', /^Two Pages are called world/);
+  assert.equal(pageNamesProblem([{ key: 'a', title: 'World', short: '' }, { key: 'b', title: 'Units', short: '' }]), null);
 });

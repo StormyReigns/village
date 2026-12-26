@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ImagePlus, Info, Plus, Signpost, Trash2 } from 'lucide-react';
+import { FileText, ImagePlus, Info, Plus, Signpost, Trash2 } from 'lucide-react';
 import type { Game } from '@/data/games';
 import type { Villager } from '@/components/useVillager';
 import { Tip } from '@/components/Tip';
 import { GameCover } from '@/components/GameCover';
+import { BlockIcon, NavSymbol } from '@/components/Icon';
 import { browserClient } from '@/lib/supabase/browser';
 import { gamesChanged } from '@/app/actions';
 import { LOOKS, lookOf } from '@/lib/game-looks';
-import { changedSettings, routeKey, settingsContent, settingsOfRow, type GameSettings, type PathsRow } from '@/lib/game-settings';
-import type { Route } from '@/data/pages';
+import { changedSettings, PAGE_NAME_MAX, PAGE_SHORT_MAX, pageNamesProblem, renamedPages, routeKey, settingsContent, settingsOfRow, shortFor, type GameSettings, type NamedPage, type PathsRow } from '@/lib/game-settings';
+import type { Page, Route } from '@/data/pages';
 import { RouteLine, routeNoun } from '@/components/app/HomeNext';
 import { EditorShell } from './EditorShell';
 import { SymbolSetEditor } from './SymbolSet';
@@ -21,6 +22,8 @@ import { uploadPicture, type NewDraft } from './useWorkshop';
 // routes. The game's moderators save them; anyone else signed in sends them as a Draft for votes, checked again by
 // ship_game (20261204000000). A route's key never changes and routes the game has can't be removed, since entries
 // depend on them; they can be renamed, and new ones added. The wiki has its own editor (WikiCheck).
+// The game's Pages are renamed here too (Build 49, 20261231950000_page_names.sql): a moderator's through rename_pages,
+// anyone else's in the same Draft. A Page's address is its key, which a rename never touches, so every link still works.
 
 const box = 'w-full rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-signal';
 const COLUMNS: Record<keyof GameSettings, string> = {
@@ -43,6 +46,8 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
   const [question, setQuestion] = useState('');
   const [when, setWhen] = useState('');
   const [hasRoutes, setHasRoutes] = useState(false);
+  const [wasPages, setWasPages] = useState<NamedPage[]>([]);
+  const [pages, setPages] = useState<NamedPage[]>([]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<'save' | 'upload' | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -51,9 +56,15 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
   useEffect(() => {
     const db = browserClient();
     if (!db) return;
-    db.from('games').select('title, short_title, platform, release_date, genre, shade, cover, paths, symbols').eq('id', gameId).maybeSingle().then(({ data }) => {
-      if (!data) { setNote("Couldn't load this game's settings."); return; }
+    Promise.all([
+      db.from('games').select('title, short_title, platform, release_date, genre, shade, cover, paths, symbols').eq('id', gameId).maybeSingle(),
+      db.from('app_pages').select('page_key, title, short, icon, tint').eq('game_id', gameId).order('position'),
+    ]).then(([{ data }, named]) => {
+      if (!data || named.error) { setNote("Couldn't load this game's settings."); return; }
       const row = settingsOfRow(data);
+      const list = named.data.map((p) => ({ key: p.page_key as string, title: p.title as string, short: p.short as string, icon: p.icon as string, tint: p.tint as Page['tint'] }));
+      setWasPages(list);
+      setPages(list);
       setWas(row);
       setS(row);
       setHasRoutes(Boolean(row.paths));
@@ -79,8 +90,15 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
   const now: GameSettings | null = s && { ...s, title: s.title.trim(), shortTitle: s.shortTitle?.trim() || null, platform: s.platform?.trim() || null,
     genre: s.genre?.trim() || null, paths: paths(), symbols: s.symbols?.map((x) => ({ ...x, name: x.name.trim() })) ?? null };
   const changes = was && now ? changedSettings(was, now) : {};
-  const dirty = Object.keys(changes).length > 0;
+  const renamed = renamedPages(wasPages, pages);
+  const dirty = Object.keys(changes).length > 0 || renamed.pages.length > 0;
   const set = (p: Partial<GameSettings>) => { if (s) setS({ ...s, ...p }); setNote(''); };
+  const setPage = (i: number, p: Partial<NamedPage>) => { setPages(pages.map((x, j) => (j === i ? { ...x, ...p } : x))); setNote(''); };
+  /** Its word in the bottom bar follows the name as it's typed; typed back to what it was, the word is too. */
+  const namePage = (i: number, title: string) => {
+    const w = wasPages[i];
+    setPage(i, { title, short: title.trim() === w.title ? w.short : shortFor(title) });
+  };
 
   const problem = () => {
     if (!now) return 'Still loading.';
@@ -91,6 +109,8 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
       if (!now.paths.question) return 'Routes need their question, like "Which house are you playing?".';
       if (now.paths.options.length < 2 || now.paths.options.some((o) => !o.label)) return 'Routes need two or more, each with a name.';
     }
+    const names = pageNamesProblem(pages);
+    if (names) return names;
     return dirty ? null : 'Change something first: these are the settings the game has now.';
   };
 
@@ -109,12 +129,19 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
     const db = browserClient();
     if (!db) return;
     setBusy('save');
+    // The Pages first: a name someone else just took is refused, and nothing else is saved yet.
+    if (renamed.pages.length) {
+      const { error } = await db.rpc('rename_pages', { p_game: gameId, p_pages: renamed.pages, p_before: renamed.before });
+      if (error) { setBusy(null); setNote(`Couldn't save: ${error.message}`); return; }
+      const saved = pages.map((p) => ({ ...p, ...renamed.pages.find((x) => x.key === p.key) }));
+      setWasPages(saved);
+      setPages(saved);
+    }
     const patch = Object.fromEntries(Object.entries(changes).map(([k, v]) => [COLUMNS[k as keyof GameSettings], v]));
-    const { error } = await db.from('games').update(patch).eq('id', gameId);
-    if (error) { setBusy(null); setNote(`Couldn't save: ${error.message}`); return; }
-    await gamesChanged(gameId);
-    router.refresh();
+    const { error } = Object.keys(patch).length ? await db.from('games').update(patch).eq('id', gameId) : { error: null };
+    if (!error || renamed.pages.length) { await gamesChanged(gameId); router.refresh(); }
     setBusy(null);
+    if (error) { setNote(`${renamed.pages.length ? 'The Page names are saved, the rest isn\'t' : "Couldn't save"}: ${error.message}`); return; }
     onClose();
   };
 
@@ -122,7 +149,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
     const p = problem();
     if (p) { setNote(p); return; }
     setBusy('save');
-    const content = settingsContent(was!, now!);
+    const content = settingsContent(was!, now!, renamed);
     const res = await postDraft({ blockKey: '@game', kind: 'opinion', title: content.name, content: content as never, source: '', theory: false, action: 'game' });
     setBusy(null);
     if (res.error || !res.id) { setNote(/action_check/.test(res.error ?? '') ? 'Suggesting game settings is almost ready: the database needs one more update.' : res.error ?? "Couldn't send it. Try again in a moment."); return; }
@@ -140,7 +167,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
       label="Game settings"
       title="Game settings"
       titleExtra={
-        <Tip explain text="The game's name, date, kind, look, cover and routes. Moderators save them; anyone else sends them for votes.">
+        <Tip explain text="The game's name, its Pages' names, date, kind, look, cover and routes. Moderators save them; anyone else sends them for votes.">
           <button type="button" aria-label="About game settings" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink"><Info size={17} aria-hidden="true" /></button>
         </Tip>
       }
@@ -182,6 +209,23 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
               <input value={s.genre ?? ''} onChange={(e) => set({ genre: e.target.value })} maxLength={40} className={box} />
             </label>
           </div>
+          {pages.length > 0 && (
+            <section aria-labelledby="page-names-title" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-card p-3 ring-1 ring-line">
+              <h3 id="page-names-title" className="flex items-center gap-1.5 font-bold"><FileText size={15} aria-hidden="true" /> Pages</h3>
+              <p className="text-sm text-muted">Rename a Page here. Links to it keep working.</p>
+              <div aria-hidden="true" className="flex gap-2 pl-7 text-xs font-bold text-muted"><span className="flex-1">Name</span><span className="w-28 shrink-0">Phone bar</span></div>
+              <ul className="grid gap-2">
+                {pages.map((p, i) => (
+                  <li key={p.key} className="flex items-center gap-2">
+                    <BlockIcon name={p.icon} size={20} className="shrink-0" style={{ color: `var(--${p.tint})` }} />
+                    <input value={p.title} onChange={(e) => namePage(i, e.target.value)} maxLength={PAGE_NAME_MAX} aria-label={`Name of the ${wasPages[i].title} Page`} className={box + ' min-w-0 flex-1'} />
+                    <input value={p.short} onChange={(e) => setPage(i, { short: e.target.value })} maxLength={PAGE_SHORT_MAX} placeholder={shortFor(p.title)}
+                      aria-label={`${wasPages[i].title} in the phone bar`} className={box + ' max-w-28 shrink-0'} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <fieldset className="grid gap-2">
             <legend className="mb-1 text-sm font-bold">Closest look <span className="font-normal text-muted">(it shades the app&apos;s colors)</span></legend>
             <div className="flex flex-wrap gap-1.5">
@@ -269,6 +313,20 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
               <p className="text-sm text-muted">{[preview.genre, preview.platform].filter(Boolean).join(' · ')}</p>
             </div>
           </div>
+          {/* The renamed Pages, as the app's list of Pages shows them. */}
+          {renamed.pages.length > 0 && (
+            <ul aria-label="Renamed Pages" className="surface grid gap-1 rounded-2xl p-2">
+              {renamed.pages.map((p) => {
+                const at = pages.find((x) => x.key === p.key)!;
+                return (
+                  <li key={p.key} className="flex items-center gap-3 rounded-2xl px-2 py-1.5 font-bold">
+                    <NavSymbol name={at.icon} color={`var(--${at.tint})`} on={false} />
+                    <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {/* Exactly the line on the app's home, before a player picks (previews look like the app). */}
           {now?.paths && (
             <RouteLine noun={routeNoun(now.paths.question)} question={now.paths.question || 'The route question'} when={now.paths.when}

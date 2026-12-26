@@ -82,6 +82,20 @@ added. Tests: `supabase/tests/structure-check.mjs`.
   Block in the game. It builds the Tier list and Planner settings itself rather than copying them, and
   makes keys that never clash. The chat says "<title> is now in the app."; Discord skips these.
 
+## Renaming a Page (Build 49, 2026-12-26; live, Matt ran its SQL)
+
+- **Where**: Game settings, "Pages": every Page of the game with its name (up to 40 letters) and its word in the phone's bottom bar
+  (up to 12). The word follows the name's first word until it's typed in itself. Two Pages can't share a name.
+- **Who**: as for the other settings. The game's moderators save; anyone else signed in sends a Draft. A Page renamed since then is
+  refused, so nobody undoes a name they haven't seen.
+- **Links**: a Page's address (`page_key`) is made once, from its first name, and a rename never touches it. The name shows
+  everywhere it's read: the navigation, the Page's header and tab title, the home's search, and the path in "Your chats".
+- **Taps**: Game settings, the name, Save: 3.
+- **Database**: `rename_pages` (moderators only, 60 an hour) and `ship_game` for Drafts. `app_pages` can't be updated directly any more.
+  A moderator's own rename isn't kept in a history.
+- **After a save** the site draws its pages again while it runs. The game's two layouts say `instant = false` for that: without it Next
+  refused, and games' pages answered with an error on the tests' copy of the site.
+
 ## Setups as Drafts (live 2026-11-21: Matt ran its SQL)
 
 From Matt's Ocarina early-Builder review: Builders should build a game without Matt or moderators. Set up

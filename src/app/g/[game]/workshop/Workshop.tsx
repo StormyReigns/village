@@ -1374,7 +1374,7 @@ function GameSettingsDraftCard({ settings, ...props }: ProposalProps & { setting
   return (
     <ProposalCard {...props} sub="Game settings"
       piece={<Piece size={40} color="var(--ink)"><SlidersHorizontal size={15} strokeWidth={2.4} className="text-white" aria-hidden="true" /></Piece>}
-      badge="game" badgeTip="Suggests the game's own settings: its name, date, look, cover or routes">
+      badge="game" badgeTip="Suggests the game's own settings: its name, its Pages' names, date, look, cover or routes">
       <ul className="grid gap-1 text-sm">
         {changes.map((c, i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-ink" />{c}</li>)}
       </ul>

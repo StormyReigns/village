@@ -1,0 +1,67 @@
+// Made-up games the browser tests may change (docs/test-database.md): the live database never hears of them. The
+// stand-in (scripts/test-db.mjs) answers for them from memory, so a test can rename a Page for real, through the
+// site's own screens and its server, and see the new name on pages the server draws (e2e/page-names.spec.ts).
+//
+// One for each browser size, so tests running side by side don't share one. They're "being built" (docs/games.md):
+// open by their address, never listed.
+export const MADE_UP = ['made-up-desktop', 'made-up-phone', 'made-up-iphone'];
+/** The made-up player who moderates them. The site's server believes this one sign-in; it refuses every other. */
+export const MADE_UP_PLAYER = 'aaaaaaaa-9999-4999-8999-aaaaaaaaaaaa';
+/** Their one entry, Rowan, by game. */
+export const cardOf = (game) => `00000000-0000-4000-8000-00000000a00${MADE_UP.indexOf(game) + 1}`;
+
+const at = '2026-12-01T12:00:00Z';
+const game = (id) => ({ id, title: 'The Made-up Tower', short_title: 'Tower', platform: 'PC', release_date: '2027-06-01', status: 'draft', next: null, hue: 'plum',
+  genre: 'Puzzle', shade: 'standard', cover: null, popularity: 9999, paths: null, moved_pages: null, aliases: null, created_by: MADE_UP_PLAYER, symbols: null, wiki: null });
+const pages = () => [
+  { page_key: 'units', title: 'Units', short: 'Units', icon: 'Users', tint: 'berry', blurb: '', position: 0 },
+  { page_key: 'world', title: 'World', short: 'World', icon: 'MapPin', tint: 'teal', blurb: '', position: 1 },
+];
+const block = (game_id, block_key, page_key, title, type, position) => ({ game_id, block_key, page_key, title, type, position, icon: 'Users', look: null, intro: null, filters: [], by_route: false });
+const blocks = (id) => [block(id, 'heroes', 'units', 'Heroes', 'characters', 0), block(id, 'places', 'world', 'Places', 'guide', 1)];
+const pointer = (id) => ({ updated_at: at, card: { id: cardOf(id), game_id: id, block_key: 'heroes', slug: 'rowan', position: 0 },
+  revision: { id: 900001 + MADE_UP.indexOf(id), content: { name: 'Rowan', description: 'Keeps the tower.', sections: [], categories: {} } } });
+
+/** The made-up games' answers: a list of rows (or { status, body }), or null for a question that isn't about them. */
+export function madeUpGames() {
+  const named = new Map(MADE_UP.map((id) => [id, pages()]));
+  const is = (q, key) => (q.get(key)?.startsWith('eq.') ? q.get(key).slice(3) : null);
+  return {
+    /** Added to the list of every game. */
+    games: () => MADE_UP.map(game),
+    answer(method, url, body, authorization = '') {
+      const u = new URL(url, 'http://x'), q = u.searchParams, path = u.pathname;
+      if (path === '/auth/v1/user' && method === 'GET') {
+        let who;
+        try { who = JSON.parse(Buffer.from(authorization.split('.')[1] ?? '', 'base64url').toString('utf8')).sub; } catch { /* not one of ours */ }
+        return who === MADE_UP_PLAYER ? { status: 200, body: { id: who, aud: 'authenticated', role: 'authenticated', email: 'tower@example.test', app_metadata: {}, user_metadata: {}, created_at: at } } : null;
+      }
+      if (method === 'POST' && path.startsWith('/rest/v1/rpc/')) {
+        let args = {};
+        try { args = JSON.parse(body || '{}'); } catch { return null; }
+        if (path.endsWith('/is_moderator') && named.has(args.g)) return { status: 200, body: true };
+        if (path.endsWith('/rename_pages') && named.has(args.p_game)) {
+          // The real one's rules are checked in supabase/tests/page-names-check.mjs; this one only keeps the names, and
+          // refuses a Page renamed since, as it does.
+          const list = named.get(args.p_game), was = new Map((args.p_before ?? []).map((p) => [p.key, p]));
+          const stale = (args.p_pages ?? []).some((p) => { const now = list.find((x) => x.page_key === p.key), w = was.get(p.key); return !now || !w || now.title !== w.title || now.short !== w.short; });
+          if (stale) return { status: 400, body: { code: 'P0001', message: 'That Page was renamed since this was sent. Open the settings and send yours again.' } };
+          named.set(args.p_game, list.map((x) => { const p = args.p_pages.find((y) => y.key === x.page_key); return p ? { ...x, title: p.title, short: p.short } : x; }));
+          return { status: 204, body: null };
+        }
+        return null;
+      }
+      if (method !== 'GET') return null;
+      if (path === '/rest/v1/games') { const id = is(q, 'id'); return named.has(id) ? [game(id)] : null; }
+      const id = is(q, 'game_id') ?? is(q, 'card.game_id');
+      if (!named.has(id)) return null;
+      if (path === '/rest/v1/app_pages') return named.get(id);
+      if (path === '/rest/v1/game_blocks') return blocks(id);
+      if (path === '/rest/v1/card_pointers') {
+        const only = q.get('card.id') ?? q.get('card.slug'), row = pointer(id);
+        return !only || only.includes(row.card.id) || /\browan\b/.test(only) ? [row] : [];
+      }
+      return null;
+    },
+  };
+}

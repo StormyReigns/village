@@ -1,14 +1,21 @@
 // A game's settings suggested as a Draft (supabase/migrations/20261204000000_game_settings.sql; docs/games.md,
 // slice 4): its name, short name, platform, release date, kind, look, cover and routes, as the games table keeps
-// them, and what a Draft changes in plain words for its card.
+// them, and what a Draft changes in plain words for its card. Its Pages' names too (20261231950000_page_names.sql):
+// those live in app_pages, and a rename never changes a Page's address (its key).
 
 import type { Shade } from './shades.ts';
 import { gameSymbolsOf, type GameSymbol } from './symbol-library.ts';
+import type { Page } from '../data/pages/types.ts';
 
 /** One route: its key never changes (entries keep it), its name and note can. */
 export interface RouteOptionRow { key: string; label: string; note: string }
 /** `when`: when in the game players choose ("You choose in Chapter 8"), optional; kept inside paths, so no new column. */
 export interface PathsRow { question: string; when?: string; options: RouteOptionRow[] }
+
+/** A Page's names: its key is its address and never changes; `short` is its word in the phone's bottom bar. */
+export interface PageName { key: string; title: string; short: string }
+/** A Page as its row shows it in Game settings. */
+export interface NamedPage extends PageName { icon: string; tint: Page['tint'] }
 
 /** A game's settings, as the games table keeps them (the Draft's "before" is exactly this). */
 export interface GameSettings {
@@ -24,14 +31,16 @@ export interface GameSettings {
   /** The game's symbols (docs/blocks/items.md): null until it has a set. */
   symbols: GameSymbol[] | null;
 }
+/** What a Draft can change: the game's own settings, and the names of any of its Pages. */
+export interface SettingsPatch extends Partial<GameSettings> { pages?: PageName[] }
 export type SettingKey = keyof GameSettings;
 export const SETTING_KEYS: SettingKey[] = ['title', 'shortTitle', 'platform', 'releaseDate', 'genre', 'shade', 'cover', 'paths', 'symbols'];
 
 /** A Draft's content: the settings it changes, and those settings as they were when it was sent. */
 export interface GameSettingsContent {
   name: string; sections: []; categories: Record<string, never>;
-  game: Partial<GameSettings>;
-  before: Partial<GameSettings>;
+  game: SettingsPatch;
+  before: SettingsPatch;
 }
 
 /** A games row as settings. */
@@ -59,10 +68,43 @@ export function changedSettings(was: GameSettings, now: GameSettings): Partial<G
   return out;
 }
 
+/** The longest a Page's name and its word in the bottom bar can be here (a new Page's too, AddBlock.tsx). */
+export const PAGE_NAME_MAX = 40, PAGE_SHORT_MAX = 12;
+const tidy = (s: string) => s.trim().replace(/\s+/g, ' ');
+
+/** The bottom bar's word for a Page's name: the name if it fits, else its first real word ("The Lost Woods": "Lost"). */
+export function shortFor(title: string): string {
+  const t = tidy(title);
+  if (t.length <= PAGE_SHORT_MAX) return t;
+  const words = t.split(' ');
+  return ((words.length > 1 && /^(the|a|an)$/i.test(words[0]) ? words[1] : words[0]) ?? '').slice(0, PAGE_SHORT_MAX);
+}
+
+/** The Pages whose names differ, tidied, and those same Pages as they were. */
+export function renamedPages(was: PageName[], now: PageName[]): { pages: PageName[]; before: PageName[] } {
+  const old = new Map(was.map((p) => [p.key, p]));
+  const pages = now.map(({ key, title, short }) => ({ key, title: tidy(title), short: tidy(short) || shortFor(title) }))
+    .filter((p) => { const w = old.get(p.key); return w && (w.title !== p.title || w.short !== p.short); });
+  return { pages, before: pages.map(({ key }) => { const w = old.get(key)!; return { key, title: w.title, short: w.short }; }) };
+}
+
+/** What's wrong with the Pages' names, or null. The database checks the same (rename_pages). */
+export function pageNamesProblem(pages: PageName[]): string | null {
+  const seen = new Set<string>();
+  for (const p of pages) {
+    const t = tidy(p.title).toLowerCase();
+    if (!t) return 'Every Page needs a name.';
+    if (seen.has(t)) return `Two Pages are called ${tidy(p.title)}. Give each its own name.`;
+    seen.add(t);
+  }
+  return null;
+}
+
 /** A Draft's content: what changes, and what it changes from (exactly as the row had it). */
-export function settingsContent(was: GameSettings, now: GameSettings): GameSettingsContent {
-  const game = changedSettings(was, now);
-  const before = Object.fromEntries(Object.keys(game).map((k) => [k, was[k as SettingKey] ?? null])) as Partial<GameSettings>;
+export function settingsContent(was: GameSettings, now: GameSettings, renamed?: { pages: PageName[]; before: PageName[] }): GameSettingsContent {
+  const game: SettingsPatch = changedSettings(was, now);
+  const before: SettingsPatch = Object.fromEntries(Object.keys(game).map((k) => [k, was[k as SettingKey] ?? null]));
+  if (renamed?.pages.length) { game.pages = renamed.pages; before.pages = renamed.before; }
   return { name: `New settings for ${now.shortTitle || now.title}`, sections: [], categories: {}, game, before };
 }
 
@@ -77,8 +119,14 @@ const SHADE_WORDS: Record<string, string> = { fantasy: 'Fantasy and adventure', 
 const day = (d?: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
 
 /** What a Draft changes, one line each. */
-export function settingsChanges(before: Partial<GameSettings>, game: Partial<GameSettings>): string[] {
+export function settingsChanges(before: SettingsPatch, game: SettingsPatch): string[] {
   const out: string[] = [];
+  const pages = new Map((Array.isArray(before.pages) ? before.pages : []).map((p) => [p.key, p]));
+  for (const p of Array.isArray(game.pages) ? game.pages : []) {
+    const w = pages.get(p.key);
+    if (w?.title !== p.title) out.push(`Renames the Page ${w?.title ?? p.key} to ${p.title}`);
+    else if (w.short !== p.short) out.push(`In the phone's bottom bar, ${p.title} is ${p.short}`);
+  }
   if ('title' in game) out.push(`Name: ${game.title}`);
   if ('shortTitle' in game) out.push(`Players call it ${game.shortTitle}`);
   if ('platform' in game) out.push(`Played on ${game.platform}`);

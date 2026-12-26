@@ -89,7 +89,7 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
 
   if (done) {
     return (
-      <div role="status" className="rounded-2xl bg-card p-4 ring-1 ring-line md:col-span-2">
+      <div role="status" className="rounded-2xl bg-card p-4 ring-1 ring-line">
         <p className="font-bold">{done === 'launched' ? `${shortTitle} has launched. It's on the front page now.` : `${shortTitle} was taken down.`}</p>
       </div>
     );
@@ -97,7 +97,7 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
 
   const n = count ?? 0;
   return (
-    <section aria-label={`Launching ${shortTitle}`} className="rounded-2xl bg-card p-4 ring-1 ring-line md:col-span-2">
+    <section aria-label={`Launching ${shortTitle}`} className="rounded-2xl bg-card p-4 ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(GLITCH.violet) }}>Not launched yet</p>
