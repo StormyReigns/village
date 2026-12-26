@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import { GAME, KESTREL, ME, message, stand, world, type World } from './forum-world';
 import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 import { LiveLine } from './live-line';
+import { SIGNALS } from '../src/lib/live-signals';
 
 // Build 35 (docs/forums.md, "Alive"): here now, live dots, typing, and the colors of names. The live line is stood in
 // (live-line.ts), so none of this shows to anyone on the real site.
@@ -170,24 +171,42 @@ test('two typing are counted, another chat’s and made-up names aren’t shown,
 
 test('a flood of "read again" signals is one reading, and only the private line is listened to', async ({ page }) => {
   const w = await world(), line = new LiveLine();
+  // The page's clock is held still and moved by hand: a slow computer can't run into the next reading's turn.
+  await page.clock.install();
   await line.serve(page);
   await stand(page, w);
+  await page.route(`${supabaseUrl()}/rest/v1/profiles*`, (r) => json(r, { id: WREN, username: 'wren', display_name: 'Wren' }));
   await page.goto(CHAT);
   const on = (start: string) => line.topics().find((t) => t.startsWith(start) && t.endsWith(':post:800001'));
   await expect.poll(() => Boolean(on('signals:chat:') && on('chat:'))).toBe(true);
+  await expect(page.locator('#msg-800001')).toBeVisible();
   await page.waitForTimeout(1500);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   let reads = 0;
   page.on('request', (r) => { if (/rest\/v1\/chat_messages\?/.test(r.url())) reads++; });
+  // Signals arrive in the order they're sent, so once a typing note shows, everything sent before it has been heard.
+  const heard = async (by: string, says: string) => {
+    line.relay(on('signals:')!, { by, in: 'post:800001' });
+    await expect(typing(page)).toContainText(says);
+  };
   // The open line, where anyone could send one.
   line.relay(on('chat:')!, {}, 'refresh', true);
-  await page.waitForTimeout(1000);
+  await heard(KESTREL, 'Kestrel is typing…');
+  await page.clock.runFor(SIGNALS.settleMs + 100);
+  await page.waitForTimeout(300);
   expect(reads, 'the open line is ignored').toBe(0);
-  for (let i = 0; i < 30; i++) { line.relay(on('signals:')!, {}, 'refresh'); await page.waitForTimeout(80); }
-  const once = reads;
-  expect(once, 'the first is acted on').toBeGreaterThan(0);
-  await page.waitForTimeout(1000);
-  expect(reads, 'the rest wait their turn').toBe(once);
-  await expect.poll(() => reads, { message: 'the last one still counts' }).toBe(once * 2);
+
+  const flood = () => { for (let i = 0; i < 30; i++) line.relay(on('signals:')!, {}, 'refresh'); };
+  flood();
+  await heard(WREN, '2 people are typing…');
+  await page.clock.runFor(SIGNALS.settleMs);
+  await expect.poll(() => reads, { message: 'the first is acted on' }).toBe(1);
+  // More of them, all through the wait: none is acted on before its time.
+  for (let gone = 0; gone < SIGNALS.refreshMs - 200; gone += 600) { flood(); await page.clock.runFor(600); }
+  await page.waitForTimeout(300);
+  expect(reads, 'the rest wait their turn').toBe(1);
+  await page.clock.runFor(400);
+  await expect.poll(() => reads, { message: 'the last one still counts' }).toBe(2);
 });
 
 for (const look of ['clean', 'pixel', 'fantasy']) {
