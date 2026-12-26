@@ -17,6 +17,9 @@
 
 # next.js
 /.next/
+/.next-test-*/
+/tsconfig.next-test-*.json
+/.test-db/
 /out/
 
 # production

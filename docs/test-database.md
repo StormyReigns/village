@@ -1,0 +1,58 @@
+# The test database: saved answers for the browser tests
+
+Built 2026-12-26 (planned the same day). The browser tests' copy of the site never reads the live database twice for the same
+question. A small program, the stand-in (`scripts/test-db.mjs`), sits between them.
+
+## Why
+
+One full run used to send the live database 5,738 requests. About 3,000 were ordinary reads, and only 198 of those were
+different. At the end of such a run (2026-12-26, 06:15 UTC) every read took 5 to 6 seconds for a moment, and a visitor's search
+was cancelled at the 3-second limit.
+
+## What it does
+
+- **Asked before**: gives the saved answer.
+- **Not asked before**: asks the live database once, two questions at a time at most, saves the answer and passes it on. A
+  failure is asked once more and never saved.
+- **A change to data**: refused, and the run fails at the end with its name (`e2e/test-db-check.ts`). Stand in for it with
+  `page.route`, as every test does.
+- **Pictures**: saved too. Entries keep a picture's full live address, so the stand-in puts its own address in its answers.
+  Without that the browsers loaded them from the live site full size: 6,656 downloads in one run.
+- **The live line**: says "connected" and stays quiet.
+- **Signing in**: answered here, as the live database answers a made-up sign-in.
+
+If the numbers look off, check the live database's own log too: the stand-in can only count what passes through it.
+
+It asks as a signed-out visitor with the public key, whoever the page says is signed in, so the copy (`.test-db/`) holds nothing a
+visitor couldn't read. It has players' names and messages in it, so git leaves it out. It listens to this computer only.
+
+The end of every run says how much was asked: "Database: 4454 answers from the saved copy, 4 asked live."
+
+## Using it
+
+- Nothing to do: `npm run test:quick` and `test:full` start it, 1000 ports above the site (3200 and 4200).
+- **After running SQL in Supabase, or publishing something a test looks at**: `npm run test:refresh`. Otherwise the copy starts
+  again at the first run after 24 hours. The test site is built again with it, so its pages and answers match.
+- **A new database function visitors may call that only reads** goes on the `READS` list in `scripts/test-db.mjs`. Until then the
+  tests are told "permission denied", as for one they can't call.
+- **By hand**: `node scripts/test-site.mjs 3202`, then `SMOKE_URL=http://localhost:3202` in front of the tests. They use its
+  stand-in too.
+- The test site has its own build folder (`.next-test-3200`), because the database's address is baked into a build. The usual
+  `.next` always reads the live database.
+
+## What still uses the live database, on purpose
+
+- The quick tests on the live site after a deploy.
+- The one search test that checks the real database never shows a visitor a made-up message (`liveUrl()` in `e2e/helpers.ts`).
+- The seed's messages and people in `npm run test:seed`, `npm run dev`, and the speed scripts.
+
+## What it doesn't do
+
+- Tests can't really post or vote. None did before. `npm test` checks the database's rules on an in-memory Postgres; if tests ever
+  need to write, a real database on this computer is the next step.
+- For up to a day a test can miss a change in the live content.
+- Two full runs at once still share this computer, so it stays one at a time.
+- It doesn't get the database ready for a real rush of players. Its biggest jobs on 2026-12-26 were watching for live updates
+  (about 38% of its measured work) and counting builder credit (about 17%). Part of that was tests, so measure again.
+
+**Tests**: `src/lib/test-db.test.ts`.

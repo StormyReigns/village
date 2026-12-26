@@ -6,7 +6,12 @@ import { homeRewrites } from "./src/lib/home-switch";
 // Only our own public storage is allowed; copies are kept for 31 days.
 const storage = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL('/storage/v1/object/public/**', process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
 
+// The browser tests' copy of the site (scripts/test-site.mjs) has its own build folder, and its database, so its pictures
+// too, on this computer. Nothing else sets this.
+const testDist = process.env.VILLAGE_TEST_DIST;
+
 const nextConfig: NextConfig = {
+  ...(testDist ? { distDir: testDist, typescript: { tsconfigPath: process.env.VILLAGE_TEST_TSCONFIG } } : {}),
   /* config options here */
   cacheComponents: true,
   // Next's own badge in the corner (local development only) sat over the page and took clicks meant for it on a
@@ -14,6 +19,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   images: {
     remotePatterns: storage ? [storage] : [],
+    ...(testDist ? { dangerouslyAllowLocalIP: true } : {}),
     qualities: [75],
     minimumCacheTTL: 2678400,
   },

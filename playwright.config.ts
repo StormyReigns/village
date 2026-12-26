@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
 // The browser tests (e2e/*.spec.ts, one spec per area): each at computer and phone width, failing on
@@ -13,6 +14,13 @@ const remote = process.env.SMOKE_URL;
 // everyone (2026-12-25). SMOKE_PORT is for a second copy of the project; still one full suite at a time.
 const port = process.env.SMOKE_PORT ?? '3200';
 const local = `http://localhost:${port}`;
+// That copy reads saved answers, not the live database (scripts/test-db.mjs, 1000 ports up), and so do the tests that ask
+// it something themselves (supabaseUrl in e2e/helpers.ts). The same for a copy someone started by hand (node
+// scripts/test-site.mjs 3202, then SMOKE_URL=http://localhost:3202): it has a build folder named after its port.
+// Against anything else, the live site or `npm run dev`, everything is live.
+const byHand = /^http:\/\/localhost:(\d+)/.exec(remote ?? '')?.[1];
+const copy = remote ? (byHand && existsSync(`.next-test-${byHand}`) ? byHand : null) : port;
+if (copy) process.env.NEXT_PUBLIC_SUPABASE_URL = `http://localhost:${Number(copy) + 1000}`;
 // The Chrome already installed on the computer, so there's no browser to download (Playwright's own
 // Chromium download stalled on Matt's PC, 2026-12-11). SMOKE_BROWSER=msedge uses Edge instead.
 const channel = process.env.SMOKE_BROWSER ?? 'chrome';
@@ -21,7 +29,7 @@ export default defineConfig({
   testDir: './e2e',
   outputDir: './test-results/playwright',
   // Every test opens its own fresh browser (no shared sign-in or saved data), so they can run side by
-  // side. Four at once: they share this computer and the live database, and more makes tests start timing out. SMOKE_WORKERS=1 runs one at a time, to rule that out.
+  // side. Four at once: they share this computer, and more makes tests start timing out. SMOKE_WORKERS=1 runs one at a time, to rule that out.
   fullyParallel: true,
   workers: Number(process.env.SMOKE_WORKERS ?? 4),
   timeout: 90_000,
@@ -38,6 +46,7 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel, viewport: { width: 1280, height: 800 } } },
     { name: 'phone', use: { ...devices['Pixel 7'], channel } },
   ],
+  globalTeardown: copy ? './e2e/test-db-check.ts' : undefined,
   webServer: remote ? undefined : {
     command: `node scripts/test-site.mjs ${port}`,
     url: local,

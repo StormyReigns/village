@@ -12,16 +12,19 @@ const env = readFileSync('.env.local', 'utf8');
 const url = /^NEXT_PUBLIC_SUPABASE_URL=(\S+)/m.exec(env)?.[1], secret = /^SUPABASE_SECRET_KEY=(\S+)/m.exec(env)?.[1];
 if (!url || !secret) throw new Error('npm run test:seed needs SUPABASE_SECRET_KEY in .env.local.');
 
+// Where the site being tested asks: its stand-in (scripts/test-db.mjs), or the live database.
+const asks = process.env.NEXT_PUBLIC_SUPABASE_URL ?? url;
+
 export const test = base.extend({
   context: async ({ context }, run) => {
-    await context.route(new RegExp(`^${url.replace(/[.]/g, '\\.')}/rest/v1/(chat_messages|profiles)\\?`), async (route) => {
+    await context.route(new RegExp(`^${asks.replace(/[.]/g, '\\.')}/rest/v1/(chat_messages|profiles)\\?`), async (route) => {
       const asked = route.request();
       if (asked.method() !== 'GET') return route.fallback();
       const h = asked.headers(), headers: Record<string, string> = { apikey: secret };
       for (const k of ['accept', 'accept-profile', 'prefer', 'range', 'range-unit']) if (h[k]) headers[k] = h[k];
       try {
-        const got = await fetch(asked.url(), { headers });
-        await route.fulfill({ status: got.status, body: await got.text(), headers: {
+        const got = await fetch(asked.url().replace(asks, url), { headers });
+        await route.fulfill({ status: got.status, body: (await got.text()).replaceAll(url, asks), headers: {
           'content-type': got.headers.get('content-type') ?? 'application/json', 'content-range': got.headers.get('content-range') ?? '',
           'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range',
         } });

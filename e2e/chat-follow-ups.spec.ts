@@ -135,7 +135,8 @@ test('a chat closed over a page leaves the arrows as they were, with the chat ah
   await toUnits(page);
   await expect(back(page)).toHaveAccessibleName(`Back to ${NAME}`);
   const sheet = page.getByRole('dialog', { name: /^Discussion: / });
-  await expect(async () => { await page.locator('.talk-icon:visible, [data-ghost-talk]:visible').first().click({ timeout: 1000 }); await expect(sheet).toBeVisible({ timeout: 2000 }); }).toPass();
+  // Open but slower than that: the next go only looks. Tapping again would hit the chat over the button.
+  await expect(async () => { if (!await sheet.isVisible()) await page.locator('.talk-icon:visible, [data-ghost-talk]:visible').first().click({ timeout: 1000 }); await expect(sheet).toBeVisible({ timeout: 2000 }); }).toPass();
   await expect(sheet.getByRole('button', { name: 'Back to Units' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Close discussion' }).click();
   await expect(sheet).toHaveCount(0);

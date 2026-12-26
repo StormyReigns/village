@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { author, GAME, KESTREL, ME, message, NAME, post, TOPICS, type Row } from './forum-world';
 import { open, panel, reach, type Reach } from './reach-world';
-import { json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
+import { json, liveUrl, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
 
 // Build 41 (docs/forums.md, "Search"): one search across chats, entries and Blocks. What may be found at all (removed, made up,
 // spoilers) is the database's, checked in supabase/tests/search-check.mjs; this stand-in answers as it does. Entries and Blocks
@@ -350,7 +350,7 @@ test('a slow half never holds the chats up, and a failed one says so', async ({ 
 
 test('the real database gives a visitor no made-up message', async () => {
   for (const p_words of ['the', 'you', 'boss']) {
-    const res = await fetch(`${supabaseUrl()}/rest/v1/rpc/search_chats`, { method: 'POST', headers: { apikey: supabaseKey(), 'content-type': 'application/json' }, body: JSON.stringify({ p_words }) });
+    const res = await fetch(`${liveUrl()}/rest/v1/rpc/search_chats`, { method: 'POST', headers: { apikey: supabaseKey(), 'content-type': 'application/json' }, body: JSON.stringify({ p_words }) });
     expect(res.status).toBe(200);
     expect((await res.json() as { author_id: string }[]).filter((m) => m.author_id.startsWith('5eed0000-'))).toEqual([]);
   }

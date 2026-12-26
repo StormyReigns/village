@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: The browser tests ask the live database once a day, not thousands of times
+
+- **Saved answers**: the tests' copy of the site reads from a small stand-in on this computer. A full run sent the live database 5,738
+  requests; now it's about 330 on the first run of a day, and about 10 after that.
+- **A test that tries to change live data** is refused, and the run fails with its name.
+- **After running SQL, or publishing something a test looks at**: `npm run test:refresh`.
+- **Also**: the chat test that could get stuck when a chat opened slowly now looks before it taps again.
+- **No SQL**, and nothing on the live site changes. **Spec**: `docs/test-database.md`. **Code**: `scripts/test-db.mjs`,
+  `scripts/test-site.mjs`. **Tests**: `test-db.test.ts`.
+
 ## 2026-12-26: Long names fit the card's editor on a phone
 
 - **The editor stays inside its card**: a long name (Corroios Fort Ruins) pushed every box past the right edge. It now shortens with "…".

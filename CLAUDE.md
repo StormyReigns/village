@@ -269,7 +269,10 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 
 - **Browser tests, two levels** (Matt, 2026-12-13). They build the site when something changed and run on that copy, on port 3200
   (`scripts/test-site.mjs`, 2026-12-25), never on `npm run dev`: there the tests switch the site's cache off, and full suites
-  froze the live database. One full suite at a time across all chats: they share that database.
+  froze the live database. That copy reads saved answers (`scripts/test-db.mjs`, 2026-12-26, `docs/test-database.md`): each question
+  is asked live once a day, and a test that tries to change data fails the run. After Matt runs SQL, or something a test looks at is
+  published: `npm run test:refresh`. One full suite at a time across all chats: they share this computer. Check that none is
+  running first, in a step of its own.
   - While working, run only `npm run test:quick` and the specs for the area you changed
     (`npm run test:quick -- items`). To skip the build while changing one page, start `npm run dev` and put
     `SMOKE_URL=http://localhost:3000` in front; a few specs at most.

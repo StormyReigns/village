@@ -31,8 +31,11 @@ export async function shoot(page: Page, name: string) {
 export const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-/** The Supabase address the site uses, from .env.local (the dev server's own). */
-export function supabaseUrl(): string {
+/** The database address the site being tested uses: the stand-in's (playwright.config.ts sets it), or the live one. */
+export const supabaseUrl = (): string => process.env.NEXT_PUBLIC_SUPABASE_URL ?? liveUrl();
+
+/** The live database's address, from .env.local. Only for a test about the live database itself. */
+export function liveUrl(): string {
   try {
     const env = readFileSync('.env.local', 'utf8');
     return /NEXT_PUBLIC_SUPABASE_URL=(\S+)/.exec(env)?.[1] ?? '';
@@ -93,7 +96,7 @@ export async function fakeSignIn(page: Page, daysOld = 1) {
     });
   });
   await page.context().route(`${base}/realtime/v1/api/broadcast/**`, (route) => route.fulfill({ status: 202 }));
-  // Anything else goes to the real database as a visitor (the made-up token would be refused).
+  // Anything else goes to the database as a visitor (the made-up token would be refused).
   await page.route(`${base}/rest/v1/**`, (route) => {
     const h = route.request().headers();
     return route.fallback({ headers: { ...h, authorization: `Bearer ${h.apikey}` } });
