@@ -11,7 +11,7 @@ import {
 import type { Entry, Page } from '@/data/pages';
 import { BlockIcon, NavSymbol } from '@/components/Icon';
 import { EntryDetails, EntryIcon, symbolFor, type RouteOption } from '@/components/app/EntryPanel';
-import { entryText, initials } from '@/components/app/entries';
+import { initials, textIn } from '@/components/app/entries';
 import { rank } from '@/lib/search';
 import { DESCRIPTION, byFields, choicesOf, fieldsOf, hasFieldSetup, shownFields } from '@/lib/fields';
 import { completeness } from '@/lib/completeness';
@@ -1621,7 +1621,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
   const lifted = (b: Page['blocks'][number]) => (arrange && sort.dragging === b.id ? ' relative z-10 shadow-soft ring-2 ring-ink' : '');
   return (
     <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5">
-      {query && !pages.some((p) => p.blocks.some((b) => rank(b.entries, query, entryText).length > 0)) && (
+      {query && !pages.some((p) => p.blocks.some((b) => rank(b.entries, query, textIn(b)).length > 0)) && (
         <p className="rounded-2xl bg-card-2 px-3 py-3 text-sm text-muted">Nothing matches “{query}”. Try another word, or add it as something new.</p>
       )}
       {pages.map((p) => (
@@ -1629,7 +1629,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
           {many && <h3 className="flex items-center gap-2 font-display text-lg"><BlockIcon name={p.icon} size={16} /> {p.title}</h3>}
           {inOrder(p).map((b) => {
             // A to Z, so an entry is easy to find to fix (Matt); while searching, best matches first.
-            const list = query ? rank(b.entries, query, entryText) : [...b.entries].sort((x, y) => AZ.compare(x.name, y.name));
+            const list = query ? rank(b.entries, query, textIn(b)) : [...b.entries].sort((x, y) => AZ.compare(x.name, y.name));
             if (query && !list.length) return null;
             const isFolded = folded.includes(b.id) && !query;
             // What each entry still needs: split outlines where help is wanted, and a progress line.

@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: Big casts open as a list, Child or Adult, and searches that keep spoilers
+
+- **More than 12 characters open as the List** (Ocarina's People and Foes, Fortune's Weave's Units). Smaller casts still open on a profile.
+- **All / Child / Adult** on Ocarina's People. Someone met as both is under each. It appears by itself wherever a cast has such a field.
+- **Search no longer gives spoilers away**: with spoilers off, "sage of fire" doesn't lead to who it is. For every Block and the app's search.
+- **No SQL.** **Spec**: `docs/blocks/characters.md`. **Code**: `src/lib/cast.ts`, `app-search.ts`. **Tests**: `cast.test.ts`, `e2e/cast.spec.ts`.
+
 ## 2026-12-26: Tags that hold several, and filters that combine
 
 - **A tag can hold more than one**: "Can have more than one" in Set up. A pill each on the card, "tap every one it has" in the form,

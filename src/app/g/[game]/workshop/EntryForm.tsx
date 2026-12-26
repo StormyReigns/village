@@ -12,7 +12,7 @@ import type { Villager } from '@/components/useVillager';
 import { EntryDetails, EntryIcon, symbolFor, type RouteOption } from '@/components/app/EntryPanel';
 import { CharacterCard } from '@/components/app/CharacterCard';
 import { GuideCard } from '@/components/app/Guides';
-import { entryText } from '@/components/app/entries';
+import { textIn } from '@/components/app/entries';
 import { rank } from '@/lib/search';
 import { entriesOf, fieldForm, fieldsOf, hasValue, listLook, shownFields } from '@/lib/fields';
 import { browserClient } from '@/lib/supabase/browser';
@@ -432,7 +432,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
     else { clearUnsent(gameId, block.id, fixing.id); onPosted({ pageId: page.id, blockId: block.id, entryId: fixing.id, draftId: res.id, name: fixing.name, removal: true }); }
   };
 
-  const found = find.trim() ? rank(block.entries, find, entryText).slice(0, 6) : [];
+  const found = find.trim() ? rank(block.entries, find, textIn(block)).slice(0, 6) : [];
 
   // Old and new for each field a fix changes.
   const changeBox = fixing ? (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Check, ChevronLeft, ChevronRight, LayoutList, SquareUser } from 'lucide-react';
 import { FixButton } from './FixButton';
 import type { Block, Entry } from '@/data/pages';
@@ -16,7 +16,7 @@ import { byStat } from '@/lib/stats';
 import { allStatDefs, besideText, isCategory, shownFields, spotOf, valueOf } from '@/lib/fields';
 import { CharacterCard, TagPick } from './CharacterCard';
 import { symbolFor } from './symbols';
-import { entryText, initials, useOpenEntry, useTicks } from './entries';
+import { initials, textIn, useOpenEntry, useTicks } from './entries';
 import { FilterChip, HiddenNote, OpenPanel, RouteMiss, searchOut, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { statSort } from './StatTable';
 import { EntryBuiltBy } from './EntryBuiltBy';
@@ -25,26 +25,38 @@ import { useGhostView } from './Ghost';
 import { useWaitingCounts } from './waiting';
 import { KeptChips, KeptMiss } from '@/components/Kept';
 import type { KeptFilter } from '@/lib/kept';
+import { eitherFilter, isEither, opensAsList } from '@/lib/cast';
 import { hasTag, holdsSeveral, passesPicks, pickCounts, tagCounts, tagText, togglePick, type Picked } from '@/lib/tags';
 
 type View = 'profiles' | 'list';
 const NO_PICKS: Picked[] = [];
+/** Nothing to listen to: the history's mark is read again on every draw. */
+const noChange = () => () => {};
 type Dir = -1 | 0 | 1;
 
 /**
- * Characters: one profile at a time with a strip of pieces to jump between them (the
- * default), or a List to scan and sort. Each device remembers which the player picked,
- * per Block. The card is laid out by the Block's fields (see CharacterCard).
+ * Characters: a List to scan, sort and filter (how a big cast opens), or one profile at a
+ * time with a strip of pieces to jump between them (how a small one does; src/lib/cast.ts).
+ * The card is laid out by the Block's fields (see CharacterCard).
  */
 export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, out, spoilers } = useVisible(block, ctx);
   // View settings: the default on every visit (useViewSetting).
-  const [view, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, 'profiles');
+  const [picked, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, opensAsList(block) ? 'list' : 'profiles');
   const [query, setQuery] = useBlockSearch(`Search ${block.title.toLowerCase()}`); // the box is in the Block's header
   // Everything picked, across tags: an entry shows when it has them all (src/lib/tags.ts).
   const [picks, setPicks, picksMeta] = useViewSetting<Picked[]>(`${ctx.gameId}:${block.id}:picks`, NO_PICKS);
   const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, 'az');
+  // "Met as": Child, Adult. Someone who's both shows under each (src/lib/cast.ts).
+  const either = useMemo(() => eitherFilter(block, block.entries), [block]);
+  const [half, setHalf] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:either`, null);
   const { open, set } = useOpenEntry();
+  // Come to by a link to someone (shared, or from a search): their profile, however big the cast. A row tapped in the
+  // List marks its own step in the history (useOpenEntry), and opens beside the list.
+  // Known from the first draw: the side panel, drawn even for a moment, would use up the address's `ghost=`.
+  const tapped = useSyncExternalStore(noChange, () => Boolean(window.history.state?.villageEntry), () => false);
+  const linked = Boolean(open?.startsWith(`${block.id}.`)) && !tapped;
+  const view: View = linked ? 'profiles' : picked;
   const [ticks, toggle] = useTicks(ctx.gameId);
   // Entries with waiting updates get a small dashed dot in the strip and the list (Ghost.tsx).
   const waiting = useWaitingCounts(ctx.gameId, block);
@@ -68,6 +80,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   const showTag = (key: string, value: string) => {
     setGroupBy(key);
     setPicks([{ key, value }]);
+    setHalf(null);
     setQuery('');
     switchTo('list');
     top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -82,12 +95,14 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   // Games where people join you get a "Recruited" tick on each one.
   const recruits = fields.some((f) => /recruit/i.test(`${f.key} ${f.label}`));
 
+  const inHalf = useCallback((e: Entry) => !either || !half || isEither(e, either, half), [either, half]);
+  const pool = useMemo(() => shown.filter(inHalf), [shown, inHalf]);
   const several = filter ? adds(filter) : false;
-  const { all, values } = useMemo(() => (filter ? pickCounts(shown, filter, picks, several) : { all: shown.length, values: [] }), [shown, filter, picks, several]);
+  const { all, values } = useMemo(() => (filter ? pickCounts(pool, filter, picks, several) : { all: pool.length, values: [] }), [pool, filter, picks, several]);
 
   const list = useMemo(() => {
-    const found = shown.filter((e) => passesPicks(e, picks));
-    if (query.trim()) return rank(found, query, entryText);
+    const found = pool.filter((e) => passesPicks(e, picks));
+    if (query.trim()) return rank(found, query, textIn(block, ctx.spoilers));
     const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
     if (sort === 'za') return found.sort((a, b) => byName(b, a));
     const by = sort.startsWith('group:') ? sort.slice(6) : null;
@@ -95,15 +110,18 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
     const def = allStatDefs(block).find((d) => sort === statSort(d.key));
     if (def) return found.sort((a, b) => byStat(def)(a, b) || byName(a, b));
     return found.sort(byName);
-  }, [shown, picks, query, sort, block]);
+  }, [pool, picks, query, sort, block, ctx.spoilers]);
 
-  const missed = searchOut(out, query, (e) => passesPicks(e, picks));
+  const missed = searchOut(out, query, block, ctx, (e) => inHalf(e) && passesPicks(e, picks));
   // The picks as filters that say what they leave out of a search (CLAUDE.md, "Remembered filters").
   const kept: KeptFilter<Entry>[] = picks.map((p) => ({
     id: `${p.key}:${p.value}`, label: `${labelOf(p.key)}: ${p.value}`, passes: (e) => hasTag(e, p.key, p.value),
     where: () => `without ${p.value}`, clear: () => unpick(p),
   }));
-  const unmatched = picks.length ? searchOut(shown.filter((e) => !passesPicks(e, picks)), query) : [];
+  const narrowed: KeptFilter<Entry>[] = either && half ? [...kept, {
+    id: 'either', label: `${either.field.label}: ${half}`, passes: inHalf, where: () => `not under ${half}`, clear: () => setHalf(null),
+  }] : kept;
+  const unmatched = narrowed.length ? searchOut(shown.filter((e) => !inHalf(e) || !passesPicks(e, picks)), query, block, ctx) : [];
 
   // The character on the card: the one in the address (?e=), else the first.
   const [blockId, entryId] = open?.split('.') ?? [];
@@ -139,6 +157,14 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
             ...tags.map((t) => ({ value: `group:${t.key}`, label: `By ${t.label.toLowerCase()}` })),
             ...allStatDefs(block).map((d) => ({ value: statSort(d.key), label: `Best ${d.label.toLowerCase()}` }))]} />
         )}
+        {either && (
+          <div role="group" aria-label={either.field.label} className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
+            {[null, ...either.values].map((v) => (
+              <button key={v ?? ''} type="button" onClick={() => setHalf(v)} aria-pressed={half === v}
+                className={'tap rounded-full px-3 py-1.5 ' + (half === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>{v ?? 'All'}</button>
+            ))}
+          </div>
+        )}
         {!groupMeta.isDefault && filter !== fallback && <ResetChip label={`Filtered by ${filterLabel}`} onReset={() => { groupMeta.reset(); picksMeta.reset(); }} />}
       </div>
       {(values.length > 1 || picks.length > 0) && (
@@ -163,9 +189,9 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
       {(picks.length > 1 || picks.some((p) => p.key !== filter)) && <KeptChips filters={kept} className="mt-2" />}
 
       {missed.length > 0 && <RouteMiss out={missed} ctx={ctx} nothing={list.length ? undefined : query} />}
-      {unmatched.length > 0 && <KeptMiss out={unmatched} filters={kept} secret={(e) => Boolean(e.spoiler) && !ctx.spoilers} nothing={list.length || missed.length ? undefined : query.trim()} />}
+      {unmatched.length > 0 && <KeptMiss out={unmatched} filters={narrowed} secret={(e) => Boolean(e.spoiler) && !ctx.spoilers} nothing={list.length || missed.length ? undefined : query.trim()} />}
       {list.length === 0 ? missed.length === 0 && unmatched.length === 0 && (
-        <Nothing query={query} shown={shown} onOpen={go} />
+        <Nothing block={block} query={query} shown={shown} onOpen={go} />
       ) : view === 'profiles' && cur ? (
         <>
           <Strip block={block} list={list} cur={cur} color={color} waiting={waiting} onPick={(e) => go(e, Math.sign(list.indexOf(e) - at) as Dir)} />
@@ -173,7 +199,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
             recruited={recruits ? ticks.has(`recruited:${block.id}.${cur.id}`) : undefined} onRecruit={() => toggle(`recruited:${block.id}.${cur.id}`)} />
         </>
       ) : (
-        <ul className="mt-3 grid">
+        <ul className="mt-3 grid grid-cols-1">
           {list.map((e, i) => <Row key={e.id} e={e} block={block} color={color} first={i === 0} waiting={waiting.has(e.id)} onOpen={() => set(`${block.id}.${e.id}`)}
             recruited={recruits ? ticks.has(`recruited:${block.id}.${e.id}`) : undefined} />)}
         </ul>
@@ -184,9 +210,9 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   );
 }
 
-function Nothing({ query, shown, onOpen }: { query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {
+function Nothing({ query, shown, block, onOpen }: { block: Block; query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {
   if (!query.trim()) return <p className="mt-6 text-center text-sm text-muted">Nobody here with that filter.</p>;
-  const near = closest(shown, query, entryText);
+  const near = closest(shown, query, textIn(block));
   return (
     <div className="mt-6 grid justify-items-center gap-2 text-center text-sm text-muted">
       <p>Nobody matches “{query.trim()}”.</p>

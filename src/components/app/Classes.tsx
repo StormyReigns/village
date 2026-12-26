@@ -12,7 +12,7 @@ import { closest, rank } from '@/lib/search';
 import { byStat } from '@/lib/stats';
 import { aboutParts, allStatDefs, isCategory, shownFields, valueOf } from '@/lib/fields';
 import { bandOf, bandOrder, choiceFor, classShape, rankLine } from '@/lib/classes';
-import { entryText, initials, useOpenEntry } from './entries';
+import { initials, textIn, useOpenEntry } from './entries';
 import { FilterChip, OpenPanel, useBlockSearch, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
 import { tagText, hasTag, tagCounts } from '@/lib/tags';
@@ -56,12 +56,12 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const statDef = useMemo(() => defs.find((d) => sort.startsWith(statSort(d.key))), [defs, sort]);
   const list = useMemo(() => {
     const found = shown.filter((e) => !pick || !chipTag || hasTag(e, chipTag.key, pick));
-    if (query.trim()) return rank(found, query, entryText);
+    if (query.trim()) return rank(found, query, textIn(block, ctx.spoilers));
     const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
     if (sort === 'za') return found.sort((a, b) => byName(b, a));
     if (statDef) return found.sort((a, b) => byStat(statDef, sort.endsWith(':worst'))(a, b) || byName(a, b));
     return found.sort(byName);
-  }, [shown, pick, chipTag, query, sort, statDef]);
+  }, [shown, pick, chipTag, query, sort, statDef, block, ctx.spoilers]);
 
   // The ladder: one band per value of the band tag, in the header cards' order, while nothing is searched or ranked.
   const tiers = useMemo(() => bandOrder(block.entries, shape.band, shape.choices), [block, shape.band, shape.choices]);
@@ -111,7 +111,7 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
       )}
 
       {list.length === 0 && !bands.some((b) => b.hidden) ? (
-        <Nothing query={query} shown={shown} onOpen={open} />
+        <Nothing block={block} query={query} shown={shown} onOpen={open} />
       ) : view === 'compare' ? (
         <div className="mt-3">
           <StatTable block={{ ...block, stats: defs }} entries={list} among={shown} sort={sort.startsWith('stat:') ? sort : ''} onSort={setSort} onOpen={open} color={color} />
@@ -219,9 +219,9 @@ function Row({ e, sub, color, first, routes, tag, onOpen }: { e: Entry; sub: str
   );
 }
 
-function Nothing({ query, shown, onOpen }: { query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {
+function Nothing({ query, shown, block, onOpen }: { block: Block; query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {
   if (!query.trim()) return <p className="mt-6 text-center text-sm text-muted">Nothing here with that filter.</p>;
-  const near = closest(shown, query, entryText);
+  const near = closest(shown, query, textIn(block));
   return (
     <div className="mt-6 grid justify-items-center gap-2 text-center text-sm text-muted">
       <p>Nothing matches “{query.trim()}”.</p>

@@ -31,7 +31,7 @@ const isOpenDraft = (d: QuestionDraft) => d.status === 'open' || d.status === 'c
 function EntryPicker({ blocks, onPick, label }: { blocks: Placed[]; onPick: (b: Placed, entryId: string) => void; label: string }) {
   const [query, setQuery] = useState('');
   const all = useMemo(() => blocks.flatMap((b) => b.entries.map((e) => ({ b, e }))), [blocks]);
-  const hits = query.trim().length >= 2 ? rank(all, query, ({ e }) => entryText(e)).slice(0, 6) : [];
+  const hits = query.trim().length >= 2 ? rank(all, query, ({ b, e }) => entryText(e, b)).slice(0, 6) : [];
   return (
     <div className="grid gap-1.5">
       <label className="flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-sm ring-1 ring-ink focus-within:ring-2 focus-within:ring-signal">

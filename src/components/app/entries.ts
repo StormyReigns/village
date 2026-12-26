@@ -29,7 +29,7 @@ export function tintFor(word: string) {
 export { initials } from '@/lib/initials';
 
 /** Whether an entry shows for the player's route, and its words as search sees them (src/lib/app-search.ts, tested). */
-export { entryText, onRoute } from '@/lib/app-search';
+export { entryText, onRoute, textIn } from '@/lib/app-search';
 
 /**
  * Which entry's details are open, kept in the address (?e=block.entry) so links can be

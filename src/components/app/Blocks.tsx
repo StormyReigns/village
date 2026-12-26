@@ -17,7 +17,7 @@ import { Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
 import { ScrollRow } from '@/components/ScrollRow';
 import { EntryIcon, Lines, symbolFor } from './EntryPanel';
-import { entryText, initials, onRoute, tintFor, useOpenEntry, useTicks } from './entries';
+import { initials, onRoute, textIn, tintFor, useOpenEntry, useTicks } from './entries';
 import { closest, rank } from '@/lib/search';
 import { feedbackHref } from '@/lib/forum';
 import { useVillager } from '@/components/useVillager';
@@ -159,8 +159,8 @@ function NothingFound({ query, shown, block, ctx, onOpen }: {
   query: string; shown: Entry[]; block: Block; ctx: BlockContext; onOpen: (e: Entry) => void;
 }) {
   if (!query.trim()) return <p className="mt-6 text-center text-sm text-muted">Nothing here with that filter.</p>;
-  const near = closest(shown, query, entryText);
-  const hidden = ctx.spoilers ? [] : rank(block.entries.filter((e) => e.spoiler && onRoute(e, ctx.route)), query, entryText);
+  const near = closest(shown, query, textIn(block, ctx.spoilers));
+  const hidden = ctx.spoilers ? [] : rank(block.entries.filter((e) => e.spoiler && onRoute(e, ctx.route)), query, textIn(block, ctx.spoilers));
   return (
     <div className="mt-6 grid justify-items-center gap-2 text-center text-sm text-muted">
       <p>Nothing matches “{query.trim()}”.{shown[0] && <> Try just a name, like <span className="font-bold text-ink">{shown[0].name}</span>.</>}</p>
@@ -211,7 +211,7 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const list = useMemo(() => {
     const found = shown.filter((e) => !pick || !filter || e.categories[filter] === pick);
     // While searching, the best matches come first.
-    if (query.trim()) return rank(found, query, entryText);
+    if (query.trim()) return rank(found, query, textIn(block, ctx.spoilers));
     const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
     if (sort === 'za') return found.sort((a, b) => byName(b, a));
     const def = block.stats?.find((d) => sort.startsWith(statSort(d.key)));
@@ -219,9 +219,9 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
     if (sort === 'stat') return found.sort((a, b) => num(a.stat) - num(b.stat) || byName(a, b));
     if (sort === 'group' && filter) return found.sort((a, b) => a.categories[filter].localeCompare(b.categories[filter]) || byName(a, b));
     return found.sort(byName);
-  }, [shown, pick, filter, query, sort, block.stats]);
+  }, [shown, pick, filter, query, sort, block, ctx.spoilers]);
 
-  const missed = searchOut(out, query, (e) => !pick || !filter || e.categories[filter] === pick);
+  const missed = searchOut(out, query, block, ctx, (e) => !pick || !filter || e.categories[filter] === pick);
 
   const mine = (e: Entry) => (ctx.route !== 'all' ? e.perRoute?.[ctx.route]?.[0]?.text : undefined);
   const groups = sort === 'group' && filter
@@ -363,9 +363,9 @@ function Timeline({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, out, spoilers } = useVisible(block, ctx);
   const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}`);
   // Searching keeps the story's order, showing only the chapters that match.
-  const found = query.trim() ? rank(shown, query, entryText) : shown;
+  const found = query.trim() ? rank(shown, query, textIn(block, ctx.spoilers)) : shown;
   const steps = [...found].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name));
-  const missed = searchOut(out, query);
+  const missed = searchOut(out, query, block, ctx);
   const name = (r: Route) => ctx.routes.find((o) => o.key === r)?.label ?? r;
   const t = TINT[ctx.tint];
   // Fields from Set up (Boss, You get...): short lines under the title. None until a Builder sets them up.
@@ -495,9 +495,9 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   // tap to show it, like the route's.
   const can = useCollectFilters(block, ctx.gameId, ticks);
   const kept = can.kept;
-  const found = query.trim() ? sift(rank(shown, query, entryText), kept) : null;
+  const found = query.trim() ? sift(rank(shown, query, textIn(block, ctx.spoilers)), kept) : null;
   const matches = found && new Set(found.shown);
-  const missed = searchOut(out, query);
+  const missed = searchOut(out, query, block, ctx);
   const ordered = byDeadline(shown, ctx.route).filter((e) => !matches || matches.has(e));
   // For a choose-one last chance: what each option gives, and who in your party it helps (this route's plan).
   const index = usePartyIndex(ctx.gameId);

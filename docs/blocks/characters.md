@@ -15,16 +15,23 @@ fantasy or adventure game has a cast, which is why it's Block 1.
 
 ## What a player sees
 
-- **Profiles** (the default): a strip of small pieces across the top to jump between
+- **How it opens** (2026-12-26): more than 12 characters open as the List, a smaller cast as Profiles
+  (`opensAsList`, `src/lib/cast.ts`). A link to someone opens their profile
+  either way. Switching holds while the player stays on the page.
+- **Profiles**: a strip of small pieces across the top to jump between
   characters, with one profile card below. Swipe the card sideways for the next one:
   it follows your finger, a short swipe springs back, and a long one slides it off while
   the next slides in. Up and down still scrolls the page.
 - **List**: rows to scan, sort and filter. Tapping a row opens the details panel.
-- Each device remembers Profiles or List for each Block.
+- **Child or Adult** (2026-12-26): when a short text field holds a few values that also come together ("Child", "Adult",
+  "Child and adult"), it gets its own All / Child / Adult switch, named after the field. Whoever is both is under each. The
+  site finds the field itself (`eitherFilter`); Builders set nothing up.
+- **Search and spoilers** (2026-12-26): with spoilers off, a search never matches words in a spoiler field, a spoiler tag or a
+  covered part of a guide, in any Block. With spoilers on, it does.
 - Search, filter chips and sorts (A to Z, Z to A, by any tag, and by any stat). Any tag
   with two or more values can sort and filter the cast (Group, Role or class, Playable or
   NPC...): the chips start on the Block's own filter, a small chooser before them switches
-  tag, and sorting by a tag brings its chips up. Each device remembers the choice.
+  tag, and sorting by a tag brings its chips up.
 - The address holds the character, so links and share cards open straight to them.
 
 ## The card
@@ -135,6 +142,8 @@ own, with a thin line between them; on a phone the sheet opens at the size it wa
   genre's Blocks at once spread the work too thin to get any one right.
 - 2026-10-29: Profiles by default with a List toggle, remembered per device and Block.
   Why: one character at a time suits "who is this?", and a list suits comparing.
+- 2026-12-26: a cast over 12 opens as the List (replaces "Profiles by default" for those). Why: Ocarina's 38 people opened on
+  the Bean Seller, and finding anyone else meant scrolling a strip of initials.
 - 2026-10-29: a strip of small pieces above the profile card to jump between characters.
 - 2026-10-29: stats as a chart that can scroll or open bigger. Why: convenience, it saves
   space, and it suits future integrations. (Replaced 2026-10-31, below.)

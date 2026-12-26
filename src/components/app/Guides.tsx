@@ -16,7 +16,7 @@ import { DESCRIPTION, besideText, hasValue, isCategory, listItems, shownFields, 
 import { GUIDE_PICTURES, STEPS, TIP, WATCH_OUT, WRITEUP, paragraphs, parseSteps, parseWriteup, stepCount, type Step, type WriteSection } from '@/lib/guides';
 import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
-import { entryText, onRoute, rememberEntry, useOpenEntry } from './entries';
+import { onRoute, rememberEntry, textIn, useOpenEntry } from './entries';
 import { RichText, useEntryNames } from './TextLinks';
 import { AskFromSearch } from '@/components/questions/Questions';
 import { FilterChip, HiddenNote, RouteMiss, searchOut, useBlockSearch, useVisible, type BlockContext } from './blockParts';
@@ -69,7 +69,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
     .find((f) => tagCounts(shown, f.key).length > 1), [fields, shown]);
   const chips = tag ? tagCounts(shown, tag.key).map(([v]) => v) : [];
   const picked = tag && pick && chips.includes(pick) ? shown.filter((e) => hasTag(e, tag.key, pick)) : shown;
-  const list = query.trim() ? rank(picked, query, entryText) : picked;
+  const list = query.trim() ? rank(picked, query, textIn(block, ctx.spoilers)) : picked;
   const names = useEntryNames();
   const own = useMemo(() => new Set(block.entries.map((e) => e.name)), [block.entries]);
   const top = useRef<HTMLDivElement>(null);
@@ -127,10 +127,10 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   }
 
   const searching = query.trim().length >= 2;
-  const missed = searchOut(out, query, (e) => picked === shown || hasTag(e, tag!.key, pick!));
-  const near = searching && !list.length ? closest(picked, query, entryText) : [];
+  const missed = searchOut(out, query, block, ctx, (e) => picked === shown || hasTag(e, tag!.key, pick!));
+  const near = searching && !list.length ? closest(picked, query, textIn(block, ctx.spoilers)) : [];
   const spoilerHits = searching && !list.length && !ctx.spoilers
-    ? rank(block.entries.filter((e) => e.spoiler && onRoute(e, ctx.route)), query, entryText).length : 0;
+    ? rank(block.entries.filter((e) => e.spoiler && onRoute(e, ctx.route)), query, textIn(block, ctx.spoilers)).length : 0;
   // The answer often lives on another card ("how does Anna join?" is on Anna's): names only, so
   // only entries the player named turn up, never everything that mentions a word.
   const named = searching ? nameSearch(query) : '';

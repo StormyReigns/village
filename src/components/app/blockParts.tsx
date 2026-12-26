@@ -11,7 +11,7 @@ import type { Block, Entry, Page, Route, Tint } from '@/data/pages';
 import { type Mention } from '@/data/pages/links';
 import { entrySharePath } from '@/components/shareVersions';
 import { EntryPanel, type RouteOption } from './EntryPanel';
-import { entryText, onRoute, rememberEntry, useOpenEntry } from './entries';
+import { onRoute, rememberEntry, textIn, useOpenEntry } from './entries';
 import { clearKey } from './MapBlock';
 import { TINT } from './tint';
 import { KeptMiss } from '@/components/Kept';
@@ -79,8 +79,8 @@ export function useVisible(block: Block, ctx: BlockContext) {
 }
 
 /** What the route leaves out of a search, best match first ([] while nothing's typed). `also` is a filter of the Block's own. */
-export function searchOut(out: Entry[], query: string, also: (e: Entry) => boolean = () => true) {
-  return query.trim() && out.length ? rank(out.filter(also), query, entryText) : [];
+export function searchOut(out: Entry[], query: string, block: Block, ctx: BlockContext, also: (e: Entry) => boolean = () => true) {
+  return query.trim() && out.length ? rank(out.filter(also), query, textIn(block, ctx.spoilers)) : [];
 }
 
 /** What the picked route leaves out, and one tap to show every route. `nothing`: what was searched, when nothing was found. */

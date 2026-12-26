@@ -19,7 +19,7 @@ import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { frameStyle } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
 import { symbolFor } from './symbols';
-import { entryText, initials, useOpenEntry, useTicks } from './entries';
+import { entryText, initials, textIn, useOpenEntry, useTicks } from './entries';
 import { HiddenNote, OpenPanel, RouteMiss, searchOut, useBlockSearch, useOpenBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
 import { itemKind } from '@/lib/item-kinds';
@@ -98,17 +98,17 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const [wasSearching, setWasSearching] = useState(false);
   if (searching !== wasSearching) { setWasSearching(searching); if (!searching) setScope(null); }
   const symbolNames = useCallback((e: Entry) => {
-    const t = entryText(e);
+    const t = entryText(e, block, ctx.spoilers);
     const ids = symField ? symbolIds(valueOf(e, symField).text, set) : [];
     return ids.length ? { ...t, text: `${t.text} ${ids.map((id) => set.find((s) => s.id === id)?.name).join(' ')}` } : t;
-  }, [symField, set]);
+  }, [symField, set, block, ctx.spoilers]);
   const results = useMemo(() => {
     if (!searching) return [];
     const pool = scope ? sections.find((s) => s.name === scope)?.items ?? shown : shown;
     return rankSearch(pool, query, symbolNames);
   }, [searching, scope, sections, shown, query, symbolNames]);
 
-  const missed = searchOut(out, query);
+  const missed = searchOut(out, query, block, ctx);
 
   // One open row at a time, and any number of items in Compare (a view setting: gone when the player leaves). No cap
   // (Matt, 2026-12-15): Compare scrolls sideways, so more items are only more columns.
@@ -193,7 +193,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
           {missed.length > 0 && <div className="pb-2"><RouteMiss out={missed} ctx={ctx} nothing={results.length ? undefined : query} /></div>}
           {results.length ? (
             <ul className="grid">{results.map((e) => <DetailRow key={e.id} e={e} among={sectionOf(sections, e)} s={shared} cols={rowColumns(defs, results)} sort="" />)}</ul>
-          ) : missed.length === 0 && <Nothing query={query} shown={shown} onOpen={onOpen} />}
+          ) : missed.length === 0 && <Nothing block={block} query={query} shown={shown} onOpen={onOpen} />}
         </section>
       ) : sections.map((s) => (
         <Section key={s.name} name={s.name} items={s.items} holds={s.holds} s={shared} current={s.name === current} stuck={s.name === current && stuck}
@@ -927,8 +927,8 @@ function useSideMore(ref: React.RefObject<HTMLElement | null>, again: string) {
   return m;
 }
 
-function Nothing({ query, shown, onOpen }: { query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {
-  const near = closest(shown, query, entryText);
+function Nothing({ query, shown, block, onOpen }: { block: Block; query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {
+  const near = closest(shown, query, textIn(block));
   return (
     <div className="mt-6 grid justify-items-center gap-2 text-center text-sm text-muted">
       <p>Nothing matches “{query.trim()}”.</p>
