@@ -240,3 +240,25 @@ test('signed out: posting asks to sign in', async ({ page }) => {
   expect(db.posts).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('a long name fits in the editor on a phone', async ({ page }) => {
+  const errors = watch(page);
+  // The narrowest phones too. The name shortens with "…"; nothing sticks out past the editor's edge.
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`/g/${GAME}/world?e=dungeons-and-places.corroios-fort-ruins`);
+    await page.locator('[data-capture][role="dialog"]').getByRole('link', { name: 'Fix', exact: true }).click();
+    await expect(editor(page)).toContainText('Fixing Corroios Fort Ruins');
+    await expect(editor(page).locator('[aria-roledescription="map"]')).toBeVisible();
+    expect(await editor(page).evaluate(pastEdge), `${width} px wide`).toEqual([]);
+    if (width === 390) await shoot(page, 'card-editor-long-name');
+  }
+  expect(errors).toEqual([]);
+});
+
+/** What sticks out past the editor's right edge. A map's insides and a line shortened with "…" don't count: they're clipped. */
+function pastEdge(el: Element) {
+  const right = el.getBoundingClientRect().right;
+  return [...el.querySelectorAll('*')].filter((n) => !n.parentElement!.closest('[aria-roledescription="map"], .truncate') && n.getBoundingClientRect().width > 0 && n.getBoundingClientRect().right > right + 1)
+    .map((n) => `${n.tagName.toLowerCase()} ${(n.textContent ?? '').slice(0, 40)}`);
+}

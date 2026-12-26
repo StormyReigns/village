@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: Long names fit the card's editor on a phone
+
+- **The editor stays inside its card**: a long name (Corroios Fort Ruins) pushed every box past the right edge. It now shortens with "…".
+- **On a 320 px phone** the labeled text boxes ("What's there") no longer push it wide either.
+- **No SQL.** **Spec**: `docs/blocks/ghosts.md` ("Editing on the card"). **Tests**: `edit.spec.ts`, also run on WebKit as iPhone Chrome.
+
 ## 2026-12-25: Build 48, a map pin opens the full card
 
 - **One card**: tapping a pin opens the same card the List opens, pencil included. The smaller card, with its "Open the full card to

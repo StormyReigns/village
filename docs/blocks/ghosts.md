@@ -97,7 +97,7 @@ Taps: 1 to see the first update (the cue), 1 more per update.
   hammer-and-wrench pattern in the editor's editing area, your Party plan and your own tier list. On a card it shows
   in edit mode and, in ghost view, on the ways in (the Fix button, your own update's Edit); never while browsing.
   Ghosts keep their violet hatch.
-- Tests: `e2e/edit.spec.ts` (post a stat and a recruit row as one update, edit your own update, Cancel, unsent work
+- Tests: `e2e/edit.spec.ts` (post a stat and a recruit row as one update, edit your own update, Cancel, a long name at 390 and 320 px, unsent work
   across a reload and in the Workshop, every field of the Workshop's form reachable, a guide, a Timeline row, the
   outline, signed out), and the Workshop's fix tests in `e2e/workshop.spec.ts` now edit on the card.
 

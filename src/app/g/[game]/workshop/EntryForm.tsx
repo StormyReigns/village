@@ -644,12 +644,12 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
             className={'grid gap-1.5 rounded-2xl bg-card-2 p-2.5 ring-1 ' + (!showAll && focusSections.includes(i) ? 'ring-2 ring-sun' : 'ring-line')}>
             <div className="flex gap-2">
               <input value={s.label} onChange={(e) => setSection(i, { label: e.target.value })} list="section-labels" placeholder="Label, e.g. Tips"
-                aria-label="Section label" className="min-w-0 flex-1 rounded-xl bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line outline-none focus:ring-2 focus:ring-sky" />
+                aria-label="Section label" className="w-full min-w-0 flex-1 rounded-xl bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line outline-none focus:ring-2 focus:ring-sky" />
               <button type="button" onClick={() => set({ sections: content.sections.filter((_, j) => j !== i) })} aria-label={`Remove ${s.label || 'section'}`}
                 className="grid size-8 place-items-center rounded-full text-muted hover:bg-card hover:text-berry"><Trash2 size={15} aria-hidden="true" /></button>
             </div>
             <textarea value={s.text} onChange={(e) => setSection(i, { text: e.target.value })} rows={2} placeholder="One point per line becomes a list"
-              aria-label={`${s.label || 'Section'} text`} className="rounded-xl bg-card px-3 py-1.5 ring-1 ring-line outline-none focus:ring-2 focus:ring-sky" />
+              aria-label={`${s.label || 'Section'} text`} className="w-full rounded-xl bg-card px-3 py-1.5 ring-1 ring-line outline-none focus:ring-2 focus:ring-sky" />
           </div>
         )))}
         <datalist id="section-labels">{labels.map((l) => <option key={l} value={l} />)}</datalist>
@@ -757,7 +757,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
     const cancel = () => { if (!replacing) clearUnsent(gameId, block.id, fixing?.id); onClose(); };
     const label = changedParts ? `Post my update · ${changedParts} change${changedParts === 1 ? '' : 's'}` : 'Post my update';
     return (
-      <div data-card-editor className="editable workbench grid gap-3 rounded-2xl p-3 sm:p-4">
+      <div data-card-editor className="editable workbench grid grid-cols-1 gap-3 rounded-2xl p-3 sm:p-4">
         <div className="flex items-center gap-2 border-b border-line pb-2 text-sm">
           <span className="min-w-0 flex-1 truncate">
             <span className="text-muted">{card.path}</span>
