@@ -275,7 +275,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   froze the live database. That copy reads saved answers (`scripts/test-db.mjs`, 2026-12-26, `docs/test-database.md`): each question
   is asked live once a day, and a test that tries to change data fails the run. After Matt runs SQL, or something a test looks at is
   published: `npm run test:refresh`. One full suite at a time across all chats: they share this computer. Check that none is
-  running first, in a step of its own.
+  running first, in a step of its own. Each run keeps its results (a failed test's trace) in its own folder,
+  `test-results/playwright/run-<date>-<time>-<id>`, for two days (2026-12-26), so a small run beside a full one can't break it. The
+  small one needs its own port: `SMOKE_PORT=3202` in front.
   - While working, run only `npm run test:quick` and the specs for the area you changed
     (`npm run test:quick -- items`). To skip the build while changing one page, start `npm run dev` and put
     `SMOKE_URL=http://localhost:3000` in front; a few specs at most.

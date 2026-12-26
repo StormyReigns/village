@@ -54,7 +54,8 @@ The end of every run says how much was asked: "Database: 4454 answers from the s
 - Tests can't really post or vote (renaming a made-up game's Page is the one change they can make). `npm test` checks the database's rules on an in-memory Postgres; if tests ever
   need to write, a real database on this computer is the next step.
 - For up to a day a test can miss a change in the live content.
-- Two full runs at once still share this computer, so it stays one at a time.
+- Two full runs at once still share this computer, so it stays one at a time. A small run beside a full one is fine: each has its own
+  results folder (`playwright.config.ts`, 2026-12-26), and `SMOKE_PORT=3202` in front gives the small one its own port.
 - It doesn't get the database ready for a real rush of players. Its biggest jobs on 2026-12-26 were watching for live updates
   (about 38% of its measured work) and counting builder credit (about 17%). Part of that was tests, so measure again.
 

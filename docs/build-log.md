@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: Two chats can run tests at once without breaking each other's
+
+- **The clash**: every run kept its results in one folder, and starting a run empties it. A small run in one chat took the files from under
+  another's full run, and 4 good tests failed.
+- **The fix**: each run has its own folder, `test-results/playwright/run-<date>-<time>-<id>`, kept for two days. Two runs started together:
+  each lost tests before, none after.
+- **Still one full run at a time**: they share this computer. Screenshots in `test-results/smoke/` are still shared, and the last run's stay.
+- **No SQL**, and nothing on the site changes. **Code**: `playwright.config.ts`.
+
 ## 2026-12-26: Moderation: the mod team, @mods, 1-hour bans, the log, and word to the reporter (Build 51)
 
 - **The team**: Admin (Matt), ArchMods and game mods, chosen by hand in the Staff room. Game mods now come into it.

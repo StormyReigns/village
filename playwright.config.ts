@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
 // The browser tests (e2e/*.spec.ts, one spec per area): each at computer and phone width, failing on
@@ -25,9 +25,25 @@ if (copy) process.env.NEXT_PUBLIC_SUPABASE_URL = `http://localhost:${Number(copy
 // Chromium download stalled on Matt's PC, 2026-12-11). SMOKE_BROWSER=msedge uses Edge instead.
 const channel = process.env.SMOKE_BROWSER ?? 'chrome';
 
+// Each run keeps its results in a folder of its own. Playwright empties the folder as a run starts, so with one for
+// everybody, starting a run pulled the files out from under another chat's (4 tests of a full run lost theirs, 2026-12-26).
+// The run names it once; its workers read this file again and take the name from the environment.
+const RESULTS = './test-results/playwright';
+if (!process.env.SMOKE_RESULTS) {
+  const [, month, day, time] = /-(\d+)-(\d+)T(.{8})/.exec(new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString())!;
+  process.env.SMOKE_RESULTS = `${RESULTS}/run-${month}${day}-${time.replaceAll(':', '')}-${process.pid}`;
+  // The last two days' runs stay, to look into; older ones go.
+  for (const name of existsSync(RESULTS) ? readdirSync(RESULTS) : []) {
+    const dir = `${RESULTS}/${name}`;
+    try { if (/^run-\d{4}-\d{6}-\d+$/.test(name) && Date.now() - statSync(dir).mtimeMs > 48 * 3_600_000) rmSync(dir, { recursive: true, force: true }); } catch { /* another run got to it first */ }
+  }
+}
+// `--last-failed` looks at the last run to finish, whichever folder that had.
+process.env.PLAYWRIGHT_LAST_RUN_OUTPUT_FILE ??= `${RESULTS}/last-run.json`;
+
 export default defineConfig({
   testDir: './e2e',
-  outputDir: './test-results/playwright',
+  outputDir: process.env.SMOKE_RESULTS,
   // Every test opens its own fresh browser (no shared sign-in or saved data), so they can run side by
   // side. Four at once: they share this computer, and more makes tests start timing out. SMOKE_WORKERS=1 runs one at a time, to rule that out.
   fullyParallel: true,
