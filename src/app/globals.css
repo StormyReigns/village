@@ -86,8 +86,8 @@ html { touch-action: manipulation; }
 /* Above the header (2026-12-24): an iPhone pulled past the top shows the page's canvas, <html>'s background, so it takes
    the color of the header's top edge, and HeaderColor.tsx gives the status bar the same one. Pixel's plank is below and
    Fantasy's night in skins/fantasy.css. <body> paints the page's own background under the header. Next keeps a screen
-   you've left in the page, hidden (display: none), so a hidden one doesn't count. */
-html:has(.top-bar:not([style*="display: none"] *)) {
+   you've left in the page, hidden, so one marked away doesn't count (AwayMark.tsx). */
+html:has(.top-bar:not([data-away])) {
   --above-header: #15171c;
   background-color: var(--above-header);
   /* The canvas would show through a see-through scrollbar track. */
@@ -97,7 +97,7 @@ html:has(.top-bar:not([style*="display: none"] *)) {
 .top-bar::before { content: ""; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: 3px; background: var(--above-header); pointer-events: none; }
 /* iPhones only, so Android keeps its pull to refresh: the page doesn't bounce. An open chat is left as it was. */
 @supports (-webkit-touch-callout: none) {
-  html:has(.top-bar:not([style*="display: none"] *)):not(:has([data-open-chat]:not([style*="display: none"] *))) { overscroll-behavior-y: none; }
+  html:has(.top-bar:not([data-away])):not(:has([data-open-chat]:not([data-away]))) { overscroll-behavior-y: none; }
 }
 
 /* Layers (CLAUDE.md, "Layers"; 2026-12-14): one scale for what sits over what, page < sticky header < tray < sheet <
@@ -379,13 +379,13 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 /* An open chat is as tall as what's in view: the screen, or what the keyboard leaves of it (useKeyboard.ts). It hangs
    from the top, never from the bottom, where iPhone Safari would put it behind the keyboard, and the page itself doesn't
    scroll, so nothing slides. "phone": only on phones (the Workshop, where a computer has the work beside it). Next keeps
-   a screen you've left in the page, hidden (display: none), so a hidden one doesn't count. */
-.page-layer:has([data-open-chat=""]:not([style*="display: none"] *)) {
+   a screen you've left in the page, hidden, so one marked away doesn't count (AwayMark.tsx). */
+.page-layer:has([data-open-chat=""]:not([data-away])) {
   position: fixed; top: var(--vv-top, 0px); left: 0; right: 0; height: var(--vv-h, 100dvh); overflow: hidden;
   padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
 }
 @media (max-width: 63.99rem) {
-  .page-layer:has([data-open-chat="phone"]:not([style*="display: none"] *)) {
+  .page-layer:has([data-open-chat="phone"]:not([data-away])) {
   position: fixed; top: var(--vv-top, 0px); left: 0; right: 0; height: var(--vv-h, 100dvh); overflow: hidden;
   padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
   }
@@ -437,12 +437,12 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 
 /* The phone's bar and Home button step out of the way of an open chat, and of typing (Android's shorter page would lift
    them onto the keyboard). Hidden, not removed: the bar would forget how far it was scrolled. */
-.page-layer:has([data-open-chat=""]:not([style*="display: none"] *)) nav.fixed[aria-label="Pages"] { visibility: hidden; transform: translateY(110%); }
+.page-layer:has([data-open-chat=""]:not([data-away])) nav.fixed[aria-label="Pages"] { visibility: hidden; transform: translateY(110%); }
 @media (hover: none) {
   .page-layer:has(:is(textarea, input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="url"])):focus) nav.fixed[aria-label="Pages"] { visibility: hidden; transform: translateY(110%); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .page-layer:has([data-forum-shell]:not([style*="display: none"] *)) nav.fixed[aria-label="Pages"] { transition: transform var(--move-small) var(--move-ease), visibility var(--move-small); }
+  .page-layer:has([data-forum-shell]:not([data-away])) nav.fixed[aria-label="Pages"] { transition: transform var(--move-small) var(--move-ease), visibility var(--move-small); }
 }
 
 /* The line on top of every chat and forum list (Build 28; one line from Build 26b; src/components/forum/ChatHeader.tsx):
@@ -470,7 +470,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .page-line { position: relative; }
 @media (min-width: 40rem) { .page-line { padding-inline: 7rem 1rem; } }
 @media (min-width: 64rem) { .page-layer .ch[data-chat-header]:not(.forum-shell *) .ch-way { display: none; } }
-@media (max-width: 63.99rem) { .page-layer:has([data-open-chat="phone"]:not([style*="display: none"] *)) .page-line { display: none; } }
+@media (max-width: 63.99rem) { .page-layer:has([data-open-chat="phone"]:not([data-away])) .page-line { display: none; } }
 /* The arrows at the right end, a pair: the one with nowhere to go is faint and still. While the page starts, WAY_JS names
    the ones with somewhere to go. */
 .ch-way { display: inline-flex; flex-shrink: 0; margin-right: -0.375rem; }
@@ -1119,7 +1119,7 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 [data-skin="pixel"] .btn-add:hover { background-color: #fff0cc; }
 
 /* The canvas above it: the plank's top edge, its color under the light on it. */
-html:has([data-skin="pixel"]:not([style*="display: none"], [style*="display: none"] *) .top-bar) { --above-header: #93592e; }
+html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592e; }
 /* The top bar is a wooden plank. Its own buttons are parchment, or yellow when they're the main one. */
 [data-skin="pixel"] .top-bar {
   background-color: var(--wood);
@@ -1151,7 +1151,7 @@ html:has([data-skin="pixel"]:not([style*="display: none"], [style*="display: non
   box-shadow: inset 0 var(--px) 0 var(--wood-hi);
   backdrop-filter: none;
 }
-/* Every tab, and Home, is one parchment tile. Home's is edged in gold where the others have a parchment line. */
+/* Every tab is one parchment tile. */
 [data-skin="pixel"] .nav-tile {
   margin-inline: 3px;
   padding-block: 4px 3px;
@@ -1387,8 +1387,8 @@ html:has([data-skin="pixel"]:not([style*="display: none"], [style*="display: non
 /* ===== The game app's bottom bar on phones (Build 46, docs/home-button.md, "The bar"; AppNav.tsx) =====
    Two parts side by side: the tabs, which scroll in their own area, and Home's slot, with one thin divider between them.
    Every tab and Home is the same tile (.nav-tile); a skin dresses that tile, the divider (--nav-post wide, painted
-   --nav-edge), the shadow it casts on the tabs passing under it (--nav-cast) and Home's gold trim (--home-trim), and
-   nothing else. The bar keeps clear of the iPhone's home swipe. */
+   --nav-edge), the shadow it casts on the tabs passing under it (--nav-cast) and what Home's
+   stick is made of (--hb-*), and nothing else. The bar keeps clear of the iPhone's home swipe. */
 nav.fixed[aria-label="Pages"] {
   --nav-foot: max(0.25rem, env(safe-area-inset-bottom));
   --nav-post: 1px;
@@ -1422,21 +1422,20 @@ nav[data-home-side="left"] .app-tabs-frame { padding: 0 env(safe-area-inset-righ
 }
 .nav-label { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 700; line-height: 15px; }
 
-/* ===== The smart Home button (Build 23, docs/home-button.md; HomeStick.tsx) =====
-   A tile like the tabs beside it, trimmed in gold, in a slot of its own at one end of the bar (Build 46; it stood over
-   the bar's edge before). The tile
-   follows the finger (--hb-x, --hb-y, written by HomeStick while dragging) and what's inside leans further (--hb-lean),
-   so it reads as tipping toward the swipe with no 3D (Layers: no 3D on touch). An arrow beside it shows which way once
-   the drag is halfway (--hb-up, --hb-down, 0 to 1) and turns yellow when letting go would act; a yellow ring fills
-   while holding (--hb-p). Timings are CSS variables from src/lib/home-motion.ts (--hm-*). */
-@property --hb-p { syntax: "<number>"; inherits: false; initial-value: 0; }
-
+/* ===== The smart Home button (the Stick, 2026-12-26, docs/home-button.md; HomeStick.tsx) =====
+   A gamepad's thumbstick in a slot of its own at one end of the bar: a round cap in a well, with an arrow for the way it
+   goes. src/components/app/stick.ts moves the parts, one picture at a time, with nothing written to their style, so there
+   are no transitions here to fight it; the tipping is light and shade, never 3D (Layers: no 3D on touch). A skin sets the
+   materials: the well, the cap, its shine, its edge, and the colors of the house, the word and the arrow. */
 .hb-slot {
-  --home-trim: #e3a51b;
-  --hb-bg: transparent;
-  --hb-fg: var(--ink);
-  --hb-shadow: inset 0 0 0 1.5px var(--home-trim);
-  --hb-shadow-down: inset 0 0 0 1.5px var(--home-trim), inset 0 2px 4px rgb(21 23 28 / 0.18);
+  --hb-ink: #fff;
+  --hb-arrow: #ffc53d;
+  --hb-well: linear-gradient(#c9ccd4, #f4f5f8);
+  --hb-well-edge: inset 0 2px 5px rgb(21 23 28 / 0.4), 0 1px 0 #fff;
+  --hb-cap: linear-gradient(#3b404c, #15171c);
+  --hb-cap-color: #15171c;
+  --hb-cap-edge: 0 4px 7px -1px rgb(21 23 28 / 0.55), inset 0 1.5px 0 rgb(255 255 255 / 0.35), inset 0 0 0 2px #15171c;
+  --hb-shine: radial-gradient(circle at 50% 75%, rgb(255 255 255 / 0.13), transparent 60%), linear-gradient(rgb(0 0 0 / 0.4), transparent 55%);
   position: relative;
   order: 2;
   flex-shrink: 0;
@@ -1459,117 +1458,114 @@ nav[data-home-side="left"] .hb-slot { order: 0; padding-right: 0; padding-left: 
 }
 nav[data-home-side="left"] .hb-slot::before { left: auto; right: 0; }
 
-/* The hit area is the slot's whole width, and stays put while the face moves, so a finger never slips off it. */
+/* The hit area is the slot's whole width, and stays put while the cap moves, so a finger never slips off it. */
 .hb-btn {
   position: relative;
   z-index: 1;
-  display: block;
+  display: grid;
+  place-items: center;
   width: 100%;
-  padding-inline: calc(var(--nav-post) + 14%) 14%;
+  padding-left: var(--nav-post);
   -webkit-tap-highlight-color: transparent;
 }
-nav[data-home-side="left"] .hb-btn { padding-inline: 14% calc(var(--nav-post) + 14%); }
+nav[data-home-side="left"] .hb-btn { padding: 0 var(--nav-post) 0 0; }
 .hb-btn:focus-visible { outline: none; }
-.hb-btn:focus-visible .hb-face { outline: 2px solid var(--signal); outline-offset: 2px; }
-.hb-slot .hb-face {
-  position: relative;
-  margin: 0;
-  background: var(--hb-bg);
-  color: var(--hb-fg);
-  box-shadow: var(--hb-shadow);
-  transform: translate(var(--hb-x, 0px), var(--hb-y, 0px)) scale(var(--hb-s, 1));
-  transition: transform var(--hm-release) var(--hm-ease), box-shadow var(--hm-release) var(--hm-ease);
+.hb-btn:focus-visible .hb-stick { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 50%; }
+/* As tall as a tab's tile; a little smaller on a tiny phone, where the slot gives way. */
+.hb-stick { position: relative; display: block; width: min(65px, 100% - 16px); aspect-ratio: 1; }
+.hb-stick > *, .hb-inner { position: absolute; inset: 0; display: block; }
+.hb-well, .hb-charge, .hb-face, .hb-shine { border-radius: 50%; }
+.hb-well { background: var(--hb-well); box-shadow: var(--hb-well-edge); }
+/* Holding, yellow ("act on this") fills in behind the cap. */
+.hb-stick > .hb-charge { inset: 1px; background: var(--signal); opacity: 0; will-change: transform, opacity; }
+.hb-stick > .hb-face { inset: 4px; background: var(--hb-cap) var(--hb-cap-color); box-shadow: var(--hb-cap-edge); color: var(--hb-ink); will-change: transform; }
+.hb-shine { position: absolute; inset: 3px; background: var(--hb-shine); pointer-events: none; will-change: transform; }
+.hb-inner { display: flex; flex-direction: column; align-items: center; padding-top: 5px; will-change: transform; }
+.hb-arrow { width: 16px; height: 7px; overflow: visible; color: var(--hb-arrow); }
+.hb-arrow path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.hb-house { margin-top: 1px; }
+.hb-house svg { width: 22px; height: 22px; }
+.hb-label { width: auto; font-size: 10.5px; line-height: 12px; }
+/* The smaller stick of a tiny phone. */
+@media (max-width: 359px) {
+  .hb-inner { padding-top: 4px; }
+  .hb-arrow { width: 13px; height: 6px; }
+  .hb-house { margin-top: 0; }
+  .hb-house svg { width: 18px; height: 18px; }
+  .hb-label { font-size: 9.5px; line-height: 11px; }
 }
-/* The same room as a tab's symbol, so the labels share one line. */
-.hb-house { display: grid; place-items: center; height: 40px; }
-.hb-house, .hb-label {
-  transform: translateY(var(--hb-lean, 0px));
-  transition: transform var(--hm-release) var(--hm-ease);
-}
-.hb-slot[data-pressed] .hb-face { --hb-s: 0.95; box-shadow: var(--hb-shadow-down); transition-duration: var(--hm-press); }
-/* While dragging it follows the finger closely, lifted rather than pressed. */
-.hb-slot[data-dragging] .hb-face { --hb-s: 1; box-shadow: var(--hb-shadow); transition: transform 70ms linear, box-shadow var(--hm-press) var(--hm-ease); }
-.hb-slot[data-dragging] :is(.hb-house, .hb-label) { transition: transform 70ms linear; }
 
-/* The hold ring: fills clockwise from the top over the hold, in yellow ("act on this") in every skin. */
-.hb-ring {
+/* What letting go would do, above the bar: clear of the finger, and never over a tab. Yellow once it would. */
+.hb-chip {
   position: absolute;
-  inset: -4px;
-  padding: 2.5px;
-  border-radius: calc(var(--radius-2xl, 1rem) + 4px);
-  background: conic-gradient(var(--signal) calc(var(--hb-p) * 1turn), transparent 0);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: --hb-p 120ms ease-out, opacity 160ms ease-out;
-  pointer-events: none;
-}
-.hb-slot[data-holding] .hb-ring { --hb-p: 1; opacity: 1; transition: --hb-p var(--hm-hold-fill) linear, opacity 80ms linear; }
-.hb-slot[data-held] .hb-ring { --hb-p: 1; opacity: 0; transition: opacity 260ms var(--hm-ease) 60ms; }
-
-/* The swipe hints, just above the bar on the tabs' side: clear of the finger, and never over a tab. */
-.hb-hint {
-  position: absolute;
-  right: calc(100% + 2px);
-  bottom: calc(100% + 6px);
+  right: 10px;
+  bottom: calc(100% + 10px);
   z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  padding: 5px 9px 5px 7px;
+  padding: 8px 13px;
   border-radius: 999px;
   background: var(--card);
-  color: var(--muted);
-  font-size: 0.75rem;
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.28), inset 0 0 0 1px var(--line);
+  font-size: 0.875rem;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
+  white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 90ms linear, background-color var(--hm-press) var(--hm-ease);
 }
-nav[data-home-side="left"] .hb-hint { right: auto; left: calc(100% + 2px); }
-/* A hint is a solid chip once it shows (see-through, it muddled the tabs under it); "faint" is its quiet gray words,
-   which turn to ink on yellow once letting go would act. */
-.hb-hint-up { opacity: min(1, calc(var(--hb-up, 0) * 40)); }
-.hb-hint-down { opacity: min(1, calc(var(--hb-down, 0) * 40)); }
-.hb-slot[data-armed] :is(.hb-hint-up, .hb-hint-down) { background: var(--signal); color: #15171c; }
+nav[data-home-side="left"] .hb-chip { right: auto; left: 10px; }
+.hb-chip > span { display: none; align-items: center; gap: 6px; }
+.hb-slot[data-way="up"]:not([data-hint]) .hb-chip > [data-for="up"], .hb-slot[data-way="down"]:not([data-hint]) .hb-chip > [data-for="down"],
+.hb-slot[data-hint="up"] .hb-chip > [data-for="hint-up"], .hb-slot[data-hint="hold"] .hb-chip > [data-for="hint-hold"], .hb-slot[data-hint="down"] .hb-chip > [data-for="hint-down"] { display: flex; }
+.hb-slot[data-armed] .hb-chip { background: var(--signal); color: #15171c; box-shadow: 0 4px 14px rgb(0 0 0 / 0.3); }
+
+/* What it opens on a phone (HomeOver.tsx): in the page and out of sight (data-off) until a finger brings it up. */
+.hb-over { pointer-events: none; }
+.hb-over [data-off] { visibility: hidden; }
+/* Drawn once ahead of time, too faint to see (stick.ts, warm). */
+.hb-over[data-warm] > * { visibility: visible; opacity: 0.001; }
+.hb-over[data-open] > * { pointer-events: auto; }
+.hb-dim, .hb-quick, .hb-find { will-change: transform, opacity; }
+.hb-dim { position: absolute; inset: 0; background: #000; opacity: 0; touch-action: none; }
+/* Its top stays where it is when a keyboard makes the page shorter; the strip of card under it is for its spring. */
+.hb-find {
+  position: absolute;
+  inset: calc(5rem + var(--find-top, 0px)) 0 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 2rem 2rem 0 0;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 -10px 40px rgb(0 0 0 / 0.25), 0 3rem 0 var(--card);
+}
+.hb-quick {
+  position: absolute;
+  right: calc(8px + env(safe-area-inset-right));
+  bottom: 6rem;
+  width: 17rem;
+  max-height: calc(100dvh - 8rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.35), inset 0 0 0 1px var(--line);
+  transform-origin: 82% 100%;
+}
+.hb-quick[data-side="left"] { right: auto; left: calc(8px + env(safe-area-inset-left)); transform-origin: 18% 100%; }
+.hb-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 6px 10px; border-radius: 14px; text-align: left; font-weight: 700; }
+.hb-row:active { background: var(--card-2); }
+/* The one under a held finger: letting go picks it. */
+.hb-row[data-hot] { background: var(--signal); color: #15171c; }
+.hb-row[data-hot] small { color: #4a3a10; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The idle hint (HomeStick): one gesture shown quietly, then still again. */
-  .hb-slot[data-hint="up"] .hb-face { animation: hb-rise var(--hm-hint) var(--hm-ease); }
-  .hb-slot[data-hint="up"] :is(.hb-house, .hb-label) { animation: hb-lean-up var(--hm-hint) var(--hm-ease); }
-  .hb-slot[data-hint="up"] .hb-hint-up { animation: hb-hint-show var(--hm-hint) var(--hm-ease); }
-  .hb-slot[data-hint="down"] .hb-face { animation: hb-dip var(--hm-hint) var(--hm-ease); }
-  .hb-slot[data-hint="down"] :is(.hb-house, .hb-label) { animation: hb-lean-down var(--hm-hint) var(--hm-ease); }
-  .hb-slot[data-hint="down"] .hb-hint-down { animation: hb-hint-show var(--hm-hint) var(--hm-ease); }
-  .hb-slot[data-hint="hold"] .hb-face { animation: hb-press var(--hm-hint) var(--hm-ease); }
-  .hb-slot[data-hint="hold"] .hb-ring { animation: hb-ring-fill var(--hm-hint) linear; }
-  .hb-slot[data-hint="hold"] .hb-hint-hold { animation: hb-hint-show var(--hm-hint) var(--hm-ease); }
-  @keyframes hb-rise { 0%, 100% { transform: none; } 28%, 62% { transform: translateY(-6px); } }
-  @keyframes hb-lean-up { 0%, 100% { transform: none; } 28%, 62% { transform: translateY(-3px); } }
-  @keyframes hb-dip { 0%, 100% { transform: none; } 28%, 62% { transform: translateY(5px); } }
-  @keyframes hb-lean-down { 0%, 100% { transform: none; } 28%, 62% { transform: translateY(2.5px); } }
-  @keyframes hb-press { 0%, 100% { transform: none; } 12%, 72% { transform: scale(0.95); } }
-  @keyframes hb-ring-fill {
-    0%, 10% { --hb-p: 0; opacity: 1; }
-    62% { --hb-p: 1; opacity: 1; }
-    100% { --hb-p: 1; opacity: 0; }
-  }
-  @keyframes hb-hint-show { 0%, 100% { opacity: 0; } 25%, 70% { opacity: 1; } }
-
-  /* Its sheet and menu open with the same calm. */
+  /* Its menu, and its search on a computer, open with the site's calm. */
   .hb-sheet { animation: hb-sheet-in var(--hm-sheet) var(--hm-ease); }
   .hb-menu { animation: hb-menu-in var(--hm-menu) var(--hm-ease); }
   @keyframes hb-sheet-in { from { transform: translateY(var(--hm-sheet-from)); opacity: 0.5; } }
   @keyframes hb-menu-in { from { transform: translateY(4px) scale(0.97); opacity: 0; } }
-}
-/* Reduced motion: nothing moves, the result just appears (the hints still show which way, without moving). */
-@media (prefers-reduced-motion: reduce) {
-  .hb-face, .hb-house, .hb-label { transform: none !important; transition: none !important; }
-  .hb-ring { display: none; }
-  .hb-hint { transition: none; }
 }
 
 /* Clean: the bar is a raised surface (a soft shadow up onto the page). Its top edge is darker than the page's hairlines
@@ -1584,17 +1580,24 @@ nav[data-home-side="left"] .hb-hint { right: auto; left: calc(100% + 2px); }
   box-shadow: 0 -8px 18px -12px rgb(21 23 28 / 0.3);
 }
 
-/* Pixel: Home is the tabs' own parchment tile with the gold trim in place of its parchment line. */
+/* Pixel: a brass cap in a dark wooden well, round in big pixels, its light and shade in hard blocks. */
 [data-skin="pixel"] .hb-slot {
-  --home-trim: #f2b01e;
-  --hb-bg: var(--parchment-2);
-  --hb-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 3px var(--home-trim);
-  --hb-shadow-down: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 3px var(--home-trim), inset 0 5px 0 0 var(--parchment-line);
+  --hb-ink: #3b200c;
+  --hb-arrow: #8a4b1c;
+  --hb-well: #4b240b;
+  --hb-well-edge: none;
+  --hb-cap: none;
+  --hb-cap-color: #f2b01e;
+  --hb-cap-edge: none;
+  --hb-shine: linear-gradient(#ffe08a 0 0) 16px 6px / 14px 4px no-repeat, linear-gradient(#ffe08a 0 0) 10px 10px / 6px 6px no-repeat, linear-gradient(#c98508 0 0) 14px 49px / 30px 4px no-repeat;
+  --hb-disc: polygon(64.29% 0%, 64.29% 7.14%, 78.57% 7.14%, 78.57% 14.29%, 85.71% 14.29%, 85.71% 21.43%, 92.86% 21.43%, 92.86% 35.71%, 100% 35.71%, 100% 64.29%, 92.86% 64.29%, 92.86% 78.57%, 85.71% 78.57%, 85.71% 85.71%, 78.57% 85.71%, 78.57% 92.86%, 64.29% 92.86%, 64.29% 100%, 35.71% 100%, 35.71% 92.86%, 21.43% 92.86%, 21.43% 85.71%, 14.29% 85.71%, 14.29% 78.57%, 7.14% 78.57%, 7.14% 64.29%, 0% 64.29%, 0% 35.71%, 7.14% 35.71%, 7.14% 21.43%, 14.29% 21.43%, 14.29% 14.29%, 21.43% 14.29%, 21.43% 7.14%, 35.71% 7.14%, 35.71% 0%);
 }
-/* A pixel tile presses down rather than shrinking. */
-[data-skin="pixel"] .hb-slot[data-pressed]:not([data-dragging]) .hb-face { --hb-s: 1; --hb-y: 2px; }
-[data-skin="pixel"] .hb-hint { border-radius: 4px; }
-[data-skin="pixel"] .hb-ring { border-radius: 6px; }
+[data-skin="pixel"] :is(.hb-well, .hb-charge, .hb-face) { border-radius: 0; clip-path: var(--hb-disc); }
+[data-skin="pixel"] .hb-shine { inset: 0; border-radius: 0; }
+[data-skin="pixel"] .hb-chip { border-radius: 4px; }
+[data-skin="pixel"] :is(.hb-quick, .hb-row) { border-radius: 3px; }
+[data-skin="pixel"] .hb-quick { box-shadow: 0 0 0 4px var(--wood-dk), 0 0 0 6px var(--wood-hi); }
+[data-skin="pixel"] .hb-find { border-radius: 0; }
 
 /* The Builders page (Build 23): the Home button's secret, so it's lit warm, like a small reward. A soft glow of the sun
    Page color from the top corner, over whatever the skin's window is (white, parchment or dark glass). */

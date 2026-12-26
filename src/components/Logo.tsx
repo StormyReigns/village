@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
+import { AwayMark } from './AwayMark';
 import { BackPill } from './BackPill';
 import { ChatBubble } from './chat/ChatBubble';
 import { PageLine, PageLineRoom, type PagePlace } from './PageLine';
@@ -51,6 +52,7 @@ export function TopBar({ children, actions, compact = false, wide = false, front
   return (
     <>
     <header className="top-bar sticky top-0 z-(--z-sticky) bg-ink text-white">
+      <AwayMark />
       <div className={`mx-auto flex w-full ${wide ? "max-w-screen-2xl" : "max-w-6xl"} items-center gap-3 px-4 py-2.5 sm:px-6`}>
         <Link href={home} aria-label="Village square" className="flex shrink-0 items-center rounded-lg">
           {/* On wider screens it hangs below the bar, taking 38px of its height. On phones it sits inside

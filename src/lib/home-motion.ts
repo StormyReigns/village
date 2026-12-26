@@ -1,7 +1,8 @@
-// How the smart Home button moves (Build 23, docs/home-button.md). Every timing and distance for its motion is here,
-// in one place: the press, the button following a finger, the swipe hints, the hold ring, the sheet and menu opening,
-// and the quiet idle hint. Calm, not flashy (Matt, 2026-12-21: the header animation felt too exciting): short, soft
-// easing, small distances. Which gesture a touch was, and its thresholds, stay in home-gesture.ts.
+// How the smart Home button moves (docs/home-button.md, "Motion"). Every timing and distance is here, in one place: STICK
+// is the button itself with its search sheet and hold menu (the Stick, 2026-12-26: springs, src/lib/springs.ts), and
+// HOME_MOTION the calm timings the rest of the site takes from it (chats, the forum's way back, hints). Calm, not flashy
+// (Matt, 2026-12-21: the header animation felt too exciting). Which gesture a touch was, and its thresholds, stay in
+// home-gesture.ts.
 //
 // Under reduced motion nothing moves: the button doesn't follow the finger, there's no idle hint, and the sheet and
 // menu appear in place.
@@ -9,30 +10,62 @@
 import { GESTURE } from './home-gesture.ts';
 import { MOVE } from './motion.ts';
 
+export const STICK = {
+  /** How hard each part is pulled to its place, and how much that's slowed down. */
+  springs: {
+    /** The stick, sideways and upright. */
+    x: [420, 29], y: [420, 29],
+    /** Sinking under a finger. */
+    press: [900, 46],
+    /** The yellow behind it as a hold goes through. */
+    hold: [500, 45],
+    /** The search sheet, the hold menu, and the words over the bar. */
+    sheet: [230, 28], menu: [520, 40], chip: [700, 52],
+    /** The arrow's hop. */
+    hop: [260, 18],
+  },
+  /** While holding, the yellow comes up slowly instead: from this long after the finger lands (ms), so a tap never flashes
+   *  it, to this share by the time the hold goes through. */
+  fill: [60, 15], fillFromMs: 120, fillTo: 0.8,
+  /** It goes with the finger this much of the way at first, and never further than this (px), sideways and upright. */
+  follow: 0.62, maxX: 11, maxY: 12,
+  /** What's drawn on it goes this much further, and its shine this much the other way, so it reads as tipping. */
+  inner: 0.28, shine: 0.35,
+  /** How much smaller it gets when pressed. */
+  press: 0.05,
+  /** Pulled up past this (px), the search sheet comes with the finger, a bit faster than it, up to this share of the way. */
+  peekFromPx: 12, peekRatio: 1.25, peekMax: 0.6,
+  /** Past this (px), the words over the bar say what letting go would do. */
+  sayFromPx: 14,
+  /** Held, the finger goes this far (px) before it starts picking from the menu. */
+  pickFromPx: 14,
+  /** How dark the page gets behind the sheet, and behind the menu. */
+  dimSheet: 0.45, dimMenu: 0.22,
+  /** Pulled down this share of its height, or flicked down this fast (px per ms), the sheet closes. */
+  closeAt: 0.25, closeSpeed: 0.5,
+  /** The idle hint's hops: how long the arrow stays up, and when the second one starts (ms). */
+  hopMs: 190, hopAgainMs: 620,
+} as const;
+
 export const HOME_MOTION = {
   /** One soft ease for everything: quick to start, long gentle settle, no overshoot. */
   ease: MOVE.ease,
-  /** The button sinking under a finger (ms). */
-  pressMs: 110,
-  /** Settling back when the finger lifts (ms). */
+  /** Settling back when a finger lifts (ms). */
   releaseMs: 280,
-  /** The builder tools sheet rising (ms) and how far it rises from (px). */
+  /** A sheet rising on a computer (ms), and how far it rises from (px). */
   sheetMs: MOVE.openMs,
   sheetFromPx: 14,
-  /** The hold menu (Back, Discussion, Share) opening (ms). */
+  /** A small menu opening (ms). */
   menuMs: MOVE.smallMs,
 
-  /** While dragging, the button follows the finger this share of the way... */
+  /** While dragging, a thing follows the finger this share of the way... */
   followRatio: 0.4,
   /** ...easing off toward at most this far (px), like a rubber band. */
   followMaxPx: 14,
-  /** It leans toward the swipe: the house and label inside move this much further than the key (a share of its
-   *  travel), so it reads as tipping without any 3D (CLAUDE.md, Layers: no 3D on touch). */
-  lean: 0.45,
-  /** The swipe hint (an arrow beside the button) starts to show once the drag is this share of the way to a swipe. */
+  /** A swipe's hint starts to show once the drag is this share of the way to a swipe. */
   hintFrom: 0.5,
 
-  /** The ring that fills while holding starts after this long (ms), so a tap never flashes it. */
+  /** A held message starts to give after this long (ms), so a tap never shows it. */
   ringDelayMs: 110,
 
   /** The idle hint: after this long without touching or scrolling (ms)... */
@@ -65,8 +98,8 @@ export function hintStrength(dist: number, swipe: number, from: number = HOME_MO
   return Math.min(1, (p - from) / (1 - from));
 }
 
-/** The timings as CSS variables, written once into the page (AppNav), for the button, its sheet and its menu. */
-export const homeMotionCss = `:root{--hm-ease:${HOME_MOTION.ease};--hm-press:${HOME_MOTION.pressMs}ms;--hm-release:${HOME_MOTION.releaseMs}ms;`
+/** The timings as CSS variables, written once into the page (AppNav), for its menu and its sheet on a computer. */
+export const homeMotionCss = `:root{--hm-ease:${HOME_MOTION.ease};--hm-release:${HOME_MOTION.releaseMs}ms;`
   + `--hm-sheet:${HOME_MOTION.sheetMs}ms;--hm-sheet-from:${HOME_MOTION.sheetFromPx}px;--hm-menu:${HOME_MOTION.menuMs}ms;--hm-hint:${HOME_MOTION.idleHintMs}ms;`
   + `--hm-hold-fill:${GESTURE.holdMs - HOME_MOTION.ringDelayMs}ms}`;
 

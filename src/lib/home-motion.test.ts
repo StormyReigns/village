@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HOME_MOTION, follow, hintStrength, homeMotionCss, nextHint } from './home-motion.ts';
 
-test('the key follows the finger like a rubber band, never past its limit', () => {
+test('a dragged thing follows the finger like a rubber band, never past its limit', () => {
   assert.equal(follow(0), 0);
   assert.ok(Math.abs(follow(5) - 5 * HOME_MOTION.followRatio) < 0.2, 'close to the ratio for small drags');
   assert.ok(follow(400) < HOME_MOTION.followMaxPx && follow(400) > HOME_MOTION.followMaxPx - 0.1);
@@ -27,6 +27,6 @@ test('the idle hint takes turns and never shows a gesture already used', () => {
 });
 
 test('the timings reach CSS from one place', () => {
-  assert.match(homeMotionCss, new RegExp(`--hm-press:${HOME_MOTION.pressMs}ms`));
+  assert.match(homeMotionCss, new RegExp(`--hm-release:${HOME_MOTION.releaseMs}ms`));
   assert.match(homeMotionCss, /--hm-hold-fill:\d+ms/);
 });

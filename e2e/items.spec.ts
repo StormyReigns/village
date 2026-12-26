@@ -82,7 +82,7 @@ for (const skin of ['pixel', 'fantasy'] as const) {
     const errors = watch(page);
     await page.addInitScript((s) => localStorage.setItem('village:fortunes-weave:skin', JSON.stringify(s)), skin);
     await page.goto('/g/fortunes-weave/items');
-    await expect(page.locator(`[data-skin="${skin}"]`)).toHaveCount(1);
+    await expect(page.locator(`[data-skin="${skin}"]`).first()).toBeAttached();
     const block = page.locator('#weapons-and-magic');
     await block.locator('[data-chips]').getByRole('button', { name: /^Black Magic/ }).click();
     const section = block.locator('section[aria-label="Black Magic"]');

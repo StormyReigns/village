@@ -49,6 +49,7 @@ Top to bottom on a phone:
    and an entry that isn't on yours says so under its name ("Flame Lord: Leda only", the game's own route noun,
    so it reads right for any game). Tapping a result opens its card on top of the home (the same pop-up links
    use), so Back returns to the search; guides and timeline entries still go to their Page.
+   Since 2026-12-26 the same search opens over any Page: swipe up on the Home button (docs/home-button.md, "Search").
 2. **Recent**: the last entries you opened, as small chips under the search, opening the same pop-up. A card
    opened in a pop-up (from search or a link inside a card) now counts as opened (`Peek.tsx`).
 3. **The route line**: "Flame Lord: Theodora · Change" (the game's own route noun from its route question),

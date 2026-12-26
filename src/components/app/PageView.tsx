@@ -5,15 +5,15 @@ import { builtByCount } from '@/lib/live-credit';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronRight, Clock, Eye, EyeOff, Search, Signpost, Users } from 'lucide-react';
-import type { Block, Entry, Page, Route } from '@/data/pages';
+import type { Page, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { GLITCH, Piece } from '@/components/Piece';
 import { wordColor } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
 import { ScrollRow } from '@/components/ScrollRow';
 import { usePlayerPrefs } from '@/components/usePlayerPrefs';
-import { KeptChip, KeptMiss, RouteKeptProvider } from '@/components/Kept';
-import { routeFilter } from '@/lib/kept';
+import { KeptChip, RouteKeptProvider } from '@/components/Kept';
+import { routeFilter, routeNoun } from '@/lib/kept';
 import { BlockView, type BlockContext } from './Blocks';
 import { TextLinksProvider, type TextLinkData } from './TextLinks';
 import { KinProvider } from '@/components/classes/kin';
@@ -21,19 +21,20 @@ import type { Kin } from '@/lib/class-fit';
 import type { BlockLinks } from '@/lib/entry-links';
 import { LinksProvider } from './EntryLinks';
 import { EntryLink, PeekProvider } from './Peek';
-import { NewHere, NextForYou, RouteLine, routeNoun } from './HomeNext';
+import { NewHere, NextForYou, RouteLine } from './HomeNext';
 import { useStored } from '@/components/useStored';
 import { HelpBuild, Welcome } from './HomeHooks';
 import { JustBuilt } from './JustBuilt';
 import { GLOSSARY, IN_GAME_DATES } from '@/data/glossary';
 import type { Mention } from '@/data/pages/links';
-import { EntryIcon, type RouteOption } from './EntryPanel';
-import { colorFor, entryText, onRoute, useRecent, useTicks } from './entries';
-import { closest, rank } from '@/lib/search';
+import type { RouteOption } from './EntryPanel';
+import { colorFor, onRoute, useRecent, useTicks } from './entries';
+import { allHits, findIn, searchHint } from '@/lib/app-search';
+import { Found } from './Found';
 import { entriesOf } from '@/lib/fields';
 import { completeness } from '@/lib/completeness';
 import { TINT } from './tint';
-import { AllQuestions, AskFromSearch, QuestionBar, type QPage } from '@/components/questions/Questions';
+import { AllQuestions, QuestionBar, type QPage } from '@/components/questions/Questions';
 import { CommunitiesCard } from '@/components/communities/Communities';
 import { LaunchCard } from './LaunchCard';
 import { FixSeed } from '@/components/fix/seed';
@@ -213,83 +214,25 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
 /**
  * Search across every Page, on every route (docs/app-design.md: search always finds everything). An entry
  * from another route says so ("Flame Lord: Leda only") and comes after your route's. Tapping one opens its
- * card on top of the home, so Back comes back to the search.
+ * card on top of the home, so Back comes back to the search. Everywhere else in the app it's the Home button's swipe up
+ * (HomeSearch.tsx), with the same finds.
  */
 function AppSearch({ gameId, pages, route, routes, noun, onAll }: { gameId: string; pages: Page[]; route: Route | 'all'; routes: RouteOption[]; noun: string; onAll: () => void }) {
-  const qpages = useMemo(() => pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint })), [pages]);
   const [query, setQuery] = useState('');
-  const all = useMemo(() => pages.flatMap((p) => p.blocks.flatMap((b) => b.entries.map((e) => ({ p, b, e })))), [pages]);
-  const view = (h: { e: Entry }) => entryText(h.e);
-  // This game's own Pages as the hint ("Search units, items, world…"), never another game's words.
-  const shorts = pages.filter((p) => p.blocks.some((b) => b.entries.length)).map((p) => (p.short || p.title).toLowerCase());
-  const placeholder = shorts.length ? `Search ${shorts.slice(0, 3).join(', ')}…` : 'Search the app…';
-  const searching = query.trim().length >= 2;
-  const open = all.filter(({ e }) => !e.spoiler);
-  const ranked = searching ? rank(open, query, view) : [];
-  // Your route's entries first, then the rest, each in search order.
-  const inOrder = [...ranked.filter((h) => onRoute(h.e, route)), ...ranked.filter((h) => !onRoute(h.e, route))];
-  const hits = inOrder.slice(0, 12);
-  // A route's own matches can fill the list and push another route's off the end: the list says so.
-  const kept = routeFilter(route, routes, noun, onAll);
-  const cut = kept ? inOrder.slice(12).filter((h) => !onRoute(h.e, route)).map((h) => h.e) : [];
-  const near = searching && !hits.length ? closest(open, query, view) : [];
-  const spoilerHits = searching ? rank(all.filter(({ e }) => e.spoiler), query, view).length : 0;
-  const example = open.find(({ b }) => b.type === 'collection')?.e.name;
-  const href = ({ p, b, e }: { p: Page; b: Block; e: Entry }) =>
-    b.type === 'guide' || b.type === 'timeline' ? `/g/${gameId}/${p.id}#${b.id}-${e.id}` : `/g/${gameId}/${p.id}?e=${b.id}.${e.id}`;
-  /** "Flame Lord: Leda only" for an entry that isn't on every route and not on yours. */
-  const routeNote = (e: Entry) => {
-    if (!e.routes?.length || e.routes.length >= routes.length || (route !== 'all' && e.routes.includes(route))) return null;
-    const names = e.routes.map((k) => routes.find((r) => r.key === k)?.label ?? k);
-    return `${noun}: ${names.join(', ')} only`;
-  };
-  const row = (h: { p: Page; b: Block; e: Entry }) => {
-    const key = `${h.b.id}.${h.e.id}`;
-    const note = routeNote(h.e);
-    const inner = (
-      <>
-        <EntryIcon entry={h.e} block={h.b} size="sm" />
-        <span className="min-w-0">
-          <span className="block font-bold leading-tight">{h.e.name}</span>
-          <span className="block text-sm text-muted">{h.p.title === h.b.title ? h.p.title : `${h.p.title} · ${h.b.title}`}</span>
-          {note && <span className="block text-xs font-bold text-muted">{note}</span>}
-        </span>
-      </>
-    );
-    const cls = 'flex items-center gap-3 rounded-2xl px-2 py-1.5 hover:bg-card-2';
-    return (
-      <li key={key}>
-        {h.b.type === 'guide' || h.b.type === 'timeline'
-          ? <Link href={href(h)} className={cls}>{inner}</Link>
-          : <EntryLink href={href(h)} className={cls}>{inner}</EntryLink>}
-      </li>
-    );
-  };
+  const all = useMemo(() => allHits(pages), [pages]);
+  const found = findIn(all, query, route);
   return (
     <div className="relative">
       <label className="flex items-center gap-3 rounded-full bg-card px-4 py-3.5 ring-2 ring-ink focus-within:ring-sky">
         <Search size={20} aria-hidden="true" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label="Search the app"
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={searchHint(pages.filter((p) => p.blocks.some((b) => b.entries.length)))} aria-label="Search the app"
           type="search" enterKeyHint="search" autoComplete="off"
           className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-muted" />
       </label>
-      {searching && (
+      {found && (
         <ul className="surface pop absolute inset-x-0 z-20 mt-2 grid max-h-[60vh] gap-1 overflow-y-auto rounded-2xl p-2">
-          {hits.length === 0 && (
-            <li className="grid gap-1 px-3 py-2 text-sm text-muted">
-              <span>Nothing found for “{query.trim()}”.{example && <> Try just a name, like <span className="font-bold text-ink">{example}</span>.</>}</span>
-              {/* Not in the app: ask the people who know, with what they typed already filled in. */}
-              <AskFromSearch gameId={gameId} pages={qpages} query={query} links={open.map((h) => ({ name: h.e.name, href: href(h) }))} />
-              {near.length > 0 && <span className="text-xs font-bold uppercase tracking-wide">Did you mean</span>}
-            </li>
-          )}
-          {kept && cut.length > 0 && <li><KeptMiss out={cut} filters={[kept]} className="" /></li>}
-          {(hits.length ? hits : near).map(row)}
-          {spoilerHits > 0 && (
-            <li className="px-3 py-2 text-xs text-muted">
-              {spoilerHits === 1 ? 'A spoiler also matches.' : `${spoilerHits} spoilers also match.`} Turn on spoilers on its Page to see {spoilerHits === 1 ? 'it' : 'them'}.
-            </li>
-          )}
+          <Found gameId={gameId} pages={pages} all={all} query={query} found={found} route={route} routes={routes} noun={noun} onAll={onAll}
+            link={(href, inPage, cls, children) => inPage ? <Link href={href} className={cls}>{children}</Link> : <EntryLink href={href} className={cls}>{children}</EntryLink>} />
         </ul>
       )}
     </div>

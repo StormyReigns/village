@@ -9,7 +9,7 @@ test('the pixel skin is on before the app starts, with no console errors', async
   await page.addInitScript(() => localStorage.setItem('village:fortunes-weave:skin', JSON.stringify('pixel')));
   await page.goto('/g/fortunes-weave/units');
   await expect(page.locator('#units')).toBeVisible();
-  await expect(page.locator('[data-skin="pixel"]')).toHaveCount(1);
+  await expect(page.locator('[data-skin="pixel"]').first()).toBeAttached();
   // The chevron beside the game's name says which look is on.
   await expect(page.getByRole('button', { name: 'Look: Pixel' })).toBeVisible();
   await page.waitForLoadState('networkidle').catch(() => {});
@@ -23,7 +23,7 @@ test('the fantasy skin is on before the app starts, with no console errors', asy
   await page.addInitScript(() => localStorage.setItem('village:fortunes-weave:skin', JSON.stringify('fantasy')));
   await page.goto('/g/fortunes-weave/units');
   await expect(page.locator('#units')).toBeVisible();
-  await expect(page.locator('[data-skin="fantasy"]')).toHaveCount(1);
+  await expect(page.locator('[data-skin="fantasy"]').first()).toBeAttached();
   await expect(page.getByRole('button', { name: 'Look: Fantasy' })).toBeVisible();
   // The skin's own stylesheet arrived: Blocks are dark glass, not the clean look's white.
   await expect(page.locator('#units')).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -42,7 +42,7 @@ test('the Look menu beside the game\'s name changes the look at once', async ({ 
     await expect(menu).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20000 });
   await menu.getByRole('button', { name: /^Fantasy/ }).click();
-  await expect(page.locator('[data-skin="fantasy"]')).toHaveCount(1);
+  await expect(page.locator('[data-skin="fantasy"]').first()).toBeAttached();
   await expect(page.getByRole('button', { name: 'Look: Fantasy' })).toBeVisible();
   // It stays open to compare; Escape puts it away.
   await page.keyboard.press('Escape');

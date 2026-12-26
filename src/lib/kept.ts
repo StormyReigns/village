@@ -44,6 +44,16 @@ export function missOf<T extends { name: string }>(out: T[], filters: KeptFilter
 
 type Routed = { routes?: Route[] };
 
+/**
+ * What a game calls its routes, from its question: "Which Flame Lord are you playing?" is "Flame Lord".
+ * Plain "Route" when the question doesn't say.
+ */
+export function routeNoun(question?: string) {
+  return question?.match(/^Which (.{1,24}?) (?:are|is|do|did|will)\b/i)?.[1] ?? 'Route';
+}
+/** The game's word for a route inside a sentence: its own capitals ("Flame Lord"), but plain "route" for the default. */
+export const inText = (noun: string) => (noun === 'Route' ? 'route' : noun);
+
 /** The route a player picked, as a kept filter; null at All. `noun` is the game's own word for one ("Flame Lord"). */
 export function routeFilter(route: Route | 'all', routes: { key: Route; label: string }[], noun: string, clear: () => void): KeptFilter<Routed> | null {
   if (route === 'all') return null;

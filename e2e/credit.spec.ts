@@ -16,7 +16,7 @@ const skin = async (page: Page, s: (typeof SKINS)[number]) => {
  *  the page uses it), instead of waiting on the network to go quiet, which under load could still be early. */
 const skinApplied = async (page: Page, s: (typeof SKINS)[number]) => {
   if (s === 'clean') return;
-  await expect(page.locator(`[data-skin="${s}"]`)).toHaveCount(1);
+  await expect(page.locator(`[data-skin="${s}"]`).first()).toBeAttached();
   const font = s === 'fantasy' ? 'cinzel' : 'pixelify';
   await expect.poll(() => page.evaluate(async (f) => {
     await document.fonts.ready;

@@ -25,6 +25,12 @@ export function stopGlide() {
   window.scrollTo({ top: y, left: x, behavior: 'instant' });
 }
 
+/** When the page was last put back where it was. */
+let backAt = -Infinity;
+/** The page scrolled just now because a sheet let go of it, not from a flick: a touch that lands then is a touch, not one
+ *  that stops a glide (the Home button). */
+export const putBack = () => performance.now() - backAt < 150;
+
 export function lockScroll() {
   // A hold from the opening tap: this sheet takes it over.
   if (early) { clearTimeout(early); early = null; return; }
@@ -50,6 +56,7 @@ export function lockScroll() {
 
 export function unlockScroll() {
   if (holders === 0 || --holders > 0 || !saved) return;
+  backAt = performance.now();
   const body = document.body, html = document.documentElement;
   if (saved.style === null) body.removeAttribute('style');
   else body.setAttribute('style', saved.style);

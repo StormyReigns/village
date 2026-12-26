@@ -11,8 +11,15 @@ export const GESTURE = {
   slopPx: 8,
   /** A swipe goes at least this far (px) up or down... */
   swipeMinPx: 40,
-  /** ...mostly upright: the sideways travel at most this share of the upright travel (0.5 ≈ within 27° of vertical). */
-  swipeMaxSideways: 0.5,
+  /** ...mostly upright: the sideways travel at most this share of the upright travel (0.625 ≈ within 32° of vertical: a
+   *  thumb swings in an arc). */
+  swipeMaxSideways: 0.625,
+  /** A quick flick up counts sooner: this far (px), going at least this fast as it lifts (px per ms). */
+  flickPx: 18, flickSpeed: 0.45,
+  /** Far enough, but on its way back this fast as it lifts (px per ms): changed their mind, so nothing happens. */
+  backSpeed: 0.25,
+  /** The speed is measured over the finger's last moves (ms); one that rested this long before lifting has none left. */
+  speedOverMs: 50, restMs: 90,
   /** A hold: the finger stays put (within slopPx) this long (ms). */
   holdMs: 450,
   /** The page counts as still gliding from a flick if it scrolled this recently (ms). */
@@ -38,19 +45,39 @@ export class HomeGesture {
   private scrolledUnder = false;
   private held = false;
   private cancelled = false;
+  /** Its last moves: when, and how far down. */
+  private path: [number, number][];
 
   constructor(x: number, y: number, t: number, pageGliding: boolean) {
     this.x0 = x;
     this.y0 = y;
     this.t0 = t;
     this.stopper = pageGliding;
+    this.path = [[t, y]];
   }
 
-  /** The finger moved. */
-  move(x: number, y: number) {
+  /** The finger moved. `t`: when, for how fast it's going (a hold doesn't need it). */
+  move(x: number, y: number, t?: number) {
     this.dx = x - this.x0;
     this.dy = y - this.y0;
     this.far = Math.max(this.far, Math.hypot(this.dx, this.dy));
+    if (t === undefined) return;
+    this.path.push([t, y]);
+    while (this.path.length > 2 && t - this.path[0][0] > GESTURE.speedOverMs) this.path.shift();
+  }
+
+  /** Which way it's being pulled, once it's clearly upright. */
+  get way(): 'up' | 'down' | null {
+    return this.dragging && this.dy !== 0 && Math.abs(this.dx) <= Math.abs(this.dy) * GESTURE.swipeMaxSideways ? (this.dy < 0 ? 'up' : 'down') : null;
+  }
+
+  /** Pulled far enough that letting go would do something. */
+  get armed() { return !this.stopper && !this.held && Math.abs(this.dy) >= GESTURE.swipeMinPx ? this.way : null; }
+
+  /** How fast it's going at this moment (px per ms, down is positive). */
+  speed(t: number) {
+    const [t1, y1] = this.path[this.path.length - 1], [t0, y0] = this.path[0];
+    return t - t1 > GESTURE.restMs ? 0 : (y1 - y0) / Math.max(8, t1 - t0);
   }
 
   /** The finger has gone past the slop: it's a drag now, and can't be a tap or a hold. */
@@ -72,15 +99,15 @@ export class HomeGesture {
 
   /** The finger lifted here, at this time: what the touch was. */
   end(x: number, y: number, t: number): GestureResult {
-    this.move(x, y);
+    // It mostly lifts right where it last moved to: then that move's time counts, not the lift's.
+    if (x !== this.x0 + this.dx || y !== this.y0 + this.dy) this.move(x, y, t);
     if (this.cancelled || this.stopper || this.held) return 'none';
     if (!this.dragging) {
       return !this.scrolledUnder && t - this.t0 < GESTURE.tapMaxMs ? 'tap' : 'none';
     }
-    const up = Math.abs(this.dy);
-    if (up >= GESTURE.swipeMinPx && Math.abs(this.dx) <= up * GESTURE.swipeMaxSideways) {
-      return this.dy < 0 ? 'swipe-up' : 'swipe-down';
-    }
-    return 'none';
+    const v = this.speed(t), armed = this.armed;
+    if (armed === 'up') return v < GESTURE.backSpeed ? 'swipe-up' : 'none';
+    if (armed === 'down') return v > -GESTURE.backSpeed ? 'swipe-down' : 'none';
+    return this.way === 'up' && -this.dy > GESTURE.flickPx && v < -GESTURE.flickSpeed ? 'swipe-up' : 'none';
   }
 }

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { WorkshopLink } from '@/components/PageLinks';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { ArrowLeft, Hammer, MessagesSquare } from 'lucide-react';
-import type { Tint } from '@/data/pages';
+import type { Route, Tint } from '@/data/pages';
 import { NavSymbol } from '@/components/Icon';
 import { TINT } from './tint';
 import { Piece } from '@/components/Piece';
@@ -18,10 +18,12 @@ import { FORUM_COLOR, NAV_COLOR, labelSize, tabFit, tabMin, tabsRoom, tabWidths 
 
 export interface NavPage {
   id: string; title: string; short: string; icon: string; tint: Tint; count: number;
-  /** Its Blocks, for the Home button's builder tools; `add`: entries can be added to it. */
+  /** Its Blocks, for the Home button's quick actions; `add`: entries can be added to it. */
   blocks: { id: string; title: string; add: boolean }[];
+  /** Something on it differs by route. */
+  byRoute: boolean;
 }
-export interface NavGame { id: string; shortTitle: string; cover?: string }
+export interface NavGame { id: string; shortTitle: string; cover?: string; routes: { key: Route; label: string }[]; routeQuestion?: string }
 
 /** The game's badge: an ink piece with its initials, or its cover cut to the piece. */
 function GameMark({ game }: { game: NavGame }) {
@@ -45,7 +47,7 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
             switch did, 2026-12-12). */}
         <div className="sticky top-20 grid grid-cols-[minmax(0,1fr)] gap-4">
           {/* "App home", with the Home button's menu on right-click or its "…" (Build 22). */}
-          <HomeStick variant="side" gameId={game.id} gameTitle={game.shortTitle} pages={pages} current={current}>
+          <HomeStick variant="side" game={game} pages={pages} current={current}>
             <GameMark game={game} />
             <span className="min-w-0">
               <span className="block truncate font-display text-lg leading-tight">{game.shortTitle}</span>
@@ -266,12 +268,12 @@ function TabBar({ game, home, pages, path, current: page }: { game: NavGame; hom
   const [side] = useHomeSide();
 
   return (
-    <nav aria-label="Pages" data-home-side={side} suppressHydrationWarning style={{ '--tabs-room': `${tabsRoom(min)}px` } as CSSProperties} className="fixed inset-x-0 bottom-0 z-(--z-tray) flex border-t border-line bg-card/95 backdrop-blur lg:hidden">
+    <nav aria-label="Pages" data-home-side={side} suppressHydrationWarning style={{ '--tabs-room': `${tabsRoom(min)}px` } as CSSProperties} className="fixed inset-x-0 bottom-0 z-(--z-tray) flex border-t border-line bg-card lg:hidden">
       {firstPaint && <script dangerouslySetInnerHTML={{ __html: HOME_SIDE_JS }} />}
-      {/* The Home button's timings (src/lib/home-motion.ts), for it, its sheet and its menu. */}
+      {/* The Home button's timings (src/lib/home-motion.ts), for its menu and its sheet on a computer. */}
       <style>{homeMotionCss}</style>
       <style>{tabWidths(tabs.length, min)}</style>
-      <HomeStick variant="bar" gameId={game.id} gameTitle={game.shortTitle} pages={pages} current={page} />
+      <HomeStick variant="bar" game={game} pages={pages} current={page} />
       {/* The tabs' own part of the bar: they're measured against it, and cut hard at its edges (each skin draws the edge
           at the divider its own way). */}
       <div className="app-tabs-frame relative min-w-0 flex-1">

@@ -13,7 +13,7 @@ import { gist } from './Guides';
 import { onRoute, useTicks } from './entries';
 import { TINT } from './tint';
 import { KeptChip } from '@/components/Kept';
-import { routeFilter } from '@/lib/kept';
+import { inText, routeFilter } from '@/lib/kept';
 
 // The game home's route line, "New to …?" card and "Coming up" card (docs/app-design.md, slices 1 and 1b).
 // Everything here comes from what builders set up: the game's routes, route question and when players choose,
@@ -65,17 +65,6 @@ export function NewHere({ gameId, shortTitle, pages, spoilers, onHide }: {
     </section>
   );
 }
-
-/**
- * What a game calls its routes, from its question: "Which Flame Lord are you playing?" is "Flame Lord".
- * Plain "Route" when the question doesn't say.
- */
-export function routeNoun(question?: string) {
-  return question?.match(/^Which (.{1,24}?) (?:are|is|do|did|will)\b/i)?.[1] ?? 'Route';
-}
-
-/** The game's word for a route inside a sentence: its own capitals ("Flame Lord"), but plain "route" for the default. */
-const inText = (noun: string) => (noun === 'Route' ? 'route' : noun);
 
 /**
  * Your route, always in view on the home: "Flame Lord: Theodora ×" and Change, opening the phone's own picker.

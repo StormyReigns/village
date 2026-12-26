@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
+import { AwayMark } from '@/components/AwayMark';
 import { useSkin } from '@/components/useSkin';
 import { useViewAsSetting } from '@/components/viewAs';
 import { skinScript } from '@/lib/skins';
@@ -51,6 +52,7 @@ export function ForumShell({ inGame = false, children }: { inGame?: boolean; chi
       {firstPaint && <script dangerouslySetInnerHTML={{ __html: PRESSED_JS }} />}
       {script && <script dangerouslySetInnerHTML={{ __html: script }} />}
       <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col"><InForum value>{children}</InForum></main>
+      <AwayMark />
     </div>
   );
 }
@@ -86,5 +88,5 @@ export function ChatRoom({ children }: { children: ReactNode }) {
   useKeyboard(true);
   // A moderator seeing the site as someone else has a reminder pinned at the bottom.
   const viewingAs = useViewAsSetting() !== 'self';
-  return <div data-open-chat="" className={'flex min-h-0 flex-1 flex-col ' + (viewingAs ? 'pb-20' : '')}>{children}</div>;
+  return <div data-open-chat="" className={'flex min-h-0 flex-1 flex-col ' + (viewingAs ? 'pb-20' : '')}>{children}<AwayMark /></div>;
 }

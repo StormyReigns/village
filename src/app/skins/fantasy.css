@@ -109,8 +109,8 @@
 /* The page's own canvas (what a phone shows past either end when it over-scrolls: the top bar's top edge, globals.css,
    "Above the header") and its scrollbar join the night
    while a game's screens are showing in this skin. Next keeps a screen you've left in the page, hidden
-   (display: none), so a hidden one doesn't count. */
-html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, [style*="display: none"])) {
+   so one marked away doesn't count (AwayMark.tsx). */
+html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, [data-away])) {
   --above-header: #08061a;
   background-color: var(--above-header);
   color-scheme: dark;
@@ -367,13 +367,17 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, [style*="display: no
   }
 }
 
-/* ---- The smart Home button (docs/home-button.md; .hb-* in globals.css): a tile of obsidian trimmed in gold, among the
-   tabs' sigils. Its hold ring stays yellow. */
+/* ---- The smart Home button (docs/home-button.md; .hb-* in globals.css): an orb of violet glass set in a gold ring. */
 [data-skin="fantasy"] .hb-slot {
-  --home-trim: var(--gold);
-  --hb-bg: radial-gradient(120% 90% at 30% 15%, #3a3080, #191440 60%, #0d0a26);
-  --hb-shadow: inset 0 0 0 1px var(--home-trim), inset 0 1px 0 rgb(255 247 220 / 0.25), 0 0 14px -6px rgb(246 223 164 / 0.5);
-  --hb-shadow-down: inset 0 0 0 1px var(--home-trim), 0 0 8px -4px rgb(246 223 164 / 0.45);
+  --hb-ink: #f2ead9;
+  --hb-arrow: var(--gold-hi);
+  --hb-well: conic-gradient(from 210deg, #f6dfa4, #8a6728, #f6dfa4, #a98238, #f6dfa4);
+  --hb-well-edge: 0 3px 9px #000, 0 0 14px -4px rgb(246 223 164 / 0.7);
+  --hb-cap: radial-gradient(circle at 34% 24%, #8a78ec, #4636a4 38%, #1b1450 75%);
+  --hb-cap-color: #1b1450;
+  --hb-cap-edge: inset 0 -5px 10px rgb(150 120 255 / 0.35), 0 0 0 1.5px #1a1230;
+  --hb-shine: radial-gradient(ellipse 45% 24% at 38% 16%, rgb(255 255 255 / 0.55), transparent);
 }
 [data-skin="fantasy"] .hb-house { color: var(--gold-hi); }
-[data-skin="fantasy"] .hb-hint { box-shadow: inset 0 0 0 1px var(--gold-line), 0 8px 20px -10px #000; }
+[data-skin="fantasy"] .hb-slot:not([data-armed]) .hb-chip { box-shadow: inset 0 0 0 1px var(--gold-line), 0 8px 20px -10px #000; }
+[data-skin="fantasy"] .hb-quick { box-shadow: 0 14px 40px #000, inset 0 0 0 1px var(--gold-line); }

@@ -3,6 +3,19 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: The Home button is a thumbstick: smooth, and swipe up searches
+
+- **A new look**: a round cap in a well with a small arrow up, so it looks like something to push. Its own materials in each skin.
+- **Smooth**: a swipe dropped 18 pictures on a slowed phone, a hold 22; now none, and none or one. The cause slowed everything that moves on the site: nine
+  style rules made the browser recheck the whole page each time a script moved something. A test keeps such rules out.
+- **Swipe up searches** over the page you're on, with the keyboard up; what you pick opens as a card there. Before, search was only on a
+  game's home.
+- **Hold for quick actions**: add, updates waiting, your route, talk, share. Slide onto one and let go. Builder tools and Back are gone
+  from the swipes; a mouse or keyboard has everything in one menu.
+- **Later**: a sideways swipe back to the last card. **To check on a real iPhone**: the keyboard coming up with the swipe.
+- **No SQL.** **Spec**: `docs/home-button.md`. **Tests**: `home-button.spec.ts`, `nav.spec.ts`, `rules.test.ts`, `springs.test.ts`,
+  `app-search.test.ts`, `home-gesture.test.ts`.
+
 ## 2026-12-26: Build 50, a failing browser test says why in seconds
 
 - **The hang**: any failing browser test sat for the full 90 seconds saving its trace, then said "Test timeout" as well as its real error

@@ -45,13 +45,11 @@ for (const skin of SKINS) for (const side of SIDES) {
 
     const at = await page.evaluate(() => {
       const box = (q: string) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
-      const word = (el: Element) => { const r = el.getBoundingClientRect(); return Math.round(r.top + r.height / 2); };
       const tile = document.querySelector('.app-tabs a[aria-current]')!.getBoundingClientRect();
       const line = (el: Element, part: string) => getComputedStyle(el, part).content;
       return {
-        bar: box('nav.fixed[aria-label="Pages"]'), slot: box('.hb-slot'), face: box('.hb-face'), area: box('.app-tabs'),
+        bar: box('nav.fixed[aria-label="Pages"]'), slot: box('.hb-slot'), stick: box('.hb-stick'), area: box('.app-tabs'),
         tile: { top: tile.top, bottom: tile.bottom },
-        words: [word(document.querySelector('.hb-label')!), word(document.querySelector('.app-tabs a[aria-current] .nav-label')!)],
         divider: { content: line(document.querySelector('.hb-slot')!, '::before'), width: parseFloat(getComputedStyle(document.querySelector('.hb-slot')!, '::before').width) },
         // The old line between two tabs hung on the tab itself.
         old: [...document.querySelectorAll('.app-tabs > li')].filter((l) => line(l, '::before') !== 'none' || line(l, '::after') !== 'none').length,
@@ -61,11 +59,11 @@ for (const skin of SKINS) for (const side of SIDES) {
     // The slot is at the picked end, and the tabs' area ends where it starts.
     if (side === 'right') { expect(at.slot.right).toBeCloseTo(at.bar.right, 0); expect(at.area.right).toBeCloseTo(at.slot.left, 0); }
     else { expect(at.slot.left).toBeCloseTo(at.bar.left, 0); expect(at.area.left).toBeCloseTo(at.slot.right, 0); }
-    // The same height and baseline as the tabs, all of it inside the bar.
-    expect(at.face.top).toBeCloseTo(at.tile.top, 0);
-    expect(at.face.bottom).toBeCloseTo(at.tile.bottom, 0);
-    expect(at.face.top).toBeGreaterThan(at.bar.top);
-    expect(at.words[0]).toBe(at.words[1]);
+    // Round, as tall as the tabs, and all of it inside the bar.
+    expect(at.stick.bottom - at.stick.top).toBeCloseTo(at.stick.right - at.stick.left, 0);
+    expect(Math.abs(at.stick.top - at.tile.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.stick.bottom - at.tile.bottom)).toBeLessThanOrEqual(1);
+    expect(at.stick.top).toBeGreaterThan(at.bar.top);
     // One thin divider, beside Home. No line between tabs, no fade.
     expect(at.divider.content).toBe('""');
     expect(at.divider.width).toBeLessThanOrEqual(6);
@@ -143,7 +141,7 @@ for (const side of SIDES) {
       await page.setViewportSize({ width, height: 800 });
       const at = () => page.evaluate((side) => {
         const box = (q: string) => document.querySelector(q)!.getBoundingClientRect();
-        const face = box('.hb-face'), slot = box('.hb-slot'), hit = box('[data-home-stick]'), left = side === 'left';
+        const face = box('.hb-stick'), slot = box('.hb-slot'), hit = box('[data-home-stick]'), left = side === 'left';
         return {
           tabs: box('.app-tabs').width / box('.app-tabs > li').width, face: face.width, hit: hit.width - slot.width,
           edge: left ? face.left : innerWidth - face.right, divider: left ? slot.right - face.right : face.left - slot.left,
@@ -155,7 +153,7 @@ for (const side of SIDES) {
       const b = await at();
       expect(b.cut, `${width} px: labels cut short`).toBe(0);
       expect(b.hit, `${width} px: the whole width can be tapped`).toBeCloseTo(0, 0);
-      expect(b.face, `${width} px: the tile`).toBeGreaterThanOrEqual(48);
+      expect(b.face, `${width} px: the stick`).toBeGreaterThanOrEqual(width >= 360 ? 65 : 56);
       // A 320 px phone gives the tabs what they need first.
       expect(b.edge, `${width} px: clear of the edge`).toBeGreaterThanOrEqual(width >= 360 ? 14 : 8);
       expect(b.divider, `${width} px: clear of the divider`).toBeGreaterThanOrEqual(width >= 360 ? 14 : 8);

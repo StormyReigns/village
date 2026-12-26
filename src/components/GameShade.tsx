@@ -3,6 +3,7 @@
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { useGame } from '@/components/GamesProvider';
+import { AwayMark } from '@/components/AwayMark';
 import { FantasySparks } from '@/components/FantasySparks';
 import { PIXEL_MASKS } from '@/components/Piece';
 import { useSkin } from '@/components/useSkin';
@@ -32,6 +33,7 @@ export function GameShade({ children, className = '', skin = false }: { children
     <div className={className} style={style} data-skin={skin ? current : undefined} suppressHydrationWarning={skin}>
       {script && <script dangerouslySetInnerHTML={{ __html: script }} />}
       {children}
+      {skin && <AwayMark />}
       {skin && current === 'fantasy' && <FantasySparks />}
     </div>
   );

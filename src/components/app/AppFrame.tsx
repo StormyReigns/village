@@ -59,8 +59,10 @@ export async function Nav({ params, bar = false }: { params: Promise<{ game: str
     // What the Page shows at first: spoilers start hidden there ("12 hidden as spoilers"), so they
     // aren't counted here either (the 2026-12-10 review: Units said 67 here and 55 on the Page).
     count: p.blocks.reduce((n, b) => n + entriesOf(b).filter((e) => !e.spoiler).length, 0),
-    // For the Home button's builder tools: Tier lists and Planners are made from other Blocks, nothing is added to them.
+    // For the Home button's quick actions: Tier lists and Planners are made from other Blocks, nothing is added to them.
     blocks: p.blocks.map((b) => ({ id: b.id, title: b.title, add: b.type !== 'tierlist' && b.type !== 'planner' })),
+    byRoute: p.blocks.some((b) => b.byRoute),
   }));
-  return <AppNav game={{ id: game.id, shortTitle: game.shortTitle, cover: game.cover }} pages={pages} bar={bar} />;
+  const routes = game.paths?.options.map((o) => ({ key: o.key, label: o.label })) ?? [];
+  return <AppNav game={{ id: game.id, shortTitle: game.shortTitle, cover: game.cover, routes, routeQuestion: game.paths?.question }} pages={pages} bar={bar} />;
 }

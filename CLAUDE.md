@@ -25,8 +25,8 @@ times at most, and never again once they've done it.
 What each Block does, and where it's used: the roadmap, `docs/blocks/README.md`, and one spec per
 Block in `docs/blocks/` (the source of truth: read the Block's spec before working on it).
 Integrations (phone app, Discord, Spreadsheets, wiki links) have specs there too. The front page (the
-village square) has its own: `docs/home.md`. The game app's smart Home button (tap, swipe up, swipe down, hold; its look,
-left or right, motion timings in `src/lib/home-motion.ts`) and the bottom bar it sits in (one color per tab for every skin, `src/lib/nav-tabs.ts`): `docs/home-button.md`. Skins (optional looks for the game app): `docs/skins.md` (how they
+village square) has its own: `docs/home.md`. The game app's smart Home button (a thumbstick: tap for home, swipe up to
+search, hold for quick actions, swipe down for the builders; its look, left or right, motion in `src/lib/home-motion.ts`) and the bottom bar it sits in (one color per tab for every skin, `src/lib/nav-tabs.ts`): `docs/home-button.md`. Skins (optional looks for the game app): `docs/skins.md` (how they
 work, and Pixel) and `docs/skins-fantasy.md`.
 
 ## How we work (leaner from 2026-11-12)
@@ -173,6 +173,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   `bare` adds no box around the trigger.
 - **Motion and loading** (standard from 2026-12-25): one easing and set of times, `MOVE` (`src/lib/motion.ts`) and `--move-*` in
   globals.css. A loading shape is a `.shimmer` the exact size of what replaces it. A small button gets its 44px on touch from `.tap`.
+  No CSS rule may ask `:has()` about an inline style (`src/lib/rules.test.ts`, 2026-12-26): it made every moving thing on the site recheck
+  the whole page. A screen Next has put away carries `data-away` instead (`AwayMark`). Something that follows a finger is drawn the way
+  `src/components/app/stick.ts` does it, not by writing styles or through React (docs/home-button.md, "Why it was choppy").
 - **Layers** (standard from 2026-12-14): one z-index scale, CSS variables in globals.css: page (`--z-page`) < sticky
   header (`--z-sticky`) < tray (`--z-tray`) < video dock (`--z-dock`) < sheet/modal (`--z-sheet`) < tooltip and
   small menu (`--z-pop`) < toast (`--z-toast`); in Tailwind, `z-(--z-sheet)`. Never a bare number like `z-[90]`.

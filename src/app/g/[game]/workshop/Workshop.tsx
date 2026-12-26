@@ -1,5 +1,6 @@
 'use client';
 
+import { AwayMark } from '@/components/AwayMark';
 import { useGameSymbols } from '@/components/GameSymbol';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createContext, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
@@ -1001,6 +1002,7 @@ export function Workshop({ game, pages, routes }: {
           </ul>
         </Sheet>
       )}
+      <AwayMark />
     </main>
     </TrySetup.Provider>
     </WorkshopGame.Provider>

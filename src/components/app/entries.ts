@@ -1,10 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { stopGlide } from '@/lib/scroll-lock';
 import { useSearchParams } from 'next/navigation';
-import type { Entry, Route } from '@/data/pages';
-import type { Searchable } from '@/lib/search';
 import { useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 
@@ -30,19 +28,8 @@ export function tintFor(word: string) {
 /** The letters inside an entry's piece, skipping small words (src/lib/initials.ts, tested). */
 export { initials } from '@/lib/initials';
 
-/** Does this entry show for the player's route? Entries without routes show everywhere. */
-export function onRoute(e: Entry, route: Route | 'all') {
-  return route === 'all' || !e.routes?.length || e.routes.includes(route);
-}
-
-/** An entry as search sees it: its name, and all its other words (see src/lib/search.ts). */
-export function entryText(e: Entry): Searchable {
-  const text = [
-    e.description, ...e.sections.map((s) => `${s.label} ${s.text}`), ...Object.values(e.categories),
-    ...Object.values(e.perRoute ?? {}).flat().map((s) => s.text),
-  ].join(' ');
-  return { name: e.name, text };
-}
+/** Whether an entry shows for the player's route, and its words as search sees them (src/lib/app-search.ts, tested). */
+export { entryText, onRoute } from '@/lib/app-search';
 
 /**
  * Which entry's details are open, kept in the address (?e=block.entry) so links can be
@@ -72,13 +59,26 @@ export function useOpenEntry() {
 
 export interface Recent { href: string; name: string; where: string }
 
+const RECENT = 'village:recent';
 /** Remembers the last few entries opened on this device, for "Pick up where you left off". */
 export function rememberEntry(gameId: string, item: Recent) {
   try {
     const key = `village:${gameId}:recent`;
     const list: Recent[] = JSON.parse(localStorage.getItem(key) ?? '[]');
     localStorage.setItem(key, JSON.stringify([item, ...list.filter((r) => r.href !== item.href)].slice(0, 8)));
+    window.dispatchEvent(new Event(RECENT));
   } catch { /* storage unavailable */ }
+}
+
+const NONE_RECENT: Recent[] = [];
+/** The same list, following along as cards are opened: for the Home button's search, which stays on the page. */
+export function useRecentNow(gameId: string): Recent[] {
+  const saved = useSyncExternalStore(
+    (cb) => { window.addEventListener(RECENT, cb); return () => window.removeEventListener(RECENT, cb); },
+    () => { try { return localStorage.getItem(`village:${gameId}:recent`); } catch { return null; } },
+    () => null,
+  );
+  return useMemo(() => { try { return saved ? JSON.parse(saved) : NONE_RECENT; } catch { return NONE_RECENT; } }, [saved]);
 }
 
 export function useRecent(gameId: string) {

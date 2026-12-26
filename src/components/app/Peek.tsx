@@ -11,6 +11,7 @@ import { LinksProvider } from './EntryLinks';
 import { clearKey } from '@/components/world/PictureMap';
 import { onRoute, rememberEntry } from './entries';
 import { peekEntry } from './peek-action';
+import { usePeekHere, type OpenCard } from './peek-here';
 import { peekOf, warmPeek, type Peeked } from '@/lib/peek';
 import { resolveItem } from '@/data/pages/links';
 import { holdScroll } from '@/lib/scroll-lock';
@@ -29,7 +30,7 @@ import { FixSeed } from '@/components/fix/seed';
 // shows until the server answers.
 
 interface PeekApi {
-  open: (href: string) => boolean;
+  open: OpenCard;
   prefetch: (href: string) => void;
 }
 
@@ -73,21 +74,22 @@ export function PeekProvider({ gameId, page, pages, route, routes, spoilers, chi
     return i > 0 ? [param.slice(0, i), param.slice(i + 1)] : [null, null];
   }, [param]);
 
-  const set = useCallback((value: string | null, how: 'push' | 'replace') => {
+  /** `opened`: from here, so closing it is a step back. */
+  const set = useCallback((value: string | null, how: 'push' | 'replace', opened = false) => {
     const url = new URL(window.location.href);
     if (value) url.searchParams.set('peek', value);
     else url.searchParams.delete('peek');
     if (how === 'push') window.history.pushState({ villagePeek: true }, '', url);
-    else window.history.replaceState({ villagePeek: Boolean(window.history.state?.villagePeek) }, '', url);
+    else window.history.replaceState({ villagePeek: opened || Boolean(window.history.state?.villagePeek) }, '', url);
   }, []);
 
   const api = useMemo<PeekApi>(() => ({
-    open: (href) => {
+    open: (href, how = 'push') => {
       const to = parse(href, gameId);
       if (!to) return false;
       // The page stops gliding and holds still now, in the tap, before the pop-up is drawn (src/lib/scroll-lock.ts).
       holdScroll();
-      set(`${to.page}/${to.item}`, 'push');
+      set(`${to.page}/${to.item}`, how, true);
       return true;
     },
     prefetch: (href) => {
@@ -101,6 +103,9 @@ export function PeekProvider({ gameId, page, pages, route, routes, spoilers, chi
       whenIdle(() => warmPeek(gameId, pages, to.page));
     },
   }), [gameId, page.id, pages, set]);
+
+  // The Home button's search, outside this, opens its finds here.
+  usePeekHere(api.open);
 
   const close = useCallback(() => {
     if (window.history.state?.villagePeek) window.history.back();
