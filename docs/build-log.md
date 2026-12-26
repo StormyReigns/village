@@ -14,6 +14,13 @@ earlier builds are in git and in each spec.
 - **SQL**: `20261231950000_page_names.sql` (run). **Spec**: `docs/workshop.md` ("Renaming a Page"). **Tests**: `page-names.spec.ts`, also run
   on WebKit as iPhone Chrome, `page-names-check.mjs`, `game-settings.test.ts`.
 
+## 2026-12-26: A wider place for Home in the bottom bar
+
+- **Home's slot is 112 px** (64 before): the button sits in from the edge, as wide as a tab, with free room around it for a thumb
+  and for smarter gestures later. Three and a half tabs show on most phones, four and a half on the widest.
+- **Clean gets a shadow** where the tabs pass under Home's end, as Pixel has: soft here, hard there.
+- **No SQL.** **Spec**: `docs/home-button.md` ("The bar"). **Tests**: `nav.spec.ts`, `nav-tabs.test.ts`.
+
 ## 2026-12-26: The browser tests ask the live database once a day, not thousands of times
 
 - **Saved answers**: the tests' copy of the site reads from a small stand-in on this computer. A full run sent the live database 5,738

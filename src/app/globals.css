@@ -1169,18 +1169,9 @@ html:has([data-skin="pixel"]:not([style*="display: none"], [style*="display: non
   --nav-post: 6px;
   --nav-edge: linear-gradient(var(--post-to), var(--wood-hi) 0 2px, var(--wood-dk) 2px 6px);
   --post-to: 90deg;
+  --nav-cast: rgb(43 20 5 / 0.3);
 }
 [data-skin="pixel"] nav.fixed[data-home-side="left"] { --post-to: 270deg; }
-[data-skin="pixel"] .app-tabs-frame::after {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  right: 0;
-  width: 4px;
-  background: rgb(43 20 5 / 0.3);
-  pointer-events: none;
-}
-[data-skin="pixel"] nav[data-home-side="left"] .app-tabs-frame::after { right: auto; left: 0; }
 [data-skin="pixel"] aside nav[aria-label="Pages"] { gap: 8px; }
 [data-skin="pixel"] aside nav[aria-label="Pages"] a {
   background-color: var(--parchment-2);
@@ -1396,12 +1387,26 @@ html:has([data-skin="pixel"]:not([style*="display: none"], [style*="display: non
 /* ===== The game app's bottom bar on phones (Build 46, docs/home-button.md, "The bar"; AppNav.tsx) =====
    Two parts side by side: the tabs, which scroll in their own area, and Home's slot, with one thin divider between them.
    Every tab and Home is the same tile (.nav-tile); a skin dresses that tile, the divider (--nav-post wide, painted
-   --nav-edge) and Home's gold trim (--home-trim), and nothing else. The bar keeps clear of the iPhone's home swipe. */
+   --nav-edge), the shadow it casts on the tabs passing under it (--nav-cast) and Home's gold trim (--home-trim), and
+   nothing else. The bar keeps clear of the iPhone's home swipe. */
 nav.fixed[aria-label="Pages"] {
   --nav-foot: max(0.25rem, env(safe-area-inset-bottom));
   --nav-post: 1px;
   --nav-edge: var(--line);
+  --nav-cast: none;
+  --cast-to: 270deg;
 }
+nav.fixed[data-home-side="left"] { --cast-to: 90deg; }
+.app-tabs-frame::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: var(--nav-cast-w, 4px);
+  background: var(--nav-cast);
+  pointer-events: none;
+}
+nav[data-home-side="left"] .app-tabs-frame::after { right: auto; left: 0; }
 .app-tabs-frame { container-type: inline-size; padding-left: env(safe-area-inset-left); }
 nav[data-home-side="left"] .app-tabs-frame { padding: 0 env(safe-area-inset-right) 0 0; }
 .app-tabs, .hb-slot { padding-block: 6px var(--nav-foot); }
@@ -1436,7 +1441,9 @@ nav[data-home-side="left"] .app-tabs-frame { padding: 0 env(safe-area-inset-righ
   order: 2;
   flex-shrink: 0;
   box-sizing: content-box;
-  width: 4rem;
+  /* Wide, so Home sits in from the edge, an easy reach for a thumb with room for its swipes; it gives way on a small
+     phone, so three and a half tabs always show (--tabs-room, AppNav). */
+  width: clamp(4rem, 100% - var(--tabs-room, 0px), 7rem);
   padding-right: env(safe-area-inset-right);
 }
 /* Left or right of the bar (src/lib/home-side.ts); the tabs take the rest, and the divider goes along. */
@@ -1452,16 +1459,16 @@ nav[data-home-side="left"] .hb-slot { order: 0; padding-right: 0; padding-left: 
 }
 nav[data-home-side="left"] .hb-slot::before { left: auto; right: 0; }
 
-/* The hit area stays put while the face moves, so a finger never slips off it. */
+/* The hit area is the slot's whole width, and stays put while the face moves, so a finger never slips off it. */
 .hb-btn {
   position: relative;
   z-index: 1;
   display: block;
   width: 100%;
-  padding-inline: calc(var(--nav-post) + 5px) 5px;
+  padding-inline: calc(var(--nav-post) + 14%) 14%;
   -webkit-tap-highlight-color: transparent;
 }
-nav[data-home-side="left"] .hb-btn { padding-inline: 5px calc(var(--nav-post) + 5px); }
+nav[data-home-side="left"] .hb-btn { padding-inline: 14% calc(var(--nav-post) + 14%); }
 .hb-btn:focus-visible { outline: none; }
 .hb-btn:focus-visible .hb-face { outline: 2px solid var(--signal); outline-offset: 2px; }
 .hb-slot .hb-face {
@@ -1566,10 +1573,13 @@ nav[data-home-side="left"] .hb-hint { right: auto; left: calc(100% + 2px); }
 }
 
 /* Clean: the bar is a raised surface (a soft shadow up onto the page). Its top edge is darker than the page's hairlines
-   (Matt, 2026-12-21: the bar hardly stood apart from a Block behind it), and the divider is the same line. */
+   (Matt, 2026-12-21: the bar hardly stood apart from a Block behind it), and the divider is the same line. Home's end
+   casts a soft shadow on the tabs, as Pixel's post does a hard one (Matt, 2026-12-26). */
 [data-skin="clean"] nav.fixed[aria-label="Pages"] {
   --bar-edge: color-mix(in srgb, var(--ink) 24%, var(--line));
   --nav-edge: var(--bar-edge);
+  --nav-cast-w: 10px;
+  --nav-cast: linear-gradient(var(--cast-to), rgb(21 23 28 / 0.2), rgb(21 23 28 / 0.07) 45%, transparent);
   border-top-color: var(--bar-edge);
   box-shadow: 0 -8px 18px -12px rgb(21 23 28 / 0.3);
 }

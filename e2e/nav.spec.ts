@@ -33,7 +33,7 @@ const tabs = (page: Page) => page.evaluate(() => {
 
 /** The row at rest: whole tabs, then exactly half of the last one. */
 async function expectHalfCut(page: Page, why: string) {
-  await expect.poll(async () => (await tabs(page)).map((t) => Math.round(t.shows * 20) / 20), { message: why }).toEqual([1, 1, 1, 1, 0.5]);
+  await expect.poll(async () => (await tabs(page)).map((t) => Math.round(t.shows * 20) / 20), { message: why }).toEqual([1, 1, 1, 0.5]);
   expect((await tabs(page)).filter((t) => t.underHome), why).toEqual([]);
 }
 
@@ -133,5 +133,43 @@ test('tapping the half-cut tab opens its Page and brings it whole into the row',
   await page.locator('.app-tabs > li:not(.app-tab-copy) > a', { hasText: 'World' }).click({ position: { x: 12, y: 30 } });
   await page.waitForURL((u) => u.pathname === '/g/ocarina-of-time/world');
   await expectHalfCut(page, 'after the tap');
-  expect((await tabs(page))[2].id, 'in the middle place').toBe('world');
+  expect((await tabs(page))[1].id, 'in the middle place').toBe('world');
+});
+
+for (const side of SIDES) {
+  test(`Home sits in from the edge with room around it, and three and a half tabs or more show, on every phone (${side})`, async ({ page }) => {
+    await open(page, '/g/fortunes-weave/units', 'clean', side);
+    for (const width of [320, 360, 390, 412, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      const at = () => page.evaluate((side) => {
+        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+        const face = box('.hb-face'), slot = box('.hb-slot'), hit = box('[data-home-stick]'), left = side === 'left';
+        return {
+          tabs: box('.app-tabs').width / box('.app-tabs > li').width, face: face.width, hit: hit.width - slot.width,
+          edge: left ? face.left : innerWidth - face.right, divider: left ? slot.right - face.right : face.left - slot.left,
+          middle: left ? (face.left + face.right) / 2 : innerWidth - (face.left + face.right) / 2,
+          cut: [...document.querySelectorAll('.app-tabs .nav-label')].filter((l) => l.scrollWidth > l.clientWidth).length,
+        };
+      }, side);
+      await expect.poll(async () => Math.round((await at()).tabs * 10) / 10, { message: `${width} px: tabs in view` }).toBe(width >= 430 ? 4.5 : 3.5);
+      const b = await at();
+      expect(b.cut, `${width} px: labels cut short`).toBe(0);
+      expect(b.hit, `${width} px: the whole width can be tapped`).toBeCloseTo(0, 0);
+      expect(b.face, `${width} px: the tile`).toBeGreaterThanOrEqual(48);
+      // A 320 px phone gives the tabs what they need first.
+      expect(b.edge, `${width} px: clear of the edge`).toBeGreaterThanOrEqual(width >= 360 ? 14 : 8);
+      expect(b.divider, `${width} px: clear of the divider`).toBeGreaterThanOrEqual(width >= 360 ? 14 : 8);
+      if (width >= 360) expect(b.middle, `${width} px: in from the edge`).toBeGreaterThanOrEqual(50);
+    }
+  });
+}
+
+test('Home\'s end casts a shadow on the tabs in Clean and Pixel', async ({ page }) => {
+  for (const skin of ['clean', 'pixel'] as const) for (const side of SIDES) {
+    await open(page, '/g/fortunes-weave/units', skin, side);
+    const s = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.app-tabs-frame')!, '::after'); return { painted: c.backgroundImage !== 'none' || c.backgroundColor !== 'rgba(0, 0, 0, 0)', left: c.left, right: c.right, taps: c.pointerEvents }; });
+    expect(s.painted, `${skin}, ${side}`).toBe(true);
+    expect(side === 'right' ? s.right : s.left, `${skin}, ${side}: beside Home`).toBe('0px');
+    expect(s.taps).toBe('none');
+  }
 });

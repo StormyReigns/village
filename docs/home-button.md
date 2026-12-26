@@ -1,6 +1,6 @@
 # The smart Home button (working name V-Stick)
 
-**Status:** In its own slot, Build 46, 2026-12-25 (styled Build 23, working version Build 22) · **Code:** `src/components/app/HomeStick.tsx`
+**Status:** A wider slot, 2026-12-26; in its own slot, Build 46, 2026-12-25 (styled Build 23, working version Build 22) · **Code:** `src/components/app/HomeStick.tsx`
 (the button and its menus), `src/components/app/HomeTools.tsx` (the swipe-up sheet), `src/lib/home-gesture.ts` (which
 gesture a touch was, every threshold), `src/lib/home-motion.ts` (every timing and distance of its motion),
 `src/lib/home-side.ts` (left or right), `src/lib/nav-tabs.ts` (the tabs' colors and widths), `src/components/app/AppNav.tsx` (the bar), `src/lib/haptic.ts` (the tick, shared with holding a chat message, as is the gesture reader: `docs/chat.md`, "Step 7"), `.hb-*` in `globals.css` and `skins/fantasy.css` (the look),
@@ -26,10 +26,14 @@ The old idea of pulling down to scroll the page is dropped. Build 23's idle hint
 Matt, 2026-12-25: "I'm still not sold on the home button design. The elements are right but it looks awkwardly placed." Home
 stood half above the bar in a raised notch and covered the last tab, and only the current tab had color. Now:
 
-- **Two parts, one divider.** The tabs, then Home's slot (64 px), with one thin divider between them that moves with the
+- **Two parts, one divider.** The tabs, then Home's slot, with one thin divider between them that moves with the
   Left/Right setting. Nothing overlaps: the tabs scroll in their own area and stop at the divider.
-- **Half a tab says there's more.** The area shows whole tabs and exactly half of the next (four and a half on a 390 px
-  phone), cut hard, no fade, wherever the row comes to rest. A tab is never narrower than the row's longest label needs, so
+- **Home has room** (Matt, 2026-12-26: "not so close to the right edge", for an easy reach and for smarter gestures later;
+  "as long as 3.5-4.5 buttons are visible"). The slot is 112 px (64 before): a tile about as wide as a tab, about 16 px
+  free on each side, its middle about 56 px in from the edge (32 before). The slot's whole width can be tapped. On a very
+  small phone (320 px) the slot gives way, so three and a half tabs always show (`tabsRoom`, `--tabs-room`).
+- **Half a tab says there's more.** The area shows whole tabs and exactly half of the next (three and a half on phones up
+  to about 425 px, four and a half on wider ones), cut hard, no fade, wherever the row comes to rest. A tab is never narrower than the row's longest label needs, so
   every label shows whole; a long one ("Last chances") is set a little smaller. Once every tab fits, there's one still row.
 - **It still goes round and round** (Matt kept that on 2026-11-20), now with no line where it joins. On the game's home it
   starts at the first Page; on a Page, that Page takes the middle place.
@@ -51,7 +55,7 @@ stood half above the bar in a raised notch and covered the last tab, and only th
 | olive (the forum's own) | `#7d7728` | Forum |
 
 - **Per skin, only the tile, the trim and the divider change** (`.nav-tile`, `--home-trim`, `--nav-post` and `--nav-edge`):
-  Clean has a hairline and a gold outline; Pixel a wooden post that casts one hard shadow, and the tabs' own parchment tile
+  Clean has a hairline, a soft shadow on the tabs passing under it (`--nav-cast`; Matt, 2026-12-26, after Pixel's) and a gold outline; Pixel a wooden post that casts one hard shadow, and the tabs' own parchment tile
   with a gold edge; Fantasy a gold rule, and obsidian edged in gold.
 
 ## The look (Build 23)

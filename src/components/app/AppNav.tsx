@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { WorkshopLink } from '@/components/PageLinks';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { ArrowLeft, Hammer, MessagesSquare } from 'lucide-react';
 import type { Tint } from '@/data/pages';
 import { NavSymbol } from '@/components/Icon';
@@ -14,7 +14,7 @@ import { usePagePath } from '@/components/usePagePath';
 import { useHomeSide } from './useHomeSide';
 import { HOME_SIDE_JS } from '@/lib/home-side';
 import { homeMotionCss } from '@/lib/home-motion';
-import { FORUM_COLOR, NAV_COLOR, labelSize, tabFit, tabMin, tabWidths } from '@/lib/nav-tabs';
+import { FORUM_COLOR, NAV_COLOR, labelSize, tabFit, tabMin, tabsRoom, tabWidths } from '@/lib/nav-tabs';
 
 export interface NavPage {
   id: string; title: string; short: string; icon: string; tint: Tint; count: number;
@@ -266,7 +266,7 @@ function TabBar({ game, home, pages, path, current: page }: { game: NavGame; hom
   const [side] = useHomeSide();
 
   return (
-    <nav aria-label="Pages" data-home-side={side} suppressHydrationWarning className="fixed inset-x-0 bottom-0 z-(--z-tray) flex border-t border-line bg-card/95 backdrop-blur lg:hidden">
+    <nav aria-label="Pages" data-home-side={side} suppressHydrationWarning style={{ '--tabs-room': `${tabsRoom(min)}px` } as CSSProperties} className="fixed inset-x-0 bottom-0 z-(--z-tray) flex border-t border-line bg-card/95 backdrop-blur lg:hidden">
       {firstPaint && <script dangerouslySetInnerHTML={{ __html: HOME_SIDE_JS }} />}
       {/* The Home button's timings (src/lib/home-motion.ts), for it, its sheet and its menu. */}
       <style>{homeMotionCss}</style>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FORUM_COLOR, NAV_COLOR, labelSize, tabMin, tabWidths } from './nav-tabs.ts';
+import { FORUM_COLOR, NAV_COLOR, labelSize, tabMin, tabsRoom, tabWidths } from './nav-tabs.ts';
 import { shadeHex, type Shade } from './shades.ts';
 import type { Tint } from '../data/pages/types.ts';
 
@@ -47,7 +47,14 @@ test('a row shows whole tabs and half of the next, and one row once all fit', ()
   const css = tabWidths(6, min);
   assert.match(css, new RegExp(`min-width:${Math.ceil(4.5 * min)}px\\)\\{[^}]*100cqw/4.5`));
   assert.match(css, new RegExp(`min-width:${6 * min}px\\).*app-tab-copy\\{display:none`));
-  // Both launch games show four and a half on a 390 px phone, whose tabs have 326 px beside Home's slot.
-  assert.ok(4.5 * min <= 326);
-  assert.ok(4.5 * tabMin(['Units', 'Last chances', 'Forum']) <= 326);
+});
+
+test("three and a half tabs or more beside Home's wide slot, in both launch games", () => {
+  for (const labels of [['Units', 'Dungeons', 'Forum'], ['Units', 'Last chances', 'Forum']]) {
+    const min = tabMin(labels);
+    // Home's slot is 112 px (globals.css, .hb-slot) from a 360 px phone up; on a 320 px one it gives way, still a full tap.
+    assert.ok(tabsRoom(min) <= 360 - 112);
+    assert.ok(320 - tabsRoom(min) >= 64);
+    assert.match(tabWidths(8, min), new RegExp(`min-width:${tabsRoom(min)}px\\)\\{[^}]*100cqw/3.5`));
+  }
 });

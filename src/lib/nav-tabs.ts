@@ -25,6 +25,9 @@ const labelRoom = (label: string) => label.length * labelSize(label) * (label.le
 /** The narrowest a tab may be in this row: its widest label, never under 60 px (a comfortable tap). */
 export const tabMin = (labels: string[]) => Math.ceil(Math.max(60, ...labels.map(labelRoom)));
 
+/** The room the tabs keep, in px, however wide Home's slot would like to be: three and a half of them (Matt, 2026-12-26). */
+export const tabsRoom = (min: number) => Math.ceil(3.5 * min);
+
 /** Once every tab fits, none grows past this. */
 const TAB_MAX = 88;
 

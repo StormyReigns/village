@@ -363,7 +363,7 @@ export function HomeStick({ gameId, gameTitle, pages, current, variant, children
   const moreButton = (
     <button ref={more} type="button" onClick={() => { setFromMore(true); setMenu(menu === 'all' ? null : 'all'); }} aria-haspopup="menu" aria-expanded={menu === 'all'}
       aria-label="More: builder tools, builders, page tools" data-home-more
-      className="pointer-events-none absolute -right-1 -top-1 z-10 grid size-6 place-items-center rounded-full bg-card text-ink opacity-0 shadow-soft ring-1 ring-line focus:pointer-events-auto focus:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100">
+      className={`pointer-events-none absolute -top-1 ${variant === 'bar' ? 'right-1' : '-right-1'} z-10 grid size-6 place-items-center rounded-full bg-card text-ink opacity-0 shadow-soft ring-1 ring-line focus:pointer-events-auto focus:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100`}>
       <MoreHorizontal size={14} aria-hidden="true" />
     </button>
   );
