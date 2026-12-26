@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
 import { Award, ChevronRight, Hammer, Sparkles } from 'lucide-react';
 import { Avatar } from '@/components/Avatar';
 import { rankFor, useBuilderRanks } from '@/components/BuilderName';
@@ -12,17 +12,18 @@ import type { Place } from '@/lib/chat-data';
 import { HOME_MOTION } from '@/lib/home-motion';
 import { seedLine } from '@/lib/seed-lines';
 import { useLiveTable } from './live-table';
-import { avatars, closeCard, listen, openCard, sawCard, stateOf } from './idle-card';
+import { closeCard, listen, stateOf, toggleCard } from './card-out';
 
 interface Person { id: string; name: string; username: string; avatarUrl?: string | null }
 
 
-/** Someone else's avatar in a chat: a tap opens the card of what they built; so does stopping on their message
- *  (idle-card.ts). A screen reader hears the same highlights as its name. */
-export function AvatarButton({ person, place, size }: { person: Person; place: Place; size: number }) {
-  const id = useId();
+const useCard = (card: string) => useSyncExternalStore(listen, () => stateOf(card), () => null);
+
+/** An avatar in a chat, yours too: a tap opens the card of what they built. A screen reader hears the same highlights as its
+ *  name. `card`: this message's own, shared with the name beside it (NameButton). */
+export function AvatarButton({ card, person, place, size, own = false }: { card: string; person: Person; place: Place; size: number; own?: boolean }) {
   const button = useRef<HTMLButtonElement>(null);
-  const state = useSyncExternalStore(listen, () => stateOf(id), () => null);
+  const state = useCard(card);
   const ranks = useBuilderRanks(), live = useLiveTable(), games = useGames();
   const game = cardGame(place);
   // A made-up villager (the seed content) has a playful line instead: they never build anything.
@@ -31,36 +32,32 @@ export function AvatarButton({ person, place, size }: { person: Person; place: P
     ? highlights(live[person.id], rankFor({ id: person.id, name: person.name }, ranks), game, (g) => games.find((x) => x.id === g)?.shortTitle ?? g)
     : null), [line, ranks, live, games, game, person.id, person.name]);
 
-  const any = list ? list.length > 0 : undefined;
-  useEffect(() => {
-    const el = button.current;
-    if (!el) return;
-    avatars.set(el, { avatar: id, person: person.id, any });
-    return () => { avatars.delete(el); };
-  }, [id, person.id, any]);
   // Its message left the page: the card goes with it.
-  useEffect(() => () => { if (stateOf(id)) closeCard(true); }, [id]);
+  useEffect(() => () => { if (stateOf(card)) closeCard(true); }, [card]);
 
   return (
     <>
-      <button ref={button} type="button" data-avatar="" aria-label={avatarLabel(person.name, list ?? [])} aria-expanded={state !== null && state !== 'leaving'}
+      <button ref={button} type="button" data-avatar="" data-card-of={card} aria-label={avatarLabel(person.name, list ?? [])} aria-expanded={state === 'out'}
         className="relative block rounded-full after:absolute after:-inset-1.5"
-        onClick={() => {
-          if (state === 'tap') { closeCard(); return; }
-          sawCard(button.current!, person.id);
-          openCard(id, 'tap');
-        }}>
+        onClick={() => toggleCard(card)}>
         <Avatar name={person.name} url={person.avatarUrl} size={size} />
       </button>
-      {state && <Card role={nameRole(live?.[person.id], rankFor({ id: person.id, name: person.name }, ranks), game)} person={person} list={list ?? []} state={state} avatar={button} />}
+      {state && <Card role={nameRole(live?.[person.id], rankFor({ id: person.id, name: person.name }, ranks), game)} card={card} person={person} own={own} list={list ?? []} state={state} avatar={button} />}
     </>
   );
 }
 
+/** The name beside the avatar: a tap opens the same card. */
+export function NameButton({ card, className = '', role, children }: { card: string; className?: string; role?: NameRole; children: string }) {
+  return <button type="button" data-card-of={card} data-role={role} aria-expanded={useCard(card) === 'out'} onClick={() => toggleCard(card)} className={'text-left hover:underline ' + className}>{children}</button>;
+}
+
 const ICON = { built: Hammer, badge: Award, title: Sparkles };
 const GAP = 6, EDGE = 8;
+/** What was pressed to open the card: the name or the avatar. */
+const opener = (card: string) => { const el = document.activeElement?.closest<HTMLElement>('[data-card-of]'); return el?.dataset.cardOf === card ? el : null; };
 
-function Card({ person, role, list, state, avatar }: { person: Person; role: NameRole | null; list: Highlight[]; state: 'idle' | 'tap' | 'leaving'; avatar: RefObject<HTMLButtonElement | null> }) {
+function Card({ card, person, own, role, list, state, avatar }: { card: string; person: Person; own: boolean; role: NameRole | null; list: Highlight[]; state: 'out' | 'leaving'; avatar: RefObject<HTMLButtonElement | null> }) {
   const box = useRef<HTMLAnchorElement>(null);
   const [at, setAt] = useState<{ left: number; top: number; x: number; below: boolean } | null>(null);
 
@@ -77,29 +74,36 @@ function Card({ person, role, list, state, avatar }: { person: Person; role: Nam
   // Opened with the keyboard, the card is the next thing to press.
   const placed = at !== null;
   useEffect(() => {
-    if (placed && state === 'tap' && avatar.current?.matches(':focus-visible')) box.current?.focus({ preventScroll: true });
-  }, [placed, state, avatar]);
+    if (placed && state === 'out' && opener(card)?.matches(':focus-visible')) box.current?.focus({ preventScroll: true });
+  }, [placed, state, card]);
 
   useEffect(() => {
-    const inside = (e: Event) => box.current?.contains(e.target as Node) || avatar.current?.contains(e.target as Node);
+    // The name and the avatar close it themselves.
+    const inside = (e: Event) => box.current?.contains(e.target as Node) || (e.target as Element).closest?.<HTMLElement>('[data-card-of]')?.dataset.cardOf === card;
+    const from = opener(card);
     const down = (e: PointerEvent) => { if (!inside(e)) closeCard(); };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        if (box.current?.contains(document.activeElement)) avatar.current?.focus({ preventScroll: true });
+        if (box.current?.contains(document.activeElement)) (from ?? avatar.current)?.focus({ preventScroll: true });
         closeCard();
       } else if (!inside(e)) closeCard();
     };
     const gone = () => closeCard(true);
+    // Its message moved: not a chat holding its place while pictures load, nor a phone's Page bar gliding by itself.
+    const top = () => avatar.current?.getBoundingClientRect().top ?? 0, was = top();
+    const scrolled = () => { if (Math.abs(top() - was) > EDGE) closeCard(); };
     document.addEventListener('pointerdown', down, true);
     document.addEventListener('keydown', key, true);
     window.addEventListener('resize', gone);
+    window.addEventListener('scroll', scrolled, { capture: true, passive: true });
     return () => {
       document.removeEventListener('pointerdown', down, true);
       document.removeEventListener('keydown', key, true);
       window.removeEventListener('resize', gone);
+      window.removeEventListener('scroll', scrolled, true);
     };
-  }, [avatar]);
+  }, [avatar, card]);
 
   return (
     <SkinPortal>
@@ -119,7 +123,7 @@ function Card({ person, role, list, state, avatar }: { person: Person; role: Nam
               return <span key={h.text} data-highlight={h.kind} className="flex items-center gap-2 text-sm font-bold"><Icon size={14} className="shrink-0 text-muted" aria-hidden="true" />{h.text}</span>;
             })}
           </span>
-        ) : <span className="mt-0.5 block text-sm text-muted">See their profile</span>}
+        ) : <span className="mt-0.5 block text-sm text-muted">{own ? 'See your profile' : 'See their profile'}</span>}
       </Link>
     </SkinPortal>
   );

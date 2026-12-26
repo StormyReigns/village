@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/workshop
 // The URL is read inside <Suspense> so navigation can show the shell instantly.
 export default function WorkshopPage({ params }: PageProps<'/g/[game]/workshop'>) {
   return (
-    <Suspense fallback={<><TopBar /><main className="mx-auto w-full max-w-screen-2xl flex-1 px-4 pt-5 sm:px-6"><div className="h-12 w-64 animate-pulse rounded-full bg-card" /></main></>}>
+    <Suspense fallback={<><TopBar at={{ chats: true }} /><main className="mx-auto w-full max-w-screen-2xl flex-1 px-4 pt-5 sm:px-6"><div className="h-12 w-64 animate-pulse rounded-full bg-card" /></main></>}>
       <LoadedWorkshop params={params} />
     </Suspense>
   );
@@ -44,7 +44,7 @@ async function LoadedWorkshop({ params }: { params: PageProps<'/g/[game]/worksho
     // Everything in the Workshop takes the game's genre shade. On wide screens it fills the
     // screen exactly, and its columns scroll on their own; so does the chat on phones (globals.css, "An open chat").
     <GameShade className="thin-scroll flex flex-1 flex-col lg:h-dvh lg:flex-none lg:overflow-hidden max-lg:min-h-0">
-      <TopBar compact wide actions={
+      <TopBar compact wide at={{ here: 'Workshop', game: { id: game.id, name: game.shortTitle }, chats: true }} actions={
         <>
           <OpenAppLink gameId={game.id} pageIds={pages.map((p) => p.id)} label="Open the app"
             className="inline-flex items-center gap-2 rounded-full p-2.5 text-sm font-bold ring-1 ring-white/30 hover:ring-white sm:px-4 sm:py-2">

@@ -15,7 +15,7 @@ export default function ForumLayout({ children, params }: LayoutProps<'/g/[game]
       <Suspense fallback={null}><BackSpot /></Suspense>
       {/* The skin sits on the bar and the navigation only; without a box of its own it draws no sky behind them. */}
       <GameShade skin className="skin-portal contents">
-        <Suspense fallback={<TopBar compact />}><Bar params={params} /></Suspense>
+        <Suspense fallback={<TopBar compact at={null} />}><Bar params={params} forum /></Suspense>
       </GameShade>
       <ForumShell inGame>{children}</ForumShell>
       <GameShade skin className="skin-portal contents">

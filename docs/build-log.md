@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-25: Build 44, chat follow-ups from Matt's Dec 24 notes
+
+- **Back and forward on every page**: the forums' line (the path, then ‹ ›) is under the header everywhere, for the home-screen app,
+  which has no browser buttons. The arrows now stop at pages too, not only chats.
+- **Tagged goes to the tag**: the chip lists the messages that tag you, and each opens its chat right there.
+- **The avatar card comes out on a tap only**, of a name or an avatar, yours too. A name used to go straight to the profile.
+- **A live box in a game's forum opens its chat**, wherever it's tapped; a small "See in app" goes to the entry.
+- **No SQL.** **Spec**: `docs/forums.md` ("On every page", "Always in reach", "Avatar card", "One home per chat"). **Tests**:
+  `chat-follow-ups.spec.ts`, also run on WebKit as iPhone Chrome.
+
 ## 2026-12-25: The chat check's Run A: into every chat, and back from a search
 
 - **Every entry and Block has its chat's bubble**: a gray outline until somebody speaks. One tap, where it took a hidden hold and a tap.

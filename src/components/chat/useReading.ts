@@ -45,12 +45,13 @@ function seenIn(list: HTMLElement): number {
   return seen;
 }
 
-/** Your unread tags and replies, everywhere. */
-export async function readMentions(all = false): Promise<Mention[]> {
+/** Your unread tags and replies, everywhere. `all`: the read ones too. `why`: only those. */
+export async function readMentions(all = false, why?: Mention['why']): Promise<Mention[]> {
   const db = browserClient();
   if (!db) return [];
   let q = db.from('chat_mentions').select('message_id, why, scope, game_id, thread_key, read_at, created_at');
   if (!all) q = q.is('read_at', null);
+  if (why) q = q.eq('why', why);
   const { data, error } = await q.order('message_id', { ascending: false }).limit(200);
   if (error) throw new Error(error.message);
   return ((data ?? []) as Record<string, unknown>[]).map(toMention).filter((m): m is Mention => m !== null);

@@ -164,7 +164,7 @@ test('a message link opens at its message from a cold load, with a still outline
   expect(errors).toEqual([]);
 });
 
-test('a shared entry: its name, picture and tag open it in the app, "Chat" its chat', async ({ page }) => {
+test('a shared entry: its tag and the small link open it in the app, the box its chat', async ({ page }) => {
   const errors = watch(page), w = await world(), entry = new RegExp(`/g/${GAME}/units\\?e=units\\.eshmel`);
   w.drafts.length = 0;
   const said = `Ask <#${GAME}:card:${w.card}> about it`;
@@ -174,19 +174,15 @@ test('a shared entry: its name, picture and tag open it in the app, "Chat" its c
   const post = `/g/${GAME}/forum?chat=post:800001`, eshmel = windowOf(page, 'Eshmel');
   await page.goto(post);
   await expect(eshmel.getByRole('combobox')).toBeVisible();
-  await expect(eshmel.getByRole('link', { name: 'Chat: Eshmel' })).toHaveText('Chat');
   await expect(page.locator('#msg-800080').getByRole('link', { name: '#Eshmel' })).toHaveAttribute('href', entry);
   await eshmel.scrollIntoViewIfNeeded();
   await shoot(page, 'shared-entry');
-  await eshmel.getByRole('link', { name: 'Eshmel', exact: true }).click();
+  await eshmel.getByRole('link', { name: 'See Eshmel in the app' }).click();
   await expect(page).toHaveURL(entry);
   await expect(page.getByRole('button', { name: /^Discussion/ }).first()).toBeVisible();
   await shoot(page, 'shared-entry-open');
   await page.goto(post);
-  await eshmel.locator('a[aria-hidden="true"]').click();
-  await expect(page).toHaveURL(entry);
-  await page.goto(post);
-  await eshmel.getByRole('link', { name: 'Chat: Eshmel' }).click();
+  await eshmel.getByRole('link', { name: 'Chat: Eshmel' }).click({ position: { x: 6, y: 6 } });
   await expect(page).toHaveURL(new RegExp(`chat=card:${w.card}`));
 
   // The Workshop's one-line card parts the same way.

@@ -97,40 +97,65 @@ export async function loadYourChats(me: string): Promise<ChatRow[]> {
   });
 }
 
-// What you saved -------------------------------------------------------------------------------------------------------
+// One message of a chat: what tags you, what you saved -------------------------------------------------------------------------------------------------------
 
-export interface SavedRow { id: number; savedAt: string; title: string; path: ChatRow['path']; /** Who wrote it. */ line: string; href: string }
+export interface MessageRow {
+  id: number; /** When it was saved, or said. */ at: string;
+  /** A post by its title, anything else by its first line. */
+  words: string; /** Who wrote it. */ by: string;
+  path: ChatRow['path']; /** Its chat, at this message. */ href: string;
+  /** A tag you haven't read yet. */ fresh?: boolean;
+}
+interface Said { at: string; m: Row; fresh?: boolean }
+const PLACED = `${LINE}, scope, game_id, thread_key, linked_draft_id`;
 
 /** Your saved messages, the newest saved first, each with where it was said. One that was removed since isn't here. */
-export async function loadSaved(me: string): Promise<SavedRow[]> {
+export async function loadSaved(me: string): Promise<MessageRow[]> {
   const db = browserClient();
   if (!db) throw new Error('offline');
-  const { data, error } = await db.from('chat_saves').select(`created_at, message:chat_messages!inner(${LINE}, scope, game_id, thread_key, linked_draft_id)`)
+  const { data, error } = await db.from('chat_saves').select(`created_at, message:chat_messages!inner(${PLACED})`)
     .eq('profile_id', me).is('message.removed_at', null).order('created_at', { ascending: false });
   if (error) throw new Error(error.message);
-  const list = ((data ?? []) as unknown as { created_at: string; message: Row }[]).flatMap(({ created_at, message: m }) => {
+  return messageRows(db, me, ((data ?? []) as unknown as { created_at: string; message: Row }[]).map((r) => ({ at: r.created_at, m: r.message })));
+}
+
+/** The messages that tag you, the newest first, read or not. One that was removed since isn't here. */
+export async function loadTagged(me: string): Promise<MessageRow[]> {
+  const db = browserClient();
+  if (!db) throw new Error('offline');
+  const tags = (await readMentions(true, 'tag')).filter((t) => t.why === 'tag').slice(0, MAX);
+  if (!tags.length) return [];
+  const { data, error } = await db.from('chat_messages').select(PLACED).in('id', tags.map((t) => t.messageId)).is('removed_at', null);
+  if (error) throw new Error(error.message);
+  const found = new Map(((data ?? []) as unknown as Row[]).map((m) => [Number(m.id), m]));
+  return messageRows(db, me, tags.flatMap((t) => { const m = found.get(t.messageId); return m ? [{ at: m.created_at as string, m, fresh: !t.read }] : []; }));
+}
+
+/** Each with who said it and where, by the names things have now. */
+async function messageRows(db: NonNullable<ReturnType<typeof browserClient>>, me: string, said: Said[]): Promise<MessageRow[]> {
+  const list = said.flatMap(({ at, m, fresh }) => {
     const place = placeOf(m.scope as string, (m.game_id as string) ?? null);
     const thread = (m.thread_key as string) ?? (m.linked_draft_id ? `draft:${m.linked_draft_id}` : null);
-    return place ? [{ savedAt: created_at, m, ref: { place, thread } as ChatRef }] : [];
+    return place ? [{ at, fresh, m, ref: { place, thread } as ChatRef }] : [];
   });
-  const said = list.filter((x) => !x.m.spoiler).map((x) => x.m.body as string);
+  const open = list.filter((x) => !x.m.spoiler).map((x) => x.m.body as string);
   const roots = [...new Set(list.flatMap(({ ref: { thread } }) => (isPostThread(thread) ? [Number(thread.slice(5))] : [])))];
   const [things, posts] = await Promise.all([
     thingsOf(list.map((x) => x.ref)),
     roots.length ? db.from('chat_messages').select('id, body, topic:chat_topics(key, name)').in('id', roots).is('removed_at', null) : null,
-    nameRefs(said),
-    lookUp(said.flatMap(mentionsIn).filter((id) => id !== me)),
+    nameRefs(open),
+    lookUp(open.flatMap(mentionsIn).filter((id) => id !== me)),
   ]);
   const rootOf = new Map(((posts?.data ?? []) as unknown as Row[]).map((r) => [`post:${r.id}`, r]));
   const person = (id: string) => (id === me ? 'you' : knownName(id) ?? 'someone');
-  return list.map(({ savedAt, m, ref: { place, thread } }) => {
+  return list.map(({ at, fresh, m, ref: { place, thread } }) => {
     const id = Number(m.id), post = thread === `post:${id}`, root = isPostThread(thread) ? rootOf.get(thread) : undefined;
     const thing = place.scope === 'game' && thread ? things.get(thingName(place.game, thread)) : null, by = m.author as Row | null;
     // The post it answers, or what the chat is about; a spoiler entry isn't named.
     const chat = post ? [] : isPostThread(thread) ? [root ? splitPost(root.body as string).title : 'A removed post'] : !thread ? ['Workshop chat'] : [thing?.entry?.spoiler ? 'A spoiler entry' : thing?.title ?? 'Something no longer here'];
     return {
-      id, savedAt, line: (by?.display_name as string) || (by?.username as string) || 'A villager',
-      title: post ? splitPost(m.body as string).title : firstLine({ body: m.body as string, spoiler: Boolean(m.spoiler), pictures: Array.isArray(m.attachments) ? m.attachments.length : 0 }, person),
+      id, at, fresh, by: (by?.display_name as string) || (by?.username as string) || 'A villager',
+      words: post ? splitPost(m.body as string).title : firstLine({ body: m.body as string, spoiler: Boolean(m.spoiler), pictures: Array.isArray(m.attachments) ? m.attachments.length : 0 }, person),
       path: (gameName) => [...crumbs(place, place.scope === 'game' ? gameName(place.game) : null, root?.topic as { key: string; name: string } | null).map((c) => c.label), ...chat],
       // An update's chat may have moved to its entry since: its message's own address finds where it is now.
       href: isPostThread(thread) ? forumHref(place, { chat: thread, msg: id }) : forumHref(place, { msg: id }),

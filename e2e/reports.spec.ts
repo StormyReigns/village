@@ -197,10 +197,11 @@ test('a game’s moderator is sent to its Notice Board, not the Staff room', asy
   await expect(block(page)).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Notice Board$/ })).toHaveAttribute('href', `/g/${GAME}/workshop?tab=notices`);
   await shoot(page, 'reports-game-moderator');
-  // Their menu has no Staff room.
+  // Their menu's moderator part has no Staff room (the path under the header names this page, so look only there).
   await page.getByRole('button', { name: /^Signed in as/ }).click();
-  await expect(page.getByText('See the site as', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Staff room' })).toHaveCount(0);
+  const powers = page.getByText('See the site as', { exact: true }).locator('..');
+  await expect(powers).toContainText('New home page');
+  await expect(powers.getByRole('link', { name: 'Staff room' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   // The red line in their chats leads to the board, open at the report.
   await expect(badge(page)).toHaveText('1');

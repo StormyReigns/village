@@ -13,15 +13,13 @@ export interface ListedChat {
   /** The part of that aimed at you: all of it in a chat you follow, else only tags and replies. The bubble's number is
    *  these added up. */
   aimed: number;
-  /** Someone tagged you in it. */
-  tagged: boolean;
   lastId: number | null;
   lastAt: string;
   /** Opens at the last message up to this one (openAt). Null: at the newest, there's nothing new. */
   openAt: number | null;
 }
 
-export type ChatFilter = 'all' | 'unread' | 'tagged';
+export type ChatFilter = 'all' | 'unread';
 
 export const refId = (r: ChatRef) => `${r.place.scope}|${r.place.scope === 'game' ? r.place.game : ''}|${r.thread ?? ''}`;
 
@@ -42,7 +40,7 @@ export function listChats(chats: MyChat[], mentions: Mention[]): ListedChat[] {
     by.delete(refId(c.ref));
     const unread = Math.max(c.unread, fresh.length);
     return {
-      ref: c.ref, following: c.following, unread, aimed: c.following ? unread : fresh.length, tagged: mine.some((m) => m.why === 'tag'),
+      ref: c.ref, following: c.following, unread, aimed: c.following ? unread : fresh.length,
       lastId: c.lastId, lastAt: c.lastAt ?? '', openAt: unread ? c.lastReadId || oldest(fresh) : null,
     };
   });
@@ -51,7 +49,7 @@ export function listChats(chats: MyChat[], mentions: Mention[]): ListedChat[] {
     // Unfollowed or never joined: only what's aimed at you brings it here.
     if (!fresh.length && !mine.some((m) => m.why === 'tag')) continue;
     out.push({
-      ref: last.ref, following: false, unread: fresh.length, aimed: fresh.length, tagged: mine.some((m) => m.why === 'tag'),
+      ref: last.ref, following: false, unread: fresh.length, aimed: fresh.length,
       lastId: last.messageId, lastAt: last.at, openAt: oldest(fresh),
     });
   }
@@ -69,7 +67,7 @@ export function joinSame(list: ListedChat[], home: (r: ChatRef) => ChatRef): Lis
     if (!had) { out.set(id, { ...c, ref }); continue; }
     const last = (c.lastId ?? 0) > (had.lastId ?? 0) ? c : had;
     out.set(id, {
-      ref, following: had.following || c.following, unread: had.unread + c.unread, aimed: had.aimed + c.aimed, tagged: had.tagged || c.tagged,
+      ref, following: had.following || c.following, unread: had.unread + c.unread, aimed: had.aimed + c.aimed,
       lastId: last.lastId, lastAt: last.lastAt,
       openAt: had.openAt === null ? c.openAt : c.openAt === null ? had.openAt : Math.min(had.openAt, c.openAt),
     });
@@ -77,8 +75,7 @@ export function joinSame(list: ListedChat[], home: (r: ChatRef) => ChatRef): Lis
   return [...out.values()].sort(newestFirst);
 }
 
-export const filterChats = <T extends Pick<ListedChat, 'unread' | 'tagged'>>(list: T[], f: ChatFilter): T[] =>
-  list.filter((c) => (f === 'unread' ? c.unread > 0 : f === 'tagged' ? c.tagged : true));
+export const filterChats = <T extends Pick<ListedChat, 'unread'>>(list: T[], f: ChatFilter): T[] => (f === 'unread' ? list.filter((c) => c.unread > 0) : list);
 
 /**
  * Unread tags and replies the read mark has already passed. Posting moves your mark (20261222000000_chat_data.sql), and

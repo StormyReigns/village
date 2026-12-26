@@ -30,7 +30,7 @@ const mention = (messageId: number, thread: string, more: Partial<Mention> = {})
 test('a chat you follow counts everything new; one you only posted in, tags and replies', () => {
   const [a, b] = listChats([chat('post:1', { following: true, unread: 3 }), chat('post:2', { unread: 5, lastAt: '2026-12-19T00:00:00Z' })], [mention(14, 'post:2', { why: 'reply' })]);
   assert.deepEqual([a.unread, a.aimed, a.openAt], [3, 3, 10]);
-  assert.deepEqual([b.unread, b.aimed, b.tagged], [5, 1, false]);
+  assert.deepEqual([b.unread, b.aimed], [5, 1]);
 });
 
 test('a chat you are only tagged in is listed, opening at the tag', () => {
@@ -40,10 +40,9 @@ test('a chat you are only tagged in is listed, opening at the tag', () => {
 });
 
 test('the chips', () => {
-  const list = listChats([chat('post:1', { unread: 1 }), chat('post:2')], [mention(5, 'post:2', { read: true })]);
+  const list = listChats([chat('post:1', { unread: 1 }), chat('post:2')], []);
   assert.deepEqual(filterChats(list, 'all').length, 2);
   assert.deepEqual(filterChats(list, 'unread').map((c) => c.ref.thread), ['post:1']);
-  assert.deepEqual(filterChats(list, 'tagged').map((c) => c.ref.thread), ['post:2']);
 });
 
 test("a setup's older chat joins its Block's", () => {

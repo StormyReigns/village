@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 export function watch(page: Page) {
   const errors: string[] = [];
   page.on('console', (m) => {
-    if (m.type() !== 'error') return;
+    // Safari says so of a viewport setting it doesn't know (WebKit runs).
+    if (m.type() !== 'error' || m.text().startsWith('Viewport argument key')) return;
     const url = m.text().startsWith('Failed to load resource') ? m.location()?.url : '';
     errors.push(url ? `${m.text()} ${url}` : m.text());
   });

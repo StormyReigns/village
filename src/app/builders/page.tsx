@@ -23,7 +23,7 @@ const shell = 'mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6';
 export default function VillageBuilders() {
   return (
     <>
-      <TopBar actions={<AccountButton quiet dark />} />
+      <TopBar at={{ here: 'Builders' }} actions={<AccountButton quiet dark />} />
       <main className={shell}>
         <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-2xl bg-card" />}>
           <Builders />

@@ -1,5 +1,5 @@
-// The card that slides out of someone's avatar in a chat (Build 33, docs/forums.md, "Idle avatar card"): its settings,
-// and what it says. When it shows is src/components/chat/idle-card.ts; the card itself, AvatarCard.tsx beside it.
+// The card that slides out of someone's avatar in a chat (Build 33, docs/forums.md, "Avatar card"): its settings,
+// and what it says. Which one is out is src/components/chat/card-out.ts; the card itself, AvatarCard.tsx beside it.
 
 import { roleTitle, type BuilderRank } from './builder-credit.ts';
 import type { Place } from './chat-data.ts';
@@ -15,8 +15,6 @@ export type CardCredit = 'here' | 'overall';
 export const CARD_CREDIT: CardCredit = 'here';
 
 export const AVATAR_CARD = {
-  /** No scroll, typing or touch for this long (ms), and the message you've stopped on shows its author's card. */
-  idleMs: 4000,
   /** How long it stays out (ms). */
   showMs: 4000,
   /** Sliding out, and back (ms). */

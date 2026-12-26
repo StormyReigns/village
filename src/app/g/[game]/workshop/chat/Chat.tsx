@@ -56,11 +56,10 @@ import { pausedBetween, timeWords } from '@/lib/chat-times';
 import { PostVotesContext } from '@/components/forum/usePostVotes';
 import { PostPinContext, type Pin } from '@/components/forum/usePins';
 import { saveMessage, useSaves } from '@/components/chat/saves';
-import { AvatarButton } from '@/components/chat/AvatarCard';
+import { AvatarButton, NameButton } from '@/components/chat/AvatarCard';
 import { useNameRole } from '@/components/chat/live-table';
 import { useTyping } from '@/components/chat/typing';
 import { TypingLine } from '@/components/chat/TypingLine';
-import { useIdleCards } from '@/components/chat/idle-card';
 import { SkinPortal } from '@/components/SkinPortal';
 import { hintDone } from '@/lib/hints';
 import { DEFAULT_HOURS, pollProblem, pollToSend, type PollOption } from '@/lib/polls';
@@ -513,6 +512,7 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
   const [earlier, setEarlier] = useState<{ body: string; at: string }[] | null>(null);
   const [toast, setToast] = useState('');
   const row = useRef<HTMLLIElement>(null);
+  const card = useId();
   const [reporting, setReporting] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   // Back closes the menu before it leaves the chat.
@@ -614,15 +614,14 @@ export function Message({ m, me, live, compact = false, grouped = false, peek = 
       <div className="w-8 shrink-0">
         {grouped
           ? <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="hidden pt-0.5 text-[10px] leading-5 text-muted group-hover:block">{timeOf(m.createdAt)}</time></Tip>
-          : own ? <Avatar name={m.author.name} url={m.author.avatarUrl} size={32} />
-          : <AvatarButton person={m.author} place={place} size={32} />}
+          : <AvatarButton card={card} person={m.author} place={place} size={32} own={own} />}
       </div>
       <div className="min-w-0 flex-1">
         {!grouped && (
           <p className="flex flex-wrap items-baseline gap-x-2">
-            {/* A name opens that villager's public page (/u/name). */}
-            {own ? <span className="text-sm font-extrabold">You</span>
-              : <Link href={`/u/${m.author.username}`} data-role={role} className="chat-name text-sm font-extrabold hover:underline">{m.author.name}</Link>}
+            {/* The name opens the same card as the avatar; the card, their public page (/u/name). */}
+            {own ? <NameButton card={card} className="text-sm font-extrabold">You</NameButton>
+              : <NameButton card={card} role={role} className="chat-name text-sm font-extrabold">{m.author.name}</NameButton>}
             <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{timeOf(m.createdAt)}</time></Tip>
             {isBest && <span className="self-center"><Cheer win={own || votes?.marked === m.id ? `best:${m.id}` : null} me={me}><BestTag /></Cheer></span>}
             {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">Removed · only moderators see it</span>}
@@ -1541,7 +1540,6 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
   const game = links?.gameId ?? '';
   const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
-  useIdleCards(id, live.state === 'ready' && me !== undefined);
   useWarmPicks(gamePlace(game), Boolean(game && me));
   const typing = useTyping(live.typing, MAIN_CHAT, me?.id);
   // Narrowed to a Page, the newest on screen isn't the chat's newest, so nothing is marked read by it.
@@ -1674,7 +1672,6 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
     mine: messages.filter((m) => m.author.id === me?.id).length, ready: live.state === 'ready', olderKeys,
   });
   const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
-  useIdleCards(id, live.state === 'ready' && me !== undefined);
   useWarmPicks(links?.place ?? gamePlace(gameId), Boolean(me));
   const typing = useTyping(live.typing, info.key, me?.id);
   const post = info.kind === 'post';

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { BackPill } from './BackPill';
 import { ChatBubble } from './chat/ChatBubble';
+import { PageLine, PageLineRoom, type PagePlace } from './PageLine';
 
 // The Village logo: the house and flag in its ring of genre tiles, beside the "village"
 // wordmark with the slice (brand rules in CLAUDE.md). Works in server and client components.
@@ -41,11 +42,14 @@ export function Wordmark({ className = '', glitch = false, slice = true }: { cla
  * The ink bar across the top of every screen: the logo (back to the village square) on
  * the left, then whatever the screen adds, and its actions on the right. `compact` hides
  * the wordmark on phones, where the screen's own name needs the room. The logo is bigger
- * than the bar and hangs over its lower edge; the wordmark tucks over it in an ink glow.
+ * than the bar and hangs over its lower edge; the wordmark tucks over it in an ink glow. Under it, the line with the path
+ * and the arrows back and forward (PageLine.tsx).
  */
-export function TopBar({ children, actions, compact = false, wide = false, front = false, home = '/' }: { children?: ReactNode; actions?: ReactNode; compact?: boolean; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean;
-  /** The front page (Build 37): the word whole, and no way "back". */ front?: boolean; /** Where the logo goes. */ home?: string }) {
+export function TopBar({ children, actions, compact = false, wide = false, front = false, home = '/', at = {} }: { children?: ReactNode; actions?: ReactNode; compact?: boolean; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean;
+  /** The front page (Build 37): the word whole, and no way "back". */ front?: boolean; /** Where the logo goes. */ home?: string;
+  /** Where the page is, for the line under the bar. `null`: a forum, whose own line is there. `chats`: the Workshop. */ at?: (PagePlace & { chats?: boolean }) | null }) {
   return (
+    <>
     <header className="top-bar sticky top-0 z-(--z-sticky) bg-ink text-white">
       <div className={`mx-auto flex w-full ${wide ? "max-w-screen-2xl" : "max-w-6xl"} items-center gap-3 px-4 py-2.5 sm:px-6`}>
         <Link href={home} aria-label="Village square" className="flex shrink-0 items-center rounded-lg">
@@ -68,5 +72,8 @@ export function TopBar({ children, actions, compact = false, wide = false, front
         <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
       </div>
     </header>
+    {/* It reads the address too. */}
+    {at && <Suspense fallback={<PageLineRoom />}><PageLine {...at} front={front} wide={wide} /></Suspense>}
+    </>
   );
 }

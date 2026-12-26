@@ -4,7 +4,7 @@ import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 26 (docs/forums.md): a game's forum, the site forum and Village talk, over the stand-in in forum-world.ts.
 const chips = (page: Page) => page.getByRole('navigation', { name: 'Topics' });
-const path = (page: Page) => page.getByRole('navigation', { name: 'Where this is' });
+const path = (page: Page) => page.locator('[data-chat-header]:visible').getByRole('navigation', { name: 'Where this is' });
 const list = (page: Page) => page.getByRole('list', { name: 'Chats' });
 /** No part of the page is wider than the screen. */
 const fitsScreen = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

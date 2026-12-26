@@ -136,8 +136,10 @@ test('your chats: every place, newest first, with what is new; opens at the last
   await expect(rows.nth(3)).toContainText('Help');
   await page.waitForTimeout(300);
   await shoot(page, 'reach-your-chats');
+  // Tagged lists messages, not chats (chat-follow-ups.spec.ts).
   await panel(page).getByRole('button', { name: 'Tagged' }).click();
-  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveCount(0);
+  await expect(panel(page).locator('[data-tagged]')).toHaveCount(1);
   await panel(page).getByRole('button', { name: 'Unread' }).click();
   await expect(rows).toHaveCount(2);
   await rows.filter({ hasText: 'What are you playing' }).click();

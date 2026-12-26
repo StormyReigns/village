@@ -1,8 +1,8 @@
 // The way back between chats (Build 28, docs/forums.md, "Moving between chats"). Every chat and forum list is a stop,
 // and every jump is an ordinary step in the browser's history, so the phone's Back, the browser's buttons, Alt+Left and
 // the chat header's own swipe all walk the same steps. This file knows which chat each step was and how far down it was
-// read. It's kept for this tab only (sessionStorage). Steps in between that aren't chats (a profile, an entry's card)
-// are left out: the header goes from chat to chat, the browser's Back one step at a time.
+// read. It's kept for this tab only (sessionStorage). Every other page is a stop too (Build 44, PageLine.tsx): a phone app on
+// the home screen has no browser buttons, so the arrows are its way back. Only sheets and menus over a page are left out.
 //
 // The browser names each step (the Navigation API's entry keys). An older one (iPhones before iOS 26.2) doesn't, so
 // there a step carries a name of ours in its history state, and the header's back is a plain Back.
@@ -26,6 +26,9 @@ export const NOWHERE: Trail = { here: null, prev: null, next: null };
 export const chatId = (gameId: string, key: string) => `${gameId}|${key}`;
 /** A forum's list. */
 export const listId = (path: string) => `list|${path}`;
+/** Any other page, by its address: two entries open on one Page are two. */
+export const pageId = (address: string) => `page|${address}`;
+export const isPage = (id: string) => id.startsWith('page|');
 
 /** The chats either side of the step `key`, in the order the history has them. */
 export function around(order: string[], stops: Stop[], key: string): Trail {
@@ -124,6 +127,21 @@ export function arrive(id: string, label: string | null): { key: string; spot: S
   tell(around(steps(), stops, key));
   return { key, spot: spots[key] ?? null };
 }
+/** This step is a page (PageLine.tsx). A chat open over the page has its step to itself: when its sheet is closed, the step
+ *  back may still be to come, and going forward should find that chat. */
+export function arriveAtPage(address: string, label: string) {
+  const href = window.location.pathname + window.location.search;
+  // The page is on its way out: the address is the next one's already.
+  if (href !== address) return;
+  const key = nameStep(), id = pageId(address), now = trail.here;
+  if (now?.key === key && (now.id === id || !isPage(now.id))) { if (now.id === id) nameStop(key, label); return; }
+  const all = read<Stop[]>(STOPS, []), had = all.find((s) => s.key === key), keys = new Set(steps());
+  if (had && !isPage(had.id) && had.href === href) { tell(around(steps(), all, key)); return; }
+  const stops = [...all.filter((s) => s.key !== key && keys.has(s.key)), { key, id, href, label }].slice(-MAX);
+  write(STOPS, stops);
+  returned = null;
+  tell(around(steps(), stops, key));
+}
 /** Its name, once it's loaded. */
 export function nameStop(key: string, label: string) {
   const stops = read<Stop[]>(STOPS, []), s = stops.find((x) => x.key === key);
@@ -160,7 +178,7 @@ export function sameStop() {
 /** What saves the open chat's spot, run just before the header leaves it. */
 export function onLeaving(fn: () => void) { flush = fn; return () => { if (flush === fn) flush = () => {}; }; }
 
-/** Goes to the chat before or after this one, by its own step in the history. */
+/** Goes to the chat or page before or after this one, by its own step in the history. */
 export function go(way: 'back' | 'forward') {
   const to = way === 'back' ? trail.prev : trail.next;
   if (!to) return;

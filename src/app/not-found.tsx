@@ -6,7 +6,7 @@ import { Piece } from '@/components/Piece';
 export default function NotFound() {
   return (
     <>
-    <TopBar />
+    <TopBar at={{ here: 'Not found' }} />
     <main className="mx-auto grid w-full max-w-md flex-1 place-items-center px-4 py-16">
       <div className="surface grid justify-items-center gap-3 rounded-2xl p-8 text-center">
         <Piece size={88} outline><Compass size={22} strokeWidth={2.4} aria-hidden="true" /></Piece>

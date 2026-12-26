@@ -50,7 +50,9 @@ test('the path is on the left and both arrows at the right end', async ({ page }
   w.rows.push(post(840050, 'Another post', 'Words.', 7, 'general', 'site'));
   await page.goto('/forum');
   const line = page.locator('[data-chat-header]:visible');
-  await expect(line.locator('.ch-way')).toBeHidden();
+  // With nowhere to go yet, both are there and faint.
+  await expect(line.locator('.ch-way')).toBeVisible();
+  await expect(line.locator('.ch-way button')).toHaveCount(0);
   await page.locator('[data-chat-row="post:800005"] a').click();
   await expect(page.locator('#msg-800005')).toBeVisible();
   const back = line.getByRole('button', { name: 'Back to Village forum' });

@@ -14,13 +14,17 @@ import '@/app/skins/fantasy.css';
 
 // The bar across the top of a game's app and its navigation, for the app's own layout and its forum's.
 
+/** The parts of a game's app that aren't one of its Pages, by their address. */
+const PARTS = { credits: 'Builders', tiers: 'Tier list', plans: 'Plan' };
+
 /** The ink bar: the game's name (back to the app's front page) with the Look menu beside it, the Workshop and your
- *  account. */
-export async function Bar({ params }: { params: Promise<{ game: string }> }) {
+ *  account. `forum`: the line under it is the forum's own. */
+export async function Bar({ params, forum = false }: { params: Promise<{ game: string }>; forum?: boolean }) {
   const { game: id } = await params;
   const game = await findGame(id);
+  const at = forum ? null : !game ? {} : { game: { id, name: game.shortTitle }, pages: { ...PARTS, ...Object.fromEntries((await getApp(id)).map((p) => [p.id, p.title])) } };
   return (
-    <TopBar compact actions={
+    <TopBar compact at={at} actions={
       <>
         {/* Yellow for builders, quiet for visitors (WorkshopButton). */}
         <WorkshopButton gameId={id}>

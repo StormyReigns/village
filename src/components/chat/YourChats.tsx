@@ -10,7 +10,7 @@ import { SignInPrompt } from '@/components/SignInPrompt';
 import { LiveDot } from '@/components/forum/LiveDot';
 import { usePosts } from '@/components/forum/usePosts';
 import { useYourGames } from '@/components/forum/useYourGames';
-import { ago } from '@/app/g/[game]/workshop/chat/bits';
+import { ago, showInList } from '@/app/g/[game]/workshop/chat/bits';
 import { badgeText, CHAT_HOME } from '@/lib/chat-bubble';
 import { chatId } from '@/lib/chat-trail';
 import { busyNow, crumbs, forumHref, forumPath, MAIN_CHAT } from '@/lib/forum';
@@ -21,11 +21,12 @@ import { isStaff, useAccount } from '@/components/useVillager';
 import { useBadge } from './badge';
 import { hasUnsent } from '@/lib/unsent-chat';
 import { PostState } from '@/components/forum/PostVotes';
-import { loadSaved, loadYourChats, type ChatRow, type SavedRow } from './your-chats';
+import { loadSaved, loadTagged, loadYourChats, type ChatRow, type MessageRow } from './your-chats';
 import { useSaves } from './saves';
 import { openAt } from './useReading';
 
-const CHIPS: { key: ChatFilter | 'saved'; name: string; empty: string }[] = [
+type Chip = ChatFilter | 'tagged' | 'saved';
+const CHIPS: { key: Chip; name: string; empty: string }[] = [
   { key: 'all', name: 'All', empty: 'No chats yet. Say something anywhere and it lands here.' },
   { key: 'unread', name: 'Unread', empty: 'All caught up. Nothing new for you.' },
   { key: 'tagged', name: 'Tagged', empty: 'Nobody has tagged you yet. Give them something to talk about.' },
@@ -45,7 +46,7 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave, onSea
   const names = useGames();
   const [rows, setRows] = useState<ChatRow[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [on, setOn] = useState<ChatFilter | 'saved'>('all');
+  const [on, setOn] = useState<Chip>('all');
   const [whole, setWhole] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.focus(); }, []);
@@ -64,7 +65,7 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave, onSea
 
   const game = (id: string) => names.find((g) => g.id === id)?.shortTitle ?? id;
   const saves = useSaves(me);
-  const shown = rows && on !== 'saved' ? filterChats(rows, on) : [];
+  const shown = rows && (on === 'all' || on === 'unread') ? filterChats(rows, on) : [];
   // Nothing of your own yet (or signed out): what's busy leads.
   const none = me === null || (rows?.length === 0 && !saves?.size && on !== 'saved');
   const busy = <BusyNow key="busy" game={game} leads={none} onLeave={onLeave} />;
@@ -75,7 +76,7 @@ export default function YourChats({ me, reports = 0, at, onClose, onLeave, onSea
           <p>Sign in and your chats from every game gather here.</p>
           <SignInPrompt>Sign in</SignInPrompt>
         </div>
-      ) : on === 'saved' && me ? <Saved me={me} game={game} count={saves?.size} onLeave={onLeave} />
+      ) : me && (on === 'saved' || on === 'tagged') ? <Messages key={on} which={on} me={me} game={game} again={on === 'saved' ? saves?.size : version} onLeave={onLeave} />
       : failed && !rows ? (
         <p role="status" className="m-4 rounded-2xl bg-berry-soft px-4 py-3 text-sm text-berry">Couldn&apos;t reach the village just now. Close this and try again.</p>
       ) : !rows ? <Waiting label="Loading your chats" />
@@ -157,13 +158,13 @@ function BusyNow({ game, leads, onLeave }: { game: (id: string) => string; leads
 }
 
 /** One chat in either list: where it is, its name and a line, with how fresh it is at the right. */
-function Line({ href, onGo, path, title, line, draft = false, strong = false, side, under, id, busy, saved }: {
+function Line({ href, onGo, path, title, line, draft = false, strong = false, side, under, id, busy, saved, tagged }: {
   href: string; onGo: () => void; path: string[]; title: string; line?: string; /** Something is written in its box and not sent. */ draft?: boolean; strong?: boolean; side: ReactNode; under?: ReactNode;
-  id?: string; busy?: string; saved?: number;
+  id?: string; busy?: string; saved?: number; tagged?: number;
 }) {
   return (
     <li className="border-b border-line last:border-b-0">
-      <Link href={href} replace data-your-chat={id} data-busy-chat={busy} data-saved={saved}
+      <Link href={href} replace data-your-chat={id} data-busy-chat={busy} data-saved={saved} data-tagged={tagged}
         onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) onGo(); }}
         className="flex items-start gap-3 px-4 py-2.5 hover:bg-card-2 focus-visible:-outline-offset-2">
         <span className="min-w-0 flex-1">
@@ -178,23 +179,33 @@ function Line({ href, onGo, path, title, line, draft = false, strong = false, si
   );
 }
 
-/** What you saved, the newest first; each opens its chat at that message. `count` changes as you save, and it's read again. */
-function Saved({ me, game, count, onLeave }: { me: string; game: (id: string) => string; count?: number; onLeave: () => void }) {
-  const [rows, setRows] = useState<SavedRow[] | null>(null);
+/** Messages, not chats: what you saved, or what tags you (who, then what they said), the newest first. Each opens its chat at
+ *  that message. It's read again when `again` changes: something was saved, or came in. */
+function Messages({ which, me, game, again, onLeave }: { which: 'saved' | 'tagged'; me: string; game: (id: string) => string; again?: number; onLeave: () => void }) {
+  const [rows, setRows] = useState<MessageRow[] | null>(null);
+  const saved = which === 'saved';
   const [failed, setFailed] = useState(false);
   const [whole, setWhole] = useState(false);
   useEffect(() => {
     let gone = false;
-    loadSaved(me).then((r) => { if (!gone) { setRows(r); setFailed(false); } }, () => { if (!gone) setFailed(true); });
+    (saved ? loadSaved : loadTagged)(me).then((r) => { if (!gone) { setRows(r); setFailed(false); } }, () => { if (!gone) setFailed(true); });
     return () => { gone = true; };
-  }, [me, count]);
-  if (!rows) return failed ? <p role="status" className="m-4 rounded-2xl bg-berry-soft px-4 py-3 text-sm text-berry">Couldn&apos;t reach the village just now. Close this and try again.</p> : <Waiting label="Loading what you saved" />;
-  if (!rows.length) return <p className="px-6 py-6 text-center text-sm text-muted">{CHIPS.find((c) => c.key === 'saved')!.empty}</p>;
+  }, [me, saved, again]);
+  // Already in the open chat, at this very address: the link has nothing to change.
+  const go = (r: MessageRow) => {
+    openAt('', null);
+    if (window.location.pathname + window.location.search === r.href) showInList(document.getElementById(`msg-${r.id}`));
+    onLeave();
+  };
+  if (!rows) return failed ? <p role="status" className="m-4 rounded-2xl bg-berry-soft px-4 py-3 text-sm text-berry">Couldn&apos;t reach the village just now. Close this and try again.</p> : <Waiting label={saved ? 'Loading what you saved' : 'Loading your tags'} />;
+  if (!rows.length) return <p className="px-6 py-6 text-center text-sm text-muted">{CHIPS.find((c) => c.key === which)!.empty}</p>;
   return (
     <>
-      <ul aria-label="Saved">
+      <ul aria-label={saved ? 'Saved' : 'Tagged'}>
         {rows.slice(0, whole ? undefined : CHAT_HOME.yours).map((s) => (
-          <Line key={s.id} href={s.href} onGo={onLeave} saved={s.id} path={s.path(game)} title={s.title} line={s.line} side={<time dateTime={s.savedAt}>{ago(s.savedAt)}</time>} />
+          <Line key={s.id} href={s.href} onGo={() => go(s)} saved={saved ? s.id : undefined} tagged={saved ? undefined : s.id} path={s.path(game)} strong={s.fresh}
+            title={saved ? s.words : s.by} line={saved ? s.by : s.words} side={<time dateTime={s.at}>{ago(s.at)}</time>}
+            under={s.fresh && <span className="rounded-full bg-signal px-1.5 font-bold leading-5 text-[#15171c]">New</span>} />
         ))}
       </ul>
       {!whole && rows.length > CHAT_HOME.yours && (

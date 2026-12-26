@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Offline', robots: { index: false } }
 export default function Offline() {
   return (
     <>
-      <TopBar />
+      <TopBar at={{ here: 'Offline' }} />
       <main className="mx-auto grid w-full max-w-md flex-1 content-start gap-4 px-4 py-12">
         <div className="surface grid justify-items-center gap-3 rounded-2xl p-8 text-center">
           <Piece size={88} outline><WifiOff size={22} strokeWidth={2.4} aria-hidden="true" /></Piece>

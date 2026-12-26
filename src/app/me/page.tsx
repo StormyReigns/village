@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Your profile', robots: { index: fals
 export default function ProfilePage() {
   return (
     <>
-      <TopBar actions={<AccountButton quiet dark />} />
+      <TopBar at={{ here: 'Your profile' }} actions={<AccountButton quiet dark />} />
       <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
         <Profile />
       </main>

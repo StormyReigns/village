@@ -466,10 +466,16 @@ ul.linked-talk { align-content: end; mask-image: linear-gradient(transparent, #0
   /* Clear of the logo, which hangs below the bar. */
   .forum-shell :is(.forum-topics, .ch) { padding-left: 7rem; }
 }
-/* The arrows at the right end, a pair: the one with nowhere to go is faint and still. While the page starts they're there
-   only if there's somewhere to go (WAY_JS names it). */
+/* The same line on every other page (Build 44, components/PageLine.tsx), as wide as the header above it. In the Workshop one
+   pair of arrows is enough: the page's on a computer, where the chat is one column of it, and the chat's own on a phone,
+   where the chat is the page. */
+.page-line { position: relative; }
+@media (min-width: 40rem) { .page-line { padding-inline: 7rem 1rem; } }
+@media (min-width: 64rem) { .page-layer .ch[data-chat-header]:not(.forum-shell *) .ch-way { display: none; } }
+@media (max-width: 63.99rem) { .page-layer:has([data-open-chat="phone"]:not([style*="display: none"] *)) .page-line { display: none; } }
+/* The arrows at the right end, a pair: the one with nowhere to go is faint and still. While the page starts, WAY_JS names
+   the ones with somewhere to go. */
 .ch-way { display: inline-flex; flex-shrink: 0; margin-right: -0.375rem; }
-.ch-way[data-waiting]:not(:has([data-name])) { display: none; }
 @media (hover: none) {
   .ch { min-height: 2.75rem; column-gap: 0; }
   .forum-topics { padding-bottom: 0; }

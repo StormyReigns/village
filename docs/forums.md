@@ -1,9 +1,9 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25; a bubble on every entry and Block, Back to the search, closest matches: Run A, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25; a bubble on every entry and Block, Back to the search, closest matches: Run A, 2026-12-25; the arrows on every page, Tagged goes to the tag, the avatar card on a tap only, live boxes open their chat: Build 44, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
-`usePosts`, `ForumShell`, `useKeyboard`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
+`usePosts`, `ForumShell`, `useKeyboard`, `WayLine`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
 `src/lib/chat-data.ts` · SQL: `20261223000000_forum_pictures.sql`, checked by
 `supabase/tests/forum-pictures-check.mjs`.
 
@@ -96,8 +96,9 @@ One conversation that shows up in many places, never copies of it.
 - **On the entry's card and the Block's header**, a small green bubble with its number opens the same chat as a sheet, with
   or without an update waiting ("Ways in", below).
 - **Anywhere else it's a window** (`ChatWindow`): path, what it's about, the latest three messages, a reply box and
-  "Chat". Its picture and name open the thing in the app (a waiting update: over its entry), "Chat" goes to the chat's
-  home (Matt, 2026-12-23; both went to the chat, and the button said "Open"). In a game's All and Workshop lists, and under any message that links the chat ("#Eshmel", or its address)
+  a small "See in app". **The whole box opens the chat's home** (Build 44, Matt, 2026-12-24; from 2026-12-23 its picture and name
+  opened the thing in the app, which is now the small link's job). What has a tap of its own keeps it: the path, a card in a message,
+  the reply box, the vote buttons. A waiting update has no small link: "See it" by its votes goes there. In a game's All and Workshop lists, and under any message that links the chat ("#Eshmel", or its address)
   in any forum (`LinkedWindow`, which loads as it comes into view, on a live line of its own). A reply writes to the one
   chat. After your own reply a window keeps its place in the list until you come back. The Workshop keeps its one-line
   cards for its own game's chats, since those open beside the chat; their name and "Chat" part the same way.
@@ -122,8 +123,8 @@ One conversation that shows up in many places, never copies of it.
 
 ## Moving between chats (Build 28)
 
-**Code:** `src/lib/chat-trail.ts` (which chats came before and after, and each one's spot), `useChatStop.ts` (saves and
-restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-swipe.ts` (every threshold),
+**Code:** `src/lib/chat-trail.ts` (which chats and pages came before and after, and each chat's spot), `useChatStop.ts` (saves and
+restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatHeader.tsx` (a chat's), `src/components/PageLine.tsx` (every other page's), `src/lib/chat-swipe.ts` (every threshold),
 `src/lib/hints.ts` with `src/components/useHint.ts` (the shared hint), `src/lib/unsent-chat.ts` (words not sent yet),
 `.ch-*` in `globals.css` · **Tests:** `e2e/chat-moves.spec.ts` and the unit tests beside each file.
 
@@ -137,8 +138,9 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
 - **Words in the box are kept** per chat for the tab, a window's box and the chat's own being the same words. Pictures
   and polls being written last until the page is refreshed.
 - **On the one line**: two arrows at the right end, ‹ › (Matt, 2026-12-23; the chats' names used to sit on both sides of the
-  path and read as part of it). Each one's tip names its chat. They show once there's somewhere to go, always as a pair, the
-  one with nowhere to go faint, so neither moves. They go from chat to chat, past any profile or card in between. Steps within one chat count as one.
+  path and read as part of it). Each one's tip names the place. Always there, always as a pair, the
+  one with nowhere to go faint, so neither moves. They go one stop at a time: a chat, a list or a page (until Build 44 only from chat
+  to chat, past a profile or an entry in between). Steps within one chat count as one.
 - **On a page load** the arrows are in their places before the line is drawn (`WAY_JS`), so nothing in it moves as the page
   starts. Before 2026-12-23 it pushed the path down, and a press begun just then was lost. For the same reason the Follow
   bell's room is kept from the start, and the path holds still while it's pressed, even before the app has started
@@ -149,8 +151,21 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
 - **The hint**: after a jump into a chat, 2 seconds without a touch or key, the header nudges 8 px and the back arrow shows clearly,
   on the Home button's timing (`HOME_MOTION.idleHintMs`). At most 3 times, never again after a swipe or a tap on an arrow,
   remembered on the device and, signed in, on the account (user metadata `hints`). Reduced motion: only the arrow brightens.
-- **Older browsers** (iPhones before iOS 26.2) don't name their history steps: there the header's back is one plain step
-  back, which may be a profile or a card opened in between.
+- **Older browsers** (iPhones before iOS 26.2) don't name their history steps: there the arrows are one plain step
+  back or forward.
+
+### On every page (Build 44, 2026-12-25)
+
+A phone app on the home screen has no browser buttons, so the line under the header is on every page: the path on the left, ‹ › at the
+right end, same height and place. It scrolls away with the page, as the header does.
+
+- **Every page is a stop**, by its address and named as in its path ("Back to Units"). A page still loading isn't one until it knows
+  its name. A chat's sheet over a page is a stop of its own; closed, the page is where it was and the chat is ahead.
+- **One pair on a screen**: a forum has its chat line; the Workshop has the page's on a computer and the chat's on a phone.
+- **`TopBar` draws it** (`at`: the page's name and game; `null` where a chat line is there already), so a new page has it by itself.
+- **Not there**: the old front page (`/?home=old`), `/embed` and `/lab`.
+- The "‹ Back to …" pill in the ink bar stays: it goes straight back to the game, however many stops ago.
+- **Tests:** `e2e/chat-follow-ups.spec.ts`.
 
 ## Pictures in a chat (2026-12-23)
 
@@ -204,7 +219,9 @@ restores the spot), `ChatHeader.tsx` (the labels and the swipe), `src/lib/chat-s
 - **@** offers the people in the chat first, then others.
 - **The chat home** (Build 36; a sheet on phones, a panel on computers; Back closes it) is what the bubble opens.
   - **Your chats** on top: everything you've posted in or follow, newest first, each with its path, its unread count and the
-    latest words. All, Unread, Tagged. Five show, then "Show all" (`CHAT_HOME`), so the whole is one scroll on a phone.
+    latest words. All, Unread, Tagged, Saved. Five show, then "Show all" (`CHAT_HOME`), so the whole is one scroll on a phone.
+  - **Tagged** (Build 44) lists the messages that tag you, not chats: where, who, the first line and when, newest first, "New" until
+    you've read it. A tap opens the chat at that message, in the middle and flashed, as Saved does (`loadTagged`, `Messages`).
   - **Busy now** under them: the five most rising posts (`busyNow` in `src/lib/forum.ts`) in your games, or in every listed
     game if you have none or yours have been quiet for 14 days, with live dots. "See all" goes to the site forum. It reads
     posts, as Rising does: an entry's or a Block's chat isn't in it.
@@ -294,26 +311,24 @@ The Village's own lines in a game's All: a comment getting attention, or somethi
   of its own (`line:<id>`) that only the database can write. They can be reacted to, not replied to.
 - A line whose comment or entry has been removed doesn't show. A spoiler entry isn't named.
 
-## Idle avatar card (Build 33)
+## Avatar card (Build 33; on a tap only from Build 44)
 
-Stop on a message and a small card slides out of its author's avatar: what they've built. A tap on any avatar opens the same
-card at once. In every forum and Workshop chat. **Code:** `src/lib/avatar-card.ts` (the settings and the words),
-`src/components/chat/idle-card.ts` (when), `AvatarCard.tsx` beside it, `/api/highlights`, `.avatar-card` in `globals.css` ·
+Tap a name or an avatar and a small card slides out of the avatar: what they've built. In every forum and Workshop chat. **Code:** `src/lib/avatar-card.ts` (the settings and the words),
+`src/components/chat/card-out.ts` (which one is out), `AvatarCard.tsx` beside it, `/api/highlights`, `.avatar-card` in `globals.css` ·
 **SQL:** none (Build 7's `builder_credit`) · **Tests:** `e2e/avatar-card.spec.ts`, `src/lib/avatar-card.test.ts`.
 
-- **By itself** after 4 seconds without a scroll, key or touch, for the message nearest the middle of the screen. A message
-  that carries on a turn uses the avatar at the top of that turn, if it's in view. One card at a time on the whole page; once
-  per person per visit to the chat (a tap counts); never for your own messages or someone with nothing to show; never while
-  a menu or sheet is open, or a hint is showing.
-- **It slides back** after 4 seconds, or on a scroll, a key or a tap elsewhere. It waits while the mouse or keyboard is on it.
+- **Only on a tap** or click of a name or an avatar, yours too ("You"). Until Build 44 it also came out by itself after 4 still seconds;
+  it covered what Matt was reading (2026-12-24). One card at a time on the whole page.
+- **It slides back** after 4 seconds, on a second tap, or when its message moves, a key is pressed or something else is tapped. It waits while the mouse or keyboard is on it.
 - **What it says**, three at most: what's live ("12 entries live in Ocarina of Time"), the Founding Builder number or
   Founder, the building title; with room left, fixes live, then credit from others. Never posts or votes.
 - **Whose work**: `CARD_CREDIT`, `'here'` (a game's chats count that game, elsewhere everything) or `'overall'`.
 - **Left out on purpose**: a title's Keeper stars (one per 25 changes: a tally) and its first half ("Seasoned", which counts
   weeks with a chat message).
-- **A tap on the card** opens their profile as a page, so Back returns to the message. Your own avatar isn't a button.
-- **Reduced motion**: never by itself; a tap opens it in place. **Screen readers**: the avatar's name has the highlights.
-- Timings: `AVATAR_CARD` (4 s still, 4 s out, 240 ms each way). **Taps**: 1 to the card, 2 to the profile.
+- **A tap on the card** opens their profile as a page, so Back returns to the message. With nothing built yet it says "See their profile" (yours: "See
+  your profile").
+- **Reduced motion**: it opens in place. **Screen readers**: the avatar's name has the highlights.
+- Timings: `AVATAR_CARD` (4 s out, 240 ms each way). **Taps**: 1 to the card, 2 to the profile.
 
 ## Alive (Build 35, 2026-12-24)
 

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Inbox', robots: { index: false } };
 export default function Inbox() {
   return (
     <>
-      <TopBar actions={<AccountButton quiet dark />} />
+      <TopBar at={{ here: 'Inbox' }} actions={<AccountButton quiet dark />} />
       <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-6">
         <InboxPage />
       </main>

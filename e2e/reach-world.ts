@@ -37,7 +37,7 @@ export async function reach(page: Page): Promise<Reach> {
   };
   await page.route(`${base}/rest/v1/chat_thread_marks*`, (r) => { catchUp(); return json(r, ask(r.request().url().replace(/follow=in\.\([^)]*\)/, 'limit=1'), w.marks as unknown as Record<string, unknown>[])
     .filter((m) => !r.request().url().includes('follow=in') || m.follow === 'self' || m.follow === 'auto')); });
-  await page.route(`${base}/rest/v1/chat_mentions*`, (r) => json(r, w.mentions.filter((m) => !r.request().url().includes('read_at=is.null') || !m.read_at)));
+  await page.route(`${base}/rest/v1/chat_mentions*`, (r) => json(r, w.mentions.filter((m) => !r.request().url().includes('read_at=is.null') || !m.read_at).sort((a, b) => b.message_id - a.message_id)));
   const rpc = (name: string, answer: (args: Record<string, never>) => unknown) => page.route(`${base}/rest/v1/rpc/${name}*`, (r) => { catchUp(); return json(r, answer(r.request().postDataJSON() ?? {})); });
   const following = (m: Mark) => m.follow === 'self' || m.follow === 'auto';
   await rpc('my_chat_counts', () => {

@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { around, chatId, listId, stepTo, type Stop } from './chat-trail.ts';
+import { around, chatId, isPage, listId, pageId, stepTo, type Stop } from './chat-trail.ts';
 
 const stop = (key: string, id: string): Stop => ({ key, id, label: id, href: `/${key}` });
 
-test('the way back goes from chat to chat, past pages that are not chats', () => {
+test('the way back goes from one stop to the next, past steps that are only a sheet', () => {
   const stops = [stop('a', 'site'), stop('c', 'entry'), stop('d', 'other')];
-  const t = around(['a', 'profile', 'c', 'card', 'd'], stops, 'c');
+  const t = around(['a', 'menu', 'c', 'sheet', 'd'], stops, 'c');
   assert.equal(t.prev?.key, 'a');
   assert.equal(t.next?.key, 'd');
 });
@@ -28,6 +28,13 @@ test('where the browser does not name its steps, a new jump drops what was ahead
   assert.deepEqual(stepTo([], null, 'a'), ['a']);
   assert.deepEqual(stepTo(['a', 'b', 'c'], 'a', 'd'), ['a', 'd']);
   assert.deepEqual(stepTo(['a', 'b', 'c'], 'c', 'a'), ['a', 'b', 'c']);
+});
+
+test('a page between two chats is a stop too; a sheet on it with the same address is not', () => {
+  const units = pageId('/g/fw/units'), stops = [stop('a', 'site'), stop('b', units), stop('c', units), stop('d', 'entry')];
+  assert.equal(around(['a', 'b', 'c', 'd'], stops, 'd').prev?.key, 'c');
+  assert.equal(around(['a', 'b', 'c', 'd'], stops, 'c').prev?.key, 'a');
+  assert.deepEqual([units, listId('/forum'), chatId('fw', 'post:1')].map(isPage), [true, false, false]);
 });
 
 test('the same Block in two games is two chats', () => {

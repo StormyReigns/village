@@ -3,7 +3,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, MessageCircle } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { BuilderName } from '@/components/BuilderName';
 import { useGame } from '@/components/GamesProvider';
@@ -90,8 +90,8 @@ export function Subject({ gameId, info, live, me }: { gameId: string; info: Thre
 
 /**
  * A live window into a chat that lives elsewhere: its path, what it's about, its latest three messages and a box that
- * replies in the chat itself. Its picture and name open the thing in the app, "Chat" its chat's home (Matt, 2026-12-23).
- * With an update waiting for votes it wears the ghost look, with
+ * replies in the chat itself. The whole box opens its chat; a small link goes to the thing in the app (Matt, 2026-12-24:
+ * the other way round, people landed on her card when they wanted the talk). With an update waiting for votes it wears the ghost look, with
  * its vote buttons.
  */
 export function ChatWindow({ gameId, info, messages, live, me, at, onSent, linked = false }: {
@@ -110,7 +110,7 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent, linke
   const waiting = (info?.drafts ?? []).filter(isWaiting), draft = waiting.at(-1);
   const leave = useContext(ChatLinks)?.leave;
   // The Workshop's main chat is about nothing but itself.
-  const thing = (info && subjectHref(gameId, info, draft)) ?? home;
+  const thing = info && subjectHref(gameId, info, draft);
   const talk = messages.filter((m) => m.kind !== 'system' && !m.removed);
   const last = at ?? talk.at(-1)?.createdAt;
   const send = async (body: string, spoiler: boolean) => {
@@ -123,26 +123,28 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent, linke
   };
   return (
     <section aria-label={`Chat: ${title}`} data-chat-window={info?.key ?? MAIN_CHAT} data-ghost={draft ? 'waiting' : undefined}
-      className={'whitespace-normal text-ink ' + (draft ? 'ghost-part p-3' : linked ? LINKED : 'surface rounded-2xl p-3.5 sm:p-4')}>
+      className={'whitespace-normal text-ink ' + (draft ? 'ghost-part p-3' : linked ? LINKED : 'surface rounded-2xl p-3.5 sm:p-4') + ' relative has-[>[data-to-chat]:hover]:ring-1 has-[>[data-to-chat]:hover]:ring-ink'}>
+      {/* Under everything: what has a tap of its own (the path, the small link, the box, the votes) is lifted over it. */}
+      <Link href={home} onClick={leave} data-to-chat aria-label={`Chat: ${title}`} className="absolute inset-0 rounded-2xl" />
       {draft && <span className="ghost-tag">Waiting for votes</span>}
       {/* The path's last part is the title under it. */}
-      <div className="-mb-1 -mt-2.5"><ChatPath parts={crumbs(place, gameName)} label={`Where ${title} is`} here={false} /></div>
+      <div className="relative -mb-1 -mt-2.5 w-fit max-w-full"><ChatPath parts={crumbs(place, gameName)} label={`Where ${title} is`} here={false} /></div>
       <div className="@container mt-1"><div className={'flex items-center gap-3 ' + (linked ? 'h-11' : '')}>
-        {/* The name says where it goes, so the picture beside it is left out for a keyboard and a screen reader. */}
-        <Link href={thing} onClick={leave} tabIndex={-1} aria-hidden="true" className="shrink-0"><ThingIcon block={info?.block} page={info?.block?.page} content={contentOf(info)} /></Link>
+        <ThingIcon block={info?.block} page={info?.block?.page} content={contentOf(info)} />
         <div className="min-w-0 flex-1">
-          <h3 className="break-words font-display text-lg leading-tight"><Link href={thing} onClick={leave} className={'block py-1.5 hover:underline ' + (linked ? 'truncate' : '')}>{title}</Link></h3>
+          <h3 className={'break-words font-display text-lg leading-tight ' + (linked ? 'truncate' : '')}>{title}</h3>
           {draft && <WaitingLine draft={draft} more={waiting.length - 1} />}
         </div>
-        <Link href={home} onClick={leave} aria-label={`Chat: ${title}`} className="btn-quiet tap inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-sm font-bold @2xs:px-3"><MessageCircle size={14} aria-hidden="true" /> <span className="hidden @2xs:inline">Chat</span></Link>
+        {/* A waiting update has "See it" beside its votes. */}
+        {thing && !draft && <Link href={thing} onClick={leave} aria-label={`See ${title} in the app`} className="tap relative inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink">See in app <ArrowUpRight size={13} aria-hidden="true" /></Link>}
       </div></div>
-      {talk.length > 0 ? <ul className={'mt-2.5 grid gap-2 ' + (linked ? 'linked-talk' : '')} aria-label="Latest messages">{talk.slice(-3).map((m) => <Message key={m.id} m={m} me={me} live={live} compact />)}</ul>
+      {talk.length > 0 ? <ul className={'mt-2.5 grid gap-2 [&_a]:relative ' + (linked ? 'linked-talk' : '')} aria-label="Latest messages">{talk.slice(-3).map((m) => <Message key={m.id} m={m} me={me} live={live} compact />)}</ul>
         : linked && <p className="linked-talk mt-2.5 grid place-items-center text-sm text-muted">Nobody has talked about it yet.</p>}
-      <div className={'mt-2.5 ' + (linked ? 'flex min-h-9 flex-col justify-center' : '')}>
+      <div className={'relative mt-2.5 ' + (me === null ? 'w-fit ' : '') + (linked ? 'flex min-h-9 flex-col justify-center' : '')}>
         {me === null ? <SignInPrompt next={home} forWhat="join the talk" className="text-sm font-bold underline underline-offset-2">Sign in to reply</SignInPrompt>
           : <Composer me={me} compact placeholder={talk.length ? 'Reply' : 'Say something'} label={`Reply in ${title}'s chat`} onSend={send} here={talk.map((m) => m.author)} about={info} keep={info ? keepNames(gameId, info) : [chatId(gameId, MAIN_CHAT)]} />}
       </div>
-      {draft && <VoteRow draft={draft} live={live} me={me} href={subjectHref(gameId, info!, draft)!} />}
+      {draft && <div className="relative"><VoteRow draft={draft} live={live} me={me} href={subjectHref(gameId, info!, draft)!} /></div>}
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         <Busy replies={talk.length} noun="message" />{last && <span className="inline-flex items-center gap-1.5">{talk.length > 0 && <LiveDot at={talk.at(-1)!.createdAt} />}{ago(last)}</span>}
       </p>

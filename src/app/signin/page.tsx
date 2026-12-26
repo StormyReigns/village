@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Sign in' };
 export default function SignInPage() {
   return (
     <>
-    <TopBar />
+    <TopBar at={{ here: 'Sign in' }} />
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6">
       <section className="surface rounded-2xl p-6">
         <h1 className="font-display text-3xl">Join the village</h1>

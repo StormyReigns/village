@@ -93,29 +93,34 @@ test('site chat, entry chat and back: the exact message, with the words in the b
   expect(errors).toEqual([]);
 });
 
-test('a page opened from a chat closes first, then the chat before it; the header goes from chat to chat', async ({ page, baseURL }) => {
+test('a page opened from a chat closes first, then the chat before it; the header goes one stop at a time', async ({ page, baseURL }) => {
   const errors = watch(page);
   await talk(page, baseURL!);
   await page.goto(SITE);
   const top = await jump(page);
-  await page.locator('#msg-820039').getByRole('link', { name: 'Kestrel' }).or(page.locator('[id^="msg-82"]').getByRole('link', { name: 'Kestrel' })).first().click();
+  await page.locator('[id^="msg-82"]').getByRole('button', { name: 'Kestrel', exact: true }).first().click();
+  await page.locator('[data-avatar-card]').click();
   await expect(page).toHaveURL(/\/u\/kestrel_fw/);
   await page.goBack();
   await expect(thread(page, 'Eshmel')).toBeVisible();
-  // On through the entry in the app to its chat's sheet: the header there still knows the way back.
+  // On through the entry in the app to its chat's sheet: the header there goes back to the entry first, a stop of its own.
   await page.getByRole('region', { name: 'About: Eshmel' }).getByRole('link').first().click();
   await expect(page).toHaveURL(/\/units/);
   await page.locator('[data-ghost-talk]').first().click();
   const sheet = page.getByRole('dialog', { name: 'Discussion: Eshmel' });
-  await expect(sheet.getByRole('button', { name: `Back to ${POST}` })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Back to Units' })).toBeVisible();
   // To the game's forum from the sheet, and Back opens the sheet again.
   await sheet.getByRole('navigation', { name: 'Where this is' }).getByRole('link', { name: NAME }).click();
   await expect(page.getByRole('list', { name: 'Chats' })).toBeVisible();
   await page.goBack();
   await expect(sheet).toBeVisible();
-  await sheet.getByRole('button', { name: `Back to ${POST}` }).click();
-  await atTheLink(page, top);
+  await sheet.getByRole('button', { name: 'Back to Units' }).click();
   await expect(sheet).toHaveCount(0);
+  const line = page.locator('[data-page-line]:visible');
+  await line.getByRole('button', { name: 'Back to Eshmel' }).click();
+  await expect(thread(page, 'Eshmel')).toBeVisible();
+  await back(page).click();
+  await atTheLink(page, top);
   expect(errors).toEqual([]);
 });
 
@@ -139,7 +144,8 @@ test('the "Back to" pill on a profile returns to the exact message too, and Back
   await picture.click();
   await box.getByRole('button', { name: 'Close' }).click();
   await expect(box).toHaveCount(0);
-  await page.locator('#msg-820010').getByRole('link', { name: 'Kestrel' }).or(page.locator('[id^="msg-820"]').getByRole('link', { name: 'Kestrel' })).first().evaluate((el: HTMLElement) => el.click());
+  await page.locator('[id^="msg-820"]').getByRole('button', { name: 'Kestrel', exact: true }).first().evaluate((el: HTMLElement) => el.click());
+  await page.locator('[data-avatar-card]').evaluate((el: HTMLElement) => el.click());
   await expect(page).toHaveURL(/\/u\/kestrel_fw/);
   await page.locator('[data-back-pill]').click();
   await expect(page).toHaveURL(/chat=card:/);
@@ -175,7 +181,8 @@ test('threads in the Workshop are steps too', async ({ page, baseURL }) => {
   await expect(page.getByRole('region', { name: 'Chat', exact: true })).toBeVisible();
   await page.goForward();
   await expect(thread(page, 'Eshmel')).toBeVisible();
-  await thread(page, 'Eshmel').getByRole('button', { name: 'Back to Workshop' }).click();
+  // On a computer the page's own arrows are the one pair; on a phone the chat is the page.
+  await page.getByRole('button', { name: 'Back to Workshop' }).click();
   await expect(thread(page, 'Eshmel')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
