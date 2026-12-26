@@ -50,7 +50,7 @@ const INK = '#15171c';
 /** How far past its edges the map can be dragged, so a pin under the tools can come out. */
 const PAD = 52;
 
-export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpot, credit, focus, bar, overlay, tray, fullRequest, exitRequest, onFullChange, frameClass,
+export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpot, credit, focus, bar, overlay, tray, fullRequest, frameClass,
   labels = [], zones = [], layers = EDIT_LAYERS, onLayers, pickedZone, pickedLabel, onLabel, onZone, sketch, onCloseSketch }: {
   /** The picture it shows: the flat copy when the map is straightened. */
   src: string;
@@ -66,10 +66,10 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
   /** The Page's color name (pins are yellow and ink on every Page, so the map itself doesn't use it). */
   tint?: string;
   credit?: string;
-  /** Bring this spot into view when it changes: a gentle pan only if it's near an edge (a tapped
-   *  pin), or centered and zoomed in when `zoom` (a place opened from a link). */
+  /** Bring this spot into view when it changes: a gentle pan only if it's near an edge (a pin
+   *  being placed), or centered and zoomed in when `zoom` (a place opened from a link). */
   focus?: { x: number; y: number; key: string; zoom?: boolean } | null;
-  /** Over the bottom of the frame: the picked pin's card. */
+  /** Over the bottom of the frame: a tapped zone's card. */
   bar?: ReactNode;
   /** Over the top left of the frame: what's filtered. */
   overlay?: ReactNode;
@@ -77,12 +77,8 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
   tray?: ReactNode;
   /** Opens full screen each time it changes (a "Full screen" button outside the map). */
   fullRequest?: number;
-  /** Leaves full screen each time it changes (something opening over the page), without a step back. */
-  exitRequest?: number;
-  /** Told when the map goes in or out of full screen. */
-  onFullChange?: (full: boolean) => void;
   /** The frame's height when it isn't full screen. Without it, the picture's own shape (from the
-   *  Block's width), at least 15rem so the pin's card fits, at most two thirds of the
+   *  Block's width), at least 15rem, at most two thirds of the
    *  screen, so a wide map has few empty bands on a phone. */
   frameClass?: string;
   /** Words on the map, and named areas under the pins. */
@@ -186,9 +182,8 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
     if (v && s) glideTo(f(v, s));
   }, [glideTo]);
 
-  // Bring a spot into view when asked. A tapped pin moves only if it's near an edge (or, in full
-  // screen, under the place's tray), and never zooms; a place opened from a link is centered and
-  // zoomed in a little.
+  // Bring a spot into view when asked. A pin being placed moves only if it's near an edge, and never zooms; a place
+  // opened from a link is centered and zoomed in a little.
   const focusKey = focus?.key;
   useEffect(() => {
     const shown = focus ? onMap(focus, geo) : null;
@@ -197,12 +192,8 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
     if (!v || !s) return;
     if (focus.zoom) { glideTo(centerOn(shown, Math.max(v.scale, fitView(s, pic).scale * 2), s, pic, PAD)); return; }
     const at = spotToFrame(shown, v, pic);
-    const bottom = s.h - (fullRef.current ? 150 : 40);
-    if (at.x > 48 && at.x < s.w - 48 && at.y > 56 && at.y < bottom) return;
-    // Centered in the part of the map that's in view (above the tray in full screen).
-    const shift = fullRef.current ? 55 : 0;
-    const c = centerOn(shown, v.scale, s, pic, PAD);
-    glideTo(clampView({ ...c, y: c.y - shift }, s, pic, PAD));
+    if (at.x > 48 && at.x < s.w - 48 && at.y > 56 && at.y < s.h - 40) return;
+    glideTo(centerOn(shown, v.scale, s, pic, PAD));
     // Only when the spot asked for changes.
   }, [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -328,25 +319,21 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
     asked.current = fullRequest;
     if (!fullRef.current) open();
   }, [fullRequest]);
-  useEffect(() => { onFullChange?.(full); }, [full]); // eslint-disable-line react-hooks/exhaustive-deps
-  const exited = useRef(exitRequest);
-  useEffect(() => {
-    if (exitRequest === exited.current) return;
-    exited.current = exitRequest;
-    if (fullRef.current) { pushed.current = false; setFull(false); }
-  }, [exitRequest]);
-  // Leaving full screen for something that opens over the page (a place's card): close it
-  // without stepping back, so what opens isn't undone by the step. A tick later, so the tapped
-  // button still gets its own tap (closing at once would take it off the page first).
-  const leave = (e: React.MouseEvent) => {
-    if (fullRef.current && (e.target as HTMLElement).closest('[data-map-exit]')) { pushed.current = false; setTimeout(() => setFull(false), 0); }
-  };
   useEffect(() => {
     if (!full) return;
     const was = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
-    const onPop = () => { if (pushed.current) { pushed.current = false; setFull(false); } };
+    // A place's card opens over the full screen map: Escape is the card's while it's there, and a step back that
+    // closes a card (or one opened from it) leaves the map as it was.
+    const covered = () => [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
+      .some((d) => frame.current && frame.current.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !covered()) close(); };
+    const onPop = () => {
+      const at = window.history.state;
+      if (!pushed.current || at?.villageMap || at?.villageEntry || at?.villagePeek) return;
+      pushed.current = false;
+      setFull(false);
+    };
     window.addEventListener('keydown', onKey);
     window.addEventListener('popstate', onPop);
     return () => { document.body.style.overflow = was; window.removeEventListener('keydown', onKey); window.removeEventListener('popstate', onPop); };
@@ -481,7 +468,7 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
         {hint && (
           <p role="status" className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-full bg-ink/85 px-4 py-2 text-sm font-bold text-white">{hint}</p>
         )}
-        {bar && <div data-map-ui onClickCapture={leave} className={'absolute inset-x-2 ' + (full && !tray ? 'bottom-[max(0.5rem,env(safe-area-inset-bottom))]' : 'bottom-2')}>{bar}</div>}
+        {bar && <div data-map-ui className={'absolute inset-x-2 ' + (full && !tray ? 'bottom-[max(0.5rem,env(safe-area-inset-bottom))]' : 'bottom-2')}>{bar}</div>}
       </div>
       {full && tray}
       {credit && <p className={'px-1 pt-1.5 text-xs ' + (full ? 'px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-white/70' : 'text-muted')}>{credit}</p>}

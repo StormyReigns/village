@@ -270,9 +270,13 @@ Drafts, and the place form's "Where on the map".
 - 2026-11-09: the pin's card is now the place's tray (Matt): it slides up from the bottom of the
   screen showing only its top (name, group, region, level, Cleared); drag it up, tap it, or tap
   the pin again for the whole place (its details, videos, what's here), drag down to tuck it away
-  or further to close. The map stays usable while it peeks. "Open the full card to fix it" opens the
-  usual panel. Code: `src/components/world/PlaceSheet.tsx`. 2026-12-12 (Matt): the sheet's top has its own
-  Share (Copy link, Copy as image of the whole place, even while it's tucked away; docs/blocks/discord.md).
+  or further to close. (Replaced 2026-12-25, below.)
+- 2026-12-25 (Build 48, Matt: "It should just open the whole card"): a pin opens the place's full card, the one the
+  List opens, pencil included; the tray and its "Open the full card to fix it" are gone. The map stays put behind it,
+  in the page or full screen: no glide for a pin near an edge, none when the card's arrows step to another place, and
+  closing the card (X, Back, Escape) returns to the same spot and zoom, still in full screen if it was. A place opened
+  from a link still centers and zooms in on its pin. A fix from the map is 3 taps: pin, pencil, Post. Test:
+  `e2e/map-pins.spec.ts`.
 - 2026-11-14: the map picture is drawn at its size on screen (left, top, width, height), not moved
   and scaled with a CSS transform. Why: on Matt's phone the picture sometimes went blank and stayed
   blank through refreshes, a known iPhone Safari problem with big transformed pictures in rounded
@@ -361,8 +365,7 @@ separate page. So it has to work in that space on a computer and on a phone:
   all), and the line under it says "Showing 2 of 28: show all". The filter is never remembered:
   every visit starts with every place. A group's symbol sits inside its pins, from the group's
   name (`groupSymbol` in `src/lib/world-map.ts`; a Block's `symbols` stay for Region).
-- **Tap a pin** for a small card in the map (the piece, name, level, Cleared tick, "Open");
-  "Open" brings up the full place card. The address holds the place, so a link opens the map
+- **Tap a pin** for the place's full card (since 2026-12-25), over the map. The address holds the place, so a link opens the map
   on that pin.
 - **The list stays one tap away** (Map · List), and search on the Block drops the map to
   the matching pins and centers on them.
@@ -405,7 +408,7 @@ separate page. So it has to work in that space on a computer and on a phone:
 
 `src/lib/world-map.ts` (checking the picture and pins, moving and zooming, grouping pins; tested),
 `src/components/world/` (`MapCanvas.tsx` the frame, gestures and pins; `PictureMap.tsx` the Places
-Block's map and the pin's card; `MapSpotInput.tsx` "Where on the map" in the form),
+Block's map; `MapSpotInput.tsx` "Where on the map" in the form),
 `src/app/g/[game]/workshop/MapSetup.tsx` (the Workshop's Map editor), and the sample page
 `/lab/map` (a made-up world, not linked). Shared parts, with the hub's go-ahead (2026-11-09):
 `types.ts` (`BlockMap`, `map`, `spot`), `app-data.ts`, `Blocks.tsx` (Open for a pin),

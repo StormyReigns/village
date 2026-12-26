@@ -14,11 +14,10 @@ import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip } from '@/components/ViewSelect';
 import { EntryLink } from '@/components/app/Peek';
 import { MapCanvas, PLAYER_LAYERS, type CanvasPin } from './MapCanvas';
-import { PlaceSheet } from './PlaceSheet';
 import { ScrollRow } from '@/components/ScrollRow';
 
 // A Places Block's real map (docs/blocks/world.md): the Builders' picture with a pin for every
-// place on it. Tap a pin for a small card (Cleared, Open); "Open" brings up the full place.
+// place on it. Tap a pin for the place's card, the same one the List opens; the map stays put behind it.
 
 /** The picture's address. Only ever built from a checked path (mapOf), never a stored address. */
 export const mapPictureUrl = (path: string) => browserClient()?.storage.from(MAP_PICTURES).getPublicUrl(path).data.publicUrl ?? '';
@@ -49,13 +48,6 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }
   const [ticks] = useTicks(ctx.gameId);
   const { open } = useOpenEntry();
   const [picked, setPicked] = useState<string | null>(null);
-  // The picked place's tray: hidden, peeking from the bottom, or pulled all the way up.
-  const [tray, setTray] = useState<'off' | 'peek' | 'open'>('off');
-  // Asks the map to leave full screen (before the place's full panel opens over the page).
-  const [exit, setExit] = useState(0);
-  // The tray lines up with this Block on wide screens, unless the map is full screen.
-  const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  const [full, setFull] = useState(false);
   // Groups shown on the map; none picked shows every place. Never remembered: a fresh visit
   // always shows everything, so no place is ever missing without the player knowing why (Matt).
   const [only, setOnly] = useState<string[]>([]);
@@ -81,22 +73,30 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }
   const cleared = places.filter((e) => ticks.has(clearKey(block, e))).length;
   const pins: CanvasPin[] = onMap.map((e) => ({ id: e.id, ...spotOf(e)!, name: e.name, mark: pinMark(e, block), done: ticks.has(clearKey(block, e)) }));
 
-  // A place opened from a link (?e=block.place) is picked, centered and zoomed in on the map; its
-  // full panel opens over the page, so no tray.
-  const [openBlock, openId] = open?.split('.') ?? [];
-  const linked = openBlock === block.id ? onMap.find((e) => e.id === openId) : undefined;
+  // The open card's place (?e=block.place) is the picked pin. Opened from a link, the map centers and zooms in on it.
+  // Opened from its pin, the map never moves, whatever the card's arrows step to, so closing the card returns to the
+  // same spot and zoom, with nothing picked.
+  const [openBlock, openEntry] = open?.split('.') ?? [];
+  const openId = openBlock === block.id ? openEntry : undefined;
   const [followed, setFollowed] = useState<string | undefined>(undefined);
+  const [tapped, setTapped] = useState(false);
   const [fromLink, setFromLink] = useState(false);
-  if (linked?.id !== followed) { setFollowed(linked?.id); if (linked) { setPicked(linked.id); setTray('off'); setFromLink(true); } }
-  const pick = picked ? onMap.find((e) => e.id === picked) : undefined;
-  const focus = pick ? { ...spotOf(pick)!, key: pick.id + (fromLink ? ':link' : ''), zoom: fromLink } : null;
+  if (openId !== followed) {
+    setFollowed(openId);
+    if (openId) { setPicked(openId); setFromLink(!tapped); }
+    else if (tapped) { setTapped(false); setPicked(null); }
+  }
+  const pick = picked && fromLink ? onMap.find((e) => e.id === picked) : undefined;
+  const focus = pick ? { ...spotOf(pick)!, key: pick.id, zoom: true } : null;
 
-  // Tapping a pin picks it and its tray peeks up; tapping it again pulls the tray up (or down).
   const tapPin = (id: string) => {
+    const e = onMap.find((x) => x.id === id);
+    if (!e) return;
+    setTapped(true);
     setFromLink(false);
     setZonePick(null);
-    if (id === picked && tray !== 'off') setTray(tray === 'open' ? 'peek' : 'open');
-    else { setPicked(id); setTray('peek'); }
+    setPicked(id);
+    onOpenPlace(e);
   };
 
   // While a filter is on, the map says so in yellow (your choice) over its top left, with how
@@ -128,7 +128,7 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }
   ) : null;
 
   return (
-    <div ref={setRoot} className="mt-4">
+    <div className="mt-4">
       {groups.length > 0 && (
         // The Profiles strip's scroller: arrows at whichever end has more, the wheel scrolls it, no bar.
         <ScrollRow role="group" label="Show on the map" className="-mx-1 mb-1 flex gap-1.5 px-1 py-1 [contain:inline-size]">
@@ -150,14 +150,9 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }
         </ScrollRow>
       )}
       <MapCanvas src={src} pic={map} alt={`Map of ${block.title}`} pins={pins} selected={picked} tint={ctx.tint}
-        onPin={tapPin} focus={focus} overlay={overlay} credit={map.credit} exitRequest={exit} onFullChange={setFull}
+        onPin={tapPin} focus={focus} overlay={overlay} credit={map.credit}
         labels={map.labels} zones={zones} layers={layers} onLayers={setLayers} pickedZone={zonePick} bar={zoneCard}
-        onZone={zones.length ? (id) => { setZonePick(id); if (id) { setTray('off'); setPicked(null); } } : undefined} />
-      {pick && tray !== 'off' && (
-        <PlaceSheet entry={pick} block={block} ctx={ctx} clearKey={clearKey(block, pick)} open={tray === 'open'} anchor={full ? null : root}
-          onOpenChange={(o) => setTray(o ? 'open' : 'peek')} onClose={() => { setTray('off'); setPicked(null); }}
-          onFull={() => { setTray('off'); setExit((n) => n + 1); onOpenPlace(pick); }} />
-      )}
+        onZone={zones.length ? (id) => { setZonePick(id); if (id) setPicked(null); } : undefined} />
       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted">
         <span className="inline-flex items-center gap-1 font-bold text-ink"><MapPin size={12} aria-hidden="true" /> {cleared} of {places.length} cleared</span>
         {filtered ? (

@@ -54,8 +54,7 @@ function tidy(orig: HTMLElement, clone: HTMLElement) {
     el.style.animation = 'none';
     el.style.transition = 'none';
     // A part that scrolls (an entry's sheet, a list) shows everything instead, and so do the boxes around it.
-    // (data-capture-open: a part folded away by its own sheet, like a map place tucked down, opens the same way.)
-    if ((/(auto|scroll)/.test(cs.overflowY) && src.scrollHeight > src.clientHeight + 1) || src.hasAttribute('data-capture-open')) {
+    if (/(auto|scroll)/.test(cs.overflowY) && src.scrollHeight > src.clientHeight + 1) {
       el.style.overflowY = 'visible'; el.style.height = 'auto'; el.style.minHeight = '0';
       letOut(el);
     }

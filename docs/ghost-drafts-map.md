@@ -24,7 +24,7 @@ the exported `sendDraft`, and `EntryPanel` already reads open drafts per card), 
 | tierlist, planner | another Block's entries | `EntryPanel` at `TierList.tsx:113`, `Planner.tsx:255` |
 
 The panel around the card is `EntryPanel` (`EntryPanel.tsx:111`), opened by `OpenPanel` (`blockParts.tsx:93`) and by
-`Peek` (`Peek.tsx:198`, entries from other Pages). `PlaceSheet.tsx:157` shows `EntryDetails` read-only.
+`Peek` (`Peek.tsx:198`, entries from other Pages). (A map pin opens `EntryPanel` too, since 2026-12-25.)
 
 Field pencils exist only on the panel: `fixHref` is passed at `EntryPanel.tsx:179`. The Characters profile card
 (`Characters.tsx:288`) and the guide reader don't pass it.

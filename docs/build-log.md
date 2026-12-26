@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-25: Build 48, a map pin opens the full card
+
+- **One card**: tapping a pin opens the same card the List opens, pencil included. The smaller card, with its "Open the full card to
+  fix it", is gone; nothing else used it.
+- **The map stays put**, in the page or full screen: closing the card returns to the same spot and zoom. A link to a place still zooms in.
+- **No SQL.** **Spec**: `docs/blocks/world.md` (Decisions, 2026-12-25). **Tests**: `map-pins.spec.ts`, also run on WebKit as iPhone Chrome.
+
 ## 2026-12-25: Build 47, remembered filters never hide things
 
 - **A chip while one is on**: "Flame Lord: Cai ×" at the top of each Page the route affects, the home and a class's card. One tap on the ×

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef } from 'react';
 import { stopGlide } from '@/lib/scroll-lock';
 
 // Dragging a tray by its handle (the tier list's tray, the map's place tray, the Workshop's preview
@@ -60,13 +60,11 @@ export function reducedMotion() {
 }
 
 /**
- * Wires a tray handle for dragging. Put the returned ref (or `existing`, a ref the component already
- * keeps on it) on the handle, which should also have
+ * Wires a tray handle for dragging. Put the returned ref on the handle, which should also have
  * `touch-action: none`. The options can change on every render; the latest ones are used.
  */
-export function useTrayDrag<T extends HTMLElement>(options: TrayDragOptions, existing?: RefObject<T | null>) {
-  const own = useRef<T>(null);
-  const ref = existing ?? own;
+export function useTrayDrag<T extends HTMLElement>(options: TrayDragOptions) {
+  const ref = useRef<T>(null);
   const opts = useRef(options);
   useEffect(() => { opts.current = options; });
 

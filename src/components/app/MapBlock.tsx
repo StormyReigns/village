@@ -47,7 +47,7 @@ function levels(places: Entry[]) {
 
 export function RegionMap({ block, ctx, regions, onOpen, onOpenPlace }: {
   block: Block; ctx: BlockContext; regions: Region[]; onOpen: (r: Region) => void;
-  /** With a map picture: a pin's "Open". */
+  /** With a map picture: a tapped pin opens the place's card. */
   onOpenPlace?: (e: Entry) => void;
 }) {
   const [ticks] = useTicks(ctx.gameId);
