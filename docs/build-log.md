@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: Build 50, a failing browser test says why in seconds
+
+- **The hang**: any failing browser test sat for the full 90 seconds saving its trace, then said "Test timeout" as well as its real error
+  and left a trace that wouldn't open. Playwright 1.57 stalls reading its own zip files on Node 24.16 (any file in one over about 60 KB).
+- **The fix**: Playwright 1.66.1. Traces of failed tests stay on. Six failing tests: 3m12s before, 54 seconds after, a site build included.
+- **The full suite** takes about the same when all pass: 8m15s before, 7m59s after (691 passed, 71 skipped, both times).
+- **Debug specs**: none were in git, now or in its history.
+- **WebKit runs** (as iPhone Chrome) need the new version's WebKit once: `npx playwright install webkit`.
+- **No SQL**, and nothing on the site changes. **Code**: `package.json`, `package-lock.json`.
+
 ## 2026-12-26: Build 49, rename a Page in Game settings
 
 - **Pages** is a new part of Game settings: each Page's name, and its shorter word in the phone's bottom bar, which follows the name as you
