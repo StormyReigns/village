@@ -14,7 +14,7 @@ export const cardOf = (game) => `00000000-0000-4000-8000-00000000a00${MADE_UP.in
 export const CAST = 'made-up-cast';
 const CAST_LIST = [['Ember', 'Burn\nFly', 'Warm'], ['Cinder', 'Burn', 'Dark'], ['Gale', 'Fly\nSearch', 'Bright'], ['Brook', 'Water', 'Dark'], ['Wick', 'Burn\nSearch', 'Dark'], ['Moss', '', 'Bright']];
 const CAST_FIELDS = [
-  { key: 'Job', label: 'Job', kind: 'tag', many: true, choices: ['Burn', 'Fly', 'Search', 'Water'].map((name) => ({ name })) },
+  { key: 'Job', label: 'Job', kind: 'tag', many: true, pairs: { label: 'Works well with', same: 'Home' }, choices: ['Burn', 'Fly', 'Search', 'Water'].map((name) => ({ name })) },
   { key: 'Home', label: 'Home', kind: 'tag', shows: { block: 'gear', tag: 'Suits' } },
   { key: 'Recruit', label: 'How to recruit', kind: 'longtext' },
   { key: 'Spots', label: 'Where they turn up', kind: 'links', to: 'spots', back: 'Who comes' },

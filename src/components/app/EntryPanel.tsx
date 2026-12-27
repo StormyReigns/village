@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pencil, TriangleAlert, X } from 'lucide-react';
 import { FixButton } from './FixButton';
 import type { Block, Entry, EntryContent, Route } from '@/data/pages';
@@ -18,7 +18,7 @@ import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { EntryLink } from './Peek';
 import { DESCRIPTION, fieldsOf, linkItems, listLook } from '@/lib/fields';
-import { rowNamed } from '@/lib/entry-links';
+import { rowNamed, tickPrefix } from '@/lib/entry-links';
 import { AwaySection, LinkChip, LinkRow, useAway, useBlockLinks } from './EntryLinks';
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { Overlay } from '@/components/Overlay';
@@ -241,7 +241,7 @@ function StatTile({ d, me, among, color }: { d: NonNullable<Block['stats']>[numb
 
 export function EntryDetails({ entry, block, route, routes, fixHref, invite, color, ticks, onTick, onGo }: {
   /** With its stats and entries, the stats show how this entry compares. */
-  entry: EntryContent; block: Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'id' | 'type' | 'fields' | 'stats' | 'entries' | 'symbols' | 'filters'>>; route: Route | 'all'; routes: RouteOption[];
+  entry: EntryContent; block: Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'id' | 'type' | 'fields' | 'stats' | 'entries' | 'symbols' | 'filters' | 'look'>>; route: Route | 'all'; routes: RouteOption[];
   /** In the app, each part gets a pencil that opens a fix for just that part. */
   fixHref?: (field: string) => string;
   /** In the app, parts this entry is missing, shown as invitations to add them. */
@@ -259,9 +259,15 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   const keptRoute = useRouteKept();
   // What links here from other Blocks (docs/blocks/entry-links.md). The cards below draw their own, and a place has What's here.
   const away = useAway(block, entry.name, route, block.type !== 'checklist');
+  // The ones the player has ticked (Recruited, Got it) come first in "Goes well with".
+  const { id: blockId, type, fields: setFields, look } = block;
+  const has = useMemo(() => {
+    const start = ticks && blockId && type ? tickPrefix({ id: blockId, type, fields: setFields, look }) : undefined;
+    return start ? (e: Entry) => ticks!.has(start + e.id) : undefined;
+  }, [ticks, blockId, type, setFields, look]);
   // Characters, Items and Classes lay themselves out by their Block's fields (an item's or class's picture is smaller).
-  if (block.type === 'characters') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} size={136} />;
-  if (block.type === 'items' || block.type === 'classes') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} size={96} />;
+  if (block.type === 'characters') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} has={has} size={136} />;
+  if (block.type === 'items' || block.type === 'classes') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} has={has} size={96} />;
   if (block.type === 'guide') return <GuideCard entry={entry} block={block} route={route} routes={routes} color={color} steps={ticks && { entryId: (entry as Partial<Entry>).id ?? '', ticks, onTick }} />;
   const name = (r: Route) => routes.find((o) => o.key === r)?.label ?? r;
   // A Checklist or Timeline set up with fields: its parts take the names Set up gives them, in Set up's order,

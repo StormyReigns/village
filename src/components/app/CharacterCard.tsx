@@ -15,6 +15,7 @@ import { symbolFor } from './symbols';
 import { classShape, pathAround } from '@/lib/classes';
 import { backOf, bothOf, linesOf, mirrored, otherSides, pointsAway, rowNamed } from '@/lib/entry-links';
 import { AwaySection, LinkChip, LinkRow, TagShows, useAway, useBlockLinks, useTagged } from './EntryLinks';
+import { GoesWith } from './GoesWith';
 import { EntryLink } from './Peek';
 import { STATS, amountText, besideText, toggleOptions, chartDefs, linkItems, listItems, shownFields, showsTier, spotOf, valueOf, hasValue, type FieldValue } from '@/lib/fields';
 import { byStat, heatFill, placeText, rangeOf, statFacts, statAbbr } from '@/lib/stats';
@@ -50,7 +51,7 @@ type CardBlock = Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'id' | 'typ
  * before" follow its exam, worked out from the other classes' exams (src/lib/classes.ts), and its
  * growth modifiers carry a + or −. (Named for Characters, which came first.)
  */
-export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)', spoilers = false, sample = false, size = 152, onGo, fixHref }: {
+export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)', spoilers = false, sample = false, size = 152, onGo, fixHref, has }: {
   entry: EntryContent; block: CardBlock; route: Route | 'all'; routes: RouteOption[];
   color?: string;
   /** Show spoiler fields without a tap (the player turned spoilers on). */
@@ -63,6 +64,8 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
   onGo?: (e: Entry) => void;
   /** In the app, each part gets a pencil that opens a fix for just that part. */
   fixHref?: (field: string) => string;
+  /** Whether the player has ticked an entry here (Recruited, Got it): they come first in "Goes well with". */
+  has?: (e: Entry) => boolean;
 }) {
   const fields = shownFields(block).filter((f) => hasValue(entry, f));
   const at = (spot: ReturnType<typeof spotOf>) => fields.filter((f) => spotOf(f) === spot);
@@ -305,6 +308,11 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
       {/* Other sides from links in other Blocks (docs/blocks/entry-links.md): "Items here" on a place, in
           the other Page's color, each opening that entry. */}
       {fromAway.filter((x) => x.after === undefined).map(awaySection)}
+      {/* Who shares the most of a tag with this one (Set up's "Cards list who shares the most"). */}
+      {fields.filter((f) => f.kind === 'tag' && f.many && f.pairs && (!f.spoiler || spoilers)).map((f) => (
+        <GoesWith key={`${entry.name}:${f.key}`} f={f} entry={entry} block={block} route={route} color={portrait} has={has} sample={sample} onGo={onGo}
+          className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }} />
+      ))}
       {/* Units and classes (src/components/classes): the classes for a unit, or who suits a class, after the
           card's own fields. Nothing without a kin Block, or in samples and previews. */}
       {!sample && <ClassFit entry={entry} blockId={block.id} cast={others.map((e) => e.stats)} color={color} said={route !== 'all'} />}

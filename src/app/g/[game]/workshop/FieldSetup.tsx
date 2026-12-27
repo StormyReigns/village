@@ -466,6 +466,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                 </label>
               )}
               {f.kind === 'tag' && !f.off && !list && !guide && <TagSetup f={f} block={block} blocks={blocks} onChange={(p) => patch(i, p)} />}
+              {f.kind === 'tag' && f.many && !f.off && !list && !guide && <PairSetup f={f} fields={fields} onChange={(p) => patch(i, p)} />}
               {f.kind === 'playable' && !f.off && (
                 <div className="grid gap-1 text-xs">
                   <span className="font-bold text-muted">The two choices</span>
@@ -698,6 +699,38 @@ function TagSetup({ f, block, blocks, onChange }: { f: FieldDef; block: Block & 
         {picks.map((p, i) => <option key={`${p.block}.${p.tag}`} value={i}>{p.name}</option>)}
       </select>
     </label>
+  );
+}
+
+/** Under a tag that holds several: a list on every card of who shares the most of them (docs/blocks/entry-links.md, "Goes well with"). */
+function PairSetup({ f, fields, onChange }: { f: FieldDef; fields: FieldDef[]; onChange: (p: Partial<FieldDef>) => void }) {
+  const tags = fields.filter((x) => x.kind === 'tag' && !x.off && x.key !== f.key);
+  const p = f.pairs;
+  return (
+    <div className="grid gap-1.5 text-xs text-muted">
+      <label className="flex items-center gap-1.5">
+        <input type="checkbox" checked={Boolean(p)} onChange={(e) => onChange({ pairs: e.target.checked ? { label: 'Goes well with' } : undefined })} className="size-3.5 accent-[var(--color-ink)]" />
+        Cards list who shares the most of these
+      </label>
+      {p && (
+        <>
+          <label className="flex flex-wrap items-center gap-2 pl-5">
+            <span className="font-bold">Called</span>
+            <input value={p.label} onChange={(e) => onChange({ pairs: { ...p, label: e.target.value } })} onBlur={() => { if (!p.label.trim()) onChange({ pairs: { ...p, label: 'Goes well with' } }); }}
+              maxLength={40} aria-label="Name of the list" className={input + ' w-auto min-w-32 flex-1 py-1'} />
+          </label>
+          {tags.length > 0 && (
+            <label className="flex flex-wrap items-center gap-2 pl-5">
+              <span className="font-bold">Only with the same</span>
+              <select value={p.same ?? ''} onChange={(e) => onChange({ pairs: { label: p.label, ...(e.target.value ? { same: e.target.value } : {}) } })} className={input + ' w-auto min-w-0 flex-1 py-1'}>
+                <option value="">Anything: everyone counts</option>
+                {tags.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+              </select>
+            </label>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

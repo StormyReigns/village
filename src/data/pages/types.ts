@@ -109,6 +109,10 @@ export interface FieldDef {
   /** Tags: tapping one on a card also shows the entries of another Block with the same value in a tag there (a Pokémon's
    *  favorite, and the items that count as it): that Block's id and its tag's key (docs/blocks/entry-links.md, "Tags that connect"). */
   shows?: { block: string; tag: string };
+  /** Tags that hold several: the card lists the entries here that share the most of them, under this name ("Good
+   *  housemates"), and only ones with the same value of the tag `same` when it's set (docs/blocks/entry-links.md,
+   *  "Goes well with"). */
+  pairs?: { label: string; same?: string };
   /** Links inside its own Block: shown both ways under this one name (Alice lists Bob, so Bob's card
    *  shows Alice too), instead of an other side. Missing: on for Relationships (`bothOf`). */
   both?: boolean;

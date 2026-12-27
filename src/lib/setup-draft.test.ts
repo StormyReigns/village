@@ -134,3 +134,11 @@ test('a setup says when a tag starts or stops showing another Block', () => {
   assert.deepEqual(say({ shows }, {}), ['Tapping a value of Likes no longer shows another Block']);
   assert.deepEqual(say({ shows }, { shows: { ...shows } }), []);
 });
+
+test('a setup says when cards start or stop listing who goes well together', () => {
+  const likes = { key: 'Likes', label: 'Likes', kind: 'tag' as const, many: true }, home = { key: 'Home', label: 'Ideal home', kind: 'tag' as const };
+  const pairs = { label: 'Good housemates', same: 'Home' };
+  const say = (was: object, now: object) => setupChanges({ type: 'characters', fields: [{ ...likes, ...was }, home] }, { fields: [{ ...likes, ...now }, home] });
+  assert.deepEqual(say({}, { pairs }), ['Cards list who shares the most Likes, called "Good housemates", only with the same Ideal home']);
+  assert.deepEqual(say({ pairs }, {}), ['Cards no longer list who shares the most Likes']);
+});

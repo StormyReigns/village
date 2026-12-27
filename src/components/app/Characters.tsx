@@ -94,6 +94,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   }, [picks, filter]);
   // Games where people join you get a "Recruited" tick on each one.
   const recruits = fields.some((f) => /recruit/i.test(`${f.key} ${f.label}`));
+  const has = useMemo(() => (recruits ? (e: Entry) => ticks.has(`recruited:${block.id}.${e.id}`) : undefined), [recruits, ticks, block.id]);
 
   const inHalf = useCallback((e: Entry) => !either || !half || isEither(e, either, half), [either, half]);
   const pool = useMemo(() => shown.filter(inHalf), [shown, inHalf]);
@@ -196,7 +197,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
         <>
           <Strip block={block} list={list} cur={cur} color={color} waiting={waiting} onPick={(e) => go(e, Math.sign(list.indexOf(e) - at) as Dir)} />
           <Profile key={cur.id} block={block} ctx={ctx} e={cur} prev={list[at - 1]} next={list[at + 1]} n={at + 1} of={list.length} color={color} onGo={go} enter={enter}
-            recruited={recruits ? ticks.has(`recruited:${block.id}.${cur.id}`) : undefined} onRecruit={() => toggle(`recruited:${block.id}.${cur.id}`)} />
+            recruited={recruits ? ticks.has(`recruited:${block.id}.${cur.id}`) : undefined} has={has} onRecruit={() => toggle(`recruited:${block.id}.${cur.id}`)} />
         </>
       ) : (
         <ul className="mt-3 grid grid-cols-1">
@@ -269,9 +270,9 @@ function Strip({ block, list, cur, color, waiting, onPick }: { block: Block; lis
  * sideways swipe: let go past a quarter of the way and it slides off as the next one
  * slides in; let go sooner and it springs back. Up-and-down still scrolls the page.
  */
-function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruited, onRecruit }: {
+function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruited, has, onRecruit }: {
   block: Block; ctx: BlockContext; e: Entry; prev?: Entry; next?: Entry; n: number; of: number; color: string;
-  onGo: (e: Entry | undefined, dir?: Dir) => void; enter: Dir; recruited?: boolean; onRecruit: () => void;
+  onGo: (e: Entry | undefined, dir?: Dir) => void; enter: Dir; recruited?: boolean; has?: (e: Entry) => boolean; onRecruit: () => void;
 }) {
   const card = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; dx: number; side?: boolean } | null>(null);
@@ -358,7 +359,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
           <>
             {ghost.cue && <div className="mt-2">{ghost.cue}</div>}
             {ghost.head && <div className="mt-2">{ghost.head}</div>}
-            {ghost.wrap(<CharacterCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} />)}
+            {ghost.wrap(<CharacterCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} has={has} />)}
           </>
         )}
         {recruited !== undefined && (

@@ -3,6 +3,11 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Cards can list who goes well together
+
+- **Goes well with**: a tag that holds several can list, on each card, who shares the most of them. A Set up option for every game, off until a
+  builder turns it on. No SQL. **Spec**: `docs/blocks/entry-links.md`. **Tests**: `pairs.test.ts`, `e2e/goes-with.spec.ts`.
+
 ## 2026-12-27: Pasted sheets keep their order, and shared names link to the right card
 
 - **Batches**: new entries publish in the sheet's order; they came out shuffled. The same SQL puts Pokopia's 13 guides in story order.

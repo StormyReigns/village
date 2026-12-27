@@ -145,7 +145,7 @@ in step 5.
 right. The Block's own fields here: Town (five choices, gives the chips), Request, What's next. Tip is off.
 
 **After publishing (2026-12-27).** Checked at phone size on the live site: all 13 guides open, all 99 different links in them open a card of that name, no errors.
-Two things found, both fixed in code but not live yet (the SQL needs the hub and Matt; the guide's step needs its new wording published):
+Two things found, both fixed in code, pushed 2026-12-27 (the hub approved the SQL, Matt still has to run it; the guide's step needs its new wording published):
 - **The list is out of order** (the tower guide comes first). A pasted batch gives every row the same time, and publishing sorts by time, then by a random id, so
   the sheet's order is lost. Any game's pasted batch does this.
 - **"Red tall grass" in "Turn the PC on in Rocky Ridges" opens the item**, not the habitat it means. When two cards share a name, the last Page wins.
@@ -156,7 +156,7 @@ Two things found, both fixed in code but not live yet (the SQL needs the hub and
 1. Build steps you can tick, with tests. No push until he says.
 2. Write the 13 main-game guides as a sheet, each checked against a second source. Report what's still open. Nothing sent.
 3. Add the Page and Block, and send the guides and the eight items for review. Matt publishes.
-4. The two expansion guides, after a second source for each.
+4. The two expansion guides, after a second source for each. **Sent for review** 2026-12-27 (`pokopia-guides-expansions.md`), in one batch with the reworded Rocky Ridges step. Bubbly Basin is a Town choice now.
 5. Check on a phone that every name in a step links to the right card. "Tall grass" is both a habitat and an item, and in a step it should open the item.
 
 ## For Matt to decide
