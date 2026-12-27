@@ -148,5 +148,6 @@ Habitats with groups open dropped 0 of 566 frames, and Pokemon 18 of 572 (worst 
 
 Fixed 2026-12-26: an opened habitat said "227 of 275" and its arrows went in the stored order; now they follow the list (Bench with
 greenery is No. 22, "22 of 275").
-Found, not fixed: reloading (or sharing the address) while one card is open on top of another closes the top one. Seen on the live Pokopia and in the test game.
+Fixed 2026-12-26: reloading, or sharing the address, while one card was open on top of another closed the top one.
+In every game; the address tidy-up in PageView.tsx now keeps "peek". Test in e2e/links-here.spec.ts.
 The part "Tall grass" links to the habitat of the same name.

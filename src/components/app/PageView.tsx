@@ -115,9 +115,10 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   useEffect(() => {
     if (!openOnLoad && !scrollTo) return;
     const base = `/g/${game.id}/${page.id}`;
-    // "resume" reopens a fix sheet; "ghost" reopens a waiting update after signing in to check it (Ghost.tsx).
+    // "resume" reopens a fix sheet; "ghost" reopens a waiting update after signing in to check it (Ghost.tsx); "peek" is
+    // the card open on top of this one (Peek.tsx), so a reload or a shared address keeps it (dropped until 2026-12-26).
     const here = new URLSearchParams(window.location.search);
-    const rest = new URLSearchParams([...here].filter(([k]) => k === 'resume' || k === 'ghost'));
+    const rest = new URLSearchParams([...here].filter(([k]) => k === 'resume' || k === 'ghost' || k === 'peek'));
     if (openOnLoad) window.history.replaceState({}, '', `${base}?e=${openOnLoad}${rest.size ? `&${rest}` : ''}`);
     else {
       window.history.replaceState({}, '', `${base}${rest.size ? `?${rest}` : ''}#${scrollTo}`);

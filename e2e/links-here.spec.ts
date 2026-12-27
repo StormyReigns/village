@@ -106,6 +106,34 @@ test('an opened spot counts and steps in the order the list shows', async ({ pag
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('a card open on top of another is still there after a reload, or from a shared address', async ({ page, context }) => {
+  const errors = watch(page);
+  await page.goto(`/g/${CAST}/cast?e=cast.ember`);
+  await expect(async () => {
+    await page.getByRole('link', { name: /Campfire/ }).filter({ visible: true }).first().click({ timeout: 1000 });
+    await expect(page.getByRole('dialog', { name: 'Campfire' })).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 20_000 });
+  const stays = async (p: Page) => {
+    const card = p.getByRole('dialog', { name: 'Campfire' });
+    await expect(p).toHaveURL(/\/cast\?e=cast\.ember&peek=/); // the usual address again, after the entry's own (src/proxy.ts)
+    await expect(card.getByText('1 of 4')).toBeVisible();
+    // Closing it shows the card it was opened from, and stays on this Page.
+    await card.getByRole('button', { name: 'Close' }).click();
+    await expect(card).toHaveCount(0);
+    await expect(p).toHaveURL(/\/cast\?e=cast\.ember$/);
+    await expect(p.getByRole('heading', { name: 'Ember', level: 2 }).filter({ visible: true }).first()).toBeVisible();
+  };
+  const address = page.url();
+  await page.reload();
+  await stays(page);
+  const other = await context.newPage();
+  await other.setViewportSize(page.viewportSize()!);
+  const theirs = watch(other);
+  await other.goto(address);
+  await stays(other);
+  expect([...errors, ...theirs], 'console errors').toEqual([]);
+});
+
 test('Set up: what to count, what to call it, and the word for a tick', async ({ page }) => {
   const errors = watch(page);
   await page.goto(`/g/${CAST}/workshop?page=spots`);
