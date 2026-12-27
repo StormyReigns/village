@@ -106,6 +106,9 @@ export interface FieldDef {
   /** Links: what its other side is called on the entries it names ("Used to make" for Made from),
    *  worked out there. Missing: a default for a few keys (`backOf` in src/lib/entry-links.ts), else none. */
   back?: string;
+  /** Tags: tapping one on a card also shows the entries of another Block with the same value in a tag there (a Pokémon's
+   *  favorite, and the items that count as it): that Block's id and its tag's key (docs/blocks/entry-links.md, "Tags that connect"). */
+  shows?: { block: string; tag: string };
   /** Links inside its own Block: shown both ways under this one name (Alice lists Bob, so Bob's card
    *  shows Alice too), instead of an other side. Missing: on for Relationships (`bothOf`). */
   both?: boolean;

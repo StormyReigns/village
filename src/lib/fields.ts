@@ -304,6 +304,15 @@ export function listItems(text: string) {
   });
 }
 
+/** A links field's lines. As listItems, and a how-many written on the name is its note: "Lantern ×2" is a Lantern, "× 2".
+ *  Only the × sign, so a name that ends in an x and a number stays whole. */
+export function linkItems(text: string) {
+  return listItems(text).map((i) => {
+    const m = /^(.+?)\s*×\s*(\d+)$/.exec(i.name);
+    return m ? { name: m[1], note: `× ${m[2]}${i.note ? `, ${i.note}` : ''}` } : i;
+  });
+}
+
 /** Made-up values for an Items Block's sample, for its common fields. */
 const ITEM_SAMPLE: Partial<Record<string, string>> = {
   Type: 'Material', Rank: 'B', Price: '1200', 'Sell price': '600', 'What it does': 'What the item does, in a sentence or two.',

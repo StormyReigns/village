@@ -4,7 +4,7 @@
 
 import type { Block, Choice, EntryContent, FieldDef, Route } from '@/data/pages/types';
 import type { Incoming } from './entry-links.ts';
-import { FROM, choicesOf, extraFields, groupField, rowFields } from './fields.ts';
+import { FROM, choicesOf, extraFields, groupField, linkItems, rowFields } from './fields.ts';
 
 /** A grouped list longer than this shows as a board, unless Set up says always or never. */
 export const BOARD_AT = 40;
@@ -144,8 +144,8 @@ export function passes(e: EntryContent, f: FieldDef, pick: string) {
   return Boolean(c?.also?.some((a) => a.toLowerCase() === pick.toLowerCase()));
 }
 
-/** A list or links field's names: the part before a colon on each line ("Hookshot", "Bug: any"). */
-export const namesIn = (text: string) => text.split('\n').map((l) => l.split(':')[0].trim()).filter(Boolean);
+/** A list or links field's names: the part before a colon or a how-many on each line ("Hookshot", "Bug: any", "Lantern ×2"). */
+export const namesIn = (text: string) => linkItems(text).map((i) => i.name);
 
 /** The field whose names point at an Items Block (Set up's "Names point at"), for "With what I have". */
 export const needField = (block: Pick<Block, 'fields' | 'type'>, isItems: (blockId: string) => boolean) =>

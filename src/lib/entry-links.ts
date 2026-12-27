@@ -8,7 +8,8 @@
 
 import type { Block, Entry, EntryContent, FieldDef, Page, Route, Tint } from '../data/pages/types.ts';
 import type { Frame } from './framing.ts';
-import { FROM, LEADS_TO, MADE_FROM, UPGRADES_TO, entriesOf, listItems, shownFields, spotOf } from './fields.ts';
+import { tagsOf } from './tags.ts';
+import { FROM, LEADS_TO, MADE_FROM, UPGRADES_TO, entriesOf, linkItems, shownFields, spotOf } from './fields.ts';
 
 type BlockEntry = Entry;
 
@@ -46,7 +47,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 export function linkedFrom(name: string, entries: Pick<EntryContent, 'name' | 'sections'>[], key: string): Linked[] {
   if (!name.trim()) return [];
   return entries.flatMap((e) => {
-    const hit = listItems(e.sections.find((s) => s.label === key)?.text ?? '').find((i) => same(i.name, name));
+    const hit = linkItems(e.sections.find((s) => s.label === key)?.text ?? '').find((i) => same(i.name, name));
     return hit && !same(e.name, name) ? [{ name: e.name, note: hit.note }] : [];
   });
 }
@@ -71,7 +72,7 @@ export function otherSides(name: string, entries: Pick<EntryContent, 'name' | 's
 /** A both-ways field's names from the other side: entries that list this one and that it doesn't
  *  list itself. Without their notes, which describe the link from the other side ("Sister"). */
 export function mirrored(name: string, typed: string, entries: Pick<EntryContent, 'name' | 'sections'>[], key: string): Linked[] {
-  const mine = listItems(typed).map((i) => i.name);
+  const mine = linkItems(typed).map((i) => i.name);
   return linkedFrom(name, entries, key).filter((x) => !mine.some((m) => same(m, x.name))).map((x) => ({ name: x.name, note: '' }));
 }
 
@@ -106,6 +107,9 @@ export interface BlockLinks {
   targets: Record<string, LinkTarget>;
   /** By the id of a Block on this Page: the other sides it shows from other Blocks. */
   incoming: Record<string, Incoming[]>;
+  /** By `<block>.<tag key>` of a tag on this Page that shows another Block's entries (`shows`): for each value (in
+   *  lowercase), which of that Block's rows in `targets` have it. */
+  tagged?: Record<string, { to: string; byValue: Record<string, number[]> }>;
 }
 
 /** How a player's ticks on a Block's entries start, before the entry's id: Recruited, Got it, or a Checklist's own.
@@ -116,6 +120,9 @@ export function tickPrefix(b: Pick<Block, 'id' | 'type' | 'fields' | 'look'>): s
   const recruits = b.look === 'portraits' || (b.type === 'characters' && shownFields(b).some((f) => /recruit/i.test(`${f.key} ${f.label}`)));
   return recruits ? `recruited:${b.id}.` : undefined;
 }
+
+/** A Block's tags that a tag elsewhere can show entries by: switched on, and no spoiler. */
+export const showableTags = (b: Pick<Block, 'fields' | 'type'>) => shownFields(b).filter((f) => f.kind === 'tag' && !f.spoiler);
 
 type Placed = { p: Page; b: Block };
 const whereOf = ({ p, b }: Placed) => (p.title === b.title ? p.title : `${p.title} · ${b.title}`);
@@ -136,9 +143,23 @@ export function blockLinks(pages: Page[], page: Page, href: (p: Page, b: Block, 
   const away = awayFields(pages);
 
   const targets: Record<string, LinkTarget> = {};
-  for (const { f } of away.filter((x) => x.p.id === page.id)) {
-    const t = all.find((x) => x.b.id === f.to);
-    if (t && !targets[t.b.id]) targets[t.b.id] = { title: t.b.title, tint: t.p.tint, type: t.b.type, rows: seen(t.b).map((e) => rowOf(t, e)) };
+  const aim = (t?: Placed) => { if (t && !targets[t.b.id]) targets[t.b.id] = { title: t.b.title, tint: t.p.tint, type: t.b.type, rows: seen(t.b).map((e) => rowOf(t, e)) }; };
+  for (const { f } of away.filter((x) => x.p.id === page.id)) aim(all.find((x) => x.b.id === f.to));
+
+  // Tags that show another Block's entries with the same value, only for the values entries here have.
+  const tagged: NonNullable<BlockLinks['tagged']> = {};
+  for (const b of page.blocks) {
+    for (const f of shownFields(b).filter((x) => x.kind === 'tag' && x.shows && x.shows.block !== b.id)) {
+      const t = all.find((x) => x.b.id === f.shows!.block);
+      const tag = t && showableTags(t.b).find((x) => x.key === f.shows!.tag);
+      if (!t || !tag) continue;
+      const mine = new Set(entriesOf(b).flatMap((e) => tagsOf(e, f.key).map((v) => v.toLowerCase())));
+      const byValue: Record<string, number[]> = {};
+      seen(t.b).forEach((e, i) => { for (const v of tagsOf(e, tag.key)) if (mine.has(v.toLowerCase())) (byValue[v.toLowerCase()] ??= []).push(i); });
+      if (!Object.keys(byValue).length) continue;
+      aim(t);
+      tagged[`${b.id}.${f.key}`] = { to: t.b.id, byValue };
+    }
   }
 
   const incoming: Record<string, Incoming[]> = {};
@@ -149,7 +170,7 @@ export function blockLinks(pages: Page[], page: Page, href: (p: Page, b: Block, 
       if (!label) continue;
       const byName: Incoming['byName'] = {};
       for (const e of seen(src.b)) {
-        for (const i of listItems(e.sections.find((s) => s.label === src.f.key)?.text ?? '')) {
+        for (const i of linkItems(e.sections.find((s) => s.label === src.f.key)?.text ?? '')) {
           const k = i.name.toLowerCase();
           if (!names.has(k) || byName[k]?.some((r) => r.name === e.name)) continue;
           (byName[k] ??= []).push({ ...rowOf(src, e), note: i.note });
@@ -158,7 +179,7 @@ export function blockLinks(pages: Page[], page: Page, href: (p: Page, b: Block, 
       if (Object.keys(byName).length) (incoming[here.id] ??= []).push({ key: `${src.b.id}.${src.f.key}`, label, where: whereOf(src), tint: src.p.tint, ...(tickPrefix(src.b) ? { tick: tickPrefix(src.b) } : {}), byName });
     }
   }
-  return { targets, incoming };
+  return { targets, incoming, ...(Object.keys(tagged).length ? { tagged } : {}) };
 }
 
 
@@ -233,7 +254,7 @@ export function withFromRows(own: FieldDef[], raw: FieldDef[] | undefined, incom
 export function referrers(pages: Page[], blockId: string, name: string, skip?: { block: string; entry: string }) {
   return pages.flatMap((p) => p.blocks.flatMap((b) => shownFields(b).filter((f) => isLinkField(f) && pointsAt(f, blockId, b.id))
     .flatMap((f) => b.entries.filter((e) => !(skip && b.id === skip.block && e.id === skip.entry)
-      && listItems(e.sections.find((s) => s.label === f.key)?.text ?? '').some((i) => same(i.name, name)))
+      && linkItems(e.sections.find((s) => s.label === f.key)?.text ?? '').some((i) => same(i.name, name)))
       .map((e) => ({ page: p, block: b, entry: e, field: f })))));
 }
 
@@ -241,7 +262,8 @@ export function referrers(pages: Page[], blockId: string, name: string, skip?: {
 export function renameIn(text: string, from: string, to: string) {
   return text.split('\n').map((l) => {
     const at = l.indexOf(':');
-    const name = (at > 0 ? l.slice(0, at) : l).trim();
-    return same(name, from) ? (at > 0 ? `${to}:${l.slice(at + 1)}` : to) : l;
+    // A how-many on the name stays ("Lantern ×2").
+    const [, name, many = ''] = /^(.*?)(\s*×\s*\d+)?$/.exec((at > 0 ? l.slice(0, at) : l).trim())!;
+    return same(name, from) ? `${to}${many}${at > 0 ? l.slice(at) : ''}` : l;
   }).join('\n');
 }

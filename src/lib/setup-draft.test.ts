@@ -126,3 +126,11 @@ test('a tag that can have more than one says so, both ways', () => {
   assert.deepEqual(setupChanges({ type: 'characters' as const, fields: [one] }, { fields: [several] }), ['Job can have more than one']);
   assert.deepEqual(setupChanges({ type: 'characters' as const, fields: [several] }, { fields: [one] }), ['Job goes back to one each']);
 });
+
+test('a setup says when a tag starts or stops showing another Block', () => {
+  const tag = { key: 'Likes', label: 'Likes', kind: 'tag' as const }, shows = { block: 'gear', tag: 'Counts as' };
+  const say = (was: object, now: object) => setupChanges({ type: 'characters', fields: [{ ...tag, ...was }] }, { fields: [{ ...tag, ...now }] }, () => 'Gear');
+  assert.deepEqual(say({}, { shows }), ['Tapping a value of Likes also shows Gear with it']);
+  assert.deepEqual(say({ shows }, {}), ['Tapping a value of Likes no longer shows another Block']);
+  assert.deepEqual(say({ shows }, { shows: { ...shows } }), []);
+});

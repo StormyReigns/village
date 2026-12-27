@@ -50,10 +50,11 @@ export function peekOf(gameId: string, pages: Page[], pageId: string, item: stri
   if (!page || !hit?.entry) return null;
   const { all, kin, mentions } = extrasOf(gameId, pages, page);
   const id = hit.block.id;
-  const targetIds = new Set((hit.block.fields ?? []).map((f) => f.to).filter(Boolean) as string[]);
+  const targetIds = new Set((hit.block.fields ?? []).flatMap((f) => [f.to, f.shows?.block]).filter(Boolean) as string[]);
   const links: BlockLinks = {
     targets: Object.fromEntries(Object.entries(all.targets).filter(([k]) => targetIds.has(k) || k === id)),
     incoming: { [id]: all.incoming[id] ?? [] },
+    ...(all.tagged ? { tagged: Object.fromEntries(Object.entries(all.tagged).filter(([k]) => k.startsWith(`${id}.`))) } : {}),
   };
   const here = hit.block.look === 'map' ? mentions?.[hit.entry.name.toLowerCase()] ?? [] : undefined;
   return {

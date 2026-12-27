@@ -2,7 +2,7 @@
 
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, Clock, EyeOff, MapPin, Pencil, TriangleAlert, X } from 'lucide-react';
+import { Check, ChevronDown, Clock, EyeOff, MapPin, Pencil, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
 import { SourceLines, SymbolList } from '@/components/GameSymbol';
@@ -14,9 +14,9 @@ import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
 import { classShape, pathAround } from '@/lib/classes';
 import { backOf, bothOf, linesOf, mirrored, otherSides, pointsAway } from '@/lib/entry-links';
-import { AwaySection, LinkChip, LinkRow, useAway, useBlockLinks } from './EntryLinks';
+import { AwaySection, LinkChip, LinkRow, TagShows, useAway, useBlockLinks, useTagged } from './EntryLinks';
 import { EntryLink } from './Peek';
-import { STATS, amountText, besideText, toggleOptions, chartDefs, listItems, shownFields, showsTier, spotOf, valueOf, hasValue, type FieldValue } from '@/lib/fields';
+import { STATS, amountText, besideText, toggleOptions, chartDefs, linkItems, listItems, shownFields, showsTier, spotOf, valueOf, hasValue, type FieldValue } from '@/lib/fields';
 import { byStat, heatFill, placeText, rangeOf, statFacts, statAbbr } from '@/lib/stats';
 import { StatTable, statSort } from './StatTable';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
@@ -79,6 +79,17 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
   // The first real tag (not Playable or a yes) carries the Page color.
   const firstTag = at('tags').find((t) => t.kind === 'tag');
   const pickTag = useContext(TagPick);
+  // A tag that shows another Block's entries (Set up's "Tapping one also shows"): a tap opens them under the tags.
+  const tagged = useTagged(block.id);
+  const [openTag, setOpenTag] = useState<{ on: string; key: string; value: string } | null>(null);
+  const opened = openTag?.on === entry.name && tagged(openTag.key, openTag.value).length ? openTag : null;
+  const tap = (f: FieldDef, x: string): TagTap | undefined => {
+    if (f.kind === 'tag' && x && tagged(f.key, x).length) {
+      const on = opened?.key === f.key && opened.value === x;
+      return { onPick: () => setOpenTag(on ? null : { on: entry.name, key: f.key, value: x }), open: on };
+    }
+    return pickTag && x ? { onPick: () => pickTag(f.key, x) } : undefined;
+  };
   const chartColor = sample ? '#9aa0ad' : color;
   const webSize = Math.round(Math.max(size * 0.92, 96));
   const others = block.entries ?? [];
@@ -174,14 +185,14 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
               // A tag that holds several: a pill for each, every one of them tappable.
               if (f.kind === 'tag' && tagValues(v).length > 1) return (
                 <GhostMark key={f.key} k={fieldPart(f)} inline>
-                  <Spoiler f={f} on={spoilers} small><TagPills values={tagValues(v)} style={look} onPick={pickTag ? (x) => pickTag(f.key, x) : undefined} /></Spoiler>
+                  <Spoiler f={f} on={spoilers} small><TagPills values={tagValues(v)} style={look} tap={(x) => tap(f, x)} /></Spoiler>
                 </GhostMark>
               );
               return (
                 <GhostMark key={f.key} k={fieldPart(f)} inline>
                 <Spoiler f={f} on={spoilers} small>
                   {/* A yes shows with a tick, so it reads as "yes, this one is" rather than a tag. */}
-                  <Pill onPick={pickTag && f.kind === 'tag' && v ? () => pickTag(f.key, v) : undefined} what={v}
+                  <Pill {...(f.kind === 'tag' ? tap(f, v) : undefined)} what={v}
                     className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold"
                     style={look}>
                     {f.kind === 'yesno' ? <><Check size={12} strokeWidth={3} aria-hidden="true" />{f.label}</> : <GhostBody inline>{v}</GhostBody>}
@@ -193,6 +204,10 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
             {entry.routes?.length ? <GhostMark k="routes" inline><span className="rounded-full bg-card-2 px-2.5 py-0.5 text-xs font-bold text-muted"><GhostBody inline>{entry.routes.map(routeName).join(', ')} only</GhostBody></span></GhostMark> : null}
           </div>
         ) : null}
+        {opened && (
+          <TagShows key={`${opened.key}:${opened.value}`} blockId={block.id} tag={opened.key} value={opened.value} route={route}
+            onEveryone={pickTag ? () => pickTag(opened.key, opened.value) : undefined} />
+        )}
         {at('meta').length > 0 && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             {at('meta').map((f) => {
@@ -300,23 +315,28 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
 }
 
 /** A tag's several values, a pill each. In a waiting update that changes them, one pill says what changes. */
-function TagPills({ values, style, onPick }: { values: string[]; style: React.CSSProperties; onPick?: (v: string) => void }) {
+function TagPills({ values, style, tap }: { values: string[]; style: React.CSSProperties; tap: (v: string) => TagTap | undefined }) {
   const changed = useGhostWords();
   const pill = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold';
   if (changed) return <span className={pill} style={style}><GhostBody inline>{values.join(', ')}</GhostBody></span>;
   return (
     <span className="inline-flex flex-wrap gap-1.5">
-      {values.map((x) => <Pill key={x} onPick={onPick ? () => onPick(x) : undefined} what={x} className={pill} style={style}><GhostBody inline>{x}</GhostBody></Pill>)}
+      {values.map((x) => <Pill key={x} {...tap(x)} what={x} className={pill} style={style}><GhostBody inline>{x}</GhostBody></Pill>)}
     </span>
   );
 }
 
-/** A pill under the name: a button that shows everyone with this tag, when that's possible. */
-function Pill({ onPick, what, className, style, children }: { onPick?: () => void; what: string; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
+/** What tapping a tag does. `open` is there when it opens another Block's entries under the tags: whether it's open now. */
+interface TagTap { onPick: () => void; open?: boolean }
+
+/** A pill under the name: a button that shows everyone with this tag, or another Block's entries with it, when that's possible. */
+function Pill({ onPick, open, what, className, style, children }: { onPick?: () => void; open?: boolean; what: string; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
   if (!onPick) return <span className={className} style={style}>{children}</span>;
+  const does = open === undefined ? `Show everyone with ${what}` : open ? `Hide what goes with ${what}` : `Show what goes with ${what}`;
   return (
-    <Tip bare text={`Show everyone with ${what}`}><button type="button" onClick={onPick} aria-label={`Show everyone with ${what}`}
-      className={className + ' hover:ring-1 hover:ring-current'} style={style}>{children}</button></Tip>
+    <Tip bare text={does}><button type="button" onClick={onPick} aria-label={does} aria-expanded={open}
+      className={className + (open ? ' ring-1 ring-current' : ' hover:ring-1 hover:ring-current')} style={style}>{children}
+      {open !== undefined && <ChevronDown size={12} strokeWidth={3} className={'-mr-1 ml-0.5 shrink-0 ' + (open ? 'rotate-180' : '')} aria-hidden="true" />}</button></Tip>
   );
 }
 
@@ -377,12 +397,12 @@ function FieldBody({ f, v, route, routeName, name, block, onGo, color, ranks }: 
     // Links to another Block (an item's places): pieces in that Page's color, each opening the entry there.
     if (f.kind === 'links' && target) {
       return (
-        <LinkRow items={listItems(text).map((i) => ({ key: i.name, node: <LinkChip name={i.name} note={i.note} row={target.rows.find((r) => r.name.toLowerCase() === i.name.toLowerCase())} color={target.tint ? `var(--${target.tint})` : color} amounts={block.type === 'items'} /> }))} />
+        <LinkRow items={linkItems(text).map((i) => ({ key: i.name, node: <LinkChip name={i.name} note={i.note} row={target.rows.find((r) => r.name.toLowerCase() === i.name.toLowerCase())} color={target.tint ? `var(--${target.tint})` : color} amounts={block.type === 'items'} /> }))} />
       );
     }
     if (f.kind === 'links') {
       return (
-        <LinkRow items={listItems(text).map((i) => {
+        <LinkRow items={linkItems(text).map((i) => {
           const who = block.entries?.find((e) => e.name.toLowerCase() === i.name.toLowerCase());
           // Items: a linked item shows its type's symbol, and a number is how many ("× 3").
           const item = block.type === 'items';

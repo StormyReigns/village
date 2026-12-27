@@ -16,7 +16,7 @@ import { EditorShell } from './EditorShell';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
 import { appChanged } from '@/app/actions';
-import { DESCRIPTION, TIER, besideText, choicesOf, toggleOptions, STATS, chartDefs, fieldsOf, hasValue, withCommon, johnDoe, kindLabel, kindsFor, shownFields, spotOf, statKeyFor, valueOf } from '@/lib/fields';
+import { DESCRIPTION, TIER, besideText, choicesOf, toggleOptions, STATS, chartDefs, fieldsOf, hasFieldSetup, hasValue, withCommon, johnDoe, kindLabel, kindsFor, shownFields, spotOf, statKeyFor, valueOf } from '@/lib/fields';
 import { ItemRowSample } from '@/components/app/Items';
 import { BlockIcon } from '@/components/Icon';
 import { useGameSymbols } from '@/components/GameSymbol';
@@ -28,7 +28,7 @@ import { ChoiceList } from './ChoiceList';
 import { SampleMeter } from '@/components/app/CollectBoard';
 import { orderField } from '@/lib/collect';
 import { useDragSort } from './useDragSort';
-import { backOf, bothOf, incomingFields, pointsAway, withFromRows } from '@/lib/entry-links';
+import { backOf, bothOf, incomingFields, pointsAway, showableTags, withFromRows } from '@/lib/entry-links';
 import { setupContent, type SetupPart } from '@/lib/setup-draft';
 import { DEADLINE, ROW_MAX, extraFields, groupField, listLook, rowFields } from '@/lib/fields';
 import { FieldChips, FieldLines, LeftChip, fieldText } from '@/components/app/ListFields';
@@ -465,6 +465,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                   Can have more than one
                 </label>
               )}
+              {f.kind === 'tag' && !f.off && !list && !guide && <TagSetup f={f} block={block} blocks={blocks} onChange={(p) => patch(i, p)} />}
               {f.kind === 'playable' && !f.off && (
                 <div className="grid gap-1 text-xs">
                   <span className="font-bold text-muted">The two choices</span>
@@ -680,6 +681,23 @@ function LinkSetup({ f, block, blocks, onChange }: { f: FieldDef; block: Block &
         </label>
       )}
     </div>
+  );
+}
+
+/** Under a tag: another Block whose entries with the same value a tap on it shows too (docs/blocks/entry-links.md,
+ *  "Tags that connect"). Not there until another Block has a tag. */
+function TagSetup({ f, block, blocks, onChange }: { f: FieldDef; block: Block & { page: Page }; blocks: (Block & { page: Page })[]; onChange: (p: Partial<FieldDef>) => void }) {
+  const picks = blocks.filter((b) => b.id !== block.id && hasFieldSetup(b)).flatMap((b) => showableTags(b).map((t) => ({ block: b.id, tag: t.key, name: `${b.title}, by ${t.label}` })));
+  if (!picks.length) return null;
+  const at = picks.findIndex((p) => p.block === f.shows?.block && p.tag === f.shows.tag);
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="font-bold text-muted">Tapping one also shows</span>
+      <select value={at} onChange={(e) => { const p = picks[Number(e.target.value)]; onChange({ shows: p ? { block: p.block, tag: p.tag } : undefined }); }} className={input + ' w-auto min-w-0 flex-1 py-1'}>
+        <option value={-1}>Nothing more</option>
+        {picks.map((p, i) => <option key={`${p.block}.${p.tag}`} value={i}>{p.name}</option>)}
+      </select>
+    </label>
   );
 }
 

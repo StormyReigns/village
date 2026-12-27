@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: Parts that say how many, and tags that connect
+
+- **How many**: "Lantern ×2" in a links field links to Lantern, and the item says where it goes and how many.
+- **Tags that connect**: a tag can open another Block's entries with the same value, right under it. Off until a Block's Set up picks one.
+- **Why now**: Pokopia's Items (`docs/drafts/pokopia-items.md`). Details: `docs/blocks/entry-links.md`.
+
 ## 2026-12-26: Checklists show what links to them, and who's left
 
 - **What links here**: an opened Checklist entry lists the entries elsewhere that name it, and marks the ones you have.

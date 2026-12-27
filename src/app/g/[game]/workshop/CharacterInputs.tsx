@@ -3,7 +3,7 @@
 import { Fragment, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, EyeOff, FileText, ImagePlus, ListOrdered, Plus, X } from 'lucide-react';
 import type { Block, EntryContent, FieldDef } from '@/data/pages';
-import { DESCRIPTION, STATS, aboutParts, chartDefs, choicesOf, isCategory, listItems, shownFields, toggleOptions } from '@/lib/fields';
+import { DESCRIPTION, STATS, aboutParts, chartDefs, choicesOf, isCategory, linkItems, listItems, shownFields, toggleOptions } from '@/lib/fields';
 import { parseSteps, parseWriteup, stepsText, stepsToWriteup, writeupText, writeupToSteps, type Step, type WriteSection } from '@/lib/guides';
 import { pictureUrl } from '@/components/app/Guides';
 import { pointsAway } from '@/lib/entry-links';
@@ -344,7 +344,7 @@ function Rows({ text, onChange, links, item = false, single = false, away = fals
   const how = away ? 'A note' : links ? (item ? 'How many, or a note' : 'How they know them') : (item ? 'Details' : 'What it does');
   // Rows live here so an empty one (just added) stays until it's filled or removed.
   const [rows, setRows] = useState(() => {
-    const items = single ? text.split('\n').map((l) => l.trim()).filter(Boolean).map((name) => ({ name, note: '' })) : listItems(text);
+    const items = single ? text.split('\n').map((l) => l.trim()).filter(Boolean).map((name) => ({ name, note: '' })) : links ? linkItems(text) : listItems(text);
     return items.length ? items : [{ name: '', note: '' }];
   });
   const write = (next: { name: string; note: string }[]) => {

@@ -4,7 +4,7 @@ import { useCapturing } from '@/components/capture/capturing';
 import { createContext, useContext, useState } from 'react';
 import { EntryLink } from './Peek';
 import type { Block, Route } from '@/data/pages';
-import { placedFrom, type BlockLinks, type Incoming, type LinkRow } from '@/lib/entry-links';
+import { placedFrom, type BlockLinks, type Incoming, type LinkRow, type LinkTarget } from '@/lib/entry-links';
 import { Check } from 'lucide-react';
 import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { Piece } from '@/components/Piece';
@@ -65,6 +65,33 @@ export function LinkChip({ name, note, row, color, amounts = false, ticked = fal
   );
   return row ? <EntryLink href={row.href} className="flex items-center gap-2 rounded-xl hover:bg-card-2">{inner}</EntryLink>
     : <span className="flex items-center gap-2">{inner}</span>;
+}
+
+/** For a Block's cards: the entries of another Block that a tag's value shows (Set up's "Tapping one also shows"). */
+export function useTagged(blockId?: string) {
+  const { tagged, targets } = useBlockLinks();
+  return (tag: string, value: string): LinkTarget['rows'] => {
+    const t = tagged?.[`${blockId}.${tag}`];
+    return (t?.byValue[value.trim().toLowerCase()] ?? []).flatMap((i) => targets[t!.to]?.rows[i] ?? []);
+  };
+}
+
+/** Those entries, under the card's tags: each opens on top. `onEveryone` shows who else here has the tag. */
+export function TagShows({ blockId, tag, value, route, onEveryone }: { blockId?: string; tag: string; value: string; route: Route | 'all'; onEveryone?: () => void }) {
+  const { tagged, targets } = useBlockLinks();
+  const all = useTagged(blockId)(tag, value);
+  const target = targets[tagged?.[`${blockId}.${tag}`]?.to ?? ''];
+  const keptRoute = useRouteKept();
+  if (!target) return null;
+  const rows = all.filter((r) => onRoute(r, route));
+  return (
+    <section data-tag-shows className="rounded-2xl bg-card-2 px-3 pb-3 pt-2">
+      <h3 className="text-xs font-bold uppercase tracking-wide text-muted">{target.title}: {value} · {rows.length}</h3>
+      <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note="" row={r} color={`var(--${target.tint})`} /> }))} />
+      {keptRoute && <KeptMiss out={all.filter((r) => !onRoute(r, route))} filters={[keptRoute]} className="mt-2" />}
+      {onEveryone && <button type="button" onClick={onEveryone} className="mt-2 text-xs font-bold text-muted underline hover:text-ink">Show everyone with {value}</button>}
+    </section>
+  );
 }
 
 type Away = { inc: Incoming; after?: string; rows: Incoming['byName'][string]; out: Incoming['byName'][string] };

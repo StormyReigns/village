@@ -50,7 +50,7 @@ What this means for the design:
 
 ### For builders (Set up)
 
-Under every list, links or place field of a Characters, Items or Classes Block (not Guides yet), one line:
+Under every list, links or place field of a Characters, Items, Classes or Checklist Block (not Guides yet), one line:
 **Names point at**: "Nothing: a plain list", "This Block", or any other Block in the game with
 entries (shown as "Page · Block"). Switching keeps every entry's value, since a list and a links
 field are both "Name: note" lines. When it points somewhere, a second line names the **other
@@ -115,6 +115,22 @@ the card's own fields, before the class match and Videos (proposed 2026-11-12). 
 
 - **Checklists show their other side too** (2026-12-26), where Set up put it, and can count which of those the player hasn't ticked yet
   (docs/blocks/checklist.md, "Count who's left"). Every card draws an other side with the one `AwaySection` (`EntryLinks.tsx`).
+
+- **How many, on the name** (2026-12-26): "Lantern ×2" links to Lantern and shows "× 2", as "Lantern: 2" does on an item. Every reader of a
+  links field goes through `linkItems` (`src/lib/fields.ts`). Only the × sign counts, so "Mega Man X4" stays whole.
+
+## Tags that connect (2026-12-26)
+
+A tag can show another Block's entries with the same value: a Pokémon's favorite "Spooky stuff", and the items that count as it. In Set up, a
+tag's row has **Tapping one also shows**: another Block, by one of its tags (Characters, Items and Classes; there once another Block has a tag).
+
+- **On the card** such a tag has a small arrow. A tap opens those entries right under the tags, each opening on top; again closes it. "Show
+  everyone with Spooky stuff", what a tag's tap did before, is one more tap there. A value nothing goes with works as before.
+- **One way each**: the other Block's tag is set the same way if it should show these back.
+- Values match by name, whatever the case. Spoiler entries and spoiler tags never show, and the player's route is followed, saying what it leaves out.
+- **Kept as** `shows: { block, tag }` on the tag (no database change). `blockLinks` works it out on the server (`tagged`), only for values the
+  Page's entries have. Code: `TagShows` in `EntryLinks.tsx`. Tests: `entry-links.test.ts`, `e2e/tag-shows.spec.ts`.
+- Why under the tags and not a sheet: the card may already be on top of another, and closing an item brings you back to the open list.
 
 ## Today's links, on the one pattern
 

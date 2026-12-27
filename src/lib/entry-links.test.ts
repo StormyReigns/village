@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { backOf, blockLinks, bothOf, incomingFields, isLinkField, linesOf, linkedFrom, mirrored, otherSides, placedFrom, pointsAt, pointsAway, referrers, renameIn, withFromRows, withLinkMentions, tickPrefix } from './entry-links.ts';
-import { DESCRIPTION, FROM, ITEM_FIELDS, CLASS_FIELDS, COMMON_FIELDS, LEADS_TO, MADE_FROM, UPGRADES_TO, fieldsOf } from './fields.ts';
+import { DESCRIPTION, FROM, ITEM_FIELDS, CLASS_FIELDS, COMMON_FIELDS, LEADS_TO, MADE_FROM, UPGRADES_TO, fieldsOf, linkItems } from './fields.ts';
 import type { Block, Entry, EntryContent, FieldDef, Page } from '../data/pages/types.ts';
 
 const entry = (name: string, sections: Record<string, string> = {}): EntryContent =>
@@ -158,4 +158,36 @@ test("a Block's ticks: Recruited where people join, Got it on Items, a Checklist
   assert.equal(tickPrefix(blk('items', 'items', 'Items', [])), 'got:items.');
   assert.equal(tickPrefix(blk('todo', 'checklist', 'To do', [])), 'todo.');
   assert.equal(tickPrefix(blk('places', 'collection', 'Places', [])), undefined);
+});
+
+test('a how-many written on the name still links, both ways, and stays through a rename', () => {
+  assert.deepEqual(linkItems('Lantern ×2\nLogs × 3: any kind\nMega Man X4\nTable (any)\nIron Ore: 3'), [
+    { name: 'Lantern', note: '× 2' }, { name: 'Logs', note: '× 3, any kind' }, { name: 'Mega Man X4', note: '' }, { name: 'Table (any)', note: '' }, { name: 'Iron Ore', note: '3' }]);
+  assert.deepEqual(linkedFrom('lantern', [entry('Camp', { Needs: 'Lantern ×2' })], 'Needs'), [{ name: 'Camp', note: '× 2' }]);
+  // What the form writes back reads the same.
+  assert.deepEqual(linkItems(linesOf(linkItems('Lantern ×2'))), [{ name: 'Lantern', note: '× 2' }]);
+  assert.equal(renameIn('Lantern ×2\nLogs × 3: any kind\nLanterns', 'lantern', 'Old Lantern'), 'Old Lantern ×2\nLogs × 3: any kind\nLanterns');
+  assert.equal(renameIn('Logs × 3: any kind', 'Logs', 'Log'), 'Log × 3: any kind');
+});
+
+test("a tag shows another Block's entries with the same value", () => {
+  const of = (name: string, categories: Record<string, string>, more: Partial<Entry> = {}) => ({ id: name.toLowerCase(), name, categories, sections: [], ...more }) as Entry;
+  const likes: FieldDef = { key: 'Likes', label: 'Likes', kind: 'tag', many: true, shows: { block: 'gear', tag: 'Counts as' } };
+  const counts: FieldDef = { key: 'Counts as', label: 'Counts as', kind: 'tag', many: true };
+  const make = (l: FieldDef, c: FieldDef) => [
+    { id: 'cast', title: 'Cast', tint: 'sky', blocks: [{ id: 'cast', type: 'characters', title: 'Cast', fields: [l], entries: [of('Ember', { Likes: 'Soft stuff\nToys' })] }] },
+    { id: 'gear', title: 'Gear', tint: 'sun', blocks: [{ id: 'gear', type: 'items', title: 'Gear', fields: [c], entries: [
+      of('Rock', { 'Counts as': 'Hard stuff' }), of('Pillow', { 'Counts as': 'soft stuff\nHard stuff' }), of('Secret', { 'Counts as': 'Toys' }, { spoiler: true })] }] },
+  ] as unknown as Page[];
+  const links = (l: FieldDef, c = counts) => { const g = make(l, c); return blockLinks(g, g[0], (p, b, e) => `/${p.id}/${b.id}.${e.id}`); };
+  const got = links(likes);
+  // Only values someone here has, whatever the case; a spoiler never shows.
+  assert.deepEqual(got.tagged, { 'cast.Likes': { to: 'gear', byValue: { 'soft stuff': [1] } } });
+  assert.equal(got.targets.gear.rows[1].name, 'Pillow');
+  // Not set, a tag that's gone, switched off or a spoiler: nothing, and no list sent for it.
+  for (const x of [links({ ...likes, shows: undefined }), links({ ...likes, shows: { block: 'gear', tag: 'Gone' } }), links({ ...likes, shows: { block: 'gone', tag: 'x' } }),
+    links({ ...likes, off: true }), links(likes, { ...counts, spoiler: true }), links(likes, { ...counts, off: true })]) {
+    assert.equal(x.tagged, undefined);
+    assert.deepEqual(x.targets, {});
+  }
 });

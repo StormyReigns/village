@@ -84,7 +84,7 @@ The board's second job: "what can I grab right now, as I am?" Under the counters
   so a combined tag like Who and when shows just [Child] [Adult]. Entries with no value always show.
 - **With what I have**: when a list field's names point at an Items Block (Set up's "Names point at", now on
   Checklists too), the items a player marked "Got it" count as had; the chip keeps only what needs nothing they
-  lack. Names that aren't items (a Cucco) don't count against it.
+  lack. Names that aren't items (a Cucco) don't count against it. A how-many on the name is read too ("Lantern ×2", 2026-12-26).
 - With any chip on, each tile says "3 now", Next up picks among what you can get, and an area splits into **You can
   get now** and **Not yet**, each with why ("Needs Hookshot", "As a child").
 - **While one is on** (Build 47, 2026-12-25) a chip at the top names it and clears it ("Who and when: Child ×"). They last while you're on

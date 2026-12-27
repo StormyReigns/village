@@ -1,6 +1,6 @@
 # Pokopia · Habitats: the plan (2026-12-26)
 
-**Status:** approved and built 2026-12-26 (groups by the game's numbers, "Built" as the tick). All 275 habitats are live (`pokopia-habitats.tsv`), and the links from the Pokémon cards, "to meet" and "Brings someone new" are on. Waiting: the 8 name corrections (`pokopia-habitat-names.tsv`), sent, for Matt to publish. **Block:** Checklist (`docs/blocks/checklist.md`), shown as its board.
+**Status:** approved and built 2026-12-26 (groups by the game's numbers, "Built" as the tick). All 275 habitats are live (`pokopia-habitats.tsv`), and the links from the Pokémon cards, "to meet" and "Brings someone new" are on. The 8 name corrections (`pokopia-habitat-names.tsv`) are live too. Checked afterwards on the live site: every habitat lists the right Pokémon (275 habitats, 394 Pokémon, 524 links), none is empty. **Block:** Checklist (`docs/blocks/checklist.md`), shown as its board.
 
 A new Page, Habitats, with all 275 habitats: what to build, who it brings, and which ones still bring someone you haven't met.
 Checklist needs three additions to do it. Each is a setting any game can use; none is about Pokémon, and none needs a database change.
