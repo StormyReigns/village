@@ -17,6 +17,7 @@ const CAST_FIELDS = [
   { key: 'Job', label: 'Job', kind: 'tag', many: true, choices: ['Burn', 'Fly', 'Search', 'Water'].map((name) => ({ name })) },
   { key: 'Home', label: 'Home', kind: 'tag', shows: { block: 'gear', tag: 'Suits' } },
   { key: 'Likes', label: 'Likes', kind: 'tag', many: true, pairs: { label: 'Good neighbors', same: 'Home', most: 2 }, shows: { block: 'gear', tag: 'Type' } },
+  { key: 'Flavor', label: 'Favorite flavor', kind: 'tag', shows: { block: 'meals', tag: 'Flavor' } },
   { key: 'Recruit', label: 'How to recruit', kind: 'longtext' },
   { key: 'Spots', label: 'Where they turn up', kind: 'links', to: 'spots', back: 'Who comes' },
 ];
@@ -38,9 +39,20 @@ const GEAR_FIELDS = [
   { key: 'Type', label: 'Type', kind: 'tag' },
   { key: 'Suits', label: 'Suits', kind: 'tag', many: true, shows: { block: 'cast', tag: 'Home' } },
   { key: 'Where to get it', label: 'Where to get it', kind: 'list' },
+  { key: 'Made from', label: 'Made from', kind: 'links' },
 ];
+/** Its meals: a second Items Block, made from the gear and from each other (e2e/meals.spec.ts). */
+const MEAL_LIST = [['Ash soup', 'Soup', '', 'Logs: 1\nAnything: 1'], ['Sweet stew', 'Soup', 'Sweet', 'Logs: 2', 'Ash soup']];
+const MEAL_FIELDS = [
+  { key: 'Type', label: 'Kind', kind: 'tag' },
+  { key: 'Flavor', label: 'Flavor', kind: 'tag', shows: { block: 'cast', tag: 'Flavor' } },
+  { key: 'Made from', label: 'Made from', kind: 'links', to: 'gear', back: 'Cooked into' },
+  { key: 'Dish', label: 'Uses a dish', kind: 'links', back: 'Goes into' },
+];
+const meals = () => MEAL_LIST.map(([name, Type, Flavor, from, dish], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000f00${i + 1}`, game_id: CAST, block_key: 'meals', slug: name.toLowerCase().replace(' ', '-'), position: i },
+  revision: { id: 900501 + i, content: { name, sections: [{ label: 'Made from', text: from }, ...(dish ? [{ label: 'Dish', text: dish }] : [])], categories: { Type, ...(Flavor ? { Flavor } : {}) } } } }));
 const gear = () => GEAR_LIST.map(([name, Type, Suits], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000d00${i + 1}`, game_id: CAST, block_key: 'gear', slug: name.toLowerCase(), position: i },
-  revision: { id: 900301 + i, content: { name, sections: [{ label: 'Where to get it', text: 'The shop' }], categories: { Type, ...(Suits ? { Suits } : {}) } } } }));
+  revision: { id: 900301 + i, content: { name, sections: [{ label: 'Where to get it', text: 'The shop' }, ...(name === 'Lantern' ? [{ label: 'Made from', text: 'Logs: 3' }] : [])], categories: { Type, ...(Suits ? { Suits } : {}) } } } }));
 const spots = () => SPOT_LIST.map(([name, Group, Needs, No], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000c00${i + 1}`, game_id: CAST, block_key: 'spots', slug: name.toLowerCase().replace(' ', '-'), position: i },
   revision: { id: 900201 + i, content: { name, sections: [...(No ? [{ label: 'No', text: No }] : []), { label: 'Needs', text: Needs }, ...(i ? [] : [{ label: 'Tips', text: 'Any grass will do.' }])], categories: { Group } } } }));
 
@@ -59,13 +71,13 @@ const pages = () => [
 const block = (game_id, block_key, page_key, title, type, position) => ({ game_id, block_key, page_key, title, type, position, icon: 'Users', look: null, intro: null, filters: [], by_route: false });
 const blocks = (id) => [block(id, 'heroes', 'units', 'Heroes', 'characters', 0), block(id, 'places', 'world', 'Places', 'guide', 1)];
 const cast = () => CAST_LIST.map(([name, Job, Home], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000b00${i + 1}`, game_id: CAST, block_key: 'cast', slug: name.toLowerCase(), position: i },
-  revision: { id: 900101 + i, content: { name, sections: CAST_SPOTS[name] ? [{ label: 'Spots', text: CAST_SPOTS[name] }] : [], categories: { ...(Job ? { Job } : {}), Home, ...(CAST_LIKES[name] ? { Likes: CAST_LIKES[name] } : {}) } } } }));
+  revision: { id: 900101 + i, content: { name, sections: CAST_SPOTS[name] ? [{ label: 'Spots', text: CAST_SPOTS[name] }] : [], categories: { ...(Job ? { Job } : {}), Home, ...(CAST_LIKES[name] ? { Likes: CAST_LIKES[name] } : {}), ...(name === 'Moss' ? { Flavor: 'Sweet' } : {}) } } } }));
 const pointer = (id) => ({ updated_at: at, card: { id: cardOf(id), game_id: id, block_key: 'heroes', slug: 'rowan', position: 0 },
   revision: { id: 900001 + MADE_UP.indexOf(id), content: { name: 'Rowan', description: 'Keeps the tower.', sections: [], categories: {} } } });
 
 /** The made-up games' answers: a list of rows (or { status, body }), or null for a question that isn't about them. */
 export function madeUpGames() {
-  const named = new Map([...MADE_UP.map((id) => [id, pages()]), [CAST, [{ page_key: 'cast', title: 'Cast', short: 'Cast', icon: 'Users', tint: 'sky', blurb: '', position: 0 }, { page_key: 'spots', title: 'Spots', short: 'Spots', icon: 'MapPin', tint: 'leaf', blurb: '', position: 1 }, { page_key: 'gear', title: 'Gear', short: 'Gear', icon: 'Backpack', tint: 'sun', blurb: '', position: 2 }, { page_key: 'guides', title: 'Guides', short: 'Guides', icon: 'BookOpen', tint: 'plum', blurb: '', position: 3 }]]]);
+  const named = new Map([...MADE_UP.map((id) => [id, pages()]), [CAST, [{ page_key: 'cast', title: 'Cast', short: 'Cast', icon: 'Users', tint: 'sky', blurb: '', position: 0 }, { page_key: 'spots', title: 'Spots', short: 'Spots', icon: 'MapPin', tint: 'leaf', blurb: '', position: 1 }, { page_key: 'gear', title: 'Gear', short: 'Gear', icon: 'Backpack', tint: 'sun', blurb: '', position: 2 }, { page_key: 'guides', title: 'Guides', short: 'Guides', icon: 'BookOpen', tint: 'plum', blurb: '', position: 3 }, { page_key: 'meals', title: 'Meals', short: 'Meals', icon: 'Utensils', tint: 'teal', blurb: '', position: 4 }]]]);
   const is = (q, key) => (q.get(key)?.startsWith('eq.') ? q.get(key).slice(3) : null);
   return {
     /** Added to the list of every game. */
@@ -97,10 +109,10 @@ export function madeUpGames() {
       const id = is(q, 'game_id') ?? is(q, 'card.game_id');
       if (!named.has(id)) return null;
       if (path === '/rest/v1/app_pages') return named.get(id);
-      if (path === '/rest/v1/game_blocks') return id === CAST ? [{ ...block(CAST, 'cast', 'cast', 'Cast', 'characters', 0), filters: ['Job'], fields: CAST_FIELDS }, { ...block(CAST, 'spots', 'spots', 'Spots', 'checklist', 1), fields: SPOT_FIELDS }, { ...block(CAST, 'gear', 'gear', 'Gear', 'items', 2), filters: ['Type'], fields: GEAR_FIELDS }, block(CAST, 'howto', 'guides', 'How to', 'guide', 3)] : blocks(id);
+      if (path === '/rest/v1/game_blocks') return id === CAST ? [{ ...block(CAST, 'cast', 'cast', 'Cast', 'characters', 0), filters: ['Job'], fields: CAST_FIELDS }, { ...block(CAST, 'spots', 'spots', 'Spots', 'checklist', 1), fields: SPOT_FIELDS }, { ...block(CAST, 'gear', 'gear', 'Gear', 'items', 2), filters: ['Type'], fields: GEAR_FIELDS }, block(CAST, 'howto', 'guides', 'How to', 'guide', 3), { ...block(CAST, 'meals', 'meals', 'Dishes', 'items', 4), filters: ['Type', 'Flavor'], fields: MEAL_FIELDS }] : blocks(id);
       if (path === '/rest/v1/card_pointers') {
         const only = q.get('card.id') ?? q.get('card.slug'), row = pointer(id);
-        if (id === CAST) return [...cast(), ...spots(), ...gear(), ...guides()].filter((c) => !only || only.includes(c.card.id) || only.includes(c.card.slug));
+        if (id === CAST) return [...cast(), ...spots(), ...gear(), ...guides(), ...meals()].filter((c) => !only || only.includes(c.card.id) || only.includes(c.card.slug));
         return !only || only.includes(row.card.id) || /\browan\b/.test(only) ? [row] : [];
       }
       return null;

@@ -1,6 +1,7 @@
 # Pokopia · Cooking: the plan (2026-12-27)
 
-Nothing here is built. Matt's order: Story help, who lives together, then this.
+Steps 1 and 2 are done (2026-12-27): the links work, and both sheets are ready, not sent. Nothing is live. Matt's order: Story help, who lives
+together, then this.
 
 ## The moment
 
@@ -35,16 +36,16 @@ So the dish isn't where most people start. They start from a move, a Pokémon or
 35: 7 salads, 7 soups, 8 breads, 7 hamburger steaks, 6 smoothies. Serebii and Nintendo Life list the same 35. The Party Curry is a 36th, made once for the
 story; the guide "Get the mood to 100" already covers it.
 
-Six need settling before they're sent:
+The six guides disagreed on, settled 2026-12-27. Serebii quotes each dish's words in the game, which name the flavor for most of them:
 
-| Dish | The question |
+| Dish | Settled as |
 |---|---|
-| Recycled Bread | Nintendo Life has a carrot, five others a bread. Its own readers call it a mistake, so: a bread |
-| Potato Hamburger Steak | Only Nintendo Life asks for Generate. So: no helper |
-| Bitter Hamburger Steak | Nintendo Life leaves out the Lum Berry; three others have it |
-| Vibrant Hamburger Steak | Three sites: Simple Salad, Potato, one of anything. Two others count differently |
-| Sweet Decorated Toast | Sweet, or no flavor? Two sites, two answers |
-| Watermelon Smoothie | Sweet (two sites), or no flavor (one) |
+| Recycled Bread | A bread, any kind. Six sites; only Nintendo Life has a carrot, and its readers call that a mistake |
+| Potato Hamburger Steak | No helper. Only Nintendo Life asks for Generate |
+| Bitter Hamburger Steak | With the Lum Berry. Only Nintendo Life leaves it out |
+| Vibrant Hamburger Steak | Any salad, a potato, one of anything. Serebii, Nintendo Life, Fextralife and Vandal agree on the potato and salad |
+| Sweet Decorated Toast | Sweet: Serebii and Nintendo Life. PokopiaDex says none |
+| Watermelon Smoothie | **Not settled**, so its flavor is blank. Sweet: Serebii, PokopiaDex, GamerTW. None: Nintendo Life, Vandal, AllThings.How, Pokopia Companion. The game's words don't say. Matt could look |
 
 Two guides (pokopia.center and Pokopia Hub) list dishes and effects nobody else has. Not used.
 
@@ -71,16 +72,23 @@ Each dish:
 - Six dishes use another dish, so "Uses a dish" links inside the Block.
 - The guide "Who teaches which move" already names the four foods; its words can link to the dishes.
 
-**14 ingredients are missing from Items** and need adding first, so the links have somewhere to go: Bean, Wheat, Tomato, Potato, Carrot, Seaweed, Cave
-mushrooms, Fresh water, Honey, Sea grapes, Watermelon slice, Soda pop, Chili sauce, Moomoo Milk coffee. The Frying pan and the plain Cooking pot too. Exact
-names and where each comes from still need a second source.
+- The helper a dish needs, tapped, opens the Pokémon with that specialty. All eight are specialties we have (Trendsetting: one Pokémon).
+
+**17 items are missing from Items** and go in first, so the links have somewhere to go (`pokopia-ingredients.tsv`): Bean, Wheat, Tomato, Potato, Fresh carrot,
+Seaweed, Cave mushrooms, Fresh Water, Honey, Sea grapes, Watermelon and its slice, Soda Pop, Chili sauce, Moomoo Milk Coffee, the Cooking pot and the
+Frying pan. How you get 14 of them has a second source. Which towns they grow in is Serebii's alone, and so is all of Honey and the two pans.
+Vandal has the Frying pan's recipe coming after Chef Dente's requests; the sheet has Serebii's daily shop special.
+
+**The dishes** (`pokopia-dishes.tsv`, 35). A machine check against Serebii: ingredients and helpers all match, and 34 of 35 flavors. The site's paste
+code reads every row of both sheets, and all 107 links have a target. Dishes with no flavor say "None", so they can be found for Mosslax. What each
+move does better, and which three steaks help most, is Serebii's alone.
 
 **Mosslax** is one short guide in Story help ("What to give Mosslax"), not a field on 35 dishes: the boost follows the flavor, which every dish has.
 
 ## Does it need building?
 
-I expect not: it should all be Set up and content. Two things to try first: "Made from" in one Items Block pointing at another, and an ingredient's
-card showing both "Used to make" (Items) and "Cooked into" (Dishes). If either falls short, I stop and say so, with a fix any game can use.
+No (tried 2026-12-27 on the made-up game): "Made from" can point at another Items Block, and an ingredient's card shows both "Used to make" and
+"Cooked into". One small fix came of it, for every game: links from another Block now say "× 2", not "2".
 
 **Not now:** "what can I cook with what I have" (ticking a whole bag), a Cooked tick, PP numbers (one source).
 
@@ -88,8 +96,8 @@ card showing both "Used to make" (Items) and "Cooked into" (Dishes). If either f
 
 ## Steps
 
-1. Try the two links on the made-up test game. Nothing live.
-2. Prepare two sheets, the missing ingredients and the 35 dishes, and settle the six questions.
+1. Try the two links on the made-up test game. Nothing live. **Done.**
+2. Prepare two sheets, the missing ingredients and the 35 dishes, and settle the six questions. **Done**, but for one flavor.
 3. Add the Page and Block, send the ingredients, then the dishes. Matt publishes, or says I may.
 4. Turn on the flavor links both ways, and check them on a phone.
 5. The Mosslax guide.

@@ -85,7 +85,7 @@ test('Set up: the list, its name, and what has to match', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Name of the list' })).toHaveValue('Good neighbors');
   const same = page.getByRole('combobox', { name: 'Only with the same' });
   await expect(same.locator('option:checked')).toHaveText('Home');
-  await expect(same.locator('option')).toHaveText(['Anything: everyone counts', 'Job', 'Home']);
+  await expect(same.locator('option')).toHaveText(['Anything: everyone counts', 'Job', 'Home', 'Favorite flavor']);
   await expect(page.getByRole('combobox', { name: 'Players can tick' }).locator('option:checked')).toHaveText('A group of up to 2, to see what suits them all');
   await fits(page);
   await shoot(page, 'goes-with-setup');

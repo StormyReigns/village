@@ -158,6 +158,12 @@ Then each row has a tick box, and under the list:
 - **Taps** from the card: one per housemate, then one to open an item (5 for a full house of 4 with the one you're on).
 - **Kept as** `most` in `pairs`. Code: `suitsGroup` and `allShare` in `src/lib/pairs.ts`, `Together` in `GoesWith.tsx`.
 
+## A second Items Block made from the first (2026-12-27)
+
+Dishes made from items need nothing special: a Dishes Block (Items) whose "Made from" points at the Items Block, with "Cooked into" as its other
+side, and a second links field inside its own Block ("Uses a dish", other side "Goes into"). An ingredient's card then shows "Used to make" from
+its own Block and "Cooked into" from the other, amounts and all ("× 2"). A name that isn't an entry ("Any ingredient") stays words. Tests: `e2e/meals.spec.ts`.
+
 ## Today's links, on the one pattern
 
 | Field | Block | Points at | Other side |

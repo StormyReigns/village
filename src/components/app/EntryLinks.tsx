@@ -116,7 +116,7 @@ export function AwaySection({ away: { inc, rows, out }, ticks, className = 'text
   return (
     <section className="mt-4">
       <h3 className={className} style={style}>{inc.label}</h3>
-      <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note={r.note} row={r} color={`var(--${inc.tint})`} ticked={Boolean(inc.tick && ticks?.has(inc.tick + r.id))} /> }))} />
+      <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note={r.note} row={r} amounts color={`var(--${inc.tint})`} ticked={Boolean(inc.tick && ticks?.has(inc.tick + r.id))} /> }))} />
       {keptRoute && <KeptMiss out={out} filters={[keptRoute]} className="mt-2" />}
     </section>
   );

@@ -1,6 +1,6 @@
 # Pokopia · Who lives together: the plan (2026-12-27)
 
-Part 1 is live and switched on for Pokopia (2026-12-27). Part 2 is built and tested, not pushed or switched on. Matt's order: Story help, then this, then Cooking.
+Both parts are live and switched on for Pokopia (2026-12-27). Matt's order: Story help, then this, then Cooking.
 
 ## The moment
 
@@ -72,7 +72,7 @@ whether it needs SQL is checked at the start of step 1.
 1. The setting and Part 1, with tests. No push. **Done** 2026-12-27, no SQL needed. The group size (4) waits for Part 2.
 2. Turn it on for Pokopia after Matt has seen it. **Done** 2026-12-27.
 3. Settle the three open facts. **Done** 2026-12-27, but for duplicates, which only the game can answer.
-4. Part 2. **Built** 2026-12-27, not pushed. Then set "Players can tick" to 4 on Favorites.
+4. Part 2. **Done** 2026-12-27: live, with groups of up to 4.
 
 ## For Matt to decide
 

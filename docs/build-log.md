@@ -3,6 +3,10 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: How many, on links from another Block
+
+- An item's other sides from another Block say "× 2", as its own do; they said "2". **Tests**: `e2e/meals.spec.ts` (new: dishes made from items).
+
 ## 2026-12-27: Put them together, and see what suits them all
 
 - **Goes well with**: tick a few and see what they share and what suits them all (Pokopia: up to 4 housemates, and the items for all of them). A
