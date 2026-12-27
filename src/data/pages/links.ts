@@ -1,4 +1,5 @@
 import type { Block, Entry, Page } from './types';
+import type { TextName } from '../../lib/text-names';
 
 // Clean, shareable addresses for a Block or an entry:
 //   /g/fortunes-weave/items/items           the Items Block
@@ -63,7 +64,14 @@ export const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).
 
 /** Every entry a player can see, as a name and a link, for linking names inside entry text. */
 export function entryLinks(gameId: string, pages: Page[]) {
-  return pages.flatMap((p) => p.blocks.flatMap((b) => b.entries.filter((e) => !e.spoiler).map((e) => ({ name: e.name, href: sharePath(gameId, p, b, e) }))));
+  const all = pages.flatMap((p) => p.blocks.flatMap((b) => b.entries.filter((e) => !e.spoiler).map((e) => ({ p, b, e }))));
+  const count = new Map<string, number>();
+  for (const { e } of all) count.set(e.name.toLowerCase(), (count.get(e.name.toLowerCase()) ?? 0) + 1);
+  // A name two cards share also says where each is, so "Red tall grass habitat" finds the right one (src/lib/text-names.ts).
+  return all.map(({ p, b, e }): TextName => ({
+    name: e.name, href: sharePath(gameId, p, b, e),
+    ...((count.get(e.name.toLowerCase()) ?? 0) > 1 ? { in: [...new Set([b.title, p.title])] } : {}),
+  }));
 }
 
 export interface Mention { name: string; where: string; href: string }

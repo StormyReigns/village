@@ -1,6 +1,6 @@
 # Pokopia · Story help: the plan (2026-12-27)
 
-**Status:** Matt said yes to steps you can tick first; step 1 is built (2026-12-27). No guides are written or sent. **Block:** Guides (`docs/blocks/guides.md`), on a new
+**Status:** steps you can tick are live, and the 13 main-game guides are written as a sheet (2026-12-27): `pokopia-guides.tsv`, or `pokopia-guides.md` to read. The Guides Page and its Story help Block are added, and the 13 guides and the eight missing items (`pokopia-items-story.tsv`) are published (2026-12-27). **Block:** Guides (`docs/blocks/guides.md`), on a new
 Page, Guides. **Size:** 15 short guides, and one addition to the Block (steps you can tick) that every game gets.
 
 ## The answer in short
@@ -108,29 +108,54 @@ the four things to check, then what each story ending leads to.
 >
 > **What's next:** the gates to Bleak Beach and Rocky Ridges are open. Either is fine first.
 
-## Where the guides disagree
+## Where the guides disagreed (checked 2026-12-27)
 
-Each gets a third source, or a look in the game, before it's sent. If it stays open, the guide says so.
+**Settled**
 
-| Question | One says | Another says | Our own data |
-|---|---|---|---|
-| Tower, first task: Leppa berries | 5 (Vandal) | 10 (Nintendo Life) | |
-| Tower: how many tasks | 9 (Vandal) | 8 (Nintendo Life, which joins the last two) | |
-| Paper for the tower's third task | Needs Sparkling Skylands (Vandal) | Bleak Beach is enough (Nintendo Life) | Backs Nintendo Life: Trubbish recycles, and lives in Bleak Beach |
-| Must all four Centers be rebuilt for the ending? | Yes (Nintendo Life) | Not strictly (Vandal, and one reader who finished with one) | |
-| Who teaches Strength | Machoke (Vandal, and one Nintendo Life guide) | Machop (another Nintendo Life guide) | Leans to Machoke: Grassy training field brings it |
-| Huge Building, top floor: helpers | 15 (Vandal) | 8 (a summary of Nintendo Life's guide) | |
-| How you learn Dive, for Bubbly Basin | From Manaphy (SimsCommunity) | It's met at the end of that story, so this doesn't add up | |
+| Question | Answer | Who says so |
+|---|---|---|
+| Tower, first task: Leppa berries | 5, not 10 | Vandal, VGC, Serebii, Pokopia Guide; only Nintendo Life says 10 |
+| Tower: how many tasks | 9 (some join the last two and count 8) | Serebii, Vandal |
+| Paper before Sparkling Skylands? | Yes: Trubbish, in Bleak Beach, recycles | Nintendo Life, VGC, our own data |
+| All four Centers for the ending? | No | Vandal, a reader who did it with one; VGC, Serebii and Pokopia Guide never ask for it. Only Nintendo Life says yes |
+| Who teaches Strength | Machoke | Vandal, Nintendo Life's move list, Serebii |
+| Huge Building helpers | 6, 10 and 15 in all | Vandal; Bulbapedia for the last two (seen in search results only). Nintendo Life says 8 for both |
+| How you learn Dive | From Manaphy on an island off Bleak Beach, by Surf. It's in the free 2.0 update, so it comes before Bubbly Basin | Vandal's steps; Nintendo Life, Serebii and Pocket Tactics agree on who and where |
 
-**Missing from Items:** nine things these guides name aren't in our list: Washing machine, Refrigerator, Game Boy, Party popper, Crystal fragment, Tinkagear,
-Castform weather charm, Lift platform, Mysterious slate. They'd be plain words until added. I'd send them as a small batch with the guides, after checking
-their exact names.
+**Still open.** A look in the game settles each one.
+
+| Question | What we have | What the guide says for now |
+|---|---|---|
+| Sparkling Skylands Center: gold or copper ingots? | Gold (Vandal, Pocket Tactics), copper (Nintendo Life) | Gold, with a warning to look at the kit first |
+| Do the weather charms have to hang on a wall? | Yes (Vandal only) | "One guide says" |
+| The third blocked spring, where the game starts | Vandal only; the other two spots have a second source | Named with the others |
+| How long the Party Curry cooks | 5, 7, or 6 to 8 minutes | "A few minutes" |
+| Where Bleak Beach's charging station is | Near the cave (Vandal), middle of town (Nintendo Life) | Doesn't say where |
+
+Every guide has two sources or more, but some single steps rest on one: the Walkway to the beach, what each of the Bleak Beach helpers asks for after the
+first few, Gyarados and Paldean Wooper's part in their moves, and Magnemite's Factory storage.
+
+**Missing from Items.** Eight things the guides name: Washing machine, Refrigerator, Game Boy system, Party Popper, Crystal fragment, Tinkagear, Castform weather
+charm, Lift platform. Published 2026-12-27, from Serebii's item pages. (Mysterious slate isn't used after all.) Also not there: Beans, Wheat, Tomato, Honey, and the meals. They stay plain words until added.
+
+**One name, two cards.** "Red tall grass" and "Tall grass" are each a habitat and an item. The guides use the first once, for the habitat (guide 9). To check
+in step 5.
+
+**Pasting guides.** "Paste rows" is left off a Guides Block's Builder tools menu (steps sit awkwardly in cells), but `?paste=<block>` opens it and reads guides
+right. The Block's own fields here: Town (five choices, gives the chips), Request, What's next. Tip is off.
+
+**After publishing (2026-12-27).** Checked at phone size on the live site: all 13 guides open, all 99 different links in them open a card of that name, no errors.
+Two things found, both fixed in code but not live yet (the SQL needs the hub and Matt; the guide's step needs its new wording published):
+- **The list is out of order** (the tower guide comes first). A pasted batch gives every row the same time, and publishing sorts by time, then by a random id, so
+  the sheet's order is lost. Any game's pasted batch does this.
+- **"Red tall grass" in "Turn the PC on in Rocky Ridges" opens the item**, not the habitat it means. When two cards share a name, the last Page wins.
+  Now "the Red tall grass habitat" opens the habitat.
 
 ## Steps, if Matt agrees
 
 1. Build steps you can tick, with tests. No push until he says.
 2. Write the 13 main-game guides as a sheet, each checked against a second source. Report what's still open. Nothing sent.
-3. Add the Page and Block, and send the guides and the nine items for review. Matt publishes.
+3. Add the Page and Block, and send the guides and the eight items for review. Matt publishes.
 4. The two expansion guides, after a second source for each.
 5. Check on a phone that every name in a step links to the right card. "Tall grass" is both a habitat and an item, and in a step it should open the item.
 

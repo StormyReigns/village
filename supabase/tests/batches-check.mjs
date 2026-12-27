@@ -34,6 +34,8 @@ await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('d
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('no_hourly_draft_limit'))), 'utf8'));
 // ...and the Admin and ArchMods skipping the daily count (20270102000000), itself run twice.
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('batches_for_moderators'))), 'utf8'));
+// ...and a sheet keeping its order (20270103000000), itself run twice.
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('batch_order'))), 'utf8'));
 // ...and publishing that merges a row whose entry changed since (20261219000000).
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('merge_fixes'))), 'utf8'));
 ok('migrations applied, and the batches SQL runs twice');
@@ -188,6 +190,15 @@ const wd = await db.query(`select (select status from public.draft_batches where
 wd.rows[0].b === 'removed' && wd.rows[0].d === 'removed' ? ok('the sender can take back an undecided batch') : bad('withdraw ' + JSON.stringify(wd.rows));
 const seen = await asUser(C, `select count(*)::int as n from public.draft_batches where id = '${b4}'`);
 seen.rows[0].n === 0 ? ok('a taken-back batch is hidden from players') : bad('removed batch visible');
+
+// A sheet's order: twelve new rows publish in the order they were pasted, not by their random ids.
+const pasted = ['M', 'C', 'K', 'A', 'L', 'B', 'J', 'D', 'I', 'E', 'H', 'F'].map((x) => `Ordered ${x}`);
+const b5 = (await one(MOD, send(pasted.map((n) => row(n)), 'A sheet in order'))).id;
+await asUser(MOD, `select public.ship_batch('${b5}')`);
+const inOrder = (await db.query(`select r.content->>'name' as name from public.cards c join public.card_pointers p on p.card_id = c.id and p.channel = 'stable' join public.card_revisions r on r.id = p.revision_id where r.content->>'name' like 'Ordered %' order by c.position`)).rows.map((x) => x.name);
+JSON.stringify(inOrder) === JSON.stringify(pasted) ? ok('a published sheet keeps its order') : bad('order ' + JSON.stringify(inOrder));
+const drift = (await db.query(`select max(d.created_at - b.created_at) < interval '1 millisecond' as close from public.drafts d join public.draft_batches b on b.id = d.batch_id where b.id = '${b5}'`)).rows[0].close;
+drift ? ok('its rows are dated within a moment of the batch') : bad('rows dated too far from the batch');
 
 // Ordinary Drafts still get their own chat note.
 const single = (await one(B, `insert into public.drafts (game_id, block_key, kind, title, content, author_id) values ('fw', 'units', 'fact', 'Solo fix', '{"name":"Solo fix"}', '${B}') returning id`)).id;

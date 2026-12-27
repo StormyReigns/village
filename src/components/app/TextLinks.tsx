@@ -2,12 +2,13 @@
 
 import { EntryLink } from './Peek';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { cardFor, namesByWord, type TextName } from '@/lib/text-names';
 
 // Entry text that helps you along: another entry's name becomes a link to it, and a game
 // word like "Renown" can be tapped for a one-sentence explanation (src/data/glossary.ts).
 
 export interface TextLinkData {
-  names: { name: string; href: string }[];
+  names: TextName[];
   terms: Record<string, string>;
   /** Dates in this game are in-game calendar days. */
   gameDates?: boolean;
@@ -35,7 +36,7 @@ export function RichText({ text: raw, skip }: { text: string; skip?: string }) {
   const text = data?.gameDates ? markGameDates(raw) : raw;
   const found = useMemo(() => {
     if (!data) return null;
-    const names = new Map(data.names.filter((n) => n.name.length >= 4 && n.name !== skip).map((n) => [n.name.toLowerCase(), n.href]));
+    const names = namesByWord(data.names.filter((n) => n.name.length >= 4 && n.name !== skip));
     const terms = new Map(Object.entries(data.terms).map(([k, v]) => [k.toLowerCase(), v]));
     const all = [...names.keys(), ...terms.keys()].sort((a, b) => b.length - a.length);
     if (!all.length) return null;
@@ -52,7 +53,7 @@ export function RichText({ text: raw, skip }: { text: string; skip?: string }) {
     if (used.has(key)) continue; // once per text is enough
     used.add(key);
     out.push(text.slice(at, i));
-    const href = found.names.get(key);
+    const href = cardFor(found.names.get(key), text.slice(i + word.length));
     out.push(href
       ? <EntryLink key={i} href={href} className="font-bold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink">{word}</EntryLink>
       : <Term key={i} word={word} explain={found.terms.get(key) ?? ''} />);

@@ -216,6 +216,10 @@ empty for now.
 - 2026-12-27: steps can be ticked (Matt, from `docs/drafts/pokopia-story-help.md`). Why: a request with nine parts in any order, over several
   evenings, leaves "which part is left?". No step is marked as next, since parts often go in any order.
 
+- 2026-12-27: a name two cards share links by the word after it: "Red tall grass habitat" opens the one in Habitats, "Red tall grass item" the one
+  in Items (the Block's or Page's title, singular or plural). Without that word it's the last Page's card, as before. Every text that links names
+  works this way (`src/lib/text-names.ts`).
+
 ## Open questions
 
 - None open with Matt right now.

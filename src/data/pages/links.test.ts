@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Block, Entry, Page } from './types.ts';
-import { findItem, movedPagePath } from './links.ts';
+import { entryLinks, findItem, movedPagePath } from './links.ts';
 
 const entry = (id: string): Entry => ({ id, name: id, sections: [], categories: {} });
 const block = (id: string, entries: string[]): Block => ({ id, type: 'collection', title: id, icon: 'Shield', entries: entries.map(entry) } as Block);
@@ -32,4 +32,9 @@ test('a shared entry is found on whichever Page it is on now', () => {
   assert.equal(findItem(PAGES, 'classes.knight')?.entry?.id, 'knight');
   assert.equal(findItem(PAGES, 'units')?.block.id, 'units');
   assert.equal(findItem(PAGES, 'nobody'), null);
+});
+
+test('only a name two cards share says where each card is', () => {
+  const shared = [page('habitats', [block('habitats', ['Red grass', 'Pond'])]), page('items', [block('things', ['red grass'])])];
+  assert.deepEqual(entryLinks('pk', shared).map((n) => [n.name, n.in]), [['Red grass', ['habitats']], ['Pond', undefined], ['red grass', ['things', 'items']]]);
 });

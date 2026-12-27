@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Pasted sheets keep their order, and shared names link to the right card
+
+- **Batches**: new entries publish in the sheet's order; they came out shuffled. The same SQL puts Pokopia's 13 guides in story order.
+- **Links in text**: when a habitat and an item share a name, "Red tall grass habitat" opens the habitat. For every game.
+- **SQL**: `20270103000000_batch_order.sql`. **Specs**: `docs/blocks/spreadsheets.md`, `docs/blocks/guides.md`. **Tests**: `batches-check.mjs`,
+  `text-names.test.ts`, `e2e/guide-steps.spec.ts`.
+
 ## 2026-12-27: Steps you can tick, in every game's guides
 
 - **Guides**: a step's number is a tick box; "2 of 4 done" shows over the steps and in the list, with Start over and Undo. Ticks follow a step's

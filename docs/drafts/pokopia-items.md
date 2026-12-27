@@ -1,6 +1,6 @@
 # Pokopia · Items: the suggestion (2026-12-26)
 
-**Status:** Matt said yes to the two links first (2026-12-26); they're built, tested and pushed the same day. The Items Page is added, all 377 items (`pokopia-items.tsv`) are published, and the links are on (2026-12-27). The fix that shows all 377 is "Past 1,000 entries", below. **Block:** Items (`docs/blocks/items.md`), on a new Page, Items.
+**Status:** Matt said yes to the two links first (2026-12-26); they're built, tested and pushed the same day. The Items Page is added, all 377 items (`pokopia-items.tsv`) are published, and the links are on (2026-12-27). Eight more, named in the story guides, are published too (`pokopia-items-story.tsv`). The fix that shows all 377 is "Past 1,000 entries", below. **Block:** Items (`docs/blocks/items.md`), on a new Page, Items.
 
 About 375 items: everything a habitat asks for, and what those things are made from. Not the whole game's list of about 1,900.
 

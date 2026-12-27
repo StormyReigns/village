@@ -303,6 +303,8 @@ once. Moderators can unlink it.
   or save.
 
 ## Open questions (for Matt)
+- 2026-12-27: a published batch keeps the sheet's order (`20270103000000_batch_order.sql`). Every row had the same date, so new entries came out
+  shuffled; each row is now dated a millionth of a second after the one above.
 - Guides and Tier lists left out of Download for now (steps and tiers don't sit well in cells).
 - Pictures: left out of sheets for now. Later, a Picture column with the image's address (Google
   Sheets can show it with `=IMAGE()`), never pasted back in (pictures come in through uploads).

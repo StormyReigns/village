@@ -53,6 +53,20 @@ test('start over clears them, and undo puts them back', async ({ page }) => {
 
 test('a guide of one step has nothing to tick', async ({ page }) => {
   await page.goto(`/g/${CAST}/guides?e=howto.ring-the-bell`);
-  await expect(page.getByText('Pull the rope.')).toBeVisible();
+  await expect(page.getByText('Pull the rope')).toBeVisible();
   await expect(page.getByRole('checkbox')).toHaveCount(0);
+});
+
+// The Windmill is a spot to build and an item: the word after the name says which one (src/lib/text-names.ts).
+test('a name two cards share links to the one the text means', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto(`/g/${CAST}/guides?e=howto.ring-the-bell`);
+  const link = page.getByRole('link', { name: 'Windmill', exact: true });
+  await expect(link).toHaveAttribute('href', new RegExp(`/g/${CAST}/spots/windmill`));
+  const card = page.getByRole('dialog');
+  await expect(async () => {
+    if (!await card.isVisible()) await link.click({ timeout: 1000 });
+    await expect(card).toContainText('Shore', { timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  expect(errors, 'console errors').toEqual([]);
 });

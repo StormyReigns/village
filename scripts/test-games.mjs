@@ -41,8 +41,8 @@ const gear = () => GEAR_LIST.map(([name, Type, Suits], i) => ({ updated_at: at, 
 const spots = () => SPOT_LIST.map(([name, Group, Needs, No], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000c00${i + 1}`, game_id: CAST, block_key: 'spots', slug: name.toLowerCase().replace(' ', '-'), position: i },
   revision: { id: 900201 + i, content: { name, sections: [...(No ? [{ label: 'No', text: No }] : []), { label: 'Needs', text: Needs }, ...(i ? [] : [{ label: 'Tips', text: 'Any grass will do.' }])], categories: { Group } } } }));
 
-/** Its guides: one to tick off, with a covered step, and one of a single step (e2e/guide-steps.spec.ts). */
-const GUIDE_LIST = [['Light the tower', 'Find the oil.\nFill the Lantern.\n||Wake the old keeper.||\nClimb to the top.'], ['Ring the bell', 'Pull the rope.']];
+/** Its guides: one to tick off, with a covered step, and one of a single step, naming the Windmill that is a spot and an item (e2e/guide-steps.spec.ts). */
+const GUIDE_LIST = [['Light the tower', 'Find the oil.\nFill the Lantern.\n||Wake the old keeper.||\nClimb to the top.'], ['Ring the bell', 'Pull the rope at the Windmill spot.']];
 const guides = () => GUIDE_LIST.map(([name, text], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000e00${i + 1}`, game_id: CAST, block_key: 'howto', slug: name.toLowerCase().replaceAll(' ', '-'), position: i },
   revision: { id: 900401 + i, content: { name, description: 'It takes oil and a climb.', sections: [{ label: 'Steps', text }], categories: {} } } }));
 
