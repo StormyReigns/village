@@ -8,6 +8,8 @@ import { Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
 import { browserClient } from '@/lib/supabase/browser';
 import { ROLE, TENURE, activeWeeks, keeperStars, leaves, standing } from '@/lib/ranks';
+import { notThere, twice } from '@/lib/twice';
+import { useTries } from './LoadFailed';
 import { answerHref, type AnswerPlace } from '@/lib/questions';
 
 // A villager's standing, shared by your own profile (/me) and everyone's public one (/u/name):
@@ -31,26 +33,31 @@ export interface Standing {
 export const draftHref = (d: TheirDraft, data: Standing | null) =>
   data?.entries.get(d.id) ?? `/g/${d.game_id}/workshop?draft=${d.id}`;
 
-/** Everything a profile shows, read from the village's records (all of it is public). */
+/** Everything a profile shows, read from the village's records (all of it is public). The third part says when it couldn't be read. */
 export function useStanding(profileId: string | null | undefined) {
+  const { key, again } = useTries(profileId);
   const [data, setData] = useState<Standing | null>(null);
+  const [lost, setLost] = useState<string | null>(null);
   useEffect(() => {
     const db = browserClient();
     if (!db || !profileId) return;
     let cancelled = false;
     (async () => {
       const [d, n, p] = await Promise.all([
-        db.from('drafts').select('id, game_id, title, status, created_at, card_id, action').eq('author_id', profileId).order('created_at', { ascending: false }).limit(500),
-        db.rpc('profile_counts', { who: profileId }),
-        db.from('profiles').select('hide_planted').eq('id', profileId).maybeSingle(),
+        twice(() => db.from('drafts').select('id, game_id, title, status, created_at, card_id, action').eq('author_id', profileId).order('created_at', { ascending: false }).limit(500)),
+        twice(() => db.rpc('profile_counts', { who: profileId })),
+        twice(() => db.from('profiles').select('hide_planted').eq('id', profileId).maybeSingle()),
       ]);
+      if (cancelled) return;
+      // Any of the three missing would say something untrue: no drafts, a lower title, or a count they chose to hide.
+      if (d.error || p.error || (n.error && !notThere(n.error))) { setLost(key); return; }
       const drafts = (d.data ?? []) as TheirDraft[];
       const counts = (n.error ? null : n.data) as Pick<Standing, 'harvests' | 'weeks' | 'votes' | 'games'> & { drafts: number } | null;
       // Which published Drafts are still the live version in the app ("in season").
       const shipped = drafts.filter((x) => x.status === 'stable' && x.card_id);
       const live = new Set<string>();
       if (shipped.length) {
-        const ptr = await db.from('card_pointers').select('revision:card_revisions(draft_id)').eq('channel', 'stable').in('card_id', shipped.map((x) => x.card_id!));
+        const ptr = await twice(() => db.from('card_pointers').select('revision:card_revisions(draft_id)').eq('channel', 'stable').in('card_id', shipped.map((x) => x.card_id!)));
         for (const r of (ptr.data ?? []) as unknown as { revision: { draft_id: string | null } | null }[]) if (r.revision?.draft_id) live.add(r.revision.draft_id);
       }
       // Each published entry's place in the app, for the newest 60 (what the lists show).
@@ -88,8 +95,8 @@ export function useStanding(profileId: string | null | undefined) {
       if (!cancelled) setData({ drafts, ...totals, live, hidePlanted: Boolean(p.data?.hide_planted), entries });
     })();
     return () => { cancelled = true; };
-  }, [profileId]);
-  return [data, setData] as const;
+  }, [profileId, key]);
+  return [data, setData, { failed: lost === key, again }] as const;
 }
 
 /** The two-part title (tenure plus role), with Keeper stars. */

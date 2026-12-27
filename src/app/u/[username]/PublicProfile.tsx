@@ -10,31 +10,36 @@ import { hasPowers, useVillager } from '@/components/useVillager';
 import { GameBadges, TitleChip, draftHref, titleOf, useStanding, type Standing, type TheirDraft } from '@/components/profile/standing';
 import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/profile/VillageBadges';
 import { BuilderHeadline } from '@/components/profile/BuilderHeadline';
+import { LoadFailed, useTries } from '@/components/profile/LoadFailed';
 import { MuteControl } from '@/components/staff/MuteControl';
 import { browserClient } from '@/lib/supabase/browser';
+import { twice } from '@/lib/twice';
 import { AVATAR_BUCKET, avatarOf } from '@/lib/avatar';
 
 interface Person { id: string; username: string; name: string; avatarUrl: string | null; picture: string | null; isFounder: boolean; joined: string }
 
-/** Who has this username, or null if nobody does (undefined while looking). */
+/** Who has this username, or null if nobody does (undefined while looking, or when it couldn't be read: `failed`). */
 function usePerson(username: string) {
+  const { key, again } = useTries(username);
   const [person, setPerson] = useState<Person | null | undefined>(undefined);
+  const [lost, setLost] = useState<string | null>(null);
   useEffect(() => {
     const db = browserClient();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- no database configured: nobody to find
     if (!db) { setPerson(null); return; }
     let cancelled = false;
-    db.from('profiles').select('*').eq('username', username.toLowerCase()).maybeSingle()
-      .then(({ data: p }) => {
+    twice(() => db.from('profiles').select('*').eq('username', username.toLowerCase()).maybeSingle())
+      .then(({ data: p, error }) => {
         if (cancelled) return;
+        if (error) { setLost(key); return; }
         setPerson(p ? {
           id: p.id as string, username: p.username as string, name: (p.display_name as string) || (p.username as string),
           avatarUrl: avatarOf(p), picture: (p.picture as string) ?? null, isFounder: Boolean(p.is_founder), joined: p.created_at as string,
         } : null);
       });
     return () => { cancelled = true; };
-  }, [username]);
-  return person;
+  }, [username, key]);
+  return { person, failed: lost === key, again };
 }
 
 /** A short list of Drafts: published ones open their entry in the app, others the Draft itself. */
@@ -108,10 +113,10 @@ function TakeDown({ person, onDone }: { person: Person; onDone: () => void }) {
  * edit it (on /me, which also has your settings).
  */
 export function PublicProfile({ username }: { username: string }) {
-  const person = usePerson(username);
+  const { person, failed: noPerson, again: findAgain } = usePerson(username);
   const me = useVillager();
-  const [data] = useStanding(person?.id);
-  const badges = useVillageBadges(person?.id);
+  const [data, , standing] = useStanding(person?.id);
+  const { badges, ...village } = useVillageBadges(person?.id);
   const [joined, setJoined] = useState('');
   // A moderator just took their picture down.
   const [takenDown, setTakenDown] = useState(false);
@@ -121,6 +126,7 @@ export function PublicProfile({ username }: { username: string }) {
     if (person) setJoined(new Date(person.joined).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }));
   }, [person]);
 
+  if (noPerson) return <section className="surface mt-6 rounded-2xl p-5 sm:p-6"><LoadFailed what={`@${username}`} again={findAgain} /></section>;
   if (person === undefined) return <div className="mt-6 h-64 animate-pulse rounded-2xl bg-card" />;
   if (person === null) {
     return (
@@ -148,7 +154,7 @@ export function PublicProfile({ username }: { username: string }) {
           <h1 className="font-display text-3xl leading-tight">{person.name}</h1>
           <p className="text-muted">@{person.username}{joined && ` · in the village since ${joined}`}</p>
           <p className="mt-2 flex flex-wrap items-center gap-2">
-            <TitleChip data={data} tip="Their title: how long they've been around, then what they've built" />
+            {!standing.failed && <TitleChip data={data} tip="Their title: how long they've been around, then what they've built" />}
             {person.isFounder && (
               <Tip text="Matt, who started the village. He earns his title like everyone else">
                 <span className="rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun">Founder</span>
@@ -173,7 +179,8 @@ export function PublicProfile({ username }: { username: string }) {
 
       <section className="surface rounded-2xl p-5 sm:p-6">
         <h2 className="font-display text-2xl">Badges</h2>
-        {!data ? <p className="mt-3 text-sm text-muted">Loading…</p>
+        {standing.failed || village.failed ? <LoadFailed what={you ? 'your badges' : 'their badges'} again={() => { if (standing.failed) standing.again(); if (village.failed) village.again(); }} className="mt-3 text-muted" />
+          : !data ? <p className="mt-3 text-sm text-muted">Loading…</p>
           : <div className="mt-3"><VillageBadgeTiles badges={badges} /><GameBadges data={data} planted={showWaiting} only you={you} /></div>}
         {data && !data.drafts.some((d) => d.status !== 'removed') && (
           <p className="mt-3 text-sm text-muted">{you ? 'You haven’t' : `${person.name} hasn’t`} added to a game yet.</p>

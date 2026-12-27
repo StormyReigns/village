@@ -151,6 +151,10 @@ your own work never counts. For gamers: it should look good and be easy to share
   hidden at 0. Votes cast and active weeks only on your own profile, lower down ("Just for you"). Your own profile has
   "Share my builder card": a 440px picture of the card made by Copy as image, with no footer (copied on computers,
   saved on phones).
+- **When a profile can't load** (2026-12-26): each question a profile asks is asked once more if it fails (`twice`, `src/lib/twice.ts`); if that
+  fails too, that part says "Couldn't load what they built just now" with Try again (`LoadFailed`), on /u and /me. A failed answer never reads as
+  "Nothing of theirs is in an app yet" or "No villager by that name". Why: the credit count timed out once (visitors get 3 seconds) and did.
+  Not done: the front page's Just built and videos still take a failed answer for an empty list, and the count itself could be faster.
 - **Front page**: "Built by the village ›" (`BuiltByVillage`): this week's top builders across games ("12 changes live
   this week": new entries and fixes in the last 7 days), opening the village-wide Builders page (`/builders`, each
   game's builders in short). Under it, while numbers remain, "Founding Builder spots left: 100 of 100" (the Founder

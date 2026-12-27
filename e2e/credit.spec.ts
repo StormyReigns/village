@@ -115,6 +115,71 @@ test('someone else\'s profile has no votes or weeks, and no share button', async
   await expect(page.getByRole('button', { name: 'Share my builder card' })).toHaveCount(0);
 });
 
+// A failed answer never reads as 'nothing there' (2026-12-26): asked once more, then it says so, with Try again.
+/** Fails a question's first `times` answers the way a timeout does, then lets it through. Says how often it was asked. */
+async function failing(page: Page, path: string, times: number) {
+  const asked = { n: 0, times };
+  await page.route(`${supabaseUrl()}/rest/v1/${path}`, (route) => {
+    if (route.request().method() === 'OPTIONS' || ++asked.n > asked.times) return route.fallback();
+    return route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ code: '57014', message: 'canceling statement due to statement timeout' }) });
+  });
+  return asked;
+}
+const lost = (page: Page, what: string) => page.locator('[data-load-failed]').filter({ hasText: `Couldn't load ${what} just now.` });
+
+test('a profile asks once more when an answer fails, and says nothing about it', async ({ page }) => {
+  await fakeCredit(page, [{ game_id: 'fortunes-weave', entries: 2, fixes: 0, confirmed: 0, answers: 0 }]);
+  const asked = [await failing(page, 'rpc/builder_credit', 1), await failing(page, 'profiles?select=*&username*', 1), await failing(page, 'rpc/profile_counts', 1)];
+  await page.goto('/u/stormyreigns');
+  await expect(page.locator('[data-headline]')).toHaveText('2 entries live');
+  await expect(page.getByRole('heading', { name: 'In the app' })).toBeVisible();
+  await expect(page.locator('[data-load-failed]')).toHaveCount(0);
+  expect(asked.map((a) => a.n)).toEqual([2, 2, 2]);
+});
+
+test('a profile that keeps failing says so, never that there is nothing, and Try again brings it back', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await fakeCredit(page, [{ game_id: 'fortunes-weave', entries: 2, fixes: 0, confirmed: 0, answers: 0 }]);
+  const who = await failing(page, 'profiles?select=*&username*', 99);
+  const credit = await failing(page, 'rpc/builder_credit', 99), counts = await failing(page, 'rpc/profile_counts', 99);
+  await page.goto('/u/stormyreigns');
+  await expect(lost(page, '@stormyreigns')).toBeVisible();
+  await expect(page.getByText('No villager by that name')).toHaveCount(0);
+  expect(who.n).toBe(2);
+  who.times = 0;
+  await lost(page, '@stormyreigns').getByRole('button', { name: 'Try again' }).click();
+
+  await expect(page.getByRole('heading', { name: 'stormyreigns', level: 1 })).toBeVisible();
+  await expect(lost(page, 'what they built')).toBeVisible();
+  await expect(lost(page, 'their badges')).toBeVisible();
+  await expect(page.getByText(/Nothing of theirs|added to a game yet/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shoot(page, 'profile-failed-375');
+  credit.times = 0;
+  await lost(page, 'what they built').getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('[data-headline]')).toHaveText('2 entries live');
+  counts.times = 0;
+  await lost(page, 'their badges').getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { name: 'In the app' })).toBeVisible();
+  await expect(page.locator('[data-load-failed]')).toHaveCount(0);
+});
+
+test('your own profile says so too', async ({ page }) => {
+  await fakeSignIn(page, 30);
+  await fakeCredit(page, []);
+  const counts = await failing(page, 'rpc/profile_counts', 99), credit = await failing(page, 'rpc/builder_credit', 99);
+  await page.goto('/me');
+  for (const what of ['what you built', 'your title', 'your badges', "what you've added"]) await expect(lost(page, what)).toBeVisible();
+  await expect(page.getByText(/Nothing yet|Nothing of yours|0 weeks so far/)).toHaveCount(0);
+  await shoot(page, 'me-failed');
+  counts.times = credit.times = 0;
+  await lost(page, 'what you built').getByRole('button', { name: 'Try again' }).click();
+  await lost(page, 'your title').getByRole('button', { name: 'Try again' }).click();
+  // Nothing really there reads as before.
+  await expect(page.getByText('Nothing of yours is in an app yet.')).toBeVisible();
+  await expect(page.locator('[data-load-failed]')).toHaveCount(0);
+});
+
 test('the builder card fits a 375px screen and shares as a small picture', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await fakeSignIn(page, 30);

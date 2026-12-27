@@ -8,6 +8,8 @@ import { useGames } from '@/components/GamesProvider';
 import { saveFile } from '@/components/ShareButton';
 import { browserClient } from '@/lib/supabase/browser';
 import { NONE, addUp, builtWords, type LiveCount } from '@/lib/live-credit';
+import { notThere, twice } from '@/lib/twice';
+import { LoadFailed, useTries } from './LoadFailed';
 import type { VillageBadge } from './VillageBadges';
 
 // The top of a profile (docs/rewards.md, "Profiles lead with what they built"): what of theirs is live, overall and per
@@ -16,23 +18,26 @@ import type { VillageBadge } from './VillageBadges';
 
 type GameCredit = LiveCount & { game: string };
 
-/** A villager's credit per game, the most built first (null while loading; empty before the SQL is run). */
-export function useBuilderCredit(profileId: string | null | undefined): GameCredit[] | null {
-  const [got, setGot] = useState<{ id: string; rows: GameCredit[] } | null>(null);
+/** A villager's credit per game, the most built first (null while loading, or when it failed; empty before the SQL is run). */
+export function useBuilderCredit(profileId: string | null | undefined): { rows: GameCredit[] | null; failed: boolean; again: () => void } {
+  const { key, again } = useTries(profileId);
+  const [got, setGot] = useState<{ key: string; rows: GameCredit[] | null } | null>(null);
   useEffect(() => {
     const db = browserClient();
     if (!db || !profileId) return;
     let live = true;
-    db.rpc('builder_credit', { g: null, who: profileId }).then(({ data, error }) => {
+    twice(() => db.rpc('builder_credit', { g: null, who: profileId })).then(({ data, error }) => {
       if (!live) return;
+      if (error && !notThere(error)) { setGot({ key, rows: null }); return; }
       const rows = error ? [] : ((data ?? []) as (LiveCount & { game_id: string })[]).map((r) => ({
         game: r.game_id, entries: r.entries, fixes: r.fixes, confirmed: r.confirmed, answers: r.answers, helpful: r.helpful ?? 0, week: r.week,
       }));
-      setGot({ id: profileId, rows: rows.sort((a, b) => (b.entries + b.fixes) - (a.entries + a.fixes)) });
+      setGot({ key, rows: rows.sort((a, b) => (b.entries + b.fixes) - (a.entries + a.fixes)) });
     });
     return () => { live = false; };
-  }, [profileId]);
-  return profileId && got?.id === profileId ? got.rows : null;
+  }, [profileId, key]);
+  const now = profileId && got?.key === key ? got : null;
+  return { rows: now?.rows ?? null, failed: Boolean(now && !now.rows), again };
 }
 
 /** "Share my builder card": a picture of the card, copied (computers) or saved (phones), made by Copy as image. */
@@ -80,7 +85,7 @@ export function BuilderHeadline({ profileId, name, title, stars, badges, founder
   profileId: string; name: string; title: string | null; stars: number; badges: VillageBadge[]; founder: boolean; you: boolean;
 }) {
   const games = useGames();
-  const rows = useBuilderCredit(profileId);
+  const { rows, failed, again } = useBuilderCredit(profileId);
   const card = useRef<HTMLDivElement>(null);
   const all = rows ? addUp(rows) : NONE;
   const total = builtWords(all);
@@ -107,7 +112,7 @@ export function BuilderHeadline({ profileId, name, title, stars, badges, founder
           ))}
           {founder && <span className="rounded-full bg-signal px-2 py-0.5 text-ink">Founder</span>}
         </p>
-        {rows === null ? (
+        {failed ? <LoadFailed what={you ? 'what you built' : 'what they built'} again={again} className="mt-4 text-white/75" /> : rows === null ? (
           <span className="mt-4 block h-7 w-48 animate-pulse rounded-lg bg-white/10" aria-hidden="true" />
         ) : total ? (
           <>

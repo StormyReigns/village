@@ -5,6 +5,8 @@ import { Award } from 'lucide-react';
 import { Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
 import { browserClient } from '@/lib/supabase/browser';
+import { twice } from '@/lib/twice';
+import { useTries } from './LoadFailed';
 
 // Village badges (docs/rewards.md): ones the database gives for a moment in the village's life, beside
 // the badge each game gives. Founding Builder is the first: the first 100 villagers whose work reached
@@ -15,15 +17,18 @@ export interface VillageBadge { key: string; name: string; note: string; number:
 
 /** A villager's village badges, oldest first. Empty before the rewards SQL is run. */
 export function useVillageBadges(profileId: string | null | undefined) {
+  const { key, again } = useTries(profileId);
   const [badges, setBadges] = useState<VillageBadge[]>([]);
+  const [lost, setLost] = useState<string | null>(null);
   useEffect(() => {
     const db = browserClient();
     if (!db || !profileId) return;
     let live = true;
-    db.from('badge_awards').select('badge_key, number, awarded_at, badge:badges(name, note, max_awards)')
-      .eq('profile_id', profileId).order('awarded_at')
+    twice(() => db.from('badge_awards').select('badge_key, number, awarded_at, badge:badges(name, note, max_awards)')
+      .eq('profile_id', profileId).order('awarded_at'))
       .then(({ data, error }) => {
-        if (!live || error) return;
+        if (!live) return;
+        if (error) { setLost(key); return; }
         type Row = { badge_key: string; number: number | null; awarded_at: string; badge: { name: string; note: string; max_awards: number | null } | null };
         setBadges(((data ?? []) as unknown as Row[]).flatMap((r) => {
           const b = Array.isArray(r.badge) ? r.badge[0] : r.badge;
@@ -31,8 +36,8 @@ export function useVillageBadges(profileId: string | null | undefined) {
         }));
       });
     return () => { live = false; };
-  }, [profileId]);
-  return profileId ? badges : [];
+  }, [profileId, key]);
+  return { badges: profileId ? badges : [], failed: lost === key, again };
 }
 
 /** Numbered badges as chips beside the title: "Founding Builder #12". */

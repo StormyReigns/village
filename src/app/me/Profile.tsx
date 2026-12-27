@@ -10,6 +10,7 @@ import { Tip } from '@/components/Tip';
 import { PicturePicker } from '@/components/profile/PicturePicker';
 import { GameBadges, TitleChip, draftHref, titleOf, useStanding } from '@/components/profile/standing';
 import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/profile/VillageBadges';
+import { LoadFailed } from '@/components/profile/LoadFailed';
 import { BuilderHeadline } from '@/components/profile/BuilderHeadline';
 import { signOut, useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
@@ -64,8 +65,8 @@ function Ladder({ ladder, value, unit, tint, extra }: { ladder: Step[]; value: n
 export function Profile() {
   const games = useGames();
   const me = useVillager();
-  const [data, setData] = useStanding(me?.id);
-  const badges = useVillageBadges(me?.id);
+  const [data, setData, standing] = useStanding(me?.id);
+  const { badges, ...village } = useVillageBadges(me?.id);
 
   if (me === undefined) return <div className="mt-6 h-64 animate-pulse rounded-2xl bg-card" />;
   if (me === null) {
@@ -99,7 +100,7 @@ export function Profile() {
             <Link href="/inbox" className="inline-flex items-center gap-1 underline hover:text-ink"><Inbox size={14} aria-hidden="true" /> Your inbox</Link>
           </p>
           <p className="mt-2 flex flex-wrap items-center gap-2">
-            <TitleChip data={data} tip="Your title: how long you've been around, then what you've built" />
+            {!standing.failed && <TitleChip data={data} tip="Your title: how long you've been around, then what you've built" />}
             {me.isFounder && (
               <Tip text="Matt, who started the village. He earns his title like everyone else">
                 <span className="rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun">Founder</span>
@@ -123,6 +124,7 @@ export function Profile() {
           A title has two parts: how long you&apos;ve been around, and what you&apos;ve built. They move on their own, so something is always
           growing. Nothing ever goes down for taking a break.
         </p>
+        {standing.failed ? <LoadFailed what="your title" again={standing.again} className="mt-4 text-muted" /> : <>
         <h3 className="mt-5 font-bold">Tenure: active weeks</h3>
         <p className="text-sm text-muted">A week counts when you chat, vote or post a Draft in it.</p>
         <div className="mt-2"><Ladder ladder={TENURE} value={weeks} unit="weeks" tint="sky" /></div>
@@ -138,16 +140,19 @@ export function Profile() {
               </Tip>
             )} />
         </div>
+        </>}
       </Section>
 
       <Section title="Badges">
         <p className="text-sm text-muted">One badge per game. It&apos;s gray once something of yours reaches the Workshop, colored once something reaches the app, and glows while it&apos;s live there now.</p>
-        <div className="mt-4"><VillageBadgeTiles badges={badges} /></div>
-        <div className={badges.length ? 'mt-2' : 'mt-4'}><GameBadges data={data} planted={!data?.hidePlanted} /></div>
+        {standing.failed || village.failed ? <LoadFailed what="your badges" again={() => { if (standing.failed) standing.again(); if (village.failed) village.again(); }} className="mt-4 text-muted" /> : <>
+          <div className="mt-4"><VillageBadgeTiles badges={badges} /></div>
+          <div className={badges.length ? 'mt-2' : 'mt-4'}><GameBadges data={data} planted={!data?.hidePlanted} /></div>
+        </>}
       </Section>
 
       <Section title="What you've added">
-        {!data ? <p className="text-sm text-muted">Loading…</p> : data.drafts.length === 0 ? (
+        {standing.failed ? <LoadFailed what="what you've added" again={standing.again} className="text-muted" /> : !data ? <p className="text-sm text-muted">Loading…</p> : data.drafts.length === 0 ? (
           <p className="text-sm text-muted">Nothing yet. Open any game&apos;s app and tap the yellow pencil on something, or say hello in a Workshop.</p>
         ) : (
           <>
@@ -172,7 +177,7 @@ export function Profile() {
       <Section title="Settings">
         <div className="grid gap-4">
           <label className="flex items-start gap-3">
-            <input type="checkbox" checked={Boolean(data?.hidePlanted)} onChange={(e) => setHidePlanted(e.target.checked)} className="mt-1 size-4 accent-[var(--color-teal)]" />
+            <input type="checkbox" disabled={!data} checked={Boolean(data?.hidePlanted)} onChange={(e) => setHidePlanted(e.target.checked)} className="mt-1 size-4 accent-[var(--color-teal)]" />
             <span><span className="font-bold">Hide my Planted count.</span> <span className="text-muted">Others won&apos;t see how many of your Drafts are still waiting.</span></span>
           </label>
           <p className="flex items-start gap-3 text-sm">
