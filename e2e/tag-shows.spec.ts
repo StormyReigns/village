@@ -25,6 +25,29 @@ test('a part with a how-many opens its item, and the item says where it goes', a
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('an item without numbers opens to what is known about it, before the full card', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto(`/g/${CAST}/gear`);
+  const row = page.locator('#gear li').filter({ has: page.locator('button[aria-expanded]').filter({ hasText: 'Lantern' }) });
+  const button = row.locator('button[aria-expanded]').first();
+  // What can be pressed shows the finger.
+  expect(await button.evaluate((b) => getComputedStyle(b).cursor)).toBe('pointer');
+  await expect(async () => {
+    if (await button.getAttribute('aria-expanded') !== 'true') await button.click({ timeout: 1000 });
+    await expect(row.locator('[data-quick]')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+  const quick = row.locator('[data-quick]');
+  await expect(quick.locator('h4')).toContainText(['Suits', 'Where to get it']);
+  await expect(quick).toContainText('The shop');
+  await expect(quick.getByText('Warm', { exact: true })).toBeVisible();
+  await shoot(page, 'item-row-open');
+  await fits(page);
+  // A spot that needs it opens on top.
+  await quick.locator('section').filter({ hasText: 'Placed in' }).getByRole('link', { name: /Campfire/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Campfire' })).toBeVisible();
+  expect(errors, 'console errors').toEqual([]);
+});
+
 test("a tag opens the other Block's entries under it, and everyone with it is one more tap", async ({ page }) => {
   const errors = watch(page);
   await page.goto(`/g/${CAST}/cast?e=cast.ember`);

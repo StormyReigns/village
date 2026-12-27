@@ -143,6 +143,9 @@ html:has(.top-bar:not([data-away])) {
     outline: 3px solid var(--sky);
     outline-offset: 2px;
   }
+  /* Whatever can be pressed shows the finger, as links do (Tailwind leaves buttons the plain arrow). A cursor- class still wins. */
+  button:not(:disabled), [role='button']:not([aria-disabled='true']), summary, select:not(:disabled),
+  input:is([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='range']):not(:disabled) { cursor: pointer; }
   /* On the ink bar, blue would barely show. */
   .bg-ink :focus-visible { outline-color: var(--signal); }
 }

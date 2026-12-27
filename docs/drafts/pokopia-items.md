@@ -82,6 +82,8 @@ terrain) stay plain words.
 
 ## Considered, and why not first
 
+Matt's order for what's next (2026-12-27): **story help**, then **who lives together**, then **cooking**. Each gets a plan first.
+
 - **Story help** (Guides or Timeline): the most written-about part, so it's already well served elsewhere, and all of it would be our own writing.
   A good next one after Items.
 - **Who can live together** (a planner on shared favorites): useful and nobody's guide does it simply, but it's a new Block, and it's better once

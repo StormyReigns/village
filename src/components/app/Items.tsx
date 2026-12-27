@@ -24,6 +24,7 @@ import { HiddenNote, OpenPanel, RouteMiss, searchOut, useBlockSearch, useOpenBlo
 import { StatTable, statSort } from './StatTable';
 import { itemKind } from '@/lib/item-kinds';
 import { ItemGlyph } from './ItemGlyph';
+import { QuickFields } from './CharacterCard';
 import { Overlay } from '@/components/Overlay';
 import { tagText } from '@/lib/tags';
 
@@ -52,7 +53,7 @@ const filtersOn = (f: Filters) => f.sym.length + f.src.length + (f.who ? 1 : 0);
 
 /** What every section shares, worked out once for the Block. */
 interface Shared {
-  block: Block; gameId: string; color: string; route: BlockContext['route'];
+  block: Block; gameId: string; color: string; route: BlockContext['route']; routes: BlockContext['routes'];
   defs: StatDef[]; rankKey?: string; catKey?: string;
   set: GameSymbol[]; symField?: FieldDef; kinds: SourceKind[]; srcField?: FieldDef; whoField?: FieldDef;
   ticks: Set<string>; openRow: string | null; cmp: string[];
@@ -132,9 +133,9 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   // Kept the same between renders unless something in it changes, so the section in view changing (scrolling)
   // redraws only the two headers involved, not every row (the phone check: frames dropped while flicking).
   const shared: Shared = useMemo(() => ({
-    block, gameId: ctx.gameId, color, route: ctx.route, defs, rankKey, catKey, set, symField, kinds, srcField, whoField,
+    block, gameId: ctx.gameId, color, route: ctx.route, routes: ctx.routes, defs, rankKey, catKey, set, symField, kinds, srcField, whoField,
     ticks, openRow, cmp, all: shown, onRow, onCompare, onOpen, onSearch,
-  }), [block, ctx.gameId, color, ctx.route, defs, rankKey, catKey, set, symField, kinds, srcField, whoField, ticks, openRow, cmp, shown, onRow, onCompare, onOpen, onSearch]);
+  }), [block, ctx.gameId, color, ctx.route, ctx.routes, defs, rankKey, catKey, set, symField, kinds, srcField, whoField, ticks, openRow, cmp, shown, onRow, onCompare, onOpen, onSearch]);
   // The current section's chip stays in view in its row.
   useEffect(() => {
     const chip = root.current?.querySelector<HTMLElement>('[data-chips] [aria-current="true"]');
@@ -582,6 +583,11 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
             {who.length > 12 && <span className="text-xs text-muted">+{who.length - 12} more</span>}</p>
         </div>
       )}
+      {/* No numbers to compare (a material, a piece of furniture): the rest of what's known, so opening it always tells you something. */}
+      {!numbers.length && (
+        <QuickFields entry={e} block={s.block} route={s.route} routes={s.routes} color={s.color} onGo={s.onOpen}
+          skip={[s.catKey, s.rankKey, s.symField?.key, where ? s.srcField?.key : undefined, who.length ? s.whoField?.key : undefined]} />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {s.defs.length > 0 && (
           <button type="button" onClick={() => s.onCompare(e.id)} aria-pressed={inCompare}
@@ -953,7 +959,7 @@ export function ItemRowSample({ e, block, color }: { e: Entry; block: Block; col
   const defs = allStatDefs(block);
   const srcField = sourceFieldOf(fields);
   const shared: Shared = {
-    block, gameId: '', color, route: 'all', defs, set, symField: symbolFieldOf(fields), kinds: srcField?.sources ?? [], srcField,
+    block, gameId: '', color, route: 'all', routes: [], defs, set, symField: symbolFieldOf(fields), kinds: srcField?.sources ?? [], srcField,
     whoField: fields.find((f) => f.key === WHO && f.kind !== 'longtext'), ticks: new Set(), openRow: e.id, cmp: [], all: [e],
     onRow: () => {}, onCompare: () => {}, onOpen: () => {}, onSearch: () => {},
   };

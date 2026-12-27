@@ -68,6 +68,9 @@ tap or two away.
   Each row: the square, the name (and its Type when its section isn't that Type), the first line of what it does,
   and where to get it beside a pin. Tapping opens it in place, like a detailed row. OoT's Items now read as the same
   family as FE:FW's Weapons.
+  An item without numbers opens to the rest of what's known (Matt, 2026-12-27: it only offered "Full card"): where to get
+  it, what it's made from, what it's used in, its other tags, in Set up's order and as the full card draws them
+  (`QuickFields`, `CharacterCard.tsx`). Its parts open. Spoilers and long texts wait for the full card.
 - **Generic glyphs** (Build 5): an item with no picture and no type symbol gets one of seven glyphs drawn for the
   Village (`ItemGlyph.tsx`: weapon, armor, potion or food, key or quest item, tool, material, other), chosen from its
   name, then its Type (`itemKind` in src/lib/item-kinds.ts), in the Page color, so each skin tints it. Never a game's

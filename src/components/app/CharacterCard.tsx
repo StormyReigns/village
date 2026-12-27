@@ -30,7 +30,7 @@ import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
 import { fieldPart } from '@/lib/changes';
 import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostWords } from './Ghost';
-import { tagValues } from '@/lib/tags';
+import { tagValues, tagsOf } from '@/lib/tags';
 
 /**
  * Set by the Characters Block: tapping a tag on a card (a group, a class, Playable or NPC)
@@ -439,6 +439,45 @@ function FieldBody({ f, v, route, routeName, name, block, onGo, color, ranks }: 
       {keptRoute && <KeptMiss out={elsewhere} filters={[keptRoute]} className="mt-1.5" />}
       {v.text && body(v.text)}
     </>
+  );
+}
+
+/**
+ * An entry's fields, small, for a row opened in place (Items): what the row and `skip` don't say already, in Set up's order and
+ * drawn as on the full card, with what links here. Spoilers and long texts wait for the full card.
+ */
+export function QuickFields({ entry, block, route, routes, color, skip, onGo }: {
+  entry: Entry; block: Block; route: Route | 'all'; routes: RouteOption[]; color: string; skip: (string | undefined)[]; onGo: (e: Entry) => void;
+}) {
+  const routeName = (r: Route) => routes.find((o) => o.key === r)?.label ?? r;
+  const away = useAway(block, entry.name, route);
+  const fields = shownFields(block).filter((f) => !f.spoiler && !f.symbols && f.kind !== 'longtext' && !skip.includes(f.key));
+  const sides = otherSides(entry.name, block.entries, fields.filter((f) => f.kind === 'links' && !pointsAway(f, block.id)), block.id);
+  const heading = 'text-xs font-bold text-muted';
+  const awayAt = (after: string | undefined) => away.filter((x) => x.after === after).map((x) => <AwaySection key={x.inc.key} away={x} className={heading} />);
+  const body = (f: FieldDef, v: FieldValue) => <FieldBody f={f} v={v} route={route} routeName={routeName} name={entry.name} block={block} onGo={onGo} color={color} />;
+  return (
+    <div data-quick className="grid gap-3 empty:hidden [&>section]:mt-0">
+      {awayAt('')}
+      {shownFields(block).map((f) => {
+        const spot = spotOf(f), has = fields.includes(f) && hasValue(entry, f);
+        const side = sides.find((s) => s.key === f.key);
+        return (
+          <Fragment key={f.key}>
+            {has && spot === 'tags' && (
+              <section>
+                <h4 className={heading}>{f.label}</h4>
+                <p className="mt-1 flex flex-wrap gap-1.5">{tagsOf(entry, f.key).map((t) => <span key={t} className="rounded-full bg-card px-2 py-0.5 text-xs font-bold">{t}</span>)}</p>
+              </section>
+            )}
+            {has && ['beside', 'meta', 'section'].includes(spot) && <section><h4 className={heading}>{f.label}</h4>{body(f, valueOf(entry, f))}</section>}
+            {side && <section><h4 className={heading}>{side.label}</h4>{body({ key: `@side:${f.key}`, label: side.label, kind: 'links' }, { text: linesOf(side.items), byRoute: [] })}</section>}
+            {awayAt(f.key)}
+          </Fragment>
+        );
+      })}
+      {awayAt(undefined)}
+    </div>
   );
 }
 

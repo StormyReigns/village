@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: The finger over whatever can be pressed, and items that open to something
+
+- **Cursor**: buttons, tick boxes and dropdowns show the finger with a mouse, site-wide (`globals.css`); only links did.
+- **Items**: an item without numbers opened to just "Full card". It now shows where to get it, what it's made from, what it's used in and its
+  other tags (`QuickFields`). Weapons and spells are as they were.
+- **No SQL.** **Spec**: `docs/blocks/items.md`. **Tests**: `e2e/tag-shows.spec.ts`.
+
 ## 2026-12-27: Checklist rows open anywhere, and their parts always link
 
 - **Rows**: the whole row opens the card, with an arrow at the right; only the name did. The tick box and links keep their own taps.
