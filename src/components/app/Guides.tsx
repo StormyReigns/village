@@ -3,20 +3,22 @@
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, StickyNote, TriangleAlert, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, StickyNote, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route } from '@/data/pages';
 import { ShareButton } from '@/components/ShareButton';
 import { entrySharePath } from '@/components/shareVersions';
 import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
+import { Tip } from '@/components/Tip';
 import { ScrollRow } from '@/components/ScrollRow';
 import { browserClient } from '@/lib/supabase/browser';
 import { closest, nameSearch, rank, words } from '@/lib/search';
 import { DESCRIPTION, besideText, hasValue, isCategory, listItems, shownFields, spotOf, valueOf, type FieldValue } from '@/lib/fields';
-import { GUIDE_PICTURES, STEPS, TIP, WATCH_OUT, WRITEUP, paragraphs, parseSteps, parseWriteup, stepCount, type Step, type WriteSection } from '@/lib/guides';
+import { GUIDE_PICTURES, STEPS, TIP, WATCH_OUT, WRITEUP, paragraphs, parseSteps, parseWriteup, stepKeys, stepsDone, type Step, type WriteSection } from '@/lib/guides';
 import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
-import { onRoute, rememberEntry, textIn, useOpenEntry } from './entries';
+import { onRoute, rememberEntry, textIn, useOpenEntry, useTicks } from './entries';
+import { useCapturing } from '@/components/capture/capturing';
 import { RichText, useEntryNames } from './TextLinks';
 import { AskFromSearch } from '@/components/questions/Questions';
 import { FilterChip, HiddenNote, RouteMiss, searchOut, useBlockSearch, useVisible, type BlockContext } from './blockParts';
@@ -32,7 +34,10 @@ import { GhostBody, GhostMark, useGhostView } from './Ghost';
 import { tagText, hasTag, tagCounts } from '@/lib/tags';
 
 /** What a guide card needs from its Block (a Workshop sample has no entries or id). */
-type GuideBlock = Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'type' | 'fields' | 'symbols' | 'filters' | 'entries'>>;
+type GuideBlock = Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'id' | 'type' | 'fields' | 'symbols' | 'filters' | 'entries'>>;
+
+/** The player's ticks, for a guide's steps. Without `onTick` (a preview, an update being read) the boxes only show. */
+interface StepTicks { entryId: string; ticks: Set<string>; onTick?: (key: string) => void }
 
 /** Where a guide picture can be seen. */
 export function pictureUrl(path: string) {
@@ -63,6 +68,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const entry = blockId === block.id ? block.entries.find((e) => e.id === entryId) : undefined;
   const [query] = useBlockSearch('What are you stuck on?'); // the box is in the Block's header
   const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null); // a view setting: the default on every visit
+  const [ticks] = useTicks(ctx.gameId);
   const fields = shownFields(block);
   // A tag with two or more values here (Kind, Difficulty...) gives chips to narrow the list.
   const tag = useMemo(() => fields.filter((f) => isCategory(f) && !f.spoiler)
@@ -165,7 +171,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
       )}
       <RouteMiss out={missed} ctx={ctx} nothing={list.length ? undefined : query} />
       <ul className="mt-2 grid gap-2">
-        {list.map((e) => <GuideRow key={e.id} entry={e} block={block} color={`var(--${ctx.tint})`} onOpen={() => set(`${block.id}.${e.id}`)} />)}
+        {list.map((e) => <GuideRow key={e.id} entry={e} block={block} route={ctx.route} ticks={ticks} color={`var(--${ctx.tint})`} onOpen={() => set(`${block.id}.${e.id}`)} />)}
       </ul>
       {searching && !list.length && !missed.length && <p className="mt-3 text-sm text-muted">No guide for &ldquo;{query.trim()}&rdquo; yet.</p>}
       {alsoHere}
@@ -194,12 +200,15 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
 }
 
 /** A guide in the list: its piece, name, the first line of its answer, and when and how long. */
-function GuideRow({ entry, block, color, onOpen }: { entry: Entry; block: Block; color: string; onOpen: () => void }) {
+function GuideRow({ entry, block, route, ticks, color, onOpen }: { entry: Entry; block: Block; route: Route | 'all'; ticks: Set<string>; color: string; onOpen: () => void }) {
   const symbol = symbolFor(entry, block) ?? block.icon;
   const when = shownFields(block).find((f) => f.kind === 'when');
-  const steps = stepCount(entry.sections.find((s) => s.label === STEPS)?.text);
+  const stepsField = shownFields(block).find((f) => f.key === STEPS);
+  const list = parseSteps(stepsField && forRoute(valueOf(entry, stepsField), route));
+  const steps = list.length;
+  const done = stepsDone(stepKeys(block.id, entry.id, list), ticks);
   const writeup = parseWriteup(entry.sections.find((s) => s.label === WRITEUP)?.text).length > 0;
-  const meta = [when && valueOf(entry, when).text, steps ? `${steps} step${steps === 1 ? '' : 's'}` : writeup ? 'Write-up' : ''].filter(Boolean).join(' · ');
+  const meta = [when && valueOf(entry, when).text, done ? done.text : steps ? `${steps} step${steps === 1 ? '' : 's'}` : writeup ? 'Write-up' : ''].filter(Boolean).join(' · ');
   const line = gist(entry);
   return (
     <li>
@@ -209,7 +218,7 @@ function GuideRow({ entry, block, color, onOpen }: { entry: Entry; block: Block;
           <span className="font-display text-lg leading-tight">{entry.name}</span>
           {/* Two lines, so the row itself answers ("Give them a gift to unlock Recruit, then…"). */}
           {line && <span className="line-clamp-2 text-sm text-muted">{line}</span>}
-          {meta && <span className="text-xs font-bold text-muted">{meta}</span>}
+          {meta && <span className="flex items-center gap-1 text-xs font-bold text-muted">{done?.all && <Check size={13} strokeWidth={3} className="text-leaf" aria-hidden="true" />}{meta}</span>}
         </span>
         <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
       </button>
@@ -233,6 +242,7 @@ function GuideReader({ block, entry, ctx, videoAddTo, tools, hidden, children }:
   children: React.ReactNode;
 }) {
   const box = useRef<HTMLElement>(null);
+  const [ticks, toggle] = useTicks(ctx.gameId);
   // Its pencil turns the guide itself into the editor (Build 17), over the app, never off to the Workshop.
   const focus = useRef<(id: string) => void>(() => {});
   const fix = useFixSheet({ gameId: ctx.gameId, blockId: block.id, entryId: entry.id, routes: ctx.routes, card: { path: `${block.title} › ${entry.name}` }, onPosted: (id) => focus.current(id) });
@@ -264,7 +274,8 @@ function GuideReader({ block, entry, ctx, videoAddTo, tools, hidden, children }:
           <article ref={box} {...ghost.swipe} className={'relative rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5 ' + (ghost.open ? 'mt-6 touch-pan-y pt-7 sm:pt-8' : 'mt-2')}>
             {ghost.bar}
             {ghost.head}
-            {ghost.wrap(<GuideCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} spoilers={ctx.spoilers} videoAddTo={videoAddTo} />)}
+            {ghost.wrap(<GuideCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} spoilers={ctx.spoilers} videoAddTo={videoAddTo}
+              steps={{ entryId: entry.id, ticks, onTick: ghost.open ? undefined : toggle }} />)}
           </article>
         </>
       )}
@@ -274,7 +285,9 @@ function GuideReader({ block, entry, ctx, videoAddTo, tools, hidden, children }:
   );
 }
 
-export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', spoilers = false, sample = false, videoAddTo }: {
+export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', spoilers = false, sample = false, videoAddTo, steps }: {
+  /** The player's ticks on its steps. */
+  steps?: StepTicks;
   entry: EntryContent; block: GuideBlock; route: Route | 'all'; routes: RouteOption[];
   color?: string;
   /** In the app: where "Add a video" goes while the guide has none (under the guide). */
@@ -319,7 +332,7 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
       {!parts.some((f) => f.key === DESCRIPTION) && videos}
       {parts.map((f) => (
         <Fragment key={f.key}>
-          <GhostMark k={fieldPart(f)}><GuidePart f={f} v={valueOf(entry, f)} route={route} routeName={routeName} name={entry.name} color={color} spoilers={spoilers} /></GhostMark>
+          <GhostMark k={fieldPart(f)}><GuidePart f={f} v={valueOf(entry, f)} route={route} routeName={routeName} name={entry.name} color={color} spoilers={spoilers} blockId={block.id} steps={steps} /></GhostMark>
           {f.key === DESCRIPTION && videos}
         </Fragment>
       ))}
@@ -328,8 +341,8 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
 }
 
 /** One part of a guide, shaped by what it is: the answer box, the warning, the steps, the tip, or plain text. */
-function GuidePart({ f, v, route, routeName, name, color, spoilers }: {
-  f: FieldDef; v: FieldValue; route: Route | 'all'; routeName: (r: Route) => string; name: string; color: string; spoilers: boolean;
+function GuidePart({ f, v, route, routeName, name, color, spoilers, blockId, steps }: {
+  blockId?: string; steps?: StepTicks; f: FieldDef; v: FieldValue; route: Route | 'all'; routeName: (r: Route) => string; name: string; color: string; spoilers: boolean;
 }) {
   const text = forRoute(v, route);
   // Showing every route: the other routes' versions follow, each named.
@@ -350,7 +363,7 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers }: {
       </section>
     );
   }
-  if (f.kind === 'steps') return <Steps f={f} label={label} text={text} color={color} spoilers={spoilers} name={name} extra={extra} />;
+  if (f.kind === 'steps') return <Steps f={f} label={label} text={text} color={color} spoilers={spoilers} name={name} extra={extra} blockId={blockId} ticks={steps} />;
   if (f.kind === 'writeup') return <Writeup f={f} text={text} spoilers={spoilers} name={name} extra={extra} />;
   if (f.key === TIP) {
     return (
@@ -382,23 +395,46 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers }: {
   );
 }
 
-/** The steps: numbered down a line in the Page color. A spoiler step is covered until tapped; a picture sits under its step. */
-function Steps({ f, label, text, color, spoilers, name, extra }: {
-  f: FieldDef; label: string; text: string; color: string; spoilers: boolean; name: string; extra: React.ReactNode;
+/**
+ * The steps, down a line. Each number is a tick box, the split outline until it's done (docs/blocks/guides.md, "Ticking off
+ * steps"); one step alone has none. A spoiler step is covered until tapped, and can be ticked covered; a picture sits under its step.
+ */
+function Steps({ f, label, text, color, spoilers, name, extra, blockId = '', ticks: mine }: {
+  blockId?: string; ticks?: StepTicks; f: FieldDef; label: string; text: string; color: string; spoilers: boolean; name: string; extra: React.ReactNode;
 }) {
   const steps = parseSteps(text);
   const [big, setBig] = useState<string | null>(null);
+  const [snapped, setSnapped] = useState<string | null>(null);
+  // What "Start over" cleared, so one tap by mistake can be taken back.
+  const [cleared, setCleared] = useState<string[]>([]);
+  // A picture of the guide (Copy as image) is for someone else: without this player's ticks.
+  const capturing = useCapturing();
+  const keys = stepKeys(blockId, mine?.entryId ?? '', steps);
+  const ticks = capturing ? undefined : mine?.ticks, onTick = mine?.onTick;
+  const done = stepsDone(keys, ticks);
+  const tick = (k: string) => { setSnapped(ticks?.has(k) ? null : k); setCleared([]); onTick?.(k); };
+  const small = 'tap rounded-full px-2 py-0.5 text-xs font-bold text-muted underline underline-offset-2 hover:text-ink';
   return (
     <section>
-      <h4 className="text-xs font-bold uppercase tracking-wide text-muted">{label}</h4>
+      <div className="flex flex-wrap items-center gap-x-2">
+        <h4 className="text-xs font-bold uppercase tracking-wide text-muted">{label}</h4>
+        {steps.length > 1 && !capturing && (
+          <span data-capture-hide className="ml-auto flex items-center gap-1 text-xs text-muted">
+            <span aria-live="polite" className={done ? 'font-bold text-ink' : ''}>{done ? done.text : 'Tick each one as you do it'}</span>
+            {done && onTick && <button type="button" className={small} onClick={() => { const was = keys.filter((k) => ticks?.has(k)); was.forEach(onTick); setCleared(was); setSnapped(null); }}>Start over</button>}
+            {!done && cleared.length > 0 && onTick && <button type="button" className={small} onClick={() => { cleared.forEach(onTick); setCleared([]); }}>Undo</button>}
+          </span>
+        )}
+      </div>
       <Covered f={f} on={spoilers}>
         <GhostBody>
         <ol className="mt-2 grid">
           {steps.map((s, i) => (
             <li key={i} className="relative flex gap-3 pb-4 last:pb-0">
-              {i < steps.length - 1 && <span className="absolute bottom-0 left-[0.95rem] top-8 w-0.5 bg-line" aria-hidden="true" />}
-              <span className="z-10 grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold text-white" style={{ background: color }}>{i + 1}</span>
-              <div className="min-w-0 flex-1 pt-1"><StepBody step={s} spoilers={spoilers} name={name} onPicture={setBig} /></div>
+              {i < steps.length - 1 && <span className={'absolute bottom-1 w-0.5 bg-line ' + (steps.length > 1 ? 'left-[1.3125rem] top-12' : 'left-[0.95rem] top-8')} aria-hidden="true" />}
+              {steps.length > 1 ? <StepBox n={i + 1} on={Boolean(ticks?.has(keys[i]))} snap={snapped === keys[i]} color={color} onTick={onTick && (() => tick(keys[i]))} />
+                : <span className="z-10 grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold text-white" style={{ background: color }}>{i + 1}</span>}
+              <div className={'min-w-0 flex-1 transition-opacity ' + (steps.length > 1 ? 'pt-2.5' : 'pt-1') + (ticks?.has(keys[i]) ? ' opacity-60' : '')}><StepBody step={s} spoilers={spoilers} name={name} onPicture={setBig} /></div>
             </li>
           ))}
         </ol>
@@ -407,6 +443,17 @@ function Steps({ f, label, text, color, spoilers, name, extra }: {
       {extra}
       {big && <Picture src={big} onClose={() => setBig(null)} />}
     </section>
+  );
+}
+
+/** A step's tick box: a piece with its number, solid with a check once it's done. */
+function StepBox({ n, on, snap, color, onTick }: { n: number; on: boolean; snap: boolean; color: string; onTick?: () => void }) {
+  const box = <Piece size={44} color={color} outline={!on} snap={on && snap}>{on ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <span className="text-sm font-bold text-ink">{n}</span>}</Piece>;
+  if (!onTick) return <span className="grid size-11 shrink-0 place-items-center">{box}</span>;
+  return (
+    <Tip text={on ? 'Done. Tap to untick' : 'Tick it once it\'s done'} className="shrink-0 self-start">
+      <button type="button" onClick={onTick} role="checkbox" aria-checked={on} aria-label={`Done: step ${n}`} className="grid size-11 place-items-center">{box}</button>
+    </Tip>
   );
 }
 

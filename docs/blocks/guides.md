@@ -81,6 +81,12 @@ What this means for the design:
   note. "See it done" (videos) sits under "In short" only once the guide has a video. Under
   the guide: "Add a video" while it has none, and
   "Next: <name>".
+- **Ticking off steps** (2026-12-27, for Pokopia's long requests, in every game): each step's number is a tick box, the split outline until it's
+  done, then solid with a check and its words quieter. Over the steps: "Tick each one as you do it", then "2 of 4 done" and **Start over**
+  (with Undo). The guide's row in the list says "2 of 4 done" too. A covered step can be ticked and stays covered. A guide of one step has no
+  box. Kept with the player's other ticks (`useTicks`: the device, and their account when signed in; no SQL), under a key made from the step's
+  words (`stepKeys`, `src/lib/guides.ts`): adding, moving or covering a step keeps every tick, and a rewritten step alone starts over.
+  Previews show the boxes without a tap; Copy as image leaves the player's ticks out.
 - **Steps**: a spoiler step shows as the chat's "Spoiler · tap to show" until tapped, its
   picture included. A picture sits under its step; tapping it shows it over the whole screen.
 - Spoiler fields are covered until tapped; a whole-guide spoiler opened from a link asks
@@ -207,6 +213,9 @@ empty for now.
   is not there to write. Still open from the review: ticking off steps (in Later), and "In
   short" that just repeats a three-step guide (a wording hint for writers).
 
+- 2026-12-27: steps can be ticked (Matt, from `docs/drafts/pokopia-story-help.md`). Why: a request with nine parts in any order, over several
+  evenings, leaves "which part is left?". No step is marked as next, since parts often go in any order.
+
 ## Open questions
 
 - None open with Matt right now.
@@ -217,7 +226,6 @@ empty for now.
   about, like Esmeralda's recruitment guide on her profile card. Likely a field kind that
   links to guides in another Block, and a "Guides" part on character and item cards. It
   touches the shared card and fields, so it goes through the hub.
-- Ticking off steps as you go, with the next step standing out (kept on the device).
 - "You'll need": the characters and items a guide needs, as pieces linking across Blocks.
 - Kinds (Beat a fight, How to, Best way, Basics) as symbols and chips.
 - Other ways: several players' plans for the same fight, voted on (opinions get up and down

@@ -1,0 +1,149 @@
+# Pokopia · Story help: the plan (2026-12-27)
+
+**Status:** Matt said yes to steps you can tick first; step 1 is built (2026-12-27). No guides are written or sent. **Block:** Guides (`docs/blocks/guides.md`), on a new
+Page, Guides. **Size:** 15 short guides, and one addition to the Block (steps you can tick) that every game gets.
+
+## The answer in short
+
+Players don't get lost in Pokopia's story because it's complicated. There are only 13 main requests. They get stuck because the game doesn't
+say **what it's waiting for**: a level, a real-life hour, another town, or one last part of a nine-part request. So each guide is named after what the
+player sees ("The rocks around Onix won't break"), says in two lines what the game is waiting for, then gives steps they can tick.
+
+## Where players get stuck
+
+What I could read: the game's official patch notes (on Serebii), and guides from Vandal, Nintendo Life, GameRant and SimsCommunity. **I couldn't read
+players' own threads.** Reddit, GameFAQs and Game8 don't allow it, and the comments on Nintendo Life's guides I could read had no questions. So this
+is what guide writers and Nintendo's fixes point to, not a count of real questions. Matt's own play, or anyone's who plays, should correct it.
+
+| | What the player sees | What's really going on | Seen in |
+|---|---|---|---|
+| **1. Which part is left?** (primary) | "Humidity is at 80 and nothing else goes up" | The big requests have up to nine parts, in any order, over several evenings. One is easy to miss: a hidden spring, a charm not set to rain | Vandal on all four big requests |
+| **2. What now?** | A request ends and no new one appears | It waits for Environment Level 3 (rebuild the Pokémon Center) or 5, or for a chat with someone with a speech bubble | Vandal, Nintendo Life |
+| **3. The hint is no help** | "Try progressing the story in Rocky Ridges" | It means one exact request, Time to Party!, and doesn't say so | GameRant, on the Dazzling expansion |
+| **4. I can't get there** | A cliff, water, a gate, a rock that won't break | They're missing a move, and who teaches it is in another habitat or town | Nintendo Life |
+| **5. Stuck, or just waiting?** | Nothing happens | A Pokémon Center is done the next day; each floor of the Huge Building takes about an hour; the level updates late | Nintendo Life, GameFAQs (search result only) |
+| **6. Is it a bug?** | Someone is gone, a request won't start | Often it was. At least ten requests or characters got a fix between 1.0.2 and 3.0.0 | Patch notes |
+
+## The moments
+
+| | "Which part is left?" (primary) | "What now?" | "How do I get there?" |
+|---|---|---|---|
+| **Trigger** | A meter stops short of 100 | A request just ended | A rock, a cliff or water in the way |
+| **State** | A bit annoyed, game paused, phone in hand | Relaxed, wants a nudge | Curious |
+| **Knows** | The request's name, who they last helped | The town they're in | What's in the way, not the move's name |
+| **Fears** | Spoilers: which legendary, who's trapped, the ending | The same | Little |
+| **Done** | Knows the one part they missed | Knows the next thing to do | Knows who to befriend, and in which habitat |
+| **Time** | 30 seconds | 15 seconds | 15 seconds |
+
+Taps: from the Guides Page to an answer, 1. From anywhere, with the Home button's search ("onix"), 2 and the word.
+
+## Why Guides
+
+- **Guides** already has "In short" first, "Watch out" before the steps, spoilers step by step, "What are you stuck on?" as its search, and "Next".
+- **Timeline** shows the order but not how to do anything.
+- **Checklist** can be ticked, but has no numbered steps and can't cover one step.
+
+## What the Block can't do yet: steps you can tick
+
+Moment 1 needs it. A request with nine parts in any order, spread over days, is a list to tick, not a page to read. It's been under "Later" in the Guides
+spec since the first version.
+
+- Each step's number becomes a tick box. Ticked ones go quiet, and the top says "6 of 9 done".
+- Kept with the player's other ticks: on the device, and on their account when signed in.
+- A covered spoiler step can be ticked without uncovering it.
+- As built, an unticked number is the outlined tick box Checklists use, not today's solid circle, so it's clear it can be tapped. A guide's row in the list says "6 of 9 done" once it's started.
+- If a builder rewrites a step, only that step loses its tick.
+- No database change: ticks already keep any short mark (`player_marks`), so there's no SQL to run.
+
+**Other games:** a boss with phases, a long side quest, Ocarina's trading sequence, recruiting someone over several chapters in Fortune's Weave.
+
+Left for later: "You'll need" as pieces that link. Names in the steps already link to our items, habitats and Pokémon.
+
+## The guides
+
+Named for what the player sees, with the request's own name beside it, so both can be searched. In story order, so "Next" is really next.
+
+| # | Guide | Request | Town |
+|---|---|---|---|
+| 1 | Nothing's happening. What is it waiting for? | | Any town |
+| 2 | Raise the Environment Level | Raise the Environment Level! | Any town |
+| 3 | Rebuild a Pokémon Center | Rebuild the Pokémon Center | Any town |
+| 4 | Who teaches which move | | Any town |
+| 5 | The rocks around Onix won't break | Yawn Up a Storm! | Withered Wastelands |
+| 6 | Bleak Beach or Rocky Ridges first? | | Withered Wastelands |
+| 7 | Turn the PC on in Bleak Beach | | Bleak Beach |
+| 8 | Get the brightness to 100 | Brighten Things Up! | Bleak Beach |
+| 9 | Turn the PC on in Rocky Ridges | | Rocky Ridges |
+| 10 | Get the mood to 100 | Time to Party! | Rocky Ridges |
+| 11 | Reach the tower in the sky | | Sparkling Skylands |
+| 12 | Rebuild the Huge Building, floor by floor | Rebuild the Huge Building! | Sparkling Skylands |
+| 13 | What the tower on the beach wants | Do the... Team Initiation Challenge? | Every town |
+| 14 | Bubbly Basin, from the gate to the temple | | Bubbly Basin (expansion) |
+| 15 | Galcremie won't continue | Spread the Joy of Fashion | Dazzling (expansion) |
+
+**Fields:** Town (a tag, the chips over the list), Request (short text), In short, Watch out, Steps, What's next. Guide 1 answers "what now?" on its own:
+the four things to check, then what each story ending leads to.
+
+**Spoilers:** titles name nobody the player hasn't met. A step that says which legendary appears, who the sleeper is, or how it ends is covered until tapped.
+
+### One written out, to judge the voice
+
+> **The rocks around Onix won't break** · Yawn Up a Storm! · Withered Wastelands
+>
+> **In short:** Rock Smash isn't enough yet. The ground has to be wet: raise the humidity until Slowpoke's yawn reaches 100 and it rains, then smash them.
+>
+> **Watch out**
+> - Hydrated tall grass needs fresh water. The sea doesn't count.
+> - Both weather charms have to hang on a wall and be set to rain.
+>
+> **Steps**
+> 1. Bring Slowpoke: four Tall grass by the sea.
+> 2. Break the three cracked spring blocks: where the game starts, behind the Pokémon Center left of the fountain, and on the cliff by the dry pond.
+> 3. Do what Squirtle asks: Hydrated tall grass.
+> 4. Do what Bulbasaur asks: Field of flowers, and water the dry trees.
+> 5. Keep watering dry ground until Slowpoke looks sleepy.
+> 6. Build a Rain dance site. Professor Tangrowth's old cave has the two weather charms.
+> 7. *(covered)* Go and meet Kyogre on the beach to the south.
+> 8. Go back to the cave and smash the rocks.
+>
+> **What's next:** the gates to Bleak Beach and Rocky Ridges are open. Either is fine first.
+
+## Where the guides disagree
+
+Each gets a third source, or a look in the game, before it's sent. If it stays open, the guide says so.
+
+| Question | One says | Another says | Our own data |
+|---|---|---|---|
+| Tower, first task: Leppa berries | 5 (Vandal) | 10 (Nintendo Life) | |
+| Tower: how many tasks | 9 (Vandal) | 8 (Nintendo Life, which joins the last two) | |
+| Paper for the tower's third task | Needs Sparkling Skylands (Vandal) | Bleak Beach is enough (Nintendo Life) | Backs Nintendo Life: Trubbish recycles, and lives in Bleak Beach |
+| Must all four Centers be rebuilt for the ending? | Yes (Nintendo Life) | Not strictly (Vandal, and one reader who finished with one) | |
+| Who teaches Strength | Machoke (Vandal, and one Nintendo Life guide) | Machop (another Nintendo Life guide) | Leans to Machoke: Grassy training field brings it |
+| Huge Building, top floor: helpers | 15 (Vandal) | 8 (a summary of Nintendo Life's guide) | |
+| How you learn Dive, for Bubbly Basin | From Manaphy (SimsCommunity) | It's met at the end of that story, so this doesn't add up | |
+
+**Missing from Items:** nine things these guides name aren't in our list: Washing machine, Refrigerator, Game Boy, Party popper, Crystal fragment, Tinkagear,
+Castform weather charm, Lift platform, Mysterious slate. They'd be plain words until added. I'd send them as a small batch with the guides, after checking
+their exact names.
+
+## Steps, if Matt agrees
+
+1. Build steps you can tick, with tests. No push until he says.
+2. Write the 13 main-game guides as a sheet, each checked against a second source. Report what's still open. Nothing sent.
+3. Add the Page and Block, and send the guides and the nine items for review. Matt publishes.
+4. The two expansion guides, after a second source for each.
+5. Check on a phone that every name in a step links to the right card. "Tall grass" is both a habitat and an item, and in a step it should open the item.
+
+## For Matt to decide
+
+1. **Steps you can tick, first?** Recommended. Without it the guides still work, but moment 1 is only half answered.
+2. **The main game first, expansions after?** Recommended: more players are there, and the expansion facts have one source each.
+3. **Does the sample sound right?**
+
+## Sources
+
+[Vandal's request list](https://vandal.elespanol.com/en/pokemon-pokopia/all-important-requests-in-pokemon-pokopia-and-how-to-complete-them.html) and its
+guides to each · [Nintendo Life's road to the credits](https://www.nintendolife.com/guides/pokemon-pokopia-everything-you-need-to-do-to-roll-credits) and its
+guides to each (parts of three were read as a summary only) · [Serebii's patch notes](https://www.serebii.net/pokemonpokopia/patch.shtml) ·
+[GameRant on Galcremie](https://gamerant.com/pokopia-dazzling-decorations-spread-joy-of-fashion-stuck/) ·
+[SimsCommunity on Bubbly Basin](https://simscommunity.info/2026/08/19/pokemon-pokopia-story-walkthrough/)

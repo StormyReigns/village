@@ -49,6 +49,34 @@ export const stepsText = (steps: Step[]) => steps.map(stepLine).filter(Boolean).
 /** How many steps a guide has, for its row in the list. */
 export const stepCount = (text: string | undefined) => parseSteps(text).length;
 
+/** A short, steady stand-in for some words (FNV-1a), to key a tick by what a step says. */
+function short(words: string) {
+  let h = 0x811c9dc5;
+  for (const c of words) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193) >>> 0;
+  return h.toString(36);
+}
+
+/**
+ * The key each step's tick is kept under, with the player's other ticks (useTicks). It goes by the step's words, not its
+ * number: adding or moving a step keeps every tick where it belongs, and a rewritten step alone starts over. Marks don't
+ * count, so covering a step or changing its picture keeps the tick. The same words twice are told apart by order.
+ */
+export function stepKeys(blockId: string, entryId: string, steps: Step[]): string[] {
+  const seen = new Map<string, number>();
+  return steps.map((s) => {
+    const words = short(s.text.trim().toLowerCase().replace(/\s+/g, ' ') || s.picture || '');
+    const n = (seen.get(words) ?? 0) + 1;
+    seen.set(words, n);
+    return `step:${blockId}.${entryId}.${words}${n > 1 ? `.${n}` : ''}`;
+  });
+}
+
+/** How far a player is: "6 of 9 done", or undefined before the first tick (and for a single step, which has no box). */
+export function stepsDone(keys: string[], ticks: Set<string> | undefined) {
+  const done = keys.length > 1 ? keys.filter((k) => ticks?.has(k)).length : 0;
+  return done ? { done, all: done === keys.length, text: done === keys.length ? `All ${keys.length} done` : `${done} of ${keys.length} done` } : undefined;
+}
+
 /** A step as plain words, for search and for "What changes" (marks spelled out). */
 export function stepWords(s: Step) {
   return [s.spoiler ? `(spoiler) ${s.text}` : s.text, s.picture ? '(picture)' : ''].filter(Boolean).join(' ');

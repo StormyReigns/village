@@ -41,6 +41,11 @@ const gear = () => GEAR_LIST.map(([name, Type, Suits], i) => ({ updated_at: at, 
 const spots = () => SPOT_LIST.map(([name, Group, Needs, No], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000c00${i + 1}`, game_id: CAST, block_key: 'spots', slug: name.toLowerCase().replace(' ', '-'), position: i },
   revision: { id: 900201 + i, content: { name, sections: [...(No ? [{ label: 'No', text: No }] : []), { label: 'Needs', text: Needs }, ...(i ? [] : [{ label: 'Tips', text: 'Any grass will do.' }])], categories: { Group } } } }));
 
+/** Its guides: one to tick off, with a covered step, and one of a single step (e2e/guide-steps.spec.ts). */
+const GUIDE_LIST = [['Light the tower', 'Find the oil.\nFill the Lantern.\n||Wake the old keeper.||\nClimb to the top.'], ['Ring the bell', 'Pull the rope.']];
+const guides = () => GUIDE_LIST.map(([name, text], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000e00${i + 1}`, game_id: CAST, block_key: 'howto', slug: name.toLowerCase().replaceAll(' ', '-'), position: i },
+  revision: { id: 900401 + i, content: { name, description: 'It takes oil and a climb.', sections: [{ label: 'Steps', text }], categories: {} } } }));
+
 const at = '2026-12-01T12:00:00Z';
 const game = (id) => ({ id, title: 'The Made-up Tower', short_title: 'Tower', platform: 'PC', release_date: '2027-06-01', status: 'draft', next: null, hue: 'plum',
   genre: 'Puzzle', shade: 'standard', cover: null, popularity: 9999, paths: null, moved_pages: null, aliases: null, created_by: MADE_UP_PLAYER, symbols: null, wiki: null });
@@ -57,7 +62,7 @@ const pointer = (id) => ({ updated_at: at, card: { id: cardOf(id), game_id: id, 
 
 /** The made-up games' answers: a list of rows (or { status, body }), or null for a question that isn't about them. */
 export function madeUpGames() {
-  const named = new Map([...MADE_UP.map((id) => [id, pages()]), [CAST, [{ page_key: 'cast', title: 'Cast', short: 'Cast', icon: 'Users', tint: 'sky', blurb: '', position: 0 }, { page_key: 'spots', title: 'Spots', short: 'Spots', icon: 'MapPin', tint: 'leaf', blurb: '', position: 1 }, { page_key: 'gear', title: 'Gear', short: 'Gear', icon: 'Backpack', tint: 'sun', blurb: '', position: 2 }]]]);
+  const named = new Map([...MADE_UP.map((id) => [id, pages()]), [CAST, [{ page_key: 'cast', title: 'Cast', short: 'Cast', icon: 'Users', tint: 'sky', blurb: '', position: 0 }, { page_key: 'spots', title: 'Spots', short: 'Spots', icon: 'MapPin', tint: 'leaf', blurb: '', position: 1 }, { page_key: 'gear', title: 'Gear', short: 'Gear', icon: 'Backpack', tint: 'sun', blurb: '', position: 2 }, { page_key: 'guides', title: 'Guides', short: 'Guides', icon: 'BookOpen', tint: 'plum', blurb: '', position: 3 }]]]);
   const is = (q, key) => (q.get(key)?.startsWith('eq.') ? q.get(key).slice(3) : null);
   return {
     /** Added to the list of every game. */
@@ -89,10 +94,10 @@ export function madeUpGames() {
       const id = is(q, 'game_id') ?? is(q, 'card.game_id');
       if (!named.has(id)) return null;
       if (path === '/rest/v1/app_pages') return named.get(id);
-      if (path === '/rest/v1/game_blocks') return id === CAST ? [{ ...block(CAST, 'cast', 'cast', 'Cast', 'characters', 0), filters: ['Job'], fields: CAST_FIELDS }, { ...block(CAST, 'spots', 'spots', 'Spots', 'checklist', 1), fields: SPOT_FIELDS }, { ...block(CAST, 'gear', 'gear', 'Gear', 'items', 2), filters: ['Type'], fields: GEAR_FIELDS }] : blocks(id);
+      if (path === '/rest/v1/game_blocks') return id === CAST ? [{ ...block(CAST, 'cast', 'cast', 'Cast', 'characters', 0), filters: ['Job'], fields: CAST_FIELDS }, { ...block(CAST, 'spots', 'spots', 'Spots', 'checklist', 1), fields: SPOT_FIELDS }, { ...block(CAST, 'gear', 'gear', 'Gear', 'items', 2), filters: ['Type'], fields: GEAR_FIELDS }, block(CAST, 'howto', 'guides', 'How to', 'guide', 3)] : blocks(id);
       if (path === '/rest/v1/card_pointers') {
         const only = q.get('card.id') ?? q.get('card.slug'), row = pointer(id);
-        if (id === CAST) return [...cast(), ...spots(), ...gear()].filter((c) => !only || only.includes(c.card.id) || only.includes(c.card.slug));
+        if (id === CAST) return [...cast(), ...spots(), ...gear(), ...guides()].filter((c) => !only || only.includes(c.card.id) || only.includes(c.card.slug));
         return !only || only.includes(row.card.id) || /\browan\b/.test(only) ? [row] : [];
       }
       return null;

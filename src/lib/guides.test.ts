@@ -3,7 +3,7 @@
 // and history work unchanged. These pin how the spoiler and picture marks read and write.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPicturePath, parseStep, parseSteps, stepCount, stepLine, stepsText, stepWords } from './guides.ts';
+import { isPicturePath, parseStep, parseSteps, stepCount, stepKeys, stepLine, stepsDone, stepsText, stepWords } from './guides.ts';
 
 // Real picture paths look like this: game/person/picture.
 const U = '0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -115,6 +115,26 @@ test('a write-up only takes our own pictures, and words never turn into marks', 
   assert.equal(back.length, 1);
   assert.equal(back[0].spoiler, false);
   assert.equal(back[0].text, '## not a heading\n[spoiler]');
+});
+
+test('a tick stays with its step through edits', () => {
+  const keys = (t: string) => stepKeys('how-to', 'onix', parseSteps(t));
+  const [a, b, c] = keys('Water the ground\nSmash the rocks\nThank Tangrowth');
+  assert.match(a, /^step:how-to\.onix\.[a-z0-9]+$/);
+  assert.equal(new Set([a, b, c]).size, 3);
+  // A step added, moved, covered or given a picture: the others keep theirs, and so does it.
+  const now = keys(`New first step\n||Smash  the rocks|| [picture:${A}]\nWater the ground\nThank Professor Tangrowth`);
+  assert.deepEqual([now[1], now[2]], [b, a]);
+  assert.notEqual(now[3], c, 'rewritten: it starts over');
+  assert.equal(new Set(keys('Wait\nCook\nWait')).size, 3, 'the same words twice are two steps');
+  assert.notEqual(stepKeys('how-to', 'other', parseSteps('Water the ground'))[0], a);
+});
+
+test('how far along a guide is', () => {
+  assert.equal(stepsDone(['a', 'b', 'c'], new Set()), undefined);
+  assert.equal(stepsDone(['a', 'b', 'c'], new Set(['a', 'c', 'x']))?.text, '2 of 3 done');
+  assert.deepEqual(stepsDone(['a', 'b'], new Set(['a', 'b'])), { done: 2, all: true, text: 'All 2 done' });
+  assert.equal(stepsDone(['a'], new Set(['a'])), undefined, 'one step has no box');
 });
 
 test('switching versions keeps everything that was written', async () => {

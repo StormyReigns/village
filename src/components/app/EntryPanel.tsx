@@ -154,7 +154,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
                   Otherwise it's the entry with any updates you keep in your own view laid in (Pending). */}
               {ghost.wrap(ghost.open
                 ? <EntryDetails entry={ghost.content} block={block} ticks={ticks} route={route} routes={routes} color={color} onGo={onGo} />
-                : <EntryDetails entry={ghost.content} block={block} ticks={ticks} route={route} routes={routes} fixHref={fixHref} color={color} onGo={onGo}
+                : <EntryDetails entry={ghost.content} block={block} ticks={ticks} onTick={toggleTick} route={route} routes={routes} fixHref={fixHref} color={color} onGo={onGo}
                     invite={{ description: !entry.description && block.type === 'collection', sections: missingParts(entry, block) }} />)}
             </>
           )}
@@ -239,7 +239,7 @@ function StatTile({ d, me, among, color }: { d: NonNullable<Block['stats']>[numb
   );
 }
 
-export function EntryDetails({ entry, block, route, routes, fixHref, invite, color, ticks, onGo }: {
+export function EntryDetails({ entry, block, route, routes, fixHref, invite, color, ticks, onTick, onGo }: {
   /** With its stats and entries, the stats show how this entry compares. */
   entry: EntryContent; block: Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'id' | 'type' | 'fields' | 'stats' | 'entries' | 'symbols' | 'filters'>>; route: Route | 'all'; routes: RouteOption[];
   /** In the app, each part gets a pencil that opens a fix for just that part. */
@@ -250,6 +250,8 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   color?: string;
   /** The player's ticks: a Checklist marks what links here that they have already. */
   ticks?: Set<string>;
+  /** Ticks or unticks one: a guide's steps. */
+  onTick?: (key: string) => void;
   /** Characters: open someone named in Relationships. */
   onGo?: (e: Entry) => void;
 }) {
@@ -260,7 +262,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   // Characters, Items and Classes lay themselves out by their Block's fields (an item's or class's picture is smaller).
   if (block.type === 'characters') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} size={136} />;
   if (block.type === 'items' || block.type === 'classes') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} size={96} />;
-  if (block.type === 'guide') return <GuideCard entry={entry} block={block} route={route} routes={routes} color={color} />;
+  if (block.type === 'guide') return <GuideCard entry={entry} block={block} route={route} routes={routes} color={color} steps={ticks && { entryId: (entry as Partial<Entry>).id ?? '', ticks, onTick }} />;
   const name = (r: Route) => routes.find((o) => o.key === r)?.label ?? r;
   // A Checklist or Timeline set up with fields: its parts take the names Set up gives them, in Set up's order,
   // and switched-off fields stay out (docs/blocks/checklist.md). Without a Set up, as before.

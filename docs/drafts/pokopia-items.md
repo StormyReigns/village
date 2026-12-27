@@ -82,7 +82,7 @@ terrain) stay plain words.
 
 ## Considered, and why not first
 
-Matt's order for what's next (2026-12-27): **story help**, then **who lives together**, then **cooking**. Each gets a plan first.
+Matt's order for what's next (2026-12-27): **story help**, then **who lives together**, then **cooking**. Each gets a plan first; story help's is `pokopia-story-help.md`.
 
 - **Story help** (Guides or Timeline): the most written-about part, so it's already well served elsewhere, and all of it would be our own writing.
   A good next one after Items.

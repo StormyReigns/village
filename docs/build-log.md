@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Steps you can tick, in every game's guides
+
+- **Guides**: a step's number is a tick box; "2 of 4 done" shows over the steps and in the list, with Start over and Undo. Ticks follow a step's
+  words, so edits to other steps never move them.
+- **No SQL.** **Spec**: `docs/blocks/guides.md`. **Tests**: `guides.test.ts`, `e2e/guide-steps.spec.ts` (the made-up game has a Guides Page now).
+
 ## 2026-12-27: The finger over whatever can be pressed, and items that open to something
 
 - **Cursor**: buttons, tick boxes and dropdowns show the finger with a mouse, site-wide (`globals.css`); only links did.
