@@ -41,7 +41,7 @@ import { FieldChips, FieldLines, LeftChip, groupsBy, hasDeadlines } from './List
 import { CollectBoard } from './CollectBoard';
 import { useCollectFilters } from './collectFilters';
 import { KeptChips, KeptMiss } from '@/components/Kept';
-import { byNumber, orderField, showsBoard } from '@/lib/collect';
+import { listOrder, showsBoard } from '@/lib/collect';
 import { sift } from '@/lib/kept';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
@@ -466,8 +466,8 @@ function Options({ e, bands, items }: { e: Entry; bands?: Record<string, string[
 
 function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown: visible, out, spoilers } = useVisible(block, ctx);
-  // In groups, by the number on its rows (No. 1, 2, 3...), wherever a pasted sheet left them. A deadline still comes first.
-  const shown = useMemo(() => (hasDeadlines(block, DEADLINE) ? visible : byNumber(visible, orderField(block))), [visible, block]);
+  // Group by group, by the number on its rows (No. 1, 2, 3...), wherever a pasted sheet left them. A deadline still comes first.
+  const shown = useMemo(() => listOrder(visible, block, hasDeadlines(block, DEADLINE)), [visible, block]);
   const [ticks, toggle] = useTicks(ctx.gameId);
   const me = useVillager();
   const [showDone, setShowDone] = useState(false);

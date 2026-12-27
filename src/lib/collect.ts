@@ -32,6 +32,13 @@ export function byNumber<E extends EntryContent>(entries: E[], f?: FieldDef): E[
   return entries.map((e, i) => ({ e, i, n: num(e) })).sort((a, b) => (a.n === b.n ? a.i - b.i : a.n - b.n)).map((x) => x.e);
 }
 
+/** Entries as a grouped, numbered Checklist lists them: group by group, by number inside each. The list, and an opened entry's
+ *  arrows and "3 of 275", go by this one order. Any other list, or one with deadlines, keeps its order. */
+export function listOrder<E extends EntryContent>(entries: E[], block: Pick<Block, 'fields' | 'type'>, deadlines: boolean): E[] {
+  const by = groupField(block), f = orderField(block);
+  return !by || !f || deadlines ? entries : areasOf(byNumber(entries, f), by, () => false).flatMap((a) => a.items);
+}
+
 /** An entry's value in a tag or place field, as one line (a place's first line). */
 export function valueIn(e: EntryContent, f: Pick<FieldDef, 'key' | 'kind'>) {
   const raw = f.kind === 'tag' || f.kind === 'playable' ? e.categories[f.key] : e.sections.find((s) => s.label === f.key)?.text;

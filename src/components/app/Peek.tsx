@@ -12,6 +12,9 @@ import { clearKey } from '@/components/world/PictureMap';
 import { onRoute, rememberEntry } from './entries';
 import { peekEntry } from './peek-action';
 import { usePeekHere, type OpenCard } from './peek-here';
+import { listOrder } from '@/lib/collect';
+import { DEADLINE } from '@/lib/fields';
+import { hasDeadlines } from './ListFields';
 import { peekOf, warmPeek, type Peeked } from '@/lib/peek';
 import { resolveItem } from '@/data/pages/links';
 import { holdScroll } from '@/lib/scroll-lock';
@@ -194,8 +197,9 @@ function PeekPanel({ peeked, gameId, route, routes, spoilers, local, onGo, onClo
   useEffect(() => {
     rememberEntry(gameId, { href: `/g/${gameId}/${peeked.page.id}?e=${block.id}.${entry.id}`, name: entry.name, where: peeked.page.title === block.title ? block.title : `${peeked.page.title} · ${block.title}` });
   }, [gameId, peeked.page.id, peeked.page.title, block.id, block.title, entry.id, entry.name]);
-  // The arrows step through the entries the player would see on that Page.
-  const list = block.entries.filter((e) => e.id === entry.id || ((!block.byRoute || onRoute(e, route)) && (spoilers || !e.spoiler)));
+  // The arrows step through the entries the player would see on that Page, in the order it lists them.
+  const list = useMemo(() => listOrder(block.entries.filter((e) => e.id === entry.id || ((!block.byRoute || onRoute(e, route)) && (spoilers || !e.spoiler))), block, hasDeadlines(block, DEADLINE)),
+    [block, entry.id, route, spoilers]);
   // Its fix sheet opens at once from this Block (FixSeed), the rest of the game following.
   const seed = useMemo(() => ({ ...peeked.page, short: peeked.page.title, icon: '', blurb: '', blocks: [block] }), [peeked.page, block]);
   const panel = (

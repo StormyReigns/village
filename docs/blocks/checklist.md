@@ -51,6 +51,8 @@ are the way in, and you tick right on the board.
   4 of 30 areas done. Tap a counter to see where the rest are."
 - **Next up**: one line with an "Open" button that opens that area's drawer and scrolls to it. Of the areas you've
   started, the one closest to finished; before you've started any, the first in the list ("Start here").
+- **An opened entry goes by the list** (2026-12-26): in a grouped, numbered list, its "3 of 275" and arrows go group by group, then by number,
+  on the Page and when opened from another card (`listOrder`, `src/lib/collect.ts`).
 - **Inside a group, by number** (2026-12-26): a grouped list with a number on its rows (Set up) lists each group by it, smallest first, any
   without one last. Otherwise the order entries were published in, which for a pasted sheet is shuffled. (`orderField`, `byNumber`)
 - **Areas** as one list of rows (not tiles): the name, a small dot per entry (filled when found, an outline when

@@ -48,7 +48,7 @@ Check these in the game:
 
 **Event dates** (2026-12-26): `pokopia-event-dates.tsv` puts each of the 15 event entries' event and dates in How to recruit. From Serebii's
 [Special Events](https://www.serebii.net/pokemonpokopia/events.shtml), and the same on Nintendo Life, Pokopia Companion and PokopiaCenter, except that Nintendo
-Life ends Sableye's a day sooner (May 13). Sent for review 2026-12-26 (15 changes).
+Life ends Sableye's a day sooner (May 13). Sent for review 2026-12-26 (15 changes). Published the same day; all 15 are live.
 
 ## Sources
 

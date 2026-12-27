@@ -83,6 +83,29 @@ test("a group goes by its number, not the order it was stored in", async ({ page
   await expect(inside('Shore').last()).toHaveAccessibleName('Done: Pond');
 });
 
+test('an opened spot counts and steps in the order the list shows', async ({ page }) => {
+  const errors = watch(page);
+  // Stored: Tall Grass, Campfire, Pond, Windmill. Listed: Campfire 2, Tall Grass 10, then Shore's Windmill 3 and Pond.
+  const steps = async () => {
+    for (const [i, name] of ['Campfire', 'Tall Grass', 'Windmill', 'Pond'].entries()) {
+      const card = page.getByRole('dialog', { name });
+      await expect(card).toBeVisible();
+      await expect(card.getByText(`${i + 1} of 4`)).toBeVisible();
+      if (i < 3) await card.getByRole('button', { name: /^Next/ }).click();
+    }
+  };
+  await page.goto(`/g/${CAST}/spots?e=spots.campfire`);
+  await steps();
+  // The same from someone's card, where it opens on top.
+  await page.goto(`/g/${CAST}/cast?e=cast.ember`);
+  await expect(async () => {
+    await page.getByRole('link', { name: /Campfire/ }).filter({ visible: true }).first().click({ timeout: 1000 });
+    await expect(page.getByRole('dialog', { name: 'Campfire' })).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 20_000 });
+  await steps();
+  expect(errors, 'console errors').toEqual([]);
+});
+
 test('Set up: what to count, what to call it, and the word for a tick', async ({ page }) => {
   const errors = watch(page);
   await page.goto(`/g/${CAST}/workshop?page=spots`);

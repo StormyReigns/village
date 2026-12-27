@@ -1,6 +1,6 @@
 # Pokopia · Habitats: the plan (2026-12-26)
 
-**Status:** approved 2026-12-26 (groups by the game's numbers, "Built" as the tick). Steps 1 and 2 are done: the Checklist additions are pushed, and the 275 habitats are in `pokopia-habitats.tsv`, not sent. **Block:** Checklist (`docs/blocks/checklist.md`), shown as its board.
+**Status:** approved and built 2026-12-26 (groups by the game's numbers, "Built" as the tick). All 275 habitats are live (`pokopia-habitats.tsv`), and the links from the Pokémon cards, "to meet" and "Brings someone new" are on. Waiting: the 8 name corrections (`pokopia-habitat-names.tsv`), sent, for Matt to publish. **Block:** Checklist (`docs/blocks/checklist.md`), shown as its board.
 
 A new Page, Habitats, with all 275 habitats: what to build, who it brings, and which ones still bring someone you haven't met.
 Checklist needs three additions to do it. Each is a setting any game can use; none is about Pokémon, and none needs a database change.
@@ -125,6 +125,7 @@ pushed the same day).
 4. **Add the Habitats Page and Block** in Pokopia and set it up.
 5. **Send the habitats for review**: two batches (200 and 75). Matt publishes.
 6. **Turn on the links** from the Pokémon cards, and check both directions on a phone.
+   Send `pokopia-habitat-names.tsv` first. "To meet" and "Brings someone new" are set here too: Set up offers them only once the cards link.
 
 Step 6 comes last so no Pokémon card ever links to a habitat that isn't there.
 
@@ -139,3 +140,13 @@ Step 6 comes last so no Pokémon card ever links to a habitat that isn't there.
 
 1. **Groups by the game's numbers** (recommended), or by town with one group of 89?
 2. **What the tick means:** "Built" (recommended), or "In my Habitat Dex"? They differ if you take a habitat down again.
+
+## Checked on the live site (2026-12-26, signed-out phone)
+
+All 275 rows are in number order and count the right Pokémon. Links open both ways, and ticking or unticking a Pokémon moves the count. Slowed 4x, flicking down
+Habitats with groups open dropped 0 of 566 frames, and Pokemon 18 of 572 (worst gap 51 ms); no long tasks or layout shift.
+
+Fixed 2026-12-26: an opened habitat said "227 of 275" and its arrows went in the stored order; now they follow the list (Bench with
+greenery is No. 22, "22 of 275").
+Found, not fixed: reloading (or sharing the address) while one card is open on top of another closes the top one. Seen on the live Pokopia and in the test game.
+The part "Tall grass" links to the habitat of the same name.

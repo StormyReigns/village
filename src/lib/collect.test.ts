@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Block, Entry, Route } from '../data/pages/types.ts';
-import { BOARD_AT, areasOf, byNumber, chipsOf, closestArea, countField, filterFields, leftFor, leftLink, leftStarted, leftText, meter, meterLine, metersOf, missing, namesIn, needField, orderField, passes, showsBoard, tickWord } from './collect.ts';
+import { BOARD_AT, areasOf, byNumber, chipsOf, closestArea, countField, filterFields, leftFor, leftLink, leftStarted, leftText, listOrder, meter, meterLine, metersOf, missing, namesIn, needField, orderField, passes, showsBoard, tickWord } from './collect.ts';
 
 const area = { key: 'Area', label: 'Area', kind: 'tag' as const, group: true, choices: [{ name: 'Kokiri Forest' }, { name: 'Lost Woods' }, { name: 'Zora River' }] };
 const kind = {
@@ -110,6 +110,16 @@ test("who's left: counted from the ticks where they live, by route, and only onc
   assert.deepEqual(leftFor('Tall Grass', l, some, 'leda'), { total: 2, left: 1 }, "another route's stay out");
   assert.equal(leftText(l, { total: 3, left: 0 }, true), 'None left to meet');
   assert.equal(leftText(l, leftFor('Dock', l, some), true), '', 'nothing links here');
+});
+
+test("an opened entry's arrows go as the list does: group by group, by number inside each", () => {
+  const no = { key: 'No.', label: 'No.', kind: 'number' as const, tile: true };
+  const at = (id: string, a: string, n: string): Entry => ({ id, name: id, categories: a ? { Area: a } : {}, sections: [{ label: 'No.', text: n }] });
+  const xs = [at('lost-1', 'Lost Woods', '1'), at('kokiri-10', 'Kokiri Forest', '10'), at('loose-1', '', '1'), at('kokiri-2', 'Kokiri Forest', '2')];
+  const block = { type: 'checklist' as const, fields: [area, no] };
+  assert.equal(listOrder(xs, block, false).map((x) => x.id).join(' '), 'kokiri-2 kokiri-10 lost-1 loose-1');
+  assert.equal(listOrder(xs, block, true), xs, 'deadlines keep their order');
+  assert.equal(listOrder(list.entries, list, false), list.entries, 'no number on the rows: left alone');
 });
 
 test('a grouped list goes by the number on its rows: 2 before 10, none last, ties as they were', () => {
