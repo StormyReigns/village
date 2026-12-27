@@ -154,7 +154,8 @@ your own work never counts. For gamers: it should look good and be easy to share
 - **When a profile can't load** (2026-12-26): each question a profile asks is asked once more if it fails (`twice`, `src/lib/twice.ts`); if that
   fails too, that part says "Couldn't load what they built just now" with Try again (`LoadFailed`), on /u and /me. A failed answer never reads as
   "Nothing of theirs is in an app yet" or "No villager by that name". Why: the credit count timed out once (visitors get 3 seconds) and did.
-  Not done: the front page's Just built and videos still take a failed answer for an empty list, and the count itself could be faster.
+  The front page's lists: docs/home.md, "When a list can't be read". Not done: the count itself could be faster; a game's credits page (its
+  videos, Market Day thanks) and the old front page's banner still keep a failed answer for up to an hour.
 - **Front page**: "Built by the village ›" (`BuiltByVillage`): this week's top builders across games ("12 changes live
   this week": new entries and fixes in the last 7 days), opening the village-wide Builders page (`/builders`, each
   game's builders in short). Under it, while numbers remain, "Founding Builder spots left: 100 of 100" (the Founder

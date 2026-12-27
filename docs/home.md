@@ -257,6 +257,10 @@ essay.
 
 ## Rules
 
+- **When a list can't be read** (2026-12-26): Just built and the creators' videos are asked for once more (`src/lib/home-read.ts`); if that fails too the
+  section stays away and the answer is kept about a minute, not an hour, so it's back soon after. On the server each try needs a signal of its
+  own, or Next answers the second with the first reply. Rehearsed on a copy built while both lists failed: back 71 seconds after they answered.
+  A game's own Just built (`JustBuilt.tsx`) asks twice too.
 - **Nothing made up.** Every name, count, credit and video comes from the apps and the village's records. A section that
   needs community content shows only once there is some.
 - **Nothing names a game in code.** What shows is picked by rule (the builders' Page order, pictures first), so it works

@@ -8,6 +8,7 @@ import { BlockIcon } from '@/components/Icon';
 import { GLITCH, Piece } from '@/components/Piece';
 import { wordColor } from '@/lib/skins';
 import { browserClient } from '@/lib/supabase/browser';
+import { twice } from '@/lib/twice';
 import { ScrollRow } from '@/components/ScrollRow';
 import { buildersOf, dropWords, newSince, shelfOf, type BuiltRow, type Drop } from '@/lib/just-built';
 import { EntryIcon } from './EntryPanel';
@@ -68,9 +69,10 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
     const db = browserClient();
     if (!db) return;
     let live = true;
-    db.from('drafts').select('id, action, block_key, decided_at, base_revision_id, card:cards(slug), author:profiles!drafts_author_id_fkey(display_name, username)')
-      .eq('game_id', gameId).eq('status', 'stable').order('decided_at', { ascending: false }).limit(60)
-      .then(({ data }) => { if (live) setRows((data ?? []) as unknown as BuiltRow[]); });
+    // Asked once more if it fails; without it the shelf stays away, as it does before it's read.
+    twice(() => db.from('drafts').select('id, action, block_key, decided_at, base_revision_id, card:cards(slug), author:profiles!drafts_author_id_fkey(display_name, username)')
+      .eq('game_id', gameId).eq('status', 'stable').order('decided_at', { ascending: false }).limit(60))
+      .then(({ data, error }) => { if (live && !error) setRows((data ?? []) as unknown as BuiltRow[]); });
     return () => { live = false; };
   }, [gameId]);
 

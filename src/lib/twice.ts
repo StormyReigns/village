@@ -5,7 +5,8 @@
 /** The function asked for isn't in the database: its SQL hasn't been run. Asking again won't help. */
 export const notThere = (error: unknown) => (error as { code?: string } | null)?.code === 'PGRST202';
 
-/** Asks, and once more after a moment if that failed. The second answer stands, failed or not. */
+/** Asks, and once more after a moment if that failed. The second answer stands, failed or not. On the server, `ask` needs
+ *  a signal of its own each time, or Next repeats the first reply (`really` in home-read.ts). */
 export async function twice<T extends { error: unknown }>(ask: () => PromiseLike<T>, wait = 800): Promise<T> {
   const first = await ask();
   if (!first.error || notThere(first.error)) return first;

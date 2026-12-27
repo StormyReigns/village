@@ -227,3 +227,10 @@ test('the old front page has a small "Built by the village" row and the Founding
   await shoot(page, 'village-builders');
   expect(errors).toEqual([]);
 });
+
+test("Just built on a game's home asks once more when its list fails", async ({ page }) => {
+  const asked = await failing(page, 'drafts?*limit=60*', 1);
+  await page.goto('/g/fortunes-weave');
+  await expect(page.locator('#just-built')).toBeVisible();
+  expect(asked.n).toBe(2);
+});
