@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { backOf, blockLinks, bothOf, incomingFields, isLinkField, linesOf, linkedFrom, mirrored, otherSides, placedFrom, pointsAt, pointsAway, referrers, renameIn, withFromRows, withLinkMentions, tickPrefix } from './entry-links.ts';
+import { backOf, blockLinks, bothOf, incomingFields, isLinkField, linesOf, linkedFrom, mirrored, otherSides, placedFrom, pointsAt, pointsAway, referrers, renameIn, withFromRows, withLinkMentions, tickPrefix, namedBy } from './entry-links.ts';
 import { DESCRIPTION, FROM, ITEM_FIELDS, CLASS_FIELDS, COMMON_FIELDS, LEADS_TO, MADE_FROM, UPGRADES_TO, fieldsOf, linkItems } from './fields.ts';
 import type { Block, Entry, EntryContent, FieldDef, Page } from '../data/pages/types.ts';
 
@@ -168,6 +168,15 @@ test('a how-many written on the name still links, both ways, and stays through a
   assert.deepEqual(linkItems(linesOf(linkItems('Lantern ×2'))), [{ name: 'Lantern', note: '× 2' }]);
   assert.equal(renameIn('Lantern ×2\nLogs × 3: any kind\nLanterns', 'lantern', 'Old Lantern'), 'Old Lantern ×2\nLogs × 3: any kind\nLanterns');
   assert.equal(renameIn('Logs × 3: any kind', 'Logs', 'Log'), 'Log × 3: any kind');
+});
+
+test('a part written "(any)" names the plain entry, unless there is one called that', () => {
+  const has = (...names: string[]) => (n: string) => names.includes(n);
+  assert.equal(namedBy('Tall grass (any)', has('tall grass')), 'tall grass');
+  assert.equal(namedBy('Tall grass (any)', has('tall grass', 'tall grass (any)')), 'tall grass (any)');
+  assert.equal(namedBy(' Tall Grass ', has('tall grass')), 'tall grass');
+  assert.equal(namedBy('Table (any)', has('tall grass')), undefined);
+  assert.equal(namedBy('Table (large)', has('table')), undefined, 'one kind of it is not any of it');
 });
 
 test("a tag shows another Block's entries with the same value", () => {

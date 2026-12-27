@@ -6,7 +6,7 @@ import { Ring } from './Ring';
 import { planKey } from '@/lib/planner';
 import { usePartyIndex } from '@/components/planner/PartyMark';
 import Link from 'next/link';
-import { Check, ChevronDown, Hourglass, Plus, Search, Sparkles, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Hourglass, Plus, Search, Sparkles, X } from 'lucide-react';
 import type { Block, Entry, Route } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
 import { ShareButton } from '@/components/ShareButton';
@@ -520,16 +520,18 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
     const on = ticks.has(key(e));
     const next = !on && i === 0 && !groups;
     return (
-      <li key={e.id} className={'flex items-start gap-3 rounded-2xl p-3 ring-1 ' + (next ? 'bg-signal/15 ring-signal' : 'bg-card-2 ring-line') + (on && !plain ? ' opacity-60' : '') + (note ? ' opacity-70' : '')}>
-        <Tip text={on ? 'Done. Tap to untick' : 'Tick it once it\'s done'} className="shrink-0">
+      // The whole row opens the card: the name's button is stretched over it (after:), and what has a tap of its own (the tick
+      // box, a part's link, a game word) sits above that.
+      <li key={e.id} data-check-row className={'relative flex items-start gap-3 rounded-2xl p-3 ring-1 transition-shadow has-[[data-opens]:hover]:ring-ink ' + (next ? 'bg-signal/15 ring-signal' : 'bg-card-2 ring-line') + (on && !plain ? ' opacity-60' : '') + (note ? ' opacity-70' : '')}>
+        <Tip text={on ? 'Done. Tap to untick' : 'Tick it once it\'s done'} className="z-10 shrink-0">
           <button onClick={() => tick(key(e))} role="checkbox" aria-checked={on} aria-label={`Done: ${e.name}`} className="shrink-0">
             {/* The tick box is a piece: solid with a check when done, the split outline when not. */}
             <Piece size={44} color={`var(--${ctx.tint})`} outline={!on} snap={on && key(e) === snapped}>{on ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : null}</Piece>
           </button>
         </Tip>
         {/* The deadline sits outside the button: its game words are buttons of their own. */}
-        <div className="min-w-0 flex-1">
-          <button onClick={() => set(key(e))} className="block w-full text-left">
+        <div className="min-w-0 flex-1 [&_:is(a,button:not([data-opens]))]:relative [&_:is(a,button:not([data-opens]))]:z-10">
+          <button data-opens onClick={() => set(key(e))} className="block w-full text-left after:absolute after:inset-0 after:rounded-2xl">
             {next && <span className="block text-[11px] font-bold uppercase tracking-wide text-ink">Next up</span>}
             <span className={'block font-bold leading-tight ' + (on && !plain ? 'line-through' : '')}>{e.name}</span>
           </button>
@@ -544,6 +546,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
           {note && <span className="mt-1 block text-xs font-bold text-muted">{note}</span>}
           {!on && <Options e={e} bands={here?.bands} items={here?.items} />}
         </div>
+        <ChevronRight size={18} className="shrink-0 self-center text-muted" aria-hidden="true" />
       </li>
     );
   };

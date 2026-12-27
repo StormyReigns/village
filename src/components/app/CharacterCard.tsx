@@ -13,7 +13,7 @@ import { initials } from './entries';
 import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
 import { classShape, pathAround } from '@/lib/classes';
-import { backOf, bothOf, linesOf, mirrored, otherSides, pointsAway } from '@/lib/entry-links';
+import { backOf, bothOf, linesOf, mirrored, otherSides, pointsAway, rowNamed } from '@/lib/entry-links';
 import { AwaySection, LinkChip, LinkRow, TagShows, useAway, useBlockLinks, useTagged } from './EntryLinks';
 import { EntryLink } from './Peek';
 import { STATS, amountText, besideText, toggleOptions, chartDefs, linkItems, listItems, shownFields, showsTier, spotOf, valueOf, hasValue, type FieldValue } from '@/lib/fields';
@@ -397,7 +397,7 @@ function FieldBody({ f, v, route, routeName, name, block, onGo, color, ranks }: 
     // Links to another Block (an item's places): pieces in that Page's color, each opening the entry there.
     if (f.kind === 'links' && target) {
       return (
-        <LinkRow items={linkItems(text).map((i) => ({ key: i.name, node: <LinkChip name={i.name} note={i.note} row={target.rows.find((r) => r.name.toLowerCase() === i.name.toLowerCase())} color={target.tint ? `var(--${target.tint})` : color} amounts={block.type === 'items'} /> }))} />
+        <LinkRow items={linkItems(text).map((i) => ({ key: i.name, node: <LinkChip name={i.name} note={i.note} row={rowNamed(target, i.name)} color={target.tint ? `var(--${target.tint})` : color} amounts={block.type === 'items'} /> }))} />
       );
     }
     if (f.kind === 'links') {

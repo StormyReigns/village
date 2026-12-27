@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Checklist rows open anywhere, and their parts always link
+
+- **Rows**: the whole row opens the card, with an arrow at the right; only the name did. The tick box and links keep their own taps.
+- **Parts**: "Tall grass" linked in some rows and not in others. Rows guessed at names in the text and skipped the row's own name. They now use the
+  field's link, as the opened card does, and "Tall grass (any)" opens Tall grass (`rowNamed`, `src/lib/entry-links.ts`).
+- **No SQL.** **Spec**: `docs/blocks/checklist.md`, `entry-links.md`. **Tests**: `entry-links.test.ts`, `e2e/links-here.spec.ts`.
+
 ## 2026-12-27: One big paste no longer fills the front page
 
 - **What was wrong**: the front page read the newest 80 changes of all games. After Pokopia's 377 items, all 80 were those, so an Ocarina player saw

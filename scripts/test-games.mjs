@@ -21,7 +21,7 @@ const CAST_FIELDS = [
 ];
 /** Its Checklist: spots to build, each bringing some of the cast (e2e/links-here.spec.ts). */
 const CAST_SPOTS = { Ember: 'Campfire: at night\nTall Grass', Cinder: 'Campfire', Gale: 'Windmill', Brook: 'Pond' };
-const SPOT_LIST = [['Tall Grass', 'Fields', 'Tall Grass ×4', '10'], ['Campfire', 'Fields', 'Logs ×3\nLantern', '2'], ['Pond', 'Shore', 'Water ×2'], ['Windmill', 'Shore', 'Windmill', '3']];
+const SPOT_LIST = [['Tall Grass', 'Fields', 'Tall Grass ×4', '10'], ['Campfire', 'Fields', 'Logs ×3\nLantern', '2'], ['Pond', 'Shore', 'Water ×2\nLantern (any)'], ['Windmill', 'Shore', 'Windmill', '3']];
 const SPOT_FIELDS = [
   { key: 'Group', label: 'Group', kind: 'tag', group: true, board: 'always', ticked: 'built', choices: [{ name: 'Fields' }, { name: 'Shore' }] },
   { key: 'No', label: 'No.', kind: 'number', tile: true },
@@ -30,7 +30,7 @@ const SPOT_FIELDS = [
   { key: 'Tips', label: 'Good to know', kind: 'longtext' },
 ];
 /** Its items: what the spots ask for, and which homes each suits (e2e/tag-shows.spec.ts). */
-const GEAR_LIST = [['Lantern', 'Light', 'Dark\nWarm'], ['Logs', 'Wood', 'Warm'], ['Kite', 'Toy', '']];
+const GEAR_LIST = [['Lantern', 'Light', 'Dark\nWarm'], ['Logs', 'Wood', 'Warm'], ['Kite', 'Toy', ''], ['Windmill', 'Toy', '']];
 const GEAR_FIELDS = [
   { key: 'Type', label: 'Type', kind: 'tag' },
   { key: 'Suits', label: 'Suits', kind: 'tag', many: true, shows: { block: 'cast', tag: 'Home' } },

@@ -116,6 +116,8 @@ the card's own fields, before the class match and Videos (proposed 2026-11-12). 
 - **Checklists show their other side too** (2026-12-26), where Set up put it, and can count which of those the player hasn't ticked yet
   (docs/blocks/checklist.md, "Count who's left"). Every card draws an other side with the one `AwaySection` (`EntryLinks.tsx`).
 
+- **"(any)"** (2026-12-27): "Tall grass (any)" links to Tall grass, both ways, unless an entry is called that itself. "Table (any)" with no
+  entry "Table" stays plain words. Rows, cards and other sides all ask `namedBy` / `rowNamed` (`src/lib/entry-links.ts`).
 - **How many, on the name** (2026-12-26): "Lantern ×2" links to Lantern and shows "× 2", as "Lantern: 2" does on an item. Every reader of a
   links field goes through `linkItems` (`src/lib/fields.ts`). Only the × sign counts, so "Mega Man X4" stays whole.
 

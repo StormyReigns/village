@@ -23,7 +23,7 @@ in under 30 seconds.
   chances list each option and who in your party it helps.
 - With no deadlines and a group field set: grouped by it, in the field's own order of choices, each group
   saying "1 of 3 left".
-- Ticked ones go to "Done". Tapping a row opens every field.
+- Ticked ones go to "Done". Tapping a row, anywhere but its tick box or a link in it, opens every field; an arrow at its right says so (2026-12-27: only the name did, and nothing showed it).
 
 ## The board (long collections)
 

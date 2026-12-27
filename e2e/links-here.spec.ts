@@ -35,6 +35,35 @@ test('a spot says who comes, and opens them', async ({ page }) => {
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('a row links every part it can, even one called what the row is, and the rest of the row opens its card', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto(`/g/${CAST}/spots`);
+  await open(page, 'Shore');
+  // The part, not the spot of the same name; "(any)" of an item is that item; what isn't an item stays words.
+  await expect(row(page, 'Windmill').getByRole('link', { name: 'Windmill' })).toHaveAttribute('href', /gear/);
+  await expect(row(page, 'Pond').getByRole('link')).toHaveText(['Lantern (any)']);
+  await expect(row(page, 'Pond')).toContainText('Water ×2');
+  await shoot(page, 'links-here-rows');
+  await row(page, 'Windmill').getByRole('link', { name: 'Windmill' }).click();
+  await expect(page.getByRole('dialog', { name: 'Windmill' }).locator('section').filter({ hasText: 'Placed in' }).getByRole('link', { name: /Windmill/ })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Its empty right side, by the arrow.
+  await open(page, 'Shore');
+  const box = (await row(page, 'Pond').boundingBox())!;
+  await row(page, 'Pond').click({ position: { x: box.width - 16, y: box.height / 2 } });
+  const card = page.getByRole('dialog', { name: 'Pond' });
+  await expect(card.getByRole('link', { name: /Lantern/ })).toBeVisible();
+  await card.getByRole('button', { name: 'Close' }).click();
+  await expect(card).toHaveCount(0);
+  // The tick box still only ticks.
+  await page.getByRole('checkbox', { name: 'Done: Pond' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Done: Pond' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await fits(page);
+  expect(errors, 'console errors').toEqual([]);
+});
+
 test('recruiting someone moves the count, and the filter keeps what brings someone new', async ({ page }) => {
   const errors = watch(page);
   await page.goto(`/g/${CAST}/cast?e=cast.ember`);

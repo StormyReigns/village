@@ -1,10 +1,14 @@
 'use client';
 
+import { Fragment } from 'react';
 import { Clock, MapPin, Users } from 'lucide-react';
 import type { Block, EntryContent, FieldDef, Route } from '@/data/pages';
-import { valueOf } from '@/lib/fields';
+import { linkItems, valueOf } from '@/lib/fields';
+import { rowNamed } from '@/lib/entry-links';
 import { wordColor } from '@/lib/skins';
 import { RichText } from './TextLinks';
+import { EntryLink } from './Peek';
+import { useBlockLinks } from './EntryLinks';
 import { tintFor } from './entries';
 
 // The fields a Builder adds to a Checklist or Timeline in Set up (docs/blocks/checklist.md, timeline.md), as
@@ -25,6 +29,23 @@ export const LeftChip = ({ text }: { text: string }) => (
   <span data-left className="mt-1 flex w-fit items-center gap-1 rounded-full bg-card px-2 py-0.5 text-xs font-bold ring-1 ring-line"><Users size={12} className="shrink-0 text-muted" aria-hidden="true" /> {text}</span>
 );
 
+/** A links field on a row: each name opens the entry it points at, exactly as on the opened card. Looking for names in the
+ *  text (RichText) left out a part called the same as its own row ("Tall grass"), and could open the wrong Block's. */
+function LinkedNames({ entry, f, route, text }: { entry: EntryContent; f: FieldDef; route?: Route | 'all'; text: string }) {
+  const target = useBlockLinks().targets[f.to ?? ''];
+  if (!target) return <RichText text={text} skip={entry.name} />;
+  return linkItems(fieldText(entry, f, route)).map((i, n) => {
+    const row = rowNamed(target, i.name);
+    return (
+      <Fragment key={n}>
+        {n > 0 && ' · '}
+        {row ? <EntryLink href={row.href} className="font-bold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink">{i.name}</EntryLink> : i.name}
+        {i.note && (/^× \d/.test(i.note) ? ` ×${i.note.slice(2)}` : `: ${i.note}`)}
+      </Fragment>
+    );
+  });
+}
+
 /** A Checklist row's chips: a place with a pin, a time with a clock, a tag as a pill, anything else "Name: value". */
 export function FieldChips({ entry, fields, route, tint }: { entry: EntryContent; fields: FieldDef[]; route?: Route | 'all'; tint: string }) {
   const shown = fields.map((f) => ({ f, text: oneLine(fieldText(entry, f, route)) })).filter((x) => x.text);
@@ -38,7 +59,7 @@ export function FieldChips({ entry, fields, route, tint }: { entry: EntryContent
           {f.kind === 'place' ? <MapPin size={13} className="mt-1 shrink-0" style={{ color: wordColor(tint) }} aria-label={f.label} />
             : f.kind === 'when' ? <Clock size={13} className="mt-1 shrink-0" style={{ color: wordColor(tint) }} aria-label={f.label} />
             : <span className="shrink-0 font-bold">{f.label}:</span>}
-          <span className="min-w-0"><RichText text={text} skip={entry.name} /></span>
+          <span className="min-w-0">{f.kind === 'links' ? <LinkedNames entry={entry} f={f} route={route} text={text} /> : <RichText text={text} skip={entry.name} />}</span>
         </span>
       ))}
     </>

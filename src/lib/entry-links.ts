@@ -42,6 +42,21 @@ export interface Linked { name: string; note: string }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/**
+ * The entry a link's words name, by its name in lowercase: "Tall grass", or "Tall grass (any)" when that isn't an entry itself
+ * (any color of it will do). A Checklist's row, the opened card and the other side all ask this, so they always agree.
+ */
+export function namedBy(words: string, has: (name: string) => boolean): string | undefined {
+  const name = words.trim().toLowerCase(), any = name.replace(/\s*\(any\)$/, '');
+  return has(name) ? name : any !== name && has(any) ? any : undefined;
+}
+/** The same, as a row of the Block it points at. */
+export function rowNamed(target: Pick<LinkTarget, 'rows'> | undefined, words: string): LinkRow | undefined {
+  const row = (name: string) => target?.rows.find((r) => r.name.trim().toLowerCase() === name);
+  const name = namedBy(words, (n) => Boolean(row(n)));
+  return name === undefined ? undefined : row(name);
+}
+
 /** The other side of a links field: entries whose `key` field names this one (what a material is
  *  used to make, what an item upgrades from), with the note they give. Never the entry itself. */
 export function linkedFrom(name: string, entries: Pick<EntryContent, 'name' | 'sections'>[], key: string): Linked[] {
@@ -171,8 +186,8 @@ export function blockLinks(pages: Page[], page: Page, href: (p: Page, b: Block, 
       const byName: Incoming['byName'] = {};
       for (const e of seen(src.b)) {
         for (const i of linkItems(e.sections.find((s) => s.label === src.f.key)?.text ?? '')) {
-          const k = i.name.toLowerCase();
-          if (!names.has(k) || byName[k]?.some((r) => r.name === e.name)) continue;
+          const k = namedBy(i.name, (n) => names.has(n));
+          if (!k || byName[k]?.some((r) => r.name === e.name)) continue;
           (byName[k] ??= []).push({ ...rowOf(src, e), note: i.note });
         }
       }
