@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Games with over 1,000 entries show all of them
+
+- **What was wrong**: the app read a game's entries in one request, and the database sends 1,000 at most. Pokopia reached 1,046, so 46
+  published items didn't show. The other games are under 600.
+- **Now**: entries, and the Workshop's vote counts, are read page by page (`allPages`, `src/lib/review-load.ts`). **No SQL.**
+- **Tests**: `rules.test.ts`. Details: `docs/drafts/pokopia-items.md`, "Past 1,000 entries".
+
 ## 2026-12-26: Parts that say how many, and tags that connect
 
 - **How many**: "Lantern ×2" in a links field links to Lantern, and the item says where it goes and how many.

@@ -10,7 +10,7 @@ import type { EntryContent } from '@/data/pages';
 import { appChanged, gamesChanged } from '@/app/actions';
 import type { DraftStats } from '@/lib/standouts';
 import { toPoll, type Poll, type PollVote } from '@/lib/polls';
-import { newestRows, reviewDrafts, type Query } from '@/lib/review-load';
+import { allPages, newestRows, reviewDrafts, type Query, type Result } from '@/lib/review-load';
 import { optimizedPicture } from '@/components/Piece';
 import { setShown } from '@/components/app/shows';
 import { isPostThread, type Place } from '@/lib/chat-data';
@@ -542,8 +542,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     };
     const [d, s, v] = await Promise.all([
       read(),
-      db.from('draft_scores').select('draft_id, ups, downs, viewers').eq('game_id', gameId),
-      meId ? db.from('draft_votes').select('draft_id, value').eq('voter_id', meId) : Promise.resolve({ data: [] as Row[] }),
+      // Page by page, or a game with over 1000 Drafts would show some of them without their votes.
+      allPages<Row>((from, to) => db.from('draft_scores').select('draft_id, ups, downs, viewers').eq('game_id', gameId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>),
+      meId ? allPages<Row>((from, to) => db.from('draft_votes').select('draft_id, value').eq('voter_id', meId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>) : Promise.resolve({ data: [] as Row[] }),
     ]);
     if (d.error) throw d.error;
     let rows = d.data ?? [];

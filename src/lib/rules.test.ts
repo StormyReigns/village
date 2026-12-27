@@ -13,3 +13,12 @@ test('no rule asks :has() about a style: every move of anything would recheck th
     assert.deepEqual(bad, [], f);
   }
 });
+
+test("a game's entries and votes are read page by page: one request stops at 1000 without a word (review-load.ts)", () => {
+  for (const [f, table] of [['../lib/app-data.ts', 'card_pointers'], ['g/[game]/workshop/useWorkshop.ts', 'draft_scores']]) {
+    const code = readFileSync(new URL(f, app), 'utf8');
+    const reads = code.split(`from('${table}')`).slice(1).map((s) => s.split(/\n\s*(?:\]|allPages|db\.)/)[0]);
+    assert.ok(reads.length, `${f} reads ${table}`);
+    for (const read of reads) assert.match(read, /\.order\([\s\S]*\.range\(from, to\)/, `${f}: ${table}`);
+  }
+});
