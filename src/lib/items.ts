@@ -97,3 +97,18 @@ export function heatAmong(values: (number | undefined)[], better: 'high' | 'low'
 
 /** Compare's "Differences only": a row stays unless every item has the same value (empty counts as a value). */
 export const differs = (values: (string | number | undefined)[]) => new Set(values.map((v) => (v === undefined || v === '' ? '' : String(v).trim()))).size > 1;
+
+const sentences = (line: string) => line.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+
+/**
+ * What every item in a section says it does ("Breaks rocks faster" on every steak), sentence by sentence, in the first
+ * one's order: said once over the rows, not on each. None when even one item doesn't say it, or there's only one item.
+ */
+export function saidByAll(lines: (string | undefined)[]): string[] {
+  if (lines.length < 2 || lines.some((l) => !l?.trim())) return [];
+  const [first, ...rest] = lines.map((l) => sentences(l!));
+  return first.filter((x) => rest.every((r) => r.includes(x)));
+}
+
+/** What's left of an item's line: its own words. */
+export const ownWords = (line: string | undefined, shared: string[]) => sentences(line ?? '').filter((x) => !shared.includes(x)).join(' ');

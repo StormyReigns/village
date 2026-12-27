@@ -14,7 +14,7 @@ import { wordColor } from '@/lib/skins';
 import { closest, rank as rankSearch } from '@/lib/search';
 import { byStat, heatFill, statAbbr, statFacts } from '@/lib/stats';
 import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
-import { bestValue, categoryView, differs, foldSmall, groupOrder, heatAmong, isMeasure, parseSpan, rowColumns } from '@/lib/items';
+import { bestValue, categoryView, differs, foldSmall, groupOrder, heatAmong, isMeasure, ownWords, parseSpan, rowColumns, saidByAll } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { frameStyle } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
@@ -340,6 +340,8 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
   const table = view === 'detailed' && mode === 'table' && s.defs.length > 0;
   // The number columns: the stats this type's items have (a new game needs no setup), as many as fit.
   const cols = useMemo(() => rowColumns(s.defs, items), [s.defs, items]);
+  // What every row would say is said once, over them; the rows then say how they differ.
+  const apart = useMemo(() => (view === 'simple' ? apartBy(items, s) : undefined), [view, items, s]);
   const legend = view === 'detailed' && !table && cols.length > 0;
   const sym = s.catKey ? s.block.symbols?.[name] : undefined;
   // Tapping a column's name sorts by it, best first; again, worst first; again, back to the default.
@@ -388,6 +390,7 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
           </span>
         )}
       </div>
+      {apart && <p className="px-1.5 pb-1.5 text-xs leading-relaxed text-muted">{apart.said.join(' ')}</p>}
       {changed && <div className="flex pb-1"><ResetChip label={chip} onReset={reset} /></div>}
 
       <div className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]">
@@ -400,7 +403,7 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
         ) : (
           // Items without numbers get the same rows, with what they do and where to get them in place of the numbers
           // (Build 5, 2026-12-19: OoT's Items looked like another app beside FE:FW's Weapons).
-          <ul className="grid pb-2">{list.map((e) => <DetailRow key={e.id} e={e} among={items} s={s} cols={cols} sort={sort} plain={view === 'simple' ? name : undefined} onFilterSymbol={(id) => setFilters({ ...filters, sym: [id] })} />)}</ul>
+          <ul className="grid pb-2">{list.map((e) => <DetailRow key={e.id} e={e} among={items} s={s} cols={cols} sort={sort} plain={view === 'simple' ? name : undefined} apart={apart} onFilterSymbol={(id) => setFilters({ ...filters, sym: [id] })} />)}</ul>
         )}
       </div>
       {sheet && (
@@ -450,11 +453,13 @@ function GotMark({ size = 14 }: { size?: number }) {
  * numbers heat-colored within its type. Tapping opens it in place: every number as a bar against the best of its
  * type, what it does, where to get it, who can use it, Compare and the full card.
  */
-export function DetailRow({ e, among, s, cols, sort, plain, onFilterSymbol }: { e: Entry; among: Entry[]; s: Shared; cols: { def: StatDef; room: 0 | 1 | 2 }[]; sort: string;
+export function DetailRow({ e, among, s, cols, sort, plain, apart, onFilterSymbol }: { e: Entry; among: Entry[]; s: Shared; cols: { def: StatDef; room: 0 | 1 | 2 }[]; sort: string;
   /** An item without numbers (its section's name): its Type, what it does and where to get it, under its name. */
-  plain?: string; onFilterSymbol?: (id: string) => void }) {
+  plain?: string;
+  /** What the whole section says already, over its rows, and the tags this row shows instead. */
+  apart?: Apart; onFilterSymbol?: (id: string) => void }) {
   const open = s.openRow === e.id;
-  const lines = plain !== undefined ? plainLines(e, s, plain) : null;
+  const lines = plain !== undefined ? plainLines(e, s, plain, apart) : null;
   const syms = symbolsOf(e, s);
   const kinds = kindsOf(e, s);
   const rank = s.rankKey ? e.categories[s.rankKey] : undefined;
@@ -508,13 +513,26 @@ export function DetailRow({ e, among, s, cols, sort, plain, onFilterSymbol }: { 
   );
 }
 
+/** What an item does, in a line: the first of its long texts. */
+const doesLine = (e: Entry, s: Shared) => shownFields(s.block).filter((f) => f.kind === 'longtext' && !f.spoiler && f.key !== s.srcField?.key)
+  .map((f) => valueOf(e, f).text).find(Boolean)?.split('\n')[0];
+
+/** What all of a section's items say they do, and the tags that tell them apart; nothing when they don't all say something. */
+interface Apart { said: string[]; tags: FieldDef[] }
+function apartBy(items: Entry[], s: Shared): Apart | undefined {
+  const said = saidByAll(items.map((e) => doesLine(e, s)));
+  if (!said.length) return undefined;
+  return { said, tags: shownFields(s.block).filter((f) => f.kind === 'tag' && !f.spoiler && f.key !== (s.catKey ?? s.block.filters?.[0]) && f.key !== s.rankKey
+    && differs(items.map((e) => tagText(e.categories[f.key])))) };
+}
+
 /** A plain row's lines (an item without numbers): its Type when its section isn't that Type, the first line of what it
  *  does, and the places it's got from (kinds of source show as badges already, so only their places here). */
-function plainLines(e: Entry, s: Shared, section: string) {
+function plainLines(e: Entry, s: Shared, section: string, apart?: Apart) {
   const typeKey = s.catKey ?? s.block.filters?.[0];
   const type = typeKey ? e.categories[typeKey]?.trim() : undefined;
-  const does = shownFields(s.block).filter((f) => f.kind === 'longtext' && !f.spoiler && f.key !== s.srcField?.key)
-    .map((f) => valueOf(e, f).text).find(Boolean)?.split('\n')[0];
+  const tags = (apart?.tags ?? []).map((f) => ({ f, text: tagText(e.categories[f.key]) })).filter((x) => x.text).map(({ f, text }) => (f.named ? `${f.label}: ${text}` : text));
+  const does = [...tags, ownWords(doesLine(e, s), apart?.said ?? [])].filter(Boolean).join(' · ');
   // Where to get it: the list with kinds of source, else any list called that (OoT's has no kinds).
   const whereField = s.srcField ?? shownFields(s.block).find((f) => f.kind === 'list' && !f.spoiler && /\bwhere\b/i.test(`${f.key} ${f.label}`));
   const where = whereField ? (valueOf(e, whereField).text ?? '').split('\n').map((l) => sourceLine(l, s.kinds).text).filter(Boolean)

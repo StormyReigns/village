@@ -1,6 +1,6 @@
 # Pokopia · Cooking: the plan (2026-12-27)
 
-Steps 1 and 2 are done (2026-12-27): the links work, and both sheets are ready, not sent. Nothing is live. Matt's order: Story help, who lives
+Steps 1 to 4 are done (2026-12-27): the Cooking Page, 35 dishes and 17 new items are live, linked both ways. Not tried on a real phone. Matt's order: Story help, who lives
 together, then this.
 
 ## The moment
@@ -80,7 +80,7 @@ Frying pan. How you get 14 of them has a second source. Which towns they grow in
 Vandal has the Frying pan's recipe coming after Chef Dente's requests; the sheet has Serebii's daily shop special.
 
 **The dishes** (`pokopia-dishes.tsv`, 35). A machine check against Serebii: ingredients and helpers all match, and 34 of 35 flavors. The site's paste
-code reads every row of both sheets, and all 107 links have a target. Dishes with no flavor say "None", so they can be found for Mosslax. What each
+code reads every row of both sheets, and all 107 links have a target. Dishes with no flavor say "No flavor", so they can be found for Mosslax. What each
 move does better, and which three steaks help most, is Serebii's alone.
 
 **Mosslax** is one short guide in Story help ("What to give Mosslax"), not a field on 35 dishes: the boost follows the flavor, which every dish has.
@@ -94,13 +94,19 @@ No (tried 2026-12-27 on the made-up game): "Made from" can point at another Item
 
 **Taps:** a rock that won't break: Cooking, Rock Smash, a steak (3). From a Pokémon's card: its flavor, a dish (2).
 
+**Seen once it was live, still open:**
+- ~~Every row in a kind says the same line.~~ Fixed 2026-12-27: said once per kind, and rows show flavor and helper.
+- ~~A dish's tags don't say what they are.~~ Fixed 2026-12-27: "Say its name too" on "Needs help from".
+- Right after publishing, some database answers timed out for about two minutes (everything refreshes at once, and the live check ran on top).
+  Run the live check a few minutes after publishing, not during.
+
 ## Steps
 
 1. Try the two links on the made-up test game. Nothing live. **Done.**
 2. Prepare two sheets, the missing ingredients and the 35 dishes, and settle the six questions. **Done**, but for one flavor.
 3. Add the Page and Block, send the ingredients, then the dishes. Matt publishes, or says I may.
 4. Turn on the flavor links both ways, and check them on a phone.
-5. The Mosslax guide.
+5. The Mosslax guide. **Drafted** 2026-12-27 (`pokopia-guide-mosslax.md`), not sent.
 
 ## For Matt to decide
 

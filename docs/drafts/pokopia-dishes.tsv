@@ -1,5 +1,5 @@
 Name	Kind	Makes stronger	Flavor	Needs help from	What it does	Made from	Uses a dish	Cook it in	Source
-Simple salad	Salad	Leafage	None		Hold Leafage to grow more grass at once. It can also put moss on rocks and duckweed on water.	"Leaf: 1
+Simple salad	Salad	Leafage	No flavor		Hold Leafage to grow more grass at once. It can also put moss on rocks and duckweed on water.	"Leaf: 1
 Any ingredient: 1"		Cutting board	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokopia Companion
 Leppa salad	Salad	Leafage	Sweet		Hold Leafage to grow more grass at once. It can also put moss on rocks and duckweed on water.	"Leaf: 1
 Leppa Berry: 1"		Cutting board	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokopia Companion
@@ -12,7 +12,7 @@ Chesto Berry: 1"		Cutting board	Serebii's Pokopia cooking page; checked with Nin
 Crouton salad	Salad	Leafage	Spicy		Hold Leafage to grow more grass at once. It can also put moss on rocks and duckweed on water.	Leaf: 1	Simple bread: or any other bread	Cutting board	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokopia Companion
 Popping salad	Salad	Leafage	Bitter		Hold Leafage to grow more grass at once. It can also put moss on rocks and duckweed on water. Needs the Expansion Pass.	"Leaf: 1
 Sea grapes: 1"		Cutting board	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokopia Companion
-Simple soup	Soup	Water Gun	None		Hold Water Gun to pour out more water.	"Fresh Water: 1
+Simple soup	Soup	Water Gun	No flavor		Hold Water Gun to pour out more water.	"Fresh Water: 1
 Any ingredient: 2"		Cooking pot	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokopia Companion
 Seaweed soup	Soup	Water Gun	Bitter		Hold Water Gun to pour out more water.	"Fresh Water: 1
 Seaweed: 1
@@ -30,7 +30,7 @@ Aspear Berry: 1"	Simple hamburger steak: or any other hamburger steak	Cooking po
 Popping soup	Soup	Water Gun	Bitter		Hold Water Gun to pour out more water. Needs the Expansion Pass.	"Fresh Water: 1
 Sea grapes: 1
 Any ingredient: 1"		Cooking pot	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokopia Companion
-Simple bread	Bread	Cut	None		Hold Cut for a wider cut. It also gets through tougher things.	"Wheat: 1
+Simple bread	Bread	Cut	No flavor		Hold Cut for a wider cut. It also gets through tougher things.	"Wheat: 1
 Any ingredient: 2"		Bread oven	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokopia Companion
 Leppa bread	Bread	Cut	Sour		Hold Cut for a wider cut. It also gets through tougher things.	"Wheat: 1
 Leppa Berry: 1
@@ -51,7 +51,7 @@ Any ingredient: 1"		Bread oven	Serebii's Pokopia cooking page; checked with Nint
 Sweet decorated toast	Bread	Cut	Sweet	Trendsetting	Hold Cut for a wider cut. It also gets through tougher things. Needs the Expansion Pass.	"Wheat: 1
 Honey: 1
 Any ingredient: 1"		Bread oven	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokodex
-Simple hamburger steak	Steak	Rock Smash	None		Breaks rocks faster, and tougher rocks too.	"Bean: 1
+Simple hamburger steak	Steak	Rock Smash	No flavor		Breaks rocks faster, and tougher rocks too.	"Bean: 1
 Any ingredient: 3"		Frying pan	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokopia Companion
 Mushroom hamburger steak	Steak	Rock Smash	Dry		Breaks rocks faster, and tougher rocks too.	"Bean: 1
 Cave mushrooms: 1
@@ -66,7 +66,7 @@ Bitter hamburger steak	Steak	Rock Smash	Bitter		Breaks rocks faster, and tougher
 Rawst Berry: 1
 Lum Berry: 1
 Any ingredient: 1"		Frying pan	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokopia Companion
-Vibrant hamburger steak	Steak	Rock Smash	None		A bigger boost than most steaks. Breaks rocks faster, and tougher rocks too.	"Bean: 1
+Vibrant hamburger steak	Steak	Rock Smash	No flavor		A bigger boost than most steaks. Breaks rocks faster, and tougher rocks too.	"Bean: 1
 Potato: 1
 Any ingredient: 1"	Simple salad: or any other salad	Frying pan	Serebii's Pokopia cooking page; checked with Nintendo Life and Pokopia Companion
 Explosive hamburger steak	Steak	Rock Smash	Spicy	Explode	A bigger boost than most steaks. Breaks rocks faster, and tougher rocks too. Needs the Expansion Pass.	"Bean: 1

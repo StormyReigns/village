@@ -188,7 +188,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
               // A tag that holds several: a pill for each, every one of them tappable.
               if (f.kind === 'tag' && tagValues(v).length > 1) return (
                 <GhostMark key={f.key} k={fieldPart(f)} inline>
-                  <Spoiler f={f} on={spoilers} small><TagPills values={tagValues(v)} style={look} tap={(x) => tap(f, x)} /></Spoiler>
+                  <Spoiler f={f} on={spoilers} small><TagPills name={f.named ? f.label : undefined} values={tagValues(v)} style={look} tap={(x) => tap(f, x)} /></Spoiler>
                 </GhostMark>
               );
               return (
@@ -198,7 +198,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
                   <Pill {...(f.kind === 'tag' ? tap(f, v) : undefined)} what={v}
                     className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold"
                     style={look}>
-                    {f.kind === 'yesno' ? <><Check size={12} strokeWidth={3} aria-hidden="true" />{f.label}</> : <GhostBody inline>{v}</GhostBody>}
+                    {f.kind === 'yesno' ? <><Check size={12} strokeWidth={3} aria-hidden="true" />{f.label}</> : <>{f.kind === 'tag' && f.named && v && <TagName>{f.label}</TagName>}<GhostBody inline>{v}</GhostBody></>}
                   </Pill>
                 </Spoiler>
                 </GhostMark>
@@ -323,16 +323,20 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
 }
 
 /** A tag's several values, a pill each. In a waiting update that changes them, one pill says what changes. */
-function TagPills({ values, style, tap }: { values: string[]; style: React.CSSProperties; tap: (v: string) => TagTap | undefined }) {
+function TagPills({ name, values, style, tap }: { /** Said before the first. */ name?: string; values: string[]; style: React.CSSProperties; tap: (v: string) => TagTap | undefined }) {
   const changed = useGhostWords();
-  const pill = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold';
-  if (changed) return <span className={pill} style={style}><GhostBody inline>{values.join(', ')}</GhostBody></span>;
+  const pill = 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold';
+  if (changed) return <span className={pill} style={style}>{name && <TagName>{name}</TagName>}<GhostBody inline>{values.join(', ')}</GhostBody></span>;
   return (
-    <span className="inline-flex flex-wrap gap-1.5">
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      {name && <span className="text-xs text-muted">{name}:</span>}
       {values.map((x) => <Pill key={x} {...tap(x)} what={x} className={pill} style={style}><GhostBody inline>{x}</GhostBody></Pill>)}
     </span>
   );
 }
+
+/** A tag's own name inside its pill, for a value that doesn't explain itself (Set up's "Say its name too"). */
+const TagName = ({ children }: { children: string }) => <span className="font-normal opacity-80">{children}:</span>;
 
 /** What tapping a tag does. `open` is there when it opens another Block's entries under the tags: whether it's open now. */
 interface TagTap { onPick: () => void; open?: boolean }

@@ -42,15 +42,17 @@ const GEAR_FIELDS = [
   { key: 'Made from', label: 'Made from', kind: 'links' },
 ];
 /** Its meals: a second Items Block, made from the gear and from each other (e2e/meals.spec.ts). */
-const MEAL_LIST = [['Ash soup', 'Soup', '', 'Logs: 1\nAnything: 1'], ['Sweet stew', 'Soup', 'Sweet', 'Logs: 2', 'Ash soup']];
+const MEAL_LIST = [['Ash soup', 'Soup', '', 'Logs: 1\nAnything: 1'], ['Sweet stew', 'Soup', 'Sweet', 'Logs: 2', 'Ash soup', 'Baker']];
 const MEAL_FIELDS = [
   { key: 'Type', label: 'Kind', kind: 'tag' },
   { key: 'Flavor', label: 'Flavor', kind: 'tag', shows: { block: 'cast', tag: 'Flavor' } },
+  { key: 'Help', label: 'Needs help from', kind: 'tag', named: true },
+  { key: 'What it does', label: 'What it does', kind: 'longtext' },
   { key: 'Made from', label: 'Made from', kind: 'links', to: 'gear', back: 'Cooked into' },
   { key: 'Dish', label: 'Uses a dish', kind: 'links', back: 'Goes into' },
 ];
-const meals = () => MEAL_LIST.map(([name, Type, Flavor, from, dish], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000f00${i + 1}`, game_id: CAST, block_key: 'meals', slug: name.toLowerCase().replace(' ', '-'), position: i },
-  revision: { id: 900501 + i, content: { name, sections: [{ label: 'Made from', text: from }, ...(dish ? [{ label: 'Dish', text: dish }] : [])], categories: { Type, ...(Flavor ? { Flavor } : {}) } } } }));
+const meals = () => MEAL_LIST.map(([name, Type, Flavor, from, dish, Help], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000f00${i + 1}`, game_id: CAST, block_key: 'meals', slug: name.toLowerCase().replace(' ', '-'), position: i },
+  revision: { id: 900501 + i, content: { name, sections: [{ label: 'What it does', text: 'Warms you up for the climb.' }, { label: 'Made from', text: from }, ...(dish ? [{ label: 'Dish', text: dish }] : [])], categories: { Type, ...(Flavor ? { Flavor } : {}), ...(Help ? { Help } : {}) } } } }));
 const gear = () => GEAR_LIST.map(([name, Type, Suits], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000d00${i + 1}`, game_id: CAST, block_key: 'gear', slug: name.toLowerCase(), position: i },
   revision: { id: 900301 + i, content: { name, sections: [{ label: 'Where to get it', text: 'The shop' }, ...(name === 'Lantern' ? [{ label: 'Made from', text: 'Logs: 3' }] : [])], categories: { Type, ...(Suits ? { Suits } : {}) } } } }));
 const spots = () => SPOT_LIST.map(([name, Group, Needs, No], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000c00${i + 1}`, game_id: CAST, block_key: 'spots', slug: name.toLowerCase().replace(' ', '-'), position: i },

@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { differs, groupOrder, heatAmong, isMeasure, parseSpan } from './items.ts';
+import { differs, groupOrder, heatAmong, isMeasure, ownWords, parseSpan, saidByAll } from './items.ts';
 import { ITEM_FIELDS, amountText, canTile, fieldsOf, johnDoe, tileFields, withCommon, MADE_FROM } from './fields.ts';
 import { linkedFrom } from './entry-links.ts';
 import type { EntryContent } from '../data/pages/types.ts';
@@ -116,4 +116,14 @@ test('"Differences only" hides a row only when every item matches', () => {
   assert.equal(differs(['1', '1–2']), true);
   assert.equal(differs([undefined, '']), false);
   assert.equal(differs([undefined, 'Avoid +10.']), true);
+});
+
+test('what every item in a section says is found by the sentence, and each keeps its own words', () => {
+  const steaks = ['Breaks rocks faster.', 'A bigger boost. Breaks rocks faster.', 'Breaks rocks faster. Needs the expansion.'];
+  assert.deepEqual(saidByAll(steaks), ['Breaks rocks faster.']);
+  assert.deepEqual(steaks.map((l) => ownWords(l, ['Breaks rocks faster.'])), ['', 'A bigger boost.', 'Needs the expansion.']);
+  assert.deepEqual(saidByAll(['Heals 20 HP.', 'Heals 20 HP.', 'Heals 50 HP.']), [], 'one that differs: nothing is said for all');
+  assert.deepEqual(saidByAll(['Heals 20 HP.', undefined]), []);
+  assert.deepEqual(saidByAll(['Heals 20 HP.']), [], 'one item repeats nothing');
+  assert.equal(ownWords('Heals 20 HP. Cheap.', []), 'Heals 20 HP. Cheap.');
 });

@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Item rows that tell items apart, and tags that say their name
+
+- **Items**: a sentence every item in a section says is said once, over the rows; each row shows its own tags and words. Every game's plain item
+  lists (so far it changes Pokopia's dishes, and Fortune's Weave's gifts, which no longer each start "A gift.").
+- **Tags** can say their name on the card ("Needs help from: Burn"): a Set up option, off by default. No SQL.
+- **Specs**: `docs/blocks/items.md`, `docs/blocks/entry-links.md`. **Tests**: `items.test.ts`, `setup-draft.test.ts`, `e2e/meals.spec.ts`.
+
 ## 2026-12-27: How many, on links from another Block
 
 - An item's other sides from another Block say "× 2", as its own do; they said "2". **Tests**: `e2e/meals.spec.ts` (new: dishes made from items).

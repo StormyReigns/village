@@ -135,6 +135,14 @@ test('a setup says when a tag starts or stops showing another Block', () => {
   assert.deepEqual(say({ shows }, { shows: { ...shows } }), []);
 });
 
+test('a setup says when a tag starts or stops saying its name', () => {
+  const tag = { key: 'Help', label: 'Needs help from', kind: 'tag' as const };
+  const say = (was: object, now: object) => setupChanges({ type: 'items', fields: [{ ...tag, ...was }] }, { fields: [{ ...tag, ...now }] });
+  assert.deepEqual(say({}, { named: true }), ['Needs help from says its name before the value']);
+  assert.deepEqual(say({ named: true }, {}), ['Needs help from shows only the value']);
+  assert.deepEqual(say({ named: false }, {}), []);
+});
+
 test('a setup says when cards start or stop listing who goes well together', () => {
   const likes = { key: 'Likes', label: 'Likes', kind: 'tag' as const, many: true }, home = { key: 'Home', label: 'Ideal home', kind: 'tag' as const };
   const pairs = { label: 'Good housemates', same: 'Home' };

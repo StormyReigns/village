@@ -465,6 +465,12 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                   Can have more than one
                 </label>
               )}
+              {f.kind === 'tag' && !f.off && !list && !guide && (
+                <label className="flex items-center gap-1.5 text-xs text-muted">
+                  <input type="checkbox" checked={Boolean(f.named)} onChange={(e) => patch(i, { named: e.target.checked || undefined })} className="size-3.5 accent-[var(--color-ink)]" />
+                  Say its name too, like “{f.label}: …”
+                </label>
+              )}
               {f.kind === 'tag' && !f.off && !list && !guide && <TagSetup f={f} block={block} blocks={blocks} onChange={(p) => patch(i, p)} />}
               {f.kind === 'tag' && f.many && !f.off && !list && !guide && <PairSetup f={f} fields={fields} onChange={(p) => patch(i, p)} />}
               {f.kind === 'playable' && !f.off && (

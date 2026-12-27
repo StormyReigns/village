@@ -134,6 +134,10 @@ tag's row has **Tapping one also shows**: another Block, by one of its tags (Cha
   Page's entries have. Code: `TagShows` in `EntryLinks.tsx`. Tests: `entry-links.test.ts`, `e2e/tag-shows.spec.ts`.
 - Why under the tags and not a sheet: the card may already be on top of another, and closing an item brings you back to the open list.
 
+**A tag that says its name** (2026-12-27): for a value that doesn't explain itself, a tag's row in Set up has **Say its name too**: the card's
+pill, and a plain Items row, say "Needs help from: Burn", not "Burn". Off by default. Kept as `named` on the tag (no database change).
+Tests: `setup-draft.test.ts`, `e2e/meals.spec.ts`.
+
 ## Goes well with (2026-12-27)
 
 A card can list the entries of its own Block that share the most of a tag: a Pokémon's "Good housemates", by favorites. Nobody types it in.

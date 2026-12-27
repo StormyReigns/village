@@ -44,3 +44,19 @@ test('a favorite flavor opens the dishes with it', async ({ page }) => {
     await expect(shows.getByRole('link', { name: /Sweet stew/ })).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
 });
+
+test('dishes that all do the same say how they differ on their rows, and a card says what a tag is', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto(`/g/${CAST}/meals`);
+  const stew = page.locator('li').filter({ visible: true }).filter({ has: page.getByRole('button', { name: /Sweet stew/ }) }).first();
+  await expect(stew).toContainText('Sweet · Needs help from: Baker');
+  await expect(stew).not.toContainText('Warms you up');
+  // What both do is said once, over them.
+  await expect(page.getByText('Warms you up for the climb.').filter({ visible: true })).toHaveCount(1);
+  await fits(page);
+  await shoot(page, 'meals-rows');
+  await page.goto(`/g/${CAST}/meals?e=meals.sweet-stew`);
+  await expect(page.getByRole('dialog', { name: 'Sweet stew' })).toContainText('Needs help from:');
+  await shoot(page, 'meals-named-tag');
+  expect(errors, 'console errors').toEqual([]);
+});
