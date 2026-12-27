@@ -59,18 +59,28 @@ test('a link to someone opens their profile, and List goes back to everyone', as
 
 test('a search says who Child or Adult leaves out', async ({ page }) => {
   await page.goto(PEOPLE);
-  await search(page, 'Darunia');
-  await expect(rows(page).first()).toHaveText('Darunia');
+  // Someone met only as a child, whoever that is now: builders add to people.
+  const pick = (v: string) => metAs(page).getByRole('button', { name: v, exact: true });
+  const under = async (v: string) => { await pick(v).click(); await expect(pick(v)).toHaveAttribute('aria-pressed', 'true'); return rows(page).allTextContents(); };
+  await expect(rows(page).first()).toBeVisible();
+  const child = await under('Child'), adult = await under('Adult');
+  const name = child.find((n) => !adult.includes(n) && /^\w+$/.test(n))!;
+  expect(name, 'someone met only as a child').toBeTruthy();
+  await pick('All').click();
+  await search(page, name);
+  await expect(rows(page).first()).toHaveText(name);
   await metAs(page).getByRole('button', { name: 'Adult', exact: true }).click();
   const miss = page.locator('[data-kept-miss]:visible');
-  await expect(miss).toContainText('Darunia');
+  await expect(miss).toContainText(name);
   await miss.getByRole('button', { name: 'Show all' }).click();
-  await expect(rows(page).first()).toHaveText('Darunia');
+  await expect(rows(page).first()).toHaveText(name);
 });
 
 test('a search never matches words under a spoiler cover', async ({ page }) => {
   await page.goto(PEOPLE);
-  await search(page, 'sage of fire');
+  // One word that fits is enough, so only "sage": his card says "Fire Temple" in the open.
+  await search(page, 'sage');
+  await expect(rows(page).filter({ hasText: 'Rauru' })).toHaveCount(1);
   await expect(rows(page).filter({ hasText: 'Darunia' })).toHaveCount(0);
   await shoot(page, 'cast-spoiler-search');
 });
@@ -80,4 +90,6 @@ test('with spoilers shown, the same search finds it', async ({ page }) => {
   await page.goto(PEOPLE);
   await search(page, 'sage of fire');
   await expect(rows(page).first()).toHaveText('Darunia');
+  await search(page, 'sage');
+  await expect(rows(page).filter({ hasText: 'Darunia' })).toHaveCount(1);
 });

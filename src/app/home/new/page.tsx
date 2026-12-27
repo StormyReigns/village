@@ -49,16 +49,14 @@ export default async function NewHome() {
 const Strip = async ({ games }: { games: Game[] }) => <HomeStrip {...await bannerCards(games)} />;
 const About = async ({ games }: { games: Game[] }) => <WhatIsVillage {...await bannerCards(games)} />;
 
-/** Fresh builds the feed's strip picks from: enough that every game has its own. */
-const BUILDS = 40;
-
 async function Now({ games }: { games: Game[] }) {
   const ids = games.map((g) => g.id);
   const [apps, builds, waiting, pins] = await Promise.all([
     Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) }))), recentBuilds(ids), waitingCounts(ids), pinnedPosts(),
   ]);
   const { byKey, byCard } = entriesFound(apps);
-  const { drops, lines } = builtOf(apps, builds, byKey, BUILDS);
+  // All that was read (a few from each game): the feed picks, and cutting by date here would lose a quieter game.
+  const { drops, lines } = builtOf(apps, builds, byKey, Infinity);
   const cardOf = new Map([...byCard].map(([card, found]) => [found.peek.key, card]));
   const fresh = drops.flatMap((d) => d.items).map((it): Built => {
     const { peek, game, gameId, page } = byKey.get(it.key)!, line = lines.get(it.draft);

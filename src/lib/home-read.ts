@@ -17,26 +17,50 @@ export interface Read<T> { data: T; ok: boolean }
  *  changed, Build 20). Either may be missing: a new entry has no base. */
 export type GameBuiltRow = BuiltRow & { game_id: string; before?: EntryContent; after?: EntryContent };
 
-/** The newest published Drafts across these games, with who wrote them. */
+/** How much is read of each game: its newest single changes, and a few entries of each of its newest pasted batches. */
+export const BUILT = { singles: 12, batches: 4, ofBatch: 3 } as const;
+/** Versions asked for at once: their ids go in the address, which has a length limit. */
+const IDS = 100;
+const BUILT_ROW = 'id, game_id, action, block_key, decided_at, base_revision_id, card:cards(slug), author:profiles!drafts_author_id_fkey(display_name, username)';
+
+/** Rows found by a list of ids, a hundred at a time. */
+async function byIds<T, I>(ids: I[], ask: (some: I[]) => PromiseLike<{ data: unknown; error: unknown }>, wait?: number): Promise<Read<T[]>> {
+  const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / IDS) }, (_, i) => twice(() => ask(ids.slice(i * IDS, (i + 1) * IDS)), wait)));
+  return { data: parts.flatMap((p) => (p.error ? [] : p.data ?? []) as T[]), ok: parts.every((p) => !p.error) };
+}
+
+/**
+ * The newest published Drafts of each of these games, with who wrote them, newest first. Read game by game, and only a few
+ * from any one batch: the newest 80 of all were once one paste of Pokopia's items, and no other game had anything here
+ * (2026-12-27).
+ */
 export async function readBuilds(db: SupabaseClient, gameIds: string[], wait?: number): Promise<Read<GameBuiltRow[]>> {
-  const { data, error } = await twice(() => db.from('drafts')
-    .select('id, game_id, action, block_key, decided_at, base_revision_id, card:cards(slug), author:profiles!drafts_author_id_fkey(display_name, username)')
-    .in('game_id', gameIds).eq('status', 'stable').order('decided_at', { ascending: false }).limit(80).abortSignal(really()), wait);
-  // The square still shows everything else if this can't be read.
-  if (error) return { data: [], ok: false };
-  const rows = (data ?? []) as unknown as GameBuiltRow[];
-  // Their versions, for what changed: two queries for the whole shelf. Without them, rows keep their usual words.
+  const newest = { ascending: false, nullsFirst: false };
+  const [singles, batches] = await Promise.all([
+    twice(() => db.from('games').select(`id, drafts(${BUILT_ROW})`).in('id', gameIds)
+      .eq('drafts.status', 'stable').is('drafts.batch_id', null)
+      .order('decided_at', { ...newest, referencedTable: 'drafts' }).limit(BUILT.singles, { referencedTable: 'drafts' }).abortSignal(really()), wait),
+    twice(() => db.from('games').select(`id, draft_batches(id, drafts(${BUILT_ROW}))`).in('id', gameIds)
+      .eq('draft_batches.status', 'stable').eq('draft_batches.drafts.status', 'stable')
+      .order('decided_at', { ...newest, referencedTable: 'draft_batches' }).limit(BUILT.batches, { referencedTable: 'draft_batches' })
+      .order('id', { referencedTable: 'draft_batches.drafts' }).limit(BUILT.ofBatch, { referencedTable: 'draft_batches.drafts' }).abortSignal(really()), wait),
+  ]);
+  // The square still shows everything else if these can't be read, or what one of them found.
+  const rows = [
+    ...((singles.error ? [] : singles.data ?? []) as unknown as { drafts: GameBuiltRow[] }[]).flatMap((g) => g.drafts),
+    ...((batches.error ? [] : batches.data ?? []) as unknown as { draft_batches: { drafts: GameBuiltRow[] }[] }[]).flatMap((g) => g.draft_batches.flatMap((b) => b.drafts)),
+  ].sort((a, b) => (b.decided_at ?? '').localeCompare(a.decided_at ?? ''));
+  // Their versions, for what changed. Without them, rows keep their usual words.
   const entryRows = rows.filter((r) => (r.action ?? 'edit') === 'edit' && r.card);
   const baseIds = entryRows.map((r) => r.base_revision_id).filter((x): x is number => x != null);
-  const none = { data: [], error: null };
   const [after, before] = await Promise.all([
-    entryRows.length ? twice(() => db.from('card_revisions').select('draft_id, content').in('draft_id', entryRows.map((r) => r.id)).abortSignal(really()), wait) : none,
-    baseIds.length ? twice(() => db.from('card_revisions').select('id, content').in('id', baseIds).abortSignal(really()), wait) : none,
+    byIds<{ draft_id: string; content: EntryContent }, string>(entryRows.map((r) => r.id), (ids) => db.from('card_revisions').select('draft_id, content').in('draft_id', ids).abortSignal(really()), wait),
+    byIds<{ id: number; content: EntryContent }, number>(baseIds, (ids) => db.from('card_revisions').select('id, content').in('id', ids).abortSignal(really()), wait),
   ]);
-  const afterOf = new Map(((after.error ? [] : after.data ?? []) as { draft_id: string; content: EntryContent }[]).map((r) => [r.draft_id, r.content]));
-  const beforeOf = new Map(((before.error ? [] : before.data ?? []) as { id: number; content: EntryContent }[]).map((r) => [r.id, r.content]));
+  const afterOf = new Map(after.data.map((r) => [r.draft_id, r.content]));
+  const beforeOf = new Map(before.data.map((r) => [r.id, r.content]));
   return {
-    ok: !after.error && !before.error,
+    ok: !singles.error && !batches.error && after.ok && before.ok,
     data: rows.map((r) => {
       const a = afterOf.get(r.id), b = r.base_revision_id != null ? beforeOf.get(r.base_revision_id) : undefined;
       return { ...r, ...(a ? { after: a } : {}), ...(b ? { before: b } : {}) };

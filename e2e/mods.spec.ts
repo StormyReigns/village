@@ -114,7 +114,9 @@ test('"@" alone offers the mods: this game’s first in a game, the ArchMods fir
   await box(page).click();
   await page.keyboard.type('@');
   await expect(offered(page).nth(0)).toContainText('@archmods');
-  await expect(offered(page).filter({ hasText: '-mods' })).toHaveCount(2);
+  // Every game's, however many there are now.
+  await expect(offered(page).filter({ hasText: '@fe-mods' })).toHaveCount(1);
+  await expect(offered(page).filter({ hasText: '@oot-mods' })).toHaveCount(1);
   await shoot(page, 'mods-tags-talk');
   await page.keyboard.type('zelda');
   await expect(offered(page).filter({ hasText: '-mods' })).toHaveCount(1);

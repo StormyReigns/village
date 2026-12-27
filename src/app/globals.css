@@ -814,13 +814,16 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 }
 .home-strip[data-on="fold"] { grid-template-rows: 0fr; }
 /* Its games: three to a row on a phone, so what's happening is close under them; a centered row on a computer. */
-.home-tiles { display: flex; flex-wrap: wrap; gap: 14px 10px; }
-.home-tiles > li { width: calc((100% - 20px) / 3); }
+/* On a phone one row that swipes, the fourth peeking in; "All N games" opens it into rows of three. */
+.home-tiles { display: flex; gap: 14px 10px; }
+.home-tiles > li { flex: none; width: calc((100% - 30px) / 3.3); }
+.home-tiles-all { flex-wrap: wrap; }
+.home-tiles-all > li { width: calc((100% - 20px) / 3); }
 .home-tiles .gem { width: 92%; }
 .home-tiles .gem-label.gem-strip { gap: 1px; padding-inline: 8px; padding-bottom: 7px; font-size: 12px; border-radius: 14px; }
 .home-tiles .gem-label > * { max-width: 100%; }
 @media (min-width: 40rem) {
-  .home-tiles { justify-content: center; gap: 20px 16px; }
+  .home-tiles { flex-wrap: wrap; justify-content: center; gap: 20px 16px; }
   .home-tiles > li { width: 128px; }
 }
 

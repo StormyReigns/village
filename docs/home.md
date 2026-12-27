@@ -31,7 +31,7 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   too): by name, short name, alias or initials, refining as they type (`findGames` in `src/lib/game-search.ts`). Every word typed has to
   be in the game's names, one letter off allowed from 5 letters, so an item called "Fire …" isn't Fire Emblem. Genres don't count.
   What's inside a game is searched in that game. It's `GameBrowser home`, without chips; a miss still says "No app for X yet" with Start it and
-  Ask for it; signing in to ask comes back to this home. Under it the gems, small: three to a row on a phone. The games this
+  Ask for it; signing in to ask comes back to this home. Under it the gems, small: on a phone one row that swipes, the fourth peeking in (2026-12-27; it was rows of three, and a third game pushed the feed down by 226 px). The games this
   device opened lately come first, the latest saying **Continue** (in place before the page's code has loaded: `HomeEarly`).
   Five games and "Your game next?", then "All N games".
 - **What's happening: conversation leads** (Build 37b, 2026-12-24: "The new home's feed links updates rather than chat … pull people into
@@ -61,7 +61,8 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   `starter-questions-check.mjs`; run 2026-12-25); a new game starts with the three general ones. One somebody has answered keeps its words.
   Answers to start them off: `docs/day-one.md`.
 - **Just built** is a small sideways strip under the conversations: at most four, always fewer than the conversations when there are two
-  or more, a second from the same Page only after every other Page had one (`homeBuilds`). One with a chat shows how many messages
+  or more, a second from the same Page only after every other Page had one (`homeBuilds`). Read game by game (`readBuilds`, 2026-12-27): each game's
+  newest 12 single changes, and 3 entries from each of its newest 4 batches, so one big paste never hides the other games. The old home's list uses the same. One with a chat shows how many messages
   and opens that chat; otherwise its entry. `/lab/home-feed` is the feed with no builds and one pin; `/lab/home-games` the tiles with 24 games.
 - **The build animation** (`HomeStrip`): the banner's card changing in place (`BannerStage inPlace`), in a 144 px strip under the
   bar on a device's first visit to this home. One card (about 12 seconds), then the strip folds away for good, also if they left
@@ -72,7 +73,7 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   Just built as its own section; Built by the village and the Founding Builder spots;
   "Know a game? Help build its app"; the creators' videos and Discord lines.
 - **Taps**: 1 to a chat, a reply, a new question, an entry or a game. **How far down** the feed's first row sits at 390 px: 517 px on a first visit
-  (with the strip), 373 px after.
+  (with the strip), 373 px after; 558 and 414 since the gems swipe (2026-12-27), however many games there are.
 
 ## Why
 

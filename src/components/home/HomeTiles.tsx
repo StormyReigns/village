@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
 import type { Game } from '@/data/games';
 import type { GameLive, Peek } from '@/lib/home';
+import { ScrollRow } from '@/components/ScrollRow';
 import { GameGem, StartGem } from './GameGem';
 import { earlyDone } from './HomeEarly';
 import { RECENT_GAMES } from './RememberGame';
@@ -32,12 +33,15 @@ export function HomeTiles({ tiles }: { tiles: Tile[] }) {
   return (
     <section aria-labelledby="games" className="mt-5 sm:mt-6">
       <h2 id="games" className="sr-only">Games</h2>
-      <ul data-gems className="home-tiles">
+      {/* One row that swipes on a phone, so more games never push the conversations down. */}
+      <div data-gems>
+      <ScrollRow as="ul" className={`home-tiles${all ? ' home-tiles-all' : ''}`}>
         {ordered.slice(0, all ? undefined : FIRST).map((t) => (
           <li key={t.game.id} data-game-tile={t.game.id}><GameGem game={t.game} peeks={t.peeks} live={t.live} small back={t.game.id === recent[0]} /></li>
         ))}
         <li><StartGem small /></li>
-      </ul>
+      </ScrollRow>
+      </div>
       {!all && tiles.length > FIRST && (
         <button type="button" onClick={() => setAll(true)} className="btn-quiet mx-auto mt-3 block rounded-full px-4 py-2 text-sm font-bold">All {tiles.length} games</button>
       )}

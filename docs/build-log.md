@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: One big paste no longer fills the front page
+
+- **What was wrong**: the front page read the newest 80 changes of all games. After Pokopia's 377 items, all 80 were those, so an Ocarina player saw
+  nothing from their game, and no row said what changed.
+- **Now**: it reads each game's own newest changes, with at most 3 entries from any one batch (`readBuilds`, `src/lib/home-read.ts`).
+- **Games on a phone** are one row that swipes, so a new game never pushes the conversations down.
+- **No SQL.** **Spec**: `docs/home.md`. **Tests**: `home-read.test.ts`, `home-new.spec.ts`; two tests that named today's content (`cast`, `mods`) no longer do.
+
 ## 2026-12-27: Games with over 1,000 entries show all of them
 
 - **What was wrong**: the app read a game's entries in one request, and the database sends 1,000 at most. Pokopia reached 1,046, so 46

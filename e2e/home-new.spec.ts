@@ -362,6 +362,8 @@ test('with 24 games the feed stays where it was: five, and the rest a tap away',
   await page.goto('/lab/home-games');
   const tiles = page.locator('[data-game-tile]');
   await expect(tiles).toHaveCount(5);
+  // On a phone they're one row that swipes, so more games never push the feed down.
+  if (phone()) expect(new Set(await tiles.evaluateAll((all) => all.map((t) => Math.round(t.getBoundingClientRect().top)))).size).toBe(1);
   await shoot(page, 'home-new-many-games');
   await page.getByRole('button', { name: 'All 24 games' }).click();
   await expect(tiles).toHaveCount(24);
