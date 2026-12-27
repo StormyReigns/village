@@ -3,6 +3,8 @@
 // already live work unchanged. Two marks ride along on a line:
 //   ||Beat the boss with Fabio||       a spoiler step, covered until the player taps it
 //   Go up the stairs [picture:path]    a picture, kept in the guide-pictures bucket
+// And one on a line of its own, the first:
+//   [list]                             choices or things to look up, not steps: no numbers, nothing to tick
 
 export const STEPS = 'Steps';
 export const TIP = 'Tip';
@@ -32,8 +34,15 @@ export function parseStep(line: string): Step {
   return { text, spoiler, picture: pic && isPicturePath(pic[1]) ? pic[1] : undefined };
 }
 
-/** A guide's "Steps" text as steps. Blank lines are skipped. */
-export const parseSteps = (text: string | undefined): Step[] => (text ?? '').split('\n').filter((l) => l.trim()).map(parseStep);
+const LIST_LINE = /^\s*\[list\][^\S\n]*(?:\n|$)/i;
+/** What a list is called where steps say "Steps". */
+export const LIST_NAME = 'The list';
+
+/** Whether a guide's "Steps" text is a list: things to pick from or look up, not one thing after another. */
+export const isList = (text: string | undefined) => LIST_LINE.test(text ?? '');
+
+/** A guide's "Steps" text as steps (or a list's lines). Blank lines are skipped. */
+export const parseSteps = (text: string | undefined): Step[] => (text ?? '').replace(LIST_LINE, '').split('\n').filter((l) => l.trim()).map(parseStep);
 
 /** A step back as one line. Line breaks inside a step become spaces, so it stays one step. */
 export function stepLine(s: Step): string {
@@ -43,8 +52,11 @@ export function stepLine(s: Step): string {
   return [body, s.picture && isPicturePath(s.picture) ? `[picture:${s.picture}]` : ''].filter(Boolean).join(' ');
 }
 
-/** Steps back as the "Steps" text. Empty steps are dropped. */
-export const stepsText = (steps: Step[]) => steps.map(stepLine).filter(Boolean).join('\n');
+/** Steps back as the "Steps" text, marked when they're a list. Empty steps are dropped. */
+export function stepsText(steps: Step[], list = false): string {
+  const lines = steps.map(stepLine).filter(Boolean);
+  return (list && lines.length ? ['[list]', ...lines] : lines).join('\n');
+}
 
 /** How many steps a guide has, for its row in the list. */
 export const stepCount = (text: string | undefined) => parseSteps(text).length;

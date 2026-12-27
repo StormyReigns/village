@@ -158,3 +158,15 @@ test('a write-up share card covers spoiler sections and never shows marks', asyn
   const text = factsText(a);
   for (const bad of ['king', 'twist', '[picture', '##', '[spoiler]']) assert.ok(!text.includes(bad), bad);
 });
+
+test('a list is the steps\' text with a mark: its lines read the same, and it switches back and forth', async () => {
+  const { isList, stepsToWriteup, writeupToSteps } = await import('./guides.ts');
+  const lines = 'Spicy: a carrot\n||Sweet: a berry||', list = `[list]\n${lines}`;
+  assert.ok(isList(list) && !isList(lines) && !isList(undefined) && !isList('Read the [list] first'));
+  assert.deepEqual(parseSteps(list), parseSteps(lines));
+  assert.equal(stepsText(parseSteps(lines), true), list);
+  assert.equal(stepsText(parseSteps(list)), lines);
+  assert.equal(stepsText([], true), '', 'nothing written: no mark on its own');
+  assert.deepEqual(parseSteps('[list]'), []);
+  assert.equal(writeupToSteps(stepsToWriteup(list)), lines);
+});

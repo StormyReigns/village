@@ -6,7 +6,7 @@
 
 import type { Block, BlockType, Entry, FieldDef } from '../data/pages/types.ts';
 import { DESCRIPTION, STATS, TIER, fieldsOf, valueOf } from './fields.ts';
-import { STEPS, TIP, WRITEUP, parseSteps, parseWriteup } from './guides.ts';
+import { LIST_NAME, STEPS, TIP, WRITEUP, isList, parseSteps, parseWriteup } from './guides.ts';
 import { statAbbr } from './stats.ts';
 import { tagText, tagsOf } from './tags.ts';
 
@@ -69,10 +69,11 @@ export function shareFacts(block: Block, entry: Entry, routeNames: Record<string
   // Guides: the steps, or a write-up's sections.
   const steps = block.type === 'guide' ? entry.sections.find((s) => s.label === STEPS) : undefined;
   if (steps) {
-    return {
-      line: entry.description ? flat(entry.description) : '', fields: [], tip,
-      steps: parseSteps(steps.text).map((x) => (x.spoiler ? 'A spoiler: open it in the app to read' : x.text || 'See the picture in the app')),
-    };
+    const line = entry.description ? flat(entry.description) : '';
+    const lines = parseSteps(steps.text).map((x) => (x.spoiler ? 'A spoiler: open it in the app to read' : x.text || 'See the picture in the app'));
+    // A list isn't numbered.
+    if (isList(steps.text)) return { line, wide: true, fields: [{ label: LIST_NAME, lines }, ...(tip ? [{ label: 'Tip', lines: [tip] }] : [])] };
+    return { line, fields: [], tip, steps: lines };
   }
   const writeup = block.type === 'guide' ? entry.sections.find((s) => s.label === WRITEUP) : undefined;
   if (writeup) {

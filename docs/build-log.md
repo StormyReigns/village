@@ -3,6 +3,11 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Guides that are lists, with nothing to tick
+
+- **Guides**: a third way to write one, beside Quick steps and Write-up: a List, for choices and things to look up. No numbers, no tick boxes.
+  Every game; picked per guide. No SQL. **Spec**: `docs/blocks/guides.md`. **Tests**: `guides.test.ts`, `e2e/guide-steps.spec.ts`.
+
 ## 2026-12-27: Item rows that tell items apart, and tags that say their name
 
 - **Items**: a sentence every item in a section says is said once, over the rows; each row shows its own tags and words. Every game's plain item

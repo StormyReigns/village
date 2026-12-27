@@ -1,10 +1,10 @@
 'use client';
 
 import { Fragment, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, EyeOff, FileText, ImagePlus, ListOrdered, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, EyeOff, FileText, ImagePlus, List, ListOrdered, Plus, X } from 'lucide-react';
 import type { Block, EntryContent, FieldDef } from '@/data/pages';
 import { DESCRIPTION, STATS, aboutParts, chartDefs, choicesOf, isCategory, linkItems, listItems, shownFields, toggleOptions } from '@/lib/fields';
-import { parseSteps, parseWriteup, stepsText, stepsToWriteup, writeupText, writeupToSteps, type Step, type WriteSection } from '@/lib/guides';
+import { LIST_NAME, isList, parseSteps, parseWriteup, stepsText, stepsToWriteup, writeupText, writeupToSteps, type Step, type WriteSection } from '@/lib/guides';
 import { pictureUrl } from '@/components/app/Guides';
 import { pointsAway } from '@/lib/entry-links';
 import { Piece } from '@/components/Piece';
@@ -46,6 +46,9 @@ const PLACEHOLDER: Partial<Record<FieldDef['kind'], string>> = {
   text: 'A word or two', number: 'A number', place: 'e.g. Some town', when: 'e.g. Chapter 3', longtext: 'A few sentences',
 };
 
+/** How a guide's body is written. */
+type Version = 'steps' | 'list' | 'writeup';
+
 /**
  * A character's fields in the form, in the order the Block's setup puts them on the card,
  * each with an input that suits its kind: tags and short values offer what other
@@ -78,32 +81,34 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
   const values = (f: FieldDef) => block.entries.map((e) => (isCategory(f) ? e.categories[f.key] : e.sections.find((s) => s.label === f.key)?.text)?.trim());
   const used = (f: FieldDef) => byUse(f.kind === 'tag' ? values(f).flatMap(tagValues) : values(f)).filter((v) => v.length <= 40);
 
-  // Guides: one body, Quick steps or Write-up, which the writer picks (docs/blocks/guides.md).
+  // Guides: one body, Quick steps, a List (the steps' text, marked) or Write-up, which the writer picks (docs/blocks/guides.md).
   const bodies = block.type === 'guide' ? shownFields(block).filter((f) => f.kind === 'steps' || f.kind === 'writeup') : [];
   const stepsF = bodies.find((f) => f.kind === 'steps'), writeF = bodies.find((f) => f.kind === 'writeup');
   const textOf = (f?: FieldDef) => (f ? content.sections.find((s) => s.label === f.key)?.text.trim() ?? '' : '');
-  const choosing = Boolean(stepsF && writeF);
-  const [version, setVersion] = useState<'steps' | 'writeup' | null>(() =>
-    !choosing ? null : textOf(writeF) && !textOf(stepsF) ? 'writeup' : textOf(stepsF) ? 'steps' : null);
+  const choosing = Boolean(stepsF);
+  const [version, setVersion] = useState<Version | null>(() =>
+    !choosing ? null : textOf(writeF) && !textOf(stepsF) ? 'writeup' : isList(textOf(stepsF)) ? 'list' : textOf(stepsF) || !writeF ? 'steps' : null);
   // An old Draft (or a direct edit) can have both filled: then both show, as in the app.
   const hasBoth = choosing && Boolean(textOf(stepsF) && textOf(writeF));
   // Switching moves what's written into the other one and clears the old, so a guide never has both.
-  const switchTo = (to: 'steps' | 'writeup') => {
-    if (!stepsF || !writeF || to === version) return;
-    const [from, into] = to === 'writeup' ? [stepsF, writeF] : [writeF, stepsF];
-    const moved = to === 'writeup' ? stepsToWriteup(textOf(stepsF)) : writeupToSteps(textOf(writeF));
-    const rest = content.sections.filter((s) => s.label !== from.key && s.label !== into.key);
+  const switchTo = (to: Version) => {
+    const into = to === 'writeup' ? writeF : stepsF;
+    if (!stepsF || !into || to === version) return;
+    const steps = version === 'writeup' ? writeupToSteps(textOf(writeF)) : textOf(stepsF);
+    const moved = to === 'writeup' ? stepsToWriteup(steps) : stepsText(parseSteps(steps), to === 'list');
+    const rest = content.sections.filter((s) => s.label !== stepsF.key && s.label !== writeF?.key);
     set({ sections: moved ? [...rest, { label: into.key, text: moved }] : rest });
     setVersion(to);
   };
   const bodyInput = (f: FieldDef) => {
     const part = `section:${f.key}`;
     const v = content.sections.find((s) => s.label === f.key)?.text ?? '';
+    const list = f.kind === 'steps' && version === 'list', label = list ? LIST_NAME : f.label;
     return (
-      <div key={f.key} role="group" aria-label={f.label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
-        <span className="text-sm font-bold">{f.label} <span className="font-normal text-muted">{f.kind === 'steps' ? '(Enter starts the next step)' : '(a heading, a few paragraphs and a picture per section)'}</span></span>
+      <div key={f.key} role="group" aria-label={label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
+        <span className="text-sm font-bold">{label} <span className="font-normal text-muted">{f.kind === 'steps' ? `(Enter starts the next ${list ? 'line' : 'step'})` : '(a heading, a few paragraphs and a picture per section)'}</span></span>
         {f.kind === 'steps'
-          ? <StepRows key={`steps-${version}`} text={v} onChange={(t) => setField(f.key, t)} label={f.label} upload={upload} />
+          ? <StepRows key={`steps-${version}`} text={v} list={list} onChange={(t) => setField(f.key, t)} label={label} upload={upload} />
           : <WriteupRows key={`writeup-${version}`} text={v} onChange={(t) => setField(f.key, t)} label={f.label} upload={upload} />}
       </div>
     );
@@ -116,16 +121,17 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
         if (f.kind === 'tier') return null;
         if ((f.kind === 'steps' || f.kind === 'writeup') && choosing && !hasBoth) {
           // The chooser and the chosen body sit where the first of the two is.
-          if (f !== bodies[0] || !show(`section:${stepsF!.key}`) && !show(`section:${writeF!.key}`)) return null;
+          if (f !== bodies[0] || !show(`section:${stepsF!.key}`) && !(writeF && show(`section:${writeF.key}`))) return null;
           const options = [
             { v: 'steps' as const, label: 'Quick steps', Icon: ListOrdered, hint: 'Numbered steps for a simple task, like changing class.' },
-            { v: 'writeup' as const, label: 'Write-up', Icon: FileText, hint: 'Sections and paragraphs, for strategies and explainers, like the best classes for Fabio.' },
+            { v: 'list' as const, label: 'List', Icon: List, hint: 'Things to pick from or look up, like which food does what. Nothing to tick.' },
+            ...(writeF ? [{ v: 'writeup' as const, label: 'Write-up', Icon: FileText, hint: 'Sections and paragraphs, for strategies and explainers, like the best classes for Fabio.' }] : []),
           ];
           if (!version) {
             return (
               <fieldset key="guide-version" className="grid gap-2">
                 <legend className="mb-1 text-sm font-bold">How do you want to write it?</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2">
                   {options.map(({ v, label, Icon, hint }) => (
                     <button key={v} type="button" onClick={() => setVersion(v)}
                       className="grid gap-1 rounded-2xl bg-card p-3 text-left ring-1 ring-line hover:ring-2 hover:ring-ink">
@@ -139,7 +145,7 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
           }
           return (
             <div key="guide-version" className="grid gap-2">
-              <div role="radiogroup" aria-label="Written as" className="flex items-center gap-2 text-sm">
+              <div role="radiogroup" aria-label="Written as" className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-bold">Written as</span>
                 <span className="flex rounded-full bg-card p-0.5 font-bold ring-1 ring-line">
                   {options.map(({ v, label }) => (
@@ -148,7 +154,7 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
                   ))}
                 </span>
               </div>
-              {bodyInput(version === 'steps' ? stepsF! : writeF!)}
+              {bodyInput(version === 'writeup' ? writeF! : stepsF!)}
             </div>
           );
         }
@@ -183,7 +189,7 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
           return (
             <div key={f.key} role="group" aria-label={f.label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
               <span className="text-sm font-bold">{f.label} <span className="font-normal text-muted">(Enter starts the next step)</span></span>
-              <StepRows text={v} onChange={put} label={f.label} upload={upload} />
+              <StepRows text={v} list={isList(v)} onChange={put} label={f.label} upload={upload} />
             </div>
           );
         }
@@ -434,7 +440,8 @@ function SourceRows({ text, onChange, kinds, label }: { text: string; onChange: 
  * cover it as a spoiler, add or change its picture, and take it out. Enter starts the next
  * step. Written back one line per step (src/lib/guides.ts), which is how the guide reads them.
  */
-function StepRows({ text, onChange, label, upload }: { text: string; onChange: (t: string) => void; label: string; upload?: (file: File) => Promise<{ path: string } | string> }) {
+function StepRows({ text, list, onChange, label, upload }: { text: string; /** Choices or things to look up: no numbers, and called lines. */ list: boolean; onChange: (t: string) => void; label: string; upload?: (file: File) => Promise<{ path: string } | string> }) {
+  const what = list ? 'line' : 'step';
   const [rows, setRows] = useState<Step[]>(() => {
     const steps = parseSteps(text);
     return steps.length ? steps : [{ text: '', spoiler: false }];
@@ -444,7 +451,7 @@ function StepRows({ text, onChange, label, upload }: { text: string; onChange: (
   const files = useRef<HTMLInputElement>(null);
   const picking = useRef(0);
   const box = (i: number) => `step-${label.replace(/\W+/g, '-')}-${i}`;
-  const write = (next: Step[]) => { setRows(next); onChange(stepsText(next)); };
+  const write = (next: Step[]) => { setRows(next); onChange(stepsText(next, list)); };
   const edit = (i: number, p: Partial<Step>) => write(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
   const move = (i: number, by: -1 | 1) => {
     const next = [...rows];
@@ -472,9 +479,9 @@ function StepRows({ text, onChange, label, upload }: { text: string; onChange: (
         {rows.map((r, i) => (
           <li key={i} className="grid gap-1.5 rounded-2xl bg-card p-2 ring-1 ring-line">
             <div className="flex items-start gap-2">
-              <span className="mt-1.5 grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-paper">{i + 1}</span>
-              <textarea id={box(i)} value={r.text} rows={2} placeholder={i === 0 ? 'The first thing to do' : 'Then…'}
-                aria-label={`${label}: step ${i + 1}`}
+              <span className="mt-1.5 grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-paper">{list ? '•' : i + 1}</span>
+              <textarea id={box(i)} value={r.text} rows={2} placeholder={list ? (i === 0 ? 'Spicy, for more visitors: a carrot' : 'And…') : i === 0 ? 'The first thing to do' : 'Then…'}
+                aria-label={`${label}: ${what} ${i + 1}`}
                 onChange={(e) => edit(i, { text: e.target.value.replace(/\n/g, ' ') })}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); addAfter(i); } }}
                 className={input + ' min-w-0 flex-1 resize-y py-1.5' + (r.spoiler ? ' spoiler-cover' : '')} />
@@ -482,13 +489,13 @@ function StepRows({ text, onChange, label, upload }: { text: string; onChange: (
             {r.picture && (
               <div className="ml-8 flex items-start gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element -- the writer's own upload, any size */}
-                <img src={pictureUrl(r.picture)} alt={`Picture for step ${i + 1}`} className={'max-h-28 w-auto max-w-[70%] rounded-xl object-contain ring-1 ring-line' + (r.spoiler ? ' blur-sm' : '')} />
+                <img src={pictureUrl(r.picture)} alt={`Picture for ${what} ${i + 1}`} className={'max-h-28 w-auto max-w-[70%] rounded-xl object-contain ring-1 ring-line' + (r.spoiler ? ' blur-sm' : '')} />
                 <button type="button" onClick={() => edit(i, { picture: undefined })} className="rounded-full px-2 py-1 text-xs font-bold text-muted ring-1 ring-line hover:text-berry">Remove picture</button>
               </div>
             )}
             <div className="ml-8 flex flex-wrap items-center gap-0.5">
-              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move step ${i + 1} up`} className={small}><ArrowUp size={15} aria-hidden="true" /></button>
-              <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label={`Move step ${i + 1} down`} className={small}><ArrowDown size={15} aria-hidden="true" /></button>
+              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${what} ${i + 1} up`} className={small}><ArrowUp size={15} aria-hidden="true" /></button>
+              <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label={`Move ${what} ${i + 1} down`} className={small}><ArrowDown size={15} aria-hidden="true" /></button>
               <button type="button" onClick={() => edit(i, { spoiler: !r.spoiler })} aria-pressed={r.spoiler}
                 className={'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ' + (r.spoiler ? 'bg-ink text-paper' : 'text-muted hover:bg-card-2 hover:text-ink')}>
                 <EyeOff size={13} aria-hidden="true" /> Spoiler
@@ -497,7 +504,7 @@ function StepRows({ text, onChange, label, upload }: { text: string; onChange: (
                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink disabled:opacity-40">
                 <ImagePlus size={13} aria-hidden="true" /> {busy === i ? 'Adding…' : r.picture ? 'Change picture' : upload ? 'Picture' : 'Picture (sign in)'}
               </button></Tip>
-              <button type="button" onClick={() => write(rows.length > 1 ? rows.filter((_, j) => j !== i) : [{ text: '', spoiler: false }])} aria-label={`Remove step ${i + 1}`}
+              <button type="button" onClick={() => write(rows.length > 1 ? rows.filter((_, j) => j !== i) : [{ text: '', spoiler: false }])} aria-label={`Remove ${what} ${i + 1}`}
                 className={small + ' ml-auto hover:text-berry'}><X size={15} aria-hidden="true" /></button>
             </div>
           </li>
@@ -507,7 +514,7 @@ function StepRows({ text, onChange, label, upload }: { text: string; onChange: (
       {note && <p role="status" className="text-sm text-berry">{note}</p>}
       <button type="button" onClick={() => addAfter(rows.length - 1)}
         className="inline-flex items-center gap-1 justify-self-start rounded-full px-2.5 py-1 text-xs font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
-        <Plus size={13} aria-hidden="true" /> Add a step
+        <Plus size={13} aria-hidden="true" /> Add a {what}
       </button>
     </div>
   );

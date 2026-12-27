@@ -1,6 +1,6 @@
 # Pokopia · What to give Mosslax, to read (2026-12-27)
 
-The same words as `pokopia-guide-mosslax.tsv`. For Story help. Not sent.
+The same words as `pokopia-guide-mosslax.tsv`. For Story help. Published 2026-12-27.
 
 **In short:** Give Mosslax one food a day. Its flavor picks the boost you get, until 5:00 the next morning. Spicy helps you find Pokémon, and sweet helps you find relics.
 

@@ -106,7 +106,7 @@ No (tried 2026-12-27 on the made-up game): "Made from" can point at another Item
 2. Prepare two sheets, the missing ingredients and the 35 dishes, and settle the six questions. **Done**, but for one flavor.
 3. Add the Page and Block, send the ingredients, then the dishes. Matt publishes, or says I may.
 4. Turn on the flavor links both ways, and check them on a phone.
-5. The Mosslax guide. **Drafted** 2026-12-27 (`pokopia-guide-mosslax.md`), not sent.
+5. The Mosslax guide. **Published** 2026-12-27 (`pokopia-guide-mosslax.md`).
 
 ## For Matt to decide
 

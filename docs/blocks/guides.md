@@ -87,6 +87,9 @@ What this means for the design:
   box. Kept with the player's other ticks (`useTicks`: the device, and their account when signed in; no SQL), under a key made from the step's
   words (`stepKeys`, `src/lib/guides.ts`): adding, moving or covering a step keeps every tick, and a rewritten step alone starts over.
   Previews show the boxes without a tap; Copy as image leaves the player's ticks out.
+- **A list** (2026-12-27, in every game): a guide of choices or things to look up ("What to give Mosslax", "Who teaches which move") has nothing
+  to do in order, so nothing to tick. Its lines show under "The list" with a dot, no numbers; spoilers and pictures work as on steps. Its row
+  in the guides list says "List". Shared, it isn't numbered. The writer picks it: see Builders.
 - **Steps**: a spoiler step shows as the chat's "Spoiler · tap to show" until tapped, its
   picture included. A picture sits under its step; tapping it shows it over the whole screen.
 - Spoiler fields are covered until tapped; a whole-guide spoiler opened from a link asks
@@ -111,7 +114,7 @@ their "Steps" and "Tip" sections are these fields.
 | Tip | `Tip` | long text | yes | the sticky note after the steps |
 | What you get | `What you get` | list | no | its own heading |
 
-A guide has one body: Steps or Write-up. When both fields are switched on, the form asks the
+A guide has one body: Steps (as steps or as a list) or Write-up. When both fields are switched on, the form asks the
 writer which, and switching moves the text into the other and clears the old, so a saved guide
 never has both. If one ever does (an old Draft, a direct edit), both show, Steps first.
 
@@ -125,6 +128,8 @@ step is wrapped in `||`; a picture is a `[picture:game/person/file]` mark at the
 line. A picture mark only counts when it names a file in the `guide-pictures` bucket in that
 exact shape (no web addresses, no `..`); anything else is dropped. "What changes" in the
 Workshop spells the marks out ("2. (spoiler) Behind the altar (picture)").
+
+A list is the same `Steps` text with `[list]` on a line of its own, first (`isList`). No new field and no database change; a sheet can have it too.
 
 How a write-up is kept: the `Write-up` text, one section per `## Heading` line (`##` alone
 for a section without one; the words before the first heading are a section without one).
@@ -142,8 +147,8 @@ of a line, so words that happen to look like one are kept as words.
   guide-like names (What you get, Missable, See also). Moderators save setups; anyone else signed in sends one as a Draft for votes (2026-11-21, docs/workshop.md).
 - **Writing or fixing a guide** uses the same form as characters and items: fields in the
   guide's order, "In short" with the hint "What would you tell a friend, in two lines?",
-  Watch out as one box per row, then "How do you want to write it?" with two choices, Quick
-  steps ("numbered steps for a simple task, like changing class") and Write-up ("sections and
+  Watch out as one box per row, then "How do you want to write it?" with three choices, Quick
+  steps ("numbered steps for a simple task, like changing class"), List ("things to pick from or look up, nothing to tick") and Write-up ("sections and
   paragraphs, for strategies and explainers, like the best classes for Fabio"). Once picked,
   a "Written as" switch above it changes version, bringing everything along. A write-up is a
   box per section: a heading, the words, and up and down, Spoiler, Picture and remove, with
@@ -219,6 +224,10 @@ empty for now.
 - 2026-12-27: a name two cards share links by the word after it: "Red tall grass habitat" opens the one in Habitats, "Red tall grass item" the one
   in Items (the Block's or Page's title, singular or plural). Without that word it's the last Page's card, as before. Every text that links names
   works this way (`src/lib/text-names.ts`).
+
+- 2026-12-27: a guide's body can be a list (Matt, after the Mosslax guide said "Tick each one as you do it" over six flavors to choose from).
+  Picked per guide by its writer, as a third way beside Quick steps and Write-up; switching keeps every line. A mark in the text, not a new
+  field, so no Block needs setting up again.
 
 ## Open questions
 

@@ -1,6 +1,6 @@
 import type { Block, EntryContent, Route } from '@/data/pages/types';
 import { DESCRIPTION, STATS, allStatDefs, fieldsOf } from './fields.ts';
-import { parseSteps, parseWriteup, sectionWords, stepWords } from './guides.ts';
+import { isList, parseSteps, parseWriteup, sectionWords, stepWords } from './guides.ts';
 import { spotChange } from './world-map.ts';
 import { wikiFixOf } from './wiki.ts';
 import type { GameSymbol } from './symbol-library.ts';
@@ -65,7 +65,7 @@ export function changesBetween(before: EntryContent | undefined, after: EntryCon
     const kind = field?.kind;
     if (!t) return t;
     if (field?.symbols) return t.split('\n').map((id) => id.trim()).filter(Boolean).map((id) => symbols.find((x) => x.id === id)?.name ?? id).join(', ');
-    if (kind === 'steps') return parseSteps(t).map((x, i) => `${i + 1}. ${stepWords(x)}`).join('\n');
+    if (kind === 'steps') return parseSteps(t).map((x, i) => `${isList(t) ? '•' : `${i + 1}.`} ${stepWords(x)}`).join('\n');
     if (kind === 'writeup') return parseWriteup(t).map((s) => (s.spoiler ? `(spoiler) ${s.heading || 'A section'}: covered here, tap it in the preview to read` : sectionWords(s))).join('\n');
     return t;
   };

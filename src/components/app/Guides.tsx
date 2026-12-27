@@ -14,7 +14,7 @@ import { ScrollRow } from '@/components/ScrollRow';
 import { browserClient } from '@/lib/supabase/browser';
 import { closest, nameSearch, rank, words } from '@/lib/search';
 import { DESCRIPTION, besideText, hasValue, isCategory, listItems, shownFields, spotOf, valueOf, type FieldValue } from '@/lib/fields';
-import { GUIDE_PICTURES, STEPS, TIP, WATCH_OUT, WRITEUP, paragraphs, parseSteps, parseWriteup, stepKeys, stepsDone, type Step, type WriteSection } from '@/lib/guides';
+import { GUIDE_PICTURES, LIST_NAME, STEPS, TIP, WATCH_OUT, WRITEUP, isList, paragraphs, parseSteps, parseWriteup, stepKeys, stepsDone, type Step, type WriteSection } from '@/lib/guides';
 import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
 import { onRoute, rememberEntry, textIn, useOpenEntry, useTicks } from './entries';
@@ -204,11 +204,11 @@ function GuideRow({ entry, block, route, ticks, color, onOpen }: { entry: Entry;
   const symbol = symbolFor(entry, block) ?? block.icon;
   const when = shownFields(block).find((f) => f.kind === 'when');
   const stepsField = shownFields(block).find((f) => f.key === STEPS);
-  const list = parseSteps(stepsField && forRoute(valueOf(entry, stepsField), route));
-  const steps = list.length;
-  const done = stepsDone(stepKeys(block.id, entry.id, list), ticks);
+  const text = stepsField && forRoute(valueOf(entry, stepsField), route), list = isList(text); // a list has nothing to tick or count
+  const all = list ? [] : parseSteps(text), steps = all.length;
+  const done = stepsDone(stepKeys(block.id, entry.id, all), ticks);
   const writeup = parseWriteup(entry.sections.find((s) => s.label === WRITEUP)?.text).length > 0;
-  const meta = [when && valueOf(entry, when).text, done ? done.text : steps ? `${steps} step${steps === 1 ? '' : 's'}` : writeup ? 'Write-up' : ''].filter(Boolean).join(' · ');
+  const meta = [when && valueOf(entry, when).text, done ? done.text : steps ? `${steps} step${steps === 1 ? '' : 's'}` : list ? 'List' : writeup ? 'Write-up' : ''].filter(Boolean).join(' · ');
   const line = gist(entry);
   return (
     <li>
@@ -353,7 +353,8 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers, blockId, ste
     </dl>
   );
   const mine = route !== 'all' && v.byRoute.some(([r]) => r === route);
-  const label = mine ? `${f.label} as ${routeName(route as Route)}` : f.label;
+  const called = f.kind === 'steps' && isList(text) ? LIST_NAME : f.label;
+  const label = mine ? `${called} as ${routeName(route as Route)}` : called;
 
   if (f.key === DESCRIPTION) {
     return (
@@ -363,6 +364,7 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers, blockId, ste
       </section>
     );
   }
+  if (f.kind === 'steps' && isList(text)) return <ChoiceList f={f} label={label} text={text} color={color} spoilers={spoilers} name={name} extra={extra} />;
   if (f.kind === 'steps') return <Steps f={f} label={label} text={text} color={color} spoilers={spoilers} name={name} extra={extra} blockId={blockId} ticks={steps} />;
   if (f.kind === 'writeup') return <Writeup f={f} text={text} spoilers={spoilers} name={name} extra={extra} />;
   if (f.key === TIP) {
@@ -446,6 +448,30 @@ function Steps({ f, label, text, color, spoilers, name, extra, blockId = '', tic
   );
 }
 
+/** A list: choices, or things to look up. The steps' lines without numbers, boxes or a line joining them. */
+function ChoiceList({ f, label, text, color, spoilers, name, extra }: { f: FieldDef; label: string; text: string; color: string; spoilers: boolean; name: string; extra: React.ReactNode }) {
+  const [big, setBig] = useState<string | null>(null);
+  return (
+    <section>
+      <h4 className="text-xs font-bold uppercase tracking-wide text-muted">{label}</h4>
+      <Covered f={f} on={spoilers}>
+        <GhostBody>
+          <ul className="mt-2 grid gap-3">
+            {parseSteps(text).map((s, i) => (
+              <li key={i} className="flex gap-3">
+                <span className="mt-2 size-2 shrink-0 rounded-full" style={{ background: wordColor(color) }} aria-hidden="true" />
+                <div className="min-w-0 flex-1"><StepBody step={s} spoilers={spoilers} name={name} onPicture={setBig} what="line" /></div>
+              </li>
+            ))}
+          </ul>
+        </GhostBody>
+      </Covered>
+      {extra}
+      {big && <Picture src={big} onClose={() => setBig(null)} />}
+    </section>
+  );
+}
+
 /** A step's tick box: a piece with its number, solid with a check once it's done. */
 function StepBox({ n, on, snap, color, onTick }: { n: number; on: boolean; snap: boolean; color: string; onTick?: () => void }) {
   const box = <Piece size={44} color={color} outline={!on} snap={on && snap}>{on ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <span className="text-sm font-bold text-ink">{n}</span>}</Piece>;
@@ -457,12 +483,12 @@ function StepBox({ n, on, snap, color, onTick }: { n: number; on: boolean; snap:
   );
 }
 
-function StepBody({ step, spoilers, name, onPicture }: { step: Step; spoilers: boolean; name: string; onPicture: (src: string) => void }) {
+function StepBody({ step, spoilers, name, onPicture, what = 'step' }: { what?: string; step: Step; spoilers: boolean; name: string; onPicture: (src: string) => void }) {
   const [shown, setShown] = useState(false);
   if (step.spoiler && !spoilers && !shown) {
     return (
       // The chat's spoiler look: the whole step, picture and all, stays behind one tap.
-      <button type="button" onClick={() => setShown(true)} aria-label="Show this step (spoiler)"
+      <button type="button" onClick={() => setShown(true)} aria-label={`Show this ${what} (spoiler)`}
         className="inline-flex items-center gap-1.5 rounded-xl bg-ink/80 px-3 py-1 text-sm font-bold text-paper hover:bg-ink">
         <EyeOff size={14} aria-hidden="true" /> Spoiler · tap to show
       </button>
@@ -475,7 +501,7 @@ function StepBody({ step, spoilers, name, onPicture }: { step: Step; spoilers: b
       {src && (
         <button type="button" onClick={() => onPicture(src)} aria-label="See the picture bigger" className="mt-2 block overflow-hidden rounded-xl ring-1 ring-line hover:ring-ink">
           {/* eslint-disable-next-line @next/next/no-img-element -- a builder's picture from our own storage, any size */}
-          <img src={src} alt={step.text ? `For this step: ${step.text}` : 'A picture for this step'} loading="lazy" className="max-h-64 w-auto max-w-full object-contain" />
+          <img src={src} alt={step.text ? `For this ${what}: ${step.text}` : `A picture for this ${what}`} loading="lazy" className="max-h-64 w-auto max-w-full object-contain" />
         </button>
       )}
     </>
