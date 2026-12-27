@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Entry } from '../data/pages/types.ts';
-import { pairsFor, sharedText } from './pairs.ts';
+import { allShare, pairsFor, sharedText, suitsGroup } from './pairs.ts';
 
 const e = (name: string, likes: string, home = 'Bright', more: Partial<Entry> = {}) => ({ id: name.toLowerCase(), name, sections: [], categories: { Likes: likes, Home: home }, ...more }) as Entry;
 const f = { key: 'Likes', pairs: { label: 'Good housemates', same: 'Home' } };
@@ -39,4 +39,17 @@ test('what they share, in a few words', () => {
   assert.equal(sharedText(['Rides', 'Toys']), 'Rides and Toys');
   assert.equal(sharedText(['Rides', 'Toys', 'Glass']), 'Rides, Toys and Glass');
   assert.equal(sharedText(['Rides', 'Toys', 'Glass', 'Fire']), 'Rides, Toys and 2 more');
+});
+
+test('a group: what they all have, and what suits the most of them first', () => {
+  const a = e('A', 'Rides\nGlass'), b = e('B', 'glass\nToys'), c = e('C', 'Toys\nFire');
+  assert.deepEqual(allShare([a, b], 'Likes'), ['Glass']);
+  assert.deepEqual(allShare([a, b, c], 'Likes'), []);
+  // Rows: 0 rides, 1 glass and toys, 2 toys, 3 rides and toys, 4 rides, glass and toys, 5 fire.
+  const by = { rides: [0, 3, 4], glass: [1, 4], toys: [1, 2, 3, 4], fire: [5] };
+  const got = suitsGroup([a, b, c], 'Likes', by);
+  // One thing can suit each of them for a different reason; what suits a single one stays out.
+  assert.deepEqual(got.map((s) => [s.row, s.who.length]), [[4, 3], [1, 3], [3, 3], [2, 2]]);
+  assert.deepEqual(got[0].as, ['Rides', 'Glass', 'Toys']);
+  assert.deepEqual(suitsGroup([a, b], 'Likes', {}), []);
 });

@@ -1,6 +1,6 @@
 # Pokopia · The 2 expansion guides, to read (2026-12-27)
 
-The same words as `pokopia-guides-expansions.tsv`. Sent for review 2026-12-27.
+The same words as `pokopia-guides-expansions.tsv`. Published 2026-12-27.
 
 ## 14. Bubbly Basin, from the gate to the temple
 

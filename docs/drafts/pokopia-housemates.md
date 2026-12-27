@@ -1,6 +1,6 @@
 # Pokopia · Who lives together: the plan (2026-12-27)
 
-Part 1 is built and tested (2026-12-27), not pushed, and not switched on for Pokopia yet. Matt's order: Story help, then this, then Cooking.
+Part 1 is live and switched on for Pokopia (2026-12-27). Part 2 is built and tested, not pushed or switched on. Matt's order: Story help, then this, then Cooking.
 
 ## The moment
 
@@ -21,11 +21,13 @@ I found no player threads to quote, only tools and guides, so the moments come f
 | Kits hold fewer: Hut 1, Cottage 2, House 4. Sources disagree on the colored huts | PokéBase, one wiki |
 | A house needs 3 pieces of furniture before anyone moves in | Vandal, one wiki |
 | Comfort rises faster in a house | Vandal, and our own guide's sources |
-| One item in a house pleases everyone in it who likes that kind | PokéTools only |
-| Mixing ideal habitats in one house is a problem, and how big a problem | Tools treat it that way. No source gives the rule |
+| One item in a house pleases everyone in it who likes that kind | PokéTools and a second guide (seen in search results only). Nobody says they tested it |
+| Opposite ideal habitats (Bright and Dark, Warm and Cool, Humid and Dry) in one house lower comfort | PokoMatch says they conflict, Pokodex says comfort drops. How much: nobody says |
 | Two of the same item count twice? | Nobody says |
 
-The last three need a second source or a look in the game before the app states them.
+Looked again 2026-12-27 (eight guides and tools; none says it tested or datamined). The app claims none of these: it lists only the same ideal
+habitat, and says which items count as a favorite of each, not how much comfort they add. Duplicates need a look in the game: put a favorite item
+in a house, note the comfort, add the same one again.
 
 ## What other tools do, and where ours fits
 
@@ -68,9 +70,9 @@ whether it needs SQL is checked at the start of step 1.
 ## Steps
 
 1. The setting and Part 1, with tests. No push. **Done** 2026-12-27, no SQL needed. The group size (4) waits for Part 2.
-2. Turn it on for Pokopia after Matt has seen it.
-3. Settle the three open facts.
-4. Part 2.
+2. Turn it on for Pokopia after Matt has seen it. **Done** 2026-12-27.
+3. Settle the three open facts. **Done** 2026-12-27, but for duplicates, which only the game can answer.
+4. Part 2. **Built** 2026-12-27, not pushed. Then set "Players can tick" to 4 on Favorites.
 
 ## For Matt to decide
 
@@ -82,6 +84,7 @@ Agreed 2026-12-27: on the card first, same ideal habitat only, Recruited ones fi
 
 ## Sources
 
+[PokoMatch on habitats](https://pokomatch.com/pokopia-habitat-roommates) · [Pokodex on comfort](https://www.pokodexapp.com/guides/comfort-level-guide) ·
 [Vandal on houses](https://vandal.elespanol.com/en/pokemon-pokopia/pokemon-pokopia-how-to-build-houses-and-buildings-and-invite-pokemon-to-move-in.html) ·
 [PokéBase on capacity](https://pokemondb.net/pokebase/438600/which-houses-can-hold-how-many-pokemon-in-pokopia) ·
 [PokéTools' roommates](https://www.poketools.com/pokopia-roommate-calculator) and [houses](https://www.poketools.com/pokopia-housing-calculator) ·

@@ -156,7 +156,7 @@ Two things found, both fixed in code, pushed 2026-12-27 (the hub approved the SQ
 1. Build steps you can tick, with tests. No push until he says.
 2. Write the 13 main-game guides as a sheet, each checked against a second source. Report what's still open. Nothing sent.
 3. Add the Page and Block, and send the guides and the eight items for review. Matt publishes.
-4. The two expansion guides, after a second source for each. **Sent for review** 2026-12-27 (`pokopia-guides-expansions.md`), in one batch with the reworded Rocky Ridges step. Bubbly Basin is a Town choice now.
+4. The two expansion guides, after a second source for each. **Published** 2026-12-27 (`pokopia-guides-expansions.md`), with the reworded Rocky Ridges step; all 50 different links open the right card. Bubbly Basin is a Town choice now.
 5. Check on a phone that every name in a step links to the right card. "Tall grass" is both a habitat and an item, and in a step it should open the item.
 
 ## For Matt to decide

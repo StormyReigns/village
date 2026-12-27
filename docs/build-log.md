@@ -3,6 +3,11 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Put them together, and see what suits them all
+
+- **Goes well with**: tick a few and see what they share and what suits them all (Pokopia: up to 4 housemates, and the items for all of them). A
+  Set up option for every game, off until a builder sets the size. No SQL. **Spec**: `docs/blocks/entry-links.md`. **Tests**: as below.
+
 ## 2026-12-27: Cards can list who goes well together
 
 - **Goes well with**: a tag that holds several can list, on each card, who shares the most of them. A Set up option for every game, off until a

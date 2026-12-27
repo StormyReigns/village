@@ -34,3 +34,32 @@ export function sharedText(shared: string[]): string {
   if (shared.length <= 3) return shared.length < 2 ? shared.join('') : `${shared.slice(0, -1).join(', ')} and ${shared.at(-1)}`;
   return `${shared.slice(0, 2).join(', ')} and ${shared.length - 2} more`;
 }
+
+/** What everyone in a group has of a tag, in the first one's order and spelling. */
+export function allShare(group: EntryContent[], key: string): string[] {
+  const rest = group.slice(1).map((e) => new Set(tagsOf(e, key).map(low)));
+  return group.length ? tagsOf(group[0], key).filter((v) => rest.every((r) => r.has(low(v)))) : [];
+}
+
+export interface Suited { /** Which row it is, in the Block the tag shows. */ row: number; /** Who it suits, by place in the group. */ who: number[]; /** The values it goes by. */ as: string[] }
+
+/**
+ * What suits a group, from the Block their tag shows (`byValue`: the rows with each value, in lowercase): whatever suits
+ * the most of them first, then whatever goes by more of what they have. Nothing that suits only one of several.
+ */
+export function suitsGroup(group: EntryContent[], key: string, byValue: Record<string, number[]>): Suited[] {
+  const rows = new Map<number, Suited>();
+  group.forEach((e, who) => {
+    for (const v of tagsOf(e, key)) for (const row of byValue[low(v)] ?? []) {
+      const s = rows.get(row) ?? { row, who: [], as: [] };
+      if (!s.who.includes(who)) s.who.push(who);
+      if (!s.as.some((x) => low(x) === low(v))) s.as.push(v);
+      rows.set(row, s);
+    }
+  });
+  return [...rows.values()].filter((s) => s.who.length > 1 || group.length < 2)
+    .sort((a, b) => b.who.length - a.who.length || b.as.length - a.as.length || a.row - b.row);
+}
+
+/** "Pikachu, Raichu and Minun". */
+export const andNames = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);

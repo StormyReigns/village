@@ -145,7 +145,18 @@ In Set up, a tag that can have more than one has **Cards list who shares the mos
   than four share more. Spoiler entries never show, and the player's route is followed, saying what it leaves out.
 - **Kept as** `pairs: { label, same? }` on the tag (no database change). Worked out on the card: `src/lib/pairs.ts`, drawn by `GoesWith.tsx`.
   Tests: `pairs.test.ts`, `e2e/goes-with.spec.ts`.
-- Next, not built: ticking up to four of them to see what suits them all (`docs/drafts/pokopia-housemates.md`).
+
+**Putting them together** (2026-12-27). In Set up, **Players can tick** a group of up to 2 to 8, the card's own entry included (none: just the list).
+Then each row has a tick box, and under the list:
+- who's together, and what they all share;
+- with the tag's **Tapping one also shows** set, what suits every one of them there ("Items for all 4 · 21"), each with what it counts as. An item can
+  suit each for a different reason, so a group with nothing in common still gets an answer. While fewer than eight suit everyone, the next best
+  follows, saying whom it suits.
+- **Order**: suits the most of them, then counts as more of what they have. The app says what matches, never how much a game's own score goes up.
+- In the full list, "See what suits them" sits right under the row just ticked. The group is kept until the site is reloaded, so looking at one
+  of them and coming back doesn't lose it.
+- **Taps** from the card: one per housemate, then one to open an item (5 for a full house of 4 with the one you're on).
+- **Kept as** `most` in `pairs`. Code: `suitsGroup` and `allShare` in `src/lib/pairs.ts`, `Together` in `GoesWith.tsx`.
 
 ## Today's links, on the one pattern
 

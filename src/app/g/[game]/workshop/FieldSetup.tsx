@@ -722,12 +722,19 @@ function PairSetup({ f, fields, onChange }: { f: FieldDef; fields: FieldDef[]; o
           {tags.length > 0 && (
             <label className="flex flex-wrap items-center gap-2 pl-5">
               <span className="font-bold">Only with the same</span>
-              <select value={p.same ?? ''} onChange={(e) => onChange({ pairs: { label: p.label, ...(e.target.value ? { same: e.target.value } : {}) } })} className={input + ' w-auto min-w-0 flex-1 py-1'}>
+              <select value={p.same ?? ''} onChange={(e) => onChange({ pairs: { ...p, same: e.target.value || undefined } })} className={input + ' w-auto min-w-0 flex-1 py-1'}>
                 <option value="">Anything: everyone counts</option>
                 {tags.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
               </select>
             </label>
           )}
+          <label className="flex flex-wrap items-center gap-2 pl-5">
+            <span className="font-bold">Players can tick</span>
+            <select value={p.most ?? ''} onChange={(e) => onChange({ pairs: { ...p, most: Number(e.target.value) || undefined } })} className={input + ' w-auto min-w-0 flex-1 py-1'}>
+              <option value="">None: just the list</option>
+              {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>A group of up to {n}, to see what suits them all</option>)}
+            </select>
+          </label>
         </>
       )}
     </div>

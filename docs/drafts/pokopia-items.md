@@ -88,7 +88,7 @@ Matt's order for what's next (2026-12-27): **story help**, then **who lives toge
   A good next one after Items.
 - **Who can live together** (a planner on shared favorites): useful and nobody's guide does it simply, but it's a new Block, and it's better once
   Items can say what to furnish with.
-- **Cooking**: 36 meals. Small enough to be a later section of Items.
+- **Cooking**: 36 meals. Planned 2026-12-27: `pokopia-cooking.md`.
 - **All 1,900 items**: most are walls, blocks and accessories no habitat asks for. Players can add what they miss.
 
 ## Steps, if Matt agrees

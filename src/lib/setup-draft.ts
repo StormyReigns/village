@@ -98,7 +98,7 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
       if (Boolean(b.filter) !== Boolean(f.filter)) out.push(f.filter ? `Players can filter by ${f.label}` : `Players can no longer filter by ${f.label}`);
       if (!same(b.to, f.to) && f.to) out.push(`${f.label} links to ${name(f.to)}`);
       if (!same(b.shows, f.shows)) out.push(f.shows ? `Tapping a value of ${f.label} also shows ${name(f.shows.block)} with it` : `Tapping a value of ${f.label} no longer shows another Block`);
-      if (!same(b.pairs, f.pairs)) out.push(f.pairs ? `Cards list who shares the most ${f.label}, called "${f.pairs.label}"${f.pairs.same ? `, only with the same ${now.find((x) => x.key === f.pairs!.same)?.label ?? f.pairs.same}` : ''}` : `Cards no longer list who shares the most ${f.label}`);
+      if (!same(b.pairs, f.pairs)) out.push(f.pairs ? `Cards list who shares the most ${f.label}, called "${f.pairs.label}"${f.pairs.same ? `, only with the same ${now.find((x) => x.key === f.pairs!.same)?.label ?? f.pairs.same}` : ''}${f.pairs.most ? `, and players can put up to ${f.pairs.most} together` : ''}` : `Cards no longer list who shares the most ${f.label}`);
       if (f.kind === 'chart' && f.key !== '@stats' && statNames(b.stats) !== statNames(f.stats)) out.push(`${f.label}: ${statNames(f.stats) || 'no stats'}`);
       if (!same(b.options, f.options) && f.options) out.push(`${f.label}: ${f.options[0]} or ${f.options[1]}`);
     }

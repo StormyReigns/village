@@ -14,11 +14,14 @@ export const cardOf = (game) => `00000000-0000-4000-8000-00000000a00${MADE_UP.in
 export const CAST = 'made-up-cast';
 const CAST_LIST = [['Ember', 'Burn\nFly', 'Warm'], ['Cinder', 'Burn', 'Dark'], ['Gale', 'Fly\nSearch', 'Bright'], ['Brook', 'Water', 'Dark'], ['Wick', 'Burn\nSearch', 'Dark'], ['Moss', '', 'Bright']];
 const CAST_FIELDS = [
-  { key: 'Job', label: 'Job', kind: 'tag', many: true, pairs: { label: 'Works well with', same: 'Home' }, choices: ['Burn', 'Fly', 'Search', 'Water'].map((name) => ({ name })) },
+  { key: 'Job', label: 'Job', kind: 'tag', many: true, choices: ['Burn', 'Fly', 'Search', 'Water'].map((name) => ({ name })) },
   { key: 'Home', label: 'Home', kind: 'tag', shows: { block: 'gear', tag: 'Suits' } },
+  { key: 'Likes', label: 'Likes', kind: 'tag', many: true, pairs: { label: 'Good neighbors', same: 'Home', most: 2 }, shows: { block: 'gear', tag: 'Type' } },
   { key: 'Recruit', label: 'How to recruit', kind: 'longtext' },
   { key: 'Spots', label: 'Where they turn up', kind: 'links', to: 'spots', back: 'Who comes' },
 ];
+/** What some of them like, by the gear's Type (e2e/goes-with.spec.ts). */
+const CAST_LIKES = { Ember: 'Light', Cinder: 'Light', Brook: 'Toy\nLight', Wick: 'Toy\nLight' };
 /** Its Checklist: spots to build, each bringing some of the cast (e2e/links-here.spec.ts). */
 const CAST_SPOTS = { Ember: 'Campfire: at night\nTall Grass', Cinder: 'Campfire', Gale: 'Windmill', Brook: 'Pond' };
 const SPOT_LIST = [['Tall Grass', 'Fields', 'Tall Grass ×4', '10'], ['Campfire', 'Fields', 'Logs ×3\nLantern', '2'], ['Pond', 'Shore', 'Water ×2\nLantern (any)'], ['Windmill', 'Shore', 'Windmill', '3']];
@@ -56,7 +59,7 @@ const pages = () => [
 const block = (game_id, block_key, page_key, title, type, position) => ({ game_id, block_key, page_key, title, type, position, icon: 'Users', look: null, intro: null, filters: [], by_route: false });
 const blocks = (id) => [block(id, 'heroes', 'units', 'Heroes', 'characters', 0), block(id, 'places', 'world', 'Places', 'guide', 1)];
 const cast = () => CAST_LIST.map(([name, Job, Home], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000b00${i + 1}`, game_id: CAST, block_key: 'cast', slug: name.toLowerCase(), position: i },
-  revision: { id: 900101 + i, content: { name, sections: CAST_SPOTS[name] ? [{ label: 'Spots', text: CAST_SPOTS[name] }] : [], categories: { ...(Job ? { Job } : {}), Home } } } }));
+  revision: { id: 900101 + i, content: { name, sections: CAST_SPOTS[name] ? [{ label: 'Spots', text: CAST_SPOTS[name] }] : [], categories: { ...(Job ? { Job } : {}), Home, ...(CAST_LIKES[name] ? { Likes: CAST_LIKES[name] } : {}) } } } }));
 const pointer = (id) => ({ updated_at: at, card: { id: cardOf(id), game_id: id, block_key: 'heroes', slug: 'rowan', position: 0 },
   revision: { id: 900001 + MADE_UP.indexOf(id), content: { name: 'Rowan', description: 'Keeps the tower.', sections: [], categories: {} } } });
 

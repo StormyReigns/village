@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { CAST } from '../scripts/test-games.mjs';
 import { shoot, watch } from './helpers';
 
-// "Goes well with" (docs/blocks/entry-links.md), on the made-up game's cast: who shares a Job, with the same Home.
+// "Goes well with" (docs/blocks/entry-links.md), on the made-up game's cast: who shares what they like, with the same Home, and what
+// suits two of them together.
 test.skip(() => !process.env.NEXT_PUBLIC_SUPABASE_URL, 'only the test copy of the site has the made-up games');
 test.beforeEach(async ({ page }) => { if (test.info().project.name !== 'desktop') await page.setViewportSize({ width: 390, height: 844 }); });
 
@@ -13,10 +14,10 @@ test('a card lists who shares the most, with what they share, and opens them', a
   const errors = watch(page);
   await page.goto(`/g/${CAST}/cast?e=cast.wick`);
   await expect(list(page)).toHaveCount(1);
-  await expect(list(page).getByRole('heading')).toHaveText('Works well with');
-  await expect(list(page)).toContainText('Same Home, and they share Job');
-  // Cinder shares Burn. Ember does too, but lives somewhere else; Brook lives there and shares nothing.
-  await expect(list(page).getByRole('listitem')).toHaveText([/Cinder\s*Burn/]);
+  await expect(list(page).getByRole('heading')).toHaveText('Good neighbors');
+  await expect(list(page)).toContainText('Same Home, and they share Likes');
+  // Brook shares both, Cinder one. Ember shares one too, but lives somewhere else.
+  await expect(list(page).getByRole('listitem')).toHaveText([/Brook\s*Toy and Light/, /Cinder\s*Light/]);
   await fits(page);
   await shoot(page, 'goes-with');
   await expect(async () => {
@@ -27,6 +28,38 @@ test('a card lists who shares the most, with what they share, and opens them', a
   await page.getByRole('button', { name: 'Mark as recruited' }).filter({ visible: true }).first().click();
   await list(page).getByRole('button', { name: /Wick/ }).click();
   await expect(list(page).getByRole('img', { name: 'You have this one' })).toBeVisible();
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('ticking one puts them together and shows what suits them', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto(`/g/${CAST}/cast?e=cast.wick`);
+  const tick = (name: string) => list(page).getByRole('checkbox', { name: `Put ${name} together with Wick` });
+  const group = list(page).locator('[data-together]');
+  await expect(list(page)).toContainText('Tick one to see what suits both.');
+  await expect(async () => {
+    if (await tick('Brook').getAttribute('aria-checked') !== 'true') await tick('Brook').click({ timeout: 1000 });
+    await expect(group).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(group).toContainText('Wick and Brook');
+  await expect(group).toContainText('Both share Toy and Light');
+  await expect(group.getByRole('heading', { level: 5 })).toHaveText('Gear for both · 3');
+  await expect(group.getByRole('link')).toHaveText([/Lantern/, /Kite/, /Windmill/]);
+  // Two is the most here, so the rest wait.
+  await expect(tick('Cinder')).toBeDisabled();
+  await fits(page);
+  await shoot(page, 'goes-with-together');
+  // Looking at Brook and coming back keeps them together.
+  await list(page).getByRole('button', { name: /Brook/ }).click();
+  await list(page).getByRole('button', { name: /Wick/ }).click();
+  await expect(group).toContainText('Wick and Brook');
+  await tick('Brook').click();
+  await expect(group).toHaveCount(0);
+  await tick('Cinder').click();
+  await expect(group.getByRole('link')).toHaveText([/Lantern/]);
+  // What suits them opens on top.
+  await group.getByRole('link', { name: /Lantern/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Lantern' })).toBeVisible();
   expect(errors, 'console errors').toEqual([]);
 });
 
@@ -45,14 +78,15 @@ test('Set up: the list, its name, and what has to match', async ({ page }) => {
   }).toPass({ timeout: 20_000 });
   const on = page.getByRole('checkbox', { name: 'Cards list who shares the most of these' });
   await expect(async () => {
-    if (!await on.isVisible()) await page.locator('button[aria-expanded]').getByText('Job', { exact: true }).first().click({ timeout: 1000 });
+    if (!await on.isVisible()) await page.locator('button[aria-expanded]').getByText('Likes', { exact: true }).first().click({ timeout: 1000 });
     await expect(on).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
   await expect(on).toBeChecked();
-  await expect(page.getByRole('textbox', { name: 'Name of the list' })).toHaveValue('Works well with');
+  await expect(page.getByRole('textbox', { name: 'Name of the list' })).toHaveValue('Good neighbors');
   const same = page.getByRole('combobox', { name: 'Only with the same' });
   await expect(same.locator('option:checked')).toHaveText('Home');
-  await expect(same.locator('option')).toHaveText(['Anything: everyone counts', 'Home']);
+  await expect(same.locator('option')).toHaveText(['Anything: everyone counts', 'Job', 'Home']);
+  await expect(page.getByRole('combobox', { name: 'Players can tick' }).locator('option:checked')).toHaveText('A group of up to 2, to see what suits them all');
   await fits(page);
   await shoot(page, 'goes-with-setup');
   await on.uncheck();

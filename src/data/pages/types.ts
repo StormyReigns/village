@@ -111,8 +111,8 @@ export interface FieldDef {
   shows?: { block: string; tag: string };
   /** Tags that hold several: the card lists the entries here that share the most of them, under this name ("Good
    *  housemates"), and only ones with the same value of the tag `same` when it's set (docs/blocks/entry-links.md,
-   *  "Goes well with"). */
-  pairs?: { label: string; same?: string };
+   *  "Goes well with"). With `most`, players tick up to that many together, this one included, and see what suits them all. */
+  pairs?: { label: string; same?: string; most?: number };
   /** Links inside its own Block: shown both ways under this one name (Alice lists Bob, so Bob's card
    *  shows Alice too), instead of an other side. Missing: on for Relationships (`bothOf`). */
   both?: boolean;
