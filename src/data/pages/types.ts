@@ -88,6 +88,13 @@ export interface FieldDef {
   /** Checklists, on the group field: show the list as a board of tiles always or never. Missing: when it holds
    *  more than 40 entries (docs/blocks/checklist.md, the board). */
   board?: 'always' | 'never';
+  /** Checklists, on the group field: the board's word for a ticked thing ("built", "done"). Missing: "found". */
+  ticked?: string;
+  /** Checklists, on an other side's row (`@from:`): count which of the entries linking here the player hasn't ticked yet,
+   *  in these words ("to meet": "1 of 2 to meet"). Missing: not counted (docs/blocks/checklist.md, "Count who's left"). */
+  left?: string;
+  /** With `left`: the filter's name ("Brings someone new"). Missing: "Still some to meet". */
+  leftChip?: string;
   /** Checklists: a tag counted at the top of the board, one meter per choice ("Gold Skulltula 47 / 100").
    *  One field at most. */
   count?: boolean;

@@ -37,11 +37,11 @@ import { BlockSearchContext, FilterChip, HiddenNote, OpenPanel, RouteMiss, searc
 export type { BlockContext } from './blockParts';
 import { byStat } from '@/lib/stats';
 import { DEADLINE, extraFields, groupField, rowFields } from '@/lib/fields';
-import { FieldChips, FieldLines, groupsBy, hasDeadlines } from './ListFields';
+import { FieldChips, FieldLines, LeftChip, groupsBy, hasDeadlines } from './ListFields';
 import { CollectBoard } from './CollectBoard';
 import { useCollectFilters } from './collectFilters';
 import { KeptChips, KeptMiss } from '@/components/Kept';
-import { showsBoard } from '@/lib/collect';
+import { byNumber, orderField, showsBoard } from '@/lib/collect';
 import { sift } from '@/lib/kept';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
@@ -465,7 +465,9 @@ function Options({ e, bands, items }: { e: Entry; bands?: Record<string, string[
 }
 
 function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
-  const { shown, out, spoilers } = useVisible(block, ctx);
+  const { shown: visible, out, spoilers } = useVisible(block, ctx);
+  // In groups, by the number on its rows (No. 1, 2, 3...), wherever a pasted sheet left them. A deadline still comes first.
+  const shown = useMemo(() => (hasDeadlines(block, DEADLINE) ? visible : byNumber(visible, orderField(block))), [visible, block]);
   const [ticks, toggle] = useTicks(ctx.gameId);
   const me = useVillager();
   const [showDone, setShowDone] = useState(false);
@@ -493,7 +495,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}`);
   // Who and when and With what I have (the board's switches) hold while searching too: what they leave out is said, with a
   // tap to show it, like the route's.
-  const can = useCollectFilters(block, ctx.gameId, ticks);
+  const can = useCollectFilters(block, ctx.gameId, ticks, ctx.route);
   const kept = can.kept;
   const found = query.trim() ? sift(rank(shown, query, textIn(block, ctx.spoilers)), kept) : null;
   const matches = found && new Set(found.shown);
@@ -537,6 +539,8 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
             </span>
           )}
           {chips.length > 0 && !on && <div className="flex flex-wrap gap-x-1.5"><FieldChips entry={e} fields={chips} route={ctx.route} tint={`var(--${ctx.tint})`} /></div>}
+          {/* Said once: with its filter on, the note under the row says it. */}
+          {can.leftNote(e) && !note?.includes(can.leftNote(e)) && <LeftChip text={can.leftNote(e)} />}
           {note && <span className="mt-1 block text-xs font-bold text-muted">{note}</span>}
           {!on && <Options e={e} bands={here?.bands} items={here?.items} />}
         </div>

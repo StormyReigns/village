@@ -51,6 +51,8 @@ are the way in, and you tick right on the board.
   4 of 30 areas done. Tap a counter to see where the rest are."
 - **Next up**: one line with an "Open" button that opens that area's drawer and scrolls to it. Of the areas you've
   started, the one closest to finished; before you've started any, the first in the list ("Start here").
+- **Inside a group, by number** (2026-12-26): a grouped list with a number on its rows (Set up) lists each group by it, smallest first, any
+  without one last. Otherwise the order entries were published in, which for a pasted sheet is shuffled. (`orderField`, `byNumber`)
 - **Areas** as one list of rows (not tiles): the name, a small dot per entry (filled when found, an outline when
   not) and "3 left". A finished area's row turns solid in the Page color ("Complete", or "All found" for the
   picked kind), so scrolling past what's done reads as a shelf of solid rows.
@@ -92,6 +94,30 @@ The board's second job: "what can I grab right now, as I am?" Under the counters
 Set up adds: on a tag, "Players can filter by it" (`filter: true`); in its list, "Also counts as" per choice
 (`also: [names]` on the choice); on a list field, "Names point at" (it becomes a links field with `to`).
 
+### Count who's left (2026-12-26)
+
+Asked for by Pokopia's Habitats: "which one should I build next?" It works wherever another Block's entries link to a Checklist's
+(a links field there with `to` this Block, docs/blocks/entry-links.md) and can be ticked: Recruited, Got it, or a Checklist's own ticks.
+
+- **What links here** shows on the opened entry, under its Set up name ("Who comes"), each a piece that opens its own card. The ones the
+  player has already carry a small check.
+- **Each row counts them**: "1 of 2 to meet", then "None left to meet". Until the player has ticked any of them it only says how many there
+  are ("Who comes: 2"). Entries on other routes, and spoilers, aren't counted.
+- **A filter** keeps what still has some left ("Brings someone new"). It's one more kept filter: a chip clears it, and a search says what
+  it leaves out. An area's row then says "3 match".
+- **The board's word for a tick** is "found" unless Set up gives another ("38 of 275 built").
+
+Set up, all in the Block's fields (no database change):
+
+| Where | Option | Kept as |
+|---|---|---|
+| The other side's row | Count on each row how many the player hasn't ticked, and in which words | `left: 'to meet'` on the `@from:` row |
+| The same row | What the filter is called (else "Still some to meet") | `leftChip` |
+| The group field | What the board calls a ticked thing | `ticked: 'built'` |
+
+Code: `leftLink`, `leftFor`, `leftText` and `tickWord` in `collect.ts`, `tickPrefix` in `entry-links.ts`. Tests: `collect.test.ts`,
+`e2e/links-here.spec.ts`.
+
 ## Fields
 
 Nothing is set up by default, and then it's exactly as before. Set up offers (`CHECKLIST_FIELDS`):
@@ -128,6 +154,9 @@ nothing on it has a deadline" (one at most). Moderators save; anyone else signed
   and it wasn't clear how to raise a meter). Counters you tap replace the stack of bars; each kind's rewards or set
   show on a track only when picked; areas are rows that open as drawers you tick inside; one switch per filter tag
   replaces the chips. Counters get a symbol per choice in Set up.
+
+- 2026-12-26: who's left, what links here, and the board's own word for a tick (Matt approved `docs/drafts/pokopia-habitats.md`). Why: a
+  Checklist entry another Block points at showed nothing of it, and "what brings me something new?" needs both Blocks at once.
 
 ## Open questions
 

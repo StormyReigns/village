@@ -32,6 +32,8 @@ for (const f of files) {
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('draft_batches'))), 'utf8'));
 // ...then the later change to it again, so the database ends as the live one does.
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('no_hourly_draft_limit'))), 'utf8'));
+// ...and the Admin and ArchMods skipping the daily count (20270102000000), itself run twice.
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('batches_for_moderators'))), 'utf8'));
 // ...and publishing that merges a row whose entry changed since (20261219000000).
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('merge_fixes'))), 'utf8'));
 ok('migrations applied, and the batches SQL runs twice');
@@ -91,6 +93,20 @@ await one(C, send([row('Third batch')], 'Third'));
 const third = await db.query(`select count(*)::int as n from public.draft_batches where author_id = '${C}'`);
 third.rows[0].n === 3 ? ok('three batches in a day are fine') : bad('third ' + JSON.stringify(third.rows));
 await expectFail(C, send([row('Fourth batch')], 'Fourth'), 'the 4th batch in a day is refused', '3 batches');
+// The Admin and ArchMods skip that count (20270102000000); a game's own mod doesn't, and nobody gets past the other rules.
+try {
+  for (let i = 1; i <= 5; i++) await one(MOD, send([row(`Mod row ${i}`)], `Mod ${i}`));
+  ok('an ArchMod can send 5 batches in a day');
+} catch (e) { bad('an ArchMod is stopped: ' + e.message); }
+await expectFail(MOD, send(Array.from({ length: 201 }, (_, i) => row(`Unit ${i}`))), 'an ArchMod still sends 200 rows at most', '200');
+await db.exec(`insert into public.moderators (profile_id, game_id) values ('${C}', 'fw')`);
+await expectFail(C, send([row('Fourth batch')], 'Fourth'), 'a game mod keeps the limit', '3 batches');
+await db.exec(`delete from public.moderators where profile_id = '${C}'`);
+await expectFail(C, `insert into public.moderators (profile_id, game_id) values ('${C}', null)`, 'a player cannot make themselves an ArchMod to skip it');
+await db.exec('set role anon');
+try { await db.query(send([row('Signed out')])); bad('a signed-out visitor sent a batch'); } catch { ok('a signed-out visitor cannot send a batch (refused)'); }
+await db.exec('reset role');
+await db.exec(`delete from public.draft_batches where author_id = '${MOD}'`);
 await db.exec(`update public.draft_batches set created_at = now() - interval '2 hours' where author_id = '${C}'`);
 await db.exec(`update public.drafts set created_at = now() - interval '2 hours' where author_id = '${C}'`);
 // No hourly limit on Drafts (20261117120000): 25 in a row all go through.

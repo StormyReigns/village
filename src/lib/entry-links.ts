@@ -95,6 +95,8 @@ export interface Incoming {
   where: string;
   /** The color of the Page it comes from: its entries wear it. */
   tint: Tint;
+  /** How a player's tick on one of its entries starts, before the entry's id ("recruited:units."), where they can be ticked. */
+  tick?: string;
   /** For each entry here (by its name in lowercase), the entries naming it, with their notes. */
   byName: Record<string, (LinkRow & { note: string })[]>;
 }
@@ -104,6 +106,15 @@ export interface BlockLinks {
   targets: Record<string, LinkTarget>;
   /** By the id of a Block on this Page: the other sides it shows from other Blocks. */
   incoming: Record<string, Incoming[]>;
+}
+
+/** How a player's ticks on a Block's entries start, before the entry's id: Recruited, Got it, or a Checklist's own.
+ *  Undefined for a Block whose entries have none. */
+export function tickPrefix(b: Pick<Block, 'id' | 'type' | 'fields' | 'look'>): string | undefined {
+  if (b.type === 'checklist') return `${b.id}.`;
+  if (b.type === 'items') return `got:${b.id}.`;
+  const recruits = b.look === 'portraits' || (b.type === 'characters' && shownFields(b).some((f) => /recruit/i.test(`${f.key} ${f.label}`)));
+  return recruits ? `recruited:${b.id}.` : undefined;
 }
 
 type Placed = { p: Page; b: Block };
@@ -144,7 +155,7 @@ export function blockLinks(pages: Page[], page: Page, href: (p: Page, b: Block, 
           (byName[k] ??= []).push({ ...rowOf(src, e), note: i.note });
         }
       }
-      if (Object.keys(byName).length) (incoming[here.id] ??= []).push({ key: `${src.b.id}.${src.f.key}`, label, where: whereOf(src), tint: src.p.tint, byName });
+      if (Object.keys(byName).length) (incoming[here.id] ??= []).push({ key: `${src.b.id}.${src.f.key}`, label, where: whereOf(src), tint: src.p.tint, ...(tickPrefix(src.b) ? { tick: tickPrefix(src.b) } : {}), byName });
     }
   }
   return { targets, incoming };
@@ -169,9 +180,9 @@ export function withLinkMentions<M extends { name: string; where: string; href: 
 }
 
 /** For Set up: the other sides a Block shows from links fields in other Blocks, by name and source. */
-export function incomingFields(blocks: (Pick<Block, 'id' | 'title' | 'fields' | 'type'> & { page: Pick<Page, 'title'> })[], here: string) {
+export function incomingFields(blocks: (Pick<Block, 'id' | 'title' | 'fields' | 'type' | 'look'> & { page: Pick<Page, 'title'> })[], here: string) {
   return blocks.flatMap((b) => shownFields(b).filter((f) => pointsAway(f, b.id) && f.to === here && backOf(f, b.id))
-    .map((f) => ({ key: `${b.id}.${f.key}`, label: backOf(f, b.id)!, field: f.label, where: b.page.title === b.title ? b.title : `${b.page.title} · ${b.title}` })));
+    .map((f) => ({ key: `${b.id}.${f.key}`, label: backOf(f, b.id)!, field: f.label, where: b.page.title === b.title ? b.title : `${b.page.title} · ${b.title}`, ticks: Boolean(tickPrefix(b)) })));
 }
 
 // ---- Placing other sides (Set up of the Block they show on) ----

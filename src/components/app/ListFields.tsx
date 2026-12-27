@@ -1,6 +1,6 @@
 'use client';
 
-import { Clock, MapPin } from 'lucide-react';
+import { Clock, MapPin, Users } from 'lucide-react';
 import type { Block, EntryContent, FieldDef, Route } from '@/data/pages';
 import { valueOf } from '@/lib/fields';
 import { wordColor } from '@/lib/skins';
@@ -20,6 +20,11 @@ export function fieldText(entry: EntryContent, f: FieldDef, route: Route | 'all'
 /** Lines joined into one, for a chip or a short line ("Lantern · Mine key"). */
 const oneLine = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean).join(' · ');
 
+/** How many of what links here are left ("1 of 2 to meet"), on a Checklist's row. */
+export const LeftChip = ({ text }: { text: string }) => (
+  <span data-left className="mt-1 flex w-fit items-center gap-1 rounded-full bg-card px-2 py-0.5 text-xs font-bold ring-1 ring-line"><Users size={12} className="shrink-0 text-muted" aria-hidden="true" /> {text}</span>
+);
+
 /** A Checklist row's chips: a place with a pin, a time with a clock, a tag as a pill, anything else "Name: value". */
 export function FieldChips({ entry, fields, route, tint }: { entry: EntryContent; fields: FieldDef[]; route?: Route | 'all'; tint: string }) {
   const shown = fields.map((f) => ({ f, text: oneLine(fieldText(entry, f, route)) })).filter((x) => x.text);
@@ -33,7 +38,7 @@ export function FieldChips({ entry, fields, route, tint }: { entry: EntryContent
           {f.kind === 'place' ? <MapPin size={13} className="mt-1 shrink-0" style={{ color: wordColor(tint) }} aria-label={f.label} />
             : f.kind === 'when' ? <Clock size={13} className="mt-1 shrink-0" style={{ color: wordColor(tint) }} aria-label={f.label} />
             : <span className="shrink-0 font-bold">{f.label}:</span>}
-          <span className="min-w-0"><RichText text={text} /></span>
+          <span className="min-w-0"><RichText text={text} skip={entry.name} /></span>
         </span>
       ))}
     </>

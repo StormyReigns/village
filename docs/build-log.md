@@ -3,6 +3,23 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-26: Checklists show what links to them, and who's left
+
+- **What links here**: an opened Checklist entry lists the entries elsewhere that name it, and marks the ones you have.
+- **Who's left**: "1 of 2 to meet" on each row, from ticks players already make, and a filter for what still brings something new.
+- **Its own word for a tick**: the board can say "built" in place of "found".
+- **Groups go by number**: with a number on its rows, each group is listed by it. A pasted sheet is published in shuffled order.
+- **Why now**: Pokopia's Habitats (`docs/drafts/pokopia-habitats.md`). All three are off until a Block's Set up turns them on, except what
+  links here, which shows wherever a links field already names its other side.
+- **No SQL.** **Spec**: `docs/blocks/checklist.md`, "Count who's left". **Tests**: `collect.test.ts`, `e2e/links-here.spec.ts`.
+
+## 2026-12-26: The Admin and ArchMods can send any number of sheets a day
+
+- **The limit**: 3 pasted batches a day, counted across all games. It stopped Matt sending a 33-row correction. Single Drafts and pictures already
+  let village-wide moderators past their daily counts; batches had been missed.
+- **Everyone else keeps it**, a game's own mods included. 200 rows a batch still holds for all.
+- **SQL to run**: `20270102000000_batches_for_moderators.sql`. **Spec**: `docs/blocks/spreadsheets.md`. **Tests**: `batches-check.mjs`.
+
 ## 2026-12-26: Big casts open as a list, Child or Adult, and searches that keep spoilers
 
 - **More than 12 characters open as the List** (Ocarina's People and Foes, Fortune's Weave's Units). Smaller casts still open on a profile.

@@ -113,6 +113,9 @@ the card's own fields, before the class match and Videos (proposed 2026-11-12). 
    (`src/lib/class-fit.ts`) come from shared numbers, not from anyone typing a link. They stay their
    own feature; later they can use "Who can take it" to leave out classes a unit can't take.
 
+- **Checklists show their other side too** (2026-12-26), where Set up put it, and can count which of those the player hasn't ticked yet
+  (docs/blocks/checklist.md, "Count who's left"). Every card draws an other side with the one `AwaySection` (`EntryLinks.tsx`).
+
 ## Today's links, on the one pattern
 
 | Field | Block | Points at | Other side |

@@ -1,8 +1,8 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Block, Entry } from '../data/pages/types.ts';
-import { BOARD_AT, areasOf, chipsOf, closestArea, countField, filterFields, meter, meterLine, metersOf, missing, namesIn, needField, passes, showsBoard } from './collect.ts';
+import type { Block, Entry, Route } from '../data/pages/types.ts';
+import { BOARD_AT, areasOf, byNumber, chipsOf, closestArea, countField, filterFields, leftFor, leftLink, leftStarted, leftText, meter, meterLine, metersOf, missing, namesIn, needField, orderField, passes, showsBoard, tickWord } from './collect.ts';
 
 const area = { key: 'Area', label: 'Area', kind: 'tag' as const, group: true, choices: [{ name: 'Kokiri Forest' }, { name: 'Lost Woods' }, { name: 'Zora River' }] };
 const kind = {
@@ -82,4 +82,43 @@ test('With what I have: what an entry needs that is not marked Got it; names tha
   assert.deepEqual(missing(entry, need, rows, () => true), []);
   assert.equal(needField({ type: 'checklist', fields: [need] }, (b) => b === 'items')?.key, 'You need');
   assert.equal(needField({ type: 'checklist', fields: [need] }, () => false), undefined);
+});
+
+test("the board's word for a tick is found unless Set up gives another", () => {
+  assert.equal(tickWord(list), 'found');
+  assert.equal(tickWord({ ...list, fields: [{ ...area, ticked: ' Built ' }, kind] }), 'built');
+  assert.equal(meterLine(meter('Trap', 1, 3)), '2 left to find.');
+  assert.equal(meterLine(meter('Trap', 1, 3), 'built'), '2 left.');
+  assert.equal(meterLine(meter('Trap', 3, 3), 'built'), 'All 3 built.');
+});
+
+test("who's left: counted from the ticks where they live, by route, and only once any is ticked", () => {
+  const row = (id: string, routes?: Route[]) => ({ name: id, id, href: '/' + id, note: '', ...(routes ? { routes } : {}) });
+  const inc = { key: 'cast.Spots', label: 'Who comes', where: 'Cast', tint: 'sky' as const, tick: 'recruited:cast.', byName: { 'tall grass': [row('ember'), row('gale'), row('moss', ['cai'])] } };
+  const from = { key: '@from:cast.Spots', label: 'Who comes', kind: 'links' as const };
+  assert.equal(leftLink({ fields: [from] }, [inc]), undefined, 'not switched on in Set up');
+  assert.equal(leftLink({ fields: [{ ...from, left: 'to meet', off: true }] }, [inc]), undefined, 'the row is off');
+  assert.equal(leftLink({ fields: [{ ...from, left: 'to meet' }] }, [{ ...inc, tick: undefined }]), undefined, 'nothing there can be ticked');
+  const l = leftLink({ fields: [{ ...from, left: 'to meet' }] }, [inc])!;
+  assert.equal(l.chip, 'Still some to meet');
+  const none = new Set(['spots.a', 'got:cast.ember']);
+  assert.equal(leftStarted(l, none), false, 'other ticks are not these');
+  assert.equal(leftText(l, leftFor('Tall Grass', l, none), false), 'Who comes: 3');
+  const some = new Set(['recruited:cast.ember']);
+  assert.deepEqual(leftFor(' tall grass', l, some), { total: 3, left: 2 });
+  assert.equal(leftText(l, leftFor('Tall Grass', l, some), leftStarted(l, some)), '2 of 3 to meet');
+  assert.deepEqual(leftFor('Tall Grass', l, some, 'leda'), { total: 2, left: 1 }, "another route's stay out");
+  assert.equal(leftText(l, { total: 3, left: 0 }, true), 'None left to meet');
+  assert.equal(leftText(l, leftFor('Dock', l, some), true), '', 'nothing links here');
+});
+
+test('a grouped list goes by the number on its rows: 2 before 10, none last, ties as they were', () => {
+  const no = { key: 'No.', label: 'No.', kind: 'number' as const, tile: true };
+  const at = (id: string, n?: string): Entry => ({ id, name: id, categories: {}, sections: n ? [{ label: 'No.', text: n }] : [] });
+  const order = (xs: Entry[], f = orderField({ type: 'checklist', fields: [area, no] })) => byNumber(xs, f).map((x) => x.id).join(' ');
+  assert.equal(order([at('ten', '10'), at('none'), at('two', '2'), at('big', '1,200'), at('also-two', '2')]), 'two also-two ten big none');
+  assert.equal(orderField({ type: 'checklist', fields: [{ ...area, group: undefined }, no] }), undefined, 'not grouped');
+  assert.equal(orderField({ type: 'checklist', fields: [area, { ...no, tile: undefined }] }), undefined, 'not on the rows');
+  assert.equal(orderField(list), undefined);
+  assert.equal(byNumber(list.entries, undefined), list.entries, 'a list with no number is left alone');
 });

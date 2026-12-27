@@ -124,7 +124,7 @@ Litter"	Humid	"Lots of nature
 Wooden stuff
 Lots of dirt
 Lots of water
-Pretty flowers"	Dry	No	Tree-shaded  tall grass: Common · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
+Pretty flowers"	Dry	No	Tree-shaded tall grass: Common · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
 Weepinbell	Main	22	"Grow
 Litter"	Humid	"Lots of nature
 Wooden stuff
@@ -225,19 +225,19 @@ Koffing	Main	38	Recycle	Dark	"Garbage
 Gatherings
 Complicated stuff
 Soft stuff
-Wobbly stuff"	Bitter	No	Trash collection site: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Wobbly stuff"	Bitter	No	Trash collection site: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Weezing	Main	39	Recycle	Dark	"Garbage
 Gatherings
 Complicated stuff
 Soft stuff
-Wobbly stuff"	Bitter	No	"Good old-fashioned antiques: Common · any time · any weather · Palette Town
-Trash collection site: Rare · any time · any weather · Palette Town"		Serebii's Pokopia Pokédex
+Wobbly stuff"	Bitter	No	"Good old-fashioned antiques: Common · any time · any weather · Palette Town, Cloud Island
+Trash collection site: Rare · any time · any weather · Palette Town, Cloud Island"		Serebii's Pokopia Pokédex
 Tangela	Main	40	"Grow
 Litter"	Bright	"Lots of nature
 Lots of water
 Gatherings
 Pretty flowers
-Slender objects"	Sour	No	Nothin' but Poke Balls: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Slender objects"	Sour	No	Nothin' but Poke Balls: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Professor Tangrowth	Main	41	Appraise	Humid	"Lots of nature
 Complicated stuff
 Letters and words
@@ -253,18 +253,18 @@ Scyther	Main	42	Chop	Bright	"Lots of nature
 Nice breezes
 Wooden stuff
 Sharp stuff
-Exercise"	Spicy	No	Tree-shaded  tall grass: Common · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
+Exercise"	Spicy	No	Tree-shaded tall grass: Common · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
 Scizor	Main	43	Chop	Bright	"Lots of nature
 Metal stuff
 Wooden stuff
 Hard stuff
-Exercise"	Bitter	No	Tree-shaded  tall grass: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Exercise"	Bitter	No	Tree-shaded tall grass: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Pinsir	Main	44	"Chop
 Build"	Bright	"Lots of nature
 Wooden stuff
 Pretty flowers
 Sharp stuff
-Exercise"	Spicy	No	Tree-shaded  tall grass: Rare · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
+Exercise"	Spicy	No	Tree-shaded tall grass: Rare · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
 Magikarp	Main	45		Humid	"Lots of water
 Ocean vibes
 Group activities
@@ -274,7 +274,7 @@ Gyarados	Main	46	Water	Humid	"Lots of water
 Ocean vibes
 Nice breezes
 Cleanliness
-Slender objects"	Spicy	Yes	Illuminated waterfall: Common · any time · any weather · Sparkling Skylands		Serebii's Pokopia Pokédex
+Slender objects"	Spicy	Yes	Illuminated waterfall: Common · any time · any weather · Sparkling Skylands, Cloud Island		Serebii's Pokopia Pokédex
 Hoothoot	Main	48	"Trade
 Fly"	Dark	"Soft stuff
 Nice breezes
@@ -295,7 +295,7 @@ Build"	Bright	"Lots of nature
 Wooden stuff
 Pretty flowers
 Looks like food
-Exercise"	Sweet	No	Tree-shaded  tall grass: Rare · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
+Exercise"	Sweet	No	Tree-shaded tall grass: Rare · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
 Volbeat	Main	51	Hype	Dark	"Lots of nature
 Wooden stuff
 Shiny stuff
@@ -310,7 +310,7 @@ Gulpin	Main	53	Storage	Humid	"Cute stuff
 Looks like food
 Round stuff
 Containers
-Colorful stuff"	Spicy	No	Tantalizing dining set: any time · any weather · Withered Wastelands		Serebii's Pokopia Pokédex
+Colorful stuff"	Spicy	No	Tantalizing dining set: any time · any weather · Withered Wastelands, Cloud Island		Serebii's Pokopia Pokédex
 Swalot	Main	54	Storage	Humid	"Garbage
 Looks like food
 Round stuff
@@ -459,12 +459,12 @@ Water"	Humid	"Nice breezes
 Lots of water
 Ocean vibes
 Slender objects
-Looks like food"	Bitter	Yes	Hydrated tall grass: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Looks like food"	Bitter	Yes	Hydrated tall grass: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Pichu	Main	78	Generate	Bright	"Electronics
 Glass stuff
 Cute stuff
 Pretty flowers
-Fabric"	Sweet	No	Picnic Set: Common · any time · any weather · Withered Wastelands		Serebii's Pokopia Pokédex
+Fabric"	Sweet	No	Picnic Set: Common · any time · any weather · Withered Wastelands, Cloud Island		Serebii's Pokopia Pokédex
 Peakychu	Main	79	Illuminate	Bright	"Electronics
 Glass stuff
 Cute stuff
@@ -474,7 +474,7 @@ Pikachu	Main	79	Generate	Bright	"Electronics
 Glass stuff
 Group activities
 Round stuff
-Rides"	Sour	No	Picnic Set: Rare · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Rides"	Sour	No	Picnic Set: Rare · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Raichu	Main	80	"Generate
 Hype"	Bright	"Electronics
 Glass stuff
@@ -642,8 +642,8 @@ Munchlax	Main	107	Bulldoze	Warm	"Soft stuff
 Lots of nature
 Looks like food
 Wobbly stuff
-Group activities"	Dry	No	"Bed with a plush: Rare · any time · any weather · Palette Town
-Tree-shaded snoozing Snorlax: Common · any time · any weather · Palette Town"		Serebii's Pokopia Pokédex
+Group activities"	Dry	No	"Bed with a plush: Rare · any time · any weather · Palette Town, Cloud Island
+Tree-shaded snoozing Snorlax: Common · any time · any weather · Palette Town, Cloud Island"		Serebii's Pokopia Pokédex
 Mosslax	Main	108	Eat	Bright	"Soft stuff
 Fabric
 Looks like food
@@ -654,8 +654,8 @@ Bulldoze"	Warm	"Soft stuff
 Fabric
 Looks like food
 Wobbly stuff
-Rides"	Dry	No	"Tree-shaded snoozing Snorlax: Common · any time · any weather · Palette Town
-Good old-fashioned antiques: Common · any time · any weather · Palette Town"		Serebii's Pokopia Pokédex
+Rides"	Dry	No	"Tree-shaded snoozing Snorlax: Common · any time · any weather · Palette Town, Cloud Island
+Good old-fashioned antiques: Common · any time · any weather · Palette Town, Cloud Island"		Serebii's Pokopia Pokédex
 Spinarak	Main	109	Litter	Humid	"Lots of nature
 Wooden stuff
 Garbage
@@ -710,7 +710,7 @@ Paldean Wooper	Main	117	Litter	Humid	"Garbage
 Lots of dirt
 Stone stuff
 Cleanliness
-Group activities"	Sour	Yes	Marshy tall grass: Common · any time · any weather · Bleak Beach		Serebii's Pokopia Pokédex
+Group activities"	Sour	Yes	Marshy tall grass: Common · any time · any weather · Bleak Beach, Cloud Island		Serebii's Pokopia Pokédex
 Clodsire	Main	118	"Litter
 Bulldoze"	Humid	"Garbage
 Lots of dirt
@@ -852,7 +852,7 @@ Chop"	Bright	"Lots of nature
 Electronics
 Exercise
 Glass stuff
-Nice breezes"	Dry	No	Tree-shaded flower bed: Rare · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Nice breezes"	Dry	No	Tree-shaded flower bed: Rare · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Mimikyu	Main	141	Trade	Dark	"Spooky stuff
 Cute stuff
 Electronics
@@ -955,7 +955,7 @@ Gather"	Bright	"Exercise
 Construction
 Stone stuff
 Hard stuff
-Group activities"	Spicy	No	Boulder-shaded Tall Grass: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Group activities"	Spicy	No	Boulder-shaded Tall Grass: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Machoke	Main	157	"Build
 Gather"	Bright	"Exercise
 Construction
@@ -974,7 +974,7 @@ Geodude	Main	159	Crush	Dark	"Stone stuff
 Hard stuff
 Spinning stuff
 Round stuff
-Exercise"	Dry	No	Tall Grass: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Exercise"	Dry	No	Tall Grass: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Graveler	Main	160	Crush	Dark	"Stone stuff
 Hard stuff
 Spinning stuff
@@ -990,7 +990,7 @@ Magby	Main	162	Burn	Warm	"Lots of fire
 Stone stuff
 Watching stuff
 Cute stuff
-Wobbly stuff"	Sweet	No	Pretty flower bed: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Wobbly stuff"	Sweet	No	Pretty flower bed: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Magmar	Main	163	Burn	Warm	"Lots of fire
 Stone stuff
 Electronics
@@ -1070,7 +1070,7 @@ Build"	Bright	"Metal stuff
 Cute stuff
 Colorful stuff
 Looks like food
-Group activities"	Dry	No	Working the register: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Group activities"	Dry	No	Working the register: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Torkoal	Main	176	Burn	Warm	"Lots of fire
 Stone stuff
 Metal stuff
@@ -1128,7 +1128,7 @@ Rowlet	Main	185	Grow	Dark	"Lots of nature
 Wooden stuff
 Nice breezes
 Containers
-Spinning stuff"	Dry	No	Fresh Veggie Field: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Spinning stuff"	Dry	No	Fresh Veggie Field: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Dartrix	Main	186	"Grow
 Chop"	Dark	"Lots of nature
 Wooden stuff
@@ -1165,7 +1165,7 @@ Hype"	Warm	"Soft stuff
 Wooden stuff
 Watching stuff
 Looks like food
-Round stuff"	Dry	No	Tree-shaded  tall grass: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Round stuff"	Dry	No	Tree-shaded tall grass: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Greedent	Main	192	Party	Warm	"Soft stuff
 Metal stuff
 Group activities
@@ -1194,7 +1194,7 @@ Toxel	Main	196	Generate	Humid	"Electronics
 Shiny stuff
 Noisy stuff
 Glass stuff
-Garbage"	Sweet	No	Lazy-photo album scrolling: Common · any time · any weather · Rocky Ridges		Serebii's Pokopia Pokédex
+Garbage"	Sweet	No	Lazy-photo album scrolling: Common · any time · any weather · Rocky Ridges, Cloud Island		Serebii's Pokopia Pokédex
 Toxtricity Amped Form	Main	197	"Generate
 Hype"	Humid	"Electronics
 Play spaces
@@ -1311,8 +1311,8 @@ Trade"	Dark	"Strange stuff
 Wobbly stuff
 Metal stuff
 Letters and words
-Watching stuff"	Bitter	No	"Surging psychic power: Rare · any time · any weather · Sparkling Skylands
-Experiment Space: Common · any time · any weather · Sparkling Skylands"		Serebii's Pokopia Pokédex
+Watching stuff"	Bitter	No	"Surging psychic power: Rare · any time · any weather · Sparkling Skylands, Cloud Island
+Experiment Space: Common · any time · any weather · Sparkling Skylands, Cloud Island"		Serebii's Pokopia Pokédex
 Mime Jr.	Main	216	Gather	Bright	"Strange stuff
 Cute stuff
 Rides
@@ -1537,7 +1537,7 @@ Dedenne	Main	254	Search	Bright	"Electronics
 Cute stuff
 Watching stuff
 Group activities
-Looks like food"	Sweet	No	Tire Park: Common · any time · any weather · Sparkling Skylands		Serebii's Pokopia Pokédex
+Looks like food"	Sweet	No	Tire Park: Common · any time · any weather · Sparkling Skylands, Cloud Island		Serebii's Pokopia Pokédex
 Noibat	Main	255	Search	Dark	"Nice breezes
 Lots of fire
 Watching stuff
@@ -1617,13 +1617,13 @@ Tinkatink	Main	268	Build	Bright	"Cute stuff
 Metal stuff
 Construction
 Looks like food
-Exercise"	Sweet	No	"Large luggage carrier: Common · any time · any weather · Palette Town
-Oversized dumping ground: Common · any time · any weather · Palette Town"		Serebii's Pokopia Pokédex
+Exercise"	Sweet	No	"Large luggage carrier: Common · any time · any weather · Palette Town, Cloud Island
+Oversized dumping ground: Common · any time · any weather · Palette Town, Cloud Island"		Serebii's Pokopia Pokédex
 Tinkatuff	Main	269	Build	Bright	"Cute stuff
 Metal stuff
 Construction
 Group activities
-Exercise"	Sour	No	"Large luggage carrier: Rare · any time · any weather · Palette Town
+Exercise"	Sour	No	"Large luggage carrier: Rare · any time · any weather · Palette Town, Cloud Island
 Sewer hole inspection: any time · any weather · any town but Bubbly Basin"		Serebii's Pokopia Pokédex
 Tinkaton	Main	270	Engineer	Bright	"Cute stuff
 Metal stuff
@@ -1688,42 +1688,42 @@ Vaporeon	Main	281	Water	Humid	"Lots of water
 Cleanliness
 Cute stuff
 Pretty flowers
-Watching stuff"	Sweet	Yes	Boundless blue beverage: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Watching stuff"	Sweet	Yes	Boundless blue beverage: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Jolteon	Main	282	Generate	Bright	"Electronics
 Shiny stuff
 Cute stuff
 Glass stuff
-Sharp stuff"	Spicy	No	Electrifying potatoes: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Sharp stuff"	Spicy	No	Electrifying potatoes: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Flareon	Main	283	Burn	Warm	"Lots of fire
 Wooden stuff
 Cute stuff
 Metal stuff
-Rides"	Spicy	No	Burning-hot spice: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Rides"	Spicy	No	Burning-hot spice: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Espeon	Main	284	Gather	Bright	"Strange stuff
 Nice breezes
 Cute stuff
 Complicated stuff
-Watching stuff"	Sweet	No	Elegant daytime treats: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Watching stuff"	Sweet	No	Elegant daytime treats: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Umbreon	Main	285	Search	Dark	"Shiny stuff
 Luxury
 Cute stuff
 Letters and words
-Watching stuff"	Bitter	No	Dark-chocolate cookies: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Watching stuff"	Bitter	No	Dark-chocolate cookies: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Leafeon	Main	286	Grow	Bright	"Lots of nature
 Pretty flowers
 Cute stuff
 Fabric
-Healing"	Sour	No	Leafy greens sandwich: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Healing"	Sour	No	Leafy greens sandwich: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Glaceon	Main	287	Trade	Cool	"Lots of water
 Shiny stuff
 Cute stuff
 Glass stuff
-Group activities"	Sweet	No	Chilly shaved ice: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Group activities"	Sweet	No	Chilly shaved ice: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Sylveon	Main	288	Hype	Warm	"Cute stuff
 Lots of nature
 Fabric
 Noisy stuff
-Round stuff"	Sweet	No	Lovely ribbon cake: Common · any time · any weather · Palette Town		Serebii's Pokopia Pokédex
+Round stuff"	Sweet	No	Lovely ribbon cake: Common · any time · any weather · Palette Town, Cloud Island		Serebii's Pokopia Pokédex
 Kyogre	Main	289		Humid	"Lots of water
 Ocean vibes
 Luxury
@@ -1788,88 +1788,88 @@ Hoppip	Event	1	Grow	Bright	"Soft stuff
 Lots of nature
 Nice breezes
 Pretty flowers
-Wobbly stuff"	Sweet	No	Yellow carpet: Common · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
+Wobbly stuff"	Sweet	No	Yellow carpet: Common · any time · any weather · any town but Bubbly Basin	"Only during the event ""More Spores for Hoppip"": March 10 to 25, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Skiploom	Event	2	Grow	Bright	"Soft stuff
 Lots of nature
 Nice breezes
 Pretty flowers
 Spinning stuff"	Dry	No	"Yellow carpet: Rare · any time · any weather · any town but Bubbly Basin
-Field-trip friends: Common · any time · any weather · any town but Bubbly Basin"		Serebii's Pokopia Pokédex
+Field-trip friends: Common · any time · any weather · any town but Bubbly Basin"	"Only during the event ""More Spores for Hoppip"": March 10 to 25, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Jumpluff	Event	3	"Grow
 Litter"	Bright	"Soft stuff
 Lots of nature
 Nice breezes
 Pretty flowers
 Round stuff"	Sour	No	"Yellow carpet: Very Rare · any time · any weather · any town but Bubbly Basin
-Dandelion lunchtime: Rare · any time · any weather · any town but Bubbly Basin"		Serebii's Pokopia Pokédex
+Dandelion lunchtime: Rare · any time · any weather · any town but Bubbly Basin"	"Only during the event ""More Spores for Hoppip"": March 10 to 25, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Sableye	Event	4	Search	Dark	"Spooky stuff
 Shiny stuff
 Luxury
 Looks like food
-Watching stuff"	Sour	No	Treasure-hunting set: Common · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
+Watching stuff"	Sour	No	Treasure-hunting set: Common · any time · any weather · any town but Bubbly Basin	"Only during the event ""Sableye's Gem Hunt"": April 29 to May 14, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Jirachi	Event	5	Litter	Bright	"Metal stuff
 Strange stuff
 Shiny stuff
 Watching stuff
-Wobbly stuff"	Sweet	No	Surrounded by stars: Common · any time · any weather · any town but Bubbly Basin		Serebii's Pokopia Pokédex
+Wobbly stuff"	Sweet	No	Surrounded by stars: Common · any time · any weather · any town but Bubbly Basin	"Only during the event ""Wish Upon a Jirachi"": June 23 to July 8, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Feebas	Event	6	Water	Humid	"Lots of water
 Shiny stuff
 Glass stuff
 Lots of nature
-Group activities"		Yes	Exciting beach: Common · any time · any weather · any town		Serebii's Pokopia Pokédex
+Group activities"		Yes	Exciting beach: Common · any time · any weather · any town	"Only during the event ""Fetching Scales for Feebas"": August 13 to 28, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Milotic	Event	7	"Water
 Hype"	Humid	"Lots of water
 Shiny stuff
 Glass stuff
 Luxury
-Cleanliness"		Yes	Marine leisure activities: Common · any time · any weather · any town		Serebii's Pokopia Pokédex
+Cleanliness"		Yes	Marine leisure activities: Common · any time · any weather · any town	"Only during the event ""Fetching Scales for Feebas"": August 13 to 28, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Pumpkaboo	Event	8	Hype	Bright	"Spooky stuff
 Lots of nature
 Pretty flowers
 Group activities
-Containers"		No	Give me something good to eat: Common · any time · any weather · any town		Serebii's Pokopia Pokédex
+Containers"		No	Give me something good to eat: Common · any time · any weather · any town	"Only during the event ""Pumpkaboo's Sweet Surprises"": October 17 to November 1, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Gourgeist	Event	9	"Hype
 Gather"	Bright	"Spooky stuff
 Lots of nature
 Pretty flowers
 Group activities
-Noisy stuff"	Dry	No	Creepy pumpkins: Common · any time · any weather · any town		Serebii's Pokopia Pokédex
+Noisy stuff"	Dry	No	Creepy pumpkins: Common · any time · any weather · any town	"Only during the event ""Pumpkaboo's Sweet Surprises"": October 17 to November 1, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Applin	Event	10	Grow	Bright	"Lots of nature
 Wooden stuff
 Looks like food
 Pretty flowers
 Containers"		No	"Abundant apples: Common · any time · any weather · any town
 Sweet apple pie: Common · any time · any weather · any town
-Apple kitchen: Common · any time · any weather · any town"		Serebii's Pokopia Pokédex
+Apple kitchen: Common · any time · any weather · any town"	"Only during the event ""Apples to Applin"": November 16 to December 1, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Flapple	Event	11	"Grow
 Fly"	Bright	"Lots of nature
 Wooden stuff
 Looks like food
 Healing
-Exercise"		No	Apple kitchen: Common · any time · any weather · any town		Serebii's Pokopia Pokédex
+Exercise"		No	Apple kitchen: Common · any time · any weather · any town	"Only during the event ""Apples to Applin"": November 16 to December 1, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Appletun	Event	12	"Grow
 Crush"	Bright	"Lots of nature
 Wooden stuff
 Looks like food
 Pretty flowers
-Watching stuff"		No	Sweet apple pie: Common · any time · any weather · any town		Serebii's Pokopia Pokédex
+Watching stuff"		No	Sweet apple pie: Common · any time · any weather · any town	"Only during the event ""Apples to Applin"": November 16 to December 1, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Dipplin	Event	13	"Grow
 Recycle"	Bright	"Lots of nature
 Wooden stuff
 Looks like food
 Gatherings
-Containers"		No	Abundant apples: Rare · any time · any weather · any town		Serebii's Pokopia Pokédex
+Containers"		No	Abundant apples: Rare · any time · any weather · any town	"Only during the event ""Apples to Applin"": November 16 to December 1, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Hydrapple	Event	14	"Trade
 Recycle"	Bright	"Lots of nature
 Wooden stuff
 Slender objects
 Gatherings
-Containers"		No	Abundant apples: Rare · any time · any weather · any town		Serebii's Pokopia Pokédex
+Containers"		No	Abundant apples: Rare · any time · any weather · any town	"Only during the event ""Apples to Applin"": November 16 to December 1, 2026."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Delibird	Event	15	Storage	Cool	"Lots of water
 Nice breezes
 Shiny stuff
 Looks like food
-Group activities"		No	Present delivery: Common · any time · any weather · any town		Serebii's Pokopia Pokédex
+Group activities"		No	Present delivery: Common · any time · any weather · any town	"Only during the event ""Delibird's Gift Swap"": December 11, 2026 to January 10, 2027."	Serebii's Pokopia Pokédex; Serebii, Special Events
 Shellder	Bubbly Basin	1	"Scrub
 Litter"	Dark	"Lots of water
 Shiny stuff
@@ -2025,7 +2025,7 @@ Build"	Bright	"Lots of water
 Soft stuff
 Spinning stuff
 Healing
-Cleanliness"	Spicy	Yes	Marine shop: Common · any time · any weather · Bubbly Basin		Serebii's Pokopia Pokédex
+Cleanliness"	Spicy	Yes	Marine shop: Common · any time · any weather · Bubbly Basin, Cloud Island		Serebii's Pokopia Pokédex
 Finneon	Bubbly Basin	26	Hype	Bright	"Lots of water
 Colorful stuff
 Shiny stuff
@@ -2058,13 +2058,13 @@ Burn"	Dark	"Lots of water
 Spooky stuff
 Ocean vibes
 Rides
-Luxury"	Spicy	Yes	Marine teatime: Rare · any time · any weather · any town		Serebii's Pokopia Pokédex
+Luxury"	Spicy	Yes	Maritime teatime: Rare · any time · any weather · any town		Serebii's Pokopia Pokédex
 Jellicent Male Form	Bubbly Basin	29	"Search
 Burn"	Dark	"Lots of water
 Spooky stuff
 Ocean vibes
 Rides
-Luxury"		Yes	Marine teatime: Rare · any time · any weather · any town		Serebii's Pokopia Pokédex
+Luxury"		Yes	Maritime teatime: Rare · any time · any weather · any town		Serebii's Pokopia Pokédex
 Alomomola	Bubbly Basin	30	"Water
 Scrub"	Warm	"Lots of water
 Cute stuff

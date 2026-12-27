@@ -1,7 +1,7 @@
 # Pokopia · Pokemon: draft batch (2026-12-26)
 
-394 entries, **not posted anywhere**, in `pokopia-pokemon.tsv`. Nobody has checked them in the game. Waiting on one change to the
-Characters Block (below), then they can go in as two pasted batches (200 rows at most each).
+394 entries, in `pokopia-pokemon.tsv`. Published 2026-12-26 on Pokopia's Pokemon Block, as two batches (200, Bulbasaur to Carkol, and 194,
+Coalossal to Cresselia). Nobody has checked them in the game yet.
 
 By Pokédex: Main 307, Event 15, Bubbly Basin 52, Dazzling 20. Forms with their own page count separately. Ditto is left out: that's the player.
 
@@ -27,15 +27,28 @@ Built 2026-12-26: tags that can hold several, and filters that combine (`docs/bl
 ## Checked, and still to check
 
 Specialty, ideal habitat and favorites were compared with Bulbapedia for every entry; habitats, times and weather with Vandal's list, main Pokédex only.
-The file follows Serebii. Check these in the game:
+The file follows Serebii.
 
-- **Drednaw's specialties**: Serebii says Chop and Bulldoze, Bulbapedia says Crush and Bulldoze.
-- **Habitats differ** (Serebii / Vandal): Crobat, Mime Jr., Mr. Mime, Mosslax, Noivern, Peakychu, Politoed, Poliwag, Tangrowth, Toxtricity (Amped), Weezing.
-  Some may be other names for the same habitat, or Vandal's page mixing up two forms that share a number.
-- **Time or weather differ**: Charmander, Charmeleon (Vandal: not in rain), Crobat, Noctowl, Espeon and Umbreon (Vandal: day only, night only).
-- **No rarity given**: Gulpin, Goomy, Grubbin, Poliwrath, Corviknight, Tinkatuff.
+**Corrected 2026-12-26**: the first two batches left Cloud Island out of "Where they appear" wherever Serebii lists it beside one or two towns.
+A third batch, `pokopia-cloud-island.tsv` (33 entries, 38 lines), added it and is published. `pokopia-pokemon.tsv` has it too, and no town
+differs from Serebii now.
+
+**Settled 2026-12-26** against OP.GG, Dittobase, Pokedexia and others (they may copy each other): the 11 habitats that differed from Vandal
+stand as they are, and so does Crobat (night only). Rarities missing from Serebii are Common elsewhere for Gulpin, Goomy, Corviknight and
+Poliwrath, and on one site only for Grubbin and Tinkatuff; not added to the file.
+
+Check these in the game:
+
+- **Drednaw's specialties**: ours are Chop and Bulldoze; about half the sites say Crush and Bulldoze.
+- **Rain**: Charmander and Charmeleon (ours: any weather; some say not in rain).
+- **Time**: Umbreon (ours: any time; some say night only), Espeon (some say not at night), Noctowl's Gently lit bed (some say night only).
+- **Peakychu**: OP.GG alone adds a Picnic Set in Palette Town.
 - **Kyogre and Manaphy**: steps come from search summaries of Vandal and Nintendo Life, not the full guides.
-- **Event entries** (15): the file doesn't say when each event runs.
+- **No favorite flavor**: 33 entries (Serebii gives none), mostly Bubbly Basin, Event and Dazzling.
+
+**Event dates** (2026-12-26): `pokopia-event-dates.tsv` puts each of the 15 event entries' event and dates in How to recruit. From Serebii's
+[Special Events](https://www.serebii.net/pokemonpokopia/events.shtml), and the same on Nintendo Life, Pokopia Companion and PokopiaCenter, except that Nintendo
+Life ends Sableye's a day sooner (May 13). Sent for review 2026-12-26 (15 changes).
 
 ## Sources
 

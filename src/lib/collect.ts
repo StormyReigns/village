@@ -2,8 +2,9 @@
 // tiles, what each tile holds, the meters at the top (one per choice of the counted tag, with rewards along
 // the way and sets), which area is closest to finished, and what a tick just did. Pure, so it's tested.
 
-import type { Block, Choice, EntryContent, FieldDef } from '@/data/pages/types';
-import { choicesOf, extraFields, groupField } from './fields.ts';
+import type { Block, Choice, EntryContent, FieldDef, Route } from '@/data/pages/types';
+import type { Incoming } from './entry-links.ts';
+import { FROM, choicesOf, extraFields, groupField, rowFields } from './fields.ts';
 
 /** A grouped list longer than this shows as a board, unless Set up says always or never. */
 export const BOARD_AT = 40;
@@ -16,6 +17,19 @@ export function showsBoard(block: Pick<Block, 'fields' | 'type'>, count: number,
   const by = groupField(block);
   if (!by || deadlines || by.board === 'never') return false;
   return by.board === 'always' || count > BOARD_AT;
+}
+
+/** The board's word for a ticked thing: "found", unless Set up gives another ("built"). */
+export const tickWord = (block: Pick<Block, 'fields' | 'type'>) => groupField(block)?.ticked?.trim().toLowerCase() || 'found';
+
+/** The number a grouped Checklist lists each group by: the first one Set up puts on its rows. */
+export const orderField = (block: Pick<Block, 'fields' | 'type'>) => (groupField(block) ? rowFields(block).find((f) => f.kind === 'number') : undefined);
+
+/** Entries by that number, smallest first; ones without it last. Ties, and lists with no such number, keep their order. */
+export function byNumber<E extends EntryContent>(entries: E[], f?: FieldDef): E[] {
+  if (!f) return entries;
+  const num = (e: E) => { const m = valueIn(e, f).replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : Infinity; };
+  return entries.map((e, i) => ({ e, i, n: num(e) })).sort((a, b) => (a.n === b.n ? a.i - b.i : a.n - b.n)).map((x) => x.e);
 }
 
 /** An entry's value in a tag or place field, as one line (a place's first line). */
@@ -94,11 +108,11 @@ export function meter(name: string, got: number, total: number, c?: Choice): Met
 }
 
 /** The line under a meter, and in the bar after a tick: the next reward first, else the next set, else what's left. */
-export function meterLine(m: Meter): string {
-  if (m.done) return `All ${m.total} found.`;
+export function meterLine(m: Meter, word = 'found'): string {
+  if (m.done) return `All ${m.total} ${word}.`;
   if (m.next) return `${m.next.more} more and you get ${withArticle(m.next.what)}.`;
   if (m.set) return m.set.part === 0 && m.got > 0 ? `A whole new ${m.set.makes}!` : `${m.set.every - m.set.part} more for the next ${m.set.makes}.`;
-  return `${m.total - m.got} left to find.`;
+  return `${m.total - m.got} left${word === 'found' ? ' to find' : ''}.`;
 }
 
 /** "a Piece of Heart", but "20 Bombchus" and "the Master Sword" as written. */
@@ -137,3 +151,33 @@ export function missing<R extends { name: string; id?: string }>(e: EntryContent
   const byName = new Map(rows.map((r) => [r.name.toLowerCase(), r]));
   return namesIn(text).map((n) => byName.get(n.toLowerCase())).filter((r): r is R => !!r && !have(r));
 }
+
+// ------------------------------------------------------------------ Count who's left
+
+/** What a Checklist counts from another Block: the entries linking here that the player can tick over there. */
+export interface LeftLink { inc: Incoming; tick: string; words: string; chip: string }
+
+/** The other side Set up counts (one at most), when it's switched on and its entries can be ticked. */
+export function leftLink(block: Pick<Block, 'fields'>, incoming: Incoming[] = []): LeftLink | undefined {
+  for (const f of block.fields ?? []) {
+    const words = f.key.startsWith(FROM) && !f.off ? f.left?.trim() : '';
+    const inc = words ? incoming.find((x) => x.key === f.key.slice(FROM.length)) : undefined;
+    if (words && inc?.tick) return { inc, tick: inc.tick, words, chip: f.leftChip?.trim() || `Still some ${words}` };
+  }
+}
+
+/** For one entry here: how many link to it on the player's route, and how many of those aren't ticked. */
+export function leftFor(name: string, l: LeftLink, ticks: Set<string>, route: Route | 'all' = 'all') {
+  const rows = (l.inc.byName[name.trim().toLowerCase()] ?? []).filter((r) => route === 'all' || !r.routes?.length || r.routes.includes(route));
+  return { total: rows.length, left: rows.filter((r) => !ticks.has(l.tick + r.id)).length };
+}
+
+/** The count in words. Before any of them is ticked it only says how many there are ("Who comes: 2"). */
+export function leftText(l: LeftLink, n: { total: number; left: number }, started: boolean) {
+  if (!n.total) return '';
+  if (!started) return `${l.inc.label}: ${n.total}`;
+  return n.left ? `${n.left} of ${n.total} ${l.words}` : `None left ${l.words}`;
+}
+
+/** Whether the player has ticked any of the entries counted: before that, "2 of 2 to meet" would only be noise. */
+export const leftStarted = (l: LeftLink, ticks: Set<string>) => [...ticks].some((t) => t.startsWith(l.tick));

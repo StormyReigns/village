@@ -64,6 +64,12 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
   if (Array.isArray(setup.fields)) {
     const was = fieldsOf(block);
     const now = setup.fields.filter((f) => !f.key.startsWith(FROM));
+    // An other side's row (what links here): whether a Checklist counts who's left of it.
+    for (const f of setup.fields.filter((x) => x.key.startsWith(FROM))) {
+      const b = (block.fields ?? []).find((x) => x.key === f.key);
+      if ((b?.left ?? '') !== (f.left ?? '')) out.push(f.left ? `Counts ${f.label} on each row: "1 of 2 ${f.left}"` : `Stops counting ${f.label} on each row`);
+      if (f.left && (b?.leftChip ?? '') !== (f.leftChip ?? '')) out.push(`Calls that filter "${f.leftChip || `Still some ${f.left}`}"`);
+    }
     const byKey = new Map(was.map((f) => [f.key, f]));
     for (const f of now) {
       const b = byKey.get(f.key);
@@ -77,6 +83,7 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
       if (Boolean(b.beside) !== Boolean(f.beside)) out.push(f.beside ? `Moves ${f.label} beside the name` : `Moves ${f.label} back from beside the name`);
       if (Boolean(b.group) !== Boolean(f.group)) out.push(f.group ? `Groups the list by ${f.label}` : `Stops grouping the list by ${f.label}`);
       if (f.group && (b.board ?? '') !== (f.board ?? '')) out.push(`Shows the list as a board ${f.board === 'always' ? 'always' : f.board === 'never' ? 'never' : 'when it is long'}`);
+      if (f.group && (b.ticked ?? '') !== (f.ticked ?? '')) out.push(`Says "${f.ticked || 'found'}" for what's ticked`);
       if (Boolean(b.count) !== Boolean(f.count)) out.push(f.count ? `Counts by ${f.label} at the top of the board` : `Stops counting by ${f.label}`);
       const names = (cs?: FieldDef['choices']) => (cs ?? []).map((c) => c.name).join('|');
       if (names(b.choices) !== names(f.choices)) out.push(f.choices?.length ? `Choices for ${f.label}: ${f.choices.map((c) => c.name).join(', ')}` : `Removes the list of choices for ${f.label}`);

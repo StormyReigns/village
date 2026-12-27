@@ -10,7 +10,7 @@ import { ScrollRow } from '@/components/ScrollRow';
 import { useViewSetting } from '@/components/useViewSetting';
 import { KeptChips, KeptMiss } from '@/components/Kept';
 import { choicesOf, groupField } from '@/lib/fields';
-import { areasOf, chipsOf, closestArea, countField, meter, meterLine, metersOf, valueIn, type Area, type Meter } from '@/lib/collect';
+import { areasOf, chipsOf, closestArea, countField, meter, meterLine, metersOf, tickWord, valueIn, type Area, type Meter } from '@/lib/collect';
 import { sift } from '@/lib/kept';
 import { TINT } from './tint';
 import { initials } from './entries';
@@ -42,6 +42,9 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
   const key = (e: Entry) => `${block.id}.${e.id}`;
   const isDone = (e: Entry) => ticks.has(key(e));
   const color = `var(--${ctx.tint})`;
+  // "found", or the Block's own word for a tick ("built").
+  const word = tickWord(block);
+  const Word = word.charAt(0).toUpperCase() + word.slice(1);
   const t = TINT[ctx.tint];
   const done = (e: Entry) => ticks.has(`${block.id}.${e.id}`);
 
@@ -56,8 +59,10 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
   const allAreas = useMemo(() => areasOf(shown, by, done), [shown, by, ticks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Who and when, and With what I have (docs/blocks/checklist.md, "Show what I can get").
-  const { fields: filters, picks, setPicks, haveOn, setHaveOn, kept, whyNot, items } = can;
+  const { fields: filters, picks, setPicks, haveOn, setHaveOn, kept, whyNot, items, left: links } = can;
   const active = kept.length > 0;
+  // With only who's left on, it isn't about what you can get.
+  const onlyLeft = active && kept.every((f) => f.id === 'left');
   const nowOf = (a: Area<Entry>) => (active ? a.left.filter((e) => !whyNot(e)) : a.left);
 
   // Next up: with chips on, an area you can finish now (fewest left), else the one with most you can get;
@@ -83,10 +88,10 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
   const news = (() => {
     if (!lastTick || !lastEntry || hidden === lastTick.at) return null;
     const a = allAreas.find((x) => x.items.includes(lastEntry));
-    if (a?.done) return { title: `${a.name} complete!`, line: 'Everything here is found.', win: true as const };
+    if (a?.done) return { title: `${a.name} complete!`, line: `Everything here is ${word}.`, win: true as const };
     const m = meters.find((x) => x.name.toLowerCase() === lastKind.toLowerCase());
-    if (m) return { title: `${m.name} found`, count: `${m.got}/${m.total}`, line: meterLine(m), m };
-    return a ? { title: 'Found', count: `${a.got}/${a.items.length}`, line: `${a.left.length} left in ${a.name}.` } : null;
+    if (m) return { title: `${m.name} ${word}`, count: `${m.got}/${m.total}`, line: meterLine(m, word), m };
+    return a ? { title: Word, count: `${a.got}/${a.items.length}`, line: `${a.left.length} left in ${a.name}.` } : null;
   })();
 
   const totalGot = shown.filter(isDone).length;
@@ -104,15 +109,15 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
         ? <ScrollRow label="What to count" className="gap-1">{counterRow}</ScrollRow>
         : <div role="group" aria-label="What to count" className="flex gap-1">{counterRow}</div>)}
 
-      {picked ? <Track m={picked} c={choiceOf(picked.name)} color={color} soft={t.soft} />
+      {picked ? <Track m={picked} c={choiceOf(picked.name)} color={color} soft={t.soft} word={word} />
         : (
           <p className="px-1 text-sm text-muted">
-            <b className="text-ink">{totalGot} of {shown.length}</b> found · <b className="text-ink">{areasDone}</b> of {allAreas.length} {plural(by.label).toLowerCase()} done.
+            <b className="text-ink">{totalGot} of {shown.length}</b> {word} · <b className="text-ink">{areasDone}</b> of {allAreas.length} {plural(by.label).toLowerCase()} done.
             {meters.length > 0 && ' Tap a counter to see where the rest are.'}
           </p>
         )}
 
-      {(filters.length > 0 || items) && (
+      {(filters.length > 0 || items || links) && (
         <div className="flex flex-wrap items-center gap-1.5">
           {filters.map((f) => (
             <div key={f.key} role="group" aria-label={f.label} className="inline-flex items-center gap-0.5 rounded-full p-0.5 ring-1 ring-line">
@@ -134,6 +139,12 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
               <Check size={14} strokeWidth={3} aria-hidden="true" /> With what I have
             </button>
           )}
+          {links && (
+            <button onClick={() => links.set(!links.on)} aria-pressed={links.on}
+              className={'inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-sm font-bold ring-1 ' + (links.on ? 'bg-signal text-ink ring-ink' : 'bg-card ring-line hover:ring-ink')}>
+              <Check size={14} strokeWidth={3} aria-hidden="true" /> {links.chip}
+            </button>
+          )}
         </div>
       )}
       {items && haveOn && items.got === 0 && (
@@ -149,7 +160,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
             <b>Next up: {next.name}</b>
             <span className="block text-muted">
               {active
-                ? `${nowOf(next).length === next.left.length ? 'You can finish it now' : `${nowOf(next).length} you can get now`} · ${nowOf(next)[0]?.name ?? ''}`
+                ? `${onlyLeft ? `${nowOf(next).length} with some ${links!.words}` : nowOf(next).length === next.left.length ? 'You can finish it now' : `${nowOf(next).length} you can get now`} · ${nowOf(next)[0]?.name ?? ''}`
                 : `${next.got ? `${next.left.length} left` : 'Start here'} · ${next.left[0]?.name ?? ''}`}
             </span>
           </span>
@@ -157,7 +168,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
         </button>
       ) : active && (areas.some((a) => a.left.length)
         ? <KeptMiss out={sift(areas.flatMap((a) => a.left), kept).out} filters={kept} nothing="" className="" />
-        : <p className="rounded-2xl bg-card-2 p-3 text-sm">Everything here is found.</p>)}
+        : <p className="rounded-2xl bg-card-2 p-3 text-sm">Everything here is {word}.</p>)}
 
       <ul className="grid gap-1.5">
         {areas.map((a) => {
@@ -179,11 +190,11 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
                   </span>
                 </span>
                 {a.done
-                  ? <span className="inline-flex items-center gap-1 text-sm font-bold"><Check size={16} strokeWidth={3} aria-hidden="true" /> {picked ? 'All found' : 'Complete'}</span>
+                  ? <span className="inline-flex items-center gap-1 text-sm font-bold"><Check size={16} strokeWidth={3} aria-hidden="true" /> {picked ? `All ${word}` : 'Complete'}</span>
                   : (
                     <span className="grid justify-items-end gap-1 text-sm">
                       <b>{a.left.length} left</b>
-                      {active && now > 0 && <span className="rounded-full bg-card px-2 text-xs font-bold" style={{ color: wordColor(color), boxShadow: `inset 0 0 0 1px ${color}` }}>{now} now</span>}
+                      {active && now > 0 && <span className="rounded-full bg-card px-2 text-xs font-bold" style={{ color: wordColor(color), boxShadow: `inset 0 0 0 1px ${color}` }}>{now}{onlyLeft ? (now === 1 ? ' matches' : ' match') : ' now'}</span>}
                     </span>
                   )}
                 <ChevronDown size={18} className={'shrink-0 transition-transform ' + (isOpen ? 'rotate-180' : '')} aria-hidden="true" />
@@ -234,7 +245,7 @@ function Counter({ m, c, color, on, bump, onPick }: { m: Meter; c?: Choice; colo
 }
 
 /** The picked kind's track: its rewards as stops, a set as slots filling in quarters, or a small total as pieces. */
-function Track({ m, c, color, soft }: { m: Meter; c?: Choice; color: string; soft: string }) {
+function Track({ m, c, color, soft, word }: { m: Meter; c?: Choice; color: string; soft: string; word: string }) {
   const stops = m.rewards;
   const reached = stops.filter((r) => r.reached).length - 1;
   const nextR = stops[reached + 1];
@@ -244,7 +255,7 @@ function Track({ m, c, color, soft }: { m: Meter; c?: Choice; color: string; sof
     <div className={`grid gap-3 rounded-2xl p-3 ${soft}`}>
       <p className="grid gap-0.5 leading-tight">
         <b>{m.name} · {m.got} of {m.total}</b>
-        <span className={'text-sm ' + (m.done ? 'font-bold' : '')}>{meterLine(m)}</span>
+        <span className={'text-sm ' + (m.done ? 'font-bold' : '')}>{meterLine(m, word)}</span>
       </p>
       {stops.length > 1 ? (
         <div className="relative mx-5 h-[64px]">
@@ -292,7 +303,7 @@ export function SampleMeter({ block, color, soft }: { block: Block; color: strin
   return (
     <div className="grid gap-2">
       <div className="flex"><Counter m={m} c={c} color={color} on onPick={() => {}} /></div>
-      <Track m={m} c={c} color={color} soft={soft} />
+      <Track m={m} c={c} color={color} soft={soft} word={tickWord(block)} />
     </div>
   );
 }

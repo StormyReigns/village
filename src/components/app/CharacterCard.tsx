@@ -13,8 +13,8 @@ import { initials } from './entries';
 import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
 import { classShape, pathAround } from '@/lib/classes';
-import { backOf, bothOf, linesOf, mirrored, otherSides, placedFrom, pointsAway } from '@/lib/entry-links';
-import { LinkChip, LinkRow, onRoute, useBlockLinks } from './EntryLinks';
+import { backOf, bothOf, linesOf, mirrored, otherSides, pointsAway } from '@/lib/entry-links';
+import { AwaySection, LinkChip, LinkRow, useAway, useBlockLinks } from './EntryLinks';
 import { EntryLink } from './Peek';
 import { STATS, amountText, besideText, toggleOptions, chartDefs, listItems, shownFields, showsTier, spotOf, valueOf, hasValue, type FieldValue } from '@/lib/fields';
 import { byStat, heatFill, placeText, rangeOf, statFacts, statAbbr } from '@/lib/stats';
@@ -95,20 +95,9 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
     .map((f) => [f.key, linesOf(mirrored(entry.name, valueOf(entry, f).text ?? '', others, f.key))]).filter(([, t]) => t));
   // Other sides from link fields in other Blocks (an item's "Where to get it" on a place): where this Block's
   // Set up put them (after one of its fields, at the top, or off), else after the card's own fields.
-  const { incoming, targets } = useBlockLinks();
-  const placed = placedFrom(block.fields);
-  const fromAway = sample ? [] : (incoming[block.id ?? ''] ?? []).filter((inc) => !placed[inc.key]?.off)
-    .map((inc) => ({ inc, after: placed[inc.key] ? placed[inc.key].after ?? '' : undefined, all: inc.byName[entry.name.trim().toLowerCase()] ?? [] }))
-    .map((x) => ({ ...x, rows: x.all.filter((r) => onRoute(r, route)), out: x.all.filter((r) => !onRoute(r, route)) }))
-    .filter((x) => x.all.length);
-  const keptRoute = useRouteKept();
-  const awaySection = ({ inc, rows, out }: (typeof fromAway)[number]) => (rows.length > 0 || keptRoute) && (
-    <section key={inc.key} className="mt-4">
-      <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }}>{inc.label}</h3>
-      <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note={r.note} row={r} color={`var(--${inc.tint})`} /> }))} />
-      {keptRoute && <KeptMiss out={out} filters={[keptRoute]} className="mt-2" />}
-    </section>
-  );
+  const { targets } = useBlockLinks();
+  const fromAway = useAway(block, entry.name, route, sample);
+  const awaySection = (x: (typeof fromAway)[number]) => <AwaySection key={x.inc.key} away={x} className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }} />;
   // Classes (src/lib/classes.ts): what this class leads to and comes from, at its "Leads to" spot (else
   // after its skill ranks). Leads to keeps what builders typed, notes and all, then adds the classes the
   // skill ranks point to; a name that matches no class stays plain text. Comes from (Leads to's other

@@ -3,8 +3,10 @@
 import { useCapturing } from '@/components/capture/capturing';
 import { createContext, useContext, useState } from 'react';
 import { EntryLink } from './Peek';
-import type { Route } from '@/data/pages';
-import type { BlockLinks, LinkRow } from '@/lib/entry-links';
+import type { Block, Route } from '@/data/pages';
+import { placedFrom, type BlockLinks, type Incoming, type LinkRow } from '@/lib/entry-links';
+import { Check } from 'lucide-react';
+import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { Piece } from '@/components/Piece';
 import { amountText } from '@/lib/fields';
 import { initials } from './entries';
@@ -50,14 +52,45 @@ export function LinkRow({ items }: { items: { key: string; node: React.ReactNode
 }
 
 /** One linked entry: a small piece in its Page's color, its name and note, opening it when it's known. */
-export function LinkChip({ name, note, row, color, amounts = false }: { name: string; note: string; row?: LinkRow; color: string; amounts?: boolean }) {
+export function LinkChip({ name, note, row, color, amounts = false, ticked = false }: { name: string; note: string; row?: LinkRow; color: string; amounts?: boolean; /** The player has it already: a small check on its piece. */ ticked?: boolean }) {
   const text = amounts ? amountText(note) : note;
   const inner = (
     <>
-      <Piece size={34} color={color} image={row?.icon} frame={row?.iconFrame}>{row?.icon ? null : initials(name)}</Piece>
+      <span className="relative">
+        <Piece size={34} color={color} image={row?.icon} frame={row?.iconFrame}>{row?.icon ? null : initials(name)}</Piece>
+        {ticked && <span role="img" aria-label="You have this one" className="absolute -bottom-1 -right-1 grid size-4 place-items-center rounded-full bg-leaf text-white ring-2 ring-card"><Check size={10} strokeWidth={4} aria-hidden="true" /></span>}
+      </span>
       <span className="grid text-left leading-tight"><span className="text-sm font-bold">{name}</span>{text && <span className="text-xs text-muted">{text}</span>}</span>
     </>
   );
   return row ? <EntryLink href={row.href} className="flex items-center gap-2 rounded-xl hover:bg-card-2">{inner}</EntryLink>
     : <span className="flex items-center gap-2">{inner}</span>;
+}
+
+type Away = { inc: Incoming; after?: string; rows: Incoming['byName'][string]; out: Incoming['byName'][string] };
+
+/**
+ * What links to this entry from other Blocks (an item's "Where to get it" on a place, the Pokémon a habitat brings):
+ * where this Block's Set up put each (after one of its fields, '' for the top), `after` missing for the end.
+ */
+export function useAway(block: { id?: string } & Partial<Pick<Block, 'fields'>>, name: string, route: Route | 'all', sample = false): Away[] {
+  const { incoming } = useBlockLinks();
+  const placed = placedFrom(block.fields);
+  return sample ? [] : (incoming[block.id ?? ''] ?? []).filter((inc) => !placed[inc.key]?.off).flatMap((inc) => {
+    const all = inc.byName[name.trim().toLowerCase()] ?? [];
+    return all.length ? [{ inc, after: placed[inc.key] ? placed[inc.key].after ?? '' : undefined, rows: all.filter((r) => onRoute(r, route)), out: all.filter((r) => !onRoute(r, route)) }] : [];
+  });
+}
+
+/** One of them, with its heading; with `ticks`, the ones the player has already are marked. */
+export function AwaySection({ away: { inc, rows, out }, ticks, className = 'text-xs font-bold uppercase tracking-wide text-muted', style }: { away: Away; ticks?: Set<string>; className?: string; style?: React.CSSProperties }) {
+  const keptRoute = useRouteKept();
+  if (!rows.length && !keptRoute) return null;
+  return (
+    <section className="mt-4">
+      <h3 className={className} style={style}>{inc.label}</h3>
+      <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note={r.note} row={r} color={`var(--${inc.tint})`} ticked={Boolean(inc.tick && ticks?.has(inc.tick + r.id))} /> }))} />
+      {keptRoute && <KeptMiss out={out} filters={[keptRoute]} className="mt-2" />}
+    </section>
+  );
 }

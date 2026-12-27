@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { backOf, blockLinks, bothOf, incomingFields, isLinkField, linesOf, linkedFrom, mirrored, otherSides, placedFrom, pointsAt, pointsAway, referrers, renameIn, withFromRows, withLinkMentions } from './entry-links.ts';
+import { backOf, blockLinks, bothOf, incomingFields, isLinkField, linesOf, linkedFrom, mirrored, otherSides, placedFrom, pointsAt, pointsAway, referrers, renameIn, withFromRows, withLinkMentions, tickPrefix } from './entry-links.ts';
 import { DESCRIPTION, FROM, ITEM_FIELDS, CLASS_FIELDS, COMMON_FIELDS, LEADS_TO, MADE_FROM, UPGRADES_TO, fieldsOf } from './fields.ts';
 import type { Block, Entry, EntryContent, FieldDef, Page } from '../data/pages/types.ts';
 
@@ -85,7 +85,7 @@ test('links across Blocks: the entries a field points at, and the other side wor
   const onWorld = blockLinks(pages, pages[1], href);
   assert.deepEqual(onWorld.targets, {});
   assert.deepEqual(onWorld.incoming.places, [{
-    key: 'items.Where to get it', label: 'Items here', where: 'Items', tint: 'sun',
+    key: 'items.Where to get it', label: 'Items here', where: 'Items', tint: 'sun', tick: 'got:items.',
     byName: { 'nemea cavern': [{ name: 'Fire Gem', id: 'fire-gem', href: '/g/test/items/fire-gem', note: 'in a chest' }, { name: 'Ice Gem', id: 'ice-gem', href: '/g/test/items/ice-gem', note: '' }] },
   }], 'spoiler items stay out, names match whatever their case, a name that is no place is skipped');
 });
@@ -100,7 +100,7 @@ test("a map's places get typed links first in What's here, without doubles", () 
 
 test("Set up lists the other sides a Block gets from elsewhere", () => {
   const blocks = pages.flatMap((p) => p.blocks.map((b) => ({ ...b, page: p })));
-  assert.deepEqual(incomingFields(blocks, 'places'), [{ key: 'items.Where to get it', label: 'Items here', field: 'Where to get it', where: 'Items' }]);
+  assert.deepEqual(incomingFields(blocks, 'places'), [{ key: 'items.Where to get it', label: 'Items here', field: 'Where to get it', where: 'Items', ticks: true }]);
   assert.deepEqual(incomingFields(blocks, 'items'), []);
 });
 
@@ -149,4 +149,13 @@ test('a time (Time of arrival) can point at a Block, a Timeline\'s chapters, lik
   assert.equal(pointsAway(when, 'units'), true);
   assert.equal(backOf({ ...when, back: 'Arrive here' }, 'units'), 'Arrive here');
   assert.equal(isLinkField({ ...when, to: undefined }), false, 'just words until it points somewhere');
+});
+
+test("a Block's ticks: Recruited where people join, Got it on Items, a Checklist's own, none elsewhere", () => {
+  const recruit: FieldDef = { key: 'Recruit', label: 'How to recruit', kind: 'longtext' };
+  assert.equal(tickPrefix(blk('cast', 'characters', 'Cast', [], [recruit])), 'recruited:cast.');
+  assert.equal(tickPrefix(blk('cast', 'characters', 'Cast', [], [{ ...recruit, off: true }, WHERE])), undefined, 'nobody to recruit');
+  assert.equal(tickPrefix(blk('items', 'items', 'Items', [])), 'got:items.');
+  assert.equal(tickPrefix(blk('todo', 'checklist', 'To do', [])), 'todo.');
+  assert.equal(tickPrefix(blk('places', 'collection', 'Places', [])), undefined);
 });

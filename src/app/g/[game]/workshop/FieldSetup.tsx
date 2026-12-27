@@ -26,11 +26,12 @@ import { FROM } from '@/lib/fields';
 import { classShape } from '@/lib/classes';
 import { ChoiceList } from './ChoiceList';
 import { SampleMeter } from '@/components/app/CollectBoard';
+import { orderField } from '@/lib/collect';
 import { useDragSort } from './useDragSort';
 import { backOf, bothOf, incomingFields, pointsAway, withFromRows } from '@/lib/entry-links';
 import { setupContent, type SetupPart } from '@/lib/setup-draft';
 import { DEADLINE, ROW_MAX, extraFields, groupField, listLook, rowFields } from '@/lib/fields';
-import { FieldChips, FieldLines, fieldText } from '@/components/app/ListFields';
+import { FieldChips, FieldLines, LeftChip, fieldText } from '@/components/app/ListFields';
 import { EntryDetails } from '@/components/app/EntryPanel';
 import type { NewDraft } from './useWorkshop';
 import { tagsOf } from '@/lib/tags';
@@ -131,7 +132,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
     }) };
   })();
   // A Checklist groups by one field at most: picking one clears the others.
-  const groupBy = (i: number, on: boolean) => { setFields(fields.map((f, j) => ({ ...f, group: j === i && on ? true : undefined, board: j === i && on ? f.board : undefined }))); setNote(''); };
+  const groupBy = (i: number, on: boolean) => { setFields(fields.map((f, j) => ({ ...f, group: j === i && on ? true : undefined, board: j === i && on ? f.board : undefined, ticked: j === i && on ? f.ticked : undefined }))); setNote(''); };
   // The board counts by one tag at most: picking one clears the others.
   const countBy = (i: number, on: boolean) => { setFields(fields.map((f, j) => ({ ...f, count: j === i && on ? true : undefined }))); setNote(''); };
   // What the Block has now, to tell whether anything would be lost by closing.
@@ -246,7 +247,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
           </li>
           {rows.map(({ f, i }) => f.key.startsWith(FROM) ? (
             // An other side from a links field elsewhere: on or off, and where it sits; named over there.
-            <li key={f.key} ref={sort.itemRef(f.key)} className={'flex items-center gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
+            <li key={f.key} ref={sort.itemRef(f.key)} className={'grid gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
+              <div className="flex items-center gap-2">
               {grip(f)}
               <button type="button" role="switch" aria-checked={!f.off} aria-label={`Show ${f.label}`} onClick={() => patch(i, { off: !f.off || undefined })}
                 className={'relative h-5 w-9 shrink-0 rounded-full transition ' + (f.off ? 'bg-line' : 'bg-ink')}>
@@ -267,6 +269,10 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${f.label} up`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink disabled:opacity-30"><ArrowUp size={15} aria-hidden="true" /></button>
               <button type="button" onClick={() => move(i, 1)} disabled={i === fields.length - 1} aria-label={`Move ${f.label} down`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink disabled:opacity-30"><ArrowDown size={15} aria-hidden="true" /></button>
               <span className="size-8 shrink-0" />
+              </div>
+              {check && !f.off && incoming.find((y) => `${FROM}${y.key}` === f.key)?.ticks && (
+                <LeftSetup f={f} onChange={(p, only) => { setFields(fields.map((x, j) => (j === i ? { ...x, ...p } : only ? { ...x, left: undefined, leftChip: undefined } : x))); setNote(''); }} />
+              )}
             </li>
           ) : (
             <li key={f.key} ref={sort.itemRef(f.key)} className={'grid gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
@@ -375,6 +381,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                     <input type="checkbox" checked={Boolean(f.group)} onChange={(e) => groupBy(i, e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
                     Group the list by {f.label} when nothing on it has a deadline
                   </label>
+                  {f.group && orderField(draft) && <p>Each group goes by {orderField(draft)!.label}, the number on its rows, smallest first.</p>}
                   {/* Grouped: a long list shows as a board of tiles, one per choice (docs/blocks/checklist.md, the board). */}
                   {f.group && (
                     <label className="flex flex-wrap items-center gap-1.5">
@@ -385,6 +392,14 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                         <option value="always">always</option>
                         <option value="never">never</option>
                       </select>
+                    </label>
+                  )}
+                  {f.group && f.board !== 'never' && (
+                    <label className="flex flex-wrap items-center gap-1.5">
+                      The board calls what&apos;s ticked
+                      <input value={f.ticked ?? ''} onChange={(e) => patch(i, { ticked: e.target.value || undefined })} placeholder="found" maxLength={20} aria-label="Word for a ticked thing"
+                        className={input + ' w-28 py-0.5'} />
+                      <span>(12 of 40 {f.ticked?.trim() || 'found'})</span>
                     </label>
                   )}
                   {/* Counting by the field the tiles group by would only repeat the tiles. */}
@@ -582,6 +597,7 @@ function SampleChecklistRow({ sample, draft, color }: { sample: ReturnType<typeo
   const deadline = fieldsOf(draft).find((f) => f.key === DEADLINE && !f.off);
   const when = deadline ? fieldText(sample, deadline) : '';
   const by = groupField(draft);
+  const counted = draft.fields?.find((f) => f.key.startsWith(FROM) && !f.off && f.left);
   return (
     <div className="grid gap-2">
       <SampleMeter block={draft} color={color} soft="bg-card" />
@@ -596,6 +612,7 @@ function SampleChecklistRow({ sample, draft, color }: { sample: ReturnType<typeo
             </span>
           )}
           <div className="flex flex-wrap gap-x-1.5"><FieldChips entry={sample} fields={rowFields(draft)} tint={color} /></div>
+          {counted?.left?.trim() && <LeftChip text={`1 of 2 ${counted.left.trim()}`} />}
         </div>
       </div>
     </div>
@@ -661,6 +678,30 @@ function LinkSetup({ f, block, blocks, onChange }: { f: FieldDef; block: Block &
           <input value={f.back ?? ''} onChange={(e) => onChange({ back: e.target.value || undefined })} placeholder={fallback ?? 'Not shown'}
             aria-label={`What ${f.label} is called on the other side`} className={input + ' w-auto min-w-32 flex-1 py-1'} />
         </label>
+      )}
+    </div>
+  );
+}
+
+/** Under an other side on a Checklist: count who's left of it on each row, in the Builder's words (docs/blocks/checklist.md). */
+function LeftSetup({ f, onChange }: { f: FieldDef; /** `only`: this is the one counted, so any other stops. */ onChange: (p: Partial<FieldDef>, only?: boolean) => void }) {
+  return (
+    <div className="grid gap-1.5 pl-2 text-xs text-muted">
+      <label className="flex items-center gap-1.5">
+        <input type="checkbox" checked={f.left !== undefined} onChange={(e) => onChange(e.target.checked ? { left: 'to find' } : { left: undefined, leftChip: undefined }, e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
+        Count on each row how many of these the player hasn&apos;t ticked yet
+      </label>
+      {f.left !== undefined && (
+        <>
+          <label className="flex flex-wrap items-center gap-1.5">
+            In these words: 1 of 2
+            <input value={f.left} onChange={(e) => onChange({ left: e.target.value })} placeholder="to find" maxLength={24} aria-label="Words for who's left" className={input + ' w-32 py-0.5'} />
+          </label>
+          <label className="flex flex-wrap items-center gap-1.5">
+            The filter for them is called
+            <input value={f.leftChip ?? ''} onChange={(e) => onChange({ leftChip: e.target.value || undefined })} placeholder={`Still some ${f.left.trim() || 'to find'}`} maxLength={40} aria-label="Name of the filter" className={input + ' w-48 py-0.5'} />
+          </label>
+        </>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pencil, TriangleAlert, X } from 'lucide-react';
 import { FixButton } from './FixButton';
 import type { Block, Entry, EntryContent, Route } from '@/data/pages';
@@ -18,7 +18,7 @@ import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { EntryLink } from './Peek';
 import { DESCRIPTION, fieldsOf, listItems, listLook } from '@/lib/fields';
-import { LinkChip, LinkRow, useBlockLinks } from './EntryLinks';
+import { AwaySection, LinkChip, LinkRow, useAway, useBlockLinks } from './EntryLinks';
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { Overlay } from '@/components/Overlay';
 import { KeptMiss, useRouteKept } from '@/components/Kept';
@@ -152,8 +152,8 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
               {/* In ghost view the card is for reading the update: no pencils or "Add it" on parts that may not be there.
                   Otherwise it's the entry with any updates you keep in your own view laid in (Pending). */}
               {ghost.wrap(ghost.open
-                ? <EntryDetails entry={ghost.content} block={block} route={route} routes={routes} color={color} onGo={onGo} />
-                : <EntryDetails entry={ghost.content} block={block} route={route} routes={routes} fixHref={fixHref} color={color} onGo={onGo}
+                ? <EntryDetails entry={ghost.content} block={block} ticks={ticks} route={route} routes={routes} color={color} onGo={onGo} />
+                : <EntryDetails entry={ghost.content} block={block} ticks={ticks} route={route} routes={routes} fixHref={fixHref} color={color} onGo={onGo}
                     invite={{ description: !entry.description && block.type === 'collection', sections: missingParts(entry, block) }} />)}
             </>
           )}
@@ -238,20 +238,24 @@ function StatTile({ d, me, among, color }: { d: NonNullable<Block['stats']>[numb
   );
 }
 
-export function EntryDetails({ entry, block, route, routes, fixHref, invite, color, onGo }: {
+export function EntryDetails({ entry, block, route, routes, fixHref, invite, color, ticks, onGo }: {
   /** With its stats and entries, the stats show how this entry compares. */
-  entry: EntryContent; block: Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'type' | 'fields' | 'stats' | 'entries' | 'symbols' | 'filters'>>; route: Route | 'all'; routes: RouteOption[];
+  entry: EntryContent; block: Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'id' | 'type' | 'fields' | 'stats' | 'entries' | 'symbols' | 'filters'>>; route: Route | 'all'; routes: RouteOption[];
   /** In the app, each part gets a pencil that opens a fix for just that part. */
   fixHref?: (field: string) => string;
   /** In the app, parts this entry is missing, shown as invitations to add them. */
   invite?: { description: boolean; sections: string[] };
   /** The Page's color, for the entry's piece. */
   color?: string;
+  /** The player's ticks: a Checklist marks what links here that they have already. */
+  ticks?: Set<string>;
   /** Characters: open someone named in Relationships. */
   onGo?: (e: Entry) => void;
 }) {
   const { targets } = useBlockLinks();
   const keptRoute = useRouteKept();
+  // What links here from other Blocks (docs/blocks/entry-links.md). The cards below draw their own, and a place has What's here.
+  const away = useAway(block, entry.name, route, block.type !== 'checklist');
   // Characters, Items and Classes lay themselves out by their Block's fields (an item's or class's picture is smaller).
   if (block.type === 'characters') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} size={136} />;
   if (block.type === 'items' || block.type === 'classes') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} size={96} />;
@@ -267,6 +271,14 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
     ? [...setUp.filter((f) => !f.off && f.key !== DESCRIPTION).flatMap((f) => entry.sections.filter((s) => s.label === f.key)),
        ...entry.sections.filter((s) => !setUp.some((f) => f.key === s.label))]
     : entry.sections;
+  // Each goes after the last field shown above its spot in Set up; one Set up never placed goes last.
+  const spot = (label: string) => setUp?.findIndex((f) => f.key === label) ?? -1;
+  const awayAt = (x: (typeof away)[number]) => {
+    if (x.after === undefined) return sections.length;
+    const at = spot(x.after);
+    return at < 0 ? 0 : sections.filter((s) => { const i = spot(s.label); return i >= 0 && i <= at; }).length;
+  };
+  const awayBefore = (i: number) => away.filter((x) => awayAt(x) === i).map((x) => <AwaySection key={x.inc.key} away={x} ticks={ticks} />);
   const mine = route !== 'all' ? entry.perRoute?.[route] : undefined;
   // In the game's own route order (the database keeps object keys in its own order).
   const allRoutes = route === 'all' && entry.perRoute
@@ -348,8 +360,10 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
       {fixHref && invite?.description && <Invite label="About" href={fixHref('description')} />}
       {fixHref && invite && block.stats?.length && !entry.stats ? <Invite label="Stats" href={fixHref('stats')} /> : null}
 
-      {sections.map((s) => (
-        <GhostMark key={s.label} k={`section:${s.label}`} filter={(c) => !c.route}>
+      {sections.map((s, i) => (
+        <Fragment key={s.label}>
+        {awayBefore(i)}
+        <GhostMark k={`section:${s.label}`} filter={(c) => !c.route}>
         <section className="mt-4">
           <div className="flex items-center">
             <h3 className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">{labelOf(s.label)}</h3>
@@ -363,7 +377,9 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
           })()}</GhostBody>
         </section>
         </GhostMark>
+        </Fragment>
       ))}
+      {awayBefore(sections.length)}
 
       {fixHref && invite?.sections.map((l) => <Invite key={l} label={l} href={fixHref(`section:${l}`)} />)}
 

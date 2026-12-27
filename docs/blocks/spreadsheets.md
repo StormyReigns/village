@@ -204,7 +204,8 @@ One screen that fills in as you go, not a wizard of separate pages:
   that changes the same part as a fix published since, differently, is set aside as its own Draft,
   so the newer fix is never overwritten without a look.
 - **Limits**: a batch counts as one against the 20-an-hour Drafts limit, holds up to 200 rows, and
-  each player can send 3 batches a day. Checked by the database, not just the page.
+  each player can send 3 batches a day, across all games. The Admin and ArchMods skip that count
+  (`20270102000000_batches_for_moderators.sql`). Checked by the database, not just the page.
 
 Why not one big Draft: every part of Village assumes a Draft changes one entry (what it edits,
 "What changes", the history, publishing). One Draft per row keeps all of that, and the batch is
