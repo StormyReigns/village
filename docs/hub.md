@@ -321,6 +321,10 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
   function or rule: rewords the untouched starters, hides the test post 225 and what's under it (not if a real person is in it). Safe to
   rerun. Tests: `starter-questions-check.mjs`. Reviewed by the hub checklist in the same chat (the live triggers on `chat_messages` are
   the repo's; rehearsed with Windows line endings). **Run by Matt 2026-12-25** (its own readout, all true; checked live).
+- **Limits staff set** (2026-12-28, docs/staff.md, "Settings"): 20270104000000_limit_settings.sql, after 20270103000000. New tables `limit_kinds`
+  and `limit_settings` (closed to clients), `game_id` on `write_log`, and one place that counts, `limit_hold`; the slow-down functions,
+  `send_batch`, `start_game`, `answer_question` and `vote_chat` ask it. If an older file with one of those is run again, run this
+  one again after it. **Run by Matt 2026-12-28** without the hub's review. Tests: supabase/tests/limit-settings-check.mjs.
 - **Mod team** (2026-12-26, docs/staff.md): 20270101000000_mod_team.sql, after 20261231950000. New table `mod_log` (closed to clients) and one
   logging trigger on 17 tables; `moderators`, `mutes` and `flags` gain columns; `is_staff` lets in appointed game mods; longer mutes are the
   ArchMods' only. Rerunning 20261230100000, 20261230200000, 20261222000000, 20261227000000 or 20261231100000: run this again after.

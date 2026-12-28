@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, ArrowUpRight, Ban, CheckCircle2, CornerUpLeft, EyeOff, Flag, Gamepad2, Hammer, Landmark, MessageSquareOff,
-  Plus, Rocket, Send, ShieldCheck, Sparkles, Undo2, Users, X, XCircle,
+  Plus, Rocket, Send, ShieldCheck, SlidersHorizontal, Sparkles, Undo2, Users, X, XCircle,
 } from 'lucide-react';
 import { Avatar } from '@/components/Avatar';
 import { Piece } from '@/components/Piece';
@@ -199,6 +199,13 @@ function Tools({ stats, me }: { stats: Stats | null; me: Villager }) {
       </div>
 
       <ModTeam me={me} />
+
+      {isArchMod(me) && (
+        <Link href="/staff/settings" className="flex items-center gap-2.5 rounded-2xl bg-card px-3 py-2.5 ring-1 ring-line hover:ring-ink">
+          <SlidersHorizontal size={17} aria-hidden="true" className="shrink-0" />
+          <span className="min-w-0"><b className="block">Settings</b><span className="block text-sm text-muted">Limits on posting, by role and game</span></span>
+        </Link>
+      )}
 
       <div>
         <h2 className="px-1 font-display text-lg">The village</h2>

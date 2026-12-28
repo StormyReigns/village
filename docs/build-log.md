@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-28: Staff set the limits, by role
+
+- **Settings** (`/staff/settings`, from the Staff room and a game's Game settings): ArchMods and the Admin change how much each role can post,
+  upload and vote, for the whole village or for one game. A number, Off, or No limit (mods, ArchMods and the Admin only).
+- **ArchMods and the Admin have no limit on videos** (it was 10 an hour). Every other amount starts at what it was.
+- **SQL**: `20270104000000_limit_settings.sql`, before the site is pushed. **Spec**: `docs/staff.md`, "Settings". **Tests**:
+  `limit-settings-check.mjs`, `e2e/limits.spec.ts`, `limits.test.ts`.
+
 ## 2026-12-28: Tap a tag on an item to see every item with it
 
 - **Items**, every game: a tag in an open row or on the full card lists everything with that value, with a chip that says so and clears it. Only

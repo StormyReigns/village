@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, ImagePlus, Info, Plus, Signpost, Trash2 } from 'lucide-react';
 import type { Game } from '@/data/games';
-import type { Villager } from '@/components/useVillager';
+import Link from 'next/link';
+import { isArchMod, type Villager } from '@/components/useVillager';
 import { Tip } from '@/components/Tip';
 import { GameCover } from '@/components/GameCover';
 import { BlockIcon, NavSymbol } from '@/components/Icon';
@@ -188,6 +189,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
       tint="slate"
       editor={!s ? <div className="h-64 animate-pulse rounded-2xl bg-card ring-1 ring-line" /> : (
         <div className="grid gap-4">
+          {isArchMod(me) && <p className="text-sm text-muted">How much people can post here: <Link href={`/staff/settings?game=${gameId}`} className="font-bold text-ink underline underline-offset-2">this game’s limits</Link>.</p>}
           <label className="grid gap-1">
             <span className="text-sm font-bold">The game&apos;s full name</span>
             <input value={s.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} className={box} />

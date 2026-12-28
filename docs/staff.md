@@ -39,6 +39,31 @@ a time with the chat first.
   - reports: flags and "Was this right?" reports as they come in;
   - new games and Builders: games started and launched, a villager's first Draft.
 
+## Settings
+
+Matt, 2026-12-28, after running into "10 videos an hour" himself: ArchMods and the Admin set how much each role can post, upload and vote,
+for the whole village or for one game. `/staff/settings`, from "Settings" in the Staff room's tools, and from a game's Game settings in
+its Workshop. Code: `src/components/staff/StaffSettings.tsx`, `src/lib/limits.ts`. Database: `20270104000000_limit_settings.sql`, tested in
+`limit-settings-check.mjs` and `e2e/limits.spec.ts`. **Run by Matt 2026-12-28.**
+
+- **The moment**: you just hit a limit, or someone is flooding a game. Find the one thing, change a number, go back. From the Staff
+  room: Settings, the limit, the amount, Save (4 taps).
+- **What can be set**: messages a minute and an hour, reactions, pictures, videos an hour and a day, suggestions, pasted sheets, games
+  started, questions, answers, communities, votes. Votes and starting games are the same in every game.
+- **Roles**: New accounts, Villagers, Starters, Game mods, ArchMods, Admin. A game mod or starter is one in their own game and a villager
+  elsewhere; in what isn't about one game, they count as one everywhere. An account is new as under "New accounts" below; for videos,
+  its first 7 days.
+- **An amount** is a number up to 1000, Off, or No limit. No limit is only for Game mods, ArchMods and the Admin: anyone can make an account
+  or start a game, so the others always keep a number (CLAUDE.md, safety rule 5).
+- **Which one counts**: the game's own amount, else the village's, else the normal one. Once a game has an amount of its own for
+  something, only what's done in that game counts toward it, for every role; the other games are counted together, without it.
+- **Who**: ArchMods and the Admin. Only the Admin changes the Admin's own. Every change is in the mod log. 100 changes an hour.
+- **Changed from before**: ArchMods and the Admin have no limit on videos. Everything else started at what it was.
+- **Not here, on purpose**: reports (20 an hour, so reporting can't be switched off), and the caps on small things nobody sees: edits,
+  follows, saves, pins, poll votes, tags of the mods.
+- **To add a limit**: a row in `limit_kinds`, a line in `limit_hold` saying where it's counted, and a call to it where the thing is written.
+  The screen shows it by itself.
+
 ## The team
 
 Matt, 2026-12-26 (Build 51): "User safety comes first (firefighting), then site and app management and cleanup."
@@ -143,6 +168,7 @@ Every moderator's action: who, what, to whom, when, and why if they said (`ModLo
 old: a friend a Builder invites isn't slowed down, a throwaway is. Village-wide moderators never are. While new:
 - 5 chat messages a minute and 60 an hour (10 a minute for everyone else).
 - 60 Drafts a day (300 for everyone else); no limit of this kind in a game they moderate, or for batches.
+- These two are the normal amounts; staff can change them (see Settings).
 - No "I'd use this" vote, so five throwaway accounts can't launch a game. The message says when they can.
 
 Videos (3 a day in the first week) and starting games (one a day, everyone) have their own.

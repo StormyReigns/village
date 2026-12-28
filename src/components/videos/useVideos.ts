@@ -27,8 +27,9 @@ type Row = Record<string, unknown>;
 
 /** Database errors in words a player can act on. */
 export function videoError(message: string, hint?: string | null): string {
-  // The daily cap for new accounts: when they can add again, in their own time.
-  if (/3 videos a day/i.test(message)) return `New accounts can add 3 videos a day. ${againText(hint)}`;
+  // A daily limit (staff set how many, docs/staff.md, "Settings"): when they can add again, in their own time.
+  const daily = /(New accounts can add|Slow down a little:) \d+ videos? a day( at most)?\.?/i.exec(message);
+  if (daily) return `${daily[0].replace(/\.$/, '')}. ${againText(hint)}`;
   if (/slow down/i.test(message)) return message.replace(/^.*?(Slow down)/i, '$1');
   if (/duplicate key|unique/i.test(message)) return 'That video is already on this entry.';
   if (/row-level security|permission/i.test(message)) return "That wasn't allowed. Try signing in again.";

@@ -28,6 +28,8 @@ for (const f of files) {
   try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('start_game'))), 'utf8'));
+// The amounts are settings since then, so that file runs again after an older one, as its header says.
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_limit_settings'))), 'utf8'));
 ok('migrations applied, and the start-a-game SQL runs twice');
 
 const A = '22222222-2222-2222-2222-222222222222', B = '44444444-4444-4444-4444-444444444444', VMOD = '77777777-7777-7777-7777-777777777777';
@@ -75,7 +77,7 @@ await refused(B, { title: 'hollow spire!', short: 'HS' }, 'the same title again,
 await refused(B, { title: 'Fortunes Weave', short: 'FW' }, "another game's short name as a title", 'already in Village');
 
 // One a day each --------------------------------------------------------------------------------------------
-await refused(A, { title: 'Second Game', short: 'Second' }, 'a second game the same day', 'tomorrow');
+await refused(A, { title: 'Second Game', short: 'Second' }, 'a second game the same day', '1 game a day');
 const v1 = (await start(VMOD, { title: 'Moon Farm', short: 'Moon Farm', shade: 'cozy' })).rows[0].id;
 const v2 = (await start(VMOD, { title: 'Moon Farm 2', short: 'Moon Farm Two', shade: 'cozy' })).rows[0].id;
 v1 === 'moon-farm' && v2 === 'moon-farm-two' ? ok('Village moderators can start more than one a day') : bad(`vmod ${v1} ${v2}`);

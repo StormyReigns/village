@@ -60,7 +60,8 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   and what's next: `docs/rewards.md`.
 - **Launch mode** starts open and tightens as needed. From day one: a database limit on every table players
   write (2026-12-20, `20261220100000_limits.sql`: drafts 300 a day and 20 KB, votes 120 an hour, reports 20 an
-  hour, pictures 50 a day; chat, videos, questions, polls and batches had theirs already), a report button, spoiler
+  hour, pictures 50 a day; chat, videos, questions, polls and batches had theirs already; from 2026-12-28 ArchMods and the Admin change
+  the amounts by role, for the village or one game: docs/staff.md, "Settings"), a report button, spoiler
   tags, and a "Theory" label on unconfirmed finds. New accounts come from Discord; email links only sign in
   existing villagers. There is no AI spam check yet.
 - **Look** (agreed 2026-10-25; replaces "soft and illustrated"): clean and slightly goofy,

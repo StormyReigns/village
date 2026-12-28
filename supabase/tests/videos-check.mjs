@@ -29,6 +29,8 @@ for (const f of files) {
   try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('video_tidy'))), 'utf8'));
+// The amounts are settings since then, so that file runs again after an older one, as its header says.
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_limit_settings'))), 'utf8'));
 ok('migrations applied, and the tidy-videos SQL runs twice');
 
 // MOD moderates every game; OLD joined a month ago; NEW joined today; NEW2 joined 6 days and 23 hours ago.

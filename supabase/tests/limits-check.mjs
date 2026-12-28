@@ -45,6 +45,8 @@ await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_
 // The old file alone would undo the newest one's part, so those run again after it, as their headers say.
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_private_votes'))), 'utf8'));
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_answers_and_votes'))), 'utf8'));
+// The amounts are settings since then, so that file runs again after an older one, as its header says.
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_limit_settings'))), 'utf8'));
 ok('migrations applied, and the limits SQL runs twice');
 
 const A = '11111111-1111-1111-1111-111111111111', B = '22222222-2222-2222-2222-222222222222',
@@ -78,7 +80,7 @@ const drafts = (uid, n, extra = '') => `insert into public.drafts (game_id, bloc
 
 // 1. Drafts: 300 a day, 20 KB ---------------------------------------------------------------------------------------
 await works(A, drafts(A, 300), 'a builder sends 300 Drafts in a day');
-await refused(A, drafts(A, 1), 'the 301st Draft that day is refused', "That's a lot of drafts for one day. You can send more tomorrow.");
+await refused(A, drafts(A, 1), 'the 301st Draft that day is refused', 'Slow down a little: 300 suggestions a day at most.');
 await works(B, drafts(B, 1), 'someone else still sends theirs');
 await works(A, `select public.send_batch('fw', 'heroes', 'Heroes sheet', 'My own sheet', '[{"content":{"name":"Mu"},"card":null,"revision":null,"source":null},{"content":{"name":"Io"},"card":null,"revision":null,"source":null}]'::jsonb)`,
   'batch rows keep their own limit and are not counted against the 300');

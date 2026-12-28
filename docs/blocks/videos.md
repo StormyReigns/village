@@ -124,7 +124,7 @@ tap away, and adding stays easy.
 - **A cap for new accounts.** Accounts under 7 days old add 3 videos in any 24 hours; moderators and older accounts
   have no cap. The database refuses the 4th (in `videos_slow_down`), and removed videos count, so deleting doesn't
   make room. Its hint says when they can add again, which the app shows in their own time: "New accounts can add 3
-  videos a day. You can add another tomorrow at 9:02 AM." The hourly limit (10) still applies to everyone.
+  videos a day. You can add another tomorrow at 9:02 AM." The hourly limit (10) still applies to everyone but ArchMods and the Admin (staff set the amounts since 2026-12-28: docs/staff.md, "Settings").
 - **Taps.** Play the top video: 1. Play another: 2 ("+N more", then its thumbnail). Add one at 3+: paste, Add video,
   then one of the three answers.
 - **Blocks and Pages.** Spots on a whole Block or Page aren't built yet (Later). The database side (the cap, plays,

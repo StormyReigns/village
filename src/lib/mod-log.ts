@@ -44,6 +44,7 @@ export const LOG_WORDS: Record<string, string> = {
   game_launched: 'launched {what}',
   game_status_changed: 'changed the status of {what}',
   settings_changed: 'changed the game’s settings: {what}',
+  limits_changed: 'changed a limit. {what}',
   page_added: 'added the Page {what}',
   page_removed: 'removed the Page {what}',
   page_renamed: 'renamed a Page: {what}',
