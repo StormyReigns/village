@@ -200,3 +200,10 @@ test("a tag shows another Block's entries with the same value", () => {
     assert.deepEqual(x.targets, {});
   }
 });
+
+test('a time in a line is not where its name ends', () => {
+  assert.deepEqual(linkItems('Opens at 5:00\nShop: from 5:00\nNight market, from 5:00: fish\nLevel:30\nIron Ore: 3'), [
+    { name: 'Opens at 5:00', note: '' }, { name: 'Shop', note: 'from 5:00' }, { name: 'Night market, from 5:00', note: 'fish' }, { name: 'Level', note: '30' }, { name: 'Iron Ore', note: '3' }]);
+  assert.equal(linesOf(linkItems('Opens at 5:00\nShop: from 5:00')), 'Opens at 5:00\nShop: from 5:00', 'the form writes back what it read');
+  assert.equal(renameIn('Night market, from 5:00: fish', 'Night market, from 5:00', 'Fish stall'), 'Fish stall: fish');
+});

@@ -9,6 +9,7 @@ import { BlockIcon } from '@/components/Icon';
 import { Tip } from '@/components/Tip';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip } from '@/components/ViewSelect';
+import { RichText } from './TextLinks';
 import { SourceBadge, SourceLines, SymbolBadge, SymbolPill, sourceFieldOf, symbolFieldOf, useGameSymbols } from '@/components/GameSymbol';
 import { wordColor } from '@/lib/skins';
 import { closest, rank as rankSearch } from '@/lib/search';
@@ -592,7 +593,7 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
         </div>
       )}
       {where && (
-        <div><h4 className="mb-1 text-xs font-bold text-muted">{s.srcField!.label}</h4><SourceLines text={where} kinds={s.kinds} /></div>
+        <div><h4 className="mb-1 text-xs font-bold text-muted">{s.srcField!.label}</h4><SourceLines text={where} kinds={s.kinds} draw={(t) => <RichText text={t} skip={e.name} />} /></div>
       )}
       {who.length > 0 && (
         <div>

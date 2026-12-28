@@ -121,6 +121,12 @@ the card's own fields, before the class match and Videos (proposed 2026-11-12). 
 - **How many, on the name** (2026-12-26): "Lantern ×2" links to Lantern and shows "× 2", as "Lantern: 2" does on an item. Every reader of a
   links field goes through `linkItems` (`src/lib/fields.ts`). Only the × sign counts, so "Mega Man X4" stays whole.
 
+- **Names in a list's notes** (2026-12-27): a plain list written "Name: note" links the entries its note names, as any other text does ("Comes with: Log
+  cabin kit" opens the kit), on the card and in an item's opened row, with a kind of source too ("Shop · behind the Windmill"). The name before the colon
+  stays bold and plain. A table's cells don't link.
+- **A time isn't where a name ends** (2026-12-27): a line splits at its first colon that isn't between digits, so "Opens at 5:00" is one name
+  (`colonAt`, `src/lib/fields.ts`; renames use the same rule). Tests: `e2e/list-notes.spec.ts`, `entry-links.test.ts`.
+
 ## Tags that connect (2026-12-26)
 
 A tag can show another Block's entries with the same value: a Pokémon's favorite "Spooky stuff", and the items that count as it. In Set up, a

@@ -9,7 +9,7 @@
 import type { Block, Entry, EntryContent, FieldDef, Page, Route, Tint } from '../data/pages/types.ts';
 import type { Frame } from './framing.ts';
 import { tagsOf } from './tags.ts';
-import { FROM, LEADS_TO, MADE_FROM, UPGRADES_TO, entriesOf, linkItems, shownFields, spotOf } from './fields.ts';
+import { FROM, LEADS_TO, MADE_FROM, UPGRADES_TO, colonAt, entriesOf, linkItems, shownFields, spotOf } from './fields.ts';
 import { startsOver } from './starts-over.ts';
 
 type BlockEntry = Entry;
@@ -278,7 +278,7 @@ export function referrers(pages: Page[], blockId: string, name: string, skip?: {
 /** A link field's lines with one name changed, notes kept ("Old Mine: 3" to "Deep Mine: 3"). */
 export function renameIn(text: string, from: string, to: string) {
   return text.split('\n').map((l) => {
-    const at = l.indexOf(':');
+    const at = colonAt(l);
     // A how-many on the name stays ("Lantern ×2").
     const [, name, many = ''] = /^(.*?)(\s*×\s*\d+)?$/.exec((at > 0 ? l.slice(0, at) : l).trim())!;
     return same(name, from) ? `${to}${many}${at > 0 ? l.slice(at) : ''}` : l;

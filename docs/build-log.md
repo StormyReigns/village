@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Names in a list's notes link, and "5:00" stays whole
+
+- **Links**: a list line's note ("Comes with: Log cabin kit") opens the entries it names, on the card and in an item's opened row. Every game.
+- **Times**: a "Name: note" line no longer splits inside a time, so "Opens at 5:00" isn't shown as "5: 00".
+- **No SQL**. **Spec**: `docs/blocks/entry-links.md`. **Shared files**: `fields.ts` (`colonAt`), `entry-links.ts`, `GameSymbol.tsx`, `CharacterCard.tsx`,
+  `Items.tsx`. **Tests**: `entry-links.test.ts`, `e2e/list-notes.spec.ts`.
+
 ## 2026-12-27: Asking the database less
 
 - **Why**: over Supabase's free plan with one person on the site. Our server read whole games again about 940 times a day; now all of its copies

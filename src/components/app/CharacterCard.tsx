@@ -392,7 +392,7 @@ function FieldBody({ f, v, route, routeName, name, block, onGo, color, ranks }: 
     // Symbols (docs/blocks/items.md): ids from the game's set, as named badges.
     if (f.symbols) return <SymbolList text={text} className="mt-1" />;
     // "Where to get it" with kinds of source: each line's kind with its glyph, then where.
-    if (f.kind === 'list' && f.sources?.length) return <SourceLines text={text} kinds={f.sources} className="mt-1" />;
+    if (f.kind === 'list' && f.sources?.length) return <SourceLines text={text} kinds={f.sources} className="mt-1" draw={(t) => <RichText text={t} skip={name} />} />;
     // Items: lines without "Name:" that are whole sentences ("Lake Brontes, past the mine.")
     // read as text below, not as chips or bold names.
     const sentences = f.kind === 'list' && block.type === 'items' && listItems(text).every((i) => !i.note) && listItems(text).some((i) => i.name.length > 24);
@@ -402,9 +402,9 @@ function FieldBody({ f, v, route, routeName, name, block, onGo, color, ranks }: 
     }
     if (f.kind === 'list' && !sentences) {
       const items = listItems(text);
-      // Names alone (likes, gifts) read as chips; "Name: what it does" as rows.
+      // Names alone (likes, gifts) read as chips; "Name: what it does" as rows. A note can name other entries ("Comes with: Log cabin kit"), and each opens.
       if (items.every((i) => !i.note)) return <ul className="mt-1 flex flex-wrap gap-1.5">{items.map((i) => <li key={i.name} className="rounded-full bg-card-2 px-2.5 py-1 text-sm"><RichText text={i.name} skip={name} /></li>)}</ul>;
-      return <ul className="mt-1 grid gap-1">{items.map((i) => <li key={i.name} className="text-sm leading-snug"><span className="font-bold">{i.name}</span>{i.note && <span className="text-muted"> {i.note}</span>}</li>)}</ul>;
+      return <ul className="mt-1 grid gap-1">{items.map((i) => <li key={i.name} className="text-sm leading-snug"><span className="font-bold">{i.name}</span>{i.note && <span className="text-muted"> <RichText text={i.note} skip={name} /></span>}</li>)}</ul>;
     }
     // Links to another Block (an item's places): pieces in that Page's color, each opening the entry there.
     if (f.kind === 'links' && target) {

@@ -61,8 +61,9 @@ export function SourceBadge({ kind, className = '' }: { kind: SourceKind; classN
   );
 }
 
-/** "Where to get it" lines with their kinds: a glyph, the kind in bold, then where. A line with no kind reads as text. */
-export function SourceLines({ text, kinds, className = '' }: { text: string; kinds: SourceKind[]; className?: string }) {
+/** "Where to get it" lines with their kinds: a glyph, the kind in bold, then where. A line with no kind reads as text.
+ *  `draw` draws the where, so an entry it names can open (a card, an opened row; not a table's cells). */
+export function SourceLines({ text, kinds, className = '', draw }: { text: string; kinds: SourceKind[]; className?: string; draw?: (where: string) => React.ReactNode }) {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
   return (
     <ul className={'grid gap-1 ' + className}>
@@ -71,7 +72,7 @@ export function SourceLines({ text, kinds, className = '' }: { text: string; kin
         return (
           <li key={i} className="flex items-start gap-2 text-sm leading-snug">
             <span className="mt-0.5 grid size-4 shrink-0 place-items-center text-muted">{kind?.symbol ? <BlockIcon name={kind.symbol} size={14} strokeWidth={2.2} /> : <span className="size-1.5 rounded-full bg-muted/60" />}</span>
-            <span>{kind && <b>{kind.name}</b>}{kind && where ? ' · ' : ''}{where}</span>
+            <span>{kind && <b>{kind.name}</b>}{kind && where ? ' · ' : ''}{draw ? draw(where) : where}</span>
           </li>
         );
       })}

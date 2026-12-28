@@ -296,10 +296,17 @@ export function hasValue(entry: EntryContent, f: FieldDef) {
   return Boolean(v.text || v.byRoute.length);
 }
 
+/** Where a "Name: note" line splits: its first colon that isn't in a time ("5:00") or a ratio. -1 when it's all name. */
+export function colonAt(line: string) {
+  let at = line.indexOf(':');
+  while (at > 0 && /^\d:\d/.test(line.slice(at - 1))) at = line.indexOf(':', at + 1);
+  return at;
+}
+
 /** "Name: what it does" lines, split for showing. Lines without a colon are just a name. */
 export function listItems(text: string) {
   return text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
-    const at = l.indexOf(':');
+    const at = colonAt(l);
     return at > 0 ? { name: l.slice(0, at).trim(), note: l.slice(at + 1).trim() } : { name: l, note: '' };
   });
 }
