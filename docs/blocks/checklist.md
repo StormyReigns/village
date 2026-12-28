@@ -120,6 +120,34 @@ Set up, all in the Block's fields (no database change):
 Code: `leftLink`, `leftFor`, `leftText` and `tickWord` in `collect.ts`, `tickPrefix` in `entry-links.ts`. Tests: `collect.test.ts`,
 `e2e/links-here.spec.ts`.
 
+## A list that starts over (2026-12-27)
+
+For things a game gives out again every day or week: daily quests, a weekly boss, a shop's new stock. Asked for by Pokopia ("what do I do each
+day?", `docs/drafts/pokopia-daily.md`); any game can use it.
+
+- **Every box is empty again at the set time**, by itself: while the page is open, and when the player comes back to it. No streaks, and
+  nothing says a day was missed.
+- **The top says** "5 still to do today" and "Starts over at 5:00 AM" (weekly: "Starts over Friday at 5:00 AM"), always on the player's own clock.
+- **Start over now**, with Undo, shows once something is ticked: for players who move their console's clock forward.
+- **The game's home** has a line for it under "Coming up" once the player has ticked something on it, ever: "Today · 3 of 8 done · Starts over
+  at 5:00 AM". One tap to the list, then one per thing.
+- It has no deadlines, no "Next up" and is never a board; it can be grouped. The Planner's run leaves it out, and what links to its entries
+  isn't counted ("who's left").
+
+**Set up**, at the top: "Starts over never / every day / every week", the hour, the weekday, and whose clock: the player's (games that go by
+the console's clock) or UTC for everyone at once (online games). A list with a deadline on it can't start over. Kept on the deadline field as
+`over: { every: 'day' | 'week', at: 0–23, day?: 0–6, utc?: true }`, so no database change.
+
+**Ticks** carry their day in the mark (`today.get-your-stamp@2026-12-27`), on the device and in the account. Older days' marks are deleted once
+today has a tick; the day before stays, for another device that is still on it. Code: `src/lib/starts-over.ts`, `usePeriod.ts`. Tests:
+`starts-over.test.ts`, `e2e/starts-over.spec.ts`.
+
+## The home's "Last chance"
+
+"Coming up" on a game's home names the first unticked thing that can really be missed: it has a deadline on the player's route, in any words, and
+not one that comes back every week (`canMiss`, `src/lib/deadline.ts`). Until 2026-12-27 it took the first unticked entry of any Checklist, so
+Pokopia said "Last chance · Sandy digging spot".
+
 ## Fields
 
 Nothing is set up by default, and then it's exactly as before. Set up offers (`CHECKLIST_FIELDS`):
@@ -160,6 +188,8 @@ nothing on it has a deadline" (one at most). Moderators save; anyone else signed
 - 2026-12-26: who's left, what links here, and the board's own word for a tick (Matt approved `docs/drafts/pokopia-habitats.md`). Why: a
   Checklist entry another Block points at showed nothing of it, and "what brings me something new?" needs both Blocks at once.
 
+- 2026-12-27: a list can start over by itself (Matt: "Build both"), and only things with a deadline are a last chance.
+
 ## Open questions
 
 - Grouped lists that aren't a board have no "Next up". The board's is the area closest to finished; should the
@@ -167,4 +197,5 @@ nothing on it has a deadline" (one at most). Moderators save; anyone else signed
 
 ## Later
 
+- "Not for me" on a row of a list that starts over, for players who aren't that far yet.
 - Counts per place on the World map ("3 Skulltulas left here").

@@ -90,6 +90,10 @@ export interface FieldDef {
   board?: 'always' | 'never';
   /** Checklists, on the group field: the board's word for a ticked thing ("built", "done"). Missing: "found". */
   ticked?: string;
+  /** Checklists, on the deadline: the list starts over every day or week, at an hour (0 to 23) and, weekly, a weekday (0 is
+   *  Sunday), by the player's clock or, with `utc`, at one moment for everyone. Such a list has no deadlines and is never
+   *  a board (docs/blocks/checklist.md, "A list that starts over"; `startsOver` in src/lib/starts-over.ts). */
+  over?: { every: 'day' | 'week'; at: number; day?: number; utc?: boolean };
   /** Checklists, on an other side's row (`@from:`): count which of the entries linking here the player hasn't ticked yet,
    *  in these words ("to meet": "1 of 2 to meet"). Missing: not counted (docs/blocks/checklist.md, "Count who's left"). */
   left?: string;

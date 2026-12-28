@@ -10,6 +10,7 @@ import type { Block, Entry, EntryContent, FieldDef, Page, Route, Tint } from '..
 import type { Frame } from './framing.ts';
 import { tagsOf } from './tags.ts';
 import { FROM, LEADS_TO, MADE_FROM, UPGRADES_TO, entriesOf, linkItems, shownFields, spotOf } from './fields.ts';
+import { startsOver } from './starts-over.ts';
 
 type BlockEntry = Entry;
 
@@ -130,7 +131,8 @@ export interface BlockLinks {
 /** How a player's ticks on a Block's entries start, before the entry's id: Recruited, Got it, or a Checklist's own.
  *  Undefined for a Block whose entries have none. */
 export function tickPrefix(b: Pick<Block, 'id' | 'type' | 'fields' | 'look'>): string | undefined {
-  if (b.type === 'checklist') return `${b.id}.`;
+  // A list that starts over marks its days, not its entries: nothing elsewhere counts those.
+  if (b.type === 'checklist') return startsOver(b) ? undefined : `${b.id}.`;
   if (b.type === 'items') return `got:${b.id}.`;
   const recruits = b.look === 'portraits' || (b.type === 'characters' && shownFields(b).some((f) => /recruit/i.test(`${f.key} ${f.label}`)));
   return recruits ? `recruited:${b.id}.` : undefined;

@@ -37,6 +37,8 @@ import { BlockSearchContext, FilterChip, HiddenNote, OpenPanel, RouteMiss, searc
 export type { BlockContext } from './blockParts';
 import { byStat } from '@/lib/stats';
 import { DEADLINE, extraFields, groupField, rowFields } from '@/lib/fields';
+import { dayOf, nextText, startsOver, tickKey } from '@/lib/starts-over';
+import { usePeriod } from './usePeriod';
 import { FieldChips, FieldLines, LeftChip, groupsBy, hasDeadlines } from './ListFields';
 import { CollectBoard } from './CollectBoard';
 import { useCollectFilters } from './collectFilters';
@@ -472,13 +474,20 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const me = useVillager();
   const [showDone, setShowDone] = useState(false);
   const { set } = useOpenEntry();
-  const key = (e: Entry) => `${block.id}.${e.id}`;
+  // A list that starts over keeps its ticks by the day; before the device has said which day it is, nothing is ticked.
+  const over = startsOver(block);
+  const period = usePeriod(ctx.gameId, block);
+  const key = (e: Entry) => tickKey(block.id, e.id, over ? period?.id ?? '' : undefined);
   // A box just ticked stays put for a moment, so the snap can play before it moves to Done.
   const [snapped, setSnapped] = useState<string | null>(null);
   // The last box ticked on, for the board's "what that did" bar.
   const [lastTick, setLastTick] = useState<{ key: string; at: number } | null>(null);
   const tickCount = useRef(0);
+  // What "Start over now" cleared, so one tap by mistake can be taken back.
+  const [cleared, setCleared] = useState<string[]>([]);
   const tick = (k: string) => {
+    if (over && !period) return;
+    setCleared([]);
     toggle(k);
     setSnapped(ticks.has(k) ? null : k);
     setLastTick(ticks.has(k) ? null : { key: k, at: ++tickCount.current });
@@ -486,6 +495,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   };
   const t = TINT[ctx.tint];
   const deadline = (e: Entry) => {
+    if (over) return undefined;
     if (ctx.route !== 'all') return e.perRoute?.[ctx.route]?.[0]?.text ?? e.sections.find((s) => s.label === 'Before')?.text;
     return e.sections.find((s) => s.label === 'Before')?.text ?? (e.perRoute ? 'Depends on your route. Pick one above.' : undefined);
   };
@@ -495,12 +505,12 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}`);
   // Who and when and With what I have (the board's switches) hold while searching too: what they leave out is said, with a
   // tap to show it, like the route's.
-  const can = useCollectFilters(block, ctx.gameId, ticks, ctx.route);
+  const can = useCollectFilters(block, ctx.gameId, ticks, ctx.route, over ? period?.id ?? '' : undefined);
   const kept = can.kept;
   const found = query.trim() ? sift(rank(shown, query, textIn(block, ctx.spoilers)), kept) : null;
   const matches = found && new Set(found.shown);
   const missed = searchOut(out, query, block, ctx);
-  const ordered = byDeadline(shown, ctx.route).filter((e) => !matches || matches.has(e));
+  const ordered = (over ? shown : byDeadline(shown, ctx.route)).filter((e) => !matches || matches.has(e));
   // For a choose-one last chance: what each option gives, and who in your party it helps (this route's plan).
   const index = usePartyIndex(ctx.gameId);
   const here = ctx.route !== 'all' ? index?.byRoute[planKey(ctx.route)] : undefined;
@@ -509,6 +519,19 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   // The ring and its words count the whole list, searching or not.
   const doneAll = shown.filter((e) => ticks.has(key(e)) && key(e) !== snapped).length;
   const todoAll = shown.length - doneAll;
+  // For a player who moves the console's clock forward: today again, by hand. One tick stays on the day before, so the game's
+  // home still knows the list is in use.
+  const startOver = () => {
+    if (!period) return;
+    const was = shown.map(key).filter((k) => ticks.has(k));
+    if (!was.length) return;
+    const mark = tickKey(block.id, shown[0].id, period.before);
+    if (!ticks.has(mark)) toggle(mark);
+    was.forEach(toggle);
+    setCleared(was);
+    setSnapped(null);
+  };
+  const undoStart = cleared.length > 0 && period && cleared.every((k) => dayOf(k, block.id) === period.id) ? () => { cleared.forEach((k) => { if (!ticks.has(k)) toggle(k); }); setCleared([]); } : undefined;
   // Fields from Set up on each row (two at most), and groups by a place or tag when nothing has a deadline
   // ("Deku Tree · 1 of 3 left"). With no Set up, the list is as it always was.
   const chips = rowFields(block);
@@ -518,7 +541,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   // On the board, found rows stay plain and solid: no strike-through, no fading.
   const row = (e: Entry, i: number, plain = false, note?: string) => {
     const on = ticks.has(key(e));
-    const next = !on && i === 0 && !groups;
+    const next = !on && i === 0 && !groups && !over;
     return (
       // The whole row opens the card: the name's button is stretched over it (after:), and what has a tap of its own (the tick
       // box, a part's link, a game word) sits above that.
@@ -531,7 +554,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
         </Tip>
         {/* The deadline sits outside the button: its game words are buttons of their own. */}
         <div className="min-w-0 flex-1 [&_:is(a,button:not([data-opens]))]:relative [&_:is(a,button:not([data-opens]))]:z-10">
-          <button data-opens onClick={() => set(key(e))} className="block w-full text-left after:absolute after:inset-0 after:rounded-2xl">
+          <button data-opens onClick={() => set(`${block.id}.${e.id}`)} className="block w-full text-left after:absolute after:inset-0 after:rounded-2xl">
             {next && <span className="block text-[11px] font-bold uppercase tracking-wide text-ink">Next up</span>}
             <span className={'block font-bold leading-tight ' + (on && !plain ? 'line-through' : '')}>{e.name}</span>
           </button>
@@ -567,9 +590,16 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
       <div className="mt-4 flex items-center gap-3 rounded-2xl bg-card-2 p-3">
         <Ring done={doneAll} total={shown.length} tint={ctx.tint} />
         <p className="text-sm">
-          <span className="block font-bold">{todoAll ? `${todoAll} still to do` : 'All done. Nothing missed!'}</span>
+          <span className="block font-bold">{todoAll ? `${todoAll} still to do${over ? (over.every === 'day' ? ' today' : ' this week') : ''}` : over ? `All done for ${over.every === 'day' ? 'today' : 'this week'}` : 'All done. Nothing missed!'}</span>
+          {over && (
+            <span className="block text-muted">
+              {period ? nextText(over, period.next) : 'Starts over by itself'}
+              {doneAll > 0 ? <>. <button data-capture-hide type="button" onClick={startOver} className="tap font-bold text-ink underline underline-offset-2">Start over now</button></>
+                : undoStart && <>. <button data-capture-hide type="button" onClick={undoStart} className="tap font-bold text-ink underline underline-offset-2">Undo</button></>}
+            </span>
+          )}
           <span className="text-muted">
-            {me ? 'Tick things off as you go. Your ticks are saved to your account.' : <>Tick things off as you go. <Link href={`/signin?next=${encodeURIComponent(`/g/${ctx.gameId}/${ctx.page.id}`)}`} className="font-bold text-leaf underline">Sign in</Link> to keep your ticks on every device.</>}
+            {me ? over ? null : 'Tick things off as you go. Your ticks are saved to your account.' : <>{over ? '' : 'Tick things off as you go. '}<Link href={`/signin?next=${encodeURIComponent(`/g/${ctx.gameId}/${ctx.page.id}`)}`} className="font-bold text-leaf underline">Sign in</Link> to keep your ticks on every device.</>}
           </span>
         </p>
       </div>

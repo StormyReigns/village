@@ -29,6 +29,14 @@ test('setupOf reads a setup Draft and nothing else', () => {
   assert.equal(setupOf(null), null);
 });
 
+test('a Checklist that starts over says when, once', () => {
+  const list = { type: 'checklist' as const, fields: [{ key: 'Before', label: 'Deadline', kind: 'when' as const, off: true }] };
+  const daily = [{ ...list.fields[0], over: { every: 'day' as const, at: 5 } }];
+  assert.deepEqual(setupChanges(list, { fields: daily, stats: null }), ["The list starts over every day at 5:00 am, by the player's clock"]);
+  assert.deepEqual(setupChanges({ ...list, fields: daily }, { fields: list.fields, stats: null }), ['The list no longer starts over']);
+  assert.deepEqual(setupChanges({ ...list, fields: daily }, { fields: daily, stats: null }), []);
+});
+
 test('field changes read as a Builder would say them', () => {
   const changes = setupChanges(block, {
     fields: [{ ...LEVEL, off: true }, { ...KIND, label: 'Type', choices: [{ name: 'Boss' }, { name: 'Regular' }] }, { key: 'Weakness', label: 'Weakness', kind: 'list' }],

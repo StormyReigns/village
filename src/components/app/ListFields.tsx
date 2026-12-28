@@ -4,6 +4,7 @@ import { Fragment } from 'react';
 import { Clock, MapPin, Users } from 'lucide-react';
 import type { Block, EntryContent, FieldDef, Route } from '@/data/pages';
 import { linkItems, valueOf } from '@/lib/fields';
+import { startsOver } from '@/lib/starts-over';
 import { rowNamed } from '@/lib/entry-links';
 import { wordColor } from '@/lib/skins';
 import { RichText } from './TextLinks';
@@ -106,5 +107,6 @@ export function groupsBy<E extends EntryContent>(entries: E[], f: FieldDef): { n
 }
 
 /** Whether any entry in a Checklist has a deadline (then it's in deadline order, not grouped). */
-export const hasDeadlines = (block: Pick<Block, 'entries'>, key: string) =>
-  block.entries.some((e) => e.sections.some((s) => s.label === key && s.text.trim()) || Object.values(e.perRoute ?? {}).some((ss) => ss?.some((s) => s.label === key && s.text.trim())));
+/** One that starts over never has any. */
+export const hasDeadlines = (block: Pick<Block, 'entries' | 'type' | 'fields'>, key: string) =>
+  !startsOver(block) && block.entries.some((e) => e.sections.some((s) => s.label === key && s.text.trim()) || Object.values(e.perRoute ?? {}).some((ss) => ss?.some((s) => s.label === key && s.text.trim())));

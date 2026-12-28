@@ -5,6 +5,7 @@ import type { Block, Entry, Route } from '@/data/pages';
 import { chipsOf, countField, filterFields, leftFor, leftLink, leftStarted, leftText, missing, needField, passes } from '@/lib/collect';
 import type { LinkRow } from '@/lib/entry-links';
 import type { KeptFilter } from '@/lib/kept';
+import { tickKey } from '@/lib/starts-over';
 import { useBlockLinks } from './EntryLinks';
 
 // A Checklist's "what can I get as I am?" (docs/blocks/checklist.md, "Show what I can get"): the tags players can
@@ -12,7 +13,7 @@ import { useBlockLinks } from './EntryLinks';
 
 const NO_PICKS: Record<string, string> = {};
 
-export function useCollectFilters(block: Block, gameId: string, ticks: Set<string>, route: Route | 'all') {
+export function useCollectFilters(block: Block, gameId: string, ticks: Set<string>, route: Route | 'all', period?: string) {
   // The counted tag is picked by its counters, so it gets no chips of its own. View settings: the default on every visit.
   const counted = countField(block);
   const fields = filterFields(block).filter((f) => f.key !== counted?.key);
@@ -29,7 +30,7 @@ export function useCollectFilters(block: Block, gameId: string, ticks: Set<strin
   const noneLeft = (e: Entry) => Boolean(link) && !leftFor(e.name, link!, ticks, route).left;
   const picked = fields.filter((f) => picks[f.key] && chipsOf(f).includes(picks[f.key]));
   // What's already found always passes: there's nothing left to get.
-  const found = (e: Entry) => ticks.has(`${block.id}.${e.id}`);
+  const found = (e: Entry) => ticks.has(tickKey(block.id, e.id, period));
 
   const kept: KeptFilter<Entry>[] = picked.map((f) => ({
     id: f.key,

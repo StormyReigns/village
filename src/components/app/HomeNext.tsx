@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Hourglass, Signpost, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Hourglass, Repeat, Signpost, X } from 'lucide-react';
 import type { Page, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
 import { PartySteps } from '@/components/planner/PartyHome';
-import { byDeadline, deadlineText } from '@/lib/deadline';
+import { byDeadline, canMiss, deadlineText } from '@/lib/deadline';
+import { inUse, nextText, startsOver, tickKey } from '@/lib/starts-over';
+import { usePeriods } from './usePeriod';
 import type { RouteOption } from './EntryPanel';
 import { gist } from './Guides';
 import { onRoute, useTicks } from './entries';
@@ -112,10 +114,19 @@ export function NextForYou({ gameId, pages, route, spoilers, hasRoutes, noun }: 
   const [ticks, toggle] = useTicks(gameId);
   // The last one marked Done here, so a mis-tap is one tap to undo.
   const [undo, setUndo] = useState<{ id: string; name: string } | null>(null);
+  // Lists that start over (today's things), once the player has ticked one: how far they are, a tap from the list.
+  const lists = pages.flatMap((p) => p.blocks.filter((b) => startsOver(b)).map((b) => ({ p, b })));
+  const periods = usePeriods(lists.map((x) => x.b));
+  const today = lists.flatMap(({ p, b }, i) => {
+    const period = periods[i];
+    const shown = b.entries.filter((e) => !e.header && (!b.byRoute || onRoute(e, route)) && (spoilers || !e.spoiler));
+    if (!period || !shown.length || !inUse(ticks, b.id)) return [];
+    return [{ p, b, total: shown.length, done: shown.filter((e) => ticks.has(tickKey(b.id, e.id, period.id))).length, when: nextText(startsOver(b)!, period.next) }];
+  });
   const next = (() => {
     for (const p of pages) for (const b of p.blocks) {
-      if (b.type !== 'checklist') continue;
-      const e = byDeadline(b.entries, route).find((x) => !x.header && onRoute(x, route) && !ticks.has(`${b.id}.${x.id}`) && (spoilers || !x.spoiler));
+      if (b.type !== 'checklist' || startsOver(b)) continue;
+      const e = byDeadline(b.entries, route).find((x) => !x.header && canMiss(x, route) && onRoute(x, route) && !ticks.has(`${b.id}.${x.id}`) && (spoilers || !x.spoiler));
       if (e) {
         const when = route !== 'all' ? deadlineText(e, route) : e.sections.find((s) => s.label === 'Before')?.text;
         return { p, b, e, when };
@@ -126,7 +137,7 @@ export function NextForYou({ gameId, pages, route, spoilers, hasRoutes, noun }: 
   const party = <PartySteps gameId={gameId} pages={pages} route={route} />;
   // PartySteps decides for itself whether it has anything; the card shows when either part might.
   const hasPlanner = pages.some((p) => p.blocks.some((b) => b.type === 'planner'));
-  if (!next && !hasPlanner) return null;
+  if (!next && !hasPlanner && !undo && !today.length) return null;
   const t = next ? TINT[next.p.tint] : null;
   return (
     <section aria-labelledby="next-for-you" className="surface rounded-2xl p-3 sm:p-4">
@@ -134,6 +145,18 @@ export function NextForYou({ gameId, pages, route, spoilers, hasRoutes, noun }: 
           behind (newcomer review, 2026-11-28). */}
       <h2 id="next-for-you" className="px-2 text-xs font-bold uppercase tracking-wide text-muted">Coming up</h2>
       <ul className="mt-1.5 grid grid-cols-1 gap-0.5">
+        {today.map(({ p, b, total, done, when }) => (
+          <li key={`${p.id}.${b.id}`}>
+            <Link href={`/g/${gameId}/${p.id}#${b.id}`} className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-card-2">
+              <Piece size={40} color={`var(--${p.tint})`} outline={done < total}>{done < total ? <Repeat size={13} strokeWidth={2.4} aria-hidden="true" /> : <Check size={15} strokeWidth={3} aria-hidden="true" />}</Piece>
+              <span className="min-w-0 flex-1 leading-snug">
+                <span className="block font-bold">{b.title}</span>
+                <span className="block text-sm text-muted">{done < total ? `${done} of ${total} done` : `All ${total} done`} · {when}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
         {next && t && (
           <li className="flex items-center gap-3 rounded-xl px-2 py-1.5">
             <Piece size={40} color={`var(--${next.p.tint})`}><Hourglass size={13} strokeWidth={2.4} aria-hidden="true" /></Piece>

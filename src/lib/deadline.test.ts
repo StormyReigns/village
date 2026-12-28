@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EVERY_WEEK, NO_DEADLINE, deadlineRank, earliest } from './deadline.ts';
+import { EVERY_WEEK, NO_DEADLINE, canMiss, deadlineRank, earliest } from './deadline.ts';
 
 test('a chapter in the text is the rank, with its date breaking ties', () => {
   assert.ok(deadlineRank('Choosing in Ch 8') < deadlineRank('Ch 11, 10/18–10/27'));
@@ -45,4 +45,15 @@ test('a choose-one last chance lists its options and who each helps', async () =
   assert.deepEqual(helpsWho('Specialty License', { Specialty: ['Goliath', 'Ninae'], Advanced: ['Fabio'] }), ['Goliath', 'Ninae']);
   assert.deepEqual(helpsWho('Haze Badge', {}, { 'goods.haze-badge': ['Fabio'] }), ['Fabio']);
   assert.deepEqual(helpsWho('Haze Badge'), []);
+});
+
+test('only something with a deadline can be missed: not a collectible, and not what comes back every week', () => {
+  const e = (before?: string, perRoute?: Record<string, { label: string; text: string }[]>) => ({ sections: before === undefined ? [{ label: 'Where', text: 'Ch 3' }] : [{ label: 'Before', text: before }], perRoute });
+  assert.equal(canMiss(e(), 'all'), false);
+  assert.equal(canMiss(e(' '), 'all'), false);
+  assert.equal(canMiss(e('Ch 11, 10/18'), 'all'), true);
+  assert.equal(canMiss(e('Before you leave the old mine'), 'all'), true, 'any words count, not only chapters');
+  assert.equal(canMiss(e('Every week'), 'all'), false);
+  const own = e(undefined, { red: [{ label: 'Before', text: 'Ch 4' }] });
+  assert.deepEqual(['all', 'red', 'blue'].map((r) => canMiss(own, r)), [true, true, false]);
 });

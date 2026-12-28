@@ -46,6 +46,16 @@ export function deadlineText(e: Dated, route: string): string | undefined {
   return route !== 'all' ? e.perRoute?.[route]?.[0]?.text ?? before : before;
 }
 
+/**
+ * Whether an entry can really be missed: it has a deadline on this route (All: on any of them), in any words
+ * ("Before you leave the old mine"), and not one that comes back every week. The home's "Last chance" asks this.
+ */
+export function canMiss(e: Dated, route: string): boolean {
+  const texts = route !== 'all' ? [deadlineText(e, route)]
+    : [deadlineText(e, 'all'), ...Object.values(e.perRoute ?? {}).map((x) => x?.[0]?.text)];
+  return texts.some((t) => Boolean(t?.trim()) && deadlineRank(t) !== EVERY_WEEK);
+}
+
 /** Checklist entries in the order their deadlines come, for a route (All: each by its earliest). */
 export function byDeadline<T extends Dated>(entries: T[], route: string): T[] {
   const when = (e: T) => route !== 'all' ? deadlineRank(deadlineText(e, route))

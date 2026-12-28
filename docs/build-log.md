@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Checklists that start over, and "Last chance" only for deadlines
+
+- **Checklist**: a Set up option, "Starts over every day / every week", at an hour, by the player's clock or UTC. Boxes empty by themselves, and the
+  game's home says how far you are. Off by default, every game, no SQL.
+- **Home**: "Last chance" named the first unticked thing of any Checklist, even with no deadline (Pokopia's Sandy digging spot). Now only what has one.
+- **Spec**: `docs/blocks/checklist.md`. **Tests**: `starts-over.test.ts`, `deadline.test.ts`, `setup-check.mjs`, `e2e/starts-over.spec.ts`.
+
 ## 2026-12-27: Guides that are lists, with nothing to tick
 
 - **Guides**: a third way to write one, beside Quick steps and Write-up: a List, for choices and things to look up. No numbers, no tick boxes.

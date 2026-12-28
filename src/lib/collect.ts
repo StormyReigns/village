@@ -5,6 +5,7 @@
 import type { Block, Choice, EntryContent, FieldDef, Route } from '@/data/pages/types';
 import type { Incoming } from './entry-links.ts';
 import { FROM, choicesOf, extraFields, groupField, linkItems, rowFields } from './fields.ts';
+import { startsOver } from './starts-over.ts';
 
 /** A grouped list longer than this shows as a board, unless Set up says always or never. */
 export const BOARD_AT = 40;
@@ -15,7 +16,7 @@ export const countField = (block: Pick<Block, 'fields' | 'type'>) => extraFields
 /** Whether a Checklist shows as a board: it's grouped, nothing has a deadline, and it's long (or Set up says so). */
 export function showsBoard(block: Pick<Block, 'fields' | 'type'>, count: number, deadlines: boolean) {
   const by = groupField(block);
-  if (!by || deadlines || by.board === 'never') return false;
+  if (!by || deadlines || by.board === 'never' || startsOver(block)) return false;
   return by.board === 'always' || count > BOARD_AT;
 }
 

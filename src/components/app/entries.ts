@@ -148,6 +148,19 @@ function flipTick(gameId: string, id: string) {
   else db.from('player_marks').delete().eq('profile_id', s.account).eq('game_id', gameId).eq('mark', id).then(() => {});
 }
 
+/** Throws marks away for good, here and in the account: ones from days gone by, in a list that starts over (usePeriod.ts). */
+export function dropTicks(gameId: string, marks: string[]) {
+  const s = tickStore(gameId);
+  const gone = new Set(marks.filter((m) => s.ticks.has(m)));
+  if (!gone.size) return;
+  setTicks(gameId, new Set([...s.ticks].filter((t) => !gone.has(t))));
+  const db = browserClient();
+  // A few at a time: their names go in the address.
+  if (db && s.account) for (let i = 0, all = [...gone]; i < all.length; i += 40) {
+    db.from('player_marks').delete().eq('profile_id', s.account).eq('game_id', gameId).in('mark', all.slice(i, i + 40)).then(() => {});
+  }
+}
+
 export function useTicks(gameId: string) {
   const me = useVillager();
   const ticks = useSyncExternalStore(

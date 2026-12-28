@@ -5,6 +5,7 @@
 import type { Block, BlockMap, BlockType, FieldDef, StatDef } from '../data/pages/types.ts';
 import type { PlanSetup } from './planner.ts';
 import { FIELD_KINDS, FROM, fieldsOf } from './fields.ts';
+import { overText, startsOver } from './starts-over.ts';
 import { typeName } from './block-types.ts';
 import { MAP_PALETTE } from './world-map.ts';
 
@@ -70,6 +71,9 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
       if ((b?.left ?? '') !== (f.left ?? '')) out.push(f.left ? `Counts ${f.label} on each row: "1 of 2 ${f.left}"` : `Stops counting ${f.label} on each row`);
       if (f.left && (b?.leftChip ?? '') !== (f.leftChip ?? '')) out.push(`Calls that filter "${f.leftChip || `Still some ${f.left}`}"`);
     }
+    // A Checklist that starts over: said as one thing, in words.
+    const [old, over] = [startsOver(block), startsOver({ type: block.type, fields: setup.fields })];
+    if (!same(old, over)) out.push(over ? `The list starts over ${overText(over)}` : 'The list no longer starts over');
     const byKey = new Map(was.map((f) => [f.key, f]));
     for (const f of now) {
       const b = byKey.get(f.key);

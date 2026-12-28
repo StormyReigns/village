@@ -1,5 +1,6 @@
 import type { Block, Entry, Page, Route, Tint } from '@/data/pages';
 import { DESCRIPTION, isCategory, shownFields, valueOf } from './fields.ts';
+import { startsOver } from './starts-over.ts';
 
 // The Planner (docs/blocks/planner.md): a player's own party for their run, picked from a Characters
 // Block (the roster), with a build per unit (class steps and gear) and a next-step line. Plain and
@@ -360,7 +361,7 @@ export function plannerRosters(pages: Page[], page: Page): Record<string, Roster
       const src = findBlock(pages, s.from, 'items');
       if (src) slots[s.key] = src;
     }
-    const deadlines = pages.flatMap((p) => p.blocks.filter((x) => x.type === 'checklist').map((block) => ({ block, page: { id: p.id, title: p.title, tint: p.tint } })));
+    const deadlines = pages.flatMap((p) => p.blocks.filter((x) => x.type === 'checklist' && !startsOver(x)).map((block) => ({ block, page: { id: p.id, title: p.title, tint: p.tint } })));
     const items = pages.flatMap((p) => p.blocks.filter((x) => x.type === 'items').map((block) => ({ block, page: { id: p.id, title: p.title, tint: p.tint } })));
     out[b.id] = { ...roster, ...(classes ? { classes } : {}), ...(Object.keys(slots).length ? { slots } : {}), ...(deadlines.length ? { deadlines } : {}), ...(items.length ? { items } : {}) };
   }

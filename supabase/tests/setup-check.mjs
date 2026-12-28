@@ -221,9 +221,10 @@ const pm = (await block('places')).map;
 !pm.straight && !pm.labels && !pm.zones ? ok('a map without them has none') : bad('plain ' + JSON.stringify(pm));
 
 // Checklists and Timelines take a Set up too (20261128000000) -----------------------------------------------
-const lc = await send('chances', { fields: [{ key: 'Before', label: 'Deadline', kind: 'when' }, { key: 'Where', label: 'Where', kind: 'place', tile: true, group: true }] });
+const lc = await send('chances', { fields: [{ key: 'Before', label: 'Deadline', kind: 'when', off: true, over: { every: 'week', at: 5, day: 5 } }, { key: 'Where', label: 'Where', kind: 'place', tile: true, group: true }] });
 await ship(lc);
 (await block('chances')).fields?.[1]?.group === true ? ok("a Checklist's fields publish, with its row and group choices") : bad('checklist ' + JSON.stringify(await block('chances')));
+(await block('chances')).fields?.[0]?.over?.day === 5 ? ok('and when it starts over, exactly as sent') : bad('starts over ' + JSON.stringify(await block('chances')));
 const tl = await send('story', { fields: [{ key: 'Boss', label: 'Boss', kind: 'text' }] });
 await ship(tl);
 (await block('story')).fields?.[0]?.key === 'Boss' ? ok("and a Timeline's") : bad('timeline');

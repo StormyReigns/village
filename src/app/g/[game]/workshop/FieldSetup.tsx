@@ -30,8 +30,9 @@ import { orderField } from '@/lib/collect';
 import { useDragSort } from './useDragSort';
 import { backOf, bothOf, incomingFields, pointsAway, showableTags, withFromRows } from '@/lib/entry-links';
 import { setupContent, type SetupPart } from '@/lib/setup-draft';
+import { WEEKDAYS, hourText, startsOver, type StartsOver } from '@/lib/starts-over';
 import { DEADLINE, ROW_MAX, extraFields, groupField, listLook, rowFields } from '@/lib/fields';
-import { FieldChips, FieldLines, LeftChip, fieldText } from '@/components/app/ListFields';
+import { FieldChips, FieldLines, LeftChip, fieldText, hasDeadlines } from '@/components/app/ListFields';
 import { EntryDetails } from '@/components/app/EntryPanel';
 import type { NewDraft } from './useWorkshop';
 import { tagsOf } from '@/lib/tags';
@@ -133,6 +134,13 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   })();
   // A Checklist groups by one field at most: picking one clears the others.
   const groupBy = (i: number, on: boolean) => { setFields(fields.map((f, j) => ({ ...f, group: j === i && on ? true : undefined, board: j === i && on ? f.board : undefined, ticked: j === i && on ? f.ticked : undefined }))); setNote(''); };
+  // A Checklist that starts over keeps it on its deadline, switched off: such a list has none (src/lib/starts-over.ts).
+  const over = check ? startsOver(draft) : undefined;
+  const setOver = (o?: StartsOver) => {
+    const was = fieldsOf(block).find((f) => f.key === DEADLINE);
+    setFields(fields.map((f) => (f.key === DEADLINE ? { ...f, over: o, off: o ? true : was && !was.over ? was.off : undefined } : f)));
+    setNote('');
+  };
   // The board counts by one tag at most: picking one clears the others.
   const countBy = (i: number, on: boolean) => { setFields(fields.map((f, j) => ({ ...f, count: j === i && on ? true : undefined }))); setNote(''); };
   // What the Block has now, to tell whether anything would be lost by closing.
@@ -241,6 +249,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
       }
       editor={
         <>
+        {check && <OverSetup over={over} dated={hasDeadlines({ ...block, fields: undefined }, DEADLINE)} onChange={setOver} />}
         <ul className="grid rounded-2xl bg-card ring-1 ring-line">
           <li className="flex items-center gap-2 rounded-t-2xl bg-card-2 px-3 py-2 text-sm">
             <span className="w-[62px] shrink-0" /><span className="font-bold">Name</span><span className="ml-auto text-xs text-muted">{check ? 'Everything on the list has one: the bold line by its tick box' : block.type === 'timeline' ? 'Every part has one: the title of its card ("Part I: The mine" puts Part I above it)' : item ? 'Every item has one: on its row or in its grid, and the title of its full view' : block.type === 'classes' ? 'Every class has one: under its piece on the ladder, and the title of its card' : guide ? 'Every guide has one: its title in the list and at the top' : 'Every character has one: the big title on their card'}</span>
@@ -279,8 +288,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               {/* Just the name, a show switch and drag (CLAUDE.md, "Workshop simplicity"); the rest opens on a tap. */}
               <div className="flex items-center gap-2">
                 {grip(f)}
-                <button type="button" role="switch" aria-checked={!f.off} aria-label={`Show ${f.label}`} onClick={() => patch(i, { off: !f.off || undefined })}
-                  className={'relative h-5 w-9 shrink-0 rounded-full transition ' + (f.off ? 'bg-line' : 'bg-ink')}>
+                <button type="button" role="switch" aria-checked={!f.off} aria-label={`Show ${f.label}`} disabled={Boolean(f.over)} onClick={() => patch(i, { off: !f.off || undefined })}
+                  className={'relative h-5 w-9 shrink-0 rounded-full transition disabled:opacity-50 ' + (f.off ? 'bg-line' : 'bg-ink')}>
                   <span className={'absolute top-0.5 size-4 rounded-full bg-card transition-all ' + (f.off ? 'left-0.5' : 'left-[1.15rem]')} />
                 </button>
                 <button type="button" onClick={() => setOpenRow(openRow === f.key ? null : f.key)} aria-expanded={openRow === f.key}
@@ -290,6 +299,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                   <ChevronDown size={15} className={'shrink-0 text-muted transition ' + (openRow === f.key ? 'rotate-180' : '')} aria-hidden="true" />
                 </button>
               </div>
+              {f.over && <p className="pl-[3.75rem] text-xs text-muted">A list that starts over has no deadlines.</p>}
               {/* An Items Block without Stats shows its items without columns (Build 5): say what turning them on gives. */}
               {item && f.key === STATS && f.off && <p className="pl-[3.75rem] text-xs text-muted">Turn on Stats to get columns you can sort and compare.</p>}
               {openRow === f.key && (
@@ -379,11 +389,11 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                 <div className="grid gap-1.5 text-xs text-muted">
                   <label className="flex items-center gap-1.5">
                     <input type="checkbox" checked={Boolean(f.group)} onChange={(e) => groupBy(i, e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
-                    Group the list by {f.label} when nothing on it has a deadline
+                    Group the list by {f.label}{over ? '' : ' when nothing on it has a deadline'}
                   </label>
                   {f.group && orderField(draft) && <p>Each group goes by {orderField(draft)!.label}, the number on its rows, smallest first.</p>}
                   {/* Grouped: a long list shows as a board of tiles, one per choice (docs/blocks/checklist.md, the board). */}
-                  {f.group && (
+                  {f.group && !over && (
                     <label className="flex flex-wrap items-center gap-1.5">
                       Show it as a board of {f.label} tiles
                       <select value={f.board ?? ''} onChange={(e) => patch(i, { board: (e.target.value || undefined) as FieldDef['board'] })}
@@ -394,7 +404,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                       </select>
                     </label>
                   )}
-                  {f.group && f.board !== 'never' && (
+                  {f.group && !over && f.board !== 'never' && (
                     <label className="flex flex-wrap items-center gap-1.5">
                       The board calls what&apos;s ticked
                       <input value={f.ticked ?? ''} onChange={(e) => patch(i, { ticked: e.target.value || undefined })} placeholder="found" maxLength={20} aria-label="Word for a ticked thing"
@@ -600,6 +610,40 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   );
 }
 
+/** Whether a Checklist starts over, when, and by whose clock (docs/blocks/checklist.md, "A list that starts over"). */
+function OverSetup({ over, dated, onChange }: { over?: StartsOver; dated: boolean; onChange: (o?: StartsOver) => void }) {
+  const pick = 'min-h-9 rounded-full bg-card px-2.5 py-1 font-bold text-ink ring-1 ring-line disabled:opacity-50';
+  const from = { every: 'day' as const, at: 0, ...over };
+  return (
+    <div className="mb-3 grid gap-1.5 rounded-2xl bg-card px-3 py-2.5 text-sm ring-1 ring-line">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 font-bold">Starts over
+          <select aria-label="Starts over" value={over?.every ?? ''} disabled={dated && !over} className={pick}
+            onChange={(e) => onChange(e.target.value === 'day' ? { ...from, every: 'day', day: undefined } : e.target.value === 'week' ? { ...from, every: 'week', day: from.day ?? 1 } : undefined)}>
+            <option value="">never</option><option value="day">every day</option><option value="week">every week</option>
+          </select>
+        </label>
+        {over && <>
+          {over.every === 'week' && (
+            <select aria-label="On which day" value={over.day} onChange={(e) => onChange({ ...over, day: Number(e.target.value) })} className={pick}>
+              {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+            </select>
+          )}
+          <select aria-label="At what time" value={over.at} onChange={(e) => onChange({ ...over, at: Number(e.target.value) })} className={pick}>
+            {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hourText(h)}</option>)}
+          </select>
+          <select aria-label="By whose clock" value={over.utc ? 'utc' : ''} onChange={(e) => onChange({ ...over, utc: e.target.value ? true : undefined })} className={pick}>
+            <option value="">by the player&apos;s clock</option><option value="utc">UTC, for everyone at once</option>
+          </select>
+        </>}
+      </div>
+      <p className="text-xs text-muted">{dated && !over ? 'Something on this list has a deadline, so it can’t start over.'
+        : over ? `Every box is empty again at that time. ${over.utc ? 'For online games that reset for everyone at the same moment.' : 'For games that go by the console’s own clock.'}`
+          : 'For daily or weekly things: every box empties by itself.'}</p>
+    </div>
+  );
+}
+
 /** A Checklist's sample row, as the app draws it: the tick box, the name, the deadline and the row's fields. */
 function SampleChecklistRow({ sample, draft, color }: { sample: ReturnType<typeof johnDoe>; draft: Block; color: string }) {
   const deadline = fieldsOf(draft).find((f) => f.key === DEADLINE && !f.off);
@@ -609,7 +653,7 @@ function SampleChecklistRow({ sample, draft, color }: { sample: ReturnType<typeo
   return (
     <div className="grid gap-2">
       <SampleMeter block={draft} color={color} soft="bg-card" />
-      {by && <p className="px-1 text-sm"><span className="font-bold">{fieldText(sample, by) || by.label}</span> <span className="text-muted">1 of 3 left (when nothing has a deadline)</span></p>}
+      {by && <p className="px-1 text-sm"><span className="font-bold">{fieldText(sample, by) || by.label}</span> <span className="text-muted">1 of 3 left{startsOver(draft) ? '' : ' (when nothing has a deadline)'}</span></p>}
       <div className="flex items-start gap-3 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
         <Piece size={44} color={color} outline />
         <div className="min-w-0 flex-1">
