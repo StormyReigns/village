@@ -42,6 +42,17 @@ test('search finds an entry', QUICK, async ({ page }) => {
   expect(errors, 'console errors while searching').toEqual([]);
 });
 
+// What the server answers from its kept copy of a game. The box above finds entries the page already has, so it passed while
+// both of these were broken on the live site (2026-12-27, docs/database-use.md).
+test('the server finds an entry too', QUICK, async ({ request }) => {
+  const all = await request.get('/api/find/fortunes-weave');
+  expect(all.status()).toBe(200);
+  expect(await all.text()).toContain('Alexandra');
+  const some = await request.get(`/api/things?q=alex&game=fortunes-weave&at=${Date.now()}`);
+  expect(some.status()).toBe(200);
+  expect(await some.text()).toContain('Alexandra');
+});
+
 test('sign-in page loads', QUICK, async ({ page }) => {
   const errors = watch(page);
   await page.goto('/signin');

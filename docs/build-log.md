@@ -3,6 +3,18 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: Asking the database less
+
+- **Why**: over Supabase's free plan with one person on the site. Our server read whole games again about 940 times a day; now all of its copies
+  share one, packed small. Who's signed in is asked once per page, a chat opens with one read instead of two, a signed-out read is one
+  request instead of two, and a game's questions are live in the Workshop only.
+- **The same two minutes**: 64 requests to 39 signed out, 170 to 126 signed in. The live quick tests ask each question once a run.
+- **Live once, then put back**: the first version (23398e0) broke the live site's search, because a packed game couldn't be read back from Vercel's
+  cache. Now it's packed as plain letters, and a server that can't use the shared copy reads the game itself.
+- **No SQL**. **Spec, rules and numbers**: `docs/database-use.md`. **Shared files**: `app-data.ts`, `games-data.ts`, `credits-data.ts`,
+  `useVillager.ts`, `useWorkshop.ts`, `shared-fetch.ts`. **Tests**: `pack.test.ts`, `plain-read.test.ts`, `rules.test.ts`,
+  `e2e/database-use.spec.ts`.
+
 ## 2026-12-27: Checklists that start over, and "Last chance" only for deadlines
 
 - **Checklist**: a Set up option, "Starts over every day / every week", at an hour, by the player's clock or UTC. Boxes empty by themselves, and the

@@ -15,10 +15,17 @@ test('no rule asks :has() about a style: every move of anything would recheck th
 });
 
 test("a game's entries and votes are read page by page: one request stops at 1000 without a word (review-load.ts)", () => {
-  for (const [f, table] of [['../lib/app-data.ts', 'card_pointers'], ['g/[game]/workshop/useWorkshop.ts', 'draft_scores']]) {
+  for (const [f, table] of [['../lib/app-read.ts', 'card_pointers'], ['g/[game]/workshop/useWorkshop.ts', 'draft_scores']]) {
     const code = readFileSync(new URL(f, app), 'utf8');
     const reads = code.split(`from('${table}')`).slice(1).map((s) => s.split(/\n\s*(?:\]|allPages|db\.)/)[0]);
     assert.ok(reads.length, `${f} reads ${table}`);
     for (const read of reads) assert.match(read, /\.order\([\s\S]*\.range\(from, to\)/, `${f}: ${table}`);
   }
+});
+
+test('who is signed in is asked once for the whole page: useAccount, never a read of its own (docs/database-use.md)', () => {
+  const src = new URL('../', import.meta.url);
+  const asks = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts') && /auth\.getUser\(|from\('moderators'\)\.select/.test(readFileSync(new URL(encodeURI(f), src), 'utf8')));
+  assert.deepEqual(asks.filter((f) => !['app/actions.ts', 'components/useVillager.ts', 'lib/wins.ts'].includes(f)), []);
 });

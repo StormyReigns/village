@@ -2,8 +2,8 @@
 
 import { updateTag } from 'next/cache';
 import { serverClient } from '@/lib/supabase/server';
-import { appTag } from '@/lib/app-data';
-import { GAMES_TAG, findGame } from '@/lib/games-data';
+import { appTag, GAMES_TAG } from '@/lib/cache-tags';
+import { findGame } from '@/lib/games-data';
 import { STARTER_GAMES } from '@/data/games';
 
 /**
