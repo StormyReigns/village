@@ -280,7 +280,7 @@ export function Workshop({ game, pages, routes }: {
   const viewingAs = useViewAsSetting() !== 'self';
   const live = useWorkshop(game.id, me, detail);
   const batchData = useBatches(game.id, me?.id ?? null, live.mod, live.loadDrafts);
-  const questions = useQuestions(game.id, me?.id, true);
+  const questions = useQuestions(game.id, me?.id);
   const questionBody = useMemo(() => {
     const bodies = new Map(questions.questions.map((q) => [q.id, q.body]));
     return (id: string) => bodies.get(id);

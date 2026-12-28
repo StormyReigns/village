@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
-import { canModerate, useAccountLooked, type Villager } from '@/components/useVillager';
+import { canModerate, type Villager } from '@/components/useVillager';
 import type { EntryContent } from '@/data/pages';
 import { appChanged, gamesChanged } from '@/app/actions';
 import type { DraftStats } from '@/lib/standouts';
@@ -512,31 +512,6 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     });
   }, [gameId, mod, scoped]);
 
-  /** Every Draft's votes, and which way yours went. */
-  const readTotals = useCallback(async () => {
-    const db = browserClient()!;
-    const [s, v] = await Promise.all([
-      // Page by page, or a game with over 1000 Drafts would show some of them without their votes.
-      allPages<Row>((from, to) => db.from('draft_scores').select('draft_id, ups, downs, viewers').eq('game_id', gameId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>),
-      meId ? allPages<Row>((from, to) => db.from('draft_votes').select('draft_id, value').eq('voter_id', meId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>) : Promise.resolve({ data: [] as Row[], error: null }),
-    ]);
-    const scores = new Map((s.data ?? []).map((r: Row) => [r.draft_id as string, r]));
-    const mine = new Map((v.data ?? []).map((r: Row) => [r.draft_id as string, r.value as number]));
-    return {
-      ok: !s.error && !v.error,
-      of: (id: string) => {
-        const sc = scores.get(id);
-        return { ups: Number(sc?.ups ?? 0), downs: Number(sc?.downs ?? 0), viewers: Number(sc?.viewers ?? 0), myVote: (mine.get(id) ?? 0) as 0 | 1 | -1 };
-      },
-    };
-  }, [gameId, meId]);
-  /** After a vote, yours or someone's: the totals only. The Drafts themselves are ten times as much, and haven't changed. */
-  const loadTotals = useCallback(async () => {
-    if (!browserClient()) return;
-    const totals = await readTotals();
-    if (totals.ok) setDrafts((list) => list.map((d) => ({ ...d, ...totals.of(d.id) })));
-  }, [readTotals]);
-
   const wantRef = useRef<string | null>(want ?? null);
   const loadDrafts = useCallback(async () => {
     const db = browserClient();
@@ -565,7 +540,12 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       if (first.error && /batch_id/.test(first.error.message)) { batches = false; first = await drafts(DRAFT_COLUMNS + extra); }
       return first.error && /question_id|reply/.test(first.error.message) ? drafts(DRAFT_COLUMNS) : first;
     };
-    const [d, totals] = await Promise.all([read(), readTotals()]);
+    const [d, s, v] = await Promise.all([
+      read(),
+      // Page by page, or a game with over 1000 Drafts would show some of them without their votes.
+      allPages<Row>((from, to) => db.from('draft_scores').select('draft_id, ups, downs, viewers').eq('game_id', gameId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>),
+      meId ? allPages<Row>((from, to) => db.from('draft_votes').select('draft_id, value').eq('voter_id', meId).order('draft_id').range(from, to) as unknown as PromiseLike<Result<Row>>) : Promise.resolve({ data: [] as Row[] }),
+    ]);
     if (d.error) throw d.error;
     let rows = d.data ?? [];
     const w = wantRef.current;
@@ -576,7 +556,10 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       if (one.error) one = await byId(DRAFT_COLUMNS);
       if (!one.error) rows = [...rows, ...((one.data ?? []) as unknown as Row[]).filter((r) => !r.batch_id && (mod || r.status !== 'removed'))];
     }
+    const scores = new Map((s.data ?? []).map((r: Row) => [r.draft_id as string, r]));
+    const mine = new Map((v.data ?? []).map((r: Row) => [r.draft_id as string, r.value as number]));
     setDrafts(rows.map((r: Row) => {
+      const sc = scores.get(r.id as string);
       return {
         id: r.id as string, blockKey: r.block_key as string, kind: r.kind === 'opinion' ? 'opinion' : 'fact',
         action: r.action === 'remove' || r.action === 'add_page' || r.action === 'add_block' || r.action === 'setup' || r.action === 'game' ? r.action : 'edit',
@@ -585,10 +568,11 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
         theory: Boolean(r.theory), status: r.status as string, declineReason: (r.decline_reason as string) ?? null,
         questionId: (r.question_id as string) ?? null, reply: (r.reply as string) ?? null,
         createdAt: r.created_at as string, author: toAuthor(r.author as Row, r.author_id as string),
-        ...totals.of(r.id as string),
+        ups: Number(sc?.ups ?? 0), downs: Number(sc?.downs ?? 0), viewers: Number(sc?.viewers ?? 0),
+        myVote: ((mine.get(r.id as string) ?? 0) as 0 | 1 | -1),
       };
     }));
-  }, [gameId, mod, scoped, readTotals]);
+  }, [gameId, meId, mod, scoped]);
 
   // A newly linked Draft that isn't loaded yet: load it (once per link).
   const tried = useRef<string | null>(null);
@@ -720,8 +704,6 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   }, [gameId, addMessage]);
 
 
-  // Reading before this device has said who's signed in meant reading it all twice, half of a chat's bytes (2026-12-27).
-  const looked = useAccountLooked();
   /** The chat now open and the loads still wanted for it. */
   const opened = useRef<{ kept: string; runs: Set<object> } | null>(null);
   // First load, then stay live.
@@ -732,10 +714,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       setState('offline');
       return;
     }
-    if (!looked) return;
-    // The words are what's waited for; reports, reactions and votes fill in. On a device's first page after signing in, who
-    // you are is known only once this has begun, and it all runs again then: the first answer still counts, so nobody waits
-    // for the second.
+    // The words are what's waited for; reports, reactions and votes fill in. Who you are is often known only once this has
+    // begun, and it all runs again then: the first answer still counts, so nobody waits for the second.
     const mine = {};
     if (opened.current?.kept !== kept) opened.current = { kept, runs: new Set() };
     const chat = opened.current;
@@ -768,8 +748,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
           : list.map((m) => (m.id === r.id ? { ...m, body: (r.body as string | undefined) ?? m.body, editedAt: (r.edited_at as string | null | undefined) ?? m.editedAt, spoiler: Boolean(r.spoiler), removed: Boolean(r.removed_at), poll: toPoll(r.poll) ?? m.poll } : m))));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'drafts', ...inGame }, soon(loadDrafts))
-      // Votes don't come from the database (they're private, so it could only say your own): others' Workshops say when a
-      // total moved (below), and your own vote reads them again itself.
+      // Only your own votes come from the database (they're private); others' Workshops say when a total moved (below).
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_votes' }, soon(loadDrafts))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'flags', ...inGame }, soon(loadReports))
       // Reactions arrive and leave one at a time.
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_reactions', ...inGame }, async ({ new: r }) => {
@@ -787,7 +767,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       })
       .subscribe();
     // What players' browsers tell each other, on a private line of its own: if it can't be joined, all of the above goes on.
-    const again = paced(() => { reloadAll().catch(() => {}); }, SIGNALS.refreshMs), totals = paced(() => { loadTotals().catch(() => {}); }, SIGNALS.votesMs);
+    const again = paced(() => { reloadAll().catch(() => {}); }, SIGNALS.refreshMs), totals = paced(() => { loadDrafts().catch(() => {}); }, SIGNALS.votesMs);
     const heard = allowance(SIGNALS.typing, SIGNALS.typingMs);
     const signals = db.channel(signalLine(topic), { config: { private: true } })
       .on('broadcast', { event: 'votes' }, totals.call)
@@ -810,7 +790,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     typing.connect(navigator.webdriver ? null : (note) => { if (signals.state === 'joined') signals.send({ type: 'broadcast', event: 'typing', payload: note }).catch(() => {}); });
 
     return () => { chat.runs.delete(mine); clearTimeout(timer); again.stop(); totals.stop(); left = true; channel.current = null; typing.connect(null); db.removeChannel(ch); db.removeChannel(signals); };
-  }, [looked, gameId, meId, typing, mod, scoped, kept, reloadAll, loadMessages, loadDrafts, loadTotals, loadReports, loadReactions, loadPollVotes, authorFor, addMessage]);
+  }, [gameId, meId, typing, mod, scoped, kept, reloadAll, loadMessages, loadDrafts, loadReports, loadReactions, loadPollVotes, authorFor, addMessage]);
 
   const nudge = useCallback(() => {
     const line = channel.current;
@@ -868,9 +848,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     // As with typing: only on a line that's up, and never from our tests.
     const line = channel.current;
     if (!error && line?.state === 'joined' && !navigator.webdriver) line.send({ type: 'broadcast', event: 'votes', payload: {} }).catch(() => {});
-    await loadTotals().catch(() => {});
+    await loadDrafts().catch(() => {});
     return error ? plainError(error.message) : null;
-  }, [meId, loadTotals, practicing, drafts, practiceKey]);
+  }, [meId, loadDrafts, practicing, drafts, practiceKey]);
 
   /** Counts you as a viewer of a Draft (once a day). Standouts divides votes by viewers. Returns an error in
    *  plain words, or null. Opening a Draft never waits on it, so a failure is reported, not shown. */

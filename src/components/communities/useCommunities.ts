@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
-import { useAccountLooked } from '@/components/useVillager';
 import { missingTable } from '@/lib/questions';
 import { rankCommunities, type InviteInfo } from '@/lib/communities';
 
@@ -73,9 +72,8 @@ export function useCommunities(gameId: string, meId: string | null) {
     }
   }, [gameId, meId]);
 
-  const looked = useAccountLooked();
   // eslint-disable-next-line react-hooks/set-state-in-effect -- loads from the database
-  useEffect(() => { if (looked) load(); }, [looked, load]);
+  useEffect(() => { load(); }, [load]);
 
   const list = rows === 'missing' || rows === null ? [] : rows;
   const lookFor = (c: Community): Look | null => (c.invite ? look.get(c.invite) ?? 'loading' : null);

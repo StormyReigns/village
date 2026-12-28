@@ -8,13 +8,10 @@ import { useViewAsSetting } from '@/components/viewAs';
 
 // The number on the header's bubble (Build 29, docs/forums.md): tags, replies to you, and new posts in chats you follow,
 // as the database counts them (my_chat_counts), never general talk. One copy for the whole page however many headers it
-// has. Live: your own mentions, notices and the chats you follow each have a line; every minute it's counted again, which
-// covers whatever a line can't (a game's main chat, more than 100 follows). What the line does carry is read again only on
-// coming back to the tab and every few minutes, in case the line was down (2026-12-27, docs/database-use.md).
+// has. Live: your own mentions and the chats you follow each have a line; every minute, and on coming back to the tab,
+// it's read again, which also covers whatever a line can't (a game's main chat, more than 100 follows).
 
 const POLL_MS = 60_000;
-/** One in this many of those reads everything, not only the count. */
-const ALL_EVERY = 5;
 /** Longer than reading a chat takes to be saved (useReading), so a message in the chat you're in never flashes a number. */
 const SOON_MS = 1200;
 /** As many chats as one live line can watch. */
@@ -57,12 +54,12 @@ function start(me: string): () => void {
     const left = rows.filter((x) => !read.includes(x));
     return { n: left.length, game: left[0]?.game_id ?? null };
   };
-  const count = async (all = true) => {
-    const [r, reports] = await Promise.all([myChatCounts(db).catch(() => null), all ? readReports().catch(() => null) : null]);
+  const count = async () => {
+    const [r, reports] = await Promise.all([myChatCounts(db).catch(() => null), readReports().catch(() => null)]);
     // One that couldn't be read keeps the number it had.
     if (!over && (r?.ok || reports !== null)) set(r?.ok ? r.data.total : badge.count, reports ? reports.n : badge.reports, reports ? reports.game : badge.reportGame);
   };
-  const soon = () => { clearTimeout(timer); timer = setTimeout(() => count(), SOON_MS); };
+  const soon = () => { clearTimeout(timer); timer = setTimeout(count, SOON_MS); };
   const watch = async () => {
     const { data, error } = await db.from('chat_thread_marks').select('thread_key').in('follow', ['self', 'auto']).not('thread_key', 'is', null)
       .order('updated_at', { ascending: false }).limit(WATCHED);
@@ -78,12 +75,7 @@ function start(me: string): () => void {
     line.subscribe();
   };
   const again = () => { if (document.visibilityState === 'visible') { count(); watch(); } };
-  let polls = 0;
-  const poll = setInterval(() => {
-    if (document.visibilityState !== 'visible') return;
-    polls += 1;
-    if (polls % ALL_EVERY === 0) again(); else count(false);
-  }, POLL_MS);
+  const poll = setInterval(again, POLL_MS);
   document.addEventListener('visibilitychange', again);
   refresh = soon;
   follows = () => { watch(); };

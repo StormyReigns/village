@@ -1,11 +1,8 @@
 import { takeEarly } from '@/lib/early-chat';
-import { SUPABASE_ANON_KEY } from './config';
-import { asVisitor } from './plain-read';
 
 // How the browser asks the database (browser.ts). The same question asked twice in the same moment is asked once: a chat
 // and its thread panel both read its messages, and every part of a page asks who's signed in. And a question the page's
-// HTML already asked is answered from that (src/lib/early-chat.ts). A signed-out visitor's reads go without asking the
-// browser's permission first (plain-read.ts).
+// HTML already asked is answered from that (src/lib/early-chat.ts).
 
 /** Two reads this close together are the same read. Longer, and the second may be asking because something changed. */
 const TOGETHER_MS = 100;
@@ -20,10 +17,9 @@ export const sharedFetch: typeof fetch = (input, init) => {
   const now = performance.now(), had = going.get(name);
   if (had && now - had.at < TOGETHER_MS) return had.answer.then((r) => r.clone());
   const early = takeEarly(url);
-  const ask = () => { const plain = asVisitor(url, h, SUPABASE_ANON_KEY); return plain ? fetch(plain.url, { ...init, headers: plain.headers }) : fetch(input, init); };
   const answer = early
-    ? early.then((text) => (text === null ? ask() : new Response(text, { headers: { 'content-type': 'application/json' } })))
-    : ask();
+    ? early.then((text) => (text === null ? fetch(input, init) : new Response(text, { headers: { 'content-type': 'application/json' } })))
+    : fetch(input, init);
   going.set(name, { at: now, answer });
   const forget = () => { if (going.get(name)?.answer === answer) going.delete(name); };
   setTimeout(forget, TOGETHER_MS);

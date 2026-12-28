@@ -253,7 +253,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - Seed content for the forums and chats (made up, only staff see it): `npm run seed:add`, `seed:remove`, `seed:counts`;
   `npm run test:seed` runs the browser tests with it in view. See `docs/forums.md`, "Seed content".
 - `node scripts/perf-phone.mjs [label]`: the phone speed check (Pixel 7 screen, CPU slowed 4x) against a
-  production build (`node scripts/test-site.mjs 3202`, then `PERF_URL=http://localhost:3202` in front): page-jump time, long tasks,
+  production build on port 3100 (`npm run build`, then `npx next start -p 3100`): page-jump time, long tasks,
   dropped frames, layout shift, and tray drag delay and redraws. `PERF_ONLY=trays|navs`, `PERF_URL=<site>`.
   `node scripts/perf-items-scroll.mjs` does the same for flicking down the whole Items Page (pinned headers, chip jumps).
   `node scripts/perf-tray-open.mjs` times a Just built card opening on a game's home (tap to card, server trip, picture).
@@ -284,16 +284,11 @@ work, and Pixel) and `docs/skins-fantasy.md`.
     (`npm run test:quick -- items`). To skip the build while changing one page, start `npm run dev` and put
     `SMOKE_URL=http://localhost:3000` in front; a few specs at most.
   - Run `npm run test:full` once, right before pushing. After a deploy,
-    `SMOKE_URL=https://village-tawny-beta.vercel.app npm run test:quick` checks the live site (each question asked live once
-    a run, `e2e/live-once.ts`).
+    `SMOKE_URL=https://village-tawny-beta.vercel.app npm run test:quick` checks the live site.
   - If test:full fails, stop and list the failures with a one-line likely cause each. Do not start
     fixing until Matt says which to fix.
   - Never wait on a running test with repeated checks. Run it in the foreground, or tell Matt it's
     running and stop.
-- **The live database is on a free plan** (2026-12-27, rules and how to measure: `docs/database-use.md`). Look at a change, and
-  measure speed, on the copy with saved answers (`node scripts/test-site.mjs 3202`), not on the live site. A server read
-  everyone shares is `'use cache: remote'`, kept a minute when it failed. In the browser, who's signed in comes from
-  `useAccount`/`useVillager`, never a read of its own, and a live line only goes where people wait for what it brings.
 - Next.js 16 with Cache Components: `params` are promises. Read URL data inside
   `<Suspense>`. Compute dates in client components so pages can prerender.
 - Run `npm test` after changing the schema or Standouts; `npm run build` before committing.

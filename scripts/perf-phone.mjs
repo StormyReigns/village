@@ -1,7 +1,7 @@
 // Phone speed check: page jumps and tray drags on a mid-range phone profile (Pixel 7 screen, CPU
 // slowed 4x), against a production build. Prints one JSON summary.
-//   node scripts/test-site.mjs 3202        (a real build on saved answers: it asks the live database nothing)
-//   PERF_URL=http://localhost:3202 node scripts/perf-phone.mjs [label]
+//   npm run build && npx next start -p 3100
+//   node scripts/perf-phone.mjs [label]          (PERF_URL=<site> to point it elsewhere)
 // Measures, per page jump: time from tap to the new Page's content on screen, long tasks (over
 // 50ms) and dropped frames in the 1.5s after; per tray drag: the delay from the finger moving to
 // the tray moving, dropped frames and React redraws during the drag. The tray is also grabbed

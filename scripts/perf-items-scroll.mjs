@@ -3,8 +3,8 @@
 // perf-phone.mjs uses (Pixel 7 screen, CPU slowed 4x), against a production build, it flicks down the whole Items
 // Page and back up with real scroll gestures, and counts dropped frames, long tasks (over 50ms), React redraws and
 // layout shift while scrolling. Then it jumps by the chip row and checks the section lands under it.
-//   node scripts/test-site.mjs 3202        (a real build on saved answers: it asks the live database nothing)
-//   PERF_URL=http://localhost:3202 node scripts/perf-items-scroll.mjs [label]
+//   npm run build && npx next start -p 3100
+//   node scripts/perf-items-scroll.mjs [label]      (PERF_URL=<site> to point it elsewhere)
 import { chromium, devices } from '@playwright/test';
 
 const BASE = process.env.PERF_URL ?? 'http://localhost:3100';

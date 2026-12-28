@@ -2,7 +2,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
-import { appTag } from './cache-tags';
+import { appTag } from './app-data';
 import { FALLBACK_DRAFTS, inWindow, type BannerRow } from './banner';
 import type { EntryContent } from '@/data/pages/types';
 
@@ -58,16 +58,15 @@ async function withContent(rows: DraftRow[]): Promise<BannerRow[]> {
 
 /** The entry Drafts published within WINDOW_HOURS of the newest one, and the fallback set. */
 export async function bannerRows(gameIds: string[]): Promise<{ live: BannerRow[]; fallback: BannerRow[] }> {
-  'use cache: remote';
+  'use cache';
   for (const id of gameIds) cacheTag(appTag(id));
-  if (!supabaseConfigured || !gameIds.length) { cacheLife('hours'); return { live: [], fallback: [] }; }
+  cacheLife('hours');
+  if (!supabaseConfigured || !gameIds.length) return { live: [], fallback: [] };
   const entryDrafts = () => db().from('drafts').select(SELECT).in('game_id', gameIds).eq('status', 'stable').eq('action', 'edit').not('card_id', 'is', null);
   const [recent, picked] = await Promise.all([
     entryDrafts().order('decided_at', { ascending: false }).limit(200),
     FALLBACK_DRAFTS.length ? entryDrafts().in('id', FALLBACK_DRAFTS) : Promise.resolve({ data: [], error: null }),
   ]);
-  // One that couldn't be read is asked again within a minute or so: everyone shares this answer.
-  if (recent.error || picked.error) cacheLife('minutes'); else cacheLife('hours');
   // The banner falls back to the hand-picked set, or shows its builders' side without cards, if this can't be read.
   const recentRows = recent.error ? [] : ((recent.data ?? []) as unknown as DraftRow[]);
   const window = inWindow(recentRows.filter((r) => r.decided_at).map((r) => ({ ...r, decidedAt: r.decided_at! }))).slice(0, POOL);

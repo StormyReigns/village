@@ -1,6 +1,5 @@
 import { test, type Page, type Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { askOnce } from './live-once';
 
 // Shared by the Playwright specs in e2e/. Each spec covers one area of the site; quick.spec.ts is the
 // small set run all the time (npm run test:quick), the rest run with it before pushing (npm run test:full).
@@ -16,9 +15,6 @@ export function watch(page: Page) {
     errors.push(url ? `${m.text()} ${url}` : m.text());
   });
   page.on('pageerror', (e) => errors.push(e.message));
-  // On the live site (playwright.config.ts sets no stand-in): each question is asked of the live database once a run. Not
-  // waited for: Playwright does things in the order it's told, so this is in place before the test opens a page.
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL && liveUrl()) askOnce(page, liveUrl(), `${process.env.SMOKE_RESULTS}/asked`).catch(() => {});
   return errors;
 }
 

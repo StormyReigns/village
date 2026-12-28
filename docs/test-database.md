@@ -46,9 +46,9 @@ The end of every run says how much was asked: "Database: 4454 answers from the s
 
 ## What still uses the live database, on purpose
 
-- The quick tests on the live site after a deploy: each question once a run (`e2e/live-once.ts`).
+- The quick tests on the live site after a deploy.
 - The one search test that checks the real database never shows a visitor a made-up message (`liveUrl()` in `e2e/helpers.ts`).
-- The seed's messages and people in `npm run test:seed`, `npm run dev`, and the speed scripts, unless `PERF_URL` points at the copy.
+- The seed's messages and people in `npm run test:seed`, `npm run dev`, and the speed scripts.
 
 ## What it doesn't do
 
