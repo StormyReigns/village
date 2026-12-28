@@ -34,8 +34,8 @@ import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostWords } from './G
 import { tagValues, tagsOf } from '@/lib/tags';
 
 /**
- * Set by the Characters Block: tapping a tag on a card (a group, a class, Playable or NPC)
- * shows everyone else with it. Left unset (previews, share cards), tags are plain pills.
+ * Set by the Characters and Items Blocks: tapping a tag on a card (a group, a class, Playable or NPC, a trend)
+ * shows everyone, or everything, else with it. Left unset (previews, share cards), tags are plain pills.
  */
 export const TagPick = createContext<((key: string, value: string) => void) | null>(null);
 
@@ -82,6 +82,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
   // The first real tag (not Playable or a yes) carries the Page color.
   const firstTag = at('tags').find((t) => t.kind === 'tag');
   const pickTag = useContext(TagPick);
+  const all = block.type === 'items' ? 'everything' : 'everyone';
   // A tag that shows another Block's entries (Set up's "Tapping one also shows"): a tap opens them under the tags.
   const tagged = useTagged(block.id);
   const [openTag, setOpenTag] = useState<{ on: string; key: string; value: string } | null>(null);
@@ -91,7 +92,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
       const on = opened?.key === f.key && opened.value === x;
       return { onPick: () => setOpenTag(on ? null : { on: entry.name, key: f.key, value: x }), open: on };
     }
-    return pickTag && x ? { onPick: () => pickTag(f.key, x) } : undefined;
+    return pickTag && x ? { onPick: () => pickTag(f.key, x), all } : undefined;
   };
   const chartColor = sample ? '#9aa0ad' : color;
   const webSize = Math.round(Math.max(size * 0.92, 96));
@@ -208,7 +209,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
           </div>
         ) : null}
         {opened && (
-          <TagShows key={`${opened.key}:${opened.value}`} blockId={block.id} tag={opened.key} value={opened.value} route={route}
+          <TagShows key={`${opened.key}:${opened.value}`} blockId={block.id} tag={opened.key} value={opened.value} route={route} all={all}
             onEveryone={pickTag ? () => pickTag(opened.key, opened.value) : undefined} />
         )}
         {at('meta').length > 0 && (
@@ -339,12 +340,12 @@ function TagPills({ name, values, style, tap }: { /** Said before the first. */ 
 const TagName = ({ children }: { children: string }) => <span className="font-normal opacity-80">{children}:</span>;
 
 /** What tapping a tag does. `open` is there when it opens another Block's entries under the tags: whether it's open now. */
-interface TagTap { onPick: () => void; open?: boolean }
+interface TagTap { onPick: () => void; open?: boolean; /** Who the tap shows: people are "everyone", items "everything". */ all?: string }
 
 /** A pill under the name: a button that shows everyone with this tag, or another Block's entries with it, when that's possible. */
-function Pill({ onPick, open, what, className, style, children }: { onPick?: () => void; open?: boolean; what: string; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
+function Pill({ onPick, open, all = 'everyone', what, className, style, children }: { onPick?: () => void; open?: boolean; all?: string; what: string; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
   if (!onPick) return <span className={className} style={style}>{children}</span>;
-  const does = open === undefined ? `Show everyone with ${what}` : open ? `Hide what goes with ${what}` : `Show what goes with ${what}`;
+  const does = open === undefined ? `Show ${all} with ${what}` : open ? `Hide what goes with ${what}` : `Show what goes with ${what}`;
   return (
     <Tip bare text={does}><button type="button" onClick={onPick} aria-label={does} aria-expanded={open}
       className={className + (open ? ' ring-1 ring-current' : ' hover:ring-1 hover:ring-current')} style={style}>{children}
@@ -462,6 +463,7 @@ export function QuickFields({ entry, block, route, routes, color, skip, onGo }: 
   entry: Entry; block: Block; route: Route | 'all'; routes: RouteOption[]; color: string; skip: (string | undefined)[]; onGo: (e: Entry) => void;
 }) {
   const routeName = (r: Route) => routes.find((o) => o.key === r)?.label ?? r;
+  const pickTag = useContext(TagPick);
   const away = useAway(block, entry.name, route);
   const fields = shownFields(block).filter((f) => !f.spoiler && !f.symbols && f.kind !== 'longtext' && !skip.includes(f.key));
   const sides = otherSides(entry.name, block.entries, fields.filter((f) => f.kind === 'links' && !pointsAway(f, block.id)), block.id);
@@ -479,7 +481,7 @@ export function QuickFields({ entry, block, route, routes, color, skip, onGo }: 
             {has && spot === 'tags' && (
               <section>
                 <h4 className={heading}>{f.label}</h4>
-                <p className="mt-1 flex flex-wrap gap-1.5">{tagsOf(entry, f.key).map((t) => <span key={t} className="rounded-full bg-card px-2 py-0.5 text-xs font-bold">{t}</span>)}</p>
+                <p className="mt-1 flex flex-wrap gap-1.5">{tagsOf(entry, f.key).map((t) => <Pill key={t} onPick={pickTag ? () => pickTag(f.key, t) : undefined} all="everything" what={t} className="rounded-full bg-card px-2.5 py-1 text-xs font-bold">{t}</Pill>)}</p>
               </section>
             )}
             {has && ['beside', 'meta', 'section'].includes(spot) && <section><h4 className={heading}>{f.label}</h4>{body(f, valueOf(entry, f))}</section>}

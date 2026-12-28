@@ -72,6 +72,11 @@ tap or two away.
   An item without numbers opens to the rest of what's known (Matt, 2026-12-27: it only offered "Full card"): where to get
   it, what it's made from, what it's used in, its other tags, in Set up's order and as the full card draws them
   (`QuickFields`, `CharacterCard.tsx`). Its parts open. Spoilers and long texts wait for the full card.
+  **A tag shows every item with it** (Matt, 2026-12-28): tapping a tag in an open row ("Trend: Cute"), or on the full card, lists every item with
+  that value, in its sections. A chip ("Trend: Cute ×") with "124 of 412" sits over the list and clears it; sections with none are left out, the
+  arrows on a card step through only those, and a search looks inside the tag and says what it leaves out. A tag that shows another Block
+  ("Counts as" shows Pokémon) does that first on the full card, with "Show everything with Cute" under it. Numbers still compare with the
+  whole section. Nothing to set up. A card opened on top of another Page keeps plain tags, as people's do. `TagPick`, `showTag` in Items.tsx.
   **What they all do is said once** (2026-12-27): a sentence every item in a section says ("Breaks rocks faster" on every steak) goes over
   its rows. Each row then shows the tags that differ in that section, then its own words ("Spicy · Explode · A bigger boost than most
   steaks."). One item that doesn't say it, and it's back on every row. Nothing to set up: `saidByAll`, `ownWords` (`src/lib/items.ts`).

@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-28: Tap a tag on an item to see every item with it
+
+- **Items**, every game: a tag in an open row or on the full card lists everything with that value, with a chip that says so and clears it. Only
+  people's tags did this.
+- **No SQL.** **Spec**: `docs/blocks/items.md`. **Tests**: `e2e/tag-shows.spec.ts`.
+
 ## 2026-12-28: The old front page's card no longer cuts off its line
 
 - **`/?home=old` on a computer**: a card whose Page and Block names are too long for its two lines shows the Block alone ("Fortune's Weave ·

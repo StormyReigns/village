@@ -82,6 +82,57 @@ test("a tag opens the other Block's entries under it, and everyone with it is on
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('a tag on an item shows every item with it, from an open row and from the full card', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto(`/g/${CAST}/gear`);
+  const gear = page.locator('#gear'), rows = gear.locator('li button[aria-expanded] .font-bold.truncate');
+  const row = gear.locator('li').filter({ has: page.locator('button[aria-expanded]').filter({ hasText: 'Lantern' }) });
+  const button = row.locator('button[aria-expanded]').first();
+  await expect(async () => {
+    if (await button.getAttribute('aria-expanded') !== 'true') await button.click({ timeout: 1000 });
+    await expect(row.locator('[data-quick]')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(rows).toHaveCount(4);
+
+  // One of the several values it holds: everything with it, whatever its section, and a chip that says so.
+  await row.getByRole('button', { name: 'Show everything with Warm' }).click();
+  const picked = gear.locator('[data-tag-pick]');
+  await expect(picked).toContainText('Suits: Warm');
+  await expect(picked).toContainText('2 of 4');
+  await expect(rows).toHaveText(['Lantern', 'Logs']);
+  await fits(page);
+  await shoot(page, 'item-tag-picked');
+  await picked.getByRole('button', { name: 'Clear Suits: Warm' }).click();
+  await expect(picked).toHaveCount(0);
+  await expect(rows).toHaveCount(4);
+
+  // From the full card: it closes, and the list starts from its top, in sight. A tag that shows another Block has it as its second step.
+  await page.goto(`/g/${CAST}/gear?e=gear.logs`);
+  const card = page.getByRole('dialog', { name: 'Logs' });
+  await expect(async () => {
+    const more = card.getByRole('button', { name: 'Show everything with Warm' });
+    if (!await more.count()) await card.getByRole('button', { name: 'Show what goes with Warm' }).click({ timeout: 1000 });
+    await more.click({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(card).toHaveCount(0);
+  await expect(rows).toHaveText(['Lantern', 'Logs']);
+  await expect(picked).toBeInViewport();
+  // The arrows on a card step through only those.
+  await gear.locator('li button[aria-expanded]').first().click();
+  await gear.getByRole('button', { name: 'Full card' }).click();
+  await expect(page.getByRole('dialog', { name: 'Lantern' })).toContainText('1 of 2');
+  await page.getByRole('dialog', { name: 'Lantern' }).getByRole('button', { name: 'Close' }).click();
+
+  // A search looks inside the tag, and says what it leaves out.
+  await gear.getByRole('button', { name: /^Search/ }).first().click();
+  await gear.getByRole('searchbox').or(gear.getByRole('textbox')).first().fill('Kite');
+  await expect(gear.locator('[data-kept-miss]')).toContainText('Also without Warm: Kite');
+  await gear.locator('[data-kept-miss]').getByRole('button', { name: 'Show all' }).click();
+  await expect(picked).toHaveCount(0);
+  await expect(rows).toHaveText(['Kite']);
+  expect(errors, 'console errors').toEqual([]);
+});
+
 test('a value nothing goes with works as before', async ({ page }) => {
   await page.goto(`/g/${CAST}/cast?e=cast.gale`);
   await expect(page.getByRole('button', { name: 'Show everyone with Bright' }).filter({ visible: true }).first()).toBeVisible();

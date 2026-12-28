@@ -25,9 +25,11 @@ import { HiddenNote, OpenPanel, RouteMiss, searchOut, useBlockSearch, useOpenBlo
 import { StatTable, statSort } from './StatTable';
 import { itemKind } from '@/lib/item-kinds';
 import { ItemGlyph } from './ItemGlyph';
-import { QuickFields } from './CharacterCard';
+import { QuickFields, TagPick } from './CharacterCard';
+import { KeptChips, KeptMiss } from '@/components/Kept';
+import type { KeptFilter } from '@/lib/kept';
 import { Overlay } from '@/components/Overlay';
-import { tagText } from '@/lib/tags';
+import { hasTag, tagText, type Picked } from '@/lib/tags';
 
 // The Items Block (docs/blocks/items.md, the 2026-12-13 redesign). Players open it between fights to decide what
 // to buy, what to go after and who to equip, mostly on a phone. Items sit in sections by their type (the Block's
@@ -73,7 +75,9 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const kinds = srcField?.sources ?? NO_KINDS;
   const whoField = fields.find((f) => f.key === WHO && f.kind !== 'longtext');
   const color = `var(--${ctx.tint})`;
-  const { set: openEntry } = useOpenEntry();
+  const { open, set: openEntry } = useOpenEntry();
+  // A tag tapped on a card or an open row ("Trend: Cute"): only the items with it, in every section.
+  const [pick, setPick] = useViewSetting<Picked | null>(`${ctx.gameId}:${block.id}:tag`, null);
   const [ticks] = useTicks(ctx.gameId);
 
   // A letter rank (E to S) on the items: weapons. Sections read weakest first, like the game's shop.
@@ -91,8 +95,12 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
     return foldSmall([...values, ''].map((v) => ({ name: v || 'Other', items: shown.filter((e) => (e.categories[catKey] ?? '') === v) })).filter((g) => g.items.length), catField?.choices?.map((c) => c.name));
   }, [shown, catKey, catField, block.title]);
 
+  // The sections with the picked tag in them, and how many of each have it.
+  const listed = useMemo(() => sections.map((s) => ({ ...s, n: pick ? s.items.filter((e) => hasTag(e, pick.key, pick.value)).length : s.items.length })).filter((s) => s.n), [sections, pick]);
+  const found = listed.reduce((n, s) => n + s.n, 0);
+
   // Search: the Block header's box. A section's search icon opens it scoped to that section ("in Sword").
-  const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}, places or who can use them`);
+  const [query, setQuery] = useBlockSearch(`Search ${block.title.toLowerCase()}, places or who can use them`);
   const openSearch = useOpenBlockSearch();
   const [scope, setScope] = useState<string | null>(null);
   const searching = query.trim() !== '';
@@ -107,10 +115,17 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const results = useMemo(() => {
     if (!searching) return [];
     const pool = scope ? sections.find((s) => s.name === scope)?.items ?? shown : shown;
-    return rankSearch(pool, query, symbolNames);
-  }, [searching, scope, sections, shown, query, symbolNames]);
+    return rankSearch(pick ? pool.filter((e) => hasTag(e, pick.key, pick.value)) : pool, query, symbolNames);
+  }, [searching, scope, sections, shown, pick, query, symbolNames]);
 
-  const missed = searchOut(out, query, block, ctx);
+  const outWith = pick ? out.filter((e) => hasTag(e, pick.key, pick.value)) : out;
+  const missed = searchOut(outWith, query, block, ctx);
+  // The picked tag as a filter that says what it leaves out of a search (CLAUDE.md, "Remembered filters").
+  const kept: KeptFilter<Entry>[] = pick ? [{
+    id: 'tag', label: `${fields.find((f) => f.key === pick.key)?.label ?? pick.key}: ${pick.value}`, passes: (e) => hasTag(e, pick.key, pick.value),
+    where: () => `without ${pick.value}`, clear: () => setPick(null),
+  }] : [];
+  const unmatched = pick ? searchOut(shown.filter((e) => !hasTag(e, pick.key, pick.value)), query, block, ctx) : [];
 
   // One open row at a time, and any number of items in Compare (a view setting: gone when the player leaves). No cap
   // (Matt, 2026-12-15): Compare scrolls sideways, so more items are only more columns.
@@ -127,8 +142,23 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
     document.getElementById(block.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [openSearch, block.id]);
 
+  // The list starts from its top once the card is closed: a card open over the page holds it still until then.
+  const toTop = useRef(false);
+  const showTag = useCallback((key: string, value: string) => {
+    toTop.current = true;
+    setPick({ key, value });
+    setQuery('');
+    setOpenRow(null);
+    if (open) openEntry(null, 'replace');
+  }, [setPick, setQuery, open, openEntry]);
+  useEffect(() => {
+    if (!toTop.current || open) return;
+    toTop.current = false;
+    root.current?.querySelector('[data-tag-pick]')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [pick, open]);
+
   const offsets = useOffsets(root);
-  const names = sections.map((s) => s.name);
+  const names = listed.map((s) => s.name);
   const { current, stuck } = useCurrentSection(root, names, offsets.top);
 
   // Kept the same between renders unless something in it changes, so the section in view changing (scrolling)
@@ -166,19 +196,26 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   };
 
   return (
+    <TagPick.Provider value={showTag}>
     <div ref={root} className="items-block mt-2" style={{ '--items-top': `${offsets.top}px`, '--items-bottom': `${offsets.bottom}px` } as React.CSSProperties}>
+      {pick && (
+        <div data-tag-pick className="flex flex-wrap items-center gap-2 pb-1" style={{ scrollMarginTop: 'calc(var(--items-top) + 0.75rem)' }}>
+          <KeptChips filters={kept} />
+          <span role="status" className="text-sm text-muted">{found} of {shown.length}</span>
+        </div>
+      )}
       {/* The slim row of sections, pinned under the top bar: tap one to jump there. */}
-      {sections.length > 1 && !searching && (
+      {listed.length > 1 && !searching && (
         <div data-chips className="sticky z-20 flex items-center bg-card" style={{ top: 'var(--items-top)', height: CHIPS_H }}>
         <ScrollRow as="nav" label={`Jump to a kind of ${block.title.toLowerCase()}`} className="flex min-w-0 items-center gap-1.5 px-0.5 py-1">
-          {sections.map((s) => {
+          {listed.map((s) => {
             const on = s.name === current;
             const sym = catKey && block.symbols?.[s.name];
             return (
               <button key={s.name} type="button" onClick={() => jump(s.name)} aria-current={on || undefined}
                 className={'inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-bold ring-1 ' + (on ? 'text-white ring-transparent' : 'bg-card ring-line hover:ring-ink')}
                 style={on ? { background: color } : undefined}>
-                {sym && <BlockIcon name={sym} size={13} />}{s.name} <span className={on ? 'opacity-80' : 'text-muted'}>{s.items.length}</span>
+                {sym && <BlockIcon name={sym} size={13} />}{s.name} <span className={on ? 'opacity-80' : 'text-muted'}>{s.n}</span>
               </button>
             );
           })}
@@ -193,12 +230,13 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
             {scope && <ResetChip label={`In ${scope}`} onReset={() => setScope(null)} />}
           </div>
           {missed.length > 0 && <div className="pb-2"><RouteMiss out={missed} ctx={ctx} nothing={results.length ? undefined : query} /></div>}
+          {unmatched.length > 0 && <div className="pb-2"><KeptMiss out={unmatched} filters={kept} secret={(e) => Boolean(e.spoiler) && !ctx.spoilers} nothing={results.length || missed.length ? undefined : query.trim()} /></div>}
           {results.length ? (
             <ul className="grid">{results.map((e) => <DetailRow key={e.id} e={e} among={sectionOf(sections, e)} s={shared} cols={rowColumns(defs, results)} sort="" />)}</ul>
-          ) : missed.length === 0 && <Nothing block={block} query={query} shown={shown} onOpen={onOpen} />}
+          ) : missed.length === 0 && unmatched.length === 0 && <Nothing block={block} query={query} shown={shown} onOpen={onOpen} />}
         </section>
-      ) : sections.map((s) => (
-        <Section key={s.name} name={s.name} items={s.items} holds={s.holds} s={shared} current={s.name === current} stuck={s.name === current && stuck}
+      ) : listed.map((s) => (
+        <Section key={s.name} name={s.name} items={s.items} pick={pick} holds={s.holds} s={shared} current={s.name === current} stuck={s.name === current && stuck}
           view={categoryView(s.items, defs, catField?.views?.[s.name])} />
       ))}
 
@@ -214,9 +252,10 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
       )}
       {comparing && <CompareSheet items={cmp.map((id) => shown.find((e) => e.id === id)).filter((e): e is Entry => Boolean(e))} s={shared} onClose={() => setComparing(false)}
         onRemove={(id) => { onCompare(id); if (cmp.length <= 2) setComparing(false); }} />}
-      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} searching={searching} />
-      <OpenPanel block={block} list={searching ? results : sections.flatMap((s) => s.items)} ctx={ctx} />
+      <HiddenNote out={outWith} spoilers={spoilers} ctx={ctx} searching={searching} />
+      <OpenPanel block={block} list={searching ? results : listed.flatMap((s) => (pick ? s.items.filter((e) => hasTag(e, pick.key, pick.value)) : s.items))} ctx={ctx} />
     </div>
+    </TagPick.Provider>
   );
 }
 
@@ -317,8 +356,8 @@ const kindsOf = (e: Entry, s: Shared) => {
 const whoOf = (e: Entry, s: Shared) => (s.whoField ? listItems(valueOf(e, s.whoField).text ?? '') : []);
 
 /** One section: its header (pinned while it scrolls), then its items as rows, a table or a grid. */
-const Section = memo(function Section({ name, items, holds, s, current, stuck, view }: {
-  name: string; items: Entry[]; holds?: string[]; s: Shared; current: boolean; stuck: boolean; view: 'simple' | 'detailed';
+const Section = memo(function Section({ name, items, pick, holds, s, current, stuck, view }: {
+  name: string; items: Entry[]; /** Only the items with this tag are listed; numbers still compare with all of them. */ pick: Picked | null; holds?: string[]; s: Shared; current: boolean; stuck: boolean; view: 'simple' | 'detailed';
 }) {
   const id = `${s.gameId}:${s.block.id}:${name}`;
   const initial = defaultSort(view, s.rankKey, items);
@@ -329,11 +368,12 @@ const Section = memo(function Section({ name, items, holds, s, current, stuck, v
   const [sheet, setSheet] = useState(false);
 
   const filtered = useMemo(() => items.filter((e) => {
+    if (pick && !hasTag(e, pick.key, pick.value)) return false;
     if (filters.sym.length && !symbolsOf(e, s).some((x) => filters.sym.includes(x.id))) return false;
     if (filters.src.length && !kindsOf(e, s).some((k) => filters.src.includes(k.name))) return false;
     if (filters.who && !whoOf(e, s).some((w) => w.name === filters.who)) return false;
     return true;
-  }), [items, filters, s]);
+  }), [items, pick, filters, s]);
   const list = useMemo(() => sortItems(filtered, sort, s), [filtered, sort, s]);
   const changed = !sortMeta.isDefault || !filterMeta.isDefault;
   const reset = () => { sortMeta.reset(); filterMeta.reset(); };

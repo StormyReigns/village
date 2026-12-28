@@ -77,7 +77,7 @@ export function useTagged(blockId?: string) {
 }
 
 /** Those entries, under the card's tags: each opens on top. `onEveryone` shows who else here has the tag. */
-export function TagShows({ blockId, tag, value, route, onEveryone }: { blockId?: string; tag: string; value: string; route: Route | 'all'; onEveryone?: () => void }) {
+export function TagShows({ blockId, tag, value, route, all: who = 'everyone', onEveryone }: { blockId?: string; /** People are "everyone", items "everything". */ all?: string; tag: string; value: string; route: Route | 'all'; onEveryone?: () => void }) {
   const { tagged, targets } = useBlockLinks();
   const all = useTagged(blockId)(tag, value);
   const target = targets[tagged?.[`${blockId}.${tag}`]?.to ?? ''];
@@ -89,7 +89,7 @@ export function TagShows({ blockId, tag, value, route, onEveryone }: { blockId?:
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted">{target.title}: {value} · {rows.length}</h3>
       <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note="" row={r} color={`var(--${target.tint})`} /> }))} />
       {keptRoute && <KeptMiss out={all.filter((r) => !onRoute(r, route))} filters={[keptRoute]} className="mt-2" />}
-      {onEveryone && <button type="button" onClick={onEveryone} className="mt-2 text-xs font-bold text-muted underline hover:text-ink">Show everyone with {value}</button>}
+      {onEveryone && <button type="button" onClick={onEveryone} className="mt-2 text-xs font-bold text-muted underline hover:text-ink">Show {who} with {value}</button>}
     </section>
   );
 }
