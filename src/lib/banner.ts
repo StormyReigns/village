@@ -141,6 +141,8 @@ export interface BannerCard {
   game: string;
   name: string;
   where: string;
+  /** The same for the narrow card (the old home on a computer), when all of `where` doesn't fit there. */
+  short?: string;
   /** The entry in the app. */
   href: string;
   /** The entry's piece: its picture before this change (the ghost) and after (the entry). */
@@ -150,6 +152,23 @@ export interface BannerCard {
   seen: number;
   decidedAt: string;
   fallback?: boolean;
+}
+
+/** The letters that fit on one line beside the narrow card's piece, and how many lines there's room for (BannerStage's `CardFace`). */
+const LINE = 20, LINES = 2;
+/** Whether words wrap into that room, a whole word at a time as the browser does it. */
+function fits(words: string): boolean {
+  let lines = 1, used = 0;
+  for (const w of words.split(' ')) {
+    if (w.length > LINE) return false;
+    if (used && used + 1 + w.length > LINE) { lines++; used = w.length; } else used += (used ? 1 : 0) + w.length;
+  }
+  return lines <= LINES;
+}
+/** Where an entry is, on the narrow card: its Page and Block. When both don't fit, the Block alone, which says more; then the Page. */
+export function shortWhere(game: string, page: string, block: string): string {
+  const ways = page === block ? [page] : [`${page} · ${block}`, block, page];
+  return ways.find((w) => fits(`${game} · ${w}`)) ?? ways.reduce((a, b) => (b.length < a.length ? b : a));
 }
 
 /**
@@ -169,9 +188,10 @@ export function cardOf(row: BannerRow, game: { id: string; shortTitle: string; s
     const part = partOf(row.base, row.result, block, game.symbols ?? []);
     if (!part) return null;
     const image = (c?: EntryContent) => c?.icon || undefined;
+    const where = page.title === block.title ? page.title : `${page.title} · ${block.title}`, short = shortWhere(game.shortTitle, page.title, block.title);
     return {
       id: row.id, gameId: game.id, game: game.shortTitle, name: row.result.name || entry.name,
-      where: page.title === block.title ? page.title : `${page.title} · ${block.title}`,
+      where, ...(short !== where ? { short } : {}),
       href: opts.hrefOf(page, block, entry),
       look: {
         color: shadeHex(page.tint, game.shade), initials: initials(row.result.name || entry.name),

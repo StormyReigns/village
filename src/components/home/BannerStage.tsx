@@ -108,19 +108,20 @@ export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false,
     <div ref={stage} className="banner-stage" data-step={now}>
       {queue.map((c, n) => (
         <div key={`${c.id}.${n}`} aria-hidden="true" data-banner-queued={n + 1} className="banner-card banner-queued ghost-part" style={{ '--depth': n + 1 } as React.CSSProperties}>
-          {n === 0 && <CardFace card={c} solid={false} filled={false} />}
+          {n === 0 && <CardFace card={c} solid={false} filled={false} narrow={wide} />}
         </div>
       ))}
       <Link key={`${card.id}.${at}`} href={card.href} data-banner-card={card.id} data-state={solid ? 'entry' : 'ghost'}
         aria-label={solid ? `${card.name}, ${card.game}: ${card.part.label.toLowerCase()} by ${card.by.name}. Open it` : `${card.name}, ${card.game}: ${card.part.label.toLowerCase()}, waiting to be checked. Open it`}
         className={'banner-card banner-moving ' + (solid ? 'is-solid' : 'ghost-part') + (crossed ? ' is-crossed' : '') + (now === 'leave' ? ' is-leaving' : '')}>
-        <CardFace card={card} solid={solid} filled={filled} />
+        <CardFace card={card} solid={solid} filled={filled} narrow={wide} />
       </Link>
     </div>
   );
 }
 
-function CardFace({ card, solid, filled }: { card: BannerCard; solid: boolean; filled: boolean }) {
+/** `narrow`: the old home's cards on a computer, small enough to cross the diagonal. */
+function CardFace({ card, solid, filled, narrow }: { card: BannerCard; solid: boolean; filled: boolean; narrow: boolean }) {
   const { part, look } = card;
   return (
     <>
@@ -128,7 +129,7 @@ function CardFace({ card, solid, filled }: { card: BannerCard; solid: boolean; f
         {part.kind === 'pin' ? <PinWindow part={part} filled={filled} /> : <CardPiece card={card} solid={solid} filled={filled} />}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-bold leading-tight text-ink">{card.name}</span>
-          <span data-banner-where className="line-clamp-2 text-xs leading-4 text-muted">{card.game} · {card.where}</span>
+          <span data-banner-where className="line-clamp-2 text-xs leading-4 text-muted">{card.game} · {narrow ? card.short ?? card.where : card.where}</span>
           <span className="mt-1.5 block"><PartView part={part} filled={filled} color={look.color} /></span>
         </span>
       </span>

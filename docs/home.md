@@ -53,7 +53,7 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
 - **Never empty**: with fewer than four real ones it's *quiet* (`FEED.quiet`), and fills up to four: the latest older conversations, then
   up to three pinned **starters** nobody has answered (a different question from each game), then the seed. Real talk always
   ranks above both; an answered starter is real talk. Quiet also shows "Ask something about X" for two games, one tap to a new post. Seed is
-  known by its author's id (`5eed0000-…`), only staff are ever given it, and `npm run seed:remove` takes it away.
+  known by its author's id (`5eed0000-…`), only staff are ever given it, and `npm run seed:live -- remove` takes it away.
 - **Starters** (`20261231000000_starter_threads.sql`, checked by `supabase/tests/starters-check.mjs`): three posts a game by the Founder,
   listed in `pinned_posts` with a `key` (what people pin since has none, and isn't a starter; docs/forums.md, "Pins"). The feed works without it: until it's run there are no pins.
   Run it again after a game is added.
@@ -145,7 +145,8 @@ essay.
      at the same z-index so the deeper one was drawn on top, and each carried a name: once the card had crossed away,
      two names showed one over the other ("Almamet" over "Agave"), on phones and computers alike.
    - **The card's size** stays the same from card to card (124 px tall), so the banner never jumps: the game and type
-     line wraps to two lines instead of being cut off ("Fortune's Weave · Ite…"), and stats show two bars. The card shows only that part, so
+     line wraps to two lines instead of being cut off ("Fortune's Weave · Ite…"), and stats show two bars. On this page's
+     narrow card on a computer, a Page and Block too long for that show as the Block alone (`shortWhere`, 2026-12-28: "Fortune's Weave · Dungeons and places"). The card shows only that part, so
      the change is what people watch, picked in this order (`partOf`): a **picture** added (the split-outline piece, then
      the picture snapping in with the piece's `snap`), **stats** (up to two bars filling from the old numbers to the
      new), **symbols** (a new one's dashed slot fills; a removed one fades), a **map pin** (a small window on the

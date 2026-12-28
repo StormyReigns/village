@@ -3,7 +3,7 @@
 // fallback fills in, and each card shows the part it changed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BANNER_MAX, MIN_LIVE, cardOf, inWindow, partOf, pickCards, type BannerCard, type BannerRow } from './banner.ts';
+import { BANNER_MAX, MIN_LIVE, cardOf, inWindow, partOf, pickCards, shortWhere, type BannerCard, type BannerRow } from './banner.ts';
 import type { Block, EntryContent, Page } from '../data/pages/types.ts';
 import type { GameSymbol } from './symbol-library.ts';
 
@@ -92,4 +92,13 @@ test('spoilers never become cards', () => {
   assert.equal(cardOf(row, game, [page(spoilerEntry)], opts), null, 'the entry is a spoiler');
   assert.equal(cardOf({ ...row, result: content({ icon: 'a.webp', spoiler: true }) }, game, [page(block)], opts), null, 'what went live is a spoiler');
   assert.equal(cardOf({ ...row, slug: 'gone' }, game, [page(block)], opts), null, 'not in the app any more');
+});
+
+test('where an entry is fits on the two lines of the narrow card: a long Page and Block leave the Page out, never half a word', () => {
+  assert.equal(shortWhere("Fortune's Weave", 'Units', 'Units'), 'Units');
+  assert.equal(shortWhere("Fortune's Weave", 'Story', 'Timeline'), 'Story · Timeline');
+  assert.equal(shortWhere("Fortune's Weave", 'World', 'Dungeons and places'), 'Dungeons and places');
+  assert.equal(shortWhere('Ocarina of Time', 'Hearts and Skulltulas', 'Collectibles'), 'Collectibles');
+  // Nothing fits: the shortest, which the card ends with "…".
+  assert.equal(shortWhere("Fortune's Weave", 'Everything about the world', 'A Block with a very long name of its own'), 'Everything about the world');
 });

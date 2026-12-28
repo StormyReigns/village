@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-28: The old front page's card no longer cuts off its line
+
+- **`/?home=old` on a computer**: a card whose Page and Block names are too long for its two lines shows the Block alone ("Fortune's Weave ·
+  Dungeons and places"). Today's front page has room for both and is unchanged.
+- **No SQL**. **Spec**: `docs/home.md`. **Files**: `banner.ts` (`shortWhere`), `BannerStage.tsx`. **Tests**: `banner.test.ts`, `e2e/home.spec.ts`.
+
 ## 2026-12-27: The database on this PC
 
 - **Building costs the live project nothing**: `npm run dev`, builds, tests and speed checks use a Supabase on Matt's PC, built from the
