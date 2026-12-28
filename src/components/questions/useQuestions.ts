@@ -5,7 +5,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
 import { missingTable, plainError, QUESTION_COLUMNS, toQuestion, type AnswerPlace, type Question } from '@/lib/questions';
 
-// A game's questions (docs/blocks/questions.md), kept live: asking, "me too", answering by
+// A game's questions (docs/blocks/questions.md), kept live in the Workshop, where they're answered: asking, "me too", answering by
 // linking an entry, and the moderators' tidying. Row-level security in the database decides
 // what's allowed (20261108000000_questions.sql); this file only asks. Answering with a Draft
 // goes through the Workshop's Drafts, and the database closes the question when it ships.
@@ -35,7 +35,15 @@ export function saveUnsentQuestion(gameId: string, q: UnsentQuestion | null) {
   unsentQuestion(gameId).save(q && q.body.trim() ? q : null);
 }
 
-export function useQuestions(gameId: string, meId: string | null | undefined) {
+/** Away from the Workshop, coming back to the tab after this long reads them again. */
+const AWAY_MS = 60_000;
+
+/**
+ * `live`: a line of its own that says when any of them changes. Only the Workshop has it. Every page of the app shows a
+ * game's questions, and a line for each held one open for every reader, signed in or not, for something that changes a few
+ * times a day (2026-12-27, docs/database-use.md). There they're read as the page opens, after what you do, and on coming back to the tab.
+ */
+export function useQuestions(gameId: string, meId: string | null | undefined, live = false) {
   const [questions, setQuestions] = useState<LiveQuestion[]>([]);
   // 'missing': the Questions SQL hasn't been run yet, so the app shows nothing about them.
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'offline'>('loading');
@@ -60,13 +68,22 @@ export function useQuestions(gameId: string, meId: string | null | undefined) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => { clearTimeout(timer); timer = setTimeout(() => { load().catch(() => {}); }, 300); };
     load().catch(() => setState('offline'));
-    // Each bar listens on its own channel, so two on one screen never share one.
+    if (!live) {
+      let at = performance.now();
+      const back = () => {
+        if (document.visibilityState !== 'visible' || performance.now() - at < AWAY_MS) return;
+        at = performance.now();
+        load().catch(() => {});
+      };
+      document.addEventListener('visibilitychange', back);
+      return () => document.removeEventListener('visibilitychange', back);
+    }
     const ch = db.channel(`questions:${gameId}:${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'questions', filter: `game_id=eq.${gameId}` }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'question_askers', filter: `game_id=eq.${gameId}` }, soon)
       .subscribe();
     return () => { clearTimeout(timer); db.removeChannel(ch); };
-  }, [gameId, load]);
+  }, [gameId, load, live]);
 
   /** Posts a question. Returns its id, or an error in plain words. */
   const ask = useCallback(async (q: { body: string; pageKey: string | null; spoiler: boolean; cardId?: string | null }): Promise<{ id?: string; error?: string }> => {

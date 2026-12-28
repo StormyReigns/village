@@ -2,7 +2,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
-import { appTag } from './app-data';
+import { appTag } from './cache-tags';
 import { readBuilds, readVideos, type CreditedVideo, type GameBuiltRow, type Read } from './home-read';
 
 export type { CreditedVideo, GameBuiltRow };
@@ -21,14 +21,14 @@ function keep<T>({ data, ok }: Read<T>): T {
 
 /** The newest published Drafts across these games, with who wrote them (home-read.ts). */
 export async function recentBuilds(gameIds: string[]): Promise<GameBuiltRow[]> {
-  'use cache';
+  'use cache: remote';
   for (const id of gameIds) cacheTag(appTag(id));
   return keep(!supabaseConfigured || !gameIds.length ? { data: [], ok: true } : await readBuilds(db(), gameIds));
 }
 
 /** The pinned starter threads' posts (Build 37b, 20261231000000_starter_threads.sql), not what people pinned since. None until that has been run. */
 export async function pinnedPosts(): Promise<number[]> {
-  'use cache';
+  'use cache: remote';
   cacheLife('minutes');
   if (!supabaseConfigured) return [];
   const { data, error } = await db().from('pinned_posts').select('message_id').not('key', 'is', null).limit(200);
@@ -37,7 +37,7 @@ export async function pinnedPosts(): Promise<number[]> {
 
 /** Updates waiting for players to check, per game, for the gems (Build 20): one query for the whole page. */
 export async function waitingCounts(gameIds: string[]): Promise<Record<string, number>> {
-  'use cache';
+  'use cache: remote';
   for (const id of gameIds) cacheTag(appTag(id));
   cacheLife('minutes');
   const out: Record<string, number> = Object.fromEntries(gameIds.map((id) => [id, 0]));
@@ -56,6 +56,6 @@ export async function waitingCounts(gameIds: string[]): Promise<Record<string, n
 
 /** The newest videos on these games' entries, each with its creator (home-read.ts). */
 export async function recentVideos(gameIds: string[], max = 12): Promise<CreditedVideo[]> {
-  'use cache';
+  'use cache: remote';
   return keep(!supabaseConfigured || !gameIds.length ? { data: [], ok: true } : await readVideos(db(), gameIds, max));
 }

@@ -216,7 +216,7 @@ right end, same height and place. It scrolls away with the page, as the header d
   the default for now) or `'when_new'` (only while the number shows). None under reduced motion. The first visit's hint is
   one clear pop, after 2 seconds without a touch, with the shared hint helper; it shows once.
 - **The number** counts only what's aimed at you: tags, direct replies, and new posts in chats you follow, since you last
-  read them. Never general forum talk. 99+ at most. Live, with a look every minute in case the live line drops.
+  read them. Never general forum talk. 99+ at most. Live, with a count every minute in case the live line drops (docs/database-use.md).
 - **Reading** a message is having it on screen. That moves your read mark and clears its part of the number. Where a chat
   opens: "Reading", below.
 - **Follow / Following** is in each chat's header, one tap. A chat you start is followed by itself; nothing else is.

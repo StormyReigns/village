@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
@@ -26,60 +26,106 @@ export interface Villager {
   practice?: boolean;
 }
 
+// Who's signed in is looked up once for the whole page and handed to everything that asks. Each part of a page used to ask
+// for itself, again on every page and every coming back to the tab: 41 of the 122 questions of a two-minute visit
+// (2026-12-27, docs/database-use.md).
+interface Account { villager: Villager | null | undefined; /** This device has been asked who's signed in; the database may still be answering. */ looked: boolean }
+const LOOKING: Account = { villager: undefined, looked: false };
+let account = LOOKING;
+const listeners = new Set<() => void>();
+const tell = (villager: Villager | null | undefined) => {
+  if (account.looked && JSON.stringify(account.villager) === JSON.stringify(villager)) return;
+  account = { villager, looked: true };
+  listeners.forEach((fn) => fn());
+};
+
+/** Asking again this soon would only get the same answer: a browser says "signed in" again whenever its tab is come back to. */
+const AGAIN_MS = 60_000;
+
+/** You, as this device last saw you, so a page needn't wait to know. The database's answer replaces it a moment later. */
+const KEPT = 'village:me';
+function remembered(id: string): Villager | undefined {
+  try {
+    const had = JSON.parse(localStorage.getItem(KEPT) ?? 'null') as Villager | null;
+    return had?.id === id && Array.isArray(had.modGames) ? had : undefined;
+  } catch { return undefined; }
+}
+function remember(v: Villager | null) {
+  try { if (v) localStorage.setItem(KEPT, JSON.stringify(v)); else localStorage.removeItem(KEPT); } catch { /* asked afresh each time */ }
+}
+
+let started = false;
+function start() {
+  if (started) return;
+  started = true;
+  const db = browserClient();
+  // No database configured: signed out.
+  if (!db) { tell(null); return; }
+  let turn = 0, who: string | null = null, readAt = -Infinity;
+  const load = async (user: User | null) => {
+    const mine = ++turn;
+    who = user?.id ?? null;
+    if (!user) { remember(null); tell(null); return; }
+    readAt = performance.now();
+    // Powers are only ever the database's word. Someone who had them waits for it, and so does what depends on who they are.
+    const had = account.villager?.id === user.id ? undefined : remembered(user.id);
+    if (had ? !had.isModerator && !had.isFounder : !account.looked) tell(had);
+    const [{ data, error }, mods] = await Promise.all([
+      db.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+      db.from('moderators').select('game_id, appointed_at').eq('profile_id', user.id),
+    ]);
+    if (mine !== turn) return;
+    // Couldn't be read: what's known stands, and the next chance to ask is taken.
+    if (error || mods.error) { readAt = -Infinity; if (account.villager?.id === user.id) return; }
+    const meta = user.user_metadata ?? {};
+    const villager: Villager = {
+      id: user.id,
+      username: data?.username ?? 'villager',
+      displayName: data?.display_name || meta.full_name || meta.name || data?.username || 'Villager',
+      avatarUrl: avatarOf(data, meta.avatar_url) ?? undefined,
+      picture: (data?.picture as string | null) ?? null,
+      discordUrl: (data?.avatar_url as string) || meta.avatar_url || undefined,
+      isFounder: Boolean(data?.is_founder),
+      isModerator: Boolean(mods.data?.length),
+      modGames: (mods.data ?? []).map((m) => m.game_id as string | null),
+      appointed: (mods.data ?? []).some((m) => Boolean(m.appointed_at)),
+    };
+    if (!error && !mods.error) remember(villager);
+    tell(villager);
+  };
+  // The first of these comes at once, from what this browser kept of the sign-in.
+  db.auth.onAuthStateChange((_event, session) => {
+    const user = session?.user ?? null;
+    if (user && user.id === who && performance.now() - readAt < AGAIN_MS) return;
+    load(user);
+  });
+  // Asks the database whether that sign-in still stands. One it refuses is signed out; no answer changes nothing.
+  db.auth.getUser().then(({ error }) => { if (who && (error?.status === 401 || error?.status === 403)) load(null); }, () => {});
+  // Reload after the villager changes their name.
+  const reload = () => { db.auth.getUser().then(({ data }) => load(data.user)).catch(() => {}); };
+  window.addEventListener('village:profile-changed', reload);
+  // Signed out, coming back to this tab: an emailed link may have signed in from another tab (the sign-in sheet
+  // keeps the player on their page, CLAUDE.md "Workshop simplicity"), so look again.
+  const back = () => { if (!who && document.visibilityState === 'visible') reload(); };
+  window.addEventListener('focus', back);
+  document.addEventListener('visibilitychange', back);
+}
+const subscribe = (fn: () => void) => { listeners.add(fn); start(); return () => { listeners.delete(fn); }; };
+
 /**
  * Who's really signed in, if anyone. `undefined` while checking, `null` when signed out.
  * Sign-in happens in the browser, so pages stay prerendered and fast.
  */
 export function useAccount(): Villager | null | undefined {
-  const [villager, setVillager] = useState<Villager | null | undefined>(undefined);
+  return useSyncExternalStore(subscribe, () => account.villager, () => undefined);
+}
 
-  useEffect(() => {
-    const db = browserClient();
-    if (!db) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- no database configured: signed out
-      setVillager(null);
-      return;
-    }
-    let cancelled = false;
-    let signedIn = false;
-    const load = async (user: User | null) => {
-      signedIn = Boolean(user);
-      if (!user) { if (!cancelled) setVillager(null); return; }
-      const [{ data }, mods] = await Promise.all([
-        db.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-        db.from('moderators').select('game_id, appointed_at').eq('profile_id', user.id),
-      ]);
-      const meta = user.user_metadata ?? {};
-      if (!cancelled) setVillager({
-        id: user.id,
-        username: data?.username ?? 'villager',
-        displayName: data?.display_name || meta.full_name || meta.name || data?.username || 'Villager',
-        avatarUrl: avatarOf(data, meta.avatar_url) ?? undefined,
-        picture: (data?.picture as string | null) ?? null,
-        discordUrl: (data?.avatar_url as string) || meta.avatar_url || undefined,
-        isFounder: Boolean(data?.is_founder),
-        isModerator: Boolean(mods.data?.length),
-        modGames: (mods.data ?? []).map((m) => m.game_id as string | null),
-        appointed: (mods.data ?? []).some((m) => Boolean(m.appointed_at)),
-      });
-    };
-    db.auth.getUser().then(({ data }) => load(data.user));
-    const { data: sub } = db.auth.onAuthStateChange((_event, session) => { load(session?.user ?? null); });
-    // Reload after the villager changes their name.
-    const reload = () => { db.auth.getUser().then(({ data }) => load(data.user)); };
-    window.addEventListener('village:profile-changed', reload);
-    // Signed out, coming back to this tab: an emailed link may have signed in from another tab (the sign-in sheet
-    // keeps the player on their page, CLAUDE.md "Workshop simplicity"), so look again.
-    const back = () => { if (!signedIn && document.visibilityState === 'visible') reload(); };
-    window.addEventListener('focus', back);
-    document.addEventListener('visibilitychange', back);
-    return () => {
-      cancelled = true; sub.subscription.unsubscribe(); window.removeEventListener('village:profile-changed', reload);
-      window.removeEventListener('focus', back); document.removeEventListener('visibilitychange', back);
-    };
-  }, []);
-
-  return villager;
+/**
+ * Whether it's worth asking the database for something that depends on who you are. Almost at once: by then you're known,
+ * or known to be signed out, except on a device's first page after signing in. For a moderator, once the database has said so.
+ */
+export function useAccountLooked(): boolean {
+  return useSyncExternalStore(subscribe, () => account.looked, () => false);
 }
 
 /** Whether this account can use moderator powers (the Founder always can). */

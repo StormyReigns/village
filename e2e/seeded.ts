@@ -23,7 +23,7 @@ export const test = base.extend({
       const h = asked.headers(), headers: Record<string, string> = { apikey: secret };
       for (const k of ['accept', 'accept-profile', 'prefer', 'range', 'range-unit']) if (h[k]) headers[k] = h[k];
       try {
-        const got = await fetch(asked.url().replace(asks, url), { headers });
+        const got = await fetch(asked.url().replace(asks, url).replace(/([?&])apikey=[^&]*&?/, '$1'), { headers });
         await route.fulfill({ status: got.status, body: (await got.text()).replaceAll(url, asks), headers: {
           'content-type': got.headers.get('content-type') ?? 'application/json', 'content-range': got.headers.get('content-range') ?? '',
           'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range',

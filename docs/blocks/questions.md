@@ -89,6 +89,9 @@ in the database, so Matt runs SQL for it. The six Mysteries of Fortune's Weave m
 questions (what was known so far goes with them as a note for Builders); then the Mysteries
 Block is removed from the Guides Page.
 
+Only the Workshop hears of a new question or "me too" the moment it's sent (2026-12-27, `docs/database-use.md`). Everywhere else the
+list is read when the page opens, after something you did, and on coming back to the tab after a minute.
+
 ## Shared parts
 
 Built in its own chat, `Village · Block: Questions` (the hub, 2026-11-08). Everything below

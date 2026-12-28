@@ -2,7 +2,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
-import { appTag } from './app-data';
+import { appTag } from './cache-tags';
 import { isVideoId, oembedUrl, toVideoInfo } from './videos';
 import { type MarketDayThanks } from './credits';
 import { builtByOf, rankBuilders, unpackEntry, type LiveBuilder, type PackedEntryCredit } from './live-credit';
@@ -47,7 +47,7 @@ async function profilesOf(ids: string[]): Promise<Read<Map<string, Profile>>> {
 const nameOf = (p: Profile | undefined) => p?.display_name || p?.username || 'a villager';
 
 async function readEntryCredit(gameId: string): Promise<Read<PackedEntryCredit>> {
-  'use cache';
+  'use cache: remote';
   cacheTag(appTag(gameId));
   const none: PackedEntryCredit = { people: {}, entries: {} };
   if (!supabaseConfigured) return keep(none, true);
@@ -83,7 +83,7 @@ export async function blockCredits(gameId: string, cardIds: string[]): Promise<C
 }
 
 async function readFounding(gameIds: string[]): Promise<Read<[string, number][]>> {
-  'use cache';
+  'use cache: remote';
   for (const id of gameIds) cacheTag(appTag(id));
   if (!supabaseConfigured) return keep([], true);
   const { data, error } = await db().from('badge_awards').select('profile_id, number').eq('badge_key', FOUNDING).limit(1000);
@@ -95,16 +95,15 @@ export const foundingNumbers = async (gameIds: string[]): Promise<[string, numbe
 
 /** How many Founding Builder numbers are taken, of how many. Null before the rewards SQL is run. */
 export async function foundingSpots(gameIds: string[]): Promise<{ taken: number; of: number } | null> {
-  'use cache';
+  'use cache: remote';
   for (const id of gameIds) cacheTag(appTag(id));
-  cacheLife('hours');
-  if (!supabaseConfigured) return null;
+  if (!supabaseConfigured) return keep(null, true).data;
   const [badge, taken] = await Promise.all([
     db().from('badges').select('max_awards').eq('key', FOUNDING).maybeSingle(),
     db().from('badge_awards').select('profile_id', { count: 'exact', head: true }).eq('badge_key', FOUNDING),
   ]);
-  if (badge.error || taken.error || !badge.data?.max_awards) return null;
-  return { taken: taken.count ?? 0, of: badge.data.max_awards as number };
+  if (badge.error || taken.error) return keep(null, false).data;
+  return keep(badge.data?.max_awards ? { taken: taken.count ?? 0, of: badge.data.max_awards as number } : null, true).data;
 }
 
 type CreditCountRow = { game_id: string; profile_id: string; entries: number; fixes: number; confirmed: number; answers: number; helpful: number; week: number; moderator: boolean };
@@ -128,7 +127,7 @@ async function asBuilders(rows: CreditCountRow[], gameIds: string[]): Promise<Re
 }
 
 async function readGameBuilders(gameId: string): Promise<Read<LiveBuilder[]>> {
-  'use cache';
+  'use cache: remote';
   cacheTag(appTag(gameId));
   if (!supabaseConfigured) return keep([], true);
   const { data, error } = await db().rpc('builder_credit', { g: gameId, who: null });
@@ -140,7 +139,7 @@ async function readGameBuilders(gameId: string): Promise<Read<LiveBuilder[]>> {
 export const gameBuilderCredit = async (gameId: string): Promise<LiveBuilder[]> => (await readGameBuilders(gameId)).data;
 
 async function readVillageBuilders(gameIds: string[]): Promise<Read<Record<string, LiveBuilder[]>>> {
-  'use cache';
+  'use cache: remote';
   for (const id of gameIds) cacheTag(appTag(id));
   if (!supabaseConfigured) return keep({}, true);
   const { data, error } = await db().rpc('builder_credit', { g: null, who: null });
@@ -170,7 +169,7 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
  * so a game page never counts Drafts while it loads.
  */
 export async function builderRanks(gameIds: string[]): Promise<RankTable> {
-  'use cache';
+  'use cache: remote';
   for (const id of gameIds) cacheTag(appTag(id));
   if (!supabaseConfigured) return keep<RankTable>({}, true).data;
   const [rows, founding, founders] = await Promise.all([
@@ -193,7 +192,7 @@ export interface GameCredits { top: Credit[]; total: number; blocks: Record<stri
 
 /** Who built a game, its Blocks and its entries. Cached like the app; the browser reads it from /api/builders/<game>. */
 export async function gameCredits(gameId: string): Promise<GameCredits> {
-  'use cache';
+  'use cache: remote';
   cacheTag(appTag(gameId));
   const none: GameCredits = { top: [], total: 0, blocks: {}, entries: { people: {}, entries: {} } };
   if (!supabaseConfigured) return keep(none, true).data;
@@ -226,19 +225,18 @@ async function videoInfo(id: string): Promise<ReturnType<typeof toVideoInfo>> {
 
 /** Every live video on the game's entries, with its creator. Videos YouTube no longer knows are left out. */
 export async function gameVideos(gameId: string, max = 150): Promise<GameVideo[]> {
-  'use cache';
+  'use cache: remote';
   cacheTag(appTag(gameId));
-  cacheLife('hours');
-  if (!supabaseConfigured) return [];
+  if (!supabaseConfigured) return keep([], true).data;
   const { data, error } = await db().from('videos').select('youtube_id, card_id')
     .eq('game_id', gameId).eq('status', 'live').not('card_id', 'is', null).order('created_at', { ascending: true }).limit(max);
-  if (error) return [];
+  if (error) return keep([], false).data;
   const rows = ((data ?? []) as { youtube_id: string; card_id: string }[]).filter((r) => isVideoId(r.youtube_id));
   const found = await Promise.all(rows.map(async (r) => {
     const v = await videoInfo(r.youtube_id);
     return v.ok ? { youtubeId: r.youtube_id, card: r.card_id, title: v.title, channel: v.channel, channelUrl: v.channelUrl } : null;
   }));
-  return found.filter((v): v is GameVideo => v !== null);
+  return keep(found.filter((v): v is GameVideo => v !== null), true).data;
 }
 
 /**
@@ -246,16 +244,15 @@ export async function gameVideos(gameId: string, max = 150): Promise<GameVideo[]
  * week's on a Sunday before the new one is kept). Which one shows is picked in the browser.
  */
 export async function recentThanks(games: { id: string; shortTitle: string }[]): Promise<MarketDayThanks[]> {
-  'use cache';
+  'use cache: remote';
   for (const g of games) cacheTag(appTag(g.id));
-  cacheLife('hours');
-  if (!supabaseConfigured || !games.length) return [];
+  if (!supabaseConfigured || !games.length) return keep([], true).data;
   const [res, founding] = await Promise.all([
     db().from('market_day_builders').select('game_id, market_day, profile_id, changes, place, profile:profiles(*)')
       .in('game_id', games.map((g) => g.id)).order('market_day', { ascending: false }).order('place').limit(200),
     foundingNumbers(games.map((g) => g.id)),
   ]);
-  if (res.error) return [];
+  if (res.error) return keep([], false).data;
   const numbers = new Map(founding);
   const title = new Map(games.map((g) => [g.id, g.shortTitle]));
   type Row = { game_id: string; market_day: string; profile_id: string; changes: number; place: number; profile: { display_name: string | null; username: string | null; picture?: string | null; avatar_url?: string | null } | null };
@@ -270,5 +267,5 @@ export async function recentThanks(games: { id: string; shortTitle: string }[]):
     });
     days.set(r.market_day, day);
   }
-  return [...days.values()].slice(0, 2);
+  return keep([...days.values()].slice(0, 2), true).data;
 }

@@ -6,6 +6,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import type { EntryContent } from '@/data/pages';
 import { appChanged } from '@/app/actions';
+import { useAccountLooked } from '@/components/useVillager';
 import { plainError, type Author } from './useWorkshop';
 
 // Batches: rows pasted from a spreadsheet, reviewed together (docs/blocks/spreadsheets.md, level
@@ -93,8 +94,9 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
     setReady(true);
   }, [gameId, meId, mod]);
 
+  const looked = useAccountLooked();
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the database once it's reachable
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (looked) void load(); }, [looked, load]);
 
   /** A batch's rows, with what each entry held when the batch was sent (for "What changes"). */
   const loadRows = useCallback(async (batchId: string): Promise<BatchRow[]> => {
