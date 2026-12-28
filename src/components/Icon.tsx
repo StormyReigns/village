@@ -6,6 +6,7 @@ import {
   FlaskConical, Gift, Scroll, Wheat, Ghost, Heart, HeartPlus,
   Axe, BowArrow, HandFist, Sun, Sword, WandSparkles,
   Snowflake, Zap, Waves, Leaf, Cross, Biohazard, FlameKindling, BedSingle, MicOff, Shuffle, Droplets, EyeOff, Snail, CircleSlash, ChessKnight, Feather, PawPrint, Bug, Egg, HeartPulse, HeartCrack, Repeat2, Crosshair, Target, Gauge, ShieldPlus, Radius, HandHelping, Footprints, DoorOpen, Hammer, ArrowLeftRight, UserRound, Coins, Lock, Anchor, Sprout, Infinity as InfinityIcon,
+  Glasses, Shirt,
   MessagesSquare, createLucideIcon, type LucideIcon, type LucideProps,
 } from 'lucide-react';
 import { Piece, pieceHeight } from './Piece';
@@ -17,6 +18,15 @@ const Spear = createLucideIcon('spear', [
   ['path', { d: 'M3 21 13.5 10.5', key: 'shaft' }],
   ['path', { d: 'M13.5 10.5 15 5.5 21 3 18.5 9Z', key: 'head' }],
   ['path', { d: 'm11 8 5 5', key: 'guard' }],
+]);
+
+/** A tied ribbon (Lucide's is the awareness one), in the same style: two loops, a knot and two tails. */
+const HairBow = createLucideIcon('hair-bow', [
+  ['path', { d: 'M10 8.5 4.2 5.2C3.3 4.7 2.5 5.2 2.5 6.2v7.6c0 1 .8 1.5 1.7 1L10 11.5', key: 'left' }],
+  ['path', { d: 'm14 8.5 5.8-3.3c.9-.5 1.7 0 1.7 1v7.6c0 1-.8 1.5-1.7 1L14 11.5', key: 'right' }],
+  ['path', { d: 'M10 7.5h4v5h-4z', key: 'knot' }],
+  ['path', { d: 'm10.5 12.5-3 7', key: 'tail-left' }],
+  ['path', { d: 'm13.5 12.5 3 7', key: 'tail-right' }],
 ]);
 
 // Only the icons blocks, navigation and entry symbols use, so the bundle stays small.
@@ -39,6 +49,8 @@ const ICONS: Record<string, LucideIcon> = {
   // Symbols and kinds of source (src/lib/symbol-library.ts, docs/blocks/items.md): elements, status effects,
   // "effective against", traits; Shop, Dungeon, Drop, Craft and a game's own.
   Snowflake, Zap, Waves, Leaf, Cross, Biohazard, FlameKindling, BedSingle, MicOff, Shuffle, Droplets, EyeOff, Snail, CircleSlash, ChessKnight, Feather, PawPrint, Bug, Egg, HeartPulse, HeartCrack, Repeat2, Crosshair, Target, Gauge, ShieldPlus, Radius, HandHelping, Footprints, DoorOpen, Hammer, ArrowLeftRight, UserRound, Coins, Lock, Anchor, Sprout, Infinity: InfinityIcon,
+  // Things to wear (docs/blocks/items.md): face, chest, ribbons.
+  Glasses, HairBow, Shirt,
 };
 
 /** Whether a symbol name is one we can draw. */

@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 const src = readFileSync(new URL('../src/components/Icon.tsx', import.meta.url), 'utf8');
 const body = src.match(/const ICONS: Record<string, LucideIcon> = \{([\s\S]*?)\n\};/)?.[1];
 if (!body) throw new Error('No ICONS list found in Icon.tsx');
-const names = body.replace(/\/\/.*$/gm, '').split(/[\s,]+/).filter(Boolean);
+const names = body.replace(/\/\/.*$/gm, '').replace(/(\w+): \w+/g, '$1').split(/[\s,]+/).filter(Boolean);
 
 type Node = [string, Record<string, string | number>][];
 const kebab = (n: string) => n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([a-zA-Z])([0-9])/g, '$1-$2').toLowerCase();

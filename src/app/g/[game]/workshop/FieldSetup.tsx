@@ -25,6 +25,7 @@ import { SOURCE_GLYPHS, SOURCE_PRESETS } from '@/lib/symbol-library';
 import { FROM } from '@/lib/fields';
 import { classShape } from '@/lib/classes';
 import { ChoiceList } from './ChoiceList';
+import { tagSymbols } from '@/lib/tag-symbols';
 import { SampleMeter } from '@/components/app/CollectBoard';
 import { orderField } from '@/lib/collect';
 import { useDragSort } from './useDragSort';
@@ -120,7 +121,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   const first = fields.find((f) => f.key === STATS);
   const stats = first ? defsFor(first) : block.stats ?? [];
   const drafted = fields.map((f) => (f.kind === 'chart' && f.key !== STATS ? { ...f, stats: defsFor(f) } : f));
-  const draft = { ...block, fields: drafted, stats };
+  const draft = { ...block, fields: drafted, stats, symbols: tagSymbols({ type: block.type, symbols: block.symbols, fields: drafted }) };
   // Items: the sample shows a couple of the game's symbols, and sources with their kinds.
   const sample = (() => {
     const j = johnDoe(draft);
@@ -549,6 +550,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                 bands={block.type === 'classes' && classShape({ ...draft, entries: block.entries }).band === f.key}
                 counted={check && Boolean(f.count)}
                 filtering={check && Boolean(f.filter)}
+                symbols={item && f.kind === 'tag' && !f.many}
                 onClose={() => setListing(null)}
                 onDone={(choices) => { patch(listing, { choices: choices.length ? choices : undefined }); setListing(null); }} />
             );

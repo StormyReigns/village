@@ -22,6 +22,7 @@ import type { BlockLinks } from '@/lib/entry-links';
 import { LinksProvider } from './EntryLinks';
 import { EntryLink, PeekProvider } from './Peek';
 import { NewHere, NextForYou, RouteLine } from './HomeNext';
+import { landOn, landOnHash } from '@/lib/land';
 import { useStored } from '@/components/useStored';
 import { HelpBuild, Welcome } from './HomeHooks';
 import { JustBuilt } from './JustBuilt';
@@ -122,7 +123,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
     if (openOnLoad) window.history.replaceState({}, '', `${base}?e=${openOnLoad}${rest.size ? `&${rest}` : ''}`);
     else {
       window.history.replaceState({}, '', `${base}${rest.size ? `?${rest}` : ''}#${scrollTo}`);
-      document.getElementById(scrollTo!)?.scrollIntoView({ block: 'start' });
+      return landOn(scrollTo!, { hold: 2000, wait: 3000 });
     }
   }, [openOnLoad, scrollTo, game.id, page.id]);
   const [prefs, setPrefs, ready] = usePlayerPrefs(game.id);
@@ -130,6 +131,8 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   useWaitingPage(game.id, [...page.blocks.map((b) => b.id), ...Object.values(rosters ?? {}).map((r) => r.block.id)]);
   // And the updates you keep in your own view, read again so any that were decided leave it (shows.ts).
   useShowsPage(game.id);
+  // A link straight to a Block ("#accessories"): the browser looks for it before the page has it, so it's followed here.
+  useEffect(() => landOnHash(), [game.id, page.id]);
   const byRoute = game.routes.length > 0 && page.blocks.some((b) => b.byRoute);
   const hasSpoilers = page.blocks.some((b) => b.entries.some((e) => e.spoiler));
   const t = TINT[page.tint];
@@ -171,7 +174,8 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
         {(page.blocks.length > 1 || byRoute || hasSpoilers) && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {page.blocks.length > 1 && page.blocks.map((b) => (
-              <a key={b.id} href={`#${b.id}`} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-card/80 px-2.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
+              <a key={b.id} href={`#${b.id}`} onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) landOn(b.id); }}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-card/80 px-2.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
                 {/* Icons only on wider screens, so a phone fits tabs, route and spoilers on one row. */}
                 {/* No count on a Tier list or Planner: it ranks or picks another Block's entries and holds none
                     itself, so it always said 0 (the 2026-12-10 review: "Unit tiers 0" beside "A, Tier so far"). */}

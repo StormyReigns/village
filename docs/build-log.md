@@ -11,6 +11,15 @@ earlier builds are in git and in each spec.
 - **SQL**: `20270104000000_limit_settings.sql`, before the site is pushed. **Spec**: `docs/staff.md`, "Settings". **Tests**:
   `limit-settings-check.mjs`, `e2e/limits.spec.ts`, `limits.test.ts`.
 
+## 2026-12-28: Jumps that land, tags on opened cards, and symbols for a kind of item
+
+- **Every Page**: a Block's tab, and a link straight to a Block, land on its title. The first tap could miss it, and the link opened at the top.
+- **Cards opened on top** (from a guide): tapping a tag shows the others with it, there on the card. It did nothing.
+- **Set up, Items**: builders pick a symbol for each choice of a tag (Head: a crown), in place of the one guessed from the name. Three new symbols
+  to pick anywhere: glasses, a shirt and a bow. On a phone its list no longer runs off the side.
+- **Share pictures** can draw 39 symbols they couldn't: `scripts/build-og-icons.ts` had stopped working, and runs again.
+- **No SQL.** **Spec**: `docs/blocks/items.md`. **Tests**: `e2e/jumps.spec.ts`, `tag-symbols.test.ts`.
+
 ## 2026-12-28: Tap a tag on an item to see every item with it
 
 - **Items**, every game: a tag in an open row or on the full card lists everything with that value, with a chip that says so and clears it. Only

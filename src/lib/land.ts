@@ -1,0 +1,55 @@
+import { wantedRestore } from './back-spot';
+
+/**
+ * Bringing a Block (or an entry) into view, from its tab or a link to it. Rows further down an Items list only have a
+ * guessed height until they're drawn, so one jump lands short or past the title: this one lands, lets the page draw,
+ * and puts itself right, until it holds still. It gives way as soon as the player scrolls or taps. Browser only.
+ */
+let landing = 0;
+const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+/** `hold`: how long to keep it there while the page above it settles; `wait`: how long it may take to show up at all. */
+export function landOn(id: string, { hold = 700, wait = 0 }: { hold?: number; wait?: number } = {}): () => void {
+  const me = ++landing, from = performance.now();
+  let found = 0, frame = 0;
+  const stop = () => {
+    if (me === landing) landing++;
+    cancelAnimationFrame(frame);
+    for (const ev of HANDS) window.removeEventListener(ev, stop);
+  };
+  const step = () => {
+    if (me !== landing) { stop(); return; }
+    const now = performance.now(), el = document.getElementById(id);
+    if (el && !found) found = now;
+    // A sheet holds the page still: it's what the player is looking at, so leave the page be.
+    if (now - (found || from) > (found ? hold : wait) || document.documentElement.hasAttribute('data-scroll-locked')) { stop(); return; }
+    if (el) {
+      const off = el.getBoundingClientRect().top - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+      if (Math.abs(off) > 2) window.scrollTo({ top: window.scrollY + off, behavior: 'instant' });
+    }
+    frame = requestAnimationFrame(step);
+  };
+  for (const ev of HANDS) window.addEventListener(ev, stop, { passive: true });
+  frame = requestAnimationFrame(step);
+  return stop;
+}
+
+// Going back (or forward) to a page puts it where it was, so its "#" isn't followed again.
+let back: { href: string; at: number } | null = null;
+if (typeof window !== 'undefined') window.addEventListener('popstate', () => { back = { href: window.location.href, at: performance.now() }; });
+
+/** On arriving at a page: what its address's "#" names comes into view. Not on the way back, on a reload, or under an open card. */
+export function landOnHash(): (() => void) | undefined {
+  const { hash, href, pathname, search } = window.location;
+  if (hash.length < 2) return;
+  const cards = new URLSearchParams(search);
+  if (cards.has('e') || cards.has('peek') || wantedRestore(pathname + search + hash) !== null) return;
+  const came = back && back.href === href && performance.now() - back.at < 5000;
+  back = null;
+  const load = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  const again = load && load.type !== 'navigate' && load.name === href && window.scrollY > 0;
+  if (came || again) return;
+  let id = hash.slice(1);
+  try { id = decodeURIComponent(id); } catch { /* not an encoded one: as it is */ }
+  return landOn(id, { hold: 2000, wait: 3000 });
+}

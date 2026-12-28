@@ -3,7 +3,10 @@
 import { useCapturing } from '@/components/capture/capturing';
 import { createContext, useContext, useState } from 'react';
 import { EntryLink } from './Peek';
-import type { Block, Route } from '@/data/pages';
+import type { Block, Entry, Route } from '@/data/pages';
+import { hasTag, tagText } from '@/lib/tags';
+import { symbolFor } from './symbols';
+import { BlockIcon } from '@/components/Icon';
 import { placedFrom, type BlockLinks, type Incoming, type LinkRow, type LinkTarget } from '@/lib/entry-links';
 import { Check } from 'lucide-react';
 import { KeptMiss, useRouteKept } from '@/components/Kept';
@@ -52,12 +55,12 @@ export function LinkRow({ items }: { items: { key: string; node: React.ReactNode
 }
 
 /** One linked entry: a small piece in its Page's color, its name and note, opening it when it's known. */
-export function LinkChip({ name, note, row, color, amounts = false, ticked = false }: { name: string; note: string; row?: LinkRow; color: string; amounts?: boolean; /** The player has it already: a small check on its piece. */ ticked?: boolean }) {
+export function LinkChip({ name, note, row, color, amounts = false, ticked = false, symbol }: { name: string; note: string; row?: LinkRow; color: string; amounts?: boolean; /** The player has it already: a small check on its piece. */ ticked?: boolean; /** Its group's symbol, in place of its initials. */ symbol?: string }) {
   const text = amounts ? amountText(note) : note;
   const inner = (
     <>
       <span className="relative">
-        <Piece size={34} color={color} image={row?.icon} frame={row?.iconFrame}>{row?.icon ? null : initials(name)}</Piece>
+        <Piece size={34} color={color} image={row?.icon} frame={row?.iconFrame}>{row?.icon ? null : symbol ? <BlockIcon name={symbol} size={13} strokeWidth={2.4} /> : initials(name)}</Piece>
         {ticked && <span role="img" aria-label="You have this one" className="absolute -bottom-1 -right-1 grid size-4 place-items-center rounded-full bg-leaf text-white ring-2 ring-card"><Check size={10} strokeWidth={4} aria-hidden="true" /></span>}
       </span>
       <span className="grid text-left leading-tight"><span className="text-sm font-bold">{name}</span>{text && <span className="text-xs text-muted">{text}</span>}</span>
@@ -90,6 +93,34 @@ export function TagShows({ blockId, tag, value, route, all: who = 'everyone', on
       <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note="" row={r} color={`var(--${target.tint})`} /> }))} />
       {keptRoute && <KeptMiss out={all.filter((r) => !onRoute(r, route))} filters={[keptRoute]} className="mt-2" />}
       {onEveryone && <button type="button" onClick={onEveryone} className="mt-2 text-xs font-bold text-muted underline hover:text-ink">Show {who} with {value}</button>}
+    </section>
+  );
+}
+
+/** A card opened on top (Peek.tsx): the entries of its Block the player can see, in its order, and where each opens. */
+interface Mates { block: Block; list: Entry[]; color: string; href: (e: Entry) => string }
+const MatesContext = createContext<Mates | null>(null);
+export const MatesProvider = MatesContext.Provider;
+
+/** The others here with a tag. Nowhere but on a card opened on top: none. */
+export function useMates(name: string) {
+  const m = useContext(MatesContext);
+  return (tag: string, value: string): Entry[] => (m?.list ?? []).filter((e) => e.name !== name && hasTag(e, tag, value));
+}
+
+/** Those, under the card's tags, each opening on top, with the group it's in (an accessory's "Head"). */
+export function TagMates({ name, tag, value }: { name: string; tag: string; value: string }) {
+  const m = useContext(MatesContext), rows = useMates(name)(tag, value);
+  if (!m || !rows.length) return null;
+  const group = m.block.filters?.[0] ?? m.block.fields?.find((f) => f.kind === 'tag' && !f.off)?.key;
+  return (
+    <section data-tag-mates className="rounded-2xl bg-card-2 px-3 pb-3 pt-2">
+      <h3 className="text-xs font-bold uppercase tracking-wide text-muted">{m.block.title}: {value} · {rows.length} more</h3>
+      <LinkRow items={rows.map((e) => {
+        const symbol = symbolFor(e, m.block);
+        return { key: e.id, node: <LinkChip name={e.name} note={group && group !== tag ? tagText(e.categories[group]) : ''} color={m.color}
+          row={{ id: e.id, name: e.name, href: m.href(e), icon: e.icon, iconFrame: e.iconFrame }} symbol={symbol} /> };
+      })} />
     </section>
   );
 }

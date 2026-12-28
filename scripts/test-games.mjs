@@ -75,7 +75,7 @@ const today = () => TODAY_LIST.map(([name, Where], i) => ({ updated_at: at, card
 
 /** Its kits: two kinds a builder listed, one of them small, and two small ones nobody listed (e2e/small-sections.spec.ts). */
 const KIT_LIST = [...['Hut', 'Cottage', 'Cabin', 'House', 'Den'].map((name) => [name, 'Homes']), ['Fire altar', 'For a legend'], ['Ice altar', 'For a legend'], ['Odd shed', 'Shed'], ['Lost sign', 'Sign']];
-const KIT_FIELDS = [{ key: 'Type', label: 'Kind', kind: 'tag', choices: [{ name: 'Homes' }, { name: 'For a legend' }] }, { key: 'Where to get it', label: 'Where to get it', kind: 'list' }];
+const KIT_FIELDS = [{ key: 'Type', label: 'Kind', kind: 'tag', choices: [{ name: 'Homes', symbol: 'Glasses' }, { name: 'For a legend' }] }, { key: 'Where to get it', label: 'Where to get it', kind: 'list' }];
 const kits = () => KIT_LIST.map(([name, Type], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000f10${i + 1}`, game_id: CAST, block_key: 'kits', slug: name.toLowerCase().replaceAll(' ', '-'), position: i },
   revision: { id: 900601 + i, content: { name, sections: [{ label: 'Where to get it', text: 'The shop' }], categories: { Type } } } }));
 

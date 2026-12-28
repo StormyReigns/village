@@ -1,4 +1,5 @@
 import type { Block, Entry, EntryContent, Page } from '../data/pages/types.ts';
+import { tagSymbols } from './tag-symbols.ts';
 
 // The database's rows as the app's Pages, Blocks and entries: for the whole app on the server (app-data.ts), and for
 // one linked thing in a chat (src/components/forum/linked.ts).
@@ -34,7 +35,7 @@ export function pagesFromRows(p: Row[], b: Row[], e: Row[]): Page[] {
       byRoute: Boolean(r.by_route),
       statName: (r.stat_name as string) ?? undefined,
       stats: (r.stats as Block['stats']) ?? undefined,
-      symbols: (r.symbols as Block['symbols']) ?? undefined,
+      symbols: tagSymbols({ type: r.type as Block['type'], symbols: (r.symbols as Block['symbols']) ?? undefined, fields: (r.fields as Block['fields']) ?? undefined }),
       fields: (r.fields as Block['fields']) ?? undefined,
       tierSetup: (r.tier_setup as Block['tierSetup']) ?? undefined,
       planSetup: (r.plan_setup as Block['planSetup']) ?? undefined,

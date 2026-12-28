@@ -20,7 +20,7 @@ interface Row { id: number; name: string; about: string; was: string; rewards: {
  * Quick to fill: Enter adds the next one, and pasting several lines adds each ("Beginner: Level 5"
  * puts what's after the colon in the info). The values entries already use are one tap away.
  */
-export function ChoiceList({ label, choices, used, bands, counted = false, filtering = false, onDone, onClose }: {
+export function ChoiceList({ label, choices, used, bands, counted = false, filtering = false, symbols = false, onDone, onClose }: {
   label: string; choices?: Choice[];
   /** What entries already have in this tag, and how many use each. */
   used: [string, number][];
@@ -30,6 +30,8 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
   counted?: boolean;
   /** A Checklist filter tag: each choice can count as others ("Either age" as Child and Adult). */
   filtering?: boolean;
+  /** An Items tag: each choice can have a symbol, shown by every item with it (src/lib/tag-symbols.ts). */
+  symbols?: boolean;
   onDone: (choices: Choice[]) => void; onClose: () => void;
 }) {
   const next = useRef(0);
@@ -83,7 +85,7 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
     return {
       name: r.name.trim(), ...(r.about.trim() ? { about: r.about.trim() } : {}),
       ...(rewards.length ? { rewards } : {}), ...(every > 1 && r.makes.trim() ? { every, makes: r.makes.trim() } : {}),
-      ...(counted && r.symbol ? { symbol: r.symbol } : {}),
+      ...((counted || symbols) && r.symbol ? { symbol: r.symbol } : {}),
       // Counts as: only other choices still on the list, by their names now.
       ...(() => { const also = r.also.filter((a) => a !== r.was && rows.some((x) => x.was === a)).map((a) => rows.find((x) => x.was === a)!.name.trim()).filter(Boolean); return also.length ? { also } : {}; })(),
     };
@@ -103,7 +105,7 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
           <button type="button" onClick={onClose} aria-label="Close without changes" className="grid size-9 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink"><X size={18} aria-hidden="true" /></button>
         </div>
 
-        <div className="workbench grid flex-1 content-start gap-3 overflow-y-auto p-4">
+        <div className="workbench grid grid-cols-1 flex-1 content-start gap-3 overflow-y-auto p-4">
           <p className="text-sm text-muted">
             {bands
               ? 'These are the ladder\'s bands, top to bottom. Builders pick one for each class. The first line of the info shows at the top of the band (what it takes); the rest opens with a tap.'
@@ -111,12 +113,12 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
           </p>
 
           {rows.length > 0 && (
-            <ol className="grid gap-2">
+            <ol className="grid grid-cols-1 gap-2">
               {rows.map((r, i) => {
                 const n = count(r.was);
                 const renamed = r.was && r.name.trim().toLowerCase() !== r.was.trim().toLowerCase();
                 return (
-                  <li key={r.id} className="grid gap-1.5 rounded-2xl bg-card p-2.5 ring-1 ring-ink">
+                  <li key={r.id} className="grid grid-cols-1 gap-1.5 rounded-2xl bg-card p-2.5 ring-1 ring-ink">
                     <div className="flex items-center gap-1.5">
                       <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-paper">{i + 1}</span>
                       <input value={r.name} onChange={(e) => patch(r.id, { name: e.target.value })} aria-label={`Choice ${i + 1}`} maxLength={60}
@@ -142,17 +144,18 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
                         })}
                       </div>
                     )}
+                    {symbols && (
+                      <details className="text-xs">
+                        <summary className="flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-card-2 px-3 py-1.5 font-bold">
+                          {r.symbol ? <><BlockIcon name={r.symbol} size={15} /> Change its symbol</> : 'Pick a symbol'}
+                        </summary>
+                        <SymbolRow name={r.name} value={r.symbol} onPick={(symbol) => patch(r.id, { symbol })} />
+                      </details>
+                    )}
                     {counted && (
                       <div className="grid gap-1.5 rounded-xl bg-card-2 p-2 text-xs">
                         <span className="font-bold">Symbol on its counter</span>
-                        <div role="radiogroup" aria-label={`Symbol for ${r.name}`} className="flex flex-wrap gap-0.5">
-                          {SYMBOLS.map((sym) => (
-                            <button key={sym} type="button" role="radio" aria-checked={r.symbol === sym} aria-label={sym} onClick={() => patch(r.id, { symbol: r.symbol === sym ? '' : sym })}
-                              className={'grid size-7 place-items-center rounded-full ' + (r.symbol === sym ? 'bg-ink text-paper' : 'text-muted hover:bg-card hover:text-ink')}>
-                              <BlockIcon name={sym} size={14} />
-                            </button>
-                          ))}
-                        </div>
+                        <SymbolRow name={r.name} value={r.symbol} onPick={(symbol) => patch(r.id, { symbol })} />
                         <span className="font-bold">Rewards along the way</span>
                         {r.rewards.map((x, j) => (
                           <div key={j} className="flex items-center gap-1.5">
@@ -183,7 +186,7 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
             </ol>
           )}
 
-          <div className="grid gap-1.5 rounded-2xl bg-card p-2.5 ring-1 ring-line">
+          <div className="grid grid-cols-1 gap-1.5 rounded-2xl bg-card p-2.5 ring-1 ring-line">
             <label htmlFor="choice-add" className="flex items-center gap-1.5 text-sm font-bold"><Plus size={15} aria-hidden="true" /> {rows.length ? 'Add another' : 'Add the first choice'}</label>
             <div className="flex gap-2">
               <input id="choice-add" ref={addRef} value={adding} onChange={(e) => setAdding(e.target.value)} maxLength={600}
@@ -207,5 +210,19 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
         </div>
       </div>
     </Overlay>
+  );
+}
+
+/** Every symbol to pick from, small; the picked one again clears it. */
+function SymbolRow({ name, value, onPick }: { name: string; value: string; onPick: (symbol: string) => void }) {
+  return (
+    <div role="radiogroup" aria-label={`Symbol for ${name}`} className="mt-1 flex flex-wrap gap-0.5">
+      {SYMBOLS.map((sym) => (
+        <button key={sym} type="button" role="radio" aria-checked={value === sym} aria-label={sym} onClick={() => onPick(value === sym ? '' : sym)}
+          className={'grid size-9 place-items-center rounded-full ' + (value === sym ? 'bg-ink text-paper' : 'text-muted hover:bg-card hover:text-ink')}>
+          <BlockIcon name={sym} size={14} />
+        </button>
+      ))}
+    </div>
   );
 }

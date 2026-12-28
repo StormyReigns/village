@@ -76,7 +76,16 @@ tap or two away.
   that value, in its sections. A chip ("Trend: Cute ×") with "124 of 412" sits over the list and clears it; sections with none are left out, the
   arrows on a card step through only those, and a search looks inside the tag and says what it leaves out. A tag that shows another Block
   ("Counts as" shows Pokémon) does that first on the full card, with "Show everything with Cute" under it. Numbers still compare with the
-  whole section. Nothing to set up. A card opened on top of another Page keeps plain tags, as people's do. `TagPick`, `showTag` in Items.tsx.
+  whole section. Nothing to set up. `TagPick`, `showTag` in Items.tsx.
+  **On a card opened on top** (from a guide, say; people's too), where there's no list behind it to narrow, the others with the tag show under it,
+  there on the card: "Accessories: Cute · 44 more", the first eight and "See all", each with its section, each opening on top. A tag nobody else
+  has stays plain. `TagMates` (EntryLinks.tsx), given its list by `PeekPanel` (Peek.tsx).
+  **A kind's own symbol** (Matt, 2026-12-28): in Set up, a tag's list of choices has "Pick a symbol" on each one (Head: a crown). Every item with it
+  wears it on its row and card, and its chip too, in place of the glyph guessed from its name (a "Bow tie" had a sword). Kept on the choice
+  (`symbol`), so no SQL: `tagSymbols` (`src/lib/tag-symbols.ts`). Not on tags that hold several.
+  **Getting to a Block**: its tab at the top of the Page, and a link to it (`#accessories`), land on its title however long the list above is.
+  They keep it there while rows still being drawn change height, and let go at the player's first touch or scroll; Back to a page with a "#"
+  is the browser's own: it opens at that Block. `landOn`, `landOnHash` (`src/lib/land.ts`), every kind of Block.
   **What they all do is said once** (2026-12-27): a sentence every item in a section says ("Breaks rocks faster" on every steak) goes over
   its rows. Each row then shows the tags that differ in that section, then its own words ("Spicy · Explode · A bigger boost than most
   steaks."). One item that doesn't say it, and it's back on every row. Nothing to set up: `saidByAll`, `ownWords` (`src/lib/items.ts`).
@@ -370,9 +379,6 @@ through 20261215000000 as new revisions. Range stays in the text: it's a span ("
   starter forged weapons (Levin Sword +1, +3, Salamander +5) come from the player-made table, not
   Game8. Fixing starter entries needs Drafts or a migration (the seed never changes them).
 - Mounts (Game8 lists about 17) and battalions could be items too.
-
-- Builders choosing symbols for their own tags in Set up (today they come from the starter
-  data or a migration).
 
 - A mockup board for Items on the Block Silhouettes canvas.
 - Whether a "Not got yet" filter is worth adding for collectors.

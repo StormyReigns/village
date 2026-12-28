@@ -62,6 +62,7 @@ export const SYMBOLS = [
   'Users', 'Shield', 'Backpack', 'Swords', 'Sword', 'WandSparkles', 'BookOpen', 'ScrollText', 'Flag', 'Hourglass',
   'MapPin', 'Compass', 'Mountain', 'Castle', 'Trees', 'Store', 'Skull', 'Trophy', 'ClipboardList', 'Star',
   'Crown', 'Gem', 'KeyRound', 'Package', 'Sparkles', 'Flame', 'Moon', 'Sun', 'Heart', 'HeartPlus', 'Ghost',
+  'Glasses', 'Shirt', 'HairBow',
 ];
 
 /** Page keys the app's own routes use (src/app/g/[game]/: workshop, and plans, tiers and opengraph-image

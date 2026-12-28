@@ -14,7 +14,7 @@ import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
 import { classShape, pathAround } from '@/lib/classes';
 import { backOf, bothOf, linesOf, mirrored, otherSides, pointsAway, rowNamed } from '@/lib/entry-links';
-import { AwaySection, LinkChip, LinkRow, TagShows, useAway, useBlockLinks, useTagged } from './EntryLinks';
+import { AwaySection, LinkChip, LinkRow, TagMates, TagShows, useMates, useAway, useBlockLinks, useTagged } from './EntryLinks';
 import { GoesWith } from './GoesWith';
 import { EntryLink } from './Peek';
 import { STATS, amountText, besideText, toggleOptions, chartDefs, linkItems, listItems, shownFields, showsTier, spotOf, valueOf, hasValue, type FieldValue } from '@/lib/fields';
@@ -85,14 +85,19 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
   const all = block.type === 'items' ? 'everything' : 'everyone';
   // A tag that shows another Block's entries (Set up's "Tapping one also shows"): a tap opens them under the tags.
   const tagged = useTagged(block.id);
-  const [openTag, setOpenTag] = useState<{ on: string; key: string; value: string } | null>(null);
-  const opened = openTag?.on === entry.name && tagged(openTag.key, openTag.value).length ? openTag : null;
+  // On a card opened on top there's no list behind it to narrow, so the others with a tag show under it (`mates`).
+  const mates = useMates(entry.name);
+  const [openTag, setOpenTag] = useState<{ on: string; key: string; value: string; mates?: boolean } | null>(null);
+  const opened = openTag?.on === entry.name && (openTag.mates ? mates : tagged)(openTag.key, openTag.value).length ? openTag : null;
   const tap = (f: FieldDef, x: string): TagTap | undefined => {
     if (f.kind === 'tag' && x && tagged(f.key, x).length) {
       const on = opened?.key === f.key && opened.value === x;
       return { onPick: () => setOpenTag(on ? null : { on: entry.name, key: f.key, value: x }), open: on };
     }
-    return pickTag && x ? { onPick: () => pickTag(f.key, x), all } : undefined;
+    if (pickTag && x) return { onPick: () => pickTag(f.key, x), all };
+    if (!x || !mates(f.key, x).length) return undefined;
+    const on = opened?.key === f.key && opened.value === x;
+    return { onPick: () => setOpenTag(on ? null : { on: entry.name, key: f.key, value: x, mates: true }), open: on, all, mates: true };
   };
   const chartColor = sample ? '#9aa0ad' : color;
   const webSize = Math.round(Math.max(size * 0.92, 96));
@@ -208,9 +213,11 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
             {entry.routes?.length ? <GhostMark k="routes" inline><span className="rounded-full bg-card-2 px-2.5 py-0.5 text-xs font-bold text-muted"><GhostBody inline>{entry.routes.map(routeName).join(', ')} only</GhostBody></span></GhostMark> : null}
           </div>
         ) : null}
-        {opened && (
+        {opened?.mates && <TagMates key={`mates:${opened.key}:${opened.value}`} name={entry.name} tag={opened.key} value={opened.value} />}
+        {opened && !opened.mates && (
           <TagShows key={`${opened.key}:${opened.value}`} blockId={block.id} tag={opened.key} value={opened.value} route={route} all={all}
-            onEveryone={pickTag ? () => pickTag(opened.key, opened.value) : undefined} />
+            onEveryone={pickTag ? () => pickTag(opened.key, opened.value)
+              : mates(opened.key, opened.value).length ? () => setOpenTag({ ...opened, mates: true }) : undefined} />
         )}
         {at('meta').length > 0 && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -340,12 +347,12 @@ function TagPills({ name, values, style, tap }: { /** Said before the first. */ 
 const TagName = ({ children }: { children: string }) => <span className="font-normal opacity-80">{children}:</span>;
 
 /** What tapping a tag does. `open` is there when it opens another Block's entries under the tags: whether it's open now. */
-interface TagTap { onPick: () => void; open?: boolean; /** Who the tap shows: people are "everyone", items "everything". */ all?: string }
+interface TagTap { onPick: () => void; open?: boolean; /** Who the tap shows: people are "everyone", items "everything". */ all?: string; /** It opens the others here, under the tags. */ mates?: boolean }
 
 /** A pill under the name: a button that shows everyone with this tag, or another Block's entries with it, when that's possible. */
-function Pill({ onPick, open, all = 'everyone', what, className, style, children }: { onPick?: () => void; open?: boolean; all?: string; what: string; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
+function Pill({ onPick, open, all = 'everyone', mates, what, className, style, children }: { onPick?: () => void; open?: boolean; all?: string; mates?: boolean; what: string; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
   if (!onPick) return <span className={className} style={style}>{children}</span>;
-  const does = open === undefined ? `Show ${all} with ${what}` : open ? `Hide what goes with ${what}` : `Show what goes with ${what}`;
+  const does = open === undefined || mates ? `${open ? 'Hide' : 'Show'} ${all} with ${what}` : open ? `Hide what goes with ${what}` : `Show what goes with ${what}`;
   return (
     <Tip bare text={does}><button type="button" onClick={onPick} aria-label={does} aria-expanded={open}
       className={className + (open ? ' ring-1 ring-current' : ' hover:ring-1 hover:ring-current')} style={style}>{children}

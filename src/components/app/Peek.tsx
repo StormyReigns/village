@@ -17,6 +17,7 @@ import { DEADLINE } from '@/lib/fields';
 import { hasDeadlines } from './ListFields';
 import { peekOf, warmPeek, type Peeked } from '@/lib/peek';
 import { resolveItem } from '@/data/pages/links';
+import { MatesProvider } from './EntryLinks';
 import { holdScroll } from '@/lib/scroll-lock';
 import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
@@ -202,13 +203,16 @@ function PeekPanel({ peeked, gameId, route, routes, spoilers, local, onGo, onClo
     [block, entry.id, route, spoilers]);
   // Its fix sheet opens at once from this Block (FixSeed), the rest of the game following.
   const seed = useMemo(() => ({ ...peeked.page, short: peeked.page.title, icon: '', blurb: '', blocks: [block] }), [peeked.page, block]);
+  // Its tags show who else has them, under them: there's no list behind this card to narrow.
+  const mates = useMemo(() => ({ block, list, color: `var(--${peeked.page.tint})`, href: (e: Entry) => `/g/${gameId}/${peeked.page.id}?e=${block.id}.${e.id}` }),
+    [block, list, gameId, peeked.page.id, peeked.page.tint]);
   const panel = (
-    <FixSeed.Provider value={seed}>
+    <FixSeed.Provider value={seed}><MatesProvider value={mates}>
       <EntryPanel entry={entry} block={block} list={list} route={route} routes={routes} gameId={gameId} sharePath={peeked.sharePath}
         color={`var(--${peeked.page.tint})`}
         place={block.look === 'map' ? { clearKey: clearKey(block, entry), here: peeked.here ?? [] } : undefined}
         onGo={onGo} onClose={onClose} />
-    </FixSeed.Provider>
+    </MatesProvider></FixSeed.Provider>
   );
   // An entry of this Page already has its links and classes from the Page around it.
   if (local) return panel;

@@ -137,7 +137,8 @@ export interface Choice {
   /** A Checklist filter tag: the other choices this one also counts as when a player filters ("Either age" counts
    *  as Child and Adult). A choice that counts as others gets no chip of its own. */
   also?: string[];
-  /** A counted choice's symbol on the board's counter (a name from SYMBOLS in src/lib/block-types.ts). */
+  /** A counted choice's symbol on the board's counter; on Items, the symbol of everything with it (src/lib/tag-symbols.ts).
+   *  A name from SYMBOLS in src/lib/block-types.ts. */
   symbol?: string;
 }
 
