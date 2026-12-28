@@ -60,16 +60,18 @@ export function groupOrder(values: string[]): string[] {
   return [...values].sort((a, b) => at(a) - at(b) || Number(a.length > 1) - Number(b.length > 1) || values.indexOf(a) - values.indexOf(b));
 }
 
-/** Sections with fewer items than this fold into one "Other" section (Matt, 2026-11-16). */
+/** Sections with fewer items than this fold into one "Other" section (Matt, 2026-11-16), unless a builder listed them. */
 export const SMALL_SECTION = 5;
 
 /**
  * Folds the small sections (and any untagged "Other") into one "Other" at the end, keeping
  * their order inside it and naming the types it holds. Left alone when only one section is
  * small (an "Other" of one type would just rename it) or when every section is small.
+ * `listed`: the choices a builder made for the tag. Those were picked on purpose, so they keep
+ * their sections however small (Matt, 2026-12-27).
  */
-export function foldSmall<T>(groups: { name: string; items: T[] }[], min = SMALL_SECTION, other = 'Other'): { name: string; items: T[]; holds?: string[] }[] {
-  const small = groups.filter((g) => g.items.length < min || g.name === other);
+export function foldSmall<T>(groups: { name: string; items: T[] }[], listed: string[] = [], min = SMALL_SECTION, other = 'Other'): { name: string; items: T[]; holds?: string[] }[] {
+  const small = groups.filter((g) => (g.items.length < min && !listed.includes(g.name)) || g.name === other);
   const big = groups.filter((g) => !small.includes(g));
   if (small.length < 2 || !big.length) return groups;
   return [...big, { name: other, items: small.flatMap((g) => g.items), holds: small.map((g) => g.name).filter((n) => n !== other) }];

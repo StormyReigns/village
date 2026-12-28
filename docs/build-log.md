@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: A builder's own kinds keep their sections
+
+- **Items**: a type on the list a builder made keeps its own section and chip, however few entries it has. Types nobody listed still fold into
+  "Other" under five. Every game; today it changes Pokopia's Building kits ("Power and machines", "For a legendary").
+- **No SQL**. **Spec**: `docs/blocks/items.md`. **Shared files**: `items.ts` (`foldSmall`), `Items.tsx`, `scripts/test-games.mjs`. **Tests**:
+  `items.test.ts`, `e2e/small-sections.spec.ts`.
+
 ## 2026-12-27: Names in a list's notes link, and "5:00" stays whole
 
 - **Links**: a list line's note ("Comes with: Log cabin kit") opens the entries it names, on the card and in an item's opened row. Every game.

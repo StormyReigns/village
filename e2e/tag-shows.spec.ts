@@ -101,7 +101,7 @@ test('Set up: which Block a tag shows, by which of its tags', async ({ page }) =
     await expect(pick).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
   await expect(pick.locator('option:checked')).toHaveText('Gear, by Suits');
-  await expect(pick.locator('option')).toHaveText(['Nothing more', 'Spots, by Group', 'Gear, by Type', 'Gear, by Suits', 'Dishes, by Kind', 'Dishes, by Flavor', 'Dishes, by Needs help from', 'Today, by Where']);
+  await expect(pick.locator('option')).toHaveText(['Nothing more', 'Spots, by Group', 'Gear, by Type', 'Gear, by Suits', 'Dishes, by Kind', 'Dishes, by Flavor', 'Dishes, by Needs help from', 'Today, by Where', 'Kits, by Kind']);
   await pick.selectOption({ label: 'Nothing more' });
   await expect(pick.locator('option:checked')).toHaveText('Nothing more');
   await fits(page);

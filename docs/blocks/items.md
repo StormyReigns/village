@@ -51,6 +51,7 @@ tap or two away.
 
 - **Sections by type** (the Block's first tag: Sword, Spear, Gift...), in the builders' order, letter ranks best
   first. Types with fewer than five items fold into one "Other" at the end (`foldSmall`), naming what's inside.
+  A type a builder put on the tag's list (Set up, "Make a list") keeps its own section however small.
 - **A slim chip row** (a `ScrollRow`) pinned under the top bar: one chip per section with its count. Tapping one
   scrolls there; the chip of the section in view is filled in the Page color.
 - **Each section shows one of two looks**, picked by `categoryView`: **detailed** when any item in it has a number
@@ -310,6 +311,9 @@ through 20261215000000 as new revisions. Range stays in the text: it's a span ("
   keeps its type's symbol. A lone small type stays as it is (an Other of one type would only
   rename it), and so does a shelf where every type is small. The chips still filter to any
   single type (Matt). Why: a row of tiny bands, one or two items each, read as clutter.
+
+- 2026-12-27: a type on the builder's own list never folds into "Other" (Matt). Why: Pokopia's "For a legendary" (3 kits) and "Power and
+  machines" (4) were chosen on purpose, and hid in one "Other". Types nobody listed still fold. Every game; today only Pokopia's kits change.
 
 - 2026-11-16: the starter card "Chosen Sword, Chosen Lance, Royal Sword, Breidablik" leaves the app
   (Matt: it showed as one item but is four weapons). Each has its own entry from the research,

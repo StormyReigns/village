@@ -88,8 +88,8 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const sections = useMemo(() => {
     if (!catKey) return [{ name: block.title, items: shown, holds: undefined as string[] | undefined }];
     const values = groupOrder([...new Set(shown.map((e) => e.categories[catKey]).filter(Boolean))]);
-    return foldSmall([...values, ''].map((v) => ({ name: v || 'Other', items: shown.filter((e) => (e.categories[catKey] ?? '') === v) })).filter((g) => g.items.length));
-  }, [shown, catKey, block.title]);
+    return foldSmall([...values, ''].map((v) => ({ name: v || 'Other', items: shown.filter((e) => (e.categories[catKey] ?? '') === v) })).filter((g) => g.items.length), catField?.choices?.map((c) => c.name));
+  }, [shown, catKey, catField, block.title]);
 
   // Search: the Block header's box. A section's search icon opens it scoped to that section ("in Sword").
   const [query] = useBlockSearch(`Search ${block.title.toLowerCase()}, places or who can use them`);

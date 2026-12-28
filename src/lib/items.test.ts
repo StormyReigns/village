@@ -95,6 +95,18 @@ test('a lone small section, or a shelf of only small ones, stays as it is', asyn
   assert.deepEqual(foldSmall([g('A', 2), g('B', 3)]).map((x) => x.name), ['A', 'B']);
 });
 
+test('a builder\'s own choices keep their sections however small; the rest still fold', async () => {
+  const { foldSmall } = await import('./items.ts');
+  const g = (name: string, n: number) => ({ name, items: Array.from({ length: n }, () => name) });
+  const names = (groups: ReturnType<typeof g>[], listed?: string[]) => foldSmall(groups, listed).map((x) => x.name);
+  const kits = [g('Homes', 16), g('Power', 4), g('Legendary', 3)];
+  assert.deepEqual(names(kits), ['Homes', 'Other']);
+  assert.deepEqual(names(kits, ['Homes', 'Power', 'Legendary']), ['Homes', 'Power', 'Legendary']);
+  assert.deepEqual(names([...kits, g('Stray', 1), g('Odd', 2)], ['Homes', 'Power', 'Legendary']), ['Homes', 'Power', 'Legendary', 'Other']);
+  // Ones with no type stay in Other, last, even when a builder listed an "Other".
+  assert.deepEqual(names([g('Homes', 16), g('Power', 4), g('Stray', 1), g('Other', 6)], ['Homes', 'Power', 'Other']), ['Homes', 'Power', 'Other']);
+});
+
 test('Compare reads a reach like Range as a span, and only number-like text as a measure', () => {
   assert.deepEqual(parseSpan('1–2'), [1, 2]);
   assert.deepEqual(parseSpan('3-10'), [3, 10]);
