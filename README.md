@@ -14,19 +14,17 @@ game publisher.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:3000, on a database on this PC (needs Docker Desktop; docs/local-database.md)
 npm test           # Standouts maths + database schema checks
 npm run build
 ```
 
-The site runs without a database: it shows empty states until Supabase is connected.
 
 ## Connect the services
 
-1. **Supabase**: create a project at supabase.com. Copy `.env.example` to
-   `.env.local` and fill in the URL and keys from Project Settings > API. Then run
-   `supabase/migrations/20261020000000_init.sql` in the SQL editor (or with the
-   Supabase CLI).
+1. **Supabase**: create a project at supabase.com. Fill in the URL and keys from
+   Project Settings > API on Vercel (`.env.example` lists them). Then run the files in
+   `supabase/migrations` in the SQL Editor, in order. Working on the site needs none of this.
 2. **Discord sign-in**: create an application at discord.com/developers, then add its
    client ID and secret under Supabase > Authentication > Providers > Discord.
 3. **Vercel**: import the GitHub repository and add the same environment variables.

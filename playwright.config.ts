@@ -1,26 +1,29 @@
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+import { isLocal, live } from './scripts/local/only-local.mjs';
 
 // The browser tests (e2e/*.spec.ts, one spec per area): each at computer and phone width, failing on
 // console errors, keeping screenshots in test-results/smoke/.
 //   npm run test:quick                 the quick set (e2e/quick.spec.ts), under 2 minutes
 //   npm run test:quick -- items        the quick set plus one area's spec (e2e/items.spec.ts)
 //   npm run test:full                  everything, once, right before pushing (npm run smoke is the same)
-//   SMOKE_URL=https://... npm run test:full   against another copy, such as the live site
 //   SMOKE_URL=http://localhost:3000 npm run test:quick   against `npm run dev`, while working on one page (see below)
+//   npm run test:live                  the quick set against the live site, on purpose (docs/local-database.md)
 const remote = process.env.SMOKE_URL;
+// Live only on purpose: any other run stops here, and further down its browsers can't find the live site or its database.
+if (remote && !live && !isLocal(remote)) throw new Error(`${remote} isn't on this PC. To test the live site, use: npm run test:live (docs/local-database.md)`);
 // Otherwise the tests run on a built copy of the site (scripts/test-site.mjs), which keeps its cache like the live site.
-// Never a full suite on `npm run dev`: there every page view reads the live database again, and that froze it for
-// everyone (2026-12-25). SMOKE_PORT is for a second copy of the project; still one full suite at a time.
+// Never a full suite on `npm run dev`: there every page view reads the database again, slower than any test waits. SMOKE_PORT is for a second copy of the project; still one full suite at a time.
 const port = process.env.SMOKE_PORT ?? '3200';
 const local = `http://localhost:${port}`;
-// That copy reads saved answers, not the live database (scripts/test-db.mjs, 1000 ports up), and so do the tests that ask
-// it something themselves (supabaseUrl in e2e/helpers.ts). The same for a copy someone started by hand (node
+// That copy reads saved answers from the database on this PC (scripts/test-db.mjs, 1000 ports up), and so do the tests that
+// ask it something themselves (supabaseUrl in e2e/helpers.ts). The same for a copy someone started by hand (node
 // scripts/test-site.mjs 3202, then SMOKE_URL=http://localhost:3202): it has a build folder named after its port.
-// Against anything else, the live site or `npm run dev`, everything is live.
+// Against `npm run dev` they ask the database on this PC itself; on the live site, the live one.
 const byHand = /^http:\/\/localhost:(\d+)/.exec(remote ?? '')?.[1];
 const copy = remote ? (byHand && existsSync(`.next-test-${byHand}`) ? byHand : null) : port;
 if (copy) process.env.NEXT_PUBLIC_SUPABASE_URL = `http://localhost:${Number(copy) + 1000}`;
+else delete process.env.NEXT_PUBLIC_SUPABASE_URL;
 // The Chrome already installed on the computer, so there's no browser to download (Playwright's own
 // Chromium download stalled on Matt's PC, 2026-12-11). SMOKE_BROWSER=msedge uses Edge instead.
 const channel = process.env.SMOKE_BROWSER ?? 'chrome';
@@ -57,6 +60,7 @@ export default defineConfig({
     // The phone app's service worker runs in built copies only. It would answer before the tests' stand-ins do.
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
+    launchOptions: live ? {} : { args: ['--host-resolver-rules=MAP *.supabase.co ~NOTFOUND, MAP village-tawny-beta.vercel.app ~NOTFOUND'] },
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel, viewport: { width: 1280, height: 800 } } },

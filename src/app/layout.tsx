@@ -18,6 +18,10 @@ const pixel = Pixelify_Sans({ variable: "--font-pixel", subsets: ["latin"], prel
 // The Fantasy skin's engraved capitals (docs/skins-fantasy.md), likewise fetched only when shown.
 const fantasy = Cinzel({ variable: "--font-fantasy", subsets: ["latin"], preload: false });
 
+// `npm run dev` only: a phone opens it over plain http (docs/local-database.md), where browsers leave this out. The names of
+// uploaded pictures and video plays are made with it.
+const HOME_WIFI = "crypto.randomUUID??=function(){return'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(c){return(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16)})}";
+
 export const metadata: Metadata = {
   // Previews (Discord, Messages) need full addresses for their images.
   metadataBase: new URL(SITE_URL),
@@ -45,6 +49,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${rubik.variable} ${pixel.variable} ${fantasy.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+        {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: HOME_WIFI }} />}
         <GamesProvider games={games}>
         {/* The page, sealed in its own layer, so nothing in it can rise above a sheet (CLAUDE.md, "Layers"). */}
         <div className="page-layer">{children}</div>

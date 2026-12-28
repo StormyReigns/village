@@ -1,0 +1,40 @@
+{
+  // The database on this PC (docs/local-database.md). scripts/local-db.mjs copies this file, with the migrations, into .local-db/
+  // and runs the Supabase CLI there. It's never linked to the live project: live has no migration history, so a push from the CLI
+  // would try to run every migration again.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "village",
+  "api": { "enabled": true, "port": 54321, "schemas": ["public", "graphql_public"], "extra_search_path": ["public", "extensions"], "max_rows": 1000 },
+  "db": {
+    "port": 54322, "shadow_port": 54320, "health_timeout": "2m", "major_version": 17,
+    "migrations": { "enabled": true },
+    // Seeded by scripts/local-db.mjs, after the migrations.
+    "seed": { "enabled": false }
+  },
+  "realtime": { "enabled": true },
+  // Not needed to run the site, and this PC shares its memory with the browser tests.
+  "studio": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  // Sign-in emails go nowhere: read them at http://localhost:54324
+  "local_smtp": { "enabled": true, "port": 54324 },
+  "storage": { "enabled": true, "file_size_limit": "50MiB" },
+  "auth": {
+    "enabled": true,
+    // This PC's address on the Wi-Fi, filled in by the script: Supabase sends nobody to a bare number other than this one.
+    "site_url": "{{SITE}}",
+    "additional_redirect_urls": ["http://localhost:*/**"],
+    "jwt_expiry": 3600,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "email": {
+      "enabled": true,
+      "max_frequency": "1s",
+      "otp_expiry": 3600,
+      // Straight to the site, so a link works in any browser and on the phone.
+      "template": { "magic_link": { "subject": "Your sign-in link (local)", "content_path": "./supabase/magic-link.html" } }
+    },
+    // As on the live site: only Discord makes new accounts (20261230200000_account_checks.sql).
+    "hook": { "before_user_created": { "enabled": true, "uri": "pg-functions://postgres/public/only_discord_signups" } }
+  }
+}

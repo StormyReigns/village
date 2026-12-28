@@ -6,8 +6,10 @@
 //   node scripts/test-site.mjs 3202        (a real build on saved answers: it asks the live database nothing)
 //   PERF_URL=http://localhost:3202 node scripts/perf-items-scroll.mjs [label]
 import { chromium, devices } from '@playwright/test';
+import { onlyLocal } from './local/only-local.mjs';
 
 const BASE = process.env.PERF_URL ?? 'http://localhost:3100';
+onlyLocal(BASE, 'This speed check');
 const label = process.argv[2] ?? 'run';
 
 const probe = () => {

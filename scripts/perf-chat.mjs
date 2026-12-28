@@ -9,8 +9,10 @@
 //   reopen:  from a second click on the post to its messages
 //   picture: cold, to the chat's last picture fully loaded; pictureKB, its size over the network
 import { chromium } from '@playwright/test';
+import { onlyLocal } from './local/only-local.mjs';
 
 const BASE = process.env.PERF_URL ?? 'http://localhost:3100', RUNS = Number(process.env.PERF_RUNS ?? 5);
+onlyLocal(BASE, 'This speed check');
 const CHAT = process.env.PERF_CHAT ?? 'post:225', SLOW = Number(process.env.PERF_SLOW ?? 1);
 const MSG = '[data-chat-list] li.msg', POST = `[data-chat-row="${CHAT}"], a[href*="chat=${CHAT}"]`;
 const mid = (l) => { const s = l.filter((x) => x != null).sort((a, b) => a - b); return s.length ? Math.round(s[Math.floor(s.length / 2)]) : null; };

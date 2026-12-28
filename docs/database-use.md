@@ -31,8 +31,8 @@ month. Every request also writes about 2 KB of log, so fewer requests save both.
    permission first. That was 28 of a visitor's 64 requests.
 7. **A live line goes where people wait for what it brings**: chats, the Workshop, your notices. Not on a page people only read.
 8. **After a vote, only the totals are read**, not the Drafts.
-9. **Look and measure on the copy with saved answers** (`node scripts/test-site.mjs 3202`, docs/test-database.md), not on the live site.
-   The quick tests after a deploy ask each question live once a run (`e2e/live-once.ts`).
+9. **Look, test and measure on the database on this PC** (docs/local-database.md), not on the live site. Since 2026-12-27 nothing here can
+   reach the live one by accident. `npm run test:live` asks each question live once a run (`e2e/live-once.ts`), only when Matt asks for it.
 
 A rehearsal on this computer isn't Vercel: after a change to what's kept, ask the live site `/api/find/<game>` and `/api/things?q=...`. The
 quick tests do ("the server finds an entry too"); pages alone don't show it, they were drawn during the build.

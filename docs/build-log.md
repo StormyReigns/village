@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-27: The database on this PC
+
+- **Building costs the live project nothing**: `npm run dev`, builds, tests and speed checks use a Supabase on Matt's PC, built from the
+  migrations and filled with made-up content. A full run (8 min 15 s) sent live no requests. Live only through commands ending in ":live".
+- **On the phone**: `npm run dev` prints an address that opens on the same Wi-Fi.
+- **After a deploy**: tests on the live site only when Matt asks (`npm run test:live`).
+- **No SQL for live**. **Spec**: `docs/local-database.md`. **Shared files**: `next.config.ts`, `package.json`, `playwright.config.ts`, `layout.tsx`
+  (development only), `e2e/helpers.ts`, `scripts/test-site.mjs`, `scripts/test-db.mjs`, `scripts/seed.ts`.
+
 ## 2026-12-27: A builder's own kinds keep their sections
 
 - **Items**: a type on the list a builder made keeps its own section and chip, however few entries it has. Types nobody listed still fold into

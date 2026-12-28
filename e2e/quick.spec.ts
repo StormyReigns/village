@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watch, shoot } from './helpers';
+import { watch, shoot, VILLAGER } from './helpers';
 
 // The quick set (tag @quick): the few things that must always work, at computer and phone width.
 // npm run test:quick runs only these, plus the spec for the area being changed:
@@ -67,7 +67,7 @@ test('sign-in page loads', QUICK, async ({ page }) => {
 test('a profile fits a phone', QUICK, async ({ page }) => {
   const errors = watch(page);
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/u/stormyreigns');
+  await page.goto(`/u/${VILLAGER}`);
   // The profile leads with what they built (docs/rewards.md, Build 7).
   await expect(page.locator('[data-headline]')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'In the app' })).toBeVisible();

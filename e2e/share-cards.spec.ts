@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+import { supabaseKey, supabaseUrl } from './helpers';
 
 // Share cards (docs/blocks/discord.md): every Fortune's Weave Block page, fetched signed out like
 // Discord does, must have a title, a dated description that isn't "0 entries", and a card picture
@@ -7,14 +7,6 @@ import { test, expect } from '@playwright/test';
 // with the smoke test (npm run smoke), once.
 
 const GAME = 'fortunes-weave';
-
-/** The site's Supabase address and public key, from the environment or .env.local. */
-function supabase() {
-  let env = '';
-  try { env = readFileSync('.env.local', 'utf8'); } catch { /* none */ }
-  const read = (k: string) => process.env[k] ?? env.match(new RegExp(`^${k}=(.*)$`, 'm'))?.[1]?.trim().replace(/^["']|["']$/g, '');
-  return { url: read('NEXT_PUBLIC_SUPABASE_URL'), key: read('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY') ?? read('NEXT_PUBLIC_SUPABASE_ANON_KEY') };
-}
 
 const meta = (html: string, prop: string) => {
   const m = html.match(new RegExp(`<meta[^>]+(?:property|name)="${prop}"[^>]+content="([^"]*)"`));
@@ -24,7 +16,7 @@ const meta = (html: string, prop: string) => {
 test('every Block page has a real, dated share card', async ({ request }, info) => {
   test.skip(info.project.name !== 'desktop', 'fetches only; once is enough');
   test.setTimeout(240_000);
-  const { url, key } = supabase();
+  const url = supabaseUrl(), key = supabaseKey();
   test.skip(!url || !key, 'needs the Supabase address and key in .env.local');
   const res = await request.get(`${url}/rest/v1/game_blocks?select=page_key,block_key,type&game_id=eq.${GAME}&page_key=not.is.null`, { headers: { apikey: key!, Authorization: `Bearer ${key}` } });
   expect(res.ok()).toBeTruthy();

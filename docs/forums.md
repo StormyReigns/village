@@ -476,9 +476,10 @@ Made-up villagers and conversations, so the forums can be judged while they're e
 top of `scripts/seed/build.ts`), the cast in `src/lib/seed-lines.ts` · **SQL:** `20261226000000_seed_content.sql`, checked by
 `supabase/tests/seed-check.mjs` · **Tests:** `src/lib/seed-lines.test.ts`.
 
-- **Commands**: `npm run seed:add` (nothing happens if it's there), `seed:remove` (all of it and nothing else, with counts before
-  and after), `seed:counts`, `seed:check` (a dry run), `seed:show -- everyone` or `-- me`. They need `SUPABASE_SECRET_KEY` in
-  `.env.local` (never in the site's code or on Vercel). Without it: `select public.seed_remove();` in the SQL Editor.
+- **On this PC** it's in the local database already (`docs/local-database.md`): sign in as juniper to see it.
+- **Commands, for the live site**: `npm run seed:live -- add` (nothing happens if it's there), `-- remove` (all of it and nothing else, with
+  counts before and after), `-- counts`, `-- check` (a dry run), `-- show everyone` or `-- show me`. They need `SUPABASE_SECRET_KEY` in
+  `.env.live` (never in the site's code or on Vercel). Without it: `select public.seed_remove();` in the SQL Editor.
 - **What's seed**: accounts whose ids start `5eed0000-0000-4000-8000-`, all they wrote and reacted to, and what's listed in
   `seed_rows` (the follows made for Matt, the win line). They can't sign in and never make entries, drafts, votes or badges.
 - **A real reply in a made-up post** is hidden when the seed is removed, never deleted.
@@ -486,9 +487,9 @@ top of `scripts/seed/build.ts`), the cast in `src/lib/seed-lines.ts` · **SQL:**
 - **Votes** (Build 39): some Help posts have a best answer and taps, some opinions have votes, written after a message's reactions
   (`helped4 best`, `agree9 disagree2`). They're marked seed, go with `seed:remove`, and never give anyone credit.
 - **Tested with it in view**: `npm run test:seed` is the whole browser suite with the seed showing to the tests only
-  (`e2e/seeded.ts`). Never use `seed:show -- everyone` for that: visitors would see it.
+  (`e2e/seeded.ts`). Never use `seed:live -- show everyone` for that: visitors would see it.
 - **Matt's own message**: one made-up chat (`matt-card`) answers a real one of his (234, on Tobias). Once he removes it, that chat is left out.
-- **To change the words**: edit the text, then `seed:remove` and `seed:add`. Times are counted back from the moment it's added.
+- **To change the words**: edit the text, then `npm run db:reset` here, or `seed:live -- remove` and `-- add` on the live site. Times are counted back from the moment it's added.
 
 ## Feedback on this Block (Build 27)
 

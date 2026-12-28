@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { watch, shoot, supabaseUrl, fakeSignIn, json } from './helpers';
+import { watch, shoot, supabaseUrl, fakeSignIn, json, VILLAGER } from './helpers';
 
 // Builder credit (docs/rewards.md, "Credit from what's live"): an entry's "Added by · fixed by" line, the game's
 // "Built by N builders" and its Builders page, the profile headline and "Share my builder card", and the front
@@ -108,7 +108,7 @@ test('the profile headline hides zero lines', async ({ page }) => {
 
 test('someone else\'s profile has no votes or weeks, and no share button', async ({ page }) => {
   await fakeCredit(page, [{ game_id: 'fortunes-weave', entries: 2, fixes: 0, confirmed: 4, answers: 0 }]);
-  await page.goto('/u/stormyreigns');
+  await page.goto(`/u/${VILLAGER}`);
   await expect(page.locator('[data-headline]')).toHaveText('2 entries live');
   await expect(page.locator('[data-confirmed]')).toHaveText('Confirmed by others: 4');
   await expect(page.getByLabel('Just for you')).toHaveCount(0);
@@ -130,7 +130,7 @@ const lost = (page: Page, what: string) => page.locator('[data-load-failed]').fi
 test('a profile asks once more when an answer fails, and says nothing about it', async ({ page }) => {
   await fakeCredit(page, [{ game_id: 'fortunes-weave', entries: 2, fixes: 0, confirmed: 0, answers: 0 }]);
   const asked = [await failing(page, 'rpc/builder_credit', 1), await failing(page, 'profiles?select=*&username*', 1), await failing(page, 'rpc/profile_counts', 1)];
-  await page.goto('/u/stormyreigns');
+  await page.goto(`/u/${VILLAGER}`);
   await expect(page.locator('[data-headline]')).toHaveText('2 entries live');
   await expect(page.getByRole('heading', { name: 'In the app' })).toBeVisible();
   await expect(page.locator('[data-load-failed]')).toHaveCount(0);
@@ -142,14 +142,14 @@ test('a profile that keeps failing says so, never that there is nothing, and Try
   await fakeCredit(page, [{ game_id: 'fortunes-weave', entries: 2, fixes: 0, confirmed: 0, answers: 0 }]);
   const who = await failing(page, 'profiles?select=*&username*', 99);
   const credit = await failing(page, 'rpc/builder_credit', 99), counts = await failing(page, 'rpc/profile_counts', 99);
-  await page.goto('/u/stormyreigns');
-  await expect(lost(page, '@stormyreigns')).toBeVisible();
+  await page.goto(`/u/${VILLAGER}`);
+  await expect(lost(page, `@${VILLAGER}`)).toBeVisible();
   await expect(page.getByText('No villager by that name')).toHaveCount(0);
   expect(who.n).toBe(2);
   who.times = 0;
-  await lost(page, '@stormyreigns').getByRole('button', { name: 'Try again' }).click();
+  await lost(page, `@${VILLAGER}`).getByRole('button', { name: 'Try again' }).click();
 
-  await expect(page.getByRole('heading', { name: 'stormyreigns', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: VILLAGER, level: 1 })).toBeVisible();
   await expect(lost(page, 'what they built')).toBeVisible();
   await expect(lost(page, 'their badges')).toBeVisible();
   await expect(page.getByText(/Nothing of theirs|added to a game yet/)).toHaveCount(0);

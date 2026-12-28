@@ -7,8 +7,10 @@
 // the tray moving, dropped frames and React redraws during the drag. The tray is also grabbed
 // while the page is still gliding from a flick, as on a phone.
 import { chromium, devices } from '@playwright/test';
+import { onlyLocal } from './local/only-local.mjs';
 
 const BASE = process.env.PERF_URL ?? 'http://localhost:3100';
+onlyLocal(BASE, 'This speed check');
 const RUNS = Number(process.env.PERF_RUNS ?? 3);
 const label = process.argv[2] ?? 'run';
 const GAME = '/g/fortunes-weave';

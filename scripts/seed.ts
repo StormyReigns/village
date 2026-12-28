@@ -1,13 +1,15 @@
 // Made-up forum and chat content for trying the site (Build 34; docs/forums.md, "Seed content").
-//   npm run seed:add       puts it in (nothing happens if it's already there)
-//   npm run seed:remove    takes all of it out, and nothing else
-//   npm run seed:counts    how many rows are seed, and how many are real
-//   npm run seed:show -- everyone | me      who sees it on the site: everyone, or only the Village's staff (as it starts)
-//   npm run seed:check     builds it and reads it back, without writing anything
-// Needs SUPABASE_SECRET_KEY in .env.local (Supabase, Project Settings, API Keys). Never put that key in the site's code or on Vercel.
+// On the live site, on purpose, with the keys in .env.live. The database on this PC has it already (scripts/local/fill.ts).
+//   npm run seed:live -- add       puts it in (nothing happens if it's already there)
+//   npm run seed:live -- remove    takes all of it out, and nothing else
+//   npm run seed:live -- counts    how many rows are seed, and how many are real
+//   npm run seed:live -- show everyone | me      who sees it on the site: everyone, or only the Village's staff (as it starts)
+//   npm run seed:live -- check     builds it and reads it back, without writing anything
+// Needs SUPABASE_SECRET_KEY in .env.live (Supabase, Project Settings, API Keys). Never put that key in the site's code or on Vercel.
 import { readdirSync, readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { SEED_CAST, seedId } from '../src/lib/seed-lines.ts';
+import { onlyLocal } from './local/only-local.mjs';
 import { buildSeed, GAMES, type Entry } from './seed/build.ts';
 
 const MATT = 'stormyreigns';
@@ -24,7 +26,8 @@ const [command = '', arg] = process.argv.slice(2);
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL, secret = process.env.SUPABASE_SECRET_KEY;
 const key = command === 'check' ? secret || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY : secret;
 const stop = (words: string): never => { console.log(words); process.exit(1); };
-if (!url || !key) stop('Add SUPABASE_SECRET_KEY=... to .env.local first: Supabase, Project Settings, API Keys, a secret key.');
+if (!url || !key) stop('Add SUPABASE_SECRET_KEY=... to .env.live first: Supabase, Project Settings, API Keys, a secret key.');
+onlyLocal(url, 'This');
 const db = createClient(url!, key!, { auth: { persistSession: false } });
 
 type Counts = Record<string, { seed: number; real: number }>;
@@ -81,7 +84,7 @@ if (command === 'add') {
   if (got.real_replies_taken_back) console.log(`${got.real_replies_taken_back} real replies inside made-up posts were hidden, not deleted.`);
 } else if (command === 'counts') table(await call<Counts>('seed_counts'));
 else if (command === 'show') {
-  if (arg !== 'everyone' && arg !== 'me') stop('Say who: npm run seed:show -- everyone, or npm run seed:show -- me');
+  if (arg !== 'everyone' && arg !== 'me') stop('Say who: npm run seed:live -- show everyone, or npm run seed:live -- show me');
   await call('seed_show', { to_everyone: arg === 'everyone' });
   console.log(arg === 'everyone' ? 'Everyone sees the seed content now.' : 'Only the Village\'s staff sees the seed content now.');
 } else if (command === 'check') {

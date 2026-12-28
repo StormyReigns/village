@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { existsSync } from "node:fs";
+import { isLocal, live } from "./scripts/local/is-local.mjs";
 import { homeRewrites } from "./src/lib/home-switch";
 
 // Pictures people upload live in our Supabase storage. Next's optimizer serves them shrunk to the
@@ -10,8 +12,17 @@ const storage = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL('/storage/v1/obje
 // too, on this computer. Nothing else sets this.
 const testDist = process.env.VILLAGE_TEST_DIST;
 
+// On Matt's PC the site uses the database on that PC, and the live one only when asked for by name (npm run dev:live,
+// docs/local-database.md). Vercel has no .env.local, so none of this is about the live site.
+const onThisPc = existsSync('.env.local') && isLocal(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+if (existsSync('.env.local') && storage && !onThisPc && !live) {
+  throw new Error(`.env.local points at ${storage.hostname}, which isn't on this PC. Run npm run db:start to set it right, or npm run dev:live for the live database on purpose (docs/local-database.md).`);
+}
+
 const nextConfig: NextConfig = {
   ...(testDist ? { distDir: testDist, typescript: { tsconfigPath: process.env.VILLAGE_TEST_TSCONFIG } } : {}),
+  // A phone on the same Wi-Fi opens `npm run dev` by this PC's address, the one the database here has too.
+  ...(onThisPc && storage ? { allowedDevOrigins: [storage.hostname] } : {}),
   /* config options here */
   cacheComponents: true,
   // Next's own badge in the corner (local development only) sat over the page and took clicks meant for it on a
@@ -19,7 +30,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   images: {
     remotePatterns: storage ? [storage] : [],
-    ...(testDist ? { dangerouslyAllowLocalIP: true } : {}),
+    ...(testDist || onThisPc ? { dangerouslyAllowLocalIP: true } : {}),
     qualities: [75],
     minimumCacheTTL: 2678400,
   },

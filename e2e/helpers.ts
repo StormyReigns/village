@@ -1,5 +1,6 @@
 import { test, type Page, type Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { live } from '../scripts/local/only-local.mjs';
 import { askOnce } from './live-once';
 
 // Shared by the Playwright specs in e2e/. Each spec covers one area of the site; quick.spec.ts is the
@@ -16,9 +17,9 @@ export function watch(page: Page) {
     errors.push(url ? `${m.text()} ${url}` : m.text());
   });
   page.on('pageerror', (e) => errors.push(e.message));
-  // On the live site (playwright.config.ts sets no stand-in): each question is asked of the live database once a run. Not
+  // On the live site (npm run test:live): each question is asked of the live database once a run. Not
   // waited for: Playwright does things in the order it's told, so this is in place before the test opens a page.
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL && liveUrl()) askOnce(page, liveUrl(), `${process.env.SMOKE_RESULTS}/asked`).catch(() => {});
+  if (live) askOnce(page, realUrl(), `${process.env.SMOKE_RESULTS}/asked`).catch(() => {});
   return errors;
 }
 
@@ -35,21 +36,27 @@ export async function shoot(page: Page, name: string) {
 export const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-/** The database address the site being tested uses: the stand-in's (playwright.config.ts sets it), or the live one. */
-export const supabaseUrl = (): string => process.env.NEXT_PUBLIC_SUPABASE_URL ?? liveUrl();
+/** Somebody with a profile to look at: made up on this PC (scripts/local/fill.ts), Matt's own on the live site. */
+export const VILLAGER = live ? 'stormyreigns' : 'juniper';
 
-/** The live database's address, from .env.local. Only for a test about the live database itself. */
-export function liveUrl(): string {
+/** Where the real database's address and key are: this PC's, or the live one's when that was asked for (docs/local-database.md). */
+const ENV = live ? '.env.live' : '.env.local';
+
+/** The database address the site being tested uses: the stand-in's (playwright.config.ts sets it), or the real one. */
+export const supabaseUrl = (): string => process.env.NEXT_PUBLIC_SUPABASE_URL ?? realUrl();
+
+/** The real database's address, behind the stand-in. Only for a test about the database itself. */
+export function realUrl(): string {
   try {
-    const env = readFileSync('.env.local', 'utf8');
+    const env = readFileSync(ENV, 'utf8');
     return /NEXT_PUBLIC_SUPABASE_URL=(\S+)/.exec(env)?.[1] ?? '';
   } catch { return ''; }
 }
 
-/** The Supabase key the site uses in the browser (public), from .env.local. */
+/** The Supabase key the site uses in the browser (public). */
 export function supabaseKey(): string {
   try {
-    const env = readFileSync('.env.local', 'utf8');
+    const env = readFileSync(ENV, 'utf8');
     return /NEXT_PUBLIC_SUPABASE_(?:PUBLISHABLE|ANON)_KEY=(\S+)/.exec(env)?.[1] ?? '';
   } catch { return ''; }
 }

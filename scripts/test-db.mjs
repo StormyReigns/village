@@ -1,6 +1,7 @@
-// The test database: a small stand-in between the browser tests' copy of the site and the live database
-// (docs/test-database.md). scripts/test-site.mjs starts it. One full test run used to send the live database 5,700
-// requests, nearly all the same few hundred questions. Here each is asked once and its answer saved:
+// The test database: a small stand-in between the browser tests' copy of the site and the database on this PC
+// (docs/test-database.md, docs/local-database.md). scripts/test-site.mjs starts it. One full test run sends 5,700
+// requests, nearly all the same few hundred questions. Here each is asked once and its answer saved. It was made for the
+// live database, before there was one here (2026-12-26), so below "live" means the real one behind it:
 //
 //   asked before        the saved answer; the live database hears nothing
 //   not asked before    asked live once, two at a time at most, then saved (a failure never is)
@@ -8,14 +9,14 @@
 //   the live line       says "connected" and stays quiet
 //   a made-up game      answered from memory, and tests may change it (scripts/test-games.mjs)
 //
-// It asks as a signed-out visitor, with the public key, whoever the page says is signed in. The copy (.test-db/) has
-// players' names and messages in it, so git leaves it out. It starts again after a day, or with:
+// It asks as a signed-out visitor, with the public key, whoever the page says is signed in. The copy (.test-db/) starts
+// again after a day, after `npm run db:reset`, or with:
 //
-//   npm run test:refresh     after running SQL in Supabase, or publishing something a test looks at
+//   npm run test:refresh     after changing something in the database here that a test looks at
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { request } from 'node:https';
+import { createServer, request as plain } from 'node:http';
+import { request as secure } from 'node:https';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { madeUpGames } from './test-games.mjs';
@@ -85,8 +86,8 @@ export function freshCopy(dir = COPY, now = Date.now()) {
 // A builder's profile asks about hundreds of entries by name in one address, and the answer's headers repeat it: more
 // than Node takes by itself (16 KB), and its fetch can't be told to take more.
 const maxHeaderSize = 256 * 1024;
-const askHttps = (url, { method, headers, body, signal }) => new Promise((done, failed) => {
-  const r = request(url, { method, headers: { ...headers, ...(body ? { 'content-length': Buffer.byteLength(body) } : {}) }, signal, maxHeaderSize }, (res) => {
+const askIt = (url, { method, headers, body, signal }) => new Promise((done, failed) => {
+  const r = (url.startsWith('https:') ? secure : plain)(url, { method, headers: { ...headers, ...(body ? { 'content-length': Buffer.byteLength(body) } : {}) }, signal, maxHeaderSize }, (res) => {
     const parts = [];
     res.on('data', (p) => parts.push(p)).on('error', failed).on('end', () => done({ status: res.statusCode, headers: new Map(Object.entries(res.headers)), arrayBuffer: async () => Buffer.concat(parts) }));
   });
@@ -95,7 +96,7 @@ const askHttps = (url, { method, headers, body, signal }) => new Promise((done, 
 });
 
 /** Runs it. `live` and `key`: the live database's address and public key. */
-export async function startTestDb({ port, live, key, dir = COPY, say = (words) => console.error(`[test database] ${words}`), ask = askHttps, pauseMs = 1000 }) {
+export async function startTestDb({ port, live, key, dir = COPY, say = (words) => console.error(`[test database] ${words}`), ask = askIt, pauseMs = 1000 }) {
   const known = new Map(), coming = new Map(), madeUp = madeUpGames();
   const counts = { saved: 0, live: 0, failed: 0, changes: [] };
   mkdirSync(dir, { recursive: true });
@@ -121,11 +122,11 @@ export async function startTestDb({ port, live, key, dir = COPY, say = (words) =
     let got;
     for (let go = 0; go < 2; go++) {
       if (go) await new Promise((r) => setTimeout(r, pauseMs));
-      try { got = await once(); } catch (e) { got = { status: 503, headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify({ message: `The live database didn't answer: ${e.message}` })).toString('base64') }; }
+      try { got = await once(); } catch (e) { got = { status: 503, headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify({ message: `The database didn't answer: ${e.message}` })).toString('base64') }; }
       if (good(got)) return { answer: got, keep: true };
     }
     counts.failed++;
-    say(`${method} ${url.slice(0, 160)}: the live database answered ${got.status}, twice. Not saved.`);
+    say(`${method} ${url.slice(0, 160)}: the database answered ${got.status}, twice. Not saved.`);
     return { answer: got, keep: false };
   }
 
@@ -178,7 +179,7 @@ export async function startTestDb({ port, live, key, dir = COPY, say = (words) =
     const what = sort(req.method, path);
     if (what === 'change') {
       counts.changes.push(`${req.method} ${path}`);
-      say(`refused ${req.method} ${path}: a test tried to change the live database. Stand in for it (page.route).`);
+      say(`refused ${req.method} ${path}: a test tried to change the database. Stand in for it (page.route).`);
       return own(403, { code: 'TESTS', message: `The tests may not change the database: ${req.method} ${path}. Stand in for it (page.route).` });
     }
     if (what !== 'read') return own(what.status, what.body);
@@ -247,5 +248,5 @@ function quietLine(req, socket) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv[2] !== 'refresh') { console.error('Usage: npm run test:refresh'); process.exit(1); }
   rmSync(COPY, { recursive: true, force: true });
-  console.log('The saved answers are gone. The next test run asks the live database again.');
+  console.log('The saved answers are gone. The next test run asks the database again.');
 }

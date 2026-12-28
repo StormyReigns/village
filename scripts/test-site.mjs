@@ -2,17 +2,20 @@
 // its own port. Not `next dev`: the tests stand in for some answers (page.route), which makes the browser ask for every
 // page fresh, and dev answers that by skipping the site's cache. Each page view then read the live database again
 // (20 reads for the front page, not 0) and full suites froze it for everyone (2026-12-25, docs/build-log.md).
-// It doesn't read the live database either, but saved answers (scripts/test-db.mjs, docs/test-database.md).
+// It reads the database on this PC (docs/local-database.md), through saved answers (scripts/test-db.mjs, docs/test-database.md),
+// and starts that database first when it isn't running. Nothing here can reach the live one (scripts/local/only-local.mjs).
 //
 //   node scripts/test-site.mjs [port]     builds if needed, then serves on the port (3200), its database 1000 above
 //
 // It builds only when a file that goes into the site changed since its last build, or the saved answers were started
 // again (the pages carry the database's content from when they were built). The build has a folder of its own: the
 // database's address is baked into it, so a site started from the usual .next must never be this one.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { onlyLocal } from './local/only-local.mjs';
 import { dbPort, freshCopy, startTestDb } from './test-db.mjs';
 
 const port = process.argv[2] ?? '3200';
@@ -35,13 +38,18 @@ function fingerprint() {
   return hash.digest('hex');
 }
 
-// The live database's address comes from the file: in the tests' own environment it's already the stand-in's.
+// Running, and up to date with the migrations.
+if (spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', 'scripts/local-db.mjs', 'start'], { stdio: ['ignore', 'ignore', 'inherit'] }).status !== 0) process.exit(1);
+// Its address comes from the file: in the tests' own environment it's already the stand-in's.
 const env = read('.env.local');
 const live = /^NEXT_PUBLIC_SUPABASE_URL=(\S+)/m.exec(env)?.[1], key = /^NEXT_PUBLIC_SUPABASE_(?:PUBLISHABLE|ANON)_KEY=(\S+)/m.exec(env)?.[1];
 if (!live || !key) { say('needs NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local.'); process.exit(1); }
+onlyLocal(live, 'The browser tests');
 const copy = freshCopy();
 await startTestDb({ port: dbPort(port), live: new URL(live).origin, key });
-const site = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${dbPort(port)}`, VILLAGE_TEST_DIST: DIST, VILLAGE_TEST_TSCONFIG: TSCONFIG };
+// Every program the site starts closes the door to the live database too.
+const shut = `--import=${pathToFileURL('scripts/local/only-local.mjs').href}`;
+const site = { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} ${shut}`.trim(), NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${dbPort(port)}`, VILLAGE_TEST_DIST: DIST, VILLAGE_TEST_TSCONFIG: TSCONFIG };
 
 const now = fingerprint();
 const last = JSON.parse(read(STAMP) || '{}');

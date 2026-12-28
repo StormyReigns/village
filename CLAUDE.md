@@ -38,7 +38,8 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   checklist, are in `docs/hub.md`. What changed, newest first: `docs/build-log.md`.
 - **Shared code needs no go-ahead.** Check `git status` first, stage only your own files by name,
   and name the shared files you touched in the commit message.
-- **One check per change.** Whoever pushes checks the deploy and the live site, once.
+- **One check per change.** Whoever pushes checks once that the deploy finished and the front page opens. Tests on the live site
+  (`npm run test:live`) only when Matt asks (2026-12-27).
 - **Model by task.** The big model for design and database work, Sonnet for small fixes and notes.
   When a chat gets long, start a fresh one from its spec.
 
@@ -241,16 +242,19 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 
 ## Commands and folders
 
-- `npm run dev`: the site on http://localhost:3000. Also `npm run build`, `npm run start`, `npm run lint`.
+- `npm run dev`: the site on http://localhost:3000, and on the phone at the address it prints. Also `npm run build`, `npm run start`, `npm run lint`.
+- **The database is on this PC** (2026-12-27, `docs/local-database.md`): made-up content, built from the migrations. `npm run db:start`,
+  `db:reset`, `db:stop`, `db:status`. The live one is reached only by commands ending in ":live", which read `.env.live`. Never use those,
+  or put a live address in `.env.local`, unless Matt asks for it. Never link the Supabase CLI to the live project.
 - `npm test`: unit tests (`src/**/*.test.ts`, Node's own runner) and database checks
   (`supabase/tests/*.mjs`, on an in-memory Postgres).
 - Browser tests (Playwright, `e2e/`, one spec per area: `pages`, `items`, `maps`, `skins`, `workshop`,
   `share-cards`, `credit`), each at computer and phone width, no console errors, screenshots in `test-results/smoke/`.
   `npm run test:quick` runs the quick set (`e2e/quick.spec.ts`, tagged `@quick`: home, a game page,
   search, sign-in; under 2 minutes); `npm run test:quick -- items` adds an area's spec. `npm run test:full`
-  (same as `npm run smoke`) runs everything, four tests at a time. `SMOKE_URL=<site>` runs either
-  against another copy, such as the live site. A new area gets its own spec file, not a bigger quick set.
-- Seed content for the forums and chats (made up, only staff see it): `npm run seed:add`, `seed:remove`, `seed:counts`;
+  (same as `npm run smoke`) runs everything, four tests at a time. `SMOKE_URL=http://localhost:3000` runs either
+  against `npm run dev`. A new area gets its own spec file, not a bigger quick set.
+- Seed content for the forums and chats (made up, only staff see it): in the local database already; on the live site, `npm run seed:live -- counts`;
   `npm run test:seed` runs the browser tests with it in view. See `docs/forums.md`, "Seed content".
 - `node scripts/perf-phone.mjs [label]`: the phone speed check (Pixel 7 screen, CPU slowed 4x) against a
   production build (`node scripts/test-site.mjs 3202`, then `PERF_URL=http://localhost:3202` in front): page-jump time, long tasks,
@@ -259,7 +263,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   `node scripts/perf-tray-open.mjs` times a Just built card opening on a game's home (tap to card, server trip, picture).
   A local production server keeps old pages in `.next/server/route-cache`: delete it after a rebuild.
 - `npm run db:seed-app` builds `supabase/seed-app.sql` from the starter Pages; `npm run db:check`
-  checks the site can reach Supabase and the schema and starter data are in. Made once, rerun when
+  checks the database answers and the schema and starter data are in. Made once, rerun when
   their source changes: `node scripts/build-cutout.ts`, `build-pixel-piece.ts`, `build-fantasy-art.ts`, `build-og-icons.ts`,
   `build-icons.mjs`.
 - Folders: `src/app` (pages and routes: the game app in `src/app/g/[game]/(app)`, the Workshop in
@@ -273,25 +277,24 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 ## Working notes
 
 - **Browser tests, two levels** (Matt, 2026-12-13). They build the site when something changed and run on that copy, on port 3200
-  (`scripts/test-site.mjs`, 2026-12-25), never on `npm run dev`: there the tests switch the site's cache off, and full suites
-  froze the live database. That copy reads saved answers (`scripts/test-db.mjs`, 2026-12-26, `docs/test-database.md`): each question
-  is asked live once a day, and a test that tries to change data fails the run. After Matt runs SQL, or something a test looks at is
-  published: `npm run test:refresh`. One full suite at a time across all chats: they share this computer. Check that none is
+  (`scripts/test-site.mjs`, 2026-12-25), never on `npm run dev`: there the tests switch the site's cache off.
+  That copy reads the database on this PC (starting it when needed), each question once a day, the rest from saved answers
+  (`scripts/test-db.mjs`, `docs/test-database.md`), and a test that tries to change data fails the run. After changing local content a
+  test looks at: `npm run test:refresh`; to put all of it back: `npm run db:reset`, never while another chat's tests run. One full suite at a time across all chats: they share this computer. Check that none is
   running first, in a step of its own. Each run keeps its results (a failed test's trace) in its own folder,
   `test-results/playwright/run-<date>-<time>-<id>`, for two days (2026-12-26), so a small run beside a full one can't break it. The
   small one needs its own port: `SMOKE_PORT=3202` in front.
   - While working, run only `npm run test:quick` and the specs for the area you changed
     (`npm run test:quick -- items`). To skip the build while changing one page, start `npm run dev` and put
     `SMOKE_URL=http://localhost:3000` in front; a few specs at most.
-  - Run `npm run test:full` once, right before pushing. After a deploy,
-    `SMOKE_URL=https://village-tawny-beta.vercel.app npm run test:quick` checks the live site (each question asked live once
-    a run, `e2e/live-once.ts`).
+  - Run `npm run test:full` once, right before pushing. `npm run test:live` runs the quick set on the live site, only when Matt
+    asks (each question asked live once a run, `e2e/live-once.ts`).
   - If test:full fails, stop and list the failures with a one-line likely cause each. Do not start
     fixing until Matt says which to fix.
   - Never wait on a running test with repeated checks. Run it in the foreground, or tell Matt it's
     running and stop.
-- **The live database is on a free plan** (2026-12-27, rules and how to measure: `docs/database-use.md`). Look at a change, and
-  measure speed, on the copy with saved answers (`node scripts/test-site.mjs 3202`), not on the live site. A server read
+- **The live database is on a free plan** (2026-12-27, rules and how to measure: `docs/database-use.md`). Look at a change on
+  `npm run dev` and measure speed on a built copy (`node scripts/test-site.mjs 3202`), both on the local database, never on the live site. A server read
   everyone shares is `'use cache: remote'`, kept a minute when it failed. In the browser, who's signed in comes from
   `useAccount`/`useVillager`, never a read of its own, and a live line only goes where people wait for what it brings.
 - Next.js 16 with Cache Components: `params` are promises. Read URL data inside
@@ -312,5 +315,6 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - The game app reads from the database (`src/lib/app-data.ts`, cached, refreshed when a
   moderator publishes). Starter Pages live in `src/data/pages/`; `npm run db:seed-app`
   turns them into `supabase/seed-app.sql`, which is safe to rerun and never overwrites
-  community edits. Matt runs SQL in Supabase's SQL Editor; the build needs it applied.
+  community edits. Matt runs SQL in Supabase's SQL Editor before the code that needs it
+  is pushed: Vercel's build reads the live database. `npm run dev` runs a new migration on the local one by itself.
 - The folder name has a capital V, so npm-created packages go in lowercase subfolders.

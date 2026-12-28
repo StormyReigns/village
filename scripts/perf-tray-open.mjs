@@ -11,8 +11,10 @@
 //   images:  the card's pictures loaded
 //   settled: card in and its slide-up animation over
 import { chromium, devices } from '@playwright/test';
+import { onlyLocal } from './local/only-local.mjs';
 
 const BASE = process.env.PERF_URL ?? 'http://localhost:3100';
+onlyLocal(BASE, 'This speed check');
 const RUNS = Number(process.env.PERF_RUNS ?? 3);
 const TAPS = Number(process.env.PERF_TAPS ?? 3);
 const GAME = process.env.PERF_GAME ?? '/g/fortunes-weave';

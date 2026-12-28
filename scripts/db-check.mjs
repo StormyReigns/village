@@ -1,6 +1,7 @@
 // Checks that the site can reach Supabase and that the schema and starter data are in.
-// Usage: npm run db:check   (reads .env.local)
+// Usage: npm run db:check   (the database on this PC), or npm run db:check:live
 import { createClient } from '@supabase/supabase-js';
+import { onlyLocal } from './local/only-local.mjs';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -8,6 +9,7 @@ if (!url || !key) {
   console.log('Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local.');
   process.exit(1);
 }
+onlyLocal(url, 'This check');
 
 const db = createClient(url, key);
 const games = await db.from('games').select('id, title, status').order('id');

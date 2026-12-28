@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { watch, shoot } from './helpers';
+import { watch, shoot, VILLAGER } from './helpers';
 
 // Pages load: the pages people land on most, at computer and phone width (home and the game page are in
 // quick.spec.ts). Each must load with no console errors, and leaves a screenshot in test-results/smoke/.
@@ -42,7 +42,7 @@ test('the back pill returns to the same spot in the game', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(y);
   // Opened directly, a page has no spot to go back to.
   const fresh = await page.context().newPage();
-  await fresh.goto('/u/stormyreigns');
+  await fresh.goto(`/u/${VILLAGER}`);
   await expect(fresh.locator('[data-headline]')).toBeVisible();
   await expect(fresh.locator('[data-back-pill]')).toHaveCount(0);
   await fresh.close();
