@@ -86,7 +86,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   symbols, in every header (56px in the 64px bar; Matt, 2026-12-29) and from 40px; `gem-hive-small.svg` (no symbols, by design) under 40px
   (footer, builder card, pictures of a Block); `fused-badge-small.svg` for the app icon and browser tab. In pages, only
   `LogoMark`. Every icon is made from those files by `scripts/build-logo.ts`. In the header the mark sits whole inside the bar, level with the
-  word and its bubble, and the word "village" is whole (no slice).
+  word and its bubble. The word "village" as a logo is always `Wordmark`, with the slice.
 - **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
   the old logo's silhouette). `hexagon()` there is the only place Village's shape is drawn: entries, nav gems, picture frames, map pins,
   share pictures, the front page's game gems and the logo all use it. Nothing else draws its own. Its box kept the old size, so it's narrower
@@ -98,8 +98,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   of it (a lone "v" under 64px), plain: the letters just show what's behind, no added
   color, with the wordmark's slice. The cutout is made once by `scripts/build-cutout.ts`
   into `src/lib/piece-cutout.ts`; rerun it if the outline changes.
-- **The slice**: one band through the middle of the letters slides right, on the cutout and a large "village"
-  wordmark (whole in headers and on the front page, where it read as a line through the name). The one signature motion: when something turns solid (a tick), a
+- **The slice**: one band through the middle of the letters slides right, on the cutout and on
+  every "village" wordmark, the front page and headers too (Matt, 2026-12-29; whole on the front page from 2026-12-12, and in headers for a day). Live text,
+  cut in one place (`src/lib/wordmark.ts`), and still: the slice itself never moves. The one signature motion: when something turns solid (a tick), a
   band of the piece snaps into place (`snap` on `Piece`).
 - **Inside a piece** only short initials or a symbol, in the middle. Names go under the
   piece in ink, like an app-icon label.

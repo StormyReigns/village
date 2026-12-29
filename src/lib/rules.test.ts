@@ -29,3 +29,12 @@ test('who is signed in is asked once for the whole page: useAccount, never a rea
     .filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts') && /auth\.getUser\(|from\('moderators'\)\.select/.test(readFileSync(new URL(encodeURI(f), src), 'utf8')));
   assert.deepEqual(asks.filter((f) => !['app/actions.ts', 'components/useVillager.ts', 'lib/wins.ts'].includes(f)), []);
 });
+
+test('"village" as a logo is one drawing, the slice and all: Wordmark, never the word set by hand (CLAUDE.md, "The slice")', () => {
+  const src = new URL('../', import.meta.url);
+  const byHand = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts') && />village<\/|words\('village'/.test(readFileSync(new URL(encodeURI(f), src), 'utf8')));
+  // A copied picture's footer is built outside React, from the same cut.
+  assert.deepEqual(byHand.sort(), ['components/Logo.tsx', 'components/capture/capture.ts']);
+  assert.match(readFileSync(new URL('components/capture/capture.ts', src), 'utf8'), /WORD_PARTS\.map/);
+});

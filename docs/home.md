@@ -25,7 +25,7 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   for that browser) and `/` and the logo go to the old one. Search engines are told to skip whichever isn't the standard one.
 - **The header** (changed 2026-12-24, after Matt tried it: "Chat bubble looks best next to the village, I don't see my avatar, or bell
   which hold critical options"): the bar every page has, 64 px: the logo, the chat bubble out of the "e", the bell and your account.
-  One thing more: a search icon, to the big search from anywhere down the page. The wordmark is whole, as on the old one. Signing in
+  One thing more: a search icon, to the big search from anywhere down the page. The wordmark has the slice, as everywhere (2026-12-29). Signing in
   comes back to this home. Staff go back to the old home by the same switch in their menu.
 - **Find your game** finds **games only** (Matt, 2026-12-25: people here are looking for a game; it used to list Blocks' entries
   too): by name, short name, alias or initials, refining as they type (`findGames` in `src/lib/game-search.ts`). Every word typed has to
@@ -112,8 +112,8 @@ essay.
      scroll, like every other page's header.
    - **Computer** (1024 px and up; 232 px tall from Build 21): the two sides meet on a **diagonal** (where it crosses the top and bottom are
      `--lt` and `--lb`, offsets from the centre, under "Home banner" in globals.css, so the background and the content
-     agree at every width). **Left, the players' side** (white): the logo and "village" (drawn whole, `slice={false}`;
-     Matt, 2026-12-12), one line ("Game companion apps, built by the players"; the page's h1, read as "Village: …"), the
+     agree at every width). **Left, the players' side** (white): the logo and "village" (with the slice again
+     from 2026-12-29), one line ("Game companion apps, built by the players"; the page's h1, read as "Village: …"), the
      search and its chips (below), and from 1280 px a framed **video card**. **Right, the builders' side**, narrower, in
      the ghost look (a light violet hatch, a dashed violet seam on the line): "Built by players", the card stage, and
      the one yellow button, **Start building** (to "Know a game? Help build its app." further down). Market Day and your

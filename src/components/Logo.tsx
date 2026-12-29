@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
+import { WORD_CLASS, WORD_PARTS } from '@/lib/wordmark';
 import { AwayMark } from './AwayMark';
 import { BackPill } from './BackPill';
 import { ChatBubble } from './chat/ChatBubble';
@@ -16,27 +17,17 @@ export function LogoMark({ height, className = '' }: { height: number; className
 }
 
 /**
- * The word "village" in Rubik at its heaviest, with the same slice as the piece: one band
- * through the middle of the letters slides right. Drawn as three clipped copies of the
- * word, so it stays real text in the site's font. Set the size and color with className.
- * `slice={false}` draws the word whole: every header and the front page use it, where the band read as a line crossing the
- * name out (Matt, 2026-12-12 and 12-29).
+ * The word "village" in Rubik at its heaviest, with the same slice as the piece: one band through the middle of the
+ * letters slides right (src/lib/wordmark.ts). It stays real text in the site's font, so it's sharp on every screen. The one
+ * way to write the name as a logo: every place looks alike (Matt, 2026-12-29). Set the size and color with className.
  */
-export function Wordmark({ className = '', glitch = false, slice = true }: { className?: string; glitch?: boolean; slice?: boolean }) {
-  // The band sits across the middle of the lowercase letters (Rubik, line height 1). Its edges and its step are whole pixels:
-  // between two, they blurred on an ordinary screen (2026-12-29).
-  const copy = 'absolute inset-0', from = 'round(0.52em, 1px)', to = 'round(0.64em, 1px)';
+export function Wordmark({ className = '', glitch = false }: { className?: string; glitch?: boolean }) {
   // The loud version: yellow and violet copies just off the letters, like the glitch piece.
   const split = glitch ? { textShadow: '0.045em -0.02em 0 var(--signal), -0.045em 0.02em 0 #8b3dff' } : undefined;
-  if (!slice) {
-    return <span role="img" aria-label="Village" style={split} className={`inline-block font-extrabold leading-none tracking-[-0.03em] ${className}`}><span aria-hidden="true">village</span></span>;
-  }
   return (
-    <span role="img" aria-label="Village" style={split} className={`relative inline-block font-extrabold leading-none tracking-[-0.03em] ${className}`}>
+    <span role="img" aria-label="Village" style={split} className={`${WORD_CLASS} ${className}`}>
       <span aria-hidden="true" className="invisible">village</span>
-      <span aria-hidden="true" className={copy} style={{ clipPath: `inset(-0.3em -0.3em calc(1em - ${from}) -0.3em)` }}>village</span>
-      <span aria-hidden="true" className={copy} style={{ clipPath: `inset(${from} -0.3em calc(1em - ${to}) -0.3em)`, transform: 'translateX(round(0.09em, 1px))' }}>village</span>
-      <span aria-hidden="true" className={copy} style={{ clipPath: `inset(${to} -0.3em -0.3em -0.3em)` }}>village</span>
+      {WORD_PARTS.map(({ box, word }, i) => <span key={i} aria-hidden="true" style={box}><span style={word}>village</span></span>)}
     </span>
   );
 }
@@ -61,8 +52,7 @@ export function TopBar({ children, actions, compact = false, wide = false, front
           <LogoMark height={56} className="-my-1.5 h-[56px] w-[58px] max-[359px]:h-[44px] max-[359px]:w-[46px]" />
           {/* A little low, so the word and the bubble above its "e" are together level with the logo. */}
           <span className={`top-bar-word relative top-1 ml-1.5 ${compact ? 'hidden sm:flex' : 'flex'}`}>
-            {/* Whole on every page: at this size the slice blurs the letters and reads as a line through the name. */}
-            <Wordmark slice={false} className="text-[26px]" />
+            <Wordmark className="text-[26px]" />
           </span>
         </Link>
         {/* Your chats, out of the "e" (Build 29): a button of its own beside the logo's link. */}

@@ -9,7 +9,7 @@ export function HomeFooter({ home = '/', children }: { home?: string; children?:
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <Link href={home} aria-label="Village square" className="flex items-center gap-1">
           <LogoMark height={36} className="h-9 w-10" />
-          <Wordmark slice={false} className="text-[22px] text-ink" />
+          <Wordmark className="text-[22px] text-ink" />
         </Link>
         <nav aria-label="More of the village" className="flex flex-wrap gap-x-4 font-bold text-ink">
           <Link href="/forum" className="py-1.5 hover:underline">Forum</Link>

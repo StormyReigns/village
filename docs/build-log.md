@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: The slice is back on "village", everywhere
+
+- **One look**: the band through the letters that slid right until the logo work is on every "village" again, now the front page, its footer, builder
+  cards and the footer of a copied picture too. `Wordmark` has no whole version any more; `src/lib/wordmark.ts` holds the cut, and a test keeps it the only one.
+- **Crisp**: live text, cut by boxes instead of `clip-path`, which left a gray line along the cut on many screens. It's still, as it always was.
+- The logo, the Home button and the chat bubble are as they were. **Spec**: CLAUDE.md, "Brand rules".
+
 ## 2026-12-29: My map, a player's own world (Build 55)
 
 - **My map**, for games where everyone's world is different: on the World Page, "Community map / My map". Tap a spot, pick a habitat, a Pokémon, an item or a whole

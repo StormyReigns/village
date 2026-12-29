@@ -1,6 +1,7 @@
 'use client';
 
 import { domToBlob } from 'modern-screenshot';
+import { WORD_CLASS, WORD_PARTS } from '@/lib/wordmark';
 import { setCapturing } from './capturing';
 
 // "Copy as image" (docs/blocks/discord.md): a literal picture of a Block or entry, the same
@@ -118,7 +119,16 @@ function footerOf(doc: Document, f: CaptureFooter) {
   logo.alt = '';
   Object.assign(logo.style, { width: '26px', height: '24px', objectFit: 'contain', flexShrink: '0' });
   const words = (text: string, cls: string) => { const s = doc.createElement('span'); s.className = cls; s.textContent = text; return s; };
-  el.append(logo, words('village', 'font-display text-base font-extrabold leading-none'), words(f.game, 'font-bold text-muted'));
+  // The wordmark, as `Wordmark` draws it (Logo.tsx).
+  const name = words('', `${WORD_CLASS} shrink-0 text-base`);
+  name.append(words('village', 'invisible'), ...WORD_PARTS.map(({ box, word }) => {
+    const part = words('', ''), text = words('village', '');
+    Object.assign(part.style, box);
+    Object.assign(text.style, word);
+    part.append(text);
+    return part;
+  }));
+  el.append(logo, name, words(f.game, 'font-bold text-muted'));
   const right = doc.createElement('span');
   right.className = 'ml-auto flex items-center gap-3 text-muted';
   if (f.builtBy) right.append(words(`Built by ${f.builtBy}`, 'font-bold'));

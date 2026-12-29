@@ -32,7 +32,7 @@ export function HomeBanner({ search, stage, video }: {
     <StickyBar>
       <Link href="/" aria-label="Village square" className="flex w-fit shrink-0 items-center gap-1.5">
         <LogoMark height={44} className="h-[44px] w-[49px]" />
-        <Wordmark slice={false} className="text-[30px] text-ink" />
+        <Wordmark className="text-[30px] text-ink" />
       </Link>
       <ChatBubble className="-ml-2" />
       <div data-banner-pill className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-ink p-1">

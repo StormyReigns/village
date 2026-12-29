@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Download, Lightbulb, MessageCircleQuestion, Star, ThumbsUp } from 'lucide-react';
-import { LogoMark } from '@/components/Logo';
+import { LogoMark, Wordmark } from '@/components/Logo';
 import { useGames } from '@/components/GamesProvider';
 import { saveFile } from '@/components/ShareButton';
 import { browserClient } from '@/lib/supabase/browser';
@@ -97,7 +97,7 @@ export function BuilderHeadline({ profileId, name, title, stars, badges, founder
       <div ref={card} data-builder-card className="max-w-[26rem] rounded-2xl bg-ink p-4 text-white sm:p-5">
         <div className="flex items-center gap-2">
           <LogoMark height={26} className="h-[26px] w-auto" />
-          <span className="font-display text-base font-extrabold leading-none">village</span>
+          <Wordmark className="text-base" />
           <span className="ml-auto text-xs font-bold uppercase tracking-wide text-white/60">Builder</span>
         </div>
         <p className="mt-3 truncate font-display text-2xl leading-tight">{name}</p>
