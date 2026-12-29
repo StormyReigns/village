@@ -3,6 +3,11 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: The header's logo has its genre icons
+
+- `gem-hive.svg`, untouched, in every header, 56px tall in the 64px bar (was `gem-hive-small.svg` at 44px), whole and level with the word. The bar,
+  the chat bubble and the Home button are as they were. **Spec**: CLAUDE.md, "Brand rules".
+
 ## 2026-12-29: The game gems' edges are smooth
 
 - **Drawn as SVG throughout**, with no `clip-path`: the pictures sit behind the facets. The outline no longer breaks into dots on ordinary screens, and

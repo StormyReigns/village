@@ -9,10 +9,10 @@ import { PageLine, PageLineRoom, type PagePlace } from './PageLine';
 // The Village logo: the Gem hive, six genre gems around a house, beside the "village"
 // wordmark with the slice (brand rules in CLAUDE.md). Works in server and client components.
 
-/** The logo, sized by its height: the approved files in public/brand, as they are (Matt, 2026-12-29). No genre icons under 64px,
+/** The logo, sized by its height: the approved files in public/brand, as they are (Matt, 2026-12-29). No genre icons under 40px,
  *  by design. Nothing here restyles them: no shadow, no filter. */
 export function LogoMark({ height, className = '' }: { height: number; className?: string }) {
-  return <Image src={height < 64 ? '/brand/gem-hive-small.svg' : '/brand/gem-hive.svg'} alt="" width={Math.round(height * 90 / 86.2)} height={height} className={`shrink-0 object-contain ${className}`} />;
+  return <Image src={height < 40 ? '/brand/gem-hive-small.svg' : '/brand/gem-hive.svg'} alt="" width={Math.round(height * 90 / 86.2)} height={height} className={`shrink-0 object-contain ${className}`} />;
 }
 
 /**
@@ -57,7 +57,8 @@ export function TopBar({ children, actions, compact = false, wide = false, front
       <AwayMark />
       <div className={`mx-auto flex w-full ${wide ? "max-w-screen-2xl" : "max-w-6xl"} items-center gap-3 px-4 py-2.5 sm:px-6`}>
         <Link href={home} aria-label="Village square" className="flex shrink-0 items-center rounded-lg">
-          <LogoMark height={44} className="h-[44px] w-[46px]" />
+          {/* As big as fits inside the bar, so its icons read; the bar keeps its height. Smaller on the narrowest phones. */}
+          <LogoMark height={56} className="-my-1.5 h-[56px] w-[58px] max-[359px]:h-[44px] max-[359px]:w-[46px]" />
           {/* A little low, so the word and the bubble above its "e" are together level with the logo. */}
           <span className={`top-bar-word relative top-1 ml-1.5 ${compact ? 'hidden sm:flex' : 'flex'}`}>
             {/* Whole on every page: at this size the slice blurs the letters and reads as a line through the name. */}

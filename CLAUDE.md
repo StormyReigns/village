@@ -82,8 +82,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   raised gems around a house, one per genre (Adventure sword, Magic spellbook, Sci-fi planet, Strategy knight, Crafting pickaxe, Cozy sprout).
   The **Fused badge** is the same gems in one navy outline. **The SVGs in `public/brand/` are the approved design, used as they are** (Matt,
   2026-12-29): never redraw, recolor, crop or restyle them in code or CSS, no shadow or filter either. Their gems wear the design page's own bright
-  colors, not the page colors of `src/lib/nav-tabs.ts`. `gem-hive-small.svg` (no genre symbols, by
-  design) under 64px, so in every header; `gem-hive.svg` from 64px; `fused-badge-small.svg` for the app icon and browser tab. In pages, only
+  colors, not the page colors of `src/lib/nav-tabs.ts`. `gem-hive.svg`, with its genre
+  symbols, in every header (56px in the 64px bar; Matt, 2026-12-29) and from 40px; `gem-hive-small.svg` (no symbols, by design) under 40px
+  (footer, builder card, pictures of a Block); `fused-badge-small.svg` for the app icon and browser tab. In pages, only
   `LogoMark`. Every icon is made from those files by `scripts/build-logo.ts`. In the header the mark sits whole inside the bar, level with the
   word and its bubble, and the word "village" is whole (no slice).
 - **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
