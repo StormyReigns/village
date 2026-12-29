@@ -80,11 +80,12 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 
 - **The logo** (Build 54, 2026-12-28; replaces the AI-made picture, `public/village/logo.png`, kept unused until Matt says): the **Gem hive**, six
   raised gems around a house, one per genre (Adventure sword, Magic spellbook, Sci-fi planet, Strategy knight, Crafting pickaxe, Cozy sprout).
-  The **Fused badge**, the same gems in one navy outline, is the compact version for the app icon and browser tab; the two are used
-  interchangeably. At 32px and below each has a `-small` file without symbols (Matt, 2026-12-29: on a page,
-  `LogoMark` shows the small Fused badge under 64px, so in every phone's header, and the Gem hive from 64px, up to 100px as `gem-hive-mid.svg`, with
-  bolder symbols). The hive's seven hexagons are one size with equal gaps. All in `public/brand/`, made with every icon by
-  `scripts/build-logo.ts`; the gems wear the page colors of `src/lib/nav-tabs.ts` (Crafting keeps its own amber). In pages, only `LogoMark`.
+  The **Fused badge** is the same gems in one navy outline. **The SVGs in `public/brand/` are the approved design, used as they are** (Matt,
+  2026-12-29): never redraw, recolor, crop or restyle them in code or CSS, no shadow or filter either. Their gems wear the design page's own bright
+  colors, not the page colors of `src/lib/nav-tabs.ts`. `gem-hive-small.svg` (no genre symbols, by
+  design) under 64px, so in every header; `gem-hive.svg` from 64px; `fused-badge-small.svg` for the app icon and browser tab. In pages, only
+  `LogoMark`. Every icon is made from those files by `scripts/build-logo.ts`. In the header the mark sits whole inside the bar, level with the
+  word and its bubble, and the word "village" is whole (no slice).
 - **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
   the old logo's silhouette). `hexagon()` there is the only place Village's shape is drawn: entries, nav gems, picture frames, map pins,
   share pictures, the front page's game gems and the logo all use it. Nothing else draws its own. Its box kept the old size, so it's narrower
@@ -96,8 +97,8 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   of it (a lone "v" under 64px), plain: the letters just show what's behind, no added
   color, with the wordmark's slice. The cutout is made once by `scripts/build-cutout.ts`
   into `src/lib/piece-cutout.ts`; rerun it if the outline changes.
-- **The slice**: one band through the middle of the letters slides right, on the "village"
-  wordmark and the cutout. The one signature motion: when something turns solid (a tick), a
+- **The slice**: one band through the middle of the letters slides right, on the cutout and a large "village"
+  wordmark (whole in headers and on the front page, where it read as a line through the name). The one signature motion: when something turns solid (a tick), a
   band of the piece snaps into place (`snap` on `Piece`).
 - **Inside a piece** only short initials or a symbol, in the middle. Names go under the
   piece in ink, like an app-icon label.
@@ -269,7 +270,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - `npm run db:seed-app` builds `supabase/seed-app.sql` from the starter Pages; `npm run db:check`
   checks the database answers and the schema and starter data are in. Made once, rerun when
   their source changes: `node scripts/build-cutout.ts`, `build-pixel-piece.ts`, `build-fantasy-art.ts`, `build-og-icons.ts`,
-  `build-logo.ts` (the logo and every icon).
+  `build-logo.ts` (every icon, from the logo files).
 - Folders: `src/app` (pages and routes: the game app in `src/app/g/[game]/(app)`, the Workshop in
   `src/app/g/[game]/workshop`), `src/components` (the game app's Blocks in `src/components/app`),
   `src/lib` (logic, tests beside it), `src/data` (games and starter Pages), `supabase/migrations`

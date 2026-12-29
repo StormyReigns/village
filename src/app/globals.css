@@ -462,16 +462,13 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   transform: translateX(var(--ch-x, 0px));
   transition: transform var(--hm-release) var(--hm-ease);
 }
-@media (min-width: 40rem) { .forum-shell .ch { padding-inline: 1rem; } }
-@media (min-width: 40rem) {
-  /* Clear of the logo, which hangs below the bar. */
-  .forum-shell :is(.forum-topics, .ch) { padding-left: 7rem; }
-}
+/* In line with the logo above, as every other page's line is. */
+@media (min-width: 40rem) { .forum-shell .ch { padding-inline: 1.5rem 1rem; } .forum-shell .forum-topics { padding-left: 1.5rem; } }
 /* The same line on every other page (Build 44, components/PageLine.tsx), as wide as the header above it. In the Workshop one
    pair of arrows is enough: the page's on a computer, where the chat is one column of it, and the chat's own on a phone,
    where the chat is the page. */
 .page-line { position: relative; }
-@media (min-width: 40rem) { .page-line { padding-inline: 7rem 1rem; } }
+@media (min-width: 40rem) { .page-line { padding-inline: 1.5rem 1rem; } }
 @media (min-width: 64rem) { .page-layer .ch[data-chat-header]:not(.forum-shell *) .ch-way { display: none; } }
 @media (max-width: 63.99rem) { .page-layer:has([data-open-chat="phone"]:not([data-away])) .page-line { display: none; } }
 /* The arrows at the right end, a pair: the one with nowhere to go is faint and still. While the page starts, WAY_JS names

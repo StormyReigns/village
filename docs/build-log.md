@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: The header shows the approved logo files, as they are
+
+- **The files** are the drawings on Matt's "Village logo directions" page, shapes and colors alike (brighter than the page colors Build 54 used;
+  `gem-hive-small` is that hive without symbols). The gaps, margin and bolder `gem-hive-mid.svg` of the entry below are gone. Nothing draws or restyles the mark in code now; `scripts/build-logo.ts` only makes icons from the files.
+- **Header**: `gem-hive-small.svg` at 44px on every screen, whole inside the bar, level with the word and its bubble. The line under it starts under the logo.
+- **"village"** is whole on every page, with no glow behind it: the slice blurred it on ordinary screens.
+- **App icons and the tab** are the small Fused badge; share cards have the Gem hive in the new colors. **Specs**: CLAUDE.md, "Brand rules".
+
 ## 2026-12-29: The header's logo reads at its real size
 
 - **By size**: under 64px (every phone's header, the footer, a builder's profile) the small Fused badge; from 64px (the header on a computer) the Gem hive,
