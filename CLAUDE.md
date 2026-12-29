@@ -78,16 +78,15 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 
 ## Brand rules
 
-- **The logo** (agreed 2026-10-29): a navy house with a yellow flag in a ring of five genre
-  tiles (fantasy, shooter, open world, platformer, racing), Matt's picture
-  `public/village/logo.png`, next to the "village" wordmark. It is used in the top bar, the
-  front page banner, the tab and phone icons, and the corner of share pictures. Matt's
-  one-color version is for later; it turns to noise below about 64px. A designer brief for a
-  cleaner redraw: https://claude.ai/artifact/DLc7FovwZVqYeShr4JQgwJ
-- **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): the logo's
-  silhouette, the house in its ring of genre tiles, as one flat shape (Matt's
-  `logo-silhouette-*.svg`, agreed 2026-10-31; replaces the cut-corner dovetail block). Only
-  scaled, never stretched. It is every entry, every Page symbol's backing, and tick boxes.
+- **The logo** (Build 54, 2026-12-28; replaces the AI-made picture, `public/village/logo.png`, kept unused until Matt says): the **Gem hive**, six
+  raised gems around a house, one per genre (Adventure sword, Magic spellbook, Sci-fi planet, Strategy knight, Crafting pickaxe, Cozy sprout).
+  The **Fused badge**, the same gems in one navy outline, is the compact version for the app icon and browser tab; the two are used
+  interchangeably. At 32px and below each has a `-small` file without symbols. All in `public/brand/`, made with every icon by
+  `scripts/build-logo.ts`; the gems wear the page colors of `src/lib/nav-tabs.ts` (Crafting keeps its own amber). In pages, only `LogoMark`.
+- **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
+  the old logo's silhouette). `hexagon()` there is the only place Village's shape is drawn: entries, nav gems, picture frames, map pins,
+  share pictures, the front page's game gems and the logo all use it. Nothing else draws its own. Its box kept the old size, so it's narrower
+  than its box. Only scaled, never stretched. It is every entry, every Page symbol's backing, and tick boxes.
   Pages and Blocks are never pieces. Compact views of many items (Items' small tiles and rows)
   show the plain symbol instead of a piece (Matt, 2026-11-15). Entries show a group symbol (a Block's `symbols`, e.g.
   one per faction) when set, else initials.
@@ -143,7 +142,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   button). Check shapes at `/lab/brand`. Share pictures (`src/lib/og-card.tsx`) draw the
   piece with plain SVG and use the Rubik files in `src/lib/og-fonts` (next/og can't use
   the variable font) and the logo in `src/lib/og-art`. The tab and phone icons are the
-  plain files `src/app/icon.png` and `apple-icon.png`.
+  plain files `src/app/favicon.ico` (16 and 32), `icon.png` and `apple-icon.png`.
 - **Side scrolling** (standard from 2026-11-29, modeled on "Just built"): anything that scrolls
   sideways is a `ScrollRow` (`src/components/ScrollRow.tsx`): mouse wheel, faded edges, arrows and
   a thin "how far along" bar, on phones too. Never a bare `overflow-x-auto` strip. Exceptions: the
@@ -268,7 +267,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - `npm run db:seed-app` builds `supabase/seed-app.sql` from the starter Pages; `npm run db:check`
   checks the database answers and the schema and starter data are in. Made once, rerun when
   their source changes: `node scripts/build-cutout.ts`, `build-pixel-piece.ts`, `build-fantasy-art.ts`, `build-og-icons.ts`,
-  `build-icons.mjs`.
+  `build-logo.ts` (the logo and every icon).
 - Folders: `src/app` (pages and routes: the game app in `src/app/g/[game]/(app)`, the Workshop in
   `src/app/g/[game]/workshop`), `src/components` (the game app's Blocks in `src/components/app`),
   `src/lib` (logic, tests beside it), `src/data` (games and starter Pages), `supabase/migrations`

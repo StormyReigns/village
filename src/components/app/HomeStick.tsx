@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, MoreHorizontal, Search, Users } from 'lucide-react'
 import { GESTURE, HomeGesture } from '@/lib/home-gesture';
 import { haptic } from '@/lib/haptic';
 import { HOME_MOTION, STICK, nextHint, type Hint } from '@/lib/home-motion';
+import { HOUSE_PATH } from '@/lib/logo-house';
 import { holdKeyboard } from '@/lib/keyboard-stand';
 import { putBack, stopGlide } from '@/lib/scroll-lock';
 import { usePagePath } from '@/components/usePagePath';
@@ -54,15 +55,9 @@ function markUsed(g: Hint) {
   } catch { /* fine */ }
 }
 
-/** The Home key's face: Village's house with its yellow flag (the logo's), drawn as a line icon. */
-function HouseFlag() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <path d="M12 7.2V2.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M12.4 2.2 18 3.9l-5.6 1.7z" fill="var(--signal)" />
-      <path d="M4 12.2 12 7l8 5.2V20a1 1 0 0 1-1 1h-4.6v-5.2H9.6V21H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-    </svg>
-  );
+/** The Home key's face: the logo's house (public/brand/house-icon.svg), in the cap's own ink. */
+function LogoHouse() {
+  return <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d={HOUSE_PATH} /></svg>;
 }
 
 // What it opens is loaded once the browser is idle (it reads the Page's waiting updates), and at the first touch if that
@@ -519,7 +514,7 @@ export function HomeStick({ game, pages, current, variant, children }: {
             <span className="hb-shine" data-stick="shine" />
             <span className="hb-inner" data-stick="inner">
               <svg className="hb-arrow" data-stick="arrow" viewBox="0 0 22 9" aria-hidden="true"><path data-stick="bend" d="M3 6.5 11 2.5 19 6.5" /></svg>
-              <span className="hb-house"><HouseFlag /></span>
+              <span className="hb-house"><LogoHouse /></span>
               <span className="hb-label nav-label">Home</span>
             </span>
           </span>

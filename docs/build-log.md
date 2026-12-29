@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-28: New logo, one shared hexagon, Home's house (Build 54)
+
+- **The logo** is Matt's hand-built Gem hive (header, front page, share cards), the Fused badge for the app icon and tab. Both, their small
+  versions and every icon come from `scripts/build-logo.ts`, redrawn from his "Village logo directions" page. The old picture stays in the repo.
+- **One hexagon**, `hexagon()` in `src/lib/piece.ts`, is every entry, nav gem, picture frame, map pin, share picture and game gem. The box kept its
+  size, so nothing moved.
+- **Gem colors** are Build 46's: berry, plum, teal, sky, leaf. Crafting keeps its amber; none was close.
+- **Home button**: only its house changed. Its motion is the same at every moment measured, in all three skins.
+- **Left**: Village's posts in Discord still wear the old logo (its address is in the database's functions). **Specs**: CLAUDE.md, "Brand rules".
+  **To check on a real iPhone**: the icon on the home screen (remove and add it again).
+
 ## 2026-12-28: Setup defaults: game skin, Block view, full-size images (Build 53)
 
 - **Game settings, Default skin**: what a visitor sees until they pick their own, chosen from small pictures of each skin. Their pick still wins, Clean too.

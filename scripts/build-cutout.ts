@@ -7,7 +7,7 @@ import polygonClipping from 'polygon-clipping';
 import { OUTLINE, type Point } from '../src/lib/piece.ts';
 
 const font = opentype.parse(readFileSync(new URL('../src/lib/og-fonts/Rubik-ExtraBold.ttf', import.meta.url)).buffer);
-const CENTER = 884;
+const CENTER = 886;
 
 /** A curve or line as straight steps. */
 function flatten(path: opentype.Path): Point[][] {
@@ -76,8 +76,8 @@ function cutout(letters: Multi): string {
   return result.flatMap((poly) => poly.map((ring) => ringPath(ring as Point[]))).join('');
 }
 
-const full = cutout(word('village', 420, 1060));
-const small = cutout(word('v', 900, 1240));
+const full = cutout(word('village', 345, 965));
+const small = cutout(word('v', 860, 1170));
 
 writeFileSync(new URL('../src/lib/piece-cutout.ts', import.meta.url), `// Made by scripts/build-cutout.ts: the piece with "village" cut out (and a lone "v" for
 // small pieces), slice and all. Don't edit by hand; rerun the script.

@@ -82,7 +82,7 @@ Sources: [MDN, crisp pixel art](https://developer.mozilla.org/docs/Games/Techniq
 | Ink, muted text, cards, rows and lines become browns and parchment | Reading text in Rubik |
 | The Page bar is a wooden hotbar of parchment slots, the current one ringed in red, Home's edged in gold behind a wooden post; the sidebar's Pages are the same slots | Search, routes, spoilers, every behaviour |
 | Small corners (2 to 6px), like a game's menus | Reduced motion still means no motion |
-| The piece: the same silhouette on a pixel grid (16, 24 or 32 pixels wide by size) | |
+| The piece: the same hexagon on a pixel grid (finer when bigger) | |
 | Headings, names, initials, the main button: Pixelify Sans | |
 | Items: bevelled metal slots, parchment for items with no rank; four or more values sit two to a row inside the bevel | |
 | Tooltips: parchment notes edged in dark wood, with a stepped roof | |
@@ -91,7 +91,7 @@ Sources: [MDN, crisp pixel art](https://developer.mozilla.org/docs/Games/Techniq
 Dropped from the first version (2026-12-11): square corners with stepped frames, the faint speckle on Page fields,
 and the pixel arrow beside the current Page (the red slot ring does that job now).
 
-**The pixel piece.** `scripts/build-pixel-piece.ts` lays the logo's silhouette on a grid (a cell is filled when
+**The pixel piece.** `scripts/build-pixel-piece.ts` lays the hexagon on a grid (a cell is filled when
 more than half of it is inside), tidies lone pixels and notches, and traces the result into one outline per size.
 A blank piece has a pixel "v" cut out at every size (the clean piece's "village" doesn't fit a pixel grid). The
 split outline is a one-pixel ink line with its pink and violet copies exactly one pixel to each side. Rerun the

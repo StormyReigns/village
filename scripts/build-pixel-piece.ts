@@ -1,4 +1,4 @@
-// The piece on a pixel grid, for the Pixel skin (docs/skins.md): lays the logo's silhouette on a grid of square
+// The piece on a pixel grid, for the Pixel skin (docs/skins.md): lays the hexagon on a grid of square
 // cells (filled when more than half of a cell is inside), tidies lone pixels and notches, cuts a pixel "v" out for
 // blank pieces, and traces each grid into one outline. Writes src/lib/piece-pixel.ts. Rerun it if the piece's
 // outline changes: node scripts/build-pixel-piece.ts
@@ -19,11 +19,14 @@ function inside([x, y]: Point): boolean {
   return hit;
 }
 
-/** The silhouette on a grid `cols` cells wide, centred on its box. */
-function raster(cols: number) {
-  const cell = BOX.w / cols;
-  const rows = Math.round(BOX.h / cell);
-  const ox = BOX.x, oy = BOX.y + (BOX.h - rows * cell) / 2;
+/** How much of the view box a grid spans: a pixel is this over the grid's number, whatever the outline's own width. */
+const SPAN = 1703;
+
+/** The outline on a grid `n` cells to the span, centred on its box. */
+function raster(n: number) {
+  const cell = SPAN / n;
+  const cols = Math.round(BOX.w / cell), rows = Math.round(BOX.h / cell);
+  const ox = BOX.x + (BOX.w - cols * cell) / 2, oy = BOX.y + (BOX.h - rows * cell) / 2;
   const S = 6; // samples per side
   const grid: Grid = [];
   for (let r = 0; r < rows; r++) {
@@ -36,7 +39,7 @@ function raster(cols: number) {
       grid[r].push(n / (S * S) > 0.5);
     }
   }
-  return { grid: tidy(grid), cell, ox, oy };
+  return { grid: points(grid, tidy(grid)), cell, ox, oy };
 }
 
 const at = (g: Grid, r: number, c: number) => !!g[r]?.[c];
@@ -52,7 +55,14 @@ function tidy(g: Grid): Grid {
   return out;
 }
 
-/** Glyphs for the pixel "v", by grid width. */
+/** The hexagon's top and bottom points: a lone pixel there is a point, not a stray one, so it's drawn three wide. */
+function points(raw: Grid, out: Grid): Grid {
+  const mid = (out[0].length - 1) / 2;
+  for (const r of [0, out.length - 1]) if (raw[r][mid] && !out[r][mid]) for (const c of [mid - 1, mid, mid + 1]) out[r][c] = true;
+  return out;
+}
+
+/** Glyphs for the pixel "v", by grid. */
 const V: Record<number, string[]> = {
   16: ['x.x', 'x.x', '.x.'],
   24: ['x...x', 'x...x', '.x.x.', '..x..'],
@@ -160,14 +170,14 @@ for (const cols of [16, 24, 32]) {
 }
 
 writeFileSync(new URL('../src/lib/piece-pixel.ts', import.meta.url), `// Made by scripts/build-pixel-piece.ts: the piece on a pixel grid for the Pixel skin (docs/skins.md), at three
-// grid widths. Paths are in cell units; \`transform\` puts them on the piece's view box. Don't edit by hand; rerun the
+// grids (cols: how many pixels to 1703 units, not the outline's own width). Paths are in cell units; \`transform\` puts them on the piece's view box. Don't edit by hand; rerun the
 // script.
 
 export interface PixelPiece {
   cols: number;
   rows: number;
   transform: string;
-  /** The silhouette. */
+  /** The outline. */
   path: string;
   /** With a pixel "v" cut out, for pieces with nothing on them. */
   cutout: string;

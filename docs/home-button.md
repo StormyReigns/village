@@ -77,7 +77,7 @@ Matt, 2026-12-26: "Overall look isn't clear that it's a smart button. I wonder i
 could help, and maybe a more 3D shape?" Of three looks tried on a private page he picked this one: a gamepad's thumbstick,
 which every player already knows can be pressed, held and pushed.
 
-- **A round cap in a well**, as tall as a tab. On the cap: a small arrow up, the house with its yellow flag, "Home". The one
+- **A round cap in a well**, as tall as a tab. On the cap: a small arrow up, the logo's house (Build 54, `src/lib/logo-house.ts`; it had a yellow flag), "Home". The one
   arrow is for the one swipe worth teaching. Depth is light and shade only, never 3D (CLAUDE.md, Layers).
 - **Per skin** (`--hb-*` in `globals.css` and `fantasy.css`): Clean, a dark cap in a pale well; Pixel, a brass cap in a dark wooden
   well, round in big pixels, with hard blocks of light and shade; Fantasy, an orb of violet glass in a gold ring.

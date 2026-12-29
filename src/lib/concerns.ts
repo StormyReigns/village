@@ -51,7 +51,7 @@ const svg = (body: string) => `url("data:image/svg+xml,${encodeURIComponent(`<sv
 // lucide's "image", the placeholder for a picture that isn't shown.
 const ICON = '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>';
 /** In a piece: white on the Page color, where initials sit. */
-const IN_PIECE = svg(`viewBox="0 0 1772 1610" width="1772" height="1610"><g transform="translate(584 560) scale(25)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON}</g>`);
+const IN_PIECE = svg(`viewBox="0 0 1772 1610" width="1772" height="1610"><g transform="translate(586 505) scale(25)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON}</g>`);
 /** Anywhere else: a quiet gray tile. */
 const TILE = svg(`viewBox="0 0 96 72" width="960" height="720"><rect width="96" height="72" fill="#e9eaee"/><g transform="translate(36 24)" fill="none" stroke="#8a8f9b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON}</g>`);
 

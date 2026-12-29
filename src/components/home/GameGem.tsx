@@ -7,10 +7,11 @@ import type { Game } from '@/data/games';
 import type { Peek } from '@/lib/home';
 import { shadeHex } from '@/lib/shades';
 import { gemLines, type GameLive } from '@/lib/home';
+import { hexagon } from '@/lib/piece';
 import { Piece } from '@/components/Piece';
 
-// A game on the front page, as a gem (docs/home.md, "Pick your game"; Matt, 2026-12-13, emerald cut 2026-12-14). An
-// emerald cut in the game's color: a square with clipped corners, two stepped rings of facets around a flat table, each
+// A game on the front page, as a gem (docs/home.md, "Pick your game"; Matt, 2026-12-13, step cut 2026-12-14; the
+// logo's hexagon from Build 54). A step cut in the game's color: two stepped rings of facets around a flat table, each
 // facet its own shade (lit from the top left), one sharp white highlight on the upper-left facets, and the game's name
 // set into the middle. Inside the table, like a crystal ball, the app's real pictures drift up like wisps: a blurred
 // ghost gathers, the picture clears for a moment, then thins out upward, two at a time, overlapping. Each next one is a random picture at
@@ -22,22 +23,17 @@ import { Piece } from '@/components/Piece';
 
 /* ---- The cut, in a 100 x 100 box. ---- */
 
-/** How far each corner is clipped, in percent of the stone. */
-const CUT = 17;
 /** The outer edge, the step between the two rings of facets, and the table's edge: how far each is from the outside. */
 const RINGS = [0, 6.5, 13];
 const r1 = (n: number) => Math.round(n * 100) / 100;
-/** The octagon `d` in from the outside, clockwise from the top edge's left end. */
-function octagon(d: number): [number, number][] {
-  const a = CUT + d * (Math.SQRT2 - 1), b = 100 - a, e = 100 - d;
-  return [[a, d], [b, d], [e, a], [e, b], [b, e], [a, e], [d, b], [d, a]];
-}
+/** Village's hexagon `d` in from the outside, clockwise from the top. */
+const cut = (d: number) => hexagon(50, 50, 50 - (d * 2) / Math.sqrt(3));
 const points = (p: [number, number][]) => p.map(([x, y]) => `${r1(x)},${r1(y)}`).join(' ');
 
 /** Light comes from the upper left: a facet facing it is lighter, one facing away darker. */
 const LIGHT = [-0.55, -0.835];
-/** Each of the eight sides' outward direction, top first, clockwise. */
-const SIDES = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]].map(([x, y]) => [x / Math.hypot(x, y), y / Math.hypot(x, y)]);
+/** Each side's outward direction, upper right first, clockwise. */
+const SIDES = [-60, 0, 60, 120, 180, 240].map((a) => [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)]);
 /** A facet's shade of the gem color. The outer ring is steeper (more contrast); the inner one flatter and a little
  *  lighter, so the two steps read apart. */
 function shadeOf(light: number, ring: number) {
@@ -45,18 +41,18 @@ function shadeOf(light: number, ring: number) {
   return s >= 0 ? `color-mix(in oklab, var(--gem), white ${Math.round(s * 54)}%)` : `color-mix(in oklab, var(--gem), black ${Math.round(-s * 60)}%)`;
 }
 const FACETS = [0, 1].flatMap((ring) => {
-  const out = octagon(RINGS[ring]), inn = octagon(RINGS[ring + 1]);
+  const out = cut(RINGS[ring]), inn = cut(RINGS[ring + 1]);
   return SIDES.map(([x, y], i) => ({
-    points: points([out[i], out[(i + 1) % 8], inn[(i + 1) % 8], inn[i]]),
+    points: points([out[i], out[(i + 1) % SIDES.length], inn[(i + 1) % SIDES.length], inn[i]]),
     fill: shadeOf(x * LIGHT[0] + y * LIGHT[1], ring),
   }));
 });
-const STONE = points(octagon(0));
-const TABLE = points(octagon(RINGS[2]));
+const STONE = points(cut(0));
+const TABLE = points(cut(RINGS[2]));
 /** The table's outline as a clip-path, in percent of the table's own box. */
 const T = RINGS[2], TW = 100 - 2 * T;
-const TABLE_CLIP = `polygon(${octagon(T).map(([x, y]) => `${r1(((x - T) / TW) * 100)}% ${r1(((y - T) / TW) * 100)}%`).join(', ')})`;
-const STONE_CLIP = `polygon(${octagon(0).map(([x, y]) => `${r1(x)}% ${r1(y)}%`).join(', ')})`;
+const TABLE_CLIP = `polygon(${cut(T).map(([x, y]) => `${r1(((x - T) / TW) * 100)}% ${r1(((y - T) / TW) * 100)}%`).join(', ')})`;
+const STONE_CLIP = `polygon(${cut(0).map(([x, y]) => `${r1(x)}% ${r1(y)}%`).join(', ')})`;
 const STAR = 'M10 0L11.6 8.4L20 10L11.6 11.6L10 20L8.4 11.6L0 10L8.4 8.4Z';
 
 /** The stone's facets, drawn once and crisp at any size. */
@@ -74,14 +70,14 @@ function Cut() {
   );
 }
 
-/** Over the pictures: the table's edge catching light, and the one sharp highlight on the upper-left facets. */
+/** Over the pictures: the table's edge catching light, and the one sharp highlight on the upper-left facet. */
 function Glass() {
   return (
     <svg className="gem-glass" viewBox="0 0 100 100" aria-hidden="true">
       <polygon points={TABLE} fill="none" stroke="rgb(255 255 255 / 0.32)" strokeWidth={0.8} vectorEffect="non-scaling-stroke" />
-      <path d="M1.7 18.9Q9 9 18.9 1.7Q10.6 11 1.7 18.9Z" fill="#fff" />
-      <path d="M21.5 2.3Q30 1.6 39 2.4Q30 3.5 21.5 2.3Z" fill="#fff" opacity={0.55} />
-      <path d="M2.3 21.5Q1.6 28 2.4 35Q3.4 28 2.3 21.5Z" fill="#fff" opacity={0.4} />
+      <path d="M9.5 24.7Q20 17.2 34 10.6Q23 19.4 9.5 24.7Z" fill="#fff" />
+      <path d="M37.5 8.6Q43 5 49 2.3Q44 6.7 37.5 8.6Z" fill="#fff" opacity={0.55} />
+      <path d="M8.2 28.5Q7.4 36 8.2 44Q9.3 36 8.2 28.5Z" fill="#fff" opacity={0.4} />
     </svg>
   );
 }
@@ -208,7 +204,7 @@ export function GameGem({ game, peeks, live, small = false, back = false }: { ga
   );
 }
 
-/** A game that isn't here yet: any Builder can start it (docs/games.md). An empty emerald cut in the split outline,
+/** A game that isn't here yet: any Builder can start it (docs/games.md). An empty stone in the split outline,
  *  "not built yet", with its name in the middle like the others, on a stand in the same split outline. */
 export function StartGem({ small = false }: { small?: boolean }) {
   return (

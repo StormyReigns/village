@@ -7,7 +7,7 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://village-taw
  * icons on a page replaces the site's tab icons, so they're named again here.
  */
 export const discordEmbedIcons = (embedPath: string) => ({
-  icon: [{ url: '/icon.png', sizes: '64x64', type: 'image/png' }],
+  icon: [{ url: '/favicon.ico', sizes: '32x32', type: 'image/x-icon' }, { url: '/icon.png', sizes: '64x64', type: 'image/png' }],
   apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
   other: [{ rel: 'discord:component-embed', type: 'application/json', url: new URL(embedPath, SITE_URL).toString() }],
 });

@@ -6,12 +6,13 @@ import { BackPill } from './BackPill';
 import { ChatBubble } from './chat/ChatBubble';
 import { PageLine, PageLineRoom, type PagePlace } from './PageLine';
 
-// The Village logo: the house and flag in its ring of genre tiles, beside the "village"
+// The Village logo: the Gem hive, six genre gems around a house, beside the "village"
 // wordmark with the slice (brand rules in CLAUDE.md). Works in server and client components.
 
-/** The logo picture (public/village/logo.png), sized by its height. */
+/** The logo (public/brand, made by scripts/build-logo.ts), sized by its height; without its symbols at 32px and below.
+ *  Its box is a little wider than the drawing: the old logo's proportions, so nothing beside it moved. */
 export function LogoMark({ height, className = '' }: { height: number; className?: string }) {
-  return <Image src="/village/logo.png" alt="" width={Math.round(height * 320 / 290)} height={height} className={`shrink-0 ${className}`} />;
+  return <Image src={height <= 32 ? '/brand/gem-hive-small.svg' : '/brand/gem-hive.svg'} alt="" width={Math.round(height * 320 / 290)} height={height} style={{ aspectRatio: '320 / 290' }} className={`shrink-0 object-contain ${className}`} />;
 }
 
 /**

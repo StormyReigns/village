@@ -1256,8 +1256,8 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   }
 }
 
-/* Game gems on the front page (src/components/home/GameGem.tsx, docs/home.md; Matt, 2026-12-13, emerald cut
-   2026-12-14): an emerald cut in the game's color (--gem). The facets are one SVG (crisp at any size); the table is a
+/* Game gems on the front page (src/components/home/GameGem.tsx, docs/home.md; Matt, 2026-12-13; the logo's
+   hexagon from Build 54): a step cut in the game's color (--gem). The facets are one SVG (crisp at any size); the table is a
    box clipped by clip-path (never overflow and border-radius, which iPhone Safari lets moving children slip past) and
    never moved itself. Pictures drift up inside it like wisps, tinted by the gem, under the glass's highlight. Under the stone, two soft
    shapes on the page (gradients, no filter): a contact shadow and a glow in the gem's color. Motion is transform and
@@ -1339,7 +1339,7 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   position: absolute; top: -25%; left: -45%; width: 34%; height: 150%; transform: rotate(22deg);
   background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.42), rgb(255 255 255 / 0));
 }
-.gem-spark { position: absolute; left: 5.5%; top: 5.5%; width: 9%; height: 9%; transform: scale(0); pointer-events: none; }
+.gem-spark { position: absolute; left: 9%; top: 15.5%; width: 9%; height: 9%; transform: scale(0); pointer-events: none; }
 .gem-ghost { position: relative; display: block; aspect-ratio: 1; container-type: inline-size; }
 .gem-ghost > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 /* Still (reduced motion): one picture, in focus, where it rests. */

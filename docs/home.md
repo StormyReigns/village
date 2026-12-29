@@ -199,10 +199,10 @@ essay.
    then **Your game next?** as an empty gem in the
    split outline ("not built yet"), its name in the middle like the others. Gems replaced the cards on 2026-12-13 (Matt; mockup: the "Game gems" canvas,
    https://claude.ai/artifact/7TwG9MAHm6zywA95iGgs2N). `GameGem` (`src/components/home/GameGem.tsx`, styles under
-   "Game gems" in globals.css): an **emerald cut** in the game's color (its hue in its shade; Matt, 2026-12-14): a
-   square with clipped corners, two stepped rings of facets around a flat table, one SVG so it stays crisp small. Each
+   "Game gems" in globals.css): a **step cut** in the game's color (its hue in its shade; Matt, 2026-12-14): the
+   logo's hexagon (Build 54; it was a square with clipped corners), two stepped rings of facets around a flat table, one SVG so it stays crisp small. Each
    facet is its own shade, lit from the top left (lighter there, darker bottom right), with hairlines where facets meet
-   and one sharp white highlight on the upper-left facets. The table has a soft glow inside. The game's **short name is
+   and one sharp white highlight on the upper-left facet. The table has a soft glow inside. The game's **short name is
    set into the stone** (white, edged dark above and light below, a faint glow in the game's color, on a darker hollow
    so it reads over any picture). Inside the table, like a crystal ball, the app's **real pictures** drift up like
    wisps (Matt, 2026-12-15: wispy and fading, not blooming): a blurred ghost gathers from below, the picture clears for

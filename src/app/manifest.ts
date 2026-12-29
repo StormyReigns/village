@@ -4,7 +4,7 @@ import { listed } from '@/data/games';
 
 // The phone app: "Add to Home Screen" (or Chrome's Install) turns the site into an app with the
 // logo as its icon, opening full screen. Pages you've opened keep working offline (public/sw.js).
-// Icons come from the logo via scripts/build-icons.mjs.
+// Icons come from the logo via scripts/build-logo.ts.
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   return {
     name: 'Village',

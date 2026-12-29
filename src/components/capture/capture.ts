@@ -114,7 +114,7 @@ function footerOf(doc: Document, f: CaptureFooter) {
   el.style.color = 'var(--ink)';
   el.style.marginTop = '12px';
   const logo = doc.createElement('img');
-  logo.src = `${location.origin}/village/logo.png`;
+  logo.src = `${location.origin}/brand/gem-hive-small.svg`;
   logo.alt = '';
   Object.assign(logo.style, { width: '26px', height: '24px', objectFit: 'contain', flexShrink: '0' });
   const words = (text: string, cls: string) => { const s = doc.createElement('span'); s.className = cls; s.textContent = text; return s; };
