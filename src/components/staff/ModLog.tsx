@@ -6,7 +6,7 @@ import { ArrowUpRight, ScrollText, ShieldAlert } from 'lucide-react';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
 import { browserClient } from '@/lib/supabase/browser';
-import { aboutPeople, logHref, logParts, type LogRow } from '@/lib/mod-log';
+import { aboutPeople, logActor, logHref, logParts, upFirst, type LogRow } from '@/lib/mod-log';
 
 const PAGE = 50;
 
@@ -61,12 +61,12 @@ export function ModLog({ games, ago, tabs }: { games: { id: string; title: strin
         {!rows && <li className="px-4 py-10 text-center text-sm text-muted">{problem ? 'The log couldn’t be read. It tries again by itself.' : 'Loading…'}</li>}
         {rows?.length === 0 && <li className="px-4 py-10 text-center text-sm text-muted">Nothing yet. What moderators do from now on shows here.</li>}
         {rows?.map((r) => {
-          const href = logHref(r), people = aboutPeople(r.action), Icon = people ? ShieldAlert : ScrollText;
+          const href = logHref(r), actor = logActor(r), people = aboutPeople(r.action), Icon = people ? ShieldAlert : ScrollText;
           const inner = (
             <>
               <Icon size={16} className={'mt-0.5 shrink-0 ' + (people ? 'text-report' : 'text-muted')} aria-hidden="true" />
               <span className="min-w-0 flex-1 break-words text-sm leading-snug">
-                <b>{r.actor_name ?? 'Someone who left'}</b> {logParts(r).map((p, i) => (p.name ? <b key={i}>{p.text}</b> : <span key={i}>{p.text}</span>))}
+                {actor && <><b>{actor}</b> </>}{logParts(r).map((p, i) => (p.name ? <b key={i}>{p.text}</b> : <span key={i}>{i || actor ? p.text : upFirst(p.text)}</span>))}
                 {r.reason && <span className="block text-muted">“{r.reason}”</span>}
                 {r.wants_update && <span className="block text-muted">The reporter asked for an update.</span>}
                 <span className="block text-xs text-muted">{r.game_id ? title(r.game_id) : 'The village'} · {ago(r.at)}</span>

@@ -1,6 +1,7 @@
 // The Staff Room's log (docs/staff.md, "The mod log"): each thing a moderator did, in words. The lines are written by the
 // database as it happens (log_mod_action and mod_note in 20270101000000_mod_team.sql) and read with staff_log().
 
+import { concernReason } from './concerns.ts';
 import { messageHref, reasonLabel } from './reports.ts';
 
 export interface LogRow {
@@ -66,13 +67,29 @@ export const LOG_WORDS: Record<string, string> = {
   ban_extended: 'extended the ban on {who}: {what}',
   ban_kept: 'kept the 1-hour ban on {who}',
   ban_retracted: 'retracted the ban on {who}',
+  // Concerns (docs/staff.md, "Concerns"). Those nobody on staff did stand by themselves: who raised one is never in the log.
+  concern_raised: 'a concern was raised about {what}',
+  concern_reason: 'a concern got its reason: {what}',
+  concern_form: 'a rights holder sent the full form about {what}',
+  concern_withdrawn: 'a concern was taken back about {what}',
+  concern_blurred: 'blurred a picture by {who}: {what}',
+  concern_restored: 'restored a picture by {who}: {what}',
+  concern_removed: 'removed a picture by {who}: {what}',
+  concern_swapped: 'swapped a picture by {who} for a placeholder: {what}',
+  concern_closed: 'closed a concern about {what}',
 };
+
+/** Who did it, to start the line with. None for a concern no member of staff acted on: raised, taken back, or blurred by itself. */
+export const logActor = (r: Pick<LogRow, 'action' | 'actor' | 'actor_name'>): string | null =>
+  (r.action.startsWith('concern_') && !r.actor ? null : r.actor_name ?? 'Someone who left');
+/** A line that starts without a name starts with a capital. */
+export const upFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export interface LogPart { text: string; name?: boolean }
 
 /** The line after the moderator's name, in parts: names stand out. */
 export function logParts(r: Pick<LogRow, 'action' | 'target_name' | 'subject'>): LogPart[] {
-  const what = r.action.startsWith('report_') ? reasonLabel(r.subject) : r.subject ?? 'something';
+  const what = r.action.startsWith('report_') ? reasonLabel(r.subject) : r.action === 'concern_reason' ? concernReason(r.subject) ?? 'Other' : r.subject ?? 'something';
   // One this copy of the site doesn't know yet still says something.
   return (LOG_WORDS[r.action] ?? r.action.replaceAll('_', ' ')).split(/(\{who\}|\{what\})/).filter(Boolean)
     .map((p) => (p === '{who}' ? { text: r.target_name ?? 'someone', name: true } : p === '{what}' ? { text: what, name: true } : { text: p }));

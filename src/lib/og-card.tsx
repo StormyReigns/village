@@ -11,6 +11,8 @@ import { PIECE_CUTOUT_PATH } from './piece-cutout';
 import { OG_ICONS } from './og-icons';
 import { metalGradient, metalOf } from './rank-colors';
 import { frameBox, type Frame } from './framing';
+import { pictureKey } from './concerns';
+import { picturesOut } from './pictures-out';
 
 // The picture Discord (and Messages, Slack...) shows under a shared link: a bold poster in
 // the Page's color with a big faint piece behind it and the Village mark. Discord shows it about a
@@ -63,10 +65,16 @@ export const CACHE = 'public, max-age=3600, s-maxage=86400, stale-while-revalida
 // from there only (no outside sites), with a short wait, and turned into a PNG of the size needed.
 const pictureHosts = () => [process.env.NEXT_PUBLIC_SUPABASE_URL].flatMap((u) => { try { return u ? [new URL(u).host] : []; } catch { return []; } });
 
+/** Under review, taken down or swapped (docs/staff.md, "Concerns"): a share picture shows the symbol or initials instead. */
+export async function outOfSight(url: string) {
+  const key = pictureKey(url);
+  return Boolean(key && (await picturesOut()).some(([k]) => k === key));
+}
+
 /** An entry's picture cut to the piece's outline, on white, as a PNG next/og can draw; or null
  *  (the piece shows initials instead). next/og can't clip, so sharp does the cutting. */
 export async function pictureData(url: string | undefined, width = 560, wait = 4000, frame?: Frame): Promise<string | null> {
-  if (!url) return null;
+  if (!url || await outOfSight(url)) return null;
   try {
     const u = new URL(url);
     if (u.protocol !== 'https:' || !pictureHosts().includes(u.host)) return null;

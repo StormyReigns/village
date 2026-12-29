@@ -12,6 +12,8 @@ import {
 import type { MapCrop, MapLabel, MapPinStyle, MapSpot, MapStraight, MapZone } from '@/data/pages';
 import { Tip } from '@/components/Tip';
 import { useScrollLock } from '@/components/Overlay';
+import { PictureNote } from '@/components/concern/PictureNote';
+import { usePicture } from '@/components/concern/store';
 
 // A map picture in a frame that fits the Block it's in (docs/blocks/world.md, "Usable inside the
 // Block"): it opens showing the whole picture, never traps the page (on a phone one finger
@@ -123,6 +125,8 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
   const [tools, setTools] = useState(false);
   // The picture failed to load: say so (with Try again) instead of an empty box. `tries` reloads it.
   const [broken, setBroken] = useState(false);
+  // Under review, or taken down (docs/staff.md, "Concerns").
+  const review = usePicture(src);
   const [tries, setTries] = useState(0);
   // The latest view, size and full screen, for touch and wheel handlers and glides.
   const viewRef = useRef<View | null>(null);
@@ -410,7 +414,8 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
             </div>
           );
         })()}
-        {broken && (
+        <div data-map-ui className="contents"><PictureNote src={src} /></div>
+        {broken && (!review || review.state === 'blurred') && (
           <div data-map-ui className="absolute inset-0 grid place-items-center p-4">
             <p className="grid justify-items-center gap-2 rounded-2xl bg-card px-4 py-3 text-center text-sm shadow-soft ring-1 ring-line">
               The map picture didn&apos;t load.

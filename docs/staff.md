@@ -5,7 +5,8 @@
 `supabase/migrations/20261205000000_staff_room.sql`, tested in `supabase/tests/staff-check.mjs`; reports:
 `20261227000000_reports_reach_staff.sql`, tested in `reports-check.mjs` and `e2e/reports.spec.ts`; the mod team, tags,
 1-hour bans, the log and the message to the reporter (Build 51, 2026-12-26): `20270101000000_mod_team.sql` (run by Matt 2026-12-26),
-tested in `mod-team-check.mjs`, `src/lib/mod-tags.test.ts`, `mod-log.test.ts` and `e2e/mods.spec.ts`
+tested in `mod-team-check.mjs`, `src/lib/mod-tags.test.ts`, `mod-log.test.ts` and `e2e/mods.spec.ts`; concerns (Build 52, 2026-12-28):
+`20270105000000_concerns.sql` (run by Matt 2026-12-28), tested in `concerns-check.mjs`, `src/lib/concerns.test.ts` and `e2e/concerns.spec.ts`
 
 One shared place for the village's own staff (see "Who's staff"), at `/staff`, linked from the account menu (your avatar, top right).
 
@@ -25,7 +26,7 @@ a time with the chat first.
 
 ## What staff see
 
-- **On top, open reports** in red, when there are any (see Reports), then **bans to review** (see 1-hour bans).
+- **On top, concerns** (see Concerns), then **open reports** in red, when there are any (see Reports), then **bans to review** (see 1-hour bans).
 - **Left, tools:** "Needs you": each game with Drafts waiting, flags and Notice Board items, each
   opening that Workshop. "The village": villagers (new this week), active this week, games live and being
   built, entries published this week. "Mod team" (see The team). "Go to": every game's Workshop and app, Start a game, Town Hall.
@@ -113,6 +114,45 @@ the Workshop. Every report from a player is urgent for staff, not only the serio
 - **The person reported never learns who reported them.** The notice names nobody. A moderator who is reported isn't told, and
   doesn't see that report in the block, the feed, the counts or the table. A game's moderator sees no other game's reports.
 - While Matt is the only Village-wide moderator, a report about Matt outside another moderator's game reaches nobody.
+
+## Concerns
+
+Matt, 2026-12-26: Village is a fan site full of community uploads, so a rights holder or a player must be able to raise a rights or legal
+issue easily, and staff must be able to act fast without destroying anyone's work. Calm and fair to all three. **Apart from reports.**
+
+**Raising one**
+- **Quick, signed in:** "Report a concern" in the press-and-hold or "…" menu of a message with pictures (a poll's too), of an entry, and of a Block with
+  a map; under a big picture in a chat or a guide; and on a villager's page about their picture. 2 taps from a message, 3 when it has several
+  pictures (it asks which). It's sent with the tap; why (This is my work, Copyrighted art, Personal info, Other) is one more, and optional.
+  An entry with no picture of ours is about its words: staff see it, nothing blurs. 20 an hour.
+- **The full form**, `/concern`, for anyone, signed out too: from the front page's foot, or filled in from the picture. Signed out, "Report a concern" goes
+  there. Name, email, what's theirs, where it shows, and a tick under the legal statement. **The statement is Matt's to write**:
+  `RIGHTS_STATEMENT` in `src/lib/concerns.ts`. Each form keeps the words it was sent under.
+- **The form's limits:** 5 a day per device or account, 20 per internet address, 200 from all visitors, and 30 instant blurs a day for the whole site
+  (later forms wait for staff, unblurred), so nobody can blur the village with it.
+
+**The blur**
+- **For whoever raised it, at once**, with "You reported this · Undo". It stays blurred for them until they undo it, whatever staff decide.
+- **For everyone**, "Under review", when a full form comes in, when staff tap **Blur for everyone** in the same menu, or when enough different accounts raise
+  it: 3, in Settings ("concern_blur"). New accounts and the uploader's own don't count.
+- A picture keeps its size. It's one stylesheet over every picture on the site (`pictureCss`), so no place can be forgotten; share pictures show the symbol
+  instead. The list of pictures (`/api/pictures-out`) says nothing of who or why.
+- **Its limits:** a blurred picture can still be opened by someone who has its direct address, until it's removed or swapped. Shrunk copies already made can
+  stay in a cache up to 31 days, share pictures up to a day.
+
+**Deciding**
+- **Who:** a game's chosen mods in their game, ArchMods and the Admin anywhere. There is no "trusted builder" in the code, so blurring is mods only.
+  Nobody decides about their own picture but the Admin, who then isn't told who raised it.
+- **On top of the Staff room** (`src/components/staff/Concerns.tsx`), one row per picture, covered until tapped. One tap each: **Restore** ("Keep it" when it was never
+  blurred for everyone), **Remove** (the picture is gone, its file kept in a private place, `held-pictures`), **Swap for placeholder** (the same, with a picture icon in its place).
+- **Nothing is destroyed.** "Concerns decided" under Tools changes any of them later, and tries again if a file didn't move. A picture under review can't be
+  deleted by its uploader either. How long to keep what's removed is Matt's to decide; until then, for good.
+- Only ArchMods and the Admin see a rights holder's name and email.
+- **The uploader** gets a calm inbox note when it's blurred for everyone (which picture, that staff are looking, that nothing is deleted), and one when
+  it's decided. Never who raised it.
+- Every step is in the mod log. A concern nobody on staff acted on has no name on its line.
+
+**Not built:** a way to write to whoever sent the form (staff use their email), and a menu on game covers (use the form).
 
 ## Muting
 

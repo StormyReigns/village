@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { myChatCounts } from '@/lib/chat-data';
+import { REPORTS } from '@/lib/inbox';
 import { useViewAsSetting } from '@/components/viewAs';
 
 // The number on the header's bubble (Build 29, docs/forums.md): tags, replies to you, and new posts in chats you follow,
@@ -20,7 +21,7 @@ const SOON_MS = 1200;
 /** As many chats as one live line can watch. */
 const WATCHED = 100;
 
-export interface Badge { count: number; /** Reports nobody has handled and you haven't opened: moderators only (docs/staff.md). */ reports: number; /** The game of the newest of them. */ reportGame: string | null; /** Goes up with every fresh read, so an open list reads itself again. */ version: number }
+export interface Badge { count: number; /** Reports and concerns nobody has handled and you haven't opened: moderators only (docs/staff.md). */ reports: number; /** The game of the newest of them. */ reportGame: string | null; /** Goes up with every fresh read, so an open list reads itself again. */ version: number }
 const NONE: Badge = { count: 0, reports: 0, reportGame: null, version: 0 };
 let badge = NONE;
 const listeners = new Set<() => void>();
@@ -35,9 +36,9 @@ export const chatsChanged = () => refresh();
 /** A report was handled: count again. */
 export const reportsChanged = () => refresh();
 /** Reports opened since the last count: by the message, or by the report itself. */
-let opened: { message?: number; flag?: number }[] = [];
+let opened: { message?: number; flag?: number; concern?: number }[] = [];
 /** You've opened a report, or arrived at a message that may have one: its notice is read. Nothing for anyone who has none. */
-export const reportSeen = (what: { message?: number; flag?: number }) => { opened.push(what); refresh(); };
+export const reportSeen = (what: { message?: number; flag?: number; concern?: number }) => { opened.push(what); refresh(); };
 /** A chat was followed or unfollowed: count again, and watch the new set. */
 export const followsChanged = () => { follows(); refresh(); };
 
@@ -47,12 +48,12 @@ function start(me: string): () => void {
   let over = false, timer: ReturnType<typeof setTimeout> | undefined, line: RealtimeChannel | null = null, watching = '';
   /** Unread notices of reports, once the ones just opened are read. */
   const readReports = async (): Promise<{ n: number; game: string | null } | null> => {
-    const { data, error } = await db.from('inbox').select('id, game_id, payload').eq('profile_id', me).eq('type', 'report_new').is('read_at', null).order('id', { ascending: false }).limit(200);
+    const { data, error } = await db.from('inbox').select('id, game_id, payload').eq('profile_id', me).in('type', REPORTS).is('read_at', null).order('id', { ascending: false }).limit(200);
     if (error) return null;
     const just = opened;
     opened = [];
-    const rows = (data ?? []) as { id: number; game_id: string | null; payload: { message?: number; flag?: number } | null }[];
-    const read = rows.filter((x) => just.some((o) => (o.flag ? o.flag === x.payload?.flag : o.message === x.payload?.message)));
+    const rows = (data ?? []) as { id: number; game_id: string | null; payload: { message?: number; flag?: number; concern?: number } | null }[];
+    const read = rows.filter((x) => just.some((o) => (o.concern ? o.concern === x.payload?.concern : o.flag ? o.flag === x.payload?.flag : o.message !== undefined && o.message === x.payload?.message)));
     if (read.length) await db.from('inbox').update({ read_at: new Date().toISOString() }).in('id', read.map((x) => x.id));
     const left = rows.filter((x) => !read.includes(x));
     return { n: left.length, game: left[0]?.game_id ?? null };

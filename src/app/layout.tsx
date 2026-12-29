@@ -8,6 +8,8 @@ import { VideoDock } from "@/components/videos/VideoDock";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { GamesProvider } from "@/components/GamesProvider";
 import { HeaderColor } from "@/components/HeaderColor";
+import { ConcernDesk } from "@/components/concern/ConcernDesk";
+import { EARLY_CSS } from "@/lib/concerns";
 import { getGames } from "@/lib/games-data";
 
 // One family for everything (brand rules in CLAUDE.md): heavy for names, regular for reading.
@@ -50,6 +52,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${rubik.variable} ${pixel.variable} ${fantasy.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: HOME_WIFI }} />}
+        {/* Pictures under review, as this device last knew them, before anything is drawn (docs/staff.md, "Concerns"). */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_CSS }} />
         <GamesProvider games={games}>
         {/* The page, sealed in its own layer, so nothing in it can rise above a sheet (CLAUDE.md, "Layers"). */}
         <div className="page-layer">{children}</div>
@@ -59,6 +63,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <SearchHost />
         {/* The phone's status bar, in the header's color. It reads the address, so it waits in its own boundary. */}
         <Suspense fallback={null}><HeaderColor /></Suspense>
+        {/* "Report a concern": which pictures are blurred, and the box that answers a tap. */}
+        <ConcernDesk />
         {/* Offline reading for the phone app (public/sw.js). */}
         <ServiceWorker />
         </GamesProvider>

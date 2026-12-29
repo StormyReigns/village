@@ -19,11 +19,12 @@ import { BansToReview } from './BansToReview';
 import { ModLog } from './ModLog';
 import { ModTeam } from './ModTeam';
 import { OpenReports } from './OpenReports';
+import { DecidedConcerns, OpenConcerns } from './Concerns';
 
 // The Staff room (docs/staff.md, Matt 2026-11-22): three panels like the Workshop. Left: tools, the site's
 // numbers, what's waiting in each game, and links. Middle: the staff chat. Right: the site feed, everything
 // that happened in every game (changes in the apps, moderator actions, reports, new games and Builders).
-// On top, what can't wait: open reports and 1-hour bans to review. The right panel is the site feed or the mod log.
+// On top, what can't wait: concerns, open reports and 1-hour bans to review. The right panel is the site feed or the mod log.
 // The database decides who's staff (is_staff: the Admin, ArchMods and the game mods they chose) and serves the feed
 // and numbers (staff_feed, staff_stats in 20261205000000_staff_room.sql).
 
@@ -123,6 +124,7 @@ export function StaffRoom() {
 
   return (
     <main className="mx-auto w-full max-w-screen-2xl px-4 pb-6 pt-4 sm:px-6 lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col">
+      <OpenConcerns gameName={(id) => games.get(id)?.title ?? id} ago={ago} />
       <OpenReports gameName={(id) => games.get(id)?.title ?? id} ago={ago} />
       <BansToReview gameName={(id) => games.get(id)?.title ?? id} ago={ago} />
       {/* On a phone, one panel at a time; the chat first. */}
@@ -199,6 +201,8 @@ function Tools({ stats, me }: { stats: Stats | null; me: Villager }) {
       </div>
 
       <ModTeam me={me} />
+
+      <DecidedConcerns gameName={(id) => stats?.games.find((g) => g.id === id)?.title ?? id} ago={ago} />
 
       {isArchMod(me) && (
         <Link href="/staff/settings" className="flex items-center gap-2.5 rounded-2xl bg-card px-3 py-2.5 ring-1 ring-line hover:ring-ink">

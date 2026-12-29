@@ -5,7 +5,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { missingTable } from '@/lib/questions';
 import { mentionsIn, plainRefs } from '@/lib/refs';
 import { useGames } from '@/components/GamesProvider';
-import { INBOX_COLUMNS, isMention, isReport, mentionItem, toInboxItem, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
+import { INBOX_COLUMNS, REPORTS, isMention, isReport, mentionItem, toInboxItem, type InboxContext, type InboxItem, type Plain } from '@/lib/inbox';
 import { useVillager } from '../useVillager';
 
 type Row = Record<string, unknown>;
@@ -104,7 +104,7 @@ export function useInbox(size: number) {
     const now = new Date().toISOString();
     seeMentions(unread);
     setItems((list) => list?.map((x) => (x.readAt || isReport(x) ? x : { ...x, readAt: now })) ?? list);
-    await browserClient()?.from('inbox').update({ read_at: now }).eq('profile_id', meId).neq('type', 'report_new').is('read_at', null);
+    await browserClient()?.from('inbox').update({ read_at: now }).eq('profile_id', meId).not('type', 'in', `(${REPORTS.join(',')})`).is('read_at', null);
     return unread;
   }, [items, meId]);
 

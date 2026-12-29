@@ -9,6 +9,8 @@ import { imageUrl, type ChatMessage, type ThreadData } from '../useWorkshop';
 import { clock, useAction } from './bits';
 import { ChatLinks, linkTo, MessageText } from './Chat';
 import { Lightbox } from './Lightbox';
+import { PictureNote } from '@/components/concern/PictureNote';
+import { useConcerns } from '@/components/concern/store';
 import { Avatar } from '@/components/Avatar';
 import { Overlay } from '@/components/Overlay';
 import { Piece } from '@/components/Piece';
@@ -86,7 +88,10 @@ export function PollCard({ m, me, live, titled }: { m: ChatMessage; me: Villager
   const pictures = poll.options.some((o) => o.image);
   const canVote = open && Boolean(me) && !m.removed;
   const canEnd = open && Boolean(me) && (me?.id === m.author.id || live.mod);
-  const shownPictures = poll.options.flatMap((o) => (o.image ? [{ url: imageUrl(o.image.path), name: `village-${links?.gameId ?? 'chat'}-${m.id}-${o.label.replace(/[^\w-]+/g, '-').slice(0, 30)}.${o.image.path.split('.').pop()}` }] : []));
+  const { out, mine: concerns } = useConcerns();
+  // One under review, or taken down, doesn't open (docs/staff.md, "Concerns").
+  const covered = (path: string) => out.has(`chat-images/${path}`) || concerns.some((c) => c.ref === `chat-images/${path}`);
+  const shownPictures = poll.options.flatMap((o) => (o.image && !covered(o.image.path) ? [{ url: imageUrl(o.image.path), name: `village-${links?.gameId ?? 'chat'}-${m.id}-${o.label.replace(/[^\w-]+/g, '-').slice(0, 30)}.${o.image.path.split('.').pop()}` }] : []));
 
   // Tied at the top isn't leading, while it's open.
   const ahead = open && leaders.length > 1 ? [] : leaders;
@@ -129,6 +134,7 @@ export function PollCard({ m, me, live, titled }: { m: ChatMessage; me: Villager
                     {o.image && (
                       <Picture a={o.image} px={384} alt="" className="absolute inset-0 size-full object-cover not-data-there:invisible" />
                     )}
+                    {o.image && <PictureNote src={imageUrl(o.image.path)} />}
                   </span>
                 )}
                 {/* The button covers the picture too; the band's words are drawn twice, the second time cut to the
@@ -140,7 +146,7 @@ export function PollCard({ m, me, live, titled }: { m: ChatMessage; me: Villager
                     <span className="poll-band poll-fill">{words(true)}</span>
                   </span>
                 </button>
-                {o.image && (
+                {o.image && !covered(o.image.path) && (
                   <button type="button" onClick={() => setViewing(shownPictures.findIndex((p) => p.url === imageUrl(o.image!.path)))}
                     aria-label={`See the picture for ${o.label} full size`} className="poll-zoom">
                     <span><Maximize2 size={14} aria-hidden="true" /></span>
@@ -173,7 +179,7 @@ export function PollCard({ m, me, live, titled }: { m: ChatMessage; me: Villager
       {people && <WhoVoted poll={poll} votes={votes} me={me?.id} onClose={step.close} />}
       {viewing !== null && viewing >= 0 && (
         <Lightbox start={viewing} by={m.author.name} when={clock(m.createdAt)} onClose={() => setViewing(null)}
-          messageLink={links ? linkTo(links, m.id) : location.href} pictures={shownPictures} />
+          messageLink={links ? linkTo(links, m.id) : location.href} messageId={m.id} pictures={shownPictures} />
       )}
     </div>
   );

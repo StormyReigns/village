@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-28: Report a concern: blur, review, log
+
+- **Report a concern** (rights and legal issues), apart from reports: in the menu of pictures and entries, and a form at `/concern` that needs no account.
+- **Blur, not delete**: at once for whoever raised it, with Undo; for everyone after a full form, a mod's tap, or 3 accounts (in Settings).
+- **Staff room**: Restore, Remove or Swap for a placeholder, one tap each, changeable later. The uploader is told calmly, never by whom. All in the mod log.
+- **Still to write**: the legal statement (`RIGHTS_STATEMENT` in `src/lib/concerns.ts`).
+- **SQL**: `20270105000000_concerns.sql`, before the site is pushed. **Spec**: `docs/staff.md`, "Concerns". **Tests**: `concerns-check.mjs`,
+  `concerns.test.ts`, `e2e/concerns.spec.ts`.
+
 ## 2026-12-28: Staff set the limits, by role
 
 - **Settings** (`/staff/settings`, from the Staff room and a game's Game settings): ArchMods and the Admin change how much each role can post,

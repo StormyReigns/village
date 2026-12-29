@@ -15,6 +15,8 @@ import { MuteControl } from '@/components/staff/MuteControl';
 import { browserClient } from '@/lib/supabase/browser';
 import { twice } from '@/lib/twice';
 import { AVATAR_BUCKET, avatarOf } from '@/lib/avatar';
+import { pictureKey } from '@/lib/concerns';
+import { ConcernButton } from '@/components/concern/ConcernButton';
 
 interface Person { id: string; username: string; name: string; avatarUrl: string | null; picture: string | null; isFounder: boolean; joined: string }
 
@@ -171,6 +173,7 @@ export function PublicProfile({ username }: { username: string }) {
         {me?.isModerator && !you && person.avatarUrl && !takenDown && (
           <TakeDown person={person} onDone={() => setTakenDown(true)} />
         )}
+        {!you && !takenDown && pictureKey(person.avatarUrl) && <ConcernButton thing={{ ref: pictureKey(person.avatarUrl), where: `The picture of ${person.name}` }} />}
         {hasPowers(me) && !you && <MuteControl id={person.id} name={person.name} list />}
       </section>
 

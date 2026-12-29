@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Check, ChevronDown, Clock, EyeOff, MapPin, Pencil, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
+import { PictureNote } from '@/components/concern/PictureNote';
 import { SourceLines, SymbolList } from '@/components/GameSymbol';
 import { wordColor } from '@/lib/skins';
 import { BlockIcon } from '@/components/Icon';
@@ -147,6 +148,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
         {showsTier(block) && (sample ? <CommunityTier demo entryId="" size={size} /> : 'id' in entry && <CommunityTier cardId={cardIdOf(entry)} entryId={String(entry.id)} size={size} />)}
       </div>
 
+      <PictureNote src={entry.icon} under />
       <div className="mt-3 grid gap-1.5">
         {/* The web sits on the right, its foot level with the name, reaching up beside the
             portrait, so the name stays right under the portrait whether there's a web or not. */}

@@ -1,8 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Link2, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Link2, ShieldQuestion, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { Overlay } from '@/components/Overlay';
+import { concernAbout } from '@/components/concern/store';
+import { useVillager } from '@/components/useVillager';
+import { addedBy, formHref, pictureKey } from '@/lib/concerns';
 
 /**
  * A chat picture opened over the page, outside the chat: large on a dark backdrop, with who
@@ -10,7 +14,7 @@ import { Overlay } from '@/components/Overlay';
  * Several pictures step with the arrows or the arrow keys. Escape, the X or a click on the
  * backdrop closes it, and focus goes back to the picture that opened it.
  */
-export function Lightbox({ pictures, start, by, when, messageLink, onClose }: {
+export function Lightbox({ pictures, start, by, when, messageLink, messageId, onClose, onLeave }: {
   pictures: { url: string; name: string }[];
   start: number;
   /** "Ana" */
@@ -19,14 +23,20 @@ export function Lightbox({ pictures, start, by, when, messageLink, onClose }: {
   when: string;
   /** The full address of the message the pictures are on. */
   messageLink: string;
+  /** That message, for a concern about one of them. */
+  messageId?: number;
   onClose: () => void;
+  /** Closes it for a page that takes over its step in the browser's history. */
+  onLeave?: () => void;
 }) {
   const [at, setAt] = useState(start);
   const [done, setDone] = useState<'' | 'picture' | 'link'>('');
   const [error, setError] = useState('');
   const close = useRef<HTMLButtonElement>(null);
   const many = pictures.length > 1;
-  const pic = pictures[at];
+  const pic = pictures[Math.min(at, pictures.length - 1)];
+  const me = useVillager(), router = useRouter();
+  const ref = pictureKey(pic.url);
   const canCopyPicture = typeof window !== 'undefined' && 'ClipboardItem' in window && Boolean(navigator.clipboard?.write);
 
   useEffect(() => {
@@ -117,6 +127,17 @@ export function Lightbox({ pictures, start, by, when, messageLink, onClose }: {
           {done === 'link' ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />} {done === 'link' ? 'Link copied' : 'Copy link'}
         </button>
         <a href={pic.url} target="_blank" rel="noopener noreferrer" className={tool}><ExternalLink size={16} aria-hidden="true" /> Open full size</a>
+        {ref && me !== undefined && (!me || addedBy(ref) !== me.id) && (
+          <button type="button" className={tool}
+            onClick={() => {
+              const t = { ref, message: messageId, where: `A message by ${by}` };
+              if (!me && onLeave) { onLeave(); router.replace(formHref(t)); return; }
+              onClose();
+              concernAbout([t], me?.id ?? null, 'raise', (x) => router.push(formHref(x)));
+            }}>
+            <ShieldQuestion size={16} aria-hidden="true" /> Report a concern
+          </button>
+        )}
         {error && <p role="status" className="basis-full text-center text-sm text-signal">{error}</p>}
       </div>
     </Overlay>

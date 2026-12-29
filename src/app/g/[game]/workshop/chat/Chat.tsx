@@ -31,6 +31,10 @@ import { useGames } from '@/components/GamesProvider';
 import { browserClient } from '@/lib/supabase/browser';
 import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
 import { Picture } from './Picture';
+import { ConcernItems } from '@/components/concern/ConcernItems';
+import { PictureNote } from '@/components/concern/PictureNote';
+import { useConcerns } from '@/components/concern/store';
+import type { ConcernThing } from '@/lib/concerns';
 import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage, type LiveDraft, type Reaction, type ThreadData } from '../useWorkshop';
 import { ago, carriesOn, clock, dayLabel, fullTime, timeOf, ReportForm, sameDay, showInList, useAction } from './bits';
 import { MenuItem, Popover } from './Popover';
@@ -440,11 +444,19 @@ export function Reactions({ m, me, live, centered = false }: {
   );
 }
 
+/** What a concern about a message could be about: each of its pictures, a poll's too. Behind a spoiler they're only named. */
+function messagePictures(m: ChatMessage): ConcernThing[] {
+  const paths = [...m.attachments.map((a) => a.path), ...(m.poll?.options.flatMap((o) => o.image?.path ?? []) ?? [])];
+  return paths.map((p, i) => ({ ref: `chat-images/${p}`, message: m.id, label: `Picture ${i + 1}`, covered: m.spoiler, where: `A message by ${m.author.name}` }));
+}
+
 /** Pictures on a message (`.chat-picture`, `.chat-pictures` in globals.css): one at its own shape, exactly as wide as it
  *  is, never in a box; several as one tidy tile. Tap one to see it full size. */
 function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
   // A picture deleted with its removed message (and the message restored since) says so.
   const [gone, setGone] = useState<string[]>([]);
+  // One under review, or taken down, doesn't open (docs/staff.md, "Concerns").
+  const { out, mine } = useConcerns();
   // Tapping one opens the viewer over the page, at that picture.
   const [viewing, setViewing] = useState<number | null>(null);
   const links = useContext(ChatLinks);
@@ -452,14 +464,19 @@ function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
   const step = useHistorySheet(viewing !== null, useCallback(() => setViewing(null), []));
   if (!list.length) return null;
   const by = m.author.name;
-  const shown = list.filter((a) => !gone.includes(a.path));
+  const shown = list.filter((a) => !gone.includes(a.path) && !out.has(`chat-images/${a.path}`) && !mine.some((c) => c.ref === `chat-images/${a.path}`));
   const one = list.length === 1, a0 = list[0];
   // Its own shape, short of a sliver: a very long screenshot is cut to fit and opens in full.
   const shape = one && a0.w && a0.h ? { '--pic-w': `${a0.w}px`, '--pic-ratio': Math.min(5, Math.max(0.42, a0.w / a0.h)) } as React.CSSProperties : undefined;
   return (
     <div className={one ? 'chat-picture' : 'chat-pictures'} data-shaped={shape ? '' : undefined} data-count={one ? undefined : list.length} style={shape}>
-      {list.map((a) => gone.includes(a.path) ? (
+      {list.map((a) => gone.includes(a.path) || out.get(`chat-images/${a.path}`) === 'removed' ? (
         <p key={a.path} className="self-stretch rounded-xl bg-card-2 px-3 py-2 text-xs text-muted">Picture removed</p>
+      ) : !shown.includes(a) ? (
+        <div key={a.path} className="chat-picture-open cursor-default!">
+          <Picture a={a} px={one ? 576 : 384} alt={`A picture shared by ${by}, not shown`} />
+          <PictureNote src={imageUrl(a.path)} />
+        </div>
       ) : (
         <button key={a.path} type="button" onClick={() => { setViewing(shown.indexOf(a)); step.push(); }} aria-label={`Open the picture shared by ${by}`}
           className="chat-picture-open">
@@ -468,7 +485,7 @@ function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
       ))}
       {viewing !== null && shown.length > 0 && (
         <Lightbox start={Math.max(0, viewing)} by={by} when={clock(m.createdAt)} onClose={step.close}
-          messageLink={links ? linkTo(links, m.id) : location.href}
+          messageLink={links ? linkTo(links, m.id) : location.href} messageId={m.id} onLeave={step.leave}
           pictures={shown.map((a, i) => ({ url: imageUrl(a.path), name: `village-${links?.gameId || 'chat'}-${m.id}-${i + 1}.${a.path.split('.').pop()}` }))} />
       )}
     </div>
@@ -724,6 +741,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
           {canReport && (reported
             ? <p className="px-3 py-1.5 text-xs font-bold text-muted">You reported this</p>
             : <MenuItem onClick={() => { step.close(); setReporting(true); }} icon={<Flag size={15} aria-hidden="true" />}>Feedback or report</MenuItem>)}
+          {!m.removed && <ConcernItems things={messagePictures(m)} gameId={place.scope === 'game' ? place.game : null} own={own} onPick={step.close} onLeave={step.leave} />}
           {live.mod && (
             <>
               <hr className="my-0.5 border-line" />

@@ -11,10 +11,11 @@ export function HomeFooter({ home = '/', children }: { home?: string; children?:
           <LogoMark height={36} className="h-9 w-10" />
           <Wordmark slice={false} className="text-[22px] text-ink" />
         </Link>
-        <nav aria-label="Talk" className="flex flex-wrap gap-x-4 font-bold text-ink">
+        <nav aria-label="More of the village" className="flex flex-wrap gap-x-4 font-bold text-ink">
           <Link href="/forum" className="py-1.5 hover:underline">Forum</Link>
           <Link href="/talk" className="py-1.5 hover:underline">Village talk</Link>
           {children}
+          <Link href="/concern" className="py-1.5 hover:underline">Report a concern</Link>
         </nav>
         <p className="max-w-xl sm:text-right">
           Made by players, for players. What villagers write is shared under CC BY-SA, with sources cited.

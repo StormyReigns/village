@@ -14,7 +14,7 @@ import { fitBuiltBy } from './builder-credit';
 import { getGames } from './games-data';
 import { PIECE_CUTOUT_PATH } from './piece-cutout';
 import { PIECE_SPOT, PIECE_VIEWBOX as V } from './piece';
-import { CACHE, OG_SIZE, OgIcon, OgPicturePiece, OgPiece, TopLine, Updated, VIEWBOX, initials, ogAssets, pictureData, rankCard, villageCard } from './og-card';
+import { CACHE, OG_SIZE, OgIcon, OgPicturePiece, OgPiece, TopLine, Updated, VIEWBOX, initials, ogAssets, outOfSight, pictureData, rankCard, villageCard } from './og-card';
 
 /** Cut a name at a word, so it never ends mid-word. */
 const wclip = (t: string, n: number) => (t.length <= n ? t : t.slice(0, Math.max(t.lastIndexOf(' ', n - 1), n / 2)).replace(/[,.;:]$/, '') + '…');
@@ -44,7 +44,7 @@ async function cachedThumb(url: string, width: number, frame?: Frame): Promise<s
 }
 
 /** An entry's picture cut to the piece, small, cached for days; or null. */
-export const thumb = (url: string | undefined, width: number, frame?: Frame) => (url ? cachedThumb(url, width, frame).catch(() => null) : Promise.resolve(null));
+export const thumb = async (url: string | undefined, width: number, frame?: Frame) => (url && !await outOfSight(url) ? cachedThumb(url, width, frame).catch(() => null) : null);
 
 /** Waits for the pictures, but no longer than the budget: late ones come back as null. */
 function withBudget<T>(jobs: Promise<T | null>[], ms = PICTURE_BUDGET): Promise<(T | null)[]> {

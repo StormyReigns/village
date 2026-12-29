@@ -1,9 +1,9 @@
 'use client';
 
 import { EntryBuiltBy } from './EntryBuiltBy';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, StickyNote, TriangleAlert, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, ShieldQuestion, StickyNote, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route } from '@/data/pages';
 import { ShareButton } from '@/components/ShareButton';
 import { entrySharePath } from '@/components/shareVersions';
@@ -30,6 +30,11 @@ import { fieldPart } from '@/lib/changes';
 import { useFixSheet } from '@/components/fix/FixSheet';
 import { createPortal } from 'react-dom';
 import { FixButton } from './FixButton';
+import { useRouter } from 'next/navigation';
+import { PictureNote } from '@/components/concern/PictureNote';
+import { concernAbout, usePicture } from '@/components/concern/store';
+import { useVillager } from '@/components/useVillager';
+import { formHref, pictureKey } from '@/lib/concerns';
 import { GhostBody, GhostMark, useGhostView } from './Ghost';
 import { tagText, hasTag, tagCounts } from '@/lib/tags';
 
@@ -302,7 +307,10 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
   const routeName = (r: Route) => routes.find((o) => o.key === r)?.label ?? r;
   const parts = at('body', 'section', 'chart');
   const videos = <Videos cardId={sample ? undefined : cardIdOf(entry)} size="big" name={entry.name} addTo={videoAddTo} />;
+  const card = sample ? null : cardIdOf(entry) ?? null;
+  const of = useMemo(() => ({ card, where: `${entry.name}, in ${block.title}` }), [card, entry.name, block.title]);
   return (
+    <PictureOf.Provider value={of}>
     <div className="grid gap-4">
       <header>
         {sample && <p className="text-xs font-bold uppercase tracking-wide text-muted">Sample</p>}
@@ -337,6 +345,7 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
         </Fragment>
       ))}
     </div>
+    </PictureOf.Provider>
   );
 }
 
@@ -498,12 +507,7 @@ function StepBody({ step, spoilers, name, onPicture, what = 'step' }: { what?: s
   return (
     <>
       {step.text && <p className="leading-relaxed"><RichText text={step.text} skip={name} /></p>}
-      {src && (
-        <button type="button" onClick={() => onPicture(src)} aria-label="See the picture bigger" className="mt-2 block overflow-hidden rounded-xl ring-1 ring-line hover:ring-ink">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a builder's picture from our own storage, any size */}
-          <img src={src} alt={step.text ? `For this ${what}: ${step.text}` : `A picture for this ${what}`} loading="lazy" className="max-h-64 w-auto max-w-full object-contain" />
-        </button>
-      )}
+      {src && <SmallPicture src={src} alt={step.text ? `For this ${what}: ${step.text}` : `A picture for this ${what}`} onPicture={onPicture} box="mt-2 w-fit" className="max-h-64" />}
     </>
   );
 }
@@ -553,18 +557,27 @@ function WriteBody({ section: s, spoilers, name, onPicture }: { section: WriteSe
           {p.split('\n').map((line, j) => <span key={j}>{j > 0 && <br />}<RichText text={line} skip={name} /></span>)}
         </p>
       ))}
-      {src && (
-        <button type="button" onClick={() => onPicture(src)} aria-label="See the picture bigger" className="block justify-self-start overflow-hidden rounded-xl ring-1 ring-line hover:ring-ink">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a builder's picture from our own storage, any size */}
-          <img src={src} alt={s.heading ? `For ${s.heading}` : 'A picture for this part'} loading="lazy" className="max-h-80 w-auto max-w-full object-contain" />
-        </button>
-      )}
+      {src && <SmallPicture src={src} alt={s.heading ? `For ${s.heading}` : 'A picture for this part'} onPicture={onPicture} box="justify-self-start" className="max-h-80" />}
     </div>
   );
 }
 
+/** The entry a picture is on, for a concern about it. */
+const PictureOf = createContext<{ card: string | null; where: string } | null>(null);
+
+/** A guide's picture in its place; a tap shows it bigger. One under review keeps its size and doesn't open; one taken down isn't there. */
+function SmallPicture({ src, alt, onPicture, box, className }: { src: string; alt: string; onPicture: (src: string) => void; box: string; className: string }) {
+  const review = usePicture(src), look = `relative block overflow-hidden rounded-xl ring-1 ring-line ${box}`;
+  if (review?.state === 'removed') return null;
+  // eslint-disable-next-line @next/next/no-img-element -- a builder's picture from our own storage, any size
+  const img = <img src={src} alt={review ? 'A picture, not shown' : alt} loading="lazy" className={'w-auto max-w-full object-contain ' + className} />;
+  return review ? <div className={look}>{img}<PictureNote src={src} /></div>
+    : <button type="button" onClick={() => onPicture(src)} aria-label="See the picture bigger" className={look + ' hover:ring-ink'}>{img}</button>;
+}
+
 /** A step's picture over the whole screen. Tap anywhere or press Escape to close. */
 function Picture({ src, onClose }: { src: string; onClose: () => void }) {
+  const of = useContext(PictureOf), me = useVillager(), router = useRouter(), ref = pictureKey(src);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', esc);
@@ -575,6 +588,12 @@ function Picture({ src, onClose }: { src: string; onClose: () => void }) {
       {/* eslint-disable-next-line @next/next/no-img-element -- a builder's picture from our own storage, any size */}
       <img src={src} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full rounded-xl object-contain" />
       <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-card text-ink"><X size={18} aria-hidden="true" /></button>
+      {ref && me !== undefined && (
+        <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); concernAbout([{ ref, ...of }], me?.id ?? null, 'raise', (t) => router.push(formHref(t))); }}
+          className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-bold text-ink shadow-soft ring-1 ring-line hover:ring-ink">
+          <ShieldQuestion size={16} aria-hidden="true" /> Report a concern
+        </button>
+      )}
     </Overlay>
   );
 }

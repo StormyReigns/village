@@ -34,7 +34,7 @@ export function InboxRow({ item, ctx, plain, fresh, game, onOpen, actions }: {
   const { icon: Glyph, tint } = ICONS[d.icon];
   // A report stays red until it's opened or handled.
   const waiting = isReport(item) && !item.readAt;
-  const open = () => { if (isReport(item)) reportSeen({ flag: Number(item.payload.flag) }); onOpen?.(); };
+  const open = () => { if (isReport(item)) reportSeen(item.type === 'concern_new' ? { concern: Number(item.payload.concern) } : { flag: Number(item.payload.flag) }); onOpen?.(); };
   const gameName = game && item.gameId ? ctx.games.get(item.gameId) : undefined;
   return (
     <li data-report={waiting ? '' : undefined} className={'group flex gap-3 rounded-xl px-2.5 py-2.5 ' + (waiting ? 'bg-report-soft ring-1 ring-inset ring-report/40' : fresh ? 'bg-sun-soft' : '')}>

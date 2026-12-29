@@ -3,6 +3,10 @@
 import { useCallback, useContext, useEffect, useReducer, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessageCircle, Pencil, Plus, Share2 } from 'lucide-react';
+import { ConcernItems } from '@/components/concern/ConcernItems';
+import { useGame } from '@/components/GamesProvider';
+import { entryThings } from '@/lib/concerns';
+import { basePicture } from '@/lib/world-map';
 import type { Block, Entry } from '@/data/pages';
 import type { RouteName } from '@/lib/changes';
 import type { Ghost } from '@/lib/ghost';
@@ -176,6 +180,10 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
     u.searchParams.set('talk', '1');
     return u.pathname + u.search;
   };
+  // What a concern here could be about: an entry's pictures, or its words; a Block's map.
+  const gameName = useGame(gameId)?.shortTitle ?? gameId;
+  const about = () => (entry ? entryThings(entry, `${entry.name}, in ${gameName}`)
+    : block.map ? [{ ref: `map-pictures/${basePicture(block.map).picture}`, where: `The map of ${block.title}, in ${gameName}` }] : []);
   const Sheet = TalkSheet, name = entry ? 'Discussion' : `${block.title} discussion`;
   // On its way to the bubble: the sheet's code, for one nobody has spoken in, which isn't fetched ahead.
   const near = () => { if (!TalkSheet) loadTalk().then(() => loaded(), () => {}); };
@@ -197,6 +205,7 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
           {menu?.tools.includes('fix') && <MenuItem onClick={() => press('fix')} icon={<Pencil size={15} aria-hidden="true" />}>Fix</MenuItem>}
           {menu?.tools.includes('add') && <MenuItem onClick={() => press('add')} icon={<Plus size={15} aria-hidden="true" />}>Add</MenuItem>}
           {menu?.tools.includes('share') && <MenuItem onClick={() => press('share')} icon={<Share2 size={15} aria-hidden="true" />}>Share</MenuItem>}
+          {menuOpen && <ConcernItems things={about()} gameId={gameId} onPick={closeMenu} />}
         </div>
       </Popover>
       {open && Sheet && (

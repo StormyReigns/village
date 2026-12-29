@@ -2,7 +2,8 @@
 
 import { updateTag } from 'next/cache';
 import { serverClient } from '@/lib/supabase/server';
-import { appTag, GAMES_TAG } from '@/lib/cache-tags';
+import { appTag, GAMES_TAG, PICTURES_TAG } from '@/lib/cache-tags';
+import { askPicturesOut, picturesOut } from '@/lib/pictures-out';
 import { findGame } from '@/lib/games-data';
 import { STARTER_GAMES } from '@/data/games';
 
@@ -51,6 +52,16 @@ export async function gameLaunchCheck(gameId: string) {
   const now = !data || data.status === 'archived' ? 'gone' : data.status === 'draft' ? 'building' : 'launched';
   const before = !cached ? 'gone' : cached.status === 'building' ? 'building' : 'launched';
   if (now !== before) { updateTag(GAMES_TAG); updateTag(appTag(gameId)); }
+}
+
+/**
+ * After a concern blurred a picture, or staff decided on one (docs/staff.md, "Concerns"): everyone's next look has it. Anyone can
+ * ask, signed out too (the full form); like gameLaunchCheck it only refreshes when the database and the kept list disagree.
+ */
+export async function picturesChanged() {
+  const [now, had] = await Promise.all([askPicturesOut(), picturesOut()]);
+  const say = (l: [string, string][]) => l.map((x) => x.join(' ')).sort().join('\n');
+  if (now && say(now) !== say(had)) updateTag(PICTURES_TAG);
 }
 
 /**

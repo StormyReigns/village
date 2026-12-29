@@ -6,6 +6,7 @@ import { Check, ChevronLeft, ChevronRight, Pencil, TriangleAlert, X } from 'luci
 import { FixButton } from './FixButton';
 import type { Block, Entry, EntryContent, Route } from '@/data/pages';
 import { EntryIcon } from './EntryIcon';
+import { PictureNote } from '@/components/concern/PictureNote';
 import { ShareButton } from '@/components/ShareButton';
 import { RichText } from './TextLinks';
 import { tintFor, useTicks } from './entries';
@@ -311,6 +312,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
           </div>
         </div>
       </div>
+      <PictureNote src={entry.icon} under />
 
       {entry.flag && (
         <GhostMark k="flag">

@@ -156,6 +156,10 @@ export function canModerate(v: Villager | null | undefined, gameId: string): boo
   return Boolean(v && !v.practice && v.modGames.some((g) => g === null || g === gameId));
 }
 
+/** Whether you may blur a picture here and decide concerns about it (may_decide_concern in the database): an ArchMod or the Admin anywhere,
+ *  a game's chosen mods in their game. */
+export const mayDecide = (v: Villager | null | undefined, gameId: string | null): boolean => isArchMod(v) || Boolean(gameId && isStaff(v) && canModerate(v, gameId));
+
 /**
  * Who the page should treat you as. Usually your account; for a moderator using
  * "see it as", a regular villager or a signed-out visitor.

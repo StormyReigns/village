@@ -4,7 +4,7 @@
 
 import { answerHref, type AnswerPlace } from './questions.ts';
 import { messagePath } from './links.ts';
-import { reasonLabel, reportHref } from './reports.ts';
+import { messageHref, reasonLabel, reportHref } from './reports.ts';
 import { ROLE, TENURE } from './ranks.ts';
 
 export interface InboxItem {
@@ -30,8 +30,10 @@ export function mentionItem(r: Row, seen: number): InboxItem {
     readAt: (r.read_at as string) ?? (id <= seen ? at : null), createdAt: at,
   };
 }
+/** What waits for staff: reports, and concerns about rights (docs/staff.md). */
+export const REPORTS = ['report_new', 'concern_new'];
 /** A player's report, for staff: read once it's opened or handled, never by only looking at the list (docs/staff.md). */
-export const isReport = (x: Pick<InboxItem, 'type'>) => x.type === 'report_new';
+export const isReport = (x: Pick<InboxItem, 'type'>) => REPORTS.includes(x.type);
 export const isMention = (x: Pick<InboxItem, 'id'>) => x.id < 0;
 
 /** The filters on the inbox page, in order. Each item belongs to one. */
@@ -45,7 +47,7 @@ export const GROUPS = [
 export type Group = (typeof GROUPS)[number]['key'] | 'other';
 
 export function groupOf(type: string): Group {
-  if (type === 'report_new' || type === 'report_sent' || type === 'ban_review') return 'reports';
+  if (type === 'report_new' || type === 'report_sent' || type === 'ban_review' || type === 'concern_new') return 'reports';
   if (type === 'mention' || type === 'chat_reply' || type === 'draft_activity') return 'talk';
   if (type.startsWith('draft_') || type.startsWith('batch_')) return 'drafts';
   if (type.startsWith('question_')) return 'questions';
@@ -181,6 +183,11 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
   }
   // Who's banned and why, for the ArchMods; the review itself is in the Staff Room.
   if (item.type === 'ban_review') return { icon: 'report', title: s(p.title) ?? 'A ban to review', body: s(p.body), href: '/staff', link: 'review it' };
+  if (item.type === 'concern_new') return { icon: 'report', title: s(p.title) ?? 'A concern to look at', body: s(p.body), href: '/staff', link: 'look at it' };
+  // To whoever added the picture: which one, and that nothing is deleted. Never who raised it.
+  if (item.type === 'concern_blurred' || item.type === 'concern_decided') {
+    return { icon: 'news', title: s(p.title) ?? 'About a picture you added', body: s(p.body), href: p.message == null ? undefined : messageHref(g, n(p.message)), link: 'open it' };
+  }
   if (item.type === 'mod_added') return { icon: 'title', title: s(p.title) ?? 'You’re a mod now', body: s(p.body), href: '/staff', link: 'the Staff Room' };
   const icon: Icon = item.type.startsWith('batch_') ? 'batch' : item.type.startsWith('community_') ? 'community' : 'news';
   return { icon, title: s(p.title) ?? 'News from the village', body: s(p.body), href: s(p.href) };
