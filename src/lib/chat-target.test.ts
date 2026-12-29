@@ -11,7 +11,7 @@ const findCard = (c: string) => cards[c] ?? null;
 const findBlock = (b: string) => blocks[b] ?? null;
 
 test('a published entry opens in the app, wherever its Draft is', () => {
-  assert.deepEqual(lineTarget(G, { type: 'published', draft: 'd1' }, 'card:g1', (c) => (c === 'g1' ? { page: 'guides', block: 'how-to', slug: 'fishing', type: 'guide' } : null), findBlock), { href: '/g/fortunes-weave/guides#how-to-fishing' });
+  assert.deepEqual(lineTarget(G, { type: 'published', draft: 'd1' }, 'card:g1', (c) => (c === 'g1' ? { page: 'guides', block: 'how-to', slug: 'fishing', type: 'guide' } : null), findBlock), { href: '/g/fortunes-weave/guides?e=how-to.fishing' });
   assert.deepEqual(lineTarget(G, { type: 'published', draft: 'd1' }, 'card:c1', findCard, findBlock), { href: '/g/fortunes-weave/units?e=units.eshmel' });
 });
 

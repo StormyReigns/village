@@ -3,6 +3,7 @@
 // A sheet keeps only which entries, their chips, and how it's laid out. What an entry says is never copied into it.
 
 import type { Block, EntryContent, FieldDef, Page, Tint } from '@/data/pages/types';
+import { entryHref as addressOf } from './chat-target.ts';
 import { chartDefs, colonAt, DESCRIPTION, FROM, isCategory, linkItems, shownFields, STATS, valueOf } from './fields.ts';
 import { tagsOf, tagValues } from './tags.ts';
 
@@ -144,9 +145,9 @@ export function findSource(pages: Page[], id: string, symbol: (e: EntryContent, 
 /** Only these entries of it: what a shared sheet sends. */
 export const onlyRows = (src: SheetSource, cards: Set<string>): SheetSource => ({ ...src, rows: src.rows.filter((r) => cards.has(r.c)) });
 
-/** Where an entry's card opens, or its place on its Page for a guide or a story row. */
+/** Where an entry opens, or its place on its Page for a story row. */
 export const entryHref = (game: string, src: Pick<SheetSource, 'page' | 'block' | 'type'>, slug: string) =>
-  (src.type === 'guide' || src.type === 'timeline' ? `/g/${game}/${src.page}#${src.block}-${slug}` : `/g/${game}/${src.page}?e=${src.block}.${slug}`);
+  addressOf(game, { page: src.page, block: src.block, slug, type: src.type });
 
 // ---------------------------------------------------------------- A sheet, laid out
 

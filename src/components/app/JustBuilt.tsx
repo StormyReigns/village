@@ -1,5 +1,6 @@
 'use client';
 
+import { entryHref } from '@/lib/chat-target';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Hammer } from 'lucide-react';
@@ -154,7 +155,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
               const n = order.findIndex((o) => o.key === i.key);
               // Guides and timeline entries open on their Page; everything else opens its card over the home.
               const page = w.block.type === 'guide' || w.block.type === 'timeline';
-              const href = w.block.type === 'timeline' ? `/g/${gameId}/${w.page.id}#${w.block.id}-${entry.id}` : `/g/${gameId}/${w.page.id}?e=${w.block.id}.${entry.id}`;
+              const href = entryHref(gameId, { page: w.page.id, block: w.block.id, slug: entry.id, type: w.block.type });
               const body = (
                 <>
                   <BuiltPiece entry={entry} block={w.block} color={`var(--${w.page.tint})`} delay={n < 0 ? null : 400 + n * STEP} />

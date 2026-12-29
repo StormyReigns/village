@@ -1,6 +1,7 @@
 // Questions (docs/blocks/questions.md): plain helpers shared by the app's bar, the Workshop's
 // Questions tab and the inbox. No React and no database here, so they can be tested.
 
+import { entryHref } from './chat-target.ts';
 import { rank } from './search.ts';
 
 export interface Question {
@@ -67,12 +68,12 @@ export function similarQuestions<T extends Question>(list: T[], text: string, ma
   return rank(list.filter((q) => q.status === 'open'), text, (q) => ({ name: q.body, text: q.note ?? '' })).slice(0, max);
 }
 
-/** The app address of the entry that answers a question. Guides and timelines open in place. */
+/** The app address of the entry that answers a question. */
 export function answerHref(gameId: string, p: AnswerPlace): string | null {
   if (!p.page) return null;
   const base = `/g/${gameId}/${p.page}`;
   if (!p.block || !p.slug) return base;
-  return p.blockType === 'guide' || p.blockType === 'timeline' ? `${base}#${p.block}-${p.slug}` : `${base}?e=${p.block}.${p.slug}`;
+  return entryHref(gameId, { page: p.page, block: p.block, slug: p.slug, type: p.blockType ?? undefined });
 }
 
 /** Turns a database row into a Question. "Me too"s come as rows of { profile_id }. */

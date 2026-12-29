@@ -189,6 +189,33 @@ test('# in chat finds a step, and its card opens it', async ({ page }) => {
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('a # card for a whole guide opens the guide, and so does search', async ({ page }) => {
+  const errors = watch(page), w = await world();
+  await noYouTube(page);
+  // In the list's own chat: a guide's chat doesn't show its own card again.
+  w.rows = [message(800004, `Start with <#${WALKS}:card:${WALK_CARD}>`, 3, { thread_key: 'block:howto', game_id: WALKS })];
+  await fakeSignIn(page, 30);
+  await stand(page, w);
+  await page.goto(`/g/${WALKS}/forum?chat=block:howto`);
+  await page.locator('[data-link-card]').filter({ hasText: 'The long tower' }).last().click();
+  const open = async () => {
+    await expect(page).toHaveURL(/\/guides\?e=howto\.the-long-tower$/);
+    await expect(bar(page)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'All guides' })).toBeInViewport();
+  };
+  await open();
+  await page.goto(`/g/${WALKS}`);
+  const found = page.locator(`a[href="${HOWTO}"]`).filter({ visible: true }).filter({ hasText: 'How to' }).first();
+  // Typing before the page has started up is lost, so type until the results show.
+  await expect(async () => {
+    await page.getByRole('searchbox', { name: 'Search the app' }).fill('long tower');
+    await expect(found).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+  await found.click();
+  await open();
+  expect(errors, 'console errors').toEqual([]);
+});
+
 test('a guide opened from a link stops just under the top bar, whatever settles above it', async ({ page }) => {
   test.skip(test.info().project.name === 'desktop', 'on a computer the guide is near the top already, and left there');
   // A real game's: it has routes to pick from above the guide, which are drawn a moment later.

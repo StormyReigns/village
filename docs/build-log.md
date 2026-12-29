@@ -3,6 +3,11 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: A link to a whole guide opens the guide
+
+- A `#` card in chat, a search result, an answered question's link, an inbox line, a sheet's row and a thing on My map only opened a guide's Page, with the guide still
+  shut. They now open the guide. An entry's address is written in one place, `entryHref` (`src/lib/chat-target.ts`), used by all of them and by Just built.
+
 ## 2026-12-29: Planner: sheets, first version
 
 - **A sheet in every Planner**: pick entries from a Block and the columns fill themselves. Add columns of your own (Purpose, Which farm) as chips you

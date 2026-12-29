@@ -46,7 +46,8 @@ test('typing a question finds the same one already asked, typos and all', () => 
 
 test('answers link to the entry: guides open in place, the rest open their panel', () => {
   assert.equal(answerHref('fw', { page: 'units-and-classes', block: 'units', blockType: 'characters', slug: 'cai' }), '/g/fw/units-and-classes?e=units.cai');
-  assert.equal(answerHref('fw', { page: 'guides', block: 'how-to', blockType: 'guide', slug: 'reclass' }), '/g/fw/guides#how-to-reclass');
+  assert.equal(answerHref('fw', { page: 'guides', block: 'how-to', blockType: 'guide', slug: 'reclass' }), '/g/fw/guides?e=how-to.reclass');
+  assert.equal(answerHref('fw', { page: 'story', block: 'days', blockType: 'timeline', slug: 'dawn' }), '/g/fw/story#days-dawn');
   assert.equal(answerHref('fw', { page: 'guides' }), '/g/fw/guides');
   assert.equal(answerHref('fw', {}), null);
 });

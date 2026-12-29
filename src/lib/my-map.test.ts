@@ -55,7 +55,7 @@ test('what can be pinned: entries and Blocks, never a tier list or a heading, an
   assert.equal(all.get(`card:${card(1)}`)?.symbol, 'Flame');
   assert.equal(all.get(`card:${card(1)}`)?.href, '/g/demo/cast?e=cast.ember');
   assert.equal(all.get(`card:${card(2)}`)?.symbol, undefined);
-  assert.equal(all.get(`card:${card(6)}`)?.href, '/g/demo/spots#howto-light-the-tower');
+  assert.equal(all.get(`card:${card(6)}`)?.href, '/g/demo/spots?e=howto.light-the-tower');
   assert.equal(all.get('block:spots')?.href, '/g/demo/spots#spots');
 });
 

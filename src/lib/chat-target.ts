@@ -4,7 +4,7 @@
 // removed. The thread stays one tap away: the Draft card's "Chat", or Back from the app.
 
 export interface Place { page: string; block: string }
-/** An entry's place; `type` is its Block's (guides and timelines open in place, by #, others as a card by ?e=). */
+/** An entry's place; `type` is its Block's (a timeline's moment is a place on its Page, by #; everything else opens, by ?e=). */
 export interface EntryPlace extends Place { slug: string; type?: string }
 export interface Target { href: string; removed?: boolean }
 /** What a Draft looked up by id says (for a line whose Draft the Workshop hasn't loaded). `status`, when known: a
@@ -14,10 +14,10 @@ export interface DraftFacts { cardId: string | null; action: string | null; bloc
 export const draftHref = (gameId: string, draftId: string) => `/g/${gameId}/workshop?draft=${draftId}`;
 /** A Block in view on its Page (each Block is a section with its own id there). */
 export const blockHref = (gameId: string, p: Place) => `/g/${gameId}/${p.page}#${p.block}`;
-/** The address the app itself opens an entry at (as answerHref in src/lib/questions.ts): "block.slug" names one
- *  entry whatever else the Page holds. */
+/** The address an entry opens at, the one place it's written (chat cards, search, answers, My map): "block.slug" names one
+ *  entry whatever else the Page holds. A guide opens by it too: its "#" only ever reached the Page (2026-12-29). */
 export const entryHref = (gameId: string, p: EntryPlace) =>
-  p.type === 'guide' || p.type === 'timeline' ? `/g/${gameId}/${p.page}#${p.block}-${p.slug}` : `/g/${gameId}/${p.page}?e=${p.block}.${p.slug}`;
+  p.type === 'timeline' ? `/g/${gameId}/${p.page}#${p.block}-${p.slug}` : `/g/${gameId}/${p.page}?e=${p.block}.${p.slug}`;
 
 /** A step or section of a walkthrough, opened at it (docs/blocks/guides.md, "Walkthroughs"). */
 export const stepHref = (gameId: string, p: EntryPlace, step: string) => `/g/${gameId}/${p.page}?e=${p.block}.${p.slug}&step=${step}`;

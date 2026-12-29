@@ -43,7 +43,7 @@ test('the light copy finds what the whole one does, with the same words and none
 });
 
 test('a guide opens on its Page, anything else as a card', () => {
-  assert.deepEqual(findIn(allHits(pages), 'the harbor', 'all')!.hits.slice(0, 1).map((h) => hitHref('g', h)), ['/g/g/guides#guides-block-harbor']);
+  assert.deepEqual(findIn(allHits(pages), 'the harbor', 'all')!.hits.slice(0, 1).map((h) => hitHref('g', h)), ['/g/g/guides?e=guides-block.harbor']);
   assert.equal(hitHref('g', allHits(pages)[0]), '/g/g/people?e=people-block.leda');
   assert.equal(searchHint(pages), 'Search people, guides…');
   assert.equal(searchHint([]), 'Search the app…');

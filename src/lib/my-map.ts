@@ -4,6 +4,7 @@
 // own map, in percent of the picture's upload as the community's are, and a pin can be a note instead. Plain helpers, tested in
 // my-map.test.ts; the rules that matter are the database's (supabase/migrations/20270108000000_map_overlay.sql).
 
+import { entryHref } from './chat-target.ts';
 import type { Block, EntryContent, Page, Tint } from '../data/pages/types.ts';
 import { rankNames } from './search.ts';
 import { tagValues } from './tags.ts';
@@ -105,7 +106,7 @@ export const blockAsThing = (game: string, s: Shelf): MapThing =>
   ({ key: `block:${s.block}`, name: s.title, where: 'Block', tint: s.tint, symbol: s.icon, href: `/g/${game}/${s.page}#${s.block}`, inPage: true });
 export const entryAsThing = (game: string, s: Shelf, t: ShelfThing): MapThing => ({
   key: `card:${t.c}`, name: t.n, where: s.title, tint: s.tint, ...(t.y ? { symbol: t.y } : {}),
-  href: inPage(s.type) ? `/g/${game}/${s.page}#${s.block}-${t.s}` : `/g/${game}/${s.page}?e=${s.block}.${t.s}`,
+  href: entryHref(game, { page: s.page, block: s.block, slug: t.s, type: s.type }),
   ...(inPage(s.type) ? { inPage: true } : {}), ...(t.x ? { spoiler: true } : {}),
 });
 

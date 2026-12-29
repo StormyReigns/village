@@ -1,3 +1,4 @@
+import { entryHref } from './chat-target.ts';
 import type { Block, Entry, Page, Route, Section } from '@/data/pages';
 import { DESCRIPTION, fieldsOf } from './fields.ts';
 import { isWalkthrough, parseSteps, parseWalkthrough, parseWriteup } from './guides.ts';
@@ -66,7 +67,7 @@ export function findIn(all: Hit[], query: string, route: Route | 'all') {
 
 /** Opens on its Page rather than as a card over the one you're on: a guide, or a moment on a timeline. */
 export const opensInPage = (b: Pick<Block, 'type'>) => b.type === 'guide' || b.type === 'timeline';
-export const hitHref = (gameId: string, { p, b, e }: Hit) => `/g/${gameId}/${p.id}${opensInPage(b) ? `#${b.id}-${e.id}` : `?e=${b.id}.${e.id}`}`;
+export const hitHref = (gameId: string, { p, b, e }: Hit) => entryHref(gameId, { page: p.id, block: b.id, slug: e.id, type: b.type });
 
 /** "Search units, items, world…": this game's own Pages, never another game's words. */
 export function searchHint(pages: { title: string; short: string }[]) {
