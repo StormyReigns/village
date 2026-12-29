@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: An entry's sheet holds still
+
+- **An entry's sheet no longer rises when its videos load.** On phones it opens at full height; on computers its top stays where it opened and only the lower
+  edge moves, so a short card sits higher than before. Entries without videos don't move at all. A copied picture still ends where the card's words do.
+- **Spec**: `docs/blocks/videos.md`, "How fast".
+
 ## 2026-12-29: Videos: one player, a row to swipe, related videos on Guides (Build 58)
 
 - **Several videos in one spot**: the best in one big player, the rest in a row of thumbnails right under it. A tap plays one up there, in 0.95 s on a

@@ -70,7 +70,8 @@ export function preloadEntryCard(entry: Pick<Entry, 'icon' | 'iconFrame'>, block
 }
 
 /**
- * An entry's details: a popup in the middle on computers, a sheet from the bottom on phones.
+ * An entry's details: a popup on computers, a sheet from the bottom on phones. Its top never moves once it's open, whatever
+ * loads late (videos, who built it): full height on phones, and hung from one line on computers, so only the lower edge moves.
  * Arrows (or ← →) step through the entries the player is looking at.
  */
 export function EntryPanel({ entry, block, list, route, routes, gameId, sharePath, place, color, lead, onGo, onClose }: {
@@ -127,12 +128,12 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   }, [prev, next, onGo, onClose, ghostKey]);
 
   return (
-    <Overlay onClose={onClose} className="flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
+    <Overlay onClose={onClose} className="flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-start sm:px-6 sm:pt-[6dvh]">
       <div ref={box} data-capture tabIndex={-1} role="dialog" aria-modal="true" aria-label={entry.name} onClick={(e) => e.stopPropagation()} onClickCapture={fix.onClickCapture}
-        className="rise relative flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
+        className="rise relative flex h-[88dvh] w-full sm:h-auto sm:max-h-[88dvh] max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
         {!fix.editing && ghost.bar}
-        <div data-capture-hide className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
-        <div className="flex items-center gap-1 px-4 pt-3">
+        <div data-capture-hide className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-line sm:hidden" aria-hidden="true" />
+        <div className="flex shrink-0 items-center gap-1 px-4 pt-3">
           <p className="min-w-0 truncate text-xs font-bold uppercase tracking-wide text-muted">{block.title}{at >= 0 && <span data-capture-hide>{` · ${at + 1} of ${list.length}`}</span>}</p>
           <span className="ml-auto" />
           {!fix.editing && ghost.talk}

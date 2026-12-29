@@ -163,8 +163,10 @@ A spot with 8 videos on a mid-range phone (`scripts/perf-videos.mjs`: Pixel 7 sc
 measured back to back, twice each: opens in 2.76 and 2.74 s, the first video plays after 0.98 and 1.11 s, **another one after 1.13 and 0.95 s** (typical; the
 slowest single one took 1.40 and 1.21). Compare only runs made one after the other: the same code opened in 2.07 s earlier that day, on a less busy computer.
 
-**Not solved**: an entry's sheet rises about 135 px on a phone when its videos arrive, after it opened. It did before too, but the part is taller now, so
-the layout shift score went from 0.38 to 0.83 with 8 videos. A steady sheet means a change to how every entry's sheet opens (`EntryPanel`).
+**The sheet holds still** (2026-12-29, Matt): an entry's sheet used to rise about 135 px on a phone when its videos arrived after it opened. Now its top never moves
+(`EntryPanel`): full height on phones, and on computers hung from the line where a tall card's top sits (6% down), so only the lower edge moves. While loading, the
+part holds the place of "Add a video", so an entry without videos doesn't move at all. Layout shift with 8 videos: 0.38 before Build 58, 0.83 after it, 0.20 now
+(what's left is mostly the page behind it loading).
 
 ## Adding a video
 

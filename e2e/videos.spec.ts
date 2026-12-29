@@ -182,6 +182,29 @@ test('several: the best in the big player, all of them in a row that swipes, and
   expect(errors).toEqual([]);
 });
 
+for (const many of [true, false]) {
+  test(`the entry's sheet holds still when its videos arrive late (${many ? 'five' : 'none'})`, async ({ page }) => {
+    await fakeVideos(page, many ? FIVE.map((v) => ({ ...v })) : []);
+    let arrive = () => {};
+    const wait = new Promise<void>((done) => { arrive = done; });
+    await page.route(`${supabaseUrl()}/rest/v1/videos*`, async (route) => { await wait; await route.fallback(); });
+    const panel = await openItem(page);
+    await expect(panel.locator('[data-videos-loading]')).toBeAttached();
+    await page.waitForTimeout(700);
+    const places = async () => {
+      const top = Math.round((await panel.boundingBox())!.y), name = Math.round((await panel.getByRole('heading', { name: /Iron Sword/ }).first().boundingBox())!.y);
+      return { top, name, got: many ? 0 : Math.round((await panel.getByRole('checkbox', { name: 'Mark as got' }).boundingBox())!.y) };
+    };
+    const before = await places();
+    arrive();
+    await expect(panel.getByRole('region', { name: 'Videos' })).toBeVisible();
+    if (many) await expect(thumbs(panel.getByRole('region', { name: 'Videos' })).getByRole('listitem')).toHaveCount(5);
+    await page.waitForTimeout(400);
+    expect(await places()).toEqual(before);
+    await shoot(page, `videos-late-${many ? 'five' : 'none'}`);
+  });
+}
+
 test('scrolled away in the sheet it plays on in the corner, in view, and a sheet on top covers it', async ({ page }) => {
   await fakeVideos(page, FIVE.map((v) => ({ ...v })));
   const part = await videosPart(page);

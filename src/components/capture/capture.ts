@@ -67,7 +67,8 @@ function tidy(orig: HTMLElement, clone: HTMLElement) {
     if (el instanceof HTMLImageElement) { el.loading = 'eager'; el.decoding = 'sync'; }
   });
   drop.forEach((el) => el.remove());
-  Object.assign(clone.style, { width: '100%', maxWidth: 'none', margin: '0', transform: 'none', position: 'relative', inset: 'auto', maxHeight: 'none', opacity: '1' });
+  // Its own height too: an entry's sheet is as tall as the screen on a phone, however little is in it.
+  Object.assign(clone.style, { width: '100%', height: 'auto', maxWidth: 'none', margin: '0', transform: 'none', position: 'relative', inset: 'auto', maxHeight: 'none', opacity: '1' });
 }
 
 /** A hidden frame 800px wide with the site's styles, and empty copies of the element's wrappers (they carry the skin and the game's colors). */

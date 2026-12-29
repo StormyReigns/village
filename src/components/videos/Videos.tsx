@@ -64,9 +64,15 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   // The one picked here last: it stays up front after it's closed.
   const [picked, setPicked] = useState<string | null>(null);
   if ((!cardId && !waiting?.length) || data.state === 'missing' || data.state === 'offline') return null;
-  const videos = data.videos;
-  // Nothing yet while loading, so the card doesn't show "Add a video" and then jump.
-  if (data.state === 'loading') return null;
+  const videos = data.videos, heading = label ?? (size === 'big' ? 'Videos related to this guide' : 'Videos');
+  // While loading, a card holds the place of "Add a video", so one without videos (most) never moves. A guide shows its part only
+  // once it has a video, so nothing stands there until then.
+  if (data.state === 'loading') return addTo !== undefined || !cardId ? null : (
+    <div aria-hidden="true" data-capture-hide data-videos-loading className={'grid gap-2 ' + className}>
+      <p className="text-xs font-bold uppercase tracking-wide text-muted" style={color ? { color: wordColor(color) } : undefined}>{heading}</p>
+      <div className="flex"><span className="shimmer inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-transparent"><Plus size={14} /> Add a video</span></div>
+    </div>
+  );
 
   // The videos on this entry itself; the others come from what a guide links to.
   const here = videos.filter((v) => v.from === undefined);
@@ -87,7 +93,6 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
     );
   }
 
-  const heading = label ?? (size === 'big' ? 'Videos related to this guide' : 'Videos');
   // Moderators take any video down; whoever added it gets their first hour (VideoCard).
   const canRemove = (v: LiveVideo) => canModerate(me, v.gameId);
   const several = videos.length > 1;
