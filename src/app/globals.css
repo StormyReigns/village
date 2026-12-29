@@ -815,7 +815,9 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 .home-strip[data-on="fold"] { grid-template-rows: 0fr; }
 /* Its games: three to a row on a phone, so what's happening is close under them; a centered row on a computer. */
 /* On a phone one row that swipes, the fourth peeking in; "All N games" opens it into rows of three. */
-.home-tiles { display: flex; gap: 14px 10px; }
+/* Room above the row for the gems' top points and their lift on hover, which the row cut off flat; taken back outside, so nothing
+   moves (the same below, which keeps the arrows level). */
+.home-tiles { display: flex; gap: 14px 10px; padding-block: 14px; margin-block: -14px; }
 .home-tiles > li { flex: none; width: calc((100% - 30px) / 3.3); }
 .home-tiles-all { flex-wrap: wrap; }
 .home-tiles-all > li { width: calc((100% - 20px) / 3); }
@@ -1254,9 +1256,9 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 }
 
 /* Game gems on the front page (src/components/home/GameGem.tsx, docs/home.md; Matt, 2026-12-13; the logo's
-   hexagon from Build 54): a step cut in the game's color (--gem). The facets are one SVG (crisp at any size); the table is a
-   box clipped by clip-path (never overflow and border-radius, which iPhone Safari lets moving children slip past) and
-   never moved itself. Pictures drift up inside it like wisps, tinted by the gem, under the glass's highlight. Under the stone, two soft
+   hexagon from Build 54): a step cut in the game's color (--gem). The stone is SVG (smooth at any size). The
+   pictures' box is a plain rectangle under the facets, whose edge is the table's: nothing is cut out with clip-path, and
+   the box itself never moves. Pictures drift up inside it like wisps, tinted by the gem, under the glass's highlight. Under the stone, two soft
    shapes on the page (gradients, no filter): a contact shadow and a glow in the gem's color. Motion is transform and
    opacity only; `.gem-still` (off screen) pauses it; reduced motion keeps one picture still. */
 .gem-tile { outline: none; }
@@ -1289,12 +1291,23 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 .gem-stone { position: relative; display: block; aspect-ratio: 1; container-type: inline-size; }
 .gem-tile:focus-visible .gem-stone { outline: 3px solid var(--signal); outline-offset: 8px; }
 .gem-tile:focus-visible .gem-label { border-color: var(--signal); }
-.gem-cut, .gem-glass, .gem-clip { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.gem-table {
-  position: absolute; overflow: hidden; isolation: isolate;
-  /* A soft glow inside, brightest a little above the middle, the edges falling darker. */
-  background: radial-gradient(70% 62% at 46% 40%, color-mix(in oklab, var(--gem), white 38%) 0%, var(--gem) 52%,
-    color-mix(in oklab, var(--gem), black 42%) 100%);
+.gem-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.gem-table { position: absolute; overflow: hidden; isolation: isolate; }
+.gem-square { position: absolute; display: block; }
+/* The outline and the lines between facets, as thin at every size. On an ordinary screen a line one pixel wide breaks into
+   dots on a slant, so there it's two softer ones, as dark together; a sharp screen gets the one clean line. */
+.gem-edge, .gem-seam { fill: none; vector-effect: non-scaling-stroke; }
+.gem-edge { stroke: color-mix(in oklab, var(--gem), black 50%); stroke-width: 1.1px; stroke-opacity: 0.8; }
+.gem-edge-soft { stroke-width: 2.2px; stroke-opacity: 0.45; }
+.gem-seam { stroke: #fff; stroke-width: 1.4px; stroke-opacity: 0.18; }
+.gem-seam-table { stroke-opacity: 0.1; }
+.gem-seam-glass { stroke-width: 1.6px; stroke-opacity: 0.16; }
+@media (min-resolution: 2dppx) {
+  .gem-edge { stroke-width: 1px; stroke-opacity: 1; }
+  .gem-edge-soft { display: none; }
+  .gem-seam { stroke-width: 0.7px; stroke-opacity: 0.36; }
+  .gem-seam-table { stroke-opacity: 0.2; }
+  .gem-seam-glass { stroke-width: 0.8px; stroke-opacity: 0.32; }
 }
 .gem-ap { position: absolute; display: block; }
 .gem-tilt, .gem-soft, .gem-sharp { display: block; }
@@ -1305,15 +1318,6 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   mask-image: radial-gradient(closest-side, #000 50%, transparent);
 }
 .gem-ap .piece { display: block; }
-/* The gem's own color over the pictures, so they sit inside the stone; then the glass: light in the middle, a sheen
-   across the upper left. */
-.gem-tint {
-  position: absolute; inset: 0; pointer-events: none;
-  background:
-    linear-gradient(135deg, rgb(255 255 255 / 0.2) 0%, rgb(255 255 255 / 0.06) 34%, rgb(255 255 255 / 0) 34.5%),
-    radial-gradient(48% 42% at 50% 46%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0)),
-    color-mix(in oklab, var(--gem) 34%, transparent);
-}
 .gem-sparkle { position: absolute; inset: 0; width: 100%; height: 100%; fill: color-mix(in oklab, var(--gem), white 62%); }
 /* The name, set into the stone: white, lit from the top left like the facets, glowing a little in the gem's color, on
    a darker hollow so it reads over any picture. */
@@ -1332,10 +1336,7 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   text-shadow: 0 -1px 0 rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 255 255 / 0.3), 0 0.06em 0.18em rgb(0 0 0 / 0.5),
     0 0 0.7em color-mix(in oklab, var(--gem), white 25%);
 }
-.gem-shine {
-  position: absolute; top: -25%; left: -45%; width: 34%; height: 150%; transform: rotate(22deg);
-  background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.42), rgb(255 255 255 / 0));
-}
+.gem-shine { transform-box: fill-box; transform-origin: center; transform: rotate(22deg); }
 .gem-spark { position: absolute; left: 9%; top: 15.5%; width: 9%; height: 9%; transform: scale(0); pointer-events: none; }
 .gem-ghost { position: relative; display: block; aspect-ratio: 1; container-type: inline-size; }
 .gem-ghost > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -1357,7 +1358,7 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   .gem-sparkle g:nth-child(2) path { animation-delay: -1.7s; }
   .gem-sparkle g:nth-child(3) path { animation-delay: -3.4s; }
   .gem-shine { transition: transform 0.9s ease; }
-  .gem-tile:hover .gem-shine { transform: translateX(190cqw) rotate(22deg); }
+  .gem-tile:hover .gem-shine { transform: translateX(190px) rotate(22deg); }
   .gem-spark { animation: gem-twinkle 6.4s ease-in-out infinite; }
   li:nth-child(2n) .gem-spark { animation-delay: 3s; }
   .gem-still .gem-ap, .gem-still .gem-soft, .gem-still .gem-sharp, .gem-still .gem-sparkle path, .gem-still .gem-spark {

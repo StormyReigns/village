@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type AnimationEvent, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type AnimationEvent, type CSSProperties } from 'react';
 import { Plus } from 'lucide-react';
 import type { Game } from '@/data/games';
 import type { Peek } from '@/lib/home';
@@ -18,6 +18,7 @@ import { Piece } from '@/components/Piece';
 // a random place, above or below the name. A game with no pictures shows a sparkle in its color. Under the stone, two
 // soft shapes on the page: a dark contact shadow and a wider glow in the gem's color. Under it, the full name and what
 // the Start form asked: played on, kind, out, look. The whole tile opens the app.
+// Everything with an edge is SVG (2026-12-29): no clip-path and no picture of a gem anywhere, so it's as smooth as the logo.
 // Motion is CSS (`gem` styles in globals.css), transform and opacity only: the blur is a still, pre-blurred copy that
 // fades out as the sharp one fades in. Gems off screen are paused; with reduced motion one picture stands still.
 
@@ -40,8 +41,10 @@ function shadeOf(light: number, ring: number) {
   const s = ring === 0 ? light : light * 0.5 + 0.1;
   return s >= 0 ? `color-mix(in oklab, var(--gem), white ${Math.round(s * 54)}%)` : `color-mix(in oklab, var(--gem), black ${Math.round(-s * 60)}%)`;
 }
-const FACETS = [0, 1].flatMap((ring) => {
-  const out = cut(RINGS[ring]), inn = cut(RINGS[ring + 1]);
+/** The facets start a hair inside the outline, so only the outline meets the page: edges stacked on one line blend with
+ *  the page one by one, and that hardens into steps (2026-12-29). */
+const FACETS = [[0.3, RINGS[1]], [RINGS[1], RINGS[2]]].flatMap(([from, to], ring) => {
+  const out = cut(from), inn = cut(to);
   return SIDES.map(([x, y], i) => ({
     points: points([out[i], out[(i + 1) % SIDES.length], inn[(i + 1) % SIDES.length], inn[i]]),
     fill: shadeOf(x * LIGHT[0] + y * LIGHT[1], ring),
@@ -49,35 +52,82 @@ const FACETS = [0, 1].flatMap((ring) => {
 });
 const STONE = points(cut(0));
 const TABLE = points(cut(RINGS[2]));
-/** The table's outline as a clip-path, in percent of the table's own box. */
-const T = RINGS[2], TW = 100 - 2 * T;
-const TABLE_CLIP = `polygon(${cut(T).map(([x, y]) => `${r1(((x - T) / TW) * 100)}% ${r1(((y - T) / TW) * 100)}%`).join(', ')})`;
-const STONE_CLIP = `polygon(${cut(0).map(([x, y]) => `${r1(x)}% ${r1(y)}%`).join(', ')})`;
+/** Where two facets meet: a line from each corner in to the table, and the step between the rings. */
+const SEAMS = cut(0.3).map(([x, y], i) => `M${r1(x)} ${r1(y)}L${cut(RINGS[2])[i].map(r1).join(' ')}`).join('') + `M${cut(RINGS[1]).map((p) => p.map(r1).join(' ')).join('L')}Z`;
 const STAR = 'M10 0L11.6 8.4L20 10L11.6 11.6L10 20L8.4 11.6L0 10L8.4 8.4Z';
 
-/** The stone's facets, drawn once and crisp at any size. */
-function Cut() {
+/** The table's square, which its light and its pictures are placed in, in the cut's units. */
+const T = RINGS[2], TW = 100 - 2 * T;
+/** The pictures' box: a plain rectangle inside the stone, its corners under the facets. Nothing is cut to the hexagon: the
+ *  facets lie over the box, and their edge is the table's edge. */
+const BOX = { x: cut(T)[4][0], y: 17.5, w: cut(T)[1][0] - cut(T)[4][0], h: 65 };
+const pct = (n: number) => `${Math.round(n * 1000) / 1000}%`;
+const BOX_STYLE: CSSProperties = { left: pct(BOX.x), top: pct(BOX.y), width: pct(BOX.w), height: pct(BOX.h) };
+/** The table's square, inside that box. */
+const SQUARE_STYLE: CSSProperties = {
+  left: pct(((T - BOX.x) / BOX.w) * 100), top: pct(((T - BOX.y) / BOX.h) * 100), width: pct((TW / BOX.w) * 100), height: pct((TW / BOX.h) * 100),
+};
+/** The table's glow: lightest a little above the middle, the gem's own color halfway, darker at the edge. */
+const GLOW = [0, 0.25, 0.5, 0.75, 1].map((t) => [t * 0.52, 'white', 38 * (1 - t)] as [number, string, number])
+  .concat([0.25, 0.5, 0.75, 1].map((t) => [0.52 + t * 0.48, 'black', 42 * t] as [number, string, number]));
+
+/** Under the pictures: the table, glowing a little inside. */
+function Bed({ id }: { id: string }) {
   return (
-    <svg className="gem-cut" viewBox="0 0 100 100" aria-hidden="true">
-      <polygon points={TABLE} fill="var(--gem)" />
-      {FACETS.map((f, i) => <polygon key={i} points={f.points} style={{ fill: f.fill }} />)}
-      {/* Hairlines where facets meet, and a dark edge so the stone holds its shape on any page. */}
-      <g fill="none">
-        {FACETS.map((f, i) => <polygon key={i} points={f.points} stroke="rgb(255 255 255 / 0.2)" strokeWidth={0.7} vectorEffect="non-scaling-stroke" />)}
-        <polygon points={STONE} stroke="color-mix(in oklab, var(--gem), black 50%)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-      </g>
+    <svg className="gem-layer" viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <radialGradient id={`${id}-glow`} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={1} gradientTransform={`translate(${T + TW * 0.46} ${T + TW * 0.4}) scale(${TW * 0.7} ${TW * 0.62})`}>
+          {GLOW.map(([at, tone, much]) => <stop key={at} offset={at} style={{ stopColor: `color-mix(in oklab, var(--gem), ${tone} ${much}%)` }} />)}
+        </radialGradient>
+      </defs>
+      {/* A little bigger than the table, so no gap shows under the facets' edge. */}
+      <polygon points={points(cut(RINGS[2] - 1))} fill={`url(#${id}-glow)`} />
     </svg>
   );
 }
 
-/** Over the pictures: the table's edge catching light, and the one sharp highlight on the upper-left facet. */
-function Glass() {
+/** Over the pictures: the gem's color and the glass's light on the table, then the facets, where they meet, and the outline. */
+function Cut({ id }: { id: string }) {
+  const table = points(cut(RINGS[2] - 1));
   return (
-    <svg className="gem-glass" viewBox="0 0 100 100" aria-hidden="true">
-      <polygon points={TABLE} fill="none" stroke="rgb(255 255 255 / 0.32)" strokeWidth={0.8} vectorEffect="non-scaling-stroke" />
+    <svg className="gem-layer" viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <radialGradient id={`${id}-light`} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={1} gradientTransform={`translate(50 ${T + TW * 0.46}) scale(${TW * 0.48} ${TW * 0.42})`}>
+          <stop offset={0} stopColor="#fff" stopOpacity={0.16} /><stop offset={1} stopColor="#fff" stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id={`${id}-sheen`} gradientUnits="userSpaceOnUse" x1={T} y1={T} x2={100 - T} y2={100 - T}>
+          <stop offset={0} stopColor="#fff" stopOpacity={0.2} /><stop offset={0.34} stopColor="#fff" stopOpacity={0.06} /><stop offset={0.345} stopColor="#fff" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <polygon points={table} fill="var(--gem)" opacity={0.34} />
+      <polygon points={table} fill={`url(#${id}-light)`} />
+      <polygon points={table} fill={`url(#${id}-sheen)`} />
+      {FACETS.map((f, i) => <polygon key={i} points={f.points} style={{ fill: f.fill }} />)}
+      <path className="gem-seam" d={SEAMS} />
+      <polygon className="gem-seam gem-seam-table" points={TABLE} />
+      {/* A dark edge, so the stone holds its shape on any page. Its soft half shows only on ordinary screens (globals.css). */}
+      <polygon className="gem-edge gem-edge-soft" points={STONE} />
+      <polygon className="gem-edge" points={STONE} />
+    </svg>
+  );
+}
+
+/** Over the name: the table's edge catching light, the one sharp highlight on the upper-left facet, and the light that
+ *  crosses the stone on hover. */
+function Glass({ id }: { id: string }) {
+  return (
+    <svg className="gem-layer" viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}-shine`}>
+          <stop offset={0} stopColor="#fff" stopOpacity={0} /><stop offset={0.5} stopColor="#fff" stopOpacity={0.42} /><stop offset={1} stopColor="#fff" stopOpacity={0} />
+        </linearGradient>
+        <clipPath id={`${id}-stone`}><polygon points={points(cut(0.3))} /></clipPath>
+      </defs>
+      <polygon className="gem-seam gem-seam-glass" points={TABLE} />
       <path d="M9.5 24.7Q20 17.2 34 10.6Q23 19.4 9.5 24.7Z" fill="#fff" />
       <path d="M37.5 8.6Q43 5 49 2.3Q44 6.7 37.5 8.6Z" fill="#fff" opacity={0.55} />
       <path d="M8.2 28.5Q7.4 36 8.2 44Q9.3 36 8.2 28.5Z" fill="#fff" opacity={0.4} />
+      <g clipPath={`url(#${id}-stone)`}><rect className="gem-shine" x={-45} y={-25} width={34} height={150} fill={`url(#${id}-shine)`} /></g>
     </svg>
   );
 }
@@ -161,6 +211,7 @@ export function GameGem({ game, peeks, live, small = false, back = false }: { ga
 
   const [what, now] = gemLines(game, live);
   const phase = phaseOf(game.id);
+  const id = useId();
 
   return (
     <Link href={`/g/${game.id}`} aria-label={`${back ? 'Continue ' : ''}${game.title}: ${what}. ${now}`} className="gem-tile flex h-full flex-col text-ink" style={{ '--gem': shadeHex(game.hue, game.shade) } as CSSProperties}>
@@ -169,10 +220,9 @@ export function GameGem({ game, peeks, live, small = false, back = false }: { ga
         <span className="gem-glow" aria-hidden="true" />
         <span className="gem-contact" aria-hidden="true" />
         <span ref={stone} className="gem-stone">
-          <Cut />
-          {/* The table: clipped by its own outline (clip-path, on a box that never moves), so nothing inside can
-              show a square corner past it, in iPhone Safari too. */}
-          <span className="gem-table" style={{ left: `${T}%`, top: `${T}%`, width: `${TW}%`, height: `${TW}%`, clipPath: TABLE_CLIP }}>
+          <Bed id={id} />
+          <span className="gem-table" style={BOX_STYLE}>
+            <span className="gem-square" style={SQUARE_STYLE}>
             {peeks.length ? slots.map((s, k) => (
               <Rising key={k} peek={peeks[s.peek]} slot={s} delay={-(phase + 2.6 + k * LIFE / 2)} onTurn={() => reroll(k)} />
             )) : (
@@ -183,12 +233,12 @@ export function GameGem({ game, peeks, live, small = false, back = false }: { ga
                 <g transform="translate(74 14) scale(0.5)"><path d={STAR} /></g>
               </svg>
             )}
-            <span className="gem-tint" aria-hidden="true" />
+            </span>
           </span>
+          <Cut id={id} />
           {/* The name, set into the stone: over the pictures, on a darker hollow so it reads over any of them. */}
           <h3 className="gem-title font-display"><span>{game.shortTitle}</span></h3>
-          <Glass />
-          <span className="gem-clip" style={{ clipPath: STONE_CLIP }} aria-hidden="true"><span className="gem-shine" /></span>
+          <Glass id={id} />
           <svg className="gem-spark" viewBox="0 0 20 20" aria-hidden="true"><path fill="#fff" d={STAR} /></svg>
         </span>
       </span>
@@ -215,8 +265,9 @@ export function StartGem({ small = false }: { small?: boolean }) {
             {/* Filled, so the stand's edge doesn't show through the empty stone. */}
             <polygon points={STONE} fill="var(--card)" />
             <g fill="none" strokeWidth={2} strokeLinejoin="round">
-              <polygon points={STONE} stroke="#8b3dff" transform="translate(-2 1)" vectorEffect="non-scaling-stroke" />
-              <polygon points={STONE} stroke="#ff2bd6" transform="translate(2 -1)" vectorEffect="non-scaling-stroke" />
+              {/* Each color reaches in under the ink line: a sliver of page between the two broke into dots (2026-12-29). */}
+              {[1, 2].map((far) => <polygon key={far} points={STONE} stroke="#8b3dff" transform={`translate(${-far} ${far / 2})`} vectorEffect="non-scaling-stroke" />)}
+              {[1, 2].map((far) => <polygon key={far} points={STONE} stroke="#ff2bd6" transform={`translate(${far} ${-far / 2})`} vectorEffect="non-scaling-stroke" />)}
               <polygon points={STONE} stroke="var(--ink)" vectorEffect="non-scaling-stroke" />
             </g>
           </svg>

@@ -370,3 +370,24 @@ test('with 24 games the feed stays where it was: five, and the rest a tap away',
   await shoot(page, 'home-new-many-games-open');
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
+
+// 2026-12-29: the gems' edges are SVG alone (a clip-path or a stretched picture steps on a slant), and the row leaves room for
+// the stone's point, at rest and lifted: it used to cut it off flat.
+test('a game’s gem is drawn whole, with nothing cut out by CSS', async ({ page }) => {
+  await beenHere(page);
+  await quiet(page);
+  await page.goto(HOME);
+  const tile = page.locator('[data-game-tile]').first();
+  await expect(tile).toBeVisible();
+  expect(await page.locator('[data-gems] .gem-tile').evaluateAll((tiles) => tiles.flatMap((t) => [...t.querySelectorAll('*')])
+    .filter((e) => !(e instanceof SVGElement) && getComputedStyle(e).clipPath !== 'none').map((e) => e.className)), 'cut out by CSS').toEqual([]);
+  await expect(tile.locator('.gem-edge').last()).toBeVisible();
+  const room = () => tile.evaluate((li) => li.querySelector('.gem-stone')!.getBoundingClientRect().top - li.parentElement!.getBoundingClientRect().top);
+  expect(await room(), 'room above the stone').toBeGreaterThanOrEqual(2);
+  if (phone()) return;
+  const before = await room();
+  await tile.hover();
+  await expect.poll(room, { message: 'lifts on hover' }).toBeLessThan(before - 7);
+  await page.waitForTimeout(600);
+  expect(await room(), 'room above the lifted stone').toBeGreaterThanOrEqual(1);
+});

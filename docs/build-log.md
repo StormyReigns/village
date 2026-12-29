@@ -3,6 +3,11 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: The game gems' edges are smooth
+
+- **Drawn as SVG throughout**, with no `clip-path`: the pictures sit behind the facets. The outline no longer breaks into dots on ordinary screens, and
+  the row of games no longer cuts the gems' points off flat, at rest or lifted. "Your game next?" too. Same look, places, hover and tap. **Spec**: docs/home.md, "The games".
+
 ## 2026-12-29: The header shows the approved logo files, as they are
 
 - **The files** are the drawings on Matt's "Village logo directions" page, shapes and colors alike (brighter than the page colors Build 54 used;

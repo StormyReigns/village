@@ -213,8 +213,11 @@ essay.
    Block, one Page at a time. Under the stone, on the page, two soft shapes (gradients, no filter): a small dark contact
    shadow and a wider glow in the gem's color, like light through glass. A small star twinkles at the highlight, and
    hovering with a mouse lifts, tilts and shines it.
-   How it's built, so it stays smooth and whole: the table is clipped with `clip-path` on a box that never moves
-   (rounded `overflow: hidden` let a moving picture's square corner slip past in iPhone Safari, fixed 2026-12-14); motion
+   How it's built, so it stays smooth and whole (2026-12-29): everything with an edge is SVG, drawn from the one hexagon, and nothing
+   is cut out with `clip-path`. The pictures' box is a plain rectangle that never moves, its corners under the facets, whose edge is
+   the table's. Only the outline meets the page: edges stacked on one line harden into steps. On an ordinary screen the outline and
+   the lines between facets are two soft lines each, as dark together, since one thin line breaks into dots on a slant; from 200% it's
+   one clean line. The row leaves room above for the points and the lift on hover (`.home-tiles`), which it used to cut off flat. Motion
    is transform and opacity only (the blur is a still, pre-blurred copy that fades out as the sharp one fades in; each
    picture's ghost moves on its own, a little ahead); gems off screen pause; with reduced motion one picture stands
    still. The stone is 80% of its column, centered, and rests on its **stand** (Matt, 2026-12-15): a white label
