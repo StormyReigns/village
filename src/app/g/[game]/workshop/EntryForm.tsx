@@ -29,7 +29,9 @@ import { clearUnsent, hasWriting, listUnsent, readUnsent, saveUnsent, type Unsen
 import { uploadPicture, type NewDraft } from './useWorkshop';
 import { PictureInput } from './PictureInput';
 import { GuideVideosInput } from './GuideVideosInput';
-import { cleanOwn } from '@/lib/videos';
+import { besideSteps, walkVideos, withStepVideos } from '@/lib/guides';
+import { GuideRefs } from './RefArea';
+import { thingsOn } from '@/lib/thing-search';
 import { MapSpotInput } from '@/components/world/MapSpotInput';
 import { pinMark } from '@/components/world/PictureMap';
 import { cleanSpot, mapOf } from '@/lib/world-map';
@@ -129,8 +131,8 @@ function clean(c: EntryContent): EntryContent {
     spot: cleanSpot(c.spot),
     // Its wiki page when the wiki names it differently, or false for no link (docs/blocks/wiki-links.md).
     wiki: typeof c.wiki === 'string' ? c.wiki.trim() || undefined : c.wiki === false ? false : undefined,
-    // A guide's own videos, in order (docs/blocks/videos.md).
-    videos: cleanOwn(c.videos),
+    // A guide's own videos, in order (docs/blocks/videos.md), with the ones in a walkthrough's steps.
+    videos: withStepVideos(c.videos, c.sections),
     source: undefined, // the Draft keeps its own source
   };
 }
@@ -183,9 +185,14 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   const blocks = useMemo(() => pages.flatMap((p) => p.blocks.filter((b) => b.type !== 'planner').map((b) => ({ ...b, page: p }))), [pages]);
   const [blockId, setBlockId] = useState(start.blockId);
   const block = blocks.find((b) => b.id === blockId) ?? blocks[0];
+  // What "#" links to in a guide's words. Not a spoiler: its name would be in them.
+  const isGuide = block?.type === 'guide';
+  const refs = useMemo(() => (isGuide ? { game: gameId, things: pages.flatMap((p) => thingsOn(p.tint, p.blocks)), spoilers: false } : null), [isGuide, gameId, pages]);
   const [fixing, setFixing] = useState<Entry | undefined>(() => block?.entries.find((e) => e.id === start.entryId));
   const [content, setContent] = useState<EntryContent>(() => {
-    if (restore) return restore.content;
+    // A walkthrough's step videos are written in its steps, so they aren't in the list of the others.
+    const beside = (c: EntryContent): EntryContent => (c.videos ? { ...c, videos: besideSteps(c.videos, c.sections) } : c);
+    if (restore) return beside(restore.content);
     const c = replacing ? { ...blank(), ...JSON.parse(JSON.stringify(replacing.content)) as EntryContent } : fixing ? contentOf(fixing) : blank();
     // From an "Add it" invitation or a "Needs ..." prompt: start each missing part, empty, ready to fill in.
     for (const part of (start.field ?? '').split('|')) {
@@ -292,7 +299,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   const page = block.page;
   const set = (patch: Partial<EntryContent>) => { setContent((c) => ({ ...c, ...patch })); setNote(''); };
   const choose = (b: string) => { setBlockId(b); setFixing(undefined); setContent(blank()); setNote(''); };
-  const fix = (e: Entry) => { setFixing(e); setContent(contentOf(e)); setFind(''); setNote(''); };
+  const fix = (e: Entry) => { setFixing(e); const c = contentOf(e); setContent({ ...c, videos: besideSteps(c.videos, c.sections) }); setFind(''); setNote(''); };
 
   // Labels and values this Block already uses, offered as suggestions so they stay consistent.
   const labels = [...new Set([...block.entries.flatMap((e) => e.sections.map((s) => s.label)), ...DEFAULT_LABELS[block.type]])];
@@ -302,6 +309,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   const byRoute = block.byRoute && routes.length > 0;
 
   const cleaned = clean(content);
+  const inSteps = isGuide ? [...new Set(content.sections.flatMap((s) => walkVideos(s.text).map((v) => v.id)))] : [];
   // A place on a Block with a map picture gets "Where on the map".
   const blockMap = block.type === 'collection' && block.look === 'map' ? mapOf(block) : null;
   // Compared with what's live, or with your waiting update when editing it.
@@ -600,17 +608,17 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
       ))}
 
       {people && (
-        <CharacterInputs key={`${block.id}.${fixing?.id ?? 'new'}`} block={block} content={content} set={set} setField={setField} setStats={setStats}
+        <GuideRefs.Provider value={refs}><CharacterInputs key={`${block.id}.${fixing?.id ?? 'new'}`} block={block} content={content} set={set} setField={setField} setStats={setStats}
           // Class names to suggest: any Classes Block's classes (not its tiers' header cards), whatever it's called.
           classes={pages.flatMap((p) => p.blocks).filter((b) => b.id !== block.id && b.type === 'classes').flatMap((b) => entriesOf(b).map((e) => e.name))}
           show={show} hl={hl} fid={fid} others={entriesOf(block).filter((e) => e.id !== fixing?.id).map((e) => e.name)}
           linkTo={(id) => { const b = blocks.find((x) => x.id === id); return { title: b?.title ?? '', names: b ? entriesOf(b).map((e) => e.name) : [], add: (n: string) => `/g/${gameId}/workshop?add=${encodeURIComponent(id)}&name=${encodeURIComponent(n)}` }; }}
-          upload={me ? (file) => uploadPicture('guide-pictures', gameId, me.id, file) : undefined} />
+          upload={me ? (file) => uploadPicture('guide-pictures', gameId, me.id, file) : undefined} /></GuideRefs.Provider>
       )}
 
       {block.type === 'guide' && show('videos') && (
         <div id={fid('videos')} className={hl('videos')}>
-          <GuideVideosInput value={content.videos} onChange={(videos) => set({ videos })} cardId={fixing?.ref?.card} inputClass={input} />
+          <GuideVideosInput value={content.videos} onChange={(videos) => set({ videos })} cardId={fixing?.ref?.card} inputClass={input} inSteps={inSteps} />
         </div>
       )}
 

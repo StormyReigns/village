@@ -1,13 +1,16 @@
 'use client';
 
 import { EntryLink } from './Peek';
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { LINK_FROM, cardFor, namesByWord, wordsRe, type TextName } from '@/lib/text-names';
+import { splitTextRefs } from '@/lib/text-refs';
 
 // Entry text that helps you along: another entry's name becomes a link to it, and a game
 // word like "Renown" can be tapped for a one-sentence explanation (src/data/glossary.ts).
 
 export interface TextLinkData {
+  /** The game these words are in, for "#" links in them. */
+  game?: string;
   names: TextName[];
   terms: Record<string, string>;
   /** Dates in this game are in-game calendar days. */
@@ -29,7 +32,23 @@ const NO_NAMES: TextLinkData['names'] = [];
 export const useEntryNames = () => useContext(TextLinks)?.names ?? NO_NAMES;
 
 /** Text with names linked and game words explained. `skip` is the entry's own name. */
-export function RichText({ text: raw, skip }: { text: string; skip?: string }) {
+export function RichText({ text, skip }: { text: string; skip?: string }) {
+  const game = useTextGame();
+  if (!text.includes('[[')) return <NamedText text={text} skip={skip} />;
+  // "#" links (src/lib/text-refs.ts) are what they are; names are looked for in the words between them.
+  return splitTextRefs(text).map((p, i) => ('text' in p ? <NamedText key={i} text={p.text} skip={skip} />
+    : game ? <Suspense key={i} fallback={<span className="font-bold">#{p.ref.label}</span>}><TextRefLink game={game} to={p.ref} /></Suspense> : <span key={i} className="font-bold">#{p.ref.label}</span>));
+}
+// Few guides have these, so their code (the chat's live cards) comes only with one that does.
+const TextRefLink = lazy(() => import('./TextRef').then((m) => ({ default: m.TextRefLink })));
+const Cards = lazy(() => import('./TextRef').then((m) => ({ default: m.TextCards })));
+/** A live card for each step of a walkthrough these words point at, under them. */
+export const TextCards = ({ game, text }: { game?: string; text: string }) => (text.includes('[[') ? <Suspense><Cards game={game} text={text} /></Suspense> : null);
+
+/** The game the words around here are in. */
+export const useTextGame = () => useContext(TextLinks)?.game;
+
+function NamedText({ text: raw, skip }: { text: string; skip?: string }) {
   const data = useContext(TextLinks);
   const text = data?.gameDates ? markGameDates(raw) : raw;
   const found = useMemo(() => {

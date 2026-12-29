@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: Walkthroughs, with jump points you can link to (Build 59)
+
+- **A fourth way to write a guide**: sections with numbered steps, each step with its own picture and YouTube video. It sits with the other guides, in the
+  same lists, search, drafts and votes. Steps can be moved, also between sections.
+- **Every section and step has a link** that holds when steps are added, moved or renamed. "#Water Temple 3" finds a step in chat and in guides, as a live card.
+- **"You are here"** stays in view with the section and step; a tap opens the jump list. It keeps your place on this device: "Back to step 7".
+- **Guides open sooner from a link**: the server sends the guide itself, not the list first (1.5 s to 0.9 s for 60 steps on a mid-range phone).
+- **SQL**: `20270111000000_walkthroughs.sql` (run by Matt 2026-12-29: more room for a walkthrough's text). **Spec**: `docs/blocks/guides.md`, "Walkthroughs".
+
 ## 2026-12-29: An entry's sheet holds still
 
 - **An entry's sheet no longer rises when its videos load.** On phones it opens at full height; on computers its top stays where it opened and only the lower

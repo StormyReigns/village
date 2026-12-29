@@ -6,7 +6,8 @@
 
 import type { Block, BlockType, Entry, FieldDef } from '../data/pages/types.ts';
 import { DESCRIPTION, STATS, TIER, fieldsOf, valueOf } from './fields.ts';
-import { LIST_NAME, STEPS, TIP, WRITEUP, isList, parseSteps, parseWriteup } from './guides.ts';
+import { LIST_NAME, STEPS, TIP, WALK_NAME, WRITEUP, isList, isWalkthrough, parseSteps, parseWalkthrough, parseWriteup, sectionName, walkCount } from './guides.ts';
+import { plainTextRefs } from './text-refs.ts';
 import { statAbbr } from './stats.ts';
 import { tagText, tagsOf } from './tags.ts';
 
@@ -70,7 +71,12 @@ export function shareFacts(block: Block, entry: Entry, routeNames: Record<string
   const steps = block.type === 'guide' ? entry.sections.find((s) => s.label === STEPS) : undefined;
   if (steps) {
     const line = entry.description ? flat(entry.description) : '';
-    const lines = parseSteps(steps.text).map((x) => (x.spoiler ? 'A spoiler: open it in the app to read' : x.text || 'See the picture in the app'));
+    // A walkthrough is too long to say: its sections, each with how many steps it has.
+    const sections = isWalkthrough(steps.text) ? parseWalkthrough(steps.text) : [];
+    if (sections.length > 1 || sections[0]?.heading) {
+      return { line, wide: true, fields: [{ label: `${WALK_NAME} · ${walkCount(sections)}`, lines: sections.map((s, i) => `${sectionName(s, i)}: ${s.steps.length} step${s.steps.length === 1 ? '' : 's'}`) }] };
+    }
+    const lines = parseSteps(steps.text).map((x) => (x.spoiler ? 'A spoiler: open it in the app to read' : plainTextRefs(x.text) || 'See the picture in the app'));
     // A list isn't numbered.
     if (isList(steps.text)) return { line, wide: true, fields: [{ label: LIST_NAME, lines }, ...(tip ? [{ label: 'Tip', lines: [tip] }] : [])] };
     return { line, fields: [], tip, steps: lines };
@@ -79,7 +85,7 @@ export function shareFacts(block: Block, entry: Entry, routeNames: Record<string
   if (writeup) {
     return {
       line: entry.description ? flat(entry.description) : '', tip, wide: true,
-      fields: parseWriteup(writeup.text).map((s) => (s.spoiler ? { label: 'Spoiler', lines: ['Open it in the app to read.'] } : { label: s.heading || 'Guide', lines: [flat(s.text) || 'See the picture in the app.'] })),
+      fields: parseWriteup(writeup.text).map((s) => (s.spoiler ? { label: 'Spoiler', lines: ['Open it in the app to read.'] } : { label: s.heading || 'Guide', lines: [flat(plainTextRefs(s.text)) || 'See the picture in the app.'] })),
     };
   }
 

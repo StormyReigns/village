@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { stopGlide } from '@/lib/scroll-lock';
 import { useSearchParams } from 'next/navigation';
 import { useVillager } from '@/components/useVillager';
@@ -35,6 +35,20 @@ export { entryText, onRoute, textIn } from '@/lib/app-search';
  * Which entry's details are open, kept in the address (?e=block.entry) so links can be
  * shared and the phone's back button closes the panel.
  */
+/** The entry a share link opens ("block.entry"), known before the address says so. */
+export const OpenFirst = createContext<string | null>(null);
+
+/**
+ * The open entry, where it's drawn in the page itself (a guide): a share link's is there from the server on, instead of the list
+ * first and the guide once the scripts have run (Build 59). As soon as the address names one, the address is what counts.
+ */
+export function useOpenHere() {
+  const at = useOpenEntry(), given = useContext(OpenFirst);
+  const [first, setFirst] = useState(given);
+  if (first && at.open) setFirst(null);
+  return { ...at, open: at.open ?? first };
+}
+
 export function useOpenEntry() {
   const open = useSearchParams().get('e');
   const set = useCallback((key: string | null, how: 'push' | 'replace' = 'push') => {
@@ -44,6 +58,8 @@ export function useOpenEntry() {
     const url = new URL(window.location.href);
     if (key) url.searchParams.set('e', key);
     else url.searchParams.delete('e');
+    // A step belongs to the guide that was open.
+    url.searchParams.delete('step');
     if (how === 'push') window.history.pushState({ villageEntry: Boolean(key) }, '', url);
     // A fresh state object, never Next's own: Next ignores updates that carry its internal
     // state, so the page wouldn't notice the change.

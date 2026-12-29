@@ -1,10 +1,10 @@
 'use client';
 
 import { Fragment, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, EyeOff, FileText, ImagePlus, List, ListOrdered, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, EyeOff, FileText, ImagePlus, List, ListOrdered, MapPinned, Plus, X } from 'lucide-react';
 import type { Block, EntryContent, FieldDef } from '@/data/pages';
 import { DESCRIPTION, STATS, aboutParts, chartDefs, choicesOf, isCategory, linkItems, listItems, shownFields, toggleOptions } from '@/lib/fields';
-import { LIST_NAME, isList, parseSteps, parseWriteup, pictureIn, pictureMark, stepsText, stepsToWriteup, writeupText, writeupToSteps, type PicSize, type Step, type WriteSection } from '@/lib/guides';
+import { LIST_NAME, WALK_NAME, isList, isWalkthrough, parseSteps, parseWriteup, pictureIn, pictureMark, stepsText, stepsToWriteup, toWalkthrough, walkthroughToSteps, walkthroughToWriteup, writeupText, writeupToSteps, type PicSize, type Step, type WriteSection } from '@/lib/guides';
 import { pictureUrl } from '@/components/app/Pictures';
 import { pointsAway } from '@/lib/entry-links';
 import { Piece } from '@/components/Piece';
@@ -13,6 +13,8 @@ import { Tip } from '@/components/Tip';
 import { SymbolBadge, useGameSymbols } from '@/components/GameSymbol';
 import { sourceLine, symbolIds, type SourceKind } from '@/lib/symbol-library';
 import { StatRow } from './StatRow';
+import { RefArea } from './RefArea';
+import { WalkthroughRows } from './WalkthroughRows';
 import { ChipPick, TagsPick, byUse } from './ChipPick';
 import { tagValues } from '@/lib/tags';
 
@@ -51,7 +53,7 @@ const PLACEHOLDER: Partial<Record<FieldDef['kind'], string>> = {
 };
 
 /** How a guide's body is written. */
-type Version = 'steps' | 'list' | 'writeup';
+type Version = 'steps' | 'list' | 'writeup' | 'walkthrough';
 
 /**
  * A character's fields in the form, in the order the Block's setup puts them on the card,
@@ -91,15 +93,17 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
   const textOf = (f?: FieldDef) => (f ? content.sections.find((s) => s.label === f.key)?.text.trim() ?? '' : '');
   const choosing = Boolean(stepsF);
   const [version, setVersion] = useState<Version | null>(() =>
-    !choosing ? null : textOf(writeF) && !textOf(stepsF) ? 'writeup' : isList(textOf(stepsF)) ? 'list' : textOf(stepsF) || !writeF ? 'steps' : null);
+    !choosing ? null : textOf(writeF) && !textOf(stepsF) ? 'writeup' : isWalkthrough(textOf(stepsF)) ? 'walkthrough' : isList(textOf(stepsF)) ? 'list' : textOf(stepsF) || !writeF ? 'steps' : null);
   // An old Draft (or a direct edit) can have both filled: then both show, as in the app.
   const hasBoth = choosing && Boolean(textOf(stepsF) && textOf(writeF));
   // Switching moves what's written into the other one and clears the old, so a guide never has both.
   const switchTo = (to: Version) => {
     const into = to === 'writeup' ? writeF : stepsF;
     if (!stepsF || !into || to === version) return;
-    const steps = version === 'writeup' ? writeupToSteps(textOf(writeF)) : textOf(stepsF);
-    const moved = to === 'writeup' ? stepsToWriteup(steps) : stepsText(parseSteps(steps), to === 'list');
+    const old = textOf(stepsF), walk = version === 'walkthrough';
+    const steps = version === 'writeup' ? writeupToSteps(textOf(writeF)) : walk ? stepsText(walkthroughToSteps(old)) : old;
+    const moved = to === 'walkthrough' ? (version === 'writeup' ? toWalkthrough(null, parseWriteup(textOf(writeF))) : toWalkthrough(parseSteps(steps)))
+      : to === 'writeup' ? (walk ? walkthroughToWriteup(old) : stepsToWriteup(steps)) : stepsText(parseSteps(steps), to === 'list');
     const rest = content.sections.filter((s) => s.label !== stepsF.key && s.label !== writeF?.key);
     set({ sections: moved ? [...rest, { label: into.key, text: moved }] : rest });
     setVersion(to);
@@ -107,11 +111,13 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
   const bodyInput = (f: FieldDef) => {
     const part = `section:${f.key}`;
     const v = content.sections.find((s) => s.label === f.key)?.text ?? '';
-    const list = f.kind === 'steps' && version === 'list', label = list ? LIST_NAME : f.label;
+    const list = f.kind === 'steps' && version === 'list', walk = f.kind === 'steps' && version === 'walkthrough', label = walk ? WALK_NAME : list ? LIST_NAME : f.label;
     return (
       <div key={f.key} role="group" aria-label={label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
-        <span className="text-sm font-bold">{label} <span className="font-normal text-muted">{f.kind === 'steps' ? `(Enter starts the next ${list ? 'line' : 'step'})` : '(a heading, a few paragraphs and a picture per section)'}</span></span>
-        {f.kind === 'steps'
+        <span className="text-sm font-bold">{label} <span className="font-normal text-muted">{walk ? '(sections, each with its own steps)' : f.kind === 'steps' ? `(Enter starts the next ${list ? 'line' : 'step'})` : '(a heading, a few paragraphs and a picture per section)'}</span></span>
+        <span className="text-xs text-muted">Type # to link to a walkthrough’s step, a guide or anything else in the app.</span>
+        {walk ? <WalkthroughRows key="walkthrough" text={v} onChange={(t) => setField(f.key, t)} input={input} upload={upload} />
+          : f.kind === 'steps'
           ? <StepRows key={`steps-${version}`} text={v} list={list} onChange={(t) => setField(f.key, t)} label={label} upload={upload} />
           : <WriteupRows key={`writeup-${version}`} text={v} onChange={(t) => setField(f.key, t)} label={f.label} upload={upload} />}
       </div>
@@ -129,6 +135,7 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
           const options = [
             { v: 'steps' as const, label: 'Quick steps', Icon: ListOrdered, hint: 'Numbered steps for a simple task, like changing class.' },
             { v: 'list' as const, label: 'List', Icon: List, hint: 'Things to pick from or look up, like which food does what. Nothing to tick.' },
+            { v: 'walkthrough' as const, label: WALK_NAME, Icon: MapPinned, hint: 'A long one, like a whole dungeon: sections of steps with pictures and videos. Players can link to any step.' },
             ...(writeF ? [{ v: 'writeup' as const, label: 'Write-up', Icon: FileText, hint: 'Sections and paragraphs, for strategies and explainers, like the best classes for Fabio.' }] : []),
           ];
           if (!version) {
@@ -151,9 +158,9 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
             <div key="guide-version" className="grid gap-2">
               <div role="radiogroup" aria-label="Written as" className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-bold">Written as</span>
-                <span className="flex rounded-full bg-card p-0.5 font-bold ring-1 ring-line">
+                <span className="flex flex-wrap rounded-2xl bg-card p-0.5 font-bold ring-1 ring-line">
                   {options.map(({ v, label }) => (
-                    <Tip key={v} bare text={version === v ? undefined : `Switch to ${label}. Everything written so far comes along`}><button type="button" role="radio" aria-checked={version === v} onClick={() => switchTo(v)}
+                    <Tip key={v} bare text={version === v ? undefined : version === 'walkthrough' ? `Switch to ${label}. The words and pictures come along; videos in steps and links to steps don’t` : `Switch to ${label}. Everything written so far comes along`}><button type="button" role="radio" aria-checked={version === v} onClick={() => switchTo(v)}
                       className={'rounded-full px-3 py-1 ' + (version === v ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>{label}</button></Tip>
                   ))}
                 </span>
@@ -526,10 +533,9 @@ function StepRows({ text, list, onChange, label, upload }: { text: string; /** C
           <li key={i} className="grid gap-1.5 rounded-2xl bg-card p-2 ring-1 ring-line">
             <div className="flex items-start gap-2">
               <span className="mt-1.5 grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-paper">{list ? '•' : i + 1}</span>
-              <textarea id={box(i)} value={r.text} rows={2} placeholder={list ? (i === 0 ? 'Spicy, for more visitors: a carrot' : 'And…') : i === 0 ? 'The first thing to do' : 'Then…'}
+              <RefArea id={box(i)} value={r.text} rows={2} oneLine onEnter={() => addAfter(i)} placeholder={list ? (i === 0 ? 'Spicy, for more visitors: a carrot' : 'And…') : i === 0 ? 'The first thing to do' : 'Then…'}
                 aria-label={`${label}: ${what} ${i + 1}`}
-                onChange={(e) => edit(i, { text: e.target.value.replace(/\n/g, ' ') })}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); addAfter(i); } }}
+                onChange={(t) => edit(i, { text: t })}
                 className={input + ' min-w-0 flex-1 resize-y py-1.5' + (r.spoiler ? ' spoiler-cover' : '')} />
             </div>
             {r.picture && (
@@ -612,7 +618,7 @@ function WriteupRows({ text, onChange, label, upload }: { text: string; onChange
           <input id={box(i)} value={r.heading} onChange={(e) => edit(i, { heading: e.target.value })}
             placeholder={i === 0 ? 'A heading (optional), like Early game' : 'A heading (optional)'} aria-label={`${label}: section ${i + 1} heading`}
             className={input + ' py-1.5 font-display font-bold'} />
-          <textarea value={r.text} onChange={(e) => edit(i, { text: e.target.value })} rows={4}
+          <RefArea value={r.text} onChange={(t) => edit(i, { text: t })} rows={4}
             placeholder={i === 0 ? 'Say it like you would to a friend. A blank line starts a new paragraph.' : 'A paragraph or two'}
             aria-label={`${label}: section ${i + 1} words`} className={input + ' resize-y py-1.5' + (r.spoiler ? ' spoiler-cover' : '')} />
           {r.picture && (

@@ -221,7 +221,7 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
 
   // Its own first, then the related ones. The scores are the database's; nothing is worked out here.
   const ordered = useMemo(() => withRelated(videos.filter((v) => v.from === undefined), videos.filter((v) => v.from !== undefined)), [videos]);
-  return { videos: ordered, state, reported, add, vote, report, remove, pin, countPlay };
+  return useMemo(() => ({ videos: ordered, state, reported, add, vote, report, remove, pin, countPlay }), [ordered, state, reported, add, vote, report, remove, pin, countPlay]);
 }
 
 /** Whether this play was counted already: this visit for a signed-in player (the database keeps it to one a day),

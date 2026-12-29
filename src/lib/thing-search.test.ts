@@ -71,3 +71,14 @@ test('two things by one name in a message are told apart', () => {
   assert.equal(pickLabel('Beth', '<#weave:card:1>', 'Weave', picked), 'Beth');
   assert.equal(pickLabel('Beth', '<#oot:card:2>', 'Ocarina', picked), 'Beth (Ocarina)');
 });
+
+test('a walkthrough’s steps are found by section and number, and stay out of the way until one is typed', () => {
+  const steps = '[walkthrough]\n## The Gate {aa0100}\nKnock. {aa0101}\n## Water Temple {aa0200}\nLower the water. {aa0201}\nSwim. {aa0202}\nRaise it. {aa0203}';
+  const guide = { id: 'tower', name: 'The long tower', sections: [{ label: 'Steps', text: steps }], categories: {}, ref: { card: 'c1', revision: 1 } };
+  const things = thingsOn('teal', [{ id: 'howto', title: 'How to', icon: 'BookOpen', type: 'guide', entries: [guide] }] as unknown as Parameters<typeof thingsOn>[1]);
+  const find = (q: string) => findThings(things, q, all).map((t) => t.key);
+  assert.equal(find('water temple 3')[0], 'card:c1~aa0203');
+  assert.equal(find('water temple')[0], 'card:c1~aa0200');
+  assert.ok(!find('water temple').includes('card:c1~aa0203'));
+  assert.equal(find('long tower')[0], 'card:c1');
+});

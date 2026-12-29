@@ -29,7 +29,7 @@ import { JustBuilt } from './JustBuilt';
 import { GLOSSARY, IN_GAME_DATES } from '@/data/glossary';
 import type { Mention } from '@/data/pages/links';
 import type { RouteOption } from './EntryPanel';
-import { colorFor, onRoute, useRecent, useTicks } from './entries';
+import { OpenFirst, colorFor, onRoute, useRecent, useTicks } from './entries';
 import { allHits, findIn, searchHint } from '@/lib/app-search';
 import { Found } from './Found';
 import { entriesOf } from '@/lib/fields';
@@ -108,7 +108,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   /** Planner Blocks: the roster each picks from (plannerRosters in src/lib/planner.ts). */
   rosters?: Record<string, Roster>;
 }) {
-  const textLinks = useMemo(() => ({ names: links, terms: GLOSSARY[game.id] ?? {}, gameDates: IN_GAME_DATES.has(game.id) }), [links, game.id]);
+  const textLinks = useMemo(() => ({ game: game.id, names: links, terms: GLOSSARY[game.id] ?? {}, gameDates: IN_GAME_DATES.has(game.id) }), [links, game.id]);
   // Arriving from a share link: open that entry (or bring that Block into view), then show
   // the usual Page address so the panel's arrows, close and Back work as normal. "resume" is kept: back from signing
   // in, or Resume on unsent work, it reopens the fix sheet on that card (useFixSheet), and the proxy sends ?e= links
@@ -117,9 +117,9 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
     if (!openOnLoad && !scrollTo) return;
     const base = `/g/${game.id}/${page.id}`;
     // "resume" reopens a fix sheet; "ghost" reopens a waiting update after signing in to check it (Ghost.tsx); "peek" is
-    // the card open on top of this one (Peek.tsx), so a reload or a shared address keeps it (dropped until 2026-12-26).
+    // the card open on top of this one (Peek.tsx), so a reload or a shared address keeps it (dropped until 2026-12-26); "step" is the place in a walkthrough it opens at.
     const here = new URLSearchParams(window.location.search);
-    const rest = new URLSearchParams([...here].filter(([k]) => k === 'resume' || k === 'ghost' || k === 'peek'));
+    const rest = new URLSearchParams([...here].filter(([k]) => k === 'resume' || k === 'ghost' || k === 'peek' || k === 'step'));
     if (openOnLoad) window.history.replaceState({}, '', `${base}?e=${openOnLoad}${rest.size ? `&${rest}` : ''}`);
     else {
       window.history.replaceState({}, '', `${base}${rest.size ? `?${rest}` : ''}#${scrollTo}`);
@@ -200,7 +200,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
         )}
       </header>
 
-      <TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
+      <OpenFirst.Provider value={openOnLoad ?? null}><TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
       <RouteKeptProvider value={kept}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
         <ShowNotes gameId={game.id} />
         <div className="mt-3 grid gap-3 sm:gap-4">
@@ -211,7 +211,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
           {questionsPage === page.id && <AllQuestions gameId={game.id} pages={pages} allPages={[page]} />}
         </div>
       </PeekProvider></RouteKeptProvider>
-      </FixSeed.Provider></LinksProvider></KinProvider></TextLinksProvider>
+      </FixSeed.Provider></LinksProvider></KinProvider></TextLinksProvider></OpenFirst.Provider>
     </div>
   );
 }

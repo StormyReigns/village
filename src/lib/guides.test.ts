@@ -3,7 +3,7 @@
 // and history work unchanged. These pin how the spoiler and picture marks read and write.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPicturePath, parseStep, parseSteps, stepCount, stepKeys, stepLine, stepsDone, stepsText, stepWords } from './guides.ts';
+import { findSpot, isList, isPicturePath, isStepId, isWalkthrough, newStepId, parseStep, parseSteps, parseWalkthrough, parseWriteup, sectionName, spotName, stepCount, stepKeys, stepLine, stepsDone, stepsText, stepWords, toWalkthrough, walkCount, walkthroughText, walkthroughToSteps, walkthroughToWriteup, walkVideos, type WalkSection, besideSteps, withStepVideos } from './guides.ts';
 
 // Real picture paths look like this: game/person/picture.
 const U = '0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -188,4 +188,81 @@ test("a picture's size rides on its mark, and comes back through every way of wr
   const text = `## The gate\nTwo doors.\n${mark}`;
   assert.equal(writeupText(parseWriteup(text)), text);
   assert.equal(writeupToSteps(stepsToWriteup(`Go up ${mark}`)), `Go up ${mark}`);
+});
+
+// ---------------------------------------------------------------- Walkthroughs (Build 59)
+const V = 'dQw4w9WgXcQ';
+const WALK = `[walkthrough]\n## Water Temple {aaaaaa}\nLower the water. {bbbbbb} [picture:${A}#1600x900]\n||Morpha hates the Longshot.|| {cccccc} [video:${V}@95]\n## Shadow Temple {dddddd}\nBring the Lens. {eeeeee}`;
+
+test('a walkthrough reads as sections of steps and writes back exactly', () => {
+  const s = parseWalkthrough(WALK);
+  assert.ok(isWalkthrough(WALK) && !isList(WALK) && !isWalkthrough('[list]\nOne') && !isWalkthrough('Say [walkthrough]'));
+  assert.deepEqual(s.map((x) => [x.id, x.heading, x.steps.map((y) => y.id)]), [['aaaaaa', 'Water Temple', ['bbbbbb', 'cccccc']], ['dddddd', 'Shadow Temple', ['eeeeee']]]);
+  assert.deepEqual(s[0].steps[0], { id: 'bbbbbb', text: 'Lower the water.', spoiler: false, picture: A, size: { w: 1600, h: 900 } });
+  assert.deepEqual(s[0].steps[1], { id: 'cccccc', text: 'Morpha hates the Longshot.', spoiler: true, picture: undefined, video: { id: V, start: 95 } });
+  assert.equal(walkthroughText(s), WALK);
+  assert.equal(walkCount(s), '2 sections · 3 steps');
+  assert.deepEqual(walkVideos(WALK), [{ id: V, start: 95 }]);
+  // Everything that reads a guide's steps gets them all, without marks.
+  assert.deepEqual(parseSteps(WALK).map((x) => x.text), ['Lower the water.', 'Morpha hates the Longshot.', 'Bring the Lens.']);
+});
+
+test('a link to a step holds after steps are added, moved and reworded, and says its number now', () => {
+  const s = parseWalkthrough(WALK);
+  assert.equal(spotName(findSpot(s, 'cccccc')!), 'Water Temple, step 2');
+  s[0].steps.unshift({ id: newStepId(), text: 'Put on the blue tunic.', spoiler: false });
+  assert.equal(spotName(findSpot(parseWalkthrough(walkthroughText(s)), 'cccccc')!), 'Water Temple, step 3');
+  const [moved] = s[0].steps.splice(2, 1);
+  s[1].steps.unshift({ ...moved, text: 'Something else entirely.' });
+  s[1].heading = 'The well';
+  const now = parseWalkthrough(walkthroughText(s));
+  assert.equal(spotName(findSpot(now, 'cccccc')!), 'The well, step 1');
+  assert.equal(spotName(findSpot(now, 'dddddd')!), 'The well');
+  assert.equal(findSpot(now, 'zzzzzz'), null);
+});
+
+test('ids typed by hand: missing ones come from the words and stay put, and a copied one is told apart', () => {
+  const text = '[walkthrough]\nFirst, look around.\n## Temple\nGo in.\nGo in.\nTurn left. {aaaaaa}\nTurn right. {aaaaaa}';
+  const s = parseWalkthrough(text), ids = s.flatMap((x) => [x.id, ...x.steps.map((y) => y.id)]);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.every(isStepId));
+  assert.deepEqual(parseWalkthrough(text), s);
+  assert.deepEqual(parseWalkthrough(walkthroughText(s)), s);
+  assert.equal(sectionName(s[0], 0), 'Part 1');
+  assert.equal(findSpot(s, 'aaaaaa')!.step!.text, 'Turn left.');
+  for (const bad of ['', 'AAAAAA', 'aaaaa', 'aaaaaaa', '../../', null]) assert.ok(!isStepId(bad));
+});
+
+test('words that look like marks stay words, and marks that are not ours are dropped', () => {
+  const s: WalkSection[] = [{ id: 'aaaaaa', heading: 'One\nline', steps: [{ id: 'bbbbbb', text: '## not a heading', spoiler: false }, { id: 'cccccc', text: '', spoiler: false }] }];
+  const now = parseWalkthrough(walkthroughText(s));
+  assert.equal(now.length, 1);
+  assert.equal(now[0].heading, 'One line');
+  assert.deepEqual(now[0].steps.map((x) => x.text), ['## not a heading']);
+  const odd = parseWalkthrough('[walkthrough]\nLook [picture:https://x.test/a.png] [video:javascript@4] {aaaaaa}\nLate [video:' + V + '@999999]');
+  assert.deepEqual(odd[0].steps.map((x) => [x.text, x.picture, x.video]), [['Look', undefined, undefined], ['Late', undefined, { id: V, start: 0 }]]);
+  assert.equal(walkthroughText([{ id: 'aaaaaa', heading: '', steps: [] }]), '');
+});
+
+test('switching to and from a walkthrough keeps every line', () => {
+  const from = parseWalkthrough(toWalkthrough(parseSteps('One\n||Two||')));
+  assert.deepEqual(from.map((x) => [x.heading, x.steps.map((y) => [y.text, y.spoiler])]), [['', [['One', false], ['Two', true]]]]);
+  const w = parseWalkthrough(toWalkthrough(null, parseWriteup(`## Early\nFirst.\n\nSecond.\n[picture:${A}]\n## Late\nThird.`)));
+  assert.deepEqual(w.map((x) => [x.heading, x.steps.map((y) => [y.text, Boolean(y.picture)])]), [['Early', [['First.', false], ['Second.', true]]], ['Late', [['Third.', false]]]]);
+  assert.deepEqual(walkthroughToSteps(WALK).map((x) => [x.text, x.spoiler]), [['Water Temple: Lower the water.', false], ['Morpha hates the Longshot.', true], ['Shadow Temple: Bring the Lens.', false]]);
+  assert.deepEqual(parseWriteup(walkthroughToWriteup(WALK)).map((x) => [x.heading, x.text, x.spoiler, Boolean(x.picture)]),
+    [['Water Temple', 'Lower the water.', false, true], ['', 'Morpha hates the Longshot.', true, false], ['Shadow Temple', 'Bring the Lens.', false, false]]);
+});
+
+test('sixty steps with ten pictures and five videos fit in the room the database gives a walkthrough', () => {
+  const steps = Array.from({ length: 60 }, (_, i) => ({ id: newStepId(), text: 'x'.repeat(300), spoiler: false, ...(i < 10 && { picture: A, size: { w: 1600, h: 900 } }), ...(i >= 55 && { video: { id: V, start: i } }) }));
+  assert.ok(walkthroughText([{ id: 'aaaaaa', heading: 'All of it', steps }]).length < 60_000);
+});
+
+test('a step’s video is one of the guide’s own when sent, once, and never listed beside the steps', () => {
+  const sections = [{ label: 'Steps', text: '[walkthrough]\nSwim. {aa0101} [video:testvideo01@95]\nAgain. {aa0102} [video:testvideo01@10]' }], other = { id: 'testvideo02', start: 0 };
+  const sent = withStepVideos([other], sections);
+  assert.deepEqual(sent?.map((v) => v.id), ['testvideo01', 'testvideo02']);
+  assert.deepEqual(besideSteps(sent, sections), [other]);
+  assert.equal(withStepVideos(undefined, []), undefined);
 });

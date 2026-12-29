@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import { ImageIcon, ShieldQuestion, X } from 'lucide-react';
 import type { FieldDef } from '@/data/pages';
@@ -58,6 +58,8 @@ export function EntryPicture({ picture, size, alt, full = false, wide = 'w-full'
   const [there, setThere] = useState(false);
   // The shrunk copies couldn't be had: the picture itself.
   const [plain, setPlain] = useState(false);
+  // One in a guide the server sent can be in (or have failed) before anything here listens for it (Build 59).
+  const came = useCallback((el: HTMLImageElement | null) => { if (el?.complete && el.currentSrc) (el.naturalWidth ? setThere : setPlain)(true); }, []);
   if (!src || review?.state === 'removed') return null;
   const ratio = size && size.w / size.h;
   const sized = plain ? null : full ? copies(src, WIDE) : size ? copies(src, SMALL) : null;
@@ -65,11 +67,11 @@ export function EntryPicture({ picture, size, alt, full = false, wide = 'w-full'
   const words = review ? 'A picture, not shown' : alt;
   const img = full ? (
     // eslint-disable-next-line @next/next/no-img-element -- a builder's picture from our own storage, any size
-    <img loading="lazy" decoding="async" sizes={WIDE_SIZES} srcSet={sized?.srcSet} src={sized?.src ?? src} alt={words} onLoad={() => setThere(true)} onError={() => setPlain(true)}
+    <img ref={came} loading="lazy" decoding="async" sizes={WIDE_SIZES} srcSet={sized?.srcSet} src={sized?.src ?? src} alt={words} onLoad={() => setThere(true)} onError={() => setPlain(true)}
       className="block h-auto w-full bg-card-2" style={{ aspectRatio: size ? `${size.w} / ${size.h}` : there ? undefined : '16 / 9' }} />
   ) : (
     // eslint-disable-next-line @next/next/no-img-element -- as above
-    <img loading="lazy" sizes={small && `${Math.round(Math.min(size.w, tall * 16 * ratio!))}px`} srcSet={sized?.srcSet} src={sized?.src ?? src} alt={words} onError={sized ? () => setPlain(true) : undefined}
+    <img ref={came} loading="lazy" sizes={small && `${Math.round(Math.min(size.w, tall * 16 * ratio!))}px`} srcSet={sized?.srcSet} src={sized?.src ?? src} alt={words} onError={sized ? () => setPlain(true) : undefined}
       className={small ? 'block h-auto max-w-full bg-card-2' : `w-auto max-w-full object-contain ${tall === 20 ? 'max-h-80' : tall === 8 ? 'max-h-32' : 'max-h-64'}`} style={small && { width: `min(${(tall * ratio!).toFixed(2)}rem, ${size.w}px)`, aspectRatio: small.aspectRatio }} />
   );
   const look = LOOK + `${full ? wide : 'w-fit max-w-full'} ${box}`;

@@ -12,8 +12,8 @@ import { MAX_OWN, formatTime, parseTime, parseVideoLink, smallThumb, type VideoD
  * order players see. They're sent with the update and voted on like the rest of it. Videos players added under the guide are
  * listed too, one tap from joining.
  */
-export function GuideVideosInput({ value, onChange, cardId, inputClass }: { value: VideoLink[] | undefined; onChange: (v: VideoLink[] | undefined) => void; cardId?: string; inputClass: string }) {
-  const list = value ?? [];
+export function GuideVideosInput({ value, onChange, cardId, inputClass, inSteps = [] }: { /** The ones in a walkthrough's steps, which are set there and count toward the most a guide can have. */ inSteps?: string[]; value: VideoLink[] | undefined; onChange: (v: VideoLink[] | undefined) => void; cardId?: string; inputClass: string }) {
+  const list = value ?? [], most = MAX_OWN - inSteps.length;
   const [known, setKnown] = useState<Map<string, VideoInfo>>(new Map());
   const [added, setAdded] = useState<VideoLink[]>([]);
   const [text, setText] = useState('');
@@ -51,6 +51,7 @@ export function GuideVideosInput({ value, onChange, cardId, inputClass }: { valu
     const link = parseVideoLink(typed);
     if (!link || busy) return;
     if (list.some((v) => v.id === link.id)) { setNote('That one is already in the list.'); return; }
+    if (inSteps.includes(link.id)) { setNote('That one is already in a step.'); return; }
     setBusy(true);
     const a = await lookUp(link.id);
     setBusy(false);
@@ -62,7 +63,7 @@ export function GuideVideosInput({ value, onChange, cardId, inputClass }: { valu
   const move = (i: number, by: 1 | -1) => { const next = [...list]; [next[i], next[i + by]] = [next[i + by], next[i]]; put(next); };
   const infoOf = (id: string): VideoDetails | null => { const k = known.get(id); return k?.ok ? k : null; };
   const nameOf = (id: string) => infoOf(id)?.title ?? (known.has(id) ? 'A video players can’t watch any more' : 'Loading…');
-  const rest = added.filter((v) => !list.some((x) => x.id === v.id) && infoOf(v.id));
+  const rest = added.filter((v) => !list.some((x) => x.id === v.id) && !inSteps.includes(v.id) && infoOf(v.id));
   const icon = 'grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-card hover:text-ink disabled:opacity-30';
   const face = (id: string) => (
     <span className="relative aspect-video w-20 shrink-0 overflow-hidden rounded-lg bg-ink">
@@ -93,13 +94,13 @@ export function GuideVideosInput({ value, onChange, cardId, inputClass }: { valu
           ))}
         </ol>
       )}
-      {list.length < MAX_OWN
+      {list.length < most
         ? <input value={text} onChange={(e) => read(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} inputMode="url" placeholder="Paste a YouTube link" aria-label="YouTube link" className={inputClass} />
-        : <p className="text-sm text-muted">{MAX_OWN} videos at most.</p>}
+        : <p className="text-sm text-muted">{MAX_OWN} videos at most{inSteps.length ? ', with the ones in the steps' : ''}.</p>}
       {busy && <p role="status" className="text-sm text-muted">Asking YouTube about it…</p>}
       {text.trim() && !busy && !note && !parseVideoLink(text) && <p className="text-sm text-muted">That doesn’t look like a link to a YouTube video.</p>}
       {note && <p role="alert" className="text-sm font-bold text-berry">{note}</p>}
-      {rest.length > 0 && list.length < MAX_OWN && (
+      {rest.length > 0 && list.length < most && (
         <div className="grid gap-1.5">
           <span className="text-xs font-bold text-muted">Added by players under this guide</span>
           <ul className="grid gap-1.5">
@@ -119,7 +120,7 @@ export function GuideVideosInput({ value, onChange, cardId, inputClass }: { valu
 }
 
 /** Where a video starts, "4:32". Kept only once it reads as a time. */
-function StartAt({ start, name, onChange }: { start: number; name: string; onChange: (start: number) => void }) {
+export function StartAt({ start, name, onChange }: { start: number; name: string; onChange: (start: number) => void }) {
   const [typed, setTyped] = useState(start ? formatTime(start) : '');
   const time = typed.trim() ? parseTime(typed) : 0;
   return (

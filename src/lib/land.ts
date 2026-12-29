@@ -8,8 +8,9 @@ import { wantedRestore } from './back-spot';
 let landing = 0;
 const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
-/** `hold`: how long to keep it there while the page above it settles; `wait`: how long it may take to show up at all. */
-export function landOn(id: string, { hold = 700, wait = 0 }: { hold?: number; wait?: number } = {}): () => void {
+/** `hold`: how long to keep it there while the page above it settles; `wait`: how long it may take to show up at all. `box`: what
+ *  scrolls, when it's a sheet's own part and not the page. */
+export function landOn(id: string | HTMLElement, { hold = 700, wait = 0, box }: { hold?: number; wait?: number; box?: HTMLElement | null } = {}): () => void {
   const me = ++landing, from = performance.now();
   let found = 0, frame = 0;
   const stop = () => {
@@ -19,13 +20,13 @@ export function landOn(id: string, { hold = 700, wait = 0 }: { hold?: number; wa
   };
   const step = () => {
     if (me !== landing) { stop(); return; }
-    const now = performance.now(), el = document.getElementById(id);
+    const now = performance.now(), el = typeof id === 'string' ? document.getElementById(id) : id;
     if (el && !found) found = now;
     // A sheet holds the page still: it's what the player is looking at, so leave the page be.
-    if (now - (found || from) > (found ? hold : wait) || document.documentElement.hasAttribute('data-scroll-locked')) { stop(); return; }
+    if (now - (found || from) > (found ? hold : wait) || (!box && document.documentElement.hasAttribute('data-scroll-locked'))) { stop(); return; }
     if (el) {
-      const off = el.getBoundingClientRect().top - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
-      if (Math.abs(off) > 2) window.scrollTo({ top: window.scrollY + off, behavior: 'instant' });
+      const off = el.getBoundingClientRect().top - (box?.getBoundingClientRect().top ?? 0) - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+      if (Math.abs(off) > 2) (box ?? window).scrollTo({ top: (box?.scrollTop ?? window.scrollY) + off, behavior: 'instant' });
     }
     frame = requestAnimationFrame(step);
   };

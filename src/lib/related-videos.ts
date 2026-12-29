@@ -3,6 +3,7 @@
 import type { Block, EntryContent, Route } from '@/data/pages/types';
 import { listItems, shownFields, valueOf } from './fields.ts';
 import { parseSteps, parseWriteup } from './guides.ts';
+import { plainTextRefs } from './text-refs.ts';
 import { namesIn, type TextName } from './text-names.ts';
 
 /** An entry a guide links to, read from where its link goes: /g/<game>/<page>/<block>.<entry>. */
@@ -15,8 +16,8 @@ export function readableText(entry: EntryContent, block: Partial<Pick<Block, 'ty
     const v = valueOf(entry, f), mine = route !== 'all' ? v.byRoute.find(([r]) => r === route)?.[1] : undefined;
     return [mine ?? v.text ?? '', ...(route === 'all' ? v.byRoute.map(([, t]) => t) : [])].flatMap((text) => {
       if (!text) return [];
-      if (f.kind === 'steps') return parseSteps(text).filter((s) => !s.spoiler || spoilers).map((s) => s.text);
-      if (f.kind === 'writeup') return parseWriteup(text).filter((s) => !s.spoiler || spoilers).flatMap((s) => s.text.split('\n'));
+      if (f.kind === 'steps') return parseSteps(text).filter((s) => !s.spoiler || spoilers).map((s) => plainTextRefs(s.text));
+      if (f.kind === 'writeup') return parseWriteup(text).filter((s) => !s.spoiler || spoilers).flatMap((s) => plainTextRefs(s.text).split('\n'));
       if (f.kind === 'list' || f.kind === 'links') return listItems(text).map((i) => (i.note ? `${i.name}: ${i.note}` : i.name));
       return text.split('\n');
     });

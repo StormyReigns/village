@@ -22,6 +22,7 @@ import { frameStyle } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
 import { symbolFor } from './symbols';
 import { entryText, initials, textIn, useOpenEntry, useTicks } from './entries';
+import { useOffsets } from './useOffsets';
 import { HiddenNote, OpenPanel, RouteMiss, searchOut, useBlockSearch, useOpenBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
 import { itemKind } from '@/lib/item-kinds';
@@ -158,7 +159,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
     root.current?.querySelector('[data-tag-pick]')?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [pick, open]);
 
-  const offsets = useOffsets(root);
+  const offsets = useOffsets();
   const names = listed.map((s) => s.name);
   const { current, stuck } = useCurrentSection(root, names, offsets.top);
 
@@ -261,32 +262,6 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
 }
 
 const sectionOf = (sections: { items: Entry[] }[], e: Entry) => sections.find((s) => s.items.includes(e))?.items ?? [e];
-
-/**
- * Where the pinned rows sit: under the app's top bar (its height changes with the skin and the screen), and above
- * the phone's bottom bar. Measured, then kept as CSS variables, so scrolling costs nothing.
- */
-function useOffsets(root: React.RefObject<HTMLDivElement | null>) {
-  const [o, setO] = useState({ top: 56, bottom: 0 });
-  useEffect(() => {
-    const bar = document.querySelector<HTMLElement>('.top-bar');
-    // The phone's bottom bar (the computer's side list has the same name but isn't fixed).
-    const nav = [...document.querySelectorAll<HTMLElement>('nav[aria-label="Pages"]')].find((n) => getComputedStyle(n).position === 'fixed');
-    const measure = () => {
-      const top = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
-      // The bottom bar is fixed (so it has no offsetParent): it counts while it's drawn.
-      const bottom = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
-      setO((p) => (p.top === top && p.bottom === bottom ? p : { top, bottom }));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (bar) ro.observe(bar);
-    if (nav) ro.observe(nav);
-    window.addEventListener('resize', measure);
-    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
-  }, [root]);
-  return o;
-}
 
 /**
  * Which section is in view, and whether its header is pinned: a marker at each section's top, checked against a

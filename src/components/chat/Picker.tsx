@@ -32,7 +32,7 @@ export function ThingRow({ thing }: { thing: GameThing }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold leading-tight">{thing.name}</span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs leading-tight text-muted">
-          <span className="shrink-0 rounded bg-card-2 px-1 font-bold ring-1 ring-line">{thing.tag}</span><span className="truncate">{game}</span>
+          <span className="shrink-0 rounded bg-card-2 px-1 font-bold ring-1 ring-line">{thing.tag}</span><span className="truncate">{thing.of && `${thing.of} · `}{game}</span>
         </span>
       </span>
     </>
@@ -67,7 +67,7 @@ export function PickChip({ token, label, onRemove }: { token: string; label: str
   return (
     <span data-pick-chip className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-card pl-1.5 pr-1 text-xs text-ink ring-1 ring-line">
       <PickIcon thing={thing ?? { symbol: 'MessagesSquare' }} size={22} />
-      <span className="min-w-0 truncate"><b>{t?.title ?? label}</b>{game && <span className="text-muted"> · {game}</span>}</span>
+      <span className="min-w-0 truncate"><b>{t?.title ?? label}</b>{game && <span className="text-muted"> · {ref?.key.includes('~') && t?.note ? `${t.note} · ` : ''}{game}</span>}</span>
       <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={onRemove} aria-label={`Take out ${label}`}
         className="grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
         <X size={13} aria-hidden="true" />

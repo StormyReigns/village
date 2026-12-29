@@ -1,6 +1,7 @@
 import type { Block, Entry, Page, Route, Section } from '@/data/pages';
 import { DESCRIPTION, fieldsOf } from './fields.ts';
-import { parseSteps, parseWriteup } from './guides.ts';
+import { isWalkthrough, parseSteps, parseWalkthrough, parseWriteup } from './guides.ts';
+import { plainTextRefs } from './text-refs.ts';
 import { closest, rank, type Searchable } from './search.ts';
 
 // Search across every Page of a game's app (docs/app-design.md: search always finds everything): what's found and in which
@@ -22,8 +23,8 @@ export function entryText(e: Entry, block: Pick<Block, 'fields' | 'type'>, open 
   const words = (s: Section) => {
     if (fields.get(s.label)?.kind === 'picture') return '';
     const kind = open ? undefined : fields.get(s.label)?.kind;
-    if (kind === 'steps') return parseSteps(s.text).filter((x) => !x.spoiler).map((x) => x.text).join(' ');
-    if (kind === 'writeup') return parseWriteup(s.text).filter((x) => !x.spoiler).map((x) => `${x.heading} ${x.text}`).join(' ');
+    if (kind === 'steps') return [...(isWalkthrough(s.text) ? parseWalkthrough(s.text).map((x) => x.heading) : []), ...parseSteps(s.text).filter((x) => !x.spoiler).map((x) => plainTextRefs(x.text))].join(' ');
+    if (kind === 'writeup') return parseWriteup(s.text).filter((x) => !x.spoiler).map((x) => `${x.heading} ${plainTextRefs(x.text)}`).join(' ');
     return s.text;
   };
   const text = [

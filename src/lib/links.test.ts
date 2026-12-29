@@ -70,3 +70,10 @@ test('a shared map\'s address is that map, and never a Page', () => {
   assert.equal(mapLink(`https://other.test/g/pokopia/my-map/${id}`, hosts), null);
   assert.equal(villagePath(`https://v.test/g/pokopia/my-map/${id}`, hosts), null);
 });
+
+test('a pasted link to a step of a walkthrough keeps the step, and nothing that only looks like one', () => {
+  const at = (q: string) => villagePath(`https://village-tawny-beta.vercel.app/g/fortunes-weave/guides/how-to.the-long-tower${q}`, ['village-tawny-beta.vercel.app']);
+  assert.equal(at('?step=k3f9ab')?.step, 'k3f9ab');
+  assert.equal(at('?step=%3Cb%3E')?.step, undefined);
+  assert.equal(at('')?.step, undefined);
+});

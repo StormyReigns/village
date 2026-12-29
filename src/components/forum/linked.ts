@@ -5,7 +5,9 @@ import type { Block, Entry, Page } from '@/data/pages';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import { pagesFromRows, type Row } from '@/lib/app-rows';
-import { blockHref, draftHref, entryHref } from '@/lib/chat-target';
+import { blockHref, draftHref, entryHref, stepHref } from '@/lib/chat-target';
+import { findSpot, spotName, spotWords, walkthroughOf } from '@/lib/guides';
+import { splitStep } from '@/lib/text-refs';
 import { isPostThread, placeOf, type Place } from '@/lib/chat-data';
 import { crumbs, forumHref, MAIN_CHAT, splitPost } from '@/lib/forum';
 import { blockThread, draftThread, entryThread, type ThreadKey } from '@/lib/threads';
@@ -34,6 +36,8 @@ export interface Thing {
   href: string;
   /** What a card says under its name, when it's neither an entry nor a Block (a player's map). */
   note?: string;
+  /** A walkthrough's step: what it says, shown after its name on a card. */
+  line?: string;
 }
 /** What to look up: a chat's key, or an address in the app. */
 export type ThingRef = { game: string; key: ThreadKey } | VillagePath;
@@ -86,6 +90,15 @@ const entryThing = (game: string, { page, block, entry }: { page: Page; block: B
   href: entryHref(game, { page: page.id, block: block.id, slug: entry.id, type: block.type }),
 });
 
+/** A place in a walkthrough, as it's called and numbered now. One that was taken out since is its guide. */
+function atStep(t: Thing | null, step: string | undefined): Thing | null {
+  const sections = t?.entry && t.block?.type === 'guide' && step ? walkthroughOf(t.entry) : null;
+  if (!t?.entry || !t.page || !t.block || !sections) return t;
+  const spot = findSpot(sections, step!), place = { page: t.page.id, block: t.block.id, slug: t.entry.id, type: t.block.type };
+  if (!spot) return { ...t, note: 'That step was taken out', href: `/g/${t.game}/${t.page.id}?e=${t.block.id}.${t.entry.id}` };
+  return { ...t, title: spotName({ name: spot.name || t.entry.name, n: spot.n }), note: t.entry.name, line: spotWords(spot), href: stepHref(t.game, place, step!) };
+}
+
 async function blockThing(game: string, id: string): Promise<Thing | null> {
   const page = (await shapeOf(game)).find((p) => p.blocks.some((b) => b.id === id));
   const block = page?.blocks.find((b) => b.id === id);
@@ -95,7 +108,9 @@ async function blockThing(game: string, id: string): Promise<Thing | null> {
 /** Many entries of one game at once, by card ("Your chats"). */
 export const findCards = async (game: string, ids: string[]): Promise<Thing[]> => (await entriesBy(game, 'id', ids)).map((e) => entryThing(game, e));
 
-async function readByKey(game: string, key: ThreadKey): Promise<Thing | null> {
+async function readByKey(game: string, whole: ThreadKey): Promise<Thing | null> {
+  const { key: base, step } = splitStep(whole), key = base as ThreadKey;
+  if (step !== undefined) return atStep(await readByKey(game, key), step);
   const cut = key.indexOf(':'), kind = key.slice(0, cut), id = key.slice(cut + 1);
   if (kind === 'block') return blockThing(game, id);
   if (kind === 'map') {
@@ -124,7 +139,8 @@ async function readByKey(game: string, key: ThreadKey): Promise<Thing | null> {
 
 /** As resolveItem and findItem read an address (src/data/pages/links.ts): a Block, else an entry, on that Page, else
  *  wherever it has moved to. */
-async function readByPath(at: VillagePath): Promise<Thing | null> {
+async function readByPath({ step, ...at }: VillagePath): Promise<Thing | null> {
+  if (step) return atStep(await readByPath(at), step);
   const { game, item } = at;
   if (!item.includes('.')) {
     const block = await blockThing(game, item);
@@ -146,7 +162,7 @@ async function readByPath(at: VillagePath): Promise<Thing | null> {
   return readByKey(game, `entry:${item}`);
 }
 
-export const refKey = (r: ThingRef) => ('key' in r ? `${r.game}|${r.key}` : `${r.game}/${r.page}/${r.hash ? '#' : ''}${r.item}`);
+export const refKey = (r: ThingRef) => ('key' in r ? `${r.game}|${r.key}` : `${r.game}/${r.page}/${r.hash ? '#' : ''}${r.item}${r.step ? `~${r.step}` : ''}`);
 export const findThing = (r: ThingRef): Promise<Thing | null> => once(`thing:${refKey(r)}`, async () => {
   const t = await ('key' in r ? readByKey(r.game, r.key) : readByPath(r));
   if (t) seen.set(refKey(r), t);
@@ -165,14 +181,15 @@ export async function nameRefs(bodies: string[]): Promise<void> {
   const want = new Map(bodies.flatMap(refsIn).map((r) => [refKey({ game: r.game, key: r.key as ThreadKey }), r]));
   for (const k of names.keys()) want.delete(k);
   const say = (k: string, title: string, spoiler: boolean) => names.set(k, spoiler ? 'a spoiler' : title);
-  const cards = [...want.values()].filter((r) => r.key.startsWith('card:')).map((r) => r.key.slice(5));
+  const plain = (r: Ref) => r.key.startsWith('card:') && !r.key.includes('~');
+  const cards = [...want.values()].filter(plain).map((r) => r.key.slice(5));
   const groups = Array.from({ length: Math.ceil(cards.length / 60) }, (_, i) => cards.slice(i * 60, i * 60 + 60));
   await Promise.all([
     ...groups.map(async (ids) => {
       const found = rows(await database().from('card_pointers').select('card:cards!inner(id, game_id), revision:card_revisions(name:content->>name, spoiler:content->spoiler)').eq('channel', 'stable').in('card_id', ids));
       for (const r of found) { const c = r.card as Row, v = r.revision as Row | null; if (v?.name) say(`${c.game_id}|card:${c.id}`, v.name as string, Boolean(v.spoiler)); }
     }),
-    ...[...want].filter(([, r]) => !r.key.startsWith('card:')).map(async ([k, r]) => {
+    ...[...want].filter(([, r]) => !plain(r)).map(async ([k, r]) => {
       const t = await findThing({ game: r.game, key: r.key as ThreadKey });
       if (t) say(k, t.title, Boolean(t.entry?.spoiler));
     }),

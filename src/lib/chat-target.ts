@@ -19,6 +19,9 @@ export const blockHref = (gameId: string, p: Place) => `/g/${gameId}/${p.page}#$
 export const entryHref = (gameId: string, p: EntryPlace) =>
   p.type === 'guide' || p.type === 'timeline' ? `/g/${gameId}/${p.page}#${p.block}-${p.slug}` : `/g/${gameId}/${p.page}?e=${p.block}.${p.slug}`;
 
+/** A step or section of a walkthrough, opened at it (docs/blocks/guides.md, "Walkthroughs"). */
+export const stepHref = (gameId: string, p: EntryPlace, step: string) => `/g/${gameId}/${p.page}?e=${p.block}.${p.slug}&step=${step}`;
+
 /** A waiting update over its entry in the app (Ghost.tsx reads ?ghost=). Timeline rows have no ghosts yet: null. */
 export const ghostHref = (gameId: string, p: EntryPlace, draftId: string) =>
   p.type === 'timeline' ? null : `/g/${gameId}/${p.page}?e=${p.block}.${p.slug}&ghost=${draftId}`;

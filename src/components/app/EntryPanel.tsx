@@ -15,6 +15,7 @@ import type { Mention } from '@/data/pages/links';
 import { heatFill, placeText, statFacts } from '@/lib/stats';
 import { CharacterCard } from './CharacterCard';
 import { GuideCard } from './Guides';
+import type { WalkHere } from './Walkthrough';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { EntryLink } from './Peek';
@@ -74,8 +75,10 @@ export function preloadEntryCard(entry: Pick<Entry, 'icon' | 'iconFrame'>, block
  * loads late (videos, who built it): full height on phones, and hung from one line on computers, so only the lower edge moves.
  * Arrows (or ← →) step through the entries the player is looking at.
  */
-export function EntryPanel({ entry, block, list, route, routes, gameId, sharePath, place, color, lead, onGo, onClose }: {
+export function EntryPanel({ entry, block, list, route, routes, gameId, sharePath, step, place, color, lead, onGo, onClose }: {
   entry: Entry; block: Block; list: Entry[]; route: Route | 'all'; routes: RouteOption[]; gameId: string; sharePath: string;
+  /** The step or section a walkthrough opens at. */
+  step?: string;
   /** The Page's color, for the entry's piece. */
   color?: string;
   /** A place on a map Block: its "cleared" mark, and what else in the app mentions it. */
@@ -157,7 +160,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
                   Otherwise it's the entry with any updates you keep in your own view laid in (Pending). */}
               {ghost.wrap(ghost.open
                 ? <EntryDetails entry={ghost.content} block={block} ticks={ticks} route={route} routes={routes} color={color} onGo={onGo} />
-                : <EntryDetails entry={ghost.content} block={block} ticks={ticks} onTick={toggleTick} route={route} routes={routes} fixHref={fixHref} color={color} onGo={onGo}
+                : <EntryDetails entry={ghost.content} block={block} walk={{ gameId, entryId: entry.id, path: sharePath, step, live: ghost.content === entry }} ticks={ticks} onTick={toggleTick} route={route} routes={routes} fixHref={fixHref} color={color} onGo={onGo}
                     invite={{ description: !entry.description && block.type === 'collection', sections: missingParts(entry, block) }} />)}
             </>
           )}
@@ -242,7 +245,9 @@ function StatTile({ d, me, among, color }: { d: NonNullable<Block['stats']>[numb
   );
 }
 
-export function EntryDetails({ entry, block, route, routes, fixHref, invite, color, ticks, onTick, onGo }: {
+export function EntryDetails({ entry, block, route, routes, fixHref, invite, color, ticks, onTick, onGo, walk }: {
+  /** In the app: a walkthrough's links, and where the player is in it. */
+  walk?: WalkHere;
   /** With its stats and entries, the stats show how this entry compares. */
   entry: EntryContent; block: Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'id' | 'type' | 'fields' | 'stats' | 'entries' | 'symbols' | 'filters' | 'look'>>; route: Route | 'all'; routes: RouteOption[];
   /** In the app, each part gets a pencil that opens a fix for just that part. */
@@ -271,7 +276,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   // Characters, Items and Classes lay themselves out by their Block's fields (an item's or class's picture is smaller).
   if (block.type === 'characters') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} has={has} size={136} />;
   if (block.type === 'items' || block.type === 'classes') return <CharacterCard entry={entry} block={block} route={route} routes={routes} color={color} fixHref={fixHref} onGo={onGo} has={has} size={96} />;
-  if (block.type === 'guide') return <GuideCard entry={entry} block={block} route={route} routes={routes} color={color} steps={ticks && { entryId: (entry as Partial<Entry>).id ?? '', ticks, onTick }} />;
+  if (block.type === 'guide') return <GuideCard entry={entry} block={block} route={route} routes={routes} color={color} steps={ticks && { entryId: (entry as Partial<Entry>).id ?? '', ticks, onTick }} walk={walk} />;
   const name = (r: Route) => routes.find((o) => o.key === r)?.label ?? r;
   // A Checklist or Timeline set up with fields: its parts take the names Set up gives them, in Set up's order,
   // and switched-off fields stay out (docs/blocks/checklist.md). Without a Set up, as before.

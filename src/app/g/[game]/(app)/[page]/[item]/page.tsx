@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { findGame, getGames } from '@/lib/games-data';
@@ -54,6 +55,12 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]/[
   };
 }
 
+/**
+ * A link to a step of a walkthrough ("&step=k3f9ab"): the step is put under the top bar as soon as it's drawn, before the page's
+ * scripts have arrived. Then the walkthrough takes over (Walkthrough.tsx). The words never change; the step is checked first.
+ */
+const TO_STEP = `(function(){var s=new URLSearchParams(location.search).get('step'),n=0;if(!/^[a-z0-9]{6}$/.test(s||''))return;(function go(){var e=document.querySelector('[data-spot="'+s+'"]'),b=document.querySelector('.top-bar');if(e&&e.offsetParent)scrollBy({top:e.getBoundingClientRect().top-(b?b.offsetHeight:0)-56,behavior:'instant'});else if(n++<200)requestAnimationFrame(go)})()})()`;
+
 export default function SharedItem({ params }: PageProps<'/g/[game]/[page]/[item]'>) {
   return (
     <Suspense fallback={<div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />}>
@@ -73,6 +80,10 @@ async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>
     if (now) redirect(`/g/${game.id}/${now.page.id}/${itemParam(now.page, now.block, now.entry)}`);
     notFound();
   }
+  // A guide is sent with its words in the page, so it's there to read before the scripts are (Build 59). A page kept ready-made
+  // can't be: which entry is open is read from the address, and Next leaves whatever reads it for the browser to draw.
+  const guide = hit.entry && hit.block.type === 'guide';
+  if (guide) await connection();
   const routes = game.paths?.options.map((o) => ({ key: o.key, label: o.label })) ?? [];
   const pages = await getApp(game.id);
   const linked = blockLinks(pages, page, (p, b, e) => sharePath(game.id, p, b, e));
@@ -80,8 +91,11 @@ async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>
   // the one guide, in place of the list).
   const panel = hit.block.type === 'collection' || hit.block.type === 'checklist' || hit.block.type === 'characters' || hit.block.type === 'items' || hit.block.type === 'classes' || hit.block.type === 'guide';
   return (
+    <>
     <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, page)} blockLinks={linked}
       openOnLoad={hit.entry && panel ? `${hit.block.id}.${hit.entry.id}` : undefined}
       scrollTo={!hit.entry ? hit.block.id : panel ? undefined : `${hit.block.id}-${hit.entry.id}`} />
+    {guide && <script dangerouslySetInnerHTML={{ __html: TO_STEP }} />}
+    </>
   );
 }

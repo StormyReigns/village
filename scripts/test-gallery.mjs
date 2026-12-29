@@ -1,11 +1,13 @@
-// Two made-up games nobody changes, for setup defaults (Build 53; e2e/setup-defaults.spec.ts, scripts/perf-pictures.mjs).
+// Three made-up games nobody changes, for setup defaults (Build 53; e2e/setup-defaults.spec.ts, scripts/perf-pictures.mjs) and
+// walkthroughs (Build 59; e2e/walkthroughs.spec.ts, scripts/perf-walkthrough.mjs).
 // Like the ones in test-games.mjs, they live in the stand-in's memory only: open by their address, never listed.
 //
 //   made-up-gallery    guides with pictures, and an Items and a Characters Block with Picture fields, small and full width
 //   made-up-skinned    opens in the Pixel skin, and its Blocks each open in a view a builder picked
+//   made-up-walks      a walkthrough of 6 sections and 60 steps, with 10 pictures and 5 videos, and a guide that links into it
 import sharp from 'sharp';
 
-export const GALLERY = 'made-up-gallery', SKINNED = 'made-up-skinned';
+export const GALLERY = 'made-up-gallery', SKINNED = 'made-up-skinned', WALKS = 'made-up-walks';
 const PERSON = 'aaaaaaaa-9999-4999-8999-aaaaaaaaaaaa';
 const at = '2026-12-01T12:00:00Z';
 
@@ -13,15 +15,17 @@ const at = '2026-12-01T12:00:00Z';
 export const SIZES = [[1600, 900], [1600, 1000], [1440, 1080], [1600, 900], [900, 1600]];
 /** Where one is kept, as the site names them (`isPicturePath`). */
 export const picturePath = (n) => `${GALLERY}/${PERSON}/00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}.webp`;
-const mark = (n, sized) => `[picture:${picturePath(n)}${sized ? `#${SIZES[n].join('x')}` : ''}]`;
+/** A walkthrough has ten different ones, the sizes above over again. */
+const WALK_PICTURES = 10, sizeOf = (n) => SIZES[n % SIZES.length];
+const mark = (n, sized) => `[picture:${picturePath(n)}${sized ? `#${sizeOf(n).join('x')}` : ''}]`;
 
 /** One drawn at its size, with the detail (and so the weight) of a real screenshot. Its edges are red, so a cut one shows. */
 const drawn = new Map();
 export function draw(path) {
-  const n = SIZES.findIndex((_, i) => path.endsWith(picturePath(i)));
+  const n = Array.from({ length: WALK_PICTURES }, (_, i) => i).findIndex((i) => path.endsWith(picturePath(i)));
   if (n < 0) return null;
   if (!drawn.has(n)) {
-    const [w, h] = SIZES[n];
+    const [w, h] = sizeOf(n);
     const tiles = Array.from({ length: 900 }, (_, i) => `<circle cx="${(i * 173) % w}" cy="${(i * 97) % h}" r="${6 + (i * 7) % 26}" fill="hsl(${(i * 41 + n * 70) % 360} 45% ${35 + (i % 5) * 8}%)"/>`).join('');
     drawn.set(n, (async () => {
       const grain = await sharp({ create: { width: w, height: h, channels: 3, background: '#808080', noise: { type: 'gaussian', mean: 128, sigma: 14 } } }).png().toBuffer();
@@ -60,7 +64,26 @@ const PICTURES = [
 const shown = (big, small) => [{ label: 'Map', text: mark(big, true) }, { label: 'Shape', text: mark(small, true) }, { label: 'What it does', text: 'Opens a door.' }];
 const NAMES = ['Rowan', 'Sable', 'Tamsin'];
 
+// ---- A walkthrough ----
+
+/** Its sections, and how one of its steps is named in links: "aa0103" is section 1's step 3. */
+export const WALK_SECTIONS = ['The Gate', 'Water Temple', 'The Long Stairs', 'Clockwork Hall', 'The Roof', 'Home Again'];
+export const stepId = (section, step) => `aa${String(section).padStart(2, '0')}${String(step).padStart(2, '0')}`;
+export const walkVideo = (n) => `walkvideo0${n}`;
+export const walkWords = (section, step) => `${['Find', 'Open', 'Cross', 'Light', 'Climb'][step % 5]} the ${['blue', 'iron', 'quiet', 'broken', 'tall'][(section + step) % 5]} ${['door', 'lamp', 'bridge', 'wheel', 'ladder'][(section * 2 + step) % 5]} in ${WALK_SECTIONS[section - 1]}, then wait until the water settles before going on.`;
+/** Pictures in ten of the steps and videos in five, spread as somebody would put them. The third step of the last section is covered. */
+const walkText = ['[walkthrough]', ...WALK_SECTIONS.flatMap((name, i) => [`## ${name} {aa${String(i + 1).padStart(2, '0')}00}`, ...Array.from({ length: 10 }, (_, k) => {
+  const s = i + 1, n = k + 1, words = s === 6 && n === 3 ? '||The keeper was the king.||' : walkWords(s, n);
+  const picture = n === 2 ? mark(i, true) : n === 7 && s <= 4 ? mark(6 + i, true) : '';
+  return [words, `{${stepId(s, n)}}`, picture, n === 4 && s <= 5 ? `[video:${walkVideo(s)}@${s * 30}]` : ''].filter(Boolean).join(' ');
+})])].join('\n');
+
 const GAMES = {
+  [WALKS]: {
+    pages: [page('guides', 'Guides', 'BookOpen', 'teal', 0)],
+    blocks: [block(WALKS, 'howto', 'guides', 'How to', 'guide', 0), block(WALKS, 'tours', 'guides', 'Tours', 'guide', 1, { fields: GUIDE.map((f) => (f.kind === 'longtext' ? f : { ...f, full: true })) })],
+    cards: ['howto', 'tours'].map((b) => entry(WALKS, b, 'The long tower', 0, { description: 'From the gate to the roof and back.', sections: [{ label: 'Steps', text: walkText }], videos: [1, 2, 3, 4, 5].map((n) => ({ id: walkVideo(n), start: n * 30 })) })),
+  },
   [GALLERY]: {
     pages: [page('guides', 'Guides', 'BookOpen', 'plum', 0), page('gear', 'Gear', 'Backpack', 'sun', 1), page('cast', 'Cast', 'Users', 'sky', 2)],
     blocks: [
@@ -88,7 +111,13 @@ const GAMES = {
   },
 };
 
-const row = (id) => ({ id, title: id === GALLERY ? 'The Made-up Gallery' : 'The Made-up Skin', short_title: 'Gallery', platform: 'PC', release_date: '2027-06-01', status: 'draft', next: null, hue: 'plum',
+// A guide beside it, linking to a step of it.
+export const WALK_CARD = GAMES[WALKS].cards[0].card.id;
+GAMES[WALKS].cards.push(entry(WALKS, 'howto', 'Swim well', 1, { description: 'For the wet parts.', sections: [{ label: 'Steps', text: `Breathe in.\nDo [[Water Temple, step 3|card:${WALK_CARD}~${stepId(2, 3)}]] slowly.` }] }));
+const walkVideos = (card) => [1, 2, 3, 4, 5].map((n) => ({ id: `00000000-0000-4000-8000-0000000b${card.slice(-3)}${n}`, game_id: WALKS, youtube_id: walkVideo(n), start_seconds: 0, added_by: null, created_at: at, score: 0, pinned: n }));
+const walkDetails = (n) => ({ youtube_id: walkVideo(n), state: 'ok', title: `Tower film ${n}`, thumb_url: null, seconds: 600 + n, published_at: at, views: 1000 * n, likes: 10 * n, channel: { id: `UCwalk${n}`, name: `Maker ${n}`, handle: null, avatar_url: null, subscribers: 100 * n } });
+
+const row = (id) => ({ id, title: { [GALLERY]: 'The Made-up Gallery', [SKINNED]: 'The Made-up Skin', [WALKS]: 'The Made-up Walks' }[id], short_title: id === WALKS ? 'Walks' : 'Gallery', platform: 'PC', release_date: '2027-06-01', status: 'draft', next: null, hue: 'plum',
   genre: 'Puzzle', shade: 'standard', cover: null, popularity: 9999, paths: null, moved_pages: null, aliases: null, created_by: PERSON, symbols: null, wiki: null, ...GAMES[id].more });
 
 export const galleryGames = () => Object.keys(GAMES).map(row);
@@ -97,6 +126,8 @@ export const galleryGames = () => Object.keys(GAMES).map(row);
 export function galleryAnswer(method, path, q) {
   if (method !== 'GET') return null;
   if (path.startsWith('/storage/v1/object/public/guide-pictures/')) { const file = draw(path); return file && { file, type: 'image/webp' }; }
+  if (path === '/rest/v1/youtube_videos' && q.get('youtube_id')?.includes('walkvideo')) return [1, 2, 3, 4, 5].filter((n) => q.get('youtube_id').includes(walkVideo(n))).map(walkDetails);
+  if (path === '/rest/v1/videos') { const c = GAMES[WALKS].cards.slice(0, 2).find((x) => q.get('card_id') === `eq.${x.card.id}`); return c ? walkVideos(c.card.id) : null; }
   const is = (key) => (q.get(key)?.startsWith('eq.') ? q.get(key).slice(3) : null);
   if (path === '/rest/v1/games') { const id = is('id'); return GAMES[id] ? [row(id)] : null; }
   const g = GAMES[is('game_id') ?? is('card.game_id')];

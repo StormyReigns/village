@@ -36,7 +36,7 @@ const REASONS = [
  *  the live Entry with its ref; samples and Workshop previews have none, so they show no videos. */
 export const cardIdOf = (entry: object) => ('ref' in entry ? (entry as { ref?: { card?: string } }).ref?.card : undefined);
 
-export function Videos({ cardId, size, name, label, color, className = '', addTo, related, waiting }: {
+export function Videos({ cardId, size, name, label, color, className = '', addTo, related, waiting, inSteps, onSteps }: {
   /** The entry's id in the database. Samples and starter entries without one show nothing. */
   cardId?: string;
   size: 'big' | 'small';
@@ -54,6 +54,10 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   related?: RelatedAsk | null;
   /** A guide being written, before it's an entry: its own videos, as they'll look. */
   waiting?: { id: string; start: number }[];
+  /** A walkthrough: the YouTube ids in its steps, which play there and not in this list. */
+  inSteps?: string[];
+  /** Hands those to the steps once they're read (StepVideo). */
+  onSteps?: (v: StepShared) => void;
 }) {
   const me = useVillager();
   const data = useVideos(cardId, me?.id, related, waiting);
@@ -63,8 +67,9 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   const [adding, setAdding] = useState(false);
   // The one picked here last: it stays up front after it's closed.
   const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => { onSteps?.({ me, data }); }, [onSteps, me, data]);
   if ((!cardId && !waiting?.length) || data.state === 'missing' || data.state === 'offline') return null;
-  const videos = data.videos, heading = label ?? (size === 'big' ? 'Videos related to this guide' : 'Videos');
+  const videos = inSteps?.length ? data.videos.filter((v) => !inSteps.includes(v.youtubeId)) : data.videos, heading = label ?? (size === 'big' ? 'Videos related to this guide' : 'Videos');
   // While loading, a card holds the place of "Add a video", so one without videos (most) never moves. A guide shows its part only
   // once it has a video, so nothing stands there until then.
   if (data.state === 'loading') return addTo !== undefined || !cardId ? null : (
@@ -75,7 +80,7 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   );
 
   // The videos on this entry itself; the others come from what a guide links to.
-  const here = videos.filter((v) => v.from === undefined);
+  const here = data.videos.filter((v) => v.from === undefined);
   const adder = adding && (
     <AddVideo name={name} signedIn={Boolean(me)} already={here.map((v) => v.youtubeId)} onAdd={data.add} onClose={() => setAdding(false)}
       top={here.length >= BETTER_CHECK_AT ? here[0] : undefined} />
@@ -92,6 +97,9 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
       addTo,
     );
   }
+
+  // All of them play in a walkthrough's steps, and there's nowhere to add another (a preview).
+  if (inSteps?.length && !videos.length) return null;
 
   // Moderators take any video down; whoever added it gets their first hour (VideoCard).
   const canRemove = (v: LiveVideo) => canModerate(me, v.gameId);
@@ -205,6 +213,36 @@ export function Player({ v, title, thumb = null, seconds = null, underBar = fals
           <Length seconds={seconds} />
         </button>
       )}
+    </div>
+  );
+}
+
+/** What a walkthrough's steps get from the guide's videos: who's looking, and the videos themselves. */
+export interface StepShared { me: ReturnType<typeof useVillager>; data: ReturnType<typeof useVideos> }
+
+/**
+ * A video in a walkthrough's step: who made it, the player, its title, and "⋯" to report it. The same video can be in two steps
+ * from two moments, so each spot plays as its own (`spot`). Its place is held while it loads, so a jump past it lands right.
+ * `known`: what YouTube says, for a video that isn't the guide's yet (an update being read). Null: it can't be shown.
+ */
+export function StepVideo({ id, start, spot, shared, known }: { id: string; start: number; spot: string; shared: StepShared | null; known: VideoDetails | null | undefined }) {
+  const [managing, setManaging] = useState(false);
+  const v = shared?.data.videos.find((x) => x.youtubeId === id && x.from === undefined), info = v?.info ?? known;
+  if (info === null) return null;
+  if (!info) return <div role="status" aria-label="Loading a video" data-step-video="loading" className="grid"><span className="shimmer h-12 rounded-t-2xl" /><span className="shimmer aspect-video rounded-b-2xl" /><span className="h-9" /></div>;
+  return (
+    <div data-step-video={id}>
+      <CreatorBar info={info} />
+      <Player v={{ id: `${v?.id ?? id}~${spot}`, youtubeId: id, start }} title={info.title} thumb={info.thumb} seconds={info.seconds} underBar onPlay={v?.gameId ? () => shared!.data.countPlay(v.id) : undefined} />
+      {/* Level with the step's words, clear of the line down its numbers. */}
+      <div className="flex h-9 items-center gap-2 pl-11">
+        <p className="min-w-0 flex-1 truncate text-sm font-bold">{info.title}</p>
+        {v?.gameId && shared?.me && (
+          <Tip bare text="Report or remove"><button data-capture-hide type="button" onClick={() => setManaging(!managing)} aria-label="Report or remove this video" aria-expanded={managing}
+            className={'tap grid size-8 shrink-0 place-items-center rounded-full text-muted hover:text-ink ' + (managing ? 'bg-card-2 text-ink' : '')}><MoreHorizontal size={16} aria-hidden="true" /></button></Tip>
+        )}
+      </div>
+      {managing && v && shared && <Manage v={v} {...shared} canRemove={(x) => canModerate(shared.me, x.gameId)} canPin={() => false} />}
     </div>
   );
 }

@@ -2,6 +2,8 @@
 // video gets a picture card, and a link to an entry on Village itself turns into that entry's
 // card, the same as picking it with "#".
 
+import { isStepId } from './guides.ts';
+
 export type LinkPart = { text: string } | { url: string };
 
 // An address runs until a space or a bracket-ish character; trailing punctuation is left out,
@@ -58,7 +60,9 @@ const NOT_PAGES = ['workshop', 'forum', 'plans', 'tiers', 'credits', 'my-map', '
 /** What a Village address points at: a game's Page and the item on it (an entry, "block.entry", or a Block). */
 export interface VillagePath { game: string; page: string; item: string;
   /** From "#...": a Block, or "block-entry" as guides and timelines open, or nothing of ours at all. */
-  hash?: boolean }
+  hash?: boolean;
+  /** A step or section of a walkthrough (docs/blocks/guides.md, "Walkthroughs"). */
+  step?: string }
 
 /**
  * A link to an entry or Block on Village itself (one of `hosts`), however it was copied: its share address
@@ -69,7 +73,7 @@ export function villagePath(url: string, hosts: string[]): VillagePath | null {
   const u = own(url, hosts);
   const m = u && /^\/g\/([a-z0-9-]+)\/([a-z0-9-]+)(?:\/([^/?#]+))?\/?$/.exec(u.pathname);
   if (!m || NOT_PAGES.includes(m[2])) return null;
-  const at = { game: m[1], page: m[2] };
+  const step = u.searchParams.get('step'), at = { game: m[1], page: m[2], ...(isStepId(step) && { step }) };
   if (m[3]) return { ...at, item: decoded(m[3]) };
   const e = u.searchParams.get('e');
   if (e) return { ...at, item: e };

@@ -151,13 +151,43 @@ of a line, so words that happen to look like one are kept as words.
   guide's order, "In short" with the hint "What would you tell a friend, in two lines?",
   Watch out as one box per row, then "How do you want to write it?" with three choices, Quick
   steps ("numbered steps for a simple task, like changing class"), List ("things to pick from or look up, nothing to tick") and Write-up ("sections and
-  paragraphs, for strategies and explainers, like the best classes for Fabio"). Once picked,
+  paragraphs, for strategies and explainers, like the best classes for Fabio"), and since Build 59 Walkthrough (below). Once picked,
   a "Written as" switch above it changes version, bringing everything along. A write-up is a
   box per section: a heading, the words, and up and down, Spoiler, Picture and remove, with
   "Add a section". The steps are rows. Each step has up and down, a Spoiler
   switch, a Picture button (signed in; photos are redrawn and stripped of location data, as in
   the chat, 5 MB at most), and remove. Enter starts the next step. The live preview beside it
   (a sheet on phones) is the guide exactly as players see it.
+
+## Walkthroughs (Build 59, 2026-12-29)
+
+A long guide, like a whole dungeon: **sections** ("Water Temple") of **numbered steps**, each with its words, a picture and a video. It's a way of writing a
+guide, not a Block of its own: same lists, tags, search, Fix, drafts and votes. Its row says "Walkthrough · 6 sections · 60 steps".
+
+**Code:** `src/lib/guides.ts` (the text), `src/lib/text-refs.ts` ("#" links in guides), `src/lib/walk-place.ts` (your place),
+`src/components/app/Walkthrough.tsx` (reading), `TextRef.tsx` (links and cards in the words), `WalkthroughRows.tsx` and `RefArea.tsx` in the Workshop (writing) ·
+**Tests:** `e2e/walkthroughs.spec.ts`, the unit tests beside each file, `supabase/tests/walkthroughs-check.mjs` · **Speed:** `scripts/perf-walkthrough.mjs` ·
+**SQL:** `20270111000000_walkthroughs.sql`.
+
+- **How it's kept**: the `Steps` text, first line `[walkthrough]`, a section per `## Name {k3f9ab}` line, a step per line with `{its id}`, then
+  `[picture:…]` and `[video:<YouTube id>@<seconds>]`; `||` covers a step. Numbers start over in each section and are never stored.
+- **Ids are for good**: six letters, given once. A link names the id, never the number, so it holds when steps move or are renamed.
+- **Links**: `…/guides?e=how-to.the-long-tower&step=k3f9ab`, and the same `step` on a share link. A tap on a step's number or a section's link shares it. A step
+  that was taken out opens the walkthrough at the top and says so.
+- **"#"**: a section by its name, a step once a number is typed ("#Water Temple 3"), in every chat and in guides. In a guide it's
+  `[[Water Temple, step 3|card:<id>~<step>]]` and shows the live card a chat does; it opens over the guide you're reading. In guides: this game only.
+- **"You are here"**: the bar under the top bar, section and step. A tap opens the jump list: every section, the current one opened out. Two taps to any section.
+- **Your place**: a step counts once you've stayed on it (0.6 s). On this device only, not on your account. Coming back, jumping, or following a link offers
+  "Back to step 7", one tap. Reading three steps on past it moves your place there; × does so at once. A look around never does.
+- **Pictures** follow the Block's Thumbnail or Full width choice. **Videos** play in the step, from its moment. They're the guide's own videos too (12 in all), so they
+  can be reported and taken down like any other, and aren't repeated in "Videos related to this guide".
+- **Writing**: "Walkthrough" in "How do you want to write it?". Enter goes on to the next step. Steps, lists and write-ups can be switched into one with their words and
+  pictures; switching back drops the videos and the ids. Taps: a new one from the "+": Walkthrough, then type; a video, two taps and a paste.
+- **Speed** (60 steps, 10 pictures, 5 videos; Pixel 7 screen, CPU slowed 4x, 10 Mbps, 2026-12-29): from a link 0.86 s (was 1.5), at a linked step 0.93 to 0.99 s (1.02 at
+  the slowest), from the list 0.27 s, a jump 55 ms.
+- **Opening from a link**: a guide's own address is filled in by the server as it's sent (`connection()` in `[item]/page.tsx`, `OpenFirst` in `entries.ts`), so it's
+  there before the scripts are, and a few lines of script put a linked step in place. The other Blocks' links are as they were.
+- **Not built** (Matt, 2026-12-29: only if he adds them): ticking steps off in a section, and blurring what's ahead of your place.
 
 ## Starter data
 

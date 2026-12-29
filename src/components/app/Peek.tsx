@@ -40,12 +40,12 @@ interface PeekApi {
 
 const PeekContext = createContext<PeekApi | null>(null);
 
-/** Where an entry link points, if it's an entry of this game: its Page and item. */
-function parse(href: string, gameId: string): { page: string; item: string } | null {
-  const m = href.match(/^\/g\/([^/?#]+)\/([^/?#]+)(?:\/([^/?#]+))?(?:\?e=([^&#]+))?$/);
+/** Where an entry link points, if it's an entry of this game: its Page and item, and the place in it a walkthrough opens at. */
+function parse(href: string, gameId: string): { page: string; item: string; step: string } | null {
+  const m = href.match(/^\/g\/([^/?#]+)\/([^/?#]+)(?:\/([^/?#]+))?(?:\?e=([^&#]+))?(?:&step=([a-z0-9]{6}))?$/);
   if (!m || m[1] !== gameId) return null;
   const item = m[3] ?? m[4];
-  return item ? { page: m[2], item: decodeURIComponent(item) } : null;
+  return item ? { page: m[2], item: decodeURIComponent(item), step: m[5] ? `~${m[5]}` : '' } : null;
 }
 
 const cache = new Map<string, Promise<Peeked | null>>();
@@ -72,10 +72,11 @@ export function PeekProvider({ gameId, page, pages, route, routes, spoilers, chi
 }) {
   const router = useRouter();
   const param = useSearchParams().get('peek');
-  const [at, item] = useMemo(() => {
+  // "page/item", and "~step" for a place in a walkthrough.
+  const [at, item, step] = useMemo(() => {
     if (!param) return [null, null];
-    const i = param.indexOf('/');
-    return i > 0 ? [param.slice(0, i), param.slice(i + 1)] : [null, null];
+    const [whole, step] = param.split('~'), i = whole.indexOf('/');
+    return i > 0 ? [whole.slice(0, i), whole.slice(i + 1), step] : [null, null];
   }, [param]);
 
   /** `opened`: from here, so closing it is a step back. */
@@ -93,7 +94,7 @@ export function PeekProvider({ gameId, page, pages, route, routes, spoilers, chi
       if (!to) return false;
       // The page stops gliding and holds still now, in the tap, before the pop-up is drawn (src/lib/scroll-lock.ts).
       holdScroll();
-      set(`${to.page}/${to.item}`, how, true);
+      set(`${to.page}/${to.item}${to.step}`, how, true);
       return true;
     },
     prefetch: (href) => {
@@ -148,7 +149,7 @@ export function PeekProvider({ gameId, page, pages, route, routes, spoilers, chi
   return (
     <PeekContext.Provider value={api}>
       {children}
-      {shown && <PeekPanel peeked={shown} gameId={gameId} route={route} routes={routes} spoilers={spoilers} local={Boolean(local)}
+      {shown && <PeekPanel peeked={shown} step={step} gameId={gameId} route={route} routes={routes} spoilers={spoilers} local={Boolean(local)}
         onGo={(e) => set(`${shown.page.id}/${shown.block.id}.${e.id}`, 'replace')} onClose={close} />}
       {loading && <PeekSkeleton onClose={close} />}
     </PeekContext.Provider>
@@ -189,8 +190,8 @@ function PeekSkeleton({ onClose }: { onClose: () => void }) {
   );
 }
 
-function PeekPanel({ peeked, gameId, route, routes, spoilers, local, onGo, onClose }: {
-  peeked: Peeked; gameId: string; route: Route | 'all'; routes: RouteOption[]; spoilers: boolean; local: boolean;
+function PeekPanel({ peeked, step, gameId, route, routes, spoilers, local, onGo, onClose }: {
+  peeked: Peeked; step?: string; gameId: string; route: Route | 'all'; routes: RouteOption[]; spoilers: boolean; local: boolean;
   onGo: (e: Entry) => void; onClose: () => void;
 }) {
   const { block, entry } = peeked;
@@ -208,7 +209,7 @@ function PeekPanel({ peeked, gameId, route, routes, spoilers, local, onGo, onClo
     [block, list, gameId, peeked.page.id, peeked.page.tint]);
   const panel = (
     <FixSeed.Provider value={seed}><MatesProvider value={mates}>
-      <EntryPanel entry={entry} block={block} list={list} route={route} routes={routes} gameId={gameId} sharePath={peeked.sharePath}
+      <EntryPanel entry={entry} block={block} list={list} route={route} routes={routes} gameId={gameId} sharePath={peeked.sharePath} step={step}
         color={`var(--${peeked.page.tint})`}
         place={block.look === 'map' ? { clearKey: clearKey(block, entry), here: peeked.here ?? [] } : undefined}
         onGo={onGo} onClose={onClose} />

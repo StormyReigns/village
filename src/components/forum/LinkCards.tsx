@@ -67,7 +67,7 @@ export function ThingCard({ at, url, link = true, chat = false, onLeave }: { at:
     <>
       <Slot><ThingIcon block={t.block} page={t.page} content={hidden ? null : t.entry} icon={t.kind === 'map' ? 'MapPin' : undefined} /></Slot>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 break-words font-bold">{hidden ? 'Spoiler · tap to open' : t.title}</span>
+        <span className="line-clamp-2 break-words font-bold">{hidden ? 'Spoiler · tap to open' : t.title}{!hidden && t.line && <span className="font-normal"> {t.line}</span>}</span>
         <span className="mt-0.5 block truncate text-xs text-muted">{chat && 'Chat · '}{thingWhere(t, game)}</span>
       </span>
     </>

@@ -17,7 +17,7 @@ export function YouTubeFrame({ now }: { now: Playing }) {
   const box = useRef<HTMLIFrameElement>(null);
   // The video this player was opened on; a new one here opens a new player.
   const [opened, setOpened] = useState(now);
-  const on = useRef(now.youtubeId), listens = useRef(false), heard = useRef<string | null>(null);
+  const on = useRef(now.youtubeId), spot = useRef(now.id), listens = useRef(false), heard = useRef<string | null>(null);
 
   useEffect(() => {
     listens.current = false;
@@ -40,8 +40,10 @@ export function YouTubeFrame({ now }: { now: Playing }) {
   }, [opened]);
 
   useEffect(() => {
-    if (now.youtubeId === on.current) return;
+    // The same video from another spot (a walkthrough's step, say) starts where that one does.
+    if (now.youtubeId === on.current && now.id === spot.current) return;
     on.current = now.youtubeId;
+    spot.current = now.id;
     // A player that isn't up yet can't be told: open one on this video.
     if (!listens.current) { setOpened(now); return; }
     box.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'loadVideoById', args: [now.youtubeId, now.start], id: 1, channel: 'widget' }), YOUTUBE);
@@ -50,7 +52,7 @@ export function YouTubeFrame({ now }: { now: Playing }) {
   }, [now]);
 
   return (
-    <iframe key={opened.youtubeId} ref={box} src={embedUrl(opened.youtubeId, opened.start, window.location.origin)} data-video={now.youtubeId} title={now.title} className="absolute inset-0 size-full"
+    <iframe key={`${opened.youtubeId} ${opened.id}`} ref={box} src={embedUrl(opened.youtubeId, opened.start, window.location.origin)} data-video={now.youtubeId} title={now.title} className="absolute inset-0 size-full"
       allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
   );
 }

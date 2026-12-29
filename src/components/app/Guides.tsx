@@ -13,15 +13,18 @@ import { Tip } from '@/components/Tip';
 import { ScrollRow } from '@/components/ScrollRow';
 import { closest, nameSearch, rank, words } from '@/lib/search';
 import { DESCRIPTION, besideText, hasValue, isCategory, listItems, shownFields, spotOf, valueOf, type FieldValue } from '@/lib/fields';
-import { LIST_NAME, STEPS, TIP, WATCH_OUT, WRITEUP, isList, paragraphs, parseSteps, parseWriteup, stepKeys, stepsDone, type Step, type WriteSection } from '@/lib/guides';
+import { LIST_NAME, STEPS, TIP, WATCH_OUT, WALK_NAME, WRITEUP, isList, isWalkthrough, paragraphs, parseSteps, parseWalkthrough, parseWriteup, stepKeys, stepsDone, walkCount, walkVideos, type Step, type WalkSection, type WriteSection } from '@/lib/guides';
+import { plainTextRefs } from '@/lib/text-refs';
 import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
-import { onRoute, rememberEntry, textIn, useOpenEntry, useTicks } from './entries';
+import { onRoute, rememberEntry, textIn, useOpenHere, useTicks } from './entries';
 import { useCapturing } from '@/components/capture/capturing';
-import { RichText, useEntryNames } from './TextLinks';
+import { RichText, TextCards, useEntryNames, useTextGame } from './TextLinks';
+import { WalkBar, WalkFrame, WalkSteps, type WalkHere } from './Walkthrough';
 import { AskFromSearch } from '@/components/questions/Questions';
 import { FilterChip, HiddenNote, RouteMiss, searchOut, useBlockSearch, useVisible, type BlockContext } from './blockParts';
-import { Videos, cardIdOf } from '@/components/videos/Videos';
+import { Videos, cardIdOf, type StepShared } from '@/components/videos/Videos';
+import { useSearchParams } from 'next/navigation';
 import { relatedTo } from '@/lib/related-videos';
 import { useBlockLinks } from './EntryLinks';
 import { wordColor } from '@/lib/skins';
@@ -47,9 +50,9 @@ const forRoute = (v: FieldValue, route: Route | 'all') => (route !== 'all' ? v.b
 export function gist(e: EntryContent) {
   const first = (t?: string) => t?.split('\n').find((l) => l.trim())?.trim();
   const section = (label: string) => e.sections.find((x) => x.label === label)?.text;
-  return first(e.description)
+  return plainTextRefs(first(e.description)
     ?? parseSteps(section(STEPS)).find((x) => !x.spoiler)?.text
-    ?? first(parseWriteup(section(WRITEUP)).find((x) => !x.spoiler && x.text)?.text);
+    ?? first(parseWriteup(section(WRITEUP)).find((x) => !x.spoiler && x.text)?.text) ?? '') || undefined;
 }
 
 /**
@@ -59,7 +62,7 @@ export function gist(e: EntryContent) {
  */
 export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, out, spoilers } = useVisible(block, ctx);
-  const { open, set, close } = useOpenEntry();
+  const { open, set, close } = useOpenHere();
   const [blockId, entryId] = open?.split('.') ?? [];
   const entry = blockId === block.id ? block.entries.find((e) => e.id === entryId) : undefined;
   const [query] = useBlockSearch('What are you stuck on?'); // the box is in the Block's header
@@ -82,13 +85,15 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
 
   useEffect(() => {
     if (!entry) return;
-    rememberEntry(ctx.gameId, { href: `${window.location.pathname}?e=${block.id}.${entry.id}`, name: entry.name, where: `${ctx.pageTitle} · ${block.title}` });
+    rememberEntry(ctx.gameId, { href: `/g/${ctx.gameId}/${ctx.page.id}?e=${block.id}.${entry.id}`, name: entry.name, where: `${ctx.pageTitle} · ${block.title}` });
     // Opening a guide (or stepping to the next) brings its top up under the top bar, so on a
     // phone "In short" and the first steps fill the screen instead of the Page's header.
     const el = top.current;
     const y = el?.getBoundingClientRect().top ?? 0;
+    // A link to a step of a walkthrough lands on the step (Walkthrough.tsx).
+    if (new URLSearchParams(window.location.search).has('step')) return;
     if (el && (y < 0 || y > 140)) el.scrollIntoView({ block: 'start' });
-  }, [entry, block.id, block.title, ctx.gameId, ctx.pageTitle]);
+  }, [entry, block.id, block.title, ctx.gameId, ctx.page.id, ctx.pageTitle]);
 
   if (entry) {
     // Arrows step through the guides as the list shows them (the whole Block if opened from a link).
@@ -201,10 +206,11 @@ function GuideRow({ entry, block, route, ticks, color, onOpen }: { entry: Entry;
   const when = shownFields(block).find((f) => f.kind === 'when');
   const stepsField = shownFields(block).find((f) => f.key === STEPS);
   const text = stepsField && forRoute(valueOf(entry, stepsField), route), list = isList(text); // a list has nothing to tick or count
-  const all = list ? [] : parseSteps(text), steps = all.length;
+  const walk = isWalkthrough(text) ? walkCount(parseWalkthrough(text)) : ''; // long: how much there is, nothing to tick
+  const all = list || walk ? [] : parseSteps(text), steps = all.length;
   const done = stepsDone(stepKeys(block.id, entry.id, all), ticks);
   const writeup = parseWriteup(entry.sections.find((s) => s.label === WRITEUP)?.text).length > 0;
-  const meta = [when && valueOf(entry, when).text, done ? done.text : steps ? `${steps} step${steps === 1 ? '' : 's'}` : list ? 'List' : writeup ? 'Write-up' : ''].filter(Boolean).join(' · ');
+  const meta = [when && valueOf(entry, when).text, done ? done.text : steps ? `${steps} step${steps === 1 ? '' : 's'}` : walk ? `${WALK_NAME} · ${walk}` : list ? 'List' : writeup ? 'Write-up' : ''].filter(Boolean).join(' · ');
   const line = gist(entry);
   return (
     <li>
@@ -238,6 +244,7 @@ function GuideReader({ block, entry, ctx, videoAddTo, tools, hidden, children }:
   children: React.ReactNode;
 }) {
   const box = useRef<HTMLElement>(null);
+  const step = useSearchParams().get('step');
   const [ticks, toggle] = useTicks(ctx.gameId);
   // Its pencil turns the guide itself into the editor (Build 17), over the app, never off to the Workshop.
   const focus = useRef<(id: string) => void>(() => {});
@@ -271,6 +278,7 @@ function GuideReader({ block, entry, ctx, videoAddTo, tools, hidden, children }:
             {ghost.bar}
             {ghost.head}
             {ghost.wrap(<GuideCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} spoilers={ctx.spoilers} videoAddTo={videoAddTo}
+              walk={{ gameId: ctx.gameId, entryId: entry.id, path: entrySharePath(ctx.gameId, ctx.page, block, entry), step, live: ghost.content === entry }}
               steps={{ entryId: entry.id, ticks, onTick: ghost.open ? undefined : toggle }} />)}
           </article>
         </>
@@ -281,7 +289,12 @@ function GuideReader({ block, entry, ctx, videoAddTo, tools, hidden, children }:
   );
 }
 
-export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', spoilers = false, sample = false, videoAddTo, steps }: {
+/** A walkthrough's sections and the videos in its steps, read once for as long as its words stay the same. */
+const useWalkOf = (text?: string) => useMemo(() => (isWalkthrough(text) ? { sections: parseWalkthrough(text), films: walkVideos(text).map((v) => v.id) } : null), [text]);
+
+export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', spoilers = false, sample = false, videoAddTo, steps, walk: here }: {
+  /** In the app: a walkthrough's links, and where the player is in it. */
+  walk?: WalkHere;
   /** The player's ticks on its steps. */
   steps?: StepTicks;
   entry: EntryContent; block: GuideBlock; route: Route | 'all'; routes: RouteOption[];
@@ -301,11 +314,14 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
   // Its own videos, then those on the entries and Blocks it links to (docs/blocks/videos.md, "On a guide").
   const names = useEntryNames(), { targets } = useBlockLinks();
   const related = useMemo(() => (card ? relatedTo(entry, block, { names, titles: targets, route, spoilers }) : null), [card, entry, block, names, targets, route, spoilers]);
-  const videos = <Videos cardId={card ?? undefined} size="big" name={entry.name} addTo={videoAddTo} related={related} waiting={card || sample ? undefined : entry.videos} />;
+  // A walkthrough (Walkthrough.tsx): its sections, and the videos that play in its steps instead of in the list above them.
+  const stepsF = parts.find((f) => f.kind === 'steps'), text = stepsF && forRoute(valueOf(entry, stepsF), route);
+  const walk = useWalkOf(text);
+  const [shared, setShared] = useState<StepShared | null>(null);
+  const videos = <Videos cardId={card ?? undefined} size="big" name={entry.name} addTo={videoAddTo} related={related} waiting={card || sample ? undefined : entry.videos} inSteps={walk?.films} onSteps={walk?.films.length ? setShared : undefined} />;
   const of = useMemo(() => ({ card, where: `${entry.name}, in ${block.title}` }), [card, entry.name, block.title]);
-  return (
-    <PictureOf.Provider value={of}>
-    <div className="grid gap-4">
+  const inside = (
+    <>
       <header>
         {sample && <p className="text-xs font-bold uppercase tracking-wide text-muted">Sample</p>}
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -330,21 +346,29 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
           </p>
         )}
       </header>
+      {walk && (!stepsF!.spoiler || spoilers) && <WalkBar />}
       {/* Videos (docs/blocks/videos.md): right under "In short", or first if there's none. */}
       {!parts.some((f) => f.key === DESCRIPTION) && videos}
       {parts.map((f) => (
         <Fragment key={f.key}>
-          <GhostMark k={fieldPart(f)}><GuidePart f={f} v={valueOf(entry, f)} route={route} routeName={routeName} name={entry.name} color={color} spoilers={spoilers} blockId={block.id} steps={steps} sample={sample} /></GhostMark>
+          <GhostMark k={fieldPart(f)}><GuidePart f={f} v={valueOf(entry, f)} route={route} routeName={routeName} name={entry.name} color={color} spoilers={spoilers} blockId={block.id} steps={steps} sample={sample} walk={f === stepsF ? walk?.sections : undefined} /></GhostMark>
           {f.key === DESCRIPTION && videos}
         </Fragment>
       ))}
-    </div>
+    </>
+  );
+  return (
+    <PictureOf.Provider value={of}>
+      {/* The bar stays in view for as long as the card does, so it can't sit in a grid's row. */}
+      {walk ? <WalkFrame sections={walk.sections} here={here} blockId={block.id} name={entry.name} shared={shared}>{inside}</WalkFrame> : <div className="grid gap-4">{inside}</div>}
     </PictureOf.Provider>
   );
 }
 
 /** One part of a guide, shaped by what it is: the answer box, the warning, the steps, the tip, or plain text. */
-function GuidePart({ f, v, route, routeName, name, color, spoilers, blockId, steps, sample }: {
+function GuidePart({ f, v, route, routeName, name, color, spoilers, blockId, steps, sample, walk }: {
+  /** A walkthrough's sections, when that's what the steps are. */
+  walk?: WalkSection[];
   sample?: boolean; blockId?: string; steps?: StepTicks; f: FieldDef; v: FieldValue; route: Route | 'all'; routeName: (r: Route) => string; name: string; color: string; spoilers: boolean;
 }) {
   const text = forRoute(v, route);
@@ -364,6 +388,17 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers, blockId, ste
       <section className="rounded-2xl px-4 py-3" style={{ background: `color-mix(in srgb, ${color} 14%, var(--card))` }}>
         <h4 className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(`color-mix(in srgb, ${color} 70%, var(--ink))`) }}>{f.label}</h4>
         <Covered f={f} on={spoilers}><GhostBody><p className="mt-1 text-[1.05rem] leading-relaxed"><RichText text={text} skip={name} /></p></GhostBody></Covered>
+      </section>
+    );
+  }
+  if (walk) {
+    return (
+      <section>
+        <h4 className="sr-only">{WALK_NAME}</h4>
+        <Covered f={f} on={spoilers}><GhostBody>
+          <WalkSteps sections={walk} color={color} body={(s, video, first) => <StepBody step={s} spoilers={spoilers} name={name} full={f.full} sample={sample && first} out="-ml-11 w-[calc(100%+2.75rem)]" video={video} />} />
+        </GhostBody></Covered>
+        {extra}
       </section>
     );
   }
@@ -490,9 +525,9 @@ function StepBox({ n, on, snap, color, onTick }: { n: number; on: boolean; snap:
   );
 }
 
-function StepBody({ step, spoilers, name, full, sample, out, what = 'step' }: { what?: string; step: Step; spoilers: boolean; name: string; full?: boolean; sample?: boolean;
+function StepBody({ step, spoilers, name, full, sample, out, what = 'step', video }: { what?: string; /** A walkthrough's step can have one. */ video?: React.ReactNode; step: Step; spoilers: boolean; name: string; full?: boolean; sample?: boolean;
   /** Past the number beside it, so a full width picture is as wide as the card. */ out: string }) {
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(false), game = useTextGame();
   if (step.spoiler && !spoilers && !shown) {
     return (
       // The chat's spoiler look: the whole step, picture and all, stays behind one tap.
@@ -505,8 +540,10 @@ function StepBody({ step, spoilers, name, full, sample, out, what = 'step' }: { 
   return (
     <>
       {step.text && <p className="leading-relaxed"><RichText text={step.text} skip={name} /></p>}
-      {step.picture ? <EntryPicture picture={step.picture} size={step.size} full={full} alt={step.text ? `For this ${what}: ${step.text}` : `A picture for this ${what}`} wide={out} box="mt-2" />
+      <TextCards game={game} text={step.text} />
+      {step.picture ? <EntryPicture picture={step.picture} size={step.size} full={full} alt={step.text ? `For this ${what}: ${plainTextRefs(step.text)}` : `A picture for this ${what}`} wide={out} box="mt-2" />
         : sample && <SamplePicture full={full} wide={out} box="mt-2" />}
+      {video}
     </>
   );
 }
@@ -533,7 +570,7 @@ function Writeup({ f, text, spoilers, name, extra, sample }: { sample?: boolean;
 }
 
 function WriteBody({ section: s, spoilers, name, full, sample }: { section: WriteSection; spoilers: boolean; name: string; full?: boolean; sample?: boolean }) {
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(false), game = useTextGame();
   const heading = s.heading && <h4 className="font-display text-lg leading-tight">{s.heading}</h4>;
   if (s.spoiler && !spoilers && !shown) {
     return (
@@ -553,6 +590,7 @@ function WriteBody({ section: s, spoilers, name, full, sample }: { section: Writ
           {p.split('\n').map((line, j) => <span key={j}>{j > 0 && <br />}<RichText text={line} skip={name} /></span>)}
         </p>
       ))}
+      <TextCards game={game} text={s.text} />
       {s.picture ? <EntryPicture picture={s.picture} size={s.size} full={full} tall={20} alt={s.heading ? `For ${s.heading}` : 'A picture for this part'} box="justify-self-start" />
         : sample && <SamplePicture full={full} box="" />}
     </div>

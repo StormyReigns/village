@@ -5,6 +5,7 @@ import type { Block, EntryContent, Page } from '../data/pages/types.ts';
 import { blockThread, entryThread, type ThreadKey } from './threads.ts';
 import { rankNames } from './search.ts';
 import { tagValues } from './tags.ts';
+import { spotName, walkthroughOf } from './guides.ts';
 
 /** One row of the "#" list. */
 export interface PickThing {
@@ -19,6 +20,9 @@ export interface PickThing {
   symbol: string;
   block?: boolean;
   spoiler?: boolean;
+  /** A place in a walkthrough: the guide it's in, and a step's number. */
+  of?: string;
+  n?: number;
 }
 /** The same, saying which game it's in. */
 export interface GameThing extends PickThing { game: string }
@@ -53,11 +57,28 @@ export const blockThing = (block: Pick<Block, 'id' | 'title' | 'icon'>, tint: Pa
 export const thingsOn = (tint: Page['tint'], blocks: Placed[]): PickThing[] => [
   ...blocks.map((b) => blockThing(b, tint)),
   ...blocks.flatMap((b) => b.entries.filter((e) => !e.header).map((e) => entryThing(b, tint, e, entryThread(b.id, e)))),
+  ...blocks.flatMap((b) => (b.type === 'guide' ? b.entries.flatMap((e) => spotThings(entryThing(b, tint, e, entryThread(b.id, e)), e)) : [])),
 ];
+
+/** A walkthrough's sections and steps, each by its own link (docs/blocks/guides.md, "Walkthroughs"): "Water Temple, step 3". */
+export function spotThings(guide: PickThing, e: EntryContent): PickThing[] {
+  const sections = walkthroughOf(e) ?? [], only = sections.length === 1 && !sections[0].heading;
+  return sections.flatMap((s, i) => {
+    const name = only ? guide.name : s.heading || `${guide.name}, part ${i + 1}`;
+    const at = (id: string, n?: number): PickThing => ({ ...guide, key: `${guide.key}~${id}` as ThreadKey, name: n ? spotName({ name, n }) : name, tag: n ? 'Step' : 'Section', of: guide.name, ...(n && { n }) });
+    return [...(only ? [] : [at(s.id)]), ...s.steps.map((x, k) => at(x.id, k + 1))];
+  });
+}
+/** A step is offered once its number is typed ("water temple 3"), so a name alone isn't buried under its steps. */
+const wanted = (t: PickThing, query: string) => {
+  if (!t.n) return true;
+  const n = /(\d+)\s*$/.exec(query)?.[1];
+  return n ? String(t.n).startsWith(String(Number(n))) : /\bstep\s*$/i.test(query);
+};
 
 /** The things that fit what's typed. A spoiler only shows to someone who has spoilers on for its game, as in the app. */
 export const findThings = <T extends PickThing>(things: T[], query: string, spoilers: (t: T) => boolean): T[] =>
-  rankNames(things.filter((t) => !t.spoiler || spoilers(t)), query, (t) => t.name);
+  rankNames(things.filter((t) => (!t.spoiler || spoilers(t)) && wanted(t, query)), query, (t) => t.name);
 
 /**
  * The rows to show: the game you're in first, then the others. Until the others have answered (`others` null), only the
