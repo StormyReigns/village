@@ -7,10 +7,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink, Flag, MoreHorizontal, PictureInPicture2, Play, Plus, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
 import { canModerate, useVillager } from '@/components/useVillager';
-import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, countText, parseVideoLink, tallyText, thumbUrl, watchUrl, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
+import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, countText, parseVideoLink, subscribeUrl, tallyText, thumbUrl, watchUrl, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
 import { lookUp, useVideos, type LiveVideo } from './useVideos';
-import { SubscribeButton } from './SubscribeButton';
-import { LogoMark } from '@/components/Logo';
 import { addSlot, play, removeSlot, setMode, stop, useDock } from './dock';
 import { wordColor } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
@@ -97,7 +95,7 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted" style={color ? { color: wordColor(color) } : undefined}>{heading}</h3>
       {front && (size === 'big' || playingHere
         ? <VideoCard v={front} {...shared} onClose={size === 'small' ? stop : undefined} />
-        : <VideoRow v={front} {...shared} featured />)}
+        : <VideoRow v={front} {...shared} />)}
       {capturing && rest.length > 0 && (
         <ul className="grid gap-2">{rest.map((v) => <li key={v.id}><VideoRow v={v} {...shared} /></li>)}</ul>
       )}
@@ -224,18 +222,29 @@ function Length({ seconds, small = false }: { seconds: number | null; small?: bo
   return <span className={'absolute rounded bg-ink/80 font-bold text-paper ' + (small ? 'bottom-1 right-1 px-1 text-[11px]' : 'bottom-2 right-2 px-1.5 py-0.5 text-xs')}><span className="sr-only">Length </span>{formatTime(seconds)}</span>;
 }
 
-/** Who made it: an ink bar across the top of the video with the channel's picture and name centered in it,
- *  heavy, after YouTube's mark, linking to their channel. The creator is the point of the credit,
- *  so their name heads every video (Matt, 2026-11-20). */
-function CreatorBar({ info, small = false }: { info: VideoDetails; small?: boolean }) {
+/** Who made it: an ink bar across the top of the video with YouTube's mark, the channel's picture, its name and how many
+ *  subscribe, linking to their channel. The creator is the point of the credit, so their name heads every video (Matt,
+ *  2026-11-20), and "Subscribe" sits beside it (Matt, 2026-12-29). One height whatever YouTube says, so nothing moves.
+ *  `preview`: checking a link before adding it, where the numbers are listed below. */
+function CreatorBar({ info, small = false, preview = false }: { info: VideoDetails; small?: boolean; preview?: boolean }) {
+  const subscribers = countText(info.subscribers, 'subscriber');
   return (
-    <Tip bare text={`${info.channel} on YouTube`}><a href={info.channelUrl} target="_blank" rel="noopener noreferrer" aria-label={`By ${info.channel}, on YouTube`}
-      className={'flex min-w-0 items-center justify-center gap-1.5 bg-ink px-3 text-paper underline-offset-2 hover:underline ' + (small ? 'h-8 rounded-t-xl text-[13px]' : 'h-10 rounded-t-2xl text-base')}>
-      <YouTubeMark small={small} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- the channel's own picture, from YouTube's server */}
-      {info.avatar && <img src={info.avatar} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true; }} className={'shrink-0 rounded-full bg-white/15 object-cover ' + (small ? 'size-5' : 'size-7')} />}
-      <span className="truncate font-extrabold">{info.channel}</span>
-    </a></Tip>
+    <div className={'flex items-center gap-2 bg-ink text-paper ' + (small ? 'h-11 rounded-t-xl px-2.5' : 'h-12 rounded-t-2xl px-3')}>
+      <Tip bare text={`${info.channel} on YouTube`}><a href={info.channelUrl} target="_blank" rel="noopener noreferrer" aria-label={`By ${info.channel}, on YouTube`}
+        className="flex h-full min-w-0 flex-1 items-center gap-1.5 underline-offset-2 hover:underline">
+        <YouTubeMark small={small} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- the channel's own picture, from YouTube's server */}
+        {info.avatar && <img src={info.avatar} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true; }} className={'shrink-0 rounded-full bg-white/15 object-cover ' + (small ? 'size-6' : 'size-8')} />}
+        <span className="grid min-w-0 leading-tight">
+          <span className={'truncate font-extrabold ' + (small ? 'text-[13px]' : 'text-base')}>{info.channel}</span>
+          {!preview && subscribers && <span className="truncate text-[11px] opacity-80">{subscribers}</span>}
+        </span>
+      </a></Tip>
+      {!preview && (
+        <a data-capture-hide href={subscribeUrl(info.channelId)} target="_blank" rel="noopener noreferrer" aria-label={`Subscribe to ${info.channel} on YouTube`}
+          className={'btn-primary tap shrink-0 rounded-full font-bold ' + (small ? 'px-3 py-1 text-[13px]' : 'px-4 py-1.5 text-sm')}>Subscribe</a>
+      )}
+    </div>
   );
 }
 
@@ -264,17 +273,6 @@ const aboutText = (i: VideoDetails) => [
   countText(i.views, 'view'),
   i.publishedAt && new Date(i.publishedAt).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }),
 ].filter(Boolean).join(' · ');
-
-/** For the creator, when they find their own video here (Matt, 2026-12-26: "a big win for themselves"): YouTube's own
- *  Subscribe button, and that Village features them. */
-function Featured({ info, className = '' }: { info: VideoDetails; className?: string }) {
-  return (
-    <div data-capture-hide className={'flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 ' + className}>
-      <SubscribeButton channelId={info.channelId} channel={info.channel} />
-      <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-muted"><LogoMark height={16} /> Featured on Village</span>
-    </div>
-  );
-}
 
 /** A video as a big card: the player, the credit, the votes. */
 function VideoCard({ v, me, data, canRemove, onClose }: Shared & { v: LiveVideo; onClose?: () => void }) {
@@ -305,7 +303,6 @@ function VideoCard({ v, me, data, canRemove, onClose }: Shared & { v: LiveVideo;
             <button type="button" onClick={onClose} aria-label="Close the video" className="grid size-8 shrink-0 place-items-center rounded-full bg-card-2 hover:bg-line"><X size={16} aria-hidden="true" /></button>
           )}
         </div>
-      <Featured info={v.info} />
       <Manage v={v} me={me} data={data} canRemove={canRemove} lead={(say) => (
         <>
           {own ? <span className="px-1 text-xs font-bold text-muted">You added this</span> : (
@@ -424,7 +421,7 @@ function SignInLink({ className, what, children }: { className: string; what: st
 }
 
 /** A video as a small row: a thumbnail, the title and who made it. Tapping plays it. */
-function VideoRow({ v, votes = false, featured = false, onPlayed, ...shared }: Shared & { v: LiveVideo; votes?: boolean; featured?: boolean; onPlayed?: () => void }) {
+function VideoRow({ v, votes = false, onPlayed, ...shared }: Shared & { v: LiveVideo; votes?: boolean; onPlayed?: () => void }) {
   const [managing, setManaging] = useState(false);
   const [note, setNote] = useState('');
   const { title } = v.info;
@@ -463,7 +460,6 @@ function VideoRow({ v, votes = false, featured = false, onPlayed, ...shared }: S
         </button></Tip>
       )}
       </div>
-      {featured && <Featured info={v.info} className="border-t border-line pt-2" />}
       </div>
     </div>
     {votes && (
@@ -566,7 +562,7 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
             <div className="grid gap-2 rounded-2xl bg-card-2 p-3">
               <span className="text-xs font-bold uppercase tracking-wide text-muted">Is this the one?</span>
               <div>
-                <CreatorBar info={info} small />
+                <CreatorBar info={info} small preview />
                 <div className="flex items-center gap-3 rounded-b-xl bg-card p-2 ring-1 ring-inset ring-line">
                   {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail */}
                   <span className="relative aspect-video w-[120px] shrink-0 overflow-hidden rounded-xl bg-ink"><img src={info.thumb ?? thumbUrl(link.id)} alt="" loading="lazy" decoding="async" className="size-full object-cover" /><Length seconds={info.seconds} small /></span>

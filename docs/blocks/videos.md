@@ -4,7 +4,7 @@
 **Code:** `src/lib/videos.ts` (reading YouTube links and start times,
 ranking; plain and tested), `src/components/videos/` (`Videos.tsx`: the part in two sizes, the card, the row, Add a video; `useVideos.ts`: loading, voting, adding;
 `VideoDock.tsx` and `dock.ts`: the one player that pops out to a corner),
-`SubscribeButton.tsx`), `src/lib/youtube.ts` (asks YouTube, saves the answer), `src/lib/video-details.ts` (reads what was saved),
+`src/lib/youtube.ts` (asks YouTube, saves the answer), `src/lib/video-details.ts` (reads what was saved),
 `src/app/api/videos/lookup` (a pasted link), `src/app/api/cron/videos` (the daily refresh) ·
 **Database:** `supabase/migrations/20261108180000_videos.sql` (reviewed by the hub, run by Matt 2026-11-08);
 `20270109000000_youtube_details.sql` (what YouTube says; run by Matt 2026-12-29); `20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19). Tests:
@@ -54,7 +54,7 @@ What this means for the design:
   fills it in.
 - **The best rises.** Players vote on whether a video helped; the list is sorted by votes, then
   plays, then newest (see "Many videos on one spot").
-- **Credit on every video.** The channel name in a bar centered across the top, linking to the channel, its thumbnail and title,
+- **Credit on every video.** The channel name, picture and subscriber count in a bar across the top (with "Subscribe" at its right end), linking to the channel, its thumbnail and title,
   and "Watch on YouTube". It plays in YouTube's own player, so the creator gets the view.
 - **Fast and private.** Only the thumbnail picture shows until a player taps play (YouTube's
   image server, which sets no cookies); the player loads only then, and it's YouTube's
@@ -196,9 +196,10 @@ Matt: "I want the creator seeing their video on our site as a big win for themse
 
 ### The Subscribe button
 
-YouTube's own, under the video up front (the card and the small row), beside "Featured on Village". It needs Google's script, the
-only thing of Google's on a card before a tap besides pictures, so it's fetched only when a card is about to come on screen. Where it's
-blocked, its spot stays empty and the channel's name still leads there. The "+N more" sheet's rows leave it out.
+In the creator's bar on every video (the card, the small row and the "+N more" sheet), beside the name and subscriber count: a yellow
+"Subscribe" that opens the channel on YouTube in a new tab with its own "Subscribe?" question (`subscribeUrl`). A plain link, so nothing
+of Google's loads for it (Matt, 2026-12-29; replaces YouTube's badge, which said "YouTube", and the "Featured on Village" line). Left out of
+Copy as image and of the preview in Add a video.
 
 ## Shared parts
 

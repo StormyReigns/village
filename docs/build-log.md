@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: A clear Subscribe on every video card
+
+- **"Subscribe"**, in yellow, sits beside the creator's name and subscriber count at the top of every video, the "+N more" sheet too. It opens their
+  channel on YouTube in a new tab, asking to subscribe. It replaces YouTube's own badge, which said "YouTube", so nothing of Google's loads for it.
+- **"Featured on Village"** is gone from the cards. **Spec**: `docs/blocks/videos.md`, "The Subscribe button".
+
 ## 2026-12-29: Video cards fill themselves from a YouTube link (Build 56)
 
 - **Paste a link and the card fills in**: title, thumbnail, length, upload date, views, likes, and the channel's name, picture and subscribers. A wrong

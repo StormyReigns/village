@@ -85,6 +85,9 @@ export type VideoInfo = VideoDetails | { ok: false; reason: 'gone' | 'blocked' }
 /** What looking up a pasted link answers (/api/videos/lookup): also "sign in first", or what went wrong. */
 export type LookedUp = VideoInfo | { signIn: true } | { error: string };
 
+/** YouTube's own page for subscribing to a channel: it asks "Subscribe?" as it opens. */
+export const subscribeUrl = (channelId: string) => `https://www.youtube.com/channel/${encodeURIComponent(channelId)}?sub_confirmation=1`;
+
 /** "5.2K views", "1 like". Null when YouTube doesn't say. */
 export function countText(n: number | null, one: string): string | null {
   if (n === null) return null;

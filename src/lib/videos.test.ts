@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { againText, countText, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, tallyText, watchUrl } from './videos.ts';
+import { againText, countText, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, subscribeUrl, tallyText, watchUrl } from './videos.ts';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -54,6 +54,7 @@ test('counts read short, and one nobody gave is left off, never 0', () => {
   assert.equal(countText(1, 'like'), '1 like');
   assert.equal(countText(0, 'view'), '0 views');
   assert.equal(countText(null, 'like'), null);
+  assert.equal(subscribeUrl('UC_x5XG1OV2P6uZZ5FSM9Ttw'), 'https://www.youtube.com/channel/UC_x5XG1OV2P6uZZ5FSM9Ttw?sub_confirmation=1');
 });
 
 test('ranked by votes, then plays, then newest', () => {

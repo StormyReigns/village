@@ -64,7 +64,7 @@ export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInse
     const a = opts.lookup?.(id) ?? { body: LOOKED_UP };
     return json(route, a.body, a.status ?? 200);
   });
-  // The channels' pictures, stood in for (the Subscribe button is in every test: watch in helpers.ts).
+  // The channels' pictures, stood in for.
   await page.route('https://yt3.ggpht.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88"><rect width="88" height="88" fill="#7768ae"/></svg>' }));
   // Thumbnails: a colored picture with the video's number, so the order shows in screenshots.
   await page.route('https://i.ytimg.com/**', (route) => {
@@ -221,29 +221,41 @@ for (const skin of ['clean', 'fantasy'] as const) {
 
 // The card fills itself (Build 56) -----------------------------------------------------------------------------------
 
-test('a card says who made it, how it is doing and that Village features it, with YouTube\'s Subscribe button', async ({ page }) => {
-  const errors = watch(page);
+test('a card says who made it and how it is doing, with a clear Subscribe button beside the name', async ({ page }) => {
+  const errors = watch(page), google: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('apis.google.com')) google.push(r.url()); });
   // 390 wide, as an iPhone.
   if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
-  await fakeVideos(page, [{ ...FIVE[2] }]);
+  await fakeVideos(page, FIVE.map((v) => ({ ...v })));
   const part = await videosPart(page);
   await part.scrollIntoViewIfNeeded();
-  await expect(part.getByRole('link', { name: 'By Creator 03, on YouTube' })).toBeVisible();
+  const creator = part.getByRole('link', { name: 'By Creator 03, on YouTube' });
+  await expect(creator).toContainText('12.3K subscribers');
   await expect(part.locator('img[src*="yt3.ggpht.com"]')).toBeVisible();
   await expect(part.getByText(/5\.2K views · .*2026/)).toBeVisible();
   await expect(part.getByText('12:34')).toBeVisible();
-  await expect(part.getByText('Featured on Village')).toBeVisible();
-  const subscribe = part.getByRole('group', { name: 'Subscribe to Creator 03 on YouTube' }).locator('iframe');
-  await expect(subscribe).toBeVisible();
-  await expect(subscribe).toHaveAttribute('data-channel', 'UCtestvideo03xxxxxxxxxxx');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  const subscribe = part.getByRole('link', { name: 'Subscribe to Creator 03 on YouTube' });
+  const ready = async () => {
+    await expect(subscribe).toHaveText('Subscribe');
+    await expect(subscribe).toHaveAttribute('href', 'https://www.youtube.com/channel/UCtestvideo03xxxxxxxxxxx?sub_confirmation=1');
+    await expect(subscribe).toHaveAttribute('target', '_blank');
+    // Whole, beside the name and never over it.
+    const [a, b] = [await creator.boundingBox(), await subscribe.boundingBox()];
+    expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  };
+  await ready();
   await shoot(page, 'videos-card');
-  // Playing it: the big card has them too.
+  // Playing it: the big card has it too.
   await part.getByRole('button', { name: 'Play First: 4 votes' }).first().click();
-  await expect(part.getByText('Featured on Village')).toBeVisible();
-  await part.getByRole('group', { name: 'Subscribe to Creator 03 on YouTube' }).scrollIntoViewIfNeeded();
-  await expect(subscribe).toBeVisible();
+  await expect(part.getByRole('button', { name: 'Close the video' })).toBeVisible();
+  await ready();
   await shoot(page, 'videos-card-playing');
+  // And each video in the sheet, for its own channel.
+  await part.getByRole('button', { name: '4 more videos' }).click();
+  await expect(page.getByRole('dialog', { name: 'More videos about Iron Sword' }).getByRole('link', { name: /^Subscribe to Creator/ })).toHaveCount(4);
+  await expect(page.getByText('Featured on Village')).toHaveCount(0);
+  expect(google).toEqual([]);
   expect(errors).toEqual([]);
 });
 
