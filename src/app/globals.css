@@ -93,6 +93,25 @@ html:has(.top-bar:not([data-away])) {
   /* The canvas would show through a see-through scrollbar track. */
   scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) var(--paper);
 }
+/* The header's logo (Logo.tsx, `TopBar`): the approved mark and the word as one, sitting on the bar and hanging over its lower edge on
+   purpose (Matt, 2026-12-29). Everything is counted in the mark's own units (its drawing is 77 by 62; `--u` is the size of one), so the two
+   can't drift apart: the house's centre is 44 down, and the middle of the lowercase letters, 0.56em down the word's line, sits level with
+   it; the word starts just past the house, under the Farm gem. The box itself stays 44px, so the bar keeps its height. */
+.header-logo { --u: 1.1px; --top: 3px; --lift: 0 0 1px rgb(11 13 18 / 0.55), 0 1px 2px rgb(11 13 18 / 0.6), 0 2px 5px rgb(11 13 18 / 0.45);
+  position: relative; display: flex; align-items: flex-start; height: 2.75rem; font-size: 26px; }
+@media (max-width: 359.98px) { .header-logo { --u: 0.9px; --top: 12px; } }
+/* Beside a game's name on a phone: no word, and a little smaller, so the name keeps its room. */
+@media (max-width: 39.99rem) { .header-logo[data-tight] { --u: 0.8px; --top: 21px; } }
+@media (max-width: 389.98px) { .header-logo[data-tight] { --u: 0.75px; --top: 24px; } }
+@media (max-width: 359.98px) { .header-logo[data-tight] { --u: 0.65px; --top: 27px; } }
+@media (min-width: 40rem) { .header-logo { --u: 1.2px; --top: 3px; font-size: 28px; } }
+.header-mark { flex-shrink: 0; width: calc(77 * var(--u)); height: calc(62 * var(--u)); max-width: none; margin-top: calc(var(--top) - 10px);
+  filter: drop-shadow(0 2px 3px rgb(11 13 18 / 0.45)); }
+.header-logo .top-bar-word { margin-top: calc(var(--top) - 10px + 44 * var(--u) - 0.56em); margin-left: calc(-13 * var(--u)); }
+/* The chat bubble comes out of the word's "e" (Matt, 2026-12-29), so where the word shows it comes down with it. Only its place: its look is its own. */
+@media (max-width: 39.99rem) { .top-bar:not(:has([data-back-pill])) .header-logo:not([data-tight]) + .chat-bubble { top: 8px; } }
+@media (min-width: 40rem) { .top-bar .header-logo + .chat-bubble { top: 12px; } }
+.word-lift { color: transparent; text-shadow: var(--lift); }
 /* Over the seam: pulled to half a pixel, the page's background shone through as a hairline on the header's top edge. */
 .top-bar::before { content: ""; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: 3px; background: var(--above-header); pointer-events: none; }
 /* iPhones only, so Android keeps its pull to refresh: the page doesn't bounce. An open chat is left as it was. */
@@ -462,13 +481,14 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   transform: translateX(var(--ch-x, 0px));
   transition: transform var(--hm-release) var(--hm-ease);
 }
-/* In line with the logo above, as every other page's line is. */
-@media (min-width: 40rem) { .forum-shell .ch { padding-inline: 1.5rem 1rem; } .forum-shell .forum-topics { padding-left: 1.5rem; } }
+/* Clear of the logo, which hangs below the bar, as every other page's line is. */
+@media (min-width: 40rem) { .forum-shell .ch { padding-inline: 7.75rem 1rem; } .forum-shell .forum-topics { padding-left: 7.75rem; } }
 /* The same line on every other page (Build 44, components/PageLine.tsx), as wide as the header above it. In the Workshop one
    pair of arrows is enough: the page's on a computer, where the chat is one column of it, and the chat's own on a phone,
    where the chat is the page. */
 .page-line { position: relative; }
-@media (min-width: 40rem) { .page-line { padding-inline: 1.5rem 1rem; } }
+/* Clear of the logo, which hangs below the bar. */
+@media (min-width: 40rem) { .page-line { padding-inline: 7.75rem 1rem; } }
 @media (min-width: 64rem) { .page-layer .ch[data-chat-header]:not(.forum-shell *) .ch-way { display: none; } }
 @media (max-width: 63.99rem) { .page-layer:has([data-open-chat="phone"]:not([data-away])) .page-line { display: none; } }
 /* The arrows at the right end, a pair: the one with nowhere to go is faint and still. While the page starts, WAY_JS names

@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: The header's own logo, hanging over the bar
+
+- **The mark** is `public/brand/header-mark.svg`, Matt's file untouched: three gems over the house. It hangs 13px below the bar on computers, about 7px
+  on phones (4px on the narrowest), with a soft shadow. The full Gem hive stays for large spots.
+- **"village"** sits under the Farm gem, level with the house, 28px on computers (was 26), with the slice and a soft dark shadow (`Wordmark lifted`).
+- **Beside a game's name on a phone** the mark is a little smaller, so the name keeps its room. The line under the bar starts right of the mark again
+  on computers (7.75rem), on every page and forum. The chat bubble
+  comes down with the word, its tail still on the "e"; its look, the bar's height and the Home button are as they were. **Spec**: CLAUDE.md, "Brand rules".
+
 ## 2026-12-29: The slice is back on "village", everywhere
 
 - **One look**: the band through the letters that slid right until the logo work is on every "village" again, now the front page, its footer, builder

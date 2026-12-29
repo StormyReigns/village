@@ -7,7 +7,7 @@ import { BackPill } from './BackPill';
 import { ChatBubble } from './chat/ChatBubble';
 import { PageLine, PageLineRoom, type PagePlace } from './PageLine';
 
-// The Village logo: the Gem hive, six genre gems around a house, beside the "village"
+// The Village logo: the Gem hive, six genre gems around a house (in the header, three gems over it), and the "village"
 // wordmark with the slice (brand rules in CLAUDE.md). Works in server and client components.
 
 /** The logo, sized by its height: the approved files in public/brand, as they are (Matt, 2026-12-29). No genre icons under 40px,
@@ -21,12 +21,13 @@ export function LogoMark({ height, className = '' }: { height: number; className
  * letters slides right (src/lib/wordmark.ts). It stays real text in the site's font, so it's sharp on every screen. The one
  * way to write the name as a logo: every place looks alike (Matt, 2026-12-29). Set the size and color with className.
  */
-export function Wordmark({ className = '', glitch = false }: { className?: string; glitch?: boolean }) {
+export function Wordmark({ className = '', glitch = false, lifted = false }: { className?: string; glitch?: boolean; /** On a soft dark shadow, so it reads on a light page too. */ lifted?: boolean }) {
   // The loud version: yellow and violet copies just off the letters, like the glitch piece.
   const split = glitch ? { textShadow: '0.045em -0.02em 0 var(--signal), -0.045em 0.02em 0 #8b3dff' } : undefined;
   return (
     <span role="img" aria-label="Village" style={split} className={`${WORD_CLASS} ${className}`}>
-      <span aria-hidden="true" className="invisible">village</span>
+      {/* It holds the word's room. The shadow is this whole copy's: a window of the cut would crop its own. */}
+      <span aria-hidden="true" className={lifted ? 'word-lift' : 'invisible'}>village</span>
       {WORD_PARTS.map(({ box, word }, i) => <span key={i} aria-hidden="true" style={box}><span style={word}>village</span></span>)}
     </span>
   );
@@ -35,8 +36,8 @@ export function Wordmark({ className = '', glitch = false }: { className?: strin
 /**
  * The ink bar across the top of every screen: the logo (back to the village square) on
  * the left, then whatever the screen adds, and its actions on the right. `compact` hides
- * the wordmark on phones, where the screen's own name needs the room. The logo sits
- * whole inside the bar, level with the wordmark and its bubble (Matt, 2026-12-29). Under it, the line with the path
+ * the wordmark on phones, where the screen's own name needs the room. The logo hangs
+ * over the bar's lower edge on purpose, with the wordmark level with its house (Matt, 2026-12-29). Under it, the line with the path
  * and the arrows back and forward (PageLine.tsx).
  */
 export function TopBar({ children, actions, compact = false, wide = false, front = false, home = '/', at = {} }: { children?: ReactNode; actions?: ReactNode; compact?: boolean; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean;
@@ -47,13 +48,10 @@ export function TopBar({ children, actions, compact = false, wide = false, front
     <header className="top-bar sticky top-0 z-(--z-sticky) bg-ink text-white">
       <AwayMark />
       <div className={`mx-auto flex w-full ${wide ? "max-w-screen-2xl" : "max-w-6xl"} items-center gap-3 px-4 py-2.5 sm:px-6`}>
-        <Link href={home} aria-label="Village square" className="flex shrink-0 items-center rounded-lg">
-          {/* As big as fits inside the bar, so its icons read; the bar keeps its height. Smaller on the narrowest phones. */}
-          <LogoMark height={56} className="-my-1.5 h-[56px] w-[58px] max-[359px]:h-[44px] max-[359px]:w-[46px]" />
-          {/* A little low, so the word and the bubble above its "e" are together level with the logo. */}
-          <span className={`top-bar-word relative top-1 ml-1.5 ${compact ? 'hidden sm:flex' : 'flex'}`}>
-            <Wordmark className="text-[26px]" />
-          </span>
+        <Link href={home} aria-label="Village square" data-tight={compact ? '' : undefined} className="header-logo shrink-0 rounded-lg">
+          {/* The approved file, as it is. Where it all sits: `.header-logo` in globals.css. */}
+          <Image src="/brand/header-mark.svg" alt="" width={92} height={74} className="header-mark" />
+          <span className={`top-bar-word ${compact ? 'hidden sm:flex' : 'flex'}`}><Wordmark lifted /></span>
         </Link>
         {/* Your chats, out of the "e" (Build 29): a button of its own beside the logo's link. */}
         <ChatBubble tight={compact} className={compact ? 'max-sm:-mx-3.5 sm:-ml-5' : '-ml-5'} />

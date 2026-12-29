@@ -81,12 +81,14 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - **The logo** (Build 54, 2026-12-28; replaces the AI-made picture, `public/village/logo.png`, kept unused until Matt says): the **Gem hive**, six
   raised gems around a house, one per genre (Adventure sword, Magic spellbook, Sci-fi planet, Strategy knight, Crafting pickaxe, Cozy sprout).
   The **Fused badge** is the same gems in one navy outline. **The SVGs in `public/brand/` are the approved design, used as they are** (Matt,
-  2026-12-29): never redraw, recolor, crop or restyle them in code or CSS, no shadow or filter either. Their gems wear the design page's own bright
-  colors, not the page colors of `src/lib/nav-tabs.ts`. `gem-hive.svg`, with its genre
-  symbols, in every header (56px in the 64px bar; Matt, 2026-12-29) and from 40px; `gem-hive-small.svg` (no symbols, by design) under 40px
+  2026-12-29): never redraw, recolor, crop or restyle them in code or CSS, no shadow or filter either (one exception: the header's soft shadow, below). Their gems wear the design page's own bright
+  colors, not the page colors of `src/lib/nav-tabs.ts`. `header-mark.svg` (Fantasy, Action and Farm gems over the house) in every header and only
+  there; `gem-hive.svg`, with its genre symbols, in large spots, from 40px; `gem-hive-small.svg` (no symbols, by design) under 40px
   (footer, builder card, pictures of a Block); `fused-badge-small.svg` for the app icon and browser tab. In pages, only
-  `LogoMark`. Every icon is made from those files by `scripts/build-logo.ts`. In the header the mark sits whole inside the bar, level with the
-  word and its bubble. The word "village" as a logo is always `Wordmark`, with the slice.
+  `LogoMark`, and `TopBar` for the header. Every icon is made from those files by `scripts/build-logo.ts`. **In the header the mark hangs over the bar's
+  lower edge on purpose** (Matt, 2026-12-29), with a soft shadow, and the word sits under the Farm gem, its lowercase letters level with the house's
+  centre, on a soft dark shadow so it reads over a light page, with the chat bubble's tail on its "e". Sizes and places are all in `.header-logo` (globals.css), counted in the mark's own units.
+  From 640px the line under the bar starts to the right of the mark; on phones the mark hangs less, clear of that line. The word "village" as a logo is always `Wordmark`, with the slice.
 - **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
   the old logo's silhouette). `hexagon()` there is the only place Village's shape is drawn: entries, nav gems, picture frames, map pins,
   share pictures, the front page's game gems and the logo all use it. Nothing else draws its own. Its box kept the old size, so it's narrower
