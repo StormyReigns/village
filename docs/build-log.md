@@ -3,6 +3,11 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: A guide opened from a link stops just under the header
+
+- On phones it stopped 9 pixels too high after Build 59, with "All guides" partly under the header. It's now kept in place until the page has settled, and lets
+  go as soon as you scroll or tap. **Spec**: `docs/blocks/guides.md`, "Opening from a link".
+
 ## 2026-12-29: Walkthroughs, with jump points you can link to (Build 59)
 
 - **A fourth way to write a guide**: sections with numbered steps, each step with its own picture and YouTube video. It sits with the other guides, in the

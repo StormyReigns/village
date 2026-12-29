@@ -21,9 +21,15 @@ const landed = (page: Page, id: string) => expect(async () => {
 }).toPass({ timeout: 15_000 });
 const wheelTo = async (page: Page, id: string) => {
   // Where the bar's bottom edge is once it sticks.
-  const under = await bar(page).evaluate((el: HTMLElement) => parseFloat(getComputedStyle(el).top) + el.offsetHeight), to = (await spot(page, id).boundingBox())!;
+  const under = await bar(page).evaluate((el: HTMLElement) => parseFloat(getComputedStyle(el).top) + el.offsetHeight);
   await page.mouse.move(180, 500);
-  await page.mouse.wheel(0, to.y - under - 4);
+  // A page still settling moves between the measuring and the turn of the wheel: then once more.
+  await expect(async () => {
+    const left = async () => (await spot(page, id).boundingBox())!.y - under - 4;
+    await page.mouse.wheel(0, await left());
+    await page.waitForTimeout(300);
+    expect(Math.abs(await left())).toBeLessThan(3);
+  }).toPass({ timeout: 15_000 });
 };
 /** YouTube, stood in for. */
 async function noYouTube(page: Page) {
@@ -181,6 +187,24 @@ test('# in chat finds a step, and its card opens it', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`e=howto\\.the-long-tower&step=${stepId(2, 3)}`));
   await landed(page, stepId(2, 3));
   expect(errors, 'console errors').toEqual([]);
+});
+
+test('a guide opened from a link stops just under the top bar, whatever settles above it', async ({ page }) => {
+  test.skip(test.info().project.name === 'desktop', 'on a computer the guide is near the top already, and left there');
+  // A real game's: it has routes to pick from above the guide, which are drawn a moment later.
+  for (const at of ['/g/fortunes-weave/guides/carry-progress-between-routes', `/g/${WALKS}/guides/howto.the-long-tower`]) {
+    await page.goto(at);
+    const top = page.locator('[data-capture]').filter({ has: page.getByRole('button', { name: 'All guides' }) }).last();
+    await expect(page).toHaveURL(/\?e=/);
+    const off = () => top.evaluate((el) => Math.round(el.getBoundingClientRect().top - document.querySelector<HTMLElement>('.top-bar')!.offsetHeight));
+    await page.waitForTimeout(2500);
+    expect(await off(), `${at}: not under the bar`).toBeGreaterThanOrEqual(-3);
+    expect(await off(), at).toBeLessThanOrEqual(3);
+    // And it lets go: scrolling away stays away.
+    await page.mouse.move(180, 500);
+    await page.mouse.wheel(0, 200);
+    await expect.poll(off).toBeLessThan(-60);
+  }
 });
 
 type Sent = { content: { sections: { label: string; text: string }[]; videos?: { id: string; start: number }[] } };

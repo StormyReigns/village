@@ -186,7 +186,7 @@ guide, not a Block of its own: same lists, tags, search, Fix, drafts and votes. 
 - **Speed** (60 steps, 10 pictures, 5 videos; Pixel 7 screen, CPU slowed 4x, 10 Mbps, 2026-12-29): from a link 0.86 s (was 1.5), at a linked step 0.93 to 0.99 s (1.02 at
   the slowest), from the list 0.27 s, a jump 55 ms.
 - **Opening from a link**: a guide's own address is filled in by the server as it's sent (`connection()` in `[item]/page.tsx`, `OpenFirst` in `entries.ts`), so it's
-  there before the scripts are, and a few lines of script put a linked step in place. The other Blocks' links are as they were.
+  there before the scripts are, and a few lines of script put a linked step in place. The page above it still settles then, so the guide is held under the header until it has (`landOn`). The other Blocks' links are as they were.
 - **Not built** (Matt, 2026-12-29: only if he adds them): ticking steps off in a section, and blurring what's ahead of your place.
 
 ## Starter data

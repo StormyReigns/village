@@ -15,6 +15,8 @@ import { closest, nameSearch, rank, words } from '@/lib/search';
 import { DESCRIPTION, besideText, hasValue, isCategory, listItems, shownFields, spotOf, valueOf, type FieldValue } from '@/lib/fields';
 import { LIST_NAME, STEPS, TIP, WATCH_OUT, WALK_NAME, WRITEUP, isList, isWalkthrough, paragraphs, parseSteps, parseWalkthrough, parseWriteup, stepKeys, stepsDone, walkCount, walkVideos, type Step, type WalkSection, type WriteSection } from '@/lib/guides';
 import { plainTextRefs } from '@/lib/text-refs';
+import { landOn } from '@/lib/land';
+import { wantedRestore } from '@/lib/back-spot';
 import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
 import { onRoute, rememberEntry, textIn, useOpenHere, useTicks } from './entries';
@@ -92,7 +94,12 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
     const y = el?.getBoundingClientRect().top ?? 0;
     // A link to a step of a walkthrough lands on the step (Walkthrough.tsx).
     if (new URLSearchParams(window.location.search).has('step')) return;
-    if (el && (y < 0 || y > 140)) el.scrollIntoView({ block: 'start' });
+    if (!el || (y >= 0 && y <= 140)) return;
+    // From a link the server sent the guide, so this comes while the page above it still settles: it's kept in place until that's
+    // done or the player moves (it was 9px under the bar, 2026-12-29). Not on the way back to where they were.
+    const here = `/g/${ctx.gameId}/${ctx.page.id}`;
+    if (window.location.pathname !== here && wantedRestore(`${here}?e=${block.id}.${entry.id}`) === null) return landOn(el, { hold: 2000 });
+    el.scrollIntoView({ block: 'start' });
   }, [entry, block.id, block.title, ctx.gameId, ctx.page.id, ctx.pageTitle]);
 
   if (entry) {
