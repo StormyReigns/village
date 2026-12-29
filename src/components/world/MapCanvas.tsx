@@ -10,6 +10,9 @@ import {
   labelStyle, spotToFrame, zoneArea, zoomAt, type Size, type View,
 } from '@/lib/world-map';
 import type { MapCrop, MapLabel, MapPinStyle, MapSpot, MapStraight, MapZone } from '@/data/pages';
+import { mover, type Mover } from '@/components/app/mover';
+import { GESTURE } from '@/lib/home-gesture';
+import { haptic } from '@/lib/haptic';
 import { Tip } from '@/components/Tip';
 import { useScrollLock } from '@/components/Overlay';
 import { PictureNote } from '@/components/concern/PictureNote';
@@ -36,6 +39,8 @@ export interface CanvasPin {
   done?: boolean;
   /** Ringed in yellow: your choice (picked, or an unsent move). */
   ring?: boolean;
+  /** A color of its own, as CSS, with white inside: My map's pins wear their Page's. */
+  fill?: string;
 }
 
 /** Which layers show over the picture. `zones`: every zone all the time; otherwise a zone shows only under the
@@ -51,14 +56,26 @@ export const EDIT_LAYERS: MapLayers = { pins: true, labels: true, zones: true };
 const INK = '#15171c';
 /** How far past its edges the map can be dragged, so a pin under the tools can come out. */
 const PAD = 52;
+/** A mouse has to travel this far (px) before a press on a pin is a drag; a finger, the Home button's slop. */
+const MOUSE_SLOP = 4;
+/** A pin's name shows without pointing at it while nothing else is this close, in px: beside it, above it, below it. */
+const NAME_ROOM = { side: 92, above: 18, below: 56 };
 
-export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpot, credit, focus, bar, overlay, tray, fullRequest, frameClass,
+export function MapCanvas({ src, faint = false, names = false, onMovePin, onHoldPin, pic: picture, alt, pins, selected, onPin, onSpot, tint, credit, focus, bar, overlay, tray, fullRequest, frameClass,
   labels = [], zones = [], layers = EDIT_LAYERS, onLayers, pickedZone, pickedLabel, onLabel, onZone, sketch, onCloseSketch }: {
-  /** The picture it shows: the flat copy when the map is straightened. */
-  src: string;
+  /** The picture it shows: the flat copy when the map is straightened. None: a plain grid in the skin's colors, `pic` big. */
+  src?: string;
+  /** The picture drawn faintly, as something to lay pins out over (My map). */
+  faint?: boolean;
+  /** Names show under their pins wherever there's room, not only when pointed at. */
+  names?: boolean;
+  /** Pins can be dragged (one finger, or the mouse), or moved with the arrow keys: where one was let go. */
+  onMovePin?: (id: string, spot: { x: number; y: number }) => void;
+  /** A pin was pressed and held (or Delete pressed on it). */
+  onHoldPin?: (id: string) => void;
   /** The upload's size, its straightening and its framing (src/lib/world-map.ts). Pins, labels and zones are
    *  in percent of the upload. */
-  pic: Size & { crop?: MapCrop; straight?: MapStraight; pinStyle?: MapPinStyle };
+  pic: Size & { crop?: MapCrop; straight?: MapStraight; pinStyle?: MapPinStyle; cell?: number };
   alt: string;
   pins: CanvasPin[];
   selected?: string | null;
@@ -126,7 +143,7 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
   // The picture failed to load: say so (with Try again) instead of an empty box. `tries` reloads it.
   const [broken, setBroken] = useState(false);
   // Under review, or taken down (docs/staff.md, "Concerns").
-  const review = usePicture(src);
+  const review = usePicture(src ?? '');
   const [tries, setTries] = useState(0);
   // The latest view, size and full screen, for touch and wheel handlers and glides.
   const viewRef = useRef<View | null>(null);
@@ -213,14 +230,18 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
       const a = local(ts[0]), b = ts.length > 1 ? local(ts[1]) : a;
       return { mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
     };
+    const onPin = (e: TouchEvent) => e.touches.length === 1 && Boolean((e.target as Element).closest?.('[data-pin-moves]'));
     const begin = (e: TouchEvent) => {
       const v = viewRef.current;
       if (!v) return;
+      // A pin that can be dragged keeps its finger; a second finger still moves the map.
+      if (onPin(e)) { start = null; return; }
       if (e.touches.length >= 2 || fullRef.current) stopGlide();
       if (e.touches.length >= 2 || fullRef.current) { const r = read(e.touches); start = { v, ...r }; } else start = null;
       if (e.touches.length === 1) { moved.current = false; warned = false; }
     };
     const move = (e: TouchEvent) => {
+      if (onPin(e)) return;
       if (e.touches.length === 1 && !fullRef.current) {
         // One finger in the Block: the page scrolls. Say how to move the map, once per touch.
         if (!warned) { warned = true; say('Use two fingers to move the map'); }
@@ -370,15 +391,93 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
     return centerOn(mid, Math.max(v.scale * 1.5, apart), s, pic, PAD);
   });
 
+  // Pins that move (My map). Drawn while dragged with a mover, not through React, so a finger never waits for it.
+  const grab = useRef<{ id: string; pointer: number; x: number; y: number; slop: number; dragging: boolean; move: Mover; hold: ReturnType<typeof setTimeout> } | null>(null);
+  // The click that follows a drag or a hold isn't a tap on the pin.
+  const spent = useRef(false);
+  const letGo = () => {
+    const g = grab.current;
+    if (!g) return;
+    clearTimeout(g.hold);
+    g.move(null);
+    grab.current = null;
+  };
+  // Gone from the page in the middle of a hold: nothing is left to happen.
+  useEffect(() => () => { if (grab.current) clearTimeout(grab.current.hold); }, []);
+  const movePin = (p: (typeof onScreen)[number], dx: number, dy: number) => {
+    if (!view) return;
+    const at = spotToFrame({ x: p.sx, y: p.sy }, view, pic);
+    const keep = (n: number, from: number, len: number) => Math.min(from + len, Math.max(from, n));
+    const spot = frameToSpot({ x: keep(at.x + dx, view.x, pic.w * view.scale), y: keep(at.y + dy, view.y, pic.h * view.scale) }, view, pic);
+    if (spot) onMovePin?.(p.id, offMap(spot, geo));
+  };
+  const pinMoves = Boolean(onMovePin || onHoldPin);
+  const pinHandlers = (p: (typeof onScreen)[number]) => (pinMoves ? {
+    'data-pin-moves': '',
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      spent.current = false;
+      // A second finger is a pinch: the pin stays where it was.
+      if (grab.current) { letGo(); spent.current = true; return; }
+      if (e.button !== 0) return;
+      stopGlide();
+      const el = e.currentTarget;
+      try { el.setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
+      grab.current = {
+        id: p.id, pointer: e.pointerId, x: e.clientX, y: e.clientY, slop: e.pointerType === 'mouse' ? MOUSE_SLOP : GESTURE.slopPx, dragging: false, move: mover(el),
+        hold: setTimeout(() => {
+          if (!grab.current || grab.current.dragging || !onHoldPin) return;
+          letGo();
+          spent.current = true;
+          // Whatever click the browser still sends lands on the map, where the pin was.
+          moved.current = true;
+          haptic();
+          onHoldPin(p.id);
+        }, GESTURE.holdMs),
+      };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const g = grab.current;
+      if (!g || g.pointer !== e.pointerId) return;
+      const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.dragging) {
+        if (Math.hypot(dx, dy) <= g.slop) return;
+        clearTimeout(g.hold);
+        if (!onMovePin) { letGo(); return; }
+        g.dragging = true;
+      }
+      g.move({ transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))` });
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const g = grab.current;
+      if (!g || g.pointer !== e.pointerId) return;
+      const { dragging } = g;
+      letGo();
+      if (!dragging) return;
+      spent.current = true;
+      movePin(p, e.clientX - g.x, e.clientY - g.y);
+    },
+    onPointerCancel: () => { letGo(); },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); onHoldPin?.(p.id); return; }
+      const by = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+      if (by && onMovePin) { e.preventDefault(); movePin(p, by[0], by[1]); }
+    },
+  } : {});
+  // Names that fit: nothing else on the map beside the pin or where its name goes.
+  const roomy = new Set(names ? groups.filter((g) => g.ids.length === 1 && [...groups, ...(picked ? [picked] : [])].every((o) => o === g
+    || Math.abs(o.x - g.x) > NAME_ROOM.side || o.y - g.y < -NAME_ROOM.above || o.y - g.y > NAME_ROOM.below)).map((g) => g.ids[0]) : []);
+
   const pinButton = (p: (typeof onScreen)[number]) => (
-    <button key={p.id} type="button" data-map-ui onClick={() => onPin?.(p.id)} aria-label={p.name} aria-pressed={p.id === selected} tabIndex={onPin ? undefined : -1}
-      className={(onPin ? '' : 'pointer-events-none ') + "group absolute grid place-items-center outline-none hover:z-10 focus-visible:z-10 focus-visible:[filter:drop-shadow(0_0_2px_var(--signal))_drop-shadow(0_0_2px_var(--signal))]"}
+    <button key={p.id} type="button" data-map-ui onClick={() => { if (spent.current) { spent.current = false; return; } onPin?.(p.id); }} aria-label={p.name} aria-pressed={p.id === selected} tabIndex={onPin ? undefined : -1}
+      {...pinHandlers(p)}
+      className={(onPin ? '' : 'pointer-events-none ') + (pinMoves ? 'touch-none cursor-grab select-none [-webkit-touch-callout:none] active:z-20 active:cursor-grabbing ' : '') + "group absolute grid place-items-center outline-none hover:z-10 focus-visible:z-10 focus-visible:[filter:drop-shadow(0_0_2px_var(--signal))_drop-shadow(0_0_2px_var(--signal))]"}
       style={{ left: p.x, top: p.y, width: pinPx + 12, height: pieceHeight(pinPx) + 12, transform: 'translate(-50%, -50%)' }}>
-      <MapPinShape px={pinPx} color={pinColor} done={p.done} big={p.id === selected} halo={p.ring || p.id === selected}>{p.done ? <Check size={13} strokeWidth={3.5} aria-hidden="true" /> : p.mark}</MapPinShape>
+      <MapPinShape px={pinPx} color={pinColor} own={p.fill} done={p.done} big={p.id === selected} halo={p.ring || p.id === selected}>{p.done ? <Check size={13} strokeWidth={3.5} aria-hidden="true" /> : p.mark}</MapPinShape>
       {/* The name under the pin: always for the picked one, and on mouseover (or keyboard focus)
           for the rest. Hover only counts with a mouse, so a tap on a phone doesn't leave it stuck. */}
       <span className={'pointer-events-none absolute top-full mt-0.5 max-w-40 truncate whitespace-nowrap rounded-full bg-card px-2 py-0.5 text-xs font-bold text-ink shadow-soft ring-1 ring-line '
-        + (p.id === selected ? '' : 'hidden group-hover:block group-focus-visible:block')}>{p.name}</span>
+        + (p.id === selected || roomy.has(p.id) ? '' : 'hidden group-hover:block group-focus-visible:block')}>{p.name}</span>
     </button>
   );
 
@@ -392,7 +491,12 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
         onPointerLeave={() => setHoverZone(null)}
         className={'relative isolate select-none overflow-hidden ' + (full ? 'min-h-0 flex-1 bg-ink [touch-action:none]' : `${frameClass ?? 'w-full'} rounded-2xl bg-card-2 ring-1 ring-line [touch-action:pan-x_pan-y]`)
           + (onSpot ? ' cursor-crosshair' : hoverZone && onZone ? ' cursor-pointer' : ' cursor-grab active:cursor-grabbing')}>
-        {view && (() => {
+        {view && !src && (
+          // My map's plain base: squares in the skin's own colors, a stronger line every fifth.
+          <div data-map-grid className="pointer-events-none absolute rounded-sm bg-card ring-1 ring-line" aria-hidden="true"
+            style={{ left: view.x, top: view.y, width: pic.w * view.scale, height: pic.h * view.scale, ...gridLines((picture.cell ?? pic.w / 20) * view.scale, tint) }} />
+        )}
+        {view && src && (() => {
           // Drawn at its size on screen, placed with left and top, not moved and scaled with a CSS
           // transform: on iPhones a big transformed picture inside a rounded box sometimes isn't
           // drawn at all (Matt, 2026-11-14: the map went blank on his phone and stayed blank).
@@ -400,7 +504,7 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
             // eslint-disable-next-line @next/next/no-img-element
             <img key={tries} src={tries ? `${src}${src.includes('?') ? '&' : '?'}try=${tries}` : src} alt="" draggable={false} width={base.w} height={base.h}
               decoding="async" onError={() => setBroken(true)} onLoad={() => setBroken(false)}
-              className="pointer-events-none absolute max-w-none select-none" style={style} />
+              className={'pointer-events-none absolute max-w-none select-none' + (faint ? ' opacity-40' : '')} style={style} />
           );
           if (!crop) return img({ left: view.x, top: view.y, width: pic.w * view.scale, height: pic.h * view.scale });
           // Framed: the whole picture in a box the size of its framed part, the part's middle in the
@@ -414,7 +518,7 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
             </div>
           );
         })()}
-        <div data-map-ui className="contents"><PictureNote src={src} /></div>
+        {src && <div data-map-ui className="contents"><PictureNote src={src} /></div>}
         {broken && (!review || review.state === 'blurred') && (
           <div data-map-ui className="absolute inset-0 grid place-items-center p-4">
             <p className="grid justify-items-center gap-2 rounded-2xl bg-card px-4 py-3 text-center text-sm shadow-soft ring-1 ring-line">
@@ -482,14 +586,21 @@ export function MapCanvas({ src, pic: picture, alt, pins, selected, onPin, onSpo
   return full ? <SkinPortal>{content}</SkinPortal> : content;
 }
 
+/** The grid's lines, `cell` px apart: a hint of the Page's color in the skin's own line color. */
+function gridLines(cell: number, tint?: string): React.CSSProperties {
+  const line = (share: number) => `color-mix(in srgb, ${tint ? `var(--${tint})` : 'var(--muted)'} ${share}%, var(--line))`;
+  const both = (c: string) => `linear-gradient(to right, ${c} 1px, transparent 1px), linear-gradient(to bottom, ${c} 1px, transparent 1px)`;
+  return { backgroundImage: `${both(line(45))}, ${both(line(8))}`, backgroundSize: `${cell * 5}px ${cell * 5}px, ${cell * 5}px ${cell * 5}px, ${cell}px ${cell}px, ${cell}px ${cell}px` };
+}
+
 /** A pin: the piece in yellow with an ink edge (cleared: ink with a white edge), its symbol in the
  *  middle. The picked one is bigger with a white glow. Drawn here rather than with Piece, whose
  *  outline is the split "not built yet" look, which doesn't read on a busy picture. */
-function MapPinShape({ px, color, done, big, halo, children }: { px: number; color: Parameters<typeof mapColor>[0]; done?: boolean; big?: boolean; halo?: boolean; children?: ReactNode }) {
+function MapPinShape({ px, color, own, done, big, halo, children }: { px: number; color: Parameters<typeof mapColor>[0]; own?: string; done?: boolean; big?: boolean; halo?: boolean; children?: ReactNode }) {
   const w = big ? Math.round(px * 1.25) : px;
   // Light pins get an ink edge and symbol, dark ones white. Cleared: ink, with a white edge and a tick in the pin's color.
-  const fill = done ? INK : mapColor(color, 'yellow');
-  const light = isLightColor(color);
+  const fill = done ? INK : own ?? mapColor(color, 'yellow');
+  const light = !own && isLightColor(color);
   const stroke = done ? '#fff' : light ? INK : '#fff';
   const mark = done ? (color === 'black' ? '#fff' : mapColor(color, 'yellow')) : light ? INK : '#fff';
   const h = pieceHeight(w);

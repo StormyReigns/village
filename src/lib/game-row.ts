@@ -63,6 +63,8 @@ export function gameFromRow(r: Row, starter?: Game): Game | null {
     shade: one(r.shade, SHADES) ?? starter?.shade,
     // The skin it opens in (Game settings, 20270106000000_setup_defaults.sql); one we don't have is as if none were set.
     ...(isSkin(r.default_skin) ? { defaultSkin: r.default_skin } : {}),
+    // Players' own maps (20270107000000_my_map.sql): off until a moderator turns it on.
+    ...(r.my_map === true ? { myMap: true } : {}),
     // Never a web address from elsewhere: a path in /public, or a picture we host.
     cover: cover && !/^[a-z]+:/i.test(cover) ? cover : starter?.cover,
     popularity: typeof r.popularity === 'number' ? r.popularity : starter?.popularity ?? 100,

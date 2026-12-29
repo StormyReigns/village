@@ -37,19 +37,19 @@ const Opening = () => (
 );
 
 /** An entry's piece, or a Block's symbol (Blocks are never pieces). */
-export function ThingIcon({ block, page, content }: { block?: Block | null; page?: Pick<Page, 'tint'> | null; content?: EntryContent | null }) {
+export function ThingIcon({ block, page, content, icon = 'MessagesSquare' }: { block?: Block | null; page?: Pick<Page, 'tint'> | null; content?: EntryContent | null; icon?: string }) {
   const color = page ? `var(--${page.tint})` : 'var(--ink)';
   if (block && content) return <EntryIcon entry={content} block={block} size="sm" color={color} />;
   return (
     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-card-2" style={{ color }}>
-      <BlockIcon name={block?.icon ?? 'MessagesSquare'} size={20} />
+      <BlockIcon name={block?.icon ?? icon} size={20} />
     </span>
   );
 }
 
 /** "Items Block" for a Block, or the Block an entry is in, then the game. */
 export function thingWhere(t: Thing, gameName: string) {
-  const type = t.kind === 'block' && t.block ? `${blockTypeInfo(t.block.type)?.name ?? 'Collection'} Block` : t.kind === 'draft' ? 'An update' : t.block?.title;
+  const type = t.note ? t.note : t.kind === 'block' && t.block ? `${blockTypeInfo(t.block.type)?.name ?? 'Collection'} Block` : t.kind === 'draft' ? 'An update' : t.block?.title;
   return [type, gameName].filter(Boolean).join(' · ');
 }
 
@@ -65,14 +65,14 @@ export function ThingCard({ at, url, link = true, chat = false, onLeave }: { at:
   const hidden = Boolean(t.entry?.spoiler);
   const inside = (
     <>
-      <Slot><ThingIcon block={t.block} page={t.page} content={hidden ? null : t.entry} /></Slot>
+      <Slot><ThingIcon block={t.block} page={t.page} content={hidden ? null : t.entry} icon={t.kind === 'map' ? 'MapPin' : undefined} /></Slot>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 break-words font-bold">{hidden ? 'Spoiler · tap to open' : t.title}</span>
         <span className="mt-0.5 block truncate text-xs text-muted">{chat && 'Chat · '}{thingWhere(t, game)}</span>
       </span>
     </>
   );
-  return link ? <Link href={chat ? chatHref(t.game, t.key) : t.href} onClick={onLeave} data-link-card={t.kind} className={shell + 'hover:ring-ink'}>{inside}</Link>
+  return link ? <Link href={chat && t.kind !== 'map' ? chatHref(t.game, t.key) : t.href} onClick={onLeave} data-link-card={t.kind} className={shell + 'hover:ring-ink'}>{inside}</Link>
     : <span data-link-card={t.kind} className={shell}>{inside}</span>;
 }
 

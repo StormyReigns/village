@@ -373,7 +373,7 @@ published yet), never by a hint; the box's faint words say "Message · # to add 
 
 - **`#` lists** Blocks and entries whose *name* fits, eight rows at most: the game you're in first, then the others, who keep up
   to three rows. Each has its picture or symbol, its type in the game's own word ("Units" gives "Unit") and its game. A
-  lone `#` lists the game's Blocks.
+  lone `#` lists the game's Blocks. `#my map` lists your own shared maps (docs/blocks/world.md, "My map").
 - **Speed**: this game's rows are there at once. The others are asked for 200 ms after the typing stops, one question a pause,
   read from the apps' cached Pages, never the database. Rows on screen don't move when the answer comes.
 - **Names can have spaces.** The list closes at the first word that isn't in any name, on Escape (and stays closed for that

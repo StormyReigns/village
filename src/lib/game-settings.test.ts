@@ -81,3 +81,13 @@ test('a default skin is sent only when it changes, and says so', () => {
   assert.deepEqual(settingsContent(was, now).before, { defaultSkin: null });
   assert.deepEqual(settingsChanges(was, { defaultSkin: 'pixel' }), ['Default skin: Pixel']);
 });
+
+test('My map is on or off, and a Draft says what it was', () => {
+  const was = settingsOfRow({ title: 'X' });
+  assert.equal(was.myMap, false);
+  const now: GameSettings = { ...was, myMap: true };
+  assert.deepEqual(settingsContent(was, now).game, { myMap: true });
+  assert.deepEqual(settingsContent(was, now).before, { myMap: false });
+  assert.match(settingsChanges(was, { myMap: true })[0], /^Turns on My map/);
+  assert.deepEqual(settingsChanges(now, { myMap: false }), ['Turns off My map']);
+});

@@ -11,6 +11,7 @@ import { crumbs, forumHref, MAIN_CHAT, splitPost } from '@/lib/forum';
 import { blockThread, draftThread, entryThread, type ThreadKey } from '@/lib/threads';
 import { ownHosts, withoutOwnLinks, type VillagePath } from '@/lib/links';
 import { plainRefs, refsIn, type Ref } from '@/lib/refs';
+import { mapTitle, pinCount, sharedMapPath, type SharedAnswer } from '@/lib/my-map';
 import type { Person } from './usePosts';
 
 // What a link in a chat points at (docs/forums.md, "Links are live cards"): an entry, a Block, an update or a message,
@@ -19,7 +20,7 @@ import type { Person } from './usePosts';
 
 /** Something with a chat of its own. */
 export interface Thing {
-  kind: 'entry' | 'block' | 'draft';
+  kind: 'entry' | 'block' | 'draft' | 'map';
   game: string;
   /** Its one chat. */
   key: ThreadKey;
@@ -31,6 +32,8 @@ export interface Thing {
   draftId: string | null;
   /** The thing itself, in the app (an update: in the Workshop). */
   href: string;
+  /** What a card says under its name, when it's neither an entry nor a Block (a player's map). */
+  note?: string;
 }
 /** What to look up: a chat's key, or an address in the app. */
 export type ThingRef = { game: string; key: ThreadKey } | VillagePath;
@@ -95,6 +98,14 @@ export const findCards = async (game: string, ids: string[]): Promise<Thing[]> =
 async function readByKey(game: string, key: ThreadKey): Promise<Thing | null> {
   const cut = key.indexOf(':'), kind = key.slice(0, cut), id = key.slice(cut + 1);
   if (kind === 'block') return blockThing(game, id);
+  if (kind === 'map') {
+    // Someone's own map, while it's shared (docs/blocks/world.md, "My map").
+    const { data, error } = await database().rpc('shared_map', { p_map: id });
+    if (error) throw new Error(error.message);
+    const m = data as SharedAnswer | null;
+    return m && m.game === game ? { kind: 'map', game, key, title: mapTitle(m.maker), page: null, block: null, entry: null, draftId: null, href: sharedMapPath(game, m.id),
+      note: `Map · ${pinCount(Array.isArray(m.pins) ? m.pins.length : 0)}` } : null;
+  }
   if (kind === 'card') { const [e] = await entriesBy(game, 'id', [id]); return e ? entryThing(game, e) : null; }
   if (kind === 'entry') {
     const [b, slug] = id.split('.');

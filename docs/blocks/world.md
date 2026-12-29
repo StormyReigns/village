@@ -432,6 +432,37 @@ only as two numbers 0 to 100), `changes.ts` ("Put on the map", "Moved on the map
 6. Check on the production build at desktop and phone sizes with a sample picture (`/lab/map`),
    since Fortune's Weave has no map picture until a moderator adds one.
 
+## My map (Build 55, 2026-12-29)
+
+Matt: "in Pokopia players build their own world, so users may need their own maps. A player should be able to lay out their own world
+in a minute, using the things Village already knows about, and feel it's theirs." On for Pokopia only.
+
+**Code:** `src/lib/my-map.ts` (plain, tested), `src/components/world/` (`MyMap`, `PinPicker`, `SharedMap`, `useMyMap`, `map-things`,
+`my-map-things`), `src/lib/my-map-share.ts`, `/api/map-things/[game]`, `/g/<game>/my-map/<id>`, and `MapCanvas` (shared with the community's map).
+**SQL:** `20270107000000_my_map.sql` (the setting, the table, the functions), then `20270107100000_pokopia_world.sql` (Pokopia's World Page, and
+My map on for it: only once the code is live). **Tests:** `supabase/tests/my-map-check.mjs`, `e2e/my-map.spec.ts`; by hand `scripts/check-my-map.mjs`
+(real accounts on the database on this PC) and `scripts/perf-my-map.mjs` (speed).
+
+- **Game settings, "My map"** turns it on (a moderator, or anyone's suggestion). The Page's first map Block then has "Community map / My map". It opens on
+  the community's, or on yours while the community's has nothing on it. On yours the Block's own Search, Download, Talk, Share and Add step aside.
+- **Drawn on** a plain grid in the skin's own colors. When a map Block of the Page has a picture, "Faint map" lays it behind instead. No uploads yet: they
+  need Report a concern and moderation.
+- **Adding: 2 taps** (3 the first time). Tap a spot, or "Add a pin" for any free one; tap a list; tap the thing. The list is remembered. Typing narrows, in the
+  picked list or in all of them. A pin is an entry or a whole Block. Spoilers are left out, and said, unless they're showing.
+- **A label** is optional: up to 40 characters, in the bar of the pin just placed or in the list under the map ("9 pins").
+- **Drag** moves a pin; the page and the map stay still. **Held** (0.45 s) it's removed, with Undo for 8 seconds. **A tap** opens the entry's full card, as on
+  the community's map; a Block or a guide opens on its Page. Keyboard: arrows move, Delete removes. Names show where there's room; close pins become a count.
+- **No pictures**: pins and chips show only Village's symbols, or initials, in the Page's color.
+- **Private** until shared. Signed out it stays on the device; the first sign-in takes it along if the account has none. Each account has its own copy on a
+  device, so nobody sees or saves somebody else's.
+- **Share** makes a link to look at. Others see names, never labels, and can't change or copy it. "Make it private" stops the link at once: the page
+  asks the database at every visit. A spoiler reads "Spoiler" to someone who has them off.
+- **In a chat**: "#my map" offers your shared maps, and a pasted link is the same card. One made private reads "No longer available".
+- **Limits** (in the SQL): 200 pins, 600 saves and 60 shares an hour.
+- **Speed**: what can be pinned is fetched as the Page opens, so the swap asks for nothing. With 50 pins, a Pixel 7 screen and the computer slowed 4x: about
+  35 ms each way, 64 ms at worst (asked for: under 100).
+- **Not yet**: copying someone's map, your own picture behind it, more than one map a game.
+
 ## Later
 
 - Builders arrange region tiles on a grid (rough geography, our own layout).

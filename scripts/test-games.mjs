@@ -5,6 +5,7 @@
 // One for each browser size, so tests running side by side don't share one. They're "being built" (docs/games.md):
 // open by their address, never listed.
 import { galleryAnswer, galleryGames } from './test-gallery.mjs';
+import { myMaps } from './test-mymap.mjs';
 
 export const MADE_UP = ['made-up-desktop', 'made-up-phone', 'made-up-iphone'];
 /** The made-up player who moderates them. The site's server believes this one sign-in; it refuses every other. */
@@ -99,13 +100,18 @@ const pointer = (id) => ({ updated_at: at, card: { id: cardOf(id), game_id: id, 
 export function madeUpGames() {
   const named = new Map([...MADE_UP.map((id) => [id, pages()]), [CAST, [{ page_key: 'cast', title: 'Cast', short: 'Cast', icon: 'Users', tint: 'sky', blurb: '', position: 0 }, { page_key: 'spots', title: 'Spots', short: 'Spots', icon: 'MapPin', tint: 'leaf', blurb: '', position: 1 }, { page_key: 'gear', title: 'Gear', short: 'Gear', icon: 'Backpack', tint: 'sun', blurb: '', position: 2 }, { page_key: 'guides', title: 'Guides', short: 'Guides', icon: 'BookOpen', tint: 'plum', blurb: '', position: 3 }, { page_key: 'meals', title: 'Meals', short: 'Meals', icon: 'Utensils', tint: 'teal', blurb: '', position: 4 }, { page_key: 'today', title: 'Today', short: 'Today', icon: 'Clock', tint: 'indigo', blurb: '', position: 5 }, { page_key: 'kits', title: 'Kits', short: 'Kits', icon: 'Castle', tint: 'slate', blurb: '', position: 6 }]]]);
   const is = (q, key) => (q.get(key)?.startsWith('eq.') ? q.get(key).slice(3) : null);
+  const mapped = myMaps(game);
   return {
     /** Added to the list of every game. */
-    games: () => [...[...MADE_UP, CAST].map(game), ...galleryGames()],
+    games: () => [...[...MADE_UP, CAST].map(game), ...galleryGames(), ...mapped.games()],
     answer(method, url, body, authorization = '') {
       const u = new URL(url, 'http://x'), q = u.searchParams, path = u.pathname;
       const gallery = galleryAnswer(method, path, q);
       if (gallery) return gallery;
+      let sent = {};
+      try { sent = JSON.parse(body || '{}'); } catch { /* not a function's arguments */ }
+      const maps = mapped.answer(method, path, q, sent, authorization);
+      if (maps) return maps;
       if (path === '/auth/v1/user' && method === 'GET') {
         let who;
         try { who = JSON.parse(Buffer.from(authorization.split('.')[1] ?? '', 'base64url').toString('utf8')).sub; } catch { /* not one of ours */ }

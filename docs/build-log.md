@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: My map, a player's own world (Build 55)
+
+- **My map**, for games where everyone's world is different: on the World Page, "Community map / My map". Tap a spot, pick a habitat, a Pokémon, an item or a whole
+  Block; drag to move, hold to remove, tap for the full card. A plain grid, or the community's picture faintly behind. Off unless Game settings turns it on.
+- **Private**, until "Share" makes a link others can look at, signed in or not, without your labels. "#my map" puts it in a chat as a card.
+- **The community's map** is as it was. `MapCanvas` gained a grid, a faint picture, names under pins, dragging and holding, all optional.
+- **SQL**: `20270107000000_my_map.sql` (run by Matt 2026-12-29), then `20270107100000_pokopia_world.sql` once this is live: Pokopia's World Page, with My map on.
+  **Spec**: `docs/blocks/world.md`, "My map".
+
 ## 2026-12-29: The header's logo has its genre icons
 
 - `gem-hive.svg`, untouched, in every header, 56px tall in the 64px bar (was `gem-hive-small.svg` at 44px), whole and level with the word. The bar,

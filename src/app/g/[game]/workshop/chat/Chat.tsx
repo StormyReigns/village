@@ -18,15 +18,16 @@ import { sharePath } from '@/data/pages/links';
 import { blockThread, buildStream, draftThread, marketDayOf, resolveThread, streamAt, threadOf, type ThreadKey } from '@/lib/threads';
 import { decodeRefs, dropPick, encodeRefs, insertPick, mentionsIn, mentionToken, modsIn, plainRefs, refsIn as refs, refToken, splitRefs, stillIn, typedMark, type Ref } from '@/lib/refs';
 import { ARCHMODS, encodeModTags, findModTags, modLabel, modTags, tagsFirst } from '@/lib/mod-tags';
-import { chatLink, findLinks, linksIn, messageLink, messagePath, ownHosts, villagePath, withoutOwnLinks, youTube } from '@/lib/links';
+import { chatLink, findLinks, linksIn, mapLink, messageLink, messagePath, ownHosts, villagePath, withoutOwnLinks, youTube } from '@/lib/links';
 import { chatHref, MessageCard, MessageWord, OutLink, ThingCard, ThingWord } from '@/components/forum/LinkCards';
 import { knownThing } from '@/components/forum/linked';
 import { subjectHref } from '@/components/forum/ChatWindow';
 import { rank } from '@/lib/search';
-import { entryThing, pickLabel, thingsOn, type GameThing, type PickThing } from '@/lib/thing-search';
+import { entryThing, PICK_ROWS, pickLabel, thingsOn, type GameThing, type PickThing } from '@/lib/thing-search';
 import { commandsFor, typedCommand, type ChatCommand, type CommandChat } from '@/lib/chat-commands';
 import { buttonsNear, CommandRow, ModTagRow, PickChip, press, ThingRow } from '@/components/chat/Picker';
 import { usePickThings } from '@/components/chat/things';
+import { useMyMapThings } from '@/components/world/my-map-things';
 import { useGames } from '@/components/GamesProvider';
 import { browserClient } from '@/lib/supabase/browser';
 import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
@@ -329,7 +330,7 @@ function LinkedText({ text, inline }: { text: string; inline: boolean }) {
       {findLinks(text).map((p, i, all) => {
         const hosts = ownHosts(), before = all[i - 1];
         // A card is a line of its own, so the space or line break after it isn't needed.
-        const carded = !inline && before && 'url' in before && (messageLink(before.url, hosts) || villagePath(before.url, hosts));
+        const carded = !inline && before && 'url' in before && (messageLink(before.url, hosts) || mapLink(before.url, hosts) || villagePath(before.url, hosts));
         if ('text' in p) return <span key={i}>{carded ? p.text.replace(/^[ \t]*\n?[ \t]*/, '') : p.text}</span>;
         // A message with a wall of links gets a handful of cards; the rest read as words.
         const words = inline || i > 11;
@@ -340,7 +341,7 @@ function LinkedText({ text, inline }: { text: string; inline: boolean }) {
         }
         const chat = chatLink(p.url, hosts);
         if (chat) return <ThingWord key={i} at={chat} chat onLeave={links?.leave} />;
-        const at = villagePath(p.url, hosts);
+        const at = mapLink(p.url, hosts) ?? villagePath(p.url, hosts);
         if (at) return words ? <ThingWord key={i} at={at} onLeave={links?.leave} /> : <ThingCard key={i} at={at} url={p.url} onLeave={links?.leave} />;
         return <OutLink key={i} url={p.url} />;
       })}
@@ -1160,7 +1161,11 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   const typed = links ? typedMark(text, caret, names) : null;
   // Closed with Escape: that one stays closed while it's typed on.
   const [shut, setShut] = useState<number | null>(null);
-  const things = usePickThings(typed?.mark === '#' && !hidden && shut !== typed.start ? typed.query : null, links?.gameId ?? '', links?.threads.options ?? NOBODY, links?.spoilers);
+  const hash = typed?.mark === '#' && !hidden && shut !== typed.start ? typed.query : null;
+  const named = usePickThings(hash, links?.gameId ?? '', links?.threads.options ?? NOBODY, links?.spoilers);
+  // "#my map": the player's own, once shared (docs/blocks/world.md, "My map").
+  const maps = useMyMapThings(hash, me?.id, links?.gameId ?? '');
+  const things = maps.length ? [...maps, ...named].slice(0, PICK_ROWS) : named;
   const games = useGames();
   const router = useRouter();
   const [buttons, setButtons] = useState<CommandChat['buttons']>({});

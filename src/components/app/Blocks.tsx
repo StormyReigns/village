@@ -21,6 +21,9 @@ import { initials, onRoute, textIn, tintFor, useOpenEntry, useTicks } from './en
 import { closest, rank } from '@/lib/search';
 import { feedbackHref } from '@/lib/forum';
 import { useVillager } from '@/components/useVillager';
+import { useGame } from '@/components/GamesProvider';
+import { MyMap } from '@/components/world/MyMap';
+import { loadShelves } from '@/components/world/map-things';
 import { RichText } from './TextLinks';
 import { RegionMap, RegionSheet, regionsOf, type Region } from './MapBlock';
 import { TINT } from './tint';
@@ -67,6 +70,12 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   // step aside so there's one share button and the guide starts higher.
   const { open } = useOpenEntry();
   const reading = block.type === 'guide' && Boolean(open?.startsWith(`${block.id}.`));
+  // My map (docs/blocks/world.md): in a game that has it on, the Page's first map can be swapped for the player's own. It opens on the
+  // community's, or on theirs while the community's has nothing on it. Its pins' names are fetched ahead, so the swap is instant.
+  const hasMine = Boolean(useGame(ctx.gameId)?.myMap) && block.look === 'map' && ctx.page.blocks.find((b) => b.look === 'map')?.id === block.id;
+  const [whose, setWhose] = useViewSetting<'all' | 'mine'>(`${ctx.gameId}:${block.id}:whose`, block.entries.length ? 'all' : 'mine');
+  const mine = hasMine && whose === 'mine';
+  useEffect(() => { if (hasMine) loadShelves(ctx.gameId); }, [hasMine, ctx.gameId]);
   // The same header on every Block (Matt, 2026-11-29): the name, then Search, Download, Share and Add.
   // Search shows where the Block can be searched (useBlockSearch). Download only where there are rows to
   // put in a sheet (not Guides, Tier lists or Planners). Add only where entries are added (Tier lists
@@ -110,7 +119,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
             </button>
           </label>
         )}
-        {hint && !boxOpen && !reading && (
+        {hint && !boxOpen && !reading && !mine && (
           <span data-capture-hide className="contents"><Tip text={`Search ${block.title}`} className="shrink-0">
             <button type="button" onClick={() => setSearching(true)} aria-label={`Search ${block.title}`}
               className="grid size-8 place-items-center rounded-full text-muted ring-1 ring-line transition hover:text-ink hover:ring-ink">
@@ -119,12 +128,12 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
           </Tip></span>
         )}
         {/* Download as a spreadsheet (docs/blocks/spreadsheets.md). */}
-        {sheet && !reading && <SheetButton block={block} ctx={ctx} />}
+        {sheet && !reading && !mine && <SheetButton block={block} ctx={ctx} />}
         {/* Its chat, and the menu held for. */}
-        {!reading && !boxOpen && <Talk gameId={ctx.gameId} block={block} routes={ctx.routes} host={head} />}
-        {!reading && <ShareButton path={withVersion(sharePath(ctx.gameId, ctx.page, block), version)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint}
+        {!reading && !boxOpen && !mine && <Talk gameId={ctx.gameId} block={block} routes={ctx.routes} host={head} />}
+        {!reading && !mine && <ShareButton path={withVersion(sharePath(ctx.gameId, ctx.page, block), version)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint}
           feedback={feedbackHref(ctx.gameId, ctx.page.id, block.id)} />}
-        {add && !reading && (
+        {add && !reading && !mine && (
           <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it`} className="shrink-0">
             <Link data-tool="add" href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
               className="btn-add inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold">
@@ -133,12 +142,20 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
           </Tip></span>
         )}
       </div>
-      {!reading && <BuiltByLine people={builtBy} className="mt-1.5" />}
+      {!reading && !mine && <BuiltByLine people={builtBy} className="mt-1.5" />}
       {adding.note && <div className="mt-3">{adding.note}</div>}
       {adding.sheet}
       {updatedSince && <p role="status" className="mt-1 text-xs font-bold text-muted">Updated since this link was shared</p>}
+      {hasMine && (
+        <div data-capture-hide role="group" aria-label="Whose map" className="mt-3 flex w-fit rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
+          {([['all', 'Community map'], ['mine', 'My map']] as const).map(([v, label]) => (
+            <button key={v} type="button" onClick={() => setWhose(v)} aria-pressed={whose === v}
+              className={'rounded-full px-3 py-1.5 ' + (whose === v ? 'bg-card text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink')}>{label}</button>
+          ))}
+        </div>
+      )}
       {/* A Tier list has no entries of its own: it ranks another Block's. A Planner picks from one. */}
-      {block.entries.length === 0 && block.type !== 'tierlist' && block.type !== 'planner' ? (
+      {mine ? <MyMap block={block} ctx={ctx} /> : block.entries.length === 0 && block.type !== 'tierlist' && block.type !== 'planner' ? (
         <div className="mt-4 grid justify-items-center gap-2 rounded-2xl bg-card-2 px-4 py-8 text-center">
           <span className={`grid size-12 place-items-center rounded-full ${t.soft} ${t.text}`}><Sparkles size={20} aria-hidden="true" /></span>
           <p className="font-display text-lg">Nothing here yet</p>

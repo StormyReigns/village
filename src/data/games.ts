@@ -28,6 +28,8 @@ export interface Game {
   shade?: Shade;
   /** The skin a visitor sees until they pick their own (src/lib/skins.ts, docs/skins.md). Clean if unset. */
   defaultSkin?: Skin;
+  /** Each player can lay out their own map, beside the community's (docs/blocks/world.md, "My map"). */
+  myMap?: boolean;
   /**
    * Cover picture in /public, e.g. '/games/fortunes-weave/cover.webp' (16:9, our own art).
    * Until there is one, the tile shows a colored placeholder.

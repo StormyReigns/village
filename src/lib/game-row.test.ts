@@ -54,3 +54,9 @@ test("a game's default skin is one of ours, or none", () => {
   assert.equal(of(null), undefined);
   assert.equal(of(), undefined);
 });
+
+test('My map is off unless the row says it is on', () => {
+  const of = (my_map?: unknown) => gameFromRow({ id: 'x', title: 'X', status: 'live', my_map } as never)?.myMap;
+  assert.equal(of(true), true);
+  for (const v of [undefined, null, false, 'true', 1]) assert.equal(of(v), undefined);
+});

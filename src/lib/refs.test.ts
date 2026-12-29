@@ -67,3 +67,8 @@ test('a tag for the mods is a code of its own, and comes back as its name to edi
   assert.equal(back.text, '@oot-mods and @archmods, see @Ana');
   assert.equal(encodeRefs(back.text, back.picked), body);
 });
+
+test('a shared map is a "#" of its own', () => {
+  const map = { game: 'pokopia', key: 'map:5f3a0000-0000-4000-8000-000000000001' };
+  assert.deepEqual(splitRefs(`my place: ${refToken(map)}!`), [{ text: 'my place: ' }, { ref: map }, { text: '!' }]);
+});

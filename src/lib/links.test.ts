@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chatLink, findLinks, linksIn, messageLink, messagePath, villagePath, withoutOwnLinks, youTube } from './links.ts';
+import { chatLink, findLinks, linksIn, mapLink, messageLink, messagePath, villagePath, withoutOwnLinks, youTube } from './links.ts';
 
 test('addresses in a message become links, without the full stop after them', () => {
   assert.deepEqual(findLinks('see https://game8.co/games/fw/123. Thanks'), [
@@ -61,4 +61,12 @@ test("a chat's address is an entry's, Block's or update's chat; a post's or a me
 test("previews leave out Village's own addresses, not other sites'", () => {
   assert.equal(withoutOwnLinks('Look: https://v.test/g/fw/items/items', ['v.test']), 'Look:');
   assert.equal(withoutOwnLinks('https://a.com/x', ['v.test']), 'https://a.com/x');
+});
+
+test('a shared map\'s address is that map, and never a Page', () => {
+  const hosts = ['v.test'], id = '5f3a0000-0000-4000-8000-000000000001', at = (p: string) => mapLink('https://v.test' + p, hosts);
+  assert.deepEqual(at(`/g/pokopia/my-map/${id}`), { game: 'pokopia', key: `map:${id}` });
+  assert.equal(at('/g/pokopia/my-map/nope'), null);
+  assert.equal(mapLink(`https://other.test/g/pokopia/my-map/${id}`, hosts), null);
+  assert.equal(villagePath(`https://v.test/g/pokopia/my-map/${id}`, hosts), null);
 });

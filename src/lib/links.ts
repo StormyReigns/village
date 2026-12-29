@@ -53,7 +53,7 @@ function seconds(t: string) {
 }
 
 /** Addresses under a game that aren't Pages of its app (RESERVED_PAGE_KEYS in block-types.ts, and the forum). */
-const NOT_PAGES = ['workshop', 'forum', 'plans', 'tiers', 'credits', 'opengraph-image'];
+const NOT_PAGES = ['workshop', 'forum', 'plans', 'tiers', 'credits', 'my-map', 'opengraph-image'];
 
 /** What a Village address points at: a game's Page and the item on it (an entry, "block.entry", or a Block). */
 export interface VillagePath { game: string; page: string; item: string;
@@ -105,6 +105,13 @@ export function chatLink(url: string, hosts: string[]): { game: string; key: str
   const m = u && /^\/g\/([a-z0-9-]+)\/forum\/?$/.exec(u.pathname);
   const key = u?.searchParams.get('chat') ?? '';
   return m && !u.searchParams.get('msg') && /^(card|draft|block|entry):./.test(key) ? { game: m[1], key } : null;
+}
+
+/** The shared map a Village address points at (docs/blocks/world.md, "My map"), or null. */
+export function mapLink(url: string, hosts: string[]): { game: string; key: string } | null {
+  const u = own(url, hosts);
+  const m = u && /^\/g\/([a-z0-9-]+)\/my-map\/([0-9a-f-]{36})\/?$/.exec(u.pathname);
+  return m ? { game: m[1], key: `map:${m[2]}` } : null;
 }
 
 /** Words with Village's own addresses taken out, for a one-line preview (they show as cards in the message itself). */

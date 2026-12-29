@@ -32,7 +32,7 @@ const SkinPicker = lazy(() => import('./SkinPicker').then((m) => ({ default: m.S
 
 const box = 'w-full rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-signal';
 const COLUMNS: Record<keyof GameSettings, string> = {
-  title: 'title', shortTitle: 'short_title', platform: 'platform', releaseDate: 'release_date', genre: 'genre', shade: 'shade', defaultSkin: 'default_skin', cover: 'cover', paths: 'paths', symbols: 'symbols',
+  title: 'title', shortTitle: 'short_title', platform: 'platform', releaseDate: 'release_date', genre: 'genre', shade: 'shade', defaultSkin: 'default_skin', myMap: 'my_map', cover: 'cover', paths: 'paths', symbols: 'symbols',
 };
 
 /** A route as it's being edited: a new one gets its key when it's saved. */
@@ -62,7 +62,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
     const db = browserClient();
     if (!db) return;
     Promise.all([
-      db.from('games').select('title, short_title, platform, release_date, genre, shade, default_skin, cover, paths, symbols').eq('id', gameId).maybeSingle(),
+      db.from('games').select('title, short_title, platform, release_date, genre, shade, default_skin, my_map, cover, paths, symbols').eq('id', gameId).maybeSingle(),
       db.from('app_pages').select('page_key, title, short, icon, tint').eq('game_id', gameId).order('position'),
     ]).then(([{ data }, named]) => {
       if (!data || named.error) { setNote("Couldn't load this game's settings."); return; }
@@ -245,6 +245,14 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
           <Suspense fallback={<div className="shimmer h-44 rounded-2xl" />}>
             <SkinPicker value={s.defaultSkin ?? 'clean'} color={look.hue} onPick={(id) => set({ defaultSkin: id === 'clean' ? null : id })} />
           </Suspense>
+
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-card p-3 ring-1 ring-line">
+            <input type="checkbox" checked={s.myMap} onChange={(e) => set({ myMap: e.target.checked })} className="mt-1 size-4 accent-[var(--ink)]" />
+            <span>
+              <span className="block font-bold">My map</span>
+              <span className="block text-sm text-muted">For a game where everyone&apos;s world is different. Each player can lay out their own map, beside the community one.</span>
+            </span>
+          </label>
 
           <section className="grid gap-2 rounded-2xl bg-card p-3 ring-1 ring-line">
             <h3 className="font-bold">Cover picture</h3>
