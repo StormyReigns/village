@@ -11,6 +11,7 @@ import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { shadeHex } from '@/lib/shades';
 import { questionsPage } from '@/lib/questions';
 import { plannerRosters } from '@/lib/planner';
+import { sheetBlocks } from '@/lib/player-sheets';
 
 export async function generateStaticParams() {
   const all = await Promise.all((await getGames()).map(async (g) => (await getApp(g.id)).map((p) => ({ game: g.id, page: p.id }))));
@@ -67,6 +68,7 @@ async function Loaded({ params, searchParams }: { params: PageProps<'/g/[game]/[
   const linked = blockLinks(pages, seen, (p, b, e) => sharePath(game.id, p, b, e));
   return (
     <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, seen)} blockLinks={linked} rosters={rosters}
+      sheetBlocks={page.blocks.some((b) => b.type === 'planner') ? sheetBlocks(pages) : undefined}
       pages={pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint }))} questionsPage={questionsPage(pages)?.id} />
   );
 }

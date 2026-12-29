@@ -321,6 +321,8 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 /* A place kept for something on its way (Build 42): its own shape, with light passing over it. Still under reduced motion. */
 .shimmer { position: relative; overflow: hidden; background: var(--card-2); }
+/* Your own chips in a sheet (docs/blocks/planner.md): once one is picked, the others fold behind a "+" until the cell is opened. */
+.sheet-chips[data-chips='folds']:not([data-open]) > [aria-pressed='false'], .sheet-chips[data-open] > [data-more], .sheet-chips[data-chips='laid'] > [data-more] { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .shimmer::after {
     content: ""; position: absolute; inset: 0; transform: translateX(-100%);

@@ -115,9 +115,9 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
             <button type="button" onClick={() => setDoing(doing === 'handled' ? null : 'handled')} aria-expanded={doing === 'handled'} className={act + 'bg-card text-ink ring-1 ring-line hover:ring-ink'}>
               <CheckCircle2 size={15} aria-hidden="true" /> Handled
             </button>
-            {r.message_id && !r.hidden && (
+            {(r.message_id || r.sheet_id) && !r.hidden && (
               <button type="button" onClick={() => setDoing(doing === 'hide' ? null : 'hide')} aria-expanded={doing === 'hide'} className={act + 'bg-card text-report ring-1 ring-report/40 hover:ring-report'}>
-                <EyeOff size={15} aria-hidden="true" /> Hide message
+                <EyeOff size={15} aria-hidden="true" /> {r.sheet_id ? 'Take its link down' : 'Hide message'}
               </button>
             )}
             {r.author_id && <MuteControl id={r.author_id} name={r.author_name ?? 'them'} gameId={r.game_id} />}
@@ -130,9 +130,9 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
             Why? (optional, only staff see it)
             <input value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} autoFocus className="h-10 rounded-xl bg-card-2 px-3 font-normal outline-none ring-1 ring-line focus:ring-2 focus:ring-signal" />
           </label>
-          {doing === 'hide' && <p className="text-xs text-muted">Only moderators will still see it.{r.attachments?.length ? ' Its pictures are deleted for good.' : ''}</p>}
+          {doing === 'hide' && <p className="text-xs text-muted">{r.sheet_id ? 'Nobody else can open it any more. Its maker keeps the sheet.' : 'Only moderators will still see it.'}{r.attachments?.length ? ' Its pictures are deleted for good.' : ''}</p>}
           <span className="flex gap-2">
-            <button type="submit" disabled={busy} className={act + 'btn-primary'}>{doing === 'hide' ? 'Hide it and close' : 'Mark handled'}</button>
+            <button type="submit" disabled={busy} className={act + 'btn-primary'}>{doing === 'hide' ? r.sheet_id ? 'Take it down and close' : 'Hide it and close' : 'Mark handled'}</button>
             <button type="button" onClick={() => setDoing(null)} className={act + 'text-muted hover:text-ink'}>Cancel</button>
           </span>
         </form>

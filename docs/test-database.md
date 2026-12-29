@@ -31,6 +31,7 @@ was cancelled at the 3-second limit.
   guides with pictures (drawn here, with red edges so a cut one shows), and a game with a default skin and default views.
 - **Two with My map on, and one without** (`made-up-map` and `made-up-bare`; `made-up-over`, for pins over the community's map; `scripts/test-mymap.mjs`): each made-up player's map is kept in memory, so a test can save one,
   share it and open its link as somebody else.
+- **One with a Planner of sheets** (`made-up-sheets`, `scripts/test-sheets.mjs`): each made-up player's sheets are kept in memory, for any game.
 - **Signing in**: answered here, as the live database answers a made-up sign-in.
 
 If the numbers look off, check the live database's own log too: the stand-in can only count what passes through it.

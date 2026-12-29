@@ -1646,11 +1646,12 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                   <BlockIcon name={b.icon} size={17} className="shrink-0" style={{ color: `var(--${p.tint})` }} />
                   <h4 className="min-w-0 flex-1 truncate font-bold">{b.title}</h4>
                   <BuilderTools title={b.title} tools={[
-                    { label: 'Set up', hint: `Choose what players build ${b.title} from, how many fit, and the gear slots`, icon: SlidersHorizontal, go: () => onSetup(b.id) },
+                    // Without a party there's nothing to set up: its sheets are the players' own.
+                    ...(b.planSetup?.sheets && !b.planSetup.roster ? [] : [{ label: 'Set up', hint: `Choose what players build ${b.title} from, how many fit, and the gear slots`, icon: SlidersHorizontal, go: () => onSetup(b.id) }]),
                     { label: 'Move up', icon: ArrowUp, go: move(b, -1) }, { label: 'Move down', icon: ArrowDown, go: move(b, 1) },
                   ]} />
                 </div>
-                <p className="mt-2 text-sm text-muted">Players plan their own party here. Their plans are private, so there&apos;s nothing to add or fix: Set up chooses what they pick from.</p>
+                <p className="mt-2 text-sm text-muted">{b.planSetup?.sheets && !b.planSetup.roster ? 'Players make their own sheets here. They’re private, so there’s nothing to add or fix.' : <>Players plan their own party here. Their plans are private, so there&apos;s nothing to add or fix: Set up chooses what they pick from.</>}</p>
               </section>
             );
             return (

@@ -180,8 +180,10 @@ const TYPE_SENTENCE: Partial<Record<BlockType, (game: string, title: string) => 
 };
 
 /** One sentence about a Block: its intro's first, unless that's an instruction ("Pick your Flame Lord…"). */
-export function blockSentence(block: Pick<Block, 'intro' | 'type' | 'title'>, game: string) {
+export function blockSentence(block: Pick<Block, 'intro' | 'type' | 'title' | 'planSetup'>, game: string) {
   const intro = (block.intro ?? '').trim().match(/^.*?[.!?](?=\s|$)/)?.[0] ?? (block.intro ?? '').trim();
+  // A Planner of sheets has no party to plan.
+  if (!intro && block.type === 'planner' && !block.planSetup?.roster) return `Plan what you’re doing in ${game}: pick from the app, and the columns fill themselves.`;
   return intro && !/^(pick|tap|choose|select|open)\b/i.test(intro) ? intro
     : TYPE_SENTENCE[block.type]?.(game, block.title) ?? `${block.title} in ${game}, built by its players.`;
 }
@@ -237,7 +239,7 @@ export function partyFacts(members: { name: string; classes: string[] }[]): Shar
 }
 
 /** What a Block with no entries of its own is, in a few words. */
-const EMPTY_WORDS: Partial<Record<BlockType, string>> = { tierlist: 'the community tier list', planner: 'plan your party' };
+const EMPTY_WORDS: Partial<Record<BlockType, string>> = { tierlist: 'the community tier list', planner: 'plan yours' };
 
 /** A whole Page as facts: its blurb, then each Block in a line ("Units · 55 units: Eshmel, Cai…"). */
 export function pageFacts(blurb: string, blocks: { block: Block; shown: Entry[] }[]): ShareFacts {

@@ -16,6 +16,7 @@ import { clearKey } from './MapBlock';
 import { TINT } from './tint';
 import { KeptMiss } from '@/components/Kept';
 import type { KeptFilter } from '@/lib/kept';
+import type { SheetBlock } from '@/lib/player-sheets';
 import { rank } from '@/lib/search';
 
 /** What every Block needs from the page around it. */
@@ -35,6 +36,8 @@ export interface BlockContext {
   mentions?: Record<string, Mention[]>;
   /** For Planner Blocks: the roster each one picks from, which lives on another Page (src/lib/planner.ts). */
   rosters?: Record<string, Roster>;
+  /** For Planner Blocks: the game's Blocks a sheet can be made from (src/lib/player-sheets.ts). */
+  sheetBlocks?: SheetBlock[];
   /** Picks a route in the Page's switcher (a Planner's runs, when All is picked). */
   onPickRoute?: (route: Route) => void;
   /** The route picked, as a filter that can be cleared (src/lib/kept.ts); null at All, or where nothing differs by route. */

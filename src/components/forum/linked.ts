@@ -14,6 +14,7 @@ import { blockThread, draftThread, entryThread, type ThreadKey } from '@/lib/thr
 import { ownHosts, withoutOwnLinks, type VillagePath } from '@/lib/links';
 import { plainRefs, refsIn, type Ref } from '@/lib/refs';
 import { mapTitle, pinCount, sharedMapPath, type SharedAnswer } from '@/lib/my-map';
+import { readSheet, rowCount, sharedSheetPath, type SharedAnswer as SheetAnswer } from '@/lib/player-sheets';
 import type { Person } from './usePosts';
 
 // What a link in a chat points at (docs/forums.md, "Links are live cards"): an entry, a Block, an update or a message,
@@ -22,7 +23,7 @@ import type { Person } from './usePosts';
 
 /** Something with a chat of its own. */
 export interface Thing {
-  kind: 'entry' | 'block' | 'draft' | 'map';
+  kind: 'entry' | 'block' | 'draft' | 'map' | 'sheet';
   game: string;
   /** Its one chat. */
   key: ThreadKey;
@@ -34,7 +35,7 @@ export interface Thing {
   draftId: string | null;
   /** The thing itself, in the app (an update: in the Workshop). */
   href: string;
-  /** What a card says under its name, when it's neither an entry nor a Block (a player's map). */
+  /** What a card says under its name, when it's neither an entry nor a Block (a player's map or sheet). */
   note?: string;
   /** A walkthrough's step: what it says, shown after its name on a card. */
   line?: string;
@@ -120,6 +121,14 @@ async function readByKey(game: string, whole: ThreadKey): Promise<Thing | null> 
     const m = data as SharedAnswer | null;
     return m && m.game === game ? { kind: 'map', game, key, title: mapTitle(m.maker), page: null, block: null, entry: null, draftId: null, href: sharedMapPath(game, m.id),
       note: `Map · ${pinCount(Array.isArray(m.pins) ? m.pins.length : 0)}` } : null;
+  }
+  if (kind === 'sheet') {
+    // Someone's own sheet, while it's shared (docs/blocks/planner.md, "Sheets").
+    const { data, error } = await database().rpc('shared_sheet', { p_id: id });
+    if (error) throw new Error(error.message);
+    const s = data as SheetAnswer | null;
+    return s && s.game === game ? { kind: 'sheet', game, key, title: s.title, page: null, block: null, entry: null, draftId: null, href: sharedSheetPath(game, s.id),
+      note: `${s.maker}’s sheet · ${rowCount(readSheet(s.title, s.sheet).rows.length)}` } : null;
   }
   if (kind === 'card') { const [e] = await entriesBy(game, 'id', [id]); return e ? entryThing(game, e) : null; }
   if (kind === 'entry') {

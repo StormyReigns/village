@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: Planner: sheets, first version
+
+- **A sheet in every Planner**: pick entries from a Block and the columns fill themselves. Add columns of your own (Purpose, Which farm) as chips you
+  tap. Group and sort by any column. When an entry is fixed, the sheet shows the fix.
+- **What goes together shows**: values that rows share have the same tint, and a tap lists who shares it.
+- **Cards on a phone, a table on a computer.** Private in your account; Share gives a read-only link and a "#" card for chats.
+- **SQL**: `20270112000000_sheets.sql` (run by Matt 2026-12-29), then `20270112100000_pokopia_planner.sql` once the site is live (Pokopia's Planner Page).
+  **Spec**: `docs/blocks/planner.md`, "Sheets".
+
 ## 2026-12-29: A guide opened from a link stops just under the header
 
 - On phones it stopped 9 pixels too high after Build 59, with "All guides" partly under the header. It's now kept in place until the page has settled, and lets

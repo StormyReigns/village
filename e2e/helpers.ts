@@ -89,6 +89,8 @@ export async function fakeSignIn(page: Page, daysOld = 1, id = '99999999-9999-49
     : route.fulfill({ status: route.request().method() === 'DELETE' ? 204 : 201 }));
   // Their own pins, looked for on every map: none, unless a spec keeps them (map-pins.ts).
   await page.route(`${base}/rest/v1/player_maps*`, (route) => json(route, []));
+  // Their shared sheets, looked for by a chat's "#": none, unless a spec keeps them (sheets.spec.ts).
+  await page.route(`${base}/rest/v1/player_sheets*`, (route) => json(route, []));
   // Chats (Build 29): this account follows and has nothing new, unless a spec stands in more (chat-reach.spec.ts).
   await page.route(`${base}/rest/v1/chat_thread_marks*`, (route) => {
     const q = new URL(route.request().url()).searchParams;

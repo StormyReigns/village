@@ -2,7 +2,8 @@
 // Eshmel puts a small code in the message that names his thread by its key, never his name,
 // so a rename doesn't break it; the game is part of the code, so it works from Town Hall too:
 //   <#fortunes-weave:card:1b2c…>
-// A player's own map, once shared (docs/blocks/world.md, "My map"), goes the same way: <#pokopia:map:5f3a…>
+// A player's own map (docs/blocks/world.md, "My map") or sheet (docs/blocks/planner.md, "Sheets"), once shared, goes the
+// same way: <#pokopia:map:5f3a…> <#pokopia:sheet:5f3a…>
 // Typing @an and picking Ana does the same for a person, by their account id:
 //   <@5f3a…>
 // Tagging the mods is a code of its own (src/lib/mod-tags.ts), a game's or the whole village's:
@@ -12,7 +13,7 @@
 export interface Ref { game: string; key: string }
 export type Part = { text: string } | { ref: Ref } | { mention: string } | { mods: string | null };
 
-const TOKEN = /<#([a-z0-9-]+):((?:card|draft|block|entry|map):[^>\s]+)>|<@([0-9a-f-]{36})>|<@(archmods|mods:[a-z0-9-]{1,64})>/g;
+const TOKEN = /<#([a-z0-9-]+):((?:card|draft|block|entry|map|sheet):[^>\s]+)>|<@([0-9a-f-]{36})>|<@(archmods|mods:[a-z0-9-]{1,64})>/g;
 
 export const refToken = (r: Ref) => `<#${r.game}:${r.key}>`;
 export const mentionToken = (id: string) => `<@${id}>`;

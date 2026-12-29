@@ -20,8 +20,11 @@ export interface PlanSlot {
 
 /** A Planner Block's setup, set by builders (in Set up from slice 3; the starter data until then). */
 export interface PlanSetup {
-  /** The Characters Block a party is picked from, on any Page of the game. */
-  roster: string;
+  /** The Characters Block a party is picked from, on any Page of the game. Missing: no party, only the player's sheets
+   *  (`sheets`, src/lib/player-sheets.ts; docs/blocks/planner.md, "Sheets"). */
+  roster?: string;
+  /** A Planner without a party. Every Planner has sheets, this one nothing else. */
+  sheets?: boolean;
   /** The most units a party holds. Missing: no limit (100 at most, as the database allows). */
   size?: number;
   /** The fields that say how to get a unit, in order, joined on the next-step line ("Recruit",

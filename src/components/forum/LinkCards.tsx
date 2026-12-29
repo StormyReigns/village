@@ -65,14 +65,14 @@ export function ThingCard({ at, url, link = true, chat = false, onLeave }: { at:
   const hidden = Boolean(t.entry?.spoiler);
   const inside = (
     <>
-      <Slot><ThingIcon block={t.block} page={t.page} content={hidden ? null : t.entry} icon={t.kind === 'map' ? 'MapPin' : undefined} /></Slot>
+      <Slot><ThingIcon block={t.block} page={t.page} content={hidden ? null : t.entry} icon={t.kind === 'map' ? 'MapPin' : t.kind === 'sheet' ? 'ClipboardList' : undefined} /></Slot>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 break-words font-bold">{hidden ? 'Spoiler · tap to open' : t.title}{!hidden && t.line && <span className="font-normal"> {t.line}</span>}</span>
         <span className="mt-0.5 block truncate text-xs text-muted">{chat && 'Chat · '}{thingWhere(t, game)}</span>
       </span>
     </>
   );
-  return link ? <Link href={chat && t.kind !== 'map' ? chatHref(t.game, t.key) : t.href} onClick={onLeave} data-link-card={t.kind} className={shell + 'hover:ring-ink'}>{inside}</Link>
+  return link ? <Link href={chat && t.kind !== 'map' && t.kind !== 'sheet' ? chatHref(t.game, t.key) : t.href} onClick={onLeave} data-link-card={t.kind} className={shell + 'hover:ring-ink'}>{inside}</Link>
     : <span data-link-card={t.kind} className={shell}>{inside}</span>;
 }
 

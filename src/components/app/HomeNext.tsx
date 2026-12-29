@@ -136,7 +136,7 @@ export function NextForYou({ gameId, pages, route, spoilers, hasRoutes, noun }: 
   })();
   const party = <PartySteps gameId={gameId} pages={pages} route={route} />;
   // PartySteps decides for itself whether it has anything; the card shows when either part might.
-  const hasPlanner = pages.some((p) => p.blocks.some((b) => b.type === 'planner'));
+  const hasPlanner = pages.some((p) => p.blocks.some((b) => b.type === 'planner' && b.planSetup?.roster));
   if (!next && !hasPlanner && !undo && !today.length) return null;
   const t = next ? TINT[next.p.tint] : null;
   return (

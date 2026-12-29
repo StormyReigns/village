@@ -38,6 +38,7 @@ export const LOG_WORDS: Record<string, string> = {
   community_declined: 'declined the community {what}',
   community_removed: 'took down the community {what}',
   tier_reason_removed: 'took down a tier list reason by {who}',
+  sheet_hidden: 'took down the link to a sheet by {who}: {what}',
   post_pinned: 'pinned a post by {who}',
   post_unpinned: 'unpinned a post by {who}',
   best_answer_marked: 'marked the best answer, by {who}',

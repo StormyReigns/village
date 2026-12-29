@@ -124,7 +124,7 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
   if (setup.plan) {
     const b: Partial<PlanSetup> = block.planSetup ?? {};
     const p = setup.plan;
-    if (b.roster !== p.roster) out.push(`The party comes from ${name(p.roster)}`);
+    if (p.roster && b.roster !== p.roster) out.push(`The party comes from ${name(p.roster)}`);
     if ((b.size ?? 0) !== (p.size ?? 0)) out.push(p.size ? `A party holds ${p.size} at most` : 'No limit on party size');
     if ((b.classes ?? '') !== (p.classes ?? '')) out.push(p.classes ? `Class steps come from ${name(p.classes)}` : 'No class steps');
     if (!same(b.unlock ?? [], p.unlock ?? [])) out.push('Changes which fields say how to get a unit');

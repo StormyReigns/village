@@ -12,6 +12,7 @@ import type { BlockContext } from '@/components/app/blockParts';
 import { addMember, buildOf, joinKind, moveMember, moveMemberTo, removeMember, type Roster } from '@/lib/planner';
 import { BuildPlan } from './BuildPlan';
 import { useParty } from './useParty';
+import { Sheets, useOpenSheet } from './Sheets';
 import { Runs } from './Runs';
 import { MyRun } from './MyRun';
 import { valueOf } from '@/lib/fields';
@@ -43,7 +44,15 @@ function UnitPiece({ entry, roster, color, outline, size = 52 }: { entry: Entry;
   return <Piece size={size} color={color} image={entry.icon}>{entry.icon ? null : inside}</Piece>;
 }
 
+/** The party, where the Planner has one, and the player's sheets under it (docs/blocks/planner.md, "Sheets"). An open sheet has the
+ *  Block to itself. */
 export function Planner({ block, ctx }: { block: Block; ctx: BlockContext }) {
+  const { open } = useOpenSheet();
+  const alone = !block.planSetup?.roster && Boolean(block.planSetup?.sheets);
+  return <>{!alone && !open && <PartyPlan block={block} ctx={ctx} />}<Sheets ctx={ctx} alone={alone} /></>;
+}
+
+function PartyPlan({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const roster = ctx.rosters?.[block.id];
   if (!roster) return <p className="mt-3 text-sm text-muted">This planner picks from a Block that isn’t in the app yet.</p>;
   // With All picked: every run at a glance, and a way into each (Matt, 2026-11-15).

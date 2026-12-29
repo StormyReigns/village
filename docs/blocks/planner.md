@@ -180,6 +180,54 @@ signed-in villager).
 
 **Still later:** abilities as a slot, "most picked" counts from shared plans, a plan per difficulty.
 
+## Sheets (Build 59, 2026-12-29)
+
+Players keep spreadsheets of a game: a Pokopia farm plan is rows of Pokémon with purpose, farm, habitats and favorites, all typed. A sheet here
+is picked, not typed: its columns fill themselves from the app, and it shows what goes together. It only earns its place if it beats a
+spreadsheet, so the win is live data and spotted matches.
+
+**The moments**
+
+| | "Who can live together?" (primary) | "Set up my farm" | "Where did I put Squirtle?" | "Look at my plan" |
+|---|---|---|---|---|
+| **Trigger** | Building a house or a habitat | A new area, a handful of new arrivals | Mid-game, one question | A friend asks in chat |
+| **State** | Comparing, game paused | Relaxed, phone on the sofa | A glance | Proud |
+| **Done** | Knows which ones share a home or a favorite | Everyone has a purpose and a farm | Found | The link is in the chat |
+| **Time** | 30 seconds | 5 minutes | 10 seconds | 10 seconds |
+
+**Taps** (counted): a new sheet 2 to the picker (New sheet, which Block; 1 where the game has one Block), then one each, or all that fit a
+filter in one ("Add these 12"). A column of your own: 3 and its words, once. A chip: 1. Regrouping: 2. Who shares it: 1. Sharing: 1.
+
+**What it does**
+- **In every Planner**, under a party where there is one. A Planner can also be sheets alone (`plan_setup` `{"sheets": true}`, Pokopia's).
+  The Workshop can't make one of those yet.
+- **Rows** are entries of one Block, picked in the Planner's picker (tags as filters; spoilers out, and said).
+- **Columns** are the Block's fields. Shown first: up to four that rows can match on, never a spoiler, and a tag most of the Block shares
+  (which Pokédex) comes last. The player hides, shows and moves them.
+- **Not columns yet**: another Block's links back, steps, write-ups, pictures and the community tier.
+- **The player's own columns** are chips they name once and tap per row. There's no free text in a cell. A row with none has them all
+  laid out; once one is picked the rest fold behind a "+", but never while that row is being tapped.
+- **Group and sort** by any column. They're part of the sheet, so they're kept (not view settings). A row with two of the values is in both groups.
+- **Matches**: a value two or more rows share has the same soft tint in each. A tap lists the rows that share it; from there, their cards.
+- **Phone**: cards, the group's name staying in view. **Computer**: a table whose heads and names stay put; a head sorts.
+- **Live**: a sheet keeps only which entries, and the player's chips. What each entry says is read from the app each time.
+- **Private by default.** Share gives a read-only link (`/g/<game>/sheets/<id>`, not in search engines) and a "#" card in chats. The link shows
+  the player's column names and chips, so it can be reported, and a moderator can take the link down; the player keeps the sheet.
+- **Saving**: to the account, a moment after each change, with a copy on the device until it's in. Changed on two devices, the newest
+  version is shown and it says so.
+
+**Fast** (100 rows, Pixel 7 screen, computer slowed 4x, `scripts/perf-sheets.mjs`): opened from the list 0.2 s (all rows 0.4), from its link with
+the whole page 0.7 s (all rows 1.0); regrouped 0.07 s, 0.08 at worst; a chip 0.02 s. How: the rows on the screen are drawn first and the rest
+follow; past 120, only as the reader gets near. A chip redraws one row, because matches don't depend on chips.
+
+**Code**: `src/lib/player-sheets.ts` (what a sheet is; `sheets.ts` is the Workshop's spreadsheets), `src/components/planner/` (`Sheets` the list, `SheetView` one open,
+`SheetGrid` table and cards, `SheetPicker`, `SheetColumns`, `SharedSheet`, `useSheets` saving), `/api/sheet-source`.
+**Database**: `20270112000000_sheets.sql` (run by Matt 2026-12-29), then, once the site is live, `20270112100000_pokopia_planner.sql` (Pokopia's Planner Page).
+**Tests**: `sheets-check.mjs`, `player-sheets.test.ts`, `e2e/sheets.spec.ts` (also on WebKit as iPhone Chrome), and `scripts/check-sheets.mjs` (the farm
+plan with real local accounts, on the local Pokopia that `scripts/local/pokopia.ts` adds).
+
+**Left open by Matt**: showing a sheet inside a Block; rows from several Blocks in one sheet.
+
 ## Decisions
 
 - 2026-11-14: the design above, as proposed (Matt: "Yes, as proposed"). The party list is the
