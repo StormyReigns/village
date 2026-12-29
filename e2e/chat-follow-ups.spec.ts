@@ -72,7 +72,10 @@ test('the arrows are on every page, in the same place, and go one page at a time
     await page.goto(path);
     await expect(line(page), path).toBeVisible();
     await expect(line(page).locator('.ch-way'), path).toBeVisible();
-    await expect(line(page).getByRole('navigation', { name: 'Where this is' }).getByRole('link').first(), path).toHaveText('Village');
+    const where = line(page).getByRole('navigation', { name: 'Where this is' });
+    // Home has only the arrows: "Village" alone there read as a stray title.
+    if (path === '/') await expect(where).toHaveCount(0);
+    else await expect(where.getByRole('link').first(), path).toHaveText('Village');
     await expect(page.locator('.ch-way:visible'), `one pair on ${path}`).toHaveCount(1);
     seen.push(await page.evaluate((path) => {
       const shown = (s: string) => [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.checkVisibility() && e.getBoundingClientRect().height)!.getBoundingClientRect();

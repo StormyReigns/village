@@ -160,7 +160,8 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
 ### On every page (Build 44, 2026-12-25)
 
 A phone app on the home screen has no browser buttons, so the line under the header is on every page: the path on the left, ‹ › at the
-right end, same height and place. It scrolls away with the page, as the header does.
+right end, same height and place. It scrolls away with the page, as the header does. Home has nowhere above it, so only the arrows
+(2026-12-29: "Village" alone there read as a stray title).
 
 - **Every page is a stop**, by its address and named as in its path ("Back to Units"). A page still loading isn't one until it knows
   its name. A chat's sheet over a page is a stop of its own; closed, the page is where it was and the chat is ahead.

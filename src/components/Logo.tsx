@@ -9,10 +9,16 @@ import { PageLine, PageLineRoom, type PagePlace } from './PageLine';
 // The Village logo: the Gem hive, six genre gems around a house, beside the "village"
 // wordmark with the slice (brand rules in CLAUDE.md). Works in server and client components.
 
-/** The logo (public/brand, made by scripts/build-logo.ts), sized by its height; without its symbols at 32px and below.
- *  Its box is a little wider than the drawing: the old logo's proportions, so nothing beside it moved. */
-export function LogoMark({ height, className = '' }: { height: number; className?: string }) {
-  return <Image src={height <= 32 ? '/brand/gem-hive-small.svg' : '/brand/gem-hive.svg'} alt="" width={Math.round(height * 320 / 290)} height={height} style={{ aspectRatio: '320 / 290' }} className={`shrink-0 object-contain ${className}`} />;
+/** Which drawing of the logo reads at this height (Matt, 2026-12-29): under 64px the Fused badge without symbols, which
+ *  only blurred there; from 64px the Gem hive, with bolder symbols up to 100px. All made by scripts/build-logo.ts. */
+const drawing = (height: number) => `/brand/${height < 64 ? 'fused-badge-small' : height <= 100 ? 'gem-hive-mid' : 'gem-hive'}.svg`;
+
+/** The logo, sized by its height. `phone`: its height on a phone, when that's another. Its box is a little wider than the
+ *  drawing: the old logo's proportions, so nothing beside it moved. */
+export function LogoMark({ height, phone, className = '' }: { height: number; phone?: number; className?: string }) {
+  const mark = <Image src={drawing(height)} alt="" width={Math.round(height * 320 / 290)} height={height} style={{ aspectRatio: '320 / 290' }} className={`shrink-0 object-contain ${className}`} />;
+  // The browser loads only the one that fits. 639.98px: just under Tailwind's `sm`.
+  return phone ? <picture className="contents"><source media="(max-width: 639.98px)" srcSet={drawing(phone)} />{mark}</picture> : mark;
 }
 
 /**
@@ -58,7 +64,7 @@ export function TopBar({ children, actions, compact = false, wide = false, front
         <Link href={home} aria-label="Village square" className="flex shrink-0 items-center rounded-lg">
           {/* On wider screens it hangs below the bar, taking 38px of its height. On phones it sits inside
               the bar, where hanging over the Page looked like a mistake (review, 2026-11-20). */}
-          <LogoMark height={68} className="-my-1 h-[42px] w-auto drop-shadow-[0_3px_4px_rgb(0_0_0/0.3)] sm:-mb-[26px] sm:-mt-1 sm:h-[68px]" />
+          <LogoMark height={68} phone={42} className="-my-1 h-[42px] w-auto drop-shadow-[0_3px_4px_rgb(0_0_0/0.3)] sm:-mb-[26px] sm:-mt-1 sm:h-[68px]" />
           {/* Nudged down toward the logo's middle (which sits below the bar's), but only
               so far that the "g" stays inside the bar. */}
           <span className={`top-bar-word relative ml-1 translate-y-[4px] ${compact ? 'hidden sm:flex' : 'flex'}`}>

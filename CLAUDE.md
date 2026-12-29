@@ -81,7 +81,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - **The logo** (Build 54, 2026-12-28; replaces the AI-made picture, `public/village/logo.png`, kept unused until Matt says): the **Gem hive**, six
   raised gems around a house, one per genre (Adventure sword, Magic spellbook, Sci-fi planet, Strategy knight, Crafting pickaxe, Cozy sprout).
   The **Fused badge**, the same gems in one navy outline, is the compact version for the app icon and browser tab; the two are used
-  interchangeably. At 32px and below each has a `-small` file without symbols. All in `public/brand/`, made with every icon by
+  interchangeably. At 32px and below each has a `-small` file without symbols (Matt, 2026-12-29: on a page,
+  `LogoMark` shows the small Fused badge under 64px, so in every phone's header, and the Gem hive from 64px, up to 100px as `gem-hive-mid.svg`, with
+  bolder symbols). The hive's seven hexagons are one size with equal gaps. All in `public/brand/`, made with every icon by
   `scripts/build-logo.ts`; the gems wear the page colors of `src/lib/nav-tabs.ts` (Crafting keeps its own amber). In pages, only `LogoMark`.
 - **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
   the old logo's silhouette). `hexagon()` there is the only place Village's shape is drawn: entries, nav gems, picture frames, map pins,

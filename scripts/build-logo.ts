@@ -1,7 +1,7 @@
 // The Village logo (Build 54, 2026-12-28): Matt's hand-built mark, from his "Village logo directions" page
 // (https://claude.ai/artifact/Ly3kYdbE3qoEBJoDCyBxFZ), drawn with the one hexagon (src/lib/piece.ts). Writes:
 //   public/brand/   gem-hive.svg (the main mark), fused-badge.svg (the compact one), each with a -small without symbols
-//                   for 32px and below, and house-icon.svg
+//                   for 32px and below, gem-hive-mid.svg (bolder, for the header on a computer), and house-icon.svg
 //   the icons       src/app/favicon.ico (16 and 32), icon.png, apple-icon.png, public/icons/*, and the share cards' picture
 // Rerun it if a color or the shape changes: node scripts/build-logo.ts
 // The old logo (public/village/logo.png) stays, unused by the site.
@@ -24,6 +24,16 @@ const GEMS = [
   { color: NAV_COLOR.berry, glyph: '<path d="M20.4 3.6l-.5 3.3-8.9 9.9-3.8-3.8 9.9-8.9z"/><path d="M4.6 11.8l1.4-1.4 7.6 7.6-1.4 1.4z"/><path d="M6.6 16l1.4 1.4-3.2 3.2-1.4-1.4z"/><circle cx="3.6" cy="20.4" r="1.5"/>' }, // adventure
 ];
 
+/** The same six for -mid, in the same order: fewer, bolder parts, so they hold at about 16px. BASE is the gem's color. */
+const BOLD = [
+  '<path d="M8.6 8.8l3.8-2.2 8.4 14.4-3.8 2.2z"/><path d="M1.4 13.6C3.8 5.2 11.4.6 20.4 1.8l2.6 3.4C15.2 5.4 9.2 8.8 5.4 15.4z"/>',
+  '<path d="M10 22.6V12h4v10.6z"/><path d="M12.6 16.2C12.6 9.6 7.8 5.4.8 5.4c0 6.8 4.8 10.8 11.8 10.8z"/><path d="M11.4 13c0-7.2 4.4-11.6 11.8-11.6 0 7.4-4.4 11.6-11.8 11.6z"/>',
+  '<circle cx="12" cy="12" r="7.6"/><g transform="rotate(-22 12 12)" fill="none" stroke-linecap="round"><path d="M.8 12.8A11.2 4.2 0 0 0 23.2 12.8" stroke="BASE" stroke-width="6"/><path d="M4 9.8C1.8 10.6.6 11.6.6 12.8.6 15.2 5.8 17 12 17S23.4 15.2 23.4 12.8C23.4 11.6 22.2 10.6 20 9.8" stroke="#fff" stroke-width="2.8"/></g>',
+  '<path d="M4 23h16.4v-4H4z"/><path d="M6.4 17.4c.2-2.6 1.6-4.2 3.4-5.6-1.5.1-2.9.8-4.2 2L2.6 11C3.6 7.4 5.8 5 8.6 3.8L8.4.4l3.8 2.4c4.4.4 7.2 4 7.2 8.8v5.8z"/>',
+  '<path d="M.4 12.6c4-1.2 7.8-.8 10.6 1.2v9c-3-1.8-6.6-2-10.6-.9z"/><path d="M23.6 12.6c-4-1.2-7.8-.8-10.6 1.2v9c3-1.8 6.6-2 10.6-.9z"/><path d="M12-.6Q13.2 4.4 18.2 5.6 13.2 6.8 12 11.8 10.8 6.8 5.8 5.6 10.8 4.4 12-.6z"/>',
+  '<path d="M23 1l-.8 6-9.4 10-5.8-5.8L17 1.8z"/><path d="M2.4 11.6l2.8-2.8 10 10-2.8 2.8z"/><path d="M6 14.6l3.4 3.4-4.6 4.6-3.4-3.4z"/>',
+];
+
 const n2 = (n: number) => n.toFixed(2);
 const path = (p: Point[]) => p.map(([x, y], i) => `${i ? 'L' : 'M'}${n2(x)} ${n2(y)}`).join(' ') + 'Z';
 const hex = (c: Point, r: number) => hexagon(c[0], c[1], r);
@@ -41,8 +51,17 @@ export function gem(c: Point, r: number, color: string, glyph?: string, glyphSca
   const out = hex(c, r), inn = hex(c, r * 0.56);
   const facets = FACETS.map(([to, t], i) => `<path d="${path([out[i], out[(i + 1) % 6], inn[(i + 1) % 6], inn[i]])}" fill="${mix(color, to, t)}"/>`).join('');
   return facets + `<path d="${path(inn)}" fill="${color}"/><path d="${path([inn[3], inn[4], inn[5], c])}" fill="#fff" opacity=".16"/>`
-    + `<path d="${path(out)}" fill="none" stroke="${mix(color, DARK, 0.449)}" stroke-width="0.97" stroke-linejoin="round"/>`
+    + `<path d="${path(out)}" fill="none" stroke="${mix(color, DARK, 0.449)}" stroke-width="${OUTLINE}" stroke-linejoin="round"/>`
     + (glyph ? `<g transform="translate(${n2(c[0] - 12 * glyphScale)},${n2(c[1] - 12 * glyphScale)}) scale(${glyphScale})" fill="#fff">${glyph}</g>` : '');
+}
+
+const MID_FACETS = [[WHITE, 0.12], [DARK, 0.2], [DARK, 0.32], [DARK, 0.2], [WHITE, 0.12], [WHITE, 0.34]] as const;
+/** The gem at 64 to 100px: a thin bevel around a wide table, no outline, and the bold symbol. The full gem's hairlines and
+ *  small symbols turned to mush there (Matt, 2026-12-28). */
+function midGem(c: Point, r: number, i: number, glyphScale: number) {
+  const { color } = GEMS[i], out = hex(c, r), inn = hex(c, r * 0.86);
+  return MID_FACETS.map(([to, t], k) => `<path d="${path([out[k], out[(k + 1) % 6], inn[(k + 1) % 6], inn[k]])}" fill="${mix(color, to, t)}"/>`).join('')
+    + `<path d="${path(inn)}" fill="${color}"/><g transform="translate(${n2(c[0] - 12 * glyphScale)},${n2(c[1] - 12 * glyphScale)}) scale(${glyphScale})" fill="#fff">${BOLD[i].replaceAll('BASE', color)}</g>`;
 }
 
 /** The six places around the middle, clockwise from the upper right: `d` from the middle. */
@@ -51,17 +70,26 @@ const house = (scale: number) => `<g transform="translate(${n2(50 - 12 * scale)}
 const svg = (box: string, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${body}</svg>\n`;
 const MIDDLE: Point = [50, 50];
 
-/** The Gem hive: six gems with air between them, around the house. Its box is drawn close, so it fills the bar. */
-export const hive = (small: boolean) => svg('5 6.9 90 86.2',
-  ring(30.26).map((c, i) => gem(c, 16.2, GEMS[i].color, small ? undefined : GEMS[i].glyph, 0.513)).join('')
-  + `<path d="${path(hex(MIDDLE, 17.7))}" fill="${GOLD}"/><path d="${path(hex(MIDDLE, 16.2))}" fill="${NAVY}"/>`
-  + `<path d="${path([[50, 66.2], ...hex(MIDDLE, 16.2).slice(4), MIDDLE])}" fill="#fff" opacity=".07"/>` + house(small ? 0.91 : 0.756));
+/** The hive's seven hexagons, the middle one with its gold ring too: one size, one distance apart, so every gap is the same
+ *  (Matt, 2026-12-29; the middle one was bigger, its gaps a third of the others). At the header's 68px the box puts them
+ *  24px apart, so the upright gaps are all one pixel and as sharp. */
+const HIVE = { apart: 30.26, r: 16.6, box: '5 7.13 90 85.74' };
+const OUTLINE = 0.97;
+const hiveMiddle = (houseScale: number) => `<path d="${path(hex(MIDDLE, HIVE.r))}" fill="${GOLD}"/><path d="${path(hex(MIDDLE, HIVE.r - 1.9))}" fill="${NAVY}"/>` + house(houseScale);
 
-/** The Fused badge: the same gems in one navy outline. */
-export const badge = (small: boolean) => {
+/** The Gem hive: six gems with air between them, around the house. Its box is drawn close, so it fills the bar. */
+export const hive = (small: boolean) => svg(HIVE.box,
+  // The gem's outline is drawn half outside it.
+  ring(HIVE.apart).map((c, i) => gem(c, HIVE.r - OUTLINE / Math.sqrt(3), GEMS[i].color, small ? undefined : GEMS[i].glyph, 0.513)).join('') + hiveMiddle(small ? 0.91 : 0.756));
+
+/** The Gem hive for the header on a computer (68px). */
+export const hiveMid = () => svg(HIVE.box, ring(HIVE.apart).map((c, i) => midGem(c, HIVE.r, i, 0.84)).join('') + hiveMiddle(1.0));
+
+/** The Fused badge: the same gems in one navy outline. `box`: the icons keep a margin around it; on a page it fills its room. */
+export const badge = (small: boolean, box = '-3 -3 106 106') => {
   const at = ring(29.79), all = [...at, MIDDLE];
   const under = (stroke: string, w: number) => all.map((c) => `<path d="${path(hex(c, 17.2))}" fill="${NAVY}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round"/>`).join('');
-  return svg('-3 -3 106 106', under(NAVY_EDGE, 8) + under(NAVY, 5.5)
+  return svg(box, under(NAVY_EDGE, 8) + under(NAVY, 5.5)
     + at.map((c, i) => gem(c, 16.1, GEMS[i].color, small ? undefined : GEMS[i].glyph, 0.516)).join('')
     + `<path d="${path(hex(MIDDLE, 16.1))}" fill="${GOLD}"/><path d="${path(hex(MIDDLE, 13.8))}" fill="${NAVY}"/>` + house(small ? 0.9317 : 0.774));
 };
@@ -89,9 +117,10 @@ function ico(images: { size: number; png: Buffer }[]) {
 if (process.argv[1]?.endsWith('build-logo.ts')) {
   mkdirSync('public/brand', { recursive: true });
   writeFileSync('public/brand/gem-hive.svg', hive(false));
+  writeFileSync('public/brand/gem-hive-mid.svg', hiveMid());
   writeFileSync('public/brand/gem-hive-small.svg', hive(true));
   writeFileSync('public/brand/fused-badge.svg', badge(false));
-  writeFileSync('public/brand/fused-badge-small.svg', badge(true));
+  writeFileSync('public/brand/fused-badge-small.svg', badge(true, '1 2.8 98 94.4'));
   writeFileSync('public/brand/house-icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="${HOUSE_PATH}"/></svg>\n`);
   writeFileSync('src/app/favicon.ico', ico(await Promise.all([16, 32].map(async (size) => ({ size, png: await drawn(badge(true), size) })))));
   await sharp(await drawn(badge(false), 64)).toFile('src/app/icon.png');

@@ -32,7 +32,8 @@ export function PageLine({ here, game, pages, front = false, wide = false, chats
   ];
   return (
     <WayLine id={null} data-page-line="" className={'page-line mx-auto w-full ' + (wide ? 'max-w-screen-2xl' : 'max-w-6xl')}>
-      <ChatPath parts={parts} />
+      {/* Home has nowhere above it: a path of only "Village" read as a stray title (Matt, 2026-12-29). */}
+      {front ? <span className="flex-1" /> : <ChatPath parts={parts} />}
       {known && !chats && <Suspense fallback={null}><Stop label={parts.at(-1)!.label} /></Suspense>}
     </WayLine>
   );

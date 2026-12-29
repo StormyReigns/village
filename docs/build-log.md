@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: The header's logo reads at its real size
+
+- **By size**: under 64px (every phone's header, the footer, a builder's profile) the small Fused badge; from 64px (the header on a computer) the Gem hive,
+  with bolder symbols up to 100px (`gem-hive-mid.svg`). `LogoMark` picks; a phone loads only its own.
+- **Even gaps**: the hive's middle hexagon was bigger than the gems, its gaps a third of theirs. All seven are one size now, in the drawing itself.
+- **Home's line** under the header has only the arrows: its "Village" read as a stray title. **Specs**: CLAUDE.md, "Brand rules"; `docs/forums.md`,
+  "On every page". The app icons, the tab icon and the share cards are unchanged.
+
 ## 2026-12-28: New logo, one shared hexagon, Home's house (Build 54)
 
 - **The logo** is Matt's hand-built Gem hive (header, front page, share cards), the Fused badge for the app icon and tab. Both, their small
