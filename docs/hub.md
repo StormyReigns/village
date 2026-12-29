@@ -285,7 +285,10 @@ Since 2026-11-12:
 - **My map** (Build 55, 2026-12-29): 20270107000000_my_map.sql adds `games.my_map` (moderators, or a settings Draft) and `player_maps`, one row a player a game:
   its owner reads it, nobody writes it directly. `save_my_map` rebuilds each pin from checked parts, `share_my_map` turns the link on or off, and
   `shared_map` (anon too, on purpose) answers a shared one without labels or the account. Tests: `supabase/tests/my-map-check.mjs`. **Run by Matt 2026-12-29.**
-  20270107100000_pokopia_world.sql (Pokopia's World Page, My map on) waits for the deploy.
+  20270107100000_pokopia_world.sql (Pokopia's World Page, My map on): **run by Matt 2026-12-29.** SQL that changes a game's row or Pages doesn't show on the
+  site by itself (the games list is kept for days): afterwards a moderator saves a change in that game's Game settings.
+- **Your pins** (Build 57, 2026-12-29): 20270108000000_map_overlay.sql, after 20270107000000 (run it again if that one ever is). No new table: `my_map_on` (inside only) lets
+  a game with a map picture keep players' pins, `save_my_map` takes notes (80 characters) and which map a pin is on, and `shared_map` leaves notes out. Tests: `my-map-check.mjs`. **Run by Matt 2026-12-29.**
 - **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
   20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
   20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.

@@ -1,6 +1,8 @@
 // Checks My map (20270107000000_my_map.sql) and Pokopia's World Page (20270107100000_pokopia_world.sql) on an in-memory
 // Postgres with the same Supabase-like stubs as powers-check.mjs: only the owner reads and writes a map, a link shows a shared
 // one and nothing else, no label ever leaves its owner, and the setting is the moderators'.
+// From "People, games, entries" on, it all runs on the functions as 20270108000000_map_overlay.sql leaves them, and "Over the community's
+// map" checks what that one adds.
 // Usage: node supabase/tests/my-map-check.mjs supabase/migrations
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -47,6 +49,8 @@ check((await shipGame()) === now, 'the migration before it can run again and cha
 await db.exec(read('page_names')); await db.exec(read('setup_defaults'));
 readout = (await db.exec(mine)).at(-1).rows[0];
 check(truths(readout, 9), 'after the older ones run again, it puts its lines back', JSON.stringify(readout));
+const overlay = read('map_overlay');
+for (const time of ['the overlay runs after it', 'and twice']) { readout = (await db.exec(overlay.replace(/\r?\n/g, '\r\n'))).at(-1).rows[0]; check(truths(readout, 7), `${time}, its readout all true`, JSON.stringify(readout)); }
 
 // People, games, entries ---------------------------------------------------------------------------------------------
 const S = '22222222-2222-2222-2222-222222222222', P = '44444444-4444-4444-4444-444444444444', X = '55555555-5555-5555-5555-555555555555';
@@ -111,12 +115,12 @@ check((await own(P)).length === 1 && (await own(P))[0].id === first.id && (await
 for (const [pins, label, word] of [
   [[{ x: 1, y: 1, card: FAR }], "another game's entry", /isn't in this game/], [[{ x: 1, y: 1, block: 'far-homes' }], "another game's Block", /isn't in this game/],
   [[{ x: 1, y: 1, card: `${C1}'; drop` }], 'an id that is not one', /isn't in this game/], [[{ x: 1, y: 1, card: null }], 'an empty id', /isn't in this game/],
-  [[{ x: 1, y: 1 }], 'a pin on nothing', /one entry or one Block/], [[{ x: 1, y: 1, card: C1, block: 'homes' }], 'a pin on two things', /one entry or one Block/],
+  [[{ x: 1, y: 1 }], 'a pin on nothing', /one entry, one Block or one note/], [[{ x: 1, y: 1, card: C1, block: 'homes' }], 'a pin on two things', /one entry, one Block or one note/],
   [[{ x: 101, y: 1, card: C1 }], 'a pin off the map', /off the map/], [[{ x: -1, y: 1, card: C1 }], 'a pin off the other side', /off the map/],
   [[{ x: '5', y: 1, card: C1 }], 'a spot in words', /no spot/], [['pin'], 'a pin that is not one', /no spot/],
   [[{ x: 1, y: 1, card: C1, label: 'x'.repeat(41) }], 'a label over 40 characters', /40 characters/], [[{ x: 1, y: 1, card: C1, label: { a: 1 } }], 'a label that is not words', /few words/],
   [Array.from({ length: 201 }, () => ({ x: 1, y: 1, card: C1 })), '201 pins', /200 pins/],
-  [Array.from({ length: 200 }, () => ({ x: 1, y: 1, card: C1, label: 'x'.repeat(400) })), 'a map far too big', /isn't a map/],
+  [Array.from({ length: 200 }, () => ({ x: 1, y: 1, card: C1, label: 'x'.repeat(600) })), 'a map far too big', /isn't a map/],
 ]) await stopped(P, save(pins), label, word);
 await stopped(P, `select public.save_my_map('${gid}', '[]'::jsonb)`, 'a list instead of a map', /isn't a map/);
 await stopped(P, `select public.save_my_map('${gid}', null)`, 'nothing at all', /isn't a map/);
@@ -127,7 +131,7 @@ await works(P, save(Array.from({ length: 200 }, (_, i) => ({ x: i / 2, y: 1, car
 // The picture under the grid
 await works(P, save([], { base: 'spots' }), 'a map Block without a picture as the base');
 check(!('base' in (await own(P))[0].layout), 'is the plain grid');
-await db.exec(`update public.game_blocks set map = '{"picture":"a","w":10,"h":10}' where block_key = 'spots'`);
+await db.exec(`update public.game_blocks set map = '{"picture":"a","w":10,"h":10}' where block_key = 'spots' and game_id = '${gid}'`);
 await works(P, save([{ x: 3, y: 4, card: C1, label: 'Secret den' }], { base: 'spots' }), 'one with a picture');
 check((await own(P))[0].layout.base === 'spots', 'is kept');
 
@@ -161,10 +165,46 @@ await works(X, save([{ x: 9, y: 9, block: 'homes' }]), 'another player saves the
 check((await seen(X)).pins[0].card === C1 && (await own(X)).length === 1, 'and the shared one is untouched');
 await works(P, save([{ x: 7, y: 7, card: C2 }]), 'its maker moves on');
 check((await seen(null)).pins[0].card === C2, 'and the link shows the newest');
+const picture = (on) => db.exec(`update public.game_blocks set map = ${on ? `'{"picture":"a","w":10,"h":10}'` : 'null'} where block_key = 'spots' and game_id = '${gid}'`);
 await works(S, turn(false), 'the setting goes off');
+check((await seen(null))?.pins.length === 1, 'the link stays while the game has a map picture');
+await picture(false);
 check((await seen(null)) === null && (await own(P)).length === 1, 'the link closes, and the map is kept for its maker');
-await works(P, share(false), 'its maker can still make it private'); await works(S, turn(true), 'the setting comes back');
+await works(P, share(false), 'its maker can still make it private'); await works(S, turn(true), 'the setting comes back'); await picture(true);
 check((await seen(null)) === null, 'and the link stays closed');
+
+// Over the community's map (20270108000000_map_overlay.sql) --------------------------------------------------------------
+await works(S, turn(false), 'My map is off in this game');
+const note = (words, more = {}) => ({ x: 20, y: 30, note: words, on: 'spots', ...more });
+await works(P, save([note('  Locked door,\n come back '), { x: 40.04, y: 50, card: C1, on: 'spots', label: 'Farm here' }, { x: 7, y: 7, card: C2 }]), 'its map has a picture: a note, an entry over the map, and one from My map');
+check(JSON.stringify((await own(P))[0].layout.pins) === JSON.stringify([{ x: 20, y: 30, on: 'spots', note: 'Locked door, come back' }, { x: 40, y: 50, on: 'spots', card: C1, label: 'Farm here' }, { x: 7, y: 7, card: C2 }]),
+  'are kept, tidied, each on its map', JSON.stringify((await own(P))[0].layout.pins));
+for (const [pins, label, word] of [
+  [[note('')], 'a note with no words', /needs a few words/], [[note(' \n\t ')], 'a note of spaces', /needs a few words/], [[note(null)], 'an empty note', /few words/], [[note({ a: 1 })], 'a note that is not words', /few words/],
+  [[note('x'.repeat(81))], 'a note over 80 characters', /80 characters/], [[note('Hi', { card: C1 })], 'a note on an entry', /one entry, one Block or one note/],
+  [[note('Hi', { on: 'homes' })], 'a pin over a Block that is not a map', /map of this game/], [[note('Hi', { on: 'nowhere' })], 'a pin over no Block', /map of this game/],
+  [[note('Hi', { on: null })], 'a pin over nothing', /map of this game/], [[note('Hi', { on: "a'; drop" })], 'a map that is not a name', /map of this game/],
+]) await stopped(P, save(pins), label, word);
+await works(P, save([note('Hi', { label: 'x'.repeat(400), extra: 1 })]), 'a note sent with a label and more');
+check(JSON.stringify((await own(P))[0].layout.pins) === JSON.stringify([{ x: 20, y: 30, on: 'spots', note: 'Hi' }]), 'keeps only the note');
+await works(P, save(Array.from({ length: 200 }, () => note('\u{1F5DD}'.repeat(80)))), '200 of the longest notes there can be');
+await stopped(X, save([note('Hi')], {}, other), 'a game with neither the setting nor a picture', /isn't on/);
+await db.exec(`update public.game_blocks set map = '{"zones":[]}' where game_id = '${other}' and block_key = 'spots'`);
+await stopped(X, save([note('Hi')], {}, other), 'nor does a map with no picture count', /isn't on/);
+for (const [who, name] of [[null, 'a visitor'], [P, 'a player']]) await stopped(who, `select public.my_map_on('${gid}')`, `${name} calling the inside function`, /permission denied/);
+await works(P, save([note('Secret stash'), { x: 40, y: 50, card: C1, on: 'spots', label: 'Farm here' }]), 'a note and an entry');
+check((await seen(null)) === null && (await seen(S)) === null, 'private, nobody else sees either');
+await works(P, share(true), 'shared');
+for (const [who, name] of [[null, 'a visitor'], [X, 'another player'], [S, "the game's moderator"]]) {
+  const m = await seen(who);
+  check(JSON.stringify(m.pins) === JSON.stringify([{ x: 40, y: 50, on: 'spots', card: C1 }]) && !/stash|Farm/.test(JSON.stringify(m)), `${name} sees the entry and its map, no note and no label`, JSON.stringify(m));
+}
+await db.exec(`update public.games set status = 'archived' where id = '${gid}'`);
+check((await seen(null)) === null, 'an archived game closes its links'); await stopped(P, save([note('Hi')]), 'and saves nothing', /isn't on/);
+await db.exec(`update public.games set status = 'draft' where id = '${gid}'`);
+await picture(false); await works(S, turn(true), 'My map on again');
+await works(P, save([note('Still here')]), 'a picture taken away never stops a save');
+await works(P, share(false), 'private again'); await picture(true);
 
 // Muted, and limits ------------------------------------------------------------------------------------------------------
 await db.exec(`insert into public.mutes (profile_id, game_id, reason, muted_by, by_village) values ('${P}', '${gid}', 'Rude', '${S}', false)`);

@@ -4,12 +4,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getApp } from '@/lib/app-data';
 import { findGame, getGames } from '@/lib/games-data';
-import { mapTitle, pinCount } from '@/lib/my-map';
+import { keepsPins, mapTitle, pinCount, pinsOver } from '@/lib/my-map';
 import { getSharedMap, NO_MAP } from '@/lib/my-map-share';
 import { mapOf } from '@/lib/world-map';
-import { SharedMapView } from '@/components/world/SharedMap';
+import { SharedMapView, type PinnedMap } from '@/components/world/SharedMap';
 
-// Someone's own map, by its link: /g/pokopia/my-map/<map id> (docs/blocks/world.md, "My map"). Look, don't touch.
+// Someone's own map, by its link: /g/pokopia/my-map/<map id> (docs/blocks/world.md, "My map" and "Your pins"). Look, don't touch.
 
 type Params = Promise<{ game: string; map: string }>;
 
@@ -38,8 +38,9 @@ async function Loaded({ params }: { params: Params }) {
   const game = await findGame(gameId);
   if (!game) notFound();
   const [shared, pages] = await Promise.all([getSharedMap(gameId, map), getApp(gameId)]);
-  const world = game.myMap ? pages.find((p) => p.blocks.some((b) => b.look === 'map')) : undefined;
-  const own = world && <Link href={`/g/${gameId}/${world.id}`} className="btn-primary inline-flex items-center rounded-full px-4 py-2 text-sm font-bold">Make your own map</Link>;
+  const maps = pages.flatMap((p) => p.blocks).flatMap((b) => { const map = b.look === 'map' ? mapOf(b) : null; return map ? [{ block: b.id, title: b.title, map }] : []; });
+  const world = keepsPins(game, pages) ? pages.find((p) => p.blocks.some((b) => b.look === 'map' && (game.myMap || mapOf(b)))) : undefined;
+  const own = world && <Link href={`/g/${gameId}/${world.id}`} className="btn-primary inline-flex items-center rounded-full px-4 py-2 text-sm font-bold">{game.myMap ? 'Make your own map' : 'Add your own pins'}</Link>;
   if (!shared) {
     return (
       <div className="app-block mt-3 grid justify-items-center gap-2 rounded-[1.25rem] p-8 text-center lg:mt-0">
@@ -49,14 +50,16 @@ async function Loaded({ params }: { params: Params }) {
       </div>
     );
   }
-  const block = pages.flatMap((p) => p.blocks).find((b) => b.id === shared.base && b.look === 'map'), under = block ? mapOf(block) : null;
+  // Their own grid, then each of the community's maps they have pins over.
+  const grid = pinsOver(shared.pins), over = maps.flatMap((m): PinnedMap[] => { const pins = pinsOver(shared.pins, m.block); return pins.length ? [{ pins, under: m, over: true }] : []; });
+  const drawn: PinnedMap[] = [...(grid.length || !over.length ? [{ pins: grid, under: maps.find((m) => m.block === shared.base) }] : []), ...over];
   const tint = world?.tint ?? 'slate';
   return (
     <div className="mt-3 grid gap-4 lg:mt-0">
       <div className="app-block rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${tint})` } as React.CSSProperties}>
-        <p className="text-xs font-bold uppercase tracking-wide text-muted">{game.shortTitle} · {pinCount(shared.pins.length)}</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-muted">{game.shortTitle} · {pinCount(drawn.reduce((n, m) => n + m.pins.length, 0))}</p>
         <h1 className="font-display text-2xl leading-tight sm:text-3xl">{mapTitle(shared.maker)}</h1>
-        <SharedMapView gameId={gameId} maker={shared.maker} tint={tint} pins={shared.pins} things={shared.things} under={block && under ? { block: block.id, title: block.title, map: under } : undefined} />
+        <SharedMapView gameId={gameId} maker={shared.maker} tint={tint} maps={drawn} things={shared.things} />
       </div>
       {own && <div>{own}</div>}
     </div>

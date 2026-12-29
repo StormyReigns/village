@@ -14,10 +14,12 @@ import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip } from '@/components/ViewSelect';
 import { EntryLink } from '@/components/app/Peek';
 import { MapCanvas, PLAYER_LAYERS, type CanvasPin } from './MapCanvas';
+import { useOwnPins } from './useOwnPins';
 import { ScrollRow } from '@/components/ScrollRow';
 
 // A Places Block's real map (docs/blocks/world.md): the Builders' picture with a pin for every
 // place on it. Tap a pin for the place's card, the same one the List opens; the map stays put behind it.
+// The player's own pins (useOwnPins) are a layer over it, theirs alone.
 
 /** The picture's address. Only ever built from a checked path (mapOf), never a stored address. */
 export const mapPictureUrl = (path: string) => browserClient()?.storage.from(MAP_PICTURES).getPublicUrl(path).data.publicUrl ?? '';
@@ -99,6 +101,18 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }
     onOpenPlace(e);
   };
 
+  const own = useOwnPins({ block, ctx, on: !sample, onPlace: (card) => {
+    const e = places.find((x) => x.ref?.card === card);
+    if (!e) return false;
+    // Opened from a pin, like the place's own: the map stays where it is.
+    setTapped(true);
+    setFromLink(false);
+    setZonePick(null);
+    onOpenPlace(e);
+    return true;
+  } });
+  const tapZone = (id: string | null) => { own.done(); setZonePick(id); if (id) setPicked(null); };
+
   // While a filter is on, the map says so in yellow (your choice) over its top left, with how
   // many places it hides and one tap to show them all again.
   const overlay = filtered ? (
@@ -149,10 +163,11 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }
           })}
         </ScrollRow>
       )}
-      <MapCanvas src={src} pic={map} alt={`Map of ${block.title}`} pins={pins} selected={picked} tint={ctx.tint}
-        onPin={tapPin} focus={focus} overlay={overlay} credit={map.credit}
-        labels={map.labels} zones={zones} layers={layers} onLayers={setLayers} pickedZone={zonePick} bar={zoneCard}
-        onZone={zones.length ? (id) => { setZonePick(id); if (id) setPicked(null); } : undefined} />
+      <MapCanvas src={src} pic={map} alt={`Map of ${block.title}`} pins={own.pins.length ? [...pins, ...own.pins] : pins} selected={own.placing ? null : own.picked ?? picked} tint={ctx.tint}
+        onPin={own.placing ? undefined : (id) => { if (own.tap(id)) setZonePick(null); else { own.done(); tapPin(id); } }} focus={focus} overlay={own.banner ?? overlay} credit={map.credit}
+        labels={map.labels} zones={zones} layers={layers} onLayers={setLayers} pickedZone={zonePick} bar={own.bar ?? zoneCard} {...own.canvas}
+        onZone={zones.length || own.picked ? tapZone : undefined} />
+      {own.under}
       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted">
         <span className="inline-flex items-center gap-1 font-bold text-ink"><MapPin size={12} aria-hidden="true" /> {cleared} of {places.length} cleared</span>
         {filtered ? (

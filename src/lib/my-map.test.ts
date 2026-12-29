@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Page } from '../data/pages/types.ts';
-import { freeSpot, mapError, picksFor, readMap, shelvesOf, thingsByKey, toSaved } from './my-map.ts';
+import { freeSpot, keepsPins, mapError, NOTE_MAX, pinsOver, picksFor, readMap, shelvesOf, thingsByKey, toSaved } from './my-map.ts';
 
 const card = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const entry = (n: number, name: string, more = {}) => ({ id: name.toLowerCase().replace(/ /g, '-'), name, sections: [], categories: {}, ref: { card: card(n), revision: n }, ...more });
@@ -25,6 +25,26 @@ test('a map is read without anything that is not a pin, and written back the sam
   assert.notEqual(m.pins[0].id, m.pins[1].id);
   assert.deepEqual(toSaved(m), { base: 'places', pins: [{ x: 10, y: 20.5, card: card(1), label: 'My farm' }, { x: 5, y: 5, block: 'spots' }] });
   assert.deepEqual(toSaved(readMap('junk')), { pins: [] });
+});
+
+test('pins over a map: notes, and which map each is on', () => {
+  const pins = [{ x: 1, y: 2, note: ' Locked\n door ', on: 'places' }, { x: 3, y: 4, card: card(1), label: 'Farm', on: 'places' }, { x: 5, y: 6, block: 'spots' }];
+  const m = readMap({ pins: [...pins, { x: 1, y: 1, note: '  ' }, { x: 1, y: 1, note: 'Hi', card: card(1) }, { x: 1, y: 1, note: 5 }] });
+  assert.equal(m.pins.length, 3);
+  assert.deepEqual(toSaved(m).pins, [{ x: 1, y: 2, note: 'Locked door', on: 'places' }, { x: 3, y: 4, card: card(1), label: 'Farm', on: 'places' }, { x: 5, y: 6, block: 'spots' }]);
+  assert.deepEqual(pinsOver(m.pins, 'places').map((p) => p.x), [1, 3]);
+  assert.deepEqual(pinsOver(m.pins).map((p) => p.x), [5]);
+  assert.equal(readMap({ pins: [{ x: 1, y: 1, note: 'x'.repeat(200) }] }).pins[0].note?.length, NOTE_MAX);
+});
+
+test('players keep pins where My map is on, or a map has a picture', () => {
+  const world = (map?: object) => [{ ...pages[0], blocks: [{ id: 'places', type: 'collection', look: 'map', title: 'Places', icon: 'MapPin', entries: [], ...(map ? { map } : {}) }] }] as unknown as Page[];
+  const picture = { picture: `demo/${card(1)}/${card(2)}.webp`, w: 100, h: 80 };
+  assert.equal(keepsPins({}, pages), false);
+  assert.equal(keepsPins({}, world()), false);
+  assert.equal(keepsPins({ myMap: true }, world()), true);
+  assert.equal(keepsPins(null, world(picture)), false);
+  assert.equal(keepsPins({}, world(picture)), true);
 });
 
 test('what can be pinned: entries and Blocks, never a tier list or a heading, and never a picture', () => {

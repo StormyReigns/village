@@ -29,7 +29,7 @@ was cancelled at the 3-second limit.
 - **A made-up cast** (`made-up-cast`, same file) nobody changes: six characters whose tags hold several, for `tags.spec.ts`.
 - **Two for setup defaults** (`made-up-gallery` and `made-up-skinned`, `scripts/test-gallery.mjs`) nobody changes: Blocks with Picture fields and
   guides with pictures (drawn here, with red edges so a cut one shows), and a game with a default skin and default views.
-- **Two with My map on** (`made-up-map` and `made-up-bare`, `scripts/test-mymap.mjs`): each made-up player's map is kept in memory, so a test can save one,
+- **Two with My map on, and one without** (`made-up-map` and `made-up-bare`; `made-up-over`, for pins over the community's map; `scripts/test-mymap.mjs`): each made-up player's map is kept in memory, so a test can save one,
   share it and open its link as somebody else.
 - **Signing in**: answered here, as the live database answers a made-up sign-in.
 

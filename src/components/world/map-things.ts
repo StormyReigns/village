@@ -3,7 +3,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Shelf } from '@/lib/my-map';
 
-// What this game's pins can be (/api/map-things), asked for once while the app is open, as the Page with the map shows.
+// What this game's pins can be (/api/map-things), asked for once while the app is open, as the Page with the map shows (My map), or once
+// a player has a pin there or is adding one (their pins over the community's map).
 
 type Shelves = Shelf[] | 'loading' | 'failed';
 const kept = new Map<string, { shelves: Shelves; at: number }>();
@@ -23,7 +24,8 @@ export function loadShelves(gameId: string) {
     .catch((err) => { console.warn('My map:', err); set(old ?? 'failed'); });
 }
 
-export function useShelves(gameId: string): Shelves {
-  useEffect(() => loadShelves(gameId), [gameId]);
+/** `wanted`: false until there's something to name or pick. */
+export function useShelves(gameId: string, wanted = true): Shelves {
+  useEffect(() => { if (wanted) loadShelves(gameId); }, [gameId, wanted]);
   return useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => kept.get(gameId)?.shelves ?? 'loading', () => 'loading');
 }

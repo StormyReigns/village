@@ -8,7 +8,8 @@ import { EMPTY_MAP, mapError, readMap, toSaved, type MyMap } from '@/lib/my-map'
 // Your own map of one game (docs/blocks/world.md, "My map"): kept on this device for everyone, and in your account when signed in
 // (public.player_maps, written only by save_my_map). Copied from a party's plan (planner/usePlan.ts), with two differences. Each
 // account has its own copy on the device, so someone else signing in here never sees yours, or saves it as theirs. And a copy
-// knows whether it has changes the account hasn't, so clocks only matter when both have changed.
+// knows whether it has changes the account hasn't, so clocks only matter when both have changed. The same map holds a player's pins
+// over the community's maps (useOwnPins), each saying which it's over.
 
 export type MapSave = 'device' | 'loading' | 'saving' | 'saved' | 'error';
 
@@ -38,10 +39,10 @@ const ASK_MS = 60_000;
 /** Saved this long after the last change. */
 const SAVE_MS = 1000;
 
-/** Only drawn in the browser (MyMap waits for it), so the device can be read at once. `me`: undefined while that's looked up. */
-export function useMyMap(gameId: string) {
+/** The device is read as soon as it's known who's here, which the server and the first drawing never do. `on`: false keeps nothing. */
+export function useMyMap(gameId: string, on = true) {
   const me = useVillager();
-  const who = me === undefined ? null : me?.id ?? GUEST;
+  const who = !on || me === undefined ? null : me?.id ?? GUEST;
   const slot = who && `${gameId}|${who}`;
   const [, redraw] = useState(0);
   const [status, setStatus] = useState<{ slot: string; save: MapSave; error: string | null } | null>(null);
@@ -65,7 +66,13 @@ export function useMyMap(gameId: string) {
     if (!db || !slot || who === GUEST) return null;
     const sent = here.get(slot)!.kept;
     say('saving');
-    const { data, error } = await db.rpc('save_my_map', { g: gameId, p: toSaved(sent.map) });
+    let { data, error } = await db.rpc('save_my_map', { g: gameId, p: toSaved(sent.map) });
+    if (error && /on a map of this game/.test(error.message)) {
+      // Builders turned one of the maps into something else. Its pins stay on this device, and never stop the rest from saving.
+      const { data: maps } = await db.from('game_blocks').select('block_key').eq('game_id', gameId).eq('look', 'map');
+      const there = new Set((maps ?? []).map((b) => b.block_key as string));
+      if (maps) ({ data, error } = await db.rpc('save_my_map', { g: gameId, p: toSaved({ ...sent.map, pins: sent.map.pins.filter((p) => !p.on || there.has(p.on)) }) }));
+    }
     if (error) { const words = mapError(error.message); say('error', words); return words; }
     const latest = here.get(slot)!.kept;
     if (latest.map === sent.map) { keep({ map: sent.map, at: sent.at, synced: data as string }); say('saved'); }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, Layers, Maximize2, Minus, Plus, Scan, Shapes, X, ZoomIn } from 'lucide-react';
+import { Check, Layers, MapPinPlus, Maximize2, Minus, Plus, Scan, Shapes, X, ZoomIn } from 'lucide-react';
 import { pieceHeight } from '@/components/Piece';
 import { SkinPortal } from '@/components/SkinPortal';
 import { PIECE_PATH, PIECE_SPOT, PIECE_VIEWBOX } from '@/lib/piece';
@@ -39,8 +39,10 @@ export interface CanvasPin {
   done?: boolean;
   /** Ringed in yellow: your choice (picked, or an unsent move). */
   ring?: boolean;
-  /** A color of its own, as CSS, with white inside: My map's pins wear their Page's. */
+  /** A color of its own, as CSS, with white inside: a player's own pins wear their Page's. */
   fill?: string;
+  /** The player's own: its name shows wherever there's room, it can be dragged and held, and hiding the map's pins leaves it. */
+  own?: boolean;
 }
 
 /** Which layers show over the picture. `zones`: every zone all the time; otherwise a zone shows only under the
@@ -58,20 +60,23 @@ const INK = '#15171c';
 const PAD = 52;
 /** A mouse has to travel this far (px) before a press on a pin is a drag; a finger, the Home button's slop. */
 const MOUSE_SLOP = 4;
+/** What a pin's bar covers, from the map's edge, with the pin's own half. */
+const BAR_ROOM = 96;
 /** A pin's name shows without pointing at it while nothing else is this close, in px: beside it, above it, below it. */
 const NAME_ROOM = { side: 92, above: 18, below: 56 };
 
-export function MapCanvas({ src, faint = false, names = false, onMovePin, onHoldPin, pic: picture, alt, pins, selected, onPin, onSpot, tint, credit, focus, bar, overlay, tray, fullRequest, frameClass,
+export function MapCanvas({ src, faint = false, onAdd, adding, onMovePin, onHoldPin, pic: picture, alt, pins, selected, onPin, onSpot, tint, credit, focus, bar, overlay, tray, fullRequest, frameClass,
   labels = [], zones = [], layers = EDIT_LAYERS, onLayers, pickedZone, pickedLabel, onLabel, onZone, sketch, onCloseSketch }: {
   /** The picture it shows: the flat copy when the map is straightened. None: a plain grid in the skin's colors, `pic` big. */
   src?: string;
   /** The picture drawn faintly, as something to lay pins out over (My map). */
   faint?: boolean;
-  /** Names show under their pins wherever there's room, not only when pointed at. */
-  names?: boolean;
-  /** Pins can be dragged (one finger, or the mouse), or moved with the arrow keys: where one was let go. */
+  /** Full screen has a tool for putting down a pin of your own; `adding`: waiting for the spot. */
+  onAdd?: () => void;
+  adding?: boolean;
+  /** The player's own pins can be dragged (one finger, or the mouse), or moved with the arrow keys: where one was let go. */
   onMovePin?: (id: string, spot: { x: number; y: number }) => void;
-  /** A pin was pressed and held (or Delete pressed on it). */
+  /** One of them was pressed and held (or Delete pressed on it). */
   onHoldPin?: (id: string) => void;
   /** The upload's size, its straightening and its framing (src/lib/world-map.ts). Pins, labels and zones are
    *  in percent of the upload. */
@@ -371,13 +376,15 @@ export function MapCanvas({ src, faint = false, names = false, onMovePin, onHold
 
   // Pins on screen, grouped where they'd touch. The picked one never hides in a group.
   // A pin outside the framing doesn't show.
-  const onScreen = view && layers.pins ? pins.flatMap((p) => {
+  const onScreen = view ? pins.filter((p) => p.own || layers.pins).flatMap((p) => {
     const s = onMap(p, geo);
     return s ? [{ ...p, ...spotToFrame(s, view, pic), sx: s.x, sy: s.y }] : [];
   }) : [];
   const picked = onScreen.find((p) => p.id === selected);
   const groups = groupPins(onScreen.filter((p) => p.id !== selected), GAP);
   const byId = new Map(onScreen.map((p) => [p.id, p]));
+  // The picked pin's bar goes over the top when the pin is where it would be, at the bottom.
+  const barAbove = Boolean(bar && picked?.own && size && picked.y > size.h - BAR_ROOM && picked.y > BAR_ROOM);
   const zoomToGroup = (ids: string[]) => update((v, s) => {
     const ps = ids.map((id) => byId.get(id)!).filter(Boolean);
     const xs = ps.map((p) => p.sx), ys = ps.map((p) => p.sy);
@@ -391,7 +398,7 @@ export function MapCanvas({ src, faint = false, names = false, onMovePin, onHold
     return centerOn(mid, Math.max(v.scale * 1.5, apart), s, pic, PAD);
   });
 
-  // Pins that move (My map). Drawn while dragged with a mover, not through React, so a finger never waits for it.
+  // Pins that move (a player's own). Drawn while dragged with a mover, not through React, so a finger never waits for it.
   const grab = useRef<{ id: string; pointer: number; x: number; y: number; slop: number; dragging: boolean; move: Mover; hold: ReturnType<typeof setTimeout> } | null>(null);
   // The click that follows a drag or a hold isn't a tap on the pin.
   const spent = useRef(false);
@@ -411,8 +418,8 @@ export function MapCanvas({ src, faint = false, names = false, onMovePin, onHold
     const spot = frameToSpot({ x: keep(at.x + dx, view.x, pic.w * view.scale), y: keep(at.y + dy, view.y, pic.h * view.scale) }, view, pic);
     if (spot) onMovePin?.(p.id, offMap(spot, geo));
   };
-  const pinMoves = Boolean(onMovePin || onHoldPin);
-  const pinHandlers = (p: (typeof onScreen)[number]) => (pinMoves ? {
+  const pinMoves = (p: CanvasPin) => Boolean(p.own && (onMovePin || onHoldPin));
+  const pinHandlers = (p: (typeof onScreen)[number]) => (pinMoves(p) ? {
     'data-pin-moves': '',
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -465,13 +472,13 @@ export function MapCanvas({ src, faint = false, names = false, onMovePin, onHold
     },
   } : {});
   // Names that fit: nothing else on the map beside the pin or where its name goes.
-  const roomy = new Set(names ? groups.filter((g) => g.ids.length === 1 && [...groups, ...(picked ? [picked] : [])].every((o) => o === g
-    || Math.abs(o.x - g.x) > NAME_ROOM.side || o.y - g.y < -NAME_ROOM.above || o.y - g.y > NAME_ROOM.below)).map((g) => g.ids[0]) : []);
+  const roomy = new Set(groups.filter((g) => g.ids.length === 1 && byId.get(g.ids[0])!.own && [...groups, ...(picked ? [picked] : [])].every((o) => o === g
+    || Math.abs(o.x - g.x) > NAME_ROOM.side || o.y - g.y < -NAME_ROOM.above || o.y - g.y > NAME_ROOM.below)).map((g) => g.ids[0]));
 
   const pinButton = (p: (typeof onScreen)[number]) => (
     <button key={p.id} type="button" data-map-ui onClick={() => { if (spent.current) { spent.current = false; return; } onPin?.(p.id); }} aria-label={p.name} aria-pressed={p.id === selected} tabIndex={onPin ? undefined : -1}
       {...pinHandlers(p)}
-      className={(onPin ? '' : 'pointer-events-none ') + (pinMoves ? 'touch-none cursor-grab select-none [-webkit-touch-callout:none] active:z-20 active:cursor-grabbing ' : '') + "group absolute grid place-items-center outline-none hover:z-10 focus-visible:z-10 focus-visible:[filter:drop-shadow(0_0_2px_var(--signal))_drop-shadow(0_0_2px_var(--signal))]"}
+      className={(onPin ? '' : 'pointer-events-none ') + (pinMoves(p) ? 'touch-none cursor-grab select-none [-webkit-touch-callout:none] active:z-20 active:cursor-grabbing ' : '') + "group absolute grid place-items-center outline-none hover:z-10 focus-visible:z-10 focus-visible:[filter:drop-shadow(0_0_2px_var(--signal))_drop-shadow(0_0_2px_var(--signal))]"}
       style={{ left: p.x, top: p.y, width: pinPx + 12, height: pieceHeight(pinPx) + 12, transform: 'translate(-50%, -50%)' }}>
       <MapPinShape px={pinPx} color={pinColor} own={p.fill} done={p.done} big={p.id === selected} halo={p.ring || p.id === selected}>{p.done ? <Check size={13} strokeWidth={3.5} aria-hidden="true" /> : p.mark}</MapPinShape>
       {/* The name under the pin: always for the picked one, and on mouseover (or keyboard focus)
@@ -547,7 +554,7 @@ export function MapCanvas({ src, faint = false, names = false, onMovePin, onHold
         ))}
         {picked && pinButton(picked)}
 
-        {overlay && <div data-map-ui className="absolute left-2 top-2 max-w-[calc(100%-4.5rem)]">{overlay}</div>}
+        {overlay && !barAbove && <div data-map-ui className="absolute left-2 top-2 max-w-[calc(100%-4.5rem)]">{overlay}</div>}
 
         {/* The tools, over the top right: a magnifier that opens zoom, Fit and full screen, so the
             map stays clear. Full screen keeps its own close button in view. */}
@@ -563,6 +570,9 @@ export function MapCanvas({ src, faint = false, names = false, onMovePin, onHold
                 className={tool + (layers.zones ? ' !bg-signal' : '')}><Shapes size={17} aria-hidden="true" /></button>
             </Tip>
           )}
+          {full && onAdd && (
+            <Tip bare text="Add my own pin"><button type="button" onClick={onAdd} aria-pressed={adding} aria-label="Add my own pin" className={tool + (adding ? ' !bg-signal' : '')}><MapPinPlus size={18} aria-hidden="true" /></button></Tip>
+          )}
           {onLayers && labels.length > 0 && <LayerSwitch layers={layers} onLayers={onLayers} tool={tool} />}
           {tools && (
             <div className="flex flex-col gap-1.5">
@@ -577,7 +587,7 @@ export function MapCanvas({ src, faint = false, names = false, onMovePin, onHold
         {hint && (
           <p role="status" className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-full bg-ink/85 px-4 py-2 text-sm font-bold text-white">{hint}</p>
         )}
-        {bar && <div data-map-ui className={'absolute inset-x-2 ' + (full && !tray ? 'bottom-[max(0.5rem,env(safe-area-inset-bottom))]' : 'bottom-2')}>{bar}</div>}
+        {bar && <div data-map-ui className={'absolute ' + (barAbove ? 'left-2 right-14 top-2' : full && !tray ? 'inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))]' : 'inset-x-2 bottom-2')}>{bar}</div>}
       </div>
       {full && tray}
       {credit && <p className={'px-1 pt-1.5 text-xs ' + (full ? 'px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-white/70' : 'text-muted')}>{credit}</p>}

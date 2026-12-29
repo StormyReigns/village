@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search, StickyNote, X } from 'lucide-react';
 import { BlockIcon, hasIcon } from '@/components/Icon';
 import { initials } from '@/components/app/entries';
 import { Overlay } from '@/components/Overlay';
 import { ScrollRow } from '@/components/ScrollRow';
 import { wordColor } from '@/lib/skins';
-import { picksFor, type MapThing, type Shelf } from '@/lib/my-map';
+import { cleanNote, NOTE_MAX, picksFor, type MapThing, type Shelf } from '@/lib/my-map';
 
 /** A thing's symbol, or its first letters: never a picture of it, on the map or in the picker. */
 export function ThingMark({ thing, size }: { thing: Pick<MapThing, 'name' | 'symbol'>; size: number }) {
@@ -19,15 +19,16 @@ const lastBlock = new Map<string, string | null>();
 
 /**
  * "What's here?" (docs/blocks/world.md, "My map"): the game's Blocks as chips, then what's in the picked one, narrowed by typing. One
- * tap puts it on the map. Nothing has to be typed.
+ * tap puts it on the map. Nothing has to be typed. `onNote`: a note of the player's own can go there instead.
  */
-export function PinPicker({ gameId, shelves, spoilers, onPick, onClose }: {
-  gameId: string; shelves: Shelf[] | 'loading' | 'failed'; spoilers: boolean; onPick: (t: MapThing) => void; onClose: () => void;
+export function PinPicker({ gameId, shelves, spoilers, onPick, onNote, onClose }: {
+  gameId: string; shelves: Shelf[] | 'loading' | 'failed'; spoilers: boolean; onPick: (t: MapThing) => void; onNote?: (words: string) => void; onClose: () => void;
 }) {
   const list = useMemo(() => (Array.isArray(shelves) ? shelves.filter((s) => s.things.length) : []), [shelves]);
   const [only, setOnly] = useState<string | null>(() => lastBlock.get(gameId) ?? null);
   const block = list.some((s) => s.block === only) ? only : null;
   const [typed, setTyped] = useState('');
+  const [note, setNote] = useState('');
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The sheet, not the typing box: a phone's keyboard would cover the chips, and most pins need no typing.
@@ -49,6 +50,17 @@ export function PinPicker({ gameId, shelves, spoilers, onPick, onClose }: {
           <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2 ring-1 ring-line"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="shrink-0 px-5 pt-3">
+          {onNote && (
+            <form className="mb-3" onSubmit={(e) => { e.preventDefault(); const words = cleanNote(note); if (words) onNote(words); }}>
+              <label className="flex h-11 items-center gap-2 rounded-full bg-card-2 pl-3 pr-1 ring-1 ring-line focus-within:ring-2 focus-within:ring-signal">
+                <StickyNote size={15} className="shrink-0 text-muted" aria-hidden="true" />
+                <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} enterKeyHint="done" autoComplete="off" aria-label="Write a note" placeholder="Write a note: locked door"
+                  className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted sm:text-sm" />
+                {cleanNote(note) && <button type="submit" className="btn-primary h-9 shrink-0 rounded-full px-3 text-sm font-bold">Pin it</button>}
+              </label>
+              <p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted">Or pin something in the app</p>
+            </form>
+          )}
           <label className="flex h-10 items-center gap-2 rounded-full bg-card-2 px-3 ring-1 ring-line focus-within:ring-2 focus-within:ring-sky">
             <Search size={15} className="shrink-0 text-muted" aria-hidden="true" />
             <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} enterKeyHint="search" autoComplete="off" aria-label="Find something to pin"

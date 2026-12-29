@@ -463,6 +463,27 @@ My map on for it: only once the code is live). **Tests:** `supabase/tests/my-map
   35 ms each way, 64 ms at worst (asked for: under 100).
 - **Not yet**: copying someone's map, your own picture behind it, more than one map a game.
 
+## Your pins (Build 57, 2026-12-29)
+
+Matt asked why My map was only for Pokopia. In most games the world is the same for everyone, so a blank grid is no use there: your pins go **over the
+community's own map** instead. No setting: it's there wherever a map Block has a picture. A game with My map on (Pokopia) has that instead, unchanged.
+
+**Code:** `useOwnPins.tsx` (the layer, used by `PictureMap`), `pins.tsx` (what it shares with My map: drawing, bar, list, sharing), `useMyMap` (the same saved
+map: a pin's `on` says which map Block it's over), `keepsPins` in `my-map.ts`. **SQL:** `20270108000000_map_overlay.sql` (`my_map_on` is the same rule in the
+database). **Tests:** `e2e/own-pins.spec.ts`, `supabase/tests/my-map-check.mjs`, `scripts/check-my-map.mjs`.
+
+- **Until you have a pin**, all it adds is "Add my own pin" under the map (a tool on the map in full screen).
+- **Adding**: the button, the spot, then a note ("Locked door") or anything in the app, as on My map. A note is 4 taps with its words, an entry 4 (3 when its list is the last used).
+- **A note** is up to 80 characters, purple with a note symbol. A tap opens its words to read or change; the bin removes it.
+- **Only yours** drag, and are held to remove. They show their names where there's room; the community's pins look and work as before. A pin of yours beside
+  another becomes a count with it, as pins do. The bar moves to the top when the pin is low on the map.
+- **"My pins · 3"** lists them, hides them (said beside it, and back at the next visit) and shares them. The map's group filters leave them alone.
+- **Sharing**: the link shows your entries and Blocks on the full map, in every map of the game. **Notes and labels are never shared** (Matt, 2026-12-29): they're a
+  player's own words, and nobody can report words on a map yet. With only notes, Share is off and says why.
+- **A map Builders turn into something else**: its pins stay on the device and the rest still saves.
+- **Reads**: one small read of your own row when a map opens, at most once a minute, only when signed in. The names of things are asked for only with a pin on one, or while adding.
+- **Speed**: 50 pins shown or hidden in about 45 ms, on a Pixel 7 screen with the computer slowed 4x.
+
 ## Later
 
 - Builders arrange region tiles on a grid (rough geography, our own layout).

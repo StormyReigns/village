@@ -1,30 +1,39 @@
 // My map (docs/blocks/world.md, "My map"): a player's own world in a game where everyone's is different. Pins sit on a plain
 // grid, or faintly over the community's map picture, in percent (0 to 100) of the map as it shows. Each pin is an entry or a
-// whole Block the game already has. Plain helpers, tested in my-map.test.ts; the rules that matter are the database's
-// (supabase/migrations/20270107000000_my_map.sql).
+// whole Block the game already has. In every other game with a map picture ("Your pins"), a player's pins sit over the community's
+// own map, in percent of the picture's upload as the community's are, and a pin can be a note instead. Plain helpers, tested in
+// my-map.test.ts; the rules that matter are the database's (supabase/migrations/20270108000000_map_overlay.sql).
 
 import type { Block, EntryContent, Page, Tint } from '../data/pages/types.ts';
 import { rankNames } from './search.ts';
 import { tagValues } from './tags.ts';
-import { cleanSpot, GROUP, groupSymbol } from './world-map.ts';
+import { cleanSpot, GROUP, groupSymbol, mapOf } from './world-map.ts';
 
-/** The most pins on one map, the longest label, and the grid's size (its squares are 80 across). As in save_my_map. */
-export const MY_MAP_PINS = 200, LABEL_MAX = 40;
+/** The most pins in one game, the longest label and note, and the grid's size (its squares are 80 across). As in save_my_map. */
+export const MY_MAP_PINS = 200, LABEL_MAX = 40, NOTE_MAX = 80;
 export const GRID = { w: 1600, h: 1280, cell: 80 };
 /** The address under a game a shared map opens at. */
 export const MY_MAP_PATH = 'my-map';
 export const sharedMapPath = (game: string, id: string) => `/g/${game}/${MY_MAP_PATH}/${id}`;
 
-/** `id` is this screen's own, never saved: the same entry can be pinned more than once. `thing`: "card:<uuid>" or "block:<key>". */
-export interface MyPin { id: string; x: number; y: number; thing: string; label?: string }
+/** `id` is this screen's own, never saved: the same entry can be pinned more than once. `thing`: "card:<uuid>" or "block:<key>", or
+ *  empty for a note. `on`: the map Block it's over (none: on My map's own grid). */
+export interface MyPin { id: string; x: number; y: number; thing: string; label?: string; note?: string; on?: string }
 export interface MyMap { base?: string; pins: MyPin[] }
 export const EMPTY_MAP: MyMap = { pins: [] };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, KEY = /^[a-z0-9-]{2,48}$/;
 let made = 0;
 export const newPinId = () => `pin-${++made}`;
 
-export const cleanLabel = (s: unknown) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, LABEL_MAX).trim() : '');
+const words = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max).trim() : '');
+export const cleanLabel = (s: unknown) => words(s, LABEL_MAX);
+export const cleanNote = (s: unknown) => words(s, NOTE_MAX);
+/** The pins over one map Block, or (none given) on My map's own grid. */
+export const pinsOver = (pins: MyPin[], on?: string) => pins.filter((p) => p.on === on);
+/** Whether players can keep pins in a game: My map is on, or one of its maps has a picture. The database's rule is my_map_on. */
+export const keepsPins = (game: { myMap?: boolean } | null | undefined, pages: Page[]) =>
+  Boolean(game && (game.myMap || pages.some((p) => p.blocks.some((b) => b.look === 'map' && mapOf(b)))));
 
 /** A map as it's kept (this device's copy, or the database's), with anything that isn't a pin left out. */
 export function readMap(v: unknown): MyMap {
@@ -32,10 +41,11 @@ export function readMap(v: unknown): MyMap {
   const pins = (Array.isArray(m.pins) ? m.pins : []).flatMap((p: Record<string, unknown> | null): MyPin[] => {
     const spot = cleanSpot(p);
     const card = typeof p?.card === 'string' && UUID.test(p.card) ? p.card : null;
-    const block = typeof p?.block === 'string' && /^[a-z0-9-]{2,48}$/.test(p.block) ? p.block : null;
-    if (!spot || Boolean(card) === Boolean(block)) return [];
-    const label = cleanLabel(p?.label);
-    return [{ id: newPinId(), ...spot, thing: card ? `card:${card}` : `block:${block}`, ...(label ? { label } : {}) }];
+    const block = typeof p?.block === 'string' && KEY.test(p.block) ? p.block : null;
+    const note = cleanNote(p?.note);
+    if (!spot || [card, block, note].filter(Boolean).length !== 1) return [];
+    const label = note ? '' : cleanLabel(p?.label), on = typeof p?.on === 'string' && KEY.test(p.on) ? { on: p.on } : {};
+    return [{ id: newPinId(), ...spot, thing: card ? `card:${card}` : block ? `block:${block}` : '', ...(note ? { note } : {}), ...(label ? { label } : {}), ...on }];
   }).slice(0, MY_MAP_PINS);
   return { ...(typeof m.base === 'string' && m.base ? { base: m.base } : {}), pins };
 }
@@ -44,9 +54,9 @@ export function readMap(v: unknown): MyMap {
 export function toSaved(m: MyMap) {
   return {
     ...(m.base ? { base: m.base } : {}),
-    pins: m.pins.map(({ x, y, thing, label }) => {
-      const words = cleanLabel(label), cut = thing.indexOf(':');
-      return { x, y, [thing.slice(0, cut)]: thing.slice(cut + 1), ...(words ? { label: words } : {}) };
+    pins: m.pins.map(({ x, y, thing, label, note, on }) => {
+      const said = cleanLabel(label), cut = thing.indexOf(':'), over = on ? { on } : {};
+      return note ? { x, y, note: cleanNote(note), ...over } : { x, y, [thing.slice(0, cut)]: thing.slice(cut + 1), ...(said ? { label: said } : {}), ...over };
     }),
   };
 }
@@ -146,7 +156,7 @@ export function freeSpot(pins: Pick<MyPin, 'x' | 'y'>[], at = { x: 50, y: 50 }):
 
 // ---------------------------------------------------------------- A shared map
 
-/** What public.shared_map answers: never the labels or the account. */
+/** What public.shared_map answers: never the labels, the notes or the account. */
 export interface SharedAnswer { id: string; game: string; updated_at: string; base: string | null; maker: string; pins: unknown }
 export const mapTitle = (maker: string) => `${maker}’s map`;
 export const pinCount = (n: number) => `${n} ${n === 1 ? 'pin' : 'pins'}`;

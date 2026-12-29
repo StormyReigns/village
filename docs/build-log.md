@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: Your own pins over any community map (Build 57)
+
+- **Your pins**, in every game whose map has a picture: "Add my own pin" under the map, tap a spot, write a note ("Locked door") or pick anything in the app.
+  Drag to move, hold to remove. Only you see them; the community's pins are as they were. Pokopia keeps My map.
+- **Sharing** shows your entries on the full map, never your notes or labels.
+- **A pin low on a map** is no longer under its own bar (My map too).
+- **SQL**: `20270108000000_map_overlay.sql` (run by Matt 2026-12-29). **Spec**: `docs/blocks/world.md`, "Your pins".
+
 ## 2026-12-29: The header's own logo, hanging over the bar
 
 - **The mark** is `public/brand/header-mark.svg`, Matt's file untouched: three gems over the house. It hangs 13px below the bar on computers, about 7px
@@ -25,7 +33,7 @@ earlier builds are in git and in each spec.
   Block; drag to move, hold to remove, tap for the full card. A plain grid, or the community's picture faintly behind. Off unless Game settings turns it on.
 - **Private**, until "Share" makes a link others can look at, signed in or not, without your labels. "#my map" puts it in a chat as a card.
 - **The community's map** is as it was. `MapCanvas` gained a grid, a faint picture, names under pins, dragging and holding, all optional.
-- **SQL**: `20270107000000_my_map.sql` (run by Matt 2026-12-29), then `20270107100000_pokopia_world.sql` once this is live: Pokopia's World Page, with My map on.
+- **SQL**: `20270107000000_my_map.sql` and, once this was live, `20270107100000_pokopia_world.sql` (Pokopia's World Page, with My map on). Both run by Matt 2026-12-29.
   **Spec**: `docs/blocks/world.md`, "My map".
 
 ## 2026-12-29: The header's logo has its genre icons
