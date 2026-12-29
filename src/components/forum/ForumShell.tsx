@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { AwayMark } from '@/components/AwayMark';
+import { useGame } from '@/components/GamesProvider';
 import { useSkin } from '@/components/useSkin';
 import { useViewAsSetting } from '@/components/viewAs';
 import { skinScript } from '@/lib/skins';
@@ -29,8 +30,9 @@ const EARLY = earlyScript(SUPABASE_URL, SUPABASE_ANON_KEY);
 export function ForumShell({ inGame = false, children }: { inGame?: boolean; children: ReactNode }) {
   const { game } = useParams<{ game?: string }>();
   const [skin] = useSkin(game ?? '');
+  const defaultSkin = useGame(game)?.defaultSkin;
   const firstPaint = useSyncExternalStore(noChange, () => false, () => true);
-  const script = inGame && game && firstPaint ? skinScript(game, 'data-look') : null;
+  const script = inGame && game && firstPaint ? skinScript(game, 'data-look', defaultSkin) : null;
   const box = useRef<HTMLDivElement>(null);
   useKeyboard();
   // The topics stick right under the top bar, whatever its height in this skin.

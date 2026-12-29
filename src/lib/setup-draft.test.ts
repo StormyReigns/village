@@ -159,3 +159,19 @@ test('a setup says when cards start or stop listing who goes well together', () 
   assert.deepEqual(say({ pairs }, { pairs: { ...pairs, most: 4 } }), ['Cards list who shares the most Likes, called "Good housemates", only with the same Ideal home, and players can put up to 4 together']);
   assert.deepEqual(say({ pairs }, {}), ['Cards no longer list who shares the most Likes']);
 });
+
+test('a default view travels only when it changes, and says so in words', () => {
+  const now = { title: 'Units', ...block, defaultView: 'profiles' };
+  assert.equal('view' in setupContent(now, { fields: block.fields }).before, false);
+  assert.equal(setupContent(now, { fields: block.fields, view: 'list' }).before.view, 'profiles');
+  assert.deepEqual(setupChanges(now, { fields: block.fields, stats: block.stats, view: 'list' }), ['Opens as List']);
+  assert.deepEqual(setupChanges(now, { fields: block.fields, stats: block.stats, view: null }), ['No default view: it opens the way the app picks']);
+});
+
+test('how big pictures show, in words', () => {
+  const map: FieldDef = { key: 'Map', label: 'Map', kind: 'picture' }, steps: FieldDef = { key: 'Steps', label: 'Steps', kind: 'steps' };
+  const says = (was: FieldDef[], now: FieldDef[]) => setupChanges({ ...block, fields: was }, { fields: now, stats: block.stats });
+  assert.deepEqual(says([KIND], [KIND, { ...map, full: true }]), ['Adds Map (picture, as wide as the card)']);
+  assert.deepEqual(says([map], [{ ...map, full: true }]), ['Shows Map as wide as the card']);
+  assert.deepEqual(says([{ ...steps, full: true }], [steps]), ['Shows the pictures in Steps small']);
+});

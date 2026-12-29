@@ -35,9 +35,9 @@ export type BlockType = 'collection' | 'guide' | 'checklist' | 'timeline' | 'cha
  * (the line under the name), a stats chart, a list (one item per line, "Name: what it
  * does"), links to other entries in the Block, long text, yes/no, or a guide's steps (one per
  * line, each can be a spoiler or carry a picture) or a write-up (sections with a heading, words and
- * a picture). The last two are offered in Guides Blocks only.
+ * a picture). Those two are offered in Guides Blocks only. A picture is one upload, kept as a mark (src/lib/guides.ts).
  */
-export type FieldKind = 'text' | 'number' | 'tag' | 'place' | 'when' | 'chart' | 'list' | 'links' | 'longtext' | 'yesno' | 'playable' | 'steps' | 'writeup' | 'tier';
+export type FieldKind = 'text' | 'number' | 'tag' | 'place' | 'when' | 'chart' | 'list' | 'links' | 'longtext' | 'yesno' | 'playable' | 'steps' | 'writeup' | 'tier' | 'picture';
 
 /**
  * One field of a Characters, Items or Guides Block, as its builders set it up. Every field is optional on
@@ -54,6 +54,8 @@ export interface FieldDef {
   off?: boolean;
   /** Hidden until the player taps it, like a late recruit's arrival. */
   spoiler?: boolean;
+  /** Pictures (a Picture field, and the ones in a guide's Steps or Write-up): as wide as the card, whole. Missing: small. */
+  full?: boolean;
   /** Small, beside the name (like Age) instead of in its usual place. */
   beside?: boolean;
   /** A chart's own stats (Base stats, Growths...). The Block's first chart (key "@stats")
@@ -272,6 +274,8 @@ export interface Block {
   planSetup?: PlanSetup;
   /** Places (a "map" Collection): the picture its pins sit on, set by moderators. */
   map?: BlockMap;
+  /** The view it opens in (src/lib/block-views.ts), chosen in Set up. Unset: the Block picks. */
+  defaultView?: string;
   entries: Entry[];
 }
 

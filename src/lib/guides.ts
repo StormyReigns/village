@@ -2,7 +2,7 @@
 // always have been: one step per line of its "Steps" text, so Drafts, history and the guides
 // already live work unchanged. Two marks ride along on a line:
 //   ||Beat the boss with Fabio||       a spoiler step, covered until the player taps it
-//   Go up the stairs [picture:path]    a picture, kept in the guide-pictures bucket
+//   Go up the stairs [picture:path]    a picture, kept in the guide-pictures bucket (its size may follow: path#1600x900)
 // And one on a line of its own, the first:
 //   [list]                             choices or things to look up, not steps: no numbers, nothing to tick
 
@@ -12,7 +12,9 @@ export const WATCH_OUT = 'Watch out';
 /** Where guide pictures live (supabase/migrations/20261106000000_guide_pictures.sql). */
 export const GUIDE_PICTURES = 'guide-pictures';
 
-export interface Step { text: string; spoiler: boolean; picture?: string }
+/** A picture's own size in pixels. */
+export interface PicSize { w: number; h: number }
+export interface Step { text: string; spoiler: boolean; picture?: string; size?: PicSize }
 
 const PICTURE = /\s*\[picture:([^\]\s]*)\]/;
 
@@ -24,6 +26,22 @@ const PICTURE = /\s*\[picture:([^\]\s]*)\]/;
 export const isPicturePath = (path: string) =>
   /^[a-z0-9]+(?:-[a-z0-9]+)*\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:webp|jpg|gif|png)$/.test(path);
 
+/** What a picture mark holds: the upload and, since Build 53, its size, which keeps its place on the page while it loads.
+ *  Nothing when it isn't one of our uploads. */
+function readMark(mark: string | undefined): { picture?: string; size?: PicSize } {
+  const [path, px = ''] = (mark ?? '').split('#');
+  if (!isPicturePath(path)) return {};
+  const m = /^([1-9]\d{0,4})x([1-9]\d{0,4})$/.exec(px);
+  return m ? { picture: path, size: { w: Number(m[1]), h: Number(m[2]) } } : { picture: path };
+}
+/** An upload as a mark; '' when it isn't one of ours. */
+export const pictureMark = (picture: string | undefined, size?: PicSize) =>
+  (picture && isPicturePath(picture) ? `[picture:${picture}${size ? `#${size.w}x${size.h}` : ''}]` : '');
+/** A Picture field's picture: its text is one mark. */
+export const pictureIn = (text: string | undefined) => readMark(PICTURE.exec(text ?? '')?.[1]);
+/** Stands in for a picture on the builders' sample cards. */
+export const SAMPLE_PICTURE = '[picture:sample]';
+
 /** One line as a step. A picture mark that isn't one of our uploads is dropped. */
 export function parseStep(line: string): Step {
   let text = line.trim();
@@ -31,7 +49,7 @@ export function parseStep(line: string): Step {
   if (pic) text = (text.slice(0, pic.index) + text.slice(pic.index + pic[0].length)).trim();
   const spoiler = text.length > 4 && text.startsWith('||') && text.endsWith('||');
   if (spoiler) text = text.slice(2, -2).trim();
-  return { text, spoiler, picture: pic && isPicturePath(pic[1]) ? pic[1] : undefined };
+  return { text, spoiler, picture: undefined, ...readMark(pic?.[1]) };
 }
 
 const LIST_LINE = /^\s*\[list\][^\S\n]*(?:\n|$)/i;
@@ -49,7 +67,7 @@ export function stepLine(s: Step): string {
   const text = s.text.replace(/\s*\n\s*/g, ' ').trim();
   if (!text && !s.picture) return '';
   const body = s.spoiler && text ? `||${text}||` : text;
-  return [body, s.picture && isPicturePath(s.picture) ? `[picture:${s.picture}]` : ''].filter(Boolean).join(' ');
+  return [body, pictureMark(s.picture, s.size)].filter(Boolean).join(' ');
 }
 
 /** Steps back as the "Steps" text, marked when they're a list. Empty steps are dropped. */
@@ -104,7 +122,7 @@ export function stepWords(s: Step) {
 
 export const WRITEUP = 'Write-up';
 
-export interface WriteSection { heading: string; text: string; spoiler: boolean; picture?: string }
+export interface WriteSection { heading: string; text: string; spoiler: boolean; picture?: string; size?: PicSize }
 
 const HEADING = /^##(?:\s+(.*))?$/;
 const SPOILER_LINE = /^\[spoiler\]$/i;
@@ -116,7 +134,7 @@ export function parseWriteup(text: string | undefined): WriteSection[] {
   let cur: WriteSection & { lines: string[] } = { heading: '', text: '', spoiler: false, lines: [] };
   const close = () => {
     const words = cur.lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-    if (cur.heading || words || cur.picture) out.push({ heading: cur.heading, text: words, spoiler: cur.spoiler, picture: cur.picture });
+    if (cur.heading || words || cur.picture) out.push({ heading: cur.heading, text: words, spoiler: cur.spoiler, picture: cur.picture, ...(cur.size && { size: cur.size }) });
   };
   for (const raw of (text ?? '').split('\n')) {
     // Marks count only at the very start of a line, so words nudged by a space stay words.
@@ -125,7 +143,7 @@ export function parseWriteup(text: string | undefined): WriteSection[] {
     if (h) { close(); cur = { heading: (h[1] ?? '').trim(), text: '', spoiler: false, lines: [] }; continue; }
     if (SPOILER_LINE.test(line)) { cur.spoiler = true; continue; }
     const pic = PICTURE_LINE.exec(line);
-    if (pic) { if (isPicturePath(pic[1])) cur.picture = pic[1]; continue; }
+    if (pic) { const at = readMark(pic[1]); if (at.picture) { cur.picture = at.picture; cur.size = at.size; } continue; }
     cur.lines.push(line.trim());
   }
   close();
@@ -141,7 +159,7 @@ export function writeupText(sections: WriteSection[]): string {
     s.spoiler ? '[spoiler]' : '',
     // A line of the words that looks like a mark would be read as one, so it's nudged.
     s.text.split('\n').map((l) => (HEADING.test(l.trim()) || SPOILER_LINE.test(l.trim()) || PICTURE_LINE.test(l.trim()) ? ` ${l}` : l)).join('\n'),
-    s.picture && isPicturePath(s.picture) ? `[picture:${s.picture}]` : '',
+    pictureMark(s.picture, s.size),
   ].filter(Boolean).join('\n')).join('\n');
 }
 
@@ -160,7 +178,7 @@ export function stepsToWriteup(text: string | undefined): string {
   for (const s of parseSteps(text)) {
     const last = out[out.length - 1];
     if (!s.spoiler && !s.picture && last && !last.spoiler && !last.picture) last.text += `\n\n${s.text}`;
-    else out.push({ heading: '', text: s.text, spoiler: s.spoiler, picture: s.picture });
+    else out.push({ heading: '', text: s.text, spoiler: s.spoiler, picture: s.picture, size: s.size });
   }
   return writeupText(out);
 }
@@ -176,7 +194,7 @@ export function writeupToSteps(text: string | undefined): string {
     lines.forEach((p, i) => steps.push({
       text: i === 0 && s.heading ? (p ? `${s.heading}: ${p}` : s.heading) : p,
       spoiler: s.spoiler,
-      picture: i === lines.length - 1 ? s.picture : undefined,
+      ...(i === lines.length - 1 && { picture: s.picture, size: s.size }),
     }));
   }
   return stepsText(steps);

@@ -180,6 +180,8 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   No CSS rule may ask `:has()` about an inline style (`src/lib/rules.test.ts`, 2026-12-26): it made every moving thing on the site recheck
   the whole page. A screen Next has put away carries `data-away` instead (`AwayMark`). Something that follows a finger is drawn the way
   `src/components/app/stick.ts` does it, not by writing styles or through React (docs/home-button.md, "Why it was choppy").
+- **Pictures in a field** (standard from 2026-12-28, `docs/blocks/pictures.md`): only `EntryPicture` (`src/components/app/Pictures.tsx`), small or as
+  wide as the card (`full`, a builder's choice in Set up), always whole, a tap opens it over the screen. A full one is a shrunk copy with its place held.
 - **Layers** (standard from 2026-12-14): one z-index scale, CSS variables in globals.css: page (`--z-page`) < sticky
   header (`--z-sticky`) < tray (`--z-tray`) < video dock (`--z-dock`) < sheet/modal (`--z-sheet`) < tooltip and
   small menu (`--z-pop`) < toast (`--z-toast`); in Tailwind, `z-(--z-sheet)`. Never a bare number like `z-[90]`.

@@ -37,6 +37,7 @@ export function pagesFromRows(p: Row[], b: Row[], e: Row[]): Page[] {
       stats: (r.stats as Block['stats']) ?? undefined,
       symbols: tagSymbols({ type: r.type as Block['type'], symbols: (r.symbols as Block['symbols']) ?? undefined, fields: (r.fields as Block['fields']) ?? undefined }),
       fields: (r.fields as Block['fields']) ?? undefined,
+      defaultView: (r.default_view as string) ?? undefined,
       tierSetup: (r.tier_setup as Block['tierSetup']) ?? undefined,
       planSetup: (r.plan_setup as Block['planSetup']) ?? undefined,
       map: (r.map as Block['map']) ?? undefined,

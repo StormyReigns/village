@@ -3,7 +3,7 @@
 // builder's preview fills in. See FieldDef in src/data/pages/types.ts.
 
 import type { Block, BlockType, Choice, EntryContent, FieldDef, FieldKind, Route, Section, StatDef } from '@/data/pages/types';
-import { STEPS, TIP, WATCH_OUT, WRITEUP } from './guides.ts';
+import { SAMPLE_PICTURE, STEPS, TIP, WATCH_OUT, WRITEUP } from './guides.ts';
 import { joinTags } from './tags.ts';
 
 /** Fields whose values are the entry's own description and stats, not a section. */
@@ -22,6 +22,7 @@ export const FIELD_KINDS: { kind: FieldKind; label: string; hint: string }[] = [
   { kind: 'list', label: 'List', hint: 'One per line. "Name: what it does" works' },
   { kind: 'links', label: 'Other characters', hint: 'Other characters, one per line: "Name: how they know them"' },
   { kind: 'longtext', label: 'Long text', hint: 'A few sentences' },
+  { kind: 'picture', label: 'Picture', hint: 'A picture under its own heading, like a map or a screenshot: small, or as wide as the card' },
   { kind: 'yesno', label: 'Yes or no', hint: 'Shows as a pill when it is yes' },
   { kind: 'playable', label: 'Toggle', hint: 'One of two, like Playable or NPC: a green or red pill under the name, and a filter' },
   { kind: 'chart', label: 'Chart', hint: 'Numbers like stats or growths: a web by the portrait and boxes colored against the rest' },
@@ -68,7 +69,7 @@ export const ROW_MAX = 2;
 /** A Checklist's or Timeline's own fields that show on its rows or cards (not its description or deadline). */
 export const extraFields = (block: Pick<Block, 'fields' | 'type'>) => (block.fields?.length ? shownFields(block) : []).filter((f) => f.key !== DESCRIPTION && f.key !== DEADLINE);
 /** The fields on a Checklist's rows: the ones put on the row in Set up, two at most. */
-export const rowFields = (block: Pick<Block, 'fields' | 'type'>) => extraFields(block).filter((f) => f.tile && !f.spoiler).slice(0, ROW_MAX);
+export const rowFields = (block: Pick<Block, 'fields' | 'type'>) => extraFields(block).filter((f) => f.tile && !f.spoiler && f.kind !== 'picture').slice(0, ROW_MAX);
 /** The tag or place a Checklist is grouped by when nothing in it has a deadline. */
 export const groupField = (block: Pick<Block, 'fields' | 'type'>) => extraFields(block).find((f) => f.group && (f.kind === 'tag' || f.kind === 'place'));
 
@@ -104,6 +105,9 @@ export function aboutParts(about?: string): { short: string; more: string } {
   const lines = (about ?? '').split('\n');
   return { short: lines[0]?.trim() ?? '', more: lines.slice(1).join('\n').trim() };
 }
+
+/** Fields that hold pictures, so Set up asks how big they show (`full`). */
+export const hasPictures = (f: Pick<FieldDef, 'kind'>) => f.kind === 'picture' || f.kind === 'steps' || f.kind === 'writeup';
 
 /** Fields kept as an entry's category (so they can be filtered on), not as a section. */
 export const isCategory = (f: FieldDef) => f.kind === 'tag' || f.kind === 'playable';
@@ -250,7 +254,7 @@ export const shownFields = (block: Pick<Block, 'fields'> & Partial<Pick<Block, '
 /** The most a tile holds, so tiles stay small and even. */
 export const TILE_MAX = 3;
 /** Kinds that fit on a tile: long text, lists and links don't. */
-export const canTile = (f: FieldDef) => !['longtext', 'list', 'links', 'steps', 'writeup', 'tier'].includes(f.kind) && f.key !== DESCRIPTION;
+export const canTile = (f: FieldDef) => !['longtext', 'list', 'links', 'steps', 'writeup', 'tier', 'picture'].includes(f.kind) && f.key !== DESCRIPTION;
 /** What an item's tile shows, in the builders' order. */
 export const tileFields = (block: Pick<Block, 'fields'> & Partial<Pick<Block, 'type'>>) => shownFields(block).filter((f) => f.tile && canTile(f)).slice(0, TILE_MAX);
 
@@ -345,7 +349,7 @@ const SAMPLE: Record<FieldKind, string> = {
   text: 'Sample', number: '12', tag: 'Tag', place: 'Some town', when: 'Chapter 3', chart: '',
   list: 'Skill name: What it does.', links: 'Jane Doe: Friend', longtext: 'A sentence or two goes here.', yesno: 'Yes', playable: PLAYABLE.yes,
   steps: 'The first thing to do\nThe next thing to do\n||A step that gives something away||',
-  tier: '',
+  tier: '', picture: SAMPLE_PICTURE,
   writeup: 'A few words to start.\n## A heading\nA paragraph or two under it.\n## Late game\n[spoiler]\nA part that gives something away.',
 };
 

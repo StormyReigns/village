@@ -106,11 +106,15 @@
 [data-skin="fantasy"]:not(.tip, .skin-portal)::before { background-image: var(--fx-stars-a); }
 [data-skin="fantasy"]:not(.tip, .skin-portal)::after { background-image: var(--fx-stars-b); background-position: 130px 70px; opacity: 0.7; }
 
+/* A thumb-sized sample (Game settings, SkinPicker): its night and stars stay in its own box. */
+[data-skin="fantasy"].skin-sample { background-attachment: scroll; }
+[data-skin="fantasy"].skin-sample::before, [data-skin="fantasy"].skin-sample::after { position: absolute; }
+
 /* The page's own canvas (what a phone shows past either end when it over-scrolls: the top bar's top edge, globals.css,
    "Above the header") and its scrollbar join the night
    while a game's screens are showing in this skin. Next keeps a screen you've left in the page, hidden
    so one marked away doesn't count (AwayMark.tsx). */
-html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, [data-away])) {
+html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, .skin-sample, [data-away])) {
   --above-header: #08061a;
   background-color: var(--above-header);
   color-scheme: dark;

@@ -600,7 +600,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
           classes={pages.flatMap((p) => p.blocks).filter((b) => b.id !== block.id && b.type === 'classes').flatMap((b) => entriesOf(b).map((e) => e.name))}
           show={show} hl={hl} fid={fid} others={entriesOf(block).filter((e) => e.id !== fixing?.id).map((e) => e.name)}
           linkTo={(id) => { const b = blocks.find((x) => x.id === id); return { title: b?.title ?? '', names: b ? entriesOf(b).map((e) => e.name) : [], add: (n: string) => `/g/${gameId}/workshop?add=${encodeURIComponent(id)}&name=${encodeURIComponent(n)}` }; }}
-          upload={block.type === 'guide' && me ? (file) => uploadPicture('guide-pictures', gameId, me.id, file) : undefined} />
+          upload={me ? (file) => uploadPicture('guide-pictures', gameId, me.id, file) : undefined} />
       )}
 
       {byRoute && show('routes') && (

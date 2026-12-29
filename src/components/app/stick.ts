@@ -1,5 +1,6 @@
 import { STICK } from '@/lib/home-motion';
 import { spring, step, type Spring } from '@/lib/springs';
+import { mover, type Mover } from './mover';
 
 // Draws the smart Home button's motion (docs/home-button.md, "Motion"): the stick under a finger, the search sheet that
 // comes up with it, and the hold menu. One loop, once a picture, and only while something moves. HomeStick.tsx says where
@@ -22,25 +23,6 @@ const px = (n: number) => `${n.toFixed(2)}px`;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 /** The rubber band: some of the way at first, never past `max`. */
 export const band = (d: number, max: number) => max * Math.tanh((d * STICK.follow) / max);
-
-/** Moves one element. `null` lets go of it: it's back where the stylesheet has it, sharp and without a layer of its own. */
-function mover(el: Element) {
-  let run: Animation | null = null, was = '';
-  return (look: { transform?: string; opacity?: string } | null) => {
-    const now = look ? `${look.transform}|${look.opacity}` : '';
-    if (now === was) return;
-    was = now;
-    if (!look) { run?.cancel(); run = null; return; }
-    if (!run) {
-      run = new Animation(new KeyframeEffect(el, [look, look], { duration: 1, fill: 'both' }), document.timeline);
-      run.pause();
-      run.currentTime = 0;
-      return;
-    }
-    (run.effect as KeyframeEffect).setKeyframes([look, look]);
-  };
-}
-type Mover = ReturnType<typeof mover>;
 
 export class Stick {
   private s = Object.fromEntries(Object.entries(STICK.springs).map(([k, n]) => [k, spring(n)])) as Record<Part, Spring>;

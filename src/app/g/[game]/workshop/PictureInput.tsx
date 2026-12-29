@@ -5,7 +5,7 @@ import { Crop, ImagePlus, Trash2 } from 'lucide-react';
 import { Piece } from '@/components/Piece';
 import { BlockIcon } from '@/components/Icon';
 import { initials } from '@/components/app/entries';
-import { pictureUrl } from '@/components/app/Guides';
+import { pictureUrl } from '@/components/app/Pictures';
 import type { Frame } from '@/lib/framing';
 import { Framer } from './Framer';
 

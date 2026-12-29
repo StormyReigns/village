@@ -73,3 +73,11 @@ test("a Page's word in the bottom bar follows its name, and two Pages never shar
   assert.match(pageNamesProblem([{ key: 'a', title: 'World', short: '' }, { key: 'b', title: 'world ', short: '' }]) ?? '', /^Two Pages are called world/);
   assert.equal(pageNamesProblem([{ key: 'a', title: 'World', short: '' }, { key: 'b', title: 'Units', short: '' }]), null);
 });
+
+test('a default skin is sent only when it changes, and says so', () => {
+  assert.equal(was.defaultSkin, null);
+  const now: GameSettings = { ...was, defaultSkin: 'pixel' };
+  assert.deepEqual(changedSettings(was, now), { defaultSkin: 'pixel' });
+  assert.deepEqual(settingsContent(was, now).before, { defaultSkin: null });
+  assert.deepEqual(settingsChanges(was, { defaultSkin: 'pixel' }), ['Default skin: Pixel']);
+});

@@ -144,6 +144,7 @@ own, with a thin line between them; on a phone the sheet opens at the size it wa
   Why: one character at a time suits "who is this?", and a list suits comparing.
 - 2026-12-26: a cast over 12 opens as the List (replaces "Profiles by default" for those). Why: Ocarina's 38 people opened on
   the Bean Seller, and finding anyone else meant scrolling a strip of initials.
+- 2026-12-28: a builder can set which one it opens in (docs/workshop.md, "Default view"); unset, the rule above.
 - 2026-10-29: a strip of small pieces above the profile card to jump between characters.
 - 2026-10-29: stats as a chart that can scroll or open bigger. Why: convenience, it saves
   space, and it suits future integrations. (Replaced 2026-10-31, below.)

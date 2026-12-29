@@ -4,8 +4,8 @@ import { Fragment, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, EyeOff, FileText, ImagePlus, List, ListOrdered, Plus, X } from 'lucide-react';
 import type { Block, EntryContent, FieldDef } from '@/data/pages';
 import { DESCRIPTION, STATS, aboutParts, chartDefs, choicesOf, isCategory, linkItems, listItems, shownFields, toggleOptions } from '@/lib/fields';
-import { LIST_NAME, isList, parseSteps, parseWriteup, stepsText, stepsToWriteup, writeupText, writeupToSteps, type Step, type WriteSection } from '@/lib/guides';
-import { pictureUrl } from '@/components/app/Guides';
+import { LIST_NAME, isList, parseSteps, parseWriteup, pictureIn, pictureMark, stepsText, stepsToWriteup, writeupText, writeupToSteps, type PicSize, type Step, type WriteSection } from '@/lib/guides';
+import { pictureUrl } from '@/components/app/Pictures';
 import { pointsAway } from '@/lib/entry-links';
 import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
@@ -18,6 +18,10 @@ import { tagValues } from '@/lib/tags';
 
 /** A Block a link field points at, as the form needs it (docs/blocks/entry-links.md). */
 export interface LinkTarget { title: string; names: string[]; add: (name: string) => string }
+
+/** Puts a picture in storage: where it went and its size, or an error in plain words. */
+type Upload = (file: File) => Promise<{ path: string; w?: number; h?: number } | string>;
+const sizeOf = (r: { w?: number; h?: number }): PicSize | undefined => (r.w && r.h ? { w: Math.round(r.w), h: Math.round(r.h) } : undefined);
 
 /**
  * Under a linked name that's in no entry of its Block yet: the split outline ("not built yet") and
@@ -74,8 +78,8 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
   linkTo?: (blockId: string) => LinkTarget;
   /** Names from the game's own class Blocks, offered for a role or class. */
   classes?: string[];
-  /** Guides: puts a step's picture in storage. Missing until the writer is signed in. */
-  upload?: (file: File) => Promise<{ path: string } | string>;
+  /** For a guide's pictures and Picture fields. Missing until the writer is signed in. */
+  upload?: Upload;
 }) {
   // Values other characters already have, most used first, so the same thing is written the same way.
   const values = (f: FieldDef) => block.entries.map((e) => (isCategory(f) ? e.categories[f.key] : e.sections.find((s) => s.label === f.key)?.text)?.trim());
@@ -190,6 +194,14 @@ export function CharacterInputs({ block, content, set, setField, setStats, show,
             <div key={f.key} role="group" aria-label={f.label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
               <span className="text-sm font-bold">{f.label} <span className="font-normal text-muted">(Enter starts the next step)</span></span>
               <StepRows text={v} list={isList(v)} onChange={put} label={f.label} upload={upload} />
+            </div>
+          );
+        }
+        if (f.kind === 'picture') {
+          return (
+            <div key={f.key} role="group" aria-label={f.label} id={fid(part)} className={'grid gap-1.5' + hl(part)}>
+              <span className="text-sm font-bold">{f.label}</span>
+              <PictureBox text={v} onChange={put} label={f.label} upload={upload} />
             </div>
           );
         }
@@ -435,12 +447,46 @@ function SourceRows({ text, onChange, kinds, label }: { text: string; onChange: 
   );
 }
 
+/** A Picture field: the picture as it's kept, whole, with Replace and Remove, or a button to add one. */
+function PictureBox({ text, onChange, label, upload }: { text: string; onChange: (t: string) => void; label: string; upload?: Upload }) {
+  const { picture } = pictureIn(text);
+  const file = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const got = async (f: File | undefined) => {
+    if (!f || !upload) return;
+    setBusy(true); setNote('');
+    const res = await upload(f);
+    setBusy(false);
+    if (typeof res === 'string') setNote(res); else onChange(pictureMark(res.path, sizeOf(res)));
+  };
+  return (
+    <div className="grid justify-items-start gap-2">
+      {picture && (
+        // eslint-disable-next-line @next/next/no-img-element -- the writer's own upload, any size
+        <img src={pictureUrl(picture)} alt={`Picture for ${label}`} className="max-h-40 w-auto max-w-full rounded-xl object-contain ring-1 ring-line" />
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => file.current?.click()} disabled={!upload || busy}
+          className="btn-quiet inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold disabled:opacity-50">
+          <ImagePlus size={15} aria-hidden="true" /> {busy ? 'Uploading…' : picture ? 'Replace' : 'Upload a picture'}
+        </button>
+        {picture && !busy && <button type="button" onClick={() => onChange('')} className="rounded-full px-2 py-1.5 text-sm font-bold text-muted hover:text-berry">Remove</button>}
+      </div>
+      <input ref={file} type="file" accept="image/*" hidden aria-label={`Upload a picture for ${label}`} onChange={(e) => { void got(e.target.files?.[0]); e.target.value = ''; }} />
+      <span className={'text-xs ' + (note ? 'text-berry' : 'text-muted')} role={note ? 'alert' : undefined}>
+        {note || (upload ? 'Shown whole, never cut. Game art is fine: say where it came from in Source.' : 'You can add a picture once you’re signed in.')}
+      </span>
+    </div>
+  );
+}
+
 /**
  * A guide's steps, one row each: the words, then small buttons to move the step up or down,
  * cover it as a spoiler, add or change its picture, and take it out. Enter starts the next
  * step. Written back one line per step (src/lib/guides.ts), which is how the guide reads them.
  */
-function StepRows({ text, list, onChange, label, upload }: { text: string; /** Choices or things to look up: no numbers, and called lines. */ list: boolean; onChange: (t: string) => void; label: string; upload?: (file: File) => Promise<{ path: string } | string> }) {
+function StepRows({ text, list, onChange, label, upload }: { text: string; /** Choices or things to look up: no numbers, and called lines. */ list: boolean; onChange: (t: string) => void; label: string; upload?: Upload }) {
   const what = list ? 'line' : 'step';
   const [rows, setRows] = useState<Step[]>(() => {
     const steps = parseSteps(text);
@@ -470,7 +516,7 @@ function StepRows({ text, list, onChange, label, upload }: { text: string; /** C
     const res = await upload(file);
     setBusy(null);
     if (typeof res === 'string') setNote(res);
-    else edit(i, { picture: res.path });
+    else edit(i, { picture: res.path, size: sizeOf(res) });
   };
   const small = 'grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink disabled:opacity-30';
   return (
@@ -526,7 +572,7 @@ function StepRows({ text, list, onChange, label, upload }: { text: string; /** C
  * add or change its picture, and take it out. Written back as the "Write-up" text
  * (src/lib/guides.ts), which is how the guide reads it.
  */
-function WriteupRows({ text, onChange, label, upload }: { text: string; onChange: (t: string) => void; label: string; upload?: (file: File) => Promise<{ path: string } | string> }) {
+function WriteupRows({ text, onChange, label, upload }: { text: string; onChange: (t: string) => void; label: string; upload?: Upload }) {
   const blank = (): WriteSection => ({ heading: '', text: '', spoiler: false });
   const [rows, setRows] = useState<WriteSection[]>(() => {
     const sections = parseWriteup(text);
@@ -556,7 +602,7 @@ function WriteupRows({ text, onChange, label, upload }: { text: string; onChange
     const res = await upload(file);
     setBusy(null);
     if (typeof res === 'string') setNote(res);
-    else edit(i, { picture: res.path });
+    else edit(i, { picture: res.path, size: sizeOf(res) });
   };
   const small = 'grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink disabled:opacity-30';
   return (

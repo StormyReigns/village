@@ -30,7 +30,7 @@ export function useParty(gameId: string, block: Block, roster: Roster, route: Ro
   const slots = useMemo(() => slotsOf(setup).flatMap((slot) => {
     const src = roster.slots?.[slot.key];
     if (!src) return [];
-    const where = shownFields(src.block).find((f) => /where|source|how to get/i.test(`${f.key} ${f.label}`) && f.kind !== 'tag');
+    const where = shownFields(src.block).find((f) => /where|source|how to get/i.test(`${f.key} ${f.label}`) && f.kind !== 'tag' && f.kind !== 'picture');
     return [{ slot, src, where, byId: new Map(src.block.entries.map((e) => [e.id, e])) }];
   }), [setup, roster.slots]);
   const sources: PlanSources = useMemo(() => ({

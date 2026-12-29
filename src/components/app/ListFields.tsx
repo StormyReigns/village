@@ -10,6 +10,10 @@ import { wordColor } from '@/lib/skins';
 import { RichText } from './TextLinks';
 import { EntryLink } from './Peek';
 import { useBlockLinks } from './EntryLinks';
+import { FieldPicture, PictureOf } from './Pictures';
+import { GhostBody, GhostMark } from './Ghost';
+import { fieldPart } from '@/lib/changes';
+import { cardIdOf } from '@/components/videos/Videos';
 import { tintFor } from './entries';
 
 // The fields a Builder adds to a Checklist or Timeline in Set up (docs/blocks/checklist.md, timeline.md), as
@@ -69,7 +73,7 @@ export function FieldChips({ entry, fields, route, tint }: { entry: EntryContent
 
 /** A Timeline card's lines: each field's name and value, between the title and the description. */
 export function FieldLines({ entry, fields, route }: { entry: EntryContent; fields: FieldDef[]; route?: Route | 'all' }) {
-  const shown = fields.map((f) => ({ f, text: oneLine(fieldText(entry, f, route)) })).filter((x) => x.text);
+  const shown = fields.filter((f) => f.kind !== 'picture').map((f) => ({ f, text: oneLine(fieldText(entry, f, route)) })).filter((x) => x.text);
   if (!shown.length) return null;
   return (
     <dl className="mt-2 grid gap-1 text-sm">
@@ -80,6 +84,27 @@ export function FieldLines({ entry, fields, route }: { entry: EntryContent; fiel
         </div>
       ))}
     </dl>
+  );
+}
+
+/** A Timeline card's Picture fields, each under its name, after the card's words. */
+export function FieldPictures({ entry, fields, route, title }: { entry: EntryContent; fields: FieldDef[]; route?: Route | 'all'; title: string }) {
+  const shown = fields.filter((f) => f.kind === 'picture').map((f) => ({ f, text: fieldText(entry, f, route) })).filter((x) => x.text);
+  if (!shown.length) return null;
+  return (
+    <PictureOf.Provider value={{ card: cardIdOf(entry) ?? null, where: `${entry.name}, in ${title}` }}>
+      {shown.map(({ f, text }) => {
+        const picture = <FieldPicture f={f} text={text} name={entry.name} />;
+        return (
+          <GhostMark key={f.key} k={fieldPart(f)}>
+            <div className="mt-3 text-sm">
+              <h4 className="font-bold text-muted">{f.label}</h4>
+              <GhostBody whole>{f.spoiler ? <details className="group"><summary className="cursor-pointer list-none text-xs font-bold group-open:hidden"><span className="rounded bg-ink/80 px-2 text-paper">Spoiler: tap to show</span></summary>{picture}</details> : picture}</GhostBody>
+            </div>
+          </GhostMark>
+        );
+      })}
+    </PictureOf.Provider>
   );
 }
 

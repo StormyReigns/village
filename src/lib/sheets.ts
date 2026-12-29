@@ -111,7 +111,8 @@ function columnsOf(block: Block, entries: Entry[], o: SheetOptions): Column[] {
 
   if (fieldColumns(block)) {
     for (const f of shownFields(block)) {
-      if (f.kind === 'tier') continue;
+      // A picture is an upload, not something to type.
+      if (f.kind === 'tier' || f.kind === 'picture') continue;
       if (f.spoiler && !o.spoilers) { hidden.add(f.key); continue; }
       nameOf.set(f.key, f.label);
       const aliases = [f.key];

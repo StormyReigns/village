@@ -48,3 +48,10 @@ test('a guide opens on its Page, anything else as a card', () => {
   assert.equal(searchHint(pages), 'Search people, guides…');
   assert.equal(searchHint([]), 'Search the app…');
 });
+
+test("a Picture field's address is never something to search", async () => {
+  const { entryText } = await import('./app-search.ts');
+  const e = { id: 'a', name: 'Brass key', categories: {}, sections: [{ label: 'Map', text: '[picture:x/y.webp]' }, { label: 'Use', text: 'Opens a door' }] } as unknown as Entry;
+  const { text } = entryText(e, { type: 'items', fields: [{ key: 'Map', label: 'Map', kind: 'picture' }, { key: 'Use', label: 'Use', kind: 'longtext' }] });
+  assert.ok(!text.includes('picture:') && text.includes('Opens a door'));
+});

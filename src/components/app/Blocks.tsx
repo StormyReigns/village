@@ -39,7 +39,7 @@ import { byStat } from '@/lib/stats';
 import { DEADLINE, extraFields, groupField, rowFields } from '@/lib/fields';
 import { dayOf, nextText, startsOver, tickKey } from '@/lib/starts-over';
 import { usePeriod } from './usePeriod';
-import { FieldChips, FieldLines, LeftChip, groupsBy, hasDeadlines } from './ListFields';
+import { FieldChips, FieldLines, FieldPictures, LeftChip, groupsBy, hasDeadlines } from './ListFields';
 import { CollectBoard } from './CollectBoard';
 import { useCollectFilters } from './collectFilters';
 import { KeptChips, KeptMiss } from '@/components/Kept';
@@ -437,6 +437,7 @@ function TimelineRow({ e, block, ctx, extra, name }: { e: Entry; block: Block; c
             </div>
             <FieldLines entry={c} fields={extra} route={ctx.route} />
             {c.description && <GhostMark k="description"><div className="mt-1.5 leading-relaxed"><GhostBody><Lines text={c.description} /></GhostBody></div></GhostMark>}
+            <FieldPictures entry={c} fields={extra} route={ctx.route} title={block.title} />
           </>,
         )}
       </article>

@@ -34,7 +34,7 @@ function fingerprint() {
     if (s.isDirectory()) for (const name of readdirSync(path).sort()) add(join(path, name));
     else hash.update(`${path}|${s.size}|${s.mtimeMs}\n`);
   };
-  ['src', 'public', 'package.json', 'package-lock.json', 'next.config.ts', 'postcss.config.mjs', 'tsconfig.json', '.env.local', 'scripts/test-games.mjs'].forEach(add);
+  ['src', 'public', 'package.json', 'package-lock.json', 'next.config.ts', 'postcss.config.mjs', 'tsconfig.json', '.env.local', 'scripts/test-games.mjs', 'scripts/test-gallery.mjs'].forEach(add);
   return hash.digest('hex');
 }
 

@@ -11,6 +11,7 @@ import { ResetChip, ViewSelect } from '@/components/ViewSelect';
 import { closest, rank } from '@/lib/search';
 import { byStat } from '@/lib/stats';
 import { aboutParts, allStatDefs, isCategory, shownFields, valueOf } from '@/lib/fields';
+import { defaultViewOf } from '@/lib/block-views';
 import { bandOf, bandOrder, choiceFor, classShape, rankLine } from '@/lib/classes';
 import { initials, textIn, useOpenEntry } from './entries';
 import { FilterChip, OpenPanel, useBlockSearch, type BlockContext } from './blockParts';
@@ -38,8 +39,8 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const [opened, setOpened] = useState<Set<string>>(() => new Set());
   const shown = useMemo(() => (ctx.spoilers ? classes : classes.filter((e) => !e.spoiler || opened.has(bandOf(e, shape.band)))), [classes, ctx.spoilers, opened, shape.band]);
   const defs = useMemo(() => allStatDefs(block), [block]);
-  // View settings: the default on every visit (useViewSetting).
-  const [stored, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, 'ladder');
+  // View settings: the default on every visit (useViewSetting). The view is the one Set up chose, else the ladder.
+  const [stored, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, (defaultViewOf(block) as View | undefined) ?? 'ladder');
   const view: View = stored === 'compare' && !defs.length ? 'ladder' : stored;
   const [query] = useBlockSearch('Search classes, skills or weapons'); // the box is in the Block's header
   const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null);
@@ -156,7 +157,7 @@ function BandHeader({ tier, header, choice, block, count, tint, onOpen }: { tier
   const more = useCapturing() || opened;
   // The header card's first filled field in the card's order (Fortune's Weave: "Level 20 · Renown 4 ·
   // Specialty License"), else its description.
-  const first = header && shownFields(block).filter((f) => !isCategory(f) && f.kind !== 'chart' && f.kind !== 'tier').map((f) => valueOf(header, f).text).find(Boolean);
+  const first = header && shownFields(block).filter((f) => !isCategory(f) && f.kind !== 'chart' && f.kind !== 'tier' && f.kind !== 'picture').map((f) => valueOf(header, f).text).find(Boolean);
   const about = aboutParts(choice?.about);
   const needs = about.short || (first ?? header?.description)?.split('\n')[0];
   const extra = about.short ? about.more : '';

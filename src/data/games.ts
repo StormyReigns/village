@@ -7,6 +7,7 @@
 import type { Route } from '@/data/content/types';
 import { LIBRARY, type GameSymbol } from '../lib/symbol-library.ts';
 import type { Shade } from '@/lib/shades';
+import type { Skin } from '@/lib/skins';
 
 /** 'building': started by a Builder, its Workshop open, not launched for players yet (docs/games.md). */
 export type GameStatus = 'building' | 'prelaunch' | 'launch' | 'live';
@@ -25,6 +26,8 @@ export interface Game {
   genre: string;
   /** How the genre shades the Page colors and corners (src/lib/shades.ts). Standard if unset. */
   shade?: Shade;
+  /** The skin a visitor sees until they pick their own (src/lib/skins.ts, docs/skins.md). Clean if unset. */
+  defaultSkin?: Skin;
   /**
    * Cover picture in /public, e.g. '/games/fortunes-weave/cover.webp' (16:9, our own art).
    * Until there is one, the tile shows a colored placeholder.

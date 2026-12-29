@@ -173,6 +173,7 @@ export async function startTestDb({ port, live, key, dir = COPY, say = (words) =
     const words = Buffer.concat(parts).toString('utf8');
     const ours = madeUp.answer(req.method, req.url, words, req.headers.authorization);
     if (ours) {
+      if (ours.file) return send(200, await ours.file, { 'content-type': ours.type, 'cache-control': 'max-age=3600' });
       if (!Array.isArray(ours)) return own(ours.status, ours.body);
       return own(200, req.headers.accept?.includes('vnd.pgrst.object') ? ours[0] : ours);
     }

@@ -18,7 +18,8 @@ test('Characters fields are unchanged by Items', () => {
   assert.deepEqual(plain(withCommon(fieldsOf(units))), before.withCommonUnits);
   assert.deepEqual(plain(withCommon([])), before.withCommonEmpty);
   assert.deepEqual(plain(shownFields(units).map((f) => f.key)), before.shownUnits);
-  assert.deepEqual(plain(FIELD_KINDS), before.kinds);
+  // Everything but Picture, which every Block can have since Build 53.
+  assert.deepEqual(plain(FIELD_KINDS.filter((k) => k.kind !== 'picture')), before.kinds);
 });
 
 test('John Doe is unchanged by Items', () => {

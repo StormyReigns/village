@@ -20,11 +20,11 @@ test('the page script reads this game\'s pick and only for addresses we make', (
 });
 
 test('the page script marks the screen with a stored skin, and leaves it for clean or junk', () => {
-  const run = (stored: string | null) => {
+  const run = (stored: string | null, def?: 'clean' | 'pixel') => {
     const el = { attrs: {} as Record<string, string>, setAttribute(k: string, v: string) { this.attrs[k] = v; } };
     const localStorage = { getItem: () => stored };
     const document = { currentScript: { parentNode: el } };
-    new Function('localStorage', 'document', skinScript('g')!)(localStorage, document);
+    new Function('localStorage', 'document', skinScript('g', 'data-skin', def)!)(localStorage, document);
     return el.attrs['data-skin'];
   };
   assert.equal(run(JSON.stringify('pixel')), 'pixel');
@@ -32,6 +32,11 @@ test('the page script marks the screen with a stored skin, and leaves it for cle
   assert.equal(run(JSON.stringify('neon')), undefined);
   assert.equal(run('not json'), undefined);
   assert.equal(run(null), undefined);
+  // A game with a default is already drawn in it: the player's own pick goes over it, Clean included.
+  assert.equal(run(JSON.stringify('clean'), 'pixel'), 'clean');
+  assert.equal(run(JSON.stringify('fantasy'), 'pixel'), 'fantasy');
+  assert.equal(run(JSON.stringify('pixel'), 'pixel'), undefined);
+  assert.equal(run(null, 'pixel'), undefined);
 });
 
 test('pixel pieces are closed outlines on whole pixels, with the v as a second loop', () => {

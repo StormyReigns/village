@@ -115,7 +115,7 @@ What this means for the design:
   and "Best <stat>" for each of the chart's stats, which ranks every class in one list.
 - **List**: rows with the piece, name, how it moves, exam and route lock, under the same bands.
 - **Compare**: every class's growth modifiers as a heatmap table; tap a column to sort, a row to open.
-- Each device remembers the view and the sort. The address holds the open class.
+- It opens in the Ladder, or the view set as its default (2026-12-28, docs/workshop.md, "Default view"). The address holds the open class.
 
 ## The card
 

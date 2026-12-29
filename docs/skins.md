@@ -104,9 +104,16 @@ script if the piece's outline changes.
   2026-12-12 from the end of the app home and the sidebar). The menu stays open while you try the looks. Remembered
   as `village:<game>:skin`. A tiny script in the page puts the choice on the game's screens before they're drawn, so
   there's no flash of the clean look.
-- **Slice 2 (needs SQL, not built):** a game's Builders set its default look in Game settings ("Pixel suits
-  pixel-art games"), sent as a setup Draft like the rest. A `skin` column on `games` (checked against our list),
-  `ship_game` taught to accept it, and the Workshop's previews drawn in it. A player's own pick still wins.
+- **Slice 2, built 2026-12-28 (Build 53): the game's default.** Below.
+
+## The game's default
+
+- **Game settings, "Default skin"** (`SkinPicker.tsx`): small pictures of each skin, drawn by the skins themselves. Moderators save it; anyone
+  else signed in sends it as a suggestion, like the rest of Game settings. Clean means none is set (`games.default_skin` empty).
+- **Who sees it**: anyone who hasn't picked a look for that game on this device, from the first thing drawn: the server sends the page in it.
+  A player's own pick wins, Clean included, and stays (`village:<game>:skin`). The default is never written as their pick, so if the
+  builders change it, they see the new one.
+- The forums take its tint and accent, as with a picked skin. Tests: `e2e/setup-defaults.spec.ts`, `skins.test.ts`.
 
 ## Open questions
 

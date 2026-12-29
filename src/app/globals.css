@@ -1064,6 +1064,8 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   background-position: 0 84px, 0 0;
   background-attachment: fixed;
 }
+/* A thumb-sized sample of the skin (Game settings, SkinPicker): its sky is its own, not the screen's. */
+[data-skin="pixel"].skin-sample { background-attachment: scroll; background-size: 320px auto, auto; background-position: -10px 14px, 0 0; }
 /* A Page's field is the sky itself; the Page's color moves to its title and the band on each window. */
 [data-skin="pixel"] .page-field { background: transparent; }
 [data-skin="pixel"] .page-field h1 { color: var(--tint, var(--ink)); }

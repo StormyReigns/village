@@ -117,6 +117,15 @@ sends one as a Draft. `20261127000000_setup_drafts.sql` adds the action `setup`;
   capped choice lists and stats), rebuilds a Planner's setup from checked parts (its Blocks in this game,
   sizes clamped), and takes a map only from the author's or a moderator's upload for this game.
 
+## Default view (Build 53, 2026-12-28)
+
+- **Where**: Set up, "Default view", above the fields, on a Block with more than one view (`src/lib/block-views.ts`): Characters (Profiles, List),
+  Classes (Ladder, List, Compare with numbers) and Items (List, Table with numbers). A Checklist's board has its own choice, on its field.
+- **Auto** is where every Block starts, and leaves it to the Block; the line under the chips says what that is now.
+- A view holds only while a player stays on the page (CLAUDE.md, "View settings"), so the default opens on every visit.
+- Kept in `game_blocks.default_view`; changing a Block's type clears it. A view the Block no longer has (its numbers went) counts as Auto.
+- **Picture fields**, and how big pictures show: `docs/blocks/pictures.md`.
+
 ## Fixes merge (2026-12-19, live: Matt ran its SQL)
 
 A second fix can't undo the first. `20261219000000_merge_fixes.sql`; tests: `supabase/tests/merge-check.mjs`

@@ -170,3 +170,22 @@ test('a list is the steps\' text with a mark: its lines read the same, and it sw
   assert.deepEqual(parseSteps('[list]'), []);
   assert.equal(writeupToSteps(stepsToWriteup(list)), lines);
 });
+
+test("a picture's size rides on its mark, and comes back through every way of writing it", async () => {
+  const { parseWriteup, pictureIn, pictureMark, stepsToWriteup, writeupText, writeupToSteps } = await import('./guides.ts');
+  const size = { w: 1600, h: 900 }, mark = `[picture:${A}#1600x900]`;
+  assert.equal(pictureMark(A, size), mark);
+  assert.equal(pictureMark(A), `[picture:${A}]`);
+  assert.equal(pictureMark('https://evil.example/x.png', size), '');
+  assert.deepEqual(pictureIn(mark), { picture: A, size });
+  assert.deepEqual(pictureIn(`[picture:${A}]`), { picture: A });
+  // A size that isn't one is left off; a path that isn't ours is nothing.
+  assert.deepEqual(pictureIn(`[picture:${A}#0x9]`), { picture: A });
+  assert.deepEqual(pictureIn('[picture:https://evil.example/x.png#1600x900]'), {});
+  assert.deepEqual(pictureIn('words'), {});
+  assert.deepEqual(parseStep(`Go up ${mark}`), { text: 'Go up', spoiler: false, picture: A, size });
+  assert.equal(stepLine(parseStep(`Go up ${mark}`)), `Go up ${mark}`);
+  const text = `## The gate\nTwo doors.\n${mark}`;
+  assert.equal(writeupText(parseWriteup(text)), text);
+  assert.equal(writeupToSteps(stepsToWriteup(`Go up ${mark}`)), `Go up ${mark}`);
+});

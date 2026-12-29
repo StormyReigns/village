@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, createContext, useContext, useEffect, useState } from 'react';
+import { Fragment, createContext, useContext, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, ChevronDown, Clock, EyeOff, MapPin, Pencil, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route, StatDef } from '@/data/pages';
@@ -31,6 +31,7 @@ import { groupOrder } from '@/lib/items';
 import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
 import { fieldPart } from '@/lib/changes';
+import { FieldPicture, PictureOf } from './Pictures';
 import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostWords } from './Ghost';
 import { tagValues, tagsOf } from '@/lib/tags';
 
@@ -84,6 +85,8 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
   const firstTag = at('tags').find((t) => t.kind === 'tag');
   const pickTag = useContext(TagPick);
   const all = block.type === 'items' ? 'everything' : 'everyone';
+  const card = sample ? null : cardIdOf(entry) ?? null;
+  const of = useMemo(() => ({ card, where: `${entry.name}, in ${block.title}` }), [card, entry.name, block.title]);
   // A tag that shows another Block's entries (Set up's "Tapping one also shows"): a tap opens them under the tags.
   const tagged = useTagged(block.id);
   // On a card opened on top there's no list behind it to narrow, so the others with a tag show under it (`mates`).
@@ -137,6 +140,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
   }
 
   return (
+    <PictureOf.Provider value={of}>
     <article className="relative min-w-0">
       {sample && <span className="absolute right-0 top-0 rounded-full bg-card-2 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">Sample</span>}
       <div className="relative flex w-fit">
@@ -300,7 +304,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
                   </div>
                 )}
                 <Spoiler f={f} on={spoilers}>
-                  <GhostBody><FieldBody f={f} v={v} route={route} routeName={routeName} name={entry.name} block={block} onGo={onGo} color={color} ranks={shape.ranks} /></GhostBody>
+                  <GhostBody whole={f.kind === 'picture'}><FieldBody f={f} v={v} route={route} routeName={routeName} name={entry.name} block={block} onGo={onGo} color={color} ranks={shape.ranks} /></GhostBody>
                 </Spoiler>
               </section>
               </GhostMark>
@@ -329,6 +333,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
       {/* Videos (docs/blocks/videos.md): small rows after everything else. */}
       <Videos cardId={sample ? undefined : cardIdOf(entry)} size="small" name={entry.name} color={color} className="mt-4" />
     </article>
+    </PictureOf.Provider>
   );
 }
 
@@ -398,6 +403,10 @@ function FieldBody({ f, v, route, routeName, name, block, onGo, color, ranks }: 
   const { targets } = useBlockLinks();
   const found = pointsAway(f, block.id) ? targets[f.to!] : undefined;
   const target = pointsAway(f, block.id) ? { rows: found?.rows ?? [], tint: found?.tint } : undefined;
+  if (f.kind === 'picture') {
+    const text = mine ?? v.text;
+    return text ? <FieldPicture f={f} text={text} name={name} /> : null;
+  }
   const body = (text: string) => {
     // Symbols (docs/blocks/items.md): ids from the game's set, as named badges.
     if (f.symbols) return <SymbolList text={text} className="mt-1" />;

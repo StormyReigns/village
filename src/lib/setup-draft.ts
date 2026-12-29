@@ -7,6 +7,7 @@ import type { PlanSetup } from './planner.ts';
 import { FIELD_KINDS, FROM, fieldsOf } from './fields.ts';
 import { overText, startsOver } from './starts-over.ts';
 import { typeName } from './block-types.ts';
+import { viewsOf } from './block-views.ts';
 import { MAP_PALETTE } from './world-map.ts';
 
 /** What a setup Draft holds: the setup it suggests, and the Block's setup when it was sent. Publishing
@@ -25,6 +26,8 @@ export interface SetupPart {
   map?: BlockMap | null;
   /** A new type for a Block with nothing in it yet (20261129000000), sent on its own. */
   type?: BlockType | null;
+  /** The view the Block opens in (src/lib/block-views.ts): only there when it changes, null for "the Block picks". */
+  view?: string | null;
 }
 export type SetupKind = 'fields' | 'plan' | 'map' | 'type';
 
@@ -33,9 +36,9 @@ export const setupTitle = (blockTitle: string, kind: SetupKind, type?: BlockType
   kind === 'type' && type ? `${blockTitle} as ${typeName(type)} Block` : `New ${kind === 'map' ? 'map' : 'setup'} for ${blockTitle}`;
 
 /** A setup Draft's content, with the Block's setup as it is now (exactly as the database has it). */
-export function setupContent(block: Pick<Block, 'title' | 'fields' | 'stats' | 'planSetup' | 'map'> & Partial<Pick<Block, 'type'>>, setup: SetupPart): SetupContent {
+export function setupContent(block: Pick<Block, 'title' | 'fields' | 'stats' | 'planSetup' | 'map'> & Partial<Pick<Block, 'type' | 'defaultView'>>, setup: SetupPart): SetupContent {
   const kind = kindOf(setup);
-  const before: SetupPart = kind === 'fields' ? { fields: block.fields ?? null, stats: block.stats ?? null }
+  const before: SetupPart = kind === 'fields' ? { fields: block.fields ?? null, stats: block.stats ?? null, ...(setup.view !== undefined ? { view: block.defaultView ?? null } : {}) }
     : kind === 'plan' ? { plan: block.planSetup ?? null } : kind === 'type' ? { type: block.type ?? null } : { map: block.map ?? null };
   return { name: setupTitle(block.title, kind, setup.type), sections: [], categories: {}, setup, before };
 }
@@ -59,9 +62,13 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
  * What a setup changes, one line each, in the order a Builder would read them. `block` is the Block as it
  * is now (its type decides its usual fields when it has none of its own); `name` names other Blocks.
  */
-export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'planSetup' | 'map'>, setup: SetupPart, name: (blockKey: string) => string = (k) => k): string[] {
+export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'planSetup' | 'map' | 'defaultView'>, setup: SetupPart, name: (blockKey: string) => string = (k) => k): string[] {
   const out: string[] = [];
   if (setup.type) out.push(`Makes it ${typeName(setup.type)} Block${block.type && block.type !== setup.type ? ` (it was ${typeName(block.type)})` : ''}. Set it up once it's in`);
+  if (setup.view !== undefined && (block.defaultView ?? '') !== (setup.view ?? '')) {
+    const view = viewsOf({ type: block.type, fields: setup.fields ?? block.fields, stats: setup.stats ?? block.stats }).find((v) => v.id === setup.view)?.label ?? setup.view;
+    out.push(setup.view ? `Opens as ${view}` : 'No default view: it opens the way the app picks');
+  }
   if (Array.isArray(setup.fields)) {
     const was = fieldsOf(block);
     const now = setup.fields.filter((f) => !f.key.startsWith(FROM));
@@ -77,11 +84,12 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
     const byKey = new Map(was.map((f) => [f.key, f]));
     for (const f of now) {
       const b = byKey.get(f.key);
-      if (!b) { out.push(`Adds ${f.label} (${kindWord(f.kind)})${f.off ? ', switched off' : ''}`); continue; }
+      if (!b) { out.push(`Adds ${f.label} (${kindWord(f.kind)}${f.full ? ', as wide as the card' : ''})${f.off ? ', switched off' : ''}`); continue; }
       if (b.label !== f.label) out.push(`Renames ${b.label} to ${f.label}`);
       if (b.kind !== f.kind) out.push(`${f.label} becomes ${kindWord(f.kind)}`);
       if (Boolean(b.off) !== Boolean(f.off)) out.push(`${f.off ? 'Switches off' : 'Switches on'} ${f.label}`);
       if (Boolean(b.spoiler) !== Boolean(f.spoiler)) out.push(f.spoiler ? `${f.label} is now a spoiler` : `${f.label} is no longer a spoiler`);
+      if (Boolean(b.full) !== Boolean(f.full)) out.push(`Shows ${f.kind === 'picture' ? f.label : `the pictures in ${f.label}`} ${f.full ? 'as wide as the card' : 'small'}`);
       if (Boolean(b.many) !== Boolean(f.many)) out.push(f.many ? `${f.label} can have more than one` : `${f.label} goes back to one each`);
       if (Boolean(b.tile) !== Boolean(f.tile)) out.push(f.tile ? `Shows ${f.label} on tiles` : `Takes ${f.label} off tiles`);
       if (Boolean(b.beside) !== Boolean(f.beside)) out.push(f.beside ? `Moves ${f.label} beside the name` : `Moves ${f.label} back from beside the name`);

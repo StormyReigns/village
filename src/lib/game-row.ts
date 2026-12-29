@@ -5,6 +5,7 @@ import type { Game, GameStatus } from '../data/games.ts';
 import type { Shade } from './shades.ts';
 import type { Route } from '../data/content/types.ts';
 import { gameSymbolsOf } from './symbol-library.ts';
+import { isSkin } from './skins.ts';
 
 type Row = Record<string, unknown>;
 
@@ -60,6 +61,8 @@ export function gameFromRow(r: Row, starter?: Game): Game | null {
     hue: one(r.hue, HUES) ?? starter?.hue ?? 'leaf',
     genre: text(r.genre, 40) ?? starter?.genre ?? '',
     shade: one(r.shade, SHADES) ?? starter?.shade,
+    // The skin it opens in (Game settings, 20270106000000_setup_defaults.sql); one we don't have is as if none were set.
+    ...(isSkin(r.default_skin) ? { defaultSkin: r.default_skin } : {}),
     // Never a web address from elsewhere: a path in /public, or a picture we host.
     cover: cover && !/^[a-z]+:/i.test(cover) ? cover : starter?.cover,
     popularity: typeof r.popularity === 'number' ? r.popularity : starter?.popularity ?? 100,

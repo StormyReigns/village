@@ -91,7 +91,8 @@ What this means for the design:
   to do in order, so nothing to tick. Its lines show under "The list" with a dot, no numbers; spoilers and pictures work as on steps. Its row
   in the guides list says "List". Shared, it isn't numbered. The writer picks it: see Builders.
 - **Steps**: a spoiler step shows as the chat's "Spoiler · tap to show" until tapped, its
-  picture included. A picture sits under its step; tapping it shows it over the whole screen.
+  picture included. A picture sits under its step, small or as wide as the card (a builder's choice, [pictures.md](pictures.md));
+  tapping it shows it over the whole screen.
 - Spoiler fields are covered until tapped; a whole-guide spoiler opened from a link asks
   first. Route-specific parts show for the player's route (every route's version, named,
   when "All" is picked), and a guide for one route only hides on the others.
@@ -126,7 +127,7 @@ fields, so Ocarina of Time's empty Block is ready too.
 How steps are kept (`src/lib/guides.ts`): one step per line of the `Steps` text. A spoiler
 step is wrapped in `||`; a picture is a `[picture:game/person/file]` mark at the end of the
 line. A picture mark only counts when it names a file in the `guide-pictures` bucket in that
-exact shape (no web addresses, no `..`); anything else is dropped. "What changes" in the
+exact shape (no web addresses, no `..`); anything else is dropped. New ones carry the picture's size (`#1600x900`), which holds its place. "What changes" in the
 Workshop spells the marks out ("2. (spoiler) Behind the altar (picture)").
 
 A list is the same `Steps` text with `[list]` on a line of its own, first (`isList`). No new field and no database change; a sheet can have it too.

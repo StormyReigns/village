@@ -2,7 +2,7 @@
 
 **Status:** The Stick, 2026-12-26: a new look, smooth motion, swipe up to search, a new hold menu (own slot, Build 46,
 2026-12-25; styled, Build 23; first version, Build 22) · **Code:** `src/components/app/HomeStick.tsx` (the button and
-its gestures), `stick.ts` beside it (draws the motion), `HomeOver.tsx` (the search sheet, the hold menu, the whole menu),
+its gestures), `stick.ts` beside it (draws the motion, with `mover.ts`), `HomeOver.tsx` (the search sheet, the hold menu, the whole menu),
 `find-data.ts` and `src/app/api/find/[game]` (what the search looks through), `src/lib/app-search.ts` and `Found.tsx` (the
 search itself, shared with the game's home), `peek-here.ts` (opens a card over the page), `src/lib/home-gesture.ts` (which
 gesture a touch was, every threshold), `src/lib/home-motion.ts` (every timing and spring), `src/lib/springs.ts`,

@@ -15,6 +15,7 @@ import { wordColor } from '@/lib/skins';
 import { closest, rank as rankSearch } from '@/lib/search';
 import { byStat, heatFill, statAbbr, statFacts } from '@/lib/stats';
 import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
+import { defaultViewOf } from '@/lib/block-views';
 import { bestValue, categoryView, differs, foldSmall, groupOrder, heatAmong, isMeasure, ownWords, parseSpan, rowColumns, saidByAll } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { frameStyle } from '@/lib/framing';
@@ -363,7 +364,7 @@ const Section = memo(function Section({ name, items, pick, holds, s, current, st
   const initial = defaultSort(view, s.rankKey, items);
   const [sort, setSort, sortMeta] = useViewSetting<string>(`${id}:sort`, initial);
   const [filters, setFilters, filterMeta] = useViewSetting<Filters>(`${id}:filter`, NO_FILTERS);
-  const [mode, setMode] = useViewSetting<'list' | 'table'>(`${id}:mode`, 'list');
+  const [mode, setMode] = useViewSetting<'list' | 'table'>(`${id}:mode`, defaultViewOf(s.block) === 'table' ? 'table' : 'list');
   const [wide, setWide] = useState(false);
   const [sheet, setSheet] = useState(false);
 
@@ -800,7 +801,7 @@ function compareRows(items: Entry[], s: Shared): CmpRow[] {
     if (values.some((v) => typeof v === 'number')) stats.push({ key: `stat:${d.key}`, label: d.label, tab: 'stats', kind: 'stat', def: d, values });
   }
   for (const f of fields) {
-    if (f.kind === 'chart' || f.key === s.rankKey) continue;
+    if (f.kind === 'chart' || f.kind === 'picture' || f.key === s.rankKey) continue;
     const values = items.map((e) => text(e, f));
     if (!values.some(Boolean)) continue;
     const base = { key: f.key, label: f.label, values, spoiler: f.spoiler };

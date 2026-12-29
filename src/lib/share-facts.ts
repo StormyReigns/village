@@ -100,7 +100,7 @@ export function shareFacts(block: Block, entry: Entry, routeNames: Record<string
   if (entry.name.trim().endsWith('?') && about) return { line, wide: true, fields: [{ label: 'What we know so far', lines: [flat(about)] }] };
 
   // The answers, from the Block's own fields: text everywhere, then one line per route.
-  const answerFields = fields.filter((f) => !f.off && !f.spoiler && !['tag', 'playable', 'yesno', 'tier', 'chart'].includes(f.kind) && f.key !== DESCRIPTION && f.key !== TIER);
+  const answerFields = fields.filter((f) => !f.off && !f.spoiler && !['tag', 'playable', 'yesno', 'tier', 'chart', 'picture'].includes(f.kind) && f.key !== DESCRIPTION && f.key !== TIER);
   const order = (f: FieldDef) => { const i = (recipe.first ?? []).findIndex((m) => m(f)); return i < 0 ? 99 : i; };
   answerFields.sort((a, b) => order(a) - order(b));
   const routeName = (r: string) => routeNames[r] ?? r[0].toUpperCase() + r.slice(1);

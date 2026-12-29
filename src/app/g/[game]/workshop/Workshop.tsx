@@ -1397,13 +1397,13 @@ function SetupDraftCard({ setup, place, ...props }: ProposalProps & { setup: Set
   const kind = kindOf(setup.setup);
   const name = (key: string) => pages.flatMap((p) => p.blocks).find((b) => b.id === key)?.title ?? key;
   // What it changes from the setup it started from, so it still reads right once it's decided.
-  const was = place && { type: setup.before.type ?? place.type, fields: setup.before.fields ?? undefined, stats: setup.before.stats ?? undefined, planSetup: setup.before.plan ?? undefined, map: setup.before.map ?? undefined };
+  const was = place && { type: setup.before.type ?? place.type, fields: setup.before.fields ?? undefined, stats: setup.before.stats ?? undefined, defaultView: setup.before.view ?? undefined, planSetup: setup.before.plan ?? undefined, map: setup.before.map ?? undefined };
   const changes = was ? setupChanges(was, setup.setup, name) : [];
   // Publishing refuses once the Block's setup has moved on from where this started; say so up front.
-  const part = (b: { fields?: unknown; stats?: unknown; plan?: unknown; map?: unknown; type?: unknown }) =>
-    JSON.stringify(kind === 'fields' ? [b.fields ?? null, b.stats ?? null] : kind === 'plan' ? b.plan ?? null : kind === 'type' ? b.type ?? null : b.map ?? null);
+  const part = (b: { fields?: unknown; stats?: unknown; view?: unknown; plan?: unknown; map?: unknown; type?: unknown }) =>
+    JSON.stringify(kind === 'fields' ? [b.fields ?? null, b.stats ?? null, setup.setup.view === undefined ? null : b.view ?? null] : kind === 'plan' ? b.plan ?? null : kind === 'type' ? b.type ?? null : b.map ?? null);
   const stale = Boolean(place) && (draft.status === 'open' || draft.status === 'checking')
-    && part({ fields: place?.fields, stats: place?.stats, plan: place?.planSetup, map: place?.map, type: place?.type }) !== part(setup.before);
+    && part({ fields: place?.fields, stats: place?.stats, view: place?.defaultView, plan: place?.planSetup, map: place?.map, type: place?.type }) !== part(setup.before);
   const tint = place?.page.tint ?? 'slate';
   return (
     <ProposalCard {...props} sub={place ? (place.page.title === place.title ? place.title : `${place.page.title} · ${place.title}`) : 'A Block that\'s no longer in the app'}

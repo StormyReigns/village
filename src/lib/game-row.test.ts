@@ -46,3 +46,11 @@ test("what isn't ours falls back; a game being built is 'building', and an archi
   assert.equal(gameFromRow({ id: 'x', title: 'X', status: 'archived' }), null);
   assert.equal(gameFromRow({ id: 'x', status: 'live' }), null);
 });
+
+test("a game's default skin is one of ours, or none", () => {
+  const of = (default_skin?: unknown) => gameFromRow({ id: 'x', title: 'X', status: 'live', default_skin } as never)?.defaultSkin;
+  assert.equal(of('pixel'), 'pixel');
+  assert.equal(of('neon'), undefined);
+  assert.equal(of(null), undefined);
+  assert.equal(of(), undefined);
+});

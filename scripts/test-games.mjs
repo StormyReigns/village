@@ -4,6 +4,8 @@
 //
 // One for each browser size, so tests running side by side don't share one. They're "being built" (docs/games.md):
 // open by their address, never listed.
+import { galleryAnswer, galleryGames } from './test-gallery.mjs';
+
 export const MADE_UP = ['made-up-desktop', 'made-up-phone', 'made-up-iphone'];
 /** The made-up player who moderates them. The site's server believes this one sign-in; it refuses every other. */
 export const MADE_UP_PLAYER = 'aaaaaaaa-9999-4999-8999-aaaaaaaaaaaa';
@@ -99,9 +101,11 @@ export function madeUpGames() {
   const is = (q, key) => (q.get(key)?.startsWith('eq.') ? q.get(key).slice(3) : null);
   return {
     /** Added to the list of every game. */
-    games: () => [...MADE_UP, CAST].map(game),
+    games: () => [...[...MADE_UP, CAST].map(game), ...galleryGames()],
     answer(method, url, body, authorization = '') {
       const u = new URL(url, 'http://x'), q = u.searchParams, path = u.pathname;
+      const gallery = galleryAnswer(method, path, q);
+      if (gallery) return gallery;
       if (path === '/auth/v1/user' && method === 'GET') {
         let who;
         try { who = JSON.parse(Buffer.from(authorization.split('.')[1] ?? '', 'base64url').toString('utf8')).sub; } catch { /* not one of ours */ }

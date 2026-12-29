@@ -26,6 +26,7 @@ import { useWaitingCounts } from './waiting';
 import { KeptChips, KeptMiss } from '@/components/Kept';
 import type { KeptFilter } from '@/lib/kept';
 import { eitherFilter, isEither, opensAsList } from '@/lib/cast';
+import { defaultViewOf } from '@/lib/block-views';
 import { hasTag, holdsSeveral, passesPicks, pickCounts, tagCounts, tagText, togglePick, type Picked } from '@/lib/tags';
 
 type View = 'profiles' | 'list';
@@ -41,8 +42,8 @@ type Dir = -1 | 0 | 1;
  */
 export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, out, spoilers } = useVisible(block, ctx);
-  // View settings: the default on every visit (useViewSetting).
-  const [picked, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, opensAsList(block) ? 'list' : 'profiles');
+  // View settings: the default on every visit (useViewSetting). The view is the one Set up chose, else by the cast's size.
+  const [picked, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, (defaultViewOf(block) as View | undefined) ?? (opensAsList(block) ? 'list' : 'profiles'));
   const [query, setQuery] = useBlockSearch(`Search ${block.title.toLowerCase()}`); // the box is in the Block's header
   // Everything picked, across tags: an entry shows when it has them all (src/lib/tags.ts).
   const [picks, setPicks, picksMeta] = useViewSetting<Picked[]>(`${ctx.gameId}:${block.id}:picks`, NO_PICKS);

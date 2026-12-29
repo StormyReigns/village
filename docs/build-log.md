@@ -3,6 +3,18 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-28: Setup defaults: game skin, Block view, full-size images (Build 53)
+
+- **Game settings, Default skin**: what a visitor sees until they pick their own, chosen from small pictures of each skin. Their pick still wins, Clean too.
+- **Set up, Default view**: Characters, Classes and Items Blocks open in the view a builder picks. Auto is what they did before.
+- **Picture fields**, new, for any Block with Set up, and **Thumbnail or Full width** for each, Guides' step and write-up pictures included. Full width
+  is as wide as the card and never cut. A tap opens any of them over the screen, with pinch, double tap and drag.
+- **Nothing changes until a builder changes a setting.** A guide with five full width pictures opens faster than the small ones did: shrunk
+  copies (376 KB, was 1,335 KB) with their places held.
+- **SQL**: `20270106000000_setup_defaults.sql` (run by Matt 2026-12-28). **Specs**: `docs/blocks/pictures.md`, `docs/skins.md` ("The game's default"),
+  `docs/workshop.md` ("Default view"). **Tests**: `e2e/setup-defaults.spec.ts` (also run on WebKit as iPhone Chrome), `setup-defaults-check.mjs`,
+  `block-views.test.ts`, `picture-zoom.test.ts`, `changes.test.ts`. **To check on a real iPhone**: pinching a picture.
+
 ## 2026-12-28: Report a concern: blur, review, log
 
 - **Report a concern** (rights and legal issues), apart from reports: in the menu of pictures and entries, and a form at `/concern` that needs no account.

@@ -20,6 +20,7 @@ export function entryText(e: Entry, block: Pick<Block, 'fields' | 'type'>, open 
   const fields = new Map(fieldsOf(block).map((f) => [f.key, f]));
   const covered = (key: string) => !open && Boolean(fields.get(key)?.spoiler);
   const words = (s: Section) => {
+    if (fields.get(s.label)?.kind === 'picture') return '';
     const kind = open ? undefined : fields.get(s.label)?.kind;
     if (kind === 'steps') return parseSteps(s.text).filter((x) => !x.spoiler).map((x) => x.text).join(' ');
     if (kind === 'writeup') return parseWriteup(s.text).filter((x) => !x.spoiler).map((x) => `${x.heading} ${x.text}`).join(' ');

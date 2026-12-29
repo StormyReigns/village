@@ -236,7 +236,7 @@ export function unlockFields(roster: Pick<Block, 'fields'> & Partial<Pick<Block,
   if (setup?.unlock?.length) {
     return setup.unlock.flatMap((k) => (k === DESCRIPTION ? [{ key: DESCRIPTION, label: 'Description', kind: 'longtext' as const }] : fields.filter((f) => f.key === k)));
   }
-  const f = fields.find((x) => !isCategory(x) && /recruit|unlock/i.test(`${x.key} ${x.label}`));
+  const f = fields.find((x) => !isCategory(x) && x.kind !== 'picture' && /recruit|unlock/i.test(`${x.key} ${x.label}`));
   return f ? [f] : [];
 }
 

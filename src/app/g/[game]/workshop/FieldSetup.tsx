@@ -4,7 +4,7 @@ import { BuilderName } from '@/components/BuilderName';
 import type { CreditPerson } from '@/lib/builder-credit';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlignLeft, ArrowDown, ArrowUp, ChartColumn, ChevronDown, CircleCheck, Clock, Eye, EyeOff, FileText, GripVertical, Hash, Hourglass, Info, Link2, List, ListOrdered, ListPlus, MapPin, Plus, Rows3, Sparkles, Star, Tag, ToggleRight, Trash2, Type, Users, X } from 'lucide-react';
+import { AlignLeft, ArrowDown, ArrowUp, ChartColumn, ChevronDown, CircleCheck, Clock, Eye, EyeOff, FileText, GripVertical, Hash, Hourglass, ImageIcon, Info, Link2, List, ListOrdered, ListPlus, MapPin, Plus, Rows3, Sparkles, Star, Tag, ToggleRight, Trash2, Type, Users, X } from 'lucide-react';
 import type { Block, FieldDef, FieldKind, Page, StatDef } from '@/data/pages';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { CharacterCard } from '@/components/app/CharacterCard';
@@ -16,7 +16,7 @@ import { EditorShell } from './EditorShell';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
 import { appChanged } from '@/app/actions';
-import { DESCRIPTION, TIER, besideText, choicesOf, toggleOptions, STATS, chartDefs, fieldsOf, hasFieldSetup, hasValue, withCommon, johnDoe, kindLabel, kindsFor, shownFields, spotOf, statKeyFor, valueOf } from '@/lib/fields';
+import { DESCRIPTION, TIER, besideText, choicesOf, hasPictures, toggleOptions, STATS, chartDefs, fieldsOf, hasFieldSetup, hasValue, withCommon, johnDoe, kindLabel, kindsFor, shownFields, spotOf, statKeyFor, valueOf } from '@/lib/fields';
 import { ItemRowSample } from '@/components/app/Items';
 import { BlockIcon } from '@/components/Icon';
 import { useGameSymbols } from '@/components/GameSymbol';
@@ -31,9 +31,11 @@ import { orderField } from '@/lib/collect';
 import { useDragSort } from './useDragSort';
 import { backOf, bothOf, incomingFields, pointsAway, showableTags, withFromRows } from '@/lib/entry-links';
 import { setupContent, type SetupPart } from '@/lib/setup-draft';
+import { defaultViewOf, viewsOf, type BlockViewChoice } from '@/lib/block-views';
+import { opensAsList } from '@/lib/cast';
 import { WEEKDAYS, hourText, startsOver, type StartsOver } from '@/lib/starts-over';
 import { DEADLINE, ROW_MAX, extraFields, groupField, listLook, rowFields } from '@/lib/fields';
-import { FieldChips, FieldLines, LeftChip, fieldText, hasDeadlines } from '@/components/app/ListFields';
+import { FieldChips, FieldLines, FieldPictures, LeftChip, fieldText, hasDeadlines } from '@/components/app/ListFields';
 import { EntryDetails } from '@/components/app/EntryPanel';
 import type { NewDraft } from './useWorkshop';
 import { tagsOf } from '@/lib/tags';
@@ -89,6 +91,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   // by chart key and stat name. Starts from the Block's own.
   const [statMeta, setStatMeta] = useState<Record<string, Pick<StatDef, 'better' | 'headline'>>>(() => (!proposed && saved?.statMeta) || Object.fromEntries(fieldsOf(proposed ?? block)
     .filter((f) => f.kind === 'chart').flatMap((f) => chartDefs(proposed ?? block, f).map((d) => [`${f.key}|${d.label.toLowerCase()}`, { better: d.better, headline: d.headline }]))));
+  // The view the Block opens in ('' while its Builders haven't chosen: the Block picks, as before).
+  const [opensIn, setOpensIn] = useState<string>(() => (proposal && proposal.setup.view !== undefined ? proposal.setup.view : saved && !proposal ? saved.view : block.defaultView) ?? '');
   const gameSymbols = useGameSymbols(gameId);
   const [view, setView] = useState<'profile' | 'row'>('profile');
   // The tag whose list of choices is open in its panel, by its place in `fields`.
@@ -122,6 +126,9 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   const stats = first ? defsFor(first) : block.stats ?? [];
   const drafted = fields.map((f) => (f.kind === 'chart' && f.key !== STATS ? { ...f, stats: defsFor(f) } : f));
   const draft = { ...block, fields: drafted, stats, symbols: tagSymbols({ type: block.type, symbols: block.symbols, fields: drafted }) };
+  // One it no longer has (a table once its numbers are gone) isn't kept.
+  const views = viewsOf(draft);
+  const opens = views.find((v) => v.id === opensIn)?.id ?? null;
   // Items: the sample shows a couple of the game's symbols, and sources with their kinds.
   const sample = (() => {
     const j = johnDoe(draft);
@@ -145,9 +152,9 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   // The board counts by one tag at most: picking one clears the others.
   const countBy = (i: number, on: boolean) => { setFields(fields.map((f, j) => ({ ...f, count: j === i && on ? true : undefined }))); setNote(''); };
   // What the Block has now, to tell whether anything would be lost by closing.
-  const [baseline, setBaseline] = useState(() => JSON.stringify({ fields: start(), stats: block.stats ?? [] }));
+  const [baseline, setBaseline] = useState(() => JSON.stringify({ fields: start(), stats: block.stats ?? [], view: defaultViewOf(block) ?? null }));
   // A suggestion being looked at has nothing of yours to lose.
-  const dirty = !proposal && JSON.stringify({ fields: drafted, stats }) !== baseline;
+  const dirty = !proposal && JSON.stringify({ fields: drafted, stats, view: opens }) !== baseline;
 
   const patch = (i: number, p: Partial<FieldDef>) => { setFields(fields.map((f, j) => (j === i ? { ...f, ...p } : f))); setNote(''); };
   const move = (i: number, by: -1 | 1) => {
@@ -187,10 +194,10 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
     const db = browserClient();
     if (!db) { setNote('Sign in first.'); return; }
     setBusy(true);
-    const { error } = await db.from('game_blocks').update({ fields: drafted.map((f) => ({ ...f, label: f.label.trim() })), stats: stats.length ? stats : null })
+    const { error } = await db.from('game_blocks').update({ fields: drafted.map((f) => ({ ...f, label: f.label.trim() })), stats: stats.length ? stats : null, ...(opens !== (block.defaultView ?? null) ? { default_view: opens } : {}) })
       .eq('game_id', gameId).eq('block_key', block.id);
     if (!error) {
-      setBaseline(JSON.stringify({ fields: drafted, stats }));
+      setBaseline(JSON.stringify({ fields: drafted, stats, view: opens }));
       kept.clear();
       await appChanged(gameId);
       router.refresh();
@@ -206,7 +213,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
     if (!dirty) { setNote('Change something first: this is the setup the app has now.'); return; }
     if (!postDraft) return;
     setBusy(true);
-    const content = setupContent(block, { fields: drafted.map((f) => ({ ...f, label: f.label.trim() })), stats: stats.length ? stats : null });
+    const content = setupContent(block, { fields: drafted.map((f) => ({ ...f, label: f.label.trim() })), stats: stats.length ? stats : null, ...(opens !== (block.defaultView ?? null) ? { view: opens } : {}) });
     const res = await postDraft({ blockKey: block.id, kind: 'opinion', title: content.name, content: content as never, source: '', theory: false, action: 'setup' });
     setBusy(false);
     if (res.error || !res.id) { setNote(/action_check/.test(res.error ?? '') ? 'Suggesting setups is almost ready: the database needs one more update.' : res.error ?? "Couldn't send it. Try again in a moment."); return; }
@@ -236,7 +243,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
         : proposal ? <p className="text-muted">A suggestion by <BuilderName person={proposal.author} className="text-ink" />, with its preview. Vote on it in Drafts.</p> : undefined}
       onClose={onClose}
       dirty={dirty}
-      onSaveDraft={() => { kept.save({ fields, names, statMeta }); onClose(); }}
+      onSaveDraft={() => { kept.save({ fields, names, statMeta, view: opensIn }); onClose(); }}
       onDiscard={() => { kept.clear(); onClose(); }}
       draftHint="Keep for later keeps this setup on this device, ready the next time you open Set up. Discard throws the changes away."
       tint={block.page.tint}
@@ -250,6 +257,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
       }
       editor={
         <>
+        {views.length > 1 && <ViewSetup views={views} value={opens} auto={autoView(draft)} onPick={(v) => { setOpensIn(v ?? ''); setNote(''); }} />}
         {check && <OverSetup over={over} dated={hasDeadlines({ ...block, fields: undefined }, DEADLINE)} onChange={setOver} />}
         <ul className="grid rounded-2xl bg-card ring-1 ring-line">
           <li className="flex items-center gap-2 rounded-t-2xl bg-card-2 px-3 py-2 text-sm">
@@ -309,7 +317,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                     <input value={f.label} onChange={(e) => patch(i, { label: e.target.value })} aria-label="Field name" className={input + ' min-w-40 flex-1 font-bold'} />
                 <span className="shrink-0 truncate rounded-md bg-card px-1.5 py-0.5 text-center text-[11px] font-bold">{f.symbols ? 'Symbols' : f.kind === 'links' && pointsAway(f, block.id) ? 'Links' : kindLabel(f.kind, block.type)}</span>
                 {/* Checklists: whether it shows on each row too (two at most), beside the deadline. */}
-                {check && (f.key === DEADLINE || f.key === DESCRIPTION || f.kind === 'longtext' ? <Tip bare text={f.key === DEADLINE ? 'The deadline is always on the row' : 'Too long for the row: shown when it\'s tapped'}><span className="size-8 shrink-0" /></Tip> : (
+                {check && (f.key === DEADLINE || f.key === DESCRIPTION || f.kind === 'longtext' || f.kind === 'picture' ? <Tip bare text={f.key === DEADLINE ? 'The deadline is always on the row' : 'Too big for the row: shown when it\'s tapped'}><span className="size-8 shrink-0" /></Tip> : (
                   <Tip bare text={f.tile ? 'On each row, and when it\'s tapped' : onRow >= ROW_MAX ? `The row is full (${ROW_MAX} things). Take one off to put this on` : 'Shown when tapped. Tap to put it on each row too'}><button type="button" onClick={() => patch(i, { tile: !f.tile || undefined })} aria-pressed={Boolean(f.tile)} aria-label={`${f.label} on each row`}
                     disabled={!f.tile && onRow >= ROW_MAX}
                     className={'grid size-8 shrink-0 place-items-center rounded-full disabled:opacity-30 ' + (f.tile && !f.off ? 'bg-signal text-ink' : 'text-muted/60 hover:text-ink')}>
@@ -385,6 +393,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                   </div>
                 </div>
               )}
+              {hasPictures(f) && !f.off && <PictureSetup f={f} onPick={(full) => patch(i, { full: full || undefined })} />}
               {/* Checklists: group the list by a place or tag when nothing in it has a deadline. */}
               {check && (f.kind === 'place' || f.kind === 'tag') && !f.off && (
                 <div className="grid gap-1.5 text-xs text-muted">
@@ -436,7 +445,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="min-w-[12rem] flex-1 text-muted">Items pick from this game&apos;s {gameSymbols.length} symbols{gameSymbols.length ? `: ${gameSymbols.slice(0, 6).map((x) => x.name).join(', ')}${gameSymbols.length > 6 ? '…' : ''}` : '. It has none yet'}.</span>
                   {onEditSymbols && (
-                    <button type="button" onClick={() => { if (dirty) kept.save({ fields, names, statMeta }); onEditSymbols(); }} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 font-bold ring-1 ring-line hover:ring-ink">
+                    <button type="button" onClick={() => { if (dirty) kept.save({ fields, names, statMeta, view: opensIn }); onEditSymbols(); }} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 font-bold ring-1 ring-line hover:ring-ink">
                       <Sparkles size={13} aria-hidden="true" /> Edit this game&apos;s symbols
                     </button>
                   )}
@@ -612,6 +621,41 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   );
 }
 
+/** What a Block opens as while its Builders haven't chosen, in the words of its views. */
+const autoView = (block: Block) => (block.type === 'characters' ? (opensAsList(block) ? 'List, since there are many' : 'Profiles, or List past 12') : block.type === 'classes' ? 'Ladder' : 'List');
+
+/** How big a field's pictures show (docs/blocks/pictures.md). */
+function PictureSetup({ f, onPick }: { f: FieldDef; onPick: (full: boolean) => void }) {
+  return (
+    <div className="grid gap-1 text-xs">
+      <div role="radiogroup" aria-label={f.kind === 'picture' ? `How big ${f.label} shows` : `How big the pictures in ${f.label} show`} className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 font-bold text-muted">{f.kind === 'picture' ? 'Shows as' : 'Its pictures show as'}</span>
+        {([[false, 'Thumbnail'], [true, 'Full width']] as const).map(([full, label]) => (
+          <button key={label} type="button" role="radio" aria-checked={Boolean(f.full) === full} onClick={() => onPick(full)}
+            className={'rounded-full px-3 py-1 text-sm font-bold ring-1 pointer-coarse:min-h-11 ' + (Boolean(f.full) === full ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>{label}</button>
+        ))}
+      </div>
+      <p className="text-muted">{f.full ? 'As wide as the card, whole.' : 'Small, in its place.'} A tap opens it over the screen either way.</p>
+    </div>
+  );
+}
+
+/** The view the Block opens in on every visit (src/lib/block-views.ts). Auto leaves it to the Block. */
+function ViewSetup({ views, value, auto, onPick }: { views: BlockViewChoice[]; value: string | null; auto: string; onPick: (v: string | null) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Default view" className="mb-3 grid gap-1.5 rounded-2xl bg-card px-3 py-2.5 ring-1 ring-line">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-sm font-bold">Default view</span>
+        {[{ id: null, label: 'Auto' }, ...views].map((v) => (
+          <button key={v.id ?? ''} type="button" role="radio" aria-checked={value === v.id} onClick={() => onPick(v.id)}
+            className={'tap rounded-full px-3 py-1 text-sm font-bold ring-1 ' + (value === v.id ? 'bg-signal text-ink ring-signal' : 'bg-card ring-line hover:ring-ink')}>{v.label}</button>
+        ))}
+      </div>
+      <p className="text-xs text-muted">{value ? 'It opens this way on every visit. Players can still switch.' : `Now: ${auto}.`}</p>
+    </div>
+  );
+}
+
 /** Whether a Checklist starts over, when, and by whose clock (docs/blocks/checklist.md, "A list that starts over"). */
 function OverSetup({ over, dated, onChange }: { over?: StartsOver; dated: boolean; onChange: (o?: StartsOver) => void }) {
   const pick = 'min-h-9 rounded-full bg-card px-2.5 py-1 font-bold text-ink ring-1 ring-line disabled:opacity-50';
@@ -685,6 +729,7 @@ function SampleTimelineCard({ sample, draft, color }: { sample: ReturnType<typeo
         <h3 className="font-display text-xl leading-tight">{title}</h3>
         <FieldLines entry={sample} fields={extraFields(draft)} />
         {about && sample.description && <p className="mt-1.5 leading-relaxed">{sample.description}</p>}
+        <FieldPictures entry={sample} fields={extraFields(draft)} title={draft.title} />
       </article>
     </div>
   );
@@ -818,7 +863,7 @@ function LeftSetup({ f, onChange }: { f: FieldDef; /** `only`: this is the one c
 }
 
 /** A setup kept on this device until it's saved or thrown away. */
-type SetupDraft = { fields: FieldDef[]; names: Record<string, string>; statMeta?: Record<string, Pick<StatDef, 'better' | 'headline'>> };
+type SetupDraft = { view?: string; fields: FieldDef[]; names: Record<string, string>; statMeta?: Record<string, Pick<StatDef, 'better' | 'headline'>> };
 
 /** Stat sets common in fantasy and adventure games, to start from instead of typing. */
 const STAT_SETS: { name: string; stats: string }[] = [
@@ -966,7 +1011,7 @@ function StatSuggestions({ current, onPick, item = false }: { current: string; o
 /** Each kind's symbol in "Add your own field". */
 const KIND_ICONS: Partial<Record<FieldKind, typeof Type>> = {
   text: Type, number: Hash, tag: Tag, place: MapPin, when: Clock, list: List, links: Users, longtext: AlignLeft,
-  yesno: CircleCheck, playable: ToggleRight, chart: ChartColumn, steps: ListOrdered, writeup: FileText,
+  yesno: CircleCheck, playable: ToggleRight, chart: ChartColumn, steps: ListOrdered, writeup: FileText, picture: ImageIcon,
 };
 
 /** Each kind in a few words, under its name in "Add your own field": what a player sees. */
@@ -975,11 +1020,12 @@ const KIND_SHORT: Partial<Record<FieldKind, string>> = {
   place: 'Under the name, with a pin', when: 'A chapter or time, with a clock', list: 'One thing per line',
   links: 'Taps through to others here', longtext: 'A few sentences', yesno: "A pill when it's yes",
   playable: 'One of two, like Playable or NPC', chart: 'Numbers as a chart', steps: 'Numbered steps', writeup: 'A short article',
+  picture: 'A map, a screenshot: small or wide',
 };
 
 const EXAMPLE_NAMES: Record<FieldKind, string> = {
   text: 'Voice actor', number: 'Level', tag: 'Weapon', place: 'Hometown', when: 'Joins', chart: 'Growths',
-  list: 'Skills', links: 'Family', longtext: 'Backstory', yesno: 'Recruitable', playable: 'Playable or NPC', steps: 'Steps', writeup: 'Write-up', tier: 'Community tier',
+  list: 'Skills', links: 'Family', longtext: 'Backstory', yesno: 'Recruitable', playable: 'Playable or NPC', steps: 'Steps', writeup: 'Write-up', tier: 'Community tier', picture: 'Map',
 };
 
 /** Likely names in a Guides Block, where they differ. */
@@ -1039,6 +1085,7 @@ const EXAMPLE_NOTES: Record<FieldKind, string> = {
   playable: 'One of two choices, a green or red pill under the name. Name it "X or Y" and those become the choices.',
   steps: 'Numbered steps, one per line.',
   writeup: 'A short article: sections with a heading, paragraphs and a picture.',
+  picture: 'A picture under its own heading, always whole. Small to start with: once it\'s added, open its row to show it as wide as the card. A tap opens it over the screen.',
 };
 
 /**

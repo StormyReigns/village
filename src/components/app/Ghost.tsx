@@ -77,15 +77,15 @@ export function GhostMark({ k, filter, inline = false, className = '', children 
   );
 }
 
-/** The words of a marked part: as they'll be when it's new, struck through when it's taken away, and the changed
+/** `whole`: a changed part shows as it will be, not as words beside the old ones (a picture). The words of a marked part: as they'll be when it's new, struck through when it's taken away, and the changed
  *  words beside the old ones when it's changed. */
-export function GhostBody({ inline = false, children }: { inline?: boolean; children: React.ReactNode }) {
+export function GhostBody({ inline = false, whole = false, children }: { inline?: boolean; whole?: boolean; children: React.ReactNode }) {
   const changes = useContext(MarkChanges);
   const scope = useContext(GhostScope);
   if (!changes?.length || !scope || scope.mode === 'pending') return <>{children}</>;
   const mark = markOf(changes);
   const Tag = inline ? 'span' : 'div';
-  if (mark === 'new') return <>{children}</>;
+  if (mark === 'new' || (whole && mark === 'changed')) return <>{children}</>;
   if (mark === 'removed') return <Tag className="ghost-gone">{children}</Tag>;
   return (
     <Tag className={inline ? '' : 'mt-1 grid gap-1 leading-relaxed'}>

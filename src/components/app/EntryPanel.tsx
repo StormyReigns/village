@@ -19,6 +19,7 @@ import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { EntryLink } from './Peek';
 import { DESCRIPTION, fieldsOf, linkItems, listLook } from '@/lib/fields';
+import { FieldPicture, PictureOf } from './Pictures';
 import { rowNamed, tickPrefix } from '@/lib/entry-links';
 import { AwaySection, LinkChip, LinkRow, useAway, useBlockLinks } from './EntryLinks';
 import { EntryBuiltBy } from './EntryBuiltBy';
@@ -277,6 +278,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   const labelOf = (key: string) => setUp?.find((f) => f.key === key)?.label ?? key;
   // A Checklist field whose names point at another Block (You need → Items) shows them as pieces that open them.
   const linkedTo = (key: string) => { const f = setUp?.find((x) => x.key === key); return f?.kind === 'links' && f.to ? targets[f.to] : undefined; };
+  const pictured = (key: string) => setUp?.find((f) => f.key === key && f.kind === 'picture');
   const sections = setUp
     ? [...setUp.filter((f) => !f.off && f.key !== DESCRIPTION).flatMap((f) => entry.sections.filter((s) => s.label === f.key)),
        ...entry.sections.filter((s) => !setUp.some((f) => f.key === s.label))]
@@ -380,8 +382,9 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
             <h3 className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">{labelOf(s.label)}</h3>
             {fixHref && <FixPencil href={fixHref(`section:${s.label}`)} what={s.label} />}
           </div>
-          <GhostBody>{(() => {
-            const t = linkedTo(s.label);
+          <GhostBody whole={pictured(s.label) !== undefined}>{(() => {
+            const t = linkedTo(s.label), f = pictured(s.label);
+            if (f) return <PictureOf.Provider value={{ card: cardIdOf(entry) ?? null, where: `${entry.name}, in ${block.title}` }}><FieldPicture f={f} text={s.text} name={entry.name} /></PictureOf.Provider>;
             return t
               ? <LinkRow items={linkItems(s.text).map((it, i) => ({ key: `${i}.${it.name}`, node: <LinkChip name={it.name} note={it.note} color={`var(--${t.tint})`} row={rowNamed(t, it.name)} /> }))} />
               : <div className="mt-1"><Lines text={s.text} skip={entry.name} /></div>;

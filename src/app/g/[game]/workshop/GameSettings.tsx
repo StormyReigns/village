@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, ImagePlus, Info, Plus, Signpost, Trash2 } from 'lucide-react';
 import type { Game } from '@/data/games';
@@ -20,16 +20,19 @@ import { EditorShell } from './EditorShell';
 import { SymbolSetEditor } from './SymbolSet';
 import { uploadPicture, type NewDraft } from './useWorkshop';
 
-// A game's settings (docs/games.md, slice 4): its name, short name, platform, release date, kind, look, cover and
-// routes. The game's moderators save them; anyone else signed in sends them as a Draft for votes, checked again by
+// A game's settings (docs/games.md, slice 4): its name, short name, platform, release date, kind, look, default skin
+// (Build 53, docs/skins.md), cover and routes. The game's moderators save them; anyone else signed in sends them as a Draft for votes, checked again by
 // ship_game (20261204000000). A route's key never changes and routes the game has can't be removed, since entries
 // depend on them; they can be renamed, and new ones added. The wiki has its own editor (WikiCheck).
 // The game's Pages are renamed here too (Build 49, 20261231950000_page_names.sql): a moderator's through rename_pages,
 // anyone else's in the same Draft. A Page's address is its key, which a rename never touches, so every link still works.
 
+// On its own: it brings the Fantasy skin's stylesheet, which the Workshop has no other use for.
+const SkinPicker = lazy(() => import('./SkinPicker').then((m) => ({ default: m.SkinPicker })));
+
 const box = 'w-full rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-signal';
 const COLUMNS: Record<keyof GameSettings, string> = {
-  title: 'title', shortTitle: 'short_title', platform: 'platform', releaseDate: 'release_date', genre: 'genre', shade: 'shade', cover: 'cover', paths: 'paths', symbols: 'symbols',
+  title: 'title', shortTitle: 'short_title', platform: 'platform', releaseDate: 'release_date', genre: 'genre', shade: 'shade', defaultSkin: 'default_skin', cover: 'cover', paths: 'paths', symbols: 'symbols',
 };
 
 /** A route as it's being edited: a new one gets its key when it's saved. */
@@ -59,7 +62,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
     const db = browserClient();
     if (!db) return;
     Promise.all([
-      db.from('games').select('title, short_title, platform, release_date, genre, shade, cover, paths, symbols').eq('id', gameId).maybeSingle(),
+      db.from('games').select('title, short_title, platform, release_date, genre, shade, default_skin, cover, paths, symbols').eq('id', gameId).maybeSingle(),
       db.from('app_pages').select('page_key, title, short, icon, tint').eq('game_id', gameId).order('position'),
     ]).then(([{ data }, named]) => {
       if (!data || named.error) { setNote("Couldn't load this game's settings."); return; }
@@ -169,7 +172,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
       label="Game settings"
       title="Game settings"
       titleExtra={
-        <Tip explain text="The game's name, its Pages' names, date, kind, look, cover and routes. Moderators save them; anyone else sends them for votes.">
+        <Tip explain text="The game's name, its Pages' names, date, kind, look, default skin, cover and routes. Moderators save them; anyone else sends them for votes.">
           <button type="button" aria-label="About game settings" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink"><Info size={17} aria-hidden="true" /></button>
         </Tip>
       }
@@ -238,6 +241,10 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
               ))}
             </div>
           </fieldset>
+
+          <Suspense fallback={<div className="shimmer h-44 rounded-2xl" />}>
+            <SkinPicker value={s.defaultSkin ?? 'clean'} color={look.hue} onPick={(id) => set({ defaultSkin: id === 'clean' ? null : id })} />
+          </Suspense>
 
           <section className="grid gap-2 rounded-2xl bg-card p-3 ring-1 ring-line">
             <h3 className="font-bold">Cover picture</h3>

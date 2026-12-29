@@ -60,7 +60,7 @@ export function PlannerSetup({ gameId, block, blocks, canSave, signedIn = false,
   const itemBlocks = blocks.filter((b) => b.type === 'items');
   const roster = blocks.find((b) => b.id === setup.roster);
   // Fields that can say how to get a unit: anything but tags, charts and links.
-  const unlockable = roster ? [...shownFields(roster).filter((f) => !isCategory(f) && !['chart', 'links', 'tier', 'yesno', 'playable'].includes(f.kind) && f.key !== DESCRIPTION),
+  const unlockable = roster ? [...shownFields(roster).filter((f) => !isCategory(f) && !['chart', 'links', 'tier', 'yesno', 'playable', 'picture'].includes(f.kind) && f.key !== DESCRIPTION),
     { key: DESCRIPTION, label: 'Description', kind: 'longtext' as const }] : [];
   const unlock = setup.unlock ?? [];
   const labelOf = (k: string) => unlockable.find((f) => f.key === k)?.label ?? k;

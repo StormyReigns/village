@@ -22,11 +22,11 @@ const noChange = () => () => {};
  */
 export function GameShade({ children, className = '', skin = false }: { children: ReactNode; className?: string; skin?: boolean }) {
   const { game } = useParams<{ game: string }>();
-  const shade = useGame(game)?.shade;
+  const { shade, defaultSkin } = useGame(game) ?? {};
   const [current] = useSkin(game);
   // True only while the server's HTML is what's on screen: the script is needed just then.
   const firstPaint = useSyncExternalStore(noChange, () => false, () => true);
-  const script = skin && firstPaint ? skinScript(game) : null;
+  const script = skin && firstPaint ? skinScript(game, 'data-skin', defaultSkin) : null;
   const style = { ...shadeVars(shade), ...(skin ? PIXEL_MASKS : {}) } as CSSProperties;
   return (
     // The script may have changed data-skin before the app started, which is expected.

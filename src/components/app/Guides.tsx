@@ -1,9 +1,9 @@
 'use client';
 
 import { EntryBuiltBy } from './EntryBuiltBy';
-import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, ShieldQuestion, StickyNote, TriangleAlert, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, StickyNote, TriangleAlert } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route } from '@/data/pages';
 import { ShareButton } from '@/components/ShareButton';
 import { entrySharePath } from '@/components/shareVersions';
@@ -11,10 +11,9 @@ import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
 import { ScrollRow } from '@/components/ScrollRow';
-import { browserClient } from '@/lib/supabase/browser';
 import { closest, nameSearch, rank, words } from '@/lib/search';
 import { DESCRIPTION, besideText, hasValue, isCategory, listItems, shownFields, spotOf, valueOf, type FieldValue } from '@/lib/fields';
-import { GUIDE_PICTURES, LIST_NAME, STEPS, TIP, WATCH_OUT, WRITEUP, isList, paragraphs, parseSteps, parseWriteup, stepKeys, stepsDone, type Step, type WriteSection } from '@/lib/guides';
+import { LIST_NAME, STEPS, TIP, WATCH_OUT, WRITEUP, isList, paragraphs, parseSteps, parseWriteup, stepKeys, stepsDone, type Step, type WriteSection } from '@/lib/guides';
 import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
 import { onRoute, rememberEntry, textIn, useOpenEntry, useTicks } from './entries';
@@ -25,16 +24,11 @@ import { FilterChip, HiddenNote, RouteMiss, searchOut, useBlockSearch, useVisibl
 import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { wordColor } from '@/lib/skins';
 import { useViewSetting } from '@/components/useViewSetting';
-import { Overlay } from '@/components/Overlay';
 import { fieldPart } from '@/lib/changes';
 import { useFixSheet } from '@/components/fix/FixSheet';
 import { createPortal } from 'react-dom';
 import { FixButton } from './FixButton';
-import { useRouter } from 'next/navigation';
-import { PictureNote } from '@/components/concern/PictureNote';
-import { concernAbout, usePicture } from '@/components/concern/store';
-import { useVillager } from '@/components/useVillager';
-import { formHref, pictureKey } from '@/lib/concerns';
+import { EntryPicture, FieldPicture, PictureOf, SamplePicture } from './Pictures';
 import { GhostBody, GhostMark, useGhostView } from './Ghost';
 import { tagText, hasTag, tagCounts } from '@/lib/tags';
 
@@ -43,11 +37,6 @@ type GuideBlock = Pick<Block, 'title' | 'icon'> & Partial<Pick<Block, 'id' | 'ty
 
 /** The player's ticks, for a guide's steps. Without `onTick` (a preview, an update being read) the boxes only show. */
 interface StepTicks { entryId: string; ticks: Set<string>; onTick?: (key: string) => void }
-
-/** Where a guide picture can be seen. */
-export function pictureUrl(path: string) {
-  return browserClient()?.storage.from(GUIDE_PICTURES).getPublicUrl(path).data.publicUrl ?? '';
-}
 
 /** A field's text for the player's route: their route's own, else the shared text. */
 const forRoute = (v: FieldValue, route: Route | 'all') => (route !== 'all' ? v.byRoute.find(([r]) => r === route)?.[1] : undefined) ?? v.text ?? '';
@@ -340,7 +329,7 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
       {!parts.some((f) => f.key === DESCRIPTION) && videos}
       {parts.map((f) => (
         <Fragment key={f.key}>
-          <GhostMark k={fieldPart(f)}><GuidePart f={f} v={valueOf(entry, f)} route={route} routeName={routeName} name={entry.name} color={color} spoilers={spoilers} blockId={block.id} steps={steps} /></GhostMark>
+          <GhostMark k={fieldPart(f)}><GuidePart f={f} v={valueOf(entry, f)} route={route} routeName={routeName} name={entry.name} color={color} spoilers={spoilers} blockId={block.id} steps={steps} sample={sample} /></GhostMark>
           {f.key === DESCRIPTION && videos}
         </Fragment>
       ))}
@@ -350,8 +339,8 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
 }
 
 /** One part of a guide, shaped by what it is: the answer box, the warning, the steps, the tip, or plain text. */
-function GuidePart({ f, v, route, routeName, name, color, spoilers, blockId, steps }: {
-  blockId?: string; steps?: StepTicks; f: FieldDef; v: FieldValue; route: Route | 'all'; routeName: (r: Route) => string; name: string; color: string; spoilers: boolean;
+function GuidePart({ f, v, route, routeName, name, color, spoilers, blockId, steps, sample }: {
+  sample?: boolean; blockId?: string; steps?: StepTicks; f: FieldDef; v: FieldValue; route: Route | 'all'; routeName: (r: Route) => string; name: string; color: string; spoilers: boolean;
 }) {
   const text = forRoute(v, route);
   // Showing every route: the other routes' versions follow, each named.
@@ -373,9 +362,17 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers, blockId, ste
       </section>
     );
   }
-  if (f.kind === 'steps' && isList(text)) return <ChoiceList f={f} label={label} text={text} color={color} spoilers={spoilers} name={name} extra={extra} />;
-  if (f.kind === 'steps') return <Steps f={f} label={label} text={text} color={color} spoilers={spoilers} name={name} extra={extra} blockId={blockId} ticks={steps} />;
-  if (f.kind === 'writeup') return <Writeup f={f} text={text} spoilers={spoilers} name={name} extra={extra} />;
+  if (f.kind === 'steps' && isList(text)) return <ChoiceList f={f} label={label} text={text} color={color} spoilers={spoilers} name={name} extra={extra} sample={sample} />;
+  if (f.kind === 'steps') return <Steps f={f} label={label} text={text} color={color} spoilers={spoilers} name={name} extra={extra} blockId={blockId} ticks={steps} sample={sample} />;
+  if (f.kind === 'writeup') return <Writeup f={f} text={text} spoilers={spoilers} name={name} extra={extra} sample={sample} />;
+  if (f.kind === 'picture') {
+    return (
+      <section>
+        <h4 className="text-xs font-bold uppercase tracking-wide text-muted">{label}</h4>
+        <Covered f={f} on={spoilers}><GhostBody whole><FieldPicture f={f} text={text} name={name} /></GhostBody></Covered>
+      </section>
+    );
+  }
   if (f.key === TIP) {
     return (
       <div className="flex -rotate-[0.6deg] gap-2 rounded-xl bg-sun-soft px-3 py-2.5 text-sm">
@@ -410,11 +407,10 @@ function GuidePart({ f, v, route, routeName, name, color, spoilers, blockId, ste
  * The steps, down a line. Each number is a tick box, the split outline until it's done (docs/blocks/guides.md, "Ticking off
  * steps"); one step alone has none. A spoiler step is covered until tapped, and can be ticked covered; a picture sits under its step.
  */
-function Steps({ f, label, text, color, spoilers, name, extra, blockId = '', ticks: mine }: {
-  blockId?: string; ticks?: StepTicks; f: FieldDef; label: string; text: string; color: string; spoilers: boolean; name: string; extra: React.ReactNode;
+function Steps({ f, label, text, color, spoilers, name, extra, blockId = '', ticks: mine, sample }: {
+  sample?: boolean; blockId?: string; ticks?: StepTicks; f: FieldDef; label: string; text: string; color: string; spoilers: boolean; name: string; extra: React.ReactNode;
 }) {
   const steps = parseSteps(text);
-  const [big, setBig] = useState<string | null>(null);
   const [snapped, setSnapped] = useState<string | null>(null);
   // What "Start over" cleared, so one tap by mistake can be taken back.
   const [cleared, setCleared] = useState<string[]>([]);
@@ -445,21 +441,19 @@ function Steps({ f, label, text, color, spoilers, name, extra, blockId = '', tic
               {i < steps.length - 1 && <span className={'absolute bottom-1 w-0.5 bg-line ' + (steps.length > 1 ? 'left-[1.3125rem] top-12' : 'left-[0.95rem] top-8')} aria-hidden="true" />}
               {steps.length > 1 ? <StepBox n={i + 1} on={Boolean(ticks?.has(keys[i]))} snap={snapped === keys[i]} color={color} onTick={onTick && (() => tick(keys[i]))} />
                 : <span className="z-10 grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold text-white" style={{ background: color }}>{i + 1}</span>}
-              <div className={'min-w-0 flex-1 transition-opacity ' + (steps.length > 1 ? 'pt-2.5' : 'pt-1') + (ticks?.has(keys[i]) ? ' opacity-60' : '')}><StepBody step={s} spoilers={spoilers} name={name} onPicture={setBig} /></div>
+              <div className={'min-w-0 flex-1 transition-opacity ' + (steps.length > 1 ? 'pt-2.5' : 'pt-1') + (ticks?.has(keys[i]) ? ' opacity-60' : '')}><StepBody step={s} spoilers={spoilers} name={name} full={f.full} sample={sample && i === 0} out={steps.length > 1 ? '-ml-14 w-[calc(100%+3.5rem)]' : '-ml-11 w-[calc(100%+2.75rem)]'} /></div>
             </li>
           ))}
         </ol>
         </GhostBody>
       </Covered>
       {extra}
-      {big && <Picture src={big} onClose={() => setBig(null)} />}
     </section>
   );
 }
 
 /** A list: choices, or things to look up. The steps' lines without numbers, boxes or a line joining them. */
-function ChoiceList({ f, label, text, color, spoilers, name, extra }: { f: FieldDef; label: string; text: string; color: string; spoilers: boolean; name: string; extra: React.ReactNode }) {
-  const [big, setBig] = useState<string | null>(null);
+function ChoiceList({ f, label, text, color, spoilers, name, extra, sample }: { sample?: boolean; f: FieldDef; label: string; text: string; color: string; spoilers: boolean; name: string; extra: React.ReactNode }) {
   return (
     <section>
       <h4 className="text-xs font-bold uppercase tracking-wide text-muted">{label}</h4>
@@ -469,14 +463,13 @@ function ChoiceList({ f, label, text, color, spoilers, name, extra }: { f: Field
             {parseSteps(text).map((s, i) => (
               <li key={i} className="flex gap-3">
                 <span className="mt-2 size-2 shrink-0 rounded-full" style={{ background: wordColor(color) }} aria-hidden="true" />
-                <div className="min-w-0 flex-1"><StepBody step={s} spoilers={spoilers} name={name} onPicture={setBig} what="line" /></div>
+                <div className="min-w-0 flex-1"><StepBody step={s} spoilers={spoilers} name={name} full={f.full} sample={sample && i === 0} out="-ml-5 w-[calc(100%+1.25rem)]" what="line" /></div>
               </li>
             ))}
           </ul>
         </GhostBody>
       </Covered>
       {extra}
-      {big && <Picture src={big} onClose={() => setBig(null)} />}
     </section>
   );
 }
@@ -492,7 +485,8 @@ function StepBox({ n, on, snap, color, onTick }: { n: number; on: boolean; snap:
   );
 }
 
-function StepBody({ step, spoilers, name, onPicture, what = 'step' }: { what?: string; step: Step; spoilers: boolean; name: string; onPicture: (src: string) => void }) {
+function StepBody({ step, spoilers, name, full, sample, out, what = 'step' }: { what?: string; step: Step; spoilers: boolean; name: string; full?: boolean; sample?: boolean;
+  /** Past the number beside it, so a full width picture is as wide as the card. */ out: string }) {
   const [shown, setShown] = useState(false);
   if (step.spoiler && !spoilers && !shown) {
     return (
@@ -503,11 +497,11 @@ function StepBody({ step, spoilers, name, onPicture, what = 'step' }: { what?: s
       </button>
     );
   }
-  const src = step.picture ? pictureUrl(step.picture) : '';
   return (
     <>
       {step.text && <p className="leading-relaxed"><RichText text={step.text} skip={name} /></p>}
-      {src && <SmallPicture src={src} alt={step.text ? `For this ${what}: ${step.text}` : `A picture for this ${what}`} onPicture={onPicture} box="mt-2 w-fit" className="max-h-64" />}
+      {step.picture ? <EntryPicture picture={step.picture} size={step.size} full={full} alt={step.text ? `For this ${what}: ${step.text}` : `A picture for this ${what}`} wide={out} box="mt-2" />
+        : sample && <SamplePicture full={full} wide={out} box="mt-2" />}
     </>
   );
 }
@@ -516,26 +510,24 @@ function StepBody({ step, spoilers, name, onPicture, what = 'step' }: { what?: s
  * A write-up: sections, each with its heading, paragraphs and picture, read like a short
  * article. A spoiler section is covered, heading and all, until tapped.
  */
-function Writeup({ f, text, spoilers, name, extra }: { f: FieldDef; text: string; spoilers: boolean; name: string; extra: React.ReactNode }) {
+function Writeup({ f, text, spoilers, name, extra, sample }: { sample?: boolean; f: FieldDef; text: string; spoilers: boolean; name: string; extra: React.ReactNode }) {
   const sections = parseWriteup(text);
-  const [big, setBig] = useState<string | null>(null);
   return (
     <section>
       <h4 className="sr-only">{f.label}</h4>
       <Covered f={f} on={spoilers}>
         <GhostBody>
         <div className="grid gap-4">
-          {sections.map((s, i) => <WriteBody key={i} section={s} spoilers={spoilers} name={name} onPicture={setBig} />)}
+          {sections.map((s, i) => <WriteBody key={i} section={s} spoilers={spoilers} name={name} full={f.full} sample={sample && i === 0} />)}
         </div>
         </GhostBody>
       </Covered>
       {extra}
-      {big && <Picture src={big} onClose={() => setBig(null)} />}
     </section>
   );
 }
 
-function WriteBody({ section: s, spoilers, name, onPicture }: { section: WriteSection; spoilers: boolean; name: string; onPicture: (src: string) => void }) {
+function WriteBody({ section: s, spoilers, name, full, sample }: { section: WriteSection; spoilers: boolean; name: string; full?: boolean; sample?: boolean }) {
   const [shown, setShown] = useState(false);
   const heading = s.heading && <h4 className="font-display text-lg leading-tight">{s.heading}</h4>;
   if (s.spoiler && !spoilers && !shown) {
@@ -548,7 +540,6 @@ function WriteBody({ section: s, spoilers, name, onPicture }: { section: WriteSe
       </div>
     );
   }
-  const src = s.picture ? pictureUrl(s.picture) : '';
   return (
     <div className="grid gap-2">
       {heading}
@@ -557,44 +548,9 @@ function WriteBody({ section: s, spoilers, name, onPicture }: { section: WriteSe
           {p.split('\n').map((line, j) => <span key={j}>{j > 0 && <br />}<RichText text={line} skip={name} /></span>)}
         </p>
       ))}
-      {src && <SmallPicture src={src} alt={s.heading ? `For ${s.heading}` : 'A picture for this part'} onPicture={onPicture} box="justify-self-start" className="max-h-80" />}
+      {s.picture ? <EntryPicture picture={s.picture} size={s.size} full={full} tall={20} alt={s.heading ? `For ${s.heading}` : 'A picture for this part'} box="justify-self-start" />
+        : sample && <SamplePicture full={full} box="" />}
     </div>
-  );
-}
-
-/** The entry a picture is on, for a concern about it. */
-const PictureOf = createContext<{ card: string | null; where: string } | null>(null);
-
-/** A guide's picture in its place; a tap shows it bigger. One under review keeps its size and doesn't open; one taken down isn't there. */
-function SmallPicture({ src, alt, onPicture, box, className }: { src: string; alt: string; onPicture: (src: string) => void; box: string; className: string }) {
-  const review = usePicture(src), look = `relative block overflow-hidden rounded-xl ring-1 ring-line ${box}`;
-  if (review?.state === 'removed') return null;
-  // eslint-disable-next-line @next/next/no-img-element -- a builder's picture from our own storage, any size
-  const img = <img src={src} alt={review ? 'A picture, not shown' : alt} loading="lazy" className={'w-auto max-w-full object-contain ' + className} />;
-  return review ? <div className={look}>{img}<PictureNote src={src} /></div>
-    : <button type="button" onClick={() => onPicture(src)} aria-label="See the picture bigger" className={look + ' hover:ring-ink'}>{img}</button>;
-}
-
-/** A step's picture over the whole screen. Tap anywhere or press Escape to close. */
-function Picture({ src, onClose }: { src: string; onClose: () => void }) {
-  const of = useContext(PictureOf), me = useVillager(), router = useRouter(), ref = pictureKey(src);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
-  return (
-    <Overlay role="dialog" aria-modal="true" aria-label="Picture" onClose={onClose} className="grid place-items-center bg-ink/80 p-4">
-      {/* eslint-disable-next-line @next/next/no-img-element -- a builder's picture from our own storage, any size */}
-      <img src={src} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full rounded-xl object-contain" />
-      <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-card text-ink"><X size={18} aria-hidden="true" /></button>
-      {ref && me !== undefined && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); concernAbout([{ ref, ...of }], me?.id ?? null, 'raise', (t) => router.push(formHref(t))); }}
-          className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-bold text-ink shadow-soft ring-1 ring-line hover:ring-ink">
-          <ShieldQuestion size={16} aria-hidden="true" /> Report a concern
-        </button>
-      )}
-    </Overlay>
   );
 }
 
