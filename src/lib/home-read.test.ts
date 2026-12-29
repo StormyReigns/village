@@ -52,25 +52,24 @@ test('Just built: single changes and batches come together, newest first, and on
 });
 
 const video = (id: string, yt: string) => ({ id, youtube_id: yt, start_seconds: null, card_id: 'c' });
-const known = () => new Response(JSON.stringify({ title: 'A guide', author_name: 'Someone' }), { status: 200 });
-const tube = (by: Record<string, (() => Response)[]>) => (async (url: string) => {
-  const id = Object.keys(by).find((k) => String(url).includes(k))!;
-  return (by[id].length > 1 ? by[id].shift()! : by[id][0])();
-}) as unknown as typeof fetch;
+const saved = (yt: string, more: object = {}) => ({ youtube_id: yt, state: 'ok', title: 'A guide', channel: { id: 'UC1', name: 'Someone', handle: '@someone' }, ...more });
 const A = 'aaaaaaaaaaa', B = 'bbbbbbbbbbb';
 
 test('videos: a failed list is asked for again, and failing twice says so', async () => {
-  const again = await readVideos(fakeDb({ videos: [slow, good([video('1', A)])] }).db, ['g'], 12, tube({ [A]: [known] }), 0);
+  const again = await readVideos(fakeDb({ videos: [slow, good([video('1', A)])], youtube_videos: [good([saved(A)])] }).db, ['g'], 12, 0);
   assert.equal(again.ok, true);
   assert.deepEqual(again.data.map((v) => v.id), ['1']);
-  assert.deepEqual(await readVideos(fakeDb({ videos: [slow] }).db, ['g'], 12, tube({}), 0), { ok: false, data: [] });
+  assert.deepEqual(await readVideos(fakeDb({ videos: [slow] }).db, ['g'], 12, 0), { ok: false, data: [] });
 });
 
-test("videos: one YouTube no longer knows is left out for good; one it couldn't answer about is asked again soon", async () => {
-  const list = good([video('1', A), video('2', B)]), busy = () => new Response('', { status: 503 }), gone = () => new Response('', { status: 404 });
-  const ask = async (b: (() => Response)[]) => { const r = await readVideos(fakeDb({ videos: [list] }).db, ['g'], 12, tube({ [A]: [known], [B]: b }), 0); return [r.ok, r.data.map((v) => v.id).join()]; };
-  assert.deepEqual(await ask([gone]), [true, '1']);
-  assert.deepEqual(await ask([busy, known]), [true, '1,2']);
-  assert.deepEqual(await ask([busy]), [false, '1']);
-  assert.deepEqual(await ask([() => { throw new Error('offline'); }]), [false, '1']);
+test('videos: credited from what was saved; one players can\'t watch, or not filled in yet, is left out', async () => {
+  const list = good([video('1', A), video('2', B)]);
+  const ask = async (...details: Answer[]) => { const r = await readVideos(fakeDb({ videos: [list], youtube_videos: details }).db, ['g'], 12, 0); return [r.ok, r.data.map((v) => v.id).join()]; };
+  assert.deepEqual(await ask(good([saved(A), saved(B)])), [true, '1,2']);
+  assert.deepEqual(await ask(good([saved(A), saved(B, { state: 'gone', title: null, channel: null })])), [true, '1']);
+  assert.deepEqual(await ask(good([saved(A)])), [true, '1']);
+  assert.deepEqual(await ask(slow, good([saved(A), saved(B)])), [true, '1,2']);
+  assert.deepEqual(await ask(slow), [false, '']);
+  const { data } = await readVideos(fakeDb({ videos: [list], youtube_videos: [good([saved(A)])] }).db, ['g'], 12, 0);
+  assert.deepEqual([data[0].channel, data[0].channelUrl], ['Someone', 'https://www.youtube.com/@someone']);
 });

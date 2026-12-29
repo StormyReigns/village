@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: Video cards fill themselves from a YouTube link (Build 56)
+
+- **Paste a link and the card fills in**: title, thumbnail, length, upload date, views, likes, and the channel's name, picture and subscribers. A wrong
+  link, a private or deleted video, or one that only plays on YouTube is said plainly and not saved. Hidden numbers are left off.
+- **For the creator**: their picture and name, YouTube's own Subscribe button, and "Featured on Village".
+- **Once a day** the numbers are refreshed on Vercel: 2 requests for 27 videos, 12 at most for 270, of 10,000 free. Only changed rows are
+  written. Videos that went private or were deleted are hidden, and come back if they're made public.
+- **Showing a video no longer asks YouTube**: `/api/video-info` is gone; the front page and credits read what's saved too.
+- **SQL**: `20270109000000_youtube_details.sql` (run by Matt 2026-12-29). **Spec**: `docs/blocks/videos.md`, "What YouTube says".
+
 ## 2026-12-29: Your own pins over any community map (Build 57)
 
 - **Your pins**, in every game whose map has a picture: "Add my own pin" under the map, tap a spot, write a note ("Locked door") or pick anything in the app.

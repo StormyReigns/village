@@ -1,9 +1,8 @@
 // Videos on entries (docs/blocks/videos.md): reading a YouTube link, start times, YouTube's
 // own addresses, and the ranking. Plain helpers, tested in videos.test.ts.
 //
-// Village never hosts a video. It keeps YouTube's video id and a start time; the video plays in
-// YouTube's privacy-enhanced player, and the title and channel (the credit) are read from
-// YouTube whenever it shows (/api/video-info/<id>).
+// Village never hosts a video: it plays in YouTube's privacy-enhanced player. What the card says (title, creator, views...)
+// comes from YouTube too, saved when the link is pasted and once a day after that (youtube.ts, video-details.ts).
 
 /** A YouTube video id: 11 letters, digits, - or _. */
 export const isVideoId = (id: string) => /^[A-Za-z0-9_-]{11}$/.test(id);
@@ -76,32 +75,20 @@ export const watchUrl = (id: string, start = 0) => `https://www.youtube.com/watc
 /** YouTube's thumbnail picture for a video (its image server sets no cookies). */
 export const thumbUrl = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
-/** YouTube's oEmbed address, which says a video's title and channel, with no key. */
-export const oembedUrl = (id: string) =>
-  `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`;
-
-/** What YouTube says about a video: its credit, or why it can't be shown. */
-export type VideoInfo =
-  | { ok: true; title: string; channel: string; channelUrl: string | null }
-  | { ok: false; reason: 'gone' | 'blocked' };
-
-/** Only a link to YouTube itself is used as the channel link. */
-export function channelLink(url: unknown): string | null {
-  if (typeof url !== 'string') return null;
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' && (u.hostname === 'www.youtube.com' || u.hostname === 'youtube.com') ? u.toString() : null;
-  } catch { return null; }
+/** A video players can watch, as YouTube describes it. Null: the creator hides it, or YouTube doesn't say. */
+export interface VideoDetails {
+  ok: true; title: string; thumb: string | null; seconds: number | null; publishedAt: string | null; views: number | null; likes: number | null;
+  channel: string; channelId: string; channelUrl: string; avatar: string | null; subscribers: number | null;
 }
+/** What's known about a video: its card, or why it can't be shown. */
+export type VideoInfo = VideoDetails | { ok: false; reason: 'gone' | 'blocked' };
+/** What looking up a pasted link answers (/api/videos/lookup): also "sign in first", or what went wrong. */
+export type LookedUp = VideoInfo | { signIn: true } | { error: string };
 
-/** oEmbed's answer as a VideoInfo. 401 or 403 means the creator doesn't allow playing it elsewhere. */
-export function toVideoInfo(status: number, body: unknown): VideoInfo {
-  if (status === 401 || status === 403) return { ok: false, reason: 'blocked' };
-  const b = (body ?? {}) as Record<string, unknown>;
-  const title = typeof b.title === 'string' ? b.title.trim().slice(0, 200) : '';
-  const channel = typeof b.author_name === 'string' ? b.author_name.trim().slice(0, 100) : '';
-  if (status !== 200 || !title || !channel) return { ok: false, reason: 'gone' };
-  return { ok: true, title, channel, channelUrl: channelLink(b.author_url) };
+/** "5.2K views", "1 like". Null when YouTube doesn't say. */
+export function countText(n: number | null, one: string): string | null {
+  if (n === null) return null;
+  return `${new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)} ${one}${n === 1 ? '' : 's'}`;
 }
 
 // ---------------------------------------------------------------- Ranking

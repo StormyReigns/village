@@ -4,10 +4,12 @@
 **Code:** `src/lib/videos.ts` (reading YouTube links and start times,
 ranking; plain and tested), `src/components/videos/` (`Videos.tsx`: the part in two sizes, the card, the row, Add a video; `useVideos.ts`: loading, voting, adding;
 `VideoDock.tsx` and `dock.ts`: the one player that pops out to a corner),
-`src/app/api/video-info/[id]/route.ts` (asks YouTube who made a video, kept for a day) ·
+`SubscribeButton.tsx`), `src/lib/youtube.ts` (asks YouTube, saves the answer), `src/lib/video-details.ts` (reads what was saved),
+`src/app/api/videos/lookup` (a pasted link), `src/app/api/cron/videos` (the daily refresh) ·
 **Database:** `supabase/migrations/20261108180000_videos.sql` (reviewed by the hub, run by Matt 2026-11-08);
-`20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19). Tests:
-`supabase/tests/videos-check.mjs`, `e2e/videos.spec.ts`.
+`20270109000000_youtube_details.sql` (what YouTube says; run by Matt 2026-12-29); `20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19). Tests:
+`supabase/tests/videos-check.mjs`, `supabase/tests/youtube-check.mjs`, `e2e/videos.spec.ts`, and `node scripts/check-youtube.mjs`
+(a built copy, the database here and a made-up YouTube, end to end).
 
 Not a Block of its own: videos are a part that sits on whatever they're about, on any entry
 (a character, an item, a guide, a place), sized to fit where they show (Matt, 2026-11-08).
@@ -133,7 +135,7 @@ tap away, and adding stays easy.
 ## Adding a video
 
 "Add a video" opens a short sheet: paste a YouTube link (watch, youtu.be, shorts or embed
-links all work). Village asks YouTube who made it (YouTube's free oEmbed address, no key) and
+links all work). The card fills itself in from YouTube (below) and
 shows the card as it will look: "Is this the one?". "Start at" is filled from the link and can
 be changed. Add needs signing in. A link that isn't a public video YouTube allows to be played
 elsewhere is turned away with a plain reason.
@@ -146,10 +148,8 @@ on one guide. So it's its own record, like a question:
   (`card_id`), or later a whole Block (`block_key`) or Page (`page_key`), so one vote and ranking
   serves every place. Also YouTube's video id, the start time in seconds, who added it and when,
   and whether it's live or removed. Once per place.
-- **Credit isn't stored.** The title and channel are read from YouTube whenever a video shows,
-  through our own address (`/api/video-info/<id>`, kept for a day), so whoever adds a video
-  can't fake who made it and a renamed video stays right. A video YouTube says is private, taken
-  down or only allowed on YouTube isn't shown at all (the hub), so there's never a broken player.
+- **What YouTube says** is saved in tables of its own (see the next part), never in a `videos` row: players add those themselves, so
+  a title or a view count there could be made up.
 - **video_votes**: one per player per video, +1 "This helped" or -1 "Didn't help". Who voted
   how stays private; only totals are shared (`video_tallies`). Nobody votes on a video they
   added, like authors and their own Drafts (the hub); their own video says "You added this".
@@ -174,6 +174,31 @@ player sits exactly over it, following it every frame as you scroll, cut off whe
 (under the ink bar, inside the entry panel). Under half the spot showing, a dialog on top, or no
 spot at all, and it glides to the corner; when the spot is almost all back in view it glides back,
 unless you popped it out yourself. Where VideoDock isn't on the page, videos play in place as before.
+
+## What YouTube says (Build 56, 2026-12-29)
+
+Matt: "I want the creator seeing their video on our site as a big win for themselves." Pasting the link is all a builder does.
+
+- **On paste**, the card fills in: title, thumbnail, length, upload date, views and likes, and the channel's name, picture and
+  subscribers. The site's server asks YouTube, saves the answer (`youtube_videos`, `youtube_channels`), and only then shows it. A video
+  the village already knows is answered from what's saved. A new one needs signing in: 30 an hour each, 1,500 a day for everyone.
+- **Not saved, and said so**: a wrong link, a private or deleted video, and one that only plays on YouTube (the creator's choice, or
+  age-restricted). Likes or subscribers a creator hides are left off, never 0.
+- **Showing a video never asks YouTube.** One with nothing saved about it isn't shown.
+- **The daily refresh** (`vercel.json`, "crons", 09:20 UTC, within the hour on Vercel's free plan) asks about every video in the app again,
+  50 at a time, and writes only the rows that changed. No videos: it stops before asking. A video that went private or was deleted
+  is marked and hidden, its details cleared, and comes back by itself if it's made public. When YouTube doesn't answer, or claims to
+  know none of five or more, nothing is changed.
+- **Requests a day**: 2 for 27 videos, at most 12 for 270, and 2 for each new link pasted. 10,000 are free.
+- **Keys**, on the server only (`src/lib/youtube-server.ts`): `YOUTUBE_API_KEY`, `SUPABASE_SECRET_KEY` (to save past the rules) and
+  `CRON_SECRET` (Vercel sends it with the daily job). The key goes to YouTube in a header, so it's never in an address or a log.
+- **By hand**: `node --env-file=.env.live scripts/fill-videos.mjs` does the daily refresh once, on the live database, only when Matt asks.
+
+### The Subscribe button
+
+YouTube's own, under the video up front (the card and the small row), beside "Featured on Village". It needs Google's script, the
+only thing of Google's on a card before a tap besides pictures, so it's fetched only when a card is about to come on screen. Where it's
+blocked, its spot stays empty and the channel's name still leads there. The "+N more" sheet's rows leave it out.
 
 ## Shared parts
 
@@ -212,7 +237,8 @@ Go-ahead for all of these from the hub, 2026-11-08.
 - 2026-11-08: videos can be added to any entry, wherever players need them (characters, items,
   guides...), and show bigger or smaller depending on where (Matt). Why: creators make videos
   about every kind of content, not just fights.
-- 2026-11-08: credit comes from YouTube itself (oEmbed: title, channel, channel link), not typed
+- 2026-12-29: what YouTube says is saved and refreshed daily, not asked for while showing a video (Matt, Build 56).
+- 2026-11-08: credit comes from YouTube itself (oEmbed until 2026-12-29: title, channel, channel link), not typed
   by whoever adds the video, so it's always the real creator.
 
 - 2026-11-08: a new video goes live straight away, not as a Draft (Matt). Adding needs signing

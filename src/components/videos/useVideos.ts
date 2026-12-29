@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
-import { againText, rankVideos, type VideoInfo } from '@/lib/videos';
+import { readDetails } from '@/lib/video-details';
+import { againText, rankVideos, type LookedUp, type VideoDetails } from '@/lib/videos';
 
 // The videos on one entry (docs/blocks/videos.md): loading them with their totals and your
 // votes, adding, voting, reporting and taking down. Row-level security in the database decides
@@ -19,6 +20,8 @@ export interface LiveVideo {
   notHelped: number;
   /** Plays, one per viewer per day: only for ranking, never shown. */
   plays: number;
+  /** Its card, as YouTube describes it (saved, never asked while showing it). */
+  info: VideoDetails;
   /** Your vote: 1 helped, -1 didn't help, 0 none. */
   mine: -1 | 0 | 1;
 }
@@ -39,7 +42,7 @@ export function videoError(message: string, hint?: string | null): string {
 
 /** Before the Videos SQL is run there's no table: the app shows nothing about videos. */
 const missing = (e: { message?: string; code?: string } | null) =>
-  Boolean(e && (e.code === '42P01' || e.code === 'PGRST205' || e.code === 'PGRST202' || /videos|video_tallies|schema cache|does not exist/i.test(e.message ?? '')));
+  Boolean(e && (e.code === '42P01' || e.code === 'PGRST205' || e.code === 'PGRST202' || /videos|video_tallies|youtube_|schema cache|does not exist/i.test(e.message ?? '')));
 
 export function useVideos(cardId: string | undefined, meId: string | null | undefined) {
   const [videos, setVideos] = useState<LiveVideo[]>([]);
@@ -53,8 +56,11 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
     const list = await db.from('videos').select('id, game_id, youtube_id, start_seconds, added_by, created_at').eq('card_id', cardId).eq('status', 'live').limit(200);
     if (list.error) { setState(missing(list.error) ? 'missing' : 'offline'); return; }
     const rows = (list.data ?? []) as Row[];
-    const tallies = rows.length ? await db.rpc('video_tallies', { ids: rows.map((r) => r.id as string) }) : { data: [], error: null };
-    if (tallies.error) { setState(missing(tallies.error) ? 'missing' : 'offline'); return; }
+    const [tallies, details] = rows.length
+      ? await Promise.all([db.rpc('video_tallies', { ids: rows.map((r) => r.id as string) }), readDetails(db, rows.map((r) => r.youtube_id as string))])
+      : [{ data: [], error: null }, { by: new Map<string, never>(), error: null }];
+    const failed = tallies.error ?? details.error;
+    if (failed) { setState(missing(failed) ? 'missing' : 'offline'); return; }
     const counts = new Map(((tallies.data ?? []) as Row[]).map((t) => [t.video_id as string, t]));
     let votes = new Map<string, number>();
     if (meId && rows.length) {
@@ -66,13 +72,15 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
       votes = new Map(((mine.data ?? []) as Row[]).map((v) => [v.video_id as string, v.value as number]));
       setReported(new Set(((flagged.data ?? []) as Row[]).map((f) => f.video_id as string)));
     }
-    setVideos(rows.map((r) => {
-      const c = counts.get(r.id as string);
-      return {
+    setVideos(rows.flatMap((r): LiveVideo[] => {
+      const c = counts.get(r.id as string), info = details.by.get(r.youtube_id as string);
+      // Private, deleted or only allowed on YouTube: not shown, so the next one moves up.
+      if (!info?.ok) return [];
+      return [{
         id: r.id as string, gameId: r.game_id as string, youtubeId: r.youtube_id as string, start: (r.start_seconds as number) ?? 0,
         addedBy: (r.added_by as string) ?? null, createdAt: r.created_at as string,
-        helped: (c?.helped as number) ?? 0, notHelped: (c?.not_helped as number) ?? 0, plays: (c?.plays as number) ?? 0, mine: (votes.get(r.id as string) ?? 0) as -1 | 0 | 1,
-      };
+        helped: (c?.helped as number) ?? 0, notHelped: (c?.not_helped as number) ?? 0, plays: (c?.plays as number) ?? 0, mine: (votes.get(r.id as string) ?? 0) as -1 | 0 | 1, info,
+      }];
     }));
     setState('ready');
   }, [cardId, meId]);
@@ -175,44 +183,17 @@ function sessionKey(): string {
   } catch { return crypto.randomUUID(); }
 }
 
-// What YouTube says about each video, asked once per video per visit.
-const infos = new Map<string, Promise<VideoInfo | null>>();
+// A pasted link's card, asked for once per video per visit. Only an answer about the video itself is kept.
+const lookups = new Map<string, Promise<LookedUp>>();
 
-export function fetchVideoInfo(youtubeId: string): Promise<VideoInfo | null> {
-  let p = infos.get(youtubeId);
+export function lookUp(youtubeId: string): Promise<LookedUp> {
+  let p = lookups.get(youtubeId);
   if (!p) {
-    p = fetch(`/api/video-info/${youtubeId}`)
-      .then(async (r) => (r.ok || r.status === 400 ? ((await r.json()) as VideoInfo) : null))
-      .catch(() => null);
-    // A failed lookup (no connection, YouTube down) is asked again next time.
-    p.then((v) => { if (!v) infos.delete(youtubeId); });
-    infos.set(youtubeId, p);
+    p = fetch('/api/videos/lookup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: youtubeId }) })
+      .then((r) => r.json() as Promise<LookedUp>)
+      .catch((): LookedUp => ({ error: 'Couldn’t reach the village. Check your connection and try again.' }));
+    p.then((v) => { if (!('ok' in v)) lookups.delete(youtubeId); });
+    lookups.set(youtubeId, p);
   }
   return p;
-}
-
-/** A video's credit: undefined while asking, null if YouTube couldn't be reached. */
-export function useVideoInfo(youtubeId: string | null): VideoInfo | null | undefined {
-  const [info, setInfo] = useState<{ id: string; v: VideoInfo | null } | null>(null);
-  useEffect(() => {
-    if (!youtubeId) return;
-    let live = true;
-    fetchVideoInfo(youtubeId).then((v) => { if (live) setInfo({ id: youtubeId, v }); });
-    return () => { live = false; };
-  }, [youtubeId]);
-  return info && info.id === youtubeId ? info.v : undefined;
-}
-
-/** Credits for several videos at once, keyed by YouTube id (undefined while asking). */
-export function useVideoInfos(youtubeIds: string[]): Record<string, VideoInfo | null | undefined> {
-  const key = youtubeIds.join(',');
-  const [infos, setInfos] = useState<Record<string, VideoInfo | null>>({});
-  useEffect(() => {
-    let live = true;
-    for (const id of key ? key.split(',') : []) {
-      fetchVideoInfo(id).then((v) => { if (live) setInfos((cur) => (id in cur && cur[id] === v ? cur : { ...cur, [id]: v })); });
-    }
-    return () => { live = false; };
-  }, [key]);
-  return infos;
 }

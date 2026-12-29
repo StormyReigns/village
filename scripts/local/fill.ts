@@ -165,6 +165,9 @@ function rest() {
     `insert into public.questions (game_id, page_key, body, asked_by, created_at) values (${q(FW)}, 'world', 'What opens the locked gate by the river?', ${q(idOf('fennel'))}, ${ago(33)});`,
     // YouTube's own test video, so there's always one that plays.
     `insert into public.videos (game_id, youtube_id, card_id, added_by) values (${q(FW)}, 'M7lc1UVf-VE', ${card(FW, 'units', 'eshmel')}, ${q(idOf('clover'))});`,
+    // What YouTube says about it, with made-up numbers: there's no YouTube key on this PC.
+    `insert into public.youtube_channels (id, name, handle, subscribers) values ('UC_x5XG1OV2P6uZZ5FSM9Ttw', 'Google for Developers', '@GoogleDevelopers', 2500000) on conflict do nothing;`,
+    `insert into public.youtube_videos (youtube_id, channel_id, title, thumb_url, seconds, published_at, views, likes) values ('M7lc1UVf-VE', 'UC_x5XG1OV2P6uZZ5FSM9Ttw', 'YouTube Developers Live: Embedded Web Player Customization', 'https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg', 1344, '2013-04-10T17:25:04Z', 1234567, 8900) on conflict do nothing;`,
     `insert into public.communities (game_id, kind, name, url, pitch, status, listed_by) values
       (${q(FW)}, 'link', 'The Test Market', 'https://example.com/market', 'Made up: people who swap maps.', 'live', ${q(idOf('clover'))}),
       (${q(FW)}, 'link', 'The Second Test Market', 'https://example.com/second', 'Made up: waiting for a moderator.', 'waiting', ${q(idOf('fennel'))});`,

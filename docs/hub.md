@@ -331,6 +331,9 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
   function or rule: rewords the untouched starters, hides the test post 225 and what's under it (not if a real person is in it). Safe to
   rerun. Tests: `starter-questions-check.mjs`. Reviewed by the hub checklist in the same chat (the live triggers on `chat_messages` are
   the repo's; rehearsed with Windows line endings). **Run by Matt 2026-12-25** (its own readout, all true; checked live).
+- **What YouTube says about videos** (2026-12-29, docs/blocks/videos.md): 20270109000000_youtube_details.sql, after 20270104000000. New tables `youtube_videos`
+  and `youtube_channels` (anyone reads, only the service role writes), `youtube_lookup` (signed in, capped), `save_youtube` and `videos_to_refresh` (service
+  role only). No timer in the database: Vercel's daily cron. **Run by Matt 2026-12-29** without the hub's review. Tests: youtube-check.mjs.
 - **Concerns** (2026-12-28, docs/staff.md, "Concerns"): 20270105000000_concerns.sql, after 20270104000000. New tables `concerns`, `concern_pictures` and `concern_salt`
   (closed to clients), a private `held-pictures` bucket, and storage rules: a picture under review can't be deleted, and only whoever may decide moves it.
   Open to signed-out visitors on purpose: `raise_rights_concern` (capped per device, address and day) and `pictures_out`. **Run by Matt 2026-12-28** without the

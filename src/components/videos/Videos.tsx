@@ -7,15 +7,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink, Flag, MoreHorizontal, PictureInPicture2, Play, Plus, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
 import { canModerate, useVillager } from '@/components/useVillager';
-import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, parseVideoLink, tallyText, thumbUrl, watchUrl, type VideoInfo, type VideoLink } from '@/lib/videos';
-import { fetchVideoInfo, useVideoInfo, useVideoInfos, useVideos, type LiveVideo } from './useVideos';
+import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, countText, parseVideoLink, tallyText, thumbUrl, watchUrl, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
+import { lookUp, useVideos, type LiveVideo } from './useVideos';
+import { SubscribeButton } from './SubscribeButton';
+import { LogoMark } from '@/components/Logo';
 import { addSlot, play, removeSlot, setMode, stop, useDock } from './dock';
 import { wordColor } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
 
 // Videos on an entry (docs/blocks/videos.md). They play in YouTube's own privacy-enhanced
-// player, only after a tap, and every one says who made it, as YouTube says. Two sizes:
+// player, only after a tap, and every one says who made it, as YouTube says (saved, so nothing here asks YouTube). Two sizes:
 //   big    an open guide: the top video as a big card ("See it done"), then the rest
 //   small  a character's or item's card, or the entry panel: small rows; tapping one plays it
 //          full width in place
@@ -56,10 +58,8 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   const capturing = useCapturing();
   const [adding, setAdding] = useState(false);
   const more = useMoreSheet();
-  const infos = useVideoInfos(data.videos.map((v) => v.youtubeId));
   if (!cardId || data.state === 'missing' || data.state === 'offline') return null;
-  // A video YouTube says is gone or blocked isn't shown, so the next one moves up.
-  const videos = data.videos.filter((v) => !gone(infos[v.youtubeId]));
+  const videos = data.videos;
   // Nothing yet while loading, so the card doesn't show "Add a video" and then jump.
   if (data.state === 'loading') return null;
 
@@ -97,7 +97,7 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted" style={color ? { color: wordColor(color) } : undefined}>{heading}</h3>
       {front && (size === 'big' || playingHere
         ? <VideoCard v={front} {...shared} onClose={size === 'small' ? stop : undefined} />
-        : <VideoRow v={front} {...shared} />)}
+        : <VideoRow v={front} {...shared} featured />)}
       {capturing && rest.length > 0 && (
         <ul className="grid gap-2">{rest.map((v) => <li key={v.id}><VideoRow v={v} {...shared} /></li>)}</ul>
       )}
@@ -172,7 +172,7 @@ type Shared = { me: ReturnType<typeof useVillager>; data: ReturnType<typeof useV
 
 /** The thumbnail with a play button. Once tapped, the site's one player (VideoDock) sits over
  *  this spot; while it's in the corner, the spot says so and can bring it back. */
-export function Player({ v, title, underBar = false, onPlay }: { v: Pick<LiveVideo, 'id' | 'youtubeId' | 'start'>; title: string; underBar?: boolean; onPlay?: () => void }) {
+export function Player({ v, title, seconds = null, underBar = false, onPlay }: { v: Pick<LiveVideo, 'id' | 'youtubeId' | 'start'>; title: string; seconds?: number | null; underBar?: boolean; onPlay?: () => void }) {
   const dock = useDock();
   const playing = dock.now?.id === v.id;
   // React 19 ref cleanup: the spot is handed to the player while it's on the page.
@@ -211,32 +211,32 @@ export function Player({ v, title, underBar = false, onPlay }: { v: Pick<LiveVid
             </span>
           </span>
           {v.start > 0 && <span className="absolute bottom-2 left-2 rounded-full bg-ink/80 px-2 py-0.5 text-xs font-bold text-paper">Starts at {formatTime(v.start)}</span>}
+          <Length seconds={seconds} />
         </button>
       )}
     </div>
   );
 }
 
-/** Who made it: an ink bar across the top of the video with the channel's name centered in it,
+/** How long it is, in the thumbnail's corner, where YouTube puts it. */
+function Length({ seconds, small = false }: { seconds: number | null; small?: boolean }) {
+  if (!seconds) return null;
+  return <span className={'absolute rounded bg-ink/80 font-bold text-paper ' + (small ? 'bottom-1 right-1 px-1 text-[11px]' : 'bottom-2 right-2 px-1.5 py-0.5 text-xs')}><span className="sr-only">Length </span>{formatTime(seconds)}</span>;
+}
+
+/** Who made it: an ink bar across the top of the video with the channel's picture and name centered in it,
  *  heavy, after YouTube's mark, linking to their channel. The creator is the point of the credit,
- *  so their name heads every video (Matt, 2026-11-20). `info` undefined is still loading. */
-function CreatorBar({ info, small = false }: { info: VideoInfo | null | undefined; small?: boolean }) {
-  const ok = info && info.ok ? info : null;
-  const bar = 'flex min-w-0 items-center justify-center gap-1.5 bg-ink px-3 text-paper '
-    + (small ? 'h-7 rounded-t-xl text-[13px]' : 'h-10 rounded-t-2xl text-base');
-  if (!ok) {
-    return <div className={bar} aria-hidden="true"><span className={'rounded bg-white/15 ' + (small ? 'h-2.5 w-24' : 'h-3 w-32')} /></div>;
-  }
-  const body = (
-    <>
+ *  so their name heads every video (Matt, 2026-11-20). */
+function CreatorBar({ info, small = false }: { info: VideoDetails; small?: boolean }) {
+  return (
+    <Tip bare text={`${info.channel} on YouTube`}><a href={info.channelUrl} target="_blank" rel="noopener noreferrer" aria-label={`By ${info.channel}, on YouTube`}
+      className={'flex min-w-0 items-center justify-center gap-1.5 bg-ink px-3 text-paper underline-offset-2 hover:underline ' + (small ? 'h-8 rounded-t-xl text-[13px]' : 'h-10 rounded-t-2xl text-base')}>
       <YouTubeMark small={small} />
-      <span className="truncate font-extrabold">{ok.channel}</span>
-    </>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the channel's own picture, from YouTube's server */}
+      {info.avatar && <img src={info.avatar} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true; }} className={'shrink-0 rounded-full bg-white/15 object-cover ' + (small ? 'size-5' : 'size-7')} />}
+      <span className="truncate font-extrabold">{info.channel}</span>
+    </a></Tip>
   );
-  return ok.channelUrl ? (
-    <Tip bare text={`${ok.channel} on YouTube`}><a href={ok.channelUrl} target="_blank" rel="noopener noreferrer" aria-label={`By ${ok.channel}, on YouTube`}
-      className={bar + ' underline-offset-2 hover:underline'}>{body}</a></Tip>
-  ) : <div className={bar} aria-label={`By ${ok.channel}`}>{body}</div>;
 }
 
 /** YouTube's play mark, so it's clear the name is a YouTube channel. */
@@ -249,48 +249,49 @@ function YouTubeMark({ small }: { small: boolean }) {
   );
 }
 
-/** "from 0:43 · Helped 23 players", quieter than the credit. */
+/** "5.2K views · Nov 3, 2026", then "from 0:43 · Helped 23 players": quieter than the credit. */
 function Meta({ v, className = '' }: { v: LiveVideo; className?: string }) {
-  const parts = [v.start > 0 ? `from ${formatTime(v.start)}` : '', tallyText(v)].filter(Boolean);
-  return parts.length ? <p className={'text-muted ' + className}>{parts.join(' · ')}</p> : null;
-}
-
-/** YouTube couldn't be reached: say so, with the link. A video YouTube says is gone or only
- *  allowed on YouTube isn't shown at all (gone() below), so there's never a broken player. */
-function Unreachable({ v }: { v: LiveVideo }) {
+  const about = aboutText(v.info);
   return (
-    <p className="text-sm text-muted">
-      Couldn’t reach YouTube to load this video.{' '}
-      <a href={watchUrl(v.youtubeId, v.start)} target="_blank" rel="noopener noreferrer" className="font-bold underline">Watch on YouTube</a>
-    </p>
+    <div className={'text-muted ' + className}>
+      {about && <p>{about}</p>}
+      <p>{[v.start > 0 ? `from ${formatTime(v.start)}` : '', tallyText(v)].filter(Boolean).join(' · ')}</p>
+    </div>
   );
 }
 
-/** YouTube said the video is private, taken down, or not allowed outside YouTube. */
-const gone = (info: VideoInfo | null | undefined) => Boolean(info && !info.ok);
+const aboutText = (i: VideoDetails) => [
+  countText(i.views, 'view'),
+  i.publishedAt && new Date(i.publishedAt).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }),
+].filter(Boolean).join(' · ');
+
+/** For the creator, when they find their own video here (Matt, 2026-12-26: "a big win for themselves"): YouTube's own
+ *  Subscribe button, and that Village features them. */
+function Featured({ info, className = '' }: { info: VideoDetails; className?: string }) {
+  return (
+    <div data-capture-hide className={'flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 ' + className}>
+      <SubscribeButton channelId={info.channelId} channel={info.channel} />
+      <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-muted"><LogoMark height={16} /> Featured on Village</span>
+    </div>
+  );
+}
 
 /** A video as a big card: the player, the credit, the votes. */
 function VideoCard({ v, me, data, canRemove, onClose }: Shared & { v: LiveVideo; onClose?: () => void }) {
-  const info = useVideoInfo(v.youtubeId);
   const dock = useDock();
   const inPlace = dock.now?.id === v.id && dock.host && dock.mode === 'inline';
-  const ok = info && info.ok ? info : null;
-  const title = ok?.title ?? 'A video';
+  const { title } = v.info;
   const own = Boolean(me && v.addedBy === me.id);
-  if (gone(info)) return null;
 
   return (
     <div className="grid gap-2">
-      {info === null ? <Unreachable v={v} /> : (
-        <div>
-          <CreatorBar info={info} />
-          <Player v={v} title={title} underBar onPlay={() => data.countPlay(v.id)} />
-        </div>
-      )}
-      {ok && (
+      <div>
+        <CreatorBar info={v.info} />
+        <Player v={v} title={title} seconds={v.info.seconds} underBar onPlay={() => data.countPlay(v.id)} />
+      </div>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <p className="line-clamp-2 font-bold leading-snug">{ok.title}</p>
+            <p className="line-clamp-2 font-bold leading-snug">{title}</p>
             <Meta v={v} className="mt-0.5 text-sm" />
           </div>
           {inPlace && (
@@ -304,7 +305,7 @@ function VideoCard({ v, me, data, canRemove, onClose }: Shared & { v: LiveVideo;
             <button type="button" onClick={onClose} aria-label="Close the video" className="grid size-8 shrink-0 place-items-center rounded-full bg-card-2 hover:bg-line"><X size={16} aria-hidden="true" /></button>
           )}
         </div>
-      )}
+      <Featured info={v.info} />
       <Manage v={v} me={me} data={data} canRemove={canRemove} lead={(say) => (
         <>
           {own ? <span className="px-1 text-xs font-bold text-muted">You added this</span> : (
@@ -423,27 +424,25 @@ function SignInLink({ className, what, children }: { className: string; what: st
 }
 
 /** A video as a small row: a thumbnail, the title and who made it. Tapping plays it. */
-function VideoRow({ v, votes = false, onPlayed, ...shared }: Shared & { v: LiveVideo; votes?: boolean; onPlayed?: () => void }) {
-  const info = useVideoInfo(v.youtubeId);
+function VideoRow({ v, votes = false, featured = false, onPlayed, ...shared }: Shared & { v: LiveVideo; votes?: boolean; featured?: boolean; onPlayed?: () => void }) {
   const [managing, setManaging] = useState(false);
   const [note, setNote] = useState('');
-  const ok = info && info.ok ? info : null;
+  const { title } = v.info;
   const own = Boolean(shared.me && v.addedBy === shared.me.id);
   const onPlay = () => {
     shared.data.countPlay(v.id);
-    play({ id: v.id, youtubeId: v.youtubeId, start: v.start, title: ok?.title ?? 'A video' });
+    play({ id: v.id, youtubeId: v.youtubeId, start: v.start, title });
     onPlayed?.();
   };
-  if (gone(info)) return null;
-  if (info === null) return <Unreachable v={v} />;
   // Signed in, there's always something to do: report someone else's, or take down your own.
   const canManage = Boolean(shared.me);
   return (
     <div className="grid gap-1.5">
       <div>
-      <CreatorBar info={info} small />
-      <div className="flex items-center gap-3 rounded-b-xl p-2 ring-1 ring-inset ring-line">
-      <button type="button" onClick={onPlay} aria-label={`Play ${ok?.title ?? 'the video'}`}
+      <CreatorBar info={v.info} small />
+      <div className="grid gap-2 rounded-b-xl p-2 ring-1 ring-inset ring-line">
+      <div className="flex items-center gap-3">
+      <button type="button" onClick={onPlay} aria-label={`Play ${title}`}
         className="group relative aspect-video w-[120px] shrink-0 overflow-hidden rounded-xl bg-ink">
         {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail, shown as YouTube serves it */}
         <img src={thumbUrl(v.youtubeId)} alt="" className="size-full object-cover" loading="lazy" />
@@ -452,22 +451,19 @@ function VideoRow({ v, votes = false, onPlayed, ...shared }: Shared & { v: LiveV
             <Play size={14} fill="currentColor" aria-hidden="true" className="translate-x-px" />
           </span>
         </span>
+        <Length seconds={v.info.seconds} small />
       </button>
       <div className="min-w-0 flex-1">
-        {ok ? (
-          <>
-            <button type="button" onClick={onPlay} className="line-clamp-2 text-left text-sm font-bold leading-snug hover:underline">{ok.title}</button>
-            <Meta v={v} className="mt-0.5 text-xs" />
-          </>
-        ) : (
-          <div className="grid gap-1.5" aria-hidden="true"><div className="h-3.5 w-3/4 rounded bg-card-2" /><div className="h-3 w-1/2 rounded bg-card-2" /></div>
-        )}
+        <button type="button" onClick={onPlay} className="line-clamp-2 text-left text-sm font-bold leading-snug hover:underline">{title}</button>
+        <Meta v={v} className="mt-0.5 text-xs" />
       </div>
       {canManage && (
         <Tip bare text="Report or remove"><button type="button" onClick={() => setManaging(!managing)} aria-label="Report or remove this video" aria-expanded={managing} className={'grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink ' + (managing ? 'bg-card-2 text-ink' : '')}>
           <MoreHorizontal size={16} aria-hidden="true" />
         </button></Tip>
       )}
+      </div>
+      {featured && <Featured info={v.info} className="border-t border-line pt-2" />}
       </div>
     </div>
     {votes && (
@@ -488,7 +484,7 @@ function VideoRow({ v, votes = false, onPlayed, ...shared }: Shared & { v: LiveV
   );
 }
 
-/** Add a video: paste a link, see it as players will (with YouTube's credit), pick the moment. */
+/** Add a video: paste a link and the card fills itself (/api/videos/lookup), pick the moment. */
 function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
   name: string; signedIn: boolean; already: string[];
   onAdd: (youtubeId: string, start: number, better?: boolean) => Promise<string | null>; onClose: () => void;
@@ -496,10 +492,10 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
   top?: LiveVideo;
 }) {
   const [asking, setAsking] = useState(false);
-  const topInfo = useVideoInfo(top ? top.youtubeId : null);
   const [text, setText] = useState('');
   const [link, setLink] = useState<VideoLink | null>(null);
-  const [info, setInfo] = useState<VideoInfo | null | undefined>(undefined);
+  const [said, setSaid] = useState<LookedUp | undefined>(undefined);
+  const info = said && 'ok' in said ? said : null;
   const [startText, setStartText] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -510,15 +506,18 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  const asked = useRef(0);
   const read = (value: string) => {
     setAsking(false);
     setText(value);
     setError('');
     const l = parseVideoLink(value);
     setLink(l);
-    setInfo(undefined);
+    setSaid(undefined);
     setStartText(l && l.start > 0 ? formatTime(l.start) : '');
-    if (l) fetchVideoInfo(l.id).then((i) => setInfo((cur) => (parseVideoLink(value)?.id === l.id ? i : cur)));
+    const turn = ++asked.current;
+    // Only the last paste's answer counts.
+    if (l) lookUp(l.id).then((s) => { if (turn === asked.current) setSaid(s); });
   };
 
   const start = startText.trim() ? parseTime(startText) : 0;
@@ -549,16 +548,17 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
               className="rounded-xl bg-card-2 px-3 py-2.5 ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-signal" />
           </label>
           {text.trim() && !link && <p className="text-sm text-muted">That doesn’t look like a link to a YouTube video. Copy it from the Share button under the video.</p>}
-          {link && info === undefined && <p className="text-sm text-muted">Asking YouTube who made it…</p>}
-          {link && info === null && <p className="text-sm text-muted">Couldn’t reach YouTube. Check your connection and try again.</p>}
+          {link && said === undefined && <p role="status" className="text-sm text-muted">Asking YouTube about it…</p>}
+          {link && said && 'error' in said && <p role="alert" className="text-sm font-bold text-berry">{said.error}</p>}
+          {link && said && 'signIn' in said && <p className="text-sm text-muted">Sign in, and the card fills itself from the link.</p>}
           {link && info && !info.ok && (
-            <p className="text-sm text-muted">{info.reason === 'blocked' ? 'The creator only allows this video on YouTube, so it can’t play here.' : 'That video isn’t available: it may be private or taken down.'}</p>
+            <p role="alert" className="text-sm font-bold text-berry">{info.reason === 'blocked' ? 'This video only plays on YouTube itself, so it can’t be added here.' : 'That video is private, deleted, or the link is wrong, so it can’t be added.'}</p>
           )}
           {asking && link && info && info.ok && top ? (
             <div className="grid gap-3">
               <p className="text-lg font-bold">Is yours better than this one?</p>
               <div className="grid grid-cols-2 gap-3">
-                <Compare label="On top now" youtubeId={top.youtubeId} info={topInfo} />
+                <Compare label="On top now" youtubeId={top.youtubeId} info={top.info} />
                 <Compare label="Yours" youtubeId={link.id} info={info} />
               </div>
             </div>
@@ -569,8 +569,12 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
                 <CreatorBar info={info} small />
                 <div className="flex items-center gap-3 rounded-b-xl bg-card p-2 ring-1 ring-inset ring-line">
                   {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail */}
-                  <img src={thumbUrl(link.id)} alt="" loading="lazy" decoding="async" className="aspect-video w-[120px] shrink-0 rounded-xl object-cover" />
-                  <p className="line-clamp-2 min-w-0 text-sm font-bold leading-snug">{info.title}</p>
+                  <span className="relative aspect-video w-[120px] shrink-0 overflow-hidden rounded-xl bg-ink"><img src={info.thumb ?? thumbUrl(link.id)} alt="" loading="lazy" decoding="async" className="size-full object-cover" /><Length seconds={info.seconds} small /></span>
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 text-sm font-bold leading-snug">{info.title}</p>
+                    <p className="mt-0.5 text-xs text-muted">{aboutText(info)}</p>
+                    <p className="text-xs text-muted">{[countText(info.likes, 'like'), countText(info.subscribers, 'subscriber')].filter(Boolean).join(' · ')}</p>
+                  </div>
                 </div>
               </div>
               {isAlready && <p className="text-sm font-bold">It’s already on {name}.</p>}
@@ -609,15 +613,14 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
 }
 
 /** One side of "Is yours better than this one?": the thumbnail, who made it and the title. */
-function Compare({ label, youtubeId, info }: { label: string; youtubeId: string; info: VideoInfo | null | undefined }) {
-  const ok = info && info.ok ? info : null;
+function Compare({ label, youtubeId, info }: { label: string; youtubeId: string; info: VideoDetails }) {
   return (
     <figure className="grid min-w-0 content-start gap-1.5">
       <figcaption className="text-xs font-bold uppercase tracking-wide text-muted">{label}</figcaption>
       {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail */}
       <img src={thumbUrl(youtubeId)} alt="" loading="lazy" decoding="async" className="aspect-video w-full rounded-xl bg-ink object-cover" />
-      <p className="truncate text-xs font-extrabold">{ok?.channel ?? ' '}</p>
-      <p className="line-clamp-2 text-sm font-bold leading-snug">{ok?.title ?? 'A video'}</p>
+      <p className="truncate text-xs font-extrabold">{info.channel}</p>
+      <p className="line-clamp-2 text-sm font-bold leading-snug">{info.title}</p>
     </figure>
   );
 }

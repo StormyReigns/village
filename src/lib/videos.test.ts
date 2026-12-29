@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { againText, channelLink, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, tallyText, toVideoInfo, watchUrl } from './videos.ts';
+import { againText, countText, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, tallyText, watchUrl } from './videos.ts';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -49,14 +49,11 @@ test('plays in the privacy-enhanced player, at the moment', () => {
   assert.equal(watchUrl(ID, 90), `https://www.youtube.com/watch?v=${ID}&t=90s`);
 });
 
-test('credit comes from YouTube, and only YouTube links are used for the channel', () => {
-  assert.deepEqual(toVideoInfo(200, { title: ' Chapter 9 ', author_name: 'Some Creator', author_url: 'https://www.youtube.com/@somecreator' }),
-    { ok: true, title: 'Chapter 9', channel: 'Some Creator', channelUrl: 'https://www.youtube.com/@somecreator' });
-  assert.deepEqual(toVideoInfo(401, null), { ok: false, reason: 'blocked' });
-  assert.deepEqual(toVideoInfo(404, null), { ok: false, reason: 'gone' });
-  assert.deepEqual(toVideoInfo(200, { title: 'x' }), { ok: false, reason: 'gone' });
-  assert.equal(channelLink('https://evil.example/@x'), null);
-  assert.equal(channelLink('javascript:alert(1)'), null);
+test('counts read short, and one nobody gave is left off, never 0', () => {
+  assert.equal(countText(5234, 'view'), '5.2K views');
+  assert.equal(countText(1, 'like'), '1 like');
+  assert.equal(countText(0, 'view'), '0 views');
+  assert.equal(countText(null, 'like'), null);
 });
 
 test('ranked by votes, then plays, then newest', () => {

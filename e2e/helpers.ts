@@ -20,7 +20,16 @@ export function watch(page: Page) {
   // On the live site (npm run test:live): each question is asked of the live database once a run. Not
   // waited for: Playwright does things in the order it's told, so this is in place before the test opens a page.
   if (live) askOnce(page, realUrl(), `${process.env.SMOKE_RESULTS}/asked`).catch(() => {});
+  subscribeStandIn(page).catch(() => {});
   return errors;
+}
+
+/** YouTube's Subscribe button, stood in for in every test. The real one logs an error of YouTube's own when its card closes
+ *  while it's still loading, and no test should wait on, or fail because of, another site (Build 56). */
+async function subscribeStandIn(page: Page) {
+  await page.route('https://apis.google.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: `window.gapi = { ytsubscribe: { render(el, how) {
+    const f = document.createElement('iframe'); f.title = 'Subscribe'; f.width = 150; f.height = 24; f.style.border = 0; f.dataset.channel = how.channelid;
+    f.srcdoc = '<body style="margin:0"><b style="background:#f03;color:#fff;font:12px sans-serif;padding:4px 8px">Subscribe</b></body>'; el.replaceWith(f); } } };` }));
 }
 
 /**

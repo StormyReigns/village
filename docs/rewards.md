@@ -144,7 +144,7 @@ your own work never counts. For gamers: it should look good and be easy to share
   `rankBuilders`), each with title, Founding number and a Moderator mark (not ranked differently), then Creators. The
   game home's "Built by N builders ›" counts the same list and opens it; it replaces the top-3 "Built by" line and the
   old "Credits: who built this app" link at the bottom.
-- **Creators**: channel names come from YouTube's oEmbed, kept per video for days (`videoInfo`, `use cache`), so
+- **Creators**: channel names come from YouTube, saved per video and refreshed daily (docs/blocks/videos.md, "What YouTube says"), so
   YouTube isn't asked on every page view.
 - **Profiles** lead with a builder card (`BuilderHeadline`): name, title, Founding badge with its number, "12 entries
   live · 34 fixes live", then per game. Under it "Confirmed by others: N" and "Answers that became entries: N", each

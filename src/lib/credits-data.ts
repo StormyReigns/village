@@ -3,7 +3,8 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
 import { appTag } from './cache-tags';
-import { isVideoId, oembedUrl, toVideoInfo } from './videos';
+import { readDetails } from './video-details';
+import { isVideoId } from './videos';
 import { type MarketDayThanks } from './credits';
 import { builtByOf, rankBuilders, unpackEntry, type LiveBuilder, type PackedEntryCredit } from './live-credit';
 import { rankTable, type RankTable } from './builder-credit';
@@ -211,19 +212,7 @@ export async function gameCredits(gameId: string): Promise<GameCredits> {
 /** A video on one of the game's entries, credited as YouTube credits it. */
 export interface GameVideo { youtubeId: string; card: string; title: string; channel: string; channelUrl: string | null }
 
-/**
- * A video's title and channel, from YouTube's oEmbed, kept for days: YouTube is asked once per video, not on every
- * page view (Build 7). A video YouTube no longer knows reads as not ok.
- */
-async function videoInfo(id: string): Promise<ReturnType<typeof toVideoInfo>> {
-  'use cache';
-  cacheLife('days');
-  return fetch(oembedUrl(id), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) })
-    .then(async (res) => toVideoInfo(res.status, res.ok ? await res.json().catch(() => null) : null))
-    .catch(() => toVideoInfo(0, null));
-}
-
-/** Every live video on the game's entries, with its creator. Videos YouTube no longer knows are left out. */
+/** Every live video on the game's entries, with its creator, as the village saved them. Ones players can't watch any more are left out. */
 export async function gameVideos(gameId: string, max = 150): Promise<GameVideo[]> {
   'use cache: remote';
   cacheTag(appTag(gameId));
@@ -232,11 +221,11 @@ export async function gameVideos(gameId: string, max = 150): Promise<GameVideo[]
     .eq('game_id', gameId).eq('status', 'live').not('card_id', 'is', null).order('created_at', { ascending: true }).limit(max);
   if (error) return keep([], false).data;
   const rows = ((data ?? []) as { youtube_id: string; card_id: string }[]).filter((r) => isVideoId(r.youtube_id));
-  const found = await Promise.all(rows.map(async (r) => {
-    const v = await videoInfo(r.youtube_id);
-    return v.ok ? { youtubeId: r.youtube_id, card: r.card_id, title: v.title, channel: v.channel, channelUrl: v.channelUrl } : null;
-  }));
-  return keep(found.filter((v): v is GameVideo => v !== null), true).data;
+  const { by, error: failed } = await readDetails(db(), rows.map((r) => r.youtube_id));
+  return keep(rows.flatMap((r): GameVideo[] => {
+    const v = by.get(r.youtube_id);
+    return v?.ok ? [{ youtubeId: r.youtube_id, card: r.card_id, title: v.title, channel: v.channel, channelUrl: v.channelUrl }] : [];
+  }), !failed).data;
 }
 
 /**

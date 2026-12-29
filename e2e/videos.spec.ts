@@ -6,7 +6,18 @@ import { watch, shoot, supabaseUrl, fakeSignIn, json } from './helpers';
 
 const ITEM = '/g/fortunes-weave/items/weapons-and-magic.iron-sword';
 
-export interface FakeVideo { id: string; title: string; helped: number; notHelped: number; plays: number; day: number }
+export interface FakeVideo { id: string; title: string; helped: number; notHelped: number; plays: number; day: number; details?: Record<string, unknown> }
+
+/** What the village saved about a video, as the database gives it. */
+const saved = (id: string, title: string, channel: string, more: Record<string, unknown> = {}) => ({
+  youtube_id: id, state: 'ok', title, thumb_url: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, seconds: 754, published_at: '2026-11-03T12:00:00Z', views: 5234, likes: 310,
+  channel: { id: `UC${id.padEnd(22, 'x')}`, name: channel, handle: null, avatar_url: 'https://yt3.ggpht.com/test-avatar', subscribers: 12300 }, ...more,
+});
+/** What /api/videos/lookup answers for a video that can be added. */
+const LOOKED_UP = {
+  ok: true, title: 'My better video', thumb: 'https://i.ytimg.com/vi/newvideo999/hqdefault.jpg', seconds: 754, publishedAt: '2026-11-03T12:00:00Z', views: 5234, likes: 310,
+  channel: 'Me', channelId: 'UCxxxxxxxxxxxxxxxxxxxxxx', channelUrl: 'https://www.youtube.com/@me', avatar: 'https://yt3.ggpht.com/test-avatar', subscribers: 12300,
+};
 
 /** Five videos whose rank is plain from their numbers: votes, then plays, then newest. */
 export const FIVE: FakeVideo[] = [
@@ -22,10 +33,11 @@ const COLORS = ['#e4572e', '#2e86ab', '#3bb273', '#7768ae', '#f3a712'];
  * Stands in for the database's videos and YouTube for one page. `onInsert` answers adding a video (the inserted row
  * in, the answer out); everything else of the database's goes through as a signed-out visitor.
  */
-export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInsert?: (row: Record<string, unknown>) => { status: number; body: unknown } } = {}) {
+export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInsert?: (row: Record<string, unknown>) => { status: number; body: unknown }; lookup?: (id: string) => { status?: number; body: unknown } } = {}) {
   const base = supabaseUrl();
   const plays: string[] = [];
   const backed: string[] = [];
+  const lookedUp: string[] = [];
   const rows = () => videos.map((v) => ({
     id: `00000000-0000-0000-0000-0000000000${v.id.slice(-2)}`, game_id: 'fortunes-weave', youtube_id: v.id, start_seconds: v.day === 2 ? 272 : 0,
     added_by: null, created_at: `2026-12-0${v.day}T12:00:00Z`,
@@ -45,11 +57,15 @@ export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInse
   await page.route(`${base}/rest/v1/rpc/count_video_play`, (route) => { plays.push(JSON.parse(route.request().postData() ?? '{}').v); return json(route, null); });
   await page.route(`${base}/rest/v1/rpc/back_my_video`, (route) => { backed.push(JSON.parse(route.request().postData() ?? '{}').v); return json(route, null); });
   await page.route(`${base}/rest/v1/video_votes*`, (route) => json(route, []));
-  await page.route('**/api/video-info/*', (route) => {
-    const id = route.request().url().split('/').pop()!;
-    const v = videos.find((x) => x.id === id);
-    return json(route, { ok: true, title: v?.title ?? 'My better video', channel: v ? `Creator ${id.slice(-2)}` : 'Me', channelUrl: null });
+  await page.route(`${base}/rest/v1/youtube_videos*`, (route) => json(route, videos.map((v) => saved(v.id, v.title, `Creator ${v.id.slice(-2)}`, v.details))));
+  await page.route('**/api/videos/lookup', (route) => {
+    const { id } = JSON.parse(route.request().postData() ?? '{}');
+    lookedUp.push(id);
+    const a = opts.lookup?.(id) ?? { body: LOOKED_UP };
+    return json(route, a.body, a.status ?? 200);
   });
+  // The channels' pictures, stood in for (the Subscribe button is in every test: watch in helpers.ts).
+  await page.route('https://yt3.ggpht.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88"><rect width="88" height="88" fill="#7768ae"/></svg>' }));
   // Thumbnails: a colored picture with the video's number, so the order shows in screenshots.
   await page.route('https://i.ytimg.com/**', (route) => {
     const id = route.request().url().split('/vi/')[1]?.split('/')[0] ?? '';
@@ -58,7 +74,7 @@ export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInse
     return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg });
   });
   await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body style="background:#000"></body></html>' }));
-  return { plays, backed };
+  return { plays, backed, lookedUp };
 }
 
 async function openItem(page: Page) {
@@ -202,3 +218,98 @@ for (const skin of ['clean', 'fantasy'] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+// The card fills itself (Build 56) -----------------------------------------------------------------------------------
+
+test('a card says who made it, how it is doing and that Village features it, with YouTube\'s Subscribe button', async ({ page }) => {
+  const errors = watch(page);
+  // 390 wide, as an iPhone.
+  if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
+  await fakeVideos(page, [{ ...FIVE[2] }]);
+  const part = await videosPart(page);
+  await part.scrollIntoViewIfNeeded();
+  await expect(part.getByRole('link', { name: 'By Creator 03, on YouTube' })).toBeVisible();
+  await expect(part.locator('img[src*="yt3.ggpht.com"]')).toBeVisible();
+  await expect(part.getByText(/5\.2K views · .*2026/)).toBeVisible();
+  await expect(part.getByText('12:34')).toBeVisible();
+  await expect(part.getByText('Featured on Village')).toBeVisible();
+  const subscribe = part.getByRole('group', { name: 'Subscribe to Creator 03 on YouTube' }).locator('iframe');
+  await expect(subscribe).toBeVisible();
+  await expect(subscribe).toHaveAttribute('data-channel', 'UCtestvideo03xxxxxxxxxxx');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shoot(page, 'videos-card');
+  // Playing it: the big card has them too.
+  await part.getByRole('button', { name: 'Play First: 4 votes' }).first().click();
+  await expect(part.getByText('Featured on Village')).toBeVisible();
+  await part.getByRole('group', { name: 'Subscribe to Creator 03 on YouTube' }).scrollIntoViewIfNeeded();
+  await expect(subscribe).toBeVisible();
+  await shoot(page, 'videos-card-playing');
+  expect(errors).toEqual([]);
+});
+
+test('hidden numbers are left off, and a video players can\'t watch any more isn\'t shown', async ({ page }) => {
+  const errors = watch(page);
+  await fakeVideos(page, [
+    { ...FIVE[2], details: { state: 'gone', title: null, channel: null, views: null } },
+    { ...FIVE[0], details: { views: null, likes: null, seconds: null } },
+  ]);
+  const part = await videosPart(page);
+  await expect(part.getByRole('button', { name: /^Play Second/ }).first()).toBeVisible();
+  await expect(part.getByText('First: 4 votes')).toHaveCount(0);
+  await expect(part.getByRole('button', { name: /more videos?$/ })).toHaveCount(0);
+  await expect(part.getByText(/views|\b0:00\b/)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('every form of link fills the card in', async ({ page }) => {
+  const errors = watch(page);
+  await fakeSignIn(page, 30);
+  const fake = await fakeVideos(page, [{ ...FIVE[2] }]);
+  const part = await videosPart(page);
+  await part.getByRole('button', { name: 'Add a video' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Add a video' }), box = sheet.getByLabel('YouTube link');
+  const forms: [string, string, string][] = [
+    ['https://www.youtube.com/watch?v=linkform001', 'linkform001', ''],
+    ['https://www.youtube.com/watch?v=linkform002&t=272s', 'linkform002', '4:32'],
+    ['https://youtu.be/linkform003', 'linkform003', ''],
+    ['youtu.be/linkform004?t=90', 'linkform004', '1:30'],
+    ['https://youtube.com/shorts/linkform005', 'linkform005', ''],
+    ['https://m.youtube.com/shorts/linkform006?t=5', 'linkform006', '0:05'],
+  ];
+  for (const [link, id, start] of forms) {
+    await box.fill(link);
+    await expect.poll(() => fake.lookedUp.at(-1)).toBe(id);
+    await expect(sheet.getByText('My better video')).toBeVisible();
+    await expect(sheet.getByText(/5\.2K views · .*2026/)).toBeVisible();
+    await expect(sheet.getByText('310 likes · 12.3K subscribers')).toBeVisible();
+    await expect(sheet.getByLabel(/^Start at/)).toHaveValue(start);
+    await expect(sheet.getByRole('button', { name: 'Add video' })).toBeEnabled();
+  }
+  await shoot(page, 'videos-filled');
+  expect(errors).toEqual([]);
+});
+
+test('a bad link, a private video and a tired YouTube each say so, and nothing can be added', async ({ page }) => {
+  const errors = watch(page);
+  await fakeSignIn(page, 30);
+  let inserted = 0;
+  await fakeVideos(page, [{ ...FIVE[2] }], {
+    onInsert: () => { inserted++; return { status: 201, body: {} }; },
+    lookup: (id) => (id === 'privatevid1' ? { body: { ok: false, reason: 'gone' } } : { status: 502, body: { error: 'Couldn’t reach YouTube. Try again in a moment.' } }),
+  });
+  const part = await videosPart(page);
+  await part.getByRole('button', { name: 'Add a video' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Add a video' }), box = sheet.getByLabel('YouTube link'), add = sheet.getByRole('button', { name: 'Add video' });
+  await box.fill('https://www.youtube.com/@somechannel');
+  await expect(sheet.getByText(/doesn’t look like a link to a YouTube video/)).toBeVisible();
+  await expect(add).toBeDisabled();
+  await box.fill('https://youtu.be/privatevid1');
+  await expect(sheet.getByRole('alert')).toHaveText('That video is private, deleted, or the link is wrong, so it can’t be added.');
+  await expect(add).toBeDisabled();
+  await shoot(page, 'videos-private');
+  await box.fill('https://youtu.be/youtubedown');
+  await expect(sheet.getByRole('alert')).toHaveText('Couldn’t reach YouTube. Try again in a moment.');
+  await expect(add).toBeDisabled();
+  expect(inserted).toBe(0);
+  expect(errors.filter((x) => !/502/.test(x))).toEqual([]);
+});

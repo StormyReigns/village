@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { CornerUpLeft, X } from 'lucide-react';
 import { embedUrl } from '@/lib/videos';
 import { activeSlot, dockState, setHost, setMode, setSeek, stop, useDock, type DockMode } from './dock';
-import { useVideoInfo } from './useVideos';
 import { Tip } from '@/components/Tip';
 
 // The one video player for the whole site (docs/blocks/videos.md, "Pop out"), in the root
@@ -107,7 +106,6 @@ export function VideoDock() {
   const box = useRef<HTMLDivElement>(null);
   const corner = useRef<Corner>('br');
   const drag = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
-  const info = useVideoInfo(dock.now?.youtubeId ?? null);
   const docked = dock.mode !== 'inline';
 
   useEffect(() => {
@@ -167,7 +165,7 @@ export function VideoDock() {
 
   if (!dock.now) return null;
   const now = dock.now;
-  const title = info && info.ok ? info.title : now.title;
+  const { title } = now;
 
   /** Back to its spot: scroll there, or go back to the Page it was on. */
   const back = () => {
