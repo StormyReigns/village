@@ -2,14 +2,15 @@
 
 **Status:** Live, first version (2026-11-08): SQL applied; first two videos on Fortune's Weave · Guides · Recruit a unit · **Chat:** `Village · Block: Videos` · **Mockup:** none yet ·
 **Code:** `src/lib/videos.ts` (reading YouTube links and start times,
-ranking; plain and tested), `src/components/videos/` (`Videos.tsx`: the part in two sizes, the card, the row, Add a video; `useVideos.ts`: loading, voting, adding;
-`VideoDock.tsx` and `dock.ts`: the one player that pops out to a corner),
+ranking; plain and tested), `src/components/videos/` (`Videos.tsx`: the part, the player, the row of thumbnails, Add a video; `useVideos.ts`: loading, voting, adding, pinning;
+`VideoDock.tsx` and `dock.ts`: the one player that pops out to a corner; `YouTubeFrame.tsx`: YouTube's player, kept while the video changes),
+`src/lib/related-videos.ts` (what a guide links to), `GuideVideosInput.tsx` in the Workshop (a guide's own videos),
 `src/lib/youtube.ts` (asks YouTube, saves the answer), `src/lib/video-details.ts` (reads what was saved),
 `src/app/api/videos/lookup` (a pasted link), `src/app/api/cron/videos` (the daily refresh) ·
 **Database:** `supabase/migrations/20261108180000_videos.sql` (reviewed by the hub, run by Matt 2026-11-08);
-`20270109000000_youtube_details.sql` (what YouTube says; run by Matt 2026-12-29); `20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19). Tests:
-`supabase/tests/videos-check.mjs`, `supabase/tests/youtube-check.mjs`, `e2e/videos.spec.ts`, and `node scripts/check-youtube.mjs`
-(a built copy, the database here and a made-up YouTube, end to end).
+`20270109000000_youtube_details.sql` (what YouTube says; run by Matt 2026-12-29); `20270110000000_video_ranking.sql` (scores, pins, a guide's own videos; run by Matt 2026-12-29); `20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19). Tests:
+`supabase/tests/videos-check.mjs`, `youtube-check.mjs`, `video-ranking-check.mjs`, `e2e/videos.spec.ts`, and `node scripts/check-youtube.mjs`
+(a built copy, the database here and a made-up YouTube, end to end); speed: `scripts/perf-videos.mjs`.
 
 Not a Block of its own: videos are a part that sits on whatever they're about, on any entry
 (a character, an item, a guide, a place), sized to fit where they show (Matt, 2026-11-08).
@@ -52,8 +53,7 @@ What this means for the design:
   tiles it's only a play mark with a count.
 - **Start at the moment.** A video can start at a time ("Starts at 4:32"); the link's own `t=`
   fills it in.
-- **The best rises.** Players vote on whether a video helped; the list is sorted by votes, then
-  plays, then newest (see "Many videos on one spot").
+- **The best rises.** A score from YouTube's numbers and from plays and votes here puts the best first (see "Ranking").
 - **Credit on every video.** The channel name, picture and subscriber count in a bar across the top (with "Subscribe" at its right end), linking to the channel, its thumbnail and title,
   and "Watch on YouTube". It plays in YouTube's own player, so the creator gets the view.
 - **Fast and private.** Only the thumbnail picture shows until a player taps play (YouTube's
@@ -68,18 +68,16 @@ appropriate depending on when and where"):
 
 | Where | How it shows |
 |---|---|
-| An open guide | The top video as a big card (below), then "+2 more" |
-| A character's or item's card (and the entry panel) | A "Videos" part: the top video as a small row (a thumbnail about 120 px wide, the title, "by <channel>"), "+N more" and "Add a video". Tapping play opens the player full width in place |
+| Any spot with several videos | One big player, a row of thumbnails under it to swipe, then what's up front: title, views, votes |
+| An open guide with one | The player alone, as a big card |
+| A character's or item's card (and the entry panel) with one | A small row: a thumbnail about 120 px wide, the title, its creator. Tapping play opens the player full width in place |
 | Lists, tiles, profile strips | Only a small play mark with the count, on entries that have videos |
 
-- **On a guide**: under "In short", a "See it done" part with the top video as a card: its
-  thumbnail with a play button, the title, "by <channel>" (a link to the channel), "Starts at
-  4:32" when set, and "Helped 23 players" once it has 5 votes ("New" before that). Tapping play
-  swaps the thumbnail for YouTube's player, in place, at 16:9, starting at the moment.
+- **On a guide**: under "In short", "Videos related to this guide" (next part but one). Tapping play swaps the thumbnail for YouTube's
+  player, in place, at 16:9, starting at the moment.
 - **Under the card**: "This helped" and "Didn't help" (signed in, one vote each, changeable;
-  your choice shows in yellow), a report flag, and "+2 more", which opens the rest in a sheet, best
-  first. Then "Add a video".
-- **A guide with no videos yet** (2026-11-16, from the Guides design review): no "See it done"
+  your choice shows in yellow), a report flag, and for moderators a pin. Then "Add a video".
+- **A guide with no videos, its own or related** (2026-11-16, from the Guides design review): no video
   part; "Add a video" sits under the guide (`addTo` on `Videos`), so a
   writers' prompt stays out of what players read mid-game.
 - **Removing** (Matt, 2026-11-08):
@@ -101,24 +99,53 @@ appropriate depending on when and where"):
 - **A video that's gone** (taken down, made private, or only allowed on YouTube) isn't shown, so
   the next one moves up. If YouTube can't be reached, the video says so, with "Watch on YouTube".
 
-## Many videos on one spot
+## Several videos on one spot (Build 58, 2026-12-29)
 
-Matt (2026-12-19): a spot with 30 videos looks and loads like a spot with one. The best is up front, the rest a
-tap away, and adding stays easy.
+Matt: "One spot with several videos should feel like a smooth, premium player, not a pile of embeds: the best video ready to play, the
+rest one swipe away." Replaces "+N more" and its sheet (2026-12-19).
 
-- **One up front.** Each spot shows one video: the one playing there, else the top one. "+N more" (when there are
-  others) opens a sheet with the rest, best first, each a small row with its "This helped" / "Didn't help" and "⋯".
-  The sheet is a step in the browser's history, so Back closes it. Playing one from the sheet closes it and plays
-  that video up front, in the spot. Only the front video's thumbnail loads with the page; the rest load when the
-  sheet opens. (A picture of the card, Copy as image, still shows them all.)
-- **Tap to load.** Every video is YouTube's thumbnail with a play button and "Starts at 4:32"; the player
-  (youtube-nocookie.com) loads only on a tap, from the start time. Unchanged from the first version.
-- **Ranking.** Votes (helped minus didn't help), then plays, then newest (`rankVideos` in `src/lib/videos.ts`). This
-  replaced Standouts for videos.
-- **Plays.** A tap on a thumbnail counts one play, at most once per viewer per video per day (`video_plays`,
-  `count_video_play`); a signed-out browser counts once per session (a random name kept for the session, nothing
-  else). Nobody sees the count; it only breaks ties. A signed-out play is cheap to fake, which is why plays only
-  break ties between equal votes.
+- **One player, one row.** The best video in a big player, and right under it a row of thumbnails (a `ScrollRow`): title, channel, length.
+  The row holds every video, the one up front ringed in yellow. A tap plays that one in the big player; the page doesn't change, and
+  the row doesn't move, because the title and votes sit under it. Everywhere, small cards too. A picture of the card (Copy as image) shows them all.
+- **One video**: the player alone, no row, as before.
+- **Before a tap** it's all pictures: the saved thumbnail up front, YouTube's smaller 16:9 one (`smallThumb`) in the row, loaded as it comes near.
+- **Switching.** There's one YouTube player on the page at a time, and it stays: `YouTubeFrame` tells it to play the next video, in the messages
+  YouTube's own script uses (that script isn't loaded). It also keeps an iPhone's leave to play with sound. A player that isn't up yet, or
+  doesn't answer in 2.5 seconds, is replaced by a new one.
+- **Pinned.** A moderator's pin (on the video, beside the report flag) puts one first on its entry, whatever its score; pinning another takes its place.
+  `pin_video`; in the mod log. A guide's order is set in its editor instead.
+- **In a sheet** the player sits over that sheet (`--z-dock-sheet`), and under any opened on top of it. Until 2026-12-29 it was behind the entry's sheet: sound, no picture.
+- **Taps.** Play the best: 1. Play another: 1.
+
+### Ranking
+
+Pinned ones, then the score, then newest (`rankVideos`). The score, 0 to 1000, is kept on the video and worked out in the database
+(`video_points`): by the daily refresh for every video (`score_videos`), when one is added, and when staff change a weight. Never while a
+page opens, so **a vote or a play moves a video at the next daily refresh**, not at once.
+
+- **YouTube**: views (half), likes and age (a quarter each; a year old counts half). Hidden likes are left out, not counted as none.
+- **Village**: plays, and how many of the votes say it helped. With no votes it's plays alone; from 5 votes on, the votes are most of it.
+- **How much each counts**: Village 30% for a new video, moving to 70% at 20 plays and votes. Three amounts in `limit_settings`
+  (`video_rank_new`, `video_rank_busy`, `video_rank_at`), changed in the Staff room's Settings, "Which video comes first".
+
+### On a guide
+
+Matt (2026-12-28): "I want to link videos that are related, but may not match the guide." "Videos specific to the guide should be added in the editor."
+
+- **Its own first**, in the writer's order. In the guide's editor, "Videos": paste a link and it joins the list; arrows, a start time and an X.
+  Videos players added under the guide are listed there with "Use it". 12 at most. The list is part of the guide (`videos` in its content), so it's sent, voted
+  on and published with the update; publishing makes them the guide's videos (`guide_videos`), and one taken off the list leaves the guide.
+- **Then what players added** under the guide, **then the related ones**, by score: videos on the entries the guide names (exactly the names the
+  app turns into links) and on the Blocks its links fields point at, 24 at most. Each video once. Each says where it's from ("on Lantern"). What a covered
+  step or another route's text names stays out (`relatedTo`).
+- **The part** is "Videos related to this guide". With none of its own the related ones are in the player; with neither there's no part.
+- A related video is that entry's: a vote here is a vote there, and it's taken down there.
+- **Reads**: one more than any entry's videos, and only for a guide that links to something.
+
+### Adding when there are several
+
+- **Plays.** A play counts at most once per viewer per video per day (`video_plays`, `count_video_play`); a signed-out browser once per
+  session (a random name kept for the session, nothing else). Nobody sees the count. Signed-out plays are cheap to fake, so they're never ranked.
 - **"Is yours better than this one?"** When a spot already has 3 or more videos, Add video shows the top video beside
   the new one. "Yes, mine's better" adds it with the adder's upvote (`back_my_video`: the one exception to "nobody
   votes on their own video", only in its first 10 minutes, only where there were already 3). "Add it anyway" adds it
@@ -127,10 +154,17 @@ tap away, and adding stays easy.
   have no cap. The database refuses the 4th (in `videos_slow_down`), and removed videos count, so deleting doesn't
   make room. Its hint says when they can add again, which the app shows in their own time: "New accounts can add 3
   videos a day. You can add another tomorrow at 9:02 AM." The hourly limit (10) still applies to everyone but ArchMods and the Admin (staff set the amounts since 2026-12-28: docs/staff.md, "Settings").
-- **Taps.** Play the top video: 1. Play another: 2 ("+N more", then its thumbnail). Add one at 3+: paste, Add video,
-  then one of the three answers.
-- **Blocks and Pages.** Spots on a whole Block or Page aren't built yet (Later). The database side (the cap, plays,
-  "mine's better" counting the spot's videos) already covers them.
+- **Blocks and Pages.** Spots on a whole Block or Page aren't built yet (Later), nor is one on a step. The database side (the cap, plays,
+  "mine's better", pins) already covers Blocks and Pages.
+
+### How fast
+
+A spot with 8 videos on a mid-range phone (`scripts/perf-videos.mjs`: Pixel 7 screen, CPU slowed 4x, YouTube's real player), before and after:
+measured back to back, twice each: opens in 2.76 and 2.74 s, the first video plays after 0.98 and 1.11 s, **another one after 1.13 and 0.95 s** (typical; the
+slowest single one took 1.40 and 1.21). Compare only runs made one after the other: the same code opened in 2.07 s earlier that day, on a less busy computer.
+
+**Not solved**: an entry's sheet rises about 135 px on a phone when its videos arrive, after it opened. It did before too, but the part is taller now, so
+the layout shift score went from 0.38 to 0.83 with 8 videos. A steady sheet means a change to how every entry's sheet opens (`EntryPanel`).
 
 ## Adding a video
 
@@ -156,7 +190,7 @@ on one guide. So it's its own record, like a question:
 - Taking a video down (`remove_video`): a moderator at any time, or whoever added it in its
   first hour (`20261108200000_video_removal_window.sql`). It also closes any reports about it.
   A removal request is an ordinary report (reason "other", with `REMOVAL_NOTE`).
-- Ranking: votes, then plays, then newest (2026-12-19; was the Standouts maths). Totals stay hidden
+- Ranking: `score` and `pinned` on the video ("Ranking", above); players can't send either. Totals stay hidden
   until 5 votes. `video_tallies` gives helped, not helped and plays.
 - **video_plays**: one row per viewer (a profile, or a signed-out browser session) per video per UTC day.
   No one reads or writes it directly; `count_video_play` adds, `video_tallies` counts.
@@ -196,7 +230,7 @@ Matt: "I want the creator seeing their video on our site as a big win for themse
 
 ### The Subscribe button
 
-In the creator's bar on every video (the card, the small row and the "+N more" sheet), beside the name and subscriber count: a yellow
+In the creator's bar on every video (the card and the small row), beside the name and subscriber count: a yellow
 "Subscribe" that opens the channel on YouTube in a new tab with its own "Subscribe?" question (`subscribeUrl`). A plain link, so nothing
 of Google's loads for it (Matt, 2026-12-29; replaces YouTube's badge, which said "YouTube", and the "Featured on Village" line). Left out of
 Copy as image and of the preview in Add a video.
@@ -206,7 +240,7 @@ Copy as image and of the preview in Add a video.
 Go-ahead for all of these from the hub, 2026-11-08.
 - **The database**: the two tables, their rules, rate limits, and letting a flag point at a
   video (Matt runs the SQL).
-- **The guide**: "See it done" in `GuideCard` (`src/components/app/Guides.tsx`).
+- **The guide**: "Videos related to this guide" in `GuideCard` (`src/components/app/Guides.tsx`).
 - **The character and item card and the entry panel**: the small "Videos" part at the end of
   `CharacterCard.tsx` and of `EntryDetails` in `EntryPanel.tsx`. The cards find the entry's id on
   the entry they're handed (`cardIdOf`), so their callers didn't change.
@@ -225,7 +259,7 @@ Go-ahead for all of these from the hub, 2026-11-08.
    YouTube's addresses, the ranking.
 3. The credit lookup and the video card (done): thumbnail first, YouTube's privacy-enhanced
    player on tap, "by <channel>", "Watch on YouTube".
-4. On a guide (done): "See it done" under "In short", the votes, "N more videos", "Add a video",
+4. On a guide (done): the videos part under "In short", the votes, "Add a video",
    the report flag, and "Take it down" for whoever added it or a moderator.
 5. On character and item cards and the entry panel (done): the small "Videos" part.
 6. Next: the play mark with a count on tiles and lists; videos for a whole Page or Block.
@@ -283,6 +317,7 @@ Go-ahead for all of these from the hub, 2026-11-08.
   then plays, then newest; a light play count only for ranking; "Is yours better than this one?" at 3 or more; new
   accounts add 3 a day, enforced by the database. Why: adding is easy, which is good, but a spot with many videos
   would get crowded and slow.
+- 2026-12-29: one big player and a row to swipe, ranked by a score from YouTube and from players here, pins, and related videos on Guides (Matt, Build 58).
 
 ## Open questions (for Matt)
 

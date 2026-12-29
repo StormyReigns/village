@@ -5,7 +5,7 @@ import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 // The settings ArchMods and the Admin change (docs/staff.md, "Settings"): limits by role, for the village and for one game. Who may
 // change what, and that it's enforced, is checked in supabase/tests/limit-settings-check.mjs; the stand-in answers as the database does.
 type Amounts = Record<string, number | null>;
-interface Row { kind: string; section: string; title: string; note: string | null; per_game: boolean; normal: Amounts; village: Amounts; here: Record<string, Amounts> }
+interface Row { kind: string; section: string; title: string; note: string | null; per_game: boolean; single?: boolean; low?: number; high?: number; normal: Amounts; village: Amounts; here: Record<string, Amounts> }
 const normal = (n: number, staff: number | null = n): Amounts => ({ new: n, villager: n, starter: n, mod: n, archmod: staff, admin: staff });
 
 async function settings(page: Page, role: 'admin' | 'archmod' | 'mod') {
@@ -15,6 +15,7 @@ async function settings(page: Page, role: 'admin' | 'archmod' | 'mod') {
     { kind: 'video', section: 'Videos', title: 'Videos an hour', note: 'For videos, an account is new for its first 7 days.', per_game: true, normal: normal(10, null), village: {}, here: {} },
     { kind: 'vote', section: 'Votes and communities', title: 'Votes an hour', note: null, per_game: false, normal: normal(120), village: {}, here: {} },
   ];
+  if (role === 'admin') rows.push({ kind: 'video_rank_new', section: 'Which video comes first', title: 'Village\'s share for a new video, in percent', note: null, per_game: false, single: true, low: 0, high: 100, normal: normal(30), village: {}, here: {} });
   const sent: Record<string, unknown>[] = [];
   if (test.info().project.name !== 'desktop') await page.setViewportSize({ width: 390, height: 844 });
   await fakeSignIn(page, 30);
@@ -41,6 +42,22 @@ async function settings(page: Page, role: 'admin' | 'archmod' | 'mod') {
 const limit = (page: Page, kind: string) => page.locator(`[data-limit="${kind}"]`);
 const role = (page: Page, kind: string, r: string) => limit(page, kind).locator(`[data-role="${r}"]`);
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+test('a single number, such as a ranking weight, is one box', async ({ page }) => {
+  const errors = watch(page), sent = await settings(page, 'admin'), row = limit(page, 'video_rank_new');
+  await page.goto('/staff/settings');
+  await row.getByRole('button', { name: /share for a new video/ }).click();
+  await expect(row.getByRole('textbox')).toHaveCount(1);
+  await expect(row.getByRole('button', { name: /^(Off|No limit)$/ })).toHaveCount(0);
+  await row.getByRole('textbox').fill('101');
+  await expect(row.getByRole('alert')).toHaveText('Use a whole number from 0 to 100.');
+  await row.getByRole('textbox').fill('45');
+  await shoot(page, 'limits-single');
+  await row.getByRole('button', { name: 'Save' }).click();
+  await expect(row).toContainText('45');
+  expect(sent).toEqual([{ p_kind: 'video_rank_new', p_game: null, p_amounts: { villager: 45 } }]);
+  expect(errors).toEqual([]);
+});
 
 test('the Admin changes a limit for some roles, sees what holds, and puts it back', async ({ page }) => {
   const errors = watch(page), sent = await settings(page, 'admin');

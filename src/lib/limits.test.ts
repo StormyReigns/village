@@ -28,7 +28,16 @@ test('only what changed is sent, and going back to what holds anyway drops the s
 });
 
 test('an amount is a whole number up to 1000', () => {
-  assert.deepEqual(['0', ' 12 ', '1000', '1001', '', '-1', '1.5', 'ten'].map(readAmount), [0, 12, 1000, undefined, undefined, undefined, undefined, undefined]);
+  assert.deepEqual(['0', ' 12 ', '1000', '1001', '', '-1', '1.5', 'ten'].map((t) => readAmount(t)), [0, 12, 1000, undefined, undefined, undefined, undefined, undefined]);
+});
+
+test('a single number is one box for the whole village, within its own bounds', () => {
+  const share: Limit = { ...video, kind: 'video_rank_new', per_game: false, single: true, low: 0, high: 100, normal: { new: 30, villager: 30, starter: 30, mod: 30, archmod: 30, admin: 30 }, village: { villager: 40 }, game: {} };
+  const want = { new: 1, villager: 30, starter: 1, mod: 1, archmod: 1, admin: 1 };
+  assert.equal(summary(share, false), '40');
+  assert.deepEqual(changes(share, false, want), { villager: 'normal' });
+  assert.deepEqual(changes(share, false, { ...want, villager: 55 }), { villager: 55 });
+  assert.deepEqual([readAmount('101', 0, 100), readAmount('0', 1, 1000), readAmount('100', 0, 100)], [undefined, undefined, 100]);
 });
 
 test('limits keep their order under their headings', () => {

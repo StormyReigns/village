@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
 import { readDetails } from '@/lib/video-details';
-import { againText, rankVideos, type LookedUp, type VideoDetails } from '@/lib/videos';
+import type { RelatedAsk } from '@/lib/related-videos';
+import { againText, cleanOwn, withRelated, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
 
 // The videos on one entry (docs/blocks/videos.md): loading them with their totals and your
 // votes, adding, voting, reporting and taking down. Row-level security in the database decides
@@ -18,8 +19,12 @@ export interface LiveVideo {
   createdAt: string;
   helped: number;
   notHelped: number;
-  /** Plays, one per viewer per day: only for ranking, never shown. */
-  plays: number;
+  /** 0 to 1000, worked out once a day in the database (score_videos), never here. */
+  score: number;
+  /** Its place among the ones that come first here; null for all others. */
+  pinned: number | null;
+  /** On a guide, a related video: the entry or Block it's on. */
+  from?: string;
   /** Its card, as YouTube describes it (saved, never asked while showing it). */
   info: VideoDetails;
   /** Your vote: 1 helped, -1 didn't help, 0 none. */
@@ -44,18 +49,62 @@ export function videoError(message: string, hint?: string | null): string {
 const missing = (e: { message?: string; code?: string } | null) =>
   Boolean(e && (e.code === '42P01' || e.code === 'PGRST205' || e.code === 'PGRST202' || /videos|video_tallies|youtube_|schema cache|does not exist/i.test(e.message ?? '')));
 
-export function useVideos(cardId: string | undefined, meId: string | null | undefined) {
+const COLUMNS = 'id, game_id, youtube_id, start_seconds, added_by, created_at, score, pinned';
+/** The most related videos a guide shows. */
+const MAX_RELATED = 24;
+const one = (x: unknown) => (Array.isArray(x) ? x[0] : x) as Row | null | undefined;
+
+/** Videos on the entries and Blocks a guide links to, best first, each once. A guide shows its own without them if this fails. */
+async function readRelated(db: NonNullable<ReturnType<typeof browserClient>>, ask: RelatedAsk): Promise<Row[]> {
+  const live = (columns: string) => db.from('videos').select(columns).eq('game_id', ask.game).eq('status', 'live');
+  const [onEntries, onBlocks] = await Promise.all([
+    ask.entries.length ? live(`${COLUMNS}, card:cards!inner(slug, block_key, block:game_blocks(page_key))`).in('card.slug', [...new Set(ask.entries.map((e) => e.slug))]).order('score', { ascending: false }).limit(100) : null,
+    ask.blocks.length ? live(`${COLUMNS}, block_key`).in('block_key', ask.blocks.map((b) => b.key)).order('score', { ascending: false }).limit(100) : null,
+  ]);
+  // The same short name can be on two Pages: only the one linked to.
+  const entries = ((onEntries?.data ?? []) as unknown as Row[]).flatMap((r) => {
+    const card = one(r.card), page = one(card?.block)?.page_key;
+    const e = ask.entries.find((x) => x.slug === card?.slug && (x.block ? x.block === card?.block_key : x.page === page));
+    return e ? [{ ...r, from: e.name }] : [];
+  });
+  const blocks = ((onBlocks?.data ?? []) as unknown as Row[]).map((r) => ({ ...r, from: ask.blocks.find((b) => b.key === r.block_key)?.title }));
+  const seen = new Set<unknown>();
+  return [...entries, ...blocks].sort((a, b) => ((b as Row).score as number) - ((a as Row).score as number))
+    .filter((r: Row) => !seen.has(r.youtube_id) && seen.add(r.youtube_id)).slice(0, MAX_RELATED);
+}
+
+/** `related`: on a guide, what it links to (null: nothing). `waiting`: a guide being written has no entry yet, only its own list. */
+export function useVideos(cardId: string | undefined, meId: string | null | undefined, related: RelatedAsk | null = null, waiting?: VideoLink[]) {
   const [videos, setVideos] = useState<LiveVideo[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'offline'>('loading');
   /** Videos you've reported or asked to have removed, so the button says so. */
   const [reported, setReported] = useState<Set<string>>(new Set());
 
+  // As text, so a new copy of the same thing doesn't load it all again.
+  const askFor = JSON.stringify(related), draft = cardId ? '' : JSON.stringify(cleanOwn(waiting) ?? '');
+
   const load = useCallback(async () => {
     const db = browserClient();
-    if (!db || !cardId) { setState('offline'); return; }
-    const list = await db.from('videos').select('id, game_id, youtube_id, start_seconds, added_by, created_at').eq('card_id', cardId).eq('status', 'live').limit(200);
+    if (!db) { setState('offline'); return; }
+    if (!cardId) {
+      const list = JSON.parse(draft || '""') as VideoLink[] | '';
+      if (!list) { setVideos([]); setState('offline'); return; }
+      const { by } = await readDetails(db, list.map((v) => v.id));
+      setVideos(list.flatMap((v, i): LiveVideo[] => {
+        const info = by.get(v.id);
+        return info?.ok ? [{ id: `waiting:${v.id}`, gameId: '', youtubeId: v.id, start: v.start, addedBy: null, createdAt: '', helped: 0, notHelped: 0, score: 0, pinned: i + 1, info, mine: 0 }] : [];
+      }));
+      setState('ready');
+      return;
+    }
+    const ask = JSON.parse(askFor) as RelatedAsk | null;
+    const [list, others] = await Promise.all([
+      db.from('videos').select(COLUMNS).eq('card_id', cardId).eq('status', 'live').limit(200),
+      ask ? readRelated(db, ask).catch((): Row[] => []) : [],
+    ]);
     if (list.error) { setState(missing(list.error) ? 'missing' : 'offline'); return; }
-    const rows = (list.data ?? []) as Row[];
+    const mineHere = (list.data ?? []) as Row[], ownIds = new Set(mineHere.map((r) => r.id));
+    const rows = [...mineHere, ...others.filter((r) => !ownIds.has(r.id))];
     const [tallies, details] = rows.length
       ? await Promise.all([db.rpc('video_tallies', { ids: rows.map((r) => r.id as string) }), readDetails(db, rows.map((r) => r.youtube_id as string))])
       : [{ data: [], error: null }, { by: new Map<string, never>(), error: null }];
@@ -79,17 +128,18 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
       return [{
         id: r.id as string, gameId: r.game_id as string, youtubeId: r.youtube_id as string, start: (r.start_seconds as number) ?? 0,
         addedBy: (r.added_by as string) ?? null, createdAt: r.created_at as string,
-        helped: (c?.helped as number) ?? 0, notHelped: (c?.not_helped as number) ?? 0, plays: (c?.plays as number) ?? 0, mine: (votes.get(r.id as string) ?? 0) as -1 | 0 | 1, info,
+        helped: (c?.helped as number) ?? 0, notHelped: (c?.not_helped as number) ?? 0, score: (r.score as number) ?? 0,
+        pinned: (r.pinned as number) ?? null, ...(ownIds.has(r.id) ? {} : { from: (r.from as string) ?? '' }), mine: (votes.get(r.id as string) ?? 0) as -1 | 0 | 1, info,
       }];
     }));
     setState('ready');
-  }, [cardId, meId]);
+  }, [cardId, meId, askFor, draft]);
 
   useEffect(() => {
-    if (!cardId) return;
+    if (!cardId && !draft) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading this entry's videos from the database
     load().catch(() => setState('offline'));
-  }, [cardId, load]);
+  }, [cardId, draft, load]);
 
   /** Adds a video to this entry; `better` is "Yes, mine's better", which counts as the adder's upvote (only where
    *  there were 3 or more, back_my_video in the database). Returns an error in plain words, or null. */
@@ -104,7 +154,7 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
   }, [cardId, meId, load]);
 
   /** Counts a play when someone taps a thumbnail: once per viewer per video per day (the database keeps to that),
-   *  and a signed-out browser once per session. Never shown; it only breaks ties in the ranking. */
+   *  and a signed-out browser once per session. Never shown; it counts toward the ranking. */
   const countPlay = useCallback((id: string) => {
     const db = browserClient();
     if (!db) return;
@@ -159,7 +209,19 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
     return null;
   }, []);
 
-  return { videos: rankVideos(videos), state, reported, add, vote, report, remove, countPlay };
+  /** Puts a video first on its entry, in place of the last one there, or takes that back: moderators only. */
+  const pin = useCallback(async (id: string, on: boolean): Promise<string | null> => {
+    const db = browserClient();
+    if (!db) return "Couldn't reach the village.";
+    const { error } = await db.rpc('pin_video', { v: id, p_on: on });
+    if (error) return videoError(error.message);
+    setVideos((list) => list.map((v) => ({ ...v, pinned: on && v.id === id ? 1 : null })));
+    return null;
+  }, []);
+
+  // Its own first, then the related ones. The scores are the database's; nothing is worked out here.
+  const ordered = useMemo(() => withRelated(videos.filter((v) => v.from === undefined), videos.filter((v) => v.from !== undefined)), [videos]);
+  return { videos: ordered, state, reported, add, vote, report, remove, pin, countPlay };
 }
 
 /** Whether this play was counted already: this visit for a signed-in player (the database keeps it to one a day),

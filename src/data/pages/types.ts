@@ -184,6 +184,9 @@ export interface Entry {
    *  false for no wiki link. A page name, never an address (docs/blocks/wiki-links.md). Draft content
    *  isn't checked by the database: read it with `wikiFixOf` in src/lib/wiki.ts. */
   wiki?: string | false;
+  /** A guide's own videos, in the writer's order (docs/blocks/videos.md, "On a guide"). When it's published the database makes
+   *  them the guide's videos. Draft content isn't checked: read it with `cleanOwn` in src/lib/videos.ts. */
+  videos?: { id: string; start: number }[];
   /** Where it lives in the database: the entry and its Stable revision. Drafts edit these. */
   ref?: { card: string; revision: number;
     /** When that revision went live (its Stable pointer moved): the share card's "Updated" date. */

@@ -51,6 +51,8 @@ its Workshop. Code: `src/components/staff/StaffSettings.tsx`, `src/lib/limits.ts
   room: Settings, the limit, the amount, Save (4 taps).
 - **What can be set**: messages a minute and an hour, reactions, pictures, videos an hour and a day, suggestions, pasted sheets, games
   started, questions, answers, communities, votes. Votes and starting games are the same in every game.
+- **Which video comes first** (2026-12-29): how much plays and votes here count against YouTube's numbers. One number each for the whole village,
+  not one per role (`single`); a change reorders the videos at once (docs/blocks/videos.md, "Ranking").
 - **Roles**: New accounts, Villagers, Starters, Game mods, ArchMods, Admin. A game mod or starter is one in their own game and a villager
   elsewhere; in what isn't about one game, they count as one everywhere. An account is new as under "New accounts" below; for videos,
   its first 7 days.

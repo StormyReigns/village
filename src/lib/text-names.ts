@@ -37,3 +37,24 @@ export function cardFor(cards: TextName[] | undefined, after: string): string | 
   }
   return cards[cards.length - 1].href;
 }
+
+/** The shortest name that becomes a link in text. */
+export const LINK_FROM = 4;
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Any of these words, whole ones only, the longest first, so "Giant's Meat" wins over "Meat". */
+export const wordsRe = (all: string[]) => new RegExp(`(?<![\\p{L}\\p{N}])(${[...all].sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+
+/** The entries these texts name, as RichText links them, each once, in order. `skip` is the entry's own name. */
+export function namesIn(texts: string[], names: TextName[], skip?: string): TextName[] {
+  const by = namesByWord(names.filter((n) => n.name.length >= LINK_FROM && n.name !== skip));
+  if (!by.size) return [];
+  const re = wordsRe([...by.keys()]), out = new Map<string, TextName>();
+  for (const text of texts) {
+    for (const m of text.matchAll(re)) {
+      const cards = by.get(m[0].toLowerCase()), href = cardFor(cards, text.slice(m.index + m[0].length));
+      if (href && !out.has(href)) out.set(href, cards!.find((c) => c.href === href)!);
+    }
+  }
+  return [...out.values()];
+}

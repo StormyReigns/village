@@ -32,6 +32,8 @@ export const LOG_WORDS: Record<string, string> = {
   question_removed: 'took down a question by {who}',
   question_reopened: 'reopened a question by {who}: {what}',
   video_removed: 'took down a video added by {who}',
+  video_pinned: 'put a video added by {who} first',
+  video_unpinned: 'unpinned a video added by {who}',
   community_approved: 'approved the community {what}',
   community_declined: 'declined the community {what}',
   community_removed: 'took down the community {what}',

@@ -334,6 +334,10 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
 - **What YouTube says about videos** (2026-12-29, docs/blocks/videos.md): 20270109000000_youtube_details.sql, after 20270104000000. New tables `youtube_videos`
   and `youtube_channels` (anyone reads, only the service role writes), `youtube_lookup` (signed in, capped), `save_youtube` and `videos_to_refresh` (service
   role only). No timer in the database: Vercel's daily cron. **Run by Matt 2026-12-29** without the hub's review. Tests: youtube-check.mjs.
+- **Which video comes first** (2026-12-29, docs/blocks/videos.md, "Ranking"): 20270110000000_video_ranking.sql, after 20270109000000. `score` and `pinned` on
+  `videos` (set by the database only), `score_videos` (service role only), `pin_video` (moderators), a trigger on `card_pointers` that gives a published guide its own
+  videos, and single-number limits. Redefines `video_defaults`, `videos_slow_down`, `videos_to_refresh`, `save_youtube`, `staff_limits` and `set_limit`: if 20270104000000 or
+  20270109000000 is run again, run this one again after it. **Run by Matt 2026-12-29** without the hub's review. Tests: video-ranking-check.mjs.
 - **Concerns** (2026-12-28, docs/staff.md, "Concerns"): 20270105000000_concerns.sql, after 20270104000000. New tables `concerns`, `concern_pictures` and `concern_salt`
   (closed to clients), a private `held-pictures` bucket, and storage rules: a picture under review can't be deleted, and only whoever may decide moves it.
   Open to signed-out visitors on purpose: `raise_rights_concern` (capped per device, address and day) and `pictures_out`. **Run by Matt 2026-12-28** without the

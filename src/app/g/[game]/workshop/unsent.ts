@@ -45,5 +45,5 @@ export function listUnsent(gameId: string): Unsent[] {
 
 /** Anything worth keeping? An empty form isn't. */
 export function hasWriting(c: EntryContent, source: string) {
-  return Boolean(c.name.trim() || c.icon || c.description?.trim() || c.sections.some((s) => s.text.trim()) || source.trim());
+  return Boolean(c.name.trim() || c.icon || c.videos?.length || c.description?.trim() || c.sections.some((s) => s.text.trim()) || source.trim());
 }

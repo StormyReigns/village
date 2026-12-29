@@ -65,15 +65,18 @@ export function parseVideoLink(input: string): VideoLink | null {
   return { id, start };
 }
 
-/** YouTube's privacy-enhanced player, starting at the moment. Played only after a tap. */
-export const embedUrl = (id: string, start = 0) =>
-  `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1${start > 0 ? `&start=${start}` : ''}`;
+/** YouTube's privacy-enhanced player, starting at the moment. Played only after a tap. `origin`: our own address, so the
+ *  player listens to us and can be told to play the next video (VideoDock). */
+export const embedUrl = (id: string, start = 0, origin?: string) =>
+  `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1${start > 0 ? `&start=${start}` : ''}${origin ? `&enablejsapi=1&origin=${encodeURIComponent(origin)}` : ''}`;
 
 /** The video on YouTube itself, at the moment. */
 export const watchUrl = (id: string, start = 0) => `https://www.youtube.com/watch?v=${id}${start > 0 ? `&t=${start}s` : ''}`;
 
 /** YouTube's thumbnail picture for a video (its image server sets no cookies). */
 export const thumbUrl = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+/** The same picture in YouTube's smaller 16:9 size, for the row of thumbnails: `thumb` is the saved address. */
+export const smallThumb = (thumb: string | null, id: string) => (thumb ?? thumbUrl(id)).replace(/\/(?:hq|sd|maxres)default(_live)?\.jpg/, '/mqdefault$1.jpg');
 
 /** A video players can watch, as YouTube describes it. Null: the creator hides it, or YouTube doesn't say. */
 export interface VideoDetails {
@@ -99,17 +102,38 @@ export function countText(n: number | null, one: string): string | null {
 /** Totals stay hidden until this many votes, like other opinion votes. */
 export const SHOW_TOTALS_AT = 5;
 
-export interface VideoTally { id: string; helped: number; notHelped: number; createdAt: string; plays?: number }
+export interface VideoTally { id: string; helped: number; notHelped: number; createdAt: string }
+export interface Ranked { score: number; pinned: number | null; createdAt: string }
 
 /**
- * Best first (Matt, 2026-12-19): by votes (helped minus didn't help), then plays, then newest. Plays are one per
- * viewer per video per day (count_video_play in the database) and never shown; they only break ties.
+ * Best first (Build 58, 2026-12-29): the pinned ones in their order, then by score, then newest. The score blends YouTube's
+ * numbers with plays and votes here; the daily job works it out (score_videos in the database), never a page being opened.
  */
-export function rankVideos<T extends VideoTally>(videos: T[]): T[] {
+export function rankVideos<T extends Ranked>(videos: T[]): T[] {
   return [...videos].sort((a, b) =>
-    (b.helped - b.notHelped) - (a.helped - a.notHelped)
-    || (b.plays ?? 0) - (a.plays ?? 0)
+    (a.pinned ?? Infinity) - (b.pinned ?? Infinity) || 0
+    || b.score - a.score
     || Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+/** A guide's row: its own videos, then the related ones, best first, each video once. */
+export function withRelated<T extends Ranked & { youtubeId: string }>(own: T[], related: T[]): T[] {
+  const seen = new Set<string>();
+  return [...rankVideos(own), ...rankVideos(related.map((v) => ({ ...v, pinned: null })))].filter((v) => !seen.has(v.youtubeId) && seen.add(v.youtubeId));
+}
+
+/** The most videos a guide can have of its own, matching the database. */
+export const MAX_OWN = 12;
+
+/** A guide's own videos as its writer left them, tidied: real ids, each once, 12 at most. Nothing when there are none. */
+export function cleanOwn(list: unknown): VideoLink[] | undefined {
+  const out: VideoLink[] = [];
+  for (const x of Array.isArray(list) ? list : []) {
+    const { id, start } = (x ?? {}) as Partial<VideoLink>;
+    if (typeof id !== 'string' || !isVideoId(id) || out.some((v) => v.id === id)) continue;
+    out.push({ id, start: Number.isInteger(start) && start! > 0 && start! <= MAX_START ? start! : 0 });
+  }
+  return out.length ? out.slice(0, MAX_OWN) : undefined;
 }
 
 /** From this many videos on a spot, adding one first asks "Is yours better than this one?". */

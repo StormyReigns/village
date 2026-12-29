@@ -28,6 +28,8 @@ import { ChangeList } from './ChangeList';
 import { clearUnsent, hasWriting, listUnsent, readUnsent, saveUnsent, type Unsent } from './unsent';
 import { uploadPicture, type NewDraft } from './useWorkshop';
 import { PictureInput } from './PictureInput';
+import { GuideVideosInput } from './GuideVideosInput';
+import { cleanOwn } from '@/lib/videos';
 import { MapSpotInput } from '@/components/world/MapSpotInput';
 import { pinMark } from '@/components/world/PictureMap';
 import { cleanSpot, mapOf } from '@/lib/world-map';
@@ -127,6 +129,8 @@ function clean(c: EntryContent): EntryContent {
     spot: cleanSpot(c.spot),
     // Its wiki page when the wiki names it differently, or false for no link (docs/blocks/wiki-links.md).
     wiki: typeof c.wiki === 'string' ? c.wiki.trim() || undefined : c.wiki === false ? false : undefined,
+    // A guide's own videos, in order (docs/blocks/videos.md).
+    videos: cleanOwn(c.videos),
     source: undefined, // the Draft keeps its own source
   };
 }
@@ -217,7 +221,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
     if (!cardFields || !block) return null;
     // The parts the card shows, and any part of unsent work picked up again, so nothing written hides under the fold.
     const live = [replacing ? replacing.content : fixing, restore?.content].filter((c): c is EntryContent => Boolean(c));
-    const parts = new Set(['name', 'icon', 'routes']);
+    const parts = new Set(['name', 'icon', 'routes', 'videos']);
     for (const f of shownFields(block)) if (live.some((c) => hasValue(c, f))) parts.add(formPart(f));
     return parts;
   })();
@@ -347,6 +351,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
         ...(block.filters ?? []).map((k) => ({ part: `cat:${k}`, label: k })),
         ...content.sections.map((s) => ({ part: `section:${s.label}`, label: s.label })),
       ]),
+    ...(block.type === 'guide' ? [{ part: 'videos', label: 'Videos' }] : []),
     ...(byRoute ? [{ part: 'routes', label: 'Routes' }] : []),
   ].filter((p, i, all) => p.label && all.findIndex((x) => x.part === p.part) === i);
   // A new entry: how many of the form's parts wait under "More", and how many fields are filled so far.
@@ -601,6 +606,12 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
           show={show} hl={hl} fid={fid} others={entriesOf(block).filter((e) => e.id !== fixing?.id).map((e) => e.name)}
           linkTo={(id) => { const b = blocks.find((x) => x.id === id); return { title: b?.title ?? '', names: b ? entriesOf(b).map((e) => e.name) : [], add: (n: string) => `/g/${gameId}/workshop?add=${encodeURIComponent(id)}&name=${encodeURIComponent(n)}` }; }}
           upload={me ? (file) => uploadPicture('guide-pictures', gameId, me.id, file) : undefined} />
+      )}
+
+      {block.type === 'guide' && show('videos') && (
+        <div id={fid('videos')} className={hl('videos')}>
+          <GuideVideosInput value={content.videos} onChange={(videos) => set({ videos })} cardId={fixing?.ref?.card} inputClass={input} />
+        </div>
       )}
 
       {byRoute && show('routes') && (

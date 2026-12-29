@@ -7,7 +7,7 @@ import { ArrowLeft, ChevronDown, RotateCcw } from 'lucide-react';
 import { useGames } from '@/components/GamesProvider';
 import { isArchMod, useAccount } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
-import { amountText, changes, inForce, mayBeUnlimited, MOST, otherwise, readAmount, ROLE_HINTS, ROLE_NAMES, ROLES, sections, setHere, summary, type Amount, type Limit, type Role } from '@/lib/limits';
+import { amountText, changes, highest, inForce, lowest, mayBeUnlimited, otherwise, readAmount, ROLE_HINTS, ROLE_NAMES, ROLES, rolesOf, sections, setHere, summary, type Amount, type Limit, type Role } from '@/lib/limits';
 
 /**
  * Settings for the whole village or one game (docs/staff.md, "Settings"): how much each role may post, upload and vote. Someone comes
@@ -100,9 +100,9 @@ function LimitRow({ l, place, admin, nameOf, onSaved }: { l: Limit; place: strin
   );
 }
 
-/** One limit's roles: a number each, or Off, or No limit for the people chosen by hand. */
+/** One limit's roles: a number each, or Off, or No limit for the people chosen by hand. A single one is just its number. */
 function Editor({ l, place, admin, onClose, onSaved }: { l: Limit; place: string | null; admin: boolean; onClose: () => void; onSaved: () => Promise<void> }) {
-  const inGame = place !== null;
+  const inGame = place !== null, roles = rolesOf(l), low = lowest(l), high = highest(l);
   // What's typed; "none" stands for no limit.
   const start = (of: (r: Role) => Amount) => Object.fromEntries(ROLES.map((r) => { const a = of(r); return [r, a === null ? 'none' : String(a)]; })) as Record<Role, string>;
   const [typed, setTyped] = useState(() => start((r) => inForce(l, r, inGame)));
@@ -110,10 +110,10 @@ function Editor({ l, place, admin, onClose, onSaved }: { l: Limit; place: string
   const [note, setNote] = useState<string | null>(null);
   const put = (r: Role, v: string) => { setTyped({ ...typed, [r]: v }); setNote(null); };
   const mine = (r: Role) => r !== 'admin' || admin;
-  const amounts = Object.fromEntries(ROLES.map((r) => [r, typed[r] === 'none' ? null : readAmount(typed[r])])) as Record<Role, Amount | undefined>;
-  const wrong = ROLES.filter((r) => amounts[r] === undefined);
+  const amounts = Object.fromEntries(ROLES.map((r) => [r, typed[r] === 'none' ? null : readAmount(typed[r], low, high)])) as Record<Role, Amount | undefined>;
+  const wrong = roles.filter((r) => amounts[r] === undefined);
   const send = wrong.length ? {} : changes(l, inGame, amounts as Record<Role, Amount>);
-  const back = ROLES.some((r) => mine(r) && amounts[r] !== otherwise(l, r, inGame));
+  const back = roles.some((r) => mine(r) && amounts[r] !== otherwise(l, r, inGame));
 
   const save = async () => {
     const db = browserClient();
@@ -129,19 +129,19 @@ function Editor({ l, place, admin, onClose, onSaved }: { l: Limit; place: string
     <form aria-label={l.title} className="grid gap-3 border-t border-line px-4 py-3" onSubmit={(e) => { e.preventDefault(); if (Object.keys(send).length) save(); }}>
       {l.note && <p className="text-sm text-muted">{l.note}</p>}
       <ul className="grid gap-2.5">
-        {ROLES.map((r) => (
+        {roles.map((r) => (
           <li key={r} data-role={r} className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="min-w-28 flex-1 text-sm">
-              <b className="block">{ROLE_NAMES[r]}</b>
-              <span className="block text-xs text-muted">{ROLE_HINTS[r] && !(r === 'new' && l.kind.startsWith('video')) ? `${ROLE_HINTS[r]} · ` : ''}{inGame ? 'village' : 'normally'} {amountText(otherwise(l, r, inGame))}</span>
+              <b className="block">{l.single ? 'Everywhere' : ROLE_NAMES[r]}</b>
+              <span className="block text-xs text-muted">{!l.single && ROLE_HINTS[r] && !(r === 'new' && l.kind.startsWith('video')) ? `${ROLE_HINTS[r]} · ` : ''}{inGame ? 'village' : 'normally'} {amountText(otherwise(l, r, inGame))}</span>
             </span>
             {mine(r) ? (
               <span className="flex items-center gap-1.5">
                 <input value={typed[r] === 'none' ? '' : typed[r]} onChange={(e) => put(r, e.target.value)} inputMode="numeric" maxLength={4} autoComplete="off"
-                  aria-label={`${l.title}, ${ROLE_NAMES[r]}`} aria-invalid={amounts[r] === undefined || undefined} placeholder="–"
+                  aria-label={l.single ? l.title : `${l.title}, ${ROLE_NAMES[r]}`} aria-invalid={amounts[r] === undefined || undefined} placeholder="–"
                   className={'h-10 w-16 rounded-xl bg-card-2 px-2 text-center font-bold outline-none ring-1 focus:ring-2 focus:ring-signal ' + (amounts[r] === undefined ? 'ring-berry' : 'ring-line')} />
-                <button type="button" aria-pressed={amounts[r] === 0} onClick={() => put(r, '0')} className={pill(amounts[r] === 0)}>Off</button>
-                {mayBeUnlimited(r)
+                {!l.single && <button type="button" aria-pressed={amounts[r] === 0} onClick={() => put(r, '0')} className={pill(amounts[r] === 0)}>Off</button>}
+                {l.single ? null : mayBeUnlimited(r)
                   ? <button type="button" aria-pressed={amounts[r] === null} onClick={() => put(r, 'none')} className={pill(amounts[r] === null)}>No limit</button>
                   : <span className="hidden w-[4.6rem] sm:block" aria-hidden="true" />}
               </span>
@@ -149,7 +149,7 @@ function Editor({ l, place, admin, onClose, onSaved }: { l: Limit; place: string
           </li>
         ))}
       </ul>
-      {wrong.length > 0 && <p role="alert" className="text-sm font-bold text-berry">{wrong.map((r) => ROLE_NAMES[r]).join(', ')}: a whole number from 0 to {MOST}.</p>}
+      {wrong.length > 0 && <p role="alert" className="text-sm font-bold text-berry">{l.single ? 'Use' : `${wrong.map((r) => ROLE_NAMES[r]).join(', ')}:`} a whole number from {low} to {high}.</p>}
       {note && <p role="alert" className="text-sm font-bold text-berry">{note}</p>}
       <span className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={busy || !Object.keys(send).length} className="btn-primary inline-flex h-10 items-center rounded-full px-5 text-sm font-bold disabled:opacity-50">{busy ? 'Saving…' : 'Save'}</button>

@@ -121,15 +121,18 @@ export async function saveYouTube(db: SupabaseClient, asked: Pick<Asked, 'channe
   return { channels: Number(r.channels_written ?? 0), videos: Number(r.videos_written ?? 0), deleted: Number(r.deleted ?? 0) };
 }
 
-export interface Refreshed { asked: number; requests: number; written: Written; gone: number; failed: string[] }
+export interface Refreshed { asked: number; requests: number; written: Written; gone: number; /** Videos whose place in the ranking moved. */ scored: number; failed: string[] }
 
 /** The daily job: every video in the app, asked about again. With no videos it stops before asking YouTube anything. */
 export async function refreshVideos(db: SupabaseClient, how: { key: string; ask?: typeof fetch }): Promise<Refreshed> {
   const { data, error } = await db.rpc('videos_to_refresh');
   if (error) throw new Error(`videos_to_refresh: ${error.message}`);
   const ids = (data ?? []) as string[];
-  if (!ids.length) return { asked: 0, requests: 0, written: { channels: 0, videos: 0, deleted: 0 }, gone: 0, failed: [] };
+  if (!ids.length) return { asked: 0, requests: 0, written: { channels: 0, videos: 0, deleted: 0 }, gone: 0, scored: 0, failed: [] };
   const got = await askYouTube(ids, how);
   const written = await saveYouTube(db, got, true);
-  return { asked: ids.length, requests: got.requests, written, gone: got.videos.filter((v) => v.state !== 'ok').length, failed: got.failed };
+  // The ranking, from the new numbers and what players here did since yesterday (docs/blocks/videos.md, "Ranking").
+  const ranked = await db.rpc('score_videos');
+  if (ranked.error) got.failed.push(`score_videos: ${ranked.error.message}`);
+  return { asked: ids.length, requests: got.requests, written, gone: got.videos.filter((v) => v.state !== 'ok').length, scored: Number(ranked.data ?? 0), failed: got.failed };
 }

@@ -1,12 +1,14 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { CAST } from '../scripts/test-games.mjs';
 import { watch, shoot, supabaseUrl, fakeSignIn, json } from './helpers';
 
-// Videos (docs/blocks/videos.md, "Many videos on one spot"): the database is stood in for (page.route), so a spot
+// Videos (docs/blocks/videos.md, "Several videos on one spot"): the database is stood in for (page.route), so a spot
 // can have exactly the videos a test needs, and a test account can be new. Opened on Iron Sword's panel.
 
 const ITEM = '/g/fortunes-weave/items/weapons-and-magic.iron-sword';
 
-export interface FakeVideo { id: string; title: string; helped: number; notHelped: number; plays: number; day: number; details?: Record<string, unknown> }
+/** `score` and `pinned` as the database worked them out; `on`: a video on another entry, for a guide that links to it. */
+export interface FakeVideo { id: string; title: string; score: number; pinned?: number; helped?: number; day: number; on?: { page: string; block: string; slug: string }; details?: Record<string, unknown> }
 
 /** What the village saved about a video, as the database gives it. */
 const saved = (id: string, title: string, channel: string, more: Record<string, unknown> = {}) => ({
@@ -19,15 +21,24 @@ const LOOKED_UP = {
   channel: 'Me', channelId: 'UCxxxxxxxxxxxxxxxxxxxxxx', channelUrl: 'https://www.youtube.com/@me', avatar: 'https://yt3.ggpht.com/test-avatar', subscribers: 12300,
 };
 
-/** Five videos whose rank is plain from their numbers: votes, then plays, then newest. */
+/** Five videos, out of order: the row sorts them by score. */
 export const FIVE: FakeVideo[] = [
-  { id: 'testvideo01', title: 'Second: 2 votes, 10 plays', helped: 2, notHelped: 0, plays: 10, day: 1 },
-  { id: 'testvideo02', title: 'Fourth: no votes, 50 plays, newer', helped: 0, notHelped: 0, plays: 50, day: 5 },
-  { id: 'testvideo03', title: 'First: 4 votes', helped: 5, notHelped: 1, plays: 0, day: 2 },
-  { id: 'testvideo04', title: 'Fifth: no votes, 50 plays, older', helped: 1, notHelped: 1, plays: 50, day: 3 },
-  { id: 'testvideo05', title: 'Third: 2 votes, 3 plays', helped: 2, notHelped: 0, plays: 3, day: 4 },
+  { id: 'testvideo01', title: 'Second film', score: 600, day: 1 },
+  { id: 'testvideo02', title: 'Fourth film, newer', score: 200, day: 5 },
+  { id: 'testvideo03', title: 'First film', score: 700, helped: 5, day: 2 },
+  { id: 'testvideo04', title: 'Fifth film, older', score: 200, day: 3 },
+  { id: 'testvideo05', title: 'Third film', score: 500, day: 4 },
 ];
+const IN_ORDER = ['First film', 'Second film', 'Third film', 'Fourth film, newer', 'Fifth film, older'];
 const COLORS = ['#e4572e', '#2e86ab', '#3bb273', '#7768ae', '#f3a712'];
+
+/** YouTube's player, stood in for: it says which video it's on, and answers the messages the real one does (YouTubeFrame). */
+const PLAYER = `<html><body style="background:#000;color:#fff;font:40px sans-serif"><script>
+  let id = location.pathname.split('/').pop(); const say = (m) => parent.postMessage(JSON.stringify(m), '*');
+  const show = () => { document.body.dataset.video = id; say({ event: 'infoDelivery', info: { videoData: { video_id: id } } }); };
+  show();
+  onmessage = (e) => { const m = JSON.parse(e.data); if (m.event === 'listening') { say({ event: 'onReady' }); show(); } if (m.func === 'loadVideoById') { id = m.args[0]; show(); } };
+</script></body></html>`;
 
 /**
  * Stands in for the database's videos and YouTube for one page. `onInsert` answers adding a video (the inserted row
@@ -38,21 +49,28 @@ export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInse
   const plays: string[] = [];
   const backed: string[] = [];
   const lookedUp: string[] = [];
+  const pins: { v: string; p_on: boolean }[] = [];
+  const asked: string[] = [];
   const rows = () => videos.map((v) => ({
-    id: `00000000-0000-0000-0000-0000000000${v.id.slice(-2)}`, game_id: 'fortunes-weave', youtube_id: v.id, start_seconds: v.day === 2 ? 272 : 0,
+    id: `00000000-0000-0000-0000-0000000000${v.id.slice(-2)}`, game_id: 'fortunes-weave', score: v.score, pinned: v.pinned ?? null,
+    ...(v.on ? { card: { slug: v.on.slug, block_key: v.on.block, block: { page_key: v.on.page } } } : {}), youtube_id: v.id, start_seconds: v.day === 2 ? 272 : 0,
     added_by: null, created_at: `2026-12-0${v.day}T12:00:00Z`,
   }));
   await page.route(`${base}/rest/v1/videos*`, async (route) => {
     if (route.request().method() === 'POST') {
       const row = JSON.parse(route.request().postData() ?? '{}');
       const a = opts.onInsert?.(row) ?? { status: 201, body: { id: '00000000-0000-0000-0000-0000000000ff' } };
-      if (a.status < 300) videos.push({ id: row.youtube_id, title: 'Mine', helped: 0, notHelped: 0, plays: 0, day: 9 });
+      if (a.status < 300) videos.push({ id: row.youtube_id, title: 'Mine', score: 0, day: 9 });
       return json(route, a.body, a.status);
     }
-    return json(route, rows());
+    const q = new URL(route.request().url()).searchParams, slugs = q.get('card.slug');
+    asked.push(slugs ?? q.get('block_key') ?? 'own');
+    // The entry's own, or those on the entries a guide links to.
+    return json(route, q.get('block_key') ? [] : rows().filter((_, i) => (slugs ? Boolean(videos[i].on && slugs.includes(videos[i].on!.slug)) : !videos[i].on)));
   });
+  await page.route(`${base}/rest/v1/rpc/pin_video`, (route) => { pins.push(route.request().postDataJSON()); return json(route, null); });
   await page.route(`${base}/rest/v1/rpc/video_tallies`, (route) => json(route, videos.map((v, i) => ({
-    video_id: rows()[i].id, helped: v.helped, not_helped: v.notHelped, plays: v.plays,
+    video_id: rows()[i].id, helped: v.helped ?? 0, not_helped: 0, plays: 0,
   }))));
   await page.route(`${base}/rest/v1/rpc/count_video_play`, (route) => { plays.push(JSON.parse(route.request().postData() ?? '{}').v); return json(route, null); });
   await page.route(`${base}/rest/v1/rpc/back_my_video`, (route) => { backed.push(JSON.parse(route.request().postData() ?? '{}').v); return json(route, null); });
@@ -73,8 +91,8 @@ export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInse
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="${COLORS[(n - 1 + 5) % 5] ?? '#555'}"/><text x="28" y="120" font-size="110" font-family="sans-serif" font-weight="bold" fill="#fff">${n ? '#' + n : 'new'}</text></svg>`;
     return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg });
   });
-  await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body style="background:#000"></body></html>' }));
-  return { plays, backed, lookedUp };
+  await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: PLAYER }));
+  return { plays, backed, lookedUp, pins, asked };
 }
 
 async function openItem(page: Page) {
@@ -91,62 +109,212 @@ async function videosPart(page: Page) {
   return part;
 }
 
-test('a spot with one video shows no "+N more"', async ({ page }) => {
-  const errors = watch(page);
-  await fakeVideos(page, [{ ...FIVE[2] }]);
-  const part = await videosPart(page);
-  await expect(part.getByRole('button', { name: /Play First: 4 votes/ }).first()).toBeVisible();
-  await expect(part.getByRole('button', { name: /more videos?$/ })).toHaveCount(0);
-  expect(errors).toEqual([]);
-});
+const frames = (page: Page) => page.locator('iframe[src*="youtube"]');
+const thumbs = (part: Locator) => part.getByRole('list', { name: 'Videos, best first' });
+const order = (part: Locator) => thumbs(part).getByRole('button', { name: /^Play / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!.slice(5)));
+/** The one player is on this video, and nothing lies over it (in a sheet it was behind the sheet until 2026-12-29). */
+const playing = async (page: Page, id: string) => {
+  await expect(frames(page)).toHaveCount(1);
+  await expect.poll(() => frames(page).evaluate((f) => { const r = f.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === f; })).toBe(true);
+  await expect(page.frameLocator('iframe[src*="youtube"]').locator('body')).toHaveAttribute('data-video', id);
+};
 
-test('a spot with 5 videos shows the top one and "+4 more", in rank order, and Back closes the sheet', async ({ page }) => {
+test('one video: the player alone, no row, and its saved thumbnail before play', async ({ page }) => {
   const errors = watch(page);
-  await fakeVideos(page, FIVE.map((v) => ({ ...v })));
+  await fakeVideos(page, [{ ...FIVE[2], details: { thumb_url: 'https://i.ytimg.com/vi/testvideo03/sddefault.jpg' } }]);
   const part = await videosPart(page);
-  // Only the top one up front.
   await expect(part.locator('button[aria-label^="Play "]')).toHaveCount(1);
-  await expect(part.getByRole('button', { name: 'Play First: 4 votes' }).first()).toBeVisible();
-  const more = part.getByRole('button', { name: '4 more videos' });
-  await expect(more).toHaveText('+4 more');
-  await more.click();
-  const sheet = page.getByRole('dialog', { name: 'More videos about Iron Sword' });
-  await expect(sheet).toBeVisible();
-  const order = () => sheet.locator('li button[aria-label^="Play "]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!.slice(5)));
-  await expect.poll(order).toEqual(['Second: 2 votes, 10 plays', 'Third: 2 votes, 3 plays', 'Fourth: no votes, 50 plays, newer', 'Fifth: no votes, 50 plays, older']);
-  // Each with its vote buttons.
-  await expect(sheet.getByText('This helped')).toHaveCount(4);
-  await page.goBack();
-  await expect(sheet).toHaveCount(0);
-  await expect(page.getByRole('dialog', { name: 'Iron Sword' })).toBeVisible();
+  await expect(part.locator('img[src$="/testvideo03/sddefault.jpg"]')).toHaveCount(1);
+  await expect(thumbs(part)).toHaveCount(0);
+  await expect(frames(page)).toHaveCount(0);
+  await part.getByRole('button', { name: 'Play First film' }).click();
+  await playing(page, 'testvideo03');
+  await expect(thumbs(part)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test('the player loads only after a tap, and the tap counts a play', async ({ page }) => {
+test('several: the best in the big player, all of them in a row that swipes, and a tap plays one up there', async ({ page }) => {
   const errors = watch(page);
+  if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
   const fake = await fakeVideos(page, FIVE.map((v) => ({ ...v })));
-  const part = await videosPart(page);
-  await page.waitForTimeout(800);
-  await expect(page.locator('iframe[src*="youtube"]')).toHaveCount(0);
-  await part.getByRole('button', { name: 'Play First: 4 votes' }).first().click();
-  const player = page.locator('iframe[src*="youtube-nocookie.com/embed/testvideo03"]');
-  await expect(player).toHaveCount(1);
-  await expect(player).toHaveAttribute('src', /start=272/);
+  const part = await videosPart(page), where = page.url();
+  expect(await order(part)).toEqual(IN_ORDER);
+  await expect(thumbs(part).locator('[aria-current]')).toHaveAttribute('aria-label', 'Play First film');
+  await expect(thumbs(part).getByText('Creator 01')).toBeAttached();
+  await expect(thumbs(part).getByText('12:34').first()).toBeAttached();
+  await part.scrollIntoViewIfNeeded();
+  await shoot(page, 'videos-row');
+  // Nothing of YouTube's player before a tap.
+  await page.waitForTimeout(500);
+  await expect(frames(page)).toHaveCount(0);
+
+  // The big player first, from its moment; the tap counts a play.
+  await part.getByRole('button', { name: 'Play First film' }).first().click();
+  await playing(page, 'testvideo03');
+  await expect(frames(page)).toHaveAttribute('src', /start=272/);
   await expect.poll(() => fake.plays.length).toBe(1);
+
+  // Swiped along, with a finger on the phone.
+  const row = thumbs(part);
+  await row.scrollIntoViewIfNeeded();
+  const box = (await row.boundingBox())!;
+  if (test.info().project.name === 'phone') {
+    const cdp = await page.context().newCDPSession(page), x = Math.round(box.x + box.width - 60), y = Math.round(box.y + 40);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', by = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x - by, y }] });
+    await touch('touchStart');
+    for (let i = 1; i <= 12; i++) { await touch('touchMove', i * 20); await page.waitForTimeout(16); }
+    await touch('touchEnd');
+  } else { await page.mouse.move(box.x + 60, box.y + 40); await page.mouse.wheel(0, 400); }
+  await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(80);
+
+  // The same player goes on to the next video: no second one, no new one, and nothing under it moved.
+  const at = (await row.boundingBox())!, opened = await frames(page).getAttribute('src');
+  await row.getByRole('button', { name: 'Play Third film' }).click();
+  await playing(page, 'testvideo05');
+  await expect(frames(page)).toHaveAttribute('src', opened!);
+  await expect(row.locator('[aria-current]')).toHaveAttribute('aria-label', 'Play Third film');
+  await expect(part.getByRole('link', { name: 'By Creator 05, on YouTube' })).toBeVisible();
+  expect((await row.boundingBox())!.y).toBeCloseTo(at.y, 0);
+  await expect.poll(() => fake.plays.length).toBe(2);
+  expect(page.url()).toBe(where);
+  await shoot(page, 'videos-row-playing');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
 
-test('playing one from the sheet closes it and plays it up front', async ({ page }) => {
-  const errors = watch(page);
+test('scrolled away in the sheet it plays on in the corner, in view, and a sheet on top covers it', async ({ page }) => {
   await fakeVideos(page, FIVE.map((v) => ({ ...v })));
   const part = await videosPart(page);
-  await part.getByRole('button', { name: '4 more videos' }).click();
-  const sheet = page.getByRole('dialog', { name: 'More videos about Iron Sword' });
-  await sheet.getByRole('button', { name: 'Play Third: 2 votes, 3 plays' }).first().click();
-  await expect(sheet).toHaveCount(0);
-  await expect(page.locator('iframe[src*="embed/testvideo05"]')).toHaveCount(1);
-  await expect(part.getByRole('button', { name: '4 more videos' })).toBeVisible();
+  await part.getByRole('button', { name: 'Play First film' }).first().click();
+  await playing(page, 'testvideo03');
+  await part.getByRole('button', { name: 'Pop out' }).click();
+  await expect(part.getByText('Playing in the corner')).toBeVisible();
+  await playing(page, 'testvideo03');
+  await part.getByRole('button', { name: 'Bring it back' }).click();
+  await playing(page, 'testvideo03');
+  await part.getByRole('button', { name: 'Add a video' }).click();
+  await expect(page.getByLabel('YouTube link')).toBeVisible();
+  await expect.poll(() => page.getByRole('region', { name: /^Video: / }).evaluate((el) => el.style.zIndex)).toBe('');
+});
+
+test('a player that doesn\'t answer is replaced: still one, on the new video', async ({ page }) => {
+  await fakeVideos(page, FIVE.map((v) => ({ ...v })));
+  await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body></body></html>' }));
+  const part = await videosPart(page);
+  await part.getByRole('button', { name: 'Play First film' }).first().click();
+  await expect(frames(page)).toHaveAttribute('src', /embed\/testvideo03/);
+  await thumbs(part).getByRole('button', { name: 'Play Second film' }).click();
+  await expect(frames(page)).toHaveAttribute('src', /embed\/testvideo01/);
+  await expect(frames(page)).toHaveCount(1);
+});
+
+test('a pinned video shows first whatever its score, and a moderator pins and unpins', async ({ page }) => {
+  const errors = watch(page), base = supabaseUrl();
+  await fakeSignIn(page, 30);
+  await page.route(`${base}/rest/v1/profiles*`, (route) => {
+    const me = { id: '99999999-9999-4999-8999-999999999999', username: 'newcomer', display_name: 'Newcomer', is_founder: true, created_at: '2026-11-01T00:00:00Z' };
+    return json(route, route.request().headers().accept?.includes('vnd.pgrst.object') ? me : [me]);
+  });
+  await page.route(`${base}/rest/v1/moderators*`, (route) => json(route, [{ game_id: null, appointed_at: '2026-11-01T00:00:00Z' }]));
+  const fake = await fakeVideos(page, FIVE.map((v) => ({ ...v, pinned: v.id === 'testvideo04' ? 1 : undefined })));
+  const part = await videosPart(page);
+  expect(await order(part)).toEqual(['Fifth film, older', ...IN_ORDER.slice(0, 4)]);
+  await expect(part.getByRole('link', { name: 'By Creator 04, on YouTube' })).toBeVisible();
+  await part.getByRole('button', { name: 'Unpin this video' }).click();
+  await expect.poll(() => order(part)).toEqual(IN_ORDER);
+  // Another one, playing: now it leads.
+  await thumbs(part).getByRole('button', { name: 'Play Third film' }).click();
+  await part.getByRole('button', { name: 'Show this video first' }).click();
+  await expect.poll(async () => (await order(part))[0]).toBe('Third film');
+  expect(fake.pins).toEqual([{ v: '00000000-0000-0000-0000-000000000004', p_on: false }, { v: '00000000-0000-0000-0000-000000000005', p_on: true }]);
+  await shoot(page, 'videos-pinned');
   expect(errors).toEqual([]);
+});
+
+test('players see no pin button', async ({ page }) => {
+  await fakeSignIn(page, 30);
+  await fakeVideos(page, FIVE.map((v) => ({ ...v })));
+  const part = await videosPart(page);
+  await expect(part.getByRole('button', { name: 'Report this video' })).toBeVisible();
+  await expect(part.getByRole('button', { name: 'Show this video first' })).toHaveCount(0);
+});
+
+// On a guide --------------------------------------------------------------------------------------------------------
+// The made-up game's "Light the tower" names the Lantern, and in a covered step the keeper (scripts/test-games.mjs).
+
+const GUIDE = `/g/${CAST}/guides?e=howto.light-the-tower`, LANTERN = { page: 'gear', block: 'gear', slug: 'lantern' };
+const onGuide = (page: Page) => page.getByRole('region', { name: 'Videos related to this guide' });
+test.describe('on a guide', () => {
+  test.skip(() => !process.env.NEXT_PUBLIC_SUPABASE_URL, 'only the test copy of the site has the made-up games');
+  test.beforeEach(async ({ page }) => { if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 }); });
+
+  test('its own first in the writer\'s order, then the related ones by score, no repeats', async ({ page }) => {
+    const errors = watch(page);
+    await fakeVideos(page, [
+      { id: 'testvideo01', title: 'Related, low', score: 300, day: 1, on: LANTERN }, { id: 'testvideo02', title: 'Own two', score: 10, pinned: 2, day: 2 },
+      { id: 'testvideo03', title: 'Own one', score: 5, pinned: 1, day: 3 }, { id: 'testvideo04', title: 'Related, best', score: 900, day: 4, on: LANTERN },
+      // The guide's own, on the Lantern too; and one on another Block's Lantern, which isn't the one linked to.
+      { id: 'testvideo02', title: 'Own two', score: 999, day: 5, on: LANTERN }, { id: 'testvideo05', title: 'Somewhere else', score: 950, day: 6, on: { ...LANTERN, page: 'other', block: 'other' } },
+    ]);
+    await page.goto(GUIDE);
+    const part = onGuide(page);
+    await expect(part).toBeVisible();
+    expect(await order(part)).toEqual(['Own one', 'Own two', 'Related, best', 'Related, low']);
+    await expect(page.getByText('See it done')).toHaveCount(0);
+    await thumbs(part).getByRole('button', { name: 'Play Related, best' }).click();
+    await playing(page, 'testvideo04');
+    await expect(part.getByText('on Lantern')).toBeVisible();
+    await shoot(page, 'videos-guide');
+    expect(errors).toEqual([]);
+  });
+
+  test('none of its own: the related ones are in the player', async ({ page }) => {
+    await fakeVideos(page, [{ id: 'testvideo04', title: 'Related', score: 900, day: 4, on: LANTERN }]);
+    await page.goto(GUIDE);
+    await expect(onGuide(page).getByRole('button', { name: 'Play Related' })).toHaveCount(1);
+    await expect(thumbs(onGuide(page))).toHaveCount(0);
+  });
+
+  test('neither: no video section', async ({ page }) => {
+    const fake = await fakeVideos(page, []);
+    await page.goto(GUIDE);
+    await expect(page.getByRole('button', { name: 'Add a video' })).toBeVisible();
+    await expect(onGuide(page)).toHaveCount(0);
+    // It looked on the Lantern, and not on what a covered step names.
+    expect(fake.asked.some((a) => a.includes('lantern'))).toBe(true);
+    expect(fake.asked.some((a) => a.includes('keeper'))).toBe(false);
+  });
+
+  test('the editor: paste, put in order, use a player\'s, and it goes with the update', async ({ page }) => {
+    const errors = watch(page), sent: { content: { videos?: unknown } }[] = [], base = supabaseUrl();
+    await fakeSignIn(page, 30);
+    await fakeVideos(page, [{ id: 'testvideo01', title: 'A player\'s find', score: 300, day: 2 }]);
+    await page.route(`${base}/rest/v1/drafts*`, (route) => {
+      if (route.request().method() !== 'POST') return json(route, []);
+      sent.push(route.request().postDataJSON());
+      return json(route, { id: '00000000-0000-4000-8000-0000000000d2' }, 201);
+    });
+    for (const x of ['draft_credits', 'draft_scores', 'draft_votes']) await page.route(`${base}/rest/v1/${x}*`, (route) => json(route, []));
+    await page.goto(GUIDE);
+    await expect(page.getByText('Tick each one as you do it')).toBeVisible();
+    await page.getByRole('link', { name: 'Fix', exact: true }).first().click();
+    const box = page.getByRole('group', { name: 'Videos' }), list = box.getByRole('list', { name: 'This guide’s videos' });
+    await box.getByLabel('YouTube link').fill('https://youtu.be/newvideo999?t=90');
+    await expect(list.getByText('My better video')).toBeVisible();
+    await expect(list.getByLabel(/^Start at/)).toHaveValue('1:30');
+    await expect(box.getByLabel('YouTube link')).toHaveValue('');
+    await box.getByRole('button', { name: /^Make it one of the guide’s own/ }).click();
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await list.getByRole('button', { name: 'Move up: A player\'s find' }).click();
+    await expect(list.getByRole('listitem').first()).toContainText('A player\'s find');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await box.scrollIntoViewIfNeeded();
+    await shoot(page, 'videos-guide-editor');
+    await page.getByRole('button', { name: /^Post my update · 1 change/ }).click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0].content.videos).toEqual([{ id: 'testvideo01', start: 272 }, { id: 'newvideo999', start: 90 }]);
+    expect(errors).toEqual([]);
+  });
 });
 
 async function pasteVideo(page: Page, part: ReturnType<Page['getByRole']>) {
@@ -183,7 +351,7 @@ test('under 3 videos, adding works as before', async ({ page }) => {
   await expect(sheet).toHaveCount(0);
   await expect(page.getByText('Is yours better than this one?')).toHaveCount(0);
   expect(fake.backed).toEqual([]);
-  await expect(part.getByRole('button', { name: '2 more videos' })).toBeVisible();
+  await expect(thumbs(part).getByRole('listitem')).toHaveCount(3);
   expect(errors).toEqual([]);
 });
 
@@ -203,18 +371,16 @@ test('a new account\'s 4th video in a day is refused, saying when they can add a
 });
 
 for (const skin of ['clean', 'fantasy'] as const) {
-  test(`after: a spot with several videos, and its sheet (${skin})`, async ({ page }) => {
+  test(`after: a spot with several videos (${skin})`, async ({ page }) => {
     const errors = watch(page);
     if (skin !== 'clean') await page.addInitScript((s) => localStorage.setItem('village:fortunes-weave:skin', JSON.stringify(s)), skin);
     await fakeVideos(page, FIVE.map((v) => ({ ...v })));
     const part = await videosPart(page);
     await part.scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
+    // The one up front is ringed in yellow, whatever the skin does to edges.
+    await expect(thumbs(part).locator('[aria-current] > span').first()).toHaveCSS('outline', /3px solid rgb\(255, 197, 61\)/);
     await shoot(page, `videos-after-${skin}`);
-    await part.getByRole('button', { name: '4 more videos' }).click();
-    await expect(page.getByRole('dialog', { name: 'More videos about Iron Sword' })).toBeVisible();
-    await page.waitForTimeout(600);
-    await shoot(page, `videos-sheet-${skin}`);
     expect(errors).toEqual([]);
   });
 }
@@ -233,7 +399,7 @@ test('a card says who made it and how it is doing, with a clear Subscribe button
   await expect(creator).toContainText('12.3K subscribers');
   await expect(part.locator('img[src*="yt3.ggpht.com"]')).toBeVisible();
   await expect(part.getByText(/5\.2K views · .*2026/)).toBeVisible();
-  await expect(part.getByText('12:34')).toBeVisible();
+  await expect(part.getByText('12:34').first()).toBeVisible();
   const subscribe = part.getByRole('link', { name: 'Subscribe to Creator 03 on YouTube' });
   const ready = async () => {
     await expect(subscribe).toHaveText('Subscribe');
@@ -247,13 +413,13 @@ test('a card says who made it and how it is doing, with a clear Subscribe button
   await ready();
   await shoot(page, 'videos-card');
   // Playing it: the big card has it too.
-  await part.getByRole('button', { name: 'Play First: 4 votes' }).first().click();
+  await part.getByRole('button', { name: 'Play First film' }).first().click();
   await expect(part.getByRole('button', { name: 'Close the video' })).toBeVisible();
   await ready();
   await shoot(page, 'videos-card-playing');
-  // And each video in the sheet, for its own channel.
-  await part.getByRole('button', { name: '4 more videos' }).click();
-  await expect(page.getByRole('dialog', { name: 'More videos about Iron Sword' }).getByRole('link', { name: /^Subscribe to Creator/ })).toHaveCount(4);
+  // And for the next one, its own channel.
+  await thumbs(part).getByRole('button', { name: 'Play Second film' }).click();
+  await expect(part.getByRole('link', { name: 'Subscribe to Creator 01 on YouTube' })).toBeVisible();
   await expect(page.getByText('Featured on Village')).toHaveCount(0);
   expect(google).toEqual([]);
   expect(errors).toEqual([]);
@@ -266,9 +432,9 @@ test('hidden numbers are left off, and a video players can\'t watch any more isn
     { ...FIVE[0], details: { views: null, likes: null, seconds: null } },
   ]);
   const part = await videosPart(page);
-  await expect(part.getByRole('button', { name: /^Play Second/ }).first()).toBeVisible();
-  await expect(part.getByText('First: 4 votes')).toHaveCount(0);
-  await expect(part.getByRole('button', { name: /more videos?$/ })).toHaveCount(0);
+  await expect(part.getByRole('button', { name: /^Play Second/ })).toBeVisible();
+  await expect(part.getByText('First film')).toHaveCount(0);
+  await expect(thumbs(part)).toHaveCount(0);
   await expect(part.getByText(/views|\b0:00\b/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });

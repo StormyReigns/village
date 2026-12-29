@@ -3,8 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { CornerUpLeft, X } from 'lucide-react';
-import { embedUrl } from '@/lib/videos';
 import { activeSlot, dockState, setHost, setMode, setSeek, stop, useDock, type DockMode } from './dock';
+import { YouTubeFrame } from './YouTubeFrame';
 import { Tip } from '@/components/Tip';
 
 // The one video player for the whole site (docs/blocks/videos.md, "Pop out"), in the root
@@ -152,6 +152,9 @@ export function VideoDock() {
         last = mode;
       } else if (settleUntil && performance.now() > settleUntil) { el.style.transition = ''; settleUntil = 0; }
 
+      // Its spot is in a sheet: over that sheet, in place or popped out. Another sheet on top of it covers the video too.
+      el.style.zIndex = slot && !hidden && slot.closest('[aria-modal="true"]') ? 'var(--z-dock-sheet)' : '';
+
       if (mode !== 'inline' || !slot) {
         const d = dockBox(corner.current);
         const g = drag.current;
@@ -213,8 +216,7 @@ export function VideoDock() {
         </div></Tip>
       ) : null}
       <div className="relative min-h-0 flex-1">
-        <iframe key={`${now.id}:${now.youtubeId}`} src={embedUrl(now.youtubeId, now.start)} title={title} className="absolute inset-0 size-full"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        <YouTubeFrame now={now} />
       </div>
     </div>
   );

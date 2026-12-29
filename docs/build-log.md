@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: Videos: one player, a row to swipe, related videos on Guides (Build 58)
+
+- **Several videos in one spot**: the best in one big player, the rest in a row of thumbnails right under it. A tap plays one up there, in 0.95 s on a
+  mid-range phone (was 1.13), because the same YouTube player goes on to the next video. "+N more" and its sheet are gone. One video looks as before.
+- **Which comes first**: a score from YouTube (views, likes, age) and from players here (plays, votes), Village counting 30% at first and 70% once a video
+  is busy. Worked out once a day; the weights are in the Staff room's Settings. Moderators can pin one first on an entry.
+- **Guides**: "Videos related to this guide". Builders add the guide's own in its editor, in their order; then come videos from the entries it links to, each once.
+- **Fixed**: in an entry's sheet the playing video was behind the sheet (sound, no picture).
+- **SQL**: `20270110000000_video_ranking.sql` (run by Matt 2026-12-29). **Spec**: `docs/blocks/videos.md`, "Several videos on one spot".
+
 ## 2026-12-29: A clear Subscribe on every video card
 
 - **"Subscribe"**, in yellow, sits beside the creator's name and subscriber count at the top of every video, the "+N more" sheet too. It opens their

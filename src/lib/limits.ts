@@ -12,6 +12,8 @@ export interface Limit {
   kind: string; section: string; title: string; note: string | null; per_game: boolean;
   /** The games with amounts of their own. */
   games: string[];
+  /** One number for the whole village (which video comes first), kept under 'villager', from low to high. */
+  single?: boolean; low?: number; high?: number;
   normal: Record<Role, Amount>;
   /** What staff set, only the roles they changed. */
   village: Amounts; game: Amounts;
@@ -22,6 +24,9 @@ export const ROLE_HINTS: Partial<Record<Role, string>> = {
   new: 'their first 2 days', starter: 'in a game they started', mod: 'in their own game',
 };
 export const MOST = 1000;
+export const rolesOf = (l: Limit): readonly Role[] => (l.single ? ['villager'] : ROLES);
+export const lowest = (l: Limit) => (l.single ? l.low ?? 0 : 0);
+export const highest = (l: Limit) => (l.single ? l.high ?? MOST : MOST);
 
 /** Only the people chosen by hand can have no limit: anyone can make an account or start a game. */
 export const mayBeUnlimited = (r: Role) => r === 'mod' || r === 'archmod' || r === 'admin';
@@ -35,6 +40,7 @@ export const amountText = (a: Amount) => (a === null ? 'no limit' : a === 0 ? 'o
 
 /** "New accounts 3 · Villagers, Starters and Game mods 10 · ArchMods and Admin no limit": roles side by side with the same amount together. */
 export function summary(l: Limit, inGame: boolean): string {
+  if (l.single) return String(inForce(l, 'villager', inGame));
   const groups: { a: Amount; of: string[] }[] = [];
   for (const r of ROLES) {
     const a = inForce(l, r, inGame), last = groups.at(-1);
@@ -45,15 +51,15 @@ export function summary(l: Limit, inGame: boolean): string {
 }
 
 /** What's typed in an amount's box, or undefined when it isn't one. */
-export const readAmount = (typed: string): number | undefined => {
+export const readAmount = (typed: string, low = 0, high = MOST): number | undefined => {
   const t = typed.trim();
-  return /^\d{1,4}$/.test(t) && Number(t) <= MOST ? Number(t) : undefined;
+  return /^\d{1,4}$/.test(t) && Number(t) >= low && Number(t) <= high ? Number(t) : undefined;
 };
 
 /** What set_limit is sent: only the roles that change. An amount equal to what holds anyway is dropped rather than kept as a setting. */
 export function changes(l: Limit, inGame: boolean, want: Record<Role, Amount>): Partial<Record<Role, Amount | 'normal'>> {
   const out: Partial<Record<Role, Amount | 'normal'>> = {}, here = setHere(l, inGame);
-  for (const r of ROLES) {
+  for (const r of rolesOf(l)) {
     if (want[r] === inForce(l, r, inGame)) continue;
     out[r] = r in here && want[r] === otherwise(l, r, inGame) ? 'normal' : want[r];
   }

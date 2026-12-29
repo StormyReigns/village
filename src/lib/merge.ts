@@ -87,7 +87,7 @@ export function mergeEntry(base: EntryContent, mine: EntryContent, cur: EntryCon
 const WORDS: Record<string, string> = {
   name: 'Name', icon: 'Picture', iconFrame: 'Picture framing', description: 'Description', categories: 'Filters',
   routes: 'Appears on', perRoute: 'Route notes', stat: 'Key fact', order: 'Order', spot: 'Pin', wiki: 'Wiki page',
-  spoiler: 'Spoiler', flag: 'Confirmed', source: 'Source', header: 'Tier card',
+  spoiler: 'Spoiler', flag: 'Confirmed', source: 'Source', header: 'Tier card', videos: 'Videos',
 };
 
 /** Clashing parts in words, each once, in order: every stat is "Stats", a section is its field's

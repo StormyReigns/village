@@ -22,6 +22,8 @@ import { RichText, useEntryNames } from './TextLinks';
 import { AskFromSearch } from '@/components/questions/Questions';
 import { FilterChip, HiddenNote, RouteMiss, searchOut, useBlockSearch, useVisible, type BlockContext } from './blockParts';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
+import { relatedTo } from '@/lib/related-videos';
+import { useBlockLinks } from './EntryLinks';
 import { wordColor } from '@/lib/skins';
 import { useViewSetting } from '@/components/useViewSetting';
 import { fieldPart } from '@/lib/changes';
@@ -295,8 +297,11 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
   const at = (...spots: ReturnType<typeof spotOf>[]) => fields.filter((f) => spots.includes(spotOf(f)));
   const routeName = (r: Route) => routes.find((o) => o.key === r)?.label ?? r;
   const parts = at('body', 'section', 'chart');
-  const videos = <Videos cardId={sample ? undefined : cardIdOf(entry)} size="big" name={entry.name} addTo={videoAddTo} />;
   const card = sample ? null : cardIdOf(entry) ?? null;
+  // Its own videos, then those on the entries and Blocks it links to (docs/blocks/videos.md, "On a guide").
+  const names = useEntryNames(), { targets } = useBlockLinks();
+  const related = useMemo(() => (card ? relatedTo(entry, block, { names, titles: targets, route, spoilers }) : null), [card, entry, block, names, targets, route, spoilers]);
+  const videos = <Videos cardId={card ?? undefined} size="big" name={entry.name} addTo={videoAddTo} related={related} waiting={card || sample ? undefined : entry.videos} />;
   const of = useMemo(() => ({ card, where: `${entry.name}, in ${block.title}` }), [card, entry.name, block.title]);
   return (
     <PictureOf.Provider value={of}>
@@ -325,7 +330,7 @@ export function GuideCard({ entry, block, route, routes, color = 'var(--ink)', s
           </p>
         )}
       </header>
-      {/* Videos (docs/blocks/videos.md): "See it done" right under "In short", or first if there's none. */}
+      {/* Videos (docs/blocks/videos.md): right under "In short", or first if there's none. */}
       {!parts.some((f) => f.key === DESCRIPTION) && videos}
       {parts.map((f) => (
         <Fragment key={f.key}>

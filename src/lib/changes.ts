@@ -5,6 +5,7 @@ import { spotChange } from './world-map.ts';
 import { wikiFixOf } from './wiki.ts';
 import type { GameSymbol } from './symbol-library.ts';
 import { tagText } from './tags.ts';
+import { cleanOwn, formatTime } from './videos.ts';
 
 // What a Draft changes compared with the entry on Stable, field by field, in words.
 // Moved here from the Workshop (Build 14, 2026-12-20) so the app's ghost view and the tests can use it.
@@ -13,7 +14,7 @@ import { tagText } from './tags.ts';
  * One change. `key` names the part the way the entry form and the card's pencils do (docs/ghost-drafts-map.md):
  * `name`, `icon` (picture and its framing), `stat` (a Collection's key fact), `stats` or `chart:<key>` (a chart,
  * with `stat` naming the number), `order`, `spot` (a map pin), `description`, `cat:<key>`, `section:<key>` (with
- * `route` when it's one route's version), `routes` (which routes it appears on), `wiki`, `spoiler`, `flag`.
+ * `route` when it's one route's version), `routes` (which routes it appears on), `wiki`, `videos` (a guide's own), `spoiler`, `flag`.
  * The label and words are what the Workshop shows.
  */
 export interface Change { key: string; label: string; before?: string; after?: string; stat?: string; route?: Route }
@@ -91,6 +92,9 @@ export function changesBetween(before: EntryContent | undefined, after: EntryCon
   // Its wiki page (docs/blocks/wiki-links.md): the usual one found from the name, another page, or none.
   const wikiWords = (w: unknown) => { const f = wikiFixOf(w); return f === false ? 'No link' : f ?? 'The usual page'; };
   if (wikiWords(before?.wiki) !== wikiWords(after.wiki)) out.push({ key: 'wiki', label: 'Wiki page', before: before ? wikiWords(before.wiki) : undefined, after: wikiWords(after.wiki) });
+  // A guide's own videos, in order, as links anyone can open to check.
+  const films = (c?: EntryContent) => cleanOwn(c?.videos)?.map((v, i) => `${i + 1}. youtu.be/${v.id}${v.start ? ` from ${formatTime(v.start)}` : ''}`).join('\n');
+  add('videos', 'Videos', films(before), films(after));
   if (Boolean(before?.spoiler) !== Boolean(after.spoiler)) out.push({ key: 'spoiler', label: 'Spoiler', before: before ? (before.spoiler ? 'Yes' : 'No') : undefined, after: after.spoiler ? 'Yes' : 'No' });
   if ((before?.flag ?? '') !== (after.flag ?? '')) out.push({ key: 'flag', label: 'Confirmed', before: before ? (before.flag ? 'Not yet' : 'Yes') : undefined, after: after.flag ? 'Not yet' : 'Yes' });
   return out;

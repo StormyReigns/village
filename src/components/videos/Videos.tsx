@@ -5,20 +5,22 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ExternalLink, Flag, MoreHorizontal, PictureInPicture2, Play, Plus, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
+import { ExternalLink, Flag, MoreHorizontal, PictureInPicture2, Pin, PinOff, Play, Plus, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
 import { canModerate, useVillager } from '@/components/useVillager';
-import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, countText, parseVideoLink, subscribeUrl, tallyText, thumbUrl, watchUrl, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
+import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, countText, parseVideoLink, smallThumb, subscribeUrl, tallyText, thumbUrl, watchUrl, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
 import { lookUp, useVideos, type LiveVideo } from './useVideos';
 import { addSlot, play, removeSlot, setMode, stop, useDock } from './dock';
 import { wordColor } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
+import { ScrollRow } from '@/components/ScrollRow';
+import type { RelatedAsk } from '@/lib/related-videos';
 
 // Videos on an entry (docs/blocks/videos.md). They play in YouTube's own privacy-enhanced
-// player, only after a tap, and every one says who made it, as YouTube says (saved, so nothing here asks YouTube). Two sizes:
-//   big    an open guide: the top video as a big card ("See it done"), then the rest
-//   small  a character's or item's card, or the entry panel: small rows; tapping one plays it
-//          full width in place
+// player, only after a tap, and every one says who made it, as YouTube says (saved, so nothing here asks YouTube).
+//   several videos   one big player, a row of thumbnails right under it, then what's playing: who, what, the votes
+//   one, big         an open guide: the player alone
+//   one, small       a character's or item's card, or the entry panel: a small row; tapping it plays it full width in place
 // One video plays at a time, in the site's one player (VideoDock), which sits over the video's
 // spot and pops out to a corner when you scroll away or tap "Pop out".
 
@@ -34,7 +36,7 @@ const REASONS = [
  *  the live Entry with its ref; samples and Workshop previews have none, so they show no videos. */
 export const cardIdOf = (entry: object) => ('ref' in entry ? (entry as { ref?: { card?: string } }).ref?.card : undefined);
 
-export function Videos({ cardId, size, name, label, color, className = '', addTo }: {
+export function Videos({ cardId, size, name, label, color, className = '', addTo, related, waiting }: {
   /** The entry's id in the database. Samples and starter entries without one show nothing. */
   cardId?: string;
   size: 'big' | 'small';
@@ -48,22 +50,29 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   /** Where "Add a video" goes while there are no videos yet, instead of in place. An open guide
    *  puts it under the guide, so a writers' prompt stays out of what players read. */
   addTo?: Element | null;
+  /** On a guide: the entries and Blocks it links to, whose videos follow its own. Null when it links to none. */
+  related?: RelatedAsk | null;
+  /** A guide being written, before it's an entry: its own videos, as they'll look. */
+  waiting?: { id: string; start: number }[];
 }) {
   const me = useVillager();
-  const data = useVideos(cardId, me?.id);
+  const data = useVideos(cardId, me?.id, related, waiting);
   const dock = useDock();
   // A picture of it (Copy as image) shows every video.
   const capturing = useCapturing();
   const [adding, setAdding] = useState(false);
-  const more = useMoreSheet();
-  if (!cardId || data.state === 'missing' || data.state === 'offline') return null;
+  // The one picked here last: it stays up front after it's closed.
+  const [picked, setPicked] = useState<string | null>(null);
+  if ((!cardId && !waiting?.length) || data.state === 'missing' || data.state === 'offline') return null;
   const videos = data.videos;
   // Nothing yet while loading, so the card doesn't show "Add a video" and then jump.
   if (data.state === 'loading') return null;
 
+  // The videos on this entry itself; the others come from what a guide links to.
+  const here = videos.filter((v) => v.from === undefined);
   const adder = adding && (
-    <AddVideo name={name} signedIn={Boolean(me)} already={videos.map((v) => v.youtubeId)} onAdd={data.add} onClose={() => setAdding(false)}
-      top={videos.length >= BETTER_CHECK_AT ? videos[0] : undefined} />
+    <AddVideo name={name} signedIn={Boolean(me)} already={here.map((v) => v.youtubeId)} onAdd={data.add} onClose={() => setAdding(false)}
+      top={here.length >= BETTER_CHECK_AT ? here[0] : undefined} />
   );
   if (addTo !== undefined && !videos.length) {
     return addTo && createPortal(
@@ -78,99 +87,78 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
     );
   }
 
-  const heading = label ?? (size === 'big' ? 'See it done' : 'Videos');
+  const heading = label ?? (size === 'big' ? 'Videos related to this guide' : 'Videos');
   // Moderators take any video down; whoever added it gets their first hour (VideoCard).
   const canRemove = (v: LiveVideo) => canModerate(me, v.gameId);
-  const shared = { me, data, canRemove };
+  const several = videos.length > 1;
+  // A guide's order is set in its editor, so only other entries have a pin.
+  const shared = { me, data, canRemove, canPin: (v: LiveVideo) => size === 'small' && canRemove(v) && (several || v.pinned !== null) };
 
-  // One video up front (Matt, 2026-12-19): the one playing here, else the top one. The rest are in a sheet, so a
-  // spot with 30 videos looks and loads like a spot with one (their thumbnails load only when it opens).
+  // Up front: the one playing here, else the one picked last, else the best.
   const playingHere = videos.find((v) => dock.now?.id === v.id);
-  const front = playingHere ?? videos[0];
-  const rest = videos.filter((v) => v !== front);
+  const front = playingHere ?? videos.find((v) => v.id === picked) ?? videos[0];
+  const choose = (v: LiveVideo) => {
+    if (v === playingHere) { setMode('inline'); return; }
+    setPicked(v.id);
+    data.countPlay(v.id);
+    play({ id: v.id, youtubeId: v.youtubeId, start: v.start, title: v.info.title });
+  };
 
   return (
     // With no videos yet it only offers "Add a video": a picture of the card (Copy as image) leaves it out.
     <section aria-label={heading} data-capture-hide={videos.length ? undefined : true} className={'grid gap-2 ' + className}>
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted" style={color ? { color: wordColor(color) } : undefined}>{heading}</h3>
-      {front && (size === 'big' || playingHere
-        ? <VideoCard v={front} {...shared} onClose={size === 'small' ? stop : undefined} />
+      {front && (several || size === 'big' || playingHere
+        ? <VideoCard v={front} {...shared} onClose={size === 'small' && playingHere ? stop : undefined}
+            row={several && !capturing ? <Thumbs videos={videos} front={front} playing={Boolean(playingHere)} onPick={choose} /> : undefined} />
         : <VideoRow v={front} {...shared} />)}
-      {capturing && rest.length > 0 && (
-        <ul className="grid gap-2">{rest.map((v) => <li key={v.id}><VideoRow v={v} {...shared} /></li>)}</ul>
+      {capturing && several && (
+        <ul className="grid gap-2">{videos.filter((v) => v !== front).map((v) => <li key={v.id}><VideoRow v={v} {...shared} /></li>)}</ul>
       )}
-      <div data-capture-hide className="flex flex-wrap items-center gap-2">
-        {rest.length > 0 && (
-          <button type="button" onClick={more.open} aria-label={`${rest.length} more ${rest.length === 1 ? 'video' : 'videos'}`}
-            className="btn-quiet rounded-full px-3 py-1.5 text-sm font-bold">
-            +{rest.length} more
-          </button>
-        )}
+      {cardId && <div data-capture-hide className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setAdding(true)}
           className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ' + (videos.length ? 'text-muted hover:text-ink' : 'btn-quiet')}>
           <Plus size={14} aria-hidden="true" /> Add a video
         </button>
-      </div>
-      {more.shown && rest.length > 0 && <MoreVideos videos={rest} name={name} {...shared} onClose={more.close} />}
+      </div>}
       {adder}
     </section>
   );
 }
 
-/** The "+N more" sheet, as a step in the browser's history (like the fix sheet): the phone's swipe-back or the
- *  browser's Back closes it, and closing it steps back. */
-function useMoreSheet() {
-  const [shown, setShown] = useState(false);
-  const pushed = useRef(false);
-  const open = useCallback(() => {
-    setShown(true);
-    if (!pushed.current) {
-      window.history.pushState({ villageVideos: true }, '', window.location.href);
-      pushed.current = true;
-    }
-  }, []);
-  const close = useCallback(() => {
-    setShown(false);
-    if (pushed.current) { pushed.current = false; window.history.back(); }
-  }, []);
-  useEffect(() => {
-    if (!shown) return;
-    const onPop = () => { if (pushed.current) { pushed.current = false; setShown(false); } };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, [shown]);
-  return { shown, open, close };
-}
-
-/** The rest of a spot's videos, best first, each with its votes. Playing one closes the sheet and plays it up
- *  front, in the spot. */
-function MoreVideos({ videos, name, onClose, ...shared }: Shared & { videos: LiveVideo[]; name: string; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+/** All of a spot's videos, best first, to swipe through: a tap plays that one in the big player above. Every box has one
+ *  height whatever its title, so nothing below moves. */
+function Thumbs({ videos, front, playing, onPick }: { videos: LiveVideo[]; front: LiveVideo; playing: boolean; onPick: (v: LiveVideo) => void }) {
   return (
-    <Overlay onClose={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={`More videos about ${name}`} onClick={(e) => e.stopPropagation()}
-        className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
-        <div className="flex items-center gap-3 px-5 pb-2 pt-5">
-          <h2 className="min-w-0 flex-1 font-display text-2xl leading-tight">{videos.length} more {videos.length === 1 ? 'video' : 'videos'}</h2>
-          <button type="button" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
-        </div>
-        <ol aria-label="Videos, best first" className="grid min-h-0 gap-3 overflow-y-auto px-5 pb-5">
-          {videos.map((v) => <li key={v.id}><VideoRow v={v} {...shared} votes onPlayed={onClose} /></li>)}
-        </ol>
-      </div>
-    </Overlay>
+    <ScrollRow as="ol" label="Videos, best first" className="mt-1.5 flex gap-2.5 px-0.5 py-1">
+      {videos.map((v) => {
+        const on = v === front;
+        return (
+          <li key={v.id} className="w-36 shrink-0">
+            <button type="button" onClick={() => onPick(v)} aria-label={`Play ${v.info.title}`} aria-current={on || undefined} className="group grid w-full gap-1 text-left">
+              <span className={'relative block aspect-video overflow-hidden rounded-xl bg-ink ' + (on ? 'outline-3 outline-signal' : 'ring-1 ring-line group-hover:ring-ink')}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail, shown as YouTube serves it */}
+                <img src={smallThumb(v.info.thumb, v.youtubeId)} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
+                {on && playing && <span className="absolute left-1 top-1 rounded bg-signal px-1 text-[11px] font-bold text-ink">Playing</span>}
+                <Length seconds={v.info.seconds} small />
+              </span>
+              <span className="block h-12 text-xs leading-4">
+                <span className="line-clamp-2 font-bold">{v.info.title}</span>
+                <span className="block truncate text-muted">{v.info.channel}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ScrollRow>
   );
 }
 
-type Shared = { me: ReturnType<typeof useVillager>; data: ReturnType<typeof useVideos>; canRemove: (v: LiveVideo) => boolean };
+type Shared = { me: ReturnType<typeof useVillager>; data: ReturnType<typeof useVideos>; canRemove: (v: LiveVideo) => boolean; canPin: (v: LiveVideo) => boolean };
 
 /** The thumbnail with a play button. Once tapped, the site's one player (VideoDock) sits over
  *  this spot; while it's in the corner, the spot says so and can bring it back. */
-export function Player({ v, title, seconds = null, underBar = false, onPlay }: { v: Pick<LiveVideo, 'id' | 'youtubeId' | 'start'>; title: string; seconds?: number | null; underBar?: boolean; onPlay?: () => void }) {
+export function Player({ v, title, thumb = null, seconds = null, underBar = false, onPlay }: { v: Pick<LiveVideo, 'id' | 'youtubeId' | 'start'>; title: string; /** The saved thumbnail's address. */ thumb?: string | null; seconds?: number | null; underBar?: boolean; onPlay?: () => void }) {
   const dock = useDock();
   const playing = dock.now?.id === v.id;
   // React 19 ref cleanup: the spot is handed to the player while it's on the page.
@@ -191,7 +179,7 @@ export function Player({ v, title, seconds = null, underBar = false, onPlay }: {
           {dock.mode !== 'inline' && (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail, shown as YouTube serves it */}
-              <img src={thumbUrl(v.youtubeId)} alt="" loading="lazy" decoding="async" className="size-full object-cover opacity-30" />
+              <img src={thumb ?? thumbUrl(v.youtubeId)} alt="" loading="lazy" decoding="async" className="size-full object-cover opacity-30" />
               <span className="absolute inset-0 grid place-content-center justify-items-center gap-2 p-3 text-center text-paper">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold"><PictureInPicture2 size={16} aria-hidden="true" /> Playing in the corner</span>
                 <button type="button" onClick={() => setMode('inline')} className="btn-primary rounded-full px-3 py-1.5 text-sm font-bold">Bring it back</button>
@@ -202,7 +190,7 @@ export function Player({ v, title, seconds = null, underBar = false, onPlay }: {
       ) : (
         <button type="button" onClick={() => { onPlay?.(); play({ id: v.id, youtubeId: v.youtubeId, start: v.start, title }); }} aria-label={`Play ${title}`} className="group absolute inset-0">
           {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail, shown as YouTube serves it */}
-          <img src={thumbUrl(v.youtubeId)} alt="" className="size-full object-cover" loading="lazy" />
+          <img src={thumb ?? thumbUrl(v.youtubeId)} alt="" className="size-full object-cover" loading="lazy" />
           <span className="absolute inset-0 grid place-items-center">
             <span className="grid size-16 place-items-center rounded-full bg-signal text-ink shadow-soft transition group-hover:scale-105">
               <Play size={28} fill="currentColor" aria-hidden="true" className="translate-x-0.5" />
@@ -264,7 +252,7 @@ function Meta({ v, className = '' }: { v: LiveVideo; className?: string }) {
   return (
     <div className={'text-muted ' + className}>
       {about && <p>{about}</p>}
-      <p>{[v.start > 0 ? `from ${formatTime(v.start)}` : '', tallyText(v)].filter(Boolean).join(' · ')}</p>
+      <p>{[v.start > 0 ? `from ${formatTime(v.start)}` : '', tallyText(v), v.from && `on ${v.from}`].filter(Boolean).join(' · ')}</p>
     </div>
   );
 }
@@ -274,18 +262,19 @@ const aboutText = (i: VideoDetails) => [
   i.publishedAt && new Date(i.publishedAt).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }),
 ].filter(Boolean).join(' · ');
 
-/** A video as a big card: the player, the credit, the votes. */
-function VideoCard({ v, me, data, canRemove, onClose }: Shared & { v: LiveVideo; onClose?: () => void }) {
+/** A video as a big card: the player, the credit, the votes. `row`: the spot's other videos, right under the player. */
+function VideoCard({ v, me, data, canRemove, canPin, onClose, row }: Shared & { v: LiveVideo; onClose?: () => void; row?: React.ReactNode }) {
   const dock = useDock();
   const inPlace = dock.now?.id === v.id && dock.host && dock.mode === 'inline';
   const { title } = v.info;
   const own = Boolean(me && v.addedBy === me.id);
 
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       <div>
         <CreatorBar info={v.info} />
-        <Player v={v} title={title} seconds={v.info.seconds} underBar onPlay={() => data.countPlay(v.id)} />
+        <Player v={v} title={title} thumb={v.info.thumb} seconds={v.info.seconds} underBar onPlay={() => data.countPlay(v.id)} />
+        {row}
       </div>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
@@ -303,7 +292,8 @@ function VideoCard({ v, me, data, canRemove, onClose }: Shared & { v: LiveVideo;
             <button type="button" onClick={onClose} aria-label="Close the video" className="grid size-8 shrink-0 place-items-center rounded-full bg-card-2 hover:bg-line"><X size={16} aria-hidden="true" /></button>
           )}
         </div>
-      <Manage v={v} me={me} data={data} canRemove={canRemove} lead={(say) => (
+      {/* A guide still being written has no votes yet. */}
+      {v.gameId && <Manage key={v.id} v={v} me={me} data={data} canRemove={canRemove} canPin={canPin} lead={(say) => (
         <>
           {own ? <span className="px-1 text-xs font-bold text-muted">You added this</span> : (
             <>
@@ -318,7 +308,7 @@ function VideoCard({ v, me, data, canRemove, onClose }: Shared & { v: LiveVideo;
             Watch on YouTube <ExternalLink size={13} aria-hidden="true" />
           </a>
         </>
-      )} />
+      )} />}
     </div>
   );
 }
@@ -326,7 +316,7 @@ function VideoCard({ v, me, data, canRemove, onClose }: Shared & { v: LiveVideo;
 /** Reporting and taking a video down, on its card and behind "⋯" on its row: a report for
  *  anyone else's, the bin for moderators, Delete for whoever added it in its first hour, then
  *  Request removal. `lead` goes first in the same row (the votes on a card). */
-function Manage({ v, me, data, canRemove, lead }: Shared & { v: LiveVideo; lead?: (say: (note: string) => void) => React.ReactNode }) {
+function Manage({ v, me, data, canRemove, canPin, lead }: Shared & { v: LiveVideo; lead?: (say: (note: string) => void) => React.ReactNode }) {
   const [reporting, setReporting] = useState(false);
   const [note, setNote] = useState('');
   const own = Boolean(me && v.addedBy === me.id);
@@ -346,7 +336,12 @@ function Manage({ v, me, data, canRemove, lead }: Shared & { v: LiveVideo; lead?
             <button type="button" onClick={() => setReporting(!reporting)} aria-label="Report this video" aria-expanded={reporting}
               className={iconBtn}><Flag size={14} aria-hidden="true" />{labelled && ' Report'}</button>
           ))}
-        {canRemove(v) ? (
+        {canPin(v) && (
+          <Tip bare text={v.pinned !== null ? 'Pinned: it shows first here. Tap to unpin' : 'Pin it: show it first here'}><button type="button" aria-pressed={v.pinned !== null} aria-label={v.pinned !== null ? 'Unpin this video' : 'Show this video first'}
+            onClick={async () => setNote((await data.pin(v.id, v.pinned === null)) ?? (v.pinned === null ? 'Pinned. It shows first here.' : 'Unpinned. The ranking decides again.'))}
+            className={iconBtn}>{v.pinned !== null ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}{labelled && (v.pinned !== null ? ' Unpin' : ' Show first')}</button></Tip>
+        )}
+        {v.from !== undefined ? null : canRemove(v) ? (
           // Moderators: any video, any time.
           <Tip bare text="Take it down"><button type="button" aria-label="Take this video down"
             onClick={async () => { if (window.confirm('Take this video down? It leaves this entry for everyone.')) setNote((await data.remove(v.id)) ?? ''); }}
@@ -421,15 +416,12 @@ function SignInLink({ className, what, children }: { className: string; what: st
 }
 
 /** A video as a small row: a thumbnail, the title and who made it. Tapping plays it. */
-function VideoRow({ v, votes = false, onPlayed, ...shared }: Shared & { v: LiveVideo; votes?: boolean; onPlayed?: () => void }) {
+function VideoRow({ v, ...shared }: Shared & { v: LiveVideo }) {
   const [managing, setManaging] = useState(false);
-  const [note, setNote] = useState('');
   const { title } = v.info;
-  const own = Boolean(shared.me && v.addedBy === shared.me.id);
   const onPlay = () => {
     shared.data.countPlay(v.id);
     play({ id: v.id, youtubeId: v.youtubeId, start: v.start, title });
-    onPlayed?.();
   };
   // Signed in, there's always something to do: report someone else's, or take down your own.
   const canManage = Boolean(shared.me);
@@ -442,7 +434,7 @@ function VideoRow({ v, votes = false, onPlayed, ...shared }: Shared & { v: LiveV
       <button type="button" onClick={onPlay} aria-label={`Play ${title}`}
         className="group relative aspect-video w-[120px] shrink-0 overflow-hidden rounded-xl bg-ink">
         {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail, shown as YouTube serves it */}
-        <img src={thumbUrl(v.youtubeId)} alt="" className="size-full object-cover" loading="lazy" />
+        <img src={v.info.thumb ?? thumbUrl(v.youtubeId)} alt="" className="size-full object-cover" loading="lazy" />
         <span className="absolute inset-0 grid place-items-center">
           <span className="grid size-8 place-items-center rounded-full bg-signal text-ink transition group-hover:scale-105">
             <Play size={14} fill="currentColor" aria-hidden="true" className="translate-x-px" />
@@ -462,19 +454,6 @@ function VideoRow({ v, votes = false, onPlayed, ...shared }: Shared & { v: LiveV
       </div>
       </div>
     </div>
-    {votes && (
-      <div className="flex flex-wrap items-center gap-1.5 text-sm">
-        {own ? <span className="px-1 text-xs font-bold text-muted">You added this</span> : (
-          <>
-            <Vote on={v.mine === 1} signedIn={Boolean(shared.me)} label="This helped" icon={<ThumbsUp size={14} aria-hidden="true" />}
-              onClick={async () => setNote((await shared.data.vote(v.id, 1)) ?? '')} />
-            <Vote on={v.mine === -1} signedIn={Boolean(shared.me)} label="Didn’t help" icon={<ThumbsDown size={14} aria-hidden="true" />}
-              onClick={async () => setNote((await shared.data.vote(v.id, -1)) ?? '')} />
-          </>
-        )}
-        {note && <p role="status" className="w-full text-xs font-bold text-muted">{note}</p>}
-      </div>
-    )}
     {managing && <Manage v={v} {...shared} />}
     </div>
   );
@@ -614,7 +593,7 @@ function Compare({ label, youtubeId, info }: { label: string; youtubeId: string;
     <figure className="grid min-w-0 content-start gap-1.5">
       <figcaption className="text-xs font-bold uppercase tracking-wide text-muted">{label}</figcaption>
       {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail */}
-      <img src={thumbUrl(youtubeId)} alt="" loading="lazy" decoding="async" className="aspect-video w-full rounded-xl bg-ink object-cover" />
+      <img src={info.thumb ?? thumbUrl(youtubeId)} alt="" loading="lazy" decoding="async" className="aspect-video w-full rounded-xl bg-ink object-cover" />
       <p className="truncate text-xs font-extrabold">{info.channel}</p>
       <p className="line-clamp-2 text-sm font-bold leading-snug">{info.title}</p>
     </figure>

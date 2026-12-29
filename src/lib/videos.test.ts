@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { againText, countText, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, subscribeUrl, tallyText, watchUrl } from './videos.ts';
+import { againText, cleanOwn, countText, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, smallThumb, subscribeUrl, tallyText, watchUrl, withRelated } from './videos.ts';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -57,12 +57,31 @@ test('counts read short, and one nobody gave is left off, never 0', () => {
   assert.equal(subscribeUrl('UC_x5XG1OV2P6uZZ5FSM9Ttw'), 'https://www.youtube.com/channel/UC_x5XG1OV2P6uZZ5FSM9Ttw?sub_confirmation=1');
 });
 
-test('ranked by votes, then plays, then newest', () => {
-  const v = (id: string, helped: number, notHelped: number, plays: number, day: number) => ({ id, helped, notHelped, plays, createdAt: `2026-11-0${day}T00:00:00Z` });
-  const ranked = rankVideos([
-    v('second', 2, 0, 10, 1), v('fourth', 0, 0, 50, 5), v('first', 5, 1, 0, 2), v('fifth', 1, 1, 50, 3), v('third', 2, 0, 3, 4),
-  ]);
-  assert.deepEqual(ranked.map((x) => x.id), ['first', 'second', 'third', 'fourth', 'fifth']);
+const film = (youtubeId: string, score: number, more: { pinned?: number; day?: number } = {}) => ({ youtubeId, score, pinned: more.pinned ?? null, createdAt: `2026-12-0${more.day ?? 1}T12:00:00Z` });
+
+test('pinned videos come first in their order, then the best score, then the newest', () => {
+  const ranked = rankVideos([film('c', 900), film('e', 100), film('b', 0, { pinned: 2 }), film('d', 100, { day: 5 }), film('a', 10, { pinned: 1 })]);
+  assert.deepEqual(ranked.map((x) => x.youtubeId), ['a', 'b', 'c', 'd', 'e']);
+});
+
+test('a guide shows its own first, then the related ones, each video once', () => {
+  const own = [film('own2', 5, { pinned: 2 }), film('own1', 1, { pinned: 1 }), film('player', 300)];
+  // A pin belongs to the entry it's on, so it counts for nothing here.
+  const related = [film('r-low', 200, { pinned: 1 }), film('own2', 999), film('r-top', 800), film('r-top', 700)];
+  assert.deepEqual(withRelated(own, related).map((x) => x.youtubeId), ['own1', 'own2', 'player', 'r-top', 'r-low']);
+  assert.deepEqual(withRelated([], related.slice(2)).map((x) => x.youtubeId), ['r-top']);
+});
+
+test('tidies a guide\'s own videos', () => {
+  assert.deepEqual(cleanOwn([{ id: ID, start: 272 }, { id: ID, start: 0 }, { id: 'nope', start: 0 }, null, { id: 'abcdefghijk', start: -4 }]), [{ id: ID, start: 272 }, { id: 'abcdefghijk', start: 0 }]);
+  assert.equal(cleanOwn([]), undefined);
+  assert.equal(cleanOwn('x'), undefined);
+  assert.equal(cleanOwn(Array.from({ length: 20 }, (_, i) => ({ id: `video${String(i).padStart(6, '0')}`, start: 0 })))!.length, 12);
+});
+
+test('the row uses YouTube\'s smaller picture', () => {
+  assert.equal(smallThumb(null, ID), `https://i.ytimg.com/vi/${ID}/mqdefault.jpg`);
+  assert.equal(smallThumb(`https://i.ytimg.com/vi/${ID}/hqdefault_live.jpg`, ID), `https://i.ytimg.com/vi/${ID}/mqdefault_live.jpg`);
 });
 
 test('says in the player\'s own time when a new account can add again', () => {

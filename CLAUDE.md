@@ -189,7 +189,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - **Pictures in a field** (standard from 2026-12-28, `docs/blocks/pictures.md`): only `EntryPicture` (`src/components/app/Pictures.tsx`), small or as
   wide as the card (`full`, a builder's choice in Set up), always whole, a tap opens it over the screen. A full one is a shrunk copy with its place held.
 - **Layers** (standard from 2026-12-14): one z-index scale, CSS variables in globals.css: page (`--z-page`) < sticky
-  header (`--z-sticky`) < tray (`--z-tray`) < video dock (`--z-dock`) < sheet/modal (`--z-sheet`) < tooltip and
+  header (`--z-sticky`) < tray (`--z-tray`) < video dock (`--z-dock`) < sheet/modal (`--z-sheet`) < the video dock while its spot is in the sheet on top (`--z-dock-sheet`) < tooltip and
   small menu (`--z-pop`) < toast (`--z-toast`); in Tailwind, `z-(--z-sheet)`. Never a bare number like `z-[90]`.
   Everything a route draws sits in `.page-layer` (layout.tsx), sealed (isolation), so nothing in the page (a gem's
   tilt or blur, a sticky header) can rise above a sheet. Every sheet and modal is an `Overlay`
@@ -270,6 +270,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   dropped frames, layout shift, and tray drag delay and redraws. `PERF_ONLY=trays|navs`, `PERF_URL=<site>`.
   `node scripts/perf-items-scroll.mjs` does the same for flicking down the whole Items Page (pinned headers, chip jumps).
   `node scripts/perf-tray-open.mjs` times a Just built card opening on a game's home (tap to card, server trip, picture).
+  `node scripts/perf-videos.mjs` times a spot with 8 videos: opening, first play, switching.
   A local production server keeps old pages in `.next/server/route-cache`: delete it after a rebuild.
 - `npm run db:seed-app` builds `supabase/seed-app.sql` from the starter Pages; `npm run db:check`
   checks the database answers and the schema and starter data are in. Made once, rerun when

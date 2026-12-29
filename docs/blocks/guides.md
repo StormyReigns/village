@@ -78,7 +78,8 @@ What this means for the design:
   its name (with any short fields beside it, tags and when under it), then every part in the
   builders' order. The starter order: "In short" in a box tinted the Page color, "Watch out"
   in a red box, the numbered steps down a line in the Page color, and the tip as the sticky
-  note. "See it done" (videos) sits under "In short" only once the guide has a video. Under
+  note. "Videos related to this guide" sits under "In short" when the guide has videos of its own (added in its editor) or links to
+  entries that do (docs/blocks/videos.md, "On a guide"). Under
   the guide: "Add a video" while it has none, and
   "Next: <name>".
 - **Ticking off steps** (2026-12-27, for Pokopia's long requests, in every game): each step's number is a tick box, the split outline until it's

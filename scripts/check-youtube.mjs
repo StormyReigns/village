@@ -1,6 +1,6 @@
 // Videos that fill themselves in, end to end on this PC: a built copy of the site with made-up keys, the real API of the
 // database here, and a made-up YouTube that counts what it's asked (docs/blocks/videos.md, "What YouTube says"). Checks a
-// pasted link, the daily job, and that neither key reaches the browser or a log. Puts everything back as it was.
+// pasted link, the daily job, the ranking as plays here grow, and that neither key reaches the browser or a log. Puts everything back as it was.
 //   npm run db:start, then: node scripts/check-youtube.mjs          (about a minute and a half; it builds the site first)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -95,6 +95,15 @@ try {
   tube.views[A]++;
   r = await refresh();
   ok(r.body.written.videos === 1 && r.body.written.channels === 0 && (await row(A)).views === 5235, 'one new number: one row written', r);
+  // The ranking (docs/blocks/videos.md, "Ranking"): A leads on YouTube's numbers; 20 plays here put B first, from the next day's job on.
+  const ranked = async () => (await must(visitor.from('videos').select('youtube_id').eq('card_id', card.id).eq('status', 'live').in('youtube_id', [A, B]).order('score', { ascending: false }))).map((v) => v.youtube_id).join();
+  ok(await ranked() === `${A},${B}`, 'with no plays here, the one with more views comes first', await ranked());
+  const [playedB] = await must(admin.from('videos').select('id').eq('card_id', card.id).eq('youtube_id', B));
+  const viewer = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  await must(admin.from('video_plays').insert(Array.from({ length: 20 }, (_, n) => ({ video_id: playedB.id, viewer: viewer(n) }))));
+  ok(await ranked() === `${A},${B}`, 'plays alone change nothing until the job runs');
+  r = await refresh();
+  ok(r.body.scored >= 1 && r.body.written.videos === 0 && await ranked() === `${B},${A}`, 'after it, the one played 20 times here comes first', [r, await ranked()]);
   delete tube.views[B];
   r = await refresh();
   ok(r.body.gone === 1 && (await row(B)).state === 'gone' && (await row(B)).title === null, 'one made private: marked, its details cleared', r);

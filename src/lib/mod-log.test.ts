@@ -6,7 +6,7 @@ import { LOG_WORDS, logActor, logHref, logParts, upFirst } from './mod-log.ts';
 const say = (action: string, target_name: string | null = 'Robin', subject: string | null = null) => logParts({ action, target_name, subject }).map((p) => p.text).join('');
 
 test('every action the database logs has its words', () => {
-  const sql = ['20270101000000_mod_team', '20270104000000_limit_settings', '20270105000000_concerns'].map((f) => readFileSync(new URL(`../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n');
+  const sql = ['20270101000000_mod_team', '20270104000000_limit_settings', '20270105000000_concerns', '20270110000000_video_ranking'].map((f) => readFileSync(new URL(`../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n');
   const kinds = /'((?:message|spoiler|poll|entry|draft|batch|report|question|video|community|tier_reason|post|best_answer|topic|game|settings|limits|page|block|discord|creator|staff_message|archmod|mod|mute|ban|concern)_(?:note_)?(?:raised|reason|form|withdrawn|blurred|swapped|closed|hidden|restored|marked|cleared|ended|removed|published|declined|reopened|handled|dismissed|merged|approved|pinned|unpinned|added|taken_down|launched|status_changed|changed|renamed|connected|noted|lifted|extended|kept|retracted)|creator_noted|muted|banned)'/g;
   const logged = new Set([...sql.matchAll(kinds)].map((m) => m[1]));
   // The notice's type, not an action, happens to be named like one.
