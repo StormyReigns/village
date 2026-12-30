@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: Pictures for Pokopia's Pokémon (Build 68)
+
+- **On the live site** since 2026-12-30, with Matt's OK: 390 added, 0 skipped, 4 unmatched, 0 failed. Checked after: only the picture, its framing and Source changed.
+- **The list** (`docs/drafts/pokopia-pictures.tsv`, read from the live site): 394 entries, none with a picture then. 390 got their Pokémon HOME render from the
+  PokeAPI sprites repo, the 12 forms with entries of their own among them. 4 have none there and are left out: Professor Tangrowth, Peakychu, Mosslax
+  and Stereo Rotom are Pokopia's own, and the ordinary Pokémon would be the wrong picture.
+- **How** (`scripts/pokopia-pictures.mjs`): as an upload on the site (512 pixels, WebP, `guide-pictures`), whole and centered in the piece, 10 at a time. An
+  entry with a picture is skipped. The credit joins the entry's Source. Each is a new version of the entry, and `undo` takes them all back
+  (it reads `docs/drafts/pokopia-pictures-added.jsonl`, what was added).
+- **Tried** on three entries in the database on this PC, and taken out again. **No SQL.** No app code changed.
+
 ## 2026-12-30: Deploys stop rebuilding every entry page
 
 - **Why**: Vercel counts every saved page. Each deploy made one for every entry and Block of every game, about 25,000 a day once Pokopia was in: 154,000 of the free 200,000, counted over a rolling 30 days.
@@ -69,16 +80,6 @@ earlier builds are in git and in each spec.
 - **Speed** (phone, 4x slower, from the pause): this Page 0.06 s, the whole game 0.07 to 0.11 s.
 - **No SQL.** **Spec**: `docs/app-design.md`, "Slice 2". **Tests**: `e2e/page-search.spec.ts`, `page-search.test.ts`; `cast`, `tags`, `kept-filters`,
   `items` and `my-map` now search from the Page. **Shared files**: `globals.css`, `search.ts`, `app-search.ts`, `credits-data.ts`, `e2e/helpers.ts`, `CLAUDE.md`.
-
-## 2026-12-30: Pictures for Pokopia's Pokémon, ready to upload (Build 68)
-
-- **Waiting for Matt's OK.** Nothing is on the live site yet: this is the script, and the list of what it would add.
-- **The list** (`docs/drafts/pokopia-pictures.tsv`, read from the live site): 394 entries, none with a picture. 390 get their Pokémon HOME render from the
-  PokeAPI sprites repo, the 12 forms with entries of their own among them. 4 have none there and are left out: Professor Tangrowth, Peakychu, Mosslax
-  and Stereo Rotom are Pokopia's own, and the ordinary Pokémon would be the wrong picture.
-- **How** (`scripts/pokopia-pictures.mjs`): as an upload on the site (512 pixels, WebP, `guide-pictures`), whole and centered in the piece, 10 at a time. An
-  entry with a picture is skipped. The credit joins the entry's Source. Each is a new version of the entry, and `undo` takes them all back.
-- **Tried** on three entries in the database on this PC, and taken out again. **No SQL.** No app code changed.
 
 ## 2026-12-30: Forum home, follow-ups
 
