@@ -11,7 +11,7 @@ export default function SignInPage() {
     <>
     <TopBar at={{ here: 'Sign in' }} />
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6">
-      <section className="surface rounded-2xl p-6">
+      <section className="surface rounded-2xl p-5 sm:p-6">
         <h1 className="font-display text-3xl">Join the village</h1>
         <div className="mt-4">
           <Suspense><SignInPanel /></Suspense>

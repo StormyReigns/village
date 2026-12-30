@@ -75,6 +75,9 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
 - **Taps**: 1 to a chat, a reply, a new question, an entry or a game. **How far down** the feed's first row sits at 390 px: 517 px on a first visit
   (with the strip), 373 px after; 558 and 414 since the gems swipe (2026-12-27), however many games there are.
 
+**What Village is** (Build 63b, 2026-12-30, `WhatLine.tsx`): someone signed out reads one line above the search, "Companion guides for your
+games, written and checked by players". It's in the page's HTML, and never flashes for someone this device knows is signed in.
+
 ## Why
 
 Matt, 2026-12-11, the goal: helpful players' knowledge is scattered (Reddit answers, tier lists, guides); Village pulls

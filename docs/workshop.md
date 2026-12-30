@@ -15,8 +15,13 @@ How the Workshop itself works, apart from any one Block. Each Block's own editor
   and Page tabs (docs/forums.md, "One shell"). On wide screens the chat starts open beside the
   work on every visit (the fold isn't remembered), and folds to the same bar.
 - **The work column's top row:** the Page's name on the left; search, Drafts / In the app / Questions,
-  and Add Block on the right, on every screen size. No "In the app" subtitle. While searching on a
-  phone, the view buttons and Add Block step aside so the search box gets the row.
+  and the Page's Builder tools (Add Block, from Build 63b) on the right, on every screen size. No "In the app" subtitle. While searching
+  on a phone, the view buttons and Builder tools step aside so the search box gets the row.
+- **Waiting on you, on a phone** (Build 63b, 2026-12-30, `WaitingChip.tsx`): one yellow chip under the game's name in place of the unlabeled
+  numbers on Drafts, Questions and the Staff Room's shield. Its number is the hammer's (`useWorkWaiting`), and a tap lists it by kind: To vote on, Your
+  updates with news, For staff. None at zero. Lists of Drafts say "Open for votes · N", since that count is another one.
+- **Market Day** is hidden here (its chip, and the chat's weekly "Market Day" and "This week" lines) until the voting system is defined:
+  `SHOW_MARKET_DAY` in `HowItWorks.tsx`.
 - **Editors never grow past their column**: a wide row inside (the Page chips) scrolls instead
   (2026-11-15 fix). The preview is drawn at 440px and shrunk to fit, with an "Actual size" switch, and
   the line before it drags to widen it (remembered per device).
@@ -241,13 +246,13 @@ Matt: building should feel easy for a player mid-game on a phone. The rules are 
   come back to it (useAccount looks again on focus); Discord comes back with `resume=1`, which reopens the fix.
 - **Words**: every editor's main button is Send; work not sent is "Keep for later"; players see three states
   (`src/lib/draft-states.ts`); facts are "Looks right" / "Looks wrong".
-- **Builder tools**: one wrench menu per Block in "In the app" (Set up, Change type, Wiki links, Paste rows, Move up or
+- **Builder tools**: one wrench menu for the Page (Add Block), and one per Block in "In the app" (Set up, Change type, Wiki links, Paste rows, Move up or
   down). Set up's rows show the name, a show switch and drag; a tap opens the rest. The map editor keeps placing pins up
   front, with the picture, labels, zones and pin look under "More map tools". Add Block asks for a type and a name; the
   Page, symbol and the rest are under "More options".
 
 Taps, signed in (the walkthrough test in `e2e/workshop.spec.ts`): a fix 3 (open the card, Fix, then Post my update after typing in the field on the card itself; Build 17),
-something new 2 (+, Send, after typing its name), a new Block 3 from the Workshop (Add Block, a type, Send, after the name).
+something new 2 (+, Send, after typing its name), a new Block 4 from the Workshop (Builder tools, Add Block, a type, Send, after the name; 3 before Build 63b, which gave the spot to helpers).
 
 **Add your own field** (Matt, 2026-12-15: "hard to understand what the field is or what it looks like"): Set up asks "How
 should it look?" first, with each kind as a tile (a symbol, its name and a few words on what players see), then the

@@ -324,7 +324,7 @@ test('signed out, a Like asks to sign in over the page, and lands after', async 
   await likeOf(part).click();
   const sheet = page.getByRole('dialog', { name: 'Sign in' });
   await expect(sheet.getByText('Sign in to like this video.')).toBeVisible();
-  await expect(sheet.getByRole('button', { name: 'Continue with Discord' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'New here? Join with Discord' })).toBeVisible();
   await shoot(page, 'videos-like-sign-in');
   expect(fake.likes).toEqual([]);
   await fakeSignIn(page, 30);

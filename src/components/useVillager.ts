@@ -43,7 +43,7 @@ const tell = (villager: Villager | null | undefined) => {
 const AGAIN_MS = 60_000;
 
 /** You, as this device last saw you, so a page needn't wait to know. The database's answer replaces it a moment later. */
-const KEPT = 'village:me';
+export const KEPT = 'village:me';
 function remembered(id: string): Villager | undefined {
   try {
     const had = JSON.parse(localStorage.getItem(KEPT) ?? 'null') as Villager | null;

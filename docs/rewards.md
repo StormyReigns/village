@@ -92,7 +92,7 @@ friends, and the card that shows there carries their name and Village's. Time: o
 ## Builder credit everywhere (2026-12-12)
 
 One component, `BuilderName` (`src/components/BuilderName.tsx`), wherever a builder is credited: the name (opening
-`/u/<name>`), their title as a small pill and their Founding Builder number as a small badge ("Kai · Keeper · FB #12"),
+`/u/<name>`), their title as a small pill and their Founding Builder number as a small badge ("Kai · Keeper · Founding Builder #12"; "FB #12" where space is tight, `founding` on `BuilderName`),
 each with the standard tooltip (what it means, what the next title takes). The Founder shows "Founder" in the badge's
 place. A Villager (no change in the app yet) shows just their name. `BuiltByLine` is a row of them: up to 3, then "+N more".
 

@@ -8,6 +8,7 @@ import type { Block, Entry, EntryContent, Page } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon } from '@/components/app/EntryIcon';
 import type { RouteOption } from '@/components/app/EntryPanel';
+import { SHOW_MARKET_DAY } from '@/components/HowItWorks';
 import { SignInPrompt, SignInSheet } from '@/components/SignInPrompt';
 import { Avatar } from '@/components/Avatar';
 import { BuilderName } from '@/components/BuilderName';
@@ -1722,7 +1723,8 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
   onOpen: (key: ThreadKey) => void;
 }) {
   // A week's "was updated in the app" notices are one line, by Market Day (the 2026-12-10 review).
-  const items = useMemo(() => buildStream(messages, threads.byId, marketDayOf), [messages, threads.byId]);
+  // Not shown for now (SHOW_MARKET_DAY).
+  const items = useMemo(() => buildStream(messages, threads.byId, marketDayOf).filter((x) => SHOW_MARKET_DAY || x.kind !== 'week'), [messages, threads.byId]);
   const links = useContext(ChatLinks);
   const id = chatId(links?.gameId ?? '', MAIN_CHAT);
   const [replyTo, setReplyTo] = useReplyTo(id);

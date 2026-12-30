@@ -9,7 +9,9 @@ function callbackUrl(next: string) {
   return `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 }
 
-/** Discord sign-in, plus an emailed one-time link. Used in the pop-up and on /signin. */
+/** The pop-up's card: clear of every edge of a phone, never taller than the screen. */
+export const SIGN_IN_CARD = 'rise m-3 max-h-[calc(100dvh-1.5rem)] w-full min-w-0 max-w-sm overflow-y-auto rounded-[1.75rem] bg-card p-5 shadow-soft mb-[max(0.75rem,env(safe-area-inset-bottom))]';
+
 /** Asks Supabase which sign-in methods are switched on (a public settings endpoint). */
 async function discordEnabled(): Promise<boolean> {
   try {
@@ -26,6 +28,7 @@ function newHere(error: { message: string; code?: string }): boolean {
   return error.code === 'otp_disabled' || /signups? not allowed|user not found/i.test(error.message);
 }
 
+/** Discord sign-in, which is how new accounts are made, and an emailed one-time link for someone who has one. Used in the pop-up and on /signin. */
 export function SignInForm({ next }: { next: string }) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<{ kind: 'idle' | 'busy' | 'sent' | 'error'; text?: string }>({ kind: 'idle' });
@@ -50,28 +53,25 @@ export function SignInForm({ next }: { next: string }) {
     // Email links only sign in villagers who already have an account. New accounts come from Discord
     // (launch audit, 2026-12-20), so nobody can make a pile of accounts from throwaway addresses.
     const { error } = await db.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo, shouldCreateUser: false } });
-    if (error) setStatus({ kind: 'error', text: newHere(error) ? 'New here? Sign in with Discord.'
+    if (error) setStatus({ kind: 'error', text: newHere(error) ? 'New here? Join with Discord.'
       : /rate limit/i.test(error.message) ? 'Too many links sent recently. Try again in a little while.' : error.message });
     else setStatus({ kind: 'sent', text: `Check ${email.trim()} for a sign-in link. It works once, on this device.` });
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <button onClick={discord} disabled={status.kind === 'busy'}
         className="rounded-full bg-[#5865F2] px-5 py-3 font-bold text-white hover:brightness-105">
-        Continue with Discord
+        New here? Join with Discord
       </button>
-      <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wide text-muted">
-        <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
-      </div>
-      <form onSubmit={emailLink} className="grid gap-2">
-        <label htmlFor="signin-email" className="text-sm font-bold">Email me a sign-in link</label>
+      <form onSubmit={emailLink} className="grid grid-cols-[minmax(0,1fr)] gap-1.5 border-t border-line pt-3">
+        <label htmlFor="signin-email" className="text-sm text-muted">Already a villager? <span className="font-bold text-ink">Email me a link</span></label>
         <div className="flex gap-2">
           <input id="signin-email" type="email" autoComplete="email" value={email}
             onChange={(e) => { setEmail(e.target.value); if (status.kind === 'error') setStatus({ kind: 'idle' }); }}
             placeholder="name@example.com" aria-invalid={status.kind === 'error' || undefined}
-            className="min-w-0 flex-1 rounded-full bg-card-2 px-4 py-2.5 outline-none ring-1 ring-line placeholder:text-muted focus:ring-2 focus:ring-sky" />
-          <button disabled={status.kind === 'busy'} className="btn-quiet inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-bold">
+            className="min-w-0 flex-1 rounded-full bg-card-2 px-3.5 py-2 outline-none ring-1 ring-line placeholder:text-muted focus:ring-2 focus:ring-sky" />
+          <button disabled={status.kind === 'busy'} className="btn-quiet inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold">
             <Mail size={16} aria-hidden="true" /> Send
           </button>
         </div>
@@ -79,7 +79,7 @@ export function SignInForm({ next }: { next: string }) {
       {status.text && (
         <p role="status" className={'rounded-2xl px-4 py-3 text-sm ' + (status.kind === 'error' ? 'bg-berry-soft text-berry' : 'bg-leaf-soft text-leaf')}>{status.text}</p>
       )}
-      <p className="text-xs text-muted">Signing in makes you a villager. You can chat, vote and post Drafts, and your contributions earn credit.</p>
+      <p className="text-xs text-muted">Signing in makes you a villager. You can chat, vote and suggest fixes, and your contributions earn credit.</p>
     </div>
   );
 }

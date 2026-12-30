@@ -57,7 +57,7 @@ export function Planner({ block, ctx }: { block: Block; ctx: BlockContext }) {
 
 function PartyPlan({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const roster = ctx.rosters?.[block.id];
-  if (!roster) return <p className="mt-3 text-sm text-muted">This planner picks from a Block that isn’t in the app yet.</p>;
+  if (!roster) return <p className="mt-3 text-sm text-muted">Nothing to pick from yet.</p>;
   // With All picked: every run at a glance, and a way into each (Matt, 2026-11-15).
   if (block.byRoute && ctx.routes.length && ctx.route === 'all') return <Runs block={block} roster={roster} ctx={ctx} />;
   return <Party block={block} roster={roster} ctx={ctx} />;

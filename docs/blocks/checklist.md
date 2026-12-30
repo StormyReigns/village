@@ -25,6 +25,9 @@ in under 30 seconds.
   saying "1 of 3 left".
 - Ticked ones go to "Done". Tapping a row, anywhere but its tick box or a link in it, opens every field; an arrow at its right says so (2026-12-27: only the name did, and nothing showed it).
 
+With every route showing, the ones whose deadline differs by route are one line at the list's end, "9 more once you pick your Flame Lord", with
+the picker in it (Build 63b, 2026-12-30). Picking there is the same as the filter at the top. The ring still counts them.
+
 ## The board (long collections)
 
 From filling Ocarina's Collect Page (2026-12-01): 160 collectibles as one grouped list read as a long, dull wall,

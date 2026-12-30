@@ -206,7 +206,7 @@ for (const [path, name] of [['units', 'Units'], ['world', 'World'], ['last-chanc
 test('Android: the chips slide sideways without moving the page, pinned or not, and the page still scrolls from them', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', 'touch');
   // Narrow enough that the chips don't all fit, so the row has somewhere to go.
-  await page.setViewportSize({ width: 280, height: 720 });
+  await page.setViewportSize({ width: 320, height: 720 });
   await page.goto(WORLD);
   const row = chipsRow(page).locator('.chip-strip');
   await expect(row).toBeVisible();

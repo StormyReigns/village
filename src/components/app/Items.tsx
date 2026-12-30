@@ -556,7 +556,7 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
           <p className="text-[11px] text-muted">Bars compare with the best in this section.</p>
         </div>
       )}
-      {does && <p className="leading-relaxed">{text(does)}</p>}
+      {does && <p data-does className="whitespace-pre-line leading-relaxed">{text(does)}</p>}
       {syms.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {syms.map((x) => onFilterSymbol ? (

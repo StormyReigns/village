@@ -7,7 +7,7 @@ import { LogOut, UserPen, X } from 'lucide-react';
 import { hasPowers, isStaff, seenAs, signOut, useAccount, type Villager } from './useVillager';
 import { setViewAs, useViewAsSetting, type ViewAs } from './viewAs';
 import { ModPowers, ViewAsReminder } from './ModPowers';
-import { SignInForm } from './SignInForm';
+import { SIGN_IN_CARD, SignInForm } from './SignInForm';
 import { Avatar } from './Avatar';
 import { Overlay } from './Overlay';
 
@@ -74,7 +74,7 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
         {open && (
           <Overlay onClose={() => setOpen(false)}>
             <div role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}
-              className="rise w-full max-w-md rounded-t-[2rem] bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-soft sm:rounded-[2rem] sm:pb-6">
+              className={SIGN_IN_CARD}>
               <div className="mb-4 flex items-center gap-3">
                 <h2 className="font-display text-2xl">Join the village</h2>
                 <button onClick={() => setOpen(false)} className="ml-auto grid size-9 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>

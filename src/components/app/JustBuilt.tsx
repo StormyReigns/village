@@ -133,7 +133,7 @@ export function JustBuilt({ gameId, pages, spoilers }: { gameId: string; pages: 
         {builders.slice(0, 2).map((b, n) => (
           <Fragment key={b.name}>
             {n > 0 && (builders.length === 2 ? ' and ' : ', ')}
-            <BuilderName person={b} className="text-ink" />
+            <BuilderName person={b} founding="wide" className="text-ink" />
           </Fragment>
         ))}
         {builders.length > 2 && ` and ${builders.length - 2} more`}

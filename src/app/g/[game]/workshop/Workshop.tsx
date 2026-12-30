@@ -21,11 +21,12 @@ import { Tip } from '@/components/Tip';
 import { ScrollBox } from '@/components/ScrollBox';
 import { useStored } from '@/components/useStored';
 import { GLITCH, Piece } from '@/components/Piece';
-import { HOW_IT_WORKS_PING, HowItWorksButton, MarketDayButton } from '@/components/HowItWorks';
+import { HOW_IT_WORKS_PING, HowItWorksButton, MarketDayButton, SHOW_MARKET_DAY } from '@/components/HowItWorks';
 import { Avatar } from '@/components/Avatar';
 import { BuilderName } from '@/components/BuilderName';
 import { useVillager, type Villager } from '@/components/useVillager';
 import { useViewAsSetting } from '@/components/viewAs';
+import { WaitingChip } from './WaitingChip';
 import { sortStandouts } from '@/lib/standouts';
 import { thumbUrl, watchUrl } from '@/lib/videos';
 import {
@@ -429,7 +430,7 @@ export function Workshop({ game, pages, routes }: {
     && (!query || b.title.toLowerCase().includes(query.toLowerCase())));
   const view = tab ?? (live.state === 'loading' || waiting.length > 0 ? 'drafts' : 'app');
   const openQuestions = questions.state === 'ready' ? questions.questions.filter((q) => q.status === 'open' && (!current || q.pageKey === current.id)).length : 0;
-  const workSubtitle = view === 'drafts' ? (waiting.length ? `Drafts · ${waiting.length} waiting on you` : 'Drafts')
+  const workSubtitle = view === 'drafts' ? (waiting.length ? <>Drafts<span className="max-sm:hidden"> · {waiting.length} open for votes</span></> : 'Drafts')
     : view === 'questions' ? (openQuestions ? `Questions · ${openQuestions} open, oldest first` : 'Questions') : '';
   const tint = current ? `var(--${current.tint}-soft)` : 'var(--card)';
 
@@ -578,7 +579,7 @@ export function Workshop({ game, pages, routes }: {
           <p className="text-xs font-bold uppercase tracking-wide text-muted">Workshop</p>
           <h1 className="font-display text-2xl leading-tight">{game.shortTitle}</h1>
         </div>
-        <MarketDayButton className="hidden bg-sun-soft text-sun sm:inline-flex" />
+        {SHOW_MARKET_DAY && <MarketDayButton className="hidden bg-sun-soft text-sun sm:inline-flex" />}
         <HowItWorksButton className="hidden sm:inline-flex" />
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {/* The game's own settings: name, date, look, cover, routes (docs/games.md, slice 4). */}
@@ -590,6 +591,9 @@ export function Workshop({ game, pages, routes }: {
           </Tip>
           <HowItWorksButton compact className="inline-flex sm:hidden" />
         </div>
+        {/* A phone's one counter: the same number as the hammer that leads here. */}
+        <WaitingChip gameId={game.id} onOpen={setDetail} onVotes={() => { setChip('all'); setTab('drafts'); setPhoneTab('work'); }}
+          votes={drafts.filter((d) => isOpen(d) && d.myVote === 0 && d.author.id !== me?.id).map((d) => ({ id: d.id, title: d.title }))} />
       </header>
 
       {/* The Pages, as folder tabs standing on one edge in the chosen Page's color: the chosen
@@ -792,12 +796,12 @@ export function Workshop({ game, pages, routes }: {
                         the app now, to fix or add to (hammer). On phones they step aside while
                         searching, so the search box gets the row. */}
                     <div role="tablist" aria-label="Show" className={'inline-flex shrink-0 rounded-full bg-card p-0.5 ring-1 ring-line' + (searching ? ' max-sm:hidden' : '')}>
-                      <Tip text={waiting.length ? `Drafts: ${waiting.length} waiting on you` : 'Drafts: changes villagers have suggested'}>
+                      <Tip text={waiting.length ? `Drafts: ${waiting.length} open for votes` : 'Drafts: changes villagers have suggested'}>
                         <button role="tab" aria-selected={view === 'drafts'} onClick={() => setTab('drafts')} aria-label="Drafts"
                           className={'relative grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'drafts' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
                           <FileText size={16} aria-hidden="true" />
                           {waiting.length > 0 && (
-                            <span aria-hidden="true" className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-signal px-1 text-[10px] font-bold leading-4 text-ink ring-2 ring-card">{waiting.length}</span>
+                            <span aria-hidden="true" className="absolute -right-1 -top-1 hidden min-w-4 place-items-center sm:grid rounded-full bg-signal px-1 text-[10px] font-bold leading-4 text-ink ring-2 ring-card">{waiting.length}</span>
                           )}
                         </button>
                       </Tip>
@@ -812,17 +816,17 @@ export function Workshop({ game, pages, routes }: {
                           className={'relative grid size-7 place-items-center rounded-full sm:size-8 ' + (view === 'questions' ? 'bg-ink text-paper' : 'text-muted hover:text-ink')}>
                           <CircleHelp size={16} aria-hidden="true" />
                           {openQuestions > 0 && (
-                            <span aria-hidden="true" className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-card px-1 text-[10px] font-bold leading-4 text-ink ring-1 ring-line">{openQuestions}</span>
+                            <span aria-hidden="true" className="absolute -right-1 -top-1 hidden min-w-4 place-items-center sm:grid rounded-full bg-card px-1 text-[10px] font-bold leading-4 text-ink ring-1 ring-line">{openQuestions}</span>
                           )}
                         </button>
                       </Tip>
                     </div>
-                    {/* New entries come from the "+ Add" on each Block; this adds a Block. */}
-                    <Tip text={current ? `Add a Block to ${current.title}` : 'Add a Block to a Page'} className={'shrink-0' + (searching ? ' max-sm:hidden' : '')}>
-                      <button onClick={() => setAdding({ newPage: false })} aria-label="Add Block" className="btn-primary inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-sm font-bold sm:h-9 sm:px-3">
-                        <Plus size={16} aria-hidden="true" /> <span className="hidden whitespace-nowrap sm:inline">Add Block</span>
-                      </button>
-                    </Tip>
+                    {/* New entries come from the "+ Add" on each Block; adding a Block is a builder's job (Build 63b). */}
+                    <span className={'contents' + (searching ? ' max-sm:hidden' : '')}>
+                      <BuilderTools title={current ? `the ${current.title} Page` : 'the app'} named tools={[
+                        { label: 'Add Block', hint: current ? `Add a Block to ${current.title}` : 'Add a Block to a Page', icon: Plus, go: () => setAdding({ newPage: false }) },
+                      ]} />
+                    </span>
                   </div>
 
                 </div>
@@ -926,7 +930,7 @@ export function Workshop({ game, pages, routes }: {
                       {waiting.some((x) => matches(x.d)) && (
                         <>
                           <Tip text={me ? 'Your vote, your own Drafts, or ready to publish' : 'Sign in to vote on these'} className="mt-3 self-start">
-                            <p className="text-xs font-bold uppercase tracking-wide text-muted">{me ? 'Waiting on you' : 'Open for votes'} · {waiting.length}</p>
+                            <p className="text-xs font-bold uppercase tracking-wide text-muted">Open for votes · {waiting.length}</p>
                           </Tip>
                           <ul className="mt-2 grid gap-3">
                             {waiting.filter((x) => matches(x.d)).map(({ d }) => (
@@ -1230,7 +1234,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Avatar name={draft.author.name} url={draft.author.avatarUrl} size={18} />
-            {block.page.title === block.title ? block.title : `${block.page.title} · ${block.title}`} · <BuilderName person={draft.author} link={false} /> · {ago(draft.createdAt)} · {draftState(draft.status)}
+            {block.page.title === block.title ? block.title : `${block.page.title} · ${block.title}`} · <BuilderName person={draft.author} link={false} founding="wide" /> · {ago(draft.createdAt)} · {draftState(draft.status)}
           </span>
           {draft.questionId && (
             <span className="mt-1 flex items-start gap-1.5 text-sm">
@@ -1327,7 +1331,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Avatar name={draft.author.name} url={draft.author.avatarUrl} size={18} />
-            {sub} · <BuilderName person={draft.author} link={false} /> · {ago(draft.createdAt)} · {draftState(draft.status)}
+            {sub} · <BuilderName person={draft.author} link={false} founding="wide" /> · {ago(draft.createdAt)} · {draftState(draft.status)}
           </span>
         </span>
       </button>
@@ -1791,10 +1795,10 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
 }
 
 /**
- * One "Builder tools" menu per Block (CLAUDE.md, "Workshop simplicity"): Set up, Change type, Wiki links, Paste rows
+ * One "Builder tools" menu per Block, and one for the Page, which adds a Block (CLAUDE.md, "Workshop simplicity"): Set up, Change type, Wiki links, Paste rows
  * and moving the Block, kept out of a first-time player's way. Tools that don't apply (`go` null) aren't listed.
  */
-function BuilderTools({ title, tools }: { title: string; tools: { label: string; hint?: string; icon: typeof Wrench; go: (() => void) | null }[] }) {
+function BuilderTools({ title, tools, named = false }: { title: string; /** With its name on the button, where there's room. */ named?: boolean; tools: { label: string; hint?: string; icon: typeof Wrench; go: (() => void) | null }[] }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const shown = tools.filter((t) => t.go);
@@ -1803,8 +1807,8 @@ function BuilderTools({ title, tools }: { title: string; tools: { label: string;
     <>
       <Tip text={`Builder tools for ${title}`} className="shrink-0">
         <button ref={button} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label={`Builder tools for ${title}`}
-          className="grid size-8 shrink-0 place-items-center rounded-full bg-card ring-1 ring-line hover:ring-ink">
-          <Wrench size={14} aria-hidden="true" />
+          className={'inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-card text-sm font-bold ring-1 ring-line hover:ring-ink ' + (named ? 'sm:h-9 sm:px-3' : '')}>
+          <Wrench size={14} aria-hidden="true" />{named && <span className="hidden whitespace-nowrap sm:inline">Builder tools</span>}
         </button>
       </Tip>
       <Popover anchor={button} open={open} onClose={() => setOpen(false)} label={`Builder tools for ${title}`}>

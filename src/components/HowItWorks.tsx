@@ -99,6 +99,10 @@ export function HowItWorksButton({ className = 'inline-flex', compact = false }:
   );
 }
 
+/** Market Day's chip in the Workshop's header and its lines in the Workshop's chat: hidden until the voting system is defined
+ *  (Matt, 2026-12-30, Build 63b). True shows both again. */
+export const SHOW_MARKET_DAY: boolean = false;
+
 /** The Market Day countdown as a pill that explains itself when tapped. */
 export function MarketDayButton({ className = 'inline-flex' }: { className?: string }) {
   const [open, setOpen] = useState(false);

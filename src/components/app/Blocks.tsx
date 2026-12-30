@@ -59,6 +59,7 @@ import { entryMark } from './find-entry';
 import { useTalkCount } from './talk-counts';
 import { blockThread } from '@/lib/threads';
 import { FixSeed } from '@/components/fix/seed';
+import { inText } from '@/lib/kept';
 
 export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContext }) {
   const Cmp = { collection: Collection, timeline: Timeline, checklist: Checklist, guide: Guides, characters: Characters, items: Items, classes: Classes, tierlist: TierList, planner: Planner }[block.type];
@@ -118,6 +119,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
         {solo && <p data-page-name aria-hidden="true" className="ml-1 min-w-0 flex-[0_1_auto] font-display text-lg leading-tight [overflow-wrap:anywhere] sm:hidden">{ctx.pageTitle}</p>}
         {tools && <BuilderStack people={builtBy} faces={credits?.faces ?? {}} title={block.title} creditsHref={`/g/${ctx.gameId}/credits`} className="ml-1 flex-[0_100_auto]" />}
         <span className="min-w-0 flex-1" />
+        {tools && ctx.headTool}
         {/* On a phone these three are behind the "…" (BlockMore presses them); on a computer they show as they always have. */}
         <span className="hidden sm:contents">
           {/* Download as a spreadsheet (docs/blocks/spreadsheets.md). */}
@@ -281,11 +283,12 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
                 <li key={e.id} {...entryMark(block.id, e.id)}>
                   <button onClick={() => openIt(e)} className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-2.5 text-left ring-1 ring-line hover:ring-2 hover:ring-[var(--line)] hover:bg-card">
                     <EntryIcon entry={e} block={block} size="sm" color={color} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold leading-tight">{e.name}</span>
-                      {e.description && <span className="line-clamp-1 text-sm text-muted">{e.description}</span>}
+                    {/* On a phone the place goes under the name, so the name has the row's width; beside both on a computer. */}
+                    <span className="grid min-w-0 flex-1 items-center justify-items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                      <span data-row-name className="font-bold leading-tight">{e.name}</span>
+                      {e.stat && <span data-row-place className={`my-1 rounded-full px-2.5 py-0.5 text-xs font-bold sm:col-start-2 sm:row-start-1 sm:my-0 sm:py-1 ${e.description ? 'sm:row-span-2' : ''} ${t.soft} ${t.text}`}>{e.stat}</span>}
+                      {e.description && <span className="line-clamp-1 text-sm text-muted sm:col-start-1">{e.description}</span>}
                     </span>
-                    {e.stat && <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${t.soft} ${t.text}`}>{e.stat}</span>}
                   </button>
                 </li>
               ))}
@@ -444,6 +447,24 @@ function Options({ e, bands, items }: { e: Entry; bands?: Record<string, string[
   );
 }
 
+/** "9 more once you pick your Flame Lord", with the picker: the same choice as the filter at the top of the Page. */
+function RouteLocked({ n, ctx }: { n: number; ctx: BlockContext }) {
+  if (!n || !ctx.onPickRoute) return null;
+  const noun = inText(ctx.routeNoun ?? 'Route');
+  return (
+    <div data-route-locked data-capture-hide className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
+      <p className="flex min-w-44 flex-1 items-center gap-2 font-bold leading-tight"><Hourglass size={16} className={`shrink-0 ${TINT[ctx.tint].text}`} aria-hidden="true" /> {n} more once you pick your {noun}</p>
+      <span className="relative inline-flex h-10 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-bold ring-1 ring-line focus-within:ring-2 focus-within:ring-sky hover:ring-ink">
+        Pick {noun} <ChevronDown size={14} aria-hidden="true" />
+        <select value="" onChange={(e) => { if (e.target.value) ctx.onPickRoute?.(e.target.value as Route); }} aria-label={`Pick your ${noun}`} className="absolute inset-0 w-full cursor-pointer opacity-0">
+          <option value="" disabled>Pick your {noun}</option>
+          {ctx.routes.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+        </select>
+      </span>
+    </div>
+  );
+}
+
 function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown: visible, out, spoilers } = useVisible(block, ctx);
   // Group by group, by the number on its rows (No. 1, 2, 3...), wherever a pasted sheet left them. A deadline still comes first.
@@ -507,6 +528,8 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   // Fields from Set up on each row (two at most), and groups by a place or tag when nothing has a deadline
   // ("Deku Tree · 1 of 3 left"). With no Set up, the list is as it always was.
   const chips = rowFields(block);
+  // With All picked, the ones whose deadline is different on each route are one line with the route's picker in it (Build 63b).
+  const locked = (e: Entry) => Boolean(ctx.onPickRoute) && !over && ctx.route === 'all' && Boolean(e.perRoute) && !e.sections.some((s) => s.label === 'Before');
   const by = groupField(block);
   const groups = by && !hasDeadlines(block, DEADLINE) ? groupsBy(shown, by) : null;
 
@@ -586,7 +609,12 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
             {left.length > 0 && <ul className="mt-2 grid gap-2">{left.map((e) => row(e, -1))}</ul>}
           </section>
         );
-      }) : <ul className="mt-2 grid gap-2 sm:mt-3">{todo.map((e, i) => row(e, i))}</ul>}
+      }) : (
+        <>
+          <ul className="mt-2 grid gap-2 sm:mt-3">{todo.filter((e) => !locked(e)).map((e, i) => row(e, i))}</ul>
+          <RouteLocked n={todo.filter(locked).length} ctx={ctx} />
+        </>
+      )}
       {done.length > 0 && (
         <>
           <button onClick={() => setShowDone(!showDone)} aria-expanded={showDone} className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink">

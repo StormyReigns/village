@@ -83,10 +83,9 @@ function RouteMenu({ game, route, onPick }: { game: AppGame; route: Route | 'all
   if (kept) return <KeptChip label={kept.label} onClear={kept.clear} picker={picker} />;
   return (
     <Tip text={`Pick your ${noun.replace(/^Route$/, 'route')} to see only what fits your playthrough`}>
-      <span className="relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-bold ring-1 ring-line focus-within:ring-2 focus-within:ring-sky hover:ring-ink">
-        <Signpost size={14} aria-hidden="true" />
-        <span className="hidden opacity-70 sm:inline">{noun}</span>
-        All
+      <span className="relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-card px-2.5 text-sm font-bold ring-1 ring-line focus-within:ring-2 sm:px-3 focus-within:ring-sky hover:ring-ink">
+        <Signpost size={14} className="max-sm:hidden" aria-hidden="true" />
+        <span className="whitespace-nowrap">{noun}: All</span>
         <ChevronDown size={14} aria-hidden="true" />
         {picker}
       </span>
@@ -241,6 +240,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
     sheetBlocks,
     sheetsHome: sheetsHome ?? undefined,
     onPickRoute: byRoute ? (r) => setPrefs({ route: r }) : undefined,
+    routeNoun: routeNoun(game.routeQuestion),
     pages: pages.length ? pages : undefined,
   };
 
@@ -249,23 +249,29 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   const phone = usePhone();
   const qPages = pages.length ? pages : [{ id: page.id, title: page.title, short: page.short, tint: page.tint }];
   const questions = <QuestionBar gameId={game.id} page={page} pages={qPages} links={links} />;
-  // The route and spoilers: at the end of the chips' row, or beside the search on a Page with one Block.
-  const settings = (byRoute || hasSpoilers) && (
+  // The spoiler switch, its word always beside it (Build 63b).
+  const eye = (className: string) => hasSpoilers && (
+        <Tip text={prefs.spoilers ? 'Spoilers are showing. Tap to hide them again' : 'Spoilers are hidden. Tap to show story secrets'} className={'shrink-0 ' + className}>
+          <button onClick={() => setPrefs({ spoilers: !prefs.spoilers })} aria-pressed={prefs.spoilers}
+            aria-label={prefs.spoilers ? 'Spoilers shown' : 'Spoilers hidden'}
+            className={'tap inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-bold ring-1 sm:gap-1.5 sm:px-3 sm:text-sm ' + (prefs.spoilers ? 'bg-signal text-ink ring-signal' : 'bg-card text-muted ring-line hover:text-ink hover:ring-ink')}>
+            {prefs.spoilers ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}Spoilers
+          </button>
+        </Tip>
+  );
+  // The route and spoilers: at the end of the chips' row, or beside the search on a Page with one Block. A phone's row has room for
+  // the route's words only, so there the spoilers sit beside the search, or, where the route is there, in the Page's only Block's header.
+  const eyeInHead = !chips && byRoute;
+  const settings = (byRoute || (hasSpoilers && !chips)) && (
     <span className="flex min-w-0 items-center gap-1.5">
       {/* Until this device's route is read, a quiet placeholder rather than a flash of "All". */}
       {byRoute && (ready ? <RouteMenu game={game} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
-        : <span className="inline-block h-8 w-24 animate-pulse rounded-full bg-card ring-1 ring-line" aria-hidden="true" />)}
-      {hasSpoilers && (
-        <Tip text={prefs.spoilers ? 'Spoilers are showing. Tap to hide them again' : 'Spoilers are hidden. Tap to show story secrets'}>
-          <button onClick={() => setPrefs({ spoilers: !prefs.spoilers })} aria-pressed={prefs.spoilers}
-            aria-label={prefs.spoilers ? 'Spoilers shown' : 'Spoilers hidden'}
-            className={'grid size-8 shrink-0 place-items-center rounded-full ring-1 ' + (prefs.spoilers ? 'bg-signal text-ink ring-signal' : 'bg-card text-muted ring-line hover:text-ink hover:ring-ink')}>
-            {prefs.spoilers ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
-          </button>
-        </Tip>
-      )}
+        : <span className="inline-block h-8 w-36 animate-pulse rounded-full bg-card ring-1 ring-line" aria-hidden="true" />)}
+      {eye(chips || eyeInHead ? 'max-sm:hidden' : '')}
     </span>
   );
+  if (eyeInHead) ctx.headTool = eye('sm:hidden');
+  const chipSettings = settings || (hasSpoilers && <span className="flex items-center max-sm:hidden">{eye('')}</span>);
 
   return (
     // A Page is a field of its color; its Blocks sit on it as white panels (brand rules in CLAUDE.md).
@@ -286,12 +292,13 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
           <div className="min-w-0 flex-1 max-sm:hidden">{phone === false ? questions : <div className="h-10" aria-hidden="true" />}</div>
         </div>
         <div className="flex items-center gap-1.5 sm:mt-2.5">
-          <PageSearch className="min-w-38 flex-1" gameId={game.id} gameName={game.shortTitle} page={page} short={!chips && Boolean(settings)} askPages={qPages} route={ctx.route} routes={game.routes} noun={routeNoun(game.routeQuestion)} spoilers={prefs.spoilers} />
+          <PageSearch className="min-w-38 flex-1" gameId={game.id} gameName={game.shortTitle} page={page} short={chips ? hasSpoilers && 'hint' : Boolean(settings)} askPages={qPages} route={ctx.route} routes={game.routes} noun={routeNoun(game.routeQuestion)} spoilers={prefs.spoilers} />
           {!chips && settings && <span className="flex min-w-0 shrink">{settings}</span>}
+          {chips && eye('sm:hidden')}
         </div>
       </header>
       {/* Not inside the header: it stays pinned for as long as the Page is on screen. */}
-      {chips && <BlockChips page={page} tint={page.tint} count={(b) => ((ready || !b.byRoute) && b.type !== 'tierlist' && b.type !== 'planner' ? entriesOf(b).filter((e) => onRoute(e, ctx.route) && (prefs.spoilers || !e.spoiler)).length : null)}>{settings}</BlockChips>}
+      {chips && <BlockChips page={page} tint={page.tint} count={(b) => ((ready || !b.byRoute) && b.type !== 'tierlist' && b.type !== 'planner' ? entriesOf(b).filter((e) => onRoute(e, ctx.route) && (prefs.spoilers || !e.spoiler)).length : null)}>{chipSettings}</BlockChips>}
 
       <OpenFirst.Provider value={openOnLoad ?? null}><TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
       <RouteKeptProvider value={kept}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>

@@ -43,8 +43,8 @@ export function PageSearch({ gameId, gameName, page, pages, askPages, route, rou
   route: Route | 'all'; routes: RouteOption[]; noun: string; spoilers?: boolean;
   /** The home's big box. */
   big?: boolean;
-  /** The box shares its row (a phone, with the route and spoilers beside it): its hint is just "Search…" there. */
-  short?: boolean; className?: string;
+  /** The box shares its row (a phone, with the route and spoilers beside it): its hint is just "Search…" there, and "This page" only an arrow ('hint': the words stay). */
+  short?: boolean | 'hint'; className?: string;
 }) {
   const [scope, setScope] = useState<Scope>(page ? 'page' : 'game');
   const [query, setQuery] = useState('');
@@ -162,9 +162,9 @@ export function PageSearch({ gameId, gameName, page, pages, askPages, route, rou
           </button>
         )}
         {/* Where it looks: the phone's own picker laid over the words. */}
-        <span className={'relative inline-flex shrink-0 items-center gap-1 rounded-full bg-card-2 text-sm font-bold ring-1 ring-line focus-within:ring-2 focus-within:ring-sky hover:ring-ink ' + (big ? 'h-10 pl-3.5 pr-2.5' : short && phoneHint && scope === 'page' ? 'size-8 justify-center' : 'h-8 pl-3 pr-2')}>
+        <span className={'relative inline-flex shrink-0 items-center gap-1 rounded-full bg-card-2 text-sm font-bold ring-1 ring-line focus-within:ring-2 focus-within:ring-sky hover:ring-ink ' + (big ? 'h-10 pl-3.5 pr-2.5' : short === true && phoneHint && scope === 'page' ? 'size-8 justify-center' : 'h-8 pl-3 pr-2')}>
           {/* Sharing its row on a phone, at the default: just the arrow, so the box keeps room to type in. */}
-          <span data-scope-name className={'max-w-28 truncate sm:max-w-44' + (short && phoneHint && scope === 'page' ? ' sr-only' : '')}>{where}</span>
+          <span data-scope-name className={'max-w-28 truncate sm:max-w-44' + (short === true && phoneHint && scope === 'page' ? ' sr-only' : '')}>{where}</span>
           <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
           <select value={scope} onChange={(e) => pick(e.target.value as Scope)} aria-label="Search in" className="absolute inset-0 w-full cursor-pointer opacity-0">
             {page && <option value="page">This page</option>}

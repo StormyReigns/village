@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watch, shoot } from './helpers';
+import { watch, shoot, openAddBlock } from './helpers';
 
 // The Workshop: the fix form, and framing a picture.
 
@@ -150,9 +150,9 @@ test('walkthroughs: a fix, something new, a new Block', async ({ page }) => {
   await page.getByRole('dialog', { name: 'New entry' }).getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Discard', exact: true }).click();
 
-  // A new Block, in the Workshop: Add Block (1), a type (2), the name, Send (3).
+  // A new Block, in the Workshop: Builder tools (1), Add Block (2), a type (3), the name, Send (4).
   await page.goto('/g/fortunes-weave/workshop?page=classes');
-  await page.getByRole('button', { name: 'Add Block' }).first().click();
+  await openAddBlock(page);
   await page.getByRole('listbox', { name: 'Block types' }).getByRole('option').filter({ hasText: 'Guides' }).click();
   await page.getByPlaceholder(/or your game's word/).fill('Class tips');
   await expect(page.getByRole('button', { name: /^More options/ })).toBeVisible();
@@ -177,6 +177,8 @@ test('Back closes the card editor, leaving the card open on the same page', asyn
 // The chat's activity lines (a week's "updated in the app" notes) open what they're about: the entry in the app, or
 // the Draft when the entry was removed. Lines from weeks back are older than the Drafts the Workshop loads.
 test('a chat activity line opens its entry, or its Draft when the entry was removed', async ({ page }) => {
+  // The lines are hidden until the voting system is defined (Build 63b, SHOW_MARKET_DAY in HowItWorks.tsx). Take this out with it.
+  test.skip(true, 'Market Day lines are hidden for now');
   test.skip(test.info().project.name !== 'desktop', 'the chat column shows beside the work on computers');
   const errors = watch(page);
   await page.goto('/g/fortunes-weave/workshop');

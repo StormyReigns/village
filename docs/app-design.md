@@ -198,6 +198,12 @@ Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts
 - A `ScrollRow` like any other: a sideways drag moves the row and never the page, an up or down drag that starts on it scrolls
   the page (checked with touch on a Pixel 7 profile, and on iPhone's engine).
 
+### Labels on the route and the spoilers (Build 63b, 2026-12-30)
+
+- The route filter says its name on every screen: "Flame Lord: All". The spoiler eye has "Spoilers" beside it.
+- On a phone both don't fit at the chips' end, so there the spoilers sit beside the search (not pinned), or, on a Page with one Block and
+  routes, in that Block's header. The first entry stayed where it was: 275 px on Units and World, 270 on Last chances.
+
 ### A lighter top
 
 - **On a phone the first entry starts in the top third** (281 px of 844): Units at 275 px (it was 452), World's map at 275 (470), Last chances at 270 (408). The same on iPhone's engine;

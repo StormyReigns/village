@@ -64,12 +64,14 @@ export function rankFor(p: CreditPerson, table: Table | null): BuilderRank | und
 const PILL = 'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 text-[0.625rem] font-bold leading-4 cursor-help';
 
 /**
- * "Kai · Keeper · FB #12": the name, then the title pill and the Founding badge. `link` off for a name inside
+ * "Kai · Keeper · Founding Builder #12" ("FB #12" where space is tight): the name, then the title pill and the Founding badge. `link` off for a name inside
  * something that's already a link or a button (a tile, a card, a Draft's row): there the marks aren't focusable either,
  * but still show their tooltip on hover or a tap. The name keeps the text color around it (a skin may change it).
  */
-export function BuilderName({ person, link = true, marks = true, stars = true, className = '' }: {
-  person: CreditPerson; link?: boolean; marks?: boolean; /** Off in the feed, the forums and chats: a tally beside a name there reads as a score. */ stars?: boolean; className?: string;
+export function BuilderName({ person, link = true, marks = true, stars = true, founding = 'short', className = '' }: {
+  person: CreditPerson; link?: boolean; marks?: boolean; /** Off in the feed, the forums and chats: a tally beside a name there reads as a score. */ stars?: boolean;
+  /** Where there's room the number is spelled out, "Founding Builder #1": always ('full'), or from a tablet up ('wide'). */
+  founding?: 'short' | 'wide' | 'full'; className?: string;
 }) {
   const table = useBuilderRanks();
   const rank = rankFor(person, table);
@@ -93,7 +95,12 @@ export function BuilderName({ person, link = true, marks = true, stars = true, c
       {(number || founder) && (
         <Tip bare text={number ? foundingTip(number) : FOUNDER_TIP}>
           <span tabIndex={link ? 0 : undefined} className={`${PILL} bg-sun-soft text-sun`}>
-            {number ? <>FB #{number}<span className="sr-only"> (Founding Builder)</span></> : 'Founder'}
+            {!number ? 'Founder' : founding === 'full' ? `Founding Builder #${number}` : (
+              <>
+                <span className={founding === 'wide' ? 'sm:hidden' : undefined}>FB #{number}<span className="sr-only"> (Founding Builder)</span></span>
+                {founding === 'wide' && <span className="max-sm:hidden">Founding Builder #{number}</span>}
+              </>
+            )}
           </span>
         </Tip>
       )}
@@ -119,7 +126,7 @@ export function BuiltByLine({ people, total = people.length, max = 3, label = 'B
         <Fragment key={p.id ?? `${p.username ?? p.name}-${i}`}>
           {/* A comma stays with its name; "and" stands on its own. */}
           <span className="inline-flex max-w-full items-center">
-            <BuilderName person={p} />
+            <BuilderName person={p} founding={names.length === 1 ? 'full' : 'wide'} />
             {i < names.length - 1 && !(i === names.length - 2 && !more) && <span className="text-muted">,</span>}
           </span>
           {i === names.length - 2 && !more && <span className="text-muted">and</span>}

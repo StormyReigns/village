@@ -144,3 +144,12 @@ export async function blockTool(page: Page, block: string, tool: 'Download' | 'S
     } else await head.locator(`[data-block-tool="${tool.toLowerCase()}"] button`).first().click({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
 }
+
+/** The Workshop's Add Block, which is in the Page's Builder tools (Build 63b). */
+export async function openAddBlock(page: Page) {
+  const add = page.getByRole('menuitem', { name: /^Add Block/ });
+  await expect(async () => {
+    if (!await add.isVisible()) await page.getByRole('button', { name: /^Builder tools for the/ }).click({ timeout: 1000 });
+    await add.click({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+}

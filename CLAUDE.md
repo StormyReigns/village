@@ -129,9 +129,10 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
 - **Inside a piece** only short initials or a symbol, in the middle. Names go under the
   piece in ink, like an app-icon label.
 - **Pieces never touch in layouts**: leave a clear gap between them.
-- **Solid = built, split outline = not built yet**: an empty slot, an unticked box or "add"
-  is an outline with pink (#ff2bd6) and violet (#8b3dff) offset copies. The split is also
-  the loading look. Solid pieces are one color. (`glitch` on `Piece` and `Wordmark`, a
+- **Solid = there, split outline = "not there yet, tap to fill"** (one meaning everywhere, 2026-12-30, Build 63b): an ink edge with
+  pink (#ff2bd6) and violet (#8b3dff) offset copies. It covers the ways into building ("add", a new Page, an entry that still needs
+  something) and a player's own unticked boxes and empty Party slots. Never decoration, and never on something already there. The split is
+  also the loading look (not there yet, on its way), the one kind you don't tap. Solid pieces are one color. (`glitch` on `Piece` and `Wordmark`, a
   yellow and violet split, was the old banner logo's look and is unused for now.)
 - **Add and Fix** (Matt, 2026-12-20): the two ways to change the app look the same in every skin. Adding something
   new to a Block is a "+" in the split outline (`btn-add` in globals.css), at the right end of the Block's header.
@@ -253,7 +254,7 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
     fields", "More", "More map tools"). A new entry also shows the fields its Block's entries usually fill (Matt,
     2026-12-19): builders open it to fill what they already know.
   - A fix opens on the field it's about. The whole form is one tap away ("Edit other fields"), never the start.
-  - Builder tools (Set up, Type, Wiki, Paste, arranging) sit behind one "Builder tools" menu per Block, never a row
+  - Builder tools (Set up, Type, Wiki, Paste, arranging) sit behind one "Builder tools" menu per Block (and one for the Page, with Add Block), never a row
     of chips. In Set up a field row shows its name, a show switch and drag; the rest opens when the row is tapped.
   - Players' words in first-time flows: list, section, suggestion, "other players check it". Builder terms (Block,
     Page, Set up, moderator, Market Day) only in builder tools, with a `Tip` where needed.

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import { Overlay } from './Overlay';
-import { SignInForm } from './SignInForm';
+import { SIGN_IN_CARD, SignInForm } from './SignInForm';
 
 /**
  * "Sign in to …" for visitors: a sheet over the page (CLAUDE.md, "Workshop simplicity"), so a player halfway through
@@ -40,7 +40,7 @@ export function SignInSheet({ next, forWhat, title = 'Sign in to send', kept = '
   return (
     <Overlay onClose={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}
-        className="rise w-full max-w-md rounded-t-[2rem] bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-soft sm:rounded-[2rem] sm:pb-6">
+        className={SIGN_IN_CARD}>
         <div className="mb-3 flex items-center gap-3">
           <h2 className="font-display text-2xl">{forWhat ? title : 'Join the village'}</h2>
           <button type="button" onClick={onClose} className="ml-auto grid size-9 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>

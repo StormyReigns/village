@@ -11,6 +11,7 @@ import { HomeFeed, type Built } from '@/components/home/HomeFeed';
 import { HomeFooter } from '@/components/home/HomeFooter';
 import { HomeStrip, WhatIsVillage } from '@/components/home/HomeStrip';
 import { HomeTiles } from '@/components/home/HomeTiles';
+import { WhatLine } from '@/components/home/WhatLine';
 import { getApp } from '@/lib/app-data';
 import { getGames } from '@/lib/games-data';
 import { entryCount, gemPeeksOf } from '@/lib/home';
@@ -34,6 +35,7 @@ export default async function NewHome() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 sm:px-6">
         <h1 className="sr-only">Village: game companion apps, built by the players</h1>
         <div className="pt-4 sm:pt-8">
+          <WhatLine />
           <GameBrowser home games={games} />
         </div>
         <Suspense fallback={null}><Now games={games} /></Suspense>

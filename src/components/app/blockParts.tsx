@@ -43,6 +43,10 @@ export interface BlockContext {
   sampleSheet?: boolean;
   /** Picks a route in the Page's switcher (a Planner's runs, when All is picked). */
   onPickRoute?: (route: Route) => void;
+  /** The game's word for a route ("Flame Lord"). */
+  routeNoun?: string;
+  /** On a phone, in the header of the Page's only Block: the spoiler switch, where the route has the row above. */
+  headTool?: React.ReactNode;
   /** The route picked, as a filter that can be cleared (src/lib/kept.ts); null at All, or where nothing differs by route. */
   kept?: KeptFilter<{ routes?: Route[] }> | null;
   /** The Page's only Block, on the Page itself: its header doesn't repeat the name the Page's title gives (Build 63). */

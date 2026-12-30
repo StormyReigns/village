@@ -20,6 +20,19 @@ earlier builds are in git and in each spec.
 - **How we work** changed (CLAUDE.md): workers report to the manager, Matt approves merges in the manager chat, the manager merges. New: "Take away before adding", quiet hours, the build log rule. `audit/` is ignored by git.
 - **New files**: `docs/manager.md`, `docs/launch-plan.md` (8 bars, soft timeline, audits), `docs/backlog.md`, `docs/marketing.md`. `docs/hub.md` is retired, kept for its migration checklist.
 - **Areas**: docs, CLAUDE.md, .gitignore. **Migrations**: none. **Commit**: 87022f7.
+## 2026-12-30: Review fixes: words, labels, layout repairs, split outline rule (Build 63b)
+
+- **Front page**, signed out: "Companion guides for your games, written and checked by players", above the search.
+- **Words**: "Founding Builder #1" spelled out on Builders pages, at a Block's foot and on Drafts (computers); "suggest fixes" at sign-in; a
+  Planner with nothing to pick from says so. Market Day's chip and lines are hidden in the Workshop (`SHOW_MARKET_DAY`).
+- **Labels**: "Flame Lord: All" on phones too, and "Spoilers" beside the eye. The first entry didn't move (275, 275 and 270 px).
+- **Last chances**: the ones that depend on the route are one line with the picker in it.
+- **Sign-in**: "New here? Join with Discord" first, "Already a villager? Email me a link" under it, on a card clear of the edges from 320 px.
+- **Workshop**: Add Block is in the Page's Builder tools. On phones one "Waiting on you · 3" chip, with the hammer's number, by kind.
+- **Layout**: a Foe's place is under its name on phones; an opened item keeps its description's lines.
+- **Brand rule**: the split outline means one thing, "not there yet, tap to fill". Words only.
+- **No SQL.** **Spec**: `docs/workshop.md`, `docs/app-design.md` ("Labels on the route and the spoilers"), `docs/blocks/checklist.md`. **Tests**:
+  `e2e/review-fixes.spec.ts`. **Shared files**: `Chat.tsx` (one filter), `BuilderName.tsx`, `HowItWorks.tsx`, `PageLinks.tsx`, `useVillager.ts`, `e2e/helpers.ts`, `CLAUDE.md`.
 
 ## 2026-12-30: Posts: media anywhere, # cards open in place (Build 65)
 
