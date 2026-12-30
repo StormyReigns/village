@@ -4,6 +4,7 @@ import { AccountButton } from '@/components/AccountButton';
 import { TopBar } from '@/components/Logo';
 import { ForumLoading, ForumShell } from '@/components/forum/ForumShell';
 import { VillageForum } from '@/components/forum/VillageForum';
+import { TALK } from '@/lib/chat-data';
 
 export const metadata: Metadata = {
   title: 'Village talk',
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <TopBar at={{ here: 'Village talk', via: [{ label: 'Forum', href: '/forum' }], chats: true }} actions={<AccountButton quiet dark />} />
+      <TopBar at={{ forum: TALK, chats: true }} actions={<AccountButton quiet dark />} />
       <ForumShell><Suspense fallback={<ForumLoading />}><VillageForum scope="talk" /></Suspense></ForumShell>
     </>
   );

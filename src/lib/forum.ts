@@ -44,6 +44,9 @@ export const FIRST_TOPICS: Record<Place['scope'], { key: string; name: string }[
 export const MAIN_CHAT = 'main';
 export const WORKSHOP_TOPIC = 'workshop';
 
+/** The forum home (Build 62, docs/forums.md, "The forum home"): the front door to every chat. From a game it has an address in that
+ *  game, so its bar and look stay and its own forum comes first. */
+export const forumsHref = (game?: string | null) => (game ? `/g/${game}/forums` : '/forums');
 export const forumPath = (p: Place) => (p.scope === 'game' ? `/g/${p.game}/forum` : p.scope === 'site' ? '/forum' : '/talk');
 /** The chat-images folder a place's pictures go in. Outside a game it starts with "_", which no game's id can
  *  (20261223000000_forum_pictures.sql allows just these two). */
@@ -79,23 +82,20 @@ export interface Crumb {
   go?: () => void;
 }
 
-/** Village › Ocarina of Time › Help › Best Kokiri Sword route. The site forum is the Village level itself. */
+/** What a forum is called: its game's name, or its own. */
+export const forumName = (p: Place, gameName?: string | null) => (p.scope === 'game' ? gameName ?? p.game : p.scope === 'talk' ? 'Village talk' : 'Village forum');
+
+/** Forums › Ocarina of Time › Help › Best Kokiri Sword route: the forum home first, then the forum (Build 62). In the header, the
+ *  forum's name opens the list of forums (PageLine.tsx). */
 export function crumbs(p: Place, gameName: string | null, topic?: { key: string; name: string } | null, chat?: { key: string; title: string } | null): Crumb[] {
-  const out: Crumb[] = [{ label: 'Village', href: '/forum' }];
-  if (p.scope === 'game') out.push({ label: gameName ?? p.game, href: forumPath(p) });
-  if (p.scope === 'talk') out.push({ label: 'Village talk', href: forumPath(p) });
+  const out: Crumb[] = [{ label: 'Forums', href: forumsHref(p.scope === 'game' ? p.game : null) }, { label: forumName(p, gameName), href: forumPath(p) }];
   if (topic) out.push({ label: topic.name, href: forumHref(p, { topic: topic.key }) });
   if (chat) out.push({ label: chat.title, href: forumHref(p, { chat: chat.key }) });
   return out;
 }
 
-/** The same path as the header has it (PageLine.tsx), where "Village" is the front page and a game's name opens the list of
- *  games: so the forum is a part of its own. */
-export function headerPath(p: Place, parts: Crumb[]): Crumb[] {
-  const root = { label: 'Village', href: '/' };
-  if (p.scope === 'game') return [root, { label: parts[1].label, href: `/g/${p.game}` }, { label: 'Forum', href: forumPath(p) }, ...parts.slice(2)];
-  return [root, { label: 'Forum', href: '/forum' }, ...parts.slice(1)];
-}
+/** Where something was said, in a list from many forums: Ocarina of Time › Help. */
+export const whereSaid = (p: Place, gameName: string | null, topic?: { key: string; name: string } | null): string[] => crumbs(p, gameName, topic).slice(1).map((c) => c.label);
 
 // Rising -------------------------------------------------------------------------------------------------------------
 
@@ -114,13 +114,23 @@ export function risingScore(a: Activity, now = Date.now()): number {
 export const rising = <T extends Activity>(posts: T[], max = 5, now = Date.now()): T[] =>
   posts.map((p) => ({ p, s: risingScore(p, now) })).sort((a, b) => b.s - a.s).slice(0, max).map((x) => x.p);
 
-/** "Busy now" in the chat home: the most rising posts in your games; in every listed game when you have none, or when
- *  nobody has spoken in yours lately. */
-export function busyNow<T extends Activity & { place: Place }>(posts: T[], yours: string[], listed: string[], max = 5, now = Date.now()): T[] {
-  const lately = (at: string) => now - new Date(at).getTime() < RISING_DAYS * 86400000;
-  const of = (games: string[]) => posts.filter((p) => p.place.scope === 'game' && games.includes(p.place.game) && lately(p.lastAt));
-  const mine = of(yours);
-  return rising(mine.length ? mine : of(listed), max, now);
+/** "Busy now" on the forum home: how many show, and how lately someone must have answered. With none, pinned starters show there. */
+export const BUSY = { show: 5, days: 3 } as const;
+/** The most rising threads of every forum: the listed games', the site's and Village talk's. Only ones people are answering. */
+export function busyNow<T extends Activity & { place: Place }>(posts: T[], listed: string[], max: number = BUSY.show, now = Date.now()): T[] {
+  return rising(posts.filter(({ place: p, replies, lastAt }) => replies > 0 && now - new Date(lastAt).getTime() < BUSY.days * 86400000
+    && (p.scope !== 'game' || listed.includes(p.game))), max, now);
+}
+
+/** The forums in the order the home lists them: the game you came from, your games, Village talk, the site forum, then every other
+ *  game, the one spoken in last first. `lastAt` is by placeCode (chat-search.ts), a game's being its id. */
+export function forumOrder(from: string | null, yours: string[], listed: string[], lastAt: Record<string, string | null>): { near: Place[]; others: Place[] } {
+  const game = (id: string): Place => ({ scope: 'game', game: id });
+  const near = [...new Set([...(from ? [from] : []), ...yours.filter((g) => listed.includes(g))])];
+  return {
+    near: [...near.map(game), { scope: 'talk' }, { scope: 'site' }],
+    others: listed.filter((g) => !near.includes(g)).sort((a, b) => (lastAt[b] ?? '').localeCompare(lastAt[a] ?? '')).map(game),
+  };
 }
 
 /** When a game's forum counts as quiet, and what it borrows then (docs/forums.md, "Quiet forums"): fewer than `posts` posts

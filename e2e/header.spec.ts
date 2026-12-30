@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { at, DRAFT, GAME, KESTREL, message, NAME } from './forum-world';
 import { json, shoot, supabaseUrl, watch } from './helpers';
 import { reach, says } from './reach-world';
-import { follow } from './where';
+import { toForum } from './where';
 
 // The header (Build 61, docs/forums.md, "On every page"): one row that stays, with the ways back and forward, the path, the
 // game's name as the way to another game, the Workshop's hammer with what waits for you, and on a phone the count of new chats on
@@ -110,32 +110,38 @@ test('a long path folds its middle, always keeps the game, and "…" shows all o
   await reach(page);
   if (!phone()) await page.setViewportSize({ width: 660, height: 800 });
   await page.goto(POST);
-  await expect(path(page).getByRole('link', { name: TITLE })).toBeVisible();
+  // A phone's title is on the chat's own line, whole.
+  await expect(phone() ? page.locator('[data-chat-name]:visible') : path(page).getByRole('link', { name: TITLE })).toHaveText(TITLE);
   await expect(path(page).getByRole('button', { name: new RegExp(NAME) })).toBeVisible();
+  // On a phone the way up stays whole: "Forums › Help" under the forum's name.
+  if (phone()) {
+    for (const n of ['Forums', 'Help']) await expect(path(page).getByRole('link', { name: n, exact: true })).toBeVisible();
+    await expect(path(page).getByRole('button', { name: 'Show the full path' })).toBeHidden();
+    return;
+  }
   await expect(path(page).getByRole('link', { name: 'Help' })).toBeHidden();
   await path(page).getByRole('button', { name: 'Show the full path' }).click();
   const all = page.getByRole('group', { name: 'Full path' });
-  await expect(all.getByRole('link')).toHaveText([/Village/, new RegExp(NAME), /Forum/, /Help/, /second key/]);
+  await expect(all.getByRole('link')).toHaveText([/Forums/, new RegExp(NAME), /Help/, /second key/]);
   await shoot(page, 'header-full-path');
   await all.getByRole('link', { name: 'Help' }).click();
   await expect(page).toHaveURL(/topic=help/);
   await expect(all).toHaveCount(0);
   // With room, nothing is folded.
-  if (phone()) return;
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(path(page).getByRole('button', { name: 'Show the full path' })).toBeHidden();
-  await expect(path(page).getByRole('link', { name: 'Forum', exact: true })).toBeVisible();
+  await expect(path(page).getByRole('link', { name: 'Help', exact: true })).toBeVisible();
 });
 
-test('a tap on "Forum" while a chat is still loading goes to the forum', async ({ page }) => {
+test('the way up to the forum works while a chat is still loading', async ({ page }) => {
   await reach(page);
   await page.goto(POST);
-  await expect(path(page).getByRole('link', { name: TITLE })).toBeVisible();
-  // The path as it is before the chat has said its name: its last part leads to the forum.
+  await expect(phone() ? page.locator('[data-chat-name]:visible') : path(page).getByRole('link', { name: TITLE })).toHaveText(TITLE);
+  // The path as it is before the chat has said its name: its last part is the forum, whose list opens and stays open.
   await page.route(`${supabaseUrl()}/rest/v1/chat_messages*`, () => {});
   await page.goto(POST, { waitUntil: 'commit' });
   // One tap that lands is enough: had it done nothing, the address would stay the chat's.
-  await follow(page, 'Forum');
+  await toForum(page);
   await expect(page).toHaveURL(/\/forum$/);
 });
 
@@ -210,9 +216,8 @@ test('someone tags you: on a phone the Forum tab has the number, on a computer t
     await expect(forumTab(page).locator('.piece-solid, .piece-label').first()).toBeAttached();
     await shoot(page, 'header-forum-tab');
     await forumTab(page).click();
-    await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
-    await page.locator('[data-in-line]:visible').click();
-    await expect(page.getByRole('dialog', { name: /chats/i })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forums$`));
+    await expect(page.locator('[data-forums-home]:visible [data-your-chat]').first()).toBeVisible();
     // An open chat puts the bar away: the bubble is back.
     await page.goto(POST);
     await expect(bubble).toBeVisible();
@@ -220,7 +225,7 @@ test('someone tags you: on a phone the Forum tab has the number, on a computer t
   }
   await expect(bubble.locator('[data-badge]')).toHaveText('1');
   await bubble.click();
-  await expect(page.getByRole('dialog', { name: /chats/i })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forums$`));
   expect(errors).toEqual([]);
 });
 

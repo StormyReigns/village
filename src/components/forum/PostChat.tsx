@@ -87,7 +87,7 @@ export function PostChat({ place, gameName, thread, topic, msg, blocks = NONE, r
         <PostVotesContext.Provider value={votes}><PostPinContext.Provider value={pin}>
         <ThreadPanel info={info} messages={live.messages} me={me} live={live} gameId={gameId} onDraft={() => {}}
           onBack={() => router.push(forumHref(place, { topic: topic?.key }))} top={<MessageGone id={msg} mod={live.mod} />}
-          path={<ChatName place={place} parts={crumbs(place, gameName, topic, { key: thread, title })} />} />
+          path={<ChatName parts={crumbs(place, gameName, topic, { key: thread, title })} />} />
         </PostPinContext.Provider></PostVotesContext.Provider>
       </ChatRoom>
     </ChatLinks.Provider>

@@ -5,7 +5,7 @@ import { shoot, supabaseUrl, watch } from './helpers';
 import { follow } from './where';
 
 // Build 38 (docs/forums.md, "Reading"): where a chat opens, the tint on what's new, the "New" divider, the button to the
-// newest message, and the "Draft" tag in Your chats.
+// newest message, and the "Draft" tag on the forum home.
 
 const phone = () => test.info().project.name === 'phone';
 const SITE = '/forum?chat=post:800005', HELP = `/g/${GAME}/forum?chat=post:800001`;
@@ -165,7 +165,7 @@ test('over the keyboard, the button sits above the box and leaves the keyboard u
   await expect(page.locator('textarea:focus')).toHaveCount(1);
 });
 
-test('a kept reply shows as Draft in Your chats, until it is cleared', async ({ page }) => {
+test('a kept reply shows as Draft on the forum home, until it is cleared', async ({ page }) => {
   const errors = watch(page), w = await long(page, 39);
   w.marks.push(mark('post:800001', { scope: 'game', game_id: GAME, last_read_id: 800002 }));
   await page.goto(SITE);

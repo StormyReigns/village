@@ -65,7 +65,7 @@ stood half above the bar in a raised notch and covered the last tab, and only th
 | sky | `#4176be` | Story; Dungeons |
 | teal | `#218187` | World |
 | leaf | `#34844e` | Guides |
-| olive (the forum's own) | `#837800` | Forum. **Always the filled gem** (Build 61), so it stands out and invites a tap: the one you're on also has its tinted tab. Your unread chats' number and the live dot sit on it (docs/forums.md) |
+| olive (the forum's own) | `#837800` | Forum: opens the forum home, this game's forum first (Build 62). **Always the filled gem** (Build 61), so it stands out and invites a tap: the one you're on also has its tinted tab. Your unread chats' number and the live dot sit on it (docs/forums.md) |
 
 - **Per skin, only the tile, Home's materials and the divider change** (`.nav-tile`, `--hb-*`, `--nav-post` and `--nav-edge`):
   Clean has a hairline and a soft shadow on the tabs passing under it (`--nav-cast`; Matt, 2026-12-26, after Pixel's); Pixel a

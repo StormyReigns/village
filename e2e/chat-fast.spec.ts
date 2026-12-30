@@ -116,7 +116,7 @@ test('the path holds still under a press while the title arrives', async ({ page
   expect(await up.boundingBox()).toEqual(box);
   await expect(path.locator('.bar-end')).toContainText('Chat');
   await page.mouse.up();
-  await expect(page.getByRole('dialog', { name: 'Switch games' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Switch forums' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

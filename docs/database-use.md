@@ -37,6 +37,9 @@ month. Every request also writes about 2 KB of log, so fewer requests save both.
 A rehearsal on this computer isn't Vercel: after a change to what's kept, ask the live site `/api/find/<game>` and `/api/things?q=...`. The
 quick tests do ("the server finds an entry too"); pages alone don't show it, they were drawn during the build.
 
+**The forum home** (Build 62) reads, for you: your chats, the last 14 days' posts once, and which games you build. When each forum was last spoken in is
+shared by everyone and kept 5 minutes (`src/lib/forum-times.ts`: one row a forum). Pins only while nothing is busy. At most 8 live lines for who's there.
+
 Held by tests: `e2e/database-use.spec.ts` (rules 5, 6 and 7), `src/lib/rules.test.ts` (5), `plain-read.test.ts` (6), `pack.test.ts` (2).
 
 ## The same two minutes, before and after

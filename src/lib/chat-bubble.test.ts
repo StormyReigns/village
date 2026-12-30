@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { badgeText, breathes, breathScale, nextBreath } from './chat-bubble.ts';
-import { filterChats, joinSame, listChats, peopleFor, staleMentions, toMention, type Mention } from './my-chats.ts';
+import { filterChats, joinSame, listChats, peopleFor, staleMentions, toMention, type Mention, yoursFirst } from './my-chats.ts';
 import { gamePlace, SITE, type MyChat } from './chat-data.ts';
 
 test('the number on the bubble', () => {
@@ -68,4 +68,13 @@ test('"@" offers people in the chat first, once each, never you', () => {
 
 test('a mention row that names no real place is left out', () => {
   assert.equal(toMention({ scope: 'game', game_id: null, message_id: 1, why: 'tag' }), null);
+});
+
+test('yours: tagged first, then new, then the rest; one you just read keeps its place', () => {
+  const c = (id: number, unread: number, tagged = false, lastId = id) => ({ ref: { place: { scope: 'site' as const }, thread: `post:${id}` }, unread, tagged, lastId });
+  const ids = (l: ReturnType<typeof c>[]) => l.map((x) => x.ref.thread.slice(5)).join(' ');
+  const first = yoursFirst([c(1, 0), c(2, 3), c(3, 1, true), c(4, 0)]);
+  assert.equal(ids(first), '3 2 1 4');
+  assert.equal(ids(yoursFirst([c(1, 0), c(2, 3), c(3, 0), c(4, 0)], first)), '3 2 1 4');
+  assert.equal(ids(yoursFirst([c(4, 2, false, 40), c(1, 0), c(2, 3), c(3, 0)], first)), '4 3 2 1');
 });

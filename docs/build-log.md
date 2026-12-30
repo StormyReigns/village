@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: The forum home, the front door to Village chat (Build 62)
+
+- **One page for every chat**: `/forums`, or `/g/<game>/forums` from a game, with that game's forum first. Yours (a tag first, then what's new), Busy now in
+  every forum, then every forum with when it was last spoken in. Nothing busy: pinned threads to start with. It replaces the bubble's sheet (Build 36).
+- **Ways in**: the chat bubble and a game's Forum button.
+- **Up and across**: every forum's and chat's path starts at "Forums", and a forum's name opens the others (your games', Village talk, the site's).
+  The Look is under the game's name in the app only.
+- **Back** from a chat is the same spot, chip and order.
+- **Speed** (phone, 4x slower): 0.35 s from a tap, 0.27 s from a link; Busy now 0.55 s and 1.02 s.
+- **No SQL.** **Spec**: `docs/forums.md`, "The forum home" and "On every page". **Tests**: `e2e/forums-home.spec.ts`.
+
 ## 2026-12-29: One header row (Build 61)
 
 - **One sticky row** on every page: logo, ‹ ›, Village › game › page, the Workshop's hammer, bell, you. 64 px (Pixel 68); it was 100 to 112 in two rows.

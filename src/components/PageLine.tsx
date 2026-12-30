@@ -8,19 +8,21 @@ import { useSaidPath } from '@/components/forum/header-path';
 import { useHeldPath } from '@/components/forum/ChatPath';
 import { WayLine } from '@/components/forum/WayLine';
 import { arriveAtPage, getTrail, isPage, leave, subscribeTrail } from '@/lib/chat-trail';
-import type { Crumb } from '@/lib/forum';
+import type { Place } from '@/lib/chat-data';
+import { crumbs, forumsHref, type Crumb } from '@/lib/forum';
 
-const GameMenu = lazy(() => import('./GameMenu'));
+const GameMenu = lazy(() => import('./GameMenu')), ForumMenu = lazy(() => import('./ForumMenu'));
 
 // Where you are, in the header of every page (Build 61, docs/forums.md, "On every page"): the arrows back and forward, then
 // the path, Village › the game › the page. A phone app on the home screen has no browser buttons, so this is the way back.
-// The game's name opens the list of games. On a phone the game stands above the page, in the one row (`.bar-path` in
+// The game's name opens the list of games. In a forum or a chat the path is the forums' own (Build 62): Forums › the forum › the topic ›
+// the chat, and the forum's name opens the list of forums. On a phone the game stands above the page, in the one row (`.bar-path` in
 // globals.css); where the path has no room its middle folds into "…", which opens the whole of it.
 
 /** Where a page is, under Village. `pages`: a game's own Pages, by the part of the address after the game. */
-export interface PagePlace { here?: string; /** What's between Village and `here`. */ via?: Crumb[]; game?: { id: string; name: string }; pages?: Record<string, string> }
+export interface PagePlace { /** A forum's pages: which. */ forum?: Place; here?: string; /** What's between Village and `here`. */ via?: Crumb[]; game?: { id: string; name: string }; pages?: Record<string, string> }
 
-export function PageLine({ here, via = [], game, pages, front = false, chats = false, look = false }: PagePlace & {
+export function PageLine({ forum: inForum, here, via = [], game, pages, front = false, chats = false, look = false }: PagePlace & {
   /** Village's front page. Told, not read from the address: it's built as another one (/home/new), and a line that differs
    *  between the two is a mismatch for everyone who comes before the page's first refresh. */ front?: boolean;
   /** A forum or the Workshop: it says itself which chat is open (useChatStop), so the page isn't a stop of its own. */ chats?: boolean;
@@ -30,17 +32,19 @@ export function PageLine({ here, via = [], game, pages, front = false, chats = f
   const part = game && path.startsWith(`/g/${game.id}/`) ? decodeURIComponent(path.split('/')[3] ?? '') : '';
   const name = here ?? (path.startsWith('/u/') ? `@${decodeURIComponent(path.split('/')[2])}` : part ? pages?.[part] : undefined);
   // A page still loading may not know what it is: it's a stop once it does.
-  const known = front || !!name || !!game;
+  const known = front || !!name || !!game || !!inForum;
   const parts: Crumb[] = [
     { label: 'Village', href: '/' }, ...via,
     ...(game ? [{ label: game.name, href: `/g/${game.id}` }] : []),
     ...(name ? [{ label: name, href: part ? `/g/${game!.id}/${part}` : path }] : []),
   ];
-  const shown = chats && said ? said : parts;
+  // The forum home stands above every forum, a game's own one too, so it's named the same wherever it's opened from.
+  const home = path === forumsHref(game?.id), forum = home ? undefined : inForum;
+  const shown = home ? [parts[0], { label: 'Forums', href: path }] : forum ? said ?? crumbs(forum, game?.name ?? null) : parts;
   return (
     <WayLine id={null} header hints={chats} data-page-line="" className="bar-line">
       {/* Home has nowhere above it: a path of only "Village" read as a stray title (Matt, 2026-12-29). */}
-      {!front && known && <Path parts={shown} game={game} look={look} settled={!chats || !!said} />}
+      {!front && known && <Path parts={shown} game={home ? undefined : game} forum={forum} look={look} settled={home || !chats || !!said} />}
       {known && !chats && <Suspense fallback={null}><Stop label={parts.at(-1)!.label} /></Suspense>}
     </WayLine>
   );
@@ -49,10 +53,10 @@ export function PageLine({ here, via = [], game, pages, front = false, chats = f
 /** Its room, until the address is known. */
 export const PageLineRoom = () => <div className="ch bar-line" />;
 
-function Path({ parts: latest, game, look, settled }: { parts: Crumb[]; game?: { id: string; name: string }; look: boolean; /** Off while a forum hasn't said yet what's open. */ settled: boolean }) {
+function Path({ parts: latest, game, forum, look, settled }: { parts: Crumb[]; game?: { id: string; name: string }; forum?: Place; look: boolean; /** Off while a forum hasn't said yet what's open. */ settled: boolean }) {
   const { shown: parts, hold } = useHeldPath(latest);
   const row = useRef<HTMLOListElement>(null), box = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState<{ what: 'path' | 'games'; left: number } | null>(null);
+  const [open, setOpen] = useState<{ what: 'path' | 'names'; left: number } | null>(null);
   const path = usePathname(), address = settled ? path + parts.at(-1)!.href : null;
   // A new page closes it; the rest of this one's path arriving doesn't.
   const [seen, setSeen] = useState(address);
@@ -81,20 +85,21 @@ function Path({ parts: latest, game, look, settled }: { parts: Crumb[]; game?: {
     return () => ro.disconnect();
   }, [parts]);
 
-  const press = (what: 'path' | 'games', el: HTMLElement) => setOpen(open?.what === what ? null : { what, left: el.getBoundingClientRect().left });
-  const from = game ? 2 : 1, mids = parts.slice(from, -1), end = parts.length > from ? parts.at(-1)! : null;
+  const press = (what: 'path' | 'names', el: HTMLElement) => setOpen(open?.what === what ? null : { what, left: el.getBoundingClientRect().left });
+  // The part whose name opens a list: a game's, or a forum's.
+  const name = forum ? parts[1].label : game?.name, from = name ? 2 : 1, mids = parts.slice(from, -1), end = parts.length > from ? parts.at(-1)! : null;
   const step = <span aria-hidden="true" className="bar-step">›</span>;
   return (
     <div ref={box} className="min-w-0 flex-1">
       <nav aria-label="Where this is" onPointerDown={hold}>
-        <ol ref={row} className="bar-path" data-game={game ? '' : undefined} data-mids={mids.length ? '' : undefined}>
+        <ol ref={row} className="bar-path" data-game={name ? '' : undefined} data-forum={forum ? '' : undefined} data-mids={mids.length ? '' : undefined}>
           <li className="bar-root"><Part p={parts[0]} here={parts.length === 1} /></li>
-          {game && (
+          {name && (
             <li className="bar-game">{step}
-              <button type="button" aria-haspopup="dialog" aria-expanded={open?.what === 'games'} onClick={(e) => press('games', e.currentTarget)}>
-                <span className="game-name">{game.name}</span>
-                <span className="sr-only">, switch games</span>
-                <ChevronDown size={14} strokeWidth={2.6} aria-hidden="true" className={open?.what === 'games' ? 'rotate-180' : ''} />
+              <button type="button" aria-haspopup="dialog" aria-expanded={open?.what === 'names'} onClick={(e) => press('names', e.currentTarget)}>
+                <span className="game-name">{name}</span>
+                <span className="sr-only">, switch {forum ? 'forums' : 'games'}</span>
+                <ChevronDown size={14} strokeWidth={2.6} aria-hidden="true" className={open?.what === 'names' ? 'rotate-180' : ''} />
               </button>
             </li>
           )}
@@ -118,7 +123,8 @@ function Path({ parts: latest, game, look, settled }: { parts: Crumb[]; game?: {
           ))}
         </div>
       )}
-      {open?.what === 'games' && game && (
+      {open?.what === 'names' && forum && <Suspense fallback={null}><ForumMenu place={forum} left={open.left} onClose={() => setOpen(null)} /></Suspense>}
+      {open?.what === 'names' && !forum && game && (
         <Suspense fallback={null}><GameMenu gameId={game.id} look={look} left={open.left} onClose={() => setOpen(null)} /></Suspense>
       )}
     </div>

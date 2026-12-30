@@ -51,8 +51,8 @@ export function TopBar({ actions, wide = false, front = false, home = '/', tabs 
           <Image src="/brand/header-mark.svg" alt="" width={92} height={74} className="header-mark" />
           <span className={`top-bar-word ${front ? 'flex' : 'hidden lg:flex'}`}><Wordmark lifted /></span>
         </Link>
-        {/* Your chats, out of the "e" (Build 29), or beside the logo where the word has no room: a button of its own. */}
-        <ChatBubble tight={!front} tabs={tabs} className={front ? '-ml-3 sm:-ml-4' : 'max-lg:-mx-3 lg:-ml-4'} />
+        {/* The way to the forum home, out of the "e" (Build 29, 62), or beside the logo where the word has no room: a link of its own. */}
+        <ChatBubble game={at.game?.id} tight={!front} tabs={tabs} className={front ? '-ml-3 sm:-ml-4' : 'max-lg:-mx-3 lg:-ml-4'} />
         {/* It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>). */}
         <Suspense fallback={<PageLineRoom />}><PageLine {...at} front={front} /></Suspense>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">{actions}</div>

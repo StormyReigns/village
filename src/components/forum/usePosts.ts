@@ -36,23 +36,27 @@ const person = (r: Row | null | undefined, id: string): Person => {
   return { id, username, name: (r?.display_name as string) || username, avatarUrl: avatarOf(r) };
 };
 
-/** Reads a place's posts, or with 'games' the ones people have spoken in lately in every game. Throws if it can't.
+/** Whose posts: a place's, or the ones people have spoken in lately, in every game ('games') or every forum ('everywhere'). */
+export type From = Place | 'games' | 'everywhere';
+/** Reads them. Throws if it can't.
  *  `older`: with 'games', the newest posts whenever they were, not only the last days' (the home, when it's quiet).
  *  `first` has them a trip sooner, before their reactions are counted, when there's nothing else to wait for. */
-export async function loadPosts(from: Place | 'games', first?: (posts: Post[]) => void, older = false): Promise<Post[]> {
+export async function loadPosts(from: From, first?: (posts: Post[]) => void, older = false): Promise<Post[]> {
   const db = browserClient();
   if (!db) throw new Error('offline');
+  const wide = typeof from === 'string';
   const talk = (columns: string) => {
-    const q = db.from('chat_messages').select(columns).is('removed_at', null).eq('scope', from === 'games' ? 'game' : from.scope);
-    return from !== 'games' && from.scope === 'game' ? q.eq('game_id', from.game) : q;
+    const q = db.from('chat_messages').select(columns).is('removed_at', null);
+    if (from === 'everywhere') return q;
+    return wide ? q.eq('scope', 'game') : from.scope === 'game' ? q.eq('scope', 'game').eq('game_id', from.game) : q.eq('scope', from.scope);
   };
   // The newest words said in any post, then the newest posts; a busy older post is fetched by its id.
   let said = talk(POST_WORDS).like('thread_key', 'post:%');
-  if (from === 'games' && !older) said = said.gte('created_at', new Date(Date.now() - RISING_DAYS * 86400000).toISOString());
+  if (wide && !older) said = said.gte('created_at', new Date(Date.now() - RISING_DAYS * 86400000).toISOString());
   const [words, newest, pins] = await Promise.all([
     said.order('id', { ascending: false }).limit(WORDS_MAX),
-    from === 'games' && !older ? null : talk(POST_ROOT).not('topic_id', 'is', null).order('id', { ascending: false }).limit(POSTS_MAX),
-    from === 'games' ? [] : readPins(from).catch(() => []),
+    wide && !older ? null : talk(POST_ROOT).not('topic_id', 'is', null).order('id', { ascending: false }).limit(POSTS_MAX),
+    wide ? [] : readPins(from as Place).catch(() => []),
   ]);
   if (words.error || newest?.error) throw words.error ?? newest!.error;
   const lines = (words.data ?? []) as unknown as Row[];
@@ -99,15 +103,15 @@ export async function loadPosts(from: Place | 'games', first?: (posts: Post[]) =
 const AHEAD = 10;
 
 /** A forum's posts, newest talk first, kept live. `line`: a name for its own live line, where the same list may be on the
- *  page twice (the chat home over the site forum): two can't share one. */
-export function usePosts(from: Place | 'games', line = '', older = false) {
-  const scope = from === 'games' ? 'games' : from.scope, game = from !== 'games' && from.scope === 'game' ? from.game : null;
+ *  page twice (the forum home beside another list Next has kept): two can't share one. */
+export function usePosts(from: From, line = '', older = false) {
+  const scope = typeof from === 'string' ? from : from.scope, game = typeof from !== 'string' && from.scope === 'game' ? from.game : null;
   const [posts, setPosts] = useState<Post[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'offline'>('loading');
   const kept = `posts:${game ?? scope}${older ? ':older' : ''}`;
   const load = useCallback(async () => {
     try {
-      const all = await loadPosts(scope === 'games' ? 'games' : placeOf(scope, game)!, (p) => setPosts((had) => (had.length ? had : p)), older);
+      const all = await loadPosts(scope === 'games' || scope === 'everywhere' ? scope : placeOf(scope, game)!, (p) => setPosts((had) => (had.length ? had : p)), older);
       setPosts(all); setState('ready');
       // Without the votes: a split you see because you voted isn't the next person's to see.
       keep(kept, pinnedFirst(all).slice(0, 60).map((p) => ({ ...p, votes: undefined })));
@@ -127,9 +131,9 @@ export function usePosts(from: Place | 'games', line = '', older = false) {
     if (!db) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => { clearTimeout(timer); timer = setTimeout(load, 400); };
-    const filter = game ? `game_id=eq.${game}` : `scope=eq.${scope === 'games' ? 'game' : scope}`;
+    const filter = scope === 'everywhere' ? undefined : game ? `game_id=eq.${game}` : `scope=eq.${scope === 'games' ? 'game' : scope}`;
     const ch = db.channel(`forum:${game ?? scope}${line && `:${line}`}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter }, ({ new: r }) => { if (isPostThread((r.thread_key as string) ?? null)) soon(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', ...(filter && { filter }) }, ({ new: r }) => { if (isPostThread((r.thread_key as string) ?? null)) soon(); })
       .subscribe();
     window.addEventListener(PINS_CHANGED, load);
     return () => { clearTimeout(timer); window.removeEventListener(PINS_CHANGED, load); db.removeChannel(ch); };

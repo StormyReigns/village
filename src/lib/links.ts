@@ -55,7 +55,7 @@ function seconds(t: string) {
 }
 
 /** Addresses under a game that aren't Pages of its app (RESERVED_PAGE_KEYS in block-types.ts, and the forum). */
-const NOT_PAGES = ['workshop', 'forum', 'plans', 'tiers', 'credits', 'my-map', 'sheets', 'opengraph-image'];
+const NOT_PAGES = ['workshop', 'forum', 'forums', 'plans', 'tiers', 'credits', 'my-map', 'sheets', 'opengraph-image'];
 
 /** What a Village address points at: a game's Page and the item on it (an entry, "block.entry", or a Block). */
 export interface VillagePath { game: string; page: string; item: string;

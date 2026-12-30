@@ -5,6 +5,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { placeOf, type Place } from '@/lib/chat-data';
 import { Around, hereLine } from '@/lib/forum-live';
+import { placeCode, placeFromCode } from '@/lib/chat-search';
 import { pictureFolder } from '@/lib/forum';
 
 // "12 here now" (Build 35, docs/forums.md, "Alive"): one presence line per forum, joined while the forum or any chat of it
@@ -127,11 +128,11 @@ export function useBeHere(place: Place, box: RefObject<HTMLElement | null>) {
   }, [scope, game, box]);
 }
 
-/** Listens to these games' forums for their "here now" without being counted in any (the home's feed, Build 37). */
-export function useWatchHere(games: string[]) {
-  const list = [...new Set(games)].sort().join(' ');
+/** Listens to these forums for their "here now" without being counted in any (the home's feed, Build 37; the forum home, Build 62). */
+export function useWatchHere(places: Place[]) {
+  const list = [...new Set(places.map(placeCode))].sort().join(' ');
   useEffect(() => {
-    const leave = list.split(' ').filter(Boolean).map((game) => roomOf(placeOf('game', game)!).enter('watching'));
+    const leave = list.split(' ').filter(Boolean).map((code) => roomOf(placeFromCode(code)).enter('watching'));
     return () => leave.forEach((go) => go());
   }, [list]);
 }

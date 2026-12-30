@@ -721,7 +721,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
           )}
           {me && !m.removed && (
             <MenuItem disabled={busy} note={saved ? 'Tap to take it off' : undefined} icon={<Bookmark size={15} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />}
-              onClick={async () => { step.close(); if (await run(() => saveMessage(me.id, m.id, !saved)) && !saved) setToast('Saved. Find it in Your chats'); }}>
+              onClick={async () => { step.close(); if (await run(() => saveMessage(me.id, m.id, !saved)) && !saved) setToast('Saved. Find it in Forums, under Saved'); }}>
               {saved ? 'Saved' : 'Save'}
             </MenuItem>
           )}

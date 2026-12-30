@@ -180,7 +180,7 @@ test('each shortcut does what its button does', async ({ page }) => {
   await follow;
 
   await say('/chats');
-  await expect(page.getByRole('dialog', { name: 'Chats' })).toBeVisible();
+  await expect(page.locator('[data-forums-home]:visible')).toBeVisible();
 
   // Where the header's own link goes.
   await page.goto(home);

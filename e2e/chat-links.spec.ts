@@ -19,7 +19,7 @@ test('a reply in a forum window is in the chat at its home, and the other way ro
   await stand(page, w);
   await page.goto(`/g/${GAME}/forum`);
   const eshmel = windowOf(page, 'Eshmel');
-  await expect(eshmel.getByRole('navigation').getByRole('link')).toHaveText(['Village', NAME]);
+  await expect(eshmel.getByRole('navigation').getByRole('link')).toHaveText(['Forums', NAME]);
   await eshmel.getByRole('combobox').fill('Yes, I checked it tonight.');
   await eshmel.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(eshmel.getByRole('list', { name: 'Latest messages' })).toContainText('Yes, I checked it tonight.');

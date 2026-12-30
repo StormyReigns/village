@@ -2,7 +2,7 @@
 // The forums' rules (docs/forums.md): titles, addresses, the path, Rising, and which Workshop chats show under All.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { busyElsewhere, busyNow, crumbs, emptyLine, forumHref, isQuiet, joinPost, ownPictures, pictureFolder, pinnedFirst, rising, risingScore, showsInAll, splitPost, TITLE_MAX, workshopChats, workshopInAll } from './forum.ts';
+import { busyElsewhere, busyNow, crumbs, emptyLine, forumHref, forumOrder, isQuiet, joinPost, ownPictures, pictureFolder, pinnedFirst, rising, risingScore, showsInAll, splitPost, TITLE_MAX, workshopChats, workshopInAll, whereSaid } from './forum.ts';
 import { gamePlace, SITE, TALK } from './chat-data.ts';
 
 test('only the pictures a message’s author put there are ever deleted with it', () => {
@@ -28,12 +28,13 @@ test('a title is the first line, and comes back the same', () => {
 test('each part of the path opens its own level', () => {
   const oot = gamePlace('oot');
   assert.deepEqual(crumbs(oot, 'OoT', { key: 'help', name: 'Help' }, { key: 'post:5', title: 'Best route' }), [
-    { label: 'Village', href: '/forum' }, { label: 'OoT', href: '/g/oot/forum' },
+    { label: 'Forums', href: '/g/oot/forums' }, { label: 'OoT', href: '/g/oot/forum' },
     { label: 'Help', href: '/g/oot/forum?topic=help' }, { label: 'Best route', href: '/g/oot/forum?chat=post:5' },
   ]);
-  assert.deepEqual(crumbs(oot, 'OoT', null, { key: 'card:1', title: 'Kokiri Sword' }).map((c) => c.label), ['Village', 'OoT', 'Kokiri Sword']);
-  assert.deepEqual(crumbs(TALK, null, { key: 'bugs', name: 'Bugs' }).map((c) => c.href), ['/forum', '/talk', '/talk?topic=bugs']);
-  assert.deepEqual(crumbs(SITE, null), [{ label: 'Village', href: '/forum' }]);
+  assert.deepEqual(crumbs(oot, 'OoT', null, { key: 'card:1', title: 'Kokiri Sword' }).map((c) => c.label), ['Forums', 'OoT', 'Kokiri Sword']);
+  assert.deepEqual(crumbs(TALK, null, { key: 'bugs', name: 'Bugs' }).map((c) => c.href), ['/forums', '/talk', '/talk?topic=bugs']);
+  assert.deepEqual(crumbs(SITE, null), [{ label: 'Forums', href: '/forums' }, { label: 'Village forum', href: '/forum' }]);
+  assert.deepEqual(whereSaid(oot, 'OoT', { key: 'help', name: 'Help' }), ['OoT', 'Help']);
   assert.equal(forumHref(oot, { topic: 'all', chat: 'post:5', msg: 9 }), '/g/oot/forum?chat=post:5&msg=9');
 });
 
@@ -75,15 +76,22 @@ test('every topic has a friendly line, a new one too', () => {
   for (const t of ['all', 'help', 'speedruns']) assert.ok(emptyLine('game', t).length > 10);
 });
 
-test('busy now: your games, or every listed one when you have none or yours are quiet', () => {
-  const now = Date.UTC(2026, 11, 24), at = (h: number) => new Date(now - h * 3600000).toISOString();
-  const p = (id: string, game: string, replies: number, h = 1) => ({ id, place: gamePlace(game), replies, reactions: 0, lastAt: at(h) });
-  const posts = [p('a', 'oot', 1), p('b', 'fw', 9), p('c', 'fw', 3), p('d', 'hidden', 50), p('e', 'quiet', 5, 24 * 20)];
-  const ids = (yours: string[], max = 5) => busyNow(posts, yours, ['oot', 'fw', 'quiet'], max, now).map((x) => x.id);
-  assert.deepEqual(ids(['oot']), ['a']);
-  assert.deepEqual(ids([]), ['b', 'c', 'a']);
-  assert.deepEqual(ids(['quiet']), ['b', 'c', 'a']);
-  assert.deepEqual(ids([], 2), ['b', 'c']);
+test('busy now: every listed forum, the site and Village talk, only what people answered in the last 3 days', () => {
+  const now = Date.UTC(2026, 11, 24);
+  const p = (id: string, place: ReturnType<typeof gamePlace> | typeof SITE | typeof TALK, replies: number, h = 1) => ({ id, place, replies, reactions: 0, lastAt: new Date(now - h * 3600000).toISOString() });
+  const posts = [p('a', gamePlace('oot'), 1), p('b', gamePlace('fw'), 9), p('site', SITE, 5), p('talk', TALK, 3), p('hidden', gamePlace('hidden'), 50), p('alone', SITE, 0), p('old', gamePlace('oot'), 80, 24 * 3 + 1)];
+  const ids = (max?: number) => busyNow(posts, ['oot', 'fw'], max, now).map((x) => x.id);
+  assert.deepEqual(ids(), ['b', 'site', 'talk', 'a']);
+  assert.deepEqual(ids(2), ['b', 'site']);
+  assert.deepEqual(busyNow([posts[5], posts[6]], ['oot'], 5, now), []);
+});
+
+test('the forums in order: where you came from, yours, Village talk, the site, then the rest by last word', () => {
+  const at = { a: '2026-12-01', b: '2026-12-20', c: null, d: '2026-12-24' };
+  const ids = (from: string | null, yours: string[]) => { const o = forumOrder(from, yours, ['a', 'b', 'c', 'd'], at), id = (p: { scope: string; game?: string }) => p.game ?? p.scope; return [o.near.map(id), o.others.map(id)]; };
+  assert.deepEqual(ids('c', ['a', 'c']), [['c', 'a', 'talk', 'site'], ['d', 'b']]);
+  assert.deepEqual(ids(null, []), [['talk', 'site'], ['d', 'b', 'a', 'c']]);
+  assert.deepEqual(ids(null, ['gone']), [['talk', 'site'], ['d', 'b', 'a', 'c']]);
 });
 
 test('a forum is quiet under 5 posts with a word in the last 3 days', () => {

@@ -29,9 +29,9 @@ test('the usual bar, as tall as a game’s, then the search, then the games', as
   await page.goto(HOME);
   // The logo with the chat bubble beside it, then the search icon and Sign in.
   await expect(bar(page).locator('a, button')).toHaveCount(4);
-  for (const [role, name] of [['link', 'Village square'], ['button', 'Chats'], ['button', 'Find your game'], ['button', 'Sign in']] as const) await expect(bar(page).getByRole(role, { name })).toBeVisible();
-  const x = async (name: string) => (await bar(page).getByRole('button', { name }).boundingBox())!.x;
-  expect(await x('Chats')).toBeLessThan(await x('Find your game') - 40);
+  for (const [role, name] of [['link', 'Village square'], ['link', 'Chats'], ['button', 'Find your game'], ['button', 'Sign in']] as const) await expect(bar(page).getByRole(role, { name })).toBeVisible();
+  const x = async (name: string, role: 'link' | 'button' = 'button') => (await bar(page).getByRole(role, { name }).boundingBox())!.x;
+  expect(await x('Chats', 'link')).toBeLessThan(await x('Find your game') - 40);
   await expect(strip(page)).toBeHidden();
   await expect(page.locator('[data-game-tile]').first()).toBeVisible();
   const tall = (await bar(page).boundingBox())!.height;

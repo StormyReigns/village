@@ -21,6 +21,15 @@ export async function follow(page: Page, name: string) {
   }).toPass({ timeout: 20000 });
 }
 
+/** From a chat up to its forum: the forum's name opens the list of forums, that one first (Build 62). */
+export async function toForum(page: Page) {
+  const list = page.getByRole('dialog', { name: 'Switch forums' });
+  await expect(async () => {
+    if (!(await list.isVisible())) await header(page).locator('.bar-game button').click({ timeout: 1000 });
+    await list.getByRole('link').first().click({ timeout: 1000 });
+  }).toPass({ timeout: 20000 });
+}
+
 /** The Look in the list under the game's name. A tap before the page has started up does nothing, so it's tapped until it shows. */
 export async function openLook(page: Page) {
   const look = page.getByRole('group', { name: 'Look' });

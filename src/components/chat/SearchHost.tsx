@@ -18,7 +18,7 @@ interface Opening {
   onLeave?: () => void;
 }
 let show: ((o: Opening) => void) | null = null;
-/** Opens the search, from a forum's line or the chat home. */
+/** Opens the search, from a forum's line or the forum home. */
 export const openSearch = (o: Opening) => show?.(o);
 
 /**

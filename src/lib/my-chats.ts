@@ -1,4 +1,4 @@
-// "Your chats" (Build 29, docs/forums.md): the list behind the header's bubble. The database gives the chats you follow
+// "Yours" on the forum home (Build 29, 62; docs/forums.md). The database gives the chats you follow
 // or posted in (my_chats) and the messages that tag you or answer yours (chat_mentions); this puts the two together.
 
 import { placeOf, type ChatRef, type MyChat } from './chat-data.ts';
@@ -15,6 +15,8 @@ export interface ListedChat {
   aimed: number;
   lastId: number | null;
   lastAt: string;
+  /** Someone tagged you in it and you haven't read that yet. */
+  tagged: boolean;
   /** Opens at the last message up to this one (openAt). Null: at the newest, there's nothing new. */
   openAt: number | null;
 }
@@ -41,7 +43,7 @@ export function listChats(chats: MyChat[], mentions: Mention[]): ListedChat[] {
     const unread = Math.max(c.unread, fresh.length);
     return {
       ref: c.ref, following: c.following, unread, aimed: c.following ? unread : fresh.length,
-      lastId: c.lastId, lastAt: c.lastAt ?? '', openAt: unread ? c.lastReadId || oldest(fresh) : null,
+      lastId: c.lastId, lastAt: c.lastAt ?? '', tagged: byTag(fresh), openAt: unread ? c.lastReadId || oldest(fresh) : null,
     };
   });
   for (const mine of by.values()) {
@@ -50,12 +52,13 @@ export function listChats(chats: MyChat[], mentions: Mention[]): ListedChat[] {
     if (!fresh.length && !mine.some((m) => m.why === 'tag')) continue;
     out.push({
       ref: last.ref, following: false, unread: fresh.length, aimed: fresh.length,
-      lastId: last.messageId, lastAt: last.at, openAt: oldest(fresh),
+      lastId: last.messageId, lastAt: last.at, tagged: byTag(fresh), openAt: oldest(fresh),
     });
   }
   return out.sort(newestFirst);
 }
 const oldest = (m: Mention[]) => (m.length ? Math.min(...m.map((x) => x.messageId)) : null);
+const byTag = (fresh: Mention[]) => fresh.some((m) => m.why === 'tag');
 const newestFirst = (a: ListedChat, b: ListedChat) => b.lastAt.localeCompare(a.lastAt);
 
 /** A Block's setup used to have chats of its own, one per update, now all in the Block's (docs/forums.md): rows whose
@@ -68,7 +71,7 @@ export function joinSame(list: ListedChat[], home: (r: ChatRef) => ChatRef): Lis
     const last = (c.lastId ?? 0) > (had.lastId ?? 0) ? c : had;
     out.set(id, {
       ref, following: had.following || c.following, unread: had.unread + c.unread, aimed: had.aimed + c.aimed,
-      lastId: last.lastId, lastAt: last.lastAt,
+      lastId: last.lastId, lastAt: last.lastAt, tagged: had.tagged || c.tagged,
       openAt: had.openAt === null ? c.openAt : c.openAt === null ? had.openAt : Math.min(had.openAt, c.openAt),
     });
   }
@@ -76,6 +79,19 @@ export function joinSame(list: ListedChat[], home: (r: ChatRef) => ChatRef): Lis
 }
 
 export const filterChats = <T extends Pick<ListedChat, 'unread'>>(list: T[], f: ChatFilter): T[] => (f === 'unread' ? list.filter((c) => c.unread > 0) : list);
+
+type Placed = Pick<ListedChat, 'ref' | 'unread' | 'tagged' | 'lastId'>;
+/**
+ * "Yours" on the forum home (Build 62): chats with a tag you haven't read first, then the others with something new, then the rest,
+ * each the newest first (the order they come in). `had`: the list as it stands while you're there, or as you left it for one of
+ * its chats: a chat you've read since keeps its place, so nothing moves under your eyes; only one with something newer moves up.
+ */
+export function yoursFirst<T extends Placed>(list: T[], had: Placed[] | null = null): T[] {
+  const was = new Map(had?.map((c, i) => [refId(c.ref), { i, lastId: c.lastId }]));
+  const rank = (c: T) => (c.tagged ? 0 : c.unread > 0 ? 1 : 2);
+  const place = (c: T) => { const w = was.get(refId(c.ref)); return w && !(c.unread > 0 && c.lastId !== w.lastId) ? w.i : -1; };
+  return list.map((c, n) => ({ c, n, at: place(c) })).sort((a, b) => a.at - b.at || rank(a.c) - rank(b.c) || a.n - b.n).map((x) => x.c);
+}
 
 /**
  * Unread tags and replies the read mark has already passed. Posting moves your mark (20261222000000_chat_data.sql), and

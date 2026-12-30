@@ -149,7 +149,7 @@ test('Save keeps a message, Saved takes it back, and the Saved chip opens it whe
   await expect(row(page, 800002)).toBeVisible();
   let menu = await openMenu(page, 800002);
   await menu.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('Saved. Find it in Your chats')).toBeVisible();
+  await expect(page.getByText('Saved. Find it in Forums, under Saved')).toBeVisible();
   expect(w.saves.map((s) => s.message_id)).toContain(800002);
   await open(page);
   await panel(page).getByRole('button', { name: 'Saved' }).click();
@@ -160,7 +160,7 @@ test('Save keeps a message, Saved takes it back, and the Saved chip opens it whe
   await expect(rows.nth(0)).toContainText('Third waterfall, behind the statue.');
   await expect(rows.nth(1)).toContainText('Eshmel');
   await expect(rows.nth(2)).toContainText('The banquet scene');
-  await expect(rows.nth(3)).toContainText('Village › General › What are you playing this week?');
+  await expect(rows.nth(3)).toContainText('Village forum › General › What are you playing this week?');
   await page.waitForTimeout(400);
   await shoot(page, 'saved-chip');
   await rows.nth(3).click();
@@ -205,8 +205,8 @@ test('a quiet forum shows what is busy elsewhere, under its own posts and only i
   await page.goto(`/g/${GAME}/forum`);
   const busy = page.getByRole('region', { name: 'Busy elsewhere' });
   await expect(busy.locator('[data-chat-row]')).toHaveCount(2);
-  await expect(busy).toContainText('Village › Ocarina of Time › Help');
-  await expect(busy).toContainText('Village › General');
+  await expect(busy).toContainText('Ocarina of Time › Help');
+  await expect(busy).toContainText('Village forum › General');
   await expect(busy).not.toContainText('Nobody answered this');
   const last = (await cards(page).last().boundingBox())!, first = (await busy.boundingBox())!;
   expect(first.y).toBeGreaterThan(last.y + last.height - 1);

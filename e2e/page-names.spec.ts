@@ -87,7 +87,7 @@ test('a moderator renames a Page: the new name is everywhere, old links still op
     await expect(page).toHaveURL(new RegExp(`/g/${g}/units\\?e=heroes\\.rowan`));
     await expect(page.getByRole('dialog').filter({ hasText: 'Rowan' }).or(page.getByText('Keeps the tower.')).first()).toBeVisible();
   }
-  // A chat about its entry: its path in "Your chats" has the new name.
+  // A chat about its entry: its path on the forum home has the new name.
   await page.goto('/builders');
   await open(page);
   await expect(panel(page).getByRole('link', { name: /Rowan/ })).toContainText('Climbers of the tower');

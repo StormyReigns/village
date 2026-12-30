@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25; a bubble on every entry and Block, Back to the search, closest matches: Run A, 2026-12-25; small cards only in messages, one time each, less tint: Run B, 2026-12-25; the arrows on every page, Tagged goes to the tag, the avatar card on a tap only, live boxes open their chat: Build 44, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the forum home: Build 62; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25; a bubble on every entry and Block, Back to the search, closest matches: Run A, 2026-12-25; small cards only in messages, one time each, less tint: Run B, 2026-12-25; the arrows on every page, Tagged goes to the tag, the avatar card on a tap only, live boxes open their chat: Build 44, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, `WayLine`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -19,8 +19,38 @@ levels at most: a forum, then a chat.
 | Village talk | `/talk` | All, Blocks, Ideas, Bugs |
 
 The address says what's open (`?topic=help`, `?chat=post:12`, `&msg=15`), so Back works and anything can be shared.
-`/town-hall` goes to `/forum`. Ways in: "Forum" in a game's navigation (sidebar, and the last tab on phones), the front
-page's footer, and the path on top of every chat.
+`/town-hall` goes to `/forum`. Above them all is the forum home, `/forums`.
+
+## The forum home (Build 62, 2026-12-29)
+
+"Village chat should be the first point, but I only see it by going into something and clicking back up" (Matt). The one front door to every
+chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum/ForumsHome.tsx`, `starters.ts`, `src/lib/forum-times.ts`, the rules in
+`src/lib/forum.ts` (`busyNow`, `forumOrder`) and `my-chats.ts` (`yoursFirst`) · **SQL:** none · **Tests:** `e2e/forums-home.spec.ts`, `chat-reach`, `pins`, `search`.
+
+- **A page, at `/forums`**. From a game it's `/g/<game>/forums`: the same page with that game's bar and look around it, and its forum first. Search
+  engines are told the first one. One scroll on a phone; on a computer Yours is at the left, Busy now and Forums at the right.
+- **Ways in**: the bubble in every header, the Forum button in a game (the tab along the bottom, the link beside its Pages), the first part of every
+  chat's and forum's path, "All forums" in the switcher, "Forums" on the front page. A game's forum is one tap further.
+- **On top**, the search of everything (Search, below), and for those who handle them, the reports waiting.
+- **Yours**: every chat you've posted in or follow. A chat with a tag you haven't read is first, then those with something new, then the rest, each the
+  newest first. Path, unread count, latest words. Five show, then "Show all". Chips: All, Unread, Tagged, Saved.
+  - **Tagged** (Build 44) lists the messages that tag you, not chats: where, who, the first line and when, newest first, "New" until you've read it. A tap
+    opens the chat at that message, in the middle and flashed, as Saved does.
+  - **Signed out**, it's one line that invites you to sign in.
+- **Busy now**: the five most rising threads of every forum: the listed games', the site's and Village talk's, answered in the last 3 days (`BUSY`), with
+  live dots, and "4 here now" on a forum's first one. Never one that's in Yours. Posts only, as Rising: an entry's or a Block's chat isn't in it.
+- **Nothing busy**: pinned threads instead (Pins, below), each game's starters among them, one of each forum before a second of any, nearest first.
+- **Forums**: the game you came from, your games, Village talk, the site forum, then "More games", last spoken in first. Each says when that was,
+  and how many are there now.
+- **Back** from a chat is the same spot, chip and order. The chip and "Show all" are in the address (`?show=unread&all=1`), and a chat you just read
+  keeps its place until you come anew.
+- **What it reads**: your chats, the last 14 days' posts in one read, and your games. When each forum was last spoken in is one
+  answer for everyone, kept 5 minutes (docs/database-use.md). Pins only when nothing is busy. It listens to at most 8 forums for who's there.
+- **Fast**: everything that isn't about you or the time is in the page's own HTML. Nothing in `ForumsHome` outside its two `<Suspense>` may read the address or
+  the clock while it's first drawn, or the whole page waits for the code. Measured with `node scripts/perf-forums.mjs` (Pixel 7, 4x slower, seed in view):
+  from a tap on the Forum tab the page is up in 0.35 s and Busy now in 0.55 s; from a cold link 0.27 s and 1.02 s, which is the code starting.
+  Asking for the posts from the HTML, as a forum does, saved nothing here (tried 2026-12-29).
+- **Taps**: 2 to any chat of yours or any busy one, from anywhere; 2 to any forum.
 
 ## One shell (Build 26b)
 
@@ -33,7 +63,7 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
   bottom (`AppFrame.tsx`), without the sidebar.
 - **The path and the arrows** are in the header ("On every page", below; Build 61). A list has one row under it, `ForumList`: the topics, and
   at the right who's here now, the search (Build 41) and a round "+" for a new post (in the Workshop topic it opens the Workshop's chat). It
-  sticks under the header as the list scrolls. A game's forum on a phone has the bubble in it too, which its header leaves out.
+  sticks under the header as the list scrolls.
 - **A chat's line** (`ChatHeader`), 36 px, 44 on a touch screen: its small buttons (Fix, See it in the app, Follow) and the search. On a phone,
   where the header has no room for a long title, it says the chat's name whole. In a chat over the app, whose sheet covers the header, and in the
   Workshop's chat it has the path, and over the app the arrows.
@@ -69,8 +99,8 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
 
 - **One chat look.** Every chat (a post, an entry's, an update's, a Block's setup) is `ThreadPanel`; the Workshop's main
   chat is `Stream`. Same rows, box, quotes and spoilers. The Staff room is the one exception (its own table).
-- **The path** (`ChatPath`): Village › Ocarina of Time › Help › the post, or Village › Ocarina of Time › Kokiri Sword for
-  an entry's chat. Each part opens that level. It's one line: the middle parts are cut short first, the last never (a long
+- **The path** (`ChatPath`): Forums › Ocarina of Time › Help › the post, or Forums › Ocarina of Time › Kokiri Sword for
+  an entry's chat (Build 62; it began with "Village"). Each part opens that level, the first the forum home. It's one line: the middle parts are cut short first, the last never (a long
   title takes a second line).
 - **Titles.** A post is one message: its first line is the title, a blank line, then the words (`joinPost`, `splitPost`).
   A title is required, words aren't. A spoiler post hides its words; its title stays in view.
@@ -171,6 +201,10 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
   Home has nowhere above it, so only the arrows ("Village" alone there read as a stray title).
 - **The game's name** opens your games: this one's home first, those opened lately, and a search that finds games only, as the home's does.
   In the app the Look is under them (docs/skins.md), and on a phone the Home button's side.
+- **In a forum or a chat** (Build 62) the path is the forums' own: Forums › Ocarina of Time › Help › the post. "Forums" is the forum home and is never folded
+  away on a phone, where it's "Forums › Help" under the forum's name; the chat's own line says its title whole.
+- **A forum's name** opens the forum switcher (`src/components/ForumMenu.tsx`): this forum's own list, up to five of your games' forums, Village talk and the site
+  forum, to jump across without going up. Under them, all forums, and the game's app. The games and the Look are under the name in the app only.
 - **At 320 px** nothing overlaps: the logo and arrows are smaller, the name has no chevron, and an open chat's header leaves the hammer out.
 
 - **Every page is a stop**, by its address and named as in its path ("Back to Units"). A page still loading isn't one until it knows
@@ -216,13 +250,13 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
 ## Always in reach (Build 29)
 
 **Code:** `src/lib/chat-bubble.ts` (the bubble's settings and timings), `src/lib/my-chats.ts` (the list's rules),
-`src/components/chat/` (`ChatBubble`, `YourChats`, `badge`, `useReading`, `FollowButton`, `people`), `.chat-bubble*` in
+`src/components/chat/` (`ChatBubble`, `your-chats`, `badge`, `useReading`, `FollowButton`, `people`), `.chat-bubble*` in
 `globals.css` and `fantasy.css` · **Tests:** `e2e/chat-reach.spec.ts`, `src/lib/chat-bubble.test.ts` · **SQL:** none (Build 25's).
 
-- **The bubble**: small, green, out of the "e" of the logo in every header and skin. Its own 44 px button beside the
+- **The bubble**: the way to the forum home (above; Build 62). Small, green, out of the "e" of the logo in every header and skin. Its own 44 px link beside the
   logo's link, so a tap on it never goes home. Where the header shows only the picture, it sits by the picture.
-- **On a phone in a game** (Build 61) the header has no bubble: its number is on the Forum tab (docs/home-button.md), and the bubble itself is in
-  the forum's topics row, a tap away. It's in the header on every phone page without that tab: the site's own pages, the Workshop, and an open chat.
+- **On a phone in a game** (Build 61) the header has no bubble: its number is on the Forum tab (docs/home-button.md), and that tab
+  opens what the bubble does. The bubble is in the header on every phone page without that tab: the site's own pages, the Workshop, and an open chat.
 - **Idle**: a gentle grow or shrink of 3 to 7%, every 20 to 40 seconds. One setting, `BUBBLE_IDLE`: `'always'` (Matt's idea,
   the default for now) or `'when_new'` (only while the number shows). None under reduced motion. The first visit's hint is
   one clear pop, after 2 seconds without a touch, with the shared hint helper; it shows once.
@@ -232,16 +266,6 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
   opens: "Reading", below.
 - **Follow / Following** is in each chat's header, one tap. A chat you start is followed by itself; nothing else is.
 - **@** alone offers the mods first (docs/staff.md, "Calling the mods"), then the people in the chat, then others.
-- **The chat home** (Build 36; a sheet on phones, a panel on computers; Back closes it) is what the bubble opens.
-  - **Your chats** on top: everything you've posted in or follow, newest first, each with its path, its unread count and the
-    latest words. All, Unread, Tagged, Saved. Five show, then "Show all" (`CHAT_HOME`), so the whole is one scroll on a phone.
-  - **Tagged** (Build 44) lists the messages that tag you, not chats: where, who, the first line and when, newest first, "New" until
-    you've read it. A tap opens the chat at that message, in the middle and flashed, as Saved does (`loadTagged`, `Messages`).
-  - **Busy now** under them: the five most rising posts (`busyNow` in `src/lib/forum.ts`) in your games, or in every listed
-    game if you have none or yours have been quiet for 14 days, with live dots. Never one that's in Your chats, right above it (Run B). "See all" goes to the site forum. It reads
-    posts, as Rising does: an entry's or a Block's chat isn't in it.
-  - **No chats yet, or signed out**: Busy now leads, with "Jump in anywhere."
-  - **Taps**: 2 to any chat of yours, or any busy one.
 - **Known gap**: posting moves your read mark in the database, which then skips clearing an older tag above it. The site
   reads the chat before it posts to avoid this; a tag that still slips through clears on a later read.
 
@@ -257,7 +281,7 @@ number and rule, `NEW_PART`), `src/components/chat/useReading.ts` (does it), `ne
 - **Never opened**: a post starts at its question, and so does an entry's or a Block's chat. The Workshop's main chat, which has
   no question, starts at its newest with nothing tinted.
 - **What wins over that**: going Back (where you left it), a message's own link, and a scroll or key of yours while it loads.
-  From Your chats, a chat you were only tagged in opens at the tag. "Reply…" on the home's cards opens at the newest (docs/home.md).
+  From Yours, a chat you were only tagged in opens at the tag. "Reply…" on the home's cards opens at the newest (docs/home.md).
 - **The tint**: each new message lies on a wash of the look's accent (20%), and loses it once it's been on screen for 1 second,
   fading over 0.6. A hidden tab doesn't count. One that arrives while you're there is tinted the same way. In a chat never
   opened nothing is tinted but what comes in while you're there (`newSince`; Run B, 2026-12-25: all of it used to be, and a page all
@@ -268,9 +292,9 @@ number and rule, `NEW_PART`), `src/components/chat/useReading.ts` (does it), `ne
   below the screen (99+ at most) in the accent; with none below, a plain ↓ once you're a whole screen up. Pressing it leaves the
   keyboard as it was. What it skips stays tinted, though the chat counts as read to the newest message seen, as it always has.
 - **Lists** keep bold and the count. No tinted rows.
-- **Draft**: a chat with something unsent in its box shows a "Draft" tag in Your chats in place of its last line, until it's sent or
+- **Draft**: a chat with something unsent in its box shows a "Draft" tag in Yours (the forum home) in place of its last line, until it's sent or
   cleared. Kept for the tab, as the words are. (Matt's word here: elsewhere "Draft" means a sent suggestion.) A chat you've never
-  posted in or followed isn't in Your chats, so its unsent words don't show there.
+  posted in or followed isn't in Yours, so its unsent words don't show there.
 - **In its place at once**: this device keeps the last read message of 200 chats, so a chat is placed before the database answers.
   Signed out, that's the only mark: the question the first time, where you left off after that.
 - **Reduced motion**: the tint goes in one step, and the button jumps.
@@ -419,7 +443,7 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   replace. Anyone who may pin may unpin or replace any pin. Never on a reply.
 - **Where**: on top of All and of the post's topic, the newest pin first, with a small pin by the topic's name and nothing else
   different. However old, a pinned post is in the list.
-- **Starters**: each game's three starter threads (Build 37b) are its first pins. An unpinned one is never posted again. After
+- **Starters**: each game's three starter threads (Build 37b) are its first pins. The forum home offers pinned threads while nothing is busy. An unpinned one is never posted again. After
   rerunning `20261231000000_starter_threads.sql` for a new game, rerun `20261231400000_pins_and_saves.sql`.
 - **A post hidden or taken down** loses its pin. Made-up (seed) posts can't be pinned: visitors would see a place taken by nothing.
 - Others see a new pin the next time the list is read, not live.
@@ -427,15 +451,15 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
 
 ## Save (Build 40, 2026-12-25)
 
-**Code:** `src/components/chat/saves.ts`, `loadSaved` in `your-chats.ts`, `Saved` in `YourChats.tsx` · **SQL** and **tests**: as Pins.
+**Code:** `src/components/chat/saves.ts`, `loadSaved` in `your-chats.ts`, `Messages` in `ForumsHome.tsx` · **SQL** and **tests**: as Pins.
 
 - **"Save"** is in every message's and post's menu, in every forum and Workshop chat (not the Staff room, nor the Village's own
   lines). It then says "Saved", and a tap takes it off.
-- **The Saved chip** in Your chats (the chat home): the newest saved first, each with its path and who said it, opening its chat at
+- **The Saved chip** in Yours (the forum home): the newest saved first, each with its path and who said it, opening its chat at
   that message. The time is when you saved it. Someone with saves and no chats of their own has the chips too.
 - **Private**: a table of its own, `chat_saves`, that only you can read. `chat_thread_marks` has one row a chat, so it can't say which message.
 - 1000 at most, 120 changes an hour. A removed message leaves the list; a seed one goes with `seed:remove`.
-- **Taps**: a hold and 1 to save; 3 back to it (the bubble, Saved, the message).
+- **Taps**: a hold and 1 to save; 3 back to it (the bubble or the Forum tab, Saved, the message).
 
 ## Quiet forums (Build 40, 2026-12-25)
 
@@ -451,8 +475,8 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
 `SearchHost`, `search.ts`), `/api/things?full=1` · **SQL:** `20261231500000_search.sql` (run 2026-12-25), then
 `20261231800000_closest_matches.sql` (run), both checked by `supabase/tests/search-check.mjs` · **Tests:** `e2e/search.spec.ts`, `src/lib/chat-search.test.ts`.
 
-- **Where**: the box on top of the chat home, and the magnifying glass on the line of every forum list and chat. One sheet, a step in
-  the browser's history: Back closes it (from the chat home, back to the chat home). A forum's starts on that forum; the chat
+- **Where**: the box on top of the forum home, and the magnifying glass on the line of every forum list and chat. One sheet, a step in
+  the browser's history: Back closes it (from the forum home, back to the forum home). A forum's starts on that forum; the forum
   home's on everything. Not on the Workshop's own chat or a chat over the app, which have no forum line.
 - **What it finds**: every message's words (replies and entry, Block and Workshop chats too), entries and Blocks by name. Grouped as
   Chats, Entries, Blocks, five of each before "Show all" (30 messages, 20 entries and 20 Blocks at most). The place you're in first,
@@ -463,7 +487,7 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   water temple" finds the Water Temple post, not every "water". A second question to the database (`search_chats_close`), asked
   only when the first finds nothing.
 - **Back from a result** (2026-12-25) is the search as it was: words, chips, a list opened with "Show all", and how far down. No keyboard
-  comes up. Back again is what the search was opened over (the forum, or the chat home and then its page), where it was. The search
+  comes up. Back again is what the search was opened over (the forum, or the forum home), where it was. The search
   is one for the whole site (`SearchHost`, in the root layout), and keeps itself in its own step of the history.
 - **Chips**: one forum or game; Answered (a best answer, or a post that has one); Has a card (a "#" in it); From someone (whoever is in
   the results). The last three ask about messages, so entries and Blocks step aside.
@@ -545,7 +569,7 @@ The chat check's small fixes. **Tests:** `e2e/chat-calm.spec.ts`, and the specs 
 - **Loading** is a `.shimmer` in the exact shape and size of what's coming, still under reduced motion.
 - **Nothing moves as a chat opens**: a post's topic and best answer are read with its messages, so "This helped" has its place from
   the first draw. `e2e/chat-polish.spec.ts` measures every message, every frame, while cards load, and allows no move.
-- **Taps**: 44 px on touch screens in the shell's line, the topics, the message menu, the reply box and the chat home. `.tap` gives
+- **Taps**: 44 px on touch screens in the shell's line, the topics, the message menu, the reply box and the forum home. `.tap` gives
   a small button that room without looking bigger; `.tap-room` keeps two side by side apart.
 
 ## Not yet
@@ -554,4 +578,4 @@ The chat check's small fixes. **Tests:** `e2e/chat-calm.spec.ts`, and the specs 
 - A window of an update waiting for votes, or of a chat that's gone or hidden, still changes height as it loads.
 - Moving a post to another topic. Remind me and group DMs (after launch).
 - The list reads the newest 200 posts and 1000 messages of a forum; past that it needs a count from the database.
-- Topics a moderator adds need a screen (`addTopic` is ready). A Page can't be addressed `forum`: that's the forum's.
+- Topics a moderator adds need a screen (`addTopic` is ready). A Page can't be addressed `forum` or `forums`: those are the forum's and the forum home's.

@@ -296,7 +296,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .bar-path[data-short] .bar-mid { display: none; }
 .bar-path[data-short][data-game] .bar-more, .bar-path[data-short][data-mids] .bar-more { display: flex !important; }
 /* Nothing in the middle to fold: "Village" gives way, never the game or the page. */
-.bar-path[data-short][data-game]:not([data-mids]) :is(.bar-root, .bar-game .bar-step) { display: none; }
+.bar-path[data-short][data-game]:not([data-mids], [data-forum]) :is(.bar-root, .bar-game .bar-step) { display: none; }
 @media (width < 40rem) {
   .bar-path { font-size: 0.8125rem; }
   .bar-path:not([data-game]) a[aria-current="page"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 0; line-height: 1.05rem; white-space: normal; }
@@ -324,6 +324,19 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .bar-path[data-game] .bar-more { display: flex !important; }
   .bar-path[data-game] .bar-more button { min-height: 1.625rem; min-width: 1.75rem; }
   .bar-path[data-game] .bar-end { flex: 1 1 0 !important; font-size: 0.75rem; }
+}
+/* A forum's path (Build 62): "Forums" is always there, the way up. A long one folds its topic, as elsewhere; on a phone the second
+   line is "Forums › Help", and the chat's own name is the line under the header, whole. */
+.bar-path[data-forum]:not([data-mids]) .bar-more { display: none !important; }
+@media (width < 40rem) {
+  .bar-path[data-forum][data-game] :is(.bar-root, .bar-mid) { display: flex; order: 1; }
+  .bar-path[data-forum] .bar-end { order: 2; }
+  .bar-path[data-forum][data-game] .bar-game .bar-step { display: none; }
+  .bar-path[data-forum] :is(.bar-more, .bar-end:last-child:nth-child(n + 5)) { display: none !important; }
+  .bar-path[data-forum] :is(.bar-root, .bar-mid) a { min-height: 1.625rem; font-size: 0.75rem; }
+  .bar-path[data-forum] .bar-mid { flex: 0 1 auto; }
+  .bar-path[data-forum] .bar-mid a { display: block; overflow: hidden; line-height: 1.625rem; text-overflow: ellipsis; }
+  .bar-path[data-forum] .bar-game button { align-items: flex-end; min-height: 1.75rem; }
 }
 /* What opens under it: from the part that was pressed, never past the screen's edge or under the phone's bar of Pages. */
 .bar-pop {
@@ -374,11 +387,6 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 @media (width < 40rem) { .chat-bubble[data-tight] .chat-bubble-badge { left: auto; right: 5px; } }
 /* In a game on a phone its number is on the Forum tab; an open chat puts that bar away, so the bubble is back (Build 61). */
 @media (width < 64rem) { .chat-bubble[data-tabs] { display: none; } .page-layer:has([data-open-chat]:not([data-away])) .chat-bubble[data-tabs] { display: block; } }
-/* In the row on top of a game's forum, on a phone. */
-.chat-bubble[data-in-line] { margin: -4px -8px -4px 0; }
-.chat-bubble[data-in-line] .chat-bubble-art { left: 8px; bottom: 11px; }
-.chat-bubble[data-in-line] .chat-bubble-badge { left: 24px; right: auto; box-shadow: 0 0 0 2px var(--forum-tint); }
-@media (min-width: 64rem) { .chat-bubble[data-in-line] { display: none; } }
 .home-bar .chat-bubble-badge { box-shadow: 0 0 0 2px var(--card); }
 @media (prefers-reduced-motion: no-preference) {
   /* The first visit's hint: one clear pop out of the letter, on the Home button's timing (--hm-*, home-motion.ts). */
@@ -421,10 +429,6 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .tap::after { content: ""; position: absolute; inset: min(0px, calc((100% - 2.75rem) / 2)); }
   .tap-room { margin-inline: 6px; }
   .tap-room-28 { margin-inline: 8px; }
-}
-/* The chat home on a computer hangs under the bubble it came from. */
-@media (min-width: 40rem) {
-  .your-chats { margin: var(--chats-top) 1rem 1rem min(var(--chats-left), calc(100vw - 27rem)); }
 }
 
 /* The Village's own lines in a game's forum (Build 32, components/forum/ForumLine.tsx): small and centered, between two
@@ -572,6 +576,8 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 /* Clear of the logo, which hangs below the bar. */
 @media (min-width: 40rem) { .forum-shell .ch { padding-inline: 7.75rem 1rem; } .forum-shell .forum-topics { padding-left: 7.75rem; } }
+/* The forum home's: the search stands clear of the header above and the first list below. */
+.forum-shell .forums-top { padding-block: 0.5rem; }
 /* The arrows at the right end, a pair: the one with nowhere to go is faint and still. While the page starts, WAY_JS names
    the ones with somewhere to go. */
 .ch-way { display: inline-flex; flex-shrink: 0; margin-right: -0.375rem; }

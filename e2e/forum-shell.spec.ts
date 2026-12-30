@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { DRAFT, GAME, KESTREL, ME, message, NAME, stand, world, type World } from './forum-world';
 import { fakeSignIn, shoot, watch } from './helpers';
-import { follow, wherePath } from './where';
+import { follow, toForum, wherePath } from './where';
 
 // Every forum and chat is one place (Build 26b, docs/forums.md "One shell"): the same column, line, rows and reply box on
 // every page and in every skin, and on a phone a box that rides the keyboard.
@@ -86,7 +86,7 @@ test('the top is one line and a row of topics, and the topics stay while the lis
   expect(Math.abs(chips - top)).toBeLessThanOrEqual(1.5);
   await page.getByRole('navigation', { name: 'Topics' }).getByRole('link', { name: 'Help', exact: true }).click();
   await expect(page).toHaveURL(/topic=help/);
-  await wherePath(page, ['Village', NAME, 'Forum', 'Help']);
+  await wherePath(page, ['Forums', NAME, 'Help']);
   expect(errors).toEqual([]);
 });
 
@@ -95,7 +95,7 @@ test('each part of the path is a level, and the phone bar comes back on leaving 
   await busy(page);
   await page.goto(POST);
   await expect(page.locator('#msg-843029')).toBeInViewport();
-  await wherePath(page, ['Village', NAME, 'Forum', 'Help', 'Where do I find the second key?']);
+  await wherePath(page, ['Forums', NAME, 'Help', 'Where do I find the second key?']);
   await expect(page.locator('[data-topics]:visible')).toHaveCount(0);
   const barShows = () => (phone() ? expect(bar(page).locator('visible=true')).toHaveCount(1) : expect(bar(page).locator('visible=true')).toHaveCount(0));
   await expect(bar(page).locator('visible=true')).toHaveCount(0);
@@ -106,15 +106,15 @@ test('each part of the path is a level, and the phone bar comes back on leaving 
   await page.goBack();
   await expect(page.locator('#msg-843029')).toBeVisible();
   await expect(bar(page).locator('visible=true')).toHaveCount(0);
-  await follow(page, 'Forum');
+  await toForum(page);
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
   await barShows();
-  await follow(page, 'Village');
-  await expect(page).toHaveURL(/:\d+\/$/);
+  await follow(page, 'Forums');
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forums$`));
   await page.goto('/forum');
   await expect(page).toHaveURL(/\/forum$/);
   await expect(page.locator('[data-forum-shell]:visible')).toHaveCount(1);
-  await wherePath(page, ['Village', 'Forum']);
+  await wherePath(page, ['Forums', 'Village forum']);
   expect(errors).toEqual([]);
 });
 
@@ -193,7 +193,7 @@ test('the reply box grows to five lines, then scrolls, and keeps what was typed'
   await expect(page.locator('#msg-843029')).toBeInViewport({ ratio: 0.9 });
   const typed = 'Half a thought';
   await field.fill(typed);
-  await follow(page, 'Forum');
+  await toForum(page);
   await expect(page.locator('[data-topics]:visible')).toBeVisible();
   await page.goBack();
   await expect(box(page)).toHaveValue(typed);

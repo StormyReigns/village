@@ -2,8 +2,7 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { headerPath, type Crumb } from '@/lib/forum';
-import type { Place } from '@/lib/chat-data';
+import type { Crumb } from '@/lib/forum';
 import { pressed } from '@/lib/pressed';
 import { useSayPath } from './header-path';
 
@@ -25,7 +24,7 @@ export function useHeldPath(parts: Crumb[]) {
 }
 
 /**
- * Where a forum or chat lives, on its one line: Village › Ocarina of Time › Help › Best Kokiri Sword route. Each part opens
+ * Where a forum or chat lives, on its one line: Forums › Ocarina of Time › Help › Best Kokiri Sword route. Each part opens
  * that level; the last is where you are, so a tap leaves you there. Where there isn't room the middle parts are cut short,
  * never the last: a long title takes a second line. `onGo` runs as a part is followed, for a chat opened over the page.
  * For a chat over the app, a live window and the Workshop's chat; a forum's own path is in the header (PageLine.tsx).
@@ -68,8 +67,8 @@ export function ChatPath({ parts, onGo, label = 'Where this is', here = true }: 
 
 /** A chat that is the page: the path goes to the header, which has the arrows too, and on a phone,
  *  where the path has no room for a long title, the chat's own line says it whole. */
-export function ChatName({ place, parts }: { place: Place; parts: Crumb[] }) {
-  useSayPath(headerPath(place, parts));
+export function ChatName({ parts }: { parts: Crumb[] }) {
+  useSayPath(parts);
   // A heading for screen readers is in the chat already.
   return <span aria-hidden="true" data-chat-name className="line-clamp-2 min-w-0 flex-1 sm:invisible break-words text-[13px] font-bold leading-4">{parts.at(-1)!.label}</span>;
 }

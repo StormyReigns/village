@@ -19,6 +19,7 @@ import { LiveDot } from '@/components/forum/LiveDot';
 import { useForumNews } from '@/components/forum/news';
 import { useViewAsSetting } from '@/components/viewAs';
 import { badgeText } from '@/lib/chat-bubble';
+import { forumsHref } from '@/lib/forum';
 import { LIVE } from '@/lib/forum-live';
 import { FORUM_COLOR, NAV_COLOR, labelSize, tabFit, tabMin, tabsRoom, tabWidths } from '@/lib/nav-tabs';
 
@@ -77,7 +78,7 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
             })}
           </nav>
           <div className="grid gap-1 px-2 text-sm font-bold">
-            <Link href={`${home}/forum`} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-ink hover:bg-card">
+            <Link href={forumsHref(game.id)} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-ink hover:bg-card">
               {/* In its own color, out of the tools' line: it's where everyone talks (Build 61). */}
               <span className="-my-1 -ml-1.5 shrink-0"><Piece size={26} color={FORUM_COLOR}><BlockIcon name="MessagesSquare" size={13} strokeWidth={2.4} /></Piece></span> Forum
               {news && <LiveDot at={news} ms={LIVE.tabMs} />}
@@ -143,11 +144,11 @@ interface Tab { id: string; href: string; label: string; icon: string; /** Its g
  * in the middle, that doesn't scroll. It keeps clear of the iPhone's home swipe at the bottom.
  */
 function TabBar({ game, home, pages, path, current: page, news }: { game: NavGame; home: string; pages: NavPage[]; path: string; current?: NavPage; /** When its forum was last spoken in. */ news: string | null }) {
-  // The game's forum (docs/forums.md) is the last tab, after its Pages.
-  const current = page?.id ?? (path === `${home}/forum` ? FORUM_TAB : '');
+  // The forum home (docs/forums.md), with this game's forum first, is the last tab, after its Pages.
+  const current = page?.id ?? (path === `${home}/forum` || path === forumsHref(game.id) ? FORUM_TAB : '');
   const tabs: Tab[] = [
     ...pages.map((p) => ({ id: p.id, href: `${home}/${p.id}`, label: p.short, icon: p.icon, color: `var(--${p.tint})`, rest: NAV_COLOR[p.tint] })),
-    { id: FORUM_TAB, href: `${home}/forum`, label: 'Forum', icon: 'MessagesSquare', color: FORUM_COLOR, rest: FORUM_COLOR },
+    { id: FORUM_TAB, href: forumsHref(game.id), label: 'Forum', icon: 'MessagesSquare', color: FORUM_COLOR, rest: FORUM_COLOR },
   ];
   // The Forum tab wears the chat bubble's number, the bubble being away on a phone here (Build 61).
   const badge = useBadge(), reports = useViewAsSetting() === 'self' ? badge.reports : 0;

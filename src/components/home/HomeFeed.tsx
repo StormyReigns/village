@@ -17,9 +17,9 @@ import { refLabel } from '@/components/forum/linked';
 import { LiveDot } from '@/components/forum/LiveDot';
 import { usePosts, type Person, type Post } from '@/components/forum/usePosts';
 import { useYourGames } from '@/components/forum/useYourGames';
-import { gamePlace, SITE } from '@/lib/chat-data';
+import { gamePlace } from '@/lib/chat-data';
 import { chatId } from '@/lib/chat-trail';
-import { crumbs, forumHref, forumPath } from '@/lib/forum';
+import { forumHref, forumsHref, whereSaid } from '@/lib/forum';
 import { ownHosts, withoutOwnLinks } from '@/lib/links';
 import { plainRefs } from '@/lib/refs';
 import type { PieceLook } from '@/lib/home';
@@ -46,7 +46,7 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
   const strip = useMemo(() => (known ? homeBuilds(builds, mine, games.map((g) => g.id), rows.length) : []), [known, builds, mine, games, rows.length]);
   const { inside, ready: read } = useFeedPosts(rows);
   const chats = useBuildChats(strip);
-  useWatchHere(rows.flatMap((p) => (p.place.scope === 'game' ? [p.place.game] : [])));
+  useWatchHere(rows.map((p) => p.place));
   const settled = known && read;
   const name = (id: string) => all.find((g) => g.id === id)?.shortTitle ?? id;
   const asks = quiet ? [...yours, ...games.filter((g) => !mine.includes(g.id))].slice(0, FEED.asks) : [];
@@ -76,7 +76,7 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
               ))}
             </div>
           )}
-          <Link href={forumPath(SITE)} className="mt-1 inline-flex items-center gap-1 rounded-full px-1 py-2.5 text-sm font-bold hover:underline">
+          <Link href={forumsHref()} className="mt-1 inline-flex items-center gap-1 rounded-full px-1 py-2.5 text-sm font-bold hover:underline">
             More in the forums <ArrowRight size={15} aria-hidden="true" />
           </Link>
           {strip.length > 0 && (
@@ -114,7 +114,7 @@ function ChatCard({ post: p, game, gameId, me, inside, leads }: { post: Post; ga
   return (
     <li data-feed-row="thread" data-leads={leads ? '' : undefined} className={'surface relative rounded-2xl hover:ring-1 hover:ring-ink ' + (leads ? 'p-4' : 'p-3.5')}>
       <p className="mb-1 flex h-5 items-center gap-2 text-xs text-muted">
-        <span className="min-w-0 truncate font-bold">{crumbs(p.place, game, p.topic).slice(1).map((c) => c.label).join(' › ')}</span>
+        <span className="min-w-0 truncate font-bold">{whereSaid(p.place, game, p.topic).join(' › ')}</span>
         {here && <span data-here-now className="shrink-0 font-bold text-leaf">{here}</span>}
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           <LiveDot at={p.lastAt} />

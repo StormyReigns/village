@@ -4,6 +4,7 @@ import { AppNav } from '@/components/app/AppNav';
 import { AccountButton } from '@/components/AccountButton';
 import { TopBar } from '@/components/Logo';
 import { WorkshopButton } from '@/components/PageLinks';
+import { gamePlace } from '@/lib/chat-data';
 import { withCovers } from '@/lib/pictures';
 import { entriesOf } from '@/lib/fields';
 // The Fantasy skin (docs/skins-fantasy.md): only a game's bar, navigation and Pages wear it, so only they load it.
@@ -19,7 +20,7 @@ const PARTS = { credits: 'Builders', tiers: 'Tier list', plans: 'Plan' };
 export async function Bar({ params, forum = false }: { params: Promise<{ game: string }>; forum?: boolean }) {
   const { game: id } = await params;
   const game = await findGame(id);
-  const at = !game ? {} : { game: { id, name: game.shortTitle }, look: true, ...(forum ? { here: 'Forum', chats: true } : { pages: { ...PARTS, ...Object.fromEntries((await getApp(id)).map((p) => [p.id, p.title])) } }) };
+  const at = !game ? {} : { game: { id, name: game.shortTitle }, look: true, ...(forum ? { forum: gamePlace(id), chats: true } : { pages: { ...PARTS, ...Object.fromEntries((await getApp(id)).map((p) => [p.id, p.title])) } }) };
   return <TopBar tabs at={at} actions={<><WorkshopButton gameId={id} /><AccountButton quiet dark /></>} />;
 }
 

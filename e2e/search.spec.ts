@@ -133,8 +133,7 @@ test('Back from a result: the words, chips, long list and place are all as they 
 test('Back from an entry the search found, and the page under it is where it was', async ({ page }) => {
   const errors = watch(page);
   await start(page);
-  // On a phone a game's page has no bubble in its header (Build 61).
-  const under = test.info().project.name === 'phone' ? '/' : `/g/${GAME}/units`;
+  const under = `/g/${GAME}/units`;
   await page.goto(under);
   await expect(page.locator('main:visible h1, #units [data-block-head]').first()).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
@@ -208,7 +207,7 @@ test('entries and Blocks have their own groups, and open their card', async ({ p
   expect(errors).toEqual([]);
 });
 
-test('a forum starts on itself; the chat home on everything, the game you are in first', async ({ page }) => {
+test('a forum starts on itself; the forum home on everything, the game you are in first', async ({ page }) => {
   const errors = watch(page), w = await start(page);
   await fromForum(page);
   await box(page).fill('key');
@@ -234,7 +233,7 @@ test('a forum starts on itself; the chat home on everything, the game you are in
   await page.waitForTimeout(400);
   await shoot(page, 'search-mixed');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  // Escape, the X or Back: to the chat home, which is still there. Then Back closes that.
+  // Escape, the X or Back: to the forum home, which is still there.
   await page.keyboard.press('Escape');
   await expect(sheet(page)).toHaveCount(0);
   await expect(panel(page)).toBeVisible();
@@ -247,10 +246,10 @@ test('a forum starts on itself; the chat home on everything, the game you are in
   await found(page, 800022).click();
   await expect(page).toHaveURL(/\/forum\?chat=post:800005&msg=800022/);
   await expect(panel(page)).toHaveCount(0);
-  // Back through each: the search, the chat home, then the page it all started from.
+  // Back through each: the search, the forum home, then the page it all started from.
   await page.goBack();
   await expect(box(page)).toHaveValue('key');
-  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forums$`));
   await page.goBack();
   await expect(sheet(page)).toHaveCount(0);
   await expect(panel(page)).toBeVisible();

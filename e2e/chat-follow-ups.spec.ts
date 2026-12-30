@@ -74,7 +74,7 @@ test('the arrows are on every page, in the same place, and go one page at a time
     const where = line(page).getByRole('navigation', { name: 'Where this is' });
     // Home has only the arrows: "Village" alone there read as a stray title.
     if (path === '/') await expect(where).toHaveCount(0);
-    else await expect(where.locator('.bar-root a'), path).toHaveText('Village');
+    else await expect(where.locator('.bar-root a'), path).toHaveText(/\/(forum|talk)/.test(path) ? 'Forums' : 'Village');
     await expect(page.locator('.ch-way:visible'), `one pair on ${path}`).toHaveCount(1);
     seen.push(await page.evaluate((path) => {
       const shown = (s: string) => [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.checkVisibility() && e.getBoundingClientRect().height)!.getBoundingClientRect();
@@ -103,9 +103,11 @@ test('back and forward without a browser: home, a game, a Page, its entry, the f
   await expect(page).toHaveURL(/\/units$/);
   await expect(back(page)).toHaveAccessibleName(`Back to ${NAME}`);
   await shoot(page, 'follow-line-page');
-  // The game's forum, then a post in it.
-  await page.locator(`a[href="/g/${GAME}/forum"]:not([tabindex="-1"]):visible`).first().click();
+  // The forum home, this game's forum first, then a post in it.
+  await page.locator(`a[href="/g/${GAME}/forums"]:not(.chat-bubble):not([tabindex="-1"]):visible`).first().click();
   await expect(back(page)).toHaveAccessibleName('Back to Units');
+  await page.locator('[data-forum-row]:visible').first().click();
+  await expect(back(page)).toHaveAccessibleName('Back to Forums');
   await page.locator('[data-chat-row="post:800001"] a').click();
   await expect(back(page)).toHaveAccessibleName(`Back to ${NAME} forum`);
   // Someone's page from their card, and all the way home.
@@ -116,7 +118,7 @@ test('back and forward without a browser: home, a game, a Page, its entry, the f
   await expect(page).toHaveURL(/chat=post:800001/);
   // Made up, so there's no such page once it has looked.
   await expect(ahead(page)).toHaveAccessibleName(/^Forward to (@kestrel_fw|Not found)$/);
-  for (const at of [/\/forum$/, /\/units$/, new RegExp(`/g/${GAME}$`), /\/$/]) { await back(page).click(); await expect(page).toHaveURL(at); }
+  for (const at of [/\/forum$/, /\/forums$/, /\/units$/, new RegExp(`/g/${GAME}$`), /\/$/]) { await back(page).click(); await expect(page).toHaveURL(at); }
   await expect(back(page)).toHaveCount(0);
   await ahead(page).click();
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}$`));
@@ -125,7 +127,7 @@ test('back and forward without a browser: home, a game, a Page, its entry, the f
   // A refresh keeps both ways.
   await page.reload();
   await expect(back(page)).toHaveAccessibleName(`Back to ${NAME}`);
-  await expect(ahead(page)).toHaveAccessibleName(`Forward to ${NAME} forum`);
+  await expect(ahead(page)).toHaveAccessibleName('Forward to Forums');
   expect(errors).toEqual([]);
 });
 

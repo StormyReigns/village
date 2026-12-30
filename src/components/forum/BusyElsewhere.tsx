@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { listed } from '@/data/games';
 import { useGames } from '@/components/GamesProvider';
 import { SITE } from '@/lib/chat-data';
-import { busyElsewhere, crumbs } from '@/lib/forum';
+import { busyElsewhere, whereSaid } from '@/lib/forum';
 import { PostCard } from './parts';
 import { usePosts } from './usePosts';
 
@@ -20,7 +20,7 @@ export function BusyElsewhere({ here }: { here: string }) {
     <section aria-label="Busy elsewhere" className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2.5">
       <h2 className="font-display text-lg">Busy elsewhere</h2>
       <ul className="grid grid-cols-1 gap-2.5">
-        {top.map((p) => <PostCard key={p.id} post={p} path={crumbs(p.place, p.place.scope === 'game' ? name(p.place.game) : null, p.topic).map((c) => c.label).join(' › ')} />)}
+        {top.map((p) => <PostCard key={p.id} post={p} path={whereSaid(p.place, p.place.scope === 'game' ? name(p.place.game) : null, p.topic).join(' › ')} />)}
       </ul>
     </section>
   );

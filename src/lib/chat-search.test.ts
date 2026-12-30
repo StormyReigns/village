@@ -34,7 +34,7 @@ test('a post is its title and words; a spoiler has no words', () => {
 test('the Workshop chat, the site forum, and somewhere no chat opens', () => {
   const main = toFound(row({ thread_key: null, about: null, topic_key: null }))!;
   assert.deepEqual([main.path(name), main.href], [['Ocarina of Time', 'Workshop chat'], '/g/oot/forum?chat=main&msg=12']);
-  assert.deepEqual(toFound(row({ scope: 'site', game_id: null, topic_key: 'general', topic_name: 'General' }))!.path(name), ['Village', 'General', 'Which boots first?']);
+  assert.deepEqual(toFound(row({ scope: 'site', game_id: null, topic_key: 'general', topic_name: 'General' }))!.path(name), ['Village forum', 'General', 'Which boots first?']);
   assert.equal(toFound(row({ scope: 'site', game_id: null, thread_key: null })), null);
 });
 

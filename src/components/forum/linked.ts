@@ -106,7 +106,7 @@ async function blockThing(game: string, id: string): Promise<Thing | null> {
   return page && block ? { kind: 'block', game, key: blockThread(id), title: block.title, page, block, entry: null, draftId: null, href: blockHref(game, { page: page.id, block: id }) } : null;
 }
 
-/** Many entries of one game at once, by card ("Your chats"). */
+/** Many entries of one game at once, by card ("Yours" on the forum home). */
 export const findCards = async (game: string, ids: string[]): Promise<Thing[]> => (await entriesBy(game, 'id', ids)).map((e) => entryThing(game, e));
 
 async function readByKey(game: string, whole: ThreadKey): Promise<Thing | null> {
@@ -267,7 +267,7 @@ export const findMessage = (id: number, hidden = false): Promise<FoundMessage | 
 
 /** Where a message is, as its card says it: "Village talk › Bugs › The map jumps". */
 export const messagePlace = (m: FoundMessage, gameName: string | null) =>
-  crumbs(m.place, gameName, m.topic, { key: m.key ?? MAIN_CHAT, title: m.chat }).slice(m.place.scope === 'site' ? 0 : 1).map((c) => c.label).join(' › ');
+  crumbs(m.place, gameName, m.topic, { key: m.key ?? MAIN_CHAT, title: m.chat }).slice(1).map((c) => c.label).join(' › ');
 
 // People ---------------------------------------------------------------------------------------------------------------
 

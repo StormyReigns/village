@@ -11,14 +11,13 @@ import { earlyScript } from '@/lib/early-chat';
 import { PRESSED_JS } from '@/lib/pressed';
 import { chatIsHere } from '@/lib/chat-trail';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/config';
-import { ChatBubble } from '@/components/chat/ChatBubble';
 import { SearchButton } from '@/components/chat/SearchButton';
 import { InForum } from './ChatHeader';
 import { useSayPath } from './header-path';
 import { useBeHere, useHereLine } from './here';
 import { ListLoading, TopicChips } from './parts';
 import { useKeyboard } from './useKeyboard';
-import { headerPath, type Crumb } from '@/lib/forum';
+import type { Crumb } from '@/lib/forum';
 import type { Place } from '@/lib/chat-data';
 
 // The one shell of every forum and chat page (docs/forums.md, "One shell"): the site forum, Village talk, each game's
@@ -71,7 +70,7 @@ export function ForumList({ title, path, action, place, topics, on, children }: 
 }) {
   const here = useHereLine(place), row = useRef<HTMLDivElement>(null);
   useBeHere(place, row);
-  useSayPath(headerPath(place, path));
+  useSayPath(path);
   useLayoutEffect(chatIsHere, []);
   return (
     <div className="forum-list">
@@ -79,8 +78,6 @@ export function ForumList({ title, path, action, place, topics, on, children }: 
       <div ref={row} data-topics className="forum-topics">
         <div className="min-w-0 flex-1"><TopicChips place={place} topics={topics} on={on} /></div>
         {here && <span data-here-now className="here-now shrink-0 whitespace-nowrap text-xs text-muted">{here}</span>}
-        {/* A game's forum on a phone: the header has no bubble there, its number being on the Forum tab, and this is what it counts. */}
-        {place.scope === 'game' && <ChatBubble inLine />}
         <SearchButton place={place} />
         {action}
       </div>

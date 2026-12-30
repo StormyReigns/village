@@ -12,7 +12,7 @@ export function HomeFooter({ home = '/', children }: { home?: string; children?:
           <Wordmark className="text-[22px] text-ink" />
         </Link>
         <nav aria-label="More of the village" className="flex flex-wrap gap-x-4 font-bold text-ink">
-          <Link href="/forum" className="py-1.5 hover:underline">Forum</Link>
+          <Link href="/forums" className="py-1.5 hover:underline">Forums</Link>
           <Link href="/talk" className="py-1.5 hover:underline">Village talk</Link>
           {children}
           <Link href="/concern" className="py-1.5 hover:underline">Report a concern</Link>

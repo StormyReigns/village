@@ -22,7 +22,7 @@ const chipOn = 'bg-(--forum-accent,var(--signal)) text-[#15171c] ring-(--forum-a
 
 /**
  * The one search (Build 41, docs/forums.md, "Search"): every chat's words, entries and Blocks. From a forum's line it starts
- * on that forum (`only`), from the chat home on everything, the place you're in (`here`) first. `onGo` closes it for a result,
+ * on that forum (`only`), from the forum home on everything, the place you're in (`here`) first. `onGo` closes it for a result,
  * with how it was left; given that back (`kept`), it opens the same.
  */
 export default function SearchSheet({ here, only = '', kept, onClose, onGo }: { here: string; only?: string; kept?: KeptSearch; onClose: () => void; onGo: (href: string, kept: KeptSearch) => void }) {
@@ -34,7 +34,7 @@ export default function SearchSheet({ here, only = '', kept, onClose, onGo }: { 
   const input = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null);
   const name = (id: string) => games.find((g) => g.id === id)?.shortTitle ?? id;
 
-  // Escape closes this, not the chat home under it.
+  // Escape closes this and nothing under it.
   const closing = useRef(false);
   const close = () => { if (!closing.current) { closing.current = true; onClose(); } };
   const latest = useRef(close);

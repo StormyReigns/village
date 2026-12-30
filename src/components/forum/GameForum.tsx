@@ -87,7 +87,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const open = (key: string) => router.push(forumHref(place, { chat: key }));
   if (chat) {
     const info = about;
-    const path = <ChatName place={place} parts={crumbs(place, game.shortTitle, null, { key: chat, title: info?.title ?? 'Workshop chat' })} />;
+    const path = <ChatName parts={crumbs(place, game.shortTitle, null, { key: chat, title: info?.title ?? 'Workshop chat' })} />;
     return (
       <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, cards: true, here: info?.key }}>
         <ChatRoom>

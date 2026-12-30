@@ -1,14 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { GAME, KESTREL, message, post, stand, world, type World } from './forum-world';
+import { GAME, KESTREL, message, stand, world, type World } from './forum-world';
 import { skinKey } from '../src/lib/skins';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { fakeSignIn, shoot, watch } from './helpers';
 
-// Build 36 (docs/forums.md, "Ways in"): the chat home behind the green bubble, the small bubble on entries and Blocks that
+// Build 36 (docs/forums.md, "Ways in"): the small bubble on entries and Blocks that
 // have a chat, the press-and-hold menu a new one starts from, the wordless pencil, and the icon's hint. Chats are stood in
 // (forum-world.ts): Eshmel's has one message, everything else none.
 const UNIT = `/g/${GAME}/units?e=units.eshmel`;
 const phone = () => test.info().project.name === 'phone';
-const home = (page: Page) => page.getByRole('dialog', { name: 'Chats' });
 const card = (page: Page) => page.locator('#units [data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
 /** An entry's bubble with a number on it. */
 const icon = (page: Page) => page.locator('[data-ghost-talk]:not([data-quiet])');
@@ -20,12 +19,6 @@ const seen = { 'entry-chat': { shown: 2, done: true } };
 /** The card's corner in the middle of the screen, still, for a picture. */
 const corner = async (page: Page) => { await card(page).locator('[data-ghost-talk]').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(400); };
 
-async function openHome(page: Page) {
-  await expect(async () => {
-    if (!await home(page).isVisible()) await page.locator('.chat-bubble:visible').click({ timeout: 1000 });
-    await expect(home(page)).toBeVisible({ timeout: 1000 });
-  }).toPass();
-}
 /** Holds a finger on plain words (a phone), or right-clicks them. */
 async function hold(page: Page, at: ReturnType<Page['locator']>) {
   // Clear of the bars at the top and the bottom.
@@ -49,78 +42,6 @@ async function start(page: Page, more: (w: World) => void = () => {}) {
   await stand(page, w);
   return w;
 }
-const busier = (w: World) => {
-  // Six posts, each busier than the last, and one in the site forum, which isn't a game's.
-  for (let i = 0; i < 6; i++) {
-    w.rows.push(post(840000 + i * 10, `Busy post ${i}`, 'Words.', 5, 'help'));
-    for (let n = 0; n <= i; n++) w.rows.push(message(840001 + i * 10 + n, `Reply ${n}`, n === i && i === 5 ? 0 : 2, { thread_key: `post:${840000 + i * 10}` }));
-  }
-};
-
-test('the bubble opens the chat home: your chats, then the five busiest, with a live dot', async ({ page }) => {
-  const errors = watch(page);
-  await calm(page);
-  const w = await start(page, busier);
-  // Seven chats of your own, two of them busy: those two aren't said again under Busy now.
-  for (let i = 0; i < 4; i++) w.rows.push(post(841000 + i, `Old post ${i}`, 'Words.', 24 * 40, 'help'));
-  const chats = [840040, 840030, 841000, 841001, 841002, 841003].map((id) => ({ thread_key: `post:${id}` as string })).concat({ thread_key: `card:${w.card}` });
-  await page.route(`${supabaseUrl()}/rest/v1/rpc/my_chats*`, (r) => json(r, chats.map((c, i) => ({ scope: 'game', game_id: GAME, thread_key: c.thread_key, follow: 'self', posted: true, last_read_id: 899999, unread: 0, last_id: 800004 - i, last_at: new Date(Date.now() - i * 3600000).toISOString() }))));
-  await page.goto('/builders');
-  await openHome(page);
-  const mine = home(page).locator('[data-your-chat]'), busy = home(page).locator('[data-busy-chat]');
-  // Five of the seven, then the rest on a tap.
-  await expect(mine).toHaveCount(5);
-  for (const name of ['All', 'Unread', 'Tagged']) await expect(home(page).getByRole('button', { name, exact: true })).toBeVisible();
-  await expect(mine.first()).toContainText('Busy post 4');
-  await expect(busy.first()).toContainText('Busy post 5');
-  await expect(busy.filter({ hasText: /Busy post [34]/ })).toHaveCount(0);
-  await expect(busy.nth(1)).toContainText('Busy post 2');
-  await expect(busy.first().locator('[data-live-dot]')).toHaveCount(1);
-  await expect(busy.nth(1).locator('[data-live-dot]')).toHaveCount(0);
-  await expect(home(page)).not.toContainText('Jump in anywhere.');
-  expect((await mine.first().boundingBox())!.y).toBeLessThan((await busy.first().boundingBox())!.y);
-  // One scroller, and no more than one screen of scrolling.
-  const over = await home(page).evaluate((el) => [...el.querySelectorAll('*')].filter((x) => getComputedStyle(x).overflowY === 'auto').map((x) => x.scrollHeight - x.clientHeight));
-  expect(over).toHaveLength(1);
-  if (phone()) expect(over[0]).toBeLessThan(page.viewportSize()!.height);
-  await page.waitForTimeout(300);
-  await shoot(page, 'ways-home');
-  await home(page).getByRole('button', { name: 'Show all 7' }).click();
-  await expect(mine).toHaveCount(7);
-  await busy.first().click();
-  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum\\?chat=post:840050`));
-  await expect(home(page)).toHaveCount(0);
-  await page.goBack();
-  await expect(page).toHaveURL(/\/builders$/);
-  expect(errors).toEqual([]);
-});
-
-test('with no chats, what is busy leads', async ({ page }) => {
-  const errors = watch(page);
-  await calm(page);
-  await start(page, busier);
-  await page.goto('/builders');
-  await openHome(page);
-  await expect(home(page)).toContainText('Jump in anywhere.');
-  await expect(home(page)).toContainText('No chats yet.');
-  const at = (name: string) => home(page).getByRole('region', { name, exact: true }).boundingBox();
-  expect((await at('Busy now'))!.y).toBeLessThan((await at('Your chats'))!.y);
-  await expect(home(page).locator('[data-busy-chat]')).toHaveCount(5);
-  await page.waitForTimeout(300);
-  await shoot(page, 'ways-home-none');
-  expect(errors).toEqual([]);
-});
-
-test('the chat home over the site forum: both lists live on one page', async ({ page }) => {
-  const errors = watch(page);
-  await calm(page);
-  await start(page, busier);
-  await page.goto('/forum');
-  await expect(page.getByRole('region', { name: 'Rising' })).toContainText('Busy post 5');
-  await openHome(page);
-  await expect(home(page).locator('[data-busy-chat]').first()).toContainText('Busy post 5');
-  expect(errors).toEqual([]);
-});
 
 test('an entry with messages has the bubble and its number beside a wordless pencil, and it opens the chat', async ({ page }) => {
   const errors = watch(page);

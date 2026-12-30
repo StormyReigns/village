@@ -17,7 +17,8 @@ Community-built companion apps for games, with a village theme. Two layers:
 
 All forum and chat pages use the shared forum shell; only background tint and accent follow the skin.
 The forums (each game's, the site's, and Village talk; the shell, the one chat look, the reply box and the keyboard, the path on top, and the setting for Workshop
-chats in All): `docs/forums.md`. The chat bubble by the logo (its number, following, your chats) is there too, under "Always in reach".
+chats in All): `docs/forums.md`. **The forum home** (`/forums`, or `/g/<game>/forums` from a game; Build 62) is the one front door to every chat: the chat bubble
+by the logo and the Forum button both open it, and every forum's and chat's path starts there.
 
 Hints that teach a gesture use the one helper (`useHint`, `src/lib/hints.ts`): the thing itself moves, after a pause, a few
 times at most, and never again once they've done it.
@@ -155,7 +156,8 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   a thin "how far along" bar, on phones too. Never a bare `overflow-x-auto` strip. Exceptions: the
   phone's looping Page bar (`AppNav`, no ends) and wide tables (`StatTable`).
 - **The header** (Build 61, 2026-12-29, `docs/forums.md`, "On every page"): one sticky row on every page and skin: logo, ‹ ›, the path, then the
-  Workshop's hammer (with what waits for you), bell and you. Nothing gets a second row. The game's name opens your games and the Look. On a phone in
+  Workshop's hammer (with what waits for you), bell and you. Nothing gets a second row. The game's name opens your games and the Look; in a
+  forum its name opens the other forums, and the path starts at "Forums" (Build 62). On a phone in
   a game the chats' number is on the Forum tab, whose gem is always filled.
 - **Block header** (standard from 2026-11-29): every Block has the one header in `BlockView`
   (`Blocks.tsx`): symbol and name, then Search (a magnifying glass that opens a box in place of

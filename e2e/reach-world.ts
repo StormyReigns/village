@@ -70,6 +70,9 @@ export const inSite = (id: number, body: string, h: number, more: Partial<Row> =
 
 export const bubble = (page: Page) => page.locator('.chat-bubble:visible');
 export const badge = (page: Page) => bubble(page).locator('[data-badge]');
-export const panel = (page: Page) => page.getByRole('dialog', { name: 'Chats' });
-/** Opens the panel; a tap before the page has started up is lost. */
-export const open = (page: Page) => expect(async () => { if (!await panel(page).isVisible()) await bubble(page).click({ timeout: 1000 }); await expect(panel(page)).toBeVisible({ timeout: 1000 }); }).toPass();
+/** The forum home (Build 62), the one on screen: Next keeps a page you left, hidden. */
+export const panel = (page: Page) => page.locator('[data-forums-home]:visible');
+/** The way to it: the bubble, or in a game on a phone the Forum tab. */
+export const wayIn = (page: Page) => page.locator('.chat-bubble:visible, .app-tabs > li:not(.app-tab-copy) [data-forum-tab]:visible').first();
+/** Goes to the forum home; a tap before the page has started up is lost. */
+export const open = (page: Page) => expect(async () => { if (!await panel(page).isVisible()) await wayIn(page).click({ timeout: 1000 }); await expect(panel(page)).toBeVisible({ timeout: 3000 }); }).toPass();

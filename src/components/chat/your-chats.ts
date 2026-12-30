@@ -2,7 +2,7 @@
 
 import { browserClient } from '@/lib/supabase/browser';
 import { isPostThread, myChats, placeArgs, placeOf, type ChatRef } from '@/lib/chat-data';
-import { crumbs, forumHref, forumPath, MAIN_CHAT, splitPost } from '@/lib/forum';
+import { forumHref, forumPath, MAIN_CHAT, splitPost, whereSaid } from '@/lib/forum';
 import { joinSame, listChats, type ListedChat } from '@/lib/my-chats';
 import { findCards, findThing, firstLine, nameRefs, type Thing } from '@/components/forum/linked';
 import type { ThreadKey } from '@/lib/threads';
@@ -10,12 +10,12 @@ import { mentionsIn } from '@/lib/refs';
 import { knownName, lookUp } from './people';
 import { readMentions } from './useReading';
 
-// Reads "Your chats" (YourChats.tsx): the list, then in a few questions for all of them at once, what each is called and
+// Reads "Yours" on the forum home (forum/ForumsHome.tsx): the list, then in a few questions for all of them at once, what each is called and
 // its latest words.
 
 export interface ChatRow extends ListedChat {
   title: string;
-  /** Where it lives, from the outside in: Village › Ocarina of Time › Help. */
+  /** Where it lives, from the outside in: Ocarina of Time › Help. */
   path: (gameName: (id: string) => string) => string[];
   /** "Kestrel: Third waterfall, behind the statue." */
   line: string;
@@ -90,7 +90,7 @@ export async function loadYourChats(me: string): Promise<ChatRow[]> {
     return {
       ...c,
       title: !thread ? (place.scope === 'game' ? 'Workshop chat' : 'Main chat') : isPostThread(thread) ? (root ? splitPost(root.body as string).title : 'A removed post') : thing?.title ?? 'Something no longer here',
-      path: (gameName) => [...crumbs(place, place.scope === 'game' ? gameName(place.game) : null, root?.topic as { key: string; name: string } | null).map((x) => x.label), ...(thing?.page ? [thing.page.title] : [])],
+      path: (gameName) => [...whereSaid(place, place.scope === 'game' ? gameName(place.game) : null, root?.topic as { key: string; name: string } | null), ...(thing?.page ? [thing.page.title] : [])],
       line: last?.kind === 'system' ? said || 'An update changed' : said && by ? `${(by.display_name as string) || (by.username as string)}: ${said}` : said,
       href: thread || place.scope === 'game' ? forumHref(place, { chat: thread ?? MAIN_CHAT }) : forumPath(place),
     };
@@ -156,7 +156,7 @@ async function messageRows(db: NonNullable<ReturnType<typeof browserClient>>, me
     return {
       id, at, fresh, by: (by?.display_name as string) || (by?.username as string) || 'A villager',
       words: post ? splitPost(m.body as string).title : firstLine({ body: m.body as string, spoiler: Boolean(m.spoiler), pictures: Array.isArray(m.attachments) ? m.attachments.length : 0 }, person),
-      path: (gameName) => [...crumbs(place, place.scope === 'game' ? gameName(place.game) : null, root?.topic as { key: string; name: string } | null).map((c) => c.label), ...chat],
+      path: (gameName) => [...whereSaid(place, place.scope === 'game' ? gameName(place.game) : null, root?.topic as { key: string; name: string } | null), ...chat],
       // An update's chat may have moved to its entry since: its message's own address finds where it is now.
       href: isPostThread(thread) ? forumHref(place, { chat: thread, msg: id }) : forumHref(place, { msg: id }),
     };

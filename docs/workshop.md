@@ -89,7 +89,7 @@ added. Tests: `supabase/tests/structure-check.mjs`.
 - **Who**: as for the other settings. The game's moderators save; anyone else signed in sends a Draft. A Page renamed since then is
   refused, so nobody undoes a name they haven't seen.
 - **Links**: a Page's address (`page_key`) is made once, from its first name, and a rename never touches it. The name shows
-  everywhere it's read: the navigation, the Page's header and tab title, the home's search, and the path in "Your chats".
+  everywhere it's read: the navigation, the Page's header and tab title, the home's search, and its chats' paths on the forum home.
 - **Taps**: Game settings, the name, Save: 3.
 - **Database**: `rename_pages` (moderators only, 60 an hour) and `ship_game` for Drafts. `app_pages` can't be updated directly any more.
   A moderator's own rename isn't kept in a history.

@@ -5,13 +5,13 @@ import { skinKey } from '../src/lib/skins';
 import { json, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 29 (docs/forums.md, "Always in reach"): the bubble by the logo in every header, its number, following, tagging
-// and "Your chats", over the stand-in database in reach-world.ts.
+// and the forum home's Yours, over the stand-in database in reach-world.ts.
 
 /** Coming back to the tab reads the number again, as its live line would. */
 const look = (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
 
 for (const [name, path] of [['a game page', `/g/${GAME}`], ['a Village page', '/builders'], ['the site forum', '/forum'], ['the front page', '/']]) {
-  test(`the bubble on ${name}: 44px, clear of the logo's link, and Back closes what it opens`, async ({ page }) => {
+  test(`the bubble on ${name}: 44px, clear of the logo's link, and it opens the forum home`, async ({ page }) => {
     test.skip(name === 'a game page' && test.info().project.name === 'phone', "there its number is on the Forum tab (header.spec.ts)");
     const errors = watch(page);
     await page.goto(path);
@@ -29,8 +29,8 @@ for (const [name, path] of [['a game page', `/g/${GAME}`], ['a Village page', '/
     });
     expect(owned).toEqual([]);
     await open(page);
-    await expect(panel(page)).toContainText('Sign in and your chats');
-    await expect(page).toHaveURL(new RegExp(`${path.replace('/', '\\/')}$`));
+    await expect(panel(page)).toContainText('Sign in to follow chats');
+    await expect(page).toHaveURL(new RegExp(`${path.startsWith('/g/') ? path : ':\\d+'}/forums$`));
     await page.goBack();
     await expect(panel(page)).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`${path.replace('/', '\\/')}$`));
@@ -116,7 +116,7 @@ test('follow and unfollow in one tap; a chat you start is followed', async ({ pa
   await expect(follow).toHaveText('Following');
 });
 
-test('your chats: every place, newest first, with what is new; opens at the last message read', async ({ page }) => {
+test('yours: every place, a tag first, then what is new; opens at the last message read', async ({ page }) => {
   const errors = watch(page), w = await reach(page);
   for (let i = 0; i < 40; i++) says(w, inSite(810000 + i, `Site line ${i}.`, 7 - i / 10));
   says(w, message(820000, `<@${ME}> see this?`, 1, { scope: 'talk', game_id: null, thread_key: 'post:800006' }), 'tag');
@@ -127,13 +127,13 @@ test('your chats: every place, newest first, with what is new; opens at the last
   await open(page);
   const rows = panel(page).locator('[data-your-chat]');
   await expect(rows).toHaveCount(4);
-  await expect(rows.nth(0)).toContainText('Village › Village talk › Bugs');
+  await expect(rows.nth(0)).toContainText('Village talk › Bugs');
   await expect(rows.nth(0)).toContainText('The map jumps when I zoom');
   await expect(rows.nth(0)).toContainText('Kestrel: @you see this?');
-  await expect(rows.nth(1)).toContainText('Eshmel');
-  await expect(rows.nth(1)).toContainText('Kestrel: Is her chapter 3 line right?');
-  await expect(rows.nth(2)).toContainText('What are you playing this week?');
-  await expect(rows.nth(2)).toContainText('29 new');
+  await expect(rows.nth(1)).toContainText('What are you playing this week?');
+  await expect(rows.nth(1)).toContainText('29 new');
+  await expect(rows.nth(2)).toContainText('Eshmel');
+  await expect(rows.nth(2)).toContainText('Kestrel: Is her chapter 3 line right?');
   await expect(rows.nth(3)).toContainText('Help');
   await page.waitForTimeout(300);
   await shoot(page, 'reach-your-chats');
@@ -154,19 +154,24 @@ test('your chats: every place, newest first, with what is new; opens at the last
   await page.locator('#msg-810039').evaluate((el) => { el.closest('ul')!.scrollTop = 1e6; });
   await expect.poll(() => w.marks[0].last_read_id).toBe(810039);
   await expect(badge(page)).toHaveText('1');
-  // Back is the page the list was opened on, with the list gone.
+  // Back is the list as it was left: Unread, with the chat just read still in it. Back again, the page before.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/forums\?show=unread$/);
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(1)).toContainText('What are you playing');
+  await expect(rows.nth(1)).not.toContainText('29');
   await page.goBack();
   await expect(page).toHaveURL(/\/builders$/);
   await expect(panel(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test('nothing yet: a friendly line, and See all goes to the forum', async ({ page }) => {
+test('nothing yet: a friendly line, and the forums are right there', async ({ page }) => {
   await reach(page);
   await page.goto('/builders');
   await open(page);
   await expect(panel(page)).toContainText('No chats yet.');
-  await panel(page).getByRole('link', { name: 'See all in the Village forum' }).click();
+  await panel(page).locator('[data-forum-row="_site"]').click();
   await expect(page).toHaveURL(/\/forum$/);
   await expect(panel(page)).toHaveCount(0);
 });

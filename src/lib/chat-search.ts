@@ -4,7 +4,7 @@
 // message has every word (20261231800000_closest_matches.sql).
 
 import { placeOf, type Place } from './chat-data.ts';
-import { crumbs, forumHref, MAIN_CHAT, splitPost } from './forum.ts';
+import { forumHref, MAIN_CHAT, splitPost, whereSaid } from './forum.ts';
 import { searchWords, words } from './search.ts';
 import type { GameThing } from './thing-search.ts';
 
@@ -73,7 +73,7 @@ export function toFound(r: FoundRow): FoundMessage | null {
     author: { id: r.author_id, name: r.display_name || r.username || 'A villager' },
     href: forumHref(place, { chat: r.thread_key ?? MAIN_CHAT, msg: id }),
     path: (gameName) => {
-      const all = crumbs(place, place.scope === 'game' ? gameName(place.game) : null, topic).map((c) => c.label).slice(place.scope === 'site' ? 0 : 1);
+      const all = whereSaid(place, place.scope === 'game' ? gameName(place.game) : null, topic);
       return post ? all : [...all, r.thread_key ? r.about ?? 'A chat' : 'Workshop chat'];
     },
   };
