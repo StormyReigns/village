@@ -90,3 +90,9 @@ build: build only a handful of pages per game ahead of time and let the rest be 
     art is sorted into folders under `.claude/town-assets/craftpix/` for a future pass. To fix in that pass: some areas
     that look walkable are blocked; a cat pops out of a wall (it should sit in a bush); the agents "sound very much like
     talking to robots": rewrite every line in natural, simple speech.
+  - **Long term (drop box, 2026-12-30):** visit all of Matt's builds in it (Hint Hint, ShastApp, Village, future ones), each
+    its own area: separate towns, businesses in one city, or one big building whose labs and offices get added on.
+    Village is the biggest and the priority. A central business office that shows useful data (a folder to open, a
+    whiteboard to read); a timeline and/or mission on a wall or large board, readable just walking past. Stretch goal:
+    real agents managing the business in a coordinated way, which he expects to need funds for. Parked: a project of
+    its own, not Village's stack.
