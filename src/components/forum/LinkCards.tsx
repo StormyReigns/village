@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Unlink } from 'lucide-react';
+import { ArrowRight, Unlink } from 'lucide-react';
 import type { Block, EntryContent, Page } from '@/data/pages';
 import { Avatar } from '@/components/Avatar';
 import { BlockIcon } from '@/components/Icon';
@@ -13,6 +13,7 @@ import type { ThreadKey } from '@/lib/threads';
 import { gamePlace } from '@/lib/chat-data';
 import { forumHref } from '@/lib/forum';
 import { messagePlace, useMessage, useThing, type Thing, type ThingRef } from './linked';
+import { cardAt, useCardSheet } from './card-sheet';
 
 // Links to Village itself, pasted in a chat (docs/forums.md, "Links are live cards"): a message, an entry or a Block
 // shows as what it is now, in the place of its address. Made of spans, so a card can sit in the middle of a sentence.
@@ -54,10 +55,12 @@ export function thingWhere(t: Thing, gameName: string) {
 }
 
 /** An entry or a Block: its picture, name and game. `link` off where it's only shown (the box you're writing in). `chat`: its
- *  chat's own address was shared, so the card says so and opens the chat. */
+ *  chat's own address was shared, so the card says so and opens the chat. An entry's opens its full card right here, as a
+ *  sheet over the chat, and the arrow at its right end goes to its page (Build 65). */
 export function ThingCard({ at, url, link = true, chat = false, onLeave }: { at: ThingRef; url: string; link?: boolean; chat?: boolean; onLeave?: () => void }) {
   const { state, data: t } = useThing(at);
   const game = useGame(at.game)?.shortTitle ?? at.game;
+  const card = useCardSheet(link && !chat && t?.kind === 'entry' ? cardAt(t) : null);
   if (state === 'loading') return <Opening />;
   if (state === 'gone') return <Gone />;
   if (state === 'offline') return <OutLink url={url} />;
@@ -72,6 +75,18 @@ export function ThingCard({ at, url, link = true, chat = false, onLeave }: { at:
       </span>
     </>
   );
+  if (card.warm) {
+    const name = hidden ? 'a spoiler' : t.title;
+    return (
+      <span data-link-card={t.kind} className={shell + '!gap-0 !px-0 hover:ring-ink'}>
+        <button type="button" onClick={card.tap} onPointerEnter={card.warm} onTouchStart={card.warm} aria-haspopup="dialog" aria-label={`Open ${name}`}
+          className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-l-xl pl-2.5 pr-1 text-left">{inside}</button>
+        <Link href={t.href} onClick={onLeave} aria-label={`Go to ${name} in the app`} data-card-page
+          className="grid h-full w-11 shrink-0 place-items-center rounded-r-xl text-muted hover:bg-card-2 hover:text-ink"><ArrowRight size={18} aria-hidden="true" /></Link>
+        {card.sheet}
+      </span>
+    );
+  }
   return link ? <Link href={chat && t.kind !== 'map' && t.kind !== 'sheet' ? chatHref(t.game, t.key) : t.href} onClick={onLeave} data-link-card={t.kind} className={shell + 'hover:ring-ink'}>{inside}</Link>
     : <span data-link-card={t.kind} className={shell}>{inside}</span>;
 }
@@ -111,14 +126,19 @@ export function MessageWord({ id }: { id: number }) {
 export function ThingWord({ at, tag = false, chat = false, onLeave }: { at: ThingRef; tag?: boolean; chat?: boolean; onLeave?: () => void }) {
   const hash = tag || chat;
   const { state, data: t } = useThing(at);
+  // An entry's name opens its card here, as its small card does.
+  const card = useCardSheet(!chat && t?.kind === 'entry' ? cardAt(t) : null);
   if (state === 'gone') return <span className="text-muted">{hash ? '#something no longer available' : 'something no longer available'}</span>;
   if (!t) return <span className="text-muted">{hash ? '#…' : 'a link'}</span>;
   const tint = t.page?.tint;
   return (
-    <Link href={chat ? chatHref(t.game, t.key) : t.href} onClick={onLeave} className="rounded-md px-1 font-bold hover:underline"
-      style={tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined}>
-      {hash ? '#' : ''}{t.entry?.spoiler ? 'a spoiler' : t.title}
-    </Link>
+    <>
+      <Link href={chat ? chatHref(t.game, t.key) : t.href} onClick={(e) => { card.tap(e); if (!e.defaultPrevented) onLeave?.(); }} onPointerEnter={card.warm} onTouchStart={card.warm}
+        className="rounded-md px-1 font-bold hover:underline" style={tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined}>
+        {hash ? '#' : ''}{t.entry?.spoiler ? 'a spoiler' : t.title}
+      </Link>
+      {card.sheet}
+    </>
   );
 }
 export const chatHref = (game: string, key: ThreadKey) => forumHref(gamePlace(game), { chat: key });

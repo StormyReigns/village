@@ -97,7 +97,8 @@ test('a moderator renames a Page: the new name is everywhere, old links still op
   await expect(page.getByRole('region', { name: 'Thread: Rowan' })).toContainText('She keeps the top floor.');
   // A "#" card in another chat opens the entry on its Page.
   await page.goto('/forum?chat=post:800005');
-  await page.locator('#msg-800022').getByRole('link', { name: /Rowan/ }).first().click();
+  // A tap on the name or the card opens his card over the chat (Build 65); the card's arrow is the way to the Page.
+  await page.locator('#msg-800022').getByRole('link', { name: /^Go to Rowan/ }).first().click();
   await expect(page).toHaveURL(new RegExp(`/g/${g}/units\\?e=heroes\\.rowan`));
   await expect(page.getByRole('heading', { level: 1, name: 'Climbers of the tower' })).toBeAttached();
 

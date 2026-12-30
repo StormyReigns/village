@@ -10,6 +10,8 @@
 //   <@mods:ocarina-of-time>  <@archmods>
 // The message shows them as #Eshmel (opens his thread), @Ana and @oot-mods.
 
+import { plainMedia } from './post-media.ts';
+
 export interface Ref { game: string; key: string }
 export type Part = { text: string } | { ref: Ref } | { mention: string } | { mods: string | null };
 
@@ -20,8 +22,10 @@ export const mentionToken = (id: string) => `<@${id}>`;
 /** A game's mods, or the ArchMods (null). */
 export const modToken = (game: string | null) => (game ? `<@mods:${game}>` : '<@archmods>');
 
-/** A message's text with its references and mentions picked out, in order. */
-export function splitRefs(body: string): Part[] {
+/** A message's text with its references and mentions picked out, in order. Where a picture or a video is placed isn't words
+ *  (post-media.ts): whoever draws those takes them out first, and here a video reads as its address. */
+export function splitRefs(whole: string): Part[] {
+  const body = plainMedia(whole);
   const parts: Part[] = [];
   let at = 0;
   for (const m of body.matchAll(TOKEN)) {

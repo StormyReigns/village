@@ -32,9 +32,10 @@ export async function shoot(page: Page, name: string) {
   await page.screenshot({ path: `test-results/smoke/${test.info().project.name}-${name}.png`, caret: 'initial' });
 }
 
-/** A JSON answer for a stood-in request. */
+/** A JSON answer for a stood-in request. It says any page may read it, as the database does: Safari's engine (the iPhone runs)
+ *  holds a stood-in answer to that, where Chrome doesn't. */
 export const json = (route: Route, body: unknown, status = 200) =>
-  route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' }, body: JSON.stringify(body) });
 
 /** Somebody with a profile to look at: made up on this PC (scripts/local/fill.ts), Matt's own on the live site. */
 export const VILLAGER = live ? 'stormyreigns' : 'juniper';

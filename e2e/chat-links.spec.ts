@@ -158,7 +158,7 @@ test('a message link opens at its message from a cold load, with a still outline
   expect(errors).toEqual([]);
 });
 
-test('a shared entry: its card and tag open it in the app', async ({ page }) => {
+test("a shared entry: its card's arrow opens it in the app (the card itself, its full card over the chat: posts.spec.ts)", async ({ page }) => {
   const errors = watch(page), w = await world(), entry = new RegExp(`/g/${GAME}/units\\?e=units\\.eshmel`);
   w.drafts.length = 0;
   const said = `Ask <#${GAME}:card:${w.card}> about it`;
@@ -171,7 +171,7 @@ test('a shared entry: its card and tag open it in the app', async ({ page }) => 
   await expect(page.locator('#msg-800080').getByRole('link', { name: '#Eshmel' })).toHaveAttribute('href', entry);
   await eshmel.scrollIntoViewIfNeeded();
   await shoot(page, 'shared-entry');
-  await eshmel.click();
+  await eshmel.getByRole('link', { name: 'Go to Eshmel in the app' }).click();
   await expect(page).toHaveURL(entry);
   await expect(page.getByRole('button', { name: /^Discussion/ }).first()).toBeVisible();
   await shoot(page, 'shared-entry-open');

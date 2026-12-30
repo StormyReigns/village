@@ -1,6 +1,6 @@
 # The forums
 
-**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the forum home: Build 62; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25; a bubble on every entry and Block, Back to the search, closest matches: Run A, 2026-12-25; small cards only in messages, one time each, less tint: Run B, 2026-12-25; the arrows on every page, Tagged goes to the tag, the avatar card on a tap only, live boxes open their chat: Build 44, 2026-12-25), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
+**Status:** Built 2026-12-22 (Build 26; live windows, link cards and Block feedback: Build 27; the forum home: Build 62; the way back between chats: Build 28; the header's bubble, following and your chats: Build 29; one shell, a compact top and a reply box on the keyboard: Build 26b, 2026-12-23; here now, live dots, typing and name colors: Build 35, 2026-12-24; the chat home, chat icons and the wordless pencil: Build 36, 2026-12-24; the new part tinted, the button to the newest and the Draft tag: Build 38, 2026-12-24; This helped, best answers and Agree/Disagree: Build 39, 2026-12-24; pins, Save and Busy elsewhere: Build 40, 2026-12-25; search: Build 41, 2026-12-25; confetti for wins, times after gaps, one card size: Build 42, 2026-12-25; a bubble on every entry and Block, Back to the search, closest matches: Run A, 2026-12-25; small cards only in messages, one time each, less tint: Run B, 2026-12-25; the arrows on every page, Tagged goes to the tag, the avatar card on a tap only, live boxes open their chat: Build 44, 2026-12-25; pictures and videos anywhere in a post, and "#" cards that open the full card over the chat: Build 65, 2026-12-30), on Build 25's chat data (docs/chat.md, "Step 6") · **Code:**
 `src/lib/forum.ts` (every rule in one place: the Workshop setting, titles, addresses, the path, Rising, empty lines;
 tested in `forum.test.ts`), `src/components/forum/` (`GameForum`, `VillageForum`, `PostChat`, `ChatPath`, `parts`,
 `usePosts`, `ForumShell`, `useKeyboard`, `WayLine`, and from Build 27 `ChatWindow`, `LinkCards`, `linked.ts`), the pages `/g/<game>/forum`, `/forum` and `/talk`, `e2e/forum.spec.ts`, `e2e/forum-shell.spec.ts`, `e2e/chat-links.spec.ts` (all over `e2e/forum-world.ts`) · **Data:**
@@ -133,8 +133,9 @@ One conversation that shows up in many places, never copies of it.
   the reply box, the vote buttons. A waiting update has no small link: "See it" by its votes goes there. A reply writes to the one
   chat. After your own reply a window keeps its place in the list until you come back.
 - **Under a message that links it, it's a small card** (Run B, 2026-12-25; until then a whole window, with its own box and Send, so a
-  message held a chat in a chat). Every "#" and every chat's address gets the same card, six at most. A "#" card opens the thing,
-  which has its chat's bubble; the card of a chat's own address says "Chat · Units" and opens the chat. An update waiting for votes
+  message held a chat in a chat). Every "#" and every chat's address gets the same card, six at most. A "#" card of an entry opens its
+  full card right there, over the chat, and its arrow goes to it in the app (Build 65, "# cards open in place", below; until then the
+  whole card went to the app). A Block's, a map's or a sheet's goes to the thing. The card of a chat's own address says "Chat · Units" and opens the chat. An update waiting for votes
   is a small card too: its vote buttons are where it opens. The Workshop keeps its one-line card for the first thing of its own
   game, since that chat opens beside this one.
 - **One thing, one chat**: a new entry's update has `draft:<id>` until it's published, then its card's. A Block's setup
@@ -224,8 +225,78 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
   the edge, at most 576 px wide and 448 px tall (352 on a phone), never blown up. Its room is kept while it loads. One more
   than 2.4 times as tall as it's wide is cut to fit and opens in full.
 - **Two to four** are one tile with one outline.
+- **Placed among the words** (Build 65), a picture is as wide as the words at most: "Media anywhere in a post", below.
 - The chat asks for a copy shrunk to that size (`shrunk`, Next's optimizer), then the picture itself if that fails. Tapping
   opens the full one. GIFs are never shrunk: they'd stop moving. **Code:** `chat/Picture.tsx`, `.chat-picture*` in `globals.css`.
+
+## # cards open in place (Build 65, 2026-12-30)
+
+"Tapping one should open the full card right there, as a sheet over the chat, with an arrow on the right of the small card to jump
+to its page" (Matt, Dec 29). **Code:** `src/components/forum/card-sheet.tsx` (the tap, and its step in history), `CardSheet.tsx` (the card, loaded
+on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in `Chat.tsx`, `src/components/usePullDown.ts` with
+`src/lib/pull-down.ts` (the swipe down, every number in one place) · **SQL:** none · **Tests:** `e2e/posts.spec.ts`, `src/lib/pull-down.test.ts`.
+
+- **A tap on an entry's small card** opens the entry's full card over the chat: the very card the app opens (Build 48's, `EntryPanel`), with its
+  pencil, its chat bubble, Share and the arrows through its Block. Fix works there as it does in the app.
+- **The arrow at the card's right end**, 44 px wide, goes to the entry in the app. It's a page, so Back returns to the chat at the same message.
+- **Closing**: Back, the X, Escape, a tap beside it, or on a phone a swipe down from where the card's words are at their top (96 px, or a quick
+  36). It follows the finger and goes back if let go early. Not while the card is being edited. The chat is exactly where it was.
+- **"#Name" in the words** does the same as the card, so it works where there are no cards: a live window's short messages, the Workshop's chat.
+  With Ctrl, Shift or a middle click it's still a link to the app, for a new tab.
+- **Where**: every chat, the forum's lists (a win's card, a window's messages), a chat over the app. The front page's feed shows a message's
+  words as plain text, with no card or name to tap, so there's nothing to open there.
+- **Not entries**: a Block, an update waiting for votes, a player's map or sheet and a chat's own address have no card to open. They go
+  where they went. **Nor a guide**, or a step of one: a guide is a page to read, with its own bar for its steps, so its card and name open the guide.
+- **Its look** is the game's own on this device (Pixel in a game set to Pixel): it's the app's card. The chat under it keeps the one chat look.
+- **Loaded on the first tap**, and fetched ahead as the pointer or a finger lands on the card, so a forum page still doesn't bring the entry
+  card with it ("Fast to open", below).
+- **Escape** inside the card closes the card only. The card is drawn elsewhere on the page, but React hands its keys to the chat that opened
+  it, where Escape means "leave this chat": the sheet marks it as dealt with.
+- **Taps**: 1 to the full card, 1 to the page; a fix from a chat is 3 (card, pencil, Post).
+
+## Media anywhere in a post (Build 65, 2026-12-30)
+
+"I want players to have that control so they make value-added posts, like an answer with a picture at each step" (Matt, Dec 29). **Code:**
+`src/lib/post-media.ts` (the codes, the order, and every rule for placing and moving, tested in `post-media.test.ts`), in
+`src/app/g/[game]/workshop/chat/`: `PostFlow.tsx` (a message drawn in order), `PostVideo.tsx` and `video-details.ts` (a video's card),
+`BoxMedia.tsx` (the rows in the box, and dragging them), `Composer` and `Message` in `Chat.tsx`; `.post-*` and `.box-*` in `globals.css` ·
+**SQL:** none · **Tests:** `e2e/posts.spec.ts`; speed: `e2e/posts-speed.spec.ts`.
+
+- **How it's stored: nothing new in the database.** A message's words are still plain text, and its pictures are still its `attachments`.
+  Where one sits is a small code on a line of its own in the words, as "#" and "@" are: `<pic:2>` is the message's second picture,
+  `<yt:dQw4w9WgXcQ:90>` a YouTube video from 1:30. Anything that reads a message as plain words (a list's preview, a quote, search, Copy
+  text) goes through `splitRefs`, which leaves pictures out and writes a video as its address.
+- **Old posts are untouched.** A message without codes is drawn by the same code as before: pictures under the words, one at its own
+  shape, several as a tile. Pixel for pixel the same before and after, in Clean and Pixel, at 390 px and on a computer.
+- **A quick picture is still the old way.** Pictures that all come after the last word are sent attached, with no code. One picture with
+  words under it, and every picture in the message is placed.
+- **In the box**, a picture goes under the line the cursor is on, as a small row between the words. The words are then several runs, each a
+  plain text field; "#", "@", Enter and the rest work in whichever has the cursor. After a line with words the cursor moves under the
+  picture, for the next step; in an empty box it stays above, so words then a picture reads as it always has.
+- **Moving**: drag a row with a mouse; on a phone press and hold it (450 ms, the messages' own hold), then drag. A line shows where it will
+  land: between any two lines someone typed, never inside a line that only wraps. Its handle takes the up and down arrow keys. **×** takes it out.
+- **A YouTube link pasted on a line of its own** becomes a video row, once the village knows it can be played (`/api/videos/lookup`, Build
+  56: asked of YouTube once, saved, 30 new ones an hour each). A wrong, private or blocked one stays a link and says why. A link pasted
+  into the middle of a line is just words. One the village has never saved, typed by hand or in an old post, is a link with its picture, as before.
+- **In the post** a picture is whole, at its own shape, as wide as the words when it's that big (896 px), never blown up, and never taller
+  than 70% of the screen. A tap opens it over the screen with pinch, double tap and drag (the entries' own viewer, Build 53), and Back
+  closes it. A video has its creator's bar with Subscribe and plays right there in the site's one player (docs/blocks/videos.md), so
+  starting another anywhere stops it.
+- **Limits are as they were**: 4 pictures a message, 5 MB each, 50 a day; and 4 videos. A poll still has no pictures.
+- **A concern** blurs a placed picture as any other (one stylesheet, by its address), says "Under review" over it, and it doesn't open.
+  "Report a concern" is in the message's menu and in the viewer.
+- **A spoiler** covers the whole post, placed pictures and videos too. In the box the rows are blurred while the switch is on.
+- **Changing a sent post**: its pictures and videos come back as rows where they are. They can be moved; a video can be taken out; a picture
+  can't be taken off or added, since a sent message's pictures can't change. One moved out of its order is placed by the number it has.
+- **With the keyboard up** (Build 26b) the runs and rows scroll together inside the box, at most 38% of what's in view, and the line being
+  typed stays in sight.
+- **Fast**: placed pictures are asked for as they come into view, in a copy the size they're drawn (400 px wide on a phone, 896 on a
+  computer). Measured with `posts-speed.spec.ts` (Pixel 7, 4x slower, a real build): a thread
+  with ten pictures placed among its words opens in 1.16 s from its link and 0.29 s from a tap in the list; the same ten attached under the
+  words, 1.14 s and 0.28 s (1 to 2% apart; medians of 9), and the build before this one 1.13 s and 0.27 s at its best. Six of the ten are
+  asked for as it opens, the rest as they scroll into view; attached, all ten are.
+- **Only its own code**: the picture viewer and the video card are loaded when a message needs them.
+- **Taps**: a picture at a step is 2 (the button, the picture) and 1 more to go on typing under it only when the box was empty; moving one is a drag.
 
 ## Fast to open (2026-12-23)
 
@@ -578,6 +649,9 @@ The chat check's small fixes. **Tests:** `e2e/chat-calm.spec.ts`, and the specs 
 
 ## Not yet
 
+- A picture can't be added to, or taken off, a sent message (it needs the database to let `attachments` change, with the storage clean-up
+  that removing a message has). A typed YouTube link (not pasted) stays a link.
+- Every sheet in the app could close on a swipe down (`pull` on `EntryPanel`); only the card over a chat does.
 - Still under 44 px: names and avatars in a message, reaction pills, vote buttons on updates, and the site's top bar.
 - A window of an update waiting for votes, or of a chat that's gone or hidden, still changes height as it loads.
 - Moving a post to another topic. Remind me and group DMs (after launch).

@@ -26,7 +26,7 @@ export function pictureUrl(path: string) {
 }
 
 /** The entry a picture is on, for a concern about it. */
-export const PictureOf = createContext<{ card: string | null; where: string } | null>(null);
+export const PictureOf = createContext<{ card?: string | null; where: string; /** A chat message it's in (Build 65). */ message?: number } | null>(null);
 
 /** Shrunk copies of a picture in our own storage, for the browser to pick from by how wide it's drawn. */
 function copies(src: string, widths: number[]) {
@@ -109,8 +109,9 @@ export function SamplePicture({ full, wide = 'w-full', box = 'mt-1.5' }: { full?
 /**
  * A picture over the whole screen. Two fingers pinch it, one moves it once it's closer, a double tap goes in and out, and
  * the wheel and a drag do the same with a mouse. At rest, a tap anywhere closes it; so do Escape and the X.
+ * Also what a picture placed in a post opens (chat/PostFlow.tsx).
  */
-function Fullscreen({ src, low, size, alt, onClose }: { src: string; /** The copy already on the page, shown until the picture itself is here. */ low: string; size?: Size; alt: string; onClose: () => void }) {
+export function Fullscreen({ src, low, size, alt, onClose }: { src: string; /** The copy already on the page, shown until the picture itself is here. */ low: string; size?: Size; alt: string; onClose: () => void }) {
   const of = useContext(PictureOf), me = useVillager(), router = useRouter(), ref = pictureKey(src);
   const screen = useRef<HTMLDivElement>(null), pic = useRef<HTMLImageElement>(null), closer = useRef<HTMLButtonElement>(null);
   const [own, setOwn] = useState(size);

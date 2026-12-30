@@ -262,6 +262,9 @@ GIFs, polls and files left out for now):
   moderators can delete. Photos are always redrawn in the browser before upload, which drops
   hidden location data; one that can't be redrawn isn't sent. Removing a message deletes its
   pictures (the bucket is public; before 2026-12-22 a missing storage rule meant they stayed); a quote of a removed message says "A removed message".
+- **Anywhere in the words** (Build 65, 2026-12-30): a picture goes under the line the cursor is on, a YouTube link pasted on its own line
+  plays in the post, and both can be moved in the box. Where each sits is a small code in the words (`<pic:1>`, `<yt:…>`), so nothing
+  changed in the database: docs/forums.md, "Media anywhere in a post".
 - **Reply**: the arrow beside a message quotes it above the box; the reply shows the quote at
   its top, and tapping the quote scrolls to the original. (`chat_messages.reply_to`)
 - **@mentions** (lite): typing @ lists people who have talked or posted Drafts here; the message
@@ -383,7 +386,8 @@ published yet), never by a hint; the box's faint words say "Message · # to add 
 - **Picked**: `#Iron Boots` in the words, and a chip above the box with its game and an ×. Two things by one name: the second
   reads `#Beth (Ocarina of Time)`.
 - **Sent**: each thing gets a small live card, six at most (Run B, 2026-12-25; the first used to get a whole window). In the
-  Workshop the first of its own game gets its one-line card. The tag and the card open the thing in the app; "Chat" on the
+  Workshop the first of its own game gets its one-line card. An entry's tag and small card open its full card over the chat, and the
+  card's arrow goes to it in the app (Build 65, docs/forums.md, "# cards open in place"; until then both went to the app); "Chat" on the
   one-line card opens its chat (Matt, 2026-12-23).
 - **Spoilers**: left out of the list unless the player has them showing in that game. In a message a spoiler's name reads "a
   spoiler" and its card is covered, for everyone. The Workshop shows its own game's, as it does everywhere.

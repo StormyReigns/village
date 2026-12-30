@@ -3,6 +3,27 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: Posts: media anywhere, # cards open in place (Build 65)
+
+- **A "#" card opens the full card right there**, as a sheet over the chat: the app's own card, pencil included. Back, the X, Escape or a swipe
+  down closes it, and the chat is where it was. The arrow at the small card's right end goes to the entry's page. "#Name" in the words does
+  the same, so it works in a forum's live windows and the Workshop's chat too.
+- **Pictures and videos go anywhere in a post.** A picture lands under the line the cursor is on, as a small row in the box; drag it (press and
+  hold first on a phone), or use the arrow keys on its handle; × takes it out. A YouTube link pasted on a line of its own becomes a video that
+  plays in the post, one player at a time.
+- **In the post** a picture is whole, as wide as the words at most, and opens over the screen with pinch zoom. Concerns blur it and the
+  spoiler switch covers it, as before.
+- **Old posts look exactly as they did** (the same pixels, Clean and Pixel, 390 px and a computer), and a quick picture under some words is
+  still sent the old way.
+- **How**: where a picture or video sits is a small code in the message's words (`<pic:1>`, `<yt:…>`), so the database didn't change.
+- **Speed** (Pixel 7, 4x slower): ten placed pictures open 1 to 2% slower than ten attached ones (1.16 s against 1.14 s from a link), and six of
+  the ten load at first instead of all ten.
+- **Not done**: adding or taking off a picture on a sent post (needs a database change), and a typed, not pasted, YouTube link.
+- **No SQL.** **Spec**: `docs/forums.md`, "# cards open in place" and "Media anywhere in a post". **Tests**: `e2e/posts.spec.ts` (also on WebKit
+  as iPhone Chrome), `post-media.test.ts`, `pull-down.test.ts`; speed: `e2e/posts-speed.spec.ts`. **Shared files touched**: `EntryPanel.tsx` and
+  `Peek.tsx` (the card, a `pull` option), `Pictures.tsx` and `Videos.tsx` (two parts exported), `refs.ts`, `globals.css`, `e2e/helpers.ts`.
+  **To check on a real phone**: the swipe down, press-and-hold to move, and pinching a placed picture.
+
 ## 2026-12-30: Page search, Block chips that stay in reach, a lighter top of every Page (Build 63)
 
 - **One search per Page**, with where it looks beside it: This page (the start), one Block, or Whole game (the start on the game's home, which uses

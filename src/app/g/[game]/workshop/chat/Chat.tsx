@@ -21,6 +21,7 @@ import { ARCHMODS, encodeModTags, findModTags, modLabel, modTags, tagsFirst } fr
 import { chatLink, findLinks, linksIn, mapLink, messageLink, messagePath, ownHosts, sheetLink, villagePath, withoutOwnLinks, youTube } from '@/lib/links';
 import { chatHref, MessageCard, MessageWord, OutLink, ThingCard, ThingWord } from '@/components/forum/LinkCards';
 import { knownThing } from '@/components/forum/linked';
+import { cardAt, useCardSheet } from '@/components/forum/card-sheet';
 import { subjectHref } from '@/components/forum/ChatWindow';
 import { rank } from '@/lib/search';
 import { entryThing, PICK_ROWS, pickLabel, thingsOn, type GameThing, type PickThing } from '@/lib/thing-search';
@@ -33,6 +34,11 @@ import { useGames } from '@/components/GamesProvider';
 import { browserClient } from '@/lib/supabase/browser';
 import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
 import { Picture } from './Picture';
+import { PostFlow } from './PostFlow';
+import { BoxMediaRow, useMediaDrag, type BoxItem } from './BoxMedia';
+import { lookUpVideo } from './video-details';
+import { buildBody, dropMedia, hasMedia, moveMedia, placeMedia, plainMedia, splitMedia, stepMedia, takeMedia, type Draft, type MediaBlock, type Placed as InBox, type PostVideo } from '@/lib/post-media';
+import { parseVideoLink, watchUrl } from '@/lib/videos';
 import { ConcernItems } from '@/components/concern/ConcernItems';
 import { PictureNote } from '@/components/concern/PictureNote';
 import { useConcerns } from '@/components/concern/store';
@@ -301,9 +307,19 @@ export function MessageText({ body, inline = false }: { body: string; inline?: b
         const tint = here.block?.page.tint;
         const href = subjectHref(links.gameId, here);
         const look = { className: 'rounded-md px-1 font-bold hover:underline', style: tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined };
-        return href ? <Link key={i} href={href} onClick={links.leave} {...look}>#{nameOf(here, links)}</Link>
+        return href ? <ThingTag key={i} info={here} href={href} gameId={links.gameId} onLeave={links.leave} look={look}>#{nameOf(here, links)}</ThingTag>
           : <button key={i} type="button" onClick={() => links.open(here.key)} {...look}>#{nameOf(here, links)}</button>;
       })}
+    </>
+  );
+}
+/** "#Eshmel" for something of this game: an entry's opens its full card over the chat (card-sheet.tsx), anything else goes to it. */
+function ThingTag({ info, href, gameId, onLeave, look, children }: { info: ThreadInfo; href: string; gameId: string; onLeave?: () => void; look: { className: string; style?: React.CSSProperties }; children: React.ReactNode }) {
+  const card = useCardSheet(info.kind === 'entry' && info.block && info.entry ? cardAt({ game: gameId, page: info.block.page, block: info.block, entry: info.entry, href }) : null);
+  return (
+    <>
+      <Link href={href} onClick={(e) => { card.tap(e); if (!e.defaultPrevented) onLeave?.(); }} onPointerEnter={card.warm} onTouchStart={card.warm} {...look}>{children}</Link>
+      {card.sheet}
     </>
   );
 }
@@ -598,7 +614,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
             <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{clock(m.createdAt)}</time></Tip>
           </p>
           {m.spoiler ? <p className="text-muted">Spoiler · open the chat to read it</p>
-            : <p className={'line-clamp-2 break-words ' + (system ? 'text-muted' : '')}>{m.poll && <b>Poll: </b>}{m.body.trim() ? <MessageText body={m.body} inline /> : m.attachments.length ? 'A picture' : ''}</p>}
+            : <p className={'line-clamp-2 break-words ' + (system ? 'text-muted' : '')}>{m.poll && <b>Poll: </b>}{plainMedia(m.body).trim() ? <MessageText body={m.body} inline /> : m.attachments.length ? 'A picture' : ''}</p>}
         </div>
       </li>
     );
@@ -613,6 +629,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
   // A forum post's first message opens with its title (src/lib/forum.ts); hidden words keep it in view.
   const post = m.threadKey && m.threadKey === postThread(m.id) ? splitPost(m.body) : null;
   const words = post ? { ...m, body: post.rest } : m;
+  const flow = !m.poll && hasMedia(words.body) ? splitMedia(words.body) : null;
   // A post's votes (docs/forums.md, "Votes"): its replies can help, or the post itself is agreed with. A poll asks its own question.
   const votes = postVotes?.thread === m.threadKey && !m.removed ? postVotes : null;
   const answer = votes?.kind === 'help' && !post ? votes : null, opinion = votes?.kind === 'opinion' && post && !m.poll ? votes : null;
@@ -670,10 +687,12 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
         ) : (
           <>
             {m.poll ? <PollCard m={words} me={me} live={live} titled={post?.title} />
+              // Pictures and videos placed among the words show where they were put (Build 65); a message without any is as it always was.
+              : flow ? <PostFlow m={m} blocks={flow} words={(said) => <MessageText body={said} />} />
               : words.body && <div className="max-w-[56rem] whitespace-pre-wrap break-words text-[15px] leading-snug"><MessageText body={words.body} /></div>}
             {m.editedAt && <Tip bare text={`Edited ${fullTime(m.editedAt)}`}><span className="text-xs text-muted">edited</span></Tip>}
-            <Pictures list={m.attachments} m={m} />
-            <LinkedCard body={m.body} />
+            <Pictures list={flow ? m.attachments.filter((_, i) => !flow.some((b) => 'picture' in b && b.picture === i)) : m.attachments} m={m} />
+            <LinkedCard body={flow ? dropMedia(m.body) : m.body} />
           </>
         )}
         </>}
@@ -798,7 +817,8 @@ function EditMessage({ m, me, live, onDone }: { m: ChatMessage; me: Villager | n
   const post = m.threadKey === postThread(m.id) ? splitPost(m.body) : null;
   const [title, setTitle] = useState(post?.title ?? '');
   const games = useGames();
-  const [start] = useState(() => decodeRefs(post ? post.rest : m.body, (r) => refName(r, links), (id) => links?.threads.people.find((p) => p.id === id)?.name ?? knownName(id) ?? null, (g) => (g ? modLabel(g, games) : ARCHMODS)));
+  // Its pictures and videos come back as rows where they are, to move (Build 65).
+  const [start] = useState(() => placedOf(post ? post.rest : m.body, m.attachments, (said) => decodeRefs(said, (r) => refName(r, links), (id) => links?.threads.people.find((p) => p.id === id)?.name ?? knownName(id) ?? null, (g) => (g ? modLabel(g, games) : ARCHMODS))));
   return (
     <div className="my-1 grid gap-1.5">
       {post && <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX} aria-label="Title"
@@ -1072,8 +1092,9 @@ function LinkedCard({ body }: { body: string }) {
 /** Cards under a message at most; the rest read as names. */
 const MAX_CARDS = 6;
 
-/** What a message box keeps beside its words while the page lives (src/lib/unsent-chat.ts). */
-interface KeptBox { pictures: { file: File; preview: string }[]; poll: DraftChoice[] | null; hours: number }
+/** What a message box keeps beside its words while the page lives (src/lib/unsent-chat.ts): its words as the runs they're in,
+ *  with what's placed between them. */
+interface KeptBox extends InBox<BoxItem> { poll: DraftChoice[] | null; hours: number }
 
 /** What a message carries besides its words. */
 export interface Extra { attachments: Attachment[]; replyTo: number | null; poll?: { options: PollOption[]; ends_at: string } | null }
@@ -1086,12 +1107,34 @@ const gist = (m: ChatMessage, links: ChatLinksValue | null) => {
   return words || (m.attachments.length ? (m.attachments.length > 1 ? `${m.attachments.length} pictures` : 'A picture') : '');
 };
 
+/** On one message at most: the pictures the database takes, and as many videos. */
+const MAX_PICTURES = 4, MAX_VIDEOS = 4;
+let boxItems = 0;
+
+/** A sent message back in the box, to change: its words as runs, with its pictures and videos between them where they
+ *  are, and any picture that was only attached at the end. Pictures can be moved, never taken off or added. */
+function placedOf(body: string, attachments: Attachment[], decode: (text: string) => ReturnType<typeof decodeRefs>) {
+  const blocks = splitMedia(body).filter((b) => !('picture' in b) || attachments[b.picture]);
+  const there = new Set(blocks.flatMap((b) => ('picture' in b ? [b.picture] : [])));
+  const all = [...blocks, ...attachments.flatMap((_, i): MediaBlock[] => (there.has(i) ? [] : [{ picture: i }]))];
+  const media = all.flatMap((b): BoxItem[] => ('text' in b ? [] : 'picture' in b
+    ? [{ id: ++boxItems, kind: 'picture', preview: imageUrl(attachments[b.picture].path), sent: b.picture, shape: attachments[b.picture] }]
+    : [{ id: ++boxItems, kind: 'video', video: b.video, url: watchUrl(b.video.id, b.video.start), info: null, sent: true }]));
+  // Decoded as one text, so a name means the same thing in every run; each thing's place is held by a mark no one types.
+  const { text, picked } = decode(all.map((b) => ('text' in b ? b.text : '\uE000')).join('\n'));
+  return { text, picked, placed: media.length ? { texts: text.split(/\n?\uE000\n?/), media } : undefined };
+}
+
 /**
  * The message box: a text field that grows to several lines, a picture button, a spoiler
  * switch and Send. Visitors get a sign-in button. Typing "#" lists things to point at, in any game
  * (#esh finds Eshmel), and "@" lists people (@an finds Ana); picking writes #Eshmel or @Ana, and
  * sending turns them into links. "/" in an empty box lists shortcuts to the buttons around it
  * (src/lib/chat-commands.ts). Pictures can also be pasted in.
+ *
+ * A picture goes under the line the cursor is on, as a small row between the words, and so does a YouTube link pasted on a
+ * line of its own (Build 65, docs/forums.md, "Media anywhere in a post"). The words are then several runs, each a plain
+ * text field of its own, with the rows between them (BoxMedia.tsx); "#", "@" and the keys work in whichever has the cursor.
  */
 export function Composer({ me, placeholder, label, onSend, id, compact = false, replyTo = null, onCancelReply, signInNext, post, edit, keep, here = NOBODY, about = null, onTyping }: {
   me: Villager | null | undefined; placeholder: string; onSend: (body: string, spoiler: boolean, extra: Extra) => Promise<string | null>;
@@ -1107,8 +1150,8 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
    *  line. `words`: they aren't optional (its title is written for them). */
   post?: { ready: boolean; words?: boolean };
   /** Changing a message already sent: its words, whether it may go without any (`bare`), and `ready` where something
-   *  else has to be right first. */
-  edit?: { text: string; picked: { label: string; mark: '#' | '@'; token: string }[]; bare: boolean; ready?: boolean; onCancel: () => void };
+   *  else has to be right first. `placed`: its words as runs, with the pictures and videos it has between them. */
+  edit?: { text: string; picked: { label: string; mark: '#' | '@'; token: string }[]; bare: boolean; ready?: boolean; placed?: InBox<BoxItem>; onCancel: () => void };
   /** The message being answered, quoted above the box until it's sent or cancelled. */
   replyTo?: ChatMessage | null;
   onCancelReply?: () => void;
@@ -1123,18 +1166,28 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   onTyping?: (typing: boolean) => void;
 }) {
   const [kept] = useState(() => recall<KeptBox>(keep ?? []));
-  const [text, setText] = useState(kept?.text ?? edit?.text ?? '');
+  // The words, as the runs they're in, and what's placed between each two. With nothing placed it's one run: the box as it always was.
+  const [box, setBox] = useState<InBox<BoxItem>>(() => (Array.isArray(kept?.rest?.texts) ? { texts: kept.rest.texts, media: kept.rest.media } : edit?.placed ?? { texts: [kept?.text ?? edit?.text ?? ''], media: [] }));
+  const { texts, media } = box, many = media.length > 0;
+  /** The run the cursor is in: what "#", "@" and "/" read. */
+  const [active, setActive] = useState(0);
+  const at = Math.min(active, texts.length - 1), text = texts[at];
+  /** All of it, for what only asks whether there are words. */
+  const whole = texts.filter((t) => t.trim()).join('\n');
+  const setText = (said: string) => setBox((b) => ({ ...b, texts: b.texts.map((t, i) => (i === at ? said : t)) }));
   const field = useRef<HTMLTextAreaElement>(null);
+  const area = useRef<HTMLDivElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const [spoiler, setSpoiler] = useState(kept?.spoiler ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const links = useContext(ChatLinks);
   const [caret, setCaret] = useState(0);
+  /** Whether the cursor has ever been in the box: until then, things go at the end. */
+  const touched = useRef(false);
   const [picked, setPicked] = useState<{ label: string; mark: '#' | '@'; token: string }[]>(kept?.picked ?? edit?.picked ?? []);
   const [sel, setSel] = useState(0);
   const [hidden, setHidden] = useState(false);
-  const [pictures, setPictures] = useState<KeptBox['pictures']>(kept?.rest?.pictures ?? []);
   // A poll being written: its choices and how long it runs. The question is the box's words.
   const [pollChoices, setPollChoices] = useState<DraftChoice[] | null>(kept?.rest?.poll ?? null);
   const [hours, setHours] = useState<number>(kept?.rest?.hours ?? DEFAULT_HOURS);
@@ -1146,20 +1199,21 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
     const keys = keepAs.split('\n');
     if (!started.current) {
       started.current = true;
-      const words = text ? null : recallWords(keys);
+      const words = whole || media.length ? null : recallWords(keys);
       if (words) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- reading this tab's storage after hydration
-        setText(words.text); setPicked(words.picked); setSpoiler(words.spoiler);
+        setBox({ texts: [words.text], media: [] }); setPicked(words.picked); setSpoiler(words.spoiler);
         return;
       }
     }
-    remember(keys, { text, picked, spoiler, rest: { pictures, poll: pollChoices, hours } satisfies KeptBox }, !text && !pictures.length && !pollChoices);
-  }, [keepAs, text, picked, spoiler, pictures, pollChoices, hours]);
+    remember(keys, { text: many ? whole : texts[0], picked, spoiler, rest: { texts, media, poll: pollChoices, hours } satisfies KeptBox }, !texts.some(Boolean) && !media.length && !pollChoices);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `whole` and `many` are worked out from the runs
+  }, [keepAs, texts, media, picked, spoiler, pollChoices, hours]);
 
   const lines = post ? 8 : 5;
   const listId = useId();
   const names = picked.filter((p) => p.mark === '#').map((p) => p.label);
-  const typed = links ? typedMark(text, caret, names) : null;
+  const typed = links ? typedMark(text, Math.min(caret, text.length), names) : null;
   // Closed with Escape: that one stays closed while it's typed on.
   const [shut, setShut] = useState<number | null>(null);
   const hash = typed?.mark === '#' && !hidden && shut !== typed.start ? typed.query : null;
@@ -1174,7 +1228,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   const [buttons, setButtons] = useState<CommandChat['buttons']>({});
   const place = useChatPlace();
   const chat: CommandChat = { place, buttons, entry: about?.entry?.name, block: about?.block ? { page: about.block.page.id, id: about.block.id, title: about.block.title } : null };
-  const command = links && !post && !edit && !pictures.length && !pollChoices ? typedCommand(text) : null;
+  const command = links && !post && !edit && !many && !pollChoices ? typedCommand(text) : null;
   const commands = command !== null && !hidden && shut !== 0 ? commandsFor(chat, command) : [];
   const byName = (list: { id: string; name: string; username: string }[]) => rank(list, typed!.query, (p) => ({ name: p.name, text: p.username }));
   const found = usePeople(typed?.mark === '@' && !hidden ? typed.query : null);
@@ -1197,18 +1251,26 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   const nobody = !typed || !links || hidden || shut === typed.start || choices.length ? null
     : typed.mark === '@' ? (typed.query ? 'No one by that name.' : 'Type a name to tag someone.')
     : typed.query ? null : 'Type a name to add a Block or anything in one, from any game.';
-  const chips = stillIn(text, picked).filter((p) => p.mark === '#');
+  const chips = stillIn(texts.join('\n'), picked).filter((p) => p.mark === '#');
   // The box grows with what's written, up to five lines (a new post, eight), then scrolls inside itself. An empty box keeps
   // its natural one-line size: a box drawn while hidden (a phone's Build tab, the chat still
   // loading) measures nothing, and pinning that would leave it squashed until you typed.
+  // With things placed in it, each run is as tall as its words, and the whole of it scrolls (`.box-flow`).
   useEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    if (!text || !el.scrollHeight) return;
-    const { lineHeight, paddingTop, paddingBottom } = getComputedStyle(el);
-    el.style.height = `${Math.min(el.scrollHeight, lines * parseFloat(lineHeight) + parseFloat(paddingTop) + parseFloat(paddingBottom))}px`;
-  }, [text, lines]);
+    const all = many ? [...area.current?.querySelectorAll('textarea') ?? []] : field.current ? [field.current] : [];
+    for (const el of all) {
+      el.style.height = 'auto';
+      if ((!many && !el.value) || !el.scrollHeight) continue;
+      const { lineHeight, paddingTop, paddingBottom } = getComputedStyle(el);
+      el.style.height = `${many ? el.scrollHeight : Math.min(el.scrollHeight, lines * parseFloat(lineHeight) + parseFloat(paddingTop) + parseFloat(paddingBottom))}px`;
+    }
+    // Typing at the end of a run that has grown past the box's edge: the line being written stays in view.
+    const flow = area.current, on = document.activeElement;
+    if (many && flow && on instanceof HTMLTextAreaElement && flow.contains(on) && on.selectionStart === on.value.length) {
+      const over = on.getBoundingClientRect().bottom - flow.getBoundingClientRect().bottom;
+      if (over > 0) flow.scrollTop += over + 4;
+    }
+  }, [texts, many, lines]);
   // Choosing Reply puts the cursor in the box.
   useEffect(() => { if (replyTo) field.current?.focus(); }, [replyTo]);
   // "Reply…" on the home's card came here to type.
@@ -1216,12 +1278,22 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   // Editing opens with the cursor after the last word.
   const editing = Boolean(edit);
   useEffect(() => { const el = field.current; if (editing && el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, [editing]);
+  // After something was put in the box: the cursor goes to the run it was meant for, once that run is drawn.
+  const cursorTo = useRef<{ seg: number; caret: number } | null>(null);
+  useEffect(() => {
+    const to = cursorTo.current;
+    if (!to) return;
+    cursorTo.current = null;
+    const el = area.current?.querySelector<HTMLTextAreaElement>(`textarea[data-seg="${to.seg}"]`);
+    if (el) { el.focus(); el.setSelectionRange(to.caret, to.caret); el.scrollIntoView({ block: 'nearest' }); }
+  });
+  const moving = useMediaDrag(area, texts, (from, seg, line) => setBox((b) => moveMedia(b, from, seg, line)));
 
   if (me === null) return compact ? null : <div className="chat-box mt-auto p-2"><SignInPrompt next={signInNext} forWhat="join the talk">Sign in to chat</SignInPrompt></div>;
 
   const pick = (label: string, token: string) => {
     if (!typed) return;
-    const next = insertPick(text, typed.start, caret, label, typed.mark);
+    const next = insertPick(text, typed.start, Math.min(caret, text.length), label, typed.mark);
     setText(next.text);
     setCaret(next.caret);
     setPicked((p) => [...p.filter((x) => !(x.label === label && x.mark === typed.mark)), { label, mark: typed.mark, token }]);
@@ -1234,45 +1306,88 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   };
   // A shortcut leaves the box empty and does what its button does.
   const run = (c: ChatCommand) => {
-    const box = field.current;
+    const el = field.current;
     setText(''); setCaret(0); setSel(0);
-    if (c.press) { if (box) press(box, c.press); return; }
+    if (c.press) { if (el) press(el, c.press); return; }
     if (keep) forget(keep);
     links?.leave?.();
     router.push(c.go!(chat));
   };
   const unpick = (p: (typeof picked)[number]) => {
-    setText(dropPick(text, p));
+    setBox((b) => ({ ...b, texts: b.texts.map((t) => dropPick(t, p)) }));
     setPicked((all) => all.filter((x) => x !== p));
     field.current?.focus();
   };
 
+  const pictureCount = media.filter((m) => m.kind === 'picture').length, videoCount = media.length - pictureCount;
+  /**
+   * Puts things under the line the cursor is on. The cursor then goes under them when that line has words (the next step of
+   * an answer), and stays above them in an empty run: words, then a picture, is how a quick message has always read.
+   * `instead`: in place of that line, which is empty (a link pasted on it).
+   */
+  const put = (items: BoxItem[], instead = false) => {
+    const c = touched.current ? Math.min(caret, text.length) : text.length;
+    const before = text.slice(0, c), line = before.split('\n').length;
+    setBox((b) => {
+      let d = b;
+      if (instead) {
+        const rows = (b.texts[at] ?? '').split('\n');
+        rows.splice(line - 1, 1);
+        d = { ...b, texts: b.texts.map((t, i) => (i === at ? rows.join('\n') : t)) };
+      }
+      items.forEach((it, k) => { d = placeMedia(d, at + k, k ? 0 : instead ? line - 1 : line, it); });
+      return d;
+    });
+    const under = instead || Boolean(before.trim());
+    if (under) { setActive(at + items.length); setCaret(0); cursorTo.current = { seg: at + items.length, caret: 0 }; }
+  };
   const addPictures = (list: FileList | File[]) => {
-
     const images = [...list].filter((f) => f.type.startsWith('image/'));
     if (!images.length) return;
-    setError(pictures.length + images.length > 4 ? 'Four pictures at most on one message.' : '');
-    setPictures((p) => [...p, ...images.map((file) => ({ file, preview: URL.createObjectURL(file) }))].slice(0, 4));
+    const room = Math.max(0, MAX_PICTURES - pictureCount);
+    setError(images.length > room ? 'Four pictures at most on one message.' : '');
+    if (room) put(images.slice(0, room).map((file): BoxItem => ({ id: ++boxItems, kind: 'picture', file, preview: URL.createObjectURL(file) })));
   };
-  const dropPicture = (i: number) => setPictures((p) => {
-    URL.revokeObjectURL(p[i].preview);
-    return p.filter((_, j) => j !== i);
+  /** Takes one out; a video that couldn't be shown leaves its link where it was (`leave`). */
+  const dropItem = (itemId: number, leave = '') => setBox((b) => {
+    const j = b.media.findIndex((m) => m.id === itemId), it = b.media[j];
+    if (!it) return b;
+    if (it.kind === 'picture' && it.file) URL.revokeObjectURL(it.preview);
+    const d = takeMedia(b, j);
+    return leave ? { ...d, texts: d.texts.map((t, i) => (i === j ? [b.texts[j], leave, b.texts[j + 1]].filter((x) => x !== '').join('\n') : t)) } : d;
   });
+  // A YouTube link pasted on a line of its own: the video, once the village knows it can be played (docs/blocks/videos.md).
+  const addVideo = (video: PostVideo, url: string) => {
+    const item: BoxItem = { id: ++boxItems, kind: 'video', video, url, info: null };
+    put([item], true);
+    lookUpVideo(video.id).then((got) => {
+      if (typeof got === 'string') { dropItem(item.id, url); setError(got); return; }
+      setBox((b) => ({ ...b, media: b.media.map((m) => (m.id === item.id ? { ...item, info: got } : m)) }));
+    });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     // Editing tells nobody, so a tag typed into an old message stays words.
-    const body = edit ? encodeRefs(text.trim(), picked) : encodeModTags(encodeRefs(text.trim(), picked), calls);
+    const code = (t: string) => (edit ? encodeRefs(t, picked) : encodeModTags(encodeRefs(t, picked), calls));
+    // Each run, then what's under it. A video still being checked goes as the link it was pasted as.
+    const { body, pictures: order } = buildBody(texts.flatMap((t, i): Draft[] => {
+      const m = media[i];
+      return [{ text: code(t) }, ...(!m ? [] : m.kind === 'picture' ? [{ picture: m.sent ?? i }] : m.info || m.sent ? [{ video: m.video }] : [{ text: m.url }])];
+    }), Boolean(edit));
     if (busy || !me || !links) return;
     if (pollChoices) {
       // A post's title is its poll's question (the button waits for one), so its words stay optional.
-      const problem = pollProblem(post ? 'title' : text, pollChoices);
+      const problem = pollProblem(post ? 'title' : whole, pollChoices);
       if (problem) { setError(problem); return; }
-    } else if (post || edit ? !canSend : !body && !pictures.length) return;
+    } else if (post || edit ? !canSend : !body && !order.length) return;
+    if (body.length > (post ? 3800 : 4000)) { setError(`${post ? 3800 : 4000} characters at most.`); return; }
     setBusy(true);
     onTyping?.(false);
     const attachments: Attachment[] = [];
-    for (const p of pollChoices ? [] : pictures) {
+    for (const n of pollChoices || edit ? [] : order) {
+      const p = media[n];
+      if (p?.kind !== 'picture' || !p.file) continue;
       const up = await uploadChatImage(links.folder ?? links.gameId, me.id, p.file);
       if (typeof up === 'string') { setBusy(false); setError(up); return; }
       attachments.push(up);
@@ -1295,9 +1410,9 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
     if (!err && !edit) {
       // Sent, even if the player has moved on to another chat meanwhile.
       if (keep) forget(keep);
-      setText(''); setSpoiler(false); setPicked([]); setCaret(0);
-      pictures.forEach((p) => URL.revokeObjectURL(p.preview));
-      setPictures([]);
+      setSpoiler(false); setPicked([]); setCaret(0); setActive(0);
+      for (const m of media) if (m.kind === 'picture' && m.file) URL.revokeObjectURL(m.preview);
+      setBox({ texts: [''], media: [] });
       pollChoices?.forEach((c) => c.preview && URL.revokeObjectURL(c.preview));
       setPollChoices(null); setHours(DEFAULT_HOURS);
       onCancelReply?.();
@@ -1309,7 +1424,7 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
   // Enter sends and Shift+Enter starts a new line. On a phone (no hover, an on-screen keyboard)
   // Enter starts a new line, and the Send button sends.
   const enterSends = () => !post && typeof window !== 'undefined' && !window.matchMedia('(hover: none)').matches;
-  const canSend = edit ? edit.ready !== false && (edit.bare || Boolean(text.trim())) : post ? post.ready && (!post.words || Boolean(text.trim())) : Boolean(text.trim() || (pictures.length && !pollChoices));
+  const canSend = edit ? edit.ready !== false && (edit.bare || Boolean(whole)) : post ? post.ready && (!post.words || Boolean(whole)) : Boolean(whole || (media.length && !pollChoices));
   const startPoll = () => {
     setPollChoices([{ label: '' }, { label: '' }]);
     setError('');
@@ -1321,6 +1436,58 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
     setPollChoices(null);
     setError('');
   };
+  const most = post ? 3800 : 4000, used = texts.reduce((n, t) => n + t.length + 1, 0) + media.length * 24;
+  const newPictures = media.filter((m) => m.kind === 'picture' && m.file).length;
+  /** One run of words: the box itself when nothing is placed in it. */
+  const run_ = (said: string, i: number) => (
+    <textarea key={`t${i}`} ref={i === at ? field : undefined} data-seg={i} id={i === 0 ? id : undefined} value={said} maxLength={Math.max(said.length, most - (used - said.length - 1))} disabled={me === undefined} rows={post && !many ? 4 : 1}
+      onChange={(e) => {
+        const now = e.target.value;
+        setBox((b) => ({ ...b, texts: b.texts.map((t, j) => (j === i ? now : t)) }));
+        setActive(i); track(e.target); setHidden(false); setSel(0); if (error) setError('');
+        const slash = many ? null : typedCommand(now);
+        onTyping?.(Boolean(now.trim() || texts.some((t, j) => j !== i && t.trim())) && slash === null);
+        if (slash !== null) setButtons(buttonsNear(e.target));
+        if (shut !== null && shut !== (slash !== null ? 0 : typedMark(now, e.target.selectionStart ?? now.length, names)?.start)) setShut(null);
+      }}
+      onSelect={(e) => { if (i === at) track(e.currentTarget); }}
+      onPaste={(e) => {
+        if (compact) return;
+        if (e.clipboardData.files.length) { e.preventDefault(); addPictures(e.clipboardData.files); return; }
+        // A YouTube link, and nothing else, onto an empty line.
+        const el = e.currentTarget, pasted = e.clipboardData.getData('text').trim(), video = pasted && !/\s/.test(pasted) ? parseVideoLink(pasted) : null;
+        if (!video || pollChoices || !/(^|\n)[ \t]*$/.test(el.value.slice(0, el.selectionStart)) || !/^[ \t]*(\n|$)/.test(el.value.slice(el.selectionEnd))) return;
+        e.preventDefault();
+        if (videoCount >= MAX_VIDEOS) { setError('Four videos at most on one message.'); return; }
+        addVideo(video, pasted);
+      }}
+      onBlur={() => setHidden(true)}
+      onFocus={(e) => {
+        const el = e.currentTarget;
+        touched.current = true;
+        setActive(i); track(el); setHidden(false);
+        // A box in a page that scrolls (a forum's list): once the keyboard is up, make sure it's above it. An open
+        // chat's own box is always there (useKeyboard.ts), and moving the page for it would only make it jump.
+        setTimeout(() => { if (document.activeElement === el && !el.closest('[data-open-chat], .above-keyboard')) el.scrollIntoView({ block: 'nearest' }); }, 350);
+      }}
+      onKeyDown={(e) => {
+        if (!picking) {
+          if (e.key === 'Escape' && edit) { e.preventDefault(); e.stopPropagation(); edit.onCancel(); return; }
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && enterSends()) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
+          return;
+        }
+        if (e.key === 'ArrowDown') { e.preventDefault(); setSel((sel + 1) % choices.length); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((sel - 1 + choices.length) % choices.length); }
+        else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choices[Math.min(sel, choices.length - 1)].choose(); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setShut(commands.length ? 0 : typed?.start ?? null); }
+      }}
+      role="combobox" aria-expanded={picking && i === at} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={picking && i === at ? `${listId}-${Math.min(sel, choices.length - 1)}` : undefined}
+      className={'min-w-0 resize-none bg-transparent outline-none placeholder:text-muted ' + (pollChoices && !post ? 'font-bold placeholder:font-normal ' : '')
+        + (many ? 'block w-full overflow-hidden ' + (compact ? 'px-2.5 text-sm leading-5' : 'px-3 leading-6')
+          : 'flex-1 self-center overflow-y-auto ' + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6'))}
+      placeholder={many ? (said || texts.length > 2 || i ? 'Write here' : placeholder) : pollChoices && !post ? 'Ask your question' : compact || edit || post?.words ? placeholder : `${placeholder} · # to add a Block`}
+      aria-label={many && i ? `${label ?? placeholder}, part ${i + 1}` : pollChoices && !post ? 'The poll question' : label ?? placeholder} />
+  );
 
   return (
     <div className={'relative ' + (compact ? '' : 'chat-box mt-auto p-2')}>
@@ -1351,20 +1518,6 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
           </button>
         </div>
       )}
-      {pictures.length > 0 && (
-        <div className="mb-1.5 flex flex-wrap gap-1.5">
-          {pictures.map((p, i) => (
-            <div key={p.preview} className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a picture from your own device, before it's sent */}
-              <img src={p.preview} alt="" className={'size-14 rounded-xl object-cover ring-1 ring-line ' + (spoiler ? 'blur-sm' : '')} />
-              <button type="button" onClick={() => dropPicture(i)} aria-label="Remove this picture"
-                className="tap !absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-ink text-paper ring-2 ring-card">
-                <X size={11} aria-hidden="true" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
       {/* The whole box takes a click: the text field fills its height, and a click on its edge lands in the field. */}
       <form onSubmit={submit} onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); field.current?.focus(); } }}
         // In the chat: a roomy box, the words on top and a toolbar under them, like a work tool.
@@ -1372,51 +1525,33 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
         className={'cursor-text bg-card text-ink ring-1 ring-line ' + (compact
           ? 'flex items-end gap-1.5 rounded-[1.25rem] p-1 focus-within:ring-2 focus-within:ring-sky'
           : 'grid rounded-lg focus-within:ring-2 focus-within:ring-signal')}>
-        <textarea ref={field} id={id} value={text} maxLength={post ? 3800 : 4000} disabled={me === undefined} rows={post ? 4 : 1}
-          onChange={(e) => {
-            const said = e.target.value;
-            setText(said); track(e.target); setHidden(false); setSel(0); if (error) setError('');
-            const slash = typedCommand(said);
-            onTyping?.(Boolean(said.trim()) && slash === null);
-            if (slash !== null) setButtons(buttonsNear(e.target));
-            if (shut !== null && shut !== (slash !== null ? 0 : typedMark(said, e.target.selectionStart ?? said.length, names)?.start)) setShut(null);
-          }}
-          onSelect={(e) => track(e.currentTarget)}
-          onPaste={(e) => { if (!compact && e.clipboardData.files.length) { e.preventDefault(); addPictures(e.clipboardData.files); } }}
-          onBlur={() => setHidden(true)}
-          onFocus={() => {
-            setHidden(false);
-            // A box in a page that scrolls (a forum's list): once the keyboard is up, make sure it's above it. An open
-            // chat's own box is always there (useKeyboard.ts), and moving the page for it would only make it jump.
-            setTimeout(() => { const el = field.current; if (el && document.activeElement === el && !el.closest('[data-open-chat], .above-keyboard')) el.scrollIntoView({ block: 'nearest' }); }, 350);
-          }}
-          onKeyDown={(e) => {
-            if (!picking) {
-              if (e.key === 'Escape' && edit) { e.preventDefault(); e.stopPropagation(); edit.onCancel(); return; }
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && enterSends()) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
-              return;
-            }
-            if (e.key === 'ArrowDown') { e.preventDefault(); setSel((sel + 1) % choices.length); }
-            else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((sel - 1 + choices.length) % choices.length); }
-            else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choices[Math.min(sel, choices.length - 1)].choose(); }
-            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setShut(commands.length ? 0 : typed?.start ?? null); }
-          }}
-          role="combobox" aria-expanded={picking} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={picking ? `${listId}-${Math.min(sel, choices.length - 1)}` : undefined}
-          className={'min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent outline-none placeholder:text-muted ' + (pollChoices && !post ? 'font-bold placeholder:font-normal ' : '') + (compact ? 'px-2.5 py-1 text-sm leading-5' : 'min-h-10 w-full self-stretch px-3 pb-0.5 pt-2 leading-6')} placeholder={pollChoices && !post ? 'Ask your question' : compact || edit || post?.words ? placeholder : `${placeholder} · # to add a Block`} aria-label={pollChoices && !post ? 'The poll question' : label ?? placeholder} />
+        {/* With nothing placed, the one run is the box, as it always was; with something, the runs and rows scroll together. */}
+        <div ref={area} data-box-flow={many ? '' : undefined} className={many ? 'box-flow thin-scroll relative grid min-w-0 flex-1 content-start gap-1 overflow-y-auto overscroll-contain ' + (compact ? 'py-1' : 'pb-1 pt-2') : 'contents'}>
+          {texts.flatMap((said, i) => {
+            const it = media[i];
+            return [run_(said, i), ...(it ? [
+              <BoxMediaRow key={`m${it.id}`} item={it} blur={spoiler} dragging={moving.drag?.from === i} {...moving.rowProps(i)}
+                onStep={(dir) => setBox((b) => stepMedia(b, i, dir))}
+                // A picture already on a sent message stays on it: only where it shows can change.
+                onRemove={it.kind === 'picture' && it.sent !== undefined ? undefined : () => { dropItem(it.id); setError(''); }} />,
+            ] : [])];
+          })}
+          {moving.drag && <div aria-hidden="true" data-drop-line className="pointer-events-none absolute inset-x-2 h-[3px] -translate-y-1/2 rounded-full bg-(--forum-accent,var(--signal))" style={{ top: moving.drag.at }} />}
+        </div>
         {pollChoices && !compact && <PollForm choices={pollChoices} onChoices={setPollChoices} hours={hours} onHours={setHours} onRemove={endPoll} hint={post ? 'the title is the question' : undefined} />}
         <div className={compact ? 'contents' : 'flex items-center gap-0.5 px-1 pb-1'}>
         {!compact && (
           <>
             <input ref={files} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple className="hidden"
               onChange={(e) => { if (e.target.files) addPictures(e.target.files); e.target.value = ''; }} />
-            <Tip text="Add a picture (or paste one)" className="shrink-0">
-              <button type="button" onClick={() => files.current?.click()} disabled={pictures.length >= 4 || Boolean(pollChoices)}
+            <Tip text="Add a picture under the line you're on (or paste one)" className="shrink-0">
+              <button type="button" onClick={() => files.current?.click()} disabled={pictureCount >= MAX_PICTURES || Boolean(pollChoices)}
                 className={'grid place-items-center rounded-lg text-muted hover:bg-card-2 hover:text-ink disabled:opacity-40 ' + size}>
                 <ImagePlus size={16} aria-hidden="true" /><span className="sr-only">Add a picture</span>
               </button>
             </Tip>
             <Tip text={pollChoices ? 'Remove the poll' : 'Make a poll: ask, and let people pick'} className="shrink-0">
-              <button type="button" onClick={pollChoices ? endPoll : startPoll} aria-pressed={Boolean(pollChoices)} disabled={pictures.length > 0}
+              <button type="button" onClick={pollChoices ? endPoll : startPoll} aria-pressed={Boolean(pollChoices)} disabled={many}
                 className={'grid place-items-center rounded-lg disabled:opacity-40 ' + size + ' ' + (pollChoices ? 'bg-ink text-paper' : 'text-muted hover:bg-card-2 hover:text-ink')}>
                 <ChartBarBig size={16} aria-hidden="true" /><span className="sr-only">Poll</span>
               </button>
@@ -1444,7 +1579,8 @@ export function Composer({ me, placeholder, label, onSend, id, compact = false, 
         </div>
       </form>
       {spoiler && <p className="mt-1 px-3 text-xs opacity-70">Hidden behind a tap until someone chooses to read it.</p>}
-      {busy && pictures.length > 0 && <p role="status" className="mt-1 px-3 text-xs opacity-70">Sending your picture{pictures.length > 1 ? 's' : ''}…</p>}
+      {many && !busy && !edit && <p data-box-hint className="mt-1 px-3 text-xs opacity-70"><span className="[@media(hover:none)]:hidden">Drag a picture or video to move it.</span><span className="[@media(hover:hover)]:hidden">Press and hold a picture or video to move it.</span></p>}
+      {busy && newPictures > 0 && <p role="status" className="mt-1 px-3 text-xs opacity-70">Sending your picture{newPictures > 1 ? 's' : ''}…</p>}
       {error && <p role="status" className="mt-1 w-fit rounded-full bg-berry-soft px-3 text-sm text-berry">{error}</p>}
     </div>
   );

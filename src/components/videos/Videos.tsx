@@ -260,7 +260,7 @@ function Length({ seconds, small = false }: { seconds: number | null; small?: bo
  *  subscribe, linking to their channel. The creator is the point of the credit, so their name heads every video (Matt,
  *  2026-11-20), and "Subscribe" sits beside it (Matt, 2026-12-29). One height whatever YouTube says, so nothing moves.
  *  `preview`: checking a link before adding it, where the numbers are listed below. */
-function CreatorBar({ info, small = false, preview = false }: { info: VideoDetails; small?: boolean; preview?: boolean }) {
+export function CreatorBar({ info, small = false, preview = false }: { info: VideoDetails; small?: boolean; preview?: boolean }) {
   const subscribers = countText(info.subscribers, 'subscriber');
   return (
     <div className={'flex items-center gap-2 bg-ink text-paper ' + (small ? 'h-11 rounded-t-xl px-2.5' : 'h-12 rounded-t-2xl px-3')}>

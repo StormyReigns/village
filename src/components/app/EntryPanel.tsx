@@ -25,6 +25,7 @@ import { rowNamed, tickPrefix } from '@/lib/entry-links';
 import { AwaySection, LinkChip, LinkRow, useAway, useBlockLinks } from './EntryLinks';
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { Overlay } from '@/components/Overlay';
+import { usePullDown } from '@/components/usePullDown';
 import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { useFixSheet } from '@/components/fix/FixSheet';
 import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostView } from './Ghost';
@@ -75,7 +76,7 @@ export function preloadEntryCard(entry: Pick<Entry, 'icon' | 'iconFrame'>, block
  * loads late (videos, who built it): full height on phones, and hung from one line on computers, so only the lower edge moves.
  * Arrows (or ← →) step through the entries the player is looking at.
  */
-export function EntryPanel({ entry, block, list, route, routes, gameId, sharePath, step, place, color, lead, onGo, onClose }: {
+export function EntryPanel({ entry, block, list, route, routes, gameId, sharePath, step, place, color, lead, pull = false, onGo, onClose }: {
   entry: Entry; block: Block; list: Entry[]; route: Route | 'all'; routes: RouteOption[]; gameId: string; sharePath: string;
   /** The step or section a walkthrough opens at. */
   step?: string;
@@ -85,6 +86,8 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   place?: { clearKey: string; here: Mention[] };
   /** Shown above the card: a party member's plan on the Party Page (docs/blocks/planner.md). */
   lead?: React.ReactNode;
+  /** On a phone, a swipe down from its top closes it (a card opened over a chat). */
+  pull?: boolean;
   onGo: (e: Entry) => void; onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -110,6 +113,8 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   const ghostKey = ghost.onKey;
   const focusDraft = ghost.focusDraft;
   useEffect(() => { focus.current = focusDraft; });
+  // Not while it's being edited: a slip of the thumb would lose what's typed.
+  usePullDown(box, onClose, pull && !fix.editing && !ghost.open);
 
   // The page behind holds still through the Overlay (src/lib/scroll-lock.ts). This panel used to pin it a second
   // time, after the Overlay had, reading a scroll of 0, so the page behind jumped to its top while a card was open.

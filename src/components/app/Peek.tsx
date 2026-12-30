@@ -160,7 +160,7 @@ export function PeekProvider({ gameId, page, pages, route, routes, spoilers, chi
  * While a card from another Page is on its way: the card's own frame (handle, the close button, its piece and lines
  * where the name and details go) in the split outline, the loading look, so it opens at once and fills in.
  */
-function PeekSkeleton({ onClose }: { onClose: () => void }) {
+export function PeekSkeleton({ onClose }: { onClose: () => void }) {
   return (
     <Overlay onClose={onClose} className="flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
       <div role="dialog" aria-modal="true" aria-label="Opening" aria-busy="true" onClick={(e) => e.stopPropagation()}
@@ -190,8 +190,10 @@ function PeekSkeleton({ onClose }: { onClose: () => void }) {
   );
 }
 
-function PeekPanel({ peeked, step, gameId, route, routes, spoilers, local, onGo, onClose }: {
+export function PeekPanel({ peeked, step, gameId, route, routes, spoilers, local, pull, onGo, onClose }: {
   peeked: Peeked; step?: string; gameId: string; route: Route | 'all'; routes: RouteOption[]; spoilers: boolean; local: boolean;
+  /** A swipe down closes it too (a card over a chat, src/components/forum/CardSheet.tsx). */
+  pull?: boolean;
   onGo: (e: Entry) => void; onClose: () => void;
 }) {
   const { block, entry } = peeked;
@@ -212,7 +214,7 @@ function PeekPanel({ peeked, step, gameId, route, routes, spoilers, local, onGo,
       <EntryPanel entry={entry} block={block} list={list} route={route} routes={routes} gameId={gameId} sharePath={peeked.sharePath} step={step}
         color={`var(--${peeked.page.tint})`}
         place={block.look === 'map' ? { clearKey: clearKey(block, entry), here: peeked.here ?? [] } : undefined}
-        onGo={onGo} onClose={onClose} />
+        pull={pull} onGo={onGo} onClose={onClose} />
     </MatesProvider></FixSeed.Provider>
   );
   // An entry of this Page already has its links and classes from the Page around it.
