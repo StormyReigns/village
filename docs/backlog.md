@@ -47,6 +47,7 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 7 | **Pictures inside the hex look bad** (Matt's screenshot: Pokopia's Pokémon list, Pixel skin, the new bulk images). The art is small, clipped by the hex and fights the solid blue behind it. "Maybe we need to reconsider how images are displayed in Blocks." Touches a brand rule (every entry is a piece) and Build 64 (type-tinted placeholders). | Build (design first, mockups for Matt) | 1 | new: do together with note 4 (oversized Blocks), since both are "how a long list of entries looks". Direction to mock up: a real picture shows whole and larger on a quiet tile; the solid hex stays for entries without a picture. Matt (2026-12-30): indifferent about the "every entry is a piece" rule; he likes tying things together where it makes sense, so the hex is free to go where it hurts the picture. |
 | 8 | **On a computer the Forum link is almost a sub-button** (Matt, 2026-12-30, screenshot of Pokopia's sidebar in the Pixel skin): Forum sits under the Pages as a small text link beside Workshop and "Village square", while every Page is a big tile. Same goal as note 1: Forum should stand out on every screen size. In the same screenshot the header logo is cut off at the top of the bar (see note 5). | Small fix (with note 1) | 3, 5 | new |
 | 9 | **The line at the top of the front page is useful but unattractive** (Matt, 2026-12-30, on Build 63b's "Companion guides for your games, written and checked by players"). It also shows that the search bar and the list of games should be tied together better visually: today they read as separate things. | Small fix (design: two or three options to pick from) | 2 | new |
+| 10 | **The green chat bubble over "village" sits in an odd place** (drop box, 2026-12-30): it used to be close to the "e", to its right. It also isn't always there and Matt can't tell why (since Build 61 it is hidden on phones inside a game, where the Forum tab carries the count; nothing says so). Decide one rule a person can predict, and fix its place against the new logo. | Small fix (with notes 1, 5, 8) | 3 | new |
 
 ## Rules Matt approved, to add to CLAUDE.md at takeover
 
@@ -67,7 +68,7 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | Imported work: maker's name and link on the thing itself, they're told, one-step removal | Rule + build | 5 | new |
 | Backups with a tried restore; account deletion; privacy policy, terms (13+), fan-site notice | Builds + Matt | 7 | new |
 | DMCA agent registration; legal wording in Report a concern (Build 52 TODO); a lawyer's hour before any income | Matt | 7 | new |
-| Realtime: eleven tables published, probably only chat needs it | Build (verify first) | 7 | new |
+| Realtime: eleven tables published, probably only chat needs it | Checked 2026-12-30, no build now | 7 | **mostly not the lever.** Ten of the eleven published tables have a listener; only `draft_votes` has none (drop it with the next migration; no measurable gain). By `docs/database-use.md` the cost is the once-a-second change check while anyone is connected, whatever the table count, and tests left the live database on 2026-12-27, so December's figure is mostly our own testing. What is left, for the reliability audit (A10) to measure before anyone builds: every signed-in page holds two live lines (chat bubble and bell) that could be one; the front page opens lines for every visitor; a 60-second count on every header page (signed in) and a 2-minute read on every game page (visitors too); six 30-second timers on /staff. |
 | The Duskbloods: check the Blocks fit a multiplayer, build-focused game | Look first | 4 | new |
 | Public "Now / Next / Later" page linked to Village talk; usage numbers in the Staff room | Build | none | parked until after the freeze |
 | Funding: supporters with a badge and two public progress bars (hosting, development); cosmetics; affiliate links; ads decided later | Plan | none | parked until the pilot shows people come back |
@@ -84,3 +85,7 @@ build: build only a handful of pages per game ahead of time and let the rest be 
     the 8 bars and the soft timeline; the history of builds from the build log), and talking to each agent so it says
     simply what it's doing. In the mockup that's a speech bubble with the agent's latest status in plain words, from a
     snapshot; a live conversation with real chats is a later step, because each reply costs usage.
+  - **Matt, after walking the CraftPix version (2026-12-30):** fine for now, low priority, wants to expand it later; more
+    art is sorted into folders under `.claude/town-assets/craftpix/` for a future pass. To fix in that pass: some areas
+    that look walkable are blocked; a cat pops out of a wall (it should sit in a bush); the agents "sound very much like
+    talking to robots": rewrite every line in natural, simple speech.
