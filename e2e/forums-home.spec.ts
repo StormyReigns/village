@@ -70,7 +70,7 @@ test('Yours: a chat that tags you is first, then what is new; the chips narrow i
   await expect(mine(page).nth(2)).toContainText(TITLE);
   // Yours leads: over the rest on a phone, at its left on a computer.
   const box = async (name: string) => (await panel(page).getByRole('region', { name, exact: true }).boundingBox())!;
-  const [a, b, c] = [await box('Yours'), await box('Busy now'), await box('Forums')];
+  const [a, b, c] = [await box('Yours'), (await panel(page).locator('[data-busy-now]').boundingBox())!, await box('Forums')];
   if (phone()) { expect(b.y).toBeGreaterThan(a.y + a.height - 1); expect(c.y).toBeGreaterThan(b.y + b.height - 1); }
   else { expect(b.x).toBeGreaterThan(a.x + a.width - 1); expect(Math.abs(b.y - a.y)).toBeLessThan(2); expect(c.x).toBe(b.x); expect(c.y).toBeGreaterThan(b.y + b.height - 1); }
   await fits(page);
@@ -113,18 +113,24 @@ test('busy in more than one place: the site forum, Village talk and other games 
   for (const words of ['Village forum › General', 'Village talk › Bugs', 'Ocarina of Time › Help', `${NAME} › Help`]) await expect(busy(page).filter({ hasText: words })).toHaveCount(1);
 });
 
+const LONG = 'You have just pulled the sword out of the stone and the whole kingdom is watching you. Where do you go first, who comes along, and what do you leave behind for later?';
 test('nothing busy: pinned starters instead, the game you came from first', async ({ page }) => {
   const errors = watch(page), w = await reach(page);
   quiet(w);
-  await pins(page, [[900001, 'site', null, 'Say hello'], [900002, 'game', OTHER, 'Which temple first?'], [900003, 'game', GAME, 'Whose path first?'], [900004, 'game', GAME, 'Who would you never bench?']]);
+  await pins(page, [[900001, 'site', null, LONG], [900002, 'game', OTHER, 'Which temple first?'], [900003, 'game', GAME, 'Whose path first?'], [900004, 'game', GAME, 'Who would you never bench?']]);
   await page.goto(HOME);
   await expect(panel(page)).toContainText('Quiet right now.');
+  await expect(panel(page).getByRole('heading', { name: 'Start a chat' })).toBeVisible();
+  await expect(panel(page).getByRole('heading', { name: 'Busy now' })).toHaveCount(0);
   await expect(busy(page)).toHaveCount(0);
   await expect(starters(page)).toHaveCount(4);
   await expect(starters(page).first()).toContainText('Whose path first?');
   // One of each forum before a second of any.
   await expect(starters(page).last()).toContainText('Who would you never bench?');
   await shoot(page, 'forums-home-quiet');
+  // A long title has a second line before it's cut.
+  const [long, short] = await Promise.all([LONG, 'Whose path first?'].map((t) => starters(page).filter({ hasText: t }).locator('[data-title]').evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))));
+  expect([Math.round(long), Math.round(short)]).toEqual([2, 1]);
   await expect(starters(page).first()).toHaveAttribute('href', `/g/${GAME}/forum?chat=post:900003`);
   expect(errors).toEqual([]);
 });
@@ -178,7 +184,8 @@ test("the switcher: a forum's name opens your forums, and jumps to Village talk"
   await gamesOf(page, [GAME, OTHER]);
   await reach(page);
   await page.goto(POST);
-  if (phone()) await toForum(page);
+  // From a chat the name goes up to the forum; the arrow beside it opens the list, where there's room for one.
+  if (phone()) await toForum(page); else await expect(header(page).getByRole('button', { name: 'Switch forums', exact: true })).toBeVisible();
   await expect(async () => { if (!await switcher(page).isVisible()) await header(page).locator('.bar-game button').click({ timeout: 1000 }); await expect(switcher(page)).toBeVisible({ timeout: 1000 }); }).toPass();
   await expect(switcher(page).getByRole('list', { name: 'Forums' }).getByRole('link')).toHaveText([new RegExp(NAME), /Ocarina of Time/, /Village talk/, /Village forum/]);
   await page.waitForTimeout(300);

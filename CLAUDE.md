@@ -170,7 +170,8 @@ Up to three agents run at once, one per lane. Lane A, pages: 63, 63b, 64. Lane B
 - **The header** (2026-12-30, Matt: "always on screen", slim; `docs/forums.md`, "On every page"): two slim sticky rows on every page and skin. The ink bar
   (48px, 52 on computers): logo, bubble, then the Workshop's hammer (with what waits for you), bell and you. Under it the path's strip (32px, 30): ‹ ›, the path,
   and an open chat's Search and Follow. Never a third row. `--header-h` is both. The game's name is a plain link home; other games, the Look and the button's
-  side are in the Home button's menu. A forum's name opens the other forums, and the path starts at "Forums" (Build 62). On a phone in
+  side are in the Home button's menu. A forum's name opens the other forums, and the path starts at "Forums" (Build 62); in a chat
+  it goes up to the forum and always shows whole: the title is cut, never the game (2026-12-30). On a phone in
   a game the chats' number is on the Forum tab, whose gem is always filled.
 - **Block header** (standard from 2026-11-29): every Block has the one header in `BlockView`
   (`Blocks.tsx`): symbol and name, then Search (a magnifying glass that opens a box in place of

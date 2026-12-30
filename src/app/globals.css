@@ -116,6 +116,10 @@ html:has(.top-bar:not([data-away])) {
 /* The chat bubble comes out of the word's "e" (Matt, 2026-12-29), so it comes down to it. Only its place: its look is its own. */
 .header-logo + .chat-bubble { top: 5px; margin-left: -1.125rem; }
 @media (min-width: 40rem) { .header-logo + .chat-bubble { top: 8px; margin-left: -1.5rem; } }
+/* Where a pixel of the page isn't a whole number of the screen's (Windows at 125% or 150%, most Android phones, a zoomed page), an edge of the
+   word's slice falls between two of them, and both sides came out half see-through: a gray line through the letters. There the parts
+   are cut exactly where they fall, a hair over each other (src/lib/wordmark.ts). */
+@media not ((resolution: 1dppx) or (resolution: 2dppx) or (resolution: 3dppx) or (resolution: 4dppx)) { :root { --word-seam: 0.4px; --word-box: visible; --word-clip: inset(0); } }
 .word-lift { color: transparent; text-shadow: var(--lift); }
 /* Over the seam: pulled to half a pixel, the page's background shone through as a hairline on the header's top edge. */
 .top-bar::before { content: ""; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: 3px; background: var(--above-header); pointer-events: none; }
@@ -273,7 +277,7 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 
 /* ===== Where you are (components/PageLine.tsx, docs/forums.md, "On every page") =====
    On the strip under the bar: the ways back and forward, then the path on one line, and what an open chat offers. A path without room
-   folds a step at a time ([data-short]): its middle, then "Village" or "Forums", then the game's name too. On the front page the arrows
+   folds a step at a time ([data-short]): its middle, then "Village" or "Forums", then the game's name too, but never in a forum. On the front page the arrows
    are in the bar. A skin sets --bar-ink and --bar-hover, and the strip's own ground. */
 .top-bar { --bar-ink: #fff; --bar-hover: rgb(255 255 255 / 0.12); }
 .path-strip { --bar-ink: var(--ink); --bar-hover: color-mix(in srgb, var(--ink) 9%, transparent); }
@@ -296,6 +300,10 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .bar-path :is(a:not([aria-current="page"]), button)::after { content: ""; position: absolute; inset: -8px 0; }
 .bar-path :is(a:hover, a[aria-current="page"], .bar-game :is(a, button)) { opacity: 1; }
 .bar-path :is(a[aria-current="page"], .bar-game :is(a, button)) { font-weight: 700; }
+/* The one thing that may cut a forum's name: a name longer than the whole line. */
+.bar-path[data-forum] .bar-game { max-width: calc(100% - 1.75rem); }
+.bar-path[data-forum] .game-name { overflow: hidden; text-overflow: ellipsis; }
+.bar-path[data-forum][data-short="start"] .bar-switch { display: none; }
 .bar-path .bar-end a { display: block; overflow: hidden; line-height: calc(var(--strip-h) - 4px); text-overflow: ellipsis; }
 .bar-path svg { flex-shrink: 0; }
 .bar-path .bar-game svg { opacity: 0.75; }

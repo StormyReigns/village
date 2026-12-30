@@ -5,7 +5,8 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { plainError } from '@/app/g/[game]/workshop/useWorkshop';
 import type { Villager } from '@/components/useVillager';
-import { guess, NO_VOTES, toCount, topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
+import { splitPost } from '@/lib/forum';
+import { asksForWords, guess, NO_VOTES, toCount, topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
 
 // An open post's votes and best answer (docs/forums.md, "Votes"). The votes themselves are private, so they come as counts
 // from the database, and a browser that votes tells the others reading the post to look again.
@@ -38,13 +39,14 @@ export const PostVotesContext = createContext<PostVotes | null>(null);
 
 export function usePostVotes({ thread, known, messages, me }: {
   thread: string; /** Its topic's kind, if the list already had it. */ known?: TopicKind;
-  messages: { id: number; author: { id: string }; asked?: { kind: TopicKind; best: number | null } }[]; me: Villager | null | undefined;
+  messages: { id: number; body: string; author: { id: string }; asked?: { kind: TopicKind; best: number | null } }[]; me: Villager | null | undefined;
 }): PostVotes {
   const root = Number(thread.slice(5));
   const [read, setRead] = useState<TopicKind>(null);
   // Read with the post itself, so nothing under a reply comes in late.
   const own = messages.find((m) => m.id === root), asked = own?.asked, ask = !known && Boolean(own) && !asked;
-  const kind = known ?? asked?.kind ?? read;
+  const topic = known ?? asked?.kind ?? read;
+  const kind = topic === 'opinion' && own && asksForWords(splitPost(own.body).title) ? null : topic;
   const [counts, setCounts] = useState<Map<number, VoteCount>>(new Map());
   const [found, setBest] = useState<number | null>();
   const best = found === undefined ? asked?.best ?? null : found;

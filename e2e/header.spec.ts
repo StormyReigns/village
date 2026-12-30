@@ -131,6 +131,27 @@ test('a long path folds, and "…" shows all of it', async ({ page }) => {
   await expect(path(page).getByRole('button', { name: 'Show the full path' })).toBeHidden();
 });
 
+test("in a chat the game's name always shows, whole: the title is what's cut, and the name goes to its forum", async ({ page }) => {
+  const errors = watch(page);
+  await reach(page);
+  for (const width of phone() ? [390, 360] : [1280, 500]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(POST);
+    await wherePath(page, ['Forums', NAME, 'Help', TITLE]);
+    const name = path(page).getByRole('link', { name: NAME, exact: true }), title = path(page).getByRole('link', { name: TITLE });
+    await expect(name).toBeVisible();
+    await expect(title).toBeVisible();
+    const cut = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1;
+    expect(await name.locator('.game-name').evaluate(cut), `the name at ${width}`).toBe(false);
+    if (width <= 390) expect(await title.evaluate(cut), `the title at ${width}`).toBe(true);
+    expect((await title.boundingBox())!.width, `room for the title at ${width}`).toBeGreaterThan(24);
+    if (width === 390) await shoot(page, 'header-chat-path');
+  }
+  await path(page).getByRole('link', { name: NAME, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
+  expect(errors).toEqual([]);
+});
+
 test('the way up to the forum works while a chat is still loading', async ({ page }) => {
   await reach(page);
   await page.goto(POST);

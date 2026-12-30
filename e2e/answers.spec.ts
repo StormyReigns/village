@@ -150,6 +150,20 @@ test('Agree and Disagree: only on opinion posts, the bar once you vote, one vote
   expect(errors).toEqual([]);
 });
 
+test('a question gets no Agree or Disagree, in the chat or the list, even in a topic for opinions', async ({ page }) => {
+  const ASK = 800090, w = await start(page);
+  w.rows.push(post(ASK, "Who's the one unit you'd never bench?", 'Type # to link them.', 5, 'story'));
+  w.taps.push(...some(5, ASK));
+  await page.goto(`/g/${GAME}/forum`);
+  await expect(card(page, ASK)).toBeVisible();
+  await expect(card(page, STORY)).toBeVisible();
+  await expect(card(page, ASK).locator('[data-split]')).toHaveCount(0);
+  await page.goto(`/g/${GAME}/forum?chat=post:${ASK}`);
+  await expect(row(page, ASK)).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(agree(page, ASK)).toHaveCount(0);
+});
+
 test('with five votes everyone sees the bar, in the list too; signed out, a tap asks to sign in', async ({ page }) => {
   const errors = watch(page), w = await start(page, { signedIn: false, more: (x) => x.taps.push(...some(4, IDEA), ...some(1, IDEA, -1), ...some(4, STORY)) });
   await page.goto('/talk');

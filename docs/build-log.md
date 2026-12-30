@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: Forum home, follow-ups
+
+- **The game's name always shows** in a chat's path on a phone, whole, and goes to its forum. The title is what's cut.
+- **No Agree or Disagree on a question**: a post whose title ends in a question mark, every starter thread among them.
+- **On the forum home** titles take two lines, and with nothing busy "Busy now" is "Start a chat".
+- **"village"** had a gray line under its slice wherever a page pixel isn't a whole number of screen pixels (Windows at 125% or 150%, a zoomed page, many
+  Android phones). Gone; the slice is as it was (`--word-*` in globals.css).
+- **No SQL.** **Spec**: `docs/forums.md`. **Tests**: `e2e/header.spec.ts`, `forums-home`, `answers`.
+
 ## 2026-12-30: A slim bar, and the path under it
 
 - **Two slim rows, always on screen**: the ink bar (48 px, 52 on computers) with the logo, its word on phones too, the bubble, hammer, bell and you; under it

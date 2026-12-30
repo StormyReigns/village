@@ -17,8 +17,9 @@ const ForumMenu = lazy(() => import('./ForumMenu'));
 // Where you are, on the strip under the ink bar of every page (docs/forums.md, "On every page"): the arrows back and forward, then
 // the path, Village › the game › the page. A phone app on the home screen has no browser buttons, so this is the way back.
 // In a forum or a chat the path is the forums' own (Build 62): Forums › the forum › the topic › the chat, and the forum's name opens
-// the list of forums. Without room it folds into "…", which opens the whole of it: its middle first, then its start, and last the
-// game's name, where a chat's title would have no room at all (`.bar-path` in globals.css).
+// the list of forums; from a chat or a topic it goes up to the forum, and the arrow beside it opens the list. Without room it folds into
+// "…", which opens the whole of it: its middle first, then its start. In a forum the game's name always shows, whole, and a chat's title is
+// cut short for it (Matt, 2026-12-30); elsewhere it goes last, where the page's name would have no room at all (`.bar-path` in globals.css).
 
 /** The least of the last part worth showing beside the game's name, px. */
 const LAST_PX = 96;
@@ -78,9 +79,8 @@ function Path({ parts: latest, game, forum, settled }: { parts: Crumb[]; game?: 
       if (!over()) return;
       if (el.dataset.mids !== undefined) { el.dataset.short = 'mids'; if (!over()) return; }
       if (!end) return;
-      // A chat's title comes after its forum's name is on screen: that goes at once, never slides over under a press.
-      if (el.dataset.forum !== undefined) { el.dataset.short = 'all'; return; }
       el.dataset.short = 'start';
+      if (el.dataset.forum !== undefined) return;
       if (over() && el.dataset.game !== undefined && end.clientWidth < Math.min(LAST_PX, end.scrollWidth)) el.dataset.short = 'all';
     };
     fit();
@@ -95,6 +95,9 @@ function Path({ parts: latest, game, forum, settled }: { parts: Crumb[]; game?: 
   // The part whose name opens a list: a game's, or a forum's.
   const name = forum ? parts[1].label : game?.name, from = name ? 2 : 1, mids = parts.slice(from, -1), end = parts.length > from ? parts.at(-1)! : null;
   const step = <span aria-hidden="true" className="bar-step">›</span>;
+  // Below the forum its name is the way up to it, like every other part.
+  const up = forum && end ? parts[1].href : !forum && game ? `/g/${game.id}` : null;
+  const arrow = <ChevronDown size={14} strokeWidth={2.6} aria-hidden="true" className={open?.what === 'names' ? 'rotate-180' : ''} />;
   return (
     <div ref={box} className="min-w-0 flex-1">
       <nav aria-label="Where this is" onPointerDown={hold}>
@@ -103,13 +106,13 @@ function Path({ parts: latest, game, forum, settled }: { parts: Crumb[]; game?: 
           {name && (
             <li className="bar-game">{step}
               {/* A game's name is its home (2026-12-30: the Look and your other games are in the Home button's menu). */}
-              {!forum ? <Link href={`/g/${game!.id}`} aria-current={parts.length === 2 ? 'page' : undefined}
+              {up ? <Link href={up} aria-current={parts.length === 2 ? 'page' : undefined}
                 onClick={(e) => { if (parts.length === 2 && !e.metaKey && !e.ctrlKey && !e.shiftKey) e.preventDefault(); }}><span className="game-name">{name}</span></Link>
               : <button type="button" aria-haspopup="dialog" aria-expanded={open?.what === 'names'} onClick={(e) => press('names', e.currentTarget)}>
                 <span className="game-name">{name}</span>
-                <span className="sr-only">, switch forums</span>
-                <ChevronDown size={14} strokeWidth={2.6} aria-hidden="true" className={open?.what === 'names' ? 'rotate-180' : ''} />
+                <span className="sr-only">, switch forums</span>{arrow}
               </button>}
+              {up && forum && <button type="button" className="bar-switch" aria-label="Switch forums" aria-haspopup="dialog" aria-expanded={open?.what === 'names'} onClick={(e) => press('names', e.currentTarget)}>{arrow}</button>}
             </li>
           )}
           {end && <li className="bar-more">{step}

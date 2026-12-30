@@ -8,7 +8,7 @@ import { FIRST_TOPICS, pinnedFirst, RISING_DAYS, splitPost } from '@/lib/forum';
 import { keep, recall } from '@/lib/chat-kept';
 import { POST_ROOT, POST_WORDS, POSTS_MAX, WORDS_MAX } from '@/lib/early-chat';
 import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
-import { topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
+import { asksForWords, topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
 import { nameRefs } from './linked';
 import { readVotes } from './usePostVotes';
 import { PINS_CHANGED, readPins } from './usePins';
@@ -72,13 +72,14 @@ export async function loadPosts(from: From, first?: (posts: Post[]) => void, old
   const done = () => roots.flatMap((r): Post[] => {
     const place = placeOf(r.scope as string, (r.game_id as string) ?? null);
     if (!place) return [];
+    const said = splitPost(r.body as string);
     const thread = `post:${r.id}`, answers = replies.get(thread) ?? [], last = answers[0];
     return [{
-      id: r.id as number, thread, place, topic: (r.topic as Post['topic']) ?? null, ...splitPost(r.body as string), spoiler: Boolean(r.spoiler),
+      id: r.id as number, thread, place, topic: (r.topic as Post['topic']) ?? null, ...said, spoiler: Boolean(r.spoiler),
       author: person(r.author as Row, r.author_id as string), replies: answers.length, reactions: reactions.get(r.id as number) ?? 0,
       at: r.created_at as string, lastAt: (last?.created_at ?? r.created_at) as string, lastBy: last ? person(last.author as Row, last.author_id as string).name : null,
       ...(pinned.has(r.id as number) ? { pinned: pinned.get(r.id as number) } : {}),
-      ...(answered.has(r.id as number) ? { answered: true } : {}), ...(split?.has(r.id as number) ? { votes: split.get(r.id as number) } : {}),
+      ...(answered.has(r.id as number) ? { answered: true } : {}), ...(split?.has(r.id as number) && !asksForWords(said.title) ? { votes: split.get(r.id as number) } : {}),
     }];
   }).sort((a, b) => b.lastAt.localeCompare(a.lastAt));
   if (!late.length) first?.(done());

@@ -6,6 +6,10 @@
 export type TopicKind = 'help' | 'opinion' | null;
 export const topicKind = (v: unknown): TopicKind => (v === 'help' || v === 'opinion' ? v : null);
 
+/** Whether a post asks for words, not a verdict: its title ends in a question mark ("Who's the one unit you'd never bench?"). Nobody can agree
+ *  with a question, so it gets no Agree or Disagree, whatever its topic is for (Matt, 2026-12-30). */
+export const asksForWords = (title: string) => /[?？][^\p{L}\p{N}]*$/u.test(title);
+
 /** A message's votes. agree and disagree are null while the split is still hidden from you. */
 export interface VoteCount { helped: number; agree: number | null; disagree: number | null; votes: number; mine: 1 | -1 | null }
 export const NO_VOTES: VoteCount = { helped: 0, agree: null, disagree: null, votes: 0, mine: null };

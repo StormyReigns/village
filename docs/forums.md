@@ -39,7 +39,8 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
   - **Signed out**, it's one line that invites you to sign in.
 - **Busy now**: the five most rising threads of every forum: the listed games', the site's and Village talk's, answered in the last 3 days (`BUSY`), with
   live dots, and "4 here now" on a forum's first one. Never one that's in Yours. Posts only, as Rising: an entry's or a Block's chat isn't in it.
-- **Nothing busy**: pinned threads instead (Pins, below), each game's starters among them, one of each forum before a second of any, nearest first.
+- **Nothing busy**: its name is "Start a chat" (Matt, 2026-12-30), with pinned threads instead (Pins, below), each game's starters among them, one of each forum before a second of any, nearest first.
+- **Titles** take a second line before they're cut.
 - **Forums**: the game you came from, your games, Village talk, the site forum, then "More games", last spoken in first. Each says when that was,
   and how many are there now.
 - **Back** from a chat is the same spot, chip and order. The chip and "Show all" are in the address (`?show=unread&all=1`), and a chat you just read
@@ -198,11 +199,14 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
   strip"): ‹ ›, the path on one line, and in an open chat its Search and Follow. Both always on screen, 80 to 82 px in all (Pixel 4 more). The one row before was 64
   and an open chat's own line 36 to 44 more; the two rows before that, 100 to 112. Its buttons still take a 44 px tap: the room reaches over and under the strip.
 - **The path**: Village › the game › the page. Without room it folds a step at a time into "…", which opens the whole of it: first the middle, then "Village"
-  or "Forums", then the game's name (in a chat those two go together, so nothing slides as its title arrives). The page's own name goes last. The front page has nowhere above it, so no strip: its arrows are in the bar.
+  or "Forums", then the game's name. The page's own name goes last. The front page has nowhere above it, so no strip: its arrows are in the bar.
 - **The game's name** is a plain link to the game's home. Your other games, the Look and the Home button's side are in the Home button's menu (docs/home-button.md).
 - **In a forum or a chat** (Build 62) the path is the forums' own: Forums › Ocarina of Time › Help › the post. "Forums" is the forum home.
 - **A forum's name** opens the forum switcher (`src/components/ForumMenu.tsx`): this forum's own list, up to five of your games' forums, Village talk and the site
-  forum, to jump across without going up. Under them, all forums, and the game's app. In a chat on a phone the name is in "…", as a link.
+  forum, to jump across without going up. Under them, all forums, and the game's app. From a chat or a topic
+  the name goes up to the forum, and the arrow beside it opens the list; a path folded to its end has no arrow.
+- **In a forum the game's name always shows, whole** (Matt, 2026-12-30): "… › Fortune's Weave › Whose path d…". The chat's title is what's cut. A chat over the
+  app leaves out "Forums ›" on a phone for the same reason. The one exception is the Workshop's own line on a phone: four buttons leave the path 136 px.
 - **At 320 px** nothing overlaps: the logo is smaller and the path folds.
 - **The Workshop's chat on a phone** has its own line with the path and arrows, so the strip steps aside: never three rows.
 
@@ -419,7 +423,8 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
 - **Agree and Disagree**, under the post itself, never on replies. One vote each: the other side moves it, the same side takes it
   back. The thin bar has no numbers; a tap (or the mouse over it) says "12 agree · 5 disagree". It's hidden until you've voted or 5
   have, and the database doesn't send the split before that. In lists it's a small bar. A poll has no Agree or Disagree: it
-  asks its own question.
+  asks its own question. **A post whose title ends in a question mark has none either** (`asksForWords`; Matt, 2026-12-30): "Who's the one unit you'd never
+  bench?" wants words, not a verdict. That's every starter thread. Votes it already had are kept in the database, only not shown.
 - **Votes are private**: you can read only your own; everyone else gets counts (`chat_vote_counts`).
 - **Credit**: a reply in a game's Help that someone else said helped, or the asker or a moderator marked best, is one helpful answer
   for its author, however many taps it has (`helpful` in `builder_credit`; docs/rewards.md).

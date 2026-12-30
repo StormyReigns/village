@@ -104,7 +104,7 @@ test('the path holds still under a press while the title arrives', async ({ page
   const wait = new Promise<void>((ok) => { free = ok; });
   await page.route(`${supabaseUrl()}/rest/v1/chat_messages*`, async (r) => { await wait; return r.fallback(); });
   await page.goto(`/g/${GAME}/forum?chat=post:800001`);
-  const path = page.locator('.top-bar:visible .bar-path'), up = path.getByRole('button', { name: /^Fortune's Weave/ });
+  const path = page.locator('.top-bar:visible .bar-path'), up = path.locator('.bar-game :is(a, button):has(.game-name)');
   await expect(up).toBeVisible();
   await expect(page.locator('[data-follow]').first()).toBeAttached();
   await page.waitForTimeout(1000);
@@ -116,7 +116,7 @@ test('the path holds still under a press while the title arrives', async ({ page
   expect(await up.boundingBox()).toEqual(box);
   await expect(path.locator('.bar-end')).toContainText('Chat');
   await page.mouse.up();
-  await expect(page.getByRole('dialog', { name: 'Switch forums' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
   expect(errors).toEqual([]);
 });
 

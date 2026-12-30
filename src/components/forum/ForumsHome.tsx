@@ -280,10 +280,12 @@ function BusyNow({ busy, loading, offline, order, ordered, game }: {
   }, [starters, order]);
   // "12 here now" once a forum, on its first thread.
   const first = new Set(busy.filter((p, i) => busy.findIndex((q) => placeCode(q.place) === placeCode(p.place)) === i));
+  // Nothing busy: it says what to do instead. Neither name until it's known which, so one never turns into the other.
+  const waiting = loading || (quiet && (!starters || !ordered)), name = quiet && !offline ? 'Start a chat' : 'Busy now';
   return (
-    <section aria-label="Busy now" className={box}>
-      <Title>Busy now</Title>
-      {loading || (quiet && (!starters || !ordered)) ? <Waiting label="Loading what's busy" /> : busy.length ? (
+    <section aria-label={name} data-busy-now className={box}>
+      <Title>{waiting ? <span aria-hidden="true" className="shimmer inline-block w-24 rounded-md">&nbsp;</span> : name}</Title>
+      {waiting ? <Waiting label="Loading what's busy" /> : busy.length ? (
         <ul aria-label="Busy now">
           {busy.map((p) => (
             <Line key={p.thread} row={`busy|${p.thread}`} href={forumHref(p.place, { chat: p.thread })} attrs={{ 'data-busy-chat': p.thread }} onNear={() => { warmPosts([p]).catch(() => {}); }}
@@ -354,7 +356,7 @@ function Line({ row, href, onGo, onNear, path, here, title, line, draft = false,
         className="flex items-start gap-3 px-4 py-2.5 hover:bg-card-2 focus-visible:-outline-offset-2">
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 gap-2 text-xs text-muted"><span className="truncate">{path.join(' › ')}</span>{here && <Here place={here} />}</span>
-          <span className={'block truncate ' + (strong ? 'font-extrabold' : 'font-bold')}>{title}</span>
+          <span data-title className={'line-clamp-2 break-words leading-5 ' + (strong ? 'font-extrabold' : 'font-bold')}>{title}</span>
           {draft ? <span className="block text-sm"><span data-draft className="inline-block rounded-md bg-card-2 px-1.5 text-xs font-bold leading-5 text-ink ring-1 ring-line">Draft</span></span>
             : line && <span className={'block truncate text-sm ' + (strong ? 'text-ink' : 'text-muted')}>{line}</span>}
         </span>

@@ -35,6 +35,8 @@ export function ChatPath({ parts, onGo, label = 'Where this is', here = true }: 
   here?: boolean;
 }) {
   const { shown, hold } = useHeldPath(parts);
+  // On a phone the path starts at the forum, so its name and the chat's both have room.
+  const first = shown.length > 2 ? ' max-sm:hidden' : '';
   return (
     <nav aria-label={label} onPointerDown={hold} className="min-w-0 flex-1">
       <ol className="flex min-w-0 items-center text-[13px] leading-4 text-muted">
@@ -42,9 +44,10 @@ export function ChatPath({ parts, onGo, label = 'Where this is', here = true }: 
           const end = i === shown.length - 1, last = here && end;
           return (
             <Fragment key={p.href + i}>
-              {i > 0 && <li aria-hidden="true" className="shrink-0 px-0.5 opacity-60">›</li>}
-              {/* Middle parts give way first (down to a letter or two), then the last wraps. */}
-              <li className={i === 0 ? 'shrink-0' : end ? 'min-w-0 shrink' : 'min-w-9 shrink-[1000]'}>
+              {i > 0 && <li aria-hidden="true" className={'shrink-0 px-0.5 opacity-60' + (i === 1 ? first : '')}>›</li>}
+              {/* Middle parts give way first (down to a letter or two), then the last wraps. The forum's name stays whole with only the chat after it;
+                  in the Workshop, whose line has four buttons, there's no room for that on a phone. */}
+              <li className={i === 0 ? 'shrink-0' + first : i === 1 && shown.length === 3 ? 'shrink-0' : end ? 'min-w-0 shrink' : 'min-w-9 shrink-[1000]'}>
                 <Link href={p.href} scroll={false} aria-current={last ? 'page' : undefined}
                   onClick={(e) => {
                     if (e.metaKey || e.ctrlKey || e.shiftKey) return;

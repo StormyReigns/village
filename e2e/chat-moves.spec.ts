@@ -318,7 +318,7 @@ test('a refresh draws the header with room for the way back: the path never move
   await page.addInitScript(() => {
     const seen: string[] = (window as unknown as { seen: string[] }).seen = [];
     const look = () => {
-      const a = document.querySelector('.top-bar .bar-game button'), r = a?.getBoundingClientRect();
+      const a = document.querySelector('.top-bar .game-name'), r = a?.getBoundingClientRect();
       const at = r?.width ? `${Math.round(r.x)},${Math.round(r.y + scrollY)}` : null;
       if (at && seen.at(-1) !== at) seen.push(at);
       requestAnimationFrame(look);
@@ -332,9 +332,9 @@ test('a refresh draws the header with room for the way back: the path never move
     await step();
     await expect(page.getByRole('button', { name: /^Back to / })).toBeVisible();
     await page.waitForTimeout(500);
-    // On a phone the title takes the forum name's room: there one moment or never, but in one place.
+    // On a phone "Forums" folds into "…" as the title arrives, so the name moves up to it, once. A press then is held (chat-fast).
     const spots = (await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).length;
-    if (test.info().project.name === 'phone') expect(spots).toBeLessThanOrEqual(1);
+    if (test.info().project.name === 'phone') expect(spots).toBeLessThanOrEqual(2);
     else expect(spots).toBe(1);
   }
   expect(errors).toEqual([]);

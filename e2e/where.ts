@@ -21,14 +21,11 @@ export async function follow(page: Page, name: string) {
   }).toPass({ timeout: 20000 });
 }
 
-/** From a chat up to its forum: the forum's name opens the list of forums, that one first (Build 62). On a phone the chat's title has that room, so the name is in "…". */
+/** From a chat up to its forum: the forum's name opens the list of forums, that one first (Build 62); from a chat or a topic it goes there itself. */
 export async function toForum(page: Page) {
-  const list = page.getByRole('dialog', { name: 'Switch forums' }), all = page.getByRole('group', { name: 'Full path' }), name = header(page).locator('.bar-game button');
+  const list = page.getByRole('dialog', { name: 'Switch forums' }), name = header(page).locator('.bar-game button:has(.game-name)'), up = header(page).locator('.bar-game a');
   await expect(async () => {
-    if (!(await name.isVisible()) && !(await list.isVisible())) {
-      if (!(await all.isVisible())) await header(page).getByRole('button', { name: 'Show the full path' }).click({ timeout: 1000 });
-      return all.getByRole('link').nth(1).click({ timeout: 1000 });
-    }
+    if (await up.isVisible()) return up.click({ timeout: 1000 });
     if (!(await list.isVisible())) await name.click({ timeout: 1000 });
     await list.getByRole('link').first().click({ timeout: 1000 });
   }).toPass({ timeout: 20000 });
