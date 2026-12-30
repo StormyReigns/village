@@ -49,22 +49,25 @@ export function useOpenHere() {
   return { ...at, open: at.open ?? first };
 }
 
+/** Opens an entry by its key ("block.entry"), or closes the open one: the address's `e`. For code with no need to know which is open. */
+export function setOpenEntry(key: string | null, how: 'push' | 'replace' = 'push') {
+  // Opening: a page still gliding from a flick stops now, in the tap (src/lib/scroll-lock.ts). A card then holds it
+  // still as it's drawn; an entry that opens in the page (an Items row, a guide) leaves it free.
+  if (key && how === 'push') stopGlide();
+  const url = new URL(window.location.href);
+  if (key) url.searchParams.set('e', key);
+  else url.searchParams.delete('e');
+  // A step belongs to the guide that was open.
+  url.searchParams.delete('step');
+  if (how === 'push') window.history.pushState({ villageEntry: Boolean(key) }, '', url);
+  // A fresh state object, never Next's own: Next ignores updates that carry its internal
+  // state, so the page wouldn't notice the change.
+  else window.history.replaceState({ villageEntry: Boolean(window.history.state?.villageEntry) }, '', url);
+}
+
 export function useOpenEntry() {
   const open = useSearchParams().get('e');
-  const set = useCallback((key: string | null, how: 'push' | 'replace' = 'push') => {
-    // Opening: a page still gliding from a flick stops now, in the tap (src/lib/scroll-lock.ts). A card then holds it
-    // still as it's drawn; an entry that opens in the page (an Items row, a guide) leaves it free.
-    if (key && how === 'push') stopGlide();
-    const url = new URL(window.location.href);
-    if (key) url.searchParams.set('e', key);
-    else url.searchParams.delete('e');
-    // A step belongs to the guide that was open.
-    url.searchParams.delete('step');
-    if (how === 'push') window.history.pushState({ villageEntry: Boolean(key) }, '', url);
-    // A fresh state object, never Next's own: Next ignores updates that carry its internal
-    // state, so the page wouldn't notice the change.
-    else window.history.replaceState({ villageEntry: Boolean(window.history.state?.villageEntry) }, '', url);
-  }, []);
+  const set = setOpenEntry;
   const close = useCallback(() => {
     // Opened from this page: step back, so Back and Close agree. Opened from a link: just drop it.
     if (window.history.state?.villageEntry) window.history.back();

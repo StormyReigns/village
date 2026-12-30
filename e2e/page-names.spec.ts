@@ -47,7 +47,7 @@ async function named(page: Page, title: string, short: string) {
   await page.goto(`/g/${game()}`);
   const search = page.getByLabel('Search the app');
   await expect(search).toHaveAttribute('placeholder', new RegExp(short, 'i'));
-  await expect(async () => { await search.fill(''); await search.fill('Rowan'); await expect(page.getByRole('link', { name: /Rowan/ }).filter({ hasText: `${title} · Heroes` })).toBeVisible({ timeout: 2000 }); }).toPass({ timeout: 15_000 });
+  await expect(async () => { await search.fill(''); await search.fill('Rowan'); await expect(page.locator('[data-found-group]', { hasText: `${title} · Heroes` }).getByRole('link', { name: /Rowan/ })).toBeVisible({ timeout: 2000 }); }).toPass({ timeout: 15_000 });
 }
 
 test('a moderator renames a Page: the new name is everywhere, old links still open it, and it can be named back', async ({ page }) => {

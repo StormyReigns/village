@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { GAME, KESTREL, ME, message, NAME, world, stand } from './forum-world';
 import { badge, inSite, mark, open, panel, reach, says } from './reach-world';
-import { fakeSignIn, json, shoot, watch } from './helpers';
+import { blockTool, fakeSignIn, json, shoot, watch } from './helpers';
 
 // Build 44 (docs/forums.md): the Tagged chip goes to the tag, the arrows are on every page, the avatar card comes out only
 // on a tap, and a live box in a game's forum opens its chat. As a phone app on the home screen, there's no browser Back.
@@ -141,7 +141,8 @@ test('a chat closed over a page leaves the arrows as they were, with the chat ah
   await expect(back(page)).toHaveAccessibleName(`Back to ${NAME}`);
   const sheet = page.getByRole('dialog', { name: /^Discussion: / });
   // Open but slower than that: the next go only looks. Tapping again would hit the chat over the button.
-  await expect(async () => { if (!await sheet.isVisible()) await page.locator('.talk-icon:visible, [data-ghost-talk]:visible').first().click({ timeout: 1000 }); await expect(sheet).toBeVisible({ timeout: 2000 }); }).toPass();
+  // The Block's chat: its bubble on a computer, behind "…" on a phone (Build 63).
+  await expect(async () => { if (!await sheet.isVisible()) await blockTool(page, 'units', 'Chat'); await expect(sheet).toBeVisible({ timeout: 2000 }); }).toPass();
   await expect(sheet.getByRole('button', { name: 'Back to Units' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Close discussion' }).click();
   await expect(sheet).toHaveCount(0);

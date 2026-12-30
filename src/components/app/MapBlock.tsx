@@ -45,15 +45,17 @@ function levels(places: Entry[]) {
   return lo === hi ? `Lv ${lo}` : `Lv ${lo}–${hi}`;
 }
 
-export function RegionMap({ block, ctx, regions, onOpen, onOpenPlace }: {
+export function RegionMap({ block, ctx, regions, onOpen, onOpenPlace, lead }: {
   block: Block; ctx: BlockContext; regions: Region[]; onOpen: (r: Region) => void;
+  /** With a map picture, on a phone: the Block's Map or List and its order, at the start of the map's chips. */
+  lead?: React.ReactNode;
   /** With a map picture: a tapped pin opens the place's card. */
   onOpenPlace?: (e: Entry) => void;
 }) {
   const [ticks] = useTicks(ctx.gameId);
   const t = TINT[ctx.tint];
   const map = mapOf(block);
-  if (map && onOpenPlace) return <PictureMap block={block} ctx={ctx} map={map} places={regions.flatMap((r) => r.places)} onOpenPlace={onOpenPlace} />;
+  if (map && onOpenPlace) return <PictureMap block={block} ctx={ctx} map={map} places={regions.flatMap((r) => r.places)} onOpenPlace={onOpenPlace} lead={lead} />;
   return (
     // Map paper: a faint dot grid under the tiles.
     <div className="mt-4 rounded-2xl bg-card-2 p-3 ring-1 ring-line [background-image:radial-gradient(color-mix(in_srgb,var(--muted)_28%,transparent)_1px,transparent_1.5px)] [background-size:16px_16px]">

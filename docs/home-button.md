@@ -4,7 +4,7 @@
 2026-12-25; styled, Build 23; first version, Build 22) · **Code:** `src/components/app/HomeStick.tsx` (the button and
 its gestures), `stick.ts` beside it (draws the motion, with `mover.ts`), `HomeOver.tsx` (the search sheet, the hold menu, the whole menu),
 `find-data.ts` and `src/app/api/find/[game]` (what the search looks through), `src/lib/app-search.ts` and `Found.tsx` (the
-search itself, shared with the game's home), `peek-here.ts` (opens a card over the page), `src/lib/home-gesture.ts` (which
+search itself; the game's home and every Page use `PageSearch` from Build 63, docs/app-design.md, which this sheet can take later), `peek-here.ts` (opens a card over the page), `src/lib/home-gesture.ts` (which
 gesture a touch was, every threshold), `src/lib/home-motion.ts` (every timing and spring), `src/lib/springs.ts`,
 `src/lib/home-side.ts` (left or right), `src/lib/nav-tabs.ts` (the tabs' colors and widths), `src/components/app/AppNav.tsx`
 (the bar), `src/lib/haptic.ts` (the tick, shared with holding a chat message, as is the gesture reader: `docs/chat.md`,

@@ -8,13 +8,13 @@ import { ScrollRow } from '@/components/ScrollRow';
 import { Piece } from '@/components/Piece';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip, ViewSelect } from '@/components/ViewSelect';
-import { closest, rank } from '@/lib/search';
 import { byStat } from '@/lib/stats';
 import { aboutParts, allStatDefs, isCategory, shownFields, valueOf } from '@/lib/fields';
 import { defaultViewOf } from '@/lib/block-views';
 import { bandOf, bandOrder, choiceFor, classShape, rankLine } from '@/lib/classes';
-import { initials, textIn, useOpenEntry } from './entries';
-import { FilterChip, OpenPanel, useBlockSearch, type BlockContext } from './blockParts';
+import { initials, useOpenEntry } from './entries';
+import { entryMark } from './find-entry';
+import { FilterChip, OpenPanel, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
 import { tagText, hasTag, tagCounts } from '@/lib/tags';
 
@@ -42,7 +42,6 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
   // View settings: the default on every visit (useViewSetting). The view is the one Set up chose, else the ladder.
   const [stored, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, (defaultViewOf(block) as View | undefined) ?? 'ladder');
   const view: View = stored === 'compare' && !defs.length ? 'ladder' : stored;
-  const [query] = useBlockSearch('Search classes, skills or weapons'); // the box is in the Block's header
   const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null);
   const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, 'az');
   const { set } = useOpenEntry();
@@ -57,16 +56,15 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const statDef = useMemo(() => defs.find((d) => sort.startsWith(statSort(d.key))), [defs, sort]);
   const list = useMemo(() => {
     const found = shown.filter((e) => !pick || !chipTag || hasTag(e, chipTag.key, pick));
-    if (query.trim()) return rank(found, query, textIn(block, ctx.spoilers));
     const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
     if (sort === 'za') return found.sort((a, b) => byName(b, a));
     if (statDef) return found.sort((a, b) => byStat(statDef, sort.endsWith(':worst'))(a, b) || byName(a, b));
     return found.sort(byName);
-  }, [shown, pick, chipTag, query, sort, statDef, block, ctx.spoilers]);
+  }, [shown, pick, chipTag, sort, statDef]);
 
-  // The ladder: one band per value of the band tag, in the header cards' order, while nothing is searched or ranked.
+  // The ladder: one band per value of the band tag, in the header cards' order, while nothing is ranked.
   const tiers = useMemo(() => bandOrder(block.entries, shape.band, shape.choices), [block, shape.band, shape.choices]);
-  const banded = !query.trim() && !statDef;
+  const banded = !statDef;
   const bands = useMemo(() => {
     if (!banded) return [{ tier: '', header: undefined, items: list, hidden: 0 }];
     return [...tiers, ''].map((tier) => ({
@@ -112,7 +110,7 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
       )}
 
       {list.length === 0 && !bands.some((b) => b.hidden) ? (
-        <Nothing block={block} query={query} shown={shown} onOpen={open} />
+        <p className="mt-6 text-center text-sm text-muted">Nothing here with that filter.</p>
       ) : view === 'compare' ? (
         <div className="mt-3">
           <StatTable block={{ ...block, stats: defs }} entries={list} among={shown} sort={sort.startsWith('stat:') ? sort : ''} onSort={setSort} onOpen={open} color={color} />
@@ -124,12 +122,12 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
             {view === 'ladder' ? (
               b.items.length > 0 && (
                 <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-2 gap-y-3">
-                  {b.items.map((e) => <Tile key={e.id} e={e} sub={subline(e)} color={color} routes={routeNames(e.routes)} onOpen={() => open(e)} />)}
+                  {b.items.map((e) => <Tile key={e.id} mark={entryMark(block.id, e.id)} e={e} sub={subline(e)} color={color} routes={routeNames(e.routes)} onOpen={() => open(e)} />)}
                 </ul>
               )
             ) : (
               <ul className="mt-1 grid">
-                {b.items.map((e, i) => <Row key={e.id} e={e} sub={shape.ranks ? rankLine(e, shape.ranks) : ''} color={color} first={i === 0} routes={routeNames(e.routes)} tag={chipTag?.key} onOpen={() => open(e)} />)}
+                {b.items.map((e, i) => <Row key={e.id} mark={entryMark(block.id, e.id)} e={e} sub={shape.ranks ? rankLine(e, shape.ranks) : ''} color={color} first={i === 0} routes={routeNames(e.routes)} tag={chipTag?.key} onOpen={() => open(e)} />)}
               </ul>
             )}
             {b.hidden > 0 && (
@@ -186,9 +184,9 @@ function BandHeader({ tier, header, choice, block, count, tint, onOpen }: { tier
 }
 
 /** One class on the ladder: its piece, its name under it like an app icon, and its exam. */
-function Tile({ e, sub, color, routes, onOpen }: { e: Entry; sub: string; color: string; routes: string; onOpen: () => void }) {
+function Tile({ e, mark, sub, color, routes, onOpen }: { e: Entry; mark: ReturnType<typeof entryMark>; sub: string; color: string; routes: string; onOpen: () => void }) {
   return (
-    <li className="min-w-0">
+    <li {...mark} className="min-w-0">
       <button type="button" onClick={onOpen} className="group grid w-full justify-items-center gap-1 rounded-2xl p-1.5 text-center hover:bg-card-2">
         <span className="transition group-hover:-translate-y-0.5">
           <Piece size={56} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</Piece>
@@ -203,9 +201,9 @@ function Tile({ e, sub, color, routes, onOpen }: { e: Entry; sub: string; color:
 }
 
 /** One class in the List: piece, name, its exam, how it moves and any route lock in a line. */
-function Row({ e, sub, color, first, routes, tag, onOpen }: { e: Entry; sub: string; color: string; first: boolean; routes: string; tag?: string; onOpen: () => void }) {
+function Row({ e, mark, sub, color, first, routes, tag, onOpen }: { e: Entry; mark: ReturnType<typeof entryMark>; sub: string; color: string; first: boolean; routes: string; tag?: string; onOpen: () => void }) {
   return (
-    <li className={first ? '' : 'border-t border-line'}>
+    <li {...mark} className={first ? '' : 'border-t border-line'}>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-card-2">
         <Piece size={44} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</Piece>
         <span className="grid min-w-0 flex-1 gap-0.5">
@@ -217,22 +215,5 @@ function Row({ e, sub, color, first, routes, tag, onOpen }: { e: Entry; sub: str
         </span>
       </button>
     </li>
-  );
-}
-
-function Nothing({ query, shown, block, onOpen }: { block: Block; query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {
-  if (!query.trim()) return <p className="mt-6 text-center text-sm text-muted">Nothing here with that filter.</p>;
-  const near = closest(shown, query, textIn(block));
-  return (
-    <div className="mt-6 grid justify-items-center gap-2 text-center text-sm text-muted">
-      <p>Nothing matches “{query.trim()}”.</p>
-      {near.length > 0 && (
-        <p className="flex flex-wrap items-center justify-center gap-1.5">
-          Did you mean
-          {near.map((e) => <button key={e.id} type="button" onClick={() => onOpen(e)} className="rounded-full bg-card-2 px-2.5 py-1 font-bold text-ink ring-1 ring-line hover:ring-ink">{e.name}</button>)}
-          ?
-        </p>
-      )}
-    </div>
   );
 }

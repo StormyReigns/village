@@ -71,9 +71,20 @@ function distance(a: string, b: string) {
 
 export interface Searchable { name: string; text: string }
 
+/** A thing's words, split once: a search that keeps hold of what it looks through (Page search) asks again on every pause. */
+const split = new WeakMap<Searchable, { nameWords: string[]; name: string; hayWords: string[]; hay: string }>();
+function splitOf(item: Searchable) {
+  let s = split.get(item);
+  if (!s) {
+    const nameWords = words(item.name), hayWords = words(item.text);
+    split.set(item, (s = { nameWords, name: nameWords.join(' '), hayWords, hay: hayWords.join(' ') }));
+  }
+  return s;
+}
+
 /** How well one thing fits the search words: how many matched, and a score to sort by. */
 function score(q: string[], item: Searchable) {
-  const nameWords = words(item.name), name = nameWords.join(' '), hayWords = words(item.text), hay = hayWords.join(' ');
+  const { nameWords, name, hayWords, hay } = splitOf(item);
   const fit = (w: string) => nameWords.some((n) => n.startsWith(w)) ? 4 : name.includes(w) ? 3
     : w.length >= 4 && nameWords.some((n) => oneOff(n, w)) ? 2 : hay.includes(w) ? 1 : 0;
   // A word that means the same counts only where a whole word starts with it, never as a typo.

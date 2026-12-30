@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { GAME, message, NAME, stand, world, DRAFT } from './forum-world';
-import { fakeSignIn, shoot, watch } from './helpers';
+import { blockTool, fakeSignIn, shoot, watch } from './helpers';
 
 // Build 27 (docs/forums.md, "One home per chat" and "Links are live cards"): a thing's one chat, seen from its card, the
 // forum and anywhere it's linked; links to messages, entries and Blocks; and feedback on a Block.
@@ -212,7 +212,7 @@ test('Feedback on this Block lands in Village talk under Blocks, with the card i
   await fakeSignIn(page, 30);
   await stand(page, w);
   await page.goto(`/g/${GAME}/units`);
-  await page.locator('#units').getByRole('button', { name: /share/i }).first().click();
+  await blockTool(page, 'units', 'Share');
   await page.getByRole('link', { name: /Feedback on this Block/ }).click();
   await expect(page).toHaveURL(new RegExp(`/talk\\?topic=blocks&about=${GAME}/units/units`));
   const box = page.getByRole('region', { name: 'Feedback on this Block' });

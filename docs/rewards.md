@@ -96,8 +96,10 @@ One component, `BuilderName` (`src/components/BuilderName.tsx`), wherever a buil
 each with the standard tooltip (what it means, what the next title takes). The Founder shows "Founder" in the badge's
 place. A Villager (no change in the app yet) shows just their name. `BuiltByLine` is a row of them: up to 3, then "+N more".
 
-- **Where**: the game home ("Built by", the top 3 builders, "+N more" opening the credits page), each Block under its
-  header, each entry (its panel, a Characters profile, an open guide), Just built, the front page's credit example and
+- **On a Block** (Build 63, 2026-12-30): up to three builders' faces in its header, then "+N" (a tap opens everyone, with titles and
+  badges), and the full "Built by" line at the Block's foot. Before that the line sat under the header, two lines on a phone.
+- **Where**: the game home ("Built by", the top 3 builders, "+N more" opening the credits page), each Block (its faces and its foot, above),
+  each entry (its panel, a Characters profile, an open guide), Just built, the front page's credit example and
   Market Day thanks, the credits page, and in the Workshop: Draft and batch rows, "A suggestion by …" in Set up, the
   posted-Draft lines and the published, declined and removed notes.
 - **Pictures**: share cards and the Copy as image footer say it in plain words, no pills (`fitBuiltBy` in

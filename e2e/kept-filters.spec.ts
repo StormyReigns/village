@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { shoot, watch } from './helpers';
+import { pageSearch, shoot, watch } from './helpers';
 
 // Build 47 (CLAUDE.md, "Remembered filters"): a filter that's on shows a chip that clears it in one tap, and a list or
 // search it leaves something out of says what, with one tap to show it.
@@ -14,14 +14,8 @@ const remember = (page: Page, route: string) => page.addInitScript(([key, r]) =>
   if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ route: r, spoilers: false }));
 }, [`village:${FW}:prefs`, route] as const);
 
-/** Types in a Block's search. The box opens once the page has started up. */
-async function search(page: Page, block: string, words: string) {
-  const box = page.getByRole('searchbox', { name: `Search ${block}` });
-  await expect(async () => {
-    if (!await box.isVisible()) await page.getByRole('button', { name: `Search ${block}` }).click({ timeout: 1000 });
-    await box.fill(words, { timeout: 1000 });
-  }).toPass({ timeout: 20_000 });
-}
+/** The Page's search looks past every filter (Build 63), so a filter never hides a find: what it leaves out of the list is still found. */
+const finds = async (page: Page, words: string) => (await pageSearch(page, words)).locator('[data-find]').filter({ hasText: words });
 
 test.beforeEach(async ({ page }, info) => {
   if (info.project.name !== 'desktop') await page.setViewportSize({ width: 390, height: 844 });
@@ -62,22 +56,16 @@ for (const [path, block, words, found] of [
   ['story', 'Story', 'Leda\'s Path', 'Leda\'s Path'],
   ['world', 'Foes', 'Borges', 'Borges'],
 ] as const) {
-  test(`a search on ${block} points at other routes, and Show all shows it`, async ({ page }) => {
+  test(`a search on ${block} finds what's on another route, and says whose it is`, async ({ page }) => {
     const errors = watch(page);
     await remember(page, 'cai');
     await page.goto(`/g/${FW}/${path}`);
-    await search(page, block, words);
-    const at = page.locator('section.app-block').filter({ has: page.getByRole('heading', { name: block, exact: true }) });
-    const hint = at.locator('[data-kept-miss]');
-    await expect(hint).toHaveCount(1);
-    await expect(hint).toContainText(/Also on \d other routes?: /);
-    await expect(hint).toContainText(words);
+    // The Page's search looks at every route (Build 63): the find is there, marked, and the route stays as picked.
+    const find = (await pageSearch(page, words)).locator('[data-find]').filter({ hasText: found }).first();
+    await expect(find).toContainText(/Flame Lord: .+ only/);
     await fits(page);
     if (path === 'units') await shoot(page, 'kept-miss');
-    await hint.getByRole('button', { name: 'Show all' }).click();
-    await expect(hint).toHaveCount(0);
-    await expect(chip(page)).toHaveCount(0);
-    await expect(at.getByText(found).first()).toBeVisible();
+    await expect(chip(page)).toHaveCount(1);
     expect(errors, 'console errors').toEqual([]);
   });
 }
@@ -91,7 +79,7 @@ test('a list says what its route leaves out, without a search', async ({ page })
   await expect(chip(page)).toHaveCount(0);
 });
 
-test('the home search says when another route\'s matches fall off its end', async ({ page }) => {
+test('the home search finds every route\'s matches, and says which route one is on', async ({ page }) => {
   await remember(page, 'cai');
   await page.goto(`/g/${FW}`);
   const box = page.getByRole('searchbox', { name: 'Search the app' });
@@ -99,8 +87,15 @@ test('the home search says when another route\'s matches fall off its end', asyn
     await box.fill('paralogue');
     await expect(page.getByRole('link', { name: /Paralogue/ }).first()).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
-  // Every route's match is either in the list or named in the hint.
-  await expect(page.getByText(/Sealed-Off Past|Also on \d other routes?/).first()).toBeVisible();
+  // Nothing falls off the end (Build 63): every match is in its Block's group, one tap from all of them, and one that isn't on
+  // Cai's route says whose it is.
+  const list = page.getByRole('region', { name: 'Search results' });
+  for (const g of await list.locator('[data-found-group]').all()) {
+    const more = g.getByRole('button', { name: /^Show all/ });
+    if (await more.count()) await more.click();
+    expect(await g.locator('li').count()).toBe(Number(await g.locator('[data-found-count]').textContent()));
+  }
+  await expect(list.getByText(/^Flame Lord: .+ only$/).first()).toBeVisible();
 });
 
 test('a class card says which units its route leaves out', async ({ page }) => {
@@ -143,16 +138,13 @@ test('Child: a chip, a hint for what only an adult can get, and Show all', async
   await clear(page, 'Who and when: Child').click();
   await expect(chip(page)).toHaveCount(0);
   await child(page).click();
-  // It holds in a search too.
-  await search(page, 'Collectibles', 'Sacred Grove east wall');
-  await expect(chip(page)).toHaveCount(1);
-  await expect(miss(page)).toContainText(/Also \d+ as Adult: .*Sacred Grove east wall/);
+  // An adult's one is out of the list, and the Page's search still finds it: it opens as a card, the filter left as it is.
   await expect(page.getByRole('checkbox', { name: 'Done: Sacred Grove east wall' })).toHaveCount(0);
-  await shoot(page, 'kept-child-miss');
-  await miss(page).getByRole('button', { name: 'Show all' }).click();
-  await expect(page.getByRole('checkbox', { name: 'Done: Sacred Grove east wall' })).toBeVisible();
-  await expect(chip(page)).toHaveCount(0);
-  await expect(miss(page)).toHaveCount(0);
+  await expect(await finds(page, 'Sacred Grove east wall')).toHaveCount(1);
+  await shoot(page, 'kept-child-search');
+  await (await finds(page, 'Sacred Grove east wall')).click();
+  await expect(page).toHaveURL(/e=collectibles\./);
+  await expect(chip(page)).toHaveCount(1);
   expect(errors, 'console errors').toEqual([]);
 });
 
@@ -166,21 +158,19 @@ test('With what I have: the same chip and the same hint', async ({ page }) => {
   await clear(page, 'With what I have').click();
   await expect(chip(page)).toHaveCount(0);
   await have.click();
-  await search(page, 'Collectibles', 'Sacred Grove east wall');
-  await expect(miss(page)).toContainText(/Also \d+ that needs? something you don’t have: .*Sacred Grove east wall/);
-  await miss(page).getByRole('button', { name: 'Show all' }).click();
-  await expect(page.getByRole('checkbox', { name: 'Done: Sacred Grove east wall' })).toBeVisible();
-  await expect(chip(page)).toHaveCount(0);
+  await expect(chip(page)).toHaveCount(1);
+  await expect(await finds(page, 'Sacred Grove east wall')).toHaveCount(1);
   expect(errors, 'console errors').toEqual([]);
 });
 
-test('both at once: Show all clears both', async ({ page }) => {
+test('both at once: each chip clears its own', async ({ page }) => {
   await page.goto(OOT);
   await expect(async () => { await child(page).click(); await expect(chip(page)).toHaveCount(1, { timeout: 1000 }); }).toPass();
   await page.getByRole('button', { name: 'With what I have', exact: true }).click();
   await expect(chip(page)).toHaveCount(2);
-  await search(page, 'Collectibles', 'Sacred Grove east wall');
-  await miss(page).getByRole('button', { name: 'Show all' }).click();
+  await expect(await finds(page, 'Sacred Grove east wall')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await clear(page, 'Who and when: Child').click();
+  await clear(page, 'With what I have').click();
   await expect(chip(page)).toHaveCount(0);
-  await expect(page.getByRole('checkbox', { name: 'Done: Sacred Grove east wall' })).toBeVisible();
 });

@@ -1,5 +1,7 @@
 'use client';
 
+import { entryMark } from './find-entry';
+
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { Block, Entry, StatDef } from '@/data/pages';
@@ -101,7 +103,7 @@ export function StatTable({ block, entries, among, sort, onSort, onOpen, filter,
   const row = (e: Entry) => {
     const focused = focus?.row === e.name;
     return (
-      <tr key={e.id || e.name} onClick={compare ? undefined : () => onOpen(e)} className={compare ? '' : 'cursor-pointer [&:hover>th>div]:bg-card-2'}
+      <tr key={e.id || e.name} {...(e.id ? entryMark(block.id, e.id) : {})} onClick={compare ? undefined : () => onOpen(e)} className={compare ? '' : 'cursor-pointer [&:hover>th>div]:bg-card-2'}
         aria-current={mark === e.name ? 'true' : undefined}>
         <th scope="row" onClick={compare ? () => tap(e.name) : undefined} className="sticky left-0 z-10 bg-card p-px text-left font-normal">
           <div className={'min-w-24 max-w-44 rounded-md px-1.5 py-1.5 sm:min-w-32 sm:px-2 ' + (mark === e.name ? 'bg-signal' : '') + (focused ? ' shadow-[inset_0_0_0_2px_var(--ink)]' : '')}>

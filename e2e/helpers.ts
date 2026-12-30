@@ -1,4 +1,4 @@
-import { test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { live } from '../scripts/local/only-local.mjs';
 import { askOnce } from './live-once';
@@ -118,3 +118,28 @@ export async function fakeSignIn(page: Page, daysOld = 1, id = '99999999-9999-49
   });
 }
 
+
+/** Types in the Page's search (Build 63) until its list answers: typing before the page has started up is lost. Returns the list. */
+export async function pageSearch(page: Page, words: string) {
+  const box = page.locator('[data-page-search]:visible').getByRole('searchbox'), list = page.getByRole('region', { name: 'Search results' });
+  await expect(async () => {
+    await box.fill(words, { timeout: 1000 });
+    await expect(list).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+  return list;
+}
+
+/**
+ * A Block's Download, Share or Chat button (Build 63): in its header on a computer, behind its "…" on a phone. Presses it.
+ * `block`: the Block's id.
+ */
+export async function blockTool(page: Page, block: string, tool: 'Download' | 'Share' | 'Chat') {
+  const head = page.locator(`#${block}:visible [data-block-head]`), more = head.locator('[data-block-more]');
+  await expect(async () => {
+    if (await more.isVisible()) {
+      const menu = page.locator('[role="dialog"][aria-label^="More for "]');
+      if (!await menu.isVisible()) await more.click({ timeout: 1000 });
+      await menu.getByRole('button', { name: tool === 'Chat' ? /^(Chat|Start a chat)/ : tool }).click({ timeout: 1000 });
+    } else await head.locator(`[data-block-tool="${tool.toLowerCase()}"] button`).first().click({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+}

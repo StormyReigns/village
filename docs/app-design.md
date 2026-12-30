@@ -1,7 +1,8 @@
 # The game app's feel (app-wide)
 
-**Status:** Slice 1 (the home) built 2026-11-22; slice 1b (newcomers) 2026-11-28 · **Chat:** `Village · App design` · **Code:** `AppHome` in
-`src/components/app/PageView.tsx`, `src/components/app/HomeNext.tsx`
+**Status:** Slice 1 (the home) built 2026-11-22; slice 1b (newcomers) 2026-11-28; slice 2 (every Page's top: Page search, Block chips, a lighter
+Block header) Build 63, 2026-12-30 · **Chat:** `Village · App design` · **Code:** `AppHome` and `PageView` in
+`src/components/app/PageView.tsx`, `src/components/app/HomeNext.tsx`, `PageSearch.tsx`, `BlockHead.tsx`, `find-entry.ts`, `src/lib/page-search.ts`
 
 How every game's app feels to a player, across Blocks: the home, the top of each Page, and how routes are
 shown. Each Block's own view stays with that Block's chat and spec; this file covers what they share.
@@ -147,11 +148,79 @@ were already readable.
 front, "12 changes since your last visit", a reload showing them solid with no line, Stoppered Shrine opening its card
 over the home, no console errors.
 
+## Slice 2: every Page's top (Build 63, 2026-12-30)
+
+Matt, 2026-12-29: "Replace Block search with Page search. I've missed things that were in another Block on the same page." "I overlook
+the filter chips at the top 90% of the time." And the brand and ease-of-use review he agreed with: on a phone a Page had six rows of
+controls before the first entry, five icon-only buttons cut the Block's name to "Dungeons...", the credits took two lines under every
+Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts`, `src/lib/page-search.test.ts`. **No SQL.**
+
+### Page search
+
+- **One box per Page**, first thing under the header, in place of every Block's own magnifying glass. `PageSearch` is the one search
+  of the game app: the game's home uses the same component, and the Home button's swipe up can take it later (it's given where to
+  look, nothing else). The text field is plain.
+- **Where it looks** is a dropdown at the box's right end: **This page** (where it starts), any one Block of the Page that has
+  entries, or **Whole game**. On the game's home there is only Whole game. A scope is a view setting: back at the default on every visit.
+- **What's found** is grouped by Block, the Block with the best find first, each with its name and count. A find shows its piece
+  (picture, symbol or initials), its name, and the field that matched with the words around the match ("Recruit: …in the **harbor**
+  at night"); nothing under the name when the name itself is what matched. Four finds a Block when several share the list, twelve
+  when it's alone, then "Show all 9 in Items".
+- **A tap** on a find from this Page scrolls to it and rings it in yellow for two seconds (`find-entry.ts`; every Block marks its rows,
+  tiles and cards with `data-entry`). One that isn't drawn as the Page stands (filtered out, on a map, in a folded group) opens
+  the way a tap on it would, and is ringed once it's there. In Whole game a find opens where it lives: its own Page, or on the home a
+  card over the home, so Back is the search.
+- **It looks past every filter**: the route, a Block's chips, Child or Adult, "With what I have". So a filter never hides a find
+  (CLAUDE.md, "Remembered filters"): an entry from another route says "Flame Lord: Leda only", and comes after your route's. Spoilers
+  are counted, never named, unless spoilers are showing on the Page; what a card keeps covered is never searched (`entryParts`).
+- **Nothing found** on the Page or in a Block: "Search the whole game", one tap (from a Block, "Search this page" too), and names
+  like what was typed. Nothing in the whole game: "Ask the village", with the words filled in.
+- **One question a pause** (150 ms after the last letter). This Page is searched in the browser, from what the Page already holds.
+  The whole game is searched in the browser too, from the light copy the Home button's search uses (`/api/find`, asked for once,
+  when Whole game is first picked), or from the Pages themselves on the home. The database is never asked.
+- **Speed** (`node scripts/perf-page-search.mjs`, a built copy, Pixel 7 screen, CPU 4x slower; from the pause to the list drawn):
+  this Page 0.06 s, the whole game 0.11 s the first time from a Page (the copy's fetch included) and 0.07 s after, 0.11 s on the home.
+  From the last letter that's 0.23 to 0.34 s, the pause included. The Block's own search it replaces answered in 0.02 s with no pause,
+  one filter a letter; the pause is the price of "one question a pause".
+- **Taps**: 2 to an entry from anywhere on its Page (the box, the find) plus typing; it was 3 from another Block (scroll, that
+  Block's glass, the find).
+
+### Block chips that stay in reach
+
+- A Page with **more than one Block** lists them as chips under the search. Sticky chips, not tabs (the default Matt gave: tabs hide
+  content, and the long scroll lets you browse). **The row sticks just under the header** while the Page scrolls, on a panel of its own
+  once it's pinned (the skin's own).
+- **The chip of the Block being read is filled** in the Page's color, and the row slides itself sideways to keep it in view. A tap
+  jumps to that Block, landing clear of the header and the row (`--chips-h`; what's pinned inside a Block, an Items section's
+  header or a walkthrough's bar, sits under both: `useOffsets`).
+- The route and the spoilers switch sit at the row's end; on a Page with one Block, beside the search. **A Page with one Block
+  shows no chips.**
+- A `ScrollRow` like any other: a sideways drag moves the row and never the page, an up or down drag that starts on it scrolls
+  the page (checked with touch on a Pixel 7 profile, and on iPhone's engine).
+
+### A lighter top
+
+- **On a phone the first entry starts in the top third** (281 px of 844): Units at 275 px (it was 452), World's map at 275 (470), Last chances at 270 (408). The same on iPhone's engine;
+  4 px lower in the Pixel skin (its taller header). On a computer the first entry is about 34 px lower than before (the search has a
+  row there; nothing else moved).
+- **The Block's header** is its name, the builders' faces, then its tools. **On a phone Download, Share and Chat are behind one
+  "…"**; Add stays its own button. On a computer the three show as before. A chat with messages shows its number on the "…" and on
+  the Chat row. The three buttons are still there, only not drawn, so each row does exactly what its button does ("Compare these"
+  included).
+- **Builders**: up to three faces in the header, then "+N"; a tap opens everyone, with titles and badges, and the way to the game's
+  Builders page. The full line ("Built by Juniper · Artisan · Founder and Clover…") is at the Block's foot.
+- **The Block's name is never cut**: the faces give way first, a whole face at a time, then the name wraps.
+- **A Page with one Block** doesn't say its name twice: the Block's own name is for screen readers only. On a phone the Page's
+  title sits in that Block's header; on a Page with several Blocks a phone has no title row (the path just above names the Page,
+  and so does the tab below). On a computer the title row is as it was.
+- **Inside a Block on a phone** its view switch and order start its row of chips (Characters, a map), one row where there were
+  two, and a Checklist's ring sits closer.
+- **The questions bar** ("Got a question about Units? Ask") is under the Blocks on a phone until Build 67 makes it a chip; on a
+  computer it's beside the title as before.
+
 ## Later
 
-- **Slice 2: every Page's top.** One search and a route bar that stay at the top while scrolling; builder
-  tools (spreadsheet, share, add) behind one "⋯"; the first entry in the top quarter of a phone screen; each
-  route-filtered list starts with "Theodora · 8 more on other routes" (one tap to show them, greyed with
+- **Each route-filtered list** starts with "Theodora · 8 more on other routes" (one tap to show them, greyed with
   "Flame Lord: Leda only").
 - **Each Block's own shape** (class ladder, item shelf, timeline, map) with that Block's chat.
 - **The Party Page** (Planner chat): one-line party rows, My run showing only what's due before the next

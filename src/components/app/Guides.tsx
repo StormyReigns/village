@@ -2,7 +2,6 @@
 
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, StickyNote, TriangleAlert } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route } from '@/data/pages';
 import { ShareButton } from '@/components/ShareButton';
@@ -11,7 +10,6 @@ import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
 import { ScrollRow } from '@/components/ScrollRow';
-import { closest, nameSearch, rank, words } from '@/lib/search';
 import { DESCRIPTION, besideText, hasValue, isCategory, listItems, shownFields, spotOf, valueOf, type FieldValue } from '@/lib/fields';
 import { LIST_NAME, STEPS, TIP, WATCH_OUT, WALK_NAME, WRITEUP, isList, isWalkthrough, paragraphs, parseSteps, parseWalkthrough, parseWriteup, stepKeys, stepsDone, walkCount, walkVideos, type Step, type WalkSection, type WriteSection } from '@/lib/guides';
 import { plainTextRefs } from '@/lib/text-refs';
@@ -19,12 +17,12 @@ import { landOn } from '@/lib/land';
 import { wantedRestore } from '@/lib/back-spot';
 import type { RouteOption } from './EntryPanel';
 import { symbolFor } from './symbols';
-import { onRoute, rememberEntry, textIn, useOpenHere, useTicks } from './entries';
+import { rememberEntry, useOpenHere, useTicks } from './entries';
 import { useCapturing } from '@/components/capture/capturing';
 import { RichText, TextCards, useEntryNames, useTextGame } from './TextLinks';
 import { WalkBar, WalkFrame, WalkSteps, type WalkHere } from './Walkthrough';
-import { AskFromSearch } from '@/components/questions/Questions';
-import { FilterChip, HiddenNote, RouteMiss, searchOut, useBlockSearch, useVisible, type BlockContext } from './blockParts';
+import { entryMark } from './find-entry';
+import { FilterChip, HiddenNote, useVisible, type BlockContext } from './blockParts';
 import { Videos, cardIdOf, type StepShared } from '@/components/videos/Videos';
 import { useSearchParams } from 'next/navigation';
 import { relatedTo } from '@/lib/related-videos';
@@ -67,7 +65,6 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { open, set, close } = useOpenHere();
   const [blockId, entryId] = open?.split('.') ?? [];
   const entry = blockId === block.id ? block.entries.find((e) => e.id === entryId) : undefined;
-  const [query] = useBlockSearch('What are you stuck on?'); // the box is in the Block's header
   const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null); // a view setting: the default on every visit
   const [ticks] = useTicks(ctx.gameId);
   const fields = shownFields(block);
@@ -76,9 +73,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
     .find((f) => tagCounts(shown, f.key).length > 1), [fields, shown]);
   const chips = tag ? tagCounts(shown, tag.key).map(([v]) => v) : [];
   const picked = tag && pick && chips.includes(pick) ? shown.filter((e) => hasTag(e, tag.key, pick)) : shown;
-  const list = query.trim() ? rank(picked, query, textIn(block, ctx.spoilers)) : picked;
-  const names = useEntryNames();
-  const own = useMemo(() => new Set(block.entries.map((e) => e.name)), [block.entries]);
+  const list = picked;
   const top = useRef<HTMLDivElement>(null);
   // The row under the guide, where "Add a video" waits until a guide has one.
   const [after, setAfter] = useState<HTMLSpanElement | null>(null);
@@ -140,35 +135,6 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
     );
   }
 
-  const searching = query.trim().length >= 2;
-  const missed = searchOut(out, query, block, ctx, (e) => picked === shown || hasTag(e, tag!.key, pick!));
-  const near = searching && !list.length ? closest(picked, query, textIn(block, ctx.spoilers)) : [];
-  const spoilerHits = searching && !list.length && !ctx.spoilers
-    ? rank(block.entries.filter((e) => e.spoiler && onRoute(e, ctx.route)), query, textIn(block, ctx.spoilers)).length : 0;
-  // The answer often lives on another card ("how does Anna join?" is on Anna's): names only, so
-  // only entries the player named turn up, never everything that mentions a word.
-  const named = searching ? nameSearch(query) : '';
-  // A word of the name must start with a word typed ("anna" finds Anna and Anna's Paralogue, not Fianna).
-  const typed = words(named);
-  const elsewhere = named ? rank(names.filter((n) => !own.has(n.name) && words(n.name).some((w) => typed.some((t) => w.startsWith(t)))),
-    named, (n) => ({ name: n.name, text: '' })).slice(0, 3) : [];
-  const pageOf = (href: string) => ctx.pages?.find((p) => p.id === href.split('/')[3])?.title;
-  const askPages = [{ id: ctx.page.id, title: ctx.page.title, short: ctx.page.short, tint: ctx.page.tint }, ...(ctx.pages ?? []).filter((p) => p.id !== ctx.page.id)];
-  const alsoHere = elsewhere.length > 0 && (
-    <div className="mt-3">
-      <p className="text-xs font-bold uppercase tracking-wide text-muted">{list.length ? 'Also in the app' : 'In the app'}</p>
-      <ul className="mt-1 space-y-0.5">
-        {elsewhere.map((n) => (
-          <li key={n.href}>
-            <Link href={n.href} className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-card-2">
-              <span className="min-w-0 flex-1 truncate"><span className="font-bold">{n.name}</span>{pageOf(n.href) && <span className="text-muted"> · {pageOf(n.href)}</span>}</span>
-              <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
   return (
     <div className="mt-3">
       {chips.length > 1 && (
@@ -177,32 +143,10 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
           {chips.map((c) => <FilterChip key={c} on={pick === c} tint={ctx.tint} onClick={() => setPick(pick === c ? null : c)}>{c}</FilterChip>)}
         </ScrollRow>
       )}
-      <RouteMiss out={missed} ctx={ctx} nothing={list.length ? undefined : query} />
       <ul className="mt-2 grid gap-2">
         {list.map((e) => <GuideRow key={e.id} entry={e} block={block} route={ctx.route} ticks={ticks} color={`var(--${ctx.tint})`} onOpen={() => set(`${block.id}.${e.id}`)} />)}
       </ul>
-      {searching && !list.length && !missed.length && <p className="mt-3 text-sm text-muted">No guide for &ldquo;{query.trim()}&rdquo; yet.</p>}
-      {alsoHere}
-      {/* Nothing here: a stuck player wants an answer, so asking comes first and writing is the quiet way. */}
-      {searching && list.length > 0 && (
-        // A search's best match can still be the wrong guide: asking stays one tap away.
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
-          Not it? <AskFromSearch gameId={ctx.gameId} pages={askPages} links={names} query={query} />
-        </div>
-      )}
-      {searching && !list.length && (
-        <div className="mt-3 grid justify-items-start gap-2 text-sm text-muted">
-          {near.length > 0 && (
-            <p>Did you mean {near.map((e, i) => (
-              <span key={e.id}>{i > 0 && ', '}<button type="button" onClick={() => set(`${block.id}.${e.id}`)} className="font-bold text-ink underline underline-offset-2">{e.name}</button></span>
-            ))}?</p>
-          )}
-          {spoilerHits > 0 && <p>{spoilerHits} more hidden as spoilers.</p>}
-          <AskFromSearch gameId={ctx.gameId} pages={askPages} links={names} query={query} />
-          <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} className="font-bold text-muted underline underline-offset-2 hover:text-ink">Know the answer? Write this guide</Link>
-        </div>
-      )}
-      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} searching={query.trim() !== ''} />
+      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} />
     </div>
   );
 }
@@ -220,7 +164,7 @@ function GuideRow({ entry, block, route, ticks, color, onOpen }: { entry: Entry;
   const meta = [when && valueOf(entry, when).text, done ? done.text : steps ? `${steps} step${steps === 1 ? '' : 's'}` : walk ? `${WALK_NAME} · ${walk}` : list ? 'List' : writeup ? 'Write-up' : ''].filter(Boolean).join(' · ');
   const line = gist(entry);
   return (
-    <li>
+    <li {...entryMark(block.id, entry.id)}>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-3 text-left ring-1 ring-line hover:ring-ink">
         <Piece size={46} color={color} image={entry.icon}>{entry.icon ? null : <BlockIcon name={symbol} size={16} strokeWidth={2.4} />}</Piece>
         <span className="grid min-w-0 flex-1 gap-0.5">

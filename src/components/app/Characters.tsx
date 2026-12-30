@@ -11,19 +11,19 @@ import { Piece } from '@/components/Piece';
 import { BlockIcon } from '@/components/Icon';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip, ViewSelect } from '@/components/ViewSelect';
-import { closest, rank } from '@/lib/search';
 import { byStat } from '@/lib/stats';
 import { allStatDefs, besideText, isCategory, shownFields, spotOf, valueOf } from '@/lib/fields';
 import { CharacterCard, TagPick } from './CharacterCard';
 import { symbolFor } from './symbols';
-import { initials, textIn, useOpenEntry, useTicks } from './entries';
-import { FilterChip, HiddenNote, OpenPanel, RouteMiss, searchOut, useBlockSearch, useVisible, type BlockContext } from './blockParts';
+import { initials, useOpenEntry, useTicks } from './entries';
+import { entryMark } from './find-entry';
+import { FilterChip, HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
 import { statSort } from './StatTable';
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { useFixSheet } from '@/components/fix/FixSheet';
 import { useGhostView } from './Ghost';
 import { useWaitingCounts } from './waiting';
-import { KeptChips, KeptMiss } from '@/components/Kept';
+import { KeptChips } from '@/components/Kept';
 import type { KeptFilter } from '@/lib/kept';
 import { eitherFilter, isEither, opensAsList } from '@/lib/cast';
 import { defaultViewOf } from '@/lib/block-views';
@@ -44,7 +44,6 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   const { shown, out, spoilers } = useVisible(block, ctx);
   // View settings: the default on every visit (useViewSetting). The view is the one Set up chose, else by the cast's size.
   const [picked, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, (defaultViewOf(block) as View | undefined) ?? (opensAsList(block) ? 'list' : 'profiles'));
-  const [query, setQuery] = useBlockSearch(`Search ${block.title.toLowerCase()}`); // the box is in the Block's header
   // Everything picked, across tags: an entry shows when it has them all (src/lib/tags.ts).
   const [picks, setPicks, picksMeta] = useViewSetting<Picked[]>(`${ctx.gameId}:${block.id}:picks`, NO_PICKS);
   const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, 'az');
@@ -82,7 +81,6 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
     setGroupBy(key);
     setPicks([{ key, value }]);
     setHalf(null);
-    setQuery('');
     switchTo('list');
     top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -104,7 +102,6 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
 
   const list = useMemo(() => {
     const found = pool.filter((e) => passesPicks(e, picks));
-    if (query.trim()) return rank(found, query, textIn(block, ctx.spoilers));
     const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
     if (sort === 'za') return found.sort((a, b) => byName(b, a));
     const by = sort.startsWith('group:') ? sort.slice(6) : null;
@@ -112,18 +109,13 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
     const def = allStatDefs(block).find((d) => sort === statSort(d.key));
     if (def) return found.sort((a, b) => byStat(def)(a, b) || byName(a, b));
     return found.sort(byName);
-  }, [pool, picks, query, sort, block, ctx.spoilers]);
+  }, [pool, picks, sort, block]);
 
-  const missed = searchOut(out, query, block, ctx, (e) => inHalf(e) && passesPicks(e, picks));
-  // The picks as filters that say what they leave out of a search (CLAUDE.md, "Remembered filters").
+  // The picks as filters that can each be cleared (CLAUDE.md, "Remembered filters").
   const kept: KeptFilter<Entry>[] = picks.map((p) => ({
     id: `${p.key}:${p.value}`, label: `${labelOf(p.key)}: ${p.value}`, passes: (e) => hasTag(e, p.key, p.value),
     where: () => `without ${p.value}`, clear: () => unpick(p),
   }));
-  const narrowed: KeptFilter<Entry>[] = either && half ? [...kept, {
-    id: 'either', label: `${either.field.label}: ${half}`, passes: inHalf, where: () => `not under ${half}`, clear: () => setHalf(null),
-  }] : kept;
-  const unmatched = narrowed.length ? searchOut(shown.filter((e) => !inHalf(e) || !passesPicks(e, picks)), query, block, ctx) : [];
 
   // The character on the card: the one in the address (?e=), else the first.
   const [blockId, entryId] = open?.split('.') ?? [];
@@ -138,40 +130,47 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
     if (blockId === block.id) set(null, 'replace');
   };
 
-  return (
-    <TagPick.Provider value={showTag}>
-      <div ref={top} className="mt-3 flex scroll-mt-24 flex-wrap items-center gap-2">
-        {/* Yellow marks the player's own choice. */}
-        <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
-          {([['profiles', 'Profiles', SquareUser], ['list', 'List', LayoutList]] as const).map(([v, label, Icon]) => (
-            <button key={v} type="button" onClick={() => switchTo(v)} aria-pressed={view === v} aria-label={label}
-              className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ' + (view === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
-              <Icon size={15} aria-hidden="true" /><span className="hidden sm:inline">{label}</span>
-            </button>
+  // How the cast shows and its order. On a phone they start the chips' row (Build 63: one row, so the first of the cast starts
+  // higher); on a computer, and where there are no chips, they have a row of their own.
+  const hasChips = values.length > 1 || picks.length > 0;
+  const controls = (
+    <>
+      {/* Yellow marks the player's own choice. */}
+      <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
+        {([['profiles', 'Profiles', SquareUser], ['list', 'List', LayoutList]] as const).map(([v, label, Icon]) => (
+          <button key={v} type="button" onClick={() => switchTo(v)} aria-pressed={view === v} aria-label={label}
+            className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ' + (view === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
+            <Icon size={15} aria-hidden="true" /><span className="hidden sm:inline">{label}</span>
+          </button>
+        ))}
+      </div>
+      {view === 'list' && (
+        <ViewSelect value={sort} meta={sortMeta} label="Sort" chip="Sorted by" onChange={(v) => {
+          setSort(v);
+          // Sorting by a tag also brings its chips up for filtering.
+          if (v.startsWith('group:')) setGroupBy(v.slice(6));
+        }} options={[{ value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' },
+          ...tags.map((t) => ({ value: `group:${t.key}`, label: `By ${t.label.toLowerCase()}` })),
+          ...allStatDefs(block).map((d) => ({ value: statSort(d.key), label: `Best ${d.label.toLowerCase()}` }))]} />
+      )}
+      {either && (
+        <div role="group" aria-label={either.field.label} className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
+          {[null, ...either.values].map((v) => (
+            <button key={v ?? ''} type="button" onClick={() => setHalf(v)} aria-pressed={half === v}
+              className={'tap rounded-full px-3 py-1.5 ' + (half === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>{v ?? 'All'}</button>
           ))}
         </div>
-        {view === 'list' && (
-          <ViewSelect value={sort} meta={sortMeta} label="Sort" chip="Sorted by" onChange={(v) => {
-            setSort(v);
-            // Sorting by a tag also brings its chips up for filtering.
-            if (v.startsWith('group:')) setGroupBy(v.slice(6));
-          }} options={[{ value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' },
-            ...tags.map((t) => ({ value: `group:${t.key}`, label: `By ${t.label.toLowerCase()}` })),
-            ...allStatDefs(block).map((d) => ({ value: statSort(d.key), label: `Best ${d.label.toLowerCase()}` }))]} />
-        )}
-        {either && (
-          <div role="group" aria-label={either.field.label} className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
-            {[null, ...either.values].map((v) => (
-              <button key={v ?? ''} type="button" onClick={() => setHalf(v)} aria-pressed={half === v}
-                className={'tap rounded-full px-3 py-1.5 ' + (half === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>{v ?? 'All'}</button>
-            ))}
-          </div>
-        )}
-        {!groupMeta.isDefault && filter !== fallback && <ResetChip label={`Filtered by ${filterLabel}`} onReset={() => { groupMeta.reset(); picksMeta.reset(); }} />}
-      </div>
-      {(values.length > 1 || picks.length > 0) && (
+      )}
+      {!groupMeta.isDefault && filter !== fallback && <ResetChip label={`Filtered by ${filterLabel}`} onReset={() => { groupMeta.reset(); picksMeta.reset(); }} />}
+    </>
+  );
+  return (
+    <TagPick.Provider value={showTag}>
+      <div ref={top} className={'mt-2 flex scroll-mt-24 flex-wrap items-center gap-2 sm:mt-3' + (hasChips ? ' max-sm:hidden' : '')}>{controls}</div>
+      {hasChips && (
         <div ref={chips}>
-        <ScrollRow className="-mx-1 mt-2 flex items-center gap-1.5 px-1 py-1" role="group" label={`Filter by ${filterLabel}`}>
+        <ScrollRow className="-mx-1 mt-1.5 flex items-center gap-1.5 px-1 py-1 sm:mt-2" role="group" label={`Filter by ${filterLabel}`}>
+          <span className="contents sm:hidden [&>*]:shrink-0 [&_select]:h-9 [&_select]:py-0">{controls}</span>
           {/* Which tag the chips filter by, when there's more than one to choose from. */}
           {tags.length > 1 && (
             <label className="shrink-0">
@@ -190,10 +189,8 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
       {/* More than one thing picked, or one on a tag whose chips aren't up: each says so, and clears in one tap. */}
       {(picks.length > 1 || picks.some((p) => p.key !== filter)) && <KeptChips filters={kept} className="mt-2" />}
 
-      {missed.length > 0 && <RouteMiss out={missed} ctx={ctx} nothing={list.length ? undefined : query} />}
-      {unmatched.length > 0 && <KeptMiss out={unmatched} filters={narrowed} secret={(e) => Boolean(e.spoiler) && !ctx.spoilers} nothing={list.length || missed.length ? undefined : query.trim()} />}
-      {list.length === 0 ? missed.length === 0 && unmatched.length === 0 && (
-        <Nothing block={block} query={query} shown={shown} onOpen={go} />
+      {list.length === 0 ? (
+        <p className="mt-6 text-center text-sm text-muted">Nobody here with that filter.</p>
       ) : view === 'profiles' && cur ? (
         <>
           <Strip block={block} list={list} cur={cur} color={color} waiting={waiting} onPick={(e) => go(e, Math.sign(list.indexOf(e) - at) as Dir)} />
@@ -201,31 +198,14 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
             recruited={recruits ? ticks.has(`recruited:${block.id}.${cur.id}`) : undefined} has={has} onRecruit={() => toggle(`recruited:${block.id}.${cur.id}`)} />
         </>
       ) : (
-        <ul className="mt-3 grid grid-cols-1">
+        <ul className="grid grid-cols-1 sm:mt-3">
           {list.map((e, i) => <Row key={e.id} e={e} block={block} color={color} first={i === 0} waiting={waiting.has(e.id)} onOpen={() => set(`${block.id}.${e.id}`)}
             recruited={recruits ? ticks.has(`recruited:${block.id}.${e.id}`) : undefined} />)}
         </ul>
       )}
-      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} searching={query.trim() !== ''} />
+      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} />
       {view === 'list' && <OpenPanel block={block} list={list} ctx={ctx} />}
     </TagPick.Provider>
-  );
-}
-
-function Nothing({ query, shown, block, onOpen }: { block: Block; query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {
-  if (!query.trim()) return <p className="mt-6 text-center text-sm text-muted">Nobody here with that filter.</p>;
-  const near = closest(shown, query, textIn(block));
-  return (
-    <div className="mt-6 grid justify-items-center gap-2 text-center text-sm text-muted">
-      <p>Nobody matches “{query.trim()}”.</p>
-      {near.length > 0 && (
-        <p className="flex flex-wrap items-center justify-center gap-1.5">
-          Did you mean
-          {near.map((e) => <button key={e.id} type="button" onClick={() => onOpen(e)} className="rounded-full bg-card-2 px-2.5 py-1 font-bold text-ink ring-1 ring-line hover:ring-ink">{e.name}</button>)}
-          ?
-        </p>
-      )}
-    </div>
   );
 }
 
@@ -343,7 +323,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
     // Clipped, so a card on its way out never widens the page.
     // In ghost view it leaves room above the card for the bar that sits over its top edge.
     <div className={'-mx-1 overflow-hidden px-1 pb-px ' + (ghostOpen ? 'mt-0 pt-5' : 'mt-3 pt-px')}>
-    <div ref={card} data-capture onClickCapture={fix.onClickCapture} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(p) => (ghostOpen ? ghost.swipe.onPointerCancel() : up(p))}
+    <div ref={card} data-capture {...entryMark(block.id, e.id)} onClickCapture={fix.onClickCapture} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(p) => (ghostOpen ? ghost.swipe.onPointerCancel() : up(p))}
       className={'relative touch-pan-y rounded-2xl bg-card p-4 ring-1 ring-line ' + (ghostOpen ? 'pt-6 ' : '') + (enter === 1 ? 'card-in-right' : enter === -1 ? 'card-in-left' : 'card-in')}>
       {!fix.editing && ghost.bar}
       <div className="flex items-center gap-1">
@@ -392,7 +372,7 @@ function Row({ e, block, color, first, onOpen, recruited, waiting }: { e: Entry;
   const sub = [tagText(text('tags', 'tag')[0]), text('meta', 'place')[0]].filter(Boolean).join(' · ');
   const when = text('meta', 'when')[0];
   return (
-    <li className={first ? '' : 'border-t border-line'}>
+    <li {...entryMark(block.id, e.id)} className={first ? '' : 'border-t border-line'}>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-card-2">
         <Piece size={46} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={46} /></Piece>
         <span className="min-w-0 flex-1">

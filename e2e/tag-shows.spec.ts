@@ -122,14 +122,6 @@ test('a tag on an item shows every item with it, from an open row and from the f
   await gear.getByRole('button', { name: 'Full card' }).click();
   await expect(page.getByRole('dialog', { name: 'Lantern' })).toContainText('1 of 2');
   await page.getByRole('dialog', { name: 'Lantern' }).getByRole('button', { name: 'Close' }).click();
-
-  // A search looks inside the tag, and says what it leaves out.
-  await gear.getByRole('button', { name: /^Search/ }).first().click();
-  await gear.getByRole('searchbox').or(gear.getByRole('textbox')).first().fill('Kite');
-  await expect(gear.locator('[data-kept-miss]')).toContainText('Also without Warm: Kite');
-  await gear.locator('[data-kept-miss]').getByRole('button', { name: 'Show all' }).click();
-  await expect(picked).toHaveCount(0);
-  await expect(rows).toHaveText(['Kite']);
   expect(errors, 'console errors').toEqual([]);
 });
 

@@ -19,6 +19,8 @@ async function open(page: Page) {
 /** "Add my own pin", then a tap at a share of the map. */
 async function place(page: Page, x: number, y: number) {
   await expect(async () => { if (await page.locator('[data-placing]').count() === 0) await start(page).click({ timeout: 1000 }); await expect(page.locator('[data-placing]')).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 15_000 });
+  // In the middle of the screen, clear of the header and the Page's pinned chips (Build 63).
+  await map(page).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const f = (await map(page).boundingBox())!;
   await page.mouse.click(f.x + f.width * x, f.y + f.height * y);
   await expect(picker(page)).toBeVisible();

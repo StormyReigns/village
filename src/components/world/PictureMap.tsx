@@ -39,7 +39,9 @@ const drawable = (name?: string) => (hasIcon(name) ? name : undefined);
 
 export const clearKey = (block: Block, e: Entry) => `cleared:${block.id}.${e.id}`;
 
-export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }: {
+export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample, lead }: {
+  /** On a phone: what starts the row of chips (the Block's Map or List and its order), so the map starts higher. */
+  lead?: React.ReactNode;
   block: Block; ctx: BlockContext; map: BlockMap;
   /** The places the player can see (on their route, spoilers only when shown). */
   places: Entry[];
@@ -142,10 +144,12 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample }
   ) : null;
 
   return (
-    <div className="mt-4">
+    <div className="mt-1.5 sm:mt-4">
+      {lead && !groups.length && <div className="mb-1.5 flex flex-wrap items-center gap-2 sm:hidden">{lead}</div>}
       {groups.length > 0 && (
         // The Profiles strip's scroller: arrows at whichever end has more, the wheel scrolls it, no bar.
-        <ScrollRow role="group" label="Show on the map" className="-mx-1 mb-1 flex gap-1.5 px-1 py-1 [contain:inline-size]">
+        <ScrollRow role="group" label="Show on the map" className="-mx-1 mb-1 flex items-center gap-1.5 px-1 py-1 [contain:inline-size]">
+          {lead && <span className="contents sm:hidden [&>*]:shrink-0 [&_select]:h-9 [&_select]:py-0">{lead}</span>}
           <button type="button" onClick={() => setOnly([])} aria-pressed={!only.length}
             className={'shrink-0 rounded-full px-3 py-1.5 text-sm font-bold ring-1 ' + (!only.length ? 'bg-ink text-white ring-ink' : 'bg-card text-muted ring-line hover:text-ink')}>
             All · {places.length}

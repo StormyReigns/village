@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => { if (test.info().project.name !== 'desktop'
 
 /** The last Block of a Page with a long Items list above it, and whether its title sits just under the top bar. */
 const LONG = '/g/fortunes-weave/items';
-const lastTab = (page: Page) => page.locator('.page-field > header a[href^="#"]:visible').last();
+const lastTab = (page: Page) => page.locator('[data-block-chips]:visible a[href^="#"]').last();
 const landed = (page: Page, id: string) => page.evaluate((block) => {
   const el = document.getElementById(block);
   if (!el) return false;

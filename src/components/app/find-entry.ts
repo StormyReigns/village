@@ -1,0 +1,38 @@
+import { landOn } from '@/lib/land';
+
+// Bringing one entry into view from a search (PageSearch.tsx): the page scrolls to it and it's ringed for a moment. Every Block
+// marks its entries with `data-entry="<block>.<entry>"` (entryMark). One that isn't drawn right now (filtered out, in a folded
+// group, behind a map) is opened instead, the way a tap on it would, and ringed once it's there.
+
+/** What an entry's row, tile or card carries so a search can find it on the page. */
+export const entryMark = (blockId: string, entryId: string) => ({ 'data-entry': `${blockId}.${entryId}` });
+
+const drawn = (key: string) => [...document.querySelectorAll<HTMLElement>(`[data-entry="${CSS.escape(key)}"]`)].find((el) => el.getClientRects().length > 0);
+
+/** How long the ring stays (the CSS fades it over the same time: `[data-found]` in globals.css). */
+export const FOUND_MS = 2000;
+
+let ringed: { el: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
+function ring(el: HTMLElement) {
+  if (ringed) { clearTimeout(ringed.timer); ringed.el.removeAttribute('data-found'); }
+  el.setAttribute('data-found', '');
+  ringed = { el, timer: setTimeout(() => { el.removeAttribute('data-found'); ringed = null; }, FOUND_MS) };
+}
+
+/** Scrolls to an entry and rings it. `open`: how its Block opens one that isn't on the page as it stands. */
+export function showEntry(blockId: string, entryId: string, open: (key: string) => void) {
+  const key = `${blockId}.${entryId}`, el = drawn(key);
+  if (el) { landOn(el, { hold: 900 }); ring(el); return; }
+  // The one on screen: a screen Next has put away may hold a Block of the same name.
+  const block = [...document.querySelectorAll<HTMLElement>(`#${CSS.escape(blockId)}`)].find((b) => b.getClientRects().length > 0);
+  if (block) landOn(block, { hold: 400 });
+  open(key);
+  // Its card or row may take a moment to be drawn.
+  const from = performance.now();
+  const look = () => {
+    const now = drawn(key);
+    if (now) ring(now);
+    else if (performance.now() - from < 1500) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}

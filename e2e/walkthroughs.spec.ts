@@ -205,7 +205,7 @@ test('a # card for a whole guide opens the guide, and so does search', async ({ 
   };
   await open();
   await page.goto(`/g/${WALKS}`);
-  const found = page.locator(`a[href="${HOWTO}"]`).filter({ visible: true }).filter({ hasText: 'How to' }).first();
+  const found = page.locator('[data-found-group]', { hasText: 'How to' }).locator(`a[href="${HOWTO}"]`).first();
   // Typing before the page has started up is lost, so type until the results show.
   await expect(async () => {
     await page.getByRole('searchbox', { name: 'Search the app' }).fill('long tower');

@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronRight, List, MapPin, Search, SlidersHorizontal, Table2, X } from 'lucide-react';
+import { Check, ChevronRight, List, MapPin, SlidersHorizontal, Table2, X } from 'lucide-react';
 import type { Block, Entry, FieldDef, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
@@ -12,7 +12,6 @@ import { ResetChip } from '@/components/ViewSelect';
 import { RichText } from './TextLinks';
 import { SourceBadge, SourceLines, SymbolBadge, SymbolPill, sourceFieldOf, symbolFieldOf, useGameSymbols } from '@/components/GameSymbol';
 import { wordColor } from '@/lib/skins';
-import { closest, rank as rankSearch } from '@/lib/search';
 import { byStat, heatFill, statAbbr, statFacts } from '@/lib/stats';
 import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
 import { defaultViewOf } from '@/lib/block-views';
@@ -21,14 +20,15 @@ import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { frameStyle } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
 import { symbolFor } from './symbols';
-import { entryText, initials, textIn, useOpenEntry, useTicks } from './entries';
+import { initials, useOpenEntry, useTicks } from './entries';
 import { useOffsets } from './useOffsets';
-import { HiddenNote, OpenPanel, RouteMiss, searchOut, useBlockSearch, useOpenBlockSearch, useVisible, type BlockContext } from './blockParts';
+import { entryMark } from './find-entry';
+import { HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
 import { itemKind } from '@/lib/item-kinds';
 import { ItemGlyph } from './ItemGlyph';
 import { QuickFields, TagPick } from './CharacterCard';
-import { KeptChips, KeptMiss } from '@/components/Kept';
+import { KeptChips } from '@/components/Kept';
 import type { KeptFilter } from '@/lib/kept';
 import { Overlay } from '@/components/Overlay';
 import { hasTag, tagText, type Picked } from '@/lib/tags';
@@ -37,8 +37,8 @@ import { hasTag, tagText, type Picked } from '@/lib/tags';
 // to buy, what to go after and who to equip, mostly on a phone. Items sit in sections by their type (the Block's
 // first tag), each shown one of two ways: **detailed** (the type has numbers: a compact list with the headline
 // numbers heat-colored within the type, rows that open in place, Compare and a Table) or **simple** (no numbers: a
-// grid of icon and name with A to Z letters). A slim chip row jumps between sections. Each section of 20 or more
-// has its own search, sort and filter in its header, and only the section in view shows them; its header sticks
+// grid of icon and name with A to Z letters). A slim chip row jumps between sections. Each section
+// has its own sort and filter in its header, and only the section in view shows them; its header sticks
 // under the chips, shrinks to one line, and gives way to the next section's.
 
 /** The device-wide mark for having an item ("Got it"), shared with its full view. */
@@ -64,7 +64,7 @@ interface Shared {
   ticks: Set<string>; openRow: string | null; cmp: string[];
   /** Every item the player can see, for heat across the whole Block. */
   all: Entry[];
-  onRow: (id: string) => void; onCompare: (id: string) => void; onOpen: (e: Entry) => void; onSearch: (section: string) => void;
+  onRow: (id: string) => void; onCompare: (id: string) => void; onOpen: (e: Entry) => void;
 }
 
 export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
@@ -101,33 +101,12 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const listed = useMemo(() => sections.map((s) => ({ ...s, n: pick ? s.items.filter((e) => hasTag(e, pick.key, pick.value)).length : s.items.length })).filter((s) => s.n), [sections, pick]);
   const found = listed.reduce((n, s) => n + s.n, 0);
 
-  // Search: the Block header's box. A section's search icon opens it scoped to that section ("in Sword").
-  const [query, setQuery] = useBlockSearch(`Search ${block.title.toLowerCase()}, places or who can use them`);
-  const openSearch = useOpenBlockSearch();
-  const [scope, setScope] = useState<string | null>(null);
-  const searching = query.trim() !== '';
-  // Clearing the words ends the scope too, so the Block's own search always looks everywhere.
-  const [wasSearching, setWasSearching] = useState(false);
-  if (searching !== wasSearching) { setWasSearching(searching); if (!searching) setScope(null); }
-  const symbolNames = useCallback((e: Entry) => {
-    const t = entryText(e, block, ctx.spoilers);
-    const ids = symField ? symbolIds(valueOf(e, symField).text, set) : [];
-    return ids.length ? { ...t, text: `${t.text} ${ids.map((id) => set.find((s) => s.id === id)?.name).join(' ')}` } : t;
-  }, [symField, set, block, ctx.spoilers]);
-  const results = useMemo(() => {
-    if (!searching) return [];
-    const pool = scope ? sections.find((s) => s.name === scope)?.items ?? shown : shown;
-    return rankSearch(pick ? pool.filter((e) => hasTag(e, pick.key, pick.value)) : pool, query, symbolNames);
-  }, [searching, scope, sections, shown, pick, query, symbolNames]);
-
   const outWith = pick ? out.filter((e) => hasTag(e, pick.key, pick.value)) : out;
-  const missed = searchOut(outWith, query, block, ctx);
-  // The picked tag as a filter that says what it leaves out of a search (CLAUDE.md, "Remembered filters").
+  // The picked tag as a filter that can be cleared (CLAUDE.md, "Remembered filters").
   const kept: KeptFilter<Entry>[] = pick ? [{
     id: 'tag', label: `${fields.find((f) => f.key === pick.key)?.label ?? pick.key}: ${pick.value}`, passes: (e) => hasTag(e, pick.key, pick.value),
     where: () => `without ${pick.value}`, clear: () => setPick(null),
   }] : [];
-  const unmatched = pick ? searchOut(shown.filter((e) => !hasTag(e, pick.key, pick.value)), query, block, ctx) : [];
 
   // One open row at a time, and any number of items in Compare (a view setting: gone when the player leaves). No cap
   // (Matt, 2026-12-15): Compare scrolls sideways, so more items are only more columns.
@@ -138,21 +117,15 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const onCompare = useCallback((id: string) => setCmp((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])), []);
   const onOpen = useCallback((e: Entry) => openEntry(`${block.id}.${e.id}`), [openEntry, block.id]);
   const root = useRef<HTMLDivElement>(null);
-  const onSearch = useCallback((section: string) => {
-    setScope(section);
-    openSearch?.();
-    document.getElementById(block.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }, [openSearch, block.id]);
 
   // The list starts from its top once the card is closed: a card open over the page holds it still until then.
   const toTop = useRef(false);
   const showTag = useCallback((key: string, value: string) => {
     toTop.current = true;
     setPick({ key, value });
-    setQuery('');
     setOpenRow(null);
     if (open) openEntry(null, 'replace');
-  }, [setPick, setQuery, open, openEntry]);
+  }, [setPick, open, openEntry]);
   useEffect(() => {
     if (!toTop.current || open) return;
     toTop.current = false;
@@ -167,8 +140,8 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   // redraws only the two headers involved, not every row (the phone check: frames dropped while flicking).
   const shared: Shared = useMemo(() => ({
     block, gameId: ctx.gameId, color, route: ctx.route, routes: ctx.routes, defs, rankKey, catKey, set, symField, kinds, srcField, whoField,
-    ticks, openRow, cmp, all: shown, onRow, onCompare, onOpen, onSearch,
-  }), [block, ctx.gameId, color, ctx.route, ctx.routes, defs, rankKey, catKey, set, symField, kinds, srcField, whoField, ticks, openRow, cmp, shown, onRow, onCompare, onOpen, onSearch]);
+    ticks, openRow, cmp, all: shown, onRow, onCompare, onOpen,
+  }), [block, ctx.gameId, color, ctx.route, ctx.routes, defs, rankKey, catKey, set, symField, kinds, srcField, whoField, ticks, openRow, cmp, shown, onRow, onCompare, onOpen]);
   // The current section's chip stays in view in its row.
   useEffect(() => {
     const chip = root.current?.querySelector<HTMLElement>('[data-chips] [aria-current="true"]');
@@ -207,7 +180,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
         </div>
       )}
       {/* The slim row of sections, pinned under the top bar: tap one to jump there. */}
-      {listed.length > 1 && !searching && (
+      {listed.length > 1 && (
         <div data-chips className="sticky z-20 flex items-center bg-card" style={{ top: 'var(--items-top)', height: CHIPS_H }}>
         <ScrollRow as="nav" label={`Jump to a kind of ${block.title.toLowerCase()}`} className="flex min-w-0 items-center gap-1.5 px-0.5 py-1">
           {listed.map((s) => {
@@ -225,19 +198,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
         </div>
       )}
 
-      {searching ? (
-        <section aria-label="Search results" className="mt-2">
-          <div className="flex flex-wrap items-center gap-2 py-2 text-sm">
-            <span className="font-bold">{results.length} found</span>
-            {scope && <ResetChip label={`In ${scope}`} onReset={() => setScope(null)} />}
-          </div>
-          {missed.length > 0 && <div className="pb-2"><RouteMiss out={missed} ctx={ctx} nothing={results.length ? undefined : query} /></div>}
-          {unmatched.length > 0 && <div className="pb-2"><KeptMiss out={unmatched} filters={kept} secret={(e) => Boolean(e.spoiler) && !ctx.spoilers} nothing={results.length || missed.length ? undefined : query.trim()} /></div>}
-          {results.length ? (
-            <ul className="grid">{results.map((e) => <DetailRow key={e.id} e={e} among={sectionOf(sections, e)} s={shared} cols={rowColumns(defs, results)} sort="" />)}</ul>
-          ) : missed.length === 0 && unmatched.length === 0 && <Nothing block={block} query={query} shown={shown} onOpen={onOpen} />}
-        </section>
-      ) : listed.map((s) => (
+      {listed.map((s) => (
         <Section key={s.name} name={s.name} items={s.items} pick={pick} holds={s.holds} s={shared} current={s.name === current} stuck={s.name === current && stuck}
           view={categoryView(s.items, defs, catField?.views?.[s.name])} />
       ))}
@@ -254,14 +215,12 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
       )}
       {comparing && <CompareSheet items={cmp.map((id) => shown.find((e) => e.id === id)).filter((e): e is Entry => Boolean(e))} s={shared} onClose={() => setComparing(false)}
         onRemove={(id) => { onCompare(id); if (cmp.length <= 2) setComparing(false); }} />}
-      <HiddenNote out={outWith} spoilers={spoilers} ctx={ctx} searching={searching} />
-      <OpenPanel block={block} list={searching ? results : listed.flatMap((s) => (pick ? s.items.filter((e) => hasTag(e, pick.key, pick.value)) : s.items))} ctx={ctx} />
+      <HiddenNote out={outWith} spoilers={spoilers} ctx={ctx} />
+      <OpenPanel block={block} list={listed.flatMap((s) => (pick ? s.items.filter((e) => hasTag(e, pick.key, pick.value)) : s.items))} ctx={ctx} />
     </div>
     </TagPick.Provider>
   );
 }
-
-const sectionOf = (sections: { items: Entry[] }[], e: Entry) => sections.find((s) => s.items.includes(e))?.items ?? [e];
 
 /**
  * Which section is in view, and whether its header is pinned: a marker at each section's top, checked against a
@@ -367,7 +326,7 @@ const Section = memo(function Section({ name, items, pick, holds, s, current, st
   return (
     <section data-section={name} aria-label={name} className="relative">
       <div data-mark={name} aria-hidden="true" />
-      {/* One line, pinned under the chip row while the section scrolls past: the name and count, search and
+      {/* One line, pinned under the chip row while the section scrolls past: the name and count, sort and
           filter for the section in view, and the columns' names, which sort. */}
       <div className={'sticky z-10 flex items-center gap-x-1 bg-card pb-1.5 pt-2.5 ' + (stuck ? 'shadow-[0_6px_10px_-8px_rgb(0_0_0/0.35)]' : '')}
         style={{ top: `calc(var(--items-top) + ${CHIPS_H})` }}>
@@ -377,13 +336,10 @@ const Section = memo(function Section({ name, items, pick, holds, s, current, st
           <span className="shrink-0 font-sans text-sm font-normal text-muted">{filtered.length < items.length ? `${filtered.length} of ${items.length}` : items.length}</span>
           {holds?.length ? <span className="min-w-0 truncate font-sans text-xs font-normal text-muted">· {holds.join(', ')}</span> : null}
         </h3>
-        {/* Search and filter on every section, shown for the one in view (Matt, 2026-12-13: a short section
+        {/* Sort and filter on every section (search is the Page's now, Build 63), shown for the one in view (Matt, 2026-12-13: a short section
             without them looked broken). */}
         {current && (
           <span className="flex shrink-0 items-center">
-            <Tip bare text={`Search ${name}`}><button type="button" onClick={() => s.onSearch(name)} aria-label={`Search ${name}`} className="grid size-7 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
-              <Search size={16} aria-hidden="true" />
-            </button></Tip>
             <Tip bare text={changed ? `Sort & filter: ${chip}` : 'Sort & filter'}><button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="relative grid size-7 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
               <SlidersHorizontal size={16} aria-hidden="true" />
               {/* Yellow: the player's own choice is on. */}
@@ -485,7 +441,7 @@ export function DetailRow({ e, among, s, cols, sort, plain, apart, onFilterSymbo
   return (
     // Every other row has a faint wash, so a long list reads across. Opened, the row and its details are one card:
     // a light wash of the Page color behind both, one edge around them (Matt, 2026-12-14: it looked disconnected).
-    <li className={open ? 'my-1 rounded-xl' : 'rounded-lg even:bg-card-2/70'}
+    <li {...entryMark(s.block.id, e.id)} className={open ? 'my-1 rounded-xl' : 'rounded-lg even:bg-card-2/70'}
       style={open ? { background: `color-mix(in srgb, ${s.color} 9%, var(--card))`, boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${s.color} 45%, transparent)` } : undefined}>
       <button type="button" onClick={() => s.onRow(e.id)} aria-expanded={open} className={'flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2 text-left' + (open ? '' : ' hover:bg-card-2')}>
         <span className="relative shrink-0">
@@ -968,22 +924,6 @@ function useSideMore(ref: React.RefObject<HTMLElement | null>, again: string) {
   return m;
 }
 
-function Nothing({ query, shown, block, onOpen }: { block: Block; query: string; shown: Entry[]; onOpen: (e: Entry) => void }) {
-  const near = closest(shown, query, textIn(block));
-  return (
-    <div className="mt-6 grid justify-items-center gap-2 text-center text-sm text-muted">
-      <p>Nothing matches “{query.trim()}”.</p>
-      {near.length > 0 && (
-        <p className="flex flex-wrap items-center justify-center gap-1.5">
-          Did you mean
-          {near.map((e) => <button key={e.id} type="button" onClick={() => onOpen(e)} className="rounded-full bg-card-2 px-2.5 py-1 font-bold text-ink ring-1 ring-line hover:ring-ink">{e.name}</button>)}
-          ?
-        </p>
-      )}
-    </div>
-  );
-}
-
 /**
  * A sample row for the Workshop's Set up preview: how an item reads in a detailed section with the builder's
  * choices (headline numbers, symbols, kinds of source), opened so every part shows.
@@ -996,7 +936,7 @@ export function ItemRowSample({ e, block, color }: { e: Entry; block: Block; col
   const shared: Shared = {
     block, gameId: '', color, route: 'all', routes: [], defs, set, symField: symbolFieldOf(fields), kinds: srcField?.sources ?? [], srcField,
     whoField: fields.find((f) => f.key === WHO && f.kind !== 'longtext'), ticks: new Set(), openRow: e.id, cmp: [], all: [e],
-    onRow: () => {}, onCompare: () => {}, onOpen: () => {}, onSearch: () => {},
+    onRow: () => {}, onCompare: () => {}, onOpen: () => {},
   };
   const cols = rowColumns(defs, [e]);
   const legend = cols.length > 0;

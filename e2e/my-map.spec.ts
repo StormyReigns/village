@@ -224,7 +224,8 @@ test('the community map is as it was, and an empty one opens on My map', async (
   await expect.poll(() => map(page).locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   await expect(map(page).getByRole('button', { name: 'Harbor', exact: true })).toBeVisible();
   await expect(pins(page)).toHaveCount(0);
-  for (const name of ['Search Places', 'Share Places · World']) await expect(page.getByRole('button', { name })).toBeVisible();
+  // The Block's tools show on the community's map: Share in the header on a computer, behind "…" on a phone (Build 63).
+  await expect(page.locator('[data-block-head]').first().locator('[data-block-more], [data-block-tool="share"] button').locator('visible=true').first()).toBeVisible();
   await shoot(page, 'my-map-community');
   // A game without the setting has no toggle at all.
   await page.goto(`/g/${GAME}/world`);

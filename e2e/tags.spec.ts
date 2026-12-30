@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { CAST } from '../scripts/test-games.mjs';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { fakeSignIn, json, pageSearch, shoot, supabaseUrl, watch } from './helpers';
 
 // Tags that hold several, and filters that combine (docs/blocks/characters.md), on a made-up cast (scripts/test-games.mjs).
 test.skip(() => !process.env.NEXT_PUBLIC_SUPABASE_URL, 'only the test copy of the site has the made-up games');
@@ -21,17 +21,18 @@ async function list(page: Page) {
 test('someone with two jobs is under both, and picks narrow together', async ({ page }) => {
   const errors = watch(page);
   await list(page);
-  await expect(chips(page, 'Job').getByRole('button')).toHaveText(['All · 6', 'Burn · 3', 'Fly · 2', 'Search · 2', 'Water · 1']);
+  // The chips themselves: on a phone the row starts with the view switch and the order (Build 63).
+  await expect(chips(page, 'Job').locator(':scope > button')).toHaveText(['All · 6', 'Burn · 3', 'Fly · 2', 'Search · 2', 'Water · 1']);
   await chips(page, 'Job').getByRole('button', { name: /^Fly/ }).click();
   await expect(names(page)).toHaveText(['Ember', 'Gale']);
   // One more job narrows to who has both; a job nobody left has isn't offered.
-  await expect(chips(page, 'Job').getByRole('button')).toHaveText(['All · 6', 'Burn · 1', 'Fly · 2', 'Search · 1']);
+  await expect(chips(page, 'Job').locator(':scope > button')).toHaveText(['All · 6', 'Burn · 1', 'Fly · 2', 'Search · 1']);
   await chips(page, 'Job').getByRole('button', { name: /^Fly/ }).click();
 
   // Burn, then Dark: another tag joins in, and both picks say so.
   await chips(page, 'Job').getByRole('button', { name: /^Burn/ }).click();
   await page.getByRole('combobox', { name: /^Filter by/ }).selectOption('Home');
-  await expect(chips(page, 'Home').getByRole('button')).toHaveText(['All · 3', 'Warm · 1', 'Dark · 2']);
+  await expect(chips(page, 'Home').locator(':scope > button')).toHaveText(['All · 3', 'Warm · 1', 'Dark · 2']);
   await chips(page, 'Home').getByRole('button', { name: /^Dark/ }).click();
   await expect(names(page)).toHaveText(['Cinder', 'Wick']);
   await expect(page.locator('[data-kept]:visible')).toHaveText(['Job: Burn', 'Home: Dark']);
@@ -46,17 +47,15 @@ test('someone with two jobs is under both, and picks narrow together', async ({ 
   expect(errors, 'console errors').toEqual([]);
 });
 
-test('a search says what the picks leave out', async ({ page }) => {
+test('the Page\'s search finds someone the picks leave out, and opens them', async ({ page }) => {
   await list(page);
   await chips(page, 'Job').getByRole('button', { name: /^Water/ }).click();
-  await expect(async () => {
-    const box = page.getByRole('searchbox', { name: 'Search cast' });
-    if (!await box.isVisible()) await page.getByRole('button', { name: 'Search Cast' }).click({ timeout: 1000 });
-    await box.fill('Ember', { timeout: 1000 });
-  }).toPass({ timeout: 20_000 });
-  await expect(page.locator('[data-kept-miss]')).toContainText('Also without Water: Ember');
-  await page.locator('[data-kept-miss]').getByRole('button', { name: 'Show all' }).click();
-  await expect(names(page)).toHaveText(['Ember']);
+  await expect(names(page).filter({ hasText: 'Ember' })).toHaveCount(0);
+  // The search looks past what's picked (Build 63), so nothing is left out unsaid; she isn't in the list, so her card opens.
+  const found = await pageSearch(page, 'Ember');
+  await found.locator('[data-find="cast.ember"]').click();
+  await expect(page).toHaveURL(/e=cast\.ember/);
+  await expect(page.getByRole('dialog').getByText('Ember').first()).toBeVisible();
 });
 
 test('a card shows a pill for each, and a tap shows everyone with it', async ({ page }) => {

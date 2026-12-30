@@ -173,11 +173,14 @@ Up to three agents run at once, one per lane. Lane A, pages: 63, 63b, 64. Lane B
   side are in the Home button's menu. A forum's name opens the other forums, and the path starts at "Forums" (Build 62); in a chat
   it goes up to the forum and always shows whole: the title is cut, never the game (2026-12-30). On a phone in
   a game the chats' number is on the Forum tab, whose gem is always filled.
-- **Block header** (standard from 2026-11-29): every Block has the one header in `BlockView`
-  (`Blocks.tsx`): symbol and name, then Search (a magnifying glass that opens a box in place of
-  the name), Download, Share, Add. No search bar inside a Block: it calls `useBlockSearch(hint)`
-  (`blockParts.tsx`) and filters by what comes back. Share is on every Block. Download only where
-  there are rows (not Guides, Tier lists, Planners); Add not on Tier lists or Planners.
+- **Block header** (standard from 2026-11-29; lighter from Build 63, 2026-12-30, `docs/app-design.md`, "Slice 2"): every Block has the one
+  header in `BlockView` (`Blocks.tsx`): symbol and name, its builders' faces (`BuilderStack`), then Download, Chat, Share, Add. On a phone
+  the first three are behind one "…" (`BlockMore`), so the name is never cut. Share is on every Block. Download only where there are
+  rows (not Guides, Tier lists, Planners); Add not on Tier lists or Planners. The "Built by" line is at the Block's foot. A Page's only
+  Block doesn't repeat the Page's name.
+- **Page search** (Build 63): one search per Page, `PageSearch`, with where it looks beside it (This page, one Block, Whole game); the
+  game's home uses the same one. No search inside a Block. Every row, tile or card of an entry carries `{...entryMark(block.id, entry.id)}`
+  (`find-entry.ts`), so a find can scroll to it. A Page's Blocks are chips pinned under the header (`BlockChips` in `PageView.tsx`).
 - **View settings** (standard from 2026-12-12): a sort, filter, view mode or tab starts from the site's
   default on every visit and holds only while the player stays on the page (`useViewSetting`,
   `src/components/useViewSetting.ts`; it also resets when Next hides a page you left). While one isn't the

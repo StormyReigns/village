@@ -1,0 +1,245 @@
+import { test, expect, type Page } from '@playwright/test';
+import { shoot, supabaseUrl, watch } from './helpers';
+
+// Build 63 (docs/app-design.md, "Page search", "Block chips", "A lighter top"): one search per Page with where it looks beside it,
+// the Page's Blocks as chips that stay under the header, and a Block header that leaves room for its name. On the made-up
+// Fortune's Weave of this PC: World has two Blocks (Dungeons and places, Foes), Last chances and Story have one.
+const FW = '/g/fortunes-weave';
+const WORLD = `${FW}/world`;
+const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 640;
+const box = (page: Page, name: string) => page.getByRole('searchbox', { name: `Search ${name}` });
+const scope = (page: Page) => page.getByRole('combobox', { name: 'Search in' });
+const results = (page: Page) => page.getByRole('region', { name: 'Search results' });
+const groups = (page: Page) => results(page).locator('[data-found-group]');
+// The built site keeps the screen you came from, put away: only what's showing counts.
+const chipsRow = (page: Page) => page.locator('[data-block-chips]:visible');
+const chip = (page: Page, block: string) => chipsRow(page).locator(`[data-chip="${block}"]`);
+
+/** Types in a Page's search. Typing before the page has started up is lost, so it types until the list answers. */
+async function search(page: Page, name: string, words: string) {
+  await expect(async () => {
+    await box(page, name).fill(words, { timeout: 1000 });
+    await expect(results(page)).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+}
+
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name !== 'desktop') await page.setViewportSize({ width: 390, height: 844 });
+});
+
+test('a word only the second Block has is found from the top of the Page, grouped by Block with a count', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto(WORLD);
+  await expect(scope(page)).toHaveValue('page');
+  await expect(page.locator('[data-scope-name]:visible')).toHaveText('This page');
+  // "Soulrend" is only in a foe's words, a screen or more down the Page.
+  await search(page, 'World', 'soulrend');
+  await expect(groups(page)).toHaveCount(1);
+  await expect(groups(page).first()).toHaveAttribute('aria-label', /^Foes: \d+ found$/);
+  const row = groups(page).first().locator('[data-find]').first();
+  await expect(row.locator('[data-match]')).toContainText(/soulrend/i);
+  // A word both Blocks have: a group each, with how many.
+  await search(page, 'World', 'giant');
+  await expect(groups(page)).toHaveCount(2);
+  for (const g of await groups(page).all()) expect(Number(await g.locator('[data-found-count]').textContent())).toBe(await g.locator('[data-find]').count());
+  await shoot(page, 'page-search');
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('picking one Block narrows what is found', async ({ page }) => {
+  await page.goto(WORLD);
+  await search(page, 'World', 'giant');
+  await expect(groups(page)).toHaveCount(2);
+  await scope(page).selectOption({ label: 'Foes' });
+  await expect(page.locator('[data-scope-name]:visible')).toHaveText('Foes');
+  await expect(groups(page)).toHaveCount(1);
+  await expect(groups(page).first()).toHaveAttribute('aria-label', /^Foes: /);
+  // The Page's Blocks, then the whole game: nothing else to pick.
+  expect(await scope(page).locator('option').allTextContents()).toEqual(['This page', 'Dungeons and places', 'Foes', 'Whole game']);
+});
+
+test('nothing on this Page offers the whole game in one tap, and a find there opens where it lives', async ({ page }) => {
+  await page.goto(WORLD);
+  // Alexandra is a unit: on the Units Page, not this one.
+  await search(page, 'World', 'alexandra');
+  await expect(results(page)).toContainText('Nothing on this page for “alexandra”.');
+  await results(page).getByRole('button', { name: 'Search the whole game' }).click();
+  await expect(scope(page)).toHaveValue('game');
+  await expect(groups(page).first()).toHaveAttribute('aria-label', /^Units: /);
+  await results(page).getByRole('link', { name: /Alexandra/ }).first().click();
+  await expect(page).toHaveURL(/\/units\?e=units\.alexandra/);
+});
+
+test('on the game\'s home the search starts on the whole game', async ({ page }) => {
+  await page.goto(FW);
+  await expect(scope(page)).toHaveValue('game');
+  await expect(page.locator('[data-scope-name]:visible')).toHaveText('Whole game');
+  await search(page, 'the app', 'soulrend');
+  await expect(groups(page).first()).toHaveAttribute('aria-label', /Foes: \d+ found/);
+});
+
+test('a find scrolls to its entry and rings it for a moment', async ({ page }) => {
+  await page.goto(WORLD);
+  await search(page, 'World', 'soulrend');
+  const find = groups(page).first().locator('[data-find]').first();
+  const key = (await find.getAttribute('data-find'))!;
+  await find.click();
+  await expect(results(page)).toBeHidden();
+  const entry = page.locator(`[data-entry="${key}"]:visible`);
+  await expect(entry).toHaveAttribute('data-found', '');
+  await expect(entry).toBeInViewport();
+  // Clear of the header and the pinned chips.
+  await expect.poll(async () => (await entry.boundingBox())!.y).toBeGreaterThan((await chipsRow(page).boundingBox())!.y + 30);
+  // The ring goes by itself.
+  await expect(entry).not.toHaveAttribute('data-found', '', { timeout: 5000 });
+});
+
+test('the chip of the Block in view is filled while scrolling, and a tap on a chip jumps there', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto(WORLD);
+  await expect(chip(page, 'dungeons-and-places')).toHaveAttribute('aria-current', 'true');
+  await expect(chip(page, 'foes')).not.toHaveAttribute('aria-current', 'true');
+  // Scrolled into the second Block: its chip, and the row is pinned just under the header.
+  await page.locator('#foes:visible [data-block-head]').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 60));
+  await expect(chip(page, 'foes')).toHaveAttribute('aria-current', 'true');
+  await expect(chipsRow(page)).toHaveAttribute('data-stuck', '');
+  const header = (await page.locator('.top-bar').locator('visible=true').first().boundingBox())!;
+  expect(Math.abs((await chipsRow(page).boundingBox())!.y - (header.y + header.height))).toBeLessThanOrEqual(1);
+  await expect(chip(page, 'foes')).toBeInViewport({ ratio: 1 });
+  await shoot(page, 'block-chips-pinned');
+  // And back up by its chip.
+  await chip(page, 'dungeons-and-places').click();
+  await expect(chip(page, 'dungeons-and-places')).toHaveAttribute('aria-current', 'true');
+  await expect.poll(async () => Math.round((await page.locator('#dungeons-and-places:visible').boundingBox())!.y - ((await chipsRow(page).boundingBox())!.y + (await chipsRow(page).boundingBox())!.height))).toBeLessThanOrEqual(12);
+  await expect(page.locator('#dungeons-and-places:visible [data-block-head]')).toBeInViewport();
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('a Page with one Block has no chips and says its name once', async ({ page }) => {
+  await page.goto(`${FW}/last-chances`);
+  await expect(page.locator('section.app-block:visible')).toHaveCount(1);
+  await expect(chipsRow(page)).toHaveCount(0);
+  // The Block's own name is there for screen readers only; what shows is the Page's title, once.
+  await expect(page.getByRole('heading', { level: 2, name: 'Last chances' })).toHaveCount(1);
+  const shown = await page.locator('.page-field:visible').getByText('Last chances', { exact: true }).evaluateAll((els) => els.filter((el) => {
+    const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.clipPath === 'none' && s.clip === 'auto';
+  }).length);
+  expect(shown).toBe(1);
+  // No scope but the Page and the game.
+  expect(await scope(page).locator('option').allTextContents()).toEqual(['This page', 'Whole game']);
+  await shoot(page, 'one-block-page');
+});
+
+test('on a phone "…" holds Download, Share and Chat, with the chat\'s number; on a computer the three show', async ({ page }) => {
+  const errors = watch(page);
+  // Three messages in the first Block's chat.
+  await page.route(`${supabaseUrl()}/rest/v1/chat_messages*`, (route) => {
+    const q = new URL(route.request().url()).searchParams;
+    if (!q.get('or')?.includes('block:dungeons-and-places')) return route.fallback();
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([1, 2, 3].map((id) => ({ id, thread_key: 'block:dungeons-and-places', linked_draft_id: null }))) });
+  });
+  await page.goto(WORLD);
+  const head = page.locator('#dungeons-and-places:visible [data-block-head]');
+  const more = head.locator('[data-block-more]');
+  if (!phone(page)) {
+    await expect(more).toBeHidden();
+    for (const name of ['Download Dungeons and places as a spreadsheet', 'Dungeons and places discussion (3)', 'Share Dungeons and places · World']) await expect(head.getByRole('button', { name })).toBeVisible();
+    return;
+  }
+  for (const name of ['Download Dungeons and places as a spreadsheet', 'Share Dungeons and places · World']) await expect(head.getByRole('button', { name })).toBeHidden();
+  await expect(head.locator('[data-more-count]')).toHaveText('3');
+  await expect(more).toHaveAccessibleName('More for Dungeons and places: 3 in its chat');
+  // The name is whole, and Add is still its own button.
+  expect(await head.locator('h2').evaluate((h) => h.scrollWidth <= h.clientWidth && getComputedStyle(h).textOverflow !== 'ellipsis')).toBe(true);
+  await expect(head.getByRole('link', { name: 'Add to Dungeons and places' })).toBeVisible();
+  const menu = page.getByRole('dialog', { name: 'More for Dungeons and places' });
+  await expect(async () => { if (!await menu.isVisible()) await more.click({ timeout: 1000 }); await expect(menu).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 20_000 });
+  expect(await menu.getByRole('button').allTextContents()).toEqual(['Download', 'Share', 'Chat 3']);
+  await shoot(page, 'block-more');
+  // Each row presses the Block's own button: Download opens its sheet, "Compare these" and all.
+  await menu.getByRole('button', { name: 'Download' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Download Dungeons and places' });
+  await expect(sheet.getByRole('button', { name: /^Excel/ })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await more.click();
+  await menu.getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByRole('dialog', { name: 'Share Dungeons and places · World' })).toBeVisible();
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('the builders\' faces open the full credits, and the credits line is at the Block\'s foot', async ({ page }) => {
+  await page.goto(WORLD);
+  const block = page.locator('#dungeons-and-places:visible');
+  const stack = block.locator('[data-block-head] [data-builder-stack]');
+  await expect(stack).toBeVisible();
+  expect(await stack.locator('[data-face]').count()).toBeLessThanOrEqual(3);
+  // The line with names and badges: under everything else in the Block.
+  const line = block.locator('[data-block-credits]');
+  await expect(line).toContainText('Built by');
+  expect(await line.evaluate((el) => el === el.parentElement!.lastElementChild)).toBe(true);
+  expect((await line.boundingBox())!.y).toBeGreaterThan((await block.locator('[data-block-head]').boundingBox())!.y + 100);
+  const all = page.getByRole('dialog', { name: 'Who built Dungeons and places' });
+  await expect(async () => { if (!await all.isVisible()) await stack.click({ timeout: 1000 }); await expect(all).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 20_000 });
+  await expect(all.getByRole('link', { name: 'Clover' })).toBeVisible();
+  await expect(all.getByRole('link', { name: /Everyone who built this game/ })).toHaveAttribute('href', `${FW}/credits`);
+});
+
+// The first entry, list row or map: what the visitor came for.
+const FIRST = '[data-entry], [role="application"]';
+for (const [path, name] of [['units', 'Units'], ['world', 'World'], ['last-chances', 'Last chances']] as const) {
+  test(`on a phone the first entry starts in the top third on ${name}`, async ({ page }, info) => {
+    test.skip(info.project.name === 'desktop', 'a phone\'s screen');
+    await page.goto(`${FW}/${path}`);
+    const first = page.locator('section.app-block:visible').first().locator(FIRST).first();
+    await expect(first).toBeVisible();
+    // Once the Page has settled (the route's chip, the builders' faces).
+    await expect.poll(async () => Math.round((await first.boundingBox())!.y), { timeout: 10_000 }).toBeLessThanOrEqual(281);
+    await page.waitForTimeout(1500);
+    const y = Math.round((await first.boundingBox())!.y);
+    info.annotations.push({ type: 'first entry', description: `${name}: ${y}px` });
+    expect(y).toBeLessThanOrEqual(281);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'nothing wider than the screen').toBeLessThanOrEqual(0);
+  });
+}
+
+test('Android: the chips slide sideways without moving the page, pinned or not, and the page still scrolls from them', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', 'touch');
+  // Narrow enough that the chips don't all fit, so the row has somewhere to go.
+  await page.setViewportSize({ width: 280, height: 720 });
+  await page.goto(WORLD);
+  const row = chipsRow(page).locator('.chip-strip');
+  await expect(row).toBeVisible();
+  const room = await row.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(room, 'room to slide').toBeGreaterThan(40);
+  // A finger, as the phone sends it: down, a dozen moves, up.
+  const cdp = await page.context().newCDPSession(page);
+  const drag = async (dx: number, dy: number, from = 0.7) => {
+    const at = (await row.boundingBox())!, x = Math.round(at.x + at.width * from), y = Math.round(at.y + at.height / 2);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 12, y: y + (dy * i) / 12 }] }); await page.waitForTimeout(16); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const left = () => row.evaluate((el) => Math.round(el.scrollLeft)), down = () => page.evaluate(() => Math.round(window.scrollY));
+  // Dragged left along the chips: the row moves, the page doesn't.
+  await drag(-60, 0);
+  await expect.poll(left).toBeGreaterThan(30);
+  expect(await down()).toBe(0);
+  // Not quite level, as a thumb goes: still the row, still not the page.
+  const was = await left();
+  await drag(40, 10, 0.3);
+  await expect.poll(left).toBeLessThan(was - 15);
+  expect(await down()).toBe(0);
+  // Dragged up, starting on the chips: the page scrolls, and the row stays where it was put.
+  const put = await left();
+  await drag(0, -300);
+  await expect.poll(down).toBeGreaterThan(200);
+  await expect(chipsRow(page)).toHaveAttribute('data-stuck', '');
+  // Pinned, it slides the same, and the page holds still under it (once the flick's own glide is over).
+  let y = -1;
+  await expect.poll(async () => { const was = y; y = await down(); return y === was; }, { intervals: [300] }).toBe(true);
+  await drag(-50, 0);
+  await expect.poll(left).toBeGreaterThan(put + 20);
+  expect(Math.abs(await down() - y)).toBeLessThanOrEqual(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

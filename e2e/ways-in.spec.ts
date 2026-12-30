@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { GAME, KESTREL, message, stand, world, type World } from './forum-world';
 import { skinKey } from '../src/lib/skins';
-import { fakeSignIn, shoot, watch } from './helpers';
+import { blockTool, fakeSignIn, shoot, watch } from './helpers';
 
 // Build 36 (docs/forums.md, "Ways in"): the small bubble on entries and Blocks that
 // have a chat, the press-and-hold menu a new one starts from, the wordless pencil, and the icon's hint. Chats are stood in
@@ -90,7 +90,8 @@ test('an entry with none has a quiet bubble with no number: one tap starts a cha
   const quiet = card(page).getByRole('button', { name: 'Start a chat', exact: true });
   await expect(quiet).toHaveText('');
   await expect(quiet).toHaveAttribute('data-quiet', '');
-  await expect(page.locator('[data-block-talk]').first()).toHaveAccessibleName(/^Start a chat about /);
+  // The Block's own: in its header on a computer, behind "…" on a phone (Build 63).
+  await expect(page.locator('[data-block-talk]').first()).toHaveAttribute('aria-label', /^Start a chat about /);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await corner(page);
   await shoot(page, 'ways-quiet');
@@ -120,10 +121,12 @@ test("a Block's chat: its bubble in the header, and holding its name starts one"
   await calm(page, seen);
   await start(page, (w) => { w.rows.push(message(840100, 'Could this sort by house?', 1, { thread_key: 'block:units' }), message(840101, 'Seconded.', 1, { thread_key: 'block:units', author_id: KESTREL })); });
   await page.goto(`/g/${GAME}/units`);
-  const talk = page.locator('[data-block-talk]').first();
-  await expect(talk).toHaveText('2');
+  // In the header on a computer; on a phone its number is on the "…" and its row is inside (Build 63).
+  const talk = page.locator('[data-block-talk]').first(), more = page.locator('#units [data-block-more]');
+  if (await more.isVisible()) await expect(page.locator('#units [data-more-count]')).toHaveText('2');
+  else await expect(talk).toHaveText('2');
   await shoot(page, 'ways-block');
-  await talk.click();
+  await blockTool(page, 'units', 'Chat');
   const title = (await talk.getAttribute('aria-label'))!.replace(/ discussion.*/, '');
   await sheetSays(page, title, 'Could this sort by house?');
   await page.goBack();

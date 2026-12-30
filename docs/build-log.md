@@ -3,6 +3,21 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: Page search, Block chips that stay in reach, a lighter top of every Page (Build 63)
+
+- **One search per Page**, with where it looks beside it: This page (the start), one Block, or Whole game (the start on the game's home, which uses
+  the same box). Finds are grouped by Block with a count; each shows its picture, name and the field that matched. A tap scrolls to the entry and
+  rings it; in Whole game it opens where it lives. Nothing on the Page: "Search the whole game". It looks past the route and every filter, and says
+  which route a find is on. The Blocks' own search boxes, and the code behind them, are gone.
+- **Block chips** stick under the header on a Page with several Blocks; the Block being read is filled, and a tap jumps there. One Block: no chips.
+- **Block header**: on a phone Download, Share and Chat are behind "…" (with the chat's number); builders are up to three faces that open the full
+  credits, and the "Built by" line is at the Block's foot. The name is never cut. A Page's only Block doesn't repeat the Page's name.
+- **On a phone** the first entry starts at 275 px on Units (452 before), 275 on World (470) and 270 on Last chances (408), of 844. To get there the
+  title row gave way on phones, a Block's view switch and order start its chips' row, and the questions bar is under the Blocks until Build 67.
+- **Speed** (phone, 4x slower, from the pause): this Page 0.06 s, the whole game 0.07 to 0.11 s.
+- **No SQL.** **Spec**: `docs/app-design.md`, "Slice 2". **Tests**: `e2e/page-search.spec.ts`, `page-search.test.ts`; `cast`, `tags`, `kept-filters`,
+  `items` and `my-map` now search from the Page. **Shared files**: `globals.css`, `search.ts`, `app-search.ts`, `credits-data.ts`, `e2e/helpers.ts`, `CLAUDE.md`.
+
 ## 2026-12-30: Forum home, follow-ups
 
 - **The game's name always shows** in a chat's path on a phone, whole, and goes to its forum. The title is what's cut.

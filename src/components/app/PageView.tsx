@@ -4,9 +4,9 @@ import type { Roster } from '@/lib/planner';
 import type { SheetBlock, SheetsHome } from '@/lib/player-sheets';
 import { builtByCount } from '@/lib/live-credit';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronRight, Clock, Eye, EyeOff, Search, Signpost, Users } from 'lucide-react';
-import type { Page, Route } from '@/data/pages';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowRight, ChevronDown, ChevronRight, Clock, Eye, EyeOff, Signpost, Users } from 'lucide-react';
+import type { Block, Page, Route, Tint } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { GLITCH, Piece } from '@/components/Piece';
 import { wordColor } from '@/lib/skins';
@@ -31,8 +31,7 @@ import { GLOSSARY, IN_GAME_DATES } from '@/data/glossary';
 import type { Mention } from '@/data/pages/links';
 import type { RouteOption } from './EntryPanel';
 import { OpenFirst, colorFor, onRoute, useRecent, useTicks } from './entries';
-import { allHits, findIn, searchHint } from '@/lib/app-search';
-import { Found } from './Found';
+import { PageSearch } from './PageSearch';
 import { entriesOf } from '@/lib/fields';
 import { completeness } from '@/lib/completeness';
 import { TINT } from './tint';
@@ -95,6 +94,91 @@ function RouteMenu({ game, route, onPick }: { game: AppGame; route: Route | 'all
   );
 }
 
+/** The chips' row: its height, which everything pinned or landed under it counts in (--chips-h; useOffsets). */
+const CHIPS_H = 40;
+
+/** A phone's width (the same line the layout draws, 640px). Null until the browser has said. */
+function usePhone(): boolean | null {
+  return useSyncExternalStore(
+    (cb) => { const m = window.matchMedia('(max-width: 639px)'); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
+    () => window.matchMedia('(max-width: 639px)').matches, () => null,
+  );
+}
+
+/**
+ * A Page's Blocks as chips that stay in reach (Build 63; Matt: "I overlook the filter chips at the top 90% of the time"): the row
+ * sticks just under the header while the Page scrolls, the chip of the Block being read is filled, and the row slides itself to
+ * keep that chip in view. A tap jumps to the Block. Only on a Page with more than one Block. `children`: the route and
+ * spoilers, at the row's end.
+ */
+function BlockChips({ page, tint, count, children }: { page: Page; tint: Tint; count: (b: Block) => number | null; children?: React.ReactNode }) {
+  const t = TINT[tint];
+  const bar = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(page.blocks[0]?.id);
+  const ids = page.blocks.map((b) => b.id).join(' ');
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    let frame = 0, top = parseFloat(getComputedStyle(el).top) || 0;
+    const read = () => {
+      frame = 0;
+      const box = el.getBoundingClientRect();
+      // Pinned: it gets a panel of its own behind it, so what scrolls under doesn't show through (the skin's own panel).
+      const stuck = box.top <= top + 0.5 && window.scrollY > 0;
+      if (stuck !== el.hasAttribute('data-stuck')) { el.toggleAttribute('data-stuck', stuck); el.classList.toggle('surface', stuck); }
+      // The Block being read: the last one whose top has passed under the row.
+      let now = '';
+      // Its own Page's Blocks: Next may be keeping another screen, put away, with Blocks of the same names.
+      const block = (id: string) => el.parentElement?.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
+      for (const id of ids.split(' ')) {
+        const s = block(id);
+        if (s && (!now || s.getBoundingClientRect().top <= box.bottom + 24)) now = id;
+      }
+      // At the very end of the Page a short last Block can't reach the row: it's the one in view all the same.
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) now = [...ids.split(' ')].reverse().find((id) => block(id)) ?? now;
+      if (now) setAt((was) => (was === now ? was : now));
+    };
+    // Read once a frame at most, and only while the page moves.
+    const later = () => { if (!frame) frame = requestAnimationFrame(read); };
+    const resized = () => { top = parseFloat(getComputedStyle(el).top) || 0; later(); };
+    window.addEventListener('scroll', later, { passive: true });
+    window.addEventListener('resize', resized);
+    later();
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', later); window.removeEventListener('resize', resized); };
+  }, [ids]);
+  // The filled chip stays in sight: the row moves itself sideways, never the page.
+  useEffect(() => {
+    const row = bar.current?.querySelector<HTMLElement>('.chip-strip'), chip = row?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!row || !chip) return;
+    const r = row.getBoundingClientRect(), c = chip.getBoundingClientRect();
+    if (c.left >= r.left - 1 && (c.right <= r.right - 8 || c.width > r.width - 8)) return;
+    // A chip wider than the row shows from its start; any other sits in the middle.
+    row.scrollTo({ left: row.scrollLeft + c.left - r.left - Math.max(2, (r.width - c.width) / 2), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }, [at]);
+  return (
+    <div ref={bar} data-block-chips data-capture-hide className="block-chips sticky z-[calc(var(--z-sticky)-2)] -mx-4 mt-0.5 flex items-center gap-1.5 px-5 sm:-mx-5 sm:mt-2 sm:px-6"
+      style={{ top: 'var(--header-h)', height: CHIPS_H }}>
+      <div className="min-w-0 flex-1">
+        <ScrollRow as="nav" label="Blocks on this Page" progress={false} className="flex items-center gap-1.5 px-0.5 py-1">
+          {page.blocks.map((b) => {
+            const on = b.id === at, n = count(b);
+            return (
+              <a key={b.id} href={`#${b.id}`} data-chip={b.id} aria-current={on ? 'true' : undefined}
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { setAt(b.id); landOn(b.id); } }}
+                className={'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-bold ring-1 transition-colors ' + (on ? `${t.solid} ${t.ring} text-white` : 'bg-card/80 ring-line hover:ring-ink')}>
+                {/* Icons only on wider screens, so a phone fits more chips. No count on a Tier list or Planner: it ranks or picks
+                    another Block's entries and holds none itself, so it always said 0 (the 2026-12-10 review). */}
+                <span className="hidden sm:inline-flex"><BlockIcon name={b.icon} size={14} /></span>{b.title}{n !== null && <span className={on ? 'opacity-80' : 'text-muted'}> {n}</span>}
+              </a>
+            );
+          })}
+        </ScrollRow>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export function PageView({ game, page, openOnLoad, scrollTo, links = [], mentions, pages = [], questionsPage, kin, blockLinks, rosters, sheetBlocks, sheetsHome }: {
   game: AppGame; page: Page; openOnLoad?: string; scrollTo?: string; links?: TextLinkData['names'];
   mentions?: Record<string, Mention[]>;
@@ -144,6 +228,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   const ctx: BlockContext = {
     gameId: game.id,
     page,
+    solo: page.blocks.length === 1,
     pageTitle: page.title,
     tint: page.tint,
     route: byRoute ? prefs.route : 'all',
@@ -159,57 +244,59 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
     pages: pages.length ? pages : undefined,
   };
 
+  const chips = page.blocks.length > 1;
+  // The questions bar: beside the title on a computer, under the Blocks on a phone (the top of a phone is for the answer).
+  const phone = usePhone();
+  const qPages = pages.length ? pages : [{ id: page.id, title: page.title, short: page.short, tint: page.tint }];
+  const questions = <QuestionBar gameId={game.id} page={page} pages={qPages} links={links} />;
+  // The route and spoilers: at the end of the chips' row, or beside the search on a Page with one Block.
+  const settings = (byRoute || hasSpoilers) && (
+    <span className="flex min-w-0 items-center gap-1.5">
+      {/* Until this device's route is read, a quiet placeholder rather than a flash of "All". */}
+      {byRoute && (ready ? <RouteMenu game={game} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
+        : <span className="inline-block h-8 w-24 animate-pulse rounded-full bg-card ring-1 ring-line" aria-hidden="true" />)}
+      {hasSpoilers && (
+        <Tip text={prefs.spoilers ? 'Spoilers are showing. Tap to hide them again' : 'Spoilers are hidden. Tap to show story secrets'}>
+          <button onClick={() => setPrefs({ spoilers: !prefs.spoilers })} aria-pressed={prefs.spoilers}
+            aria-label={prefs.spoilers ? 'Spoilers shown' : 'Spoilers hidden'}
+            className={'grid size-8 shrink-0 place-items-center rounded-full ring-1 ' + (prefs.spoilers ? 'bg-signal text-ink ring-signal' : 'bg-card text-muted ring-line hover:text-ink hover:ring-ink')}>
+            {prefs.spoilers ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
+          </button>
+        </Tip>
+      )}
+    </span>
+  );
+
   return (
     // A Page is a field of its color; its Blocks sit on it as white panels (brand rules in CLAUDE.md).
-    <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-6 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`} style={{ '--tint': `var(--${page.tint})` } as React.CSSProperties}>
+    <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-1.5 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`} style={{ '--tint': `var(--${page.tint})`, ...(chips ? { '--chips-h': `${CHIPS_H}px` } : {}) } as React.CSSProperties}>
       {(openOnLoad || scrollTo) && <Welcome game={game} />}
-      {/* Kept small so a player reaches the entries fast: the title row (with the questions bar
-          beside it on wider screens), then one row of Block tabs, route and spoilers. */}
+      {/* Kept small so a player reaches the entries fast (Build 63: on a phone the first entry starts in the top third). One search
+          for the whole Page, then its Blocks as chips that stay under the header while the Page scrolls. On a phone the title row
+          gives its place to them: the path just above names the Page, and a Page with one Block shows its title in that Block's
+          header. On a computer the title row is as it was, the questions bar beside it. */}
       <header className="relative px-1">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 sm:flex-nowrap">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Piece size={44} color={`var(--${page.tint})`}><BlockIcon name={page.icon} size={15} strokeWidth={2.4} /></Piece>
-            <h1 className="truncate font-display text-2xl leading-tight">{page.title}</h1>
+        <div className="flex items-center gap-x-4 max-sm:contents">
+          <div className="flex min-w-0 items-center gap-2.5 max-sm:contents">
+            <span className="max-sm:hidden"><Piece size={44} color={`var(--${page.tint})`}><BlockIcon name={page.icon} size={15} strokeWidth={2.4} /></Piece></span>
+            <h1 className="truncate font-display text-2xl leading-tight max-sm:sr-only">{page.title}</h1>
             <p className="sr-only">{page.blurb}</p>
           </div>
-          {/* What players have asked about this Page, one at a time, and Ask (docs/blocks/questions.md). */}
-          <div className="w-full min-w-0 sm:flex-1">
-            <QuestionBar gameId={game.id} page={page} pages={pages.length ? pages : [{ id: page.id, title: page.title, short: page.short, tint: page.tint }]} links={links} />
-          </div>
+          {/* What players have asked about this Page, one at a time, and Ask (docs/blocks/questions.md). On a phone it's under the Blocks. */}
+          <div className="min-w-0 flex-1 max-sm:hidden">{phone === false ? questions : <div className="h-10" aria-hidden="true" />}</div>
         </div>
-        {(page.blocks.length > 1 || byRoute || hasSpoilers) && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            {page.blocks.length > 1 && page.blocks.map((b) => (
-              <a key={b.id} href={`#${b.id}`} onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) landOn(b.id); }}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-card/80 px-2.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
-                {/* Icons only on wider screens, so a phone fits tabs, route and spoilers on one row. */}
-                {/* No count on a Tier list or Planner: it ranks or picks another Block's entries and holds none
-                    itself, so it always said 0 (the 2026-12-10 review: "Unit tiers 0" beside "A, Tier so far"). */}
-                <span className="hidden sm:inline-flex"><BlockIcon name={b.icon} size={14} /></span>{b.title} {(ready || !b.byRoute) && b.type !== 'tierlist' && b.type !== 'planner' && <span className="text-muted">{entriesOf(b).filter((e) => onRoute(e, ctx.route) && (prefs.spoilers || !e.spoiler)).length}</span>}
-              </a>
-            ))}
-            <span className="ml-auto flex items-center gap-1.5">
-              {/* Until this device's route is read, a quiet placeholder rather than a flash of "All". */}
-              {byRoute && (ready ? <RouteMenu game={game} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
-                : <span className="inline-block h-8 w-24 animate-pulse rounded-full bg-card ring-1 ring-line" aria-hidden="true" />)}
-              {hasSpoilers && (
-                <Tip text={prefs.spoilers ? 'Spoilers are showing. Tap to hide them again' : 'Spoilers are hidden. Tap to show story secrets'}>
-                  <button onClick={() => setPrefs({ spoilers: !prefs.spoilers })} aria-pressed={prefs.spoilers}
-                    aria-label={prefs.spoilers ? 'Spoilers shown' : 'Spoilers hidden'}
-                    className={'grid size-8 shrink-0 place-items-center rounded-full ring-1 ' + (prefs.spoilers ? 'bg-signal text-ink ring-signal' : 'bg-card text-muted ring-line hover:text-ink hover:ring-ink')}>
-                    {prefs.spoilers ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
-                  </button>
-                </Tip>
-              )}
-            </span>
-          </div>
-        )}
+        <div className="flex items-center gap-1.5 sm:mt-2.5">
+          <PageSearch className="min-w-38 flex-1" gameId={game.id} gameName={game.shortTitle} page={page} short={!chips && Boolean(settings)} askPages={qPages} route={ctx.route} routes={game.routes} noun={routeNoun(game.routeQuestion)} spoilers={prefs.spoilers} />
+          {!chips && settings && <span className="flex min-w-0 shrink">{settings}</span>}
+        </div>
       </header>
+      {/* Not inside the header: it stays pinned for as long as the Page is on screen. */}
+      {chips && <BlockChips page={page} tint={page.tint} count={(b) => ((ready || !b.byRoute) && b.type !== 'tierlist' && b.type !== 'planner' ? entriesOf(b).filter((e) => onRoute(e, ctx.route) && (prefs.spoilers || !e.spoiler)).length : null)}>{settings}</BlockChips>}
 
       <OpenFirst.Provider value={openOnLoad ?? null}><TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
       <RouteKeptProvider value={kept}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
         <ShowNotes gameId={game.id} />
-        <div className="mt-3 grid gap-3 sm:gap-4">
+        <div className={(chips ? 'mt-1' : 'mt-2') + ' grid gap-3 sm:mt-3 sm:gap-4'}>
           {/* A Block that differs by route waits for the saved route, so it never shows All's view first. */}
           {/* Its last Block was deleted (docs/workshop.md, "Deleting a Block"). */}
           {!page.blocks.length && (
@@ -221,37 +308,10 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
             ? <div key={b.id} role="status" aria-label="Loading" className="h-72 animate-pulse rounded-2xl bg-card ring-1 ring-line" />
             : <BlockView key={b.id} block={b} ctx={ctx} />)}
           {questionsPage === page.id && <AllQuestions gameId={game.id} pages={pages} allPages={[page]} />}
+          {phone && <div className="min-w-0 px-1 sm:hidden">{questions}</div>}
         </div>
       </PeekProvider></RouteKeptProvider>
       </FixSeed.Provider></LinksProvider></KinProvider></TextLinksProvider></OpenFirst.Provider>
-    </div>
-  );
-}
-
-/**
- * Search across every Page, on every route (docs/app-design.md: search always finds everything). An entry
- * from another route says so ("Flame Lord: Leda only") and comes after your route's. Tapping one opens its
- * card on top of the home, so Back comes back to the search. Everywhere else in the app it's the Home button's swipe up
- * (HomeSearch.tsx), with the same finds.
- */
-function AppSearch({ gameId, pages, route, routes, noun, onAll }: { gameId: string; pages: Page[]; route: Route | 'all'; routes: RouteOption[]; noun: string; onAll: () => void }) {
-  const [query, setQuery] = useState('');
-  const all = useMemo(() => allHits(pages), [pages]);
-  const found = findIn(all, query, route);
-  return (
-    <div className="relative">
-      <label className="flex items-center gap-3 rounded-full bg-card px-4 py-3.5 ring-2 ring-ink focus-within:ring-sky">
-        <Search size={20} aria-hidden="true" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={searchHint(pages.filter((p) => p.blocks.some((b) => b.entries.length)))} aria-label="Search the app"
-          type="search" enterKeyHint="search" autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-muted" />
-      </label>
-      {found && (
-        <ul className="surface pop absolute inset-x-0 z-20 mt-2 grid max-h-[60vh] gap-1 overflow-y-auto rounded-2xl p-2">
-          <Found gameId={gameId} pages={pages} all={all} query={query} found={found} route={route} routes={routes} noun={noun} onAll={onAll}
-            link={(href, inPage, cls, children) => inPage ? <Link href={href} className={cls}>{children}</Link> : <EntryLink href={href} className={cls}>{children}</EntryLink>} />
-        </ul>
-      )}
     </div>
   );
 }
@@ -271,6 +331,7 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
   const noun = routeNoun(game.routeQuestion);
   const kept = useMemo(() => routeFilter(prefs.route, game.routes, noun, () => setPrefs({ route: 'all' })), [prefs.route, game.routes, noun, setPrefs]);
   const stand = useMemo(() => homePage(game), [game]);
+  const askPages = useMemo(() => pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint })), [pages]);
   const [ticks] = useTicks(game.id);
   const [newHereHidden, hideNewHere] = useStored(`village:${game.id}:new-here-hidden`, false);
   // A first visit (newcomer review, 2026-11-28): nothing much opened, no route, nothing ticked. "New to …?" shows
@@ -290,7 +351,8 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
       <h1 className="sr-only">{game.title}</h1>
 
       <div className="grid grid-cols-1 gap-2.5">
-        <AppSearch gameId={game.id} pages={pages} route={ready ? prefs.route : 'all'} routes={game.routes} noun={noun} onAll={() => setPrefs({ route: 'all' })} />
+        {/* The same search as every Page's, on the whole game (Build 63). Every route is searched: one from another route says so. */}
+        <PageSearch big gameId={game.id} gameName={game.shortTitle} pages={pages} askPages={askPages} route={ready ? prefs.route : 'all'} routes={game.routes} noun={noun} />
         {recent.length > 0 && (
           // Scrolls like "Just built": a mouse wheel moves it sideways, and the arrows and the "how far along" bar show on
           // phones too (Matt, 2026-11-29: Recent couldn't be scrolled). The label stays put while the chips move.

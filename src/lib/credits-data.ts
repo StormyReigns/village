@@ -189,7 +189,11 @@ export async function builderRanks(gameIds: string[]): Promise<RankTable> {
  * A game's credit for the game app: its builders (the most credit first) and how many, each Block's builders (whoever is
  * on the most of its entries first) and each entry's, all from what's live.
  */
-export interface GameCredits { top: Credit[]; total: number; blocks: Record<string, Credit[]>; entries: PackedEntryCredit }
+export interface GameCredits {
+  top: Credit[]; total: number; blocks: Record<string, Credit[]>; entries: PackedEntryCredit;
+  /** Pictures of the builders named on a Block, by profile id: the small stack in its header (Build 63). */
+  faces?: Record<string, string>;
+}
 
 /** Who built a game, its Blocks and its entries. Cached like the app; the browser reads it from /api/builders/<game>. */
 export async function gameCredits(gameId: string): Promise<GameCredits> {
@@ -206,7 +210,9 @@ export async function gameCredits(gameId: string): Promise<GameCredits> {
   for (const c of cards ?? []) if (entries.entries[c.id]) byBlock.set(c.block_key, [...(byBlock.get(c.block_key) ?? []), c.id]);
   const blocks = Object.fromEntries([...byBlock].map(([key, ids]) => [key, builtByOf(entries, ids).slice(0, 12)]));
   const top = builders.slice(0, 12).map(({ id, name, username }) => ({ id, name, ...(username ? { username } : {}) }));
-  return keep({ top, total: builders.length, blocks, entries }, game.ok && entry.ok && cards !== null).data;
+  const picture = new Map(builders.flatMap((b) => (b.avatar ? [[b.id, b.avatar] as const] : [])));
+  const faces = Object.fromEntries(Object.values(blocks).flat().flatMap((c) => (c.id && picture.has(c.id) ? [[c.id, picture.get(c.id)!] as const] : [])));
+  return keep({ top, total: builders.length, blocks, entries, faces }, game.ok && entry.ok && cards !== null).data;
 }
 
 /** A video on one of the game's entries, credited as YouTube credits it. */

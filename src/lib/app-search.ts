@@ -19,8 +19,17 @@ export function onRoute(e: Pick<Entry, 'routes'>, route: Route | 'all') {
  * fields, a guide's spoiler steps and a write-up's spoiler sections. `open`: the player asked to see spoilers.
  */
 export function entryText(e: Entry, block: Pick<Block, 'fields' | 'type'>, open = false): Searchable {
+  return { name: e.name, text: entryParts(e, block, open).map((p) => (p.lead ? `${p.lead} ${p.text}` : p.text)).join(' ') };
+}
+
+/** One part of an entry's words: `label` is the field's name as its card says it ('' for the description), `lead` a word searched with it. */
+export interface EntryPart { label: string; text: string; lead?: string }
+
+/** The same words field by field, so a search can say which field matched (src/lib/page-search.ts). */
+export function entryParts(e: Entry, block: Pick<Block, 'fields' | 'type'>, open = false): EntryPart[] {
   const fields = new Map(fieldsOf(block).map((f) => [f.key, f]));
   const covered = (key: string) => !open && Boolean(fields.get(key)?.spoiler);
+  const label = (key: string) => fields.get(key)?.label ?? key;
   const words = (s: Section) => {
     if (fields.get(s.label)?.kind === 'picture') return '';
     const kind = open ? undefined : fields.get(s.label)?.kind;
@@ -28,12 +37,12 @@ export function entryText(e: Entry, block: Pick<Block, 'fields' | 'type'>, open 
     if (kind === 'writeup') return parseWriteup(s.text).filter((x) => !x.spoiler).map((x) => `${x.heading} ${plainTextRefs(x.text)}`).join(' ');
     return s.text;
   };
-  const text = [
-    covered(DESCRIPTION) ? '' : e.description, ...e.sections.filter((s) => !covered(s.label)).map((s) => `${s.label} ${words(s)}`),
-    ...Object.entries(e.categories).filter(([k]) => !covered(k)).map(([, v]) => v),
-    ...Object.values(e.perRoute ?? {}).flat().filter((s) => !covered(s.label)).map(words),
-  ].join(' ');
-  return { name: e.name, text };
+  return [
+    { label: '', text: covered(DESCRIPTION) ? '' : e.description ?? '' },
+    ...e.sections.filter((s) => !covered(s.label)).map((s) => ({ label: label(s.label), lead: s.label, text: words(s) })),
+    ...Object.entries(e.categories).filter(([k]) => !covered(k)).map(([k, v]) => ({ label: label(k), text: v })),
+    ...Object.values(e.perRoute ?? {}).flat().filter((s) => !covered(s.label)).map((s) => ({ label: label(s.label), text: words(s) })),
+  ];
 }
 /** The same, for every entry of one Block. */
 export const textIn = (block: Pick<Block, 'fields' | 'type'>, open = false) => (e: Entry) => entryText(e, block, open);
