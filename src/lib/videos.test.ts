@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { againText, cleanOwn, countText, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, smallThumb, subscribeUrl, tallyText, watchUrl, withRelated } from './videos.ts';
+import { againText, cleanOwn, countText, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, smallThumb, subscribeUrl, watchUrl, withRelated } from './videos.ts';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -69,6 +69,9 @@ test('a guide shows its own first, then the related ones, each video once', () =
   // A pin belongs to the entry it's on, so it counts for nothing here.
   const related = [film('r-low', 200, { pinned: 1 }), film('own2', 999), film('r-top', 800), film('r-top', 700)];
   assert.deepEqual(withRelated(own, related).map((x) => x.youtubeId), ['own1', 'own2', 'player', 'r-top', 'r-low']);
+  // Added by someone who didn't build the guide: last, best first, whatever its score.
+  const passing = [film('p-low', 10, { day: 9 }), film('p-top', 1000), film('r-top', 1000)].map((v) => ({ ...v, passing: true }));
+  assert.deepEqual(withRelated([...passing, ...own], related).map((x) => x.youtubeId), ['own1', 'own2', 'player', 'r-top', 'r-low', 'p-top', 'p-low']);
   assert.deepEqual(withRelated([], related.slice(2)).map((x) => x.youtubeId), ['r-top']);
 });
 
@@ -91,12 +94,6 @@ test('says in the player\'s own time when a new account can add again', () => {
   assert.match(againText(at(new Date(2026, 11, 20, 9, 2)), now), /^You can add another tomorrow at 9:02\sAM\.$/i);
   assert.match(againText(at(new Date(2026, 11, 22, 9, 2)), now), /^You can add another on Tuesday at 9:02\sAM\.$/i);
   assert.equal(againText(null, now), 'You can add more tomorrow.');
-});
-
-test('totals stay hidden until 5 votes', () => {
-  assert.equal(tallyText({ helped: 3, notHelped: 1 }), 'New');
-  assert.equal(tallyText({ helped: 23, notHelped: 2 }), 'Helped 23 players');
-  assert.equal(tallyText({ helped: 0, notHelped: 6 }), 'Hasn’t helped yet');
 });
 
 test('whoever added a video can delete it for its first hour', async () => {

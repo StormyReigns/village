@@ -99,15 +99,11 @@ export function countText(n: number | null, one: string): string | null {
 
 // ---------------------------------------------------------------- Ranking
 
-/** Totals stay hidden until this many votes, like other opinion votes. */
-export const SHOW_TOTALS_AT = 5;
-
-export interface VideoTally { id: string; helped: number; notHelped: number; createdAt: string }
 export interface Ranked { score: number; pinned: number | null; createdAt: string }
 
 /**
  * Best first (Build 58, 2026-12-29): the pinned ones in their order, then by score, then newest. The score blends YouTube's
- * numbers with plays and votes here; the daily job works it out (score_videos in the database), never a page being opened.
+ * numbers with plays and likes here; the daily job works it out (score_videos in the database), never a page being opened.
  */
 export function rankVideos<T extends Ranked>(videos: T[]): T[] {
   return [...videos].sort((a, b) =>
@@ -116,10 +112,12 @@ export function rankVideos<T extends Ranked>(videos: T[]): T[] {
     || Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
-/** A guide's row: its own videos, then the related ones, best first, each video once. */
-export function withRelated<T extends Ranked & { youtubeId: string }>(own: T[], related: T[]): T[] {
+/** A guide's row: its own videos, then the related ones, then those added by someone who didn't build the guide (`passing`,
+ *  Build 60), each part best first and each video once. */
+export function withRelated<T extends Ranked & { youtubeId: string; passing?: boolean }>(own: T[], related: T[]): T[] {
   const seen = new Set<string>();
-  return [...rankVideos(own), ...rankVideos(related.map((v) => ({ ...v, pinned: null })))].filter((v) => !seen.has(v.youtubeId) && seen.add(v.youtubeId));
+  return [...rankVideos(own.filter((v) => !v.passing)), ...rankVideos(related.map((v) => ({ ...v, pinned: null }))), ...rankVideos(own.filter((v) => v.passing))]
+    .filter((v) => !seen.has(v.youtubeId) && seen.add(v.youtubeId));
 }
 
 /** The most videos a guide can have of its own, matching the database. */
@@ -151,14 +149,6 @@ export function againText(hint: string | null | undefined, now: Date = new Date(
   const days = Math.round((day(at) - day(now)) / 86400000);
   const when = days <= 0 ? `at ${time}` : days === 1 ? `tomorrow at ${time}` : `on ${at.toLocaleDateString([], { weekday: 'long' })} at ${time}`;
   return `You can add another ${when}.`;
-}
-
-/** The line under a video: "Helped 23 players" once it has enough votes, else "New". */
-export function tallyText(t: Pick<VideoTally, 'helped' | 'notHelped'>): string {
-  const total = t.helped + t.notHelped;
-  if (total < SHOW_TOTALS_AT) return 'New';
-  if (t.helped === 0) return 'Hasn’t helped yet';
-  return `Helped ${t.helped} ${t.helped === 1 ? 'player' : 'players'}`;
 }
 
 // ---------------------------------------------------------------- Removing

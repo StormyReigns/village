@@ -8,7 +8,7 @@ import { watch, shoot, supabaseUrl, fakeSignIn, json } from './helpers';
 const ITEM = '/g/fortunes-weave/items/weapons-and-magic.iron-sword';
 
 /** `score` and `pinned` as the database worked them out; `on`: a video on another entry, for a guide that links to it. */
-export interface FakeVideo { id: string; title: string; score: number; pinned?: number; helped?: number; day: number; on?: { page: string; block: string; slug: string }; details?: Record<string, unknown> }
+export interface FakeVideo { id: string; title: string; score: number; pinned?: number; helped?: number; /** On a guide: added by someone who didn't build it. */ passing?: boolean; /** You like it. */ liked?: boolean; day: number; on?: { page: string; block: string; slug: string }; details?: Record<string, unknown> }
 
 /** What the village saved about a video, as the database gives it. */
 const saved = (id: string, title: string, channel: string, more: Record<string, unknown> = {}) => ({
@@ -44,13 +44,14 @@ const PLAYER = `<html><body style="background:#000;color:#fff;font:40px sans-ser
  * Stands in for the database's videos and YouTube for one page. `onInsert` answers adding a video (the inserted row
  * in, the answer out); everything else of the database's goes through as a signed-out visitor.
  */
-export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInsert?: (row: Record<string, unknown>) => { status: number; body: unknown }; lookup?: (id: string) => { status?: number; body: unknown } } = {}) {
+export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInsert?: (row: Record<string, unknown>) => { status: number; body: unknown }; lookup?: (id: string) => { status?: number; body: unknown }; /** Saving a like: how long it takes, or why it's refused. */ saveLike?: () => Promise<string | void> } = {}) {
   const base = supabaseUrl();
   const plays: string[] = [];
   const backed: string[] = [];
   const lookedUp: string[] = [];
   const pins: { v: string; p_on: boolean }[] = [];
   const asked: string[] = [];
+  const likes: string[] = [];
   const rows = () => videos.map((v) => ({
     id: `00000000-0000-0000-0000-0000000000${v.id.slice(-2)}`, game_id: 'fortunes-weave', score: v.score, pinned: v.pinned ?? null,
     ...(v.on ? { card: { slug: v.on.slug, block_key: v.on.block, block: { page_key: v.on.page } } } : {}), youtube_id: v.id, start_seconds: v.day === 2 ? 272 : 0,
@@ -74,7 +75,19 @@ export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInse
   }))));
   await page.route(`${base}/rest/v1/rpc/count_video_play`, (route) => { plays.push(JSON.parse(route.request().postData() ?? '{}').v); return json(route, null); });
   await page.route(`${base}/rest/v1/rpc/back_my_video`, (route) => { backed.push(JSON.parse(route.request().postData() ?? '{}').v); return json(route, null); });
-  await page.route(`${base}/rest/v1/video_votes*`, (route) => json(route, []));
+  // Your likes: read, saved and taken back.
+  await page.route(`${base}/rest/v1/video_votes*`, async (route) => {
+    const r = route.request(), method = r.method();
+    if (method === 'GET') return json(route, rows().filter((_, i) => videos[i].liked).map((v) => ({ video_id: v.id })));
+    const id = method === 'POST' ? r.postDataJSON().video_id : new URL(r.url()).searchParams.get('video_id')?.slice(3);
+    likes.push(method === 'POST' ? 'like' : 'take back');
+    const no = await opts.saveLike?.();
+    if (no) return json(route, { code: 'P0001', message: no }, 400);
+    const v = videos[rows().findIndex((x) => x.id === id)];
+    if (v && Boolean(v.liked) !== (method === 'POST')) { v.liked = method === 'POST'; v.helped = (v.helped ?? 0) + (v.liked ? 1 : -1); }
+    return route.fulfill({ status: method === 'POST' ? 201 : 204 });
+  });
+  await page.route(`${base}/rest/v1/rpc/guide_passersby`, (route) => json(route, rows().filter((_, i) => videos[i].passing).map((v) => v.id)));
   await page.route(`${base}/rest/v1/youtube_videos*`, (route) => json(route, videos.map((v) => saved(v.id, v.title, `Creator ${v.id.slice(-2)}`, v.details))));
   await page.route('**/api/videos/lookup', (route) => {
     const { id } = JSON.parse(route.request().postData() ?? '{}');
@@ -92,7 +105,7 @@ export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInse
     return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg });
   });
   await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: PLAYER }));
-  return { plays, backed, lookedUp, pins, asked };
+  return { plays, backed, lookedUp, pins, asked, likes };
 }
 
 async function openItem(page: Page) {
@@ -262,6 +275,68 @@ test('players see no pin button', async ({ page }) => {
   await expect(part.getByRole('button', { name: 'Show this video first' })).toHaveCount(0);
 });
 
+// Likes (Build 60) ---------------------------------------------------------------------------------------------------
+
+const likeOf = (part: Locator) => part.getByRole('button', { name: /^Like/ });
+
+test('one tap likes and a second takes it back, shown before it\'s saved', async ({ page }) => {
+  const errors = watch(page);
+  if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
+  await fakeSignIn(page, 30);
+  let save = () => {};
+  const fake = await fakeVideos(page, FIVE.map((v) => ({ ...v })), { saveLike: () => new Promise<void>((done) => { save = done; }) });
+  const part = await videosPart(page), like = likeOf(part);
+  await expect(like).toHaveText('Like5');
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+  // From the tap to the new count on the page, with the save still waiting.
+  const ms = await like.evaluate(async (el: HTMLElement) => { const t = performance.now(); el.click(); while (el.getAttribute('aria-pressed') !== 'true') await new Promise((r) => setTimeout(r)); return performance.now() - t; });
+  expect(ms).toBeLessThan(100);
+  await expect(like).toHaveText('Like6');
+  await shoot(page, 'videos-liked');
+  // Taps while it saves: only where they end up is saved, after it.
+  await like.click(); await like.click(); await like.click();
+  await expect(like).toHaveText('Like5');
+  expect(fake.likes).toEqual(['like']);
+  save();
+  await expect.poll(() => fake.likes).toEqual(['like', 'take back']);
+  save();
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+  // The row's order is the daily job's: a like moves nothing now.
+  expect(await order(part)).toEqual(IN_ORDER);
+  await expect(part.getByRole('button', { name: /helped|Didn’t help/ })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test('a like that can\'t be saved comes undone, with a quiet note', async ({ page }) => {
+  await fakeSignIn(page, 30);
+  await fakeVideos(page, [{ ...FIVE[2] }], { saveLike: async () => 'Slow down a little: 120 votes an hour at most.' });
+  const part = await videosPart(page), like = likeOf(part);
+  await like.click();
+  await expect(part.getByRole('status')).toHaveText('Slow down a little: 120 votes an hour at most.');
+  await expect(like).toHaveText('Like5');
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('signed out, a Like asks to sign in over the page, and lands after', async ({ page }) => {
+  const fake = await fakeVideos(page, [{ ...FIVE[2] }]);
+  let part = await videosPart(page);
+  await likeOf(part).click();
+  const sheet = page.getByRole('dialog', { name: 'Sign in' });
+  await expect(sheet.getByText('Sign in to like this video.')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Continue with Discord' })).toBeVisible();
+  await shoot(page, 'videos-like-sign-in');
+  expect(fake.likes).toEqual([]);
+  await fakeSignIn(page, 30);
+  part = await videosPart(page);
+  await expect(likeOf(part)).toHaveAttribute('aria-pressed', 'true');
+  await expect(likeOf(part)).toHaveText('Like6');
+  // Once: the next visit finds it liked, and saves nothing again.
+  part = await videosPart(page);
+  await expect(likeOf(part)).toHaveText('Like6');
+  expect(fake.likes).toEqual(['like']);
+});
+
 // On a guide --------------------------------------------------------------------------------------------------------
 // The made-up game's "Light the tower" names the Lantern, and in a covered step the keeper (scripts/test-games.mjs).
 
@@ -288,6 +363,23 @@ test.describe('on a guide', () => {
     await playing(page, 'testvideo04');
     await expect(part.getByText('on Lantern')).toBeVisible();
     await shoot(page, 'videos-guide');
+    expect(errors).toEqual([]);
+  });
+
+  test('one added in passing goes last, whatever its score, until a builder takes it in', async ({ page }) => {
+    const errors = watch(page), own = { id: 'testvideo01', title: 'Own', score: 5, pinned: 1, day: 1 }, passing = { id: 'testvideo05', title: 'In passing', score: 1000, day: 6, passing: true };
+    const videos: FakeVideo[] = [own, passing, { id: 'testvideo02', title: 'In passing, less liked', score: 700, day: 7, passing: true },
+      { id: 'testvideo03', title: 'From a builder', score: 100, day: 3 }, { id: 'testvideo04', title: 'Related', score: 300, day: 4, on: LANTERN }];
+    await fakeVideos(page, videos);
+    await page.goto(GUIDE);
+    await expect(onGuide(page)).toBeVisible();
+    expect(await order(onGuide(page))).toEqual(['Own', 'From a builder', 'Related', 'In passing', 'In passing, less liked']);
+    await shoot(page, 'videos-guide-passing');
+    // Added in the editor and published, it's one of the guide's own (the database pins it).
+    Object.assign(passing, { passing: false, pinned: 2 });
+    await page.reload();
+    await expect(onGuide(page)).toBeVisible();
+    expect(await order(onGuide(page))).toEqual(['Own', 'In passing', 'From a builder', 'Related', 'In passing, less liked']);
     expect(errors).toEqual([]);
   });
 

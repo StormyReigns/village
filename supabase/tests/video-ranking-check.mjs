@@ -61,16 +61,16 @@ check((await as('service', `select public.score_videos() n`))[0].n === 0, 'nothi
 const steps = [];
 for (const k of [0, 5, 10, 20, 100]) { await plays(3, k); await as('service', `select public.score_videos()`); steps.push([await score(3), await order()]); }
 check(steps.every(([s], i) => i === 0 || s > steps[i - 1][0]) && steps[0][1] === '1,2,3' && steps.at(-1)[1] === '3,1,2', 'the least watched on YouTube climbs to the top as its Village plays grow', steps);
-await plays(1, 40);
-for (const [who, val] of [[ADMIN, -1], [MOD, -1], [STARTER, -1], [Q, -1], [R, -1]]) await as(who, `insert into public.video_votes (video_id, voter_id, value) values ('${id(1)}', '${who}', ${val})`);
+for (const who of [ADMIN, MOD, STARTER, Q, R]) await as(who, `insert into public.video_votes (video_id, voter_id, value) values ('${id(2)}', '${who}', 1)`);
 await as('service', `select public.score_videos()`);
-check(await order() === '3,2,1', 'one nobody here finds helpful drops below, however big on YouTube', await order());
+check((await order()).startsWith('3,2'), 'five likes lift one above a much bigger one on YouTube (Build 60)', await order());
 const s2 = await score(2);
 await db.exec(`insert into public.video_plays (video_id, viewer) select '${id(2)}', 'session:browser-' || g from generate_series(1, 50) g`);
 await as('service', `select public.score_videos()`);
 check(await score(2) === s2, 'signed-out plays move nothing');
 await as(P, `insert into public.videos (id, card_id, youtube_id, added_by) values ('${id(4)}', '${CAI}', '${yt(4)}', '${P}')`);
 check(await score(4) < await score(2), 'one YouTube gives no numbers for isn\'t put above the ones it does', await score(4));
+await db.exec(`delete from public.video_votes where video_id = '${id(2)}'`); await as('service', `select public.score_videos()`);
 await details(5, 20000, 'null', 100);
 await as(P, `insert into public.videos (id, card_id, youtube_id, added_by) values ('${id(5)}', '${GUIDE}', '${yt(5)}', '${P}')`);
 check(Math.abs(await score(5) - await score(2)) < 60, 'hidden likes are left out, not counted as none', [await score(5), await score(2)]);

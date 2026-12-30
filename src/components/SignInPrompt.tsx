@@ -27,7 +27,9 @@ export function SignInPrompt({ children, back = '', next, forWhat, className = '
 }
 
 /** The sign-in sheet: Discord or an emailed link, over whatever the player was doing. */
-export function SignInSheet({ next, forWhat, onClose }: { next: string; forWhat?: string; onClose: () => void }) {
+export function SignInSheet({ next, forWhat, title = 'Sign in to send', kept = 'What you wrote stays right here.', onClose }: {
+  next: string; forWhat?: string; /** With `forWhat`: the heading, and what happens to what they did. */ title?: string; kept?: string; onClose: () => void;
+}) {
   // Escape closes this sheet only, never the chat or form under it, wherever the keyboard is: the button that opened it is
   // often still the one with it. Heard first, before anything on the page.
   useEffect(() => {
@@ -40,10 +42,10 @@ export function SignInSheet({ next, forWhat, onClose }: { next: string; forWhat?
       <div role="dialog" aria-modal="true" aria-label="Sign in" onClick={(e) => e.stopPropagation()}
         className="rise w-full max-w-md rounded-t-[2rem] bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-soft sm:rounded-[2rem] sm:pb-6">
         <div className="mb-3 flex items-center gap-3">
-          <h2 className="font-display text-2xl">{forWhat ? 'Sign in to send' : 'Join the village'}</h2>
+          <h2 className="font-display text-2xl">{forWhat ? title : 'Join the village'}</h2>
           <button type="button" onClick={onClose} className="ml-auto grid size-9 place-items-center rounded-full bg-card-2" aria-label="Close"><X size={18} aria-hidden="true" /></button>
         </div>
-        {forWhat && <p className="mb-4 rounded-2xl bg-leaf-soft px-4 py-3 text-sm text-leaf">Sign in to {forWhat}. What you wrote stays right here.</p>}
+        {forWhat && <p className="mb-4 rounded-2xl bg-leaf-soft px-4 py-3 text-sm text-leaf">Sign in to {forWhat}. {kept}</p>}
         <SignInForm next={next} />
       </div>
     </Overlay>

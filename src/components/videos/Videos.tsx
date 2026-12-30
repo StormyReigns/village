@@ -5,20 +5,21 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ExternalLink, Flag, MoreHorizontal, PictureInPicture2, Pin, PinOff, Play, Plus, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
+import { ExternalLink, Flag, MoreHorizontal, PictureInPicture2, Pin, PinOff, Play, Plus, ThumbsUp, Trash2, X } from 'lucide-react';
 import { canModerate, useVillager } from '@/components/useVillager';
-import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, countText, parseVideoLink, smallThumb, subscribeUrl, tallyText, thumbUrl, watchUrl, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
+import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, countText, parseVideoLink, smallThumb, subscribeUrl, thumbUrl, watchUrl, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
 import { lookUp, useVideos, type LiveVideo } from './useVideos';
 import { addSlot, play, removeSlot, setMode, stop, useDock } from './dock';
 import { wordColor } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
+import { SignInSheet } from '@/components/SignInPrompt';
 import { ScrollRow } from '@/components/ScrollRow';
 import type { RelatedAsk } from '@/lib/related-videos';
 
 // Videos on an entry (docs/blocks/videos.md). They play in YouTube's own privacy-enhanced
 // player, only after a tap, and every one says who made it, as YouTube says (saved, so nothing here asks YouTube).
-//   several videos   one big player, a row of thumbnails right under it, then what's playing: who, what, the votes
+//   several videos   one big player, a row of thumbnails right under it, then what's playing: who, what, the likes
 //   one, big         an open guide: the player alone
 //   one, small       a character's or item's card, or the entry panel: a small row; tapping it plays it full width in place
 // One video plays at a time, in the site's one player (VideoDock), which sits over the video's
@@ -60,7 +61,7 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   onSteps?: (v: StepShared) => void;
 }) {
   const me = useVillager();
-  const data = useVideos(cardId, me?.id, related, waiting);
+  const data = useVideos(cardId, me?.id, related, waiting, size === 'big');
   const dock = useDock();
   // A picture of it (Copy as image) shows every video.
   const capturing = useCapturing();
@@ -237,11 +238,13 @@ export function StepVideo({ id, start, spot, shared, known }: { id: string; star
       {/* Level with the step's words, clear of the line down its numbers. */}
       <div className="flex h-9 items-center gap-2 pl-11">
         <p className="min-w-0 flex-1 truncate text-sm font-bold">{info.title}</p>
+        {v?.gameId && shared && <Like v={v} {...shared} />}
         {v?.gameId && shared?.me && (
           <Tip bare text="Report or remove"><button data-capture-hide type="button" onClick={() => setManaging(!managing)} aria-label="Report or remove this video" aria-expanded={managing}
             className={'tap grid size-8 shrink-0 place-items-center rounded-full text-muted hover:text-ink ' + (managing ? 'bg-card-2 text-ink' : '')}><MoreHorizontal size={16} aria-hidden="true" /></button></Tip>
         )}
       </div>
+      {v && shared && <LikeNote v={v} data={shared.data} />}
       {managing && v && shared && <Manage v={v} {...shared} canRemove={(x) => canModerate(shared.me, x.gameId)} canPin={() => false} />}
     </div>
   );
@@ -289,13 +292,13 @@ function YouTubeMark({ small }: { small: boolean }) {
   );
 }
 
-/** "5.2K views · Nov 3, 2026", then "from 0:43 · Helped 23 players": quieter than the credit. */
+/** "5.2K views · Nov 3, 2026", then "from 0:43 · on Lantern": quieter than the credit. */
 function Meta({ v, className = '' }: { v: LiveVideo; className?: string }) {
-  const about = aboutText(v.info);
+  const about = aboutText(v.info), where = [v.start > 0 ? `from ${formatTime(v.start)}` : '', v.from && `on ${v.from}`].filter(Boolean).join(' · ');
   return (
     <div className={'text-muted ' + className}>
       {about && <p>{about}</p>}
-      <p>{[v.start > 0 ? `from ${formatTime(v.start)}` : '', tallyText(v), v.from && `on ${v.from}`].filter(Boolean).join(' · ')}</p>
+      {where && <p>{where}</p>}
     </div>
   );
 }
@@ -305,12 +308,11 @@ const aboutText = (i: VideoDetails) => [
   i.publishedAt && new Date(i.publishedAt).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }),
 ].filter(Boolean).join(' · ');
 
-/** A video as a big card: the player, the credit, the votes. `row`: the spot's other videos, right under the player. */
+/** A video as a big card: the player, the credit, the Like. `row`: the spot's other videos, right under the player. */
 function VideoCard({ v, me, data, canRemove, canPin, onClose, row }: Shared & { v: LiveVideo; onClose?: () => void; row?: React.ReactNode }) {
   const dock = useDock();
   const inPlace = dock.now?.id === v.id && dock.host && dock.mode === 'inline';
   const { title } = v.info;
-  const own = Boolean(me && v.addedBy === me.id);
 
   return (
     <div className="grid grid-cols-1 gap-2">
@@ -335,31 +337,25 @@ function VideoCard({ v, me, data, canRemove, canPin, onClose, row }: Shared & { 
             <button type="button" onClick={onClose} aria-label="Close the video" className="grid size-8 shrink-0 place-items-center rounded-full bg-card-2 hover:bg-line"><X size={16} aria-hidden="true" /></button>
           )}
         </div>
-      {/* A guide still being written has no votes yet. */}
-      {v.gameId && <Manage key={v.id} v={v} me={me} data={data} canRemove={canRemove} canPin={canPin} lead={(say) => (
+      {/* A guide still being written has no likes yet. */}
+      {v.gameId && <Manage key={v.id} v={v} me={me} data={data} canRemove={canRemove} canPin={canPin} lead={(
         <>
-          {own ? <span className="px-1 text-xs font-bold text-muted">You added this</span> : (
-            <>
-              <Vote on={v.mine === 1} signedIn={Boolean(me)} label="This helped" icon={<ThumbsUp size={14} aria-hidden="true" />}
-                onClick={async () => say((await data.vote(v.id, 1)) ?? '')} />
-              <Vote on={v.mine === -1} signedIn={Boolean(me)} label="Didn’t help" icon={<ThumbsDown size={14} aria-hidden="true" />}
-                onClick={async () => say((await data.vote(v.id, -1)) ?? '')} />
-            </>
-          )}
+          <Like v={v} me={me} data={data} />
           <a data-capture-hide href={watchUrl(v.youtubeId, v.start)} target="_blank" rel="noopener noreferrer"
-            className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-bold text-muted hover:text-ink">
+            className="ml-auto inline-flex items-center gap-1 rounded-full px-0.5 py-1 font-bold text-muted hover:text-ink sm:px-2.5">
             Watch on YouTube <ExternalLink size={13} aria-hidden="true" />
           </a>
         </>
       )} />}
+      <LikeNote v={v} data={data} />
     </div>
   );
 }
 
 /** Reporting and taking a video down, on its card and behind "⋯" on its row: a report for
  *  anyone else's, the bin for moderators, Delete for whoever added it in its first hour, then
- *  Request removal. `lead` goes first in the same row (the votes on a card). */
-function Manage({ v, me, data, canRemove, canPin, lead }: Shared & { v: LiveVideo; lead?: (say: (note: string) => void) => React.ReactNode }) {
+ *  Request removal. `lead` goes first in the same row (the Like on a card). */
+function Manage({ v, me, data, canRemove, canPin, lead }: Shared & { v: LiveVideo; lead?: React.ReactNode }) {
   const [reporting, setReporting] = useState(false);
   const [note, setNote] = useState('');
   const own = Boolean(me && v.addedBy === me.id);
@@ -372,7 +368,7 @@ function Manage({ v, me, data, canRemove, canPin, lead }: Shared & { v: LiveVide
   return (
     <>
       <div className={'flex flex-wrap items-center gap-1.5 text-sm' + (labelled ? ' justify-end' : '')}>
-        {lead?.(setNote)}
+        {lead}
         {me && !own && (data.reported.has(v.id)
           ? <span className="px-1 text-xs font-bold text-muted">Reported</span>
           : (
@@ -439,12 +435,36 @@ function useMinutesLeft(createdAt: string | null): number {
   return createdAt ? left : 0;
 }
 
-function Vote({ on, signedIn, label, icon, onClick }: { on: boolean; signedIn: boolean; label: string; icon: React.ReactNode; onClick: () => void }) {
-  const cls = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold ' + (on ? 'bg-signal text-ink' : 'btn-quiet');
-  if (!signedIn) {
-    return <span data-capture-hide className="contents"><SignInLink className={cls} what="vote on videos">{icon} {label}</SignInLink></span>;
+/** Like, with how many do: a tap likes, another takes it back. It shows at once (useVideos). A visitor signs in over the page, and
+ *  their like lands after. On a video you added, only how many like it. */
+function Like({ v, me, data }: Pick<Shared, 'me' | 'data'> & { v: LiveVideo }) {
+  const [asking, setAsking] = useState(false);
+  if (me && v.addedBy === me.id) {
+    return <span className="shrink-0 px-1 text-xs font-bold text-muted">You added this{v.likes > 0 && ` · ${countText(v.likes, 'like')}`}</span>;
   }
-  return <button data-capture-hide type="button" aria-pressed={on} onClick={onClick} className={cls}>{icon} {label}</button>;
+  const tap = () => {
+    if (me) { void data.like(v.id, !v.liked); return; }
+    data.likeLater(v.id);
+    setAsking(true);
+  };
+  return (
+    <>
+      <button data-capture-hide type="button" onClick={tap} aria-pressed={v.liked} aria-label={v.likes > 0 ? `Like, ${v.likes}` : 'Like'}
+        className={'tap inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold ' + (v.liked ? 'bg-signal text-ink' : 'btn-quiet')}>
+        <ThumbsUp size={14} fill={v.liked ? 'currentColor' : 'none'} aria-hidden="true" /> Like{v.likes > 0 && <span className="tabular-nums">{v.likes}</span>}
+      </button>
+      {/* Until this device knows who's signed in, the tap is only kept: it lands by itself, or this asks. */}
+      {asking && me === null && (
+        <SignInSheet next={window.location.pathname + window.location.search} forWhat="like this video" title="Sign in to like" kept="Your like is kept, and lands once you’re in."
+          onClose={() => setAsking(false)} />
+      )}
+    </>
+  );
+}
+
+/** Why a like came undone. */
+function LikeNote({ v, data }: Pick<Shared, 'data'> & { v: LiveVideo }) {
+  return data.likeNote?.id === v.id ? <p role="status" className="text-xs font-bold text-muted">{data.likeNote.text}</p> : null;
 }
 
 /** "Sign in" that comes back to this exact spot (the open entry is in the address). */
@@ -488,6 +508,7 @@ function VideoRow({ v, ...shared }: Shared & { v: LiveVideo }) {
       <div className="min-w-0 flex-1">
         <button type="button" onClick={onPlay} className="line-clamp-2 text-left text-sm font-bold leading-snug hover:underline">{title}</button>
         <Meta v={v} className="mt-0.5 text-xs" />
+        <div className="mt-1.5 flex"><Like v={v} {...shared} /></div>
       </div>
       {canManage && (
         <Tip bare text="Report or remove"><button type="button" onClick={() => setManaging(!managing)} aria-label="Report or remove this video" aria-expanded={managing} className={'grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink ' + (managing ? 'bg-card-2 text-ink' : '')}>
@@ -497,6 +518,7 @@ function VideoRow({ v, ...shared }: Shared & { v: LiveVideo }) {
       </div>
       </div>
     </div>
+    <LikeNote v={v} data={shared.data} />
     {managing && <Manage v={v} {...shared} />}
     </div>
   );

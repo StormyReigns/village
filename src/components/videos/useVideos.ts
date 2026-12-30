@@ -1,13 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
 import { readDetails } from '@/lib/video-details';
 import type { RelatedAsk } from '@/lib/related-videos';
+import { keepLike, takeLike } from './pendingLike';
 import { againText, cleanOwn, withRelated, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
 
-// The videos on one entry (docs/blocks/videos.md): loading them with their totals and your
-// votes, adding, voting, reporting and taking down. Row-level security in the database decides
+// The videos on one entry (docs/blocks/videos.md): loading them with their likes and yours,
+// adding, liking, reporting and taking down. Row-level security in the database decides
 // what's allowed (20261108180000_videos.sql); this file only asks.
 
 export interface LiveVideo {
@@ -17,8 +18,7 @@ export interface LiveVideo {
   start: number;
   addedBy: string | null;
   createdAt: string;
-  helped: number;
-  notHelped: number;
+  likes: number;
   /** 0 to 1000, worked out once a day in the database (score_videos), never here. */
   score: number;
   /** Its place among the ones that come first here; null for all others. */
@@ -27,8 +27,10 @@ export interface LiveVideo {
   from?: string;
   /** Its card, as YouTube describes it (saved, never asked while showing it). */
   info: VideoDetails;
-  /** Your vote: 1 helped, -1 didn't help, 0 none. */
-  mine: -1 | 0 | 1;
+  /** You like it. */
+  liked: boolean;
+  /** On a guide: added by someone who didn't build it, so it goes last (guide_passersby in the database). */
+  passing?: boolean;
 }
 
 type Row = Record<string, unknown>;
@@ -74,8 +76,13 @@ async function readRelated(db: NonNullable<ReturnType<typeof browserClient>>, as
 }
 
 /** `related`: on a guide, what it links to (null: nothing). `waiting`: a guide being written has no entry yet, only its own list. */
-export function useVideos(cardId: string | undefined, meId: string | null | undefined, related: RelatedAsk | null = null, waiting?: VideoLink[]) {
+export function useVideos(cardId: string | undefined, meId: string | null | undefined, related: RelatedAsk | null = null, waiting?: VideoLink[], guide = false) {
   const [videos, setVideos] = useState<LiveVideo[]>([]);
+  /** The newest list, for a tap that comes before the last one is drawn. */
+  const now = useRef<LiveVideo[]>([]);
+  const put = useCallback((change: (list: LiveVideo[]) => LiveVideo[]) => { now.current = change(now.current); setVideos(now.current); }, []);
+  /** A like that couldn't be saved, said beside that video. */
+  const [likeNote, setLikeNote] = useState<{ id: string; text: string } | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'offline'>('loading');
   /** Videos you've reported or asked to have removed, so the button says so. */
   const [reported, setReported] = useState<Set<string>>(new Set());
@@ -83,16 +90,41 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
   // As text, so a new copy of the same thing doesn't load it all again.
   const askFor = JSON.stringify(related), draft = cardId ? '' : JSON.stringify(cleanOwn(waiting) ?? '');
 
+  /** Likes a video, or takes it back. It shows at once and saves behind: one save at a time per video, always toward the last
+   *  tap. If a save fails, what was saved comes back, with a note. */
+  const saves = useRef(new Map<string, { want: boolean }>());
+  const like = useCallback(async (id: string, on: boolean) => {
+    const db = browserClient(), v = now.current.find((x) => x.id === id);
+    if (!db || !meId || !v || v.liked === on) return;
+    const show = (liked: boolean) => put((list) => list.map((x) => (x.id === id && x.liked !== liked ? { ...x, liked, likes: Math.max(0, x.likes + (liked ? 1 : -1)) } : x)));
+    let saved = v.liked;
+    show(on);
+    setLikeNote(null);
+    const saving = saves.current.get(id);
+    if (saving) { saving.want = on; return; }
+    const mine = { want: on };
+    saves.current.set(id, mine);
+    while (mine.want !== saved) {
+      const to = mine.want;
+      const { error } = to
+        ? await db.from('video_votes').upsert({ video_id: id, voter_id: meId, value: 1 })
+        : await db.from('video_votes').delete().eq('video_id', id).eq('voter_id', meId);
+      if (error) { show(saved); setLikeNote({ id, text: videoError(error.message) }); break; }
+      saved = to;
+    }
+    saves.current.delete(id);
+  }, [meId, put]);
+
   const load = useCallback(async () => {
     const db = browserClient();
     if (!db) { setState('offline'); return; }
     if (!cardId) {
       const list = JSON.parse(draft || '""') as VideoLink[] | '';
-      if (!list) { setVideos([]); setState('offline'); return; }
+      if (!list) { put(() => []); setState('offline'); return; }
       const { by } = await readDetails(db, list.map((v) => v.id));
-      setVideos(list.flatMap((v, i): LiveVideo[] => {
+      put(() => list.flatMap((v, i): LiveVideo[] => {
         const info = by.get(v.id);
-        return info?.ok ? [{ id: `waiting:${v.id}`, gameId: '', youtubeId: v.id, start: v.start, addedBy: null, createdAt: '', helped: 0, notHelped: 0, score: 0, pinned: i + 1, info, mine: 0 }] : [];
+        return info?.ok ? [{ id: `waiting:${v.id}`, gameId: '', youtubeId: v.id, start: v.start, addedBy: null, createdAt: '', likes: 0, score: 0, pinned: i + 1, info, liked: false }] : [];
       }));
       setState('ready');
       return;
@@ -105,35 +137,43 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
     if (list.error) { setState(missing(list.error) ? 'missing' : 'offline'); return; }
     const mineHere = (list.data ?? []) as Row[], ownIds = new Set(mineHere.map((r) => r.id));
     const rows = [...mineHere, ...others.filter((r) => !ownIds.has(r.id))];
-    const [tallies, details] = rows.length
-      ? await Promise.all([db.rpc('video_tallies', { ids: rows.map((r) => r.id as string) }), readDetails(db, rows.map((r) => r.youtube_id as string))])
-      : [{ data: [], error: null }, { by: new Map<string, never>(), error: null }];
+    const [tallies, details, passing] = rows.length
+      ? await Promise.all([
+        db.rpc('video_tallies', { ids: rows.map((r) => r.id as string) }), readDetails(db, rows.map((r) => r.youtube_id as string)),
+        // Only a guide with videos outside its own list has any. Unanswered, they stay with the guide's own.
+        guide && mineHere.some((r) => r.pinned === null) ? db.rpc('guide_passersby', { p_card: cardId }) : null,
+      ])
+      : [{ data: [], error: null }, { by: new Map<string, never>(), error: null }, null];
+    const passers = new Set((passing?.data ?? []) as string[]);
     const failed = tallies.error ?? details.error;
     if (failed) { setState(missing(failed) ? 'missing' : 'offline'); return; }
     const counts = new Map(((tallies.data ?? []) as Row[]).map((t) => [t.video_id as string, t]));
-    let votes = new Map<string, number>();
+    let liked = new Set<string>();
     if (meId && rows.length) {
       const ids = rows.map((r) => r.id as string);
       const [mine, flagged] = await Promise.all([
-        db.from('video_votes').select('video_id, value').eq('voter_id', meId).in('video_id', ids),
+        db.from('video_votes').select('video_id').eq('voter_id', meId).eq('value', 1).in('video_id', ids),
         db.from('flags').select('video_id').eq('reporter_id', meId).in('video_id', ids),
       ]);
-      votes = new Map(((mine.data ?? []) as Row[]).map((v) => [v.video_id as string, v.value as number]));
+      liked = new Set(((mine.data ?? []) as Row[]).map((v) => v.video_id as string));
       setReported(new Set(((flagged.data ?? []) as Row[]).map((f) => f.video_id as string)));
     }
-    setVideos(rows.flatMap((r): LiveVideo[] => {
+    put(() => rows.flatMap((r): LiveVideo[] => {
       const c = counts.get(r.id as string), info = details.by.get(r.youtube_id as string);
       // Private, deleted or only allowed on YouTube: not shown, so the next one moves up.
       if (!info?.ok) return [];
       return [{
         id: r.id as string, gameId: r.game_id as string, youtubeId: r.youtube_id as string, start: (r.start_seconds as number) ?? 0,
         addedBy: (r.added_by as string) ?? null, createdAt: r.created_at as string,
-        helped: (c?.helped as number) ?? 0, notHelped: (c?.not_helped as number) ?? 0, score: (r.score as number) ?? 0,
-        pinned: (r.pinned as number) ?? null, ...(ownIds.has(r.id) ? {} : { from: (r.from as string) ?? '' }), mine: (votes.get(r.id as string) ?? 0) as -1 | 0 | 1, info,
+        likes: (c?.helped as number) ?? 0, score: (r.score as number) ?? 0,
+        pinned: (r.pinned as number) ?? null, ...(ownIds.has(r.id) ? {} : { from: (r.from as string) ?? '' }), liked: liked.has(r.id as string), ...(passers.has(r.id as string) ? { passing: true } : {}), info,
       }];
     }));
     setState('ready');
-  }, [cardId, meId, askFor, draft]);
+    // A like tapped before signing in lands now.
+    const waited = meId ? takeLike(now.current.filter((v) => v.addedBy !== meId).map((v) => v.id)) : null;
+    if (waited) void like(waited, true);
+  }, [cardId, meId, askFor, draft, guide, put, like]);
 
   useEffect(() => {
     if (!cardId && !draft) return;
@@ -164,29 +204,8 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
     db.rpc('count_video_play', meId ? { v: id } : { v: id, session: sessionKey() }).then(() => {}, () => {});
   }, [meId]);
 
-  /** Votes "helped" (1) or "didn't help" (-1); the same vote again takes it back. */
-  const vote = useCallback(async (id: string, value: 1 | -1): Promise<string | null> => {
-    const db = browserClient();
-    if (!db || !meId) return 'Sign in to vote.';
-    const before = videos.find((v) => v.id === id);
-    if (!before) return null;
-    const next = before.mine === value ? 0 : value;
-    const bump = (v: LiveVideo): LiveVideo => ({
-      ...v, mine: next,
-      helped: v.helped - (v.mine === 1 ? 1 : 0) + (next === 1 ? 1 : 0),
-      notHelped: v.notHelped - (v.mine === -1 ? 1 : 0) + (next === -1 ? 1 : 0),
-    });
-    // Shown straight away; put back if the database says no.
-    setVideos((list) => list.map((v) => (v.id === id ? bump(v) : v)));
-    const { error } = next === 0
-      ? await db.from('video_votes').delete().eq('video_id', id).eq('voter_id', meId)
-      : await db.from('video_votes').upsert({ video_id: id, voter_id: meId, value: next });
-    if (error) {
-      setVideos((list) => list.map((v) => (v.id === id ? before : v)));
-      return videoError(error.message);
-    }
-    return null;
-  }, [meId, videos]);
+  /** A visitor's like: kept on this device until they've signed in. */
+  const likeLater = useCallback((id: string) => keepLike(id), []);
 
   /** Reports a video to the game's moderators. A removal request from whoever added it is a
    *  report too ("Something else", with a note saying who's asking). */
@@ -205,9 +224,9 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
     if (!db) return "Couldn't reach the village.";
     const { error } = await db.rpc('remove_video', { v: id });
     if (error) return videoError(error.message);
-    setVideos((list) => list.filter((v) => v.id !== id));
+    put((list) => list.filter((v) => v.id !== id));
     return null;
-  }, []);
+  }, [put]);
 
   /** Puts a video first on its entry, in place of the last one there, or takes that back: moderators only. */
   const pin = useCallback(async (id: string, on: boolean): Promise<string | null> => {
@@ -215,13 +234,13 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
     if (!db) return "Couldn't reach the village.";
     const { error } = await db.rpc('pin_video', { v: id, p_on: on });
     if (error) return videoError(error.message);
-    setVideos((list) => list.map((v) => ({ ...v, pinned: on && v.id === id ? 1 : null })));
+    put((list) => list.map((v) => ({ ...v, pinned: on && v.id === id ? 1 : null })));
     return null;
-  }, []);
+  }, [put]);
 
-  // Its own first, then the related ones. The scores are the database's; nothing is worked out here.
+  // Its own first, then the related ones, then those added in passing. The scores are the database's; nothing is worked out here.
   const ordered = useMemo(() => withRelated(videos.filter((v) => v.from === undefined), videos.filter((v) => v.from !== undefined)), [videos]);
-  return useMemo(() => ({ videos: ordered, state, reported, add, vote, report, remove, pin, countPlay }), [ordered, state, reported, add, vote, report, remove, pin, countPlay]);
+  return useMemo(() => ({ videos: ordered, state, reported, likeNote, add, like, likeLater, report, remove, pin, countPlay }), [ordered, state, reported, likeNote, add, like, likeLater, report, remove, pin, countPlay]);
 }
 
 /** Whether this play was counted already: this visit for a signed-in player (the database keeps it to one a day),

@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: Videos: a Like, and videos added in passing go last on Guides (Build 60)
+
+- **Like** in place of "This helped" and "Didn't help", with its count, on every video. It shows at once; signed out, it asks to sign in and then lands. Earlier "This helped"
+  votes are likes now. Each one raises a video at the next daily refresh.
+- **On a Guide**, a video from someone who didn't build it comes after the guide's own and the related ones, until a builder takes it in with "Use it".
+- **SQL**: `20270115000000_video_likes.sql` (run by Matt 2026-12-29). **Spec**: `docs/blocks/videos.md`, "Likes" and "On a guide".
+
 ## 2026-12-29: Deleting a Block, and Sheets apart from the Planner
 
 - **Delete** in a Block's Builder tools: anyone signed in suggests it with a reason, a moderator approves it, and can bring it back. Nothing in it is lost.

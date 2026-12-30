@@ -338,6 +338,9 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
   `videos` (set by the database only), `score_videos` (service role only), `pin_video` (moderators), a trigger on `card_pointers` that gives a published guide its own
   videos, and single-number limits. Redefines `video_defaults`, `videos_slow_down`, `videos_to_refresh`, `save_youtube`, `staff_limits` and `set_limit`: if 20270104000000 or
   20270109000000 is run again, run this one again after it. **Run by Matt 2026-12-29** without the hub's review. Tests: video-ranking-check.mjs.
+- **Likes on videos** (2026-12-29, docs/blocks/videos.md, "Likes"): 20270115000000_video_likes.sql, after 20270110000000. No new table. Redefines `video_points`: if
+  20270110000000 is run again, run this one again after it. `guide_passersby` (open to signed-out visitors on purpose: it only says which videos). **Run by Matt 2026-12-29**
+  without the hub's review. Tests: video-likes-check.mjs.
 - **Walkthroughs** (2026-12-29, docs/blocks/guides.md, "Walkthroughs"): 20270111000000_walkthroughs.sql, after 20270110000000. More room for a walkthrough's text in a
   draft. **Run by Matt 2026-12-29** without the hub's review. Tests: walkthroughs-check.mjs (30 checks).
 - **Concerns** (2026-12-28, docs/staff.md, "Concerns"): 20270105000000_concerns.sql, after 20270104000000. New tables `concerns`, `concern_pictures` and `concern_salt`

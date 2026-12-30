@@ -68,15 +68,14 @@ appropriate depending on when and where"):
 
 | Where | How it shows |
 |---|---|
-| Any spot with several videos | One big player, a row of thumbnails under it to swipe, then what's up front: title, views, votes |
+| Any spot with several videos | One big player, a row of thumbnails under it to swipe, then what's up front: title, views, the Like |
 | An open guide with one | The player alone, as a big card |
 | A character's or item's card (and the entry panel) with one | A small row: a thumbnail about 120 px wide, the title, its creator. Tapping play opens the player full width in place |
 | Lists, tiles, profile strips | Only a small play mark with the count, on entries that have videos |
 
 - **On a guide**: under "In short", "Videos related to this guide" (next part but one). Tapping play swaps the thumbnail for YouTube's
   player, in place, at 16:9, starting at the moment.
-- **Under the card**: "This helped" and "Didn't help" (signed in, one vote each, changeable;
-  your choice shows in yellow), a report flag, and for moderators a pin. Then "Add a video".
+- **Under the card**: Like ("Likes", below), a report flag, and for moderators a pin. Then "Add a video".
 - **A guide with no videos, its own or related** (2026-11-16, from the Guides design review): no video
   part; "Add a video" sits under the guide (`addTo` on `Videos`), so a
   writers' prompt stays out of what players read mid-game.
@@ -106,7 +105,7 @@ rest one swipe away." Replaces "+N more" and its sheet (2026-12-19).
 
 - **One player, one row.** The best video in a big player, and right under it a row of thumbnails (a `ScrollRow`): title, channel, length.
   The row holds every video, the one up front ringed in yellow. A tap plays that one in the big player; the page doesn't change, and
-  the row doesn't move, because the title and votes sit under it. Everywhere, small cards too. A picture of the card (Copy as image) shows them all.
+  the row doesn't move, because the title and the Like sit under it. Everywhere, small cards too. A picture of the card (Copy as image) shows them all.
 - **One video**: the player alone, no row, as before.
 - **Before a tap** it's all pictures: the saved thumbnail up front, YouTube's smaller 16:9 one (`smallThumb`) in the row, loaded as it comes near.
 - **Switching.** There's one YouTube player on the page at a time, and it stays: `YouTubeFrame` tells it to play the next video, in the messages
@@ -117,15 +116,28 @@ rest one swipe away." Replaces "+N more" and its sheet (2026-12-19).
 - **In a sheet** the player sits over that sheet (`--z-dock-sheet`), and under any opened on top of it. Until 2026-12-29 it was behind the entry's sheet: sound, no picture.
 - **Taps.** Play the best: 1. Play another: 1.
 
+### Likes (Build 60, 2026-12-29)
+
+Matt: "Liking should feel as quick as a reaction in chat, and every like should help good videos rise." Replaces "This helped" and "Didn't help".
+
+- **One button, Like, with its count** from the first like (not hidden until 5, like other votes): under the big player, on a small row, and on a video in a
+  walkthrough's step. Yellow when you like it. A tap likes, another takes it back. On a video you added it says "You added this", with its likes.
+- **It shows at once** and saves behind. Quick taps are saved one at a time, only where they end up (`like` in `useVideos`). If saving fails it comes undone, with a line
+  saying why.
+- **Signed out**, the tap opens the sign-in sheet over the page, and the like lands once they're in: kept on the device for an hour (`pendingLike.ts`),
+  because an emailed link can open another tab.
+- **Same data as before**: a like is a `video_votes` row of 1, so every "This helped" became a like. "Didn't help" (-1) can't be given any more; old ones are kept and count for nothing.
+- **Taps**: like 1, take back 1.
+
 ### Ranking
 
 Pinned ones, then the score, then newest (`rankVideos`). The score, 0 to 1000, is kept on the video and worked out in the database
 (`video_points`): by the daily refresh for every video (`score_videos`), when one is added, and when staff change a weight. Never while a
-page opens, so **a vote or a play moves a video at the next daily refresh**, not at once.
+page opens, so **a like or a play moves a video at the next daily refresh**, not at once.
 
 - **YouTube**: views (half), likes and age (a quarter each; a year old counts half). Hidden likes are left out, not counted as none.
-- **Village**: plays, and how many of the votes say it helped. With no votes it's plays alone; from 5 votes on, the votes are most of it.
-- **How much each counts**: Village 30% for a new video, moving to 70% at 20 plays and votes. Three amounts in `limit_settings`
+- **Village**: plays and likes, each filling part of what's left (Build 60). One more of either never lowers a video; before, a first like could.
+- **How much each counts**: Village 30% for a new video, moving to 70% at 20 plays and likes. Three amounts in `limit_settings`
   (`video_rank_new`, `video_rank_busy`, `video_rank_at`), changed in the Staff room's Settings, "Which video comes first".
 
 ### On a guide
@@ -135,21 +147,24 @@ Matt (2026-12-28): "I want to link videos that are related, but may not match th
 - **Its own first**, in the writer's order. In the guide's editor, "Videos": paste a link and it joins the list; arrows, a start time and an X.
   Videos players added under the guide are listed there with "Use it". 12 at most. The list is part of the guide (`videos` in its content), so it's sent, voted
   on and published with the update; publishing makes them the guide's videos (`guide_videos`), and one taken off the list leaves the guide.
-- **Then what players added** under the guide, **then the related ones**, by score: videos on the entries the guide names (exactly the names the
+- **Then what other builders of the guide added** under it, **then the related ones**, by score: videos on the entries the guide names (exactly the names the
   app turns into links) and on the Blocks its links fields point at, 24 at most. Each video once. Each says where it's from ("on Lantern"). What a covered
   step or another route's text names stays out (`relatedTo`).
+- **Last, what was added in passing** (Build 60), by score: videos from someone who didn't build the guide. Its builders are its author, anyone with an accepted edit
+  on it, and moderators of the game or the village (`guide_passersby`, worked out when asked, so an edit accepted later moves theirs up). A builder lifts one with "Use it" in
+  the editor. One that's also related shows among the related ones. Guides only; on entries the score decides alone.
 - **The part** is "Videos related to this guide". With none of its own the related ones are in the player; with neither there's no part.
-- A related video is that entry's: a vote here is a vote there, and it's taken down there.
-- **Reads**: one more than any entry's videos, and only for a guide that links to something.
+- A related video is that entry's: a like here is a like there, and it's taken down there.
+- **Reads**: one more than any entry's videos, and only for a guide that links to something; another when it has videos outside its own list.
 
 ### Adding when there are several
 
 - **Plays.** A play counts at most once per viewer per video per day (`video_plays`, `count_video_play`); a signed-out browser once per
   session (a random name kept for the session, nothing else). Nobody sees the count. Signed-out plays are cheap to fake, so they're never ranked.
 - **"Is yours better than this one?"** When a spot already has 3 or more videos, Add video shows the top video beside
-  the new one. "Yes, mine's better" adds it with the adder's upvote (`back_my_video`: the one exception to "nobody
-  votes on their own video", only in its first 10 minutes, only where there were already 3). "Add it anyway" adds it
-  with no vote. "Never mind" adds nothing. Under 3, adding works as before.
+  the new one. "Yes, mine's better" adds it with the adder's like (`back_my_video`: the one exception to "nobody
+  likes their own video", only in its first 10 minutes, only where there were already 3). "Add it anyway" adds it
+  with no like. "Never mind" adds nothing. Under 3, adding works as before.
 - **A cap for new accounts.** Accounts under 7 days old add 3 videos in any 24 hours; moderators and older accounts
   have no cap. The database refuses the 4th (in `videos_slow_down`), and removed videos count, so deleting doesn't
   make room. Its hint says when they can add again, which the app shows in their own time: "New accounts can add 3
@@ -186,14 +201,13 @@ on one guide. So it's its own record, like a question:
   and whether it's live or removed. Once per place.
 - **What YouTube says** is saved in tables of its own (see the next part), never in a `videos` row: players add those themselves, so
   a title or a view count there could be made up.
-- **video_votes**: one per player per video, +1 "This helped" or -1 "Didn't help". Who voted
-  how stays private; only totals are shared (`video_tallies`). Nobody votes on a video they
+- **video_votes**: one per player per video, 1 for a like (-1 was "Didn't help", until Build 60). Who liked
+  what stays private; only totals are shared (`video_tallies`). Nobody likes a video they
   added, like authors and their own Drafts (the hub); their own video says "You added this".
 - Taking a video down (`remove_video`): a moderator at any time, or whoever added it in its
   first hour (`20261108200000_video_removal_window.sql`). It also closes any reports about it.
   A removal request is an ordinary report (reason "other", with `REMOVAL_NOTE`).
-- Ranking: `score` and `pinned` on the video ("Ranking", above); players can't send either. Totals stay hidden
-  until 5 votes. `video_tallies` gives helped, not helped and plays.
+- Ranking: `score` and `pinned` on the video ("Ranking", above); players can't send either. `video_tallies` gives helped, not helped and plays.
 - **video_plays**: one row per viewer (a profile, or a signed-out browser session) per video per UTC day.
   No one reads or writes it directly; `count_video_play` adds, `video_tallies` counts.
 - Rate limits like questions (adding: 10 an hour; new accounts 3 a day), reports through the existing
@@ -320,6 +334,9 @@ Go-ahead for all of these from the hub, 2026-11-08.
   accounts add 3 a day, enforced by the database. Why: adding is easy, which is good, but a spot with many videos
   would get crowded and slow.
 - 2026-12-29: one big player and a row to swipe, ranked by a score from YouTube and from players here, pins, and related videos on Guides (Matt, Build 58).
+
+- 2026-12-29: a Like in place of "This helped" and "Didn't help", its count always shown, and on Guides videos added in passing go last (Matt, Build 60). Why: liking
+  should be as quick as a reaction, and a guide's builders picked its videos.
 
 ## Open questions (for Matt)
 
