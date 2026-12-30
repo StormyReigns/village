@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { missOf, routeFilter, sift, type KeptFilter } from './kept.ts';
+import { missOf, pinOf, routeFilter, sift, type KeptFilter } from './kept.ts';
 
 const ROUTES = [{ key: 'cai', label: 'Cai' }, { key: 'leda', label: 'Leda' }, { key: 'dietrich', label: 'Dietrich' }] as const;
 interface Unit { name: string; routes?: ('cai' | 'leda' | 'dietrich')[]; spoiler?: boolean }
@@ -36,4 +36,10 @@ test('Show all clears every filter that hides something, and only those', () => 
   assert.equal(miss.line, 'Also 1 by a, and 1 by c: Maria');
   miss.clear();
   assert.deepEqual(cleared, ['a', 'c']);
+});
+
+test('the pinned chip is short, and says all it clears', () => {
+  assert.equal(pinOf([]), null);
+  assert.deepEqual(pinOf([onCai()]), { words: 'Cai', says: 'Flame Lord: Cai' });
+  assert.deepEqual(pinOf([onCai(), { label: 'Job: Burn', short: 'Burn' }]), { words: 'Cai +1', says: 'Flame Lord: Cai and Job: Burn' });
 });

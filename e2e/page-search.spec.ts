@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { WALKS } from '../scripts/test-gallery.mjs';
 import { blockMore, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 63 (docs/app-design.md, "Page search", "Block chips", "A lighter top"): one search per Page with where it looks beside it,
@@ -193,6 +194,21 @@ test('on a phone the row of Blocks holds the tools of the one in view, and Add o
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('on a Page too short to scroll, the row starts on the first Block and a tap on a name moves to that one', async ({ page }) => {
+  test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, 'only the test copy of the site has the made-up games');
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 1600 });
+  await page.goto(`/g/${WALKS}/guides`);
+  await expect(chip(page, 'howto')).toHaveAttribute('aria-current', 'true');
+  await page.waitForTimeout(500);
+  await expect(chip(page, 'howto')).toHaveAttribute('aria-current', 'true');
+  for (const [id, name] of [['tours', 'Tours'], ['howto', 'How to'], ['tours', 'Tours']]) {
+    await chip(page, id).click();
+    await page.waitForTimeout(1000);
+    await expect(chip(page, id)).toHaveAttribute('aria-current', 'true');
+    if (phone(page)) await expect(chipsRow(page).getByRole('link', { name: /^Add to / })).toHaveAccessibleName(`Add to ${name}`);
+  }
+});
+
 /** How many times words show, on their own, in the top `px` of the Page (what's only for screen readers doesn't count). */
 const shows = (page: Page, words: string, px: number) => page.locator('.page-field:visible').evaluate((field, [w, h]) => [...field.querySelectorAll('*')].filter((el) => {
   const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
@@ -216,7 +232,11 @@ for (const path of ['items', 'units', 'world']) {
       await expect.poll(() => shows(page, name, 281), { message: name }).toBe(1);
       // It's still a heading to a screen reader, with its sort and filter in reach.
       await expect(kind.getByRole('heading', { level: 3 })).toContainText(name);
-      await expect(kind.getByRole('button', { name: 'Sort and filter' })).toBeVisible();
+      // One of them, beside the columns' names, or at the end of the chips' row where there are none.
+      const sort = page.locator('section.app-block:visible').first().getByRole('button', { name: 'Sort and filter' }).locator('visible=true');
+      await expect(sort).toHaveCount(1);
+      const heads = await kind.getByRole('group', { name: /^Sort .* by$/ }).count();
+      await expect((heads ? kind : page.locator('[data-chips]:visible').first()).getByRole('button', { name: 'Sort and filter' }).locator('visible=true')).toHaveCount(1);
     }
   });
 }

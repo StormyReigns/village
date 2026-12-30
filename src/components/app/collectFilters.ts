@@ -35,6 +35,7 @@ export function useCollectFilters(block: Block, gameId: string, ticks: Set<strin
   const kept: KeptFilter<Entry>[] = picked.map((f) => ({
     id: f.key,
     label: `${f.label}: ${picks[f.key]}`,
+    short: picks[f.key],
     passes: (e) => found(e) || passes(e, f, picks[f.key]),
     where: (out) => {
       const others = chipsOf(f).filter((c) => c !== picks[f.key] && out.some((e) => passes(e, f, c)));

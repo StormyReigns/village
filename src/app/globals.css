@@ -244,6 +244,13 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 /* Page search (Build 63, components/app/PageSearch.tsx): a find tapped in the list is scrolled to and ringed for a moment
    (find-entry.ts). It lands clear of the header and of the Page's Block chips when they're pinned (--chips-h, PageView.tsx). */
 [data-entry] { scroll-margin-top: calc(var(--header-h) + var(--chips-h, 0px) + 0.75rem); }
+/* A jump to a kind of item lands under the chips' row; on a phone, one with only its name for a header lands just past it (Items.tsx). */
+.items-section { scroll-margin-top: calc(var(--items-top) + var(--types-h) - 1px); }
+.items-section > [data-mark] { position: absolute; inset: 0 0 auto; }
+@media (max-width: 639px) {
+  .items-section-named { scroll-margin-top: calc(var(--items-top) + var(--types-h) - var(--section-h) - 1px); }
+  .items-section-named > [data-mark] { top: var(--section-h); }
+}
 .items-block [data-entry] { scroll-margin-top: calc(var(--items-top) + var(--types-h) + var(--section-h) + 0.5rem); }
 [data-found] { outline: 3px solid var(--signal); outline-offset: 3px; border-radius: 1rem; }
 @media (prefers-reduced-motion: no-preference) {
@@ -264,11 +271,15 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .block-tab > span { text-wrap: balance; }
   .block-tab [data-tab-name] { font-weight: 800; }
   [data-tools-for] [data-block-more] { background: var(--card); }
+  /* A filter that's on takes the spoilers' place while it's pinned (Kept.tsx): the names keep their room. */
+  [data-kept-pin] ~ [data-row-settings] { display: none; }
   .block-tab [data-tab-count] { color: var(--muted); font-size: 0.8125rem; font-weight: 500; line-height: 1; opacity: 1; }
   .block-tabs-short [data-tab-count] { display: none; }
   .block-tab[aria-current] { color: var(--ink); }
   .block-tab[aria-current]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--tint); }
 }
+/* The same place on a Page with one Block, only while a filter that's on is scrolled away. */
+.kept-strip { top: var(--header-h); height: var(--tabs-h); margin-bottom: calc(-1 * var(--tabs-h)); border-radius: 0; box-shadow: 0 1px 0 var(--line), 0 6px 10px -8px rgb(0 0 0 / 0.35); }
 /* The Page's Block chips, pinned under the header: a panel of their own then (the skin's .surface), square and edge to edge. */
 .block-chips[data-stuck] { border-radius: 0; box-shadow: 0 1px 0 var(--line), 0 6px 10px -8px rgb(0 0 0 / 0.35); }
 
@@ -1225,7 +1236,7 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 @media (max-width: 639px) {
   [data-skin="pixel"] .app-block-first { padding-top: calc(5 * var(--px)); }
   /* Pinned, it's a plain strip like the path's: a window's frame would hang over the chips under it. */
-  [data-skin="pixel"] .block-chips[data-stuck] { border-radius: 0; box-shadow: 0 var(--px) 0 var(--wood-dk); }
+  [data-skin="pixel"] :is(.block-chips[data-stuck], .kept-strip) { border-radius: 0; box-shadow: 0 var(--px) 0 var(--wood-dk); }
   [data-skin="pixel"] .block-tab[aria-current]::after { bottom: calc(2 * var(--px)); border-radius: 0; }
 }
 /* Menus and pop-ups sit above the page: a dark wood edge and a hard shadow down and right. */

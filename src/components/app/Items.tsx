@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronRight, List, MapPin, SlidersHorizontal, Table2, X } from 'lucide-react';
 import type { Block, Entry, FieldDef, StatDef } from '@/data/pages';
 import { Piece } from '@/components/Piece';
@@ -105,7 +106,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const outWith = pick ? out.filter((e) => hasTag(e, pick.key, pick.value)) : out;
   // The picked tag as a filter that can be cleared (CLAUDE.md, "Remembered filters").
   const kept: KeptFilter<Entry>[] = pick ? [{
-    id: 'tag', label: `${fields.find((f) => f.key === pick.key)?.label ?? pick.key}: ${pick.value}`, passes: (e) => hasTag(e, pick.key, pick.value),
+    id: 'tag', label: `${fields.find((f) => f.key === pick.key)?.label ?? pick.key}: ${pick.value}`, short: pick.value, passes: (e) => hasTag(e, pick.key, pick.value),
     where: () => `without ${pick.value}`, clear: () => setPick(null),
   }] : [];
 
@@ -118,6 +119,8 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const onCompare = useCallback((id: string) => setCmp((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])), []);
   const onOpen = useCallback((e: Entry) => openEntry(`${block.id}.${e.id}`), [openEntry, block.id]);
   const root = useRef<HTMLDivElement>(null);
+  // The end of the chips' row: a phone's place for the sort and filter of a section with no columns (Section, `bare`).
+  const [corner, setCorner] = useState<HTMLElement | null>(null);
 
   // The list starts from its top once the card is closed: a card open over the page holds it still until then.
   const toTop = useRef(false);
@@ -186,11 +189,12 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
             );
           })}
         </ScrollRow>
+        <span ref={setCorner} className="ml-auto shrink-0 pl-2.5 empty:hidden sm:hidden" />
         </div>
       )}
 
-      {listed.map((s) => (
-        <Section key={s.name} name={s.name} items={s.items} pick={pick} holds={s.holds} s={shared} current={s.name === current} named={catKey ? listed.length > 1 && s.name === current : true} stuck={s.name === current && stuck}
+      {listed.map((s, i) => (
+        <Section key={s.name} first={i === 0} corner={listed.length > 1 ? corner : undefined} name={s.name} items={s.items} pick={pick} holds={s.holds} s={shared} current={s.name === current} named={catKey ? listed.length > 1 && s.name === current : true} stuck={s.name === current && stuck}
           view={categoryView(s.items, defs, catField?.views?.[s.name])} />
       ))}
 
@@ -282,7 +286,8 @@ const kindsOf = (e: Entry, s: Shared) => {
 const whoOf = (e: Entry, s: Shared) => (s.whoField ? listItems(valueOf(e, s.whoField).text ?? '') : []);
 
 /** One section: its header (pinned while it scrolls), then its items as rows, a table or a grid. */
-const Section = memo(function Section({ name, items, pick, holds, s, current, named, stuck, view }: {
+const Section = memo(function Section({ first, corner, name, items, pick, holds, s, current, named, stuck, view }: {
+  first: boolean; /** Where sort and filter goes on a phone when there are no columns; undefined with no chips' row. */ corner?: HTMLElement | null;
   name: string; items: Entry[]; /** Only the items with this tag are listed; numbers still compare with all of them. */ pick: Picked | null; holds?: string[]; s: Shared; current: boolean; /** Its name shows just above already (its chip, or the Block's own name): a phone doesn't say it again. */ named: boolean; stuck: boolean; view: 'simple' | 'detailed';
 }) {
   const id = `${s.gameId}:${s.block.id}:${name}`;
@@ -310,25 +315,36 @@ const Section = memo(function Section({ name, items, pick, holds, s, current, na
   // What every row would say is said once, over them; the rows then say how they differ.
   const apart = useMemo(() => (view === 'simple' ? apartBy(items, s) : undefined), [view, items, s]);
   const legend = view === 'detailed' && !table && cols.length > 0;
+  // On a phone a section with no columns has no line of controls: its sort and filter is at the end of the chips' row. So the
+  // first has no header there (its chip is its name), and a later one's is only its name, which scrolls away: a jump lands past it.
+  const bare = corner !== undefined && !legend && !holds?.length;
+  const sortButton = (
+    <Tip bare text={changed ? `Sort & filter: ${chip}` : 'Sort & filter'}><button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="relative grid size-7 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
+      <SlidersHorizontal size={16} aria-hidden="true" />
+      {/* Yellow: the player's own choice is on. */}
+      {changed && <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-signal ring-2 ring-card" aria-hidden="true" />}
+    </button></Tip>
+  );
   const sym = s.catKey ? s.block.symbols?.[name] : undefined;
   // Tapping a column's name sorts by it, best first; again, worst first; again, back to the default.
   const sortBy = (key: string) => setSort(sort === statSort(key) ? statSort(key, true) : sort === statSort(key, true) ? initial : statSort(key));
 
   return (
-    <section data-section={name} aria-label={name} className="relative" style={{ scrollMarginTop: 'calc(var(--items-top) + var(--types-h) - 1px)' }}>
+    <section data-section={name} aria-label={name} className={'items-section relative' + (bare && !first ? ' items-section-named' : '')}>
       <div data-mark={name} aria-hidden="true" />
+      {bare && current && corner && createPortal(sortButton, corner)}
       {/* One line, pinned under the chip row while the section scrolls past: the name and count, sort and
           filter for the section in view, and the columns' names, which sort. */}
-      <div className={'sticky z-10 flex items-center gap-x-1 bg-card pb-1.5 pt-2.5 max-sm:h-(--section-h) max-sm:py-0 ' + (stuck ? 'shadow-[0_6px_10px_-8px_rgb(0_0_0/0.35)]' : '')}
+      <div className={'sticky z-10 flex items-center gap-x-1 bg-card pb-1.5 pt-2.5 max-sm:py-0 ' + (bare && first ? 'max-sm:h-0 ' : bare ? 'max-sm:static max-sm:h-(--section-h) ' : 'max-sm:h-(--section-h) ') + (stuck ? 'shadow-[0_6px_10px_-8px_rgb(0_0_0/0.35)]' : '')}
         style={{ top: 'calc(var(--items-top) + var(--types-h))' }}>
-        <h3 className={'flex min-w-0 shrink items-center gap-1.5 font-display text-base leading-tight' + (named ? ' max-sm:sr-only' : '')}>
+        <h3 className={'flex min-w-0 shrink items-center gap-1.5 font-display text-base leading-tight' + ((bare ? first : named) ? ' max-sm:sr-only' : '')}>
           {sym && <BlockIcon name={sym} size={16} className="shrink-0" style={{ color: wordColor(s.color) }} />}
           <span className="truncate">{name}</span>
           <span className="shrink-0 font-sans text-sm font-normal text-muted">{filtered.length < items.length ? `${filtered.length} of ${items.length}` : items.length}</span>
           {holds?.length ? <span className="min-w-0 truncate font-sans text-xs font-normal text-muted">· {holds.join(', ')}</span> : null}
         </h3>
         {/* What its chip doesn't say: how many are left by a filter, and the small kinds folded into it. */}
-        {named && (filtered.length < items.length || holds?.length) ? (
+        {!bare && named && (filtered.length < items.length || holds?.length) ? (
           <span aria-hidden="true" className="min-w-0 truncate pl-1.5 text-xs text-muted sm:hidden">
             {[filtered.length < items.length ? `${filtered.length} of ${items.length}` : '', holds?.join(', ')].filter(Boolean).join(' · ')}
           </span>
@@ -336,13 +352,7 @@ const Section = memo(function Section({ name, items, pick, holds, s, current, na
         {/* Sort and filter on every section (search is the Page's now, Build 63), shown for the one in view (Matt, 2026-12-13: a short section
             without them looked broken). */}
         {current && (
-          <span className="flex shrink-0 items-center max-sm:ml-auto">
-            <Tip bare text={changed ? `Sort & filter: ${chip}` : 'Sort & filter'}><button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="relative grid size-7 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
-              <SlidersHorizontal size={16} aria-hidden="true" />
-              {/* Yellow: the player's own choice is on. */}
-              {changed && <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-signal ring-2 ring-card" aria-hidden="true" />}
-            </button></Tip>
-          </span>
+          <span className={'flex shrink-0 items-center max-sm:ml-auto' + (bare ? ' max-sm:hidden' : '')}>{sortButton}</span>
         )}
         {legend && (
           <span role="group" aria-label={`Sort ${name} by`} className={'ml-auto flex shrink-0 gap-1 pr-1.5' + (current ? ' max-sm:ml-0' : '')}>
@@ -361,7 +371,11 @@ const Section = memo(function Section({ name, items, pick, holds, s, current, na
         )}
       </div>
       {apart && <p className="px-1.5 pb-1.5 text-xs leading-relaxed text-muted">{apart.said.join(' ')}</p>}
-      {changed && <div className="flex pb-1"><ResetChip label={chip} onReset={reset} /></div>}
+      {changed && (
+        <div className="flex items-center gap-2 pb-1"><ResetChip label={chip} onReset={reset} />
+          {bare && filtered.length < items.length && <span className="text-xs text-muted sm:hidden">{filtered.length} of {items.length}</span>}
+        </div>
+      )}
 
       <div className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]">
         {list.length === 0 ? (

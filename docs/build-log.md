@@ -35,14 +35,16 @@ earlier builds are in git and in each spec.
 
 - **Phones only; a computer looks the same.** On a Page with several Blocks the pinned row is the Blocks' names as headings, with a line under
   the one in view, and that Block's "…" and "+" at its end. The first Block's own header row is gone; a later Block keeps just its name.
-- **Items**: the kind in view is named by its chip alone; its header is one slim line of controls. **Classes**: view, order and kinds are one row.
-- **The first entry** starts at 238 px on Items (320 before), 233 on Units and World (275), 276 on Classes (361). Table: the spec.
-- **Moved on a phone**: the route is beside the search on every Page (no longer pinned), so both Blocks' names fit. The builders' faces are
+- **Items**: the kind in view is named by its chip alone; its header is one slim line of controls, or none where there are no
+  columns (Sort & filter is then at the end of the chips' row). **Classes**: view, order and kinds are one row.
+- **The first entry** starts at 210 px on Items (320 before), 233 on Units and World (275), 276 on Classes (361). Table: the spec.
+- **Moved on a phone**: the route is beside the search on every Page (no longer pinned), so both Blocks' names fit. While one is picked and
+  that has scrolled away, "Theodora ×" stands in the pinned row, and clears it in one tap; every remembered filter does the same. The builders' faces are
   gone from the top there; "Built by" is at the Block's foot.
-- **Fixed on the way**: opening a sheet no longer marks the last Block as the one in view; a jump to a kind of item stays put while the Block
+- **Fixed on the way**: opening a sheet, or a Page too short to scroll, no longer marks the last Block as the one in view; a jump to a kind of item stays put while the Block
   above is still settling (it could land 41 px short on a computer); an item found by search lands clear of the pinned rows.
-- **No SQL.** **Spec**: `docs/app-design.md` ("Nothing said twice"), `docs/blocks/items.md`. **Tests**: `e2e/page-search.spec.ts`, `ways-in.spec.ts`.
-  **Shared files**: `globals.css`, `useOffsets.ts`, `usePhone.ts` (new), `BlockHead.tsx`, `Classes.tsx`, `e2e/helpers.ts`, `CLAUDE.md`.
+- **No SQL.** **Spec**: `docs/app-design.md` ("Nothing said twice"), `docs/blocks/items.md`. **Tests**: `e2e/page-search.spec.ts`, `ways-in.spec.ts`, `kept-filters.spec.ts`.
+  **Shared files**: `globals.css`, `Kept.tsx`, `kept.ts`, `useOffsets.ts`, `usePhone.ts` (new), `BlockHead.tsx`, `Classes.tsx`, `e2e/helpers.ts`, `CLAUDE.md`.
 - **Left open**: a Checklist shown as a board still starts its first area at about 585 px. **To check on a real phone**: holding a Block's name in the row.
 
 ## 2026-12-30: Review fixes: words, labels, layout repairs, split outline rule (Build 63b)

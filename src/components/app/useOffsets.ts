@@ -12,8 +12,8 @@ export function useOffsets() {
     const bar = document.querySelector<HTMLElement>('.top-bar');
     // The phone's bottom bar (the computer's side list has the same name but isn't fixed).
     const nav = [...document.querySelectorAll<HTMLElement>('nav[aria-label="Pages"]')].find((n) => getComputedStyle(n).position === 'fixed');
-    // A Page with several Blocks pins their row under the bar (PageView's BlockChips): what's pinned inside a Block sits under both.
-    const rows = [...document.querySelectorAll<HTMLElement>('[data-block-chips]')];
+    // A Page with several Blocks pins their row under the bar (PageView's BlockChips), one with a single Block a filter's (KeptStrip): what's pinned inside a Block sits under both.
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-block-chips], [data-kept-strip]')];
     const measure = () => {
       const chips = rows.find((c) => c.offsetHeight > 0);
       const top = (bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0) + (chips?.offsetHeight ?? 0);

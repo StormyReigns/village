@@ -80,7 +80,7 @@ for (const [block, name] of [['items', 'Gift'], ['weapons-and-magic', 'Bow'], ['
     const root = document.querySelector(`#${block} .items-block`);
     const top = parseFloat(getComputedStyle(root).getPropertyValue('--items-top'));
     const chips = root.querySelector('[data-chips]').offsetHeight;
-    const sec = root.querySelector(`[data-section="${name}"]`).getBoundingClientRect().top;
+    const sec = root.querySelector(`[data-mark="${name}"]`).getBoundingClientRect().top;
     return { name, off: Math.round(sec - (top + chips - 1)), current: root.querySelector('[aria-current="true"]')?.textContent };
   }, { block, name }));
 }

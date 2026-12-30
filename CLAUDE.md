@@ -200,7 +200,8 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   which marks the last pick "· last used" without applying it. Never `useStored` for these: that's for
   layout (panel widths, folded panels) and real saved work keeps its own storage.
 - **Remembered filters** (standard from 2026-12-25): a filter never hides things unsaid. While one is on (the route, a Checklist's "Who and
-  when" and "With what I have"), a `KeptChip` near the top names it and clears it in one tap; at the default there's none. A list or
+  when" and "With what I have"), a `KeptChip` near the top names it and clears it in one tap; at the default there's none. On a phone a chip that has scrolled
+  away stands in the pinned row till it's back, by itself (Build 71). A list or
   search it leaves something out of shows a `KeptMiss` ("Also on 2 other routes: Maria and Tobias · Show all"), never a bare empty
   result. A new filter is one `KeptFilter` (`src/lib/kept.ts`) given to both (`src/components/Kept.tsx`).
 - **Tooltips** (standard from 2026-12-12; touch rules 2026-12-14, rules in `src/lib/tip.ts`): only `Tip`

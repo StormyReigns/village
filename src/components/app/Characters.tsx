@@ -113,7 +113,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
 
   // The picks as filters that can each be cleared (CLAUDE.md, "Remembered filters").
   const kept: KeptFilter<Entry>[] = picks.map((p) => ({
-    id: `${p.key}:${p.value}`, label: `${labelOf(p.key)}: ${p.value}`, passes: (e) => hasTag(e, p.key, p.value),
+    id: `${p.key}:${p.value}`, label: `${labelOf(p.key)}: ${p.value}`, short: p.value, passes: (e) => hasTag(e, p.key, p.value),
     where: () => `without ${p.value}`, clear: () => unpick(p),
   }));
 
@@ -187,7 +187,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
         </div>
       )}
       {/* More than one thing picked, or one on a tag whose chips aren't up: each says so, and clears in one tap. */}
-      {(picks.length > 1 || picks.some((p) => p.key !== filter)) && <KeptChips filters={kept} className="mt-2" />}
+      <KeptChips filters={kept} said={picks.length === 1 && picks[0].key === filter} className="mt-2" />
 
       {list.length === 0 ? (
         <p className="mt-6 text-center text-sm text-muted">Nobody here with that filter.</p>

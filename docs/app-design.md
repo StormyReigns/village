@@ -234,8 +234,12 @@ Phones only; a computer keeps the layout above. This replaces what "Block chips"
   it. It still pins and still scrolls the Page (never tabs that hide). A long name takes two lines before another is pushed off the side.
   How many each holds shows where there's room (not beside the spoilers).
 - **The route is beside the search on every phone Page**, as it already was with one Block: next to the names it left no room for the
-  second Block's, which is the one that gets missed. So it isn't pinned on a phone any more. The spoilers take its place in the row when a
-  Page has both; with no route they stay beside the search.
+  second Block's, which is the one that gets missed. The spoilers take its place in the row when a Page has both; with no route they stay beside the search.
+- **A filter that's on never scrolls out of sight** (Matt: "I would have a route selected and not realize it"). Once its chip has gone off
+  the top, a short one ("Theodora ×") stands in the pinned row until it's back, and clears it in one tap; with more on, "Theodora +1 ×"
+  clears them all. It takes the spoilers' place, never a Block's name. A Page with one Block pins nothing, so there a slim row of the
+  full chips shows under the header, only then, and nothing moves as it comes and goes. At the default nothing shows. Every `KeptChip`
+  does this by itself (`KeptPinsProvider`, `Kept.tsx`): the route, a Checklist's filters, Characters' picks, a tag on Items.
 - **The first Block has no header of its own** (its name is still a heading to a screen reader). A later Block keeps its name only, to show
   where the last one ends; a jump lands just past it, so the row and the heading never both say it.
 - **The Block's "…" and "+" sit at the row's right end**, for the Block in view, and change with it. Holding a Block's name in the row
@@ -249,13 +253,13 @@ Where the first entry starts on a 390 by 844 phone (the target is 281):
 
 | Page | Before | Now |
 |---|---|---|
-| Items (Clean, Pixel, Fantasy) | 320, 324, 320 | 238, 248, 238 |
+| Items (Clean, Pixel, Fantasy) | 320, 324, 320 | 210, 220, 210 |
 | Units (Clean, Pixel, Fantasy) | 275, 279, 275 | 233, 243, 233 |
 | World | 275 | 233 |
 | Classes (Clean, Pixel, Fantasy) | 361 | 276, 280, 276 |
 | Last chances (a Checklist) | 270 | 264 |
 | Guides | 190 | 184 |
-| Ocarina's Items, one Block | 282 | 240 |
+| Ocarina's Items, one Block | 282 | 212 |
 
 A Checklist shown as a board (Ocarina's Hearts and Skulltulas) still has its counters, filters and "Next up" first: its first area
 starts at about 585.

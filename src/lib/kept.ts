@@ -9,6 +9,8 @@ export interface KeptFilter<T> {
   id: string;
   /** The chip's words: "Flame Lord: Cai". */
   label: string;
+  /** The same in a tight spot (the pinned row): only what was picked, "Cai". */
+  short?: string;
   passes: (x: T) => boolean;
   /** Where the things it leaves out are, after "Also": "on 2 other routes", "3 as Adult". */
   where: (out: T[]) => string;
@@ -21,6 +23,12 @@ export function sift<T>(items: T[], filters: KeptFilter<T>[]): { shown: T[]; out
   const shown: T[] = [], out: T[] = [];
   for (const x of items) (filters.every((f) => f.passes(x)) ? shown : out).push(x);
   return { shown, out };
+}
+
+/** The pinned row's one chip: "Cai", or "Cai +1" when more is on, and what a tap on it clears. */
+export function pinOf(on: { label: string; short?: string }[]) {
+  if (!on.length) return null;
+  return { words: (on[0].short ?? on[0].label) + (on.length > 1 ? ` +${on.length - 1}` : ''), says: on.map((f) => f.label).join(' and ') };
 }
 
 const NAMED = 3;
@@ -60,6 +68,7 @@ export function routeFilter(route: Route | 'all', routes: { key: Route; label: s
   return {
     id: 'route',
     label: `${noun}: ${routes.find((r) => r.key === route)?.label ?? route}`,
+    short: routes.find((r) => r.key === route)?.label,
     passes: (x) => !x.routes?.length || x.routes.includes(route),
     where: (out) => {
       const n = new Set(out.flatMap((x) => x.routes ?? []).filter((r) => r !== route)).size;

@@ -54,7 +54,8 @@ tap or two away.
   A type a builder put on the tag's list (Set up, "Make a list") keeps its own section however small.
 - **A slim chip row** (a `ScrollRow`) pinned under the top bar: one chip per section with its count. Tapping one
   scrolls there; the chip of the section in view is filled in the Page color. On a phone that chip is the section's name (Build 71): the
-  header under it drops the name and is one slim line (it's still a heading to a screen reader), what a filter leaves ("5 of 26"), Sort & filter, and the columns' names.
+  header under it drops the name and is one slim line (it's still a heading to a screen reader), what a filter leaves ("5 of 26"), Sort & filter, and the columns' names. A kind with no
+  columns has no such line: Sort & filter is at the end of the chips' row. A later one's name scrolls away, and a jump lands just past it.
 - **Each section shows one of two looks**, picked by `categoryView`: **detailed** when any item in it has a number
   (weapons, spells), **simple** when none does (gifts, materials). A builder can pin either per type (`views` on
   the type field, in Set up). An item that gains numbers later moves its type to detailed, in the same Block.
@@ -135,7 +136,9 @@ worst frame 67ms and 3 or 4 long tasks (up to 63ms, the first time sections are 
 about 33 over 4,900px down and 8 up, worst frame 116 to 200ms. Per screen scrolled that's fewer dropped frames going
 down and a few more coming up (each change of section redraws its two headers); no visible stutter, and no layout
 shift to speak of (0.09 the first pass down, as unseen sections are first drawn).
-Again 2026-12-30 (Build 71): 33 frames over 21,700px down and 17 coming up, worst frame 83ms, 6 long tasks down and none up, no layout shift.
+Again 2026-12-30 (Build 71), six runs each on built copies of main and the branch, turn about, medians going down: 84 dropped frames on main and
+68 on the branch, worst frame 217 and 142ms, 8 long tasks on both. Coming up: 44 and 34 dropped, 76 and 67ms. The longest tasks are the
+browser drawing a kind's rows for the first time, on both.
 
 ## Symbols
 

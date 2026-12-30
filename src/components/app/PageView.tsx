@@ -15,7 +15,7 @@ import { ScrollRow } from '@/components/ScrollRow';
 import { usePlayerPrefs } from '@/components/usePlayerPrefs';
 import { usePhone } from '@/components/usePhone';
 import { useHold } from '@/components/chat/useHold';
-import { KeptChip, RouteKeptProvider } from '@/components/Kept';
+import { KeptChip, KeptPin, KeptPinsProvider, KeptStrip, RouteKeptProvider, useKeptGone } from '@/components/Kept';
 import { routeFilter, routeNoun } from '@/lib/kept';
 import { BlockView, type BlockContext } from './Blocks';
 import { TextLinksProvider, type TextLinkData } from './TextLinks';
@@ -82,7 +82,7 @@ function RouteMenu({ game, route, onPick }: { game: AppGame; route: Route | 'all
     </select>
   );
   const kept = routeFilter(route, game.routes, noun, () => onPick('all'));
-  if (kept) return <KeptChip label={kept.label} onClear={kept.clear} picker={picker} />;
+  if (kept) return <KeptChip label={kept.label} short={kept.short} onClear={kept.clear} picker={picker} />;
   return (
     <Tip text={`Pick your ${noun.replace(/^Route$/, 'route')} to see only what fits your playthrough`}>
       <span className="relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-card px-2.5 text-sm font-bold ring-1 ring-line focus-within:ring-2 sm:px-3 focus-within:ring-sky hover:ring-ink">
@@ -108,7 +108,7 @@ function twoLines(name: string) {
  * One Block's name in the row. On a phone it's the Block's heading too (Build 71), so holding it opens the menu that holding
  * the heading did: the Block's Talk is asked for it, the way a right-click on the heading asks.
  */
-function BlockTab({ block, on, n, solid, phone, onGo }: { block: Block; on: boolean; n: number | null; solid: string; phone: boolean; onGo: () => void }) {
+function BlockTab({ block, on, n, numbers, solid, phone, onGo }: { block: Block; on: boolean; n: number | null; /** Whether a phone shows it. */ numbers: boolean; solid: string; phone: boolean; onGo: () => void }) {
   const tab = useRef<HTMLAnchorElement>(null);
   const menu = useCallback(() => {
     const el = tab.current, head = el?.closest('.page-field')?.querySelector(`#${CSS.escape(block.id)} [data-block-head]`);
@@ -122,11 +122,11 @@ function BlockTab({ block, on, n, solid, phone, onGo }: { block: Block; on: bool
       onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) onGo(); }}
       // A phone sends this for its own long-press: the hold has it already.
       onContextMenu={phone ? (e) => { e.preventDefault(); if (!touched()) menu(); } : undefined}
-      style={{ '--two-lines': `${twoLines(block.title)}em` } as React.CSSProperties}
+      style={{ '--two-lines': `${twoLines(n === null || !numbers ? block.title : `${block.title}\u00a0${n}`)}em` } as React.CSSProperties}
       className={'block-tab inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm font-bold ring-1 transition-colors sm:shrink-0 ' + (on ? `${solid} text-white` : 'bg-card/80 ring-line hover:ring-ink')}>
       {/* Icons only on wider screens, so a phone fits more names. No count on a Tier list or Planner: it ranks or picks
           another Block's entries and holds none itself, so it always said 0 (the 2026-12-10 review). */}
-      <span className="hidden sm:inline-flex"><BlockIcon name={block.icon} size={14} /></span><span><span data-tab-name>{block.title}</span>{n !== null && <span data-tab-count className={on ? 'opacity-80' : 'text-muted'}> {n}</span>}</span>
+      <span className="hidden sm:inline-flex"><BlockIcon name={block.icon} size={14} /></span><span><span data-tab-name>{block.title}</span>{n !== null && <span data-tab-count className={on ? 'opacity-80' : 'text-muted'}>&nbsp;{n}</span>}</span>
     </a>
   );
 }
@@ -136,18 +136,30 @@ function BlockTab({ block, on, n, solid, phone, onGo }: { block: Block; on: bool
  * read, and slides itself to keep that one in view. A tap jumps to the Block. Only on a Page with more than one Block. On a phone
  * they're the Blocks' headings (Build 71; Matt: "both critical and overlooked"): plain names, a line under the one in view, and
  * that Block's "…" and "+" at the row's end (each Block puts its own there: InBar in BlockHead.tsx). On a computer they're
- * chips. `children`: the route and spoilers (on a phone only the spoilers, on a Page with a route). `counts`: whether a phone has room for how many each holds.
+ * chips. `children`: the route and spoilers (on a phone only the spoilers, on a Page with a route); a filter that's on and scrolled
+ * away stands in their place there (KeptPin). `counts`: whether a phone has room for how many each holds.
  */
 function BlockChips({ page, tint, count, counts, children }: { page: Page; tint: Tint; count: (b: Block) => number | null; counts: boolean; children?: React.ReactNode }) {
   const t = TINT[tint];
   const phone = usePhone();
   const bar = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(page.blocks[0]?.id);
+  // The Block a tap on its name went to, and where the page came to rest: it's the one in view until the page moves on, even when the
+  // page is too short to bring it all the way up (its tools are the ones in the row).
+  const went = useRef<{ id: string; until: number; y: number } | null>(null);
   const ids = page.blocks.map((b) => b.id).join(' ');
+  // A filter that's on and scrolled away has a place in the row, and the names give up their numbers for it.
+  const gone = useKeptGone(at), numbers = counts && !gone.length;
   useEffect(() => {
     const el = bar.current;
     if (!el) return;
     let frame = 0, top = parseFloat(getComputedStyle(el).top) || 0;
+    // Where a jump puts each Block: asked once, not on every frame of a scroll.
+    let lands = new WeakMap<Element, number>();
+    const landing = (s: Element) => {
+      if (!lands.has(s)) lands.set(s, parseFloat(getComputedStyle(s).scrollMarginTop) || 0);
+      return lands.get(s)!;
+    };
     const read = () => {
       frame = 0;
       // Under an open sheet the page is held still, and only as tall as the screen: the Block in view is the one it was.
@@ -162,15 +174,21 @@ function BlockChips({ page, tint, count, counts, children }: { page: Page; tint:
       const block = (id: string) => el.parentElement?.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
       for (const id of ids.split(' ')) {
         const s = block(id);
-        if (s && (!now || s.getBoundingClientRect().top <= parseFloat(getComputedStyle(s).scrollMarginTop) + 16)) now = id;
+        if (s && (!now || s.getBoundingClientRect().top <= landing(s) + 16)) now = id;
       }
-      // At the very end of the Page a short last Block can't reach the row: it's the one in view all the same.
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) now = [...ids.split(' ')].reverse().find((id) => block(id)) ?? now;
+      // At the very end of the Page a short last Block can't reach the row: it's the one in view all the same. Not on a Page that hasn't
+      // moved: a short one is at its end from the start.
+      if (window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) now = [...ids.split(' ')].reverse().find((id) => block(id)) ?? now;
+      const to = went.current;
+      if (to) {
+        if (performance.now() < to.until) to.y = window.scrollY;
+        if (Math.abs(window.scrollY - to.y) <= 4) now = to.id; else went.current = null;
+      }
       if (now) setAt((was) => (was === now ? was : now));
     };
     // Read once a frame at most, and only while the page moves.
     const later = () => { if (!frame) frame = requestAnimationFrame(read); };
-    const resized = () => { top = parseFloat(getComputedStyle(el).top) || 0; later(); };
+    const resized = () => { lands = new WeakMap(); top = parseFloat(getComputedStyle(el).top) || 0; later(); };
     window.addEventListener('scroll', later, { passive: true });
     window.addEventListener('resize', resized);
     later();
@@ -189,12 +207,13 @@ function BlockChips({ page, tint, count, counts, children }: { page: Page; tint:
     <div ref={bar} data-block-chips data-capture-hide className="block-chips sticky z-[calc(var(--z-sticky)-2)] -mx-4 mt-0.5 flex items-center gap-1.5 px-5 sm:-mx-5 sm:mt-2 sm:px-6"
       style={{ top: 'var(--header-h)', height: 'var(--tabs-h)' }}>
       <div className="min-w-0 flex-1">
-        <ScrollRow as="nav" label="Blocks on this Page" progress={false} className={'block-tabs flex items-center gap-4 px-0.5 sm:gap-1.5 sm:py-1' + (counts ? '' : ' block-tabs-short')}>
+        <ScrollRow as="nav" label="Blocks on this Page" progress={false} className={'block-tabs flex items-center gap-4 px-0.5 sm:gap-1.5 sm:py-1' + (numbers ? '' : ' block-tabs-short')}>
           {page.blocks.map((b) => (
-            <BlockTab key={b.id} block={b} on={b.id === at} n={count(b)} solid={`${t.solid} ${t.ring}`} phone={phone === true} onGo={() => { setAt(b.id); landOn(b.id); }} />
+            <BlockTab key={b.id} block={b} on={b.id === at} n={count(b)} numbers={numbers} solid={`${t.solid} ${t.ring}`} phone={phone === true} onGo={() => { went.current = { id: b.id, until: performance.now() + 900, y: window.scrollY }; setAt(b.id); landOn(b.id); }} />
           ))}
         </ScrollRow>
       </div>
+      <KeptPin on={gone} />
       {children}
       {page.blocks.map((b) => <span key={b.id} data-tools-for={b.id} className={'shrink-0 items-center gap-1.5 sm:hidden ' + (b.id === at ? 'flex' : 'hidden')} />)}
     </div>
@@ -300,14 +319,15 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   // With several Blocks the route has another place on a phone: one of the two is drawn, once the screen's size is known.
   const known = ready && phone !== null;
   const chipSettings = (byRoute || hasSpoilers) && (
-    <span className={'flex min-w-0 items-center gap-1.5' + (byRoute && hasSpoilers ? '' : ' max-sm:hidden')}>
+    <span data-row-settings className={'flex min-w-0 items-center gap-1.5' + (byRoute && hasSpoilers ? '' : ' max-sm:hidden')}>
       {byRoute && (known ? !phone && pickRoute : waiting('max-sm:hidden'))}
       {eye('')}
     </span>
   );
 
   return (
-    // A Page is a field of its color; its Blocks sit on it as white panels (brand rules in CLAUDE.md).
+    <KeptPinsProvider>
+    {/* A Page is a field of its color; its Blocks sit on it as white panels (brand rules in CLAUDE.md). */}
     <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-1.5 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`} style={{ '--tint': `var(--${page.tint})`, ...(chips ? { '--chips-h': 'var(--tabs-h)' } : {}) } as React.CSSProperties}>
       {(openOnLoad || scrollTo) && <Welcome game={game} />}
       {/* Kept small so a player reaches the entries fast (Build 63: on a phone the first entry starts in the top third). One search
@@ -332,6 +352,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
       </header>
       {/* Not inside the header: it stays pinned for as long as the Page is on screen. */}
       {chips && <BlockChips page={page} tint={page.tint} counts={!(byRoute && hasSpoilers)} count={(b) => ((ready || !b.byRoute) && b.type !== 'tierlist' && b.type !== 'planner' ? entriesOf(b).filter((e) => onRoute(e, ctx.route) && (prefs.spoilers || !e.spoiler)).length : null)}>{chipSettings}</BlockChips>}
+      {!chips && <KeptStrip />}
 
       <OpenFirst.Provider value={openOnLoad ?? null}><TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
       <RouteKeptProvider value={kept}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
@@ -353,6 +374,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
       </PeekProvider></RouteKeptProvider>
       </FixSeed.Provider></LinksProvider></KinProvider></TextLinksProvider></OpenFirst.Provider>
     </div>
+    </KeptPinsProvider>
   );
 }
 
