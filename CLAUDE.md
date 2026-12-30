@@ -44,6 +44,17 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 - **Model by task.** The big model for design and database work, Sonnet for small fixes and notes.
   When a chat gets long, start a fresh one from its spec.
 
+## Running in parallel
+
+Up to three agents run at once, one per lane. Lane A, pages: 63, 63b, 64. Lane B, chat: 62, 65, 66, 67. Lane C, data: 68. 66 waits until 63b is merged; 67 waits until 63 is merged; 64 leaves the chat # picker/card colours for last and rebases first if 65 is mid-run. Build 69 is on hold.
+
+1. Own worktree and branch per lane (e.g. git worktree add ../village-a -b lane-a). Each worktree gets its own .env copy, its own npm install, and its own dev server port (3000, 3001, 3002).
+2. Merge one at a time. When a build is done: rebase on latest main, run the full suite, then merge and push. Only one merge at a time; other lanes rebase after it lands.
+3. One database change at a time. Only one open branch may hold a new migration or SQL. If you need SQL while another lane's SQL is still waiting for Matt, stop, say so, and write no migration. Matt runs each SQL himself, a few minutes apart.
+4. Take turns on the local Supabase. Only one lane at a time runs the full browser suite or resets/seeds it (npm run test:seed). Read-only quick checks can run side by side.
+5. Hands off the live database. No SQL, seeds, load scripts or backfills against live. After a deploy, only open live pages to look. Build 68's upload is the one live data job: run it alone, when no SQL is waiting, in small batches.
+6. Every report names its lane and the files changed, and says "No SQL" or shows the SQL.
+
 ## Decisions to keep
 
 - **Releases**: Stable by default, Preview for opt-in, rollback per card by moving a
