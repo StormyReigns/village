@@ -6,27 +6,30 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { ChevronDown, Ellipsis } from 'lucide-react';
 import { useSaidPath } from '@/components/forum/header-path';
 import { useHeldPath } from '@/components/forum/ChatPath';
+import { StripSlot } from './forum/StripTools';
 import { WayLine } from '@/components/forum/WayLine';
 import { arriveAtPage, getTrail, isPage, leave, subscribeTrail } from '@/lib/chat-trail';
 import type { Place } from '@/lib/chat-data';
 import { crumbs, forumsHref, type Crumb } from '@/lib/forum';
 
-const GameMenu = lazy(() => import('./GameMenu')), ForumMenu = lazy(() => import('./ForumMenu'));
+const ForumMenu = lazy(() => import('./ForumMenu'));
 
-// Where you are, in the header of every page (Build 61, docs/forums.md, "On every page"): the arrows back and forward, then
+// Where you are, on the strip under the ink bar of every page (docs/forums.md, "On every page"): the arrows back and forward, then
 // the path, Village › the game › the page. A phone app on the home screen has no browser buttons, so this is the way back.
-// The game's name opens the list of games. In a forum or a chat the path is the forums' own (Build 62): Forums › the forum › the topic ›
-// the chat, and the forum's name opens the list of forums. On a phone the game stands above the page, in the one row (`.bar-path` in
-// globals.css); where the path has no room its middle folds into "…", which opens the whole of it.
+// In a forum or a chat the path is the forums' own (Build 62): Forums › the forum › the topic › the chat, and the forum's name opens
+// the list of forums. Without room it folds into "…", which opens the whole of it: its middle first, then its start, and last the
+// game's name, where a chat's title would have no room at all (`.bar-path` in globals.css).
+
+/** The least of the last part worth showing beside the game's name, px. */
+const LAST_PX = 96;
 
 /** Where a page is, under Village. `pages`: a game's own Pages, by the part of the address after the game. */
 export interface PagePlace { /** A forum's pages: which. */ forum?: Place; here?: string; /** What's between Village and `here`. */ via?: Crumb[]; game?: { id: string; name: string }; pages?: Record<string, string> }
 
-export function PageLine({ forum: inForum, here, via = [], game, pages, front = false, chats = false, look = false }: PagePlace & {
+export function PageLine({ forum: inForum, here, via = [], game, pages, front = false, chats = false }: PagePlace & {
   /** Village's front page. Told, not read from the address: it's built as another one (/home/new), and a line that differs
    *  between the two is a mismatch for everyone who comes before the page's first refresh. */ front?: boolean;
   /** A forum or the Workshop: it says itself which chat is open (useChatStop), so the page isn't a stop of its own. */ chats?: boolean;
-  /** The game's screens wear a skin, so its list has the Look. */ look?: boolean;
 }) {
   const path = usePathname(), said = useSaidPath();
   const part = game && path.startsWith(`/g/${game.id}/`) ? decodeURIComponent(path.split('/')[3] ?? '') : '';
@@ -44,7 +47,8 @@ export function PageLine({ forum: inForum, here, via = [], game, pages, front = 
   return (
     <WayLine id={null} header hints={chats} data-page-line="" className="bar-line">
       {/* Home has nowhere above it: a path of only "Village" read as a stray title (Matt, 2026-12-29). */}
-      {!front && known && <Path parts={shown} game={home ? undefined : game} forum={forum} look={look} settled={home || !chats || !!said} />}
+      {!front && known && <Path parts={shown} game={home ? undefined : game} forum={forum} settled={home || !chats || !!said} />}
+      {!front && chats && <StripSlot />}
       {known && !chats && <Suspense fallback={null}><Stop label={parts.at(-1)!.label} /></Suspense>}
     </WayLine>
   );
@@ -53,7 +57,7 @@ export function PageLine({ forum: inForum, here, via = [], game, pages, front = 
 /** Its room, until the address is known. */
 export const PageLineRoom = () => <div className="ch bar-line" />;
 
-function Path({ parts: latest, game, forum, look, settled }: { parts: Crumb[]; game?: { id: string; name: string }; forum?: Place; look: boolean; /** Off while a forum hasn't said yet what's open. */ settled: boolean }) {
+function Path({ parts: latest, game, forum, settled }: { parts: Crumb[]; game?: { id: string; name: string }; forum?: Place; /** Off while a forum hasn't said yet what's open. */ settled: boolean }) {
   const { shown: parts, hold } = useHeldPath(latest);
   const row = useRef<HTMLOListElement>(null), box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<{ what: 'path' | 'names'; left: number } | null>(null);
@@ -63,19 +67,21 @@ function Path({ parts: latest, game, forum, look, settled }: { parts: Crumb[]; g
   if (address && seen !== address) { setSeen(address); if (seen) setOpen(null); }
   useAway(open !== null, box, () => setOpen(null));
 
-  // One line too long for its room folds its middle. Measured unfolded, so it opens up again when there's room.
+  // One line too long for its room folds, a step at a time. Measured unfolded, so it opens up again when there's room.
   useLayoutEffect(() => {
     const el = row.current;
     if (!el) return;
     const fit = () => {
-      delete el.dataset.short;
-      el.style.removeProperty('--name');
-      // The page's own name gives way before the row overflows, so it's asked too.
       const end = el.querySelector<HTMLElement>('.bar-end a');
-      if (el.scrollWidth > el.clientWidth + 1 || (end && end.scrollWidth > end.clientWidth + 1)) el.dataset.short = '';
-      // On a phone the game's name shows whole: a long one, or a skin's wide letters, is set a little smaller.
-      const name = el.querySelector<HTMLElement>('.game-name');
-      if (name && name.scrollWidth > name.clientWidth) el.style.setProperty('--name', String(Math.max(0.72, Math.floor((name.clientWidth / name.scrollWidth) * 100) / 100)));
+      const over = () => [...el.children].reduce((n, li) => n + (li as HTMLElement).offsetWidth, 0) > el.clientWidth + 1 || (end !== null && end.scrollWidth > end.clientWidth + 1);
+      delete el.dataset.short;
+      if (!over()) return;
+      if (el.dataset.mids !== undefined) { el.dataset.short = 'mids'; if (!over()) return; }
+      if (!end) return;
+      // A chat's title comes after its forum's name is on screen: that goes at once, never slides over under a press.
+      if (el.dataset.forum !== undefined) { el.dataset.short = 'all'; return; }
+      el.dataset.short = 'start';
+      if (over() && el.dataset.game !== undefined && end.clientWidth < Math.min(LAST_PX, end.scrollWidth)) el.dataset.short = 'all';
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -96,11 +102,14 @@ function Path({ parts: latest, game, forum, look, settled }: { parts: Crumb[]; g
           <li className="bar-root"><Part p={parts[0]} here={parts.length === 1} /></li>
           {name && (
             <li className="bar-game">{step}
-              <button type="button" aria-haspopup="dialog" aria-expanded={open?.what === 'names'} onClick={(e) => press('names', e.currentTarget)}>
+              {/* A game's name is its home (2026-12-30: the Look and your other games are in the Home button's menu). */}
+              {!forum ? <Link href={`/g/${game!.id}`} aria-current={parts.length === 2 ? 'page' : undefined}
+                onClick={(e) => { if (parts.length === 2 && !e.metaKey && !e.ctrlKey && !e.shiftKey) e.preventDefault(); }}><span className="game-name">{name}</span></Link>
+              : <button type="button" aria-haspopup="dialog" aria-expanded={open?.what === 'names'} onClick={(e) => press('names', e.currentTarget)}>
                 <span className="game-name">{name}</span>
-                <span className="sr-only">, switch {forum ? 'forums' : 'games'}</span>
+                <span className="sr-only">, switch forums</span>
                 <ChevronDown size={14} strokeWidth={2.6} aria-hidden="true" className={open?.what === 'names' ? 'rotate-180' : ''} />
-              </button>
+              </button>}
             </li>
           )}
           {end && <li className="bar-more">{step}
@@ -124,9 +133,6 @@ function Path({ parts: latest, game, forum, look, settled }: { parts: Crumb[]; g
         </div>
       )}
       {open?.what === 'names' && forum && <Suspense fallback={null}><ForumMenu place={forum} left={open.left} onClose={() => setOpen(null)} /></Suspense>}
-      {open?.what === 'names' && !forum && game && (
-        <Suspense fallback={null}><GameMenu gameId={game.id} look={look} left={open.left} onClose={() => setOpen(null)} /></Suspense>
-      )}
     </div>
   );
 }

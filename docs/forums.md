@@ -64,9 +64,8 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
 - **The path and the arrows** are in the header ("On every page", below; Build 61). A list has one row under it, `ForumList`: the topics, and
   at the right who's here now, the search (Build 41) and a round "+" for a new post (in the Workshop topic it opens the Workshop's chat). It
   sticks under the header as the list scrolls.
-- **A chat's line** (`ChatHeader`), 36 px, 44 on a touch screen: its small buttons (Fix, See it in the app, Follow) and the search. On a phone,
-  where the header has no room for a long title, it says the chat's name whole. In a chat over the app, whose sheet covers the header, and in the
-  Workshop's chat it has the path, and over the app the arrows.
+- **A chat has no line of its own** (2026-12-30): its search and Follow (Fix, See it in the app) are at the right end of the header's strip
+  (`ChatHeader` hands them to `StripTools`). In a chat over the app, whose sheet covers the header, and in the Workshop's chat it does have one, with the path and the arrows.
 - **One look.** The shell sits *outside* `data-skin`, so no skin's rule reaches a message, the box or a card. A skin gives
   it its colors by `data-look` (globals.css, "The forum shell"; three more under "Alive"): `--forum-tint` (the page), `--forum-accent` (the "+", the
   topic chosen, the edge of your own messages) and `--forum-link`. Send stays yellow everywhere ("act on this"). A chat over
@@ -188,24 +187,24 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
 - **Older browsers** (iPhones before iOS 26.2) don't name their history steps: there the arrows are one plain step
   back or forward.
 
-### On every page (Build 44; one sticky row from Build 61, 2026-12-29)
+### On every page (Build 44; two slim sticky rows from 2026-12-30)
 
 "Calm and compact, and you always know where you are with no effort" (Matt). A phone app on the home screen has no browser buttons either.
-**Code:** `TopBar` (`src/components/Logo.tsx`), `src/components/PageLine.tsx` (the path), `GameMenu.tsx` (the games),
-`src/components/forum/header-path.ts` (a forum tells the header which chat is open), `.bar-*` in `globals.css` · **Tests:** `e2e/header.spec.ts`.
+**Code:** `TopBar` (`src/components/Logo.tsx`), `src/components/PageLine.tsx` (the path), `src/components/forum/StripTools.tsx` (an open chat's buttons on the strip),
+`src/components/forum/header-path.ts` (a forum tells the header which chat is open), `.bar-*` and `.path-strip` in `globals.css` · **Tests:** `e2e/header.spec.ts`.
 
-- **One row, 64 px** (Pixel 68), on every page, and it stays as the page scrolls: the logo, ‹ ›, the path, then the Workshop's hammer
-  (docs/workshop.md), the bell and you. It was two rows, 100 to 112 px. A skin only gives it colors.
-- **The path**: Village › the game › the page. Without room its middle folds into "…", which opens the whole of it; the game is always there.
-  On a phone in a game it's two short lines in the same row: the game's name whole (set a little smaller if it must) over "… › the page".
-  Home has nowhere above it, so only the arrows ("Village" alone there read as a stray title).
-- **The game's name** opens your games: this one's home first, those opened lately, and a search that finds games only, as the home's does.
-  In the app the Look is under them (docs/skins.md), and on a phone the Home button's side.
-- **In a forum or a chat** (Build 62) the path is the forums' own: Forums › Ocarina of Time › Help › the post. "Forums" is the forum home and is never folded
-  away on a phone, where it's "Forums › Help" under the forum's name; the chat's own line says its title whole.
+- **The ink bar**, 48 px on a phone and 52 on a computer: the logo with its word and bubble, then the Workshop's hammer (docs/workshop.md), the bell and you.
+- **The path's strip** under it, 32 and 30 px, light (Matt, 2026-12-30: the path in the bar felt "too crowded"; "I had expected this to sit below the black
+  strip"): ‹ ›, the path on one line, and in an open chat its Search and Follow. Both always on screen, 80 to 82 px in all (Pixel 4 more). The one row before was 64
+  and an open chat's own line 36 to 44 more; the two rows before that, 100 to 112. Its buttons still take a 44 px tap: the room reaches over and under the strip.
+- **The path**: Village › the game › the page. Without room it folds a step at a time into "…", which opens the whole of it: first the middle, then "Village"
+  or "Forums", then the game's name (in a chat those two go together, so nothing slides as its title arrives). The page's own name goes last. The front page has nowhere above it, so no strip: its arrows are in the bar.
+- **The game's name** is a plain link to the game's home. Your other games, the Look and the Home button's side are in the Home button's menu (docs/home-button.md).
+- **In a forum or a chat** (Build 62) the path is the forums' own: Forums › Ocarina of Time › Help › the post. "Forums" is the forum home.
 - **A forum's name** opens the forum switcher (`src/components/ForumMenu.tsx`): this forum's own list, up to five of your games' forums, Village talk and the site
-  forum, to jump across without going up. Under them, all forums, and the game's app. The games and the Look are under the name in the app only.
-- **At 320 px** nothing overlaps: the logo and arrows are smaller, the name has no chevron, and an open chat's header leaves the hammer out.
+  forum, to jump across without going up. Under them, all forums, and the game's app. In a chat on a phone the name is in "…", as a link.
+- **At 320 px** nothing overlaps: the logo is smaller and the path folds.
+- **The Workshop's chat on a phone** has its own line with the path and arrows, so the strip steps aside: never three rows.
 
 - **Every page is a stop**, by its address and named as in its path ("Back to Units"). A page still loading isn't one until it knows
   its name. A chat's sheet over a page is a stop of its own; closed, the page is where it was and the chat is ahead.

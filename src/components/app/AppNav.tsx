@@ -53,7 +53,7 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
       {!bar && <aside className="hidden lg:col-start-1 lg:row-start-1 lg:block">
         {/* One column the sidebar's width, so nothing inside can push it under the Blocks (the Look
             switch did, 2026-12-12). */}
-        <div className="sticky top-20 grid grid-cols-[minmax(0,1fr)] gap-4">
+        <div className="sticky top-24 grid grid-cols-[minmax(0,1fr)] gap-4">
           {/* "App home", with the Home button's menu on right-click or its "…" (Build 22). */}
           <HomeStick variant="side" game={game} pages={pages} current={current}>
             <GameMark game={game} />

@@ -22,17 +22,17 @@ Inside a game app, one round button at the bottom bar's right end (or left, the 
 | --- | --- |
 | Tap | The game's home, as a step in history: Back returns to the same Page and scroll spot. |
 | Swipe up | **Search**, over the page you're on, with the keyboard up. What you pick opens as a card over that page; closing it, you're where you were. |
-| Hold | **Quick actions** for this page: add, updates waiting, your route, talk, share. Slide onto one and let go, or let go and tap. |
+| Hold | **Quick actions** for this page: add, updates waiting, the Look, your other games, this button's side. Slide onto one and let go, or let go and tap. |
 | Swipe down | The game's Builders page (`/g/<game>/credits`). Meant to feel like a small secret, so it has no arrow. |
 
 **Why these** (Matt, 2026-12-26: "what are the most helpful things a smart button could support?"). The moment is a player
 mid-game, phone in one hand, who wants one fact. Search is what they reach for most and it was only on the game's home. The
-hold menu is for the second thing: "this is missing", "which Flame Lord am I on?", "is that update right?". Left out: Back (the
+hold menu is for the second thing: "this is missing", "is that update right?", "I'm playing another game now". Left out: Back (the
 phone's own edge swipe does it) and builder tools (they're in the whole menu, for a mouse or keyboard, and one tap away in
 the top bar's Workshop). A sideways swipe, to the last card you opened, is for later; there's no side arrow until it does something.
 
 **Taps:** a fact, from any Page: swipe, type, tap (3, was 4 by way of the game's home). Adding to this Page: hold and slide (1).
-Another route: hold and slide, then tap (2).
+Another look or game: hold and slide, then tap (2).
 
 ## The bar (Build 46)
 
@@ -143,15 +143,16 @@ Nearest the thumb is the most used, so the list runs from the bottom up:
    opens a list. Not on the game's home or the forum.
 2. **N updates waiting**, "Tell us if they look right": the Page's fixes waiting for votes, in the Workshop. Not shown when there
    are none. On the game's home it's there without a number (counting would ask about every Block).
-3. **Flame Lord: Theodora** (the game's own word): changes which route you see, in the same menu, and says what it did. Only
-   where something differs by route, and on the game's home.
-4. **Talk about <Page>**: the Workshop's chat on that Page.
-5. **Share <Page>**: the phone's own share menu, or a copied link.
+3. **Look: Clean**: the skins, in the same menu, which stays open while you try them (docs/skins.md).
+4. **Switch game**: up to four other games, the ones opened lately on this device first, then all games (the front page).
+5. **Move this button left / right**: at once.
+
+Matt, 2026-12-30: the Look, the side and the games came here from the header's game name; the route, "Talk about" and "Share" left. A Page's Blocks have
+their own Share, the Forum tab is one tap away, and the route is picked on the Page itself.
 
 ## Left or right (Build 23)
 
-Right by default on phones. The list under the game's name in the header has "Home button: Left / Right" on phones,
-and the button's own menu (right-click or "…") has "Move this button to the left/right". Saved on the device
+Right by default on phones. The button's own menu (hold, or right-click or "…") has "Move this button left" or "right". Saved on the device
 (`village:home-side`) and, when signed in, on the account in the sign-in's own settings (Supabase user metadata,
 `home_side`), so no database change was needed; a signed-in player's account choice wins when they open the app on
 another phone. The bar carries it as `data-home-side` and CSS places the button (the tabs reflow around it); a tiny script
@@ -191,7 +192,7 @@ fights it.
 
 - A click (mouse, Enter, Space, a screen reader's activate) is the tap.
 - Right-click, or a small "…" that shows when focused (or pointed at with a mouse), opens the whole menu: the game's
-  home, Search, the quick actions, the Page in the Workshop, Builders and supporters, and moving the button. The "…" is never in a finger's way (no
+  home, Search, the quick actions, the Page in the Workshop, and Builders and supporters. The "…" is never in a finger's way (no
   pointer events until focused).
 - On computers the sidebar's "App home" carries the same menu (right-click or its "…"); it stays a link.
 - The button is a real `<button>` labelled "Home", described by a hint naming the gestures and the menu.
@@ -206,7 +207,6 @@ fights it.
 - **Letting go of the hold menu** still drops up to four pictures on the slowed phone (83 ms at worst), while the menu is already open.
 - **To check on a real iPhone:** that the keyboard comes up with the swipe, and that a swipe down doesn't set off Reachability
   (Apple's own swipe down at the very bottom of the screen) for someone who has it on.
-- **Talk about** opens the Workshop's chat on that Page (`?tab=chat`); a Page has no thread of its own.
 - **Supporters:** the menu says "Builders and supporters", but there's no supporters data yet, so the page shows builders,
   Market Day thanks and creators only. A supporters list needs a database change (ask Matt first).
 - **"You found it"** is once per device, not per account.

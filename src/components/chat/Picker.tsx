@@ -77,11 +77,13 @@ export function PickChip({ token, label, onRemove }: { token: string; label: str
 }
 
 /** The button a shortcut presses, as seen from a chat's box: its own chat's, or the page's. None under a sheet, where a
- *  finger couldn't reach it either. */
+ *  finger couldn't reach it either. A chat that is the page has its buttons on the header's strip (StripTools.tsx), not on a line of its own. */
 function buttonFor(box: Element, { button, where }: (typeof COMMAND_BUTTONS)[number]): HTMLElement | undefined {
-  const root = where === 'chat' ? box.closest('section') : box.closest('[role="dialog"]') ? null : document;
+  const chat = box.closest('section'), inSheet = !!box.closest('[role="dialog"]'), at = `[data-command="${button}"]`;
+  const onStrip = where === 'chat' && !inSheet && !chat?.querySelector('[data-chat-header]') ? document.querySelectorAll<HTMLElement>(`.strip-tools ${at}`) : [];
+  const root = where === 'chat' ? chat : inSheet ? null : document;
   // The last one: a chat's latest message is at the bottom.
-  return [...(root?.querySelectorAll<HTMLElement>(`[data-command="${button}"]`) ?? [])].filter((b) => !b.matches(':disabled') && b.getClientRects().length > 0).at(-1);
+  return [...(root?.querySelectorAll<HTMLElement>(at) ?? []), ...onStrip].filter((b) => !b.matches(':disabled') && b.getClientRects().length > 0).at(-1);
 }
 export function buttonsNear(box: Element): CommandChat['buttons'] {
   return Object.fromEntries(COMMAND_BUTTONS.flatMap((b) => { const el = buttonFor(box, b); return el ? [[b.button, { on: el.getAttribute('aria-pressed') === 'true' }]] : []; }));

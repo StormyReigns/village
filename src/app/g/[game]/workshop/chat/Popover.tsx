@@ -95,11 +95,11 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
 }
 
 /** One line in a floating menu: an icon, the words, and an optional note under them. */
-export function MenuItem({ onClick, icon, children, note, tone = 'plain', disabled }: {
-  onClick: () => void; icon: ReactNode; children: ReactNode; note?: string; tone?: 'plain' | 'bad'; disabled?: boolean;
+export function MenuItem({ onClick, icon, children, note, tone = 'plain', disabled, on }: {
+  onClick: () => void; icon: ReactNode; children: ReactNode; note?: string; tone?: 'plain' | 'bad'; disabled?: boolean; /** One of a few to pick from: whether it's the one. */ on?: boolean;
 }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled}
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={on}
       className={'flex items-start gap-2 rounded-xl px-3 py-1.5 pointer-coarse:min-h-11 pointer-coarse:items-center text-left font-bold hover:bg-card-2 disabled:opacity-50 ' + (tone === 'bad' ? 'text-berry' : '')}>
       <span className="mt-0.5 shrink-0">{icon}</span>
       <span>{children}{note && <span className="block text-xs font-normal text-muted">{note}</span>}</span>

@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: A slim bar, and the path under it
+
+- **Two slim rows, always on screen**: the ink bar (48 px, 52 on computers) with the logo, its word on phones too, the bubble, hammer, bell and you; under it
+  the path on a light strip (32 px, 30). 80 to 82 px in all. An open chat's Search and Follow moved onto the strip, so a chat lost its own line.
+- **The Home button's menu** has the Look, Switch game and Left / Right now. The route, "Talk about" and "Share" left it. The game's name is a plain link home.
+- **No SQL.** **Spec**: `docs/forums.md`, "On every page"; `docs/home-button.md`, "Quick actions". **Tests**: `e2e/header.spec.ts`, `e2e/home-button.spec.ts`.
+
 ## 2026-12-30: Sheets you can see the point of
 
 - **Shown, not described**: with no sheet yet, Your sheets shows an example made of the game's own entries, and its button says what it's for

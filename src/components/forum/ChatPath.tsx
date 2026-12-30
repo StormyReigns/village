@@ -65,10 +65,8 @@ export function ChatPath({ parts, onGo, label = 'Where this is', here = true }: 
   );
 }
 
-/** A chat that is the page: the path goes to the header, which has the arrows too, and on a phone,
- *  where the path has no room for a long title, the chat's own line says it whole. */
+/** A chat that is the page: its path is on the header's strip, with the arrows. A heading for screen readers is in the chat already. */
 export function ChatName({ parts }: { parts: Crumb[] }) {
   useSayPath(parts);
-  // A heading for screen readers is in the chat already.
-  return <span aria-hidden="true" data-chat-name className="line-clamp-2 min-w-0 flex-1 sm:invisible break-words text-[13px] font-bold leading-4">{parts.at(-1)!.label}</span>;
+  return null;
 }

@@ -22,7 +22,7 @@ const beenHere = (page: Page, recent: string[] = []) => page.addInitScript((g) =
 const quiet = async (page: Page) => { const w = await world(); w.rows = []; await stand(page, w); };
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-test('the usual bar, as tall as a game’s, then the search, then the games', async ({ page }) => {
+test('the usual bar, as tall as a game’s and with no path under it, then the search, then the games', async ({ page }) => {
   const errors = watch(page);
   await beenHere(page);
   await stand(page, await world());
@@ -34,7 +34,8 @@ test('the usual bar, as tall as a game’s, then the search, then the games', as
   expect(await x('Chats', 'link')).toBeLessThan(await x('Find your game') - 40);
   await expect(strip(page)).toBeHidden();
   await expect(page.locator('[data-game-tile]').first()).toBeVisible();
-  const tall = (await bar(page).boundingBox())!.height;
+  const row1 = bar(page).locator('.bar-row'), tall = (await bar(page).boundingBox())!.height;
+  expect((await row1.boundingBox())!.height).toBe(tall);
   const search = (await box(page).boundingBox())!, games = (await page.locator('[data-gems]').boundingBox())!;
   expect(search.y).toBeGreaterThan(tall);
   expect(games.y).toBeGreaterThan(search.y + search.height);
@@ -47,7 +48,7 @@ test('the usual bar, as tall as a game’s, then the search, then the games', as
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await page.goto(`/g/${GAME}`);
   await expect(bar(page)).toBeVisible();
-  expect((await bar(page).boundingBox())!.height).toBe(tall);
+  expect((await row1.boundingBox())!.height).toBe(tall);
   expect(errors).toEqual([]);
 });
 

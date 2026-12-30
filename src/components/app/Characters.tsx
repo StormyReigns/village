@@ -140,7 +140,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
 
   return (
     <TagPick.Provider value={showTag}>
-      <div ref={top} className="mt-3 flex scroll-mt-20 flex-wrap items-center gap-2">
+      <div ref={top} className="mt-3 flex scroll-mt-24 flex-wrap items-center gap-2">
         {/* Yellow marks the player's own choice. */}
         <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
           {([['profiles', 'Profiles', SquareUser], ['list', 'List', LayoutList]] as const).map(([v, label, Icon]) => (

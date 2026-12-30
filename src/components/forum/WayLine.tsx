@@ -20,9 +20,8 @@ const noChange = () => () => {};
 
 /**
  * A line with the ways back and forward (docs/forums.md, "On every page"). In the header of every page (Build 61), the two
- * arrows come first, then the path; in a chat over the app, whose sheet covers the header, they're at its right end; the
- * chat's own line on a forum page has none, one pair on a screen being enough. Each arrow's tip names the place. Always a
- * pair, the one with nowhere to go faint, so neither moves. A swipe on any of the three does the same: right goes back, left goes forward (src/lib/chat-swipe.ts). The first
+ * arrows come first, then the path; in a chat over the app, whose sheet covers the header, they're at its right end. Each arrow's tip names the place. Always a
+ * pair, the one with nowhere to go faint, so neither moves. A swipe on either does the same: right goes back, left goes forward (src/lib/chat-swipe.ts). The first
  * few times someone jumps from one chat to another it shows itself: once they pause, the line nudges sideways and the arrow
  * shows clearly for a beat.
  */

@@ -8,7 +8,8 @@ import { aheadTo, backTo } from './where';
 // own (sent through its debugger), so what the page may and may not claim is real.
 const SITE = '/forum?chat=post:800005';
 const POST = 'What are you playing this week?';
-const head = (page: Page) => page.locator('[data-chat-header]:visible').first();
+/** The line a swipe is for: the header's strip, or in a sheet over the page the chat's own. */
+const head = (page: Page) => page.locator('[data-chat-header].ch:visible, [data-page-line]:visible').last();
 const back = backTo, ahead = aheadTo;
 const thread = (page: Page, title: string) => page.getByRole('region', { name: `Thread: ${title}` });
 
@@ -331,7 +332,10 @@ test('a refresh draws the header with room for the way back: the path never move
     await step();
     await expect(page.getByRole('button', { name: /^Back to / })).toBeVisible();
     await page.waitForTimeout(500);
-    expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toHaveLength(1);
+    // On a phone the title takes the forum name's room: there one moment or never, but in one place.
+    const spots = (await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).length;
+    if (test.info().project.name === 'phone') expect(spots).toBeLessThanOrEqual(1);
+    else expect(spots).toBe(1);
   }
   expect(errors).toEqual([]);
 });

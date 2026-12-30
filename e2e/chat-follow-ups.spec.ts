@@ -83,8 +83,9 @@ test('the arrows are on every page, in the same place, and go one page at a time
     }, path));
     await fitsScreen(page);
   }
-  // In the header's one row everywhere, which is never taller.
-  for (const s of seen) expect(s, s.path).toMatchObject({ inside: true, height: 64 });
+  // In the header everywhere: the slim bar and the path's strip, which the front page has no need of.
+  const [bar, strip] = test.info().project.name === 'phone' ? [48, 32] : [52, 30];
+  for (const s of seen) expect(s, s.path).toMatchObject({ inside: true, height: s.path === '/' ? bar : bar + strip });
   // Safari calls a request cut short by the next page an access control error.
   expect(errors.filter((e) => !e.includes('404') && !e.includes('due to access control checks'))).toEqual([]);
 });

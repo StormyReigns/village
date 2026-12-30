@@ -224,6 +224,8 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, .skin-sample, [data-
 [data-skin="fantasy"] .work-button { background-color: rgb(255 255 255 / 0.05); box-shadow: inset 0 0 0 1px var(--gold-line); }
 [data-skin="fantasy"] .work-button-mine { color: var(--gold-hi); box-shadow: inset 0 0 0 1.5px var(--gold); }
 [data-skin="fantasy"] .top-bar { --badge-edge: #0e0b22; }
+/* The path, on glass a shade lighter than the bar. */
+[data-skin="fantasy"] .path-strip { --ink: #ece6ff; --bar-ink: #ece6ff; background: #1b1640; box-shadow: inset 0 1px 0 var(--gold-line), inset 0 -1px 0 var(--gold-line); }
 /* No glow on the name: its box cuts it to two lines on phones (one on computers) and would crop a glow into a box. */
 [data-skin="fantasy"] .top-bar .game-name {
   color: var(--gold-hi);

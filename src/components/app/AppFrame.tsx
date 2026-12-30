@@ -15,12 +15,12 @@ import '@/app/skins/fantasy.css';
 /** The parts of a game's app that aren't one of its Pages, by their address. */
 const PARTS = { credits: 'Builders', tiers: 'Tier list', plans: 'Plan' };
 
-/** The header of a game's screens: the path, whose game name opens the list of games and the Look (PageLine.tsx), then the Workshop's
- *  hammer and your account. `forum`: the open list or chat says its own path. */
+/** The header of a game's screens: the Workshop's
+ *  hammer and your account, over the path (PageLine.tsx). `forum`: the open list or chat says its own path. */
 export async function Bar({ params, forum = false }: { params: Promise<{ game: string }>; forum?: boolean }) {
   const { game: id } = await params;
   const game = await findGame(id);
-  const at = !game ? {} : { game: { id, name: game.shortTitle }, look: true, ...(forum ? { forum: gamePlace(id), chats: true } : { pages: { ...PARTS, ...Object.fromEntries((await getApp(id)).map((p) => [p.id, p.title])) } }) };
+  const at = !game ? {} : { game: { id, name: game.shortTitle }, ...(forum ? { forum: gamePlace(id), chats: true } : { pages: { ...PARTS, ...Object.fromEntries((await getApp(id)).map((p) => [p.id, p.title])) } }) };
   return <TopBar tabs at={at} actions={<><WorkshopButton gameId={id} /><AccountButton quiet dark /></>} />;
 }
 

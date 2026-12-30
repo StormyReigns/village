@@ -178,6 +178,7 @@ test("the switcher: a forum's name opens your forums, and jumps to Village talk"
   await gamesOf(page, [GAME, OTHER]);
   await reach(page);
   await page.goto(POST);
+  if (phone()) await toForum(page);
   await expect(async () => { if (!await switcher(page).isVisible()) await header(page).locator('.bar-game button').click({ timeout: 1000 }); await expect(switcher(page)).toBeVisible({ timeout: 1000 }); }).toPass();
   await expect(switcher(page).getByRole('list', { name: 'Forums' }).getByRole('link')).toHaveText([new RegExp(NAME), /Ocarina of Time/, /Village talk/, /Village forum/]);
   await page.waitForTimeout(300);

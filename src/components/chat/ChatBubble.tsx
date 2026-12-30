@@ -15,7 +15,7 @@ import { BubbleArt } from './BubbleArt';
  * header: the way to the forum home (ForumsHome.tsx, Build 62), with a number for what's new and aimed at you. Its own link beside the
  * logo's, 44px each way. Its look per skin is `.chat-bubble` in globals.css and skins/fantasy.css; its motion, src/lib/chat-bubble.ts.
  */
-export function ChatBubble({ className = '', tight = false, tabs = false, game }: { className?: string; /** The game this page is of: the forum home opens with its forum first. */ game?: string; /** Something comes right after it on a phone. */ tight?: boolean;
+export function ChatBubble({ className = '', tabs = false, game }: { className?: string; /** The game this page is of: the forum home opens with its forum first. */ game?: string;
   /** Away on a phone while the game's bar is along the bottom: its number is on the Forum tab there (Build 61). */ tabs?: boolean }) {
   const me = useMyId();
   useBadgeLive(me);
@@ -46,7 +46,7 @@ export function ChatBubble({ className = '', tight = false, tabs = false, game }
   }, []);
 
   return (
-    <Link href={forumsHref(game)} onClick={done} data-command="chats" data-tight={tight ? '' : undefined} data-tabs={tabs ? '' : undefined} data-hint={showing ? '' : undefined}
+    <Link href={forumsHref(game)} onClick={done} data-command="chats" data-tabs={tabs ? '' : undefined} data-hint={showing ? '' : undefined}
       aria-label={!text ? 'Chats' : `Chats, ${[count && `${badgeText(count)} new`, reports && `${reports} ${reports === 1 ? 'report' : 'reports'}`].filter(Boolean).join(', ')}`} className={'chat-bubble ' + className}
       style={{ '--hm-ease': HOME_MOTION.ease, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties}>
       <span ref={art} aria-hidden="true" className="chat-bubble-art">

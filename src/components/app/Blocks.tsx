@@ -99,7 +99,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   const head = useRef<HTMLDivElement>(null);
   const adding = useFixSheet({ gameId: ctx.gameId, blockId: block.id, routes: ctx.routes });
   return (
-    <section id={block.id} data-capture onClickCapture={adding.onClickCapture} aria-labelledby={`${block.id}-title`} className="app-block min-w-0 scroll-mt-20 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
+    <section id={block.id} data-capture onClickCapture={adding.onClickCapture} aria-labelledby={`${block.id}-title`} className="app-block min-w-0 scroll-mt-24 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
       {/* One slim row: the Block's name and its tools. Its intro is read out but not shown, to keep
           the entries near the top. While searching, the box takes the name's place. */}
       <div ref={head} data-block-head className="flex items-center gap-1 sm:gap-2">
@@ -428,9 +428,9 @@ function TimelineRow({ e, block, ctx, extra, name }: { e: Entry; block: Block; c
   const c = ghost.content;
   const [part, title] = c.name.includes(': ') ? c.name.split(/: (.*)/) : ['', c.name];
   const piece = <span className="absolute -left-12 top-3"><Piece size={44} color={`var(--${ctx.tint})`}>{c.order === 0 ? '★' : c.order}</Piece></span>;
-  if (fix.editing) return <li id={`${block.id}-${e.id}`} className="relative scroll-mt-20">{piece}{fix.editor}</li>;
+  if (fix.editing) return <li id={`${block.id}-${e.id}`} className="relative scroll-mt-24">{piece}{fix.editor}</li>;
   return (
-    <li id={`${block.id}-${e.id}`} className="relative scroll-mt-20" onClickCapture={fix.onClickCapture}>
+    <li id={`${block.id}-${e.id}`} className="relative scroll-mt-24" onClickCapture={fix.onClickCapture}>
       {piece}
       {ghost.cue}
       <article ref={box} data-capture {...ghost.swipe} className={'group relative rounded-2xl bg-card-2 p-4 ring-1 ring-line ' + (ghostOpen ? 'mt-4 touch-pan-y pt-7' : '')}>

@@ -3,16 +3,23 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
-import { ArrowLeftRight, Check, Clock, Hammer, House, MessageCircle, Plus, Search, Share2, Signpost, Users, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Clock, Gamepad2, Hammer, House, LayoutGrid, Palette, Plus, Search, Users, X } from 'lucide-react';
 import { MenuItem } from '@/app/g/[game]/workshop/chat/Popover';
+import { useGames } from '@/components/GamesProvider';
+import { RECENT_GAMES } from '@/components/home/RememberGame';
 import { Overlay } from '@/components/Overlay';
 import { Piece } from '@/components/Piece';
 import { usePlayerPrefs } from '@/components/usePlayerPrefs';
+import { useSkin } from '@/components/useSkin';
 import { useTrayDrag } from '@/components/useTrayDrag';
+import { listed, type Game } from '@/data/games';
 import { allHits, findIn, searchHint } from '@/lib/app-search';
 import { STICK } from '@/lib/home-motion';
-import { inText, routeNoun } from '@/lib/kept';
-import type { HomeSide } from '@/lib/home-side';
+import { coverSrc } from '@/lib/cover';
+import { routeNoun } from '@/lib/kept';
+import { shadeHex } from '@/lib/shades';
+import { SKINS } from '@/lib/skins';
+import { useHomeSide } from './useHomeSide';
 import type { NavGame, NavPage } from './AppNav';
 import { colorFor, initials, useRecentNow } from './entries';
 import { FOUND_ROW, Found } from './Found';
@@ -33,7 +40,8 @@ export interface HomeUse {
   /** Puts away what's open. `on`: going on to what was picked, not back to the page. */
   close: (on?: boolean) => void;
   say: (words: string) => void;
-  share: () => void;
+  /** The phone's bar has the button on a side of its own; the sidebar's "App home" doesn't. */
+  bar: boolean;
 }
 
 // ---- Search ----
@@ -171,20 +179,33 @@ export function WideSearch({ use, query, setQuery }: { use: HomeUse; query: stri
 
 // ---- The menus ----
 
-export type View = 'main' | 'route' | 'add';
+export type View = 'main' | 'add' | 'look' | 'games';
 interface Row { id: string; icon: ReactNode; label: string; note?: string; on?: boolean; run: () => void }
 
 /** More Blocks than this to add to, and they get a list of their own. */
 const ADD_ROWS = 2;
+/** Your other games offered, before "All games". */
+const OTHER_GAMES = 4;
 
-/** The choices for the Page you're on, most used first. */
+/** The games opened lately on this device, then the best known. Read only once asked for, and never from the database. */
+function useOtherGames(here: string, on: boolean): Game[] {
+  const all = useGames();
+  return useMemo(() => {
+    if (!on) return [];
+    let lately: unknown = [];
+    try { lately = JSON.parse(localStorage.getItem(RECENT_GAMES) ?? '[]'); } catch { /* storage unavailable */ }
+    const place = (g: Game) => { const i = Array.isArray(lately) ? lately.indexOf(g.id) : -1; return i < 0 ? 1000 + g.popularity : i; };
+    return listed(all).filter((g) => g.id !== here).sort((a, b) => place(a) - place(b)).slice(0, OTHER_GAMES);
+  }, [all, here, on]);
+}
+
+/** The choices, most used first: this Page's (add, updates waiting), then the app's own (the Look, another game, the button's side). */
 function useRows(use: HomeUse, view: View, setView: (v: View) => void, icon: number): { title: string; rows: Row[] } {
-  const { game, page, atHome, close, say, share } = use;
+  const { game, page, atHome, close, say, bar } = use;
   const router = useRouter();
-  const [prefs, setPrefs, ready] = usePlayerPrefs(game.id);
+  const [skin, setSkin] = useSkin(game.id), [side, setSide] = useHomeSide(), others = useOtherGames(game.id, view === 'games');
   const waiting = useWaitingTotal(game.id, page ? page.blocks.map((b) => b.id) : []);
   const home = `/g/${game.id}`, q = page ? `page=${encodeURIComponent(page.id)}&` : '';
-  const noun = routeNoun(game.routeQuestion), route = ready ? prefs.route : 'all';
   const go = (href: string) => { close(true); router.push(href); };
   // The Block's own "+" in the page opens its add sheet over the app; without it (not drawn yet), the Workshop's.
   const add = (id: string) => {
@@ -196,15 +217,14 @@ function useRows(use: HomeUse, view: View, setView: (v: View) => void, icon: num
   const plus = <Plus size={icon} aria-hidden="true" />;
   const adds = (page?.blocks ?? []).filter((b) => b.add).map((b) => ({ id: `add-${b.id}`, icon: plus, label: `Add to ${b.title}`, run: () => add(b.id) }));
 
-  if (view === 'route') {
-    const pick = (key: typeof prefs.route, label: string) => {
-      setPrefs({ route: key });
-      close(true);
-      say(key === 'all' ? `Showing every ${inText(noun)}` : `${noun}: ${label}`);
-    };
-    const row = (key: typeof prefs.route, label: string) => ({ id: `route-${key}`, icon: route === key ? <Check size={icon} strokeWidth={2.6} aria-hidden="true" /> : null, label, on: route === key, run: () => pick(key, label) });
-    return { title: game.routeQuestion ?? noun, rows: [...game.routes.map((r) => row(r.key, r.label)), row('all', `Every ${inText(noun)}`)] };
-  }
+  const check = <Check size={icon} strokeWidth={2.6} aria-hidden="true" />;
+  // The whole app changes at once, so the list stays open while you try them.
+  if (view === 'look') return { title: 'Look', rows: SKINS.map((s) => ({ id: `look-${s.id}`, icon: skin === s.id ? check : null, label: s.label, note: s.hint, on: skin === s.id, run: () => setSkin(s.id) })) };
+  if (view === 'games') return { title: 'Switch game', rows: [
+    ...others.map((g) => ({ id: `game-${g.id}`, label: g.shortTitle, run: () => go(`/g/${g.id}`),
+      icon: <Piece size={icon + 4} color={shadeHex(g.hue, g.shade)} image={g.cover && coverSrc(g.cover)}>{null}</Piece> })),
+    { id: 'game-all', icon: <LayoutGrid size={icon} aria-hidden="true" />, label: 'All games', run: () => go('/') },
+  ] };
   if (view === 'add' && page) return { title: `Add to ${page.title}`, rows: adds.map((a, i) => ({ ...a, label: page.blocks.filter((b) => b.add)[i].title })) };
 
   const rows: Row[] = [];
@@ -213,24 +233,23 @@ function useRows(use: HomeUse, view: View, setView: (v: View) => void, icon: num
   // Nothing waiting: no row that leads nowhere. On the home it isn't counted (that would ask about every Block).
   if (page ? waiting : atHome) rows.push({ id: 'waiting', icon: <Clock size={icon} aria-hidden="true" />,
     label: page ? `${waiting} ${waiting === 1 ? 'update' : 'updates'} waiting` : 'Updates waiting', note: 'Tell us if they look right', run: () => go(`${home}/workshop?${q}tab=drafts`) });
-  if (game.routes.length && (page ? page.byRoute : atHome)) rows.push({ id: 'route', icon: <Signpost size={icon} aria-hidden="true" />,
-    label: `${noun}: ${route === 'all' ? 'All' : game.routes.find((r) => r.key === route)?.label ?? route}`, note: `Change which ${inText(noun)} you see`, run: () => setView('route') });
+  rows.push({ id: 'look', icon: <Palette size={icon} aria-hidden="true" />, label: `Look: ${SKINS.find((s) => s.id === skin)?.label ?? ''}`, run: () => setView('look') });
+  rows.push({ id: 'games', icon: <Gamepad2 size={icon} aria-hidden="true" />, label: 'Switch game', run: () => setView('games') });
+  const to = side === 'right' ? 'left' : 'right';
+  if (bar) rows.push({ id: 'side', icon: <ArrowLeftRight size={icon} aria-hidden="true" />, label: `Move this button ${to}`, run: () => { close(); setSide(to); say(`Home is on the ${to}`); } });
   const about = page?.title ?? game.shortTitle;
-  rows.push({ id: 'talk', icon: <MessageCircle size={icon} aria-hidden="true" />, label: `Talk about ${about}`, run: () => go(`${home}/workshop?${q}tab=chat`) });
-  rows.push({ id: 'share', icon: <Share2 size={icon} aria-hidden="true" />, label: page || atHome ? `Share ${about}` : 'Share this page', run: () => { close(true); share(); } });
   return { title: about, rows };
 }
 
 /** Everything the button does, for a mouse or keyboard: the hold menu's choices with the tap and the swipes. */
-export function WholeMenu({ use, view, setView, goHome, search, builders, side, move }: {
+export function WholeMenu({ use, view, setView, goHome, search, builders }: {
   use: HomeUse; view: View; setView: (v: View) => void; goHome: () => void; search: () => void; builders: () => void;
-  side: HomeSide; /** To the other side of the bar (the phone's bar only). */ move?: () => void;
 }) {
   const { game, page, close } = use;
   const router = useRouter();
   const { title, rows } = useRows(use, view, setView, 15);
   const line = <hr className="my-0.5 border-line" />;
-  const items = rows.map((r) => <MenuItem key={r.id} onClick={r.run} icon={r.icon ?? <span className="block size-[15px]" />} note={r.note}>{r.label}</MenuItem>);
+  const items = rows.map((r) => <MenuItem key={r.id} onClick={r.run} icon={r.icon ?? <span className="block size-[15px]" />} note={r.note} on={view === 'look' ? Boolean(r.on) : undefined}>{r.label}</MenuItem>);
   if (view !== 'main') return <><p className="px-3 pb-0.5 pt-1.5 text-xs font-bold text-muted">{title}</p>{items}</>;
   return (
     <>
@@ -243,7 +262,6 @@ export function WholeMenu({ use, view, setView, goHome, search, builders, side, 
         {page ? `${page.title} in the Workshop` : 'Open the Workshop'}
       </MenuItem>
       <MenuItem onClick={builders} icon={<Users size={15} aria-hidden="true" />}>Builders and supporters</MenuItem>
-      {move && <>{line}<MenuItem onClick={move} icon={<ArrowLeftRight size={15} aria-hidden="true" />}>Move this button to the {side === 'right' ? 'left' : 'right'}</MenuItem></>}
     </>
   );
 }

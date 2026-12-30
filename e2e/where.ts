@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-// The header (Build 61, docs/forums.md, "On every page"), as the specs use it: the path, its arrows and the game's list.
+// The header (docs/forums.md, "On every page"), as the specs use it: the path, its arrows, and the Look in the Home button's menu.
 export const header = (page: Page) => page.locator('.top-bar').locator('visible=true');
 export const backTo = (page: Page) => header(page).locator('button.ch-back');
 export const aheadTo = (page: Page) => header(page).locator('button.ch-ahead');
@@ -21,21 +21,26 @@ export async function follow(page: Page, name: string) {
   }).toPass({ timeout: 20000 });
 }
 
-/** From a chat up to its forum: the forum's name opens the list of forums, that one first (Build 62). */
+/** From a chat up to its forum: the forum's name opens the list of forums, that one first (Build 62). On a phone the chat's title has that room, so the name is in "…". */
 export async function toForum(page: Page) {
-  const list = page.getByRole('dialog', { name: 'Switch forums' });
+  const list = page.getByRole('dialog', { name: 'Switch forums' }), all = page.getByRole('group', { name: 'Full path' }), name = header(page).locator('.bar-game button');
   await expect(async () => {
-    if (!(await list.isVisible())) await header(page).locator('.bar-game button').click({ timeout: 1000 });
+    if (!(await name.isVisible()) && !(await list.isVisible())) {
+      if (!(await all.isVisible())) await header(page).getByRole('button', { name: 'Show the full path' }).click({ timeout: 1000 });
+      return all.getByRole('link').nth(1).click({ timeout: 1000 });
+    }
+    if (!(await list.isVisible())) await name.click({ timeout: 1000 });
     await list.getByRole('link').first().click({ timeout: 1000 });
   }).toPass({ timeout: 20000 });
 }
 
-/** The Look in the list under the game's name. A tap before the page has started up does nothing, so it's tapped until it shows. */
+/** The Look, in the Home button's menu (on a computer, the menu of "App home"). A tap before the page has started up does nothing. */
 export async function openLook(page: Page) {
-  const look = page.getByRole('group', { name: 'Look' });
+  const menu = page.getByRole('menu', { name: 'Home button menu' }), home = page.locator('[data-home-stick], aside a:has-text("App home")').locator('visible=true').first();
   await expect(async () => {
-    if (!(await look.isVisible())) await header(page).locator('.bar-game button').click({ timeout: 1000 });
-    await expect(look).toBeVisible({ timeout: 1000 });
+    if (!(await menu.isVisible())) await home.click({ button: 'right', timeout: 1000 });
+    await menu.getByRole('button', { name: /^Look:/ }).click({ timeout: 1000 });
+    await expect(menu.getByRole('button', { name: /^Clean/ })).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20000 });
-  return look;
+  return menu;
 }

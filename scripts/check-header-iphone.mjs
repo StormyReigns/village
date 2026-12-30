@@ -27,8 +27,8 @@ try {
   await page.waitForTimeout(400);
   const was = await page.evaluate(() => scrollY);
   assert.ok(was > 500, 'the page scrolls');
-  assert.equal((await bar.boundingBox()).y, 0, 'the row stays at the top');
-  assert.equal((await bar.boundingBox()).height, 64, 'one row');
+  assert.equal((await bar.boundingBox()).y, 0, 'the header stays at the top');
+  assert.equal((await bar.boundingBox()).height, 80, 'a slim bar and the path');
 
   await page.locator('.app-tabs > li:not(.app-tab-copy) a', { hasText: 'Items' }).click();
   await at(`${game}/items`);

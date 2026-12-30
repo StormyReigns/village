@@ -33,30 +33,33 @@ export function Wordmark({ className = '', glitch = false, lifted = false }: { c
 }
 
 /**
- * The header of every screen: one row that stays as the page scrolls (Build 61). The logo (back to the village square), the chat
- * bubble, the ways back and forward and the path (PageLine.tsx), then the screen's actions on the right. The word "village" shows
- * where there's room for it beside a path, and always on the front page, which has none. The logo hangs over the
- * bar's lower edge on purpose, with the wordmark level with its house (Matt, 2026-12-29).
+ * The header of every screen, two slim rows that stay as the page scrolls (2026-12-30; one row before). The ink bar: the logo with its word
+ * (back to the village square), the chat bubble, and the screen's actions on the right. Under it the path strip: the ways back and forward
+ * and the path (PageLine.tsx), and at its right end what an open chat offers (`StripTools`). The front page has nothing above it, so
+ * no strip: its arrows are in the bar. The logo hangs a little over the bar's lower edge on purpose (Matt, 2026-12-29).
  */
 export function TopBar({ actions, wide = false, front = false, home = '/', tabs = false, at = {} }: { actions?: ReactNode; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean;
   /** The front page (Build 37): nothing above it, so no path. */ front?: boolean; /** Where the logo goes. */ home?: string;
   /** A phone has the game's bar along the bottom here, whose Forum tab has the bubble's number: so no bubble there, but in an open chat, which puts that bar away. */ tabs?: boolean;
-  /** Where the page is. `chats`: a forum or the Workshop. */ at?: PagePlace & { chats?: boolean; look?: boolean } }) {
+  /** Where the page is. `chats`: a forum or the Workshop. */ at?: PagePlace & { chats?: boolean } }) {
+  const width = wide ? 'max-w-screen-2xl' : 'max-w-6xl';
+  // It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>).
+  const line = <Suspense fallback={<PageLineRoom />}><PageLine {...at} front={front} /></Suspense>;
   return (
     <header className="top-bar sticky top-0 z-(--z-sticky) bg-ink text-white">
       <AwayMark />
-      <div className={`mx-auto flex h-16 w-full ${wide ? 'max-w-screen-2xl' : 'max-w-6xl'} items-center gap-1 px-2 sm:gap-2 sm:px-6`}>
-        <Link href={home} aria-label="Village square" data-tight={front ? undefined : ''} className="header-logo shrink-0 rounded-lg">
+      <div className="bar-row"><div className={`mx-auto flex h-full w-full ${width} items-center gap-1 px-2 sm:gap-2 sm:px-6`}>
+        <Link href={home} aria-label="Village square" className="header-logo shrink-0 rounded-lg">
           {/* The approved file, as it is. Where it all sits: `.header-logo` in globals.css. */}
           <Image src="/brand/header-mark.svg" alt="" width={92} height={74} className="header-mark" />
-          <span className={`top-bar-word ${front ? 'flex' : 'hidden lg:flex'}`}><Wordmark lifted /></span>
+          <span className="top-bar-word flex"><Wordmark lifted /></span>
         </Link>
-        {/* The way to the forum home, out of the "e" (Build 29, 62), or beside the logo where the word has no room: a link of its own. */}
-        <ChatBubble game={at.game?.id} tight={!front} tabs={tabs} className={front ? '-ml-3 sm:-ml-4' : 'max-lg:-mx-3 lg:-ml-4'} />
-        {/* It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>). */}
-        <Suspense fallback={<PageLineRoom />}><PageLine {...at} front={front} /></Suspense>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">{actions}</div>
-      </div>
+        {/* The way to the forum home, out of the "e" (Build 29, 62): a link of its own. */}
+        <ChatBubble game={at.game?.id} tabs={tabs} />
+        {front && line}
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">{actions}</div>
+      </div></div>
+      {!front && <div className="path-strip"><div className={`mx-auto flex h-full w-full ${width} items-center px-1.5 sm:pr-6`}>{line}</div></div>}
     </header>
   );
 }

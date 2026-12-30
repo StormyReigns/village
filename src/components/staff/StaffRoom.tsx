@@ -123,7 +123,7 @@ export function StaffRoom() {
   const side = (key: 'feed' | 'log') => (panel === key ? 'flex' : 'hidden') + (right === key ? ' lg:flex' : ' lg:hidden') + ' h-[calc(100dvh-10rem)] min-h-0 flex-col rounded-2xl bg-card ring-1 ring-line lg:h-auto';
 
   return (
-    <main className="mx-auto w-full max-w-screen-2xl px-4 pb-6 pt-4 sm:px-6 lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col">
+    <main className="mx-auto w-full max-w-screen-2xl px-4 pb-6 pt-4 sm:px-6 lg:flex lg:h-[calc(100dvh-var(--header-h))] lg:flex-col">
       <OpenConcerns gameName={(id) => games.get(id)?.title ?? id} ago={ago} />
       <OpenReports gameName={(id) => games.get(id)?.title ?? id} ago={ago} />
       <BansToReview gameName={(id) => games.get(id)?.title ?? id} ago={ago} />

@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 import { watch, shoot, fakeSignIn, supabaseUrl } from './helpers';
-import { openLook } from './where';
 
 // The smart Home button (the Stick, docs/home-button.md, src/lib/home-gesture.ts): in the game app's bottom bar on
 // phones, tap = the game's home, swipe up = search over the page, swipe down = the Builders page, hold = quick actions
@@ -281,8 +280,8 @@ test.describe('on a phone', () => {
     const menu = quick(page), row = (id: string) => menu.locator(`[data-quick="${id}"]`);
     await expect(menu).toBeVisible();
     // The most used nearest the thumb (last). Updates waiting shows only when there are some.
-    expect((await menu.locator('[data-quick]').evaluateAll((all) => all.map((r) => (r as HTMLElement).dataset.quick))).filter((id) => id !== 'waiting')).toEqual(['share', 'talk', 'route', 'add-units']);
-    await expect(row('route')).toContainText('Flame Lord: All');
+    expect((await menu.locator('[data-quick]').evaluateAll((all) => all.map((r) => (r as HTMLElement).dataset.quick))).filter((id) => id !== 'waiting')).toEqual(['side', 'games', 'look', 'add-units']);
+    await expect(row('look')).toContainText('Look: Clean');
     expect(new URL(page.url()).pathname, 'the lift after a hold is not a tap').toBe(UNITS);
     await noBadge(page);
     await shoot(page, 'home-button-hold');
@@ -314,14 +313,22 @@ test.describe('on a phone', () => {
       fire('touchend', x - 30, ty);
       return lit;
     }, id);
-    expect(await slide('route')).toEqual(['route']);
-    // Its own choices, in the same place; picking one says so and changes the page.
-    await expect(quick(page).locator('[data-quick^="route-"]')).toHaveText(['Cai', 'Dietrich', 'Theodora', 'Leda', 'Every Flame Lord']);
-    await quick(page).locator('[data-quick="route-all"]').click();
-    await expect(page.getByRole('status').filter({ hasText: 'Showing every Flame Lord' })).toBeVisible();
+    expect(await slide('look')).toEqual(['look']);
+    // Its own choices, in the same place; the whole app changes at once and the list stays, to compare.
+    await expect(quick(page).locator('[data-quick^="look-"]')).toHaveText([/^Clean/, /^Pixel/, /^Fantasy/]);
+    await quick(page).locator('[data-quick="look-pixel"]').click();
+    await expect(page.locator('[data-skin="pixel"] .top-bar')).toBeVisible();
+    await expect(quick(page).locator('[data-quick="look-pixel"]')).toHaveAttribute('aria-current', 'true');
+    await shoot(page, 'home-button-look');
+    await quick(page).locator('[data-quick="look-clean"]').click();
+    await expect(page.locator('[data-skin="pixel"] .top-bar')).toHaveCount(0);
+    await page.locator('.hb-dim').click({ position: { x: 40, y: 200 } });
     await nothingOpen(page);
-    expect(await slide('talk')).toEqual(['talk']);
-    await page.waitForURL(/\/g\/fortunes-weave\/workshop\?page=units&tab=chat/);
+    // Another game: those opened lately first, and all of them.
+    expect(await slide('games')).toEqual(['games']);
+    await expect(quick(page).locator('[data-quick="game-all"]')).toBeVisible();
+    await quick(page).locator('[data-quick="game-ocarina-of-time"]').click();
+    await page.waitForURL(/\/g\/ocarina-of-time$/);
     expect(errors, 'console errors').toEqual([]);
   });
 
@@ -367,14 +374,14 @@ test.describe('on a phone', () => {
     await expect.poll(() => chip.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
   });
 
-  test('it sits on the right by default, moves left from Look, and stays there after a reload', async ({ page }) => {
+  test('it sits on the right by default, moves left from its own menu, and stays there after a reload', async ({ page }) => {
     const errors = watch(page);
     await ready(page);
     expect(await sideOf(page)).toBe('right');
-    await openLook(page);
-    await page.locator('[data-home-side-pick="left"]').click();
+    await finger(page, [[0, 0], [0, 0]], { gap: 600 });
+    await quick(page).locator('[data-quick="side"]').click();
     await expect.poll(() => sideOf(page)).toBe('left');
-    await page.keyboard.press('Escape');
+    await expect(page.getByRole('status').filter({ hasText: 'Home is on the left' })).toBeVisible();
     // The tabs reflow: the first tab starts to the right of the button.
     const [btnRight, rowLeft] = await page.evaluate(() => [
       document.querySelector('[data-home-stick]')!.getBoundingClientRect().right,
@@ -388,7 +395,7 @@ test.describe('on a phone', () => {
     expect(await sideOf(page)).toBe('left');
     // Right-click menu's "Move" puts it back.
     await stick(page).click({ button: 'right' });
-    await page.getByRole('button', { name: 'Move this button to the right' }).click();
+    await page.getByRole('button', { name: 'Move this button right' }).click();
     await expect.poll(() => sideOf(page)).toBe('right');
     expect(errors, 'console errors').toEqual([]);
   });
@@ -401,8 +408,8 @@ test.describe('on a phone', () => {
       return route.fallback();
     });
     await ready(page);
-    await openLook(page);
-    await page.locator('[data-home-side-pick="left"]').click();
+    await stick(page).click({ button: 'right' });
+    await page.getByRole('button', { name: 'Move this button left' }).click();
     // (A hint that has just shown is saved on the account too.)
     await expect.poll(() => saved).toContainEqual(expect.objectContaining({ data: expect.objectContaining({ home_side: 'left' }) }));
   });
@@ -487,7 +494,7 @@ test.describe('on a computer', () => {
     const menu = page.getByRole('menu', { name: 'Home button menu' });
     await expect(menu).toBeVisible();
     expect((await menu.getByRole('button').allInnerTexts()).map((t) => t.split('\n')[0]).filter((t) => !/waiting/.test(t)))
-      .toEqual(["Fortune's Weave home", 'Search', 'Add to Units', 'Flame Lord: All', 'Talk about Units', 'Share Units', 'Units in the Workshop', 'Builders and supporters']);
+      .toEqual(["Fortune's Weave home", 'Search', 'Add to Units', 'Look: Clean', 'Switch game', 'Units in the Workshop', 'Builders and supporters']);
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
     // By keyboard: Tab from App home reaches the "…", which shows once focused.

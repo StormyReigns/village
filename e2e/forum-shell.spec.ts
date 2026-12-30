@@ -76,7 +76,6 @@ test('the top is one line and a row of topics, and the topics stay while the lis
   await expect(page.getByRole('button', { name: 'New post' })).toBeVisible();
   if (phone()) {
     await page.waitForTimeout(400);
-    // 12 more than Build 26b's 140: the line and the topics are 44px each to tap (Build 42).
     expect(await first.evaluate((e) => e.getBoundingClientRect().top)).toBeLessThanOrEqual(152);
   }
   await shoot(page, 'shell-game-forum');
@@ -141,6 +140,8 @@ test('messages and the reply box look the same in every skin', async ({ browser 
     const context = await browser.newContext(info.project.use), page = await context.newPage();
     await busy(page, same);
     await wear(page, skin);
+    // The hint that slides a message aside would show in one of them and not another.
+    await page.addInitScript(() => localStorage.setItem('village:hints', JSON.stringify({ 'message-hold': { shown: 9, done: true } })));
     await page.goto(POST);
     await expect(page.locator('#msg-843029')).toBeInViewport();
     await expect(page.locator('[data-forum-shell]')).toHaveAttribute('data-look', skin);

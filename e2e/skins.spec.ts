@@ -30,7 +30,7 @@ test('the fantasy skin is on before the app starts, with no console errors', asy
   expect(errors, 'console errors in the fantasy skin').toEqual([]);
 });
 
-test('the Look menu beside the game\'s name changes the look at once', async ({ page }) => {
+test('the Look in the Home button\'s menu changes the look at once', async ({ page }) => {
   const errors = watch(page);
   await page.goto('/g/fortunes-weave');
   // A tap before the page has started up does nothing, so tap until the menu shows (a slow phone run needed it).
@@ -40,6 +40,6 @@ test('the Look menu beside the game\'s name changes the look at once', async ({ 
   await expect(menu.getByRole('button', { name: /^Fantasy/ })).toHaveAttribute('aria-pressed', 'true');
   // It stays open to compare; Escape puts it away.
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('group', { name: 'Look' })).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
   expect(errors, 'console errors switching the look').toEqual([]);
 });

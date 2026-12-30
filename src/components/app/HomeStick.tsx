@@ -11,7 +11,6 @@ import { HOUSE_PATH } from '@/lib/logo-house';
 import { holdKeyboard } from '@/lib/keyboard-stand';
 import { putBack, stopGlide } from '@/lib/scroll-lock';
 import { usePagePath } from '@/components/usePagePath';
-import { shareLink } from '@/components/ShareButton';
 import { SkinPortal } from '@/components/SkinPortal';
 import { useSkin } from '@/components/useSkin';
 import { Popover } from '@/app/g/[game]/workshop/chat/Popover';
@@ -26,8 +25,8 @@ import type { HomeUse, View } from './HomeOver';
 // (src/lib/home-gesture.ts):
 //   tap         the game's home (a step in history, so Back returns to the same spot)
 //   swipe up    search, over the page you're on (HomeOver.tsx)
-//   hold        quick actions for this page: add, updates waiting, your route, talk, share. The finger can slide onto one
-//               and let go, or let go and tap
+//   hold        quick actions: add, updates waiting, the Look, another game, the button's side. The finger can slide onto
+//               one and let go, or let go and tap
 //   swipe down  the game's Builders page (/g/<game>/credits)
 // With a mouse or keyboard a click is the tap, and a menu (right-click, or the "…" that shows on focus) has
 // everything else, so nothing is phone-only. On computers the sidebar's "App home" carries the same menu.
@@ -113,7 +112,7 @@ export function HomeStick({ game, pages, current, variant, children }: {
   const [toast, setToast] = useState<string | null>(null);
   const hint = useId();
   const lastTouch = useRef(-Infinity);
-  const [side, setSide] = useHomeSide();
+  const [side] = useHomeSide();
   const [skin] = useSkin(game.id);
   const narrow = useSyncExternalStore(onNarrow, () => matchMedia(NARROW).matches, () => false);
   const onPhone = variant === 'bar' && narrow;
@@ -231,11 +230,7 @@ export function HomeStick({ game, pages, current, variant, children }: {
     if (swiped) { try { sessionStorage.setItem(FOUND_VIA_SWIPE, '1'); } catch { /* no "You found it" */ } }
     router.push(`${home}/credits`);
   }, [router, home, close]);
-  const share = useCallback(async () => {
-    const how = await shareLink(window.location.pathname + window.location.search, document.title);
-    if (how === 'copied') setToast('Link copied');
-  }, []);
-  const use: HomeUse = { game, pages, page: current, atHome: path === home, close, say: setToast, share };
+  const use: HomeUse = { game, pages, page: current, atHome: path === home, close, say: setToast, bar: variant === 'bar' };
 
   // The latest actions, for the touch listeners (set up once).
   const act = useRef({ goHome, search, builders });
@@ -460,8 +455,7 @@ export function HomeStick({ game, pages, current, variant, children }: {
     <Popover anchor={fromMore ? more : btn} open={open === 'all'}
       onClose={close} align={variant === 'bar' && side === 'right' ? 'end' : 'start'} boxClassName="hb-menu" label="Home button menu">
       <div role="menu" aria-label="Home button menu" className="grid min-w-52 gap-0.5 text-sm" data-home-menu="all">
-        <over.WholeMenu use={use} view={view} setView={setView} goHome={goHome} search={() => search()} builders={() => builders()} side={side}
-          move={variant === 'bar' ? () => { close(); setSide(side === 'right' ? 'left' : 'right'); } : undefined} />
+        <over.WholeMenu use={use} view={view} setView={setView} goHome={goHome} search={() => search()} builders={() => builders()} />
       </div>
     </Popover>
   );
@@ -473,7 +467,7 @@ export function HomeStick({ game, pages, current, variant, children }: {
   // The "…": in the keyboard's path and shown when focused (or pointed at with a mouse), never in a finger's way.
   const moreButton = (
     <button ref={more} type="button" onClick={() => whole(true)} aria-haspopup="menu" aria-expanded={open === 'all'}
-      aria-label="More: search, add, updates waiting, talk, share, builders" data-home-more
+      aria-label="More: search, add, updates waiting, look, switch game, builders" data-home-more
       className={`pointer-events-none absolute -top-1 ${variant === 'bar' ? 'right-1' : '-right-1'} z-10 grid size-6 place-items-center rounded-full bg-card text-ink opacity-0 shadow-soft ring-1 ring-line focus:pointer-events-auto focus:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100`}>
       <MoreHorizontal size={14} aria-hidden="true" />
     </button>

@@ -95,8 +95,6 @@ test('a new post lands in its topic, opens, takes a reply, and its path goes to 
   await expect(room).toContainText('Never trust a baker.');
   expect(w.rows.at(-1)).toMatchObject({ thread_key: thread, topic_id: null });
   await wherePath(page, ['Forums', NAME, 'Story', 'Did anyone else trust the baker?']);
-  // A phone says the whole title on the chat's own line.
-  if (test.info().project.name === 'phone') await expect(page.locator('[data-chat-name]:visible')).toHaveText('Did anyone else trust the baker?');
   await fitsScreen(page);
   await shoot(page, 'forum-chat');
 
@@ -220,7 +218,8 @@ test('a Workshop chat is the same in the Workshop and in the forum, and posts st
   await expect(thread.getByRole('heading', { name: /Eshmel/ })).toBeVisible();
   await shoot(page, 'forum-workshop-chat');
   // The path is the way back, without leaving the Workshop.
-  await expect(path(page).getByRole('link')).toHaveText(['Forums', NAME, 'Workshop chat', 'Eshmel']);
+  // A phone's line has the arrows too, so its path starts at the forum.
+  await expect(path(page).getByRole('link')).toHaveText([...(test.info().project.name === 'phone' ? [] : ['Forums']), NAME, 'Workshop chat', 'Eshmel']);
   await path(page).getByRole('link', { name: 'Workshop chat' }).click();
   const stream = page.getByRole('region', { name: 'Chat', exact: true });
   await expect(stream.getByRole('button', { name: /Eshmel.*2 replies/ })).toBeVisible();

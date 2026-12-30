@@ -4,12 +4,12 @@ import { test, expect, type Page } from '@playwright/test';
 import { at, DRAFT, GAME, KESTREL, message, NAME } from './forum-world';
 import { json, shoot, supabaseUrl, watch } from './helpers';
 import { reach, says } from './reach-world';
-import { toForum } from './where';
+import { follow, toForum, wherePath } from './where';
 
-// The header (Build 61, docs/forums.md, "On every page"): one row that stays, with the ways back and forward, the path, the
-// game's name as the way to another game, the Workshop's hammer with what waits for you, and on a phone the count of new chats on
+// The header (docs/forums.md, "On every page"): two slim rows that stay, the ink bar and the path's strip, with the ways back and
+// forward, the path, the Workshop's hammer with what waits for you, and on a phone the count of new chats on
 // the Forum tab in place of the bubble.
-const OTHER = 'ocarina-of-time', POST = `/g/${GAME}/forum?chat=post:800001`, TITLE = 'Where do I find the second key?';
+const POST = `/g/${GAME}/forum?chat=post:800001`, TITLE = 'Where do I find the second key?';
 const phone = () => test.info().project.name === 'phone';
 const top = (page: Page) => page.locator('.top-bar').locator('visible=true');
 const path = (page: Page) => top(page).getByRole('navigation', { name: 'Where this is' });
@@ -34,7 +34,7 @@ async function waiting(page: Page, has: { drafts: { id: string; mine: object[] }
 }
 
 for (const skin of ['clean', 'pixel', 'fantasy']) {
-  test(`one row, no taller than the old bar alone, and it stays while the page scrolls (${skin})`, async ({ page }) => {
+  test(`a slim bar and the path under it, which stay while the page scrolls (${skin})`, async ({ page }) => {
     const errors = watch(page);
     await wear(page, skin);
     await reach(page);
@@ -42,7 +42,7 @@ for (const skin of ['clean', 'pixel', 'fantasy']) {
       await page.goto(url);
       await expect(path(page)).toBeVisible();
       const bar = (await top(page).boundingBox())!;
-      expect(bar.height, url).toBeLessThanOrEqual(skin === 'pixel' && url !== '/builders' ? 68 : 64);
+      expect(bar.height, url).toBe((phone() ? 80 : 82) + (skin === 'pixel' && url !== '/builders' ? 4 : 0));
       await expect(page.locator('.page-line, [data-page-line]').locator('visible=true'), url).toHaveCount(1);
       // What's under it starts under it.
       expect(await page.locator('main:visible').first().evaluate((el) => el.getBoundingClientRect().top), url).toBeGreaterThanOrEqual(bar.height - 1);
@@ -106,37 +106,35 @@ test("the header's back and the phone's Back never step twice", async ({ page })
   await at('items');
 });
 
-test('a long path folds its middle, always keeps the game, and "…" shows all of it', async ({ page }) => {
+test('a long path folds, and "…" shows all of it', async ({ page }) => {
   await reach(page);
   if (!phone()) await page.setViewportSize({ width: 660, height: 800 });
   await page.goto(POST);
-  // A phone's title is on the chat's own line, whole.
-  await expect(phone() ? page.locator('[data-chat-name]:visible') : path(page).getByRole('link', { name: TITLE })).toHaveText(TITLE);
-  await expect(path(page).getByRole('button', { name: new RegExp(NAME) })).toBeVisible();
-  // On a phone the way up stays whole: "Forums › Help" under the forum's name.
-  if (phone()) {
-    for (const n of ['Forums', 'Help']) await expect(path(page).getByRole('link', { name: n, exact: true })).toBeVisible();
-    await expect(path(page).getByRole('button', { name: 'Show the full path' })).toBeHidden();
-    return;
-  }
+  await wherePath(page, ['Forums', NAME, 'Help', TITLE]);
+  await expect(path(page).getByRole('link', { name: TITLE })).toBeVisible();
+  // The chat's own buttons are on the same strip.
+  for (const n of ['Search', 'Follow']) await expect(top(page).getByRole('button', { name: n }).first()).toBeVisible();
+  const all = page.getByRole('group', { name: 'Full path' });
+  if (!phone()) await page.setViewportSize({ width: 480, height: 800 });
   await expect(path(page).getByRole('link', { name: 'Help' })).toBeHidden();
   await path(page).getByRole('button', { name: 'Show the full path' }).click();
-  const all = page.getByRole('group', { name: 'Full path' });
   await expect(all.getByRole('link')).toHaveText([/Forums/, new RegExp(NAME), /Help/, /second key/]);
   await shoot(page, 'header-full-path');
   await all.getByRole('link', { name: 'Help' }).click();
   await expect(page).toHaveURL(/topic=help/);
   await expect(all).toHaveCount(0);
+  if (phone()) return;
   // With room, nothing is folded.
+  await page.goto(POST);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(path(page).getByRole('button', { name: 'Show the full path' })).toBeHidden();
   await expect(path(page).getByRole('link', { name: 'Help', exact: true })).toBeVisible();
+  await expect(path(page).getByRole('button', { name: 'Show the full path' })).toBeHidden();
 });
 
 test('the way up to the forum works while a chat is still loading', async ({ page }) => {
   await reach(page);
   await page.goto(POST);
-  await expect(phone() ? page.locator('[data-chat-name]:visible') : path(page).getByRole('link', { name: TITLE })).toHaveText(TITLE);
+  await expect(path(page).getByRole('link', { name: TITLE })).toHaveText(TITLE);
   // The path as it is before the chat has said its name: its last part is the forum, whose list opens and stays open.
   await page.route(`${supabaseUrl()}/rest/v1/chat_messages*`, () => {});
   await page.goto(POST, { waitUntil: 'commit' });
@@ -145,33 +143,15 @@ test('the way up to the forum works while a chat is still loading', async ({ pag
   await expect(page).toHaveURL(/\/forum$/);
 });
 
-test("the game's name opens your games, a search that finds games only, and the Look", async ({ page }) => {
+test("the game's name is its home, whole on a phone, with no list of its own", async ({ page }) => {
   const errors = watch(page);
-  await page.addInitScript((g) => localStorage.setItem('village:recent-games', JSON.stringify(g)), [GAME, OTHER]);
   await reach(page);
   await page.goto(`/g/${GAME}/units`);
-  const name = path(page).getByRole('button', { name: new RegExp(NAME) }), menu = page.getByRole('dialog', { name: 'Switch games' });
-  await name.click();
-  await expect(menu.getByRole('list', { name: 'Recent games' }).getByRole('link').nth(0)).toContainText('App home');
-  await expect(menu.getByRole('list', { name: 'Recent games' }).getByRole('link').nth(1)).toContainText('Ocarina of Time');
-  await shoot(page, 'header-games');
-  // All of it on the screen, clear of the phone's bar.
-  const box = (await menu.boundingBox())!, size = page.viewportSize()!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(size.width);
-  expect(box.y + box.height).toBeLessThanOrEqual(size.height - (phone() ? 70 : 0));
-  await menu.getByRole('group', { name: 'Look' }).getByRole('button', { name: /^Pixel/ }).click();
-  await expect(page.locator('[data-skin="pixel"] .top-bar')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(menu).toHaveCount(0);
-  await name.click();
-  await menu.getByRole('textbox', { name: 'Find a game' }).fill('eshmel');
-  await expect(menu.getByText('No app for “eshmel” yet')).toBeVisible();
-  await menu.getByRole('textbox', { name: 'Find a game' }).fill('oot');
-  await menu.getByRole('link', { name: /Ocarina of Time/ }).click();
-  await expect(page).toHaveURL(new RegExp(`/g/${OTHER}$`));
-  await expect(path(page).getByRole('button', { name: /Ocarina of Time/ })).toBeVisible();
-  await expect(menu).toHaveCount(0);
+  await wherePath(page, ['Village', NAME, 'Units']);
+  await expect(path(page).getByRole('button', { name: 'Show the full path' })).toBeHidden();
+  await expect(path(page).locator('.bar-game svg')).toHaveCount(0);
+  await follow(page, NAME);
+  await expect(page).toHaveURL(new RegExp(`/g/${GAME}$`));
   expect(errors).toEqual([]);
 });
 
@@ -248,10 +228,12 @@ test('the live dot on the Forum tab goes after ten quiet minutes', async ({ page
 /** Things in the row that sit on each other, and any that stick out of the screen. The logo's own bubble may touch it. */
 const clashes = (page: Page) => page.evaluate(() => {
   const bar = [...document.querySelectorAll<HTMLElement>('.top-bar')].find((b) => b.offsetHeight)!;
-  const parts = [...bar.querySelectorAll<HTMLElement>('.top-bar-word, .ch-way, .bar-path, .work-button, a.rounded-full, button.rounded-full')].filter((e) => e.offsetWidth && !e.closest('.ch-way button'));
+  const parts = [...bar.querySelectorAll<HTMLElement>('.top-bar-word, .ch-way, .bar-path, .strip-tools, .work-button, a.rounded-full, button.rounded-full')].filter((e) => e.offsetWidth && !e.closest('.ch-way button'));
+  // The word hangs over the strip on purpose, as the logo does.
+  const hangs = (a: Element, b: Element) => (a.matches('.top-bar-word') && b.closest('.path-strip')) || (b.matches('.top-bar-word') && a.closest('.path-strip'));
   const seen = parts.map((e) => ({ name: e.className.slice(0, 24) || e.tagName, r: e.getBoundingClientRect(), e }));
   const out = seen.filter((p) => p.r.left < 0 || p.r.right > innerWidth + 0.5).map((p) => `${p.name} is off the screen`);
-  for (const a of seen) for (const b of seen) if (a !== b && !a.e.contains(b.e) && !b.e.contains(a.e) && a.r.left < b.r.left && a.r.right > b.r.left + 1) out.push(`${a.name} on ${b.name}`);
+  for (const a of seen) for (const b of seen) if (a !== b && !a.e.contains(b.e) && !b.e.contains(a.e) && !hangs(a.e, b.e) && a.r.left < b.r.left && a.r.right > b.r.left + 1 && Math.min(a.r.bottom, b.r.bottom) > Math.max(a.r.top, b.r.top) + 2) out.push(`${a.name} on ${b.name}`);
   if (document.documentElement.scrollWidth > innerWidth) out.push('the page is wider than the screen');
   return out;
 });
@@ -272,7 +254,7 @@ test('nothing overlaps at 320 px, or at any width up', async ({ page }) => {
   }
 });
 
-test('on an iPhone, as a home-screen app: the row stays, and the arrows are the way back', async ({ baseURL }) => {
+test('on an iPhone, as a home-screen app: the header stays, and the arrows are the way back', async ({ baseURL }) => {
   test.skip(!phone(), 'an iPhone');
   expect((await promisify(execFile)(process.execPath, ['scripts/check-header-iphone.mjs', baseURL!], { timeout: 80_000 })).stdout).toContain('ok');
 });

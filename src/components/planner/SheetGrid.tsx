@@ -220,7 +220,7 @@ export function SheetGrid({ laid, src, sort, look, acts, onSort, onEditColumn }:
     return (
       <div ref={box}><ul data-sheet="cards" className="mt-3 grid grid-cols-1 gap-2.5">
         {now.map((it) => ('line' in it ? <Card key={it.key} row={it.line.row} e={it.line.e} columns={columns} matches={matches} best={best} tint={tint} look={look} acts={acts} />
-          : <li key={it.key} data-group={it.name} className="sticky top-16 z-10 -mx-1 bg-card"><h3 className="flex items-center gap-2 px-2 pb-1 pt-2.5 font-display text-lg leading-tight"><GroupName name={it.name} n={it.n} tint={it.tint} /></h3></li>))}
+          : <li key={it.key} data-group={it.name} className="sticky top-(--header-h) z-10 -mx-1 bg-card"><h3 className="flex items-center gap-2 px-2 pb-1 pt-2.5 font-display text-lg leading-tight"><GroupName name={it.name} n={it.n} tint={it.tint} /></h3></li>))}
         {waiting > 0 && <li data-waiting aria-hidden="true" style={{ height: `${waiting * 13}rem` }} />}
       </ul>{sums}</div>
     );

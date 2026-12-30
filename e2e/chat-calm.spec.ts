@@ -32,10 +32,11 @@ for (const [n, text] of [[7, '7'], [20, '20'], [250, '99+']] as const) {
     const number = page.locator('.chat-bubble:visible [data-badge]');
     await expect(number).toHaveText(text);
     const gap = await number.evaluate((el) => {
-      const right = el.getBoundingClientRect().right, bubble = el.closest('.chat-bubble')!, bar = el.closest('.top-bar')!;
-      const words = [...bar.querySelectorAll<HTMLElement>('*')].filter((x) => !bubble.contains(x) && !x.contains(bubble) && (bubble.compareDocumentPosition(x) & 4) && x.childNodes.length === 1 && x.firstChild!.nodeType === 3 && x.checkVisibility() && x.getBoundingClientRect().width > 4);
-      return Math.min(...words.map((x) => x.getBoundingClientRect().left)) - right;
+      const right = el.getBoundingClientRect().right, bubble = el.closest('.chat-bubble')!, bar = el.closest('.bar-row')!; // its own row: the path is on the strip below
+      const beside = [...bar.querySelectorAll<HTMLElement>('a, button')].filter((x) => !bubble.contains(x) && !x.contains(bubble) && (bubble.compareDocumentPosition(x) & 4) && x.checkVisibility() && x.getBoundingClientRect().width > 4);
+      return Math.min(...beside.map((x) => x.getBoundingClientRect().left)) - right;
     });
+    expect(Number.isFinite(gap)).toBe(true);
     expect(gap).toBeGreaterThanOrEqual(2);
     await shoot(page, `calm-number-${n}`);
   });

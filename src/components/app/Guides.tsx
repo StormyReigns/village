@@ -110,7 +110,7 @@ export function Guides({ block, ctx }: { block: Block; ctx: BlockContext }) {
     const go = (e: Entry) => set(`${block.id}.${e.id}`, 'replace');
     const hidden = entry.spoiler && !ctx.spoilers;
     return (
-      <div ref={top} data-capture className="mt-3 scroll-mt-16">
+      <div ref={top} data-capture className="mt-3 scroll-mt-(--header-h)">
         <div className="flex items-center gap-1">
           <button data-capture-hide type="button" onClick={close} className="-ml-1 inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-bold text-muted hover:bg-card-2 hover:text-ink">
             <ArrowLeft size={16} aria-hidden="true" /> All guides
