@@ -50,6 +50,14 @@ never leaves the floor idle waiting for a time of day or for Matt.
   for Matt in one message.
 - **Nothing waits on Matt that doesn't have to.** Work up to the point of his approval (merge, SQL, money), queue the
   approval, and move to the next job. Several approvals are batched into one message.
+- **The drop box** (2026-12-30). Matt drops passing ideas into a private page instead of this chat, so a small thought
+  doesn't interrupt a running job or cost a full turn. It lives inside the production-floor page (a walkable mockup of
+  the floor, private to Matt): https://claude.ai/artifact/9LZSedvoPBS9TVK7KCAJsf#drop (artifact slug
+  `43843bf0-983e-426a-b439-2172881c35b6`, collection `ideas`; an earlier standalone box, slug
+  `b8229338-ff39-413b-b17b-05f4450c5fc9`, may still hold a note: check both), each row `{id, text, at, status}`). The manager empties it
+  whenever a job ends and before writing any prompt: `db_list` the collection, sort each `status: "new"` row into
+  `docs/backlog.md`, then `db_write` it with `status: "picked"` and a short `note` saying where it went (small fix,
+  build, parked). Anything urgent still comes to the chat.
 - **End every turn with the floor's state** in a line: what's running, what's queued, what's waiting on him.
 
 ## What Village is for (Matt, 2026-12-30)
