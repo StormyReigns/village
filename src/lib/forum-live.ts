@@ -9,6 +9,8 @@ export const LIVE = {
   hereMin: 3,
   /** A post has its dot for this long after its newest message... */
   dotMs: 5 * 60_000,
+  /** The Forum tab in a game's bar has one for this long after the forum's newest message (Build 61). */
+  tabMs: 10 * 60_000,
   /** ...and the dot pulses for this long of it. */
   pulseMs: 60_000,
   /** While someone types, the chat hears of it at most this often. */
@@ -46,10 +48,10 @@ export const hereLine = (n: number) => (n >= LIVE.hereMin ? `${n.toLocaleString(
 
 export type Dot = 'pulse' | 'still' | null;
 /** The dot for a post whose newest message was sent at `at`, and how long it stays that way (ms, null for good). */
-export function dotAt(at: string, now: number): { dot: Dot; next: number | null } {
+export function dotAt(at: string, now: number, ms: number = LIVE.dotMs): { dot: Dot; next: number | null } {
   const age = now - new Date(at).getTime();
   if (age < LIVE.pulseMs) return { dot: 'pulse', next: LIVE.pulseMs - age };
-  if (age < LIVE.dotMs) return { dot: 'still', next: LIVE.dotMs - age };
+  if (age < ms) return { dot: 'still', next: ms - age };
   return { dot: null, next: null };
 }
 

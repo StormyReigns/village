@@ -30,11 +30,13 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
   computer's screen empty), the page's tint behind it, no side menu. Words stop at 896 px, so a line stays readable; a post in
   a list is one row with its numbers at the right.
   A game's forum has its own layout, `src/app/g/[game]/(forum)/layout.tsx`: the app's top bar and the phone's bar along the
-  bottom (`AppFrame.tsx`), without the sidebar. Its Pages are a tap away on the game's name in the top bar.
-- **The top** is one line (`ChatHeader`), 36 px, 44 on a touch screen: the path on the left; at the right the search (Build 41) and a round "+" for a
-  new post (in the Workshop topic it opens the Workshop's chat), or in a chat its small buttons (Fix, See it in the app,
-  Follow), then the arrows back and forward (Matt, 2026-12-23). No title: the path's last part is it, and screen readers get a hidden one.
-- **The topics** (`ForumList`) are the row under it. They stick under the top bar as the list scrolls. In a chat they're gone.
+  bottom (`AppFrame.tsx`), without the sidebar.
+- **The path and the arrows** are in the header ("On every page", below; Build 61). A list has one row under it, `ForumList`: the topics, and
+  at the right who's here now, the search (Build 41) and a round "+" for a new post (in the Workshop topic it opens the Workshop's chat). It
+  sticks under the header as the list scrolls. A game's forum on a phone has the bubble in it too, which its header leaves out.
+- **A chat's line** (`ChatHeader`), 36 px, 44 on a touch screen: its small buttons (Fix, See it in the app, Follow) and the search. On a phone,
+  where the header has no room for a long title, it says the chat's name whole. In a chat over the app, whose sheet covers the header, and in the
+  Workshop's chat it has the path, and over the app the arrows.
 - **One look.** The shell sits *outside* `data-skin`, so no skin's rule reaches a message, the box or a card. A skin gives
   it its colors by `data-look` (globals.css, "The forum shell"; three more under "Alive"): `--forum-tint` (the page), `--forum-accent` (the "+", the
   topic chosen, the edge of your own messages) and `--forum-link`. Send stays yellow everywhere ("act on this"). A chat over
@@ -136,12 +138,11 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
   and Alt+Left / Alt+Right all work, one step at a time. A profile or an entry's card opened from a chat is a page, so
   Back returns from it to the chat first.
 - **Back returns to the exact message**: the first message in view goes back to the same place in its list, held there
-  for 2.5 seconds while older messages and pictures load. A refresh, and the "‹ Back to …" pill, do the same. It wins over the
+  for 2.5 seconds while older messages and pictures load. A refresh does the same. It wins over the
   message in the address (`?msg=`), which only counts the first time.
 - **Words in the box are kept** per chat for the tab, a window's box and the chat's own being the same words. Pictures
   and polls being written last until the page is refreshed.
-- **On the one line**: two arrows at the right end, ‹ › (Matt, 2026-12-23; the chats' names used to sit on both sides of the
-  path and read as part of it). Each one's tip names the place. Always there, always as a pair, the
+- **In the header**: two arrows just left of the path, ‹ › (Build 61; at the line's right end before that). Each one's tip names the place. Always there, always as a pair, the
   one with nowhere to go faint, so neither moves. They go one stop at a time: a chat, a list or a page (until Build 44 only from chat
   to chat, past a profile or an entry in between). Steps within one chat count as one.
 - **On a page load** the arrows are in their places before the line is drawn (`WAY_JS`), so nothing in it moves as the page
@@ -157,19 +158,27 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
 - **Older browsers** (iPhones before iOS 26.2) don't name their history steps: there the arrows are one plain step
   back or forward.
 
-### On every page (Build 44, 2026-12-25)
+### On every page (Build 44; one sticky row from Build 61, 2026-12-29)
 
-A phone app on the home screen has no browser buttons, so the line under the header is on every page: the path on the left, ‹ › at the
-right end, same height and place. It scrolls away with the page, as the header does. Home has nowhere above it, so only the arrows
-(2026-12-29: "Village" alone there read as a stray title).
+"Calm and compact, and you always know where you are with no effort" (Matt). A phone app on the home screen has no browser buttons either.
+**Code:** `TopBar` (`src/components/Logo.tsx`), `src/components/PageLine.tsx` (the path), `GameMenu.tsx` (the games),
+`src/components/forum/header-path.ts` (a forum tells the header which chat is open), `.bar-*` in `globals.css` · **Tests:** `e2e/header.spec.ts`.
+
+- **One row, 64 px** (Pixel 68), on every page, and it stays as the page scrolls: the logo, ‹ ›, the path, then the Workshop's hammer
+  (docs/workshop.md), the bell and you. It was two rows, 100 to 112 px. A skin only gives it colors.
+- **The path**: Village › the game › the page. Without room its middle folds into "…", which opens the whole of it; the game is always there.
+  On a phone in a game it's two short lines in the same row: the game's name whole (set a little smaller if it must) over "… › the page".
+  Home has nowhere above it, so only the arrows ("Village" alone there read as a stray title).
+- **The game's name** opens your games: this one's home first, those opened lately, and a search that finds games only, as the home's does.
+  In the app the Look is under them (docs/skins.md), and on a phone the Home button's side.
+- **At 320 px** nothing overlaps: the logo and arrows are smaller, the name has no chevron, and an open chat's header leaves the hammer out.
 
 - **Every page is a stop**, by its address and named as in its path ("Back to Units"). A page still loading isn't one until it knows
   its name. A chat's sheet over a page is a stop of its own; closed, the page is where it was and the chat is ahead.
-- **One pair on a screen**: a forum has its chat line; the Workshop has the page's on a computer and the chat's on a phone.
-- **`TopBar` draws it** (`at`: the page's name and game; `null` where a chat line is there already), so a new page has it by itself.
+- **One pair of arrows on a screen**: the header's. Only a chat's sheet over the app, which covers the header, has its own.
+- **`TopBar` draws it** (`at`: the page's name and game), so a new page has it by itself.
 - **Not there**: the old front page (`/?home=old`), `/embed` and `/lab`.
-- The "‹ Back to …" pill in the ink bar stays: it goes straight back to the game, however many stops ago. Not on the site forum or Village
-  talk while the arrow has somewhere to go ("Calmer", below).
+- The "‹ Back to …" pill is gone (Build 61): the arrow lands on the exact spot too.
 - **Tests:** `e2e/chat-follow-ups.spec.ts`.
 
 ## Pictures in a chat (2026-12-23)
@@ -211,8 +220,9 @@ right end, same height and place. It scrolls away with the page, as the header d
 `globals.css` and `fantasy.css` · **Tests:** `e2e/chat-reach.spec.ts`, `src/lib/chat-bubble.test.ts` · **SQL:** none (Build 25's).
 
 - **The bubble**: small, green, out of the "e" of the logo in every header and skin. Its own 44 px button beside the
-  logo's link, so a tap on it never goes home. On a phone in a game app, where the header shows only the picture, it sits
-  by the picture (and the Workshop button drops its hammer to make room).
+  logo's link, so a tap on it never goes home. Where the header shows only the picture, it sits by the picture.
+- **On a phone in a game** (Build 61) the header has no bubble: its number is on the Forum tab (docs/home-button.md), and the bubble itself is in
+  the forum's topics row, a tap away. It's in the header on every phone page without that tab: the site's own pages, the Workshop, and an open chat.
 - **Idle**: a gentle grow or shrink of 3 to 7%, every 20 to 40 seconds. One setting, `BUBBLE_IDLE`: `'always'` (Matt's idea,
   the default for now) or `'when_new'` (only while the number shows). None under reduced motion. The first visit's hint is
   one clear pop, after 2 seconds without a touch, with the shared hint helper; it shows once.
@@ -349,7 +359,7 @@ stand-in live line several browsers share), `src/lib/forum-live.test.ts`, `avata
   `ChatHeader`, which every chat and list has. All that's sent is a random name for the browser: two tabs are one person, a
   phone and a computer are two. You see who has left only since you arrived, so two people's numbers can differ for 2 minutes.
 - **Live dots**: beside the last-active time of a post, or of a chat's window in a list, whose newest message is under 5 minutes
-  old. It pulses for the first minute.
+  old. The game's Forum button has one for 10 minutes after the forum's last message (Build 61; `LIVE.tabMs`, read on entry and every 2 minutes). It pulses for the first minute.
 - **Typing**: "DekuNutDealer is typing…" or "2 people are typing…", just above an open chat's box. A broadcast on the chat's
   signal line (below), at most every 2 seconds; cleared 4 seconds after the last key, when the box is emptied, or on send (6
   seconds after the last word from someone whose connection dropped). It carries an id and the chat, never a name or words:
@@ -526,8 +536,7 @@ The chat check's small fixes. **Tests:** `e2e/chat-calm.spec.ts`, and the specs 
   Profiles, credits and "Built by" lines keep it.
 - **Escape on the sign-in sheet** closes only the sheet, wherever the keyboard is (`SignInSheet`).
 - **The bubble's number** grows back over the bubble on a phone, never onto the game's name (`data-tight`).
-- **One way back on the site forum and Village talk**: the top bar's "‹ Back to …" shows only while the line's own back arrow has
-  nowhere to go (`BackPill`).
+- **One way back on the site forum and Village talk**: on every page from Build 61, the header's arrow.
 
 ## Cards, motion and taps (Build 42, 2026-12-25)
 

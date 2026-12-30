@@ -6,6 +6,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import { canModerate, useAccountLooked, type Villager } from '@/components/useVillager';
+import { workChanged } from '@/components/work';
 import type { EntryContent } from '@/data/pages';
 import { appChanged, gamesChanged } from '@/app/actions';
 import type { DraftStats } from '@/lib/standouts';
@@ -870,6 +871,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const line = channel.current;
     if (!error && line?.state === 'joined' && !navigator.webdriver) line.send({ type: 'broadcast', event: 'votes', payload: {} }).catch(() => {});
     await loadTotals().catch(() => {});
+    workChanged();
     return error ? plainError(error.message) : null;
   }, [meId, loadTotals, practicing, drafts, practiceKey]);
 
@@ -878,11 +880,16 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   const view = useCallback(async (draftId: string): Promise<string | null> => {
     const db = browserClient();
     if (!db || !meId) return null;
+    // Your own, opened: its replies and doubts are read, here and on the hammer (src/components/work.ts).
+    if (drafts.some((d) => d.id === draftId && d.author.id === meId)) {
+      await db.from('inbox').update({ read_at: new Date().toISOString() }).eq('profile_id', meId).eq('type', 'draft_activity').is('read_at', null).eq('payload->>draft', draftId);
+      workChanged();
+    }
     const { error } = await db.from('draft_views').upsert({ draft_id: draftId, viewer_key: meId }, { onConflict: 'draft_id,viewer_key,day', ignoreDuplicates: true });
     if (!error) return null;
     console.warn('Draft view not counted:', error.message);
     return plainError(error.message);
-  }, [meId]);
+  }, [meId, drafts]);
 
   /** Adds your reaction to a message, or takes it back if it's already there. */
   const react = useCallback(async (messageId: number, emoji: string) => {

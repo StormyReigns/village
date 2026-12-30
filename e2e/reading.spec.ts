@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { GAME, message, post, stand, world } from './forum-world';
 import { inSite, mark, open, panel, reach, says } from './reach-world';
 import { shoot, supabaseUrl, watch } from './helpers';
+import { follow } from './where';
 
 // Build 38 (docs/forums.md, "Reading"): where a chat opens, the tint on what's new, the "New" divider, the button to the
 // newest message, and the "Draft" tag in Your chats.
@@ -217,7 +218,7 @@ test("a message's own link and coming Back still win over the new part", async (
   await list(page).evaluate((l) => { l.scrollTop = 300; });
   await page.waitForTimeout(300);
   const was = await list(page).evaluate((l) => l.scrollTop);
-  await page.locator('[data-chat-header] nav').getByRole('link', { name: 'General' }).click();
+  await follow(page, 'General');
   await expect(page).toHaveURL(/topic=general/);
   await page.goBack();
   await expect.poll(async () => Math.abs(await list(page).evaluate((l) => l.scrollTop) - was)).toBeLessThan(40);

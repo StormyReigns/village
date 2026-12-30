@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { GAME, KESTREL, stand, world } from './forum-world';
 import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { backTo } from './where';
 
 // The chat check's Run B (docs/forums.md): the small things that made a chat busier than it needs to be. Small cards, one time
 // per message and the tint are in chat-links, chat-polish and reading; Busy now is in ways-in.
@@ -22,11 +23,12 @@ test('Escape on the sign-in sheet closes only the sheet', async ({ page }) => {
 });
 
 for (const [n, text] of [[7, '7'], [20, '20'], [250, '99+']] as const) {
-  test(`the bubble's number clears the game's name: ${text}`, async ({ page }) => {
+  test(`the bubble's number clears what's beside it: ${text}`, async ({ page }) => {
     await fakeSignIn(page, 30);
     await stand(page, await world());
     await page.route(`${supabaseUrl()}/rest/v1/rpc/my_chat_counts*`, (r) => json(r, [{ threads: n, mentions: 0, total: n }]));
-    await page.goto(`/g/${GAME}/forum`);
+    // An open chat: on a phone the header has the bubble there.
+    await page.goto(`/g/${GAME}/forum?chat=post:800001`);
     const number = page.locator('.chat-bubble:visible [data-badge]');
     await expect(number).toHaveText(text);
     const gap = await number.evaluate((el) => {
@@ -40,7 +42,7 @@ for (const [n, text] of [[7, '7'], [20, '20'], [250, '99+']] as const) {
 }
 
 test('the site forum has one way back: its own arrow, to the game it was reached from and then to each chat', async ({ page }) => {
-  const errors = watch(page), pill = page.locator('[data-back-pill]'), arrow = page.locator('[data-chat-header]:visible button.ch-back');
+  const errors = watch(page), arrow = backTo(page);
   await fakeSignIn(page, 30);
   await stand(page, await world());
   await page.goto(`/g/${GAME}/units`);
@@ -48,7 +50,6 @@ test('the site forum has one way back: its own arrow, to the game it was reached
   await page.waitForTimeout(500);
   await page.goto('/forum');
   await expect(arrow).toHaveAccessibleName('Back to Units');
-  await expect(pill).toHaveCount(0);
   await page.locator('[data-chat-row="post:800005"] a').first().click();
   await expect(page).toHaveURL(/chat=post:800005/);
   await expect(arrow).toHaveAccessibleName('Back to Village forum');

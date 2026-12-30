@@ -2,20 +2,13 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
-import type { Crumb } from '@/lib/forum';
+import { headerPath, type Crumb } from '@/lib/forum';
+import type { Place } from '@/lib/chat-data';
 import { pressed } from '@/lib/pressed';
+import { useSayPath } from './header-path';
 
-/**
- * Where a forum or chat lives, on its one line: Village › Ocarina of Time › Help › Best Kokiri Sword route. Each part opens
- * that level; the last is where you are, so a tap leaves you there. Where there isn't room the middle parts are cut short,
- * never the last: a long title takes a second line. `onGo` runs as a part is followed, for a chat opened over the page.
- * It holds still under a press: a title arriving just then squeezed the parts, and the press landed on the next one.
- */
-export function ChatPath({ parts, onGo, label = 'Where this is', here = true }: {
-  parts: Crumb[]; onGo?: () => void; label?: string;
-  /** Off on a window into a chat that's elsewhere: every part is a way there. */
-  here?: boolean;
-}) {
+/** A path that holds still under a press: a title arriving just then squeezed the parts, and the press landed on the next one. */
+export function useHeldPath(parts: Crumb[]) {
   const [held, setHeld] = useState<Crumb[] | null>(() => (pressed() ? parts : null));
   useEffect(() => {
     if (!held) return;
@@ -28,8 +21,23 @@ export function ChatPath({ parts, onGo, label = 'Where this is', here = true }: 
     return () => { window.removeEventListener('pointerup', free); window.removeEventListener('pointercancel', free); };
   }, [held]);
   const shown = held ?? parts;
+  return { shown, hold: () => setHeld(shown) };
+}
+
+/**
+ * Where a forum or chat lives, on its one line: Village › Ocarina of Time › Help › Best Kokiri Sword route. Each part opens
+ * that level; the last is where you are, so a tap leaves you there. Where there isn't room the middle parts are cut short,
+ * never the last: a long title takes a second line. `onGo` runs as a part is followed, for a chat opened over the page.
+ * For a chat over the app, a live window and the Workshop's chat; a forum's own path is in the header (PageLine.tsx).
+ */
+export function ChatPath({ parts, onGo, label = 'Where this is', here = true }: {
+  parts: Crumb[]; onGo?: () => void; label?: string;
+  /** Off on a window into a chat that's elsewhere: every part is a way there. */
+  here?: boolean;
+}) {
+  const { shown, hold } = useHeldPath(parts);
   return (
-    <nav aria-label={label} onPointerDown={() => setHeld(shown)} className="min-w-0 flex-1">
+    <nav aria-label={label} onPointerDown={hold} className="min-w-0 flex-1">
       <ol className="flex min-w-0 items-center text-[13px] leading-4 text-muted">
         {shown.map((p, i) => {
           const end = i === shown.length - 1, last = here && end;
@@ -56,4 +64,12 @@ export function ChatPath({ parts, onGo, label = 'Where this is', here = true }: 
       </ol>
     </nav>
   );
+}
+
+/** A chat that is the page: the path goes to the header, which has the arrows too, and on a phone,
+ *  where the path has no room for a long title, the chat's own line says it whole. */
+export function ChatName({ place, parts }: { place: Place; parts: Crumb[] }) {
+  useSayPath(headerPath(place, parts));
+  // A heading for screen readers is in the chat already.
+  return <span aria-hidden="true" data-chat-name className="line-clamp-2 min-w-0 flex-1 sm:invisible break-words text-[13px] font-bold leading-4">{parts.at(-1)!.label}</span>;
 }

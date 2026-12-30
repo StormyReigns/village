@@ -9,6 +9,7 @@ import { blockThread, draftThread, entryThread, threadOf } from '@/lib/threads';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
 import { ChatPath } from '@/components/forum/ChatPath';
+import { OverPage } from '@/components/forum/ChatHeader';
 import { useChatStop } from '@/components/forum/useChatStop';
 import { useKeyboard } from '@/components/forum/useKeyboard';
 import { chatId } from '@/lib/chat-trail';
@@ -57,7 +58,7 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
       <div role="dialog" aria-modal="true" aria-label={`Discussion: ${name}`} onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
         className="rise flex h-[88%] w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] bg-(--forum-tint) text-ink shadow-soft in-data-keyboard:h-full sm:h-[85%] sm:rounded-[2rem]">
-        <ChatLinks.Provider value={links}>
+        <OverPage value><ChatLinks.Provider value={links}>
         <ThreadPanel info={info} messages={messages} me={me} live={live} gameId={gameId} inApp
           path={<ChatPath onGo={onLeave} parts={crumbs(gamePlace(gameId), gameName, null, { key, title: name })} />}
           onDraft={onDraft} quickReplies={entry ? QUICK : undefined} signInNext={signInNext} className="min-h-0 rounded-none bg-transparent shadow-none"
@@ -66,7 +67,7 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
               <X size={18} aria-hidden="true" />
             </button>
           )} />
-        </ChatLinks.Provider>
+        </ChatLinks.Provider></OverPage>
       </div>
     </Overlay>
   );

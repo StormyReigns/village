@@ -11,10 +11,7 @@ export const metadata: Metadata = { title: 'Settings', robots: { index: false, f
 export default function StaffSettingsPage() {
   return (
     <>
-      <TopBar at={{ here: 'Settings' }} actions={<AccountButton quiet dark />}>
-        <span className="hidden h-6 w-px bg-white/20 sm:block" aria-hidden="true" />
-        <span className="min-w-0 truncate font-bold">Settings</span>
-      </TopBar>
+      <TopBar at={{ here: 'Settings' }} actions={<AccountButton quiet dark />} />
       <Suspense fallback={<main className="mx-auto h-96 w-full max-w-2xl px-4 pt-6" />}><StaffSettings /></Suspense>
     </>
   );

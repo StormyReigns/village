@@ -7,6 +7,7 @@ import { avatarOf } from '@/lib/avatar';
 import type { EntryContent } from '@/data/pages';
 import { appChanged } from '@/app/actions';
 import { useAccountLooked } from '@/components/useVillager';
+import { workChanged } from '@/components/work';
 import { plainError, type Author } from './useWorkshop';
 
 // Batches: rows pasted from a spreadsheet, reviewed together (docs/blocks/spreadsheets.md, level
@@ -145,6 +146,7 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
       ? await db.from('batch_votes').delete().eq('batch_id', batchId).eq('voter_id', meId)
       : await db.from('batch_votes').upsert({ batch_id: batchId, voter_id: meId, value }, { onConflict: 'batch_id,voter_id' });
     await load();
+    workChanged();
     return error ? plainError(error.message) : null;
   }, [meId, load]);
 

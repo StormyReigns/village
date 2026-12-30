@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { shoot, watch } from './helpers';
+import { openLook } from './where';
 
 // Above the header (CLAUDE.md): an iPhone pulled past the top shows the page's canvas, which has the header's color in
 // every skin, and the status bar takes the same one. Chrome doesn't bounce, so the pull is played by hand: the page is
@@ -76,11 +77,7 @@ test('the status bar follows the page and the look; the old front page is as it 
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(21, 23, 28)');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 245, 247)');
   await page.goto(`/g/${GAME}`);
-  const menu = page.getByRole('group', { name: 'Look' });
-  await expect(async () => {
-    if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Look: Clean' }).click();
-    await expect(menu).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 20000 });
+  const menu = await openLook(page);
   for (const [name, color] of [['Pixel', SKINS.pixel], ['Fantasy', SKINS.fantasy]]) {
     await menu.getByRole('button', { name: new RegExp(`^${name}`) }).click();
     await expect.poll(() => status(page)).toBe(color);

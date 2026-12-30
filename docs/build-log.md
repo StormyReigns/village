@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: One header row (Build 61)
+
+- **One sticky row** on every page: logo, ‹ ›, Village › game › page, the Workshop's hammer, bell, you. 64 px (Pixel 68); it was 100 to 112 in two rows.
+  A long path folds into "…". The "‹ Back to …" pill is gone: the arrow lands on the same exact spot.
+- **The game's name** opens your games, a search for games, and the Look (its own chevron is gone).
+- **The hammer** counts what waits for you in that game: updates to vote on, news on yours, and for staff the game's queue. Nothing at zero.
+- **The Forum button** is always its filled gem. On a phone it has your unread chats' number, in place of the header's bubble, and a dot while the forum
+  was active in the last 10 minutes.
+- **No SQL.** **Spec**: `docs/forums.md`, "On every page"; `docs/workshop.md`, "The hammer". **Tests**: `e2e/header.spec.ts`.
+
 ## 2026-12-29: Videos: a Like, and videos added in passing go last on Guides (Build 60)
 
 - **Like** in place of "This helped" and "Didn't help", with its count, on every video. It shows at once; signed out, it asks to sign in and then lands. Earlier "This helped"

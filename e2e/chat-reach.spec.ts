@@ -10,8 +10,9 @@ import { json, shoot, supabaseUrl, watch } from './helpers';
 /** Coming back to the tab reads the number again, as its live line would. */
 const look = (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
 
-for (const [name, path] of [['a game page', `/g/${GAME}`], ['the site forum', '/forum'], ['the front page', '/']]) {
+for (const [name, path] of [['a game page', `/g/${GAME}`], ['a Village page', '/builders'], ['the site forum', '/forum'], ['the front page', '/']]) {
   test(`the bubble on ${name}: 44px, clear of the logo's link, and Back closes what it opens`, async ({ page }) => {
+    test.skip(name === 'a game page' && test.info().project.name === 'phone', "there its number is on the Forum tab (header.spec.ts)");
     const errors = watch(page);
     await page.goto(path);
     await expect(bubble(page)).toHaveCount(1);
@@ -40,14 +41,14 @@ for (const [name, path] of [['a game page', `/g/${GAME}`], ['the site forum', '/
   });
 }
 
-test('the bubble is there in each skin', async ({ page }) => {
+test('the bubble is there in each skin, or the Forum tab in its place', async ({ page }) => {
   // The first visit's pop has been seen, so the pictures show it at rest.
   await page.addInitScript(() => localStorage.setItem('village:hints', JSON.stringify({ 'chat-bubble': { shown: 1, done: false } })));
   for (const skin of ['pixel', 'fantasy']) {
     await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [skinKey(GAME), JSON.stringify(skin)]);
     await page.goto(`/g/${GAME}`);
     await expect(page.locator(`[data-skin="${skin}"]`).first()).toBeAttached();
-    await expect(bubble(page)).toBeVisible();
+    await expect(test.info().project.name === 'phone' ? page.locator('.app-tabs > li:not(.app-tab-copy) [data-forum-tab]') : bubble(page)).toBeVisible();
     await page.waitForLoadState('networkidle').catch(() => {});
     await shoot(page, `reach-skin-${skin}`);
   }

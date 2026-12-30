@@ -4,7 +4,7 @@
 whole world after the Valley Almanac · **Chat:** `Village · Skins` ·
 **Code:** the `[data-skin="pixel"]` section at the end of `src/app/globals.css`, `src/lib/skins.ts` (the list and the
 device's choice), `src/components/GameShade.tsx` (puts the skin on a game's screens before they're drawn),
-`src/components/LookMenu.tsx` and `useSkin.ts`, the pixel piece in `src/lib/piece-pixel.ts` (made by
+`src/components/GameMenu.tsx` (the Look) and `useSkin.ts`, the pixel piece in `src/lib/piece-pixel.ts` (made by
 `scripts/build-pixel-piece.ts`, drawn by `Piece.tsx`), tooltips in `Tip.tsx`. Pixel pieces at every size: `/lab/brand`.
 Tests: `src/lib/skins.test.ts`
 
@@ -30,7 +30,7 @@ styles the few shared pieces of the frame: windows (`.app-block`, `.surface`, `.
 
 | | Playing a pixel-art game (primary) | Trying it out |
 |---|---|---|
-| **Trigger** | Game paused mid-session, looking something up | Spots the chevron beside the game's name in the top bar |
+| **Trigger** | Game paused mid-session, looking something up | Taps the game's name in the header |
 | **State** | Curious, wants back to the game; the app should feel like part of it | Playful |
 | **Done looks like** | The answer, found as fast as in the clean look, in a screen that matches the game | Sees the whole app change at once, and can switch back in one tap |
 | **Time** | 10 to 30 seconds | A few seconds |
@@ -100,8 +100,8 @@ script if the piece's outline changes.
 ## How it's chosen
 
 - **Slice 1 (built):** each player picks for each game, on their device, from "Look" (Clean, Pixel, Fantasy): a
-  chevron beside the game's name in the top bar, on every screen of the app, phones and computers alike (moved there
-  2026-12-12 from the end of the app home and the sidebar). The menu stays open while you try the looks. Remembered
+  part of the list that opens under the game's name in the header (Build 61), on every screen of the app, phones and computers
+  alike. The menu stays open while you try the looks. Remembered
   as `village:<game>:skin`. A tiny script in the page puts the choice on the game's screens before they're drawn, so
   there's no flash of the clean look.
 - **Slice 2, built 2026-12-28 (Build 53): the game's default.** Below.

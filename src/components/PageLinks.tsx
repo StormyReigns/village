@@ -1,30 +1,52 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, usePathname, useSearchParams } from 'next/navigation';
+import { Hammer, ShieldCheck } from 'lucide-react';
+import { Tip } from '@/components/Tip';
+import { badgeText } from '@/lib/chat-bubble';
+import { waitingTotal, waitingWords } from '@/lib/work-waiting';
+import { useWorkWaiting } from '@/components/work';
 import { useVillager } from '@/components/useVillager';
 
 /**
  * The way between the app and the Workshop keeps your place: from a Page in the app, the
  * Workshop opens on that Page; from a Page in the Workshop, the app opens on it.
  */
-export function WorkshopLink({ gameId, className, children }: { gameId: string; className?: string; children: React.ReactNode }) {
+export function WorkshopLink({ gameId, className, label, children }: { gameId: string; className?: string; label?: string; children: React.ReactNode }) {
   const page = useParams<{ page?: string }>().page;
-  return <Link href={`/g/${gameId}/workshop${page ? `?page=${encodeURIComponent(page)}` : ''}`} className={className}>{children}</Link>;
+  return <Link href={`/g/${gameId}/workshop${page ? `?page=${encodeURIComponent(page)}` : ''}`} aria-label={label} className={className}>{children}</Link>;
 }
 
 /**
- * The game app's Workshop button in the ink bar. Yellow (act on this) only for someone signed in, who can build;
- * a visitor gets a quiet outline, so the bright button on a player's screen isn't a builder's tool (newcomer
- * review, 2026-11-28). It always says "Workshop": the hammer alone meant nothing to new players.
+ * The way to the Workshop from the header of a game's screens (Build 61): a hammer on a square tile, nothing like the round bell and
+ * avatar, the chat bubble or the yellow pencil, with a number for what waits for you there (src/lib/work-waiting.ts), none at
+ * zero. Gold for someone signed in, who can build; plain for a visitor, so the bright one on a player's screen isn't a
+ * builder's tool. Its look per skin is `.work-button` in globals.css and skins/fantasy.css.
  */
-export function WorkshopButton({ gameId, children }: { gameId: string; children: React.ReactNode }) {
-  const me = useVillager();
-  const base = 'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold sm:px-4 ';
+export function WorkshopButton({ gameId }: { gameId: string }) {
+  const me = useVillager(), work = useWorkWaiting(gameId, usePathname()), text = badgeText(waitingTotal(work));
   return (
-    <WorkshopLink gameId={gameId} className={base + (me ? 'btn-primary' : 'text-white ring-1 ring-white/35 hover:bg-white/10')}>
-      {children}
-    </WorkshopLink>
+    <Tip text={text ? `Workshop: ${waitingWords(work)}` : 'Workshop'} className="shrink-0">
+      <WorkshopLink gameId={gameId} label={text ? `Workshop, ${text} waiting` : 'Workshop'} className={'work-button tap ' + (me ? 'work-button-mine' : '')}>
+        <Hammer size={20} strokeWidth={2.3} aria-hidden="true" />
+        {text && <span aria-hidden="true" data-work-badge className="count-badge">{text}</span>}
+      </WorkshopLink>
+    </Tip>
+  );
+}
+
+/** On the Workshop's own page: this game's part of the Staff Room's queue, for staff, only while something is in it. The
+ *  hammer's number counts it, so the way to it is where the hammer leads. */
+export function StaffQueue({ gameId }: { gameId: string }) {
+  const { staff } = useWorkWaiting(gameId, 'workshop');
+  if (!staff) return null;
+  return (
+    <Tip text="Staff Room" className="shrink-0">
+      <Link href="/staff" aria-label={`Staff Room, ${badgeText(staff)} waiting`} className="work-button tap">
+        <ShieldCheck size={20} aria-hidden="true" /><span aria-hidden="true" className="count-badge">{badgeText(staff)}</span>
+      </Link>
+    </Tip>
   );
 }
 

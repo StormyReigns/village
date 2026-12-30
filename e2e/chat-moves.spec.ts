@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { GAME, message, NAME, stand, world, type World } from './forum-world';
 import { fakeSignIn, shoot, watch } from './helpers';
+import { aheadTo, backTo } from './where';
 
 // Build 28 (docs/forums.md, "Moving between chats"): every jump between chats is a step in the history that returns to
 // the exact message; the chat header's swipe and its faint labels; and the hint that shows it. Touches are the browser's
@@ -8,8 +9,7 @@ import { fakeSignIn, shoot, watch } from './helpers';
 const SITE = '/forum?chat=post:800005';
 const POST = 'What are you playing this week?';
 const head = (page: Page) => page.locator('[data-chat-header]:visible').first();
-const back = (page: Page) => head(page).locator('button.ch-back');
-const ahead = (page: Page) => head(page).locator('button.ch-ahead');
+const back = backTo, ahead = aheadTo;
 const thread = (page: Page, title: string) => page.getByRole('region', { name: `Thread: ${title}` });
 
 /** The site post with a long talk and, in the middle of it, a link to Eshmel's own long chat. */
@@ -124,7 +124,7 @@ test('a page opened from a chat closes first, then the chat before it; the heade
   expect(errors).toEqual([]);
 });
 
-test('the "Back to" pill on a profile returns to the exact message too, and Back closes a picture before its chat', async ({ page, baseURL }) => {
+test('the arrow on a profile returns to the exact message too, and Back closes a picture before its chat', async ({ page, baseURL }) => {
   const errors = watch(page), w = await talk(page, baseURL!);
   w.rows.find((r) => r.id === 820010)!.attachments = [{ path: 'fortunes-weave/x/a.png', w: 64, h: 64 }];
   await page.route('**/storage/v1/object/**', (r) => r.fulfill({ path: 'src/app/icon.png' }));
@@ -147,7 +147,7 @@ test('the "Back to" pill on a profile returns to the exact message too, and Back
   await page.locator('[id^="msg-820"]').getByRole('button', { name: 'Kestrel', exact: true }).first().evaluate((el: HTMLElement) => el.click());
   await page.locator('[data-avatar-card]').evaluate((el: HTMLElement) => el.click());
   await expect(page).toHaveURL(/\/u\/kestrel_fw/);
-  await page.locator('[data-back-pill]').click();
+  await back(page).click();
   await expect(page).toHaveURL(/chat=card:/);
   await stays();
   expect(errors).toEqual([]);
@@ -231,13 +231,13 @@ test.describe('with a finger', () => {
     expect(errors).toEqual([]);
   });
 
-  const hinted = (page: Page) => page.locator('[data-chat-header][data-hint]');
+  const hinted = (page: Page) => page.locator('[data-page-line][data-hint]');
   /** Watches the header from now on: how far it moved, and whether the hint showed. */
   const spy = (page: Page) => page.evaluate(() => {
     const seen = { shown: false, moved: 0 };
     (window as unknown as { seen: typeof seen }).seen = seen;
     const look = () => {
-      for (const el of document.querySelectorAll<HTMLElement>('[data-chat-header]')) {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-page-line]')) {
         if (el.dataset.hint !== undefined) seen.shown = true;
         seen.moved = Math.max(seen.moved, Math.abs(new DOMMatrix(getComputedStyle(el).transform).m41));
       }
@@ -260,7 +260,7 @@ test.describe('with a finger', () => {
     await expect(hinted(page)).toHaveCount(0);
     await expect(hinted(page)).toHaveCount(1, { timeout: 6000 });
     // Held at the middle of its motion, whatever the test's own timing.
-    expect(await head(page).evaluate((el) => {
+    expect(await hinted(page).evaluate((el) => {
       for (const a of el.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 700; }
       return new DOMMatrix(getComputedStyle(el).transform).m41;
     })).toBeGreaterThan(4);
@@ -317,7 +317,7 @@ test('a refresh draws the header with room for the way back: the path never move
   await page.addInitScript(() => {
     const seen: string[] = (window as unknown as { seen: string[] }).seen = [];
     const look = () => {
-      const a = document.querySelectorAll('nav[aria-label="Where this is"] a')[1], r = a?.getBoundingClientRect();
+      const a = document.querySelector('.top-bar .bar-game button'), r = a?.getBoundingClientRect();
       const at = r?.width ? `${Math.round(r.x)},${Math.round(r.y + scrollY)}` : null;
       if (at && seen.at(-1) !== at) seen.push(at);
       requestAnimationFrame(look);

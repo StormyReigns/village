@@ -61,7 +61,7 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
   }
   const shown = pinnedFirst(posts.filter((p) => on === 'all' || p.topic?.key === on));
   return (
-    <ForumList id={list} title={words.title} path={crumbs(place, null, topic)} place={place} topics={topics} on={on}
+    <ForumList title={words.title} path={crumbs(place, null, topic)} place={place} topics={topics} on={on}
       action={!writing && !about && <AddButton label="New post" onClick={() => setWriting(true)} />}>
       {lost && <GoneNote />}
       {(writing || about) && (

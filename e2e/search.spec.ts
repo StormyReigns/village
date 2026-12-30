@@ -49,7 +49,7 @@ async function start(page: Page): Promise<Reach & { asked: Asked[]; /** What the
 /** Opens the search from a forum's line. */
 const fromForum = async (page: Page, at = `/g/${GAME}/forum`) => {
   await page.goto(at);
-  await expect(async () => { if (!await sheet(page).isVisible()) await page.locator('[data-chat-header]').getByRole('button', { name: 'Search', exact: true }).click({ timeout: 1000 }); await expect(sheet(page)).toBeVisible({ timeout: 3000 }); }).toPass();
+  await expect(async () => { if (!await sheet(page).isVisible()) await page.locator('[data-chat-header]:visible, [data-topics]:visible').getByRole('button', { name: 'Search', exact: true }).click({ timeout: 1000 }); await expect(sheet(page)).toBeVisible({ timeout: 3000 }); }).toPass();
 };
 
 test('a word inside a reply finds that reply, and opens its chat at it', async ({ page }) => {
@@ -133,8 +133,10 @@ test('Back from a result: the words, chips, long list and place are all as they 
 test('Back from an entry the search found, and the page under it is where it was', async ({ page }) => {
   const errors = watch(page);
   await start(page);
-  await page.goto(`/g/${GAME}/units`);
-  await expect(page.locator('#units [data-block-head]')).toBeVisible();
+  // On a phone a game's page has no bubble in its header (Build 61).
+  const under = test.info().project.name === 'phone' ? '/' : `/g/${GAME}/units`;
+  await page.goto(under);
+  await expect(page.locator('main:visible h1, #units [data-block-head]').first()).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
   const top = await page.evaluate(() => scrollY);
   expect(top).toBeGreaterThan(100);
@@ -150,7 +152,7 @@ test('Back from an entry the search found, and the page under it is where it was
   await expect(panel(page)).toBeVisible();
   await page.goBack();
   await expect(panel(page)).toHaveCount(0);
-  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/units`));
+  await expect.poll(() => new URL(page.url()).pathname).toBe(under);
   await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - top)).toBeLessThanOrEqual(2);
   expect(errors).toEqual([]);
 });

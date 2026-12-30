@@ -8,8 +8,8 @@ import { pageScrollY, scrollPageTo } from '@/lib/scroll-lock';
 const here = () => window.location.pathname + window.location.search + window.location.hash;
 
 /**
- * In a game's app: keeps this tab's spot (address, a name for it, how far down) for "‹ Back to …" on Village-level
- * pages (BackPill), and puts the scroll back when the pill brings the player here. Renders nothing.
+ * In a game's app: keeps this tab's spot (address, a name for it, how far down), and puts the scroll back when the header's back
+ * arrow brings the player here from a page outside the game. Renders nothing.
  */
 export function BackSpot() {
   const path = usePathname();

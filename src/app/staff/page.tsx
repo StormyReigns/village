@@ -11,10 +11,7 @@ export const metadata: Metadata = { title: 'Staff room', robots: { index: false,
 export default function StaffPage() {
   return (
     <>
-      <TopBar wide at={{ here: 'Staff room' }} actions={<AccountButton quiet dark />}>
-        <span className="hidden h-6 w-px bg-white/20 sm:block" aria-hidden="true" />
-        <span className="min-w-0 truncate font-bold">Staff room</span>
-      </TopBar>
+      <TopBar wide at={{ here: 'Staff room' }} actions={<AccountButton quiet dark />} />
       <StaffRoom />
     </>
   );

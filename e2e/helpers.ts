@@ -98,7 +98,7 @@ export async function fakeSignIn(page: Page, daysOld = 1, id = '99999999-9999-49
   });
   // Saves, and whether you may pin: signed-in only too (pins.spec.ts stands in more).
   await page.route(`${base}/rest/v1/rpc/can_pin*`, (route) => json(route, false));
-  for (const t of ['chat_saves', 'chat_mentions', 'inbox', 'rpc/my_chats', 'rpc/mark_chat_read', 'rpc/follow_chat_thread', 'rpc/my_concerns', 'rpc/staff_concerns']) await page.route(`${base}/rest/v1/${t}*`, (route) => json(route, []));
+  for (const t of ['chat_saves', 'chat_mentions', 'inbox', 'rpc/my_chats', 'rpc/mark_chat_read', 'rpc/follow_chat_thread', 'rpc/my_concerns', 'rpc/staff_concerns', 'rpc/staff_reports', 'rpc/staff_bans']) await page.route(`${base}/rest/v1/${t}*`, (route) => json(route, []));
   await page.route(`${base}/rest/v1/rpc/my_chat_counts*`, (route) => json(route, [{ threads: 0, mentions: 0, total: 0 }]));
   // The live line refuses a made-up sign-in too, and would be asked again every few seconds: it's answered here, and says
   // nothing. A spec's own stand-in (live-line.ts), on its page, goes first.

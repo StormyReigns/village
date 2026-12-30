@@ -18,9 +18,9 @@ export default function AppLayout({ children, params }: LayoutProps<'/g/[game]'>
     <GameShade skin className="thin-scroll flex flex-1 flex-col">
       {/* For the front page's "Back to …". */}
       <RememberGame />
-      {/* This tab's spot, for "‹ Back to …" on Village-level pages (BackPill). */}
+      {/* This tab's spot, so the header's back lands on it from a page outside the game. */}
       <Suspense fallback={null}><BackSpot /></Suspense>
-      <Suspense fallback={<TopBar compact />}>
+      <Suspense fallback={<TopBar tabs />}>
         <Bar params={params} />
       </Suspense>
       <div className="mx-auto w-full max-w-6xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-8 lg:pb-16 lg:pt-6">

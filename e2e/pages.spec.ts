@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { watch, shoot, VILLAGER } from './helpers';
+import { backTo } from './where';
 
 // Pages load: the pages people land on most, at computer and phone width (home and the game page are in
 // quick.spec.ts). Each must load with no console errors, and leaves a screenshot in test-results/smoke/.
@@ -25,8 +26,8 @@ for (const pg of PAGES) {
   });
 }
 
-// "‹ Back to …": a Village-level page reached from inside a game takes you back to the same spot, scroll included.
-test('the back pill returns to the same spot in the game', async ({ page }) => {
+// The header's back arrow: a Village-level page reached from inside a game takes you back to the same spot, scroll included.
+test('the back arrow returns to the same spot in the game', async ({ page }) => {
   const errors = watch(page);
   await page.goto('/g/fortunes-weave/items');
   await expect(page.locator('section[aria-label="Sword"]')).toBeVisible();
@@ -35,16 +36,16 @@ test('the back pill returns to the same spot in the game', async ({ page }) => {
   const y = await page.evaluate(() => Math.round(window.scrollY));
   await page.evaluate(() => document.querySelector<HTMLAnchorElement>('a[href^="/g/fortunes-weave/workshop"]')!.click());
   await page.waitForURL(/\/workshop/);
-  const pill = page.getByRole('link', { name: 'Back to Items' });
-  await expect(pill).toBeVisible();
-  await pill.click();
+  const arrow = backTo(page);
+  await expect(arrow).toHaveAccessibleName('Back to Items');
+  await arrow.click();
   await page.waitForURL((u) => u.pathname === '/g/fortunes-weave/items');
   await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(y);
   // Opened directly, a page has no spot to go back to.
   const fresh = await page.context().newPage();
   await fresh.goto(`/u/${VILLAGER}`);
   await expect(fresh.locator('[data-headline]')).toBeVisible();
-  await expect(fresh.locator('[data-back-pill]')).toHaveCount(0);
+  await expect(backTo(fresh)).toHaveCount(0);
   await fresh.close();
-  expect(errors, 'console errors going back with the pill').toEqual([]);
+  expect(errors, 'console errors going back with the arrow').toEqual([]);
 });

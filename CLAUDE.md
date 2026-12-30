@@ -88,7 +88,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   `LogoMark`, and `TopBar` for the header. Every icon is made from those files by `scripts/build-logo.ts`. **In the header the mark hangs over the bar's
   lower edge on purpose** (Matt, 2026-12-29), with a soft shadow, and the word sits under the Farm gem, its lowercase letters level with the house's
   centre, on a soft dark shadow so it reads over a light page, with the chat bubble's tail on its "e". Sizes and places are all in `.header-logo` (globals.css), counted in the mark's own units.
-  From 640px the line under the bar starts to the right of the mark; on phones the mark hangs less, clear of that line. The word "village" as a logo is always `Wordmark`, with the slice.
+  From 640px a forum's row under the bar starts to the right of the mark; on phones the mark hangs less, clear of what's under it. The word "village" as a logo is always `Wordmark`, with the slice.
 - **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
   the old logo's silhouette). `hexagon()` there is the only place Village's shape is drawn: entries, nav gems, picture frames, map pins,
   share pictures, the front page's game gems and the logo all use it. Nothing else draws its own. Its box kept the old size, so it's narrower
@@ -154,6 +154,9 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   sideways is a `ScrollRow` (`src/components/ScrollRow.tsx`): mouse wheel, faded edges, arrows and
   a thin "how far along" bar, on phones too. Never a bare `overflow-x-auto` strip. Exceptions: the
   phone's looping Page bar (`AppNav`, no ends) and wide tables (`StatTable`).
+- **The header** (Build 61, 2026-12-29, `docs/forums.md`, "On every page"): one sticky row on every page and skin: logo, ‹ ›, the path, then the
+  Workshop's hammer (with what waits for you), bell and you. Nothing gets a second row. The game's name opens your games and the Look. On a phone in
+  a game the chats' number is on the Forum tab, whose gem is always filled.
 - **Block header** (standard from 2026-11-29): every Block has the one header in `BlockView`
   (`Blocks.tsx`): symbol and name, then Search (a magnifying glass that opens a box in place of
   the name), Download, Share, Add. No search bar inside a Block: it calls `useBlockSearch(hint)`

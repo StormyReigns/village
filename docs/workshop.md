@@ -254,6 +254,19 @@ should it look?" first, with each kind as a tile (a symbol, its name and a few w
 name, whose example follows the kind. On a phone, picking a kind or typing a name turns the preview sheet (always in
 view) into that field on a sample card; "Show the whole card" or adding the field goes back.
 
+## The hammer (Build 61, 2026-12-29)
+
+The way in is a hammer in a gold-edged tile, in the header of the game's app and forum; its name and tooltip are "Workshop". **Code:**
+`WorkshopButton` (`src/components/PageLinks.tsx`), `src/lib/work-waiting.ts` (the rules), `src/components/work.ts` (the reads) · **SQL:** none.
+
+- **Its number** is what waits for you in this game, and only this one, so all of it is behind the tap. None at zero:
+  - **Votes**: other people's updates and batches still open without a vote of yours, if you build the game: you moderate it, or have an
+    update of your own there that's waiting or live. A batch is one.
+  - **Your updates' news**: one for each unread notice about an update of yours (a reply or a doubt). Opening the update reads them, as the bell does.
+  - **Staff**: this game's reports, concerns and bans to review that you may act on. Five reports of one message are one. The same number is on a
+    "Staff Room" link in the Workshop's own header.
+- **When it's read**: opening a game's screen or coming back to the tab, at most every 3 minutes, and right after a vote. No live line.
+
 ## Unsent work and the review list (Build 10, 2026-12-20, from the launch audit)
 
 No database change.

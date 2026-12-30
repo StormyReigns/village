@@ -63,7 +63,7 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('mousedown', onClick); };
   }, [open, menu]);
 
-  if (villager === undefined) return <span className={'inline-block h-9 w-20 rounded-full ' + (dark ? 'bg-white/10' : 'bg-card-2')} aria-hidden="true" />;
+  if (villager === undefined) return <span className={'inline-block h-9 w-10 rounded-full sm:w-20 ' + (dark ? 'bg-white/10' : 'bg-card-2')} aria-hidden="true" />;
 
   if (!villager) {
     // A moderator seeing the site as a visitor is still signed in: "Sign in" just brings them back.
@@ -90,7 +90,7 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
   // A new account still has its placeholder name (villager_1a2b3c4d) until they pick one.
   const fresh = villager.username.startsWith('villager_');
   return (
-    <div ref={box} className="relative flex items-center gap-1">
+    <div ref={box} className="relative flex items-center sm:gap-1">
       {/* Replies to your questions, and other news for you (src/components/Inbox.tsx). */}
       <LateBell dark={dark} />
       <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={`Signed in as ${villager.displayName}`}

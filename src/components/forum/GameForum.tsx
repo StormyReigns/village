@@ -11,7 +11,7 @@ import { gamePlace, isPostThread } from '@/lib/chat-data';
 import { crumbs, emptyLine, forumHref, forumPath, isQuiet, MAIN_CHAT, pinnedFirst, showsInAll, workshopChats, workshopInAll, WORKSHOP_TOPIC } from '@/lib/forum';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
 import { ChatLinks, Stream, ThreadPanel, useThreads, type Placed } from '@/app/g/[game]/workshop/chat/Chat';
-import { ChatPath } from './ChatPath';
+import { ChatName } from './ChatPath';
 import { useChatStop } from './useChatStop';
 import { chatId, listId } from '@/lib/chat-trail';
 import { ChatWindow, Subject } from './ChatWindow';
@@ -87,7 +87,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const open = (key: string) => router.push(forumHref(place, { chat: key }));
   if (chat) {
     const info = about;
-    const path = <ChatPath parts={crumbs(place, game.shortTitle, null, { key: chat, title: info?.title ?? 'Workshop chat' })} />;
+    const path = <ChatName place={place} parts={crumbs(place, game.shortTitle, null, { key: chat, title: info?.title ?? 'Workshop chat' })} />;
     return (
       <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, cards: true, here: info?.key }}>
         <ChatRoom>
@@ -109,7 +109,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const sayHi = <Link href={forumHref(place, { chat: MAIN_CHAT })} className={mainButton}><Send size={15} aria-hidden="true" /> Start one</Link>;
   return (
     <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, cards: true }}>
-      <ForumList id={list} title={`${game.shortTitle} forum`} path={crumbs(place, game.shortTitle, topic)} place={place} topics={chips} on={on}
+      <ForumList title={`${game.shortTitle} forum`} path={crumbs(place, game.shortTitle, topic)} place={place} topics={chips} on={on}
         action={inWorkshop ? <AddButton label="Message the Workshop" href={forumHref(place, { chat: MAIN_CHAT })} /> : !writing && <AddButton label="New post" onClick={() => setWriting(true)} />}>
         {lost && <GoneNote />}
         {writing && !inWorkshop && (

@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { ExternalLink } from 'lucide-react';
 import { AccountButton } from '@/components/AccountButton';
-import { OpenAppLink } from '@/components/PageLinks';
+import { OpenAppLink, StaffQueue } from '@/components/PageLinks';
 import { TopBar } from '@/components/Logo';
 import { GameShade } from '@/components/GameShade';
 import type { Metadata } from 'next';
@@ -44,18 +44,16 @@ async function LoadedWorkshop({ params }: { params: PageProps<'/g/[game]/worksho
     // Everything in the Workshop takes the game's genre shade. On wide screens it fills the
     // screen exactly, and its columns scroll on their own; so does the chat on phones (globals.css, "An open chat").
     <GameShade className="thin-scroll flex flex-1 flex-col lg:h-dvh lg:flex-none lg:overflow-hidden max-lg:min-h-0">
-      <TopBar compact wide at={{ here: 'Workshop', game: { id: game.id, name: game.shortTitle }, chats: true }} actions={
+      <TopBar wide at={{ here: 'Workshop', game: { id: game.id, name: game.shortTitle }, chats: true }} actions={
         <>
+          <StaffQueue gameId={game.id} />
           <OpenAppLink gameId={game.id} pageIds={pages.map((p) => p.id)} label="Open the app"
-            className="inline-flex items-center gap-2 rounded-full p-2.5 text-sm font-bold ring-1 ring-white/30 hover:ring-white sm:px-4 sm:py-2">
-            <span className="hidden sm:inline">Open the app</span> <ExternalLink size={16} aria-hidden="true" />
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full p-2.5 text-sm font-bold ring-1 ring-white/30 hover:ring-white lg:px-4 lg:py-2">
+            <span className="hidden lg:inline">Open the app</span> <ExternalLink size={16} aria-hidden="true" />
           </OpenAppLink>
           <AccountButton quiet dark />
         </>
-      }>
-        <span className="hidden h-6 w-px bg-white/20 sm:block" aria-hidden="true" />
-        <span className="min-w-0 truncate font-bold">Workshop</span>
-      </TopBar>
+      } />
       <Workshop game={{ id: game.id, shortTitle: game.shortTitle, title: game.title }} pages={pages} routes={routes} />
     </GameShade>
   );

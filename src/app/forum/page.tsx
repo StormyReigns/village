@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <TopBar at={null} actions={<AccountButton quiet dark />} />
+      <TopBar at={{ here: 'Forum', chats: true }} actions={<AccountButton quiet dark />} />
       <ForumShell><Suspense fallback={<ForumLoading />}><VillageForum scope="site" /></Suspense></ForumShell>
     </>
   );

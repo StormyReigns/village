@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { watch, shoot, fakeSignIn, supabaseUrl } from './helpers';
+import { openLook } from './where';
 
 // The smart Home button (the Stick, docs/home-button.md, src/lib/home-gesture.ts): in the game app's bottom bar on
 // phones, tap = the game's home, swipe up = search over the page, swipe down = the Builders page, hold = quick actions
@@ -370,7 +371,7 @@ test.describe('on a phone', () => {
     const errors = watch(page);
     await ready(page);
     expect(await sideOf(page)).toBe('right');
-    await page.getByRole('button', { name: /^Look:/ }).click();
+    await openLook(page);
     await page.locator('[data-home-side-pick="left"]').click();
     await expect.poll(() => sideOf(page)).toBe('left');
     await page.keyboard.press('Escape');
@@ -400,7 +401,7 @@ test.describe('on a phone', () => {
       return route.fallback();
     });
     await ready(page);
-    await page.getByRole('button', { name: /^Look:/ }).click();
+    await openLook(page);
     await page.locator('[data-home-side-pick="left"]').click();
     // (A hint that has just shown is saved on the account too.)
     await expect.poll(() => saved).toContainEqual(expect.objectContaining({ data: expect.objectContaining({ home_side: 'left' }) }));

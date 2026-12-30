@@ -7,6 +7,8 @@
 // The browser names each step (the Navigation API's entry keys). An older one (iPhones before iOS 26.2) doesn't, so
 // there a step carries a name of ours in its history state, and the header's back is a plain Back.
 
+import { askRestore, readSpot } from './back-spot.ts';
+
 /** One step in the history that was a chat or a forum's list. */
 export interface Stop {
   /** The step's own name. */
@@ -48,7 +50,8 @@ export const stepTo = (order: string[], last: string | null, key: string) =>
 
 // In the browser -------------------------------------------------------------------------------------------------------
 
-const STOPS = 'village:chat-stops', SPOTS = 'village:chat-spots', ORDER = 'village:chat-order', CARRY = 'village:chat-carry';
+const EARLY_BUBBLE = 'village-early-bubble';
+const STOPS = 'village:chat-stops', SPOTS = 'village:chat-spots', ORDER = 'village:chat-order';
 const MAX = 60;
 
 interface Entries { currentEntry: { key: string } | null; entries(): { key: string }[]; traverseTo(key: string): { committed: Promise<unknown>; finished: Promise<unknown> } }
@@ -92,17 +95,23 @@ function tell(next: Trail) { trail = next; listeners.forEach((fn) => fn()); }
 const steps = () => nav()?.entries().map((e) => e.key) ?? order().keys;
 
 /**
- * Runs in the server's HTML as a chat header's last child: on a page load (a refresh, a link opened in this tab) it puts
+ * Runs in the server's HTML as the last child of the line with the arrows (WayLine.tsx): on a page load (a refresh, a link opened in this tab) it puts
  * the arrows to the chats before and after this one in their places (`.ch-way`), before the header is drawn, so nothing
- * beside them moves as the page starts. When it did, a press begun just then was lost (2026-12-23).
+ * beside them moves as the page starts. When it did, a press begun just then was lost (2026-12-23). An address that opens a
+ * chat makes room for the phone's bubble the same way (ChatBubble's `tabs`), until the chat itself is there (chatIsHere).
  */
-export const WAY_JS = `(function(){try{var h=document.currentScript.parentNode,id=h.getAttribute('data-chat-header'),`
+export const WAY_JS = `(function(){try{if(/\\/forum$/.test(location.pathname)&&/[?&](chat|msg)=/.test(location.search)){var y=document.createElement('style');`
+  + `y.id='${EARLY_BUBBLE}';y.textContent='@media(width<64rem){.top-bar .chat-bubble[data-tabs]{display:block}}';document.head.append(y)}`
+  + `var h=document.currentScript.parentNode,id,`
   + `r=function(k){return JSON.parse(sessionStorage.getItem(k)||'null')},s={},n=window.navigation,c=n&&n.currentEntry&&n.currentEntry.key,`
   + `o=c?n.entries().map(function(e){return e.key}):(r(${JSON.stringify(ORDER)})||{keys:[]}).keys,`
   + `k=c||(history.state||{}).villageStop,i=o.indexOf(k);if(i<0)i=o.length;`
-  + `(r(${JSON.stringify(STOPS)})||[]).forEach(function(x){s[x.key]=x});`
+  + `(r(${JSON.stringify(STOPS)})||[]).forEach(function(x){s[x.key]=x});id=h.getAttribute('data-chat-header')||(s[k]||{}).id;`
   + `var w=function(l,q){for(var j=0;j<l.length;j++){var x=s[l[j]];if(x&&x.id!==id){h.querySelector(q).setAttribute('data-name',x.label);return}}};`
   + `w(o.slice(0,i).reverse(),'.ch-room-back');w(o.slice(i+1),'.ch-room-ahead')}catch(e){}})()`;
+
+/** The forum's list or chat is on the page: globals.css knows about the bubble from here. */
+export const chatIsHere = () => document.getElementById(EARLY_BUBBLE)?.remove();
 
 /** The step now open is this chat. Says which step it is, and the spot to go back to, if it was here before. `label` is
  *  null while its name is still loading. */
@@ -112,12 +121,6 @@ export function arrive(id: string, label: string | null): { key: string; spot: S
   const spots = read<Record<string, Spot>>(SPOTS, {});
   // Another chat took this step over (an editor's thread in the Workshop): its spot isn't this one's.
   if (had && had.id !== id) delete spots[key];
-  // The "‹ Back to …" pill opens the address as a new step: the spot comes along from the step it was.
-  if (!had && read<string | null>(CARRY, null) === href) {
-    const from = all.findLast((s) => s.href === href && spots[s.key]);
-    if (from) spots[key] = spots[from.key];
-  }
-  write(CARRY, null);
   const stop: Stop = { key, id, href, label: label ?? (had?.id === id ? had.label : all.findLast((s) => s.id === id)?.label ?? 'Chat') };
   const keys = new Set(steps());
   const stops = [...all.filter((s) => s.key !== key && (keys.has(s.key) || s.href === href)), stop].slice(-MAX);
@@ -155,8 +158,6 @@ export function leave(key: string) { if (trail.here?.key === key) tell(NOWHERE);
 export function saveSpot(key: string, spot: Spot) { write(SPOTS, { ...read<Record<string, Spot>>(SPOTS, {}), [key]: spot }); }
 /** Whether the chat now open was returned to, so it opens where it was left and not at the message in its address. */
 export const wasReturnedTo = () => returned !== null && returned === stepKey();
-/** Before opening this address as a new step that should land where it was left (BackPill). */
-export const carrySpot = (href: string) => write(CARRY, href);
 
 /** For rewriting the address in the Workshop: a state of our own, so Next notices the change (it ignores its own), that
  *  still says which thread this step has open, and its name where the browser gives it none. */
@@ -183,6 +184,9 @@ export function go(way: 'back' | 'forward') {
   const to = way === 'back' ? trail.prev : trail.next;
   if (!to) return;
   flush();
+  // A game's page left for one outside the game: it may still be filling in when it's back, so it waits for its spot (BackSpot.tsx).
+  const spot = isPage(to.id) ? readSpot() : null;
+  if (spot && spot.href.split('#')[0] === to.href) askRestore(spot);
   const n = nav();
   if (!n) { if (way === 'back') window.history.back(); else window.history.forward(); return; }
   const quiet = () => { /* another tap got there first */ };

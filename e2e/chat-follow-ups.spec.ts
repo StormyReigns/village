@@ -5,13 +5,12 @@ import { fakeSignIn, json, shoot, watch } from './helpers';
 
 // Build 44 (docs/forums.md): the Tagged chip goes to the tag, the arrows are on every page, the avatar card comes out only
 // on a tap, and a live box in a game's forum opens its chat. As a phone app on the home screen, there's no browser Back.
-const line = (page: Page) => page.locator('.ch:visible').first();
+const line = (page: Page) => page.locator('[data-page-line]:visible');
 const back = (page: Page) => line(page).getByRole('button', { name: /^Back to/ });
 const ahead = (page: Page) => line(page).getByRole('button', { name: /^Forward to/ });
 const fitsScreen = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 /** By the Page bar: on a phone it loops, so its copies off the screen are left out. */
 const toUnits = (page: Page) => page.locator(`nav[aria-label="Pages"]:visible a[href="/g/${GAME}/units"]:not([tabindex="-1"])`).first().click();
-const phone = () => test.info().project.name !== 'desktop';
 /** In the middle of its chat, whatever is above and below it. */
 const inTheMiddle = (page: Page, id: number) => expect.poll(() => page.locator(`#msg-${id}`).evaluate((el) => {
   const r = el.getBoundingClientRect(), l = el.closest('ul')!.getBoundingClientRect();
@@ -67,7 +66,7 @@ test('the arrows are on every page, in the same place, and go one page at a time
   const errors = watch(page);
   await fakeSignIn(page, 30);
   await stand(page, await world());
-  const seen: { path: string; top: number; right: number; height: number }[] = [];
+  const seen: { path: string; inside: boolean; height: number }[] = [];
   for (const path of ['/', `/g/${GAME}`, `/g/${GAME}/units`, `/g/${GAME}/credits`, `/g/${GAME}/forum`, `/g/${GAME}/forum?chat=post:800001`, '/forum', '/talk', '/builders', '/inbox', '/me', '/start', '/signin', '/offline', '/u/nobody-by-this-name', `/g/${GAME}/workshop`, '/no-such-page']) {
     await page.goto(path);
     await expect(line(page), path).toBeVisible();
@@ -75,17 +74,17 @@ test('the arrows are on every page, in the same place, and go one page at a time
     const where = line(page).getByRole('navigation', { name: 'Where this is' });
     // Home has only the arrows: "Village" alone there read as a stray title.
     if (path === '/') await expect(where).toHaveCount(0);
-    else await expect(where.getByRole('link').first(), path).toHaveText('Village');
+    else await expect(where.locator('.bar-root a'), path).toHaveText('Village');
     await expect(page.locator('.ch-way:visible'), `one pair on ${path}`).toHaveCount(1);
     seen.push(await page.evaluate((path) => {
       const shown = (s: string) => [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.checkVisibility() && e.getBoundingClientRect().height)!.getBoundingClientRect();
-      const bar = shown('.top-bar'), ch = shown('.ch'), way = shown('.ch-way');
-      return { path, top: Math.round(ch.top - bar.bottom), right: Math.round(way.right), height: Math.round(ch.height) };
+      const bar = shown('.top-bar'), ch = shown('[data-page-line]'), way = shown('.ch-way');
+      return { path, inside: way.top >= bar.top && way.bottom <= bar.bottom && ch.bottom <= bar.bottom, height: Math.round(bar.height) };
     }, path));
     await fitsScreen(page);
   }
-  // Right under the header everywhere, as tall as the forums', and on a phone at the very same edge.
-  for (const s of seen) expect(s, s.path).toMatchObject({ top: 0, height: seen[0].height, ...(phone() ? { right: seen[0].right } : {}) });
+  // In the header's one row everywhere, which is never taller.
+  for (const s of seen) expect(s, s.path).toMatchObject({ inside: true, height: 64 });
   // Safari calls a request cut short by the next page an access control error.
   expect(errors.filter((e) => !e.includes('404') && !e.includes('due to access control checks'))).toEqual([]);
 });

@@ -116,9 +116,10 @@ for (const skin of SKINS) {
     });
     expect(seen).toHaveLength(8);
     for (const t of seen) expect(t.words, `${t.name}'s label`).toBeGreaterThan(7);
-    expect(seen.filter((t) => t.gem).map((t) => t.name)).toEqual(['Collect']);
+    // The Forum's gem is filled wherever you are (Build 61).
+    expect(seen.filter((t) => t.gem).map((t) => t.name).sort()).toEqual(['Collect', 'Forum']);
     expect(seen.filter((t) => t.on).map((t) => t.name)).toEqual(['Collect']);
-    const rest = seen.filter((t) => !t.on && t.name !== 'Home');
+    const rest = seen.filter((t) => !t.gem && t.name !== 'Home');
     for (const t of rest) expect(t.mark, `${t.name}'s symbol`).toBeGreaterThanOrEqual(3);
     expect(new Set(rest.map((t) => t.symbol)).size, 'no two alike').toBe(rest.length);
     // One Village set: the same in every skin.

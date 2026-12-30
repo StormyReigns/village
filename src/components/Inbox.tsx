@@ -46,10 +46,10 @@ export function InboxBell({ dark = false }: { dark?: boolean }) {
   return (
     <div ref={box} className="relative">
       <button onClick={toggle} aria-expanded={open} aria-label={unread.length ? `Inbox, ${unread.length} new` : 'Inbox'}
-        className={'relative -my-1 grid size-11 shrink-0 place-items-center rounded-full ' + (dark ? 'text-white/85 hover:bg-white/10 hover:text-white' : 'text-muted hover:bg-card-2 hover:text-ink') + (onInboxPage ? (dark ? ' bg-white/10' : ' bg-card-2') : '')}>
+        className={'relative -my-1 grid h-11 w-9 sm:w-10 shrink-0 place-items-center rounded-full ' + (dark ? 'text-white/85 hover:bg-white/10 hover:text-white' : 'text-muted hover:bg-card-2 hover:text-ink') + (onInboxPage ? (dark ? ' bg-white/10' : ' bg-card-2') : '')}>
         <Bell size={18} aria-hidden="true" />
         {unread.length > 0 && (
-          <span aria-hidden="true" className={'absolute right-2.5 top-2.5 size-2.5 rounded-full ring-2 ' + (unread.some(isReport) ? 'bg-report ' : 'bg-signal ') + (dark ? 'ring-ink' : 'ring-card')} />
+          <span aria-hidden="true" className={'absolute right-1.5 top-2.5 sm:right-2 size-2.5 rounded-full ring-2 ' + (unread.some(isReport) ? 'bg-report ' : 'bg-signal ') + (dark ? 'ring-ink' : 'ring-card')} />
         )}
       </button>
       {/* A fix of yours went live: a moment to share it, once (docs/rewards.md). Not on the inbox page, which lists it. */}

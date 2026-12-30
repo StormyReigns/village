@@ -224,7 +224,7 @@ test('Feedback on this Block lands in Village talk under Blocks, with the card i
   await expect(page).toHaveURL(/\/talk\?chat=post:/);
   expect(w.rows.at(-1)).toMatchObject({ scope: 'talk', game_id: null, topic_id: 't-talk-blocks' });
   expect(w.rows.at(-1)!.body).toMatch(new RegExp(`^Feedback on .+\\n\\nThe filters reset when I go back\\.\\n\\nhttp.+/g/${GAME}/units/units$`));
-  await expect(page.getByRole('navigation', { name: 'Where this is' }).getByRole('link').nth(2)).toHaveText('Blocks');
+  await expect(page.locator('.top-bar:visible .bar-path')).toContainText('Blocks');
   await expect(cards(page, 'block')).toContainText(NAME);
   expect(errors).toEqual([]);
 });

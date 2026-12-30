@@ -136,7 +136,7 @@ your own work never counts. For gamers: it should look good and be easy to share
   later credits the fix that first gave it (those are the words players see). Removed entries credit no one; removals
   and setups aren't credit. Answering your own question isn't an answer credit.
 - **Entry line**: "Added by Alex · fixed by Sam and 2 others" (`EntryBuiltBy`), in the entry panel, a Characters
-  profile and an open guide. Names open profiles (the back pill returns); "2 others" names them in a tooltip; two
+  profile and an open guide. Names open profiles (the header's arrow returns); "2 others" names them in a tooltip; two
   fixers are both named. No line without builder data. Left out of Copy as image pictures. Share pictures and each
   Block's "Built by" use the same live credit (`entryCredits`, `blockCredits`, `gameCredits` in `credits-data.ts`).
 - **Builders page** (`/g/<game>/credits`, kept so shared links work; titled Builders, in the game's skin): "This week"

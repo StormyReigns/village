@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { draftTarget, lineTarget } from './chat-target.ts';
-import { isGameApp, spotLabel } from './back-spot.ts';
+import { spotLabel } from './back-spot.ts';
 
 const G = 'fortunes-weave';
 const cards: Record<string, { page: string; block: string; slug: string }> = { c1: { page: 'units', block: 'units', slug: 'eshmel' } };
@@ -34,11 +34,7 @@ test('a Draft the Workshop hasn\'t loaded is looked up by its id, then opens wha
   assert.deepEqual(draftTarget(G, 'd8', null, findCard, findBlock), { href: '/g/fortunes-weave/workshop?draft=d8' });
 });
 
-test('the back pill: which pages keep a spot, and what the pill calls it', () => {
-  assert.equal(isGameApp('/g/fortunes-weave'), true);
-  assert.equal(isGameApp('/g/fortunes-weave/items'), true);
-  assert.equal(isGameApp('/g/fortunes-weave/workshop'), false);
-  assert.equal(isGameApp('/u/stormyreigns'), false);
+test('what a spot in a game is called', () => {
   assert.equal(spotLabel("Gladiator · Fortune's Weave · Village"), 'Gladiator');
   assert.equal(spotLabel("Fortune's Weave · Village"), "Fortune's Weave");
   assert.equal(spotLabel(''), 'the game');

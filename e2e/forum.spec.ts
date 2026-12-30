@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { DRAFT, GAME, ME, message, NAME, post, stand, world } from './forum-world';
 import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { follow, wherePath } from './where';
 
 // Build 26 (docs/forums.md): a game's forum, the site forum and Village talk, over the stand-in in forum-world.ts.
 const chips = (page: Page) => page.getByRole('navigation', { name: 'Topics' });
@@ -32,7 +33,7 @@ test('a game forum: its chips, posts, and the Workshop chats among them', async 
   await chips(page).getByRole('link', { name: 'Builds' }).click();
   await expect(page).toHaveURL(/topic=builds/);
   await expect(list(page).getByRole('listitem')).toHaveCount(1);
-  await expect(path(page).getByRole('link')).toHaveText(['Village', NAME, 'Builds']);
+  await wherePath(page, ['Village', NAME, 'Forum', 'Builds']);
   await chips(page).getByRole('link', { name: 'Story' }).click();
   await expect(page.getByText('No theories yet.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start one' })).toBeVisible();
@@ -93,22 +94,21 @@ test('a new post lands in its topic, opens, takes a reply, and its path goes to 
   await room.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(room).toContainText('Never trust a baker.');
   expect(w.rows.at(-1)).toMatchObject({ thread_key: thread, topic_id: null });
-  await expect(path(page).getByRole('link')).toHaveText(['Village', NAME, 'Story', 'Did anyone else trust the baker?']);
-  // The last part is never cut short.
-  await expect(path(page).getByRole('link').last()).toHaveCSS('text-overflow', 'clip');
+  await wherePath(page, ['Village', NAME, 'Forum', 'Story', 'Did anyone else trust the baker?']);
+  // A phone says the whole title on the chat's own line.
+  if (test.info().project.name === 'phone') await expect(page.locator('[data-chat-name]:visible')).toHaveText('Did anyone else trust the baker?');
   await fitsScreen(page);
   await shoot(page, 'forum-chat');
 
   const chat = page.url();
-  await path(page).getByRole('link', { name: 'Story' }).click();
+  await follow(page, 'Story');
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum\\?topic=story$`));
   await expect(list(page)).toContainText('Did anyone else trust the baker?');
   await page.goto(chat);
-  await path(page).getByRole('link', { name: NAME }).click();
+  await follow(page, 'Forum');
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
-  await path(page).getByRole('link', { name: 'Village' }).click();
-  await expect(page).toHaveURL(/\/forum$/);
-  await expect(page.getByRole('heading', { name: 'Village forum' })).toBeVisible();
+  await follow(page, 'Village');
+  await expect(page).toHaveURL(/:\d+\/$/);
   expect(errors).toEqual([]);
 });
 
@@ -148,7 +148,7 @@ test('Village talk: its chips, a post there, and a link to one message', async (
   await expect(box.getByRole('radio', { name: 'Blocks' })).toBeChecked();
   await box.getByLabel('Title').fill('Ties in tier lists?');
   await box.getByRole('button', { name: 'Post', exact: true }).click();
-  await expect(path(page).getByRole('link')).toHaveText(['Village', 'Village talk', 'Blocks', 'Ties in tier lists?']);
+  await wherePath(page, ['Village', 'Forum', 'Village talk', 'Blocks', 'Ties in tier lists?']);
   expect(w.rows.at(-1)).toMatchObject({ scope: 'talk', game_id: null, topic_id: 't-talk-blocks' });
   await page.getByRole('combobox', { name: 'Reply' }).fill('Yes please.');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -208,7 +208,7 @@ test('a Workshop chat is the same in the Workshop and in the forum, and posts st
   await page.goto(`/g/${GAME}/forum?chat=card:${w.card}`);
   const room = page.getByRole('region', { name: 'Thread: Eshmel' });
   await expect(room).toContainText('Is her chapter 3 line right?');
-  await expect(path(page).getByRole('link')).toHaveText(['Village', NAME, 'Eshmel']);
+  await wherePath(page, ['Village', NAME, 'Forum', 'Eshmel']);
   await room.getByRole('combobox', { name: 'Message about Eshmel' }).fill('Checking tonight.');
   await room.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(room).toContainText('Checking tonight.');

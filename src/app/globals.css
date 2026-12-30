@@ -99,8 +99,8 @@ html:has(.top-bar:not([data-away])) {
    it; the word starts just past the house, under the Farm gem. The box itself stays 44px, so the bar keeps its height. */
 .header-logo { --u: 1.1px; --top: 3px; --lift: 0 0 1px rgb(11 13 18 / 0.55), 0 1px 2px rgb(11 13 18 / 0.6), 0 2px 5px rgb(11 13 18 / 0.45);
   position: relative; display: flex; align-items: flex-start; height: 2.75rem; font-size: 26px; }
-@media (max-width: 359.98px) { .header-logo { --u: 0.9px; --top: 12px; } }
-/* Beside a game's name on a phone: no word, and a little smaller, so the name keeps its room. */
+@media (max-width: 359.98px) { .header-logo { --u: 0.7px; --top: 23px; font-size: 17px; } }
+/* Beside a path on a phone: no word, and a little smaller, so the path keeps its room. */
 @media (max-width: 39.99rem) { .header-logo[data-tight] { --u: 0.8px; --top: 21px; } }
 @media (max-width: 389.98px) { .header-logo[data-tight] { --u: 0.75px; --top: 24px; } }
 @media (max-width: 359.98px) { .header-logo[data-tight] { --u: 0.65px; --top: 27px; } }
@@ -109,8 +109,9 @@ html:has(.top-bar:not([data-away])) {
   filter: drop-shadow(0 2px 3px rgb(11 13 18 / 0.45)); }
 .header-logo .top-bar-word { margin-top: calc(var(--top) - 10px + 44 * var(--u) - 0.56em); margin-left: calc(-13 * var(--u)); }
 /* The chat bubble comes out of the word's "e" (Matt, 2026-12-29), so where the word shows it comes down with it. Only its place: its look is its own. */
-@media (max-width: 39.99rem) { .top-bar:not(:has([data-back-pill])) .header-logo:not([data-tight]) + .chat-bubble { top: 8px; } }
-@media (min-width: 40rem) { .top-bar .header-logo + .chat-bubble { top: 12px; } }
+@media (max-width: 39.99rem) { .header-logo:not([data-tight]) + .chat-bubble { top: 8px; } }
+@media (min-width: 40rem) { .header-logo:not([data-tight]) + .chat-bubble { top: 12px; } }
+@media (min-width: 64rem) { .header-logo + .chat-bubble { top: 12px; } }
 .word-lift { color: transparent; text-shadow: var(--lift); }
 /* Over the seam: pulled to half a pixel, the page's background shone through as a hairline on the header's top edge. */
 .top-bar::before { content: ""; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: 3px; background: var(--above-header); pointer-events: none; }
@@ -266,9 +267,84 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   }
 }
 
-/* "‹ Back to …" (BackPill) takes the wordmark's place in the ink bar on a phone, so the bar never crowds. */
+/* ===== The header's row (Build 61, components/PageLine.tsx, docs/forums.md, "On every page") =====
+   One row on every page: the ways back and forward, then the path. On one line where there's room, its middle folded into
+   "…" where there isn't ([data-short]). On a phone in a game, two short lines in the same row: the game's name, whole, over
+   "… › the page". A skin sets --bar-ink and --bar-hover, and nothing else. */
+.top-bar { --bar-ink: #fff; --bar-hover: rgb(255 255 255 / 0.12); }
+.ch.bar-line {
+  --ch-clear: var(--bar-ink); --ch-faint: color-mix(in srgb, var(--bar-ink) 80%, transparent); --ch-act: var(--signal);
+  flex: 1 1 0; flex-wrap: nowrap; min-width: 0; min-height: 2.75rem; padding: 0; column-gap: 0.375rem;
+}
+/* Its menus hang from the bar, and anything moved, even by nothing, would hold them inside the line. */
+.ch.bar-line:not([data-dragging]) { transform: none; }
+.bar-line .ch-way { margin: 0; }
+.bar-line .tap-room { margin-inline: 0; }
+.bar-line .ch-arrow { width: 1.875rem; }
+.bar-line button.ch-arrow:hover, .bar-path :is(a, button):hover { background: var(--bar-hover); }
+.bar-path { display: flex; align-items: center; min-width: 0; overflow: hidden; color: var(--bar-ink); font-size: 0.875rem; line-height: 1.25rem; white-space: nowrap; }
+.bar-path li { display: flex; flex-shrink: 0; align-items: center; min-width: 0; }
+.bar-path :is(a, button) { display: inline-flex; align-items: center; gap: 0.125rem; min-width: 0; min-height: 2.75rem; padding-inline: 0.3125rem; border-radius: 0.5rem; color: inherit; opacity: 0.85; }
+.bar-path :is(a:hover, a[aria-current="page"], .bar-game button) { opacity: 1; }
+.bar-path :is(a[aria-current="page"], .bar-game button) { font-weight: 700; }
+.bar-path a[aria-current="page"] { display: block; min-height: 0; overflow: hidden; text-overflow: ellipsis; }
+.bar-path svg { flex-shrink: 0; }
+.bar-path .bar-game svg { opacity: 0.75; }
+.bar-step { flex-shrink: 0; opacity: 0.5; }
+.bar-end { flex: 0 1 auto !important; }
+.bar-more { display: none !important; }
+.bar-path[data-short] .bar-mid { display: none; }
+.bar-path[data-short][data-game] .bar-more, .bar-path[data-short][data-mids] .bar-more { display: flex !important; }
+/* Nothing in the middle to fold: "Village" gives way, never the game or the page. */
+.bar-path[data-short][data-game]:not([data-mids]) :is(.bar-root, .bar-game .bar-step) { display: none; }
 @media (width < 40rem) {
-  .top-bar:has([data-back-pill]) .top-bar-word { display: none; }
+  .bar-path { font-size: 0.8125rem; }
+  .bar-path:not([data-game]) a[aria-current="page"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 0; line-height: 1.05rem; white-space: normal; }
+  /* No room for the middle of a long path outside a game. */
+  .bar-path:not([data-game]) .bar-mid { display: none; }
+  .bar-path:not([data-game])[data-mids] .bar-more { display: flex !important; }
+  .bar-path[data-game] { flex-wrap: wrap; }
+  .bar-path[data-game] :is(.bar-root, .bar-mid, :is(.bar-game, .bar-more) .bar-step) { display: none; }
+  .bar-path[data-game] .bar-game { flex: 1 0 100%; }
+  .bar-path[data-game] .bar-game button { max-width: 100%; gap: 0; font-size: calc(0.875rem * var(--name, 1)); }
+  .bar-path :is(a, button) { padding-inline: 0.1875rem; }
+  .bar-line .ch-arrow { width: 1.625rem; }
+  .ch.bar-line { column-gap: 0.125rem; }
+}
+/* The narrowest phones, a chat open: the game's name and the way to your chats before the hammer. */
+@media (width < 22.5rem) {
+  .page-layer:has([data-open-chat=""]:not([data-away])) .work-button { display: none; }
+  .bar-line .ch-arrow { width: 1.375rem; }
+  .bar-path[data-game] .bar-game svg { display: none; }
+}
+@media (width < 40rem) {
+  .bar-path[data-game] .game-name { overflow: hidden; text-overflow: ellipsis; }
+  /* Together as tall as the row, so each is a full tap from its line to the row's edge. */
+  .bar-path[data-game]:has(.bar-end) .bar-game button { align-items: flex-end; min-height: 1.75rem; }
+  .bar-path[data-game] .bar-more { display: flex !important; }
+  .bar-path[data-game] .bar-more button { min-height: 1.625rem; min-width: 1.75rem; }
+  .bar-path[data-game] .bar-end { flex: 1 1 0 !important; font-size: 0.75rem; }
+}
+/* What opens under it: from the part that was pressed, never past the screen's edge or under the phone's bar of Pages. */
+.bar-pop {
+  position: absolute; top: calc(100% + 0.375rem); left: max(0.5rem, min(var(--from), 100vw - var(--w) - 0.75rem)); z-index: 40; max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 11rem); padding: 0.375rem; overflow-y: auto; overscroll-behavior: contain; border-radius: 1rem;
+  background: var(--card); color: var(--ink); outline: none; white-space: normal;
+}
+@media (min-width: 64rem) { .bar-pop { max-height: calc(100dvh - 5rem); } }
+
+/* The Workshop's hammer (Build 61, components/PageLinks.tsx): a square tile, where the bell and the avatar are round. */
+.work-button {
+  position: relative; display: grid; flex-shrink: 0; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.625rem;
+  background: rgb(255 255 255 / 0.1); color: #fff; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.32);
+}
+.work-button:hover { background: rgb(255 255 255 / 0.2); }
+.work-button-mine { color: var(--signal); box-shadow: inset 0 0 0 1.5px var(--signal); }
+/* A count at the corner of a button. */
+.count-badge {
+  position: absolute; right: -0.375rem; top: -0.375rem; min-width: 1.125rem; padding: 0 0.3125rem; border-radius: 0.5625rem;
+  background: var(--signal); color: #15171c; font-size: 0.6875rem; font-weight: 800; line-height: 1.125rem; text-align: center;
+  box-shadow: 0 0 0 2px var(--badge-edge, var(--ink));
 }
 
 /* The front page's top line (Build 29, components/home/StickyBar.tsx): over the banner it's see-through and only its own
@@ -296,6 +372,13 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 /* On a phone, where a game's name comes right after the bubble, the number grows back over the bubble, not onto the name. */
 @media (width < 40rem) { .chat-bubble[data-tight] .chat-bubble-badge { left: auto; right: 5px; } }
+/* In a game on a phone its number is on the Forum tab; an open chat puts that bar away, so the bubble is back (Build 61). */
+@media (width < 64rem) { .chat-bubble[data-tabs] { display: none; } .page-layer:has([data-open-chat]:not([data-away])) .chat-bubble[data-tabs] { display: block; } }
+/* In the row on top of a game's forum, on a phone. */
+.chat-bubble[data-in-line] { margin: -4px -8px -4px 0; }
+.chat-bubble[data-in-line] .chat-bubble-art { left: 8px; bottom: 11px; }
+.chat-bubble[data-in-line] .chat-bubble-badge { left: 24px; right: auto; box-shadow: 0 0 0 2px var(--forum-tint); }
+@media (min-width: 64rem) { .chat-bubble[data-in-line] { display: none; } }
 .home-bar .chat-bubble-badge { box-shadow: 0 0 0 2px var(--card); }
 @media (prefers-reduced-motion: no-preference) {
   /* The first visit's hint: one clear pop out of the letter, on the Home button's timing (--hm-*, home-motion.ts). */
@@ -392,9 +475,9 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .forum-list { padding-bottom: 2.5rem; }
 /* Clear of the phone's bar along the bottom. */
 [data-in-game] .forum-list { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
-.forum-topics { position: sticky; top: calc(var(--bar-h, 60px) - 1px); z-index: 10; padding: 0 0.75rem 0.25rem; background: var(--forum-tint); }
+.forum-topics { position: sticky; top: calc(var(--bar-h, 60px) - 1px); z-index: 10; display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem 0.25rem; background: var(--forum-tint); }
 @media (min-width: 40rem) {
-  .forum-topics { padding-inline: 1rem; }
+  .forum-topics { padding: 0.125rem 1rem; }
 }
 @media (min-width: 64rem) {
   [data-in-game] .forum-list { padding-bottom: 4rem; }
@@ -473,8 +556,8 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .page-layer:has([data-forum-shell]:not([data-away])) nav.fixed[aria-label="Pages"] { transition: transform var(--move-small) var(--move-ease), visibility var(--move-small); }
 }
 
-/* The line on top of every chat and forum list (Build 28; one line from Build 26b; src/components/forum/ChatHeader.tsx):
-   the path at its left end, the arrows to the chats before and after at its right, each clearer as a swipe goes its way and
+/* A line with the ways back and forward (Build 28; src/components/forum/WayLine.tsx): in the header of every page (Build 61, "The
+   header's row" above has its look there), and on top of a chat over the app, at its right end. Each arrow gets clearer as a swipe goes its way and
    in ink once letting go would act. The line follows the finger a little (--ch-x). The hint is the Home button's idle
    motion, sideways (--hm-*, home-motion.ts). */
 .ch {
@@ -487,22 +570,14 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   transform: translateX(var(--ch-x, 0px));
   transition: transform var(--hm-release) var(--hm-ease);
 }
-/* Clear of the logo, which hangs below the bar, as every other page's line is. */
-@media (min-width: 40rem) { .forum-shell .ch { padding-inline: 7.75rem 1rem; } .forum-shell .forum-topics { padding-left: 7.75rem; } }
-/* The same line on every other page (Build 44, components/PageLine.tsx), as wide as the header above it. In the Workshop one
-   pair of arrows is enough: the page's on a computer, where the chat is one column of it, and the chat's own on a phone,
-   where the chat is the page. */
-.page-line { position: relative; }
 /* Clear of the logo, which hangs below the bar. */
-@media (min-width: 40rem) { .page-line { padding-inline: 7.75rem 1rem; } }
-@media (min-width: 64rem) { .page-layer .ch[data-chat-header]:not(.forum-shell *) .ch-way { display: none; } }
-@media (max-width: 63.99rem) { .page-layer:has([data-open-chat="phone"]:not([data-away])) .page-line { display: none; } }
+@media (min-width: 40rem) { .forum-shell .ch { padding-inline: 7.75rem 1rem; } .forum-shell .forum-topics { padding-left: 7.75rem; } }
 /* The arrows at the right end, a pair: the one with nowhere to go is faint and still. While the page starts, WAY_JS names
    the ones with somewhere to go. */
 .ch-way { display: inline-flex; flex-shrink: 0; margin-right: -0.375rem; }
 @media (hover: none) {
   .ch { min-height: 2.75rem; column-gap: 0; }
-  .forum-topics { padding-bottom: 0; }
+  .forum-topics { gap: 0; padding-block: 0.25rem 0; }
   .ch-way { margin-right: -0.75rem; }
 }
 .ch-arrow { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; color: var(--ch-faint); transition: color var(--hm-release) var(--hm-ease); }
@@ -1166,6 +1241,12 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 [data-skin="pixel"] :is(.chat-bubble, .talk-icon) .bubble-round { display: none; }
 [data-skin="pixel"] :is(.chat-bubble, .talk-icon) .bubble-pixel { display: inline; stroke: var(--wood-dk); stroke-width: 1.5; }
 [data-skin="pixel"] .chat-bubble-badge { border-radius: 0; box-shadow: 0 0 0 var(--px) var(--wood-dk); }
+[data-skin="pixel"] .top-bar { --bar-ink: var(--plank-ink); --bar-hover: rgb(0 0 0 / 0.18); }
+/* The hammer is on a parchment tile, gold-edged for a builder; its badge a square, as the bubble's. */
+[data-skin="pixel"] .work-button { border-radius: 3px; background-color: var(--parchment); color: var(--ink); box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 calc(-1.5 * var(--px)) 0 var(--parchment-2); }
+[data-skin="pixel"] .work-button:hover { background-color: #fff0cc; }
+[data-skin="pixel"] .work-button-mine { box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 0 0 var(--px) var(--signal), inset 0 calc(-2.5 * var(--px)) 0 var(--parchment-2); }
+[data-skin="pixel"] .count-badge { border-radius: 0; box-shadow: 0 0 0 var(--px) var(--wood-dk); }
 [data-skin="pixel"] .top-bar .game-name { color: var(--plank-ink); text-shadow: 0 var(--px) 0 var(--wood-dk); }
 [data-skin="pixel"] .top-bar :is(a, button).ring-1:not(.btn-primary) {
   background-color: var(--parchment);
@@ -1452,6 +1533,13 @@ nav[data-home-side="left"] .app-tabs-frame { padding: 0 env(safe-area-inset-righ
   text-align: center;
   color: var(--ink);
 }
+/* The Forum's gem is always filled, a little smaller while you're elsewhere, so it never looks like the Page you're on
+   (Build 61). On it, its tile is tinted too. */
+.forum-gem { --badge-edge: var(--card); position: relative; display: grid; }
+.nav-tile:not([data-on]) .forum-gem > :first-child { transform: scale(0.86); }
+.nav-tile[data-forum-tab][data-on] { background: color-mix(in srgb, #837800 18%, var(--card)); }
+.forum-gem .count-badge { right: -0.25rem; top: -0.1875rem; }
+.forum-gem .live-dot { position: absolute; left: 0.0625rem; top: 0.125rem; width: 0.625rem; height: 0.625rem; box-shadow: 0 0 0 2px var(--badge-edge); }
 .nav-label { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 700; line-height: 15px; }
 
 /* ===== The smart Home button (the Stick, 2026-12-26, docs/home-button.md; HomeStick.tsx) =====

@@ -12,8 +12,9 @@ import type { Tint } from '@/data/pages';
 export const NAV_COLOR: Record<Tint, string> = {
   berry: '#c24d63', sun: '#ad6134', plum: '#8162ca', sky: '#4176be', teal: '#218187', leaf: '#34844e', indigo: '#5b6dcf', slate: '#697687',
 };
-/** The forum isn't a Page, so it has a color no Page uses: olive, for its symbol and its gem. */
-export const FORUM_COLOR = '#7d7728';
+/** The forum isn't a Page, so it has a color no Page uses: olive gold. Its gem is always filled with it (Build 61), so it stands out
+ *  from the Pages' muted symbols. */
+export const FORUM_COLOR = '#837800';
 
 /** A tab's label, in px: 12, and a little smaller for a long name ("Last chances") so it always shows whole. */
 export const labelSize = (label: string) => Math.max(10, Math.min(12, Math.round((label.length > 10 ? 1080 : 920) / label.length) / 10));

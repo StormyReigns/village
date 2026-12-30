@@ -45,11 +45,11 @@ test('a picture is as wide as it is, never in a box across the chat; several are
   expect(errors).toEqual([]);
 });
 
-test('the path is on the left and both arrows at the right end', async ({ page }) => {
+test('both arrows come first in the header, then the path', async ({ page }) => {
   const errors = watch(page), w = await open(page);
   w.rows.push(post(840050, 'Another post', 'Words.', 7, 'general', 'site'));
   await page.goto('/forum');
-  const line = page.locator('[data-chat-header]:visible');
+  const line = page.locator('[data-page-line]:visible');
   // With nowhere to go yet, both are there and faint.
   await expect(line.locator('.ch-way')).toBeVisible();
   await expect(line.locator('.ch-way button')).toHaveCount(0);
@@ -60,11 +60,10 @@ test('the path is on the left and both arrows at the right end', async ({ page }
   await expect(line.getByRole('button', { name: /^Forward to/ })).toHaveCount(0);
   const at = await line.evaluate((el) => {
     const x = (s: string) => el.querySelector(s)!.getBoundingClientRect(), l = el.getBoundingClientRect();
-    return { path: x('nav').left, way: x('.ch-way').left, end: l.right - x('.ch-way').right, middle: l.left + l.width / 2 };
+    return { path: x('nav').left, start: x('.ch-way').left - l.left, way: x('.ch-way').right };
   });
-  expect(at.path).toBeLessThan(at.middle);
-  expect(at.way).toBeGreaterThan(at.middle);
-  expect(at.end).toBeLessThanOrEqual(18);
+  expect(at.start).toBeLessThanOrEqual(1);
+  expect(at.path).toBeGreaterThanOrEqual(at.way);
   await shoot(page, 'chat-arrows');
   await back.click();
   await expect(page.getByRole('list', { name: 'Chats' })).toBeVisible();
@@ -105,7 +104,7 @@ test('the path holds still under a press while the title arrives', async ({ page
   const wait = new Promise<void>((ok) => { free = ok; });
   await page.route(`${supabaseUrl()}/rest/v1/chat_messages*`, async (r) => { await wait; return r.fallback(); });
   await page.goto(`/g/${GAME}/forum?chat=post:800001`);
-  const path = page.locator('[data-chat-header] nav').first(), up = path.getByRole('link', { name: "Fortune's Weave" });
+  const path = page.locator('.top-bar:visible .bar-path'), up = path.getByRole('button', { name: /^Fortune's Weave/ });
   await expect(up).toBeVisible();
   await expect(page.locator('[data-follow]').first()).toBeAttached();
   await page.waitForTimeout(1000);
@@ -115,9 +114,9 @@ test('the path holds still under a press while the title arrives', async ({ page
   free();
   await expect(page.locator('#msg-800001')).toBeAttached();
   expect(await up.boundingBox()).toEqual(box);
-  await expect(path.getByRole('link').last()).toHaveText('Chat');
+  await expect(path.locator('.bar-end')).toContainText('Chat');
   await page.mouse.up();
-  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forum$`));
+  await expect(page.getByRole('dialog', { name: 'Switch games' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -19,7 +19,9 @@ const YourChats = lazy(() => import('./YourChats'));
  * header: opens the chat home (YourChats.tsx), with a number for what's new and aimed at you. Its own button beside the logo's link, 44px
  * each way. Its look per skin is `.chat-bubble` in globals.css and skins/fantasy.css; its motion, src/lib/chat-bubble.ts.
  */
-export function ChatBubble({ className = '', tight = false }: { className?: string; /** A name comes right after it on a phone. */ tight?: boolean }) {
+export function ChatBubble({ className = '', tight = false, tabs = false, inLine = false }: { className?: string; /** Something comes right after it on a phone. */ tight?: boolean;
+  /** Away on a phone while the game's bar is along the bottom: its number is on the Forum tab there (Build 61). */ tabs?: boolean;
+  /** In the row on top of a game's forum, on a phone only: the way to your chats where the header has no bubble. */ inLine?: boolean }) {
   const me = useMyId();
   useBadgeLive(me);
   const { count, reports: waiting } = useBadge();
@@ -29,7 +31,7 @@ export function ChatBubble({ className = '', tight = false }: { className?: stri
   const [at, setAt] = useState<{ left: number; top: number }>({ left: 16, top: 64 });
   const step = useHistorySheet(open, useCallback(() => setOpen(false), []));
   const button = useRef<HTMLButtonElement>(null), art = useRef<HTMLSpanElement>(null);
-  const { showing, done } = useHint(BUBBLE.hint.name, open ? null : 'header', BUBBLE.hint);
+  const { showing, done } = useHint(BUBBLE.hint.name, open || inLine || tabs ? null : 'header', BUBBLE.hint);
   const text = me ? badgeText(count + reports) : '';
 
   // Now and then it breathes.
@@ -58,16 +60,16 @@ export function ChatBubble({ className = '', tight = false }: { className?: stri
     setOpen(true);
   }, []);
   const show = () => { done(); place(); step.push({ villageChats: true }); };
-  // Back to its own step, from a search that led somewhere: open again.
+  // Back to its own step, from a search that led somewhere: open again. Only the bubble on screen: there can be two.
   const { adopt } = step;
   useEffect(() => {
-    const again = () => { if ((window.history.state as { villageChats?: boolean } | null)?.villageChats && adopt()) place(); };
+    const again = () => { if ((window.history.state as { villageChats?: boolean } | null)?.villageChats && button.current?.offsetParent && adopt()) place(); };
     window.addEventListener('popstate', again);
     return () => window.removeEventListener('popstate', again);
   }, [adopt, place]);
   return (
     <>
-      <button ref={button} type="button" onClick={show} aria-haspopup="dialog" aria-expanded={open} data-command="chats" data-tight={tight ? '' : undefined} data-hint={showing ? '' : undefined}
+      <button ref={button} type="button" onClick={show} aria-haspopup="dialog" aria-expanded={open} data-command="chats" data-tight={tight ? '' : undefined} data-tabs={tabs ? '' : undefined} data-in-line={inLine ? '' : undefined} data-hint={showing ? '' : undefined}
         aria-label={!text ? 'Chats' : `Chats, ${[count && `${badgeText(count)} new`, reports && `${reports} ${reports === 1 ? 'report' : 'reports'}`].filter(Boolean).join(', ')}`} className={'chat-bubble ' + className}
         style={{ '--hm-ease': HOME_MOTION.ease, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties}>
         <span ref={art} aria-hidden="true" className="chat-bubble-art">

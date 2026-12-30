@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { Block, Entry, Route } from '@/data/pages';
 import type { Change, RouteName } from '@/lib/changes';
 import { agoWords, byPart, markOf, pendingOf, waitingWords, wordDiff, type Ghost } from '@/lib/ghost';
+import { workChanged } from '@/components/work';
 import { CHECK_SHOWS_IT, canCheck, checkWords, confirmDraft, unconfirmDraft } from '@/lib/checks';
 import { browserClient } from '@/lib/supabase/browser';
 import { useVillager } from '@/components/useVillager';
@@ -390,6 +391,7 @@ function GhostActions({ gameId, ghost, onGone, onEdit }: { gameId: string; ghost
     if (!canCheck(me.id, ghost.draft.authorId)) return;
     setBusy(true);
     const e = check.mine ? await unconfirmDraft(db, id, me.id) : await confirmDraft(db, id, me.id);
+    if (!e) workChanged();
     if (!e) {
       await recheck(gameId, id, !check.mine);
       if (!check.mine && CHECK_SHOWS_IT) said(await setShown(gameId, id, true));

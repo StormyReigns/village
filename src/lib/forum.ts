@@ -89,6 +89,14 @@ export function crumbs(p: Place, gameName: string | null, topic?: { key: string;
   return out;
 }
 
+/** The same path as the header has it (PageLine.tsx), where "Village" is the front page and a game's name opens the list of
+ *  games: so the forum is a part of its own. */
+export function headerPath(p: Place, parts: Crumb[]): Crumb[] {
+  const root = { label: 'Village', href: '/' };
+  if (p.scope === 'game') return [root, { label: parts[1].label, href: `/g/${p.game}` }, { label: 'Forum', href: forumPath(p) }, ...parts.slice(2)];
+  return [root, { label: 'Forum', href: '/forum' }, ...parts.slice(1)];
+}
+
 // Rising -------------------------------------------------------------------------------------------------------------
 
 export interface Activity { replies: number; reactions: number; lastAt: string }

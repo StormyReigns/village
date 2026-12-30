@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { GALLERY, SIZES, SKINNED } from '../scripts/test-gallery.mjs';
 import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { openLook } from './where';
 
 // What a builder can set as a default (Build 53): a game's skin (docs/skins.md), the view a Block opens in, and how big
 // its pictures show (docs/blocks/pictures.md). On two made-up games (scripts/test-gallery.mjs).
@@ -26,13 +27,11 @@ test("a fresh visitor sees the game's default skin, before the app starts", asyn
   const errors = watch(page);
   await page.goto(`/g/${SKINNED}`, { waitUntil: 'commit' });
   await expect(page.locator('[data-skin="pixel"]').first()).toBeAttached();
-  await expect(page.getByRole('button', { name: 'Look: Pixel' })).toBeVisible();
   // Nothing was picked for them: the game's default can still change under them.
   expect(await page.evaluate((g) => localStorage.getItem(`village:${g}:skin`), SKINNED)).toBeNull();
   await shoot(page, 'setup-defaults-skin');
   // A game without one is as it always was.
   await page.goto(`/g/${GALLERY}`);
-  await expect(page.getByRole('button', { name: 'Look: Clean' })).toBeVisible();
   expect(await skinOn(page)).toBe('clean');
   expect(errors, 'console errors').toEqual([]);
 });
@@ -41,13 +40,9 @@ for (const mine of ['Clean', 'Fantasy'] as const) {
   test(`your own pick wins over the default, and is remembered: ${mine}`, async ({ page }) => {
     const errors = watch(page);
     await page.goto(`/g/${SKINNED}`);
-    const menu = page.getByRole('group', { name: 'Look' });
-    await until(async () => {
-      if (!await menu.isVisible()) await page.getByRole('button', { name: 'Look: Pixel' }).click({ timeout: 1000 });
-      await expect(menu).toBeVisible({ timeout: 1000 });
-    });
+    const menu = await openLook(page);
     await menu.getByRole('button', { name: new RegExp(`^${mine}`) }).click();
-    await expect(page.getByRole('button', { name: `Look: ${mine}` })).toBeVisible();
+    await expect(menu.getByRole('button', { name: new RegExp(`^${mine}`) })).toHaveAttribute('aria-pressed', 'true');
     for (const path of ['', '/cast']) {
       await page.goto(`/g/${SKINNED}${path}`);
       await expect(page.locator('h1').first()).toBeAttached();

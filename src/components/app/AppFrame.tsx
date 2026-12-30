@@ -1,11 +1,8 @@
-import Link from 'next/link';
-import { Hammer } from 'lucide-react';
 import { findGame } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { AppNav } from '@/components/app/AppNav';
 import { AccountButton } from '@/components/AccountButton';
 import { TopBar } from '@/components/Logo';
-import { LookMenu } from '@/components/LookMenu';
 import { WorkshopButton } from '@/components/PageLinks';
 import { withCovers } from '@/lib/pictures';
 import { entriesOf } from '@/lib/fields';
@@ -17,35 +14,13 @@ import '@/app/skins/fantasy.css';
 /** The parts of a game's app that aren't one of its Pages, by their address. */
 const PARTS = { credits: 'Builders', tiers: 'Tier list', plans: 'Plan' };
 
-/** The ink bar: the game's name (back to the app's front page) with the Look menu beside it, the Workshop and your
- *  account. `forum`: the line under it is the forum's own. */
+/** The header of a game's screens: the path, whose game name opens the list of games and the Look (PageLine.tsx), then the Workshop's
+ *  hammer and your account. `forum`: the open list or chat says its own path. */
 export async function Bar({ params, forum = false }: { params: Promise<{ game: string }>; forum?: boolean }) {
   const { game: id } = await params;
   const game = await findGame(id);
-  const at = forum ? null : !game ? {} : { game: { id, name: game.shortTitle }, pages: { ...PARTS, ...Object.fromEntries((await getApp(id)).map((p) => [p.id, p.title])) } };
-  return (
-    <TopBar compact at={at} actions={
-      <>
-        {/* Yellow for builders, quiet for visitors (WorkshopButton). */}
-        <WorkshopButton gameId={id}>
-          {/* On a phone the word is enough: the game's name needs the room. */}
-          <Hammer size={16} aria-hidden="true" className="max-sm:hidden" />Workshop
-        </WorkshopButton>
-        <AccountButton quiet dark />
-      </>
-    }>
-      {game && (
-        <>
-          <span className="hidden h-6 w-px bg-white/20 sm:block" aria-hidden="true" />
-          {/* Two short lines on a phone rather than "Fortu…" (review, 2026-11-20). The chevron beside it opens
-              Look, this device's skin for the game (docs/skins.md). */}
-          <LookMenu gameId={id}>
-            <Link href={`/g/${id}`} className="game-name min-w-0 sm:truncate">{game.shortTitle}</Link>
-          </LookMenu>
-        </>
-      )}
-    </TopBar>
-  );
+  const at = !game ? {} : { game: { id, name: game.shortTitle }, look: true, ...(forum ? { here: 'Forum', chats: true } : { pages: { ...PARTS, ...Object.fromEntries((await getApp(id)).map((p) => [p.id, p.title])) } }) };
+  return <TopBar tabs at={at} actions={<><WorkshopButton gameId={id} /><AccountButton quiet dark /></>} />;
 }
 
 /** `bar`: only the phone's bar along the bottom, no sidebar (the forum). */

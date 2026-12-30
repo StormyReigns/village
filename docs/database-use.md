@@ -54,6 +54,9 @@ A server that has just started, asked for the same twelve things: 25 reads and 3
 
 One run of the quick tests on the live site: about 48 requests from its browsers.
 
+**Build 61** adds, signed in: the hammer's reads on a game's screens (up to 4, and 3 more for staff, at most every 3 minutes). For everyone in a game:
+the forum's newest message (one row, on entry and every 2 minutes while the tab shows). No live lines.
+
 ## Checking it on the live site
 
 Who asked, over the last day (Supabase, Logs; `node` is our own server, and the one to watch after a deploy: 8,272 on 2026-12-27):

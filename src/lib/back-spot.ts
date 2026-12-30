@@ -1,6 +1,6 @@
-// "‹ Back to …" (Build 3, 2026-12-19): the spot in a game's app a player was at, kept for this tab only, so a
-// Village-level page they reached from it (a profile, the Workshop, the inbox) can take them back there, scroll
-// included. Opened directly, a tab has no spot, and no pill shows.
+// The spot in a game's app a player was at (Build 3; the header's back arrow since Build 61), kept for this tab only: when they
+// step back to it from a page outside the game (a profile, the Workshop, the inbox), the scroll is put back once the page has
+// grown tall enough (BackSpot.tsx).
 
 export interface Spot { href: string; label: string; y: number }
 
@@ -28,12 +28,6 @@ export function wantedRestore(href: string): number | null {
   return r && r.href === href ? r.y : null;
 }
 export const doneRestore = () => write(RESTORE, null);
-
-/** A game's app page (where spots are kept), not a Village-level one: /g/<game>/… but not its Workshop. */
-export function isGameApp(path: string) {
-  const [, g, , third] = path.split('/');
-  return g === 'g' && third !== 'workshop';
-}
 
 /** "Gladiator" from "Gladiator · Fortune's Weave · Village"; "Fortune's Weave" from "Fortune's Weave · Village". */
 export function spotLabel(title: string) {

@@ -9,17 +9,21 @@ import { useViewAsSetting } from '@/components/viewAs';
 import { skinScript } from '@/lib/skins';
 import { earlyScript } from '@/lib/early-chat';
 import { PRESSED_JS } from '@/lib/pressed';
+import { chatIsHere } from '@/lib/chat-trail';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/config';
-import { ChatHeader, InForum } from './ChatHeader';
-import { ChatPath } from './ChatPath';
-import { useHereLine } from './here';
+import { ChatBubble } from '@/components/chat/ChatBubble';
+import { SearchButton } from '@/components/chat/SearchButton';
+import { InForum } from './ChatHeader';
+import { useSayPath } from './header-path';
+import { useBeHere, useHereLine } from './here';
 import { ListLoading, TopicChips } from './parts';
 import { useKeyboard } from './useKeyboard';
-import type { Crumb } from '@/lib/forum';
+import { headerPath, type Crumb } from '@/lib/forum';
 import type { Place } from '@/lib/chat-data';
 
 // The one shell of every forum and chat page (docs/forums.md, "One shell"): the site forum, Village talk, each game's
-// forum, and any chat opened in them. One column, one line on top (the path and what it offers), one row of topics.
+// forum, and any chat opened in them. One column under the header, which has the path (PageLine.tsx): a list has one row, its
+// topics and what it offers; a chat has one line, its name and what it offers.
 // It sits outside the skins: only the page's tint and the accent follow the game's (`--forum-*` in globals.css).
 
 const noChange = () => () => {};
@@ -59,35 +63,40 @@ export function ForumShell({ inGame = false, children }: { inGame?: boolean; chi
   );
 }
 
-/** A forum's list: the line, its topics (they stay in view as the list scrolls), then the posts. `title`: the page's name
- *  for screen readers; the path's last part says it on screen. */
-export function ForumList({ id, title, path, action, place, topics, on, children }: {
-  /** The list, as a stop on the way back (listId). */
-  id: string;
+/** A forum's list: its topics with the search and "+" beside them (they stay in view as the list scrolls), then the posts.
+ *  `title`: the page's name for screen readers; the header's path says it on screen. */
+export function ForumList({ title, path, action, place, topics, on, children }: {
   title: string; path: Crumb[]; /** The round "+". */ action?: ReactNode;
   place: Place; topics: { key: string; name: string }[]; on: string; children: ReactNode;
 }) {
-  const here = useHereLine(place);
+  const here = useHereLine(place), row = useRef<HTMLDivElement>(null);
+  useBeHere(place, row);
+  useSayPath(headerPath(place, path));
+  useLayoutEffect(chatIsHere, []);
   return (
     <div className="forum-list">
       <h1 className="sr-only">{title}</h1>
-      <ChatHeader id={id} place={place} path={<ChatPath parts={path} />}>
+      <div ref={row} data-topics className="forum-topics">
+        <div className="min-w-0 flex-1"><TopicChips place={place} topics={topics} on={on} /></div>
         {here && <span data-here-now className="here-now shrink-0 whitespace-nowrap text-xs text-muted">{here}</span>}
+        {/* A game's forum on a phone: the header has no bubble there, its number being on the Forum tab, and this is what it counts. */}
+        {place.scope === 'game' && <ChatBubble inLine />}
+        <SearchButton place={place} />
         {action}
-      </ChatHeader>
-      <div data-topics className="forum-topics"><TopicChips place={place} topics={topics} on={on} /></div>
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 px-3 sm:px-4">{children}</div>
     </div>
   );
 }
 
 /** The list's shape while the page arrives. */
-export const ForumLoading = () => <div className="forum-list"><div className="ch" /><div className="h-11" /><div className="px-3 sm:px-4"><ListLoading /></div></div>;
+export const ForumLoading = () => <div className="forum-list"><div className="h-11" /><div className="px-3 sm:px-4"><ListLoading /></div></div>;
 
 /** An open chat: it fills the screen under the top bar, its box at the bottom, above the keyboard once that's open. The
  *  phone's bar and Home button are away while it's open (`[data-open-chat]` in globals.css). */
 export function ChatRoom({ children }: { children: ReactNode }) {
   useKeyboard(true);
+  useLayoutEffect(chatIsHere, []);
   // A moderator seeing the site as someone else has a reminder pinned at the bottom.
   const viewingAs = useViewAsSetting() !== 'self';
   return <div data-open-chat="" className={'flex min-h-0 flex-1 flex-col ' + (viewingAs ? 'pb-20' : '')}>{children}<AwayMark /></div>;

@@ -65,7 +65,7 @@ stood half above the bar in a raised notch and covered the last tab, and only th
 | sky | `#4176be` | Story; Dungeons |
 | teal | `#218187` | World |
 | leaf | `#34844e` | Guides |
-| olive (the forum's own) | `#7d7728` | Forum |
+| olive (the forum's own) | `#837800` | Forum. **Always the filled gem** (Build 61), so it stands out and invites a tap: the one you're on also has its tinted tab. Your unread chats' number and the live dot sit on it (docs/forums.md) |
 
 - **Per skin, only the tile, Home's materials and the divider change** (`.nav-tile`, `--hb-*`, `--nav-post` and `--nav-edge`):
   Clean has a hairline and a soft shadow on the tabs passing under it (`--nav-cast`; Matt, 2026-12-26, after Pixel's); Pixel a
@@ -150,7 +150,7 @@ Nearest the thumb is the most used, so the list runs from the bottom up:
 
 ## Left or right (Build 23)
 
-Right by default on phones. The Look menu (the chevron by the game's name) has "Home button: Left / Right" on phones,
+Right by default on phones. The list under the game's name in the header has "Home button: Left / Right" on phones,
 and the button's own menu (right-click or "…") has "Move this button to the left/right". Saved on the device
 (`village:home-side`) and, when signed in, on the account in the sign-in's own settings (Supabase user metadata,
 `home_side`), so no database change was needed; a signed-in player's account choice wins when they open the app on
