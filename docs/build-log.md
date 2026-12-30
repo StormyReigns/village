@@ -3,6 +3,19 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: Front page top: one stage, reflections, search under the gems
+
+- **One dark stage** under the header, in its ink: what Village is, the games, then the search. Three separate pieces before. The first visit's
+  strip moved under it, so the games stay put when it folds.
+- **Reflections** under the gems in place of the shadow, which a dark floor hides: the stone's lower third in SVG, still, sinking as the stone lifts.
+- **The search is the way out**: "Don't see your game? Find it or ask for it". Same search, same results. One setting (`first`) puts it back on top.
+- **The feed starts no lower**: 397 px at 390 by 844 (398 before), 437 at 1280 by 800 (440). Layout shift is the same, and lower on a first visit.
+- **Also**: Forum's green bubble has a darker edge on white (3.7 to 1; the fill alone is 2.3).
+- **The header's logo is bigger on computers** again (Matt), 92 by 74 px from 1024 px wide, was 75 by 61; phones as they were. It hangs over most of
+  the path's strip, which starts further right for it. The word is 28 px (was 25) and stands on the bar's edge; the header is as tall as before.
+- **Areas**: `Logo` styles, `HomeFind.tsx` (new), `home/new/page.tsx`, `GameGem.tsx`, `HomeTiles.tsx`, `WhatLine.tsx`, `GameBrowser.tsx`, `globals.css`, `/lab/home-games`.
+  **Migrations**: none. **Spec**: docs/home.md. **Left open**: what belongs in the strip under each gem.
+
 ## 2026-12-30: Small fixes: Forum stands out on phone and computer, the header bubble and logo
 
 - **Forum on a phone** is the header's green chat bubble, filled in, in every skin; in a gem only when you're on it. It replaces the always-filled
@@ -11,7 +24,7 @@ earlier builds are in git and in each spec.
 - **The header's bubble** sits just right of the "e", inside the bar; it floated above the word.
 - **The logo**: measured, not changed. The file is drawn sharp at every density and nothing cuts it off, in all three skins. What changed on
   2026-12-30 is its size: 92 by 74 px became 75 by 61 on computers when the bar got slim.
-- **Areas**: `AppNav.tsx`, `nav-tabs.ts`, `globals.css`, `fantasy.css`. **Migrations**: none. **Specs**: docs/home-button.md, docs/forums.md. **Left open**: whether the logo should be bigger again.
+- **Areas**: `AppNav.tsx`, `nav-tabs.ts`, `globals.css`, `fantasy.css`. **Migrations**: none. **Specs**: docs/home-button.md, docs/forums.md.
 
 ## 2026-12-30: Pictures for Pokopia's Pokémon (Build 68)
 

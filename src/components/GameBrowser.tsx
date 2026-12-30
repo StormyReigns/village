@@ -31,8 +31,9 @@ const gameText = (g: Game) => ({ name: `${g.title} ${g.shortTitle} ${(g.aliases 
  *
  * `home` (Build 37): the new home's, the banner's without the chips (its tiles are right under it). It finds games only,
  * by name, short name or alias (Matt, 2026-12-25): what's inside a game is searched in that game.
+ * `wayOut`: it sits under the gems, so its words are for someone whose game isn't among them.
  */
-export function GameBrowser({ games, entries = [], home = false, banner = home }: { games: Game[]; entries?: EntryHit[]; banner?: boolean; home?: boolean }) {
+export function GameBrowser({ games, entries = [], home = false, banner = home, wayOut = false }: { games: Game[]; entries?: EntryHit[]; banner?: boolean; home?: boolean; wayOut?: boolean }) {
   const [q, setQ] = useState('');
   const [going, setGoing] = useState<string | null>(null);
   // Back from signing in to ask for a game (?q=<name>&ask=1, Build 20): the search filled in, and the ask sent.
@@ -91,9 +92,11 @@ export function GameBrowser({ games, entries = [], home = false, banner = home }
         value={q}
         onChange={(e) => setQ(e.target.value)}
         className="w-full bg-transparent text-base text-ink outline-none placeholder:text-muted sm:text-lg"
-        placeholder={home ? 'Find your game' : banner ? 'Find your game, or anything in it' : 'Find a game, or anything in one'}
+        placeholder={wayOut ? ' ' : home ? 'Find your game' : banner ? 'Find your game, or anything in it' : 'Find a game, or anything in one'}
         aria-label={home ? 'Find your game' : 'Search games and everything in them'}
       />
+      {/* Not a placeholder: that can't have shorter words for a narrow box. */}
+      {wayOut && <span aria-hidden="true" className="find-hint"><span>Don’t see your game? Find it or ask for it</span><span>Don’t see yours? Find it or ask</span></span>}
       {q && (
         <button onClick={() => setQ('')} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2" aria-label="Clear search">
           <X size={17} aria-hidden="true" />
@@ -125,7 +128,7 @@ export function GameBrowser({ games, entries = [], home = false, banner = home }
       {/* No game by that name (Build 20): start it, or ask for it. What's inside the other games still shows below. */}
       {!found.length && q.trim().length >= 2 && <div className="mt-4"><NoGameYet name={q} autoAsk={autoAsk} /></div>}
       {found.length > 0 && (
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        <ul className={'mt-4 grid gap-3 ' + (home ? '' : 'sm:grid-cols-2')}>
           {found.map((g) => (
             <li key={g.id}>
               <Link href={`/g/${g.id}`} className="surface lift flex items-center gap-4 rounded-2xl p-3">

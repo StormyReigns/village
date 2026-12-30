@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import type { Game } from '@/data/games';
+import { HomeFind } from '@/components/home/HomeFind';
 import { HomeTiles } from '@/components/home/HomeTiles';
 
 export const metadata: Metadata = { title: 'Home with many games', robots: { index: false } };
 
-// The new home's games once there are plenty (docs/home.md): made-up ones, only to see the shape. They open nothing.
+// The home's stage once there are plenty of games, the search first (docs/home.md): made-up ones, only to see the shape. They open nothing.
 const HUES = ['berry', 'sky', 'leaf', 'sun'] as const;
 const NAMES = ['Lantern Vale', 'Star Couriers', 'Mossgate', 'Apex Drift', 'Hollow Tide', 'Paper Kingdoms', 'Ironroot', 'Cloudbreak', 'Night Orchard', 'Rune & Rye', 'Saltwind', 'Tiny Titans'];
 const tiles = Array.from({ length: 24 }, (_, i) => ({
@@ -16,5 +17,5 @@ const tiles = Array.from({ length: 24 }, (_, i) => ({
 }));
 
 export default function Page() {
-  return <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6"><h1 className="font-display text-xl">The home with 24 games</h1><HomeTiles tiles={tiles} /></main>;
+  return <main className="w-full"><h1 className="p-4 font-display text-xl">The home with 24 games</h1><HomeFind first="search" games={tiles.map((t) => t.game)} gems={<HomeTiles tiles={tiles} />} /></main>;
 }

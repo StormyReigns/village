@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type AnimationEvent, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type AnimationEvent, type CSSProperties, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import type { Game } from '@/data/games';
 import type { Peek } from '@/lib/home';
@@ -102,8 +102,10 @@ function Cut({ id }: { id: string }) {
       <polygon points={table} fill="var(--gem)" opacity={0.34} />
       <polygon points={table} fill={`url(#${id}-light)`} />
       <polygon points={table} fill={`url(#${id}-sheen)`} />
-      {FACETS.map((f, i) => <polygon key={i} points={f.points} style={{ fill: f.fill }} />)}
-      <path className="gem-seam" d={SEAMS} />
+      <g id={`${id}-facets`}>
+        {FACETS.map((f, i) => <polygon key={i} points={f.points} style={{ fill: f.fill }} />)}
+        <path className="gem-seam" d={SEAMS} />
+      </g>
       <polygon className="gem-seam gem-seam-table" points={TABLE} />
       {/* A dark edge, so the stone holds its shape on any page. Its soft half shows only on ordinary screens (globals.css). */}
       <polygon className="gem-edge gem-edge-soft" points={STONE} />
@@ -111,6 +113,12 @@ function Cut({ id }: { id: string }) {
     </svg>
   );
 }
+
+/** On the home's dark stage: the stone's lower third, mirrored in the floor and fading out (Matt, 2026-12-30: depth without the
+ *  shadow). The facets are the stone's own, drawn again by `<use>`; what drifts inside isn't mirrored, so it never moves by itself. */
+const Reflection = ({ of, children }: { of: string; children?: ReactNode }) => (
+  <svg className="gem-reflection" viewBox="0 66 100 34" aria-hidden="true">{children && <polygon points={TABLE} style={{ fill: 'color-mix(in oklab, var(--gem), black 24%)' }} />}<use href={`#${of}`} />{children}</svg>
+);
 
 /** Over the name: the table's edge catching light, the one sharp highlight on the upper-left facet, and the light that
  *  crosses the stone on hover. */
@@ -219,6 +227,10 @@ export function GameGem({ game, peeks, live, small = false, back = false }: { ga
         {/* On the page under the stone: a dark contact shadow and a wider glow in its color, like light through glass. */}
         <span className="gem-glow" aria-hidden="true" />
         <span className="gem-contact" aria-hidden="true" />
+        {small && <Reflection of={`${id}-facets`}>
+          {/* The stone's lower facets are its darkest, lost on a dark floor: some of its light goes over them. */}
+          <polygon points={STONE} opacity={0.5} style={{ fill: 'color-mix(in oklab, var(--gem), white 18%)' }} />
+        </Reflection>}
         <span ref={stone} className="gem-stone">
           <Bed id={id} />
           <span className="gem-table" style={BOX_STYLE}>
@@ -257,18 +269,20 @@ export function GameGem({ game, peeks, live, small = false, back = false }: { ga
 /** A game that isn't here yet: any Builder can start it (docs/games.md). An empty stone in the split outline,
  *  "not built yet", with its name in the middle like the others, on a stand in the same split outline. */
 export function StartGem({ small = false }: { small?: boolean }) {
+  const id = useId();
   return (
     <Link href="/start" className="gem-tile flex h-full flex-col text-ink">
       <span className="gem block">
+        {small && <Reflection of={`${id}-ghost`} />}
         <span className="gem-ghost">
           <svg viewBox="0 0 100 100" aria-hidden="true">
             {/* Filled, so the stand's edge doesn't show through the empty stone. */}
-            <polygon points={STONE} fill="var(--card)" />
-            <g fill="none" strokeWidth={2} strokeLinejoin="round">
+            <polygon points={STONE} fill="var(--ghost-fill, var(--card))" />
+            <g id={`${id}-ghost`} fill="none" strokeWidth={2} strokeLinejoin="round">
               {/* Each color reaches in under the ink line: a sliver of page between the two broke into dots (2026-12-29). */}
               {[1, 2].map((far) => <polygon key={far} points={STONE} stroke="#8b3dff" transform={`translate(${-far} ${far / 2})`} vectorEffect="non-scaling-stroke" />)}
               {[1, 2].map((far) => <polygon key={far} points={STONE} stroke="#ff2bd6" transform={`translate(${far} ${-far / 2})`} vectorEffect="non-scaling-stroke" />)}
-              <polygon points={STONE} stroke="var(--ink)" vectorEffect="non-scaling-stroke" />
+              <polygon points={STONE} stroke="var(--ghost-ink, var(--ink))" vectorEffect="non-scaling-stroke" />
             </g>
           </svg>
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-[14%] text-center">

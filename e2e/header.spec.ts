@@ -270,6 +270,29 @@ test('the bubble is just right of the "e", inside the bar and level with the wor
   }
 });
 
+test('on a computer the logo is 92 by 74, clear of the arrows and the path, and the header no taller', async ({ page }) => {
+  test.skip(phone(), 'computers');
+  await reach(page);
+  for (const skin of ['clean', 'pixel', 'fantasy']) {
+    await wear(page, skin);
+    await page.goto(`/g/${GAME}/units`);
+    await expect(top(page).locator('.header-mark')).toBeVisible();
+    for (const width of [1024, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      const at = await top(page).evaluate((bar) => {
+        const box = (q: string) => bar.querySelector(q)!.getBoundingClientRect(), mark = box('.header-mark'), row = box('.bar-row'), strip = box('.path-strip');
+        return { size: [mark.width, mark.height], top: mark.top, foot: strip.bottom - mark.bottom, arrows: box('.ch-way').left - (mark.left + mark.width * 0.8), rows: [row.height, strip.height] };
+      });
+      expect(at.size, `${skin}, ${width}`).toEqual([92, 74]);
+      expect(at.top).toBeGreaterThanOrEqual(0);
+      expect(at.foot, 'inside the strip').toBeGreaterThanOrEqual(0);
+      // The house, its lowest gem, ends four fifths across.
+      expect(at.arrows, `${skin}, ${width}: clear of the arrows`).toBeGreaterThanOrEqual(4);
+      expect(at.rows).toEqual([52, 30]);
+    }
+  }
+});
+
 /** Things in the row that sit on each other, and any that stick out of the screen. The logo's own bubble may touch it. */
 const clashes = (page: Page) => page.evaluate(() => {
   const bar = [...document.querySelectorAll<HTMLElement>('.top-bar')].find((b) => b.offsetHeight)!;

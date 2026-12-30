@@ -1,17 +1,16 @@
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
 import type { Metadata } from 'next';
 import { listed, type Game } from '@/data/games';
 import { symbolFor } from '@/components/app/symbols';
-import { GameBrowser } from '@/components/GameBrowser';
 import { MostWanted } from '@/components/home/Asks';
 import { bannerCards } from '@/components/home/BannerParts';
 import { HomeBar } from '@/components/home/HomeBar';
 import { HomeEarly } from '@/components/home/HomeEarly';
 import { HomeFeed, type Built } from '@/components/home/HomeFeed';
+import { GemsRoom, HomeFind } from '@/components/home/HomeFind';
 import { HomeFooter } from '@/components/home/HomeFooter';
 import { HomeStrip, WhatIsVillage } from '@/components/home/HomeStrip';
 import { HomeTiles } from '@/components/home/HomeTiles';
-import { WhatLine } from '@/components/home/WhatLine';
 import { getApp } from '@/lib/app-data';
 import { getGames } from '@/lib/games-data';
 import { entryCount, gemPeeksOf } from '@/lib/home';
@@ -31,15 +30,15 @@ export default async function NewHome() {
     <>
       <HomeEarly />
       <HomeBar />
-      <Suspense fallback={null}><Strip games={games} /></Suspense>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 sm:px-6">
+      <main className="w-full flex-1">
         <h1 className="sr-only">Village: game companion apps, built by the players</h1>
-        <div className="pt-4 sm:pt-8">
-          <WhatLine />
-          <GameBrowser home games={games} />
+        <HomeFind games={games} gems={<Suspense fallback={<GemsRoom count={games.length} />}><Gems games={games} /></Suspense>} />
+        {/* Under the stage, so the header and the stage are one, and the games stay put when it folds away. */}
+        <Suspense fallback={null}><Strip games={games} /></Suspense>
+        <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+          <Suspense fallback={null}><Now games={games} /></Suspense>
+          <MostWanted small />
         </div>
-        <Suspense fallback={null}><Now games={games} /></Suspense>
-        <MostWanted small />
       </main>
       <HomeFooter home={homeHref('new')}>
         <Suspense fallback={null}><About games={games} /></Suspense>
@@ -51,11 +50,16 @@ export default async function NewHome() {
 const Strip = async ({ games }: { games: Game[] }) => <HomeStrip {...await bannerCards(games)} />;
 const About = async ({ games }: { games: Game[] }) => <WhatIsVillage {...await bannerCards(games)} />;
 
+/** Every game's app, read once for the gems and the feed. */
+const readApps = cache((games: Game[]) => Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) }))));
+
+async function Gems({ games }: { games: Game[] }) {
+  const [apps, waiting] = await Promise.all([readApps(games), waitingCounts(games.map((g) => g.id))]);
+  return <HomeTiles tiles={apps.map(({ game, pages }) => ({ game, peeks: gemPeeksOf(game, pages, symbolFor), live: { entries: entryCount(pages), waiting: waiting[game.id] ?? 0 } }))} />;
+}
+
 async function Now({ games }: { games: Game[] }) {
-  const ids = games.map((g) => g.id);
-  const [apps, builds, waiting, pins] = await Promise.all([
-    Promise.all(games.map(async (game) => ({ game, pages: await getApp(game.id) }))), recentBuilds(ids), waitingCounts(ids), pinnedPosts(),
-  ]);
+  const [apps, builds, pins] = await Promise.all([readApps(games), recentBuilds(games.map((g) => g.id)), pinnedPosts()]);
   const { byKey, byCard } = entriesFound(apps);
   // All that was read (a few from each game): the feed picks, and cutting by date here would lose a quieter game.
   const { drops, lines } = builtOf(apps, builds, byKey, Infinity);
@@ -69,10 +73,5 @@ async function Now({ games }: { games: Game[] }) {
       look: { image: line?.image ?? image, symbol, initials, color },
     };
   });
-  return (
-    <>
-      <HomeTiles tiles={apps.map(({ game, pages }) => ({ game, peeks: gemPeeksOf(game, pages, symbolFor), live: { entries: entryCount(pages), waiting: waiting[game.id] ?? 0 } }))} />
-      <HomeFeed builds={fresh} pins={pins} />
-    </>
-  );
+  return <HomeFeed builds={fresh} pins={pins} />;
 }

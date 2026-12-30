@@ -103,6 +103,7 @@ html:has(.top-bar:not([data-away])) {
 @media (min-width: 40rem) { :root { --row-h: 52px; --strip-h: 30px; }
   /* Clear of the logo's house, which hangs over the strip. */
   .path-strip > div { padding-left: 5.25rem; } }
+@media (min-width: 64rem) { .path-strip > div { padding-left: 6.5rem; } }
 .bar-row { position: relative; z-index: 2; height: var(--row-h); pointer-events: none; }
 .bar-row > div > * { pointer-events: auto; }
 .path-strip { position: relative; z-index: 1; height: var(--strip-h); background: var(--paper); color: var(--ink); box-shadow: inset 0 -1px 0 var(--line); }
@@ -111,12 +112,19 @@ html:has(.top-bar:not([data-away])) {
    can't drift apart: the house's centre is 44 down, and the middle of the lowercase letters, 0.56em down the word's line, sits level with
    it; the word starts just past the house, under the Farm gem. The box itself stays 44px, so the bar keeps its height. */
 .header-logo { --u: 0.8px; --top: 2px; --lift: 0 0 1px rgb(11 13 18 / 0.55), 0 1px 2px rgb(11 13 18 / 0.6), 0 2px 5px rgb(11 13 18 / 0.45);
-  --box: calc((var(--row-h) - 2.75rem) / 2); position: relative; display: flex; align-items: flex-start; height: 2.75rem; font-size: 21px; }
+  --mid: calc(var(--top) + 44 * var(--u)); --box: calc((var(--row-h) - 2.75rem) / 2); position: relative; display: flex; align-items: flex-start; height: 2.75rem; font-size: 21px; }
 @media (max-width: 359.98px) { .header-logo { --u: 0.7px; --top: 5px; font-size: 17px; } }
 @media (min-width: 40rem) { .header-logo { --u: 0.98px; font-size: 25px; } }
 .header-mark { flex-shrink: 0; width: calc(77 * var(--u)); height: calc(62 * var(--u)); max-width: none; margin-top: calc(var(--top) - var(--box));
   filter: drop-shadow(0 2px 3px rgb(11 13 18 / 0.45)); }
-.header-logo .top-bar-word { margin-top: calc(var(--top) - var(--box) + 44 * var(--u) - 0.56em); margin-left: calc(-13 * var(--u)); }
+.header-logo .top-bar-word { margin-top: calc(var(--mid) - var(--box) - 0.56em); margin-left: calc(-13 * var(--u)); }
+/* Bigger on computers (Matt, 2026-12-30), 92 by 74 whole pixels, hanging over most of the strip. The house's centre is under the bar
+   there, so the word stands on the bar's edge instead, beside the Farm gem's lower side. */
+@media (min-width: 64rem) {
+  .header-logo { --u: calc(92px / 77); --mid: 45px; font-size: 28px; }
+  .header-mark { width: 92px; height: 74px; }
+  .header-logo .top-bar-word { margin-left: calc(-4 * var(--u)); }
+}
 /* The chat bubble is just right of the word's "e", as low as the bar has room for (Matt, 2026-12-30: it floated above
    the word). Only its place: its look is its own. */
 .header-logo + .chat-bubble { --low: 2px; margin-left: -0.5rem; }
@@ -434,6 +442,8 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 }
 .talk-icon:hover { background: var(--card-2); }
 .talk-icon svg { display: block; overflow: visible; }
+/* On the bar and the sidebar's white tile the green alone is 2.3 to 1 on white, so it has an edge that isn't: 3.7 to 1. */
+.forum-bubble .bubble-round { stroke: #1c9850; stroke-width: 1.5; }
 .talk-icon .bubble-round { stroke: color-mix(in srgb, var(--bubble) 65%, #15171c); stroke-width: 1.5; }
 /* Nobody has spoken yet: the same bubble as an outline, waiting to be filled. */
 .talk-icon[data-quiet] { --bubble-dots: var(--muted); padding: 0 0.125rem; }
@@ -963,20 +973,53 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   .home-strip { transition: grid-template-rows var(--fold) ease; }
 }
 .home-strip[data-on="fold"] { grid-template-rows: 0fr; }
+/* Find your game (HomeFind.tsx; Matt, 2026-12-30): one dark stage, the header's own ink, so the two are one piece. The line, the gems
+   and the search; what's under it starts no lower than when they were three things on the page. */
+.find-stage { --ghost-fill: var(--ink); --ghost-ink: #fff; background: var(--ink); }
+.find-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-block: 12px; }
+.find-line { color: #fff; font-size: 17px; line-height: 1.2; text-align: center; text-wrap: balance; }
+.find-line > span { color: #b9bec9; }
+.find-search { position: relative; width: 100%; max-width: 32.5rem; margin-inline: auto; }
+.find-search label { container-type: inline-size; height: 44px; padding-block: 0; }
+.find-hint { position: absolute; left: 3.25rem; right: 1rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); pointer-events: none; }
+.find-hint > :first-child { display: none; }
+input:not(:placeholder-shown) ~ .find-hint { display: none; }
+@container (min-width: 28rem) { .find-hint > :first-child { display: inline; } .find-hint > :last-child { display: none; } }
+@media (min-width: 40rem) {
+  .find-in { gap: 14px; padding-block: 18px; }
+  .find-line { font-size: 21px; }
+  .find-search label { height: 48px; }
+  .find-hint { font-size: 1.0625rem; }
+}
+/* A gem on the stage stands on a dark floor: its color glows there, and its lower third is mirrored, fading out within that third.
+   Its strip lies over the reflection's faint end. */
+.find-stage .gem { --floor: 20px; padding-bottom: 0; margin-bottom: var(--floor); }
+.find-stage .gem-contact { display: none; }
+.find-stage .gem-glow { top: 74%; background: radial-gradient(closest-side, color-mix(in oklab, var(--gem) 50%, transparent), transparent); }
+.find-stage .gem-ghost { color: #fff; }
+.gem-reflection {
+  position: absolute; left: 0; top: 100%; width: 100%; aspect-ratio: 100 / 34; overflow: hidden; transform: scaleY(-1); opacity: 0.8; pointer-events: none;
+  -webkit-mask-image: linear-gradient(0deg, #000, rgb(0 0 0 / 0.4) 45%, transparent 92%); mask-image: linear-gradient(0deg, #000, rgb(0 0 0 / 0.4) 45%, transparent 92%);
+}
+.find-stage .gem-label.gem-strip { position: relative; z-index: 2; margin-top: 0; padding-top: 5px; }
+/* The row's "there's more" bar, on the dark. */
+.find-stage [data-gems] [data-capture-hide][aria-hidden] { background: rgb(255 255 255 / 0.16); }
+.find-stage [data-gems] [data-capture-hide][aria-hidden] > div { background: rgb(255 255 255 / 0.6); }
+@media (min-width: 40rem) { .find-stage .gem { --floor: 26px; } }
 /* Its games: three to a row on a phone, so what's happening is close under them; a centered row on a computer. */
 /* On a phone one row that swipes, the fourth peeking in; "All N games" opens it into rows of three. */
 /* Room above the row for the gems' top points and their lift on hover, which the row cut off flat; taken back outside, so nothing
    moves (the same below, which keeps the arrows level). */
 .home-tiles { display: flex; gap: 14px 10px; padding-block: 14px; margin-block: -14px; }
-.home-tiles > li { flex: none; width: calc((100% - 30px) / 3.3); }
+.home-tiles > * { flex: none; width: calc((100% - 30px) / 3.3); }
 .home-tiles-all { flex-wrap: wrap; }
-.home-tiles-all > li { width: calc((100% - 20px) / 3); }
+.home-tiles-all > * { width: calc((100% - 20px) / 3); }
 .home-tiles .gem { width: 92%; }
 .home-tiles .gem-label.gem-strip { gap: 1px; padding-inline: 8px; padding-bottom: 7px; font-size: 12px; border-radius: 14px; }
 .home-tiles .gem-label > * { max-width: 100%; }
 @media (min-width: 40rem) {
   .home-tiles { flex-wrap: wrap; justify-content: center; gap: 20px 16px; }
-  .home-tiles > li { width: 128px; }
+  .home-tiles > * { width: 128px; }
 }
 
 /* The Workbench's typing boxes stay plain: white, a dashed edge (stronger on hover and focus) and the yellow ring
@@ -1509,8 +1552,9 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 .gem-ap + .gem-ap { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .gem-stone { transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .gem-contact { transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.45s; }
+  .gem-contact, .gem-reflection { transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.45s; }
   .gem-tile:focus-visible .gem-stone { transform: translateY(-8px); }
+  .gem-tile:focus-visible .gem-reflection { transform: translateY(8px) scaleY(-1); opacity: 0.6; }
   .gem-ap + .gem-ap { display: block; }
   .gem-ap, .gem-soft, .gem-sharp {
     animation-duration: var(--gem-life); animation-delay: var(--gem-delay); animation-iteration-count: infinite;
@@ -1551,6 +1595,8 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   @media (hover: hover) and (pointer: fine) {
     .gem-tile { perspective: 900px; }
     .gem-tile:hover .gem-stone { transform: translateY(-8px) rotateX(6deg) rotateY(-5deg); }
+    /* As far down in the floor as the stone goes up. */
+    .gem-tile:hover .gem-reflection { transform: translateY(8px) scaleY(-1); opacity: 0.6; }
     .gem-tile:hover .gem-contact, .gem-tile:focus-visible .gem-contact { transform: translateX(-50%) scale(0.86); opacity: 0.7; }
   }
 }

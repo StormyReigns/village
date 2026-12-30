@@ -14,7 +14,7 @@ published Drafts and videos, cached), `src/lib/banner.ts` and `banner-data.ts` (
 Reddit's landing page pulls me into something of interest instantly" (Matt). So: a plain header, find your game, and what's
 happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it default"). Everything under this section is the **old home**, kept at `/?home=old`.
 
-**Code:** `src/app/home/new/page.tsx`; `src/components/home/`: `HomeBar`, `HomeStrip`, `HomeTiles`, `HomeFeed`,
+**Code:** `src/app/home/new/page.tsx`; `src/components/home/`: `HomeBar`, `HomeFind` (the stage), `HomeStrip`, `HomeTiles`, `HomeFeed`,
 `HomeEarly`, `HomeFooter` (both homes'); `src/lib/home-feed.ts` (which rows, in what order, how much of each),
 `src/lib/home-built.ts` (fresh builds in words; both homes') · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`, `e2e/home-chats.spec.ts`,
 `src/lib/home-feed.test.ts`
@@ -27,11 +27,21 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   which hold critical options"): the bar every page has, 64 px: the logo, the chat bubble out of the "e", the bell and your account.
   One thing more: a search icon, to the big search from anywhere down the page. The wordmark has the slice, as everywhere (2026-12-29). Signing in
   comes back to this home. Staff go back to the old home by the same switch in their menu.
+- **The top is one dark stage** (2026-12-30; Matt picked "B2": "I like it but we lose depth from the shadow under the gems, maybe a reflection
+  instead?", "Does the search bar make more sense under the gems?"). `HomeFind`: the header's own ink, then what Village is (signed out), the
+  gems, and the search. `first` ("games" or "search") is the one thing that sets the order, and the search's words go with it: under the gems it's
+  the way out, "Don't see your game? Find it or ask for it" (short on a phone); on top it's "Find your game". **Put the search back on top once
+  there are many games**: `first="search"` in `home/new/page.tsx`; `/lab/home-games` shows it with 24.
+- **The reflection** (`.gem-reflection`): each gem's lower third, mirrored in the floor and faded out within that third. It's the stone's own SVG
+  facets drawn again with `<use>`, a CSS mask for the fade, no blur and no picture; it holds still, and sinks 8 px as a stone lifts 8. What
+  drifts inside a gem isn't mirrored. The strip under each gem has the same words as before and lies over the reflection's end.
+- **Its height is kept** while the gems load (`GemsRoom`). The feed's first card at 390 by 844: 397 px down (398 before), 541 on a first visit (542);
+  at 1280 by 800: 437 (440) and 581 (584).
 - **Find your game** finds **games only** (Matt, 2026-12-25: people here are looking for a game; it used to list Blocks' entries
   too): by name, short name, alias or initials, refining as they type (`findGames` in `src/lib/game-search.ts`). Every word typed has to
   be in the game's names, one letter off allowed from 5 letters, so an item called "Fire …" isn't Fire Emblem. Genres don't count.
   What's inside a game is searched in that game. It's `GameBrowser home`, without chips; a miss still says "No app for X yet" with Start it and
-  Ask for it; signing in to ask comes back to this home. Under it the gems, small: on a phone one row that swipes, the fourth peeking in (2026-12-27; it was rows of three, and a third game pushed the feed down by 226 px). The games this
+  Ask for it; signing in to ask comes back to this home. Above it the gems, small: on a phone one row that swipes, the fourth peeking in (2026-12-27; it was rows of three, and a third game pushed the feed down by 226 px). The games this
   device opened lately come first, the latest saying **Continue** (in place before the page's code has loaded: `HomeEarly`).
   Five games and "Your game next?", then "All N games".
 - **What's happening: conversation leads** (Build 37b, 2026-12-24: "The new home's feed links updates rather than chat … pull people into
@@ -64,8 +74,8 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   or more, a second from the same Page only after every other Page had one (`homeBuilds`). Read game by game (`readBuilds`, 2026-12-27): each game's
   newest 12 single changes, and 3 entries from each of its newest 4 batches, so one big paste never hides the other games. The old home's list uses the same. One with a chat shows how many messages
   and opens that chat; otherwise its entry. `/lab/home-feed` is the feed with no builds and one pin; `/lab/home-games` the tiles with 24 games.
-- **The build animation** (`HomeStrip`): the banner's card changing in place (`BannerStage inPlace`), in a 144 px strip under the
-  bar on a device's first visit to this home. One card (about 12 seconds), then the strip folds away for good, also if they left
+- **The build animation** (`HomeStrip`): the banner's card changing in place (`BannerStage inPlace`), in a 144 px strip under
+  the stage (2026-12-30; under the bar before, which now runs into the stage, and the games moved when it folded) on a device's first visit to this home. One card (about 12 seconds), then the strip folds away for good, also if they left
   halfway (`village:home-played`). It stays, finished, if someone is typing in the search. Reduced motion: the finished card, for
   that visit. Any time: "What is Village?" at the bottom.
 - **Most wanted** is under the feed, smaller.
@@ -75,7 +85,7 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
 - **Taps**: 1 to a chat, a reply, a new question, an entry or a game. **How far down** the feed's first row sits at 390 px: 517 px on a first visit
   (with the strip), 373 px after; 558 and 414 since the gems swipe (2026-12-27), however many games there are.
 
-**What Village is** (Build 63b, 2026-12-30, `WhatLine.tsx`): someone signed out reads one line above the search, "Companion guides for your
+**What Village is** (Build 63b, 2026-12-30, `WhatLine.tsx`): someone signed out reads one line at the top of the stage, "Companion guides for your
 games, written and checked by players". It's in the page's HTML, and never flashes for someone this device knows is signed in.
 
 ## Why

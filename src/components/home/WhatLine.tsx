@@ -7,5 +7,5 @@ import { useAccount } from '@/components/useVillager';
 export function WhatLine() {
   const me = useAccount();
   if (me) return null;
-  return <p data-what-line={me === null ? 'out' : ''} className="mb-3 text-pretty px-1 text-center text-[15px] font-bold leading-snug sm:mb-4 sm:text-lg">Companion guides for your games, written and checked by players</p>;
+  return <p data-what-line={me === null ? 'out' : ''} className="find-line font-display">Companion guides for your games, <span>written and checked by players</span></p>;
 }

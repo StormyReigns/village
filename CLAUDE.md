@@ -109,7 +109,7 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   (footer, builder card, pictures of a Block); `fused-badge-small.svg` for the app icon and browser tab. In pages, only
   `LogoMark`, and `TopBar` for the header. Every icon is made from those files by `scripts/build-logo.ts`. **In the header the mark hangs over the bar's
   lower edge on purpose** (Matt, 2026-12-29), with a soft shadow, and the word sits under the Farm gem, its lowercase letters level with the house's
-  centre, on a soft dark shadow so it reads over a light page, with the chat bubble just right of its "e". Sizes and places are all in `.header-logo` (globals.css), counted in the mark's own units.
+  centre (on computers, where the mark is 92 by 74 px, it stands on the bar's edge beside that gem; Matt, 2026-12-30), on a soft dark shadow so it reads over a light page, with the chat bubble just right of its "e". Sizes and places are all in `.header-logo` (globals.css), counted in the mark's own units.
   From 640px a forum's row under the bar starts to the right of the mark; on phones the mark hangs less, clear of what's under it. The word "village" as a logo is always `Wordmark`, with the slice.
 - **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
   the old logo's silhouette). `hexagon()` there is the only place Village's shape is drawn: entries, nav gems, picture frames, map pins,

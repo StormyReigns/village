@@ -31,7 +31,7 @@ export function HomeTiles({ tiles }: { tiles: Tile[] }) {
     return [...tiles].sort((a, b) => place(a) - place(b));
   }, [tiles, recent]);
   return (
-    <section aria-labelledby="games" className="mt-5 sm:mt-6">
+    <section aria-labelledby="games">
       <h2 id="games" className="sr-only">Games</h2>
       {/* One row that swipes on a phone, so more games never push the conversations down. */}
       <div data-gems>
@@ -43,7 +43,7 @@ export function HomeTiles({ tiles }: { tiles: Tile[] }) {
       </ScrollRow>
       </div>
       {!all && tiles.length > FIRST && (
-        <button type="button" onClick={() => setAll(true)} className="btn-quiet mx-auto mt-3 block rounded-full px-4 py-2 text-sm font-bold">All {tiles.length} games</button>
+        <button type="button" onClick={() => setAll(true)} className="btn-quiet relative mx-auto mt-3 block rounded-full px-4 py-2 text-sm font-bold">All {tiles.length} games</button>
       )}
     </section>
   );
