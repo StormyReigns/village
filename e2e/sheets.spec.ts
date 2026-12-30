@@ -259,3 +259,47 @@ test('a hundred rows, picked at once with a filter', async ({ page }) => {
   expect(await page.locator('[data-row]').count()).toBeGreaterThan(100);
   expect(HERD).toBeGreaterThan(100);
 });
+
+// Sheets as a Block any builder can add (the Workshop's Add Block). The database's part: supabase/tests/structure-check.mjs.
+const types = (page: Page) => page.getByRole('listbox', { name: 'Block types' });
+async function addBlock(page: Page, at: string) {
+  await fakeSignIn(page, 30);
+  await page.goto(at);
+  await page.getByRole('button', { name: 'Add Block' }).first().click();
+}
+
+test('a builder suggests Sheets for a game without a Planner, seeing a filled-in example first', async ({ page }) => {
+  const errors = watch(page), sent: Record<string, unknown>[] = [];
+  await page.route(`${supabaseUrl()}/rest/v1/drafts*`, async (r) => {
+    if (r.request().method() !== 'POST') return r.fulfill({ json: [] });
+    sent.push(r.request().postDataJSON());
+    return r.fulfill({ status: 201, json: { id: randomUUID() } });
+  });
+  await page.route(`${supabaseUrl()}/rest/v1/draft_credits*`, (r) => r.fulfill({ status: 201, body: '' }));
+  await addBlock(page, '/g/ocarina-of-time/workshop?page=items');
+  await shoot(page, 'sheets-block-list');
+  await types(page).getByRole('option').filter({ hasText: 'Sheets' }).click();
+  await page.getByPlaceholder(/or your game's word/).fill('Your sheets');
+  // The example: the made-up crew, grouped by a column a player might add, and never the player's own sheets.
+  await expect(page.locator('[data-group]').first()).toBeVisible();
+  await expect(row(page, 'Tomas')).toContainText('Front line');
+  await expect(page.getByRole('button', { name: 'New sheet' })).toHaveCount(0);
+  await shoot(page, 'sheets-block-preview');
+  await page.getByRole('dialog', { name: 'Add a Block' }).getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  const draft = [sent[0]].flat()[0] as { action: string; content: { pageKey: string; block: Record<string, unknown> } };
+  expect(draft.action).toBe('add_block');
+  expect(draft.content.pageKey).toBe('items');
+  expect(draft.content.block).toMatchObject({ title: 'Your sheets', type: 'planner', sheets: true, byRoute: false });
+  expect(draft.content.block).not.toHaveProperty('roster');
+  expect(errors).toEqual([]);
+});
+
+test('where a Planner has them already, the list says where', async ({ page }) => {
+  const errors = watch(page);
+  await addBlock(page, '/g/fortunes-weave/workshop?page=classes');
+  const sheets = types(page).getByRole('option').filter({ hasText: 'Sheets' });
+  await expect(sheets).toHaveAttribute('aria-disabled', 'true');
+  await expect(sheets).toContainText(/Already in the app: players’ sheets are in .+, on .+/);
+  expect(errors).toEqual([]);
+});

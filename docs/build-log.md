@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: Sheets, a Block any builder can add
+
+- **"Sheets" in Add Block**, for any game with something to pick from; no Characters Block needed. The preview is a filled-in example. Where a
+  Planner has sheets already, the list says where they are.
+- **SQL**: `20270113000000_sheets_block.sql` (publishing one a builder suggested). **Spec**: `docs/blocks/planner.md`, "Sheets".
+
 ## 2026-12-29: A link to a whole guide opens the guide
 
 - A `#` card in chat, a search result, an answered question's link, an inbox line, a sheet's row and a thing on My map only opened a guide's Page, with the guide still

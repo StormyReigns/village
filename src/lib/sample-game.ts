@@ -3,8 +3,10 @@
 // it works for a brand-new game with nothing in it yet. The Builder's choices (the Block's name,
 // symbol, intro, the Page's color) are laid over it, so the example becomes theirs as they type.
 
+import type { AddType } from './block-types.ts';
 import type { Block, BlockType, Entry, Page, StatDef, Tint } from '@/data/pages/types';
 import { commonFor, DESCRIPTION, LEADS_TO, MADE_FROM } from './fields';
+import type { Sheet } from './player-sheets.ts';
 import { STEPS, TIP, WATCH_OUT } from './guides.ts';
 import { DEFAULT_TIERS } from './tiers';
 
@@ -99,7 +101,7 @@ const CLASS_BLOCK: Block = { id: 'sample-classes', type: 'classes', title: 'Clas
 const ITEM_BLOCK: Block = { id: 'sample-items', type: 'items', title: 'Items', icon: 'Backpack', fields: commonFor('items'), entries: ITEMS };
 
 export interface SampleChoices {
-  type: BlockType;
+  type: AddType;
   title: string;
   icon: string;
   intro?: string;
@@ -114,18 +116,19 @@ export interface SampleChoices {
  * Builder's choices, plus the sample Blocks a Tier list or Planner draws from (not shown).
  */
 export function samplePage(c: SampleChoices): { page: Page; block: Block } {
+  const type: BlockType = c.type === 'sheets' ? 'planner' : c.type;
   const block: Block = {
     id: 'sample-new',
-    type: c.type,
+    type,
     title: c.title.trim() || 'Untitled',
     icon: c.icon,
     intro: c.intro?.trim() || undefined,
-    fields: SAMPLE_ENTRIES[c.type] && (c.type === 'characters' || c.type === 'items' || c.type === 'classes' || c.type === 'guide') ? commonFor(c.type) : undefined,
+    fields: SAMPLE_ENTRIES[type] && (c.type === 'characters' || c.type === 'items' || c.type === 'classes' || c.type === 'guide') ? commonFor(c.type) : undefined,
     stats: c.type === 'characters' ? STATS : undefined,
     filters: c.type === 'items' ? ['Type'] : undefined,
     tierSetup: c.type === 'tierlist' ? { ranks: CAST_BLOCK.id, tiers: DEFAULT_TIERS } : undefined,
-    planSetup: c.type === 'planner' ? { roster: CAST_BLOCK.id, size: 4, unlock: ['How to recruit', DESCRIPTION], classes: CLASS_BLOCK.id } : undefined,
-    entries: SAMPLE_ENTRIES[c.type] ?? [],
+    planSetup: c.type === 'planner' ? { roster: CAST_BLOCK.id, size: 4, unlock: ['How to recruit', DESCRIPTION], classes: CLASS_BLOCK.id } : c.type === 'sheets' ? { sheets: true } : undefined,
+    entries: SAMPLE_ENTRIES[type] ?? [],
   };
   const page: Page = {
     id: 'sample-page', title: c.pageTitle.trim() || 'New Page', short: c.pageTitle.trim().split(/\s+/)[0] || 'New', icon: c.pageIcon, tint: c.tint, blurb: '',
@@ -133,3 +136,11 @@ export function samplePage(c: SampleChoices): { page: Page; block: Block } {
   };
   return { page, block };
 }
+
+/** The Sheets preview's own sheet: the crew, with a column a player might add. Its rows' cards are the entries' ids. */
+export const SAMPLE_CREW: Block = { ...CAST_BLOCK, entries: CAST.map((e) => ({ ...e, ref: { card: e.id } }) as Entry) };
+export const SAMPLE_SHEET: Sheet = {
+  title: 'Crew sheet', group: 'own:job',
+  own: [{ key: 'job', name: 'My plan', chips: [{ key: 'front', name: 'Front line' }, { key: 'back', name: 'Stays back' }] }],
+  rows: [['wren', 'back'], ['tomas', 'front'], ['isolde', 'back'], ['brannoc', 'front'], ['maeve', 'back']].map(([who, job]) => ({ card: `sample-${who}`, set: { job: [job] } })),
+};

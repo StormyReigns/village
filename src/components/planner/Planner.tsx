@@ -12,6 +12,7 @@ import type { BlockContext } from '@/components/app/blockParts';
 import { addMember, buildOf, joinKind, moveMember, moveMemberTo, removeMember, type Roster } from '@/lib/planner';
 import { BuildPlan } from './BuildPlan';
 import { useParty } from './useParty';
+import { SampleSheet } from './SampleSheet';
 import { Sheets, useOpenSheet } from './Sheets';
 import { Runs } from './Runs';
 import { MyRun } from './MyRun';
@@ -45,10 +46,13 @@ function UnitPiece({ entry, roster, color, outline, size = 52 }: { entry: Entry;
 }
 
 /** The party, where the Planner has one, and the player's sheets under it (docs/blocks/planner.md, "Sheets"). An open sheet has the
- *  Block to itself. */
+ *  Block to itself. On a Page that also has a Sheets Block, they're only there. */
 export function Planner({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { open } = useOpenSheet();
   const alone = !block.planSetup?.roster && Boolean(block.planSetup?.sheets);
+  const elsewhere = !alone && ctx.page.blocks.some((b) => b.type === 'planner' && b.planSetup?.sheets && !b.planSetup.roster);
+  if (ctx.sampleSheet) return <SampleSheet tint={ctx.tint} />;
+  if (elsewhere) return <PartyPlan block={block} ctx={ctx} />;
   return <>{!alone && !open && <PartyPlan block={block} ctx={ctx} />}<Sheets ctx={ctx} alone={alone} /></>;
 }
 

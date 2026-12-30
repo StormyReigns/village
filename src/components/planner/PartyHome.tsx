@@ -19,7 +19,7 @@ const ACTION = new Set(['recruit', 'gear', 'class']);
 /** The game's first Planner, the Page it's on, and what it picks from. */
 function findPlanner(pages: Page[]): { page: Page; block: Block; roster: Roster } | null {
   for (const page of pages) {
-    const block = page.blocks.find((b) => b.type === 'planner');
+    const block = page.blocks.find((b) => b.type === 'planner' && b.planSetup?.roster);
     const roster = block && plannerRosters(pages, page)[block.id];
     if (block && roster) return { page, block, roster };
   }

@@ -200,7 +200,9 @@ filter in one ("Add these 12"). A column of your own: 3 and its words, once. A c
 
 **What it does**
 - **In every Planner**, under a party where there is one. A Planner can also be sheets alone (`plan_setup` `{"sheets": true}`, Pokopia's).
-  The Workshop can't make one of those yet.
+- **Adding it to a game** (2026-12-29): "Sheets" in the Workshop's Add Block, for any game with a Block to pick from, no Characters Block needed.
+  Moderators add it; anyone else suggests it. A game needs one: where a Planner is there already the list says which one has the sheets.
+  Taps: Add Block (1), Sheets (2), Send (3). The preview is a made-up sheet (`SampleSheet`), never the player's own.
 - **Rows** are entries of one Block, picked in the Planner's picker (tags as filters; spoilers out, and said).
 - **Columns** are the Block's fields. Shown first: up to four that rows can match on, never a spoiler, and a tag most of the Block shares
   (which Pokédex) comes last. The player hides, shows and moves them.
@@ -223,6 +225,7 @@ follow; past 120, only as the reader gets near. A chip redraws one row, because 
 **Code**: `src/lib/player-sheets.ts` (what a sheet is; `sheets.ts` is the Workshop's spreadsheets), `src/components/planner/` (`Sheets` the list, `SheetView` one open,
 `SheetGrid` table and cards, `SheetPicker`, `SheetColumns`, `SharedSheet`, `useSheets` saving), `/api/sheet-source`.
 **Database**: `20270112000000_sheets.sql` (run by Matt 2026-12-29), then, once the site is live, `20270112100000_pokopia_planner.sql` (Pokopia's Planner Page).
+`20270113000000_sheets_block.sql`: publishing a suggested Sheets Block.
 **Tests**: `sheets-check.mjs`, `player-sheets.test.ts`, `e2e/sheets.spec.ts` (also on WebKit as iPhone Chrome), and `scripts/check-sheets.mjs` (the farm
 plan with real local accounts, on the local Pokopia that `scripts/local/pokopia.ts` adds).
 

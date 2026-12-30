@@ -38,6 +38,8 @@ export interface BlockContext {
   rosters?: Record<string, Roster>;
   /** For Planner Blocks: the game's Blocks a sheet can be made from (src/lib/player-sheets.ts). */
   sheetBlocks?: SheetBlock[];
+  /** The Workshop's preview of a Sheets Block: a made-up sheet, never the player's own. */
+  sampleSheet?: boolean;
   /** Picks a route in the Page's switcher (a Planner's runs, when All is picked). */
   onPickRoute?: (route: Route) => void;
   /** The route picked, as a filter that can be cleared (src/lib/kept.ts); null at All, or where nothing differs by route. */

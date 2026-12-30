@@ -28,6 +28,7 @@ for (const f of files) {
   try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('page_block_drafts'))), 'utf8'));
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('sheets_block'))), 'utf8'));
 ok('migrations applied, and the Page and Block Drafts SQL runs twice');
 
 const B = '22222222-2222-2222-2222-222222222222', FWMOD = '77777777-7777-7777-7777-777777777777';
@@ -88,6 +89,25 @@ const plan = await send('add_block', { pageKey: 'units', block: { title: 'Your p
 await ship(plan);
 const pl = (await db.query(`select plan_setup from public.game_blocks where block_key = 'your-party'`)).rows[0];
 JSON.stringify(pl?.plan_setup) === JSON.stringify({ size: 100, roster: 'units', classes: 'classes' }) ? ok('a Planner keeps only its roster, classes and a size of 100 at most') : bad('plan ' + JSON.stringify(pl));
+
+// Sheets: a Planner with no party (20270113000000_sheets_block.sql) ----------------------------------
+const SHEETS = { title: 'Your sheets', type: 'planner', icon: 'Table2', sheets: true, extra: 'x', size: 4 };
+const twice = await send('add_block', { pageKey: 'units', block: SHEETS }, { key: 'your-sheets', title: 'Your sheets on Units' });
+await expectFail(FWMOD, `select public.ship_draft('${twice}')`, 'sheets aren’t added to a game that has a Planner', 'sheets already, in Your party');
+await db.exec(`insert into public.moderators (profile_id, game_id) values ('${FWMOD}', 'oot')`);
+const sheets = await send('add_page', { page: { title: 'Sheets', icon: 'Table2', tint: 'slate' }, block: SHEETS }, { game: 'oot', key: 'your-sheets', title: 'New Page: Sheets' });
+await expectFail(B, `select public.ship_draft('${sheets}')`, 'a builder can’t publish their own Sheets', 'moderators');
+await expectFail(B, `select public.ship_structure(d) from public.drafts d where d.id = '${sheets}'`, 'nor call the maker itself', 'permission denied');
+await expectFail(B, `insert into public.game_blocks (game_id, block_key, page_key, type, title, plan_setup, position) values ('oot', 'mine', 'items', 'planner', 'Mine', '{"sheets":true}', 9)`, 'nor write the Block straight in', 'row-level security');
+await ship(sheets);
+const sb = (await db.query(`select page_key, type, icon, plan_setup from public.game_blocks where game_id = 'oot' and block_key = 'your-sheets'`)).rows[0];
+sb?.type === 'planner' && sb.icon === 'Table2' && JSON.stringify(sb.plan_setup) === '{"sheets":true}' ? ok('published, it’s a Planner with sheets and nothing else, in a game with no Characters Block') : bad('sheets ' + JSON.stringify(sb));
+sb?.page_key === 'sheets-page' ? ok('a Page called Sheets stays clear of the shared sheets’ address') : bad('page key ' + sb?.page_key);
+const faked = await send('add_block', { pageKey: 'items', block: { ...SHEETS, sheets: 'true' } }, { game: 'oot', key: 'more', title: 'More' });
+await expectFail(FWMOD, `select public.ship_draft('${faked}')`, 'without sheets said properly it still needs a party', 'Characters Block');
+
+await db.exec(`delete from public.game_blocks where game_id = 'oot' and block_key = 'your-sheets'; delete from public.app_pages where game_id = 'oot' and page_key = 'sheets-page';
+  delete from public.moderators where game_id = 'oot'`);
 
 // Keys stay clear of the app's own routes, and a huge size can't overflow ---------------------------
 const tiersPage = await send('add_page', { page: { title: 'Tiers', icon: 'Trophy', tint: 'sun' }, block: { title: 'Best units', type: 'items', icon: 'Trophy' } }, { key: 'best-units', title: 'New Page: Tiers' });

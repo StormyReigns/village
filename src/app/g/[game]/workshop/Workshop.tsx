@@ -47,7 +47,7 @@ import { EntryForm, ChangeList, type FormStart, type Posted } from './EntryForm'
 import { FieldSetup } from './FieldSetup';
 import { MapSetup } from './MapSetup';
 import { PlannerSetup } from './PlannerSetup';
-import { AddBlock, StructurePreview, structureOf, type StructureContent } from './AddBlock';
+import { AddBlock, StructurePreview, addTypeOf, structureOf, type StructureContent } from './AddBlock';
 import { kindOf, setupChanges, setupOf, type SetupContent } from '@/lib/setup-draft';
 import { ChangeType } from './ChangeType';
 import { GameSettingsEditor } from './GameSettings';
@@ -1351,7 +1351,7 @@ function StructureDraftCard({ structure, ...props }: ProposalProps & { structure
   const { gameId, pages } = useContext(WorkshopGame);
   const { draft } = props;
   const b = structure.block;
-  const info = blockTypeInfo(b.type);
+  const info = blockTypeInfo(addTypeOf(b));
   const target = structure.pageKey ? pages.find((p) => p.id === structure.pageKey) : undefined;
   const tint = structure.page?.tint ?? target?.tint ?? 'leaf';
   const newPage = draft.action === 'add_page';
@@ -1364,7 +1364,7 @@ function StructureDraftCard({ structure, ...props }: ProposalProps & { structure
         Adds a <span className="font-bold">{info?.name ?? b.type}</span> Block called <span className="font-bold">{b.title}</span> to {where}.
         {b.intro && <span className="text-muted"> “{b.intro}”</span>}
       </p>
-      <div className="rounded-2xl p-3" style={{ background: `var(--${tint}-soft)` }}>
+      <div className="min-w-0 rounded-2xl p-3" style={{ background: `var(--${tint}-soft)` }}>
         <StructurePreview content={structure} pages={pages} gameId={gameId} />
       </div>
     </ProposalCard>

@@ -15,7 +15,7 @@ import { EditorShell } from './EditorShell';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
 import { appChanged } from '@/app/actions';
-import { BLOCK_TYPES, RANKABLE, RESERVED_PAGE_KEYS, SYMBOLS, blockTypeInfo, keyFrom } from '@/lib/block-types';
+import { BLOCK_TYPES, RANKABLE, RESERVED_PAGE_KEYS, SYMBOLS, blockTypeInfo, keyFrom, sheetsProblem, type AddType } from '@/lib/block-types';
 import { samplePage } from '@/lib/sample-game';
 import { plannerRosters } from '@/lib/planner';
 import { DEFAULT_TIERS } from '@/lib/tiers';
@@ -29,7 +29,7 @@ const label = 'text-sm font-bold';
 
 /** What's typed so far, kept on the device (until a Builder can submit it as a Draft). */
 interface Form {
-  type: BlockType | null;
+  type: AddType | null;
   title: string;
   icon: string | null;
   intro: string;
@@ -87,7 +87,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
   const [busy, setBusy] = useState(false);
   // The type list starts open, so the first thing to do is right there.
   const [open, setOpen] = useState(!saved?.type);
-  const [peek, setPeek] = useState<BlockType | null>(null);
+  const [peek, setPeek] = useState<AddType | null>(null);
 
   const page = newPage ? null : pages.find((p) => p.id === form.pageId) ?? null;
   const allBlocks = pages.flatMap((p) => p.blocks.map((b) => ({ ...b, page: p })));
@@ -95,12 +95,16 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
   const rosters = allBlocks.filter((b) => b.type === 'characters');
   const classBlocks = allBlocks.filter((b) => b.type === 'classes');
   // Why a type can't be picked here, if it can't.
-  const blocked = (t: BlockType): string | null =>
+  const blocked = (t: AddType): string | null =>
     t === 'tierlist' && !rankable.length ? (newPage ? 'Ranks a Characters, Items or Classes Block on the same Page, so add one of those first' : `Needs a Characters, Items or Classes Block on ${page?.title ?? 'this Page'} to rank`)
     : t === 'planner' && !rosters.length ? 'Needs a Characters Block in this game to pick a party from'
+    : t === 'sheets' ? sheetsProblem(allBlocks)
     : null;
 
   const type = form.type;
+  // Sheets are saved as a Planner with no party. They're each player's own, so a route changes nothing.
+  const savedType: BlockType | null = type === 'sheets' ? 'planner' : type;
+  const canByRoute = type !== 'guide' && type !== 'tierlist' && type !== 'sheets';
   const info = type ? blockTypeInfo(type) : null;
   const shownType = peek ?? type;
   const shownInfo = shownType ? blockTypeInfo(shownType) : null;
@@ -161,15 +165,15 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
     const blockKey = unique(keyFrom(title), new Set((bl.data ?? []).map((r) => r.block_key as string)));
     const size = Number(form.size);
     const { error } = await db.from('game_blocks').insert({
-      game_id: gameId, block_key: blockKey, title, position: last(bl.data ?? []), page_key: pageKey, type, icon: blockIcon,
+      game_id: gameId, block_key: blockKey, title, position: last(bl.data ?? []), page_key: pageKey, type: savedType, icon: blockIcon,
       intro: form.intro.trim() || null,
       filters: type === 'characters' ? ['Role or class'] : type === 'items' ? ['Type'] : type === 'classes' ? ['Tier'] : [],
-      by_route: Boolean(routes.length && form.byRoute && type !== 'guide' && type !== 'tierlist'),
+      by_route: Boolean(routes.length && form.byRoute && canByRoute),
       tier_setup: type === 'tierlist' ? { ranks, tiers: DEFAULT_TIERS } : null,
       plan_setup: type === 'planner' ? {
         roster, ...(form.classes && classBlocks.some((b) => b.id === form.classes) ? { classes: form.classes } : {}),
         ...(size > 0 ? { size: Math.min(100, Math.round(size)) } : {}),
-      } : null,
+      } : type === 'sheets' ? { sheets: true } : null,
     });
     if (error) {
       // Don't leave an empty Page behind.
@@ -195,10 +199,11 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
       name: title, sections: [], categories: {},
       ...(newPage ? { page: { title: form.pageTitle.trim(), short: short.slice(0, 24), icon: pageIcon, tint } } : { pageKey: page!.id }),
       block: {
-        title, type: type!, icon: blockIcon, intro: form.intro.trim() || undefined,
-        byRoute: Boolean(routes.length && form.byRoute && type !== 'guide' && type !== 'tierlist'),
+        title, type: savedType!, icon: blockIcon, intro: form.intro.trim() || undefined,
+        byRoute: Boolean(routes.length && form.byRoute && canByRoute),
         filters: type === 'characters' ? ['Role or class'] : type === 'items' ? ['Type'] : type === 'classes' ? ['Tier'] : [],
         ...(type === 'tierlist' ? { ranks } : {}),
+        ...(type === 'sheets' ? { sheets: true } : {}),
         ...(type === 'planner' ? { roster, ...(form.classes ? { classes: form.classes } : {}), ...(size > 0 ? { size: Math.min(100, Math.round(size)) } : {}) } : {}),
       },
     };
@@ -338,7 +343,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
                   </label>
                 </div>
               )}
-              {routes.length > 0 && type !== 'guide' && type !== 'tierlist' && (
+              {routes.length > 0 && canByRoute && (
                 <label className="flex items-start gap-2 text-sm">
                   <input type="checkbox" checked={form.byRoute} onChange={(e) => set({ byRoute: e.target.checked })} className="mt-0.5 size-4 accent-[var(--color-ink)]" />
                   <span><span className="font-bold">Changes with the route.</span> Entries can belong to some routes, and players pick theirs.</span>
@@ -348,7 +353,8 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
               <p className="text-xs text-muted">
                 {type === 'characters' || type === 'items' || type === 'classes' || type === 'guide'
                   ? `It starts with the usual ${info?.name} fields. Once it's added, Set up renames, adds or switches them off.`
-                  : type === 'planner' ? 'Gear slots and the next-step line are in Set up once it\'s added.'
+                  : type === 'planner' ? 'Gear slots and the next-step line are in Set up once it\'s added. Players\' own sheets come with it.'
+                  : type === 'sheets' ? 'Nothing to fill in: it works from what\'s already in the app. Each player\'s sheets are their own, until they share one.'
                   : type === 'tierlist' ? 'It starts with S, A, B, C and D. Players rank, and every list counts toward the community tier.'
                   : 'A first version: it works, and gets a proper design pass later.'}
               </p>
@@ -387,7 +393,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
   );
 }
 
-/** What a Page or Block Draft carries (read by ship_structure in 20261122000000_page_block_drafts.sql). */
+/** What a Page or Block Draft carries (read by ship_structure in 20270113000000_sheets_block.sql). */
 export interface StructureContent {
   name: string; sections: []; categories: Record<string, never>;
   /** A new Page (add_page). */
@@ -400,8 +406,13 @@ export interface StructureContent {
     ranks?: string;
     /** Planner: its Characters Block, Classes Block and party size. */
     roster?: string; classes?: string; size?: number;
+    /** A Planner with no party: players' own sheets. */
+    sheets?: true;
   };
 }
+
+/** What Add Block calls the Block a Draft adds. */
+export const addTypeOf = (b: StructureContent['block']): AddType => (b.type === 'planner' && b.sheets === true && !b.roster ? 'sheets' : b.type);
 
 /** A Draft's content as a Page or Block, when it is one. */
 export function structureOf(content: unknown): StructureContent | null {
@@ -414,7 +425,7 @@ export function StructurePreview({ content, pages, gameId }: { content: Structur
   const existing = content.pageKey ? pages.find((p) => p.id === content.pageKey) : undefined;
   const b = content.block;
   return (
-    <PreviewBody gameId={gameId} type={b.type} tint={content.page?.tint ?? existing?.tint ?? 'leaf'} title={b.title} icon={b.icon} intro={b.intro ?? ''}
+    <PreviewBody gameId={gameId} type={addTypeOf(b)} tint={content.page?.tint ?? existing?.tint ?? 'leaf'} title={b.title} icon={b.icon} intro={b.intro ?? ''}
       page={content.page ? { title: content.page.title, icon: content.page.icon } : null}
       note="Example entries from a made-up game, laid out as this would be. Real entries come once it's in the app." />
   );
@@ -426,16 +437,16 @@ export function StructurePreview({ content, pages, gameId }: { content: Structur
  * Nothing in it can be clicked: it's a picture of the app, not the app.
  */
 function PreviewBody({ gameId, type, tint, title, icon, intro, page, note }: {
-  gameId: string; type: BlockType; tint: Tint; title: string; icon: string; intro: string;
+  gameId: string; type: AddType; tint: Tint; title: string; icon: string; intro: string;
   page: { title: string; icon: string } | null; note: string;
 }) {
   const { page: p, block } = samplePage({ type, title, icon, intro, tint, pageTitle: page?.title ?? 'Page', pageIcon: page?.icon ?? icon });
   const ctx: BlockContext = {
     gameId, page: p, pageTitle: p.title, tint, route: 'all', routes: [], spoilers: false,
-    onShowSpoilers: () => {}, rosters: plannerRosters([p], p),
+    onShowSpoilers: () => {}, rosters: plannerRosters([p], p), sampleSheet: type === 'sheets',
   };
   return (
-    <div className="grid gap-3" inert>
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3" inert>
       {/* The Page as players meet it: its symbol in a piece, and its name. */}
       {page && (
         <div className="flex items-center gap-3">
@@ -453,9 +464,9 @@ function PreviewBody({ gameId, type, tint, title, icon, intro, page, note }: {
 
 /** The Block type, as a dropdown. Moving through it (hover or arrow keys) shows that type's example. */
 export function TypePicker({ type, open, setOpen, peek, setPeek, blocked, onPick }: {
-  type: BlockType | null; open: boolean; setOpen: (v: boolean) => void;
-  peek: BlockType | null; setPeek: (t: BlockType | null) => void;
-  blocked: (t: BlockType) => string | null; onPick: (t: BlockType) => void;
+  type: AddType | null; open: boolean; setOpen: (v: boolean) => void;
+  peek: AddType | null; setPeek: (t: AddType | null) => void;
+  blocked: (t: AddType) => string | null; onPick: (t: AddType) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const info = type ? blockTypeInfo(type) : null;
@@ -545,7 +556,7 @@ function SymbolPicker({ value, color, onPick, label: name }: { value: string; co
 
 /** A type's example, filled with the made-up game and wearing a Block's own name, symbol and color: Add Block's
  *  preview, also used when an empty Block changes its type (ChangeType.tsx). */
-export function TypePreview({ gameId, type, tint, title, icon }: { gameId: string; type: BlockType; tint: Tint; title: string; icon: string }) {
+export function TypePreview({ gameId, type, tint, title, icon }: { gameId: string; type: AddType; tint: Tint; title: string; icon: string }) {
   return <PreviewBody gameId={gameId} type={type} tint={tint} title={title} icon={icon} intro="" page={null}
     note="Example entries from a made-up game, laid out as this type would be. It starts empty, ready to fill in." />;
 }

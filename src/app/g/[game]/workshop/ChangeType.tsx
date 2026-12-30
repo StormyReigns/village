@@ -9,7 +9,7 @@ import { EditorShell } from './EditorShell';
 import { TypePicker, TypePreview } from './AddBlock';
 import { browserClient } from '@/lib/supabase/browser';
 import { appChanged } from '@/app/actions';
-import { RETYPE_TO, blockTypeInfo, retypeProblem, typeName } from '@/lib/block-types';
+import { RETYPE_TO, blockTypeInfo, retypeProblem, typeName, type AddType } from '@/lib/block-types';
 import { setupContent } from '@/lib/setup-draft';
 import type { NewDraft } from './useWorkshop';
 
@@ -33,11 +33,11 @@ export function ChangeType({ gameId, block, blocks, mod, signedIn, postDraft, on
   const router = useRouter();
   const [type, setType] = useState<BlockType | null>(null);
   const [open, setOpen] = useState(true);
-  const [peek, setPeek] = useState<BlockType | null>(null);
+  const [peek, setPeek] = useState<AddType | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const problem = retypeProblem(block, blocks);
-  const blocked = (t: BlockType) => !RETYPE_TO.includes(t) ? 'Add this as a new Block instead: it works from other Blocks'
+  const blocked = (t: AddType) => !(RETYPE_TO as AddType[]).includes(t) ? 'Add this as a new Block instead: it works from other Blocks'
     : t === block.type ? `${block.title} is this already` : null;
   const shown = peek ?? type;
 
@@ -100,7 +100,7 @@ export function ChangeType({ gameId, block, blocks, mod, signedIn, postDraft, on
           </p>
           {!problem && (
             <TypePicker type={type} open={open} setOpen={setOpen} peek={peek} setPeek={setPeek} blocked={blocked}
-              onPick={(t) => { setType(t); setOpen(false); setPeek(null); setNote(''); }} />
+              onPick={(t) => { if (t !== 'sheets') setType(t); setOpen(false); setPeek(null); setNote(''); }} />
           )}
           {type && (
             <p className="text-sm text-muted">
