@@ -3,6 +3,24 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: Deploys stop rebuilding every entry page
+
+- **Why**: Vercel counts every saved page. Each deploy made one for every entry and Block of every game, about 25,000 a day once Pokopia was in: 154,000 of the free 200,000, counted over a rolling 30 days.
+- **Changed**: `[page]/[item]/page.tsx` makes one link per game ahead of time; every other entry link is made on its first visit and kept. Nothing a player sees changes, except a first open that is a moment slower after a deploy.
+- **Areas**: entry links (share links, "#" cards that go to a page). **Migrations**: none. **Proof**: the build and the quick set pass (12 of 12); a local build now makes 204 pages in all.
+- **Left open**: the short-lived caches (about 15 reads kept for minutes) and deployment storage, for the reliability audit (A10). Until the count falls: few pushes, no preview branches.
+
+## 2026-12-30: Audit A0 ran: the intent file
+
+- **`docs/village-intent.md`** is written: what Village is for, how it should feel, the tests for any Block or page, the standing rules, the 8 bars, where things live, and 18 places where the plan, the docs and the code disagree (listed, not settled). No launch-blocking findings: A0 judges nothing.
+- **Areas**: docs only. **Migrations**: none. **Left open**: the conflicts list, and the freeze line in `docs/launch-plan.md`, which waits for Matt.
+
+## 2026-12-30: A manager chat replaces the hub
+
+- **How we work** changed (CLAUDE.md): workers report to the manager, Matt approves merges in the manager chat, the manager merges. New: "Take away before adding", quiet hours, the build log rule. `audit/` is ignored by git.
+- **New files**: `docs/manager.md`, `docs/launch-plan.md` (8 bars, soft timeline, audits), `docs/backlog.md`, `docs/marketing.md`. `docs/hub.md` is retired, kept for its migration checklist.
+- **Areas**: docs, CLAUDE.md, .gitignore. **Migrations**: none. **Commit**: 87022f7.
+
 ## 2026-12-30: Posts: media anywhere, # cards open in place (Build 65)
 
 - **A "#" card opens the full card right there**, as a sheet over the chat: the app's own card, pencil included. Back, the X, Escape or a swipe

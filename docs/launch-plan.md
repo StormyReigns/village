@@ -41,6 +41,30 @@ Targets to steer by, not deadlines. The bars still decide when Village launches.
 Standing constraints: one lane at a time from late January (smaller Claude plan); heavy local runs outside 8am to 4pm;
 nothing that costs money until the pilot shows people come back.
 
+## The freeze line: what "stack complete" means (proposed 2026-12-30, waits for Matt's yes)
+
+Once everything in the first list is merged, no new features start until the audit pass and its fixes are done. Notes
+that arrive after the line go to the backlog as "after the freeze" unless they fix something in the first list.
+
+**In the stack (built before the freeze):**
+1. What's in flight: Build 63b, the Pokopia picture script (Build 68), the fix for Vercel's saved-page allowance.
+2. The top of every game page (backlog 2 and 3): first entry in the top third of a phone screen.
+3. Long lists and pictures (backlog 4 and 7). This replaces Build 64 (placeholder hexes), which it overtakes.
+4. The planning pass (backlog 6): equip, party, don't-miss and collections mapped onto the Blocks that exist, merging before adding.
+5. Trust levels and the safety basics (bar 6): new accounts reviewed first and limited, a narrow automatic first pass, reports to Matt's phone, a pause switch, a rules page.
+6. Usage data, and what link previews and search engines read from each page (bar 5's new line).
+7. Reliability basics: realtime trimmed to what needs it, backups with a tried restore, account deletion.
+8. The small-fix batch (the Forum bubble, the logo's sharpness, and whatever joins it).
+
+**After the freeze (not started before the audits pass):**
+Build 66 (home feed: Mix, Hot, New, polls), Build 67 (Ask beside the title, "already answered?"), Build 69 (the Home
+button), Build 70 (bulk picture tool; pictures for the pilot game can be loaded by script as Build 68 did), the extra
+hex in the logo, the public "Now / Next / Later" page, funding, Discord bots and deeper integrations, the colour direction
+from the brand review.
+
+**Then:** the audits in three sessions (experience; safety and data; code, speed and reliability), their fixes, and a
+re-audit of only what changed.
+
 ## Launch bars
 
 Each bar becomes a target you can check, a way to measure it, and the audit that proves it. Audit codes (A0 to A10) are defined in
@@ -104,7 +128,7 @@ only that it ran and how many blocks-launch findings it found.
 
 | Audit | Last run | Blocks-launch findings open | Status |
 |---|---|---|---|
-| A0 Intent | | | Not run |
+| A0 Intent | 2026-12-30 | 0 | Done: `docs/village-intent.md` |
 | A1 UX | | | Not run |
 | A2 First-time use | | | Not run |
 | A3 Accessibility | | | Not run |

@@ -37,6 +37,21 @@ anything that costs money or changes a plan or account setting. Otherwise decide
 - The repo is public. Nothing that describes a security gap is committed: it stays in `audit/` (ignored by git).
 - Nothing that costs money until the pilot shows people come back.
 
+## Keeping production running (Matt, 2026-12-30)
+
+"Production isn't from working fast, it's from working consistently." Something useful is always running; the manager
+never leaves the floor idle waiting for a time of day or for Matt.
+
+- **Two queues.** *Quiet work* (8am to 4pm, and any time): reading, intent and prompt writing, design mockups, reviews of
+  diffs, code edits that need no build, workers that only read or write files. *Loud work* (4pm to 8am): production
+  builds, full suites, speed runs, parallel lanes, merges that need a suite.
+- **Always chained.** When a job ends, the next one starts in the same turn. Loud jobs are lined up before 4pm so they
+  start by themselves (a worker's background command that waits for the hour), and the evening's results are waiting
+  for Matt in one message.
+- **Nothing waits on Matt that doesn't have to.** Work up to the point of his approval (merge, SQL, money), queue the
+  approval, and move to the next job. Several approvals are batched into one message.
+- **End every turn with the floor's state** in a line: what's running, what's queued, what's waiting on him.
+
 ## What Village is for (Matt, 2026-12-30)
 
 Not just data: tools. It began at the launch of Fire Emblem: Fortune's Weave, when the data wasn't out and players were
@@ -118,8 +133,8 @@ it to the rules above and check it against the backlog: several are overtaken by
 - Lane dev ports 3000 to 3002, test ports 3204 to 3206. One full browser suite at a time across all chats: two at once
   starved the PC of memory.
 - The four lane chats from before the takeover are top-level sessions; they don't report here. Read them directly.
-- Leftover worktrees from merged work (`forum-home`, `header-strip`, `lane-a-b7bc29`, `lane-b-e9d35e`, `sheets`,
-  `sweet-bun-cfde3e`) can go once Matt agrees.
+- Leftover worktrees from merged work were removed 2026-12-30 (folders and branches); only `lane-a-63b-5e4f97` and
+  `lane-c-66805a` remain. Their old chats (Lane A 63, Lane B 65) can be archived.
 
 ### Waiting on Matt
 

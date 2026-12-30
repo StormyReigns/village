@@ -19,10 +19,14 @@ import { discordEmbedIcons } from '@/lib/site';
 // that entry open (or that Block in view), and gives Discord and other apps a proper
 // preview: a title, a short summary, the Page's color, and a picture (src/app/og/…/route.tsx).
 
+// One link per game is made ahead of time, so Next has a shell to build; every other link is made on its first visit and
+// kept. Making one for every entry of every game at every deploy used up Vercel's allowance for saved pages (2026-12-30:
+// about 25,000 a day once Pokopia's entries were in).
 export async function generateStaticParams() {
-  const all = await Promise.all((await getGames()).map(async (g) => (await getApp(g.id)).flatMap((p) =>
-    p.blocks.flatMap((b) => [b.id, ...b.entries.map((e) => itemParam(p, b, e))]).map((item) => ({ game: g.id, page: p.id, item })),
-  )));
+  const all = await Promise.all((await getGames()).map(async (g) => {
+    const p = (await getApp(g.id)).find((x) => x.blocks.length);
+    return p ? [{ game: g.id, page: p.id, item: p.blocks[0].id }] : [];
+  }));
   return all.flat();
 }
 

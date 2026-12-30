@@ -20,11 +20,32 @@ States: **new** (not started), **covered?** (an earlier build may already do it:
 | 6 | **Planner needs a strong, thoughtful pass**: it doesn't feel like something Matt would use. Goal: a Block that helps you take notes and plan ahead, without being a literal notepad. Sheets gets similar investment. Matt's four jobs (2026-12-30): plan what each unit equips; plan who's in the party, maybe in order or by position; don't miss rare finds and events; track collections. It needn't be one Block, and may be several pages depending on the game. "Taking away is generally better than adding." | Build (design first) | 1 | new: start by mapping the four jobs to what exists (Planner's party and builds, Checklist, Last chances, Timeline, Collection, Sheets) and say what to merge or remove before proposing anything new. |
 | 6b | **Every Block gets checked against the vision** eventually: does it replace something players make by hand, or get a regular gamer the answer faster than a wiki? | Audit (part of A1) | 1 | new: add a Block-by-Block table to the A1 run |
 
+## Urgent: Vercel's page-cache allowance at 75% (2026-12-30)
+
+Vercel mailed that the free allowance for saving cached pages is 75% used; projects pause at 100%. No reset date given.
+**Confirmed on Vercel's Usage page, 2026-12-30:** ISR Writes 154,330 of 200,000, counted over a rolling 30 days (no
+reset: each day drops off 30 days later). Near zero until mid-December, then about 20,000 to 30,000 a day from the 26th,
+when Pokopia's entries arrived. At that pace about two days were left. **Fix written, not yet built or pushed:** the
+entry-link page (`[page]/[item]/page.tsx`) now makes one page per game ahead of time, the rest on first visit. Build
+and quick tests after 4pm, then push alone. Also seen: Fast Origin Transfer 4.87 of 10 GB; Deployment Storage 71.6 GB
+(check its limit). What the code shows:
+
+- **Most likely: every deploy rebuilds every page.** Eleven routes prerender at build, including one page per entry
+  (`src/app/g/[game]/(app)/[page]/[item]/page.tsx`). An older local build made 746 pages for two games; with Pokopia it is
+  far more. December had about 247 pushes to main. Pages times deploys is the bill, and each preview branch adds a full build.
+- **Also possible:** the short-lived caches (about 15 reads kept "minutes", rewritten whenever someone or some bot asks)
+  and the 2026-12-28 move to `'use cache: remote'`.
+
+Until it resets: push to main as rarely as possible (batch merges into one push), no preview branches. Fix to write as a
+build: build only a handful of pages per game ahead of time and let the rest be made on first visit; then lengthen the
+"minutes" caches that don't need to be fresh. Bar 7 (reliability and cost, A10).
+
 ## Batch 2: 2026-12-30
 
 | # | Note | Track | Bar | State |
 |---|---|---|---|---|
 | 7 | **Pictures inside the hex look bad** (Matt's screenshot: Pokopia's Pokémon list, Pixel skin, the new bulk images). The art is small, clipped by the hex and fights the solid blue behind it. "Maybe we need to reconsider how images are displayed in Blocks." Touches a brand rule (every entry is a piece) and Build 64 (type-tinted placeholders). | Build (design first, mockups for Matt) | 1 | new: do together with note 4 (oversized Blocks), since both are "how a long list of entries looks". Direction to mock up: a real picture shows whole and larger on a quiet tile; the solid hex stays for entries without a picture. Matt (2026-12-30): indifferent about the "every entry is a piece" rule; he likes tying things together where it makes sense, so the hex is free to go where it hurts the picture. |
+| 8 | **On a computer the Forum link is almost a sub-button** (Matt, 2026-12-30, screenshot of Pokopia's sidebar in the Pixel skin): Forum sits under the Pages as a small text link beside Workshop and "Village square", while every Page is a big tile. Same goal as note 1: Forum should stand out on every screen size. In the same screenshot the header logo is cut off at the top of the bar (see note 5). | Small fix (with note 1) | 3, 5 | new |
 
 ## Rules Matt approved, to add to CLAUDE.md at takeover
 
@@ -50,3 +71,15 @@ States: **new** (not started), **covered?** (an earlier build may already do it:
 | Public "Now / Next / Later" page linked to Village talk; usage numbers in the Staff room | Build | none | parked until after the freeze |
 | Funding: supporters with a badge and two public progress bars (hosting, development); cosmetics; affiliate links; ads decided later | Plan | none | parked until the pilot shows people come back |
 | Bots for Discord and deeper integrations; bringing outside tools in | Builds | none | parked until after launch |
+
+## Parked ideas (not Village's stack)
+
+- **A 2D village you can walk around, with each agent shown in the town** (Matt, 2026-12-30, "suddenly interested"). A
+  view of the production floor: which chats are working, waiting or done. Fun, and on theme, but it moves no launch bar
+  and isn't part of the site. If wanted, it's a separate small project (one page reading the sessions' states), after
+  the freeze.
+  - **Queued for after 4pm, 2026-12-30** (Matt: "if it's within budget, I'd like to mock it up"). One page, one Opus
+    worker, a private link for his phone, outside Village's code. Scope he added: reports inside it (the path to target:
+    the 8 bars and the soft timeline; the history of builds from the build log), and talking to each agent so it says
+    simply what it's doing. In the mockup that's a speech bubble with the agent's latest status in plain words, from a
+    snapshot; a live conversation with real chats is a later step, because each reply costs usage.
