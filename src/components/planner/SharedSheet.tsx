@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Flag } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Copy, Flag } from 'lucide-react';
 import type { Page } from '@/data/pages';
 import { PeekProvider } from '@/components/app/Peek';
 import { useGame } from '@/components/GamesProvider';
@@ -9,14 +10,20 @@ import { SignInPrompt } from '@/components/SignInPrompt';
 import { usePlayerPrefs } from '@/components/usePlayerPrefs';
 import { useVillager } from '@/components/useVillager';
 import { REASONS } from '@/lib/reports';
-import { nextSort, type Column, type Sheet, type SheetSource } from '@/lib/player-sheets';
+import { copyOf, nextSort, sheetHref, type Column, type Sheet, type SheetsHome, type SheetSource } from '@/lib/player-sheets';
 import { browserClient } from '@/lib/supabase/browser';
 import { SheetGrid, useLaidOut } from './SheetGrid';
 import { LayoutBar, SharesPop, useOpenRow } from './SheetView';
+import { quiet } from './SheetParts';
+import { loadSource, startSheet } from './useSheets';
 
 /** Someone else's sheet, to look at (docs/blocks/planner.md, "Sheets"). It can be grouped and sorted another way while it's looked at;
  *  nothing about it changes. Spoilers stay out unless this visitor has them showing in this game. */
-export function SharedSheet({ gameId, id, maker, sheet: made, src: all }: { gameId: string; id: string; maker: string; sheet: Sheet; src: SheetSource }) {
+export function SharedSheet({ gameId, id, maker, sheet: made, src: all, home }: { gameId: string; id: string; maker: string; sheet: Sheet; src: SheetSource; /** Where this game keeps players' sheets: a copy opens there. */ home?: SheetsHome }) {
+  const me = useVillager(), router = useRouter();
+  // Theirs to start from: the same rows, columns and chips, as the visitor's own sheet (docs/blocks/planner.md, "Sheets", "Ways in").
+  const copy = () => { if (!me || !home) return; loadSource(gameId, all.block); router.push(sheetHref(gameId, home, startSheet(gameId, me.id, all.block, copyOf(made).title, copyOf(made)))); };
+  const copyLook = quiet + 'font-bold';
   const [prefs, setPrefs] = usePlayerPrefs(gameId);
   const game = useGame(gameId);
   const stand = useMemo<Page>(() => ({ id: '', title: 'Sheet', short: 'Sheet', icon: 'ClipboardList', tint: all.tint, blurb: '', blocks: [] }), [all.tint]);
@@ -36,7 +43,10 @@ export function SharedSheet({ gameId, id, maker, sheet: made, src: all }: { game
   return (
     <PeekProvider gameId={gameId} page={stand} route={prefs.route} routes={routes} spoilers={spoilers}>
       <div data-shared-sheet>
-        {laid.lines.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2"><LayoutBar all={laid.all.filter((c) => spoilers || !c.spoiler)} group={sheet.group} sort={sheet.sort} onGroup={(group) => setView({ ...view, group })} onSort={(sort) => setView({ ...view, sort })} /></div>}
+        {laid.lines.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">
+          {home && (me ? <button type="button" onClick={copy} data-copy-sheet className={copyLook}><Copy size={15} aria-hidden="true" /> Make a copy</button>
+            : me === null ? <SignInPrompt forWhat="make a copy of this sheet and change it" className={copyLook}><Copy size={15} aria-hidden="true" /> Make a copy</SignInPrompt> : null)}
+          <LayoutBar all={laid.all.filter((c) => spoilers || !c.spoiler)} group={sheet.group} sort={sheet.sort} onGroup={(group) => setView({ ...view, group })} onSort={(sort) => setView({ ...view, sort })} /></div>}
         <Grid gameId={gameId} laid={laid} src={src} sheet={sheet} onSort={(by) => setView({ ...view, sort: nextSort(sheet.sort, by) })} onShares={(c, value) => setShares({ column: c.key, value })} shares={shares} onClose={() => setShares(null)} />
         {(hidden > 0 || covered) && <p className="mt-3 text-sm text-muted">{hidden > 0 ? `${hidden} ${hidden === 1 ? 'row' : 'rows'} hidden as spoilers.` : 'A column is hidden as a spoiler.'} <button type="button" onClick={() => setPrefs({ spoilers: true })} className="font-bold underline underline-offset-2">Show them</button></p>}
         <div className="mt-3 flex flex-wrap items-start gap-x-3 gap-y-1 px-1 text-xs text-muted">

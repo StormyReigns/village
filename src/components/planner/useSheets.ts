@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
 import { useVillager } from '@/components/useVillager';
-import { readSheet, sheetError, toSaved, type Sheet, type SheetSource } from '@/lib/player-sheets';
+import { MAX_ROWS, readSheet, sheetError, toSaved, type Sheet, type SheetSource } from '@/lib/player-sheets';
 
 // A player's own sheets (docs/blocks/planner.md, "Sheets"): kept in their account (public.player_sheets, written only by save_sheet).
 // A change shows at once and is saved a moment later; until the account has it, a copy is on this device, under this account and this
@@ -118,10 +118,13 @@ function later(slot: string, id: string) {
 }
 
 /** A new sheet of a Block, on this device only until something is picked for it. */
-export function startSheet(game: string, who: string, block: string, title: string): string {
-  const id = crypto.randomUUID();
-  here.set(slotOf(who, id), { game, who, block, sheet: { title, rows: [], own: [] }, version: null, shared: false, hidden: false, dirty: false, save: 'saved', error: null, asked: Date.now() });
+export function startSheet(game: string, who: string, block: string, title: string, from: string[] | Sheet = []): string {
+  const whole = Array.isArray(from) ? null : from, cards = whole ? [] : (from as string[]);
+  const id = crypto.randomUUID(), slot = slotOf(who, id), any = Boolean(whole) || cards.length > 0;
+  // Started from rows already chosen (a party): it has something to keep, so it's saved like any change.
+  here.set(slot, { game, who, block, sheet: whole ? { ...whole, title } : { title, rows: cards.slice(0, MAX_ROWS).map((card) => ({ card, set: {} })), own: [] }, version: null, shared: false, hidden: false, dirty: any, save: any ? 'saving' : 'saved', error: null, asked: Date.now() });
   tell();
+  if (any) later(slot, id);
   return id;
 }
 

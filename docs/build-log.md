@@ -3,6 +3,20 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: Sheets you can see the point of
+
+- **Shown, not described**: with no sheet yet, Your sheets shows an example made of the game's own entries, and its button says what it's for
+  ("Compare Units", "Pokémon that go together"). It was "Plan it like a spreadsheet, without the typing" and "A sheet of what?" with every Block.
+- **Compare** on Your party opens the party as a sheet in one tap, filled in.
+- **A game of figures opens on its figures**: Units shows its faction and nine stats (it showed Group and an empty "Likes and gifts"). A column
+  none of the rows has anything in isn't shown; the highest in each stat is tinted; on a phone the stats are one aligned strip per card.
+- **Group by** lists only columns of words. Story and How to aren't offered for a sheet.
+- **Compare these** in a Block's Download menu opens what's listed (after filters and search) as a sheet. Each list has its own example to tap through.
+- **A number column of your own**, tapped up and down, with totals under the sheet. **See what none of these has** lists what the rows leave out.
+- **Shared by players** in the Block, and **Make a copy** on a shared sheet's page.
+- **SQL**: `20270116000000_sheet_numbers.sql` (save_sheet keeps a number column; shared_sheets lists a game's shared sheets). Run by Matt 2026-12-30.
+  **Spec**: `docs/blocks/planner.md`, "Sheets". **Tests**: `player-sheets.test.ts`, `sheets-check.mjs`, `e2e/sheets.spec.ts`.
+
 ## 2026-12-29: The forum home, the front door to Village chat (Build 62)
 
 - **One page for every chat**: `/forums`, or `/g/<game>/forums` from a game, with that game's forum first. Yours (a tag first, then what's new), Busy now in

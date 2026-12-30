@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { getApp } from '@/lib/app-data';
 import { findGame, getGames } from '@/lib/games-data';
 import { getSharedSheet, NO_SHEET } from '@/lib/sheet-share';
-import { rowCount } from '@/lib/player-sheets';
+import { rowCount, sheetsHome } from '@/lib/player-sheets';
 import { SharedSheet } from '@/components/planner/SharedSheet';
 
 // Someone's own sheet, by its link: /g/pokopia/sheets/<sheet id> (docs/blocks/planner.md, "Sheets"). Look, don't touch.
@@ -54,7 +54,7 @@ async function Loaded({ params }: { params: Params }) {
       <div className="app-block min-w-0 rounded-[1.25rem] p-4 sm:p-5" style={{ '--tint': `var(--${shared.src.tint})` } as React.CSSProperties}>
         <p className="text-xs font-bold uppercase tracking-wide text-muted">{shared.maker}’s sheet · {shared.src.title} · {rowCount(shared.sheet.rows.length)}</p>
         <h1 className="break-words font-display text-2xl leading-tight sm:text-3xl">{shared.sheet.title}</h1>
-        <SharedSheet gameId={gameId} id={shared.id} maker={shared.maker} sheet={shared.sheet} src={shared.src} />
+        <SharedSheet gameId={gameId} id={shared.id} maker={shared.maker} sheet={shared.sheet} src={shared.src} home={sheetsHome(pages) ?? undefined} />
       </div>
       {own && <div>{own}</div>}
     </div>

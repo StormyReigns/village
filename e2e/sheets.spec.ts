@@ -181,7 +181,7 @@ test('private until shared; the link is read-only for others and signed out, and
   for (const who of [undefined, randomUUID()]) {
     const other = await elsewhere(who), wrong = watch(other);
     await other.goto(link);
-    await expect(other.getByRole('heading', { name: 'Herd sheet' })).toBeVisible();
+    await expect(other.getByRole('heading', { name: 'Herd that go together' })).toBeVisible();
     await expect(other.locator('[data-row]')).toHaveCount(2);
     await expect(row(other, 'Gust')).toContainText('Berries');
     // Nothing to change it with. Grouping it another way is only for whoever's looking.
@@ -217,11 +217,11 @@ test('a shared sheet goes into a chat as a # card', async ({ page }) => {
   await expect(page.locator('[data-shared]')).toBeVisible();
   await page.goto(`/g/${GAME}/forum?chat=post:800001`);
   await page.getByRole('combobox', { name: 'Reply' }).click();
-  await page.keyboard.type('Look: #herd sh', { delay: 20 });
-  await page.getByRole('listbox', { name: 'Point at something' }).getByRole('option', { name: /Herd sheet/ }).click();
+  await page.keyboard.type('Look: #herd th', { delay: 20 });
+  await page.getByRole('listbox', { name: 'Point at something' }).getByRole('option', { name: /Herd that go together/ }).click();
   await page.getByRole('button', { name: 'Send', exact: true }).last().click();
   await expect.poll(() => w.rows.at(-1)!.body).toMatch(new RegExp(`^Look: <#${SHEETS}:sheet:[0-9a-f-]{36}>$`));
-  const made = page.getByRole('link', { name: /Herd sheet/ }).last();
+  const made = page.getByRole('link', { name: /Herd that go together/ }).last();
   await expect(made).toContainText('2 rows');
   await expect(made).toHaveAttribute('href', new RegExp(`^/g/${SHEETS}/sheets/`));
   await made.scrollIntoViewIfNeeded();
@@ -232,7 +232,9 @@ test('a shared sheet goes into a chat as a # card', async ({ page }) => {
 test('signed out: what a sheet is, and signing in to make one; beside a party they’re a Block of their own', async ({ page }) => {
   const errors = watch(page);
   await page.goto(PLANNER);
-  await expect(page.getByText('Plan it like a spreadsheet, without the typing')).toBeVisible();
+  // What a sheet is, shown: a few of the game's own entries, laid out as one would be.
+  await expect(page.getByText(/go together|side by side/).first()).toBeVisible();
+  await expect(page.locator('[data-example] [data-row]').first()).toBeVisible();
   await page.getByRole('button', { name: 'New sheet' }).click();
   await expect(page.getByText(/make a sheet and keep it in your account/)).toBeVisible();
   await page.goto('/g/fortunes-weave/party');

@@ -173,6 +173,44 @@ await db.exec(`insert into public.write_log (who, kind) select '${P}', 'sheet' f
 await db.exec(`insert into public.write_log (who, kind) select '${X}', 'sheet_share' from generate_series(1, 60)`); await stopped(X, share(true, card(7)), 'the 61st share in an hour', /Slow down/); await works(X, share(false, card(7)), 'going private is never held back');
 await db.exec(`delete from auth.users where id = '${X}'`); check((await db.query(`select count(*)::int as n from public.player_sheets where id = '${card(7)}'`)).rows[0].n === 0, 'an account that goes takes its sheets with it');
 
+// A number column, and what's been shared (20270116000000_sheet_numbers.sql) -------------------------------------------------
+// The first file was run a second time above, which put the old save_sheet back: this one goes after it, as its header says.
+{
+  const N = '66666666-6666-6666-6666-666666666666', M = '77777777-7777-7777-7777-777777777777';
+  await db.exec(`insert into auth.users (id) values ('${N}'), ('${M}')`);
+  let out;
+  for (const n of ['once', 'twice']) { out = (await db.exec(read('_sheet_numbers.sql'))).at(-1).rows[0]; check(truths(out, 4), `run ${n}, its readout is all true`, JSON.stringify(out)); }
+  const sid = card(20), kept = async (i = sid) => (await db.query(`select sheet from public.player_sheets where id = '${i}'`)).rows[0]?.sheet;
+  const counted = { title: 'Shopping', own: [{ key: 'qty', name: 'How many', kind: 'number', chips: [{ key: 'x', name: 'Sneaked in' }] }, { key: 'farm', name: 'Farm', chips: [{ key: 'n', name: 'North' }] }],
+    rows: [{ card: card(1), set: { qty: ['12'], farm: ['n'] } }, { card: card(2), set: { qty: ['2.5', '7'] } }, { card: card(3), set: { qty: ['lots'], farm: ['12'] } }, { card: card(4), set: { qty: ['1e9'] } }, { card: card(5), set: { qty: ['-3'] } }] };
+  await works(N, save(counted, null, { i: sid }), 'a sheet with a number column saves');
+  const k = await kept();
+  check(k.own[0].kind === 'number' && k.own[0].chips.length === 0 && k.own[1].kind === undefined && k.own[1].chips.length === 1, 'a number column keeps its kind and no chips; a chip column is as before', JSON.stringify(k.own));
+  check(JSON.stringify(k.rows.map((x) => x.set ?? null)) === JSON.stringify([{ qty: ['12'], farm: ['n'] }, { qty: ['2.5'] }, null, null, { qty: ['-3'] }]), 'one plain number a row is kept; words, a second number and a chip key that is a number are not', JSON.stringify(k.rows));
+  await stopped(null, save(counted, null, { i: card(21) }), 'signed out, saving one', /Sign in|permission denied/);
+  await stopped(M, save(counted, 1, { i: sid }), "a stranger saving over it", /isn't yours/);
+
+  // Listed: only shared ones, never a hidden one or a muted maker's, one a player, the same signed out.
+  const list = async (uid, g = gid) => (await as(uid, `select public.shared_sheets('${g}') as l`)).rows[0].l;
+  check((await list(null)).every((x) => x.id !== sid), 'a private sheet is not listed');
+  await works(N, share(true, sid), 'its maker shares it');
+  const second = card(22);
+  await works(N, save({ ...counted, title: 'Older one' }, null, { i: second }), 'a second sheet'); await works(N, share(true, second), 'shared too');
+  await db.exec(`update public.player_sheets set updated_at = now() - interval '1 day' where id = '${second}'`);
+  const shown = (await list(null)).filter((x) => [sid, second].includes(x.id));
+  check(shown.length === 1 && shown[0].id === sid && shown[0].title === 'Shopping' && shown[0].rows === 5 && typeof shown[0].maker === 'string' && Object.keys(shown[0]).sort().join() === 'block,id,maker,rows,title',
+    'signed out sees it listed: its name, its maker, its rows, and only the newest of a player', JSON.stringify(shown));
+  check(JSON.stringify(await list(M)) === JSON.stringify(await list(null)), 'the same list for someone signed in');
+  check((await list(null, other)).every((x) => x.id !== sid), "another game's list doesn't have it");
+  check((await list(null)).length <= 6, 'six at most');
+  await stopped(null, `select id from public.player_sheets`, 'signed out, reading the table itself', /permission denied/);
+  check((await as(M, `select id from public.player_sheets where id = '${sid}'`)).rows.length === 0, 'a stranger reads nothing from the table itself');
+  await db.exec(`update public.player_sheets set hidden_at = now() where id = '${sid}'`);
+  check((await list(null)).every((x) => x.id !== sid), 'one a moderator took down is not listed');
+  await db.exec(`update public.player_sheets set hidden_at = null where id = '${sid}'`);
+  await works(N, share(false, sid), 'made private again'); check((await list(null)).every((x) => x.id !== sid), 'and it is off the list at once');
+}
+
 // Pokopia ------------------------------------------------------------------------------------------------------------------
 let r = (await db.exec(read('pokopia_planner'))).at(-1).rows[0]; check(r.planner_page === false, 'with no Pokopia here, its file does nothing');
 await db.exec(`insert into public.games (id, title, status, preset) values ('pokopia', 'Pokopia', 'live', (select preset from public.games limit 1)); insert into public.app_pages (game_id, page_key, title, short, tint, position) values ('pokopia', 'world', 'World', 'World', 'slate', 8)`);

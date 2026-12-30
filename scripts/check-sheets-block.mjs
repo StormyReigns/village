@@ -48,8 +48,8 @@ try {
   let there = false;
   for (let i = 0; i < 8 && !there; i++) { await p.goto(`${site}/g/${GAME}/items`); there = await p.getByRole('button', { name: 'New sheet' }).first().waitFor({ timeout: 4000 }).then(() => true, () => false); }
   ok(there, 'it’s on the game’s Page');
-  await p.getByRole('button', { name: 'New sheet' }).first().click();
-  await p.getByRole('dialog').getByRole('button', { name: /^Items/ }).first().click();
+  await p.getByRole('button', { name: /Something else|^New sheet$/ }).first().click();
+  await p.getByRole('dialog').getByRole('button', { name: /Items/ }).first().click();
   await p.waitForURL(/sheet=/);
   await p.waitForTimeout(1500);
   await p.screenshot({ path: `${SHOTS}/block-first-sheet.png` });

@@ -2,7 +2,7 @@
 
 import { entryVersion, withVersion } from '@/lib/share-version';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, GripVertical, MoreHorizontal, Plus, Search, Share2, Swords, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, GripVertical, MoreHorizontal, Plus, Search, Share2, Swords, Table2, X } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
 import { BlockIcon } from '@/components/Icon';
@@ -14,6 +14,10 @@ import { BuildPlan } from './BuildPlan';
 import { useParty } from './useParty';
 import { SampleSheet } from './SampleSheet';
 import { Sheets } from './Sheets';
+import { loadSource, startSheet } from './useSheets';
+import { useVillager } from '@/components/useVillager';
+import { useRouter } from 'next/navigation';
+import { compares, sheetHref } from '@/lib/player-sheets';
 import { Runs } from './Runs';
 import { MyRun } from './MyRun';
 import { valueOf } from '@/lib/fields';
@@ -129,6 +133,16 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
   const gearOf = (e: Entry) => Object.values(buildOf(plan, e.id).gear ?? {}).reduce((n, x) => n + x.length, 0);
   const classColor = roster.classes ? `var(--${roster.classes.page.tint})` : 'var(--indigo)';
   const toRecruit = members.filter((e) => stepOf(e).kind === 'recruit').length;
+  // The party as a sheet, where this Page has the player's sheets and the roster is something a sheet can be made of: they've picked
+  // who already, so it opens filled in (docs/blocks/planner.md, "Sheets", "Ways in").
+  const me = useVillager(), router = useRouter();
+  const sheetsAt = ctx.sheetsHome && compares(roster.block) ? ctx.sheetsHome : undefined;
+  const cards = members.flatMap((e) => (e.ref?.card ? [e.ref.card] : []));
+  const compare = () => {
+    if (!me || !sheetsAt) return;
+    loadSource(ctx.gameId, roster.block.id);
+    router.push(sheetHref(ctx.gameId, sheetsAt, startSheet(ctx.gameId, me.id, roster.block.id, 'My party, side by side', cards)));
+  };
   const partyStrip = (
     <section aria-label="Your party" className="rounded-2xl bg-card p-3 ring-1 ring-line">
       <div className="flex items-center gap-2">
@@ -138,11 +152,12 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
         </h3>
         {editing ? (
           <button onClick={() => setEditing(false)} className="rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">Done</button>
-        ) : members.length > 0 && (
+        ) : members.length > 0 && (<>
+          {me && sheetsAt && cards.length > 1 && <button onClick={compare} data-compare-party className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-bold ring-1 ring-line hover:ring-ink"><Table2 size={15} aria-hidden="true" /> Compare</button>}
           <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Party options" className="grid size-9 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
             <MoreHorizontal size={18} aria-hidden="true" />
           </button>
-        )}
+        </>)}
       </div>
       {menu && !editing && (
         <div className="mt-2 grid gap-0.5 rounded-xl bg-card-2 p-1.5 text-sm">

@@ -62,6 +62,8 @@ export function ColumnsPop({ sheet, src, onChange, onEdit, onAdd, onClose }: {
 export function OwnColumnPop({ sheet, column, onSave, onDelete, onClose }: { sheet: Sheet; column?: OwnColumn; onSave: (c: OwnColumn) => void; onDelete?: () => void; onClose: () => void }) {
   const [name, setName] = useState(column?.name ?? '');
   const [chips, setChips] = useState<Chip[]>(column?.chips ?? []);
+  // What goes in each row: chips to tap, or a number to count. Chosen once, when the column is made.
+  const [counts, setCounts] = useState(column?.kind === 'number');
   const [typed, setTyped] = useState('');
   const [sure, setSure] = useState(false);
   const box = useRef<HTMLInputElement>(null);
@@ -72,9 +74,10 @@ export function OwnColumnPop({ sheet, column, onSave, onDelete, onClose }: { she
     return out;
   };
   const add = () => { setChips(withTyped()); setTyped(''); box.current?.focus(); };
-  const ready = cleanColumn(name) && (chips.length > 0 || cleanChip(typed.replace(/,/g, ' ')));
+  const ready = cleanColumn(name) && (counts || chips.length > 0 || cleanChip(typed.replace(/,/g, ' ')));
   const save = () => {
     if (!ready) return;
+    if (counts) { onSave({ key: column?.key ?? newKey(sheet.own), name: cleanColumn(name), chips: [], kind: 'number' }); return; }
     // A chip renamed to nothing keeps the name it had.
     const named = withTyped().map((c) => ({ key: c.key, name: cleanChip(c.name) || column?.chips.find((x) => x.key === c.key)?.name || '' })).filter((c) => c.name);
     onSave({ key: column?.key ?? newKey(sheet.own), name: cleanColumn(name), chips: named });
@@ -84,7 +87,7 @@ export function OwnColumnPop({ sheet, column, onSave, onDelete, onClose }: { she
   return (
     <Pop title={column ? 'Change your column' : 'A column of your own'} onClose={onClose} foot={<>
       {column && onDelete && !sure && <button type="button" onClick={() => (used ? setSure(true) : onDelete())} className="text-sm font-bold text-muted underline underline-offset-2 hover:text-berry">Delete column</button>}
-      {sure && <button type="button" onClick={onDelete} className="text-left text-sm font-bold text-berry underline underline-offset-2">Delete it, and its chips on {used} {used === 1 ? 'row' : 'rows'}</button>}
+      {sure && <button type="button" onClick={onDelete} className="text-left text-sm font-bold text-berry underline underline-offset-2">Delete it, and what’s in it on {used} {used === 1 ? 'row' : 'rows'}</button>}
       <span className="flex-1" />
       <button type="button" onClick={save} disabled={!ready} className="btn-primary h-11 shrink-0 rounded-full px-6 text-sm font-bold disabled:opacity-50">{column ? 'Done' : 'Add column'}</button>
     </>}>
@@ -92,6 +95,14 @@ export function OwnColumnPop({ sheet, column, onSave, onDelete, onClose }: { she
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={COLUMN_MAX} placeholder="Purpose" autoComplete="off" autoFocus={!column} className={input + 'h-11 rounded-xl px-3 font-normal'}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); box.current?.focus(); } }} />
       </label>
+      {!column && <div role="group" aria-label="What goes in each row" className="mt-4 grid grid-cols-2 gap-1.5">
+        {([[false, 'Chips', 'Words to tap'], [true, 'A number', 'How many, or what it cost']] as const).map(([on, word, more]) => (
+          <button key={word} type="button" aria-pressed={counts === on} onClick={() => setCounts(on)} className={'rounded-xl px-3 py-2 text-left ring-1 ' + (counts === on ? 'bg-card-2 ring-2 ring-ink' : 'bg-card ring-line hover:ring-ink')}>
+            <span className="block text-sm font-bold">{word}</span><span className="block text-xs text-muted">{more}</span>
+          </button>
+        ))}
+      </div>}
+      {counts ? <p className="mt-4 text-sm text-muted">Each row gets a number you tap up and down, or type. They’re added up under the sheet.</p> : <>
       <p className="mt-4 text-sm font-bold">Chips <span className="font-normal text-muted">to tap on each row</span></p>
       {chips.length > 0 && (
         <ul aria-label="Chips" className="mt-1.5 grid gap-1.5">
@@ -110,6 +121,7 @@ export function OwnColumnPop({ sheet, column, onSave, onDelete, onClose }: { she
         </form>
       )}
       <p className="mt-2 text-xs text-muted">Several at once: put commas between them.</p>
+      </>}
     </Pop>
   );
 }

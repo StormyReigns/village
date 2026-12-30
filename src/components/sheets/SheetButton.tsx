@@ -1,13 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, ClipboardCopy, ClipboardPaste, Download, FileSpreadsheet, FileText, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Check, ClipboardCopy, ClipboardPaste, Download, FileSpreadsheet, FileText, Table2, X } from 'lucide-react';
 import type { Block } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
 import { useGame } from '@/components/GamesProvider';
 import { Tip } from '@/components/Tip';
-import type { BlockContext } from '@/components/app/blockParts';
+import { listedNow, type BlockContext } from '@/components/app/blockParts';
+import { SignInPrompt } from '@/components/SignInPrompt';
+import { useVillager } from '@/components/useVillager';
+import { loadSource, startSheet } from '@/components/planner/useSheets';
+import { MAX_ROWS, sheetBlocks, sheetHref, startWords } from '@/lib/player-sheets';
 import { aboutRows, blockSheet, fileName, spoilerCount, toCsv, toTsv } from '@/lib/sheets';
 import { xlsx } from '@/lib/xlsx';
 import { Overlay } from '@/components/Overlay';
@@ -54,6 +59,17 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
   const box = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const hidden = spoilerCount(block);
+  // What's listed now, as a sheet of the player's own (docs/blocks/planner.md, "Sheets", "Ways in"): where the game has sheets, and this
+  // Block has something to compare. Counted when the menu opens, so it's what the filters and search leave.
+  const me = useVillager(), router = useRouter();
+  const mine = useMemo(() => (ctx.sheetsHome ? sheetBlocks([{ ...ctx.page, blocks: [block] }]).find((b) => b.leads) : undefined), [ctx.sheetsHome, ctx.page, block]);
+  const [showing, setShowing] = useState<string[]>([]);
+  const compare = () => {
+    if (!me || !mine || !ctx.sheetsHome || !showing.length) return;
+    loadSource(ctx.gameId, block.id);
+    setOpen(false);
+    router.push(sheetHref(ctx.gameId, ctx.sheetsHome, startSheet(ctx.gameId, me.id, block.id, startWords(mine), showing)));
+  };
   // The button swaps in and out of its tooltip (see below), so keep focus on it either way: only when
   // the menu really opened or closed, never on the first render (React runs effects twice while
   // developing, and a "first time" flag let that pull focus here on every page load: the smoke test).
@@ -65,7 +81,10 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
 
   // Opening starts from the page's spoiler choice, with no message.
   const toggle = () => {
-    if (!open) { setSpoilers(ctx.spoilers); setDone(null); setPhone(window.matchMedia('(max-width: 639px)').matches); }
+    if (!open) {
+      setSpoilers(ctx.spoilers); setDone(null); setPhone(window.matchMedia('(max-width: 639px)').matches);
+      setShowing((listedNow(block.id) ?? block.entries.flatMap((e) => (!e.header && e.ref?.card && (ctx.spoilers || !e.spoiler) ? [e.ref.card] : []))).slice(0, MAX_ROWS));
+    }
     setOpen(!open);
   };
 
@@ -142,6 +161,12 @@ export function SheetButton({ block, ctx }: { block: Block; ctx: BlockContext })
                 <span className="text-xs text-muted">{spoilers ? 'In the sheet' : 'Left out'}</span>
               </label>
             )}
+            {mine && showing.length > 1 && (() => {
+              const words = <><Table2 size={20} className="mt-0.5 shrink-0 text-indigo" aria-hidden="true" />
+                <span><span className="block font-bold">Compare {showing.length === block.entries.filter((e) => !e.header).length ? `all ${showing.length}` : `these ${showing.length}`} here</span><span className="block text-xs text-muted">A sheet of your own in the app: sort, group, and add your own columns</span></span></>;
+              return me ? <button type="button" onClick={compare} data-compare-these className={choice}>{words}</button>
+                : me === null ? <SignInPrompt forWhat="make a sheet and keep it in your account" className={choice}>{words}</SignInPrompt> : null;
+            })()}
             <button type="button" onClick={excel} className={choice}>
               <FileSpreadsheet size={20} className="mt-0.5 shrink-0 text-leaf" aria-hidden="true" />
               <span><span className="block font-bold">Excel (.xlsx)</span><span className="block text-xs text-muted">Numbers stay numbers, filters on. Opens in Google Sheets too</span></span>

@@ -1,10 +1,10 @@
 'use client';
 
 import { memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowDown, ArrowUp, Pencil, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Minus, Pencil, Plus, X } from 'lucide-react';
 import type { Tint } from '@/data/pages';
 import { Tip } from '@/components/Tip';
-import { allColumns, cellValues, groupLines, linesOf, matchesIn, shownColumns, sortLines, valueName, type Column, type Line, type Match, type Sheet, type SheetRow, type SheetSource, type SourceRow } from '@/lib/player-sheets';
+import { allColumns, bestIn, cellValues, cleanNumber, totalsOf, groupLines, linesOf, matchesIn, numberIn, shownColumns, sortLines, valueName, type Column, type Line, type Match, type Sheet, type SheetRow, type SheetSource, type SourceRow } from '@/lib/player-sheets';
 import { EntryMark, tinted } from './SheetParts';
 
 // A sheet's rows (docs/blocks/planner.md, "Sheets"): a table on a computer, cards on a phone, the player's own and a shared one alike.
@@ -12,10 +12,16 @@ import { EntryMark, tinted } from './SheetParts';
 // moved, never drawn again, and only a row whose own chips changed is redrawn.
 
 /** What can be done from a row. Missing: only looking. */
-export interface RowActs { chip: (card: string, col: string, chip: string) => void; remove: (card: string) => void }
+export interface RowActs { chip: (card: string, col: string, chip: string) => void; number: (card: string, col: string, value: string | null) => void; remove: (card: string) => void }
 export interface LookActs { open: (e: SourceRow) => void; shares: (c: Column, value: string) => void }
 type Matches = Map<string, Map<string, Match>>;
-interface RowProps { row: SheetRow; e: SourceRow; columns: Column[]; matches: Matches; tint: Tint; look: LookActs; acts?: RowActs }
+/** The highest figure in each stat's column. */
+type Best = Map<string, number>;
+interface RowProps { row: SheetRow; e: SourceRow; columns: Column[]; matches: Matches; best: Best; tint: Tint; look: LookActs; acts?: RowActs }
+/** Whether this row's figure is its column's highest. */
+const isTop = (e: SourceRow, c: Column, best: Best) => { const v = e.v[c.at], top = best.get(c.key); return top !== undefined && typeof v === 'string' && numberIn(v) === top; };
+/** A phone's card lays its figures out as one strip, the same places on every card, so a stat reads down the screen as a column would. */
+const STRIP_FROM = 2, STRIP_ACROSS = 9;
 
 const WIDE = '(min-width: 768px)';
 const onWide = (cb: () => void) => { const m = matchMedia(WIDE); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); };
@@ -35,10 +41,27 @@ const openChips = (at: Element) => at.closest('[data-chips]')?.setAttribute('dat
 
 const chipBox = 'inline-flex min-h-7 max-w-full items-center rounded-full px-2.5 py-0.5 text-left text-xs font-bold leading-tight ';
 
-function Cell({ row, e, c, match, look, acts }: Pick<RowProps, 'row' | 'e' | 'look' | 'acts'> & { c: Column; match: Map<string, Match> }) {
+/** A number of the player's own: tapped up and down, or typed. Nothing typed that isn't a number is kept. */
+function Count({ label, value, onSet }: { label: string; value?: string; onSet: (v: string | null) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const step = (d: number) => onSet(cleanNumber(String(Math.round(((value === undefined ? 0 : Number(value)) + d) * 1000) / 1000)) ?? value ?? null);
+  const keep = () => { if (typed === null) return; onSet(typed.trim() === '' ? null : cleanNumber(typed) ?? value ?? null); setTyped(null); };
+  const round = 'tap grid size-8 shrink-0 place-items-center rounded-full bg-card text-muted ring-1 ring-line hover:text-ink hover:ring-ink disabled:opacity-40';
+  return (
+    <span role="group" aria-label={label} data-count className="inline-flex items-center gap-1">
+      <button type="button" onClick={() => step(-1)} disabled={value === undefined} aria-label="One fewer" className={round}><Minus size={14} aria-hidden="true" /></button>
+      <input value={typed ?? value ?? ''} onChange={(x) => setTyped(x.target.value)} onBlur={keep} onKeyDown={(x) => { if (x.key === 'Enter') x.currentTarget.blur(); }} inputMode="decimal" enterKeyHint="done" autoComplete="off" placeholder="–" aria-label={label}
+        className="h-8 w-14 min-w-0 rounded-lg bg-card text-center text-sm font-bold tabular-nums outline-none ring-1 ring-line placeholder:text-muted focus:ring-2 focus:ring-signal" />
+      <button type="button" onClick={() => step(1)} aria-label="One more" className={round}><Plus size={14} aria-hidden="true" /></button>
+    </span>
+  );
+}
+
+function Cell({ row, e, c, match, look, acts, top }: Pick<RowProps, 'row' | 'e' | 'look' | 'acts'> & { c: Column; match: Map<string, Match>; top?: Tint | false }) {
   const [all, setAll] = useState(false);
   const values = cellValues({ row, e }, c);
-  if (c.own && acts) {
+  if (c.own?.kind === 'number' && acts) return <Count label={`${c.label}, ${e.n}`} value={values[0]} onSet={(v) => acts.number(row.card, c.own!.key, v)} />;
+  if (c.own && c.own.kind !== 'number' && acts) {
     const chips = c.own.chips, few = chips.length <= LAID_OUT;
     return (
       <span className="sheet-chips flex flex-wrap gap-1.5" role="group" aria-label={`${c.label}, ${e.n}`} data-chips={values.length || !few ? 'folds' : 'laid'}>
@@ -56,7 +79,8 @@ function Cell({ row, e, c, match, look, acts }: Pick<RowProps, 'row' | 'e' | 'lo
     );
   }
   if (!values.length) return <span className="text-xs text-muted" aria-label="Nothing">–</span>;
-  if (c.kind !== 'values') return <span className={'text-sm ' + (c.kind === 'number' ? 'tabular-nums' : 'line-clamp-3')}>{values[0]}</span>;
+  if (c.kind !== 'values') return top ? <span data-top className="inline-block rounded-md px-1.5 py-0.5 text-sm font-bold tabular-nums" style={tinted(top)}>{values[0]}<span className="sr-only"> (the highest)</span></span>
+    : <span className={'text-sm ' + (c.kind === 'number' ? 'tabular-nums' : 'line-clamp-3')}>{values[0]}</span>;
   const sorted = values.length > SHOWN ? [...values].sort((a, b) => Number(match.has(b)) - Number(match.has(a))) : values;
   const some = all ? sorted : sorted.slice(0, SHOWN);
   return (
@@ -73,7 +97,9 @@ function Cell({ row, e, c, match, look, acts }: Pick<RowProps, 'row' | 'e' | 'lo
 }
 const NONE = new Map<string, Match>();
 
-const Card = memo(function Card({ row, e, columns, matches, tint, look, acts }: RowProps) {
+const Card = memo(function Card({ row, e, columns, matches, best, tint, look, acts }: RowProps) {
+  const all = columns.filter((c) => c.kind === 'number' && !c.own), figures = all.length >= STRIP_FROM ? all : [];
+  const rest = figures.length ? columns.filter((c) => !figures.includes(c)) : columns;
   return (
     <li data-row={e.n} className="rounded-2xl bg-card px-3 pb-3 pt-1.5 ring-1 ring-line [contain-intrinsic-size:auto_13rem] [content-visibility:auto]">
       <div className="flex items-center gap-2.5">
@@ -83,19 +109,30 @@ const Card = memo(function Card({ row, e, columns, matches, tint, look, acts }: 
         </button>
         {acts && <button type="button" onClick={() => acts.remove(row.card)} aria-label={`Take ${e.n} out of this sheet`} className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-berry"><X size={16} aria-hidden="true" /></button>}
       </div>
-      <dl className="mt-1 grid grid-cols-[5.25rem_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1.5">
-        {columns.map((c) => (
+      {rest.length > 0 && <dl className="mt-1 grid grid-cols-[5.25rem_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1.5">
+        {rest.map((c) => (
           <div key={c.key} className="contents">
             <dt className="break-words text-xs font-bold leading-tight text-muted">{c.label}</dt>
-            <dd className="min-w-0"><Cell row={row} e={e} c={c} match={matches.get(c.key) ?? NONE} look={look} acts={acts} /></dd>
+            <dd className="min-w-0"><Cell row={row} e={e} c={c} match={matches.get(c.key) ?? NONE} look={look} acts={acts} top={isTop(e, c, best) && tint} /></dd>
           </div>
         ))}
-      </dl>
+      </dl>}
+      {figures.length > 0 && <dl data-figures className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(5, Math.min(figures.length, STRIP_ACROSS))}, minmax(0, 1fr))` }}>
+        {figures.map((c) => {
+          const v = e.v[c.at], top = isTop(e, c, best);
+          return (
+            <div key={c.key} data-top={top || undefined} className={'min-w-0 rounded-lg py-1 text-center ' + (top ? '' : 'bg-card-2')} style={top ? tinted(tint) : undefined}>
+              <dt className="overflow-hidden whitespace-nowrap text-[0.625rem] font-bold leading-tight opacity-75">{c.label}</dt>
+              <dd className="text-sm font-bold tabular-nums leading-tight">{typeof v === 'string' ? v : '–'}{top && <span className="sr-only"> (the highest)</span>}</dd>
+            </div>
+          );
+        })}
+      </dl>}
     </li>
   );
 });
 
-const Row = memo(function Row({ row, e, columns, matches, tint, look, acts }: RowProps) {
+const Row = memo(function Row({ row, e, columns, matches, best, tint, look, acts }: RowProps) {
   return (
     <tr data-row={e.n} className="group/row">
       <th scope="row" className="sticky left-0 z-10 border-b border-line bg-card py-1.5 pl-2 pr-3 text-left align-middle font-normal">
@@ -107,7 +144,7 @@ const Row = memo(function Row({ row, e, columns, matches, tint, look, acts }: Ro
             className="grid size-7 shrink-0 place-items-center rounded-full text-muted opacity-0 hover:bg-card-2 hover:text-berry focus-visible:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100"><X size={14} aria-hidden="true" /></button>}
         </span>
       </th>
-      {columns.map((c) => <td key={c.key} className={'border-b border-line px-2.5 py-2 align-middle ' + (c.kind === 'values' ? (c.many ? 'min-w-56 max-w-80' : c.own ? 'min-w-40 max-w-60' : 'min-w-28 max-w-60') : c.kind === 'text' ? 'min-w-44 max-w-72' : 'text-right')}><Cell row={row} e={e} c={c} match={matches.get(c.key) ?? NONE} look={look} acts={acts} /></td>)}
+      {columns.map((c) => <td key={c.key} className={'border-b border-line px-2.5 py-2 align-middle ' + (c.kind === 'values' ? (c.many ? 'min-w-56 max-w-80' : c.own ? 'min-w-40 max-w-60' : 'min-w-28 max-w-60') : c.kind === 'text' ? 'min-w-44 max-w-72' : 'text-right')}><Cell row={row} e={e} c={c} match={matches.get(c.key) ?? NONE} look={look} acts={acts} top={isTop(e, c, best) && tint} /></td>)}
     </tr>
   );
 });
@@ -127,17 +164,23 @@ export function useLaidOut(sheet: Sheet, src: SheetSource) {
     const bare = linesOf({ rows: cards ? cards.split(',').map((card) => ({ card, set: {} })) : [] }, src).lines;
     return new Map(all.map((c) => [c.key, matchesIn(bare, c)]));
   }, [cards, all, src]);
-  const columns = useMemo(() => {
+  const best = useMemo<Best>(() => {
     const bare = linesOf({ rows: cards ? cards.split(',').map((card) => ({ card, set: {} })) : [] }, src).lines;
+    return new Map(all.flatMap((c): [string, number][] => { const top = bestIn(bare, c); return top === null ? [] : [[c.key, top]]; }));
+  }, [cards, all, src]);
+  const columns = useMemo(() => {
+    const bareRows = cards ? cards.split(',').map((card) => ({ card, set: {} })) : [];
+    const bare = linesOf({ rows: bareRows }, src).lines;
     // A column whose cells hold several values gets more room.
-    return shownColumns({ title: '', rows: [], own, columns: picked }, src).map((c) => (c.kind === 'values' && !c.own && bare.some((l) => cellValues(l, c).length > 2) ? { ...c, many: true } : c));
+    return shownColumns({ title: '', rows: bareRows, own, columns: picked }, src).map((c) => (c.kind === 'values' && !c.own && bare.some((l) => cellValues(l, c).length > 2) ? { ...c, many: true } : c));
   }, [own, picked, src, cards]);
   const by = group ? all.find((c) => c.key === group) : undefined;
   const groups = useMemo(() => {
     const sorted = sortLines(lines, sort, all);
     return groupLines(sorted, by, by && matches.get(by.key)) ?? [{ value: null, name: '', lines: sorted }];
   }, [lines, sort, all, by, matches]);
-  return { all, columns, lines, gone, matches, by, groups };
+  const totals = useMemo(() => totalsOf(lines, columns), [lines, columns]);
+  return { all, columns, lines, gone, matches, best, totals, by, groups };
 }
 export type LaidOut = ReturnType<typeof useLaidOut>;
 
@@ -145,7 +188,9 @@ export function SheetGrid({ laid, src, sort, look, acts, onSort, onEditColumn }:
   laid: LaidOut; src: SheetSource; sort: Sheet['sort']; look: LookActs; acts?: RowActs; onSort: (by: string) => void; onEditColumn?: (key: string) => void;
 }) {
   const wide = useSyncExternalStore(onWide, () => matchMedia(WIDE).matches, () => false);
-  const { columns, groups, matches, by } = laid, tint = src.tint;
+  const { columns, groups, matches, best, totals, by } = laid, tint = src.tint;
+  // What adds up, under the rows in either view.
+  const sums = totals.length > 0 && <p data-totals className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1 text-sm"><b>Total</b>{totals.map((t) => <span key={t.key}><span className="text-muted">{t.label}</span> <b className="tabular-nums">{t.sum.toLocaleString()}</b></span>)}</p>;
   const box = useRef<HTMLDivElement>(null);
   const laidBy = `${by?.key} ${sort?.by} ${sort?.down}`;
   useLayoutEffect(() => { box.current?.querySelectorAll('[data-open]').forEach((x) => x.removeAttribute('data-open')); }, [laidBy]);
@@ -174,10 +219,10 @@ export function SheetGrid({ laid, src, sort, look, acts, onSort, onEditColumn }:
   if (!wide) {
     return (
       <div ref={box}><ul data-sheet="cards" className="mt-3 grid grid-cols-1 gap-2.5">
-        {now.map((it) => ('line' in it ? <Card key={it.key} row={it.line.row} e={it.line.e} columns={columns} matches={matches} tint={tint} look={look} acts={acts} />
+        {now.map((it) => ('line' in it ? <Card key={it.key} row={it.line.row} e={it.line.e} columns={columns} matches={matches} best={best} tint={tint} look={look} acts={acts} />
           : <li key={it.key} data-group={it.name} className="sticky top-16 z-10 -mx-1 bg-card"><h3 className="flex items-center gap-2 px-2 pb-1 pt-2.5 font-display text-lg leading-tight"><GroupName name={it.name} n={it.n} tint={it.tint} /></h3></li>))}
         {waiting > 0 && <li data-waiting aria-hidden="true" style={{ height: `${waiting * 13}rem` }} />}
-      </ul></div>
+      </ul>{sums}</div>
     );
   }
   const head = 'sticky top-0 border-b-2 border-line bg-card px-2.5 py-2 text-left text-xs font-bold leading-tight text-muted ';
@@ -192,7 +237,7 @@ export function SheetGrid({ laid, src, sort, look, acts, onSort, onEditColumn }:
     );
   };
   const order = (key: string) => (sort?.by === key ? (sort.down ? 'descending' : 'ascending') : undefined);
-  return (
+  return (<>
     <div ref={box} className="thin-scroll mt-3 max-h-[78vh] overflow-auto overscroll-x-contain rounded-xl ring-1 ring-line" data-sheet="table" tabIndex={0} role="region" aria-label="Sheet">
       <table className="w-full border-separate border-spacing-0 text-sm">
         <thead>
@@ -209,11 +254,12 @@ export function SheetGrid({ laid, src, sort, look, acts, onSort, onEditColumn }:
           </tr>
         </thead>
         <tbody>
-          {now.map((it) => ('line' in it ? <Row key={it.key} row={it.line.row} e={it.line.e} columns={columns} matches={matches} tint={tint} look={look} acts={acts} />
+          {now.map((it) => ('line' in it ? <Row key={it.key} row={it.line.row} e={it.line.e} columns={columns} matches={matches} best={best} tint={tint} look={look} acts={acts} />
             : <tr key={it.key} data-group={it.name}><th scope="colgroup" colSpan={columns.length + 1} className="border-b border-line bg-card-2 p-0 text-left"><span className="sticky left-0 inline-flex max-w-full items-center gap-2 px-3 py-2 font-display text-base leading-tight"><GroupName name={it.name} n={it.n} tint={it.tint} /></span></th></tr>))}
           {waiting > 0 && <tr data-waiting aria-hidden="true"><td colSpan={columns.length + 1} style={{ height: `${waiting * 5}rem` }} /></tr>}
         </tbody>
       </table>
     </div>
-  );
+    {sums}
+  </>);
 }

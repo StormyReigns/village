@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowLeft, ArrowUp, Columns3, Link2, Lock, Plus, Share2, Trash2, Undo2 } from 'lucide-react';
 import type { SheetBlock } from '@/lib/player-sheets';
-import { addRows, cellValues, cleanTitle, dropOwn, entryHref, hasRow, MAX_OWN, nextSort, putOwn, rowCount, sharedSheetPath, TITLE_MAX, toggleChip, toggleRow, valueName, type Column, type Line, type Sheet, type SheetSource, type SourceRow } from '@/lib/player-sheets';
+import { addRows, cellValues, cleanTitle, missingIn, setNumber, dropOwn, entryHref, hasRow, MAX_OWN, nextSort, putOwn, rowCount, sharedSheetPath, TITLE_MAX, toggleChip, toggleRow, valueName, type Column, type Line, type Sheet, type SheetSource, type SourceRow } from '@/lib/player-sheets';
 import { openCard } from '@/components/app/peek-here';
 import { useInBrowser } from '@/components/Overlay';
 import { shareLink } from '@/components/ShareButton';
@@ -38,7 +38,8 @@ export function LayoutBar({ all, group, sort, onGroup, onSort }: { all: Column[]
     <div className="flex w-full items-center gap-2 sm:w-auto">
       <select disabled={!ready} value={known(group)} onChange={(e) => onGroup(e.target.value || undefined)} aria-label="Group by" className={select + (known(group) ? 'bg-signal text-ink ring-ink' : 'bg-card ring-line')}>
         <option value="">No groups</option>
-        {all.map((c) => <option key={c.key} value={c.key}>By {c.label}</option>)}
+        {/* Only by words rows can share: by a figure or a line of text, every row is a group of its own. One already grouped that way stays. */}
+        {all.filter((c) => c.kind === 'values' || c.key === group).map((c) => <option key={c.key} value={c.key}>By {c.label}</option>)}
       </select>
       <span className="inline-flex w-full min-w-0 items-center gap-1 sm:w-auto">
         <select disabled={!ready} value={by || ''} onChange={(e) => onSort(e.target.value ? { by: e.target.value, down: false } : undefined)} aria-label="Sort by" className={select + (by ? 'bg-signal text-ink ring-ink' : 'bg-card ring-line')}>
@@ -76,6 +77,24 @@ export function SharesPop({ laid, src, at, onOpen, onClose }: { laid: LaidOut; s
   );
 }
 
+/** What none of the rows has, column by column. */
+export function MissingPop({ laid, src, onClose }: { laid: LaidOut; src: SheetSource; onClose: () => void }) {
+  const missing = missingIn(laid.lines, laid.columns, src);
+  return (
+    <Pop title="None of these has" onClose={onClose}>
+      <p className="text-sm text-muted">Out of everything in {src.title}, what your {laid.lines.length} rows leave out.</p>
+      <dl data-missing className="mt-2 grid gap-3">
+        {missing.map((m) => (
+          <div key={m.column.key}>
+            <dt className="text-xs font-bold text-muted">{m.column.label}</dt>
+            <dd className="mt-1 flex flex-wrap gap-1.5">{m.values.map((v) => <span key={v} className="inline-flex min-h-7 items-center rounded-full bg-card-2 px-2.5 py-0.5 text-xs font-bold">{v}</span>)}</dd>
+          </div>
+        ))}
+      </dl>
+    </Pop>
+  );
+}
+
 const Waiting = () => <div role="status" aria-label="Loading your sheet" className="mt-3 grid gap-2.5"><span className="shimmer h-10 w-2/3 rounded-xl" />{[0, 1, 2].map((i) => <span key={i} className="shimmer h-56 rounded-2xl md:h-12" />)}</div>;
 
 /** One of the player's sheets, open in the Planner. */
@@ -109,6 +128,8 @@ function Open({ gameId, id, held, src, change, share, spoilers, onShowSpoilers, 
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
+  const [gaps, setGaps] = useState(false);
+  const anyGaps = useMemo(() => missingIn(laid.lines, laid.columns, src).length > 0, [laid.lines, laid.columns, src]);
   const [done, setDone] = useState<{ words: string; undo: (s: Sheet) => Sheet } | null>(null);
   useEffect(() => {
     if (!done) return;
@@ -129,6 +150,7 @@ function Open({ gameId, id, held, src, change, share, spoilers, onShowSpoilers, 
         return s;
       });
     },
+    number: (card, col, value) => change((s) => setNumber(s, card, col, value)),
     remove: (card) => change((s) => {
       const at = s.rows.findIndex((r) => r.card === card), row = s.rows[at];
       if (row) setDone({ words: `Took out ${names.get(card)}`, undo: (t) => (hasRow(t, card) ? t : { ...t, rows: [...t.rows.slice(0, at), row, ...t.rows.slice(at)] }) });
@@ -164,7 +186,7 @@ function Open({ gameId, id, held, src, change, share, spoilers, onShowSpoilers, 
       {held.shared && (
         <div data-shared className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl bg-card-2 px-3 py-2 text-sm ring-1 ring-line">
           <span className="min-w-0">{held.hidden ? <b>A moderator took this link down. Only you can see the sheet.</b>
-            : <><b>Shared.</b> <span className="text-muted">Anyone with the link sees the sheet, your columns too. Only you can change it. In a chat, type # and its name.</span></>}</span>
+            : <><b>Shared.</b> <span className="text-muted">Anyone with the link sees the sheet, your columns too, and it may show under “Shared by players” here for others to copy. Only you can change it. In a chat, type # and its name.</span></>}</span>
           {!held.hidden && <button type="button" onClick={link} className={quiet}><Link2 size={15} aria-hidden="true" /> Copy link</button>}
           <button type="button" onClick={() => setShared(false)} disabled={busy} className="min-h-10 font-bold underline underline-offset-2 disabled:opacity-60 sm:min-h-9">Make it private</button>
         </div>
@@ -174,6 +196,7 @@ function Open({ gameId, id, held, src, change, share, spoilers, onShowSpoilers, 
       {any ? <SheetGrid laid={laid} src={src} sort={sheet.sort} look={look} acts={acts} onSort={(by) => setSort(nextSort(sheet.sort, by))} onEditColumn={(own) => setPop({ own })} />
         : <p className="mt-3 rounded-2xl bg-card-2 px-4 py-8 text-center text-sm text-muted">Nothing picked yet. Pick from {src.title}, and the columns fill themselves in.</p>}
 
+      {any && anyGaps && <p className="mt-2 px-1 text-sm"><button type="button" onClick={() => setGaps(true)} data-gaps className="tap font-bold underline underline-offset-2">See what none of these has</button></p>}
       <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted">
         <span className="inline-flex items-center gap-1 font-bold text-ink" data-save={held.save}><Lock size={12} aria-hidden="true" /> {held.shared && !held.hidden ? 'Only you can change it' : 'Only you can see it'}</span>
         <span>{held.save === 'saving' ? 'Saving…' : held.save === 'saved' && held.version !== null ? 'Saved.' : ''}</span>
@@ -203,6 +226,7 @@ function Open({ gameId, id, held, src, change, share, spoilers, onShowSpoilers, 
         onSave={(c) => { change((s) => putOwn(s, c)); setPop(null); }}
         onDelete={() => { change((s) => dropOwn(s, editing.own!)); setPop(null); }} />}
       {shares && <SharesPop laid={laid} src={src} at={shares} onOpen={(e) => { setShares(null); open(e); }} onClose={() => setShares(null)} />}
+      {gaps && <MissingPop laid={laid} src={src} onClose={() => setGaps(false)} />}
     </div>
   );
 }

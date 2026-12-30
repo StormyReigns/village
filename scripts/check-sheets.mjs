@@ -49,8 +49,9 @@ let fixed;
 try {
   const p = await open(PHONE, owner);
   await p.goto(`${site}/g/${GAME}/planner`);
-  await p.getByRole('button', { name: 'New sheet' }).click();
-  await p.getByRole('dialog', { name: 'A sheet of what?' }).getByRole('button', { name: /Pokemon/ }).click();
+  // With no sheet yet the Block opens on its fullest list; any other is behind "Something else". With one, "New sheet" asks which.
+  await p.getByRole('button', { name: /Something else|^New sheet$/ }).first().click();
+  await p.getByRole('dialog', { name: 'What do you want to look at?' }).getByRole('button', { name: /Pokemon/ }).click();
   const picker = p.getByRole('dialog', { name: 'Pick Pokemon' });
   await picker.getByRole('button', { name: 'Bulbasaur', exact: true }).waitFor();
   await p.screenshot({ path: `${SHOTS}/phone-picker.png` });

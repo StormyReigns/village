@@ -16,7 +16,7 @@ import { clearKey } from './MapBlock';
 import { TINT } from './tint';
 import { KeptMiss } from '@/components/Kept';
 import type { KeptFilter } from '@/lib/kept';
-import type { SheetBlock } from '@/lib/player-sheets';
+import type { SheetBlock, SheetsHome } from '@/lib/player-sheets';
 import { rank } from '@/lib/search';
 
 /** What every Block needs from the page around it. */
@@ -38,6 +38,8 @@ export interface BlockContext {
   rosters?: Record<string, Roster>;
   /** For Planner Blocks: the game's Blocks a sheet can be made from (src/lib/player-sheets.ts). */
   sheetBlocks?: SheetBlock[];
+  /** Where the game keeps players' sheets, if it does: "Compare these" on any Block opens one there. */
+  sheetsHome?: SheetsHome;
   /** The Workshop's preview of a Sheets Block: a made-up sheet, never the player's own. */
   sampleSheet?: boolean;
   /** Picks a route in the Page's switcher (a Planner's runs, when All is picked). */
@@ -108,9 +110,14 @@ export function HiddenNote({ out, spoilers, ctx, searching = false }: { out: Ent
   );
 }
 
+/** What each Block is listing right now, after its filters and search: for "Compare these" in its header (SheetButton). */
+const listed = new Map<string, string[]>();
+export const listedNow = (block: string) => listed.get(block);
+
 /** The details panel for whichever of this Block's entries is open. */
 export function OpenPanel({ block, list, ctx }: { block: Block; list: Entry[]; ctx: BlockContext }) {
   const { open, set, close } = useOpenEntry();
+  useEffect(() => { listed.set(block.id, list.flatMap((e) => (e.ref?.card ? [e.ref.card] : []))); }, [block.id, list]);
   const [blockId, entryId] = open?.split('.') ?? [];
   const entry = blockId === block.id ? block.entries.find((e) => e.id === entryId) : undefined;
 

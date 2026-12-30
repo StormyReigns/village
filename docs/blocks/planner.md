@@ -195,7 +195,7 @@ spreadsheet, so the win is live data and spotted matches.
 | **Done** | Knows which ones share a home or a favorite | Everyone has a purpose and a farm | Found | The link is in the chat |
 | **Time** | 30 seconds | 5 minutes | 10 seconds | 10 seconds |
 
-**Taps** (counted): a new sheet 2 to the picker (New sheet, which Block; 1 where the game has one Block), then one each, or all that fit a
+**Taps** (counted): a new sheet 1 to the picker from the Block's own start ("Compare Units"), 2 for any other list (Something else, which one), then one each, or all that fit a
 filter in one ("Add these 12"). A column of your own: 3 and its words, once. A chip: 1. Regrouping: 2. Who shares it: 1. Sharing: 1.
 
 **What it does**
@@ -205,14 +205,42 @@ filter in one ("Add these 12"). A column of your own: 3 and its words, once. A c
   Moderators add it; anyone else suggests it. A game has one at most: where it's there already the list says so, and where.
   Taps: Add Block (1), Sheets (2), Send (3). The preview is a made-up sheet (`SampleSheet`), never the player's own.
 - **Rows** are entries of one Block, picked in the Planner's picker (tags as filters; spoilers out, and said).
+- **Seen before it's explained** (2026-12-30, Matt: "not clear what it is or what it's for... other than seeing it in use"): with no sheet yet, the Block
+  shows one, "For example": three of the game's own entries laid out as a sheet would be (`exampleRows`: figures that are filled in, or two that
+  share something and one that doesn't; never a spoiler). It's read from the app like any sheet and can't be changed. The heading and the button
+  say what it's for, not what it is: "Put Units side by side" and "Compare Units", or "See which Pokémon go together" (`startWords`), which
+  is also the new sheet's name. It opens on who's in the game (a Characters Block), then the fullest list (`sheetStarts`).
+- **What a sheet can be made of**: only Blocks with something to compare (a figure, or words rows can share), asked as "What do you want to
+  look at?". A Block that's only reading (Story, How to) isn't offered, unless nothing else is.
+- **Ways in**: "Compare" on Your party, where the Page has the player's sheets, opens the party as a sheet, filled in and saved
+  ("My party, side by side"): they've picked who already. 1 tap. **"Compare these 5 here"** leads a Block's Download menu, where the game has
+  sheets and the Block has something to compare: what the Block is listing now, after its filters and search (`listedNow`, told by `OpenPanel`),
+  as a new sheet. 2 taps. It sits with Download on purpose: no new icon in the Block's header, and both are "this list as a sheet". Every Block
+  knows where the game's sheets are (`sheetsHome`, `sheetHref`). Still to build: "Add to a sheet" on a card.
+- **Each start has its own example**: up to four of the game's lists are chips over the example, and tapping one shows that list's example and
+  makes it the button. Builder-set starter sheets were considered and left out (Matt, 2026-12-30: the design has to work whatever a game's data
+  is, so the starts are worked out from each Block's shape, never set by hand).
+- **A number of your own** (`kind: 'number'`): a column made as "A number" has no chips. Each row gets a number, tapped up and down or typed
+  (the one place a sheet takes typing, and never required). One plain number, nine digits and three after the point, the database's rule too.
+- **Totals**: under the rows, what adds up: the player's numbers and a Block's number fields (a price), where two or more rows have one. Never a stat.
+- **None of these has**: "See what none of these has" under the rows lists, per column that shows, the Block's values no row has (a party with
+  nobody from a faction, a team missing a type). Only for a column with 2 to 24 values in the whole Block, and two or more rows. Never a spoiler's.
+- **Shared by players**: the Block lists up to three sheets players shared in this game (`shared_sheets`, one a player, the newest; read once for
+  everyone and kept a few minutes, `src/lib/shared-sheets.ts`). A shared sheet's page has **Make a copy**: its rows, columns and chips as the
+  visitor's own sheet (`copyOf`). Sharing now says a shared sheet may be listed; one made private may stay listed a few minutes, and its link
+  says it isn't shared.
+- **A Block of figures** (three or more, and more figures than tags: a tactics game's units) opens on its one-word tag and its figures, up to
+  ten (`leads`). Any other opens as before, on what rows can match on.
+- **Never a column of dashes**: until the player picks their columns, one that none of their rows has anything in isn't shown.
+- **The highest** figure in a stat's column is tinted, where the rows differ. Only stats (more is better), never a price or a number in a list.
 - **Columns** are the Block's fields. Shown first: up to four that rows can match on, never a spoiler, and a tag most of the Block shares
   (which Pokédex) comes last. The player hides, shows and moves them.
 - **Not columns yet**: another Block's links back, steps, write-ups, pictures and the community tier.
 - **The player's own columns** are chips they name once and tap per row. There's no free text in a cell. A row with none has them all
   laid out; once one is picked the rest fold behind a "+", but never while that row is being tapped.
-- **Group and sort** by any column. They're part of the sheet, so they're kept (not view settings). A row with two of the values is in both groups.
+- **Group** by any column of words (by a figure or a line of text every row would be its own group), **sort** by any column. They're part of the sheet, so they're kept (not view settings). A row with two of the values is in both groups.
 - **Matches**: a value two or more rows share has the same soft tint in each. A tap lists the rows that share it; from there, their cards.
-- **Phone**: cards, the group's name staying in view. **Computer**: a table whose heads and names stay put; a head sorts.
+- **Phone**: cards, the group's name staying in view; two or more figures are one strip of small boxes, the same places on every card, so a stat reads down the screen (nine stats, three units to a screen; it was one and a half). **Computer**: a table whose heads and names stay put; a head sorts.
 - **Live**: a sheet keeps only which entries, and the player's chips. What each entry says is read from the app each time.
 - **Private by default.** Share gives a read-only link (`/g/<game>/sheets/<id>`, not in search engines) and a "#" card in chats. The link shows
   the player's column names and chips, so it can be reported, and a moderator can take the link down; the player keeps the sheet.
@@ -225,12 +253,15 @@ follow; past 120, only as the reader gets near. A chip redraws one row, because 
 
 **Code**: `src/lib/player-sheets.ts` (what a sheet is; `sheets.ts` is the Workshop's spreadsheets), `src/components/planner/` (`Sheets` the list, `SheetView` one open,
 `SheetGrid` table and cards, `SheetPicker`, `SheetColumns`, `SharedSheet`, `useSheets` saving), `/api/sheet-source`.
-**Database**: `20270112000000_sheets.sql` (run by Matt 2026-12-29), then, once the site is live, `20270112100000_pokopia_planner.sql` (Pokopia's Planner Page).
+**Database**: `20270116000000_sheet_numbers.sql` (run by Matt 2026-12-30: number columns and the shared list; before it, a number column
+saved as an empty chip column and the list was empty). `20270112000000_sheets.sql` (run by Matt 2026-12-29), then, once the site is live, `20270112100000_pokopia_planner.sql` (Pokopia's Planner Page).
 `20270113000000_sheets_block.sql`: publishing a suggested Sheets Block. `20270114000000_delete_blocks.sql`: Sheets beside a party, and Fortune's Weave's.
 **Tests**: `sheets-check.mjs`, `player-sheets.test.ts`, `e2e/sheets.spec.ts` (also on WebKit as iPhone Chrome), and `scripts/check-sheets.mjs` (the farm
 plan with real local accounts, on the local Pokopia that `scripts/local/pokopia.ts` adds).
 
 **Left open by Matt**: showing a sheet inside a Block; rows from several Blocks in one sheet.
+**Next**: "Add to a sheet" on an entry's card; browser tests for the number column, totals, "none of these has" and the shared list (they have unit
+and database checks, and were tried by hand on 2026-12-30).
 
 ## Decisions
 
