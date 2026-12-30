@@ -1,6 +1,9 @@
 # The hub: Village · Main
 
-The hub chat keeps the roadmap (`docs/blocks/README.md`) and the parts every Block shares, and
+**Retired 2026-12-30.** The manager chat does this job now: `docs/manager.md`. This file stays for its migration review
+checklist ("Reviewing a migration", below), which the manager still uses, and as a record of what was decided and run before then.
+
+The hub chat kept the roadmap (`docs/blocks/README.md`) and the parts every Block shares, and
 reviews database changes before Matt runs them. This file is its hand-off note: a fresh hub chat
 reads it first. Keep it short and current.
 

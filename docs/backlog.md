@@ -1,0 +1,52 @@
+# Backlog
+
+Matt's notes, sorted by the manager chat. Newest batch first. Each note keeps Matt's meaning in a line or two, its track
+(small fix, build, or parked until after the freeze), the launch bar it serves, and its state.
+Builds get their full prompt in `docs/builds.md` when they're next up. Security findings never go here: they stay in `audit/`.
+
+States: **new** (not started), **covered?** (an earlier build may already do it: check before writing anything),
+**next** (prompt being written), **running**, **done**, **parked**.
+
+## Batch 1: 2026-12-30
+
+| # | Note | Track | Bar | State |
+|---|---|---|---|---|
+| 1 | **Forum button doesn't stand out**: after Build 61 it just looks like a selected tab. Make it a coloured-in chat bubble. Two reasons: it encourages use, and on the endlessly looping bar it's a fixed point to find your place by. Changes CLAUDE.md's "Forum tab, whose gem is always filled". | Small fix | 3, 5 | new |
+| 2 | **The top quarter of a game page on a phone is bloated**: it distracts instead of pulling the player to the tool. Breadcrumb placement and space are good; the rest needs optimizing. Matt's screenshot (Fortune's Weave, Items, about 510 px wide, already showing Build 63's page search) has seven rows before the first item: header, breadcrumb, search, Block chips, Block header, type chips, section header. "Weapons and magic" shows twice and "Sword 24" twice. | Build | 1 | new: Build 63 did not solve it. Target stays "first entry in the top third of a phone screen". Direction to test: the Block chips become the Block's header (one row, not two); type chips and the section header merge; search folds to an icon until used. One build, after lane A lands. |
+| 3 | **Block tabs ("Weapons and Magic", "Items") are critical and overlooked**; Matt has searched inside one Block not realizing the answer was in another below. | Build | 1 | partly done: Build 63's search now covers the whole page by default. The chips still read as filters, not as "there are two Blocks here". Solve with note 2 (the chips become the Blocks' header, looking like tabs). |
+| 4 | **Oversized Blocks feel like an endless scroll** (Pokopia's Pokémon, about 394 entries). Ideas: jump to a letter; switch to smaller tiles past a certain number of entries. Look deeply: one answer for every big Block. | Build | 1 | new |
+| 5 | **Logo quality**: looks like it lost sharpness in a recent update. Make sure it's visually optimized and protected. | Small fix (look first) | 1 | new |
+| 5a | **An extra hex in the logo** with the builder's split outline (pink and ink), to tell the story better. Space is the worry: under the purple book it would block the back/forward arrows (which stay, open to adjusting); or behind the "v" of "village". | Design mockups first | none | parked: the logo had five rounds on Dec 28 and 29, and CLAUDE.md fixes the approved files. Mock up options after the freeze, change nothing until Matt picks. |
+| 6 | **Planner needs a strong, thoughtful pass**: it doesn't feel like something Matt would use. Goal: a Block that helps you take notes and plan ahead, without being a literal notepad. Sheets gets similar investment. Matt's four jobs (2026-12-30): plan what each unit equips; plan who's in the party, maybe in order or by position; don't miss rare finds and events; track collections. It needn't be one Block, and may be several pages depending on the game. "Taking away is generally better than adding." | Build (design first) | 1 | new: start by mapping the four jobs to what exists (Planner's party and builds, Checklist, Last chances, Timeline, Collection, Sheets) and say what to merge or remove before proposing anything new. |
+| 6b | **Every Block gets checked against the vision** eventually: does it replace something players make by hand, or get a regular gamer the answer faster than a wiki? | Audit (part of A1) | 1 | new: add a Block-by-Block table to the A1 run |
+
+## Batch 2: 2026-12-30
+
+| # | Note | Track | Bar | State |
+|---|---|---|---|---|
+| 7 | **Pictures inside the hex look bad** (Matt's screenshot: Pokopia's Pokémon list, Pixel skin, the new bulk images). The art is small, clipped by the hex and fights the solid blue behind it. "Maybe we need to reconsider how images are displayed in Blocks." Touches a brand rule (every entry is a piece) and Build 64 (type-tinted placeholders). | Build (design first, mockups for Matt) | 1 | new: do together with note 4 (oversized Blocks), since both are "how a long list of entries looks". Direction to mock up: a real picture shows whole and larger on a quiet tile; the solid hex stays for entries without a picture. Matt (2026-12-30): indifferent about the "every entry is a piece" rule; he likes tying things together where it makes sense, so the hex is free to go where it hurts the picture. |
+
+## Rules Matt approved, to add to CLAUDE.md at takeover
+
+- **Take away before adding** (approved 2026-12-30). A build that adds a control, row, label or setting to a screen names
+  what it replaces or removes. If nothing can go, the prompt says why the screen can carry one more thing.
+
+## Standing items (from the 2026-12-30 planning talk)
+
+| Item | Track | Bar | State |
+|---|---|---|---|
+| Trust levels: new accounts reviewed first, trusted builders live at once, "Looks wrong" weighted by history | Build (needs Matt's thresholds) | 6 | new |
+| New accounts: no pictures or links, and drafts out of public view, until they have some history | Build (with trust levels) | 6 | new |
+| Automatic first pass on text: narrow list, holds not deletes, author told and can appeal, trusted accounts skip it, rules public | Build | 6 | new |
+| Reports to Matt's phone (private Discord channel); a pause switch for pictures or posting; a short rules page | Small builds | 6 | new |
+| Refuse very new Discord accounts; Vercel's bot filter on (Matt approves the setting); per-visitor limits on signed-out calls | Small builds | 7 | new |
+| Usage data: one privacy-friendly tool, no cookies, nothing stored in our database; six questions (return visits, where newcomers give up, pages never opened, searches with no result, which shares bring people, fixes started vs sent) | Build | 1, 8 | new: before the friends phase |
+| What search engines and link previews read from each page (titles, descriptions, preview cards) | Build | 5 | new |
+| Imported work: maker's name and link on the thing itself, they're told, one-step removal | Rule + build | 5 | new |
+| Backups with a tried restore; account deletion; privacy policy, terms (13+), fan-site notice | Builds + Matt | 7 | new |
+| DMCA agent registration; legal wording in Report a concern (Build 52 TODO); a lawyer's hour before any income | Matt | 7 | new |
+| Realtime: eleven tables published, probably only chat needs it | Build (verify first) | 7 | new |
+| The Duskbloods: check the Blocks fit a multiplayer, build-focused game | Look first | 4 | new |
+| Public "Now / Next / Later" page linked to Village talk; usage numbers in the Staff room | Build | none | parked until after the freeze |
+| Funding: supporters with a badge and two public progress bars (hosting, development); cosmetics; affiliate links; ads decided later | Plan | none | parked until the pilot shows people come back |
+| Bots for Discord and deeper integrations; bringing outside tools in | Builds | none | parked until after launch |

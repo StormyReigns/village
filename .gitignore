@@ -48,3 +48,6 @@ next-env.d.ts
 
 # the database on this PC (docs/local-database.md)
 /.local-db/
+
+# audits and security reviews stay on this PC: the repo is public (docs/manager.md)
+/audit/

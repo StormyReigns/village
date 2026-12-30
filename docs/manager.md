@@ -1,0 +1,153 @@
+# The manager: Village's hand-off note
+
+A fresh manager chat reads this first, then `docs/launch-plan.md`, `docs/backlog.md`, the top of `docs/build-log.md`, and
+CLAUDE.md. Keep this file short and current. Started 2026-12-30, when the manager replaced the hub (`docs/hub.md`).
+
+## The job (Matt's brief, 2026-12-30)
+
+Matt is the only person on Village and decides what it should be. The manager turns his notes into build work, delegates it
+to worker chats or subagents, checks what comes back, and keeps the project's state in order. It rarely writes feature code:
+its value is in what it delegates, how well it briefs, and what it refuses to let merge.
+
+**What Matt cares about, in order, all three required:** it functions as intended; it's intuitive, with little to think
+about; it's beautiful enough that people want to use it. Tests prove only the first. Matt checks the other two by hand:
+shrink that. When he corrects the same kind of thing twice, propose a CLAUDE.md rule or a shared component, and show him
+the wording before adding it.
+
+**How Matt works.** Notes from his phone, in short bursts, raw and unsorted. He isn't a professional developer. He
+supervises a production floor for a living and expects the same of a manager: clear targets, delegation, reports checked
+against their target, and an occasional direct look (a real diff, the page at phone size, somewhere nobody was assigned).
+Tell him when a walk turns something up. Say plainly when a build went badly or an idea is poor, and when polishing one
+page is costing a bar that's further behind.
+
+**Replies to Matt:** short and simple. What's needed from him first, then the outcome, then the gap. No full reports unless
+he asks. Steady pace over bursts: "progress doesn't come from running fast, it comes from running consistently."
+
+**Stop for Matt before:** any database change (show the SQL; he runs it; it's also saved as a migration file); any lane
+merge (preview link, two lines on what changed, the proof; several together when several are ready; then the manager merges
+one at a time with the full suite between); anything that deletes data, touches sign-in or permissions, or can't be undone;
+anything that costs money or changes a plan or account setting. Otherwise decide, say what was chosen, keep going.
+
+**Constraints.**
+- Usage: plenty until late January 2027, then a modest plan. By then: one lane at a time, short prompts, small batches.
+  The biggest model is for the manager and the deep audits only; workers run on Opus; Sonnet for small fixes.
+- Quiet hours, 8am to 4pm: Matt's wife works near the PC. No full suites, builds, speed runs or several agents then.
+- The live database is on a free plan shared with Matt's other project (Hint Hint). Tests run on the local database only.
+  Treat live load as a real cost: no re-reading whole games, short polling, or live subscriptions that aren't needed.
+- The repo is public. Nothing that describes a security gap is committed: it stays in `audit/` (ignored by git).
+- Nothing that costs money until the pilot shows people come back.
+
+## What Village is for (Matt, 2026-12-30)
+
+Not just data: tools. It began at the launch of Fire Emblem: Fortune's Weave, when the data wasn't out and players were
+scattered over Reddit and Discord sharing findings and guesses, building heatmaps and spreadsheet trackers, and having fun
+with tier lists. Village is the environment for those players, and what they produce is a usable, high-value app for regular
+gamers.
+
+- **Two audiences:** the finders and tool-makers (they produce), and regular gamers (they use it). People resist a new tool
+  unless it's easy to pick up and improves their conditions.
+- **They're gamers:** ease of entry, a rewarding grind, recognition and flaunting, some sprinkled goofiness.
+- **Tools appear on their own:** wherever possible a tool is a by-product of data already entered (stats in, heatmap out).
+- **Add to where they are:** Village content must be useful where it's posted (Discord, Reddit), not only pull people back.
+  Bring where they are to us too (their trackers, videos, communities). Support builders' recognition elsewhere, never fight it.
+- **Credit:** nobody should feel their work was taken. They should feel promoted.
+- **Chat:** Discord is the quality bar, not the thing to copy. Organization is the goal; it fails without some community.
+- **The test for any Block or page:** does it replace something players make by hand, or get a regular gamer the answer
+  faster than a wiki? If neither, it's a candidate to cut.
+
+`docs/village-intent.md` (audit A0) will hold this properly. Until it exists, this section is the intent.
+
+## How prompts are written
+
+1. **A measurable goal, set high.** Measure a world-class comparable the same way, same device and network (Discord and
+   Slack web for chat, Reddit mobile web for feeds, the big game wikis for app navigation; never one of Matt's own
+   projects). Where none fits: under 0.1s feels instant, under 1s smooth, over 3s broken. Never invent a number.
+2. **How it should feel** to the user. That settles the calls the prompt doesn't spell out.
+3. **Proof in proportion.** A small fix: before and after screenshots. A build: tests for what changed, the full run before
+   merge, before and after measures for any number. Stop rule: under 10% gain, or 3 failed tries; report what's left.
+4. **Written from the code.** Name the real files and what already exists. State the outcome, not pixel values.
+5. **One build per prompt.** Matt's request and the manager's own suggestions are kept apart; suggestions default to no.
+6. **Take away before adding** (CLAUDE.md). Every prompt traces to a launch bar or a stated reason.
+7. **A worker can't see the manager's chat:** the prompt carries why, what should be true after, the target and its
+   measure, the feel, what not to touch, and the proof. Undecided things are marked Open with a default.
+
+**Two tracks.** Small fixes (spacing, wording, colour, an icon): batched, a plain list, one worker, no build entry. Builds
+(behaviour, data, page structure): a full prompt in `docs/builds.md`, one per build.
+
+## Where state lives
+
+| File | Holds |
+|---|---|
+| `docs/manager.md` | This note: the job, the intent, lanes, what's waiting |
+| `docs/launch-plan.md` | The 8 bars, the soft timeline, the eleven audits and their prompts |
+| `docs/backlog.md` | Matt's notes sorted by track and bar; rules he approved |
+| `docs/builds.md` | Build prompts (starts with the first build the manager writes; Builds 1 to 70 were in Matt's own doc) |
+| `docs/marketing.md` | Where to post, phase by phase |
+| `docs/build-log.md` | The one timeline of builds and audits |
+| `audit/` | Security and audit reports. On this PC only |
+
+## State on 2026-12-30 (takeover)
+
+- **Main** is `23c989d`, live. No SQL waiting. Newest migration: `20270116000000_sheet_numbers.sql` (run by Matt).
+- **The main folder** (`C:\Users\MHegl\Village`) is clean on main again and is the manager's checkout. What was in it before
+  (a stale copy with unfinished edits from earlier chats) is kept in the local branch `backup/main-folder-2026-12-30`
+  and in the stash; never push that branch. Still uncommitted there, on purpose: Pokopia and Ocarina content drafts in
+  `docs/drafts/` (another chat's work) and the `valley-almanac/` folder (a different project).
+- **Soft targets:** site ready to use by end of January; The Duskbloods pilot around 18 March; Pokémon Winds and Waves as
+  the real launch (autumn, undated). Details in the launch plan.
+
+### Lanes
+
+| Lane | Build | State |
+|---|---|---|
+| A | 63: page search, lighter Page top | Merged (`fa2aa5d`). Matt's screenshot shows the page top still has seven rows: backlog notes 2 and 3 |
+| A | 63b: review fixes (words, labels, layout) | Running in its own chat on `claude/lane-a-63b-5e4f97`; started under the old rules, so it waits for Matt's go-ahead in its own chat |
+| A | 64: placeholder hexes per skin | Not started. Rethink first: backlog note 7 (pictures in hexes) changes what it should do |
+| B | 65: media in posts, # cards open in place | Merged (`23c989d`) |
+| B | 66: home feed Mix/Hot/New, then 67: Ask beside the title | Not started. 66 waits on 63b; 67 on 66 |
+| C | 68: Pokopia images in bulk | Pictures are live. The script and undo record are on branch `lane-c`, unmerged: needs a rebase, one full suite, Matt's go-ahead |
+| C | 70: pictures in bulk for every game | Not started. Waits on 68 and 64 |
+| | 69: the Home button | On hold until Matt adds notes |
+
+The prompts for 63b to 70 are in Matt's builds doc (written by an earlier assistant). Before starting any of them, rewrite
+it to the rules above and check it against the backlog: several are overtaken by Matt's later notes.
+
+### Practical notes (from the previous manager)
+
+- Over Remote Control, a new chat can only be started on a turn that began with a message from Matt.
+- Lane dev ports 3000 to 3002, test ports 3204 to 3206. One full browser suite at a time across all chats: two at once
+  starved the PC of memory.
+- The four lane chats from before the takeover are top-level sessions; they don't report here. Read them directly.
+- Leftover worktrees from merged work (`forum-home`, `header-strip`, `lane-a-b7bc29`, `lane-b-e9d35e`, `sheets`,
+  `sweet-bun-cfde3e`) can go once Matt agrees.
+
+### Waiting on Matt
+
+- On a real phone, Build 65: swipe a # card down, press-and-hold to move a picture, pinch a picture.
+- Fortune's Weave home: "Whole game" shows beside the search box.
+- Four Pokopia Pokémon have no picture (Professor Tangrowth, Peakychu, Mosslax, Stereo Rotom).
+- The brand review's three open colour roles.
+- Sheets, not built: "Add to a sheet" on an entry card; browser tests for number columns, totals and the shared list.
+- Decisions the trust-levels build needs (thresholds), when it comes up.
+- His to file or write: the DMCA agent registration, the legal wording in Report a concern, privacy policy and terms.
+
+## Conflicts noticed, not yet settled
+
+- The launch plan expects Discord, Google and email-link sign-up; the code has Discord only, and email links only sign in
+  existing villagers.
+- The audit prompts walk the live site with a browser; testing is meant to stay on the local database.
+- The audits mention DMs and group DMs; none exist (group DMs are listed as after launch in `docs/forums.md`).
+- Matt's builds doc lists Builds 11 (database speed) and 12 (tidy-up) as done; the launch plan says they were held. Check
+  the migrations.
+- An outside review of the live database (not yet verified against the code): realtime change-checking is the largest
+  database cost, with eleven tables published; two functions average a third of a second; many unused indexes; deploys
+  take 5 to 6 minutes. Details of anything security-related stay in `audit/`.
+
+## Next, in order
+
+1. Land what's in flight: 63b, then the `lane-c` branch.
+2. A0, the intent file, and the feature-freeze line ("stack complete" written against the 8 bars).
+3. Usage data switched on, before the friends phase.
+4. The realtime finding (verify, then one build).
+5. The page-top build (backlog 2 and 3), then long lists and pictures (4 and 7), then the Planner pass (6).
+6. Trust levels and the safety basics (bar 6), then the safety audits.

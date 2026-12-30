@@ -30,26 +30,35 @@ village square) has its own: `docs/home.md`. The game app's smart Home button (a
 search, hold for quick actions, swipe down for the builders; its look, left or right, motion in `src/lib/home-motion.ts`) and the bottom bar it sits in (one color per tab for every skin, `src/lib/nav-tabs.ts`): `docs/home-button.md`. Skins (optional looks for the game app): `docs/skins.md` (how they
 work, and Pixel) and `docs/skins-fantasy.md`.
 
-## How we work (leaner from 2026-11-12)
+## How we work (a manager from 2026-12-30; replaces the hub)
 
-- **One chat per Block or integration** (`Village · Block: <name>`). It reads its spec first,
-  keeps it updated, and reports to Matt directly.
-- **The hub** (`Village · Main`) keeps the roadmap and reviews **database changes only** (new
-  migrations, RLS, triggers, SQL functions) before Matt runs them. Its notes, and the review
-  checklist, are in `docs/hub.md`. What changed, newest first: `docs/build-log.md`.
+- **The manager chat** takes Matt's notes, writes every build's prompt, starts the worker chats, checks what comes back and
+  does the merges. How it works, and where things stand: `docs/manager.md`. The plan and its 8 launch bars: `docs/launch-plan.md`.
+  Matt's notes, sorted: `docs/backlog.md`. What changed, newest first: `docs/build-log.md`.
+- **Workers report to the manager, not to Matt.** A worker finishes on its own branch, runs its checks, says what it changed and
+  how it proved it, and stops. It never merges, pushes to main or waits on Matt in its own chat.
+- **Matt approves merges in the manager chat.** The manager then merges one at a time, with the full suite between each.
+- **Database changes stop for Matt.** The worker writes the migration file and shows the SQL; the manager reviews it against
+  `docs/hub.md`'s checklist and the Safety rules below; Matt runs it. Nobody else runs SQL on the live database.
+- **Take away before adding** (Matt, 2026-12-30). A build that adds a control, row, label or setting to a screen names what it
+  replaces or removes. If nothing can go, the prompt says why the screen can carry one more thing.
+- **Build log.** A finished build adds an entry at the top of `docs/build-log.md`: what changed, the areas, migrations (file, and
+  whether Matt ran it), the commit, and what's left open. An audit's entry says only that it ran and how many launch-blocking
+  findings it had. Reports that describe a security gap stay in `audit/`, which is never committed: the repo is public.
 - **Shared code needs no go-ahead.** Check `git status` first, stage only your own files by name,
   and name the shared files you touched in the commit message.
 - **One check per change.** Whoever pushes checks once that the deploy finished and the front page opens. Tests on the live site
   (`npm run test:live`) only when Matt asks (2026-12-27).
-- **Model by task.** The big model for design and database work, Sonnet for small fixes and notes.
-  When a chat gets long, start a fresh one from its spec.
+- **Model by task.** The manager and the deep audits on the biggest model; workers that write code on Opus; Sonnet for small
+  fixes and notes. When a chat gets long, start a fresh one from its files.
+- **Quiet hours.** From 8am to 4pm keep this PC quiet: no full suites, builds, speed runs or several agents at once.
 
 ## Running in parallel
 
-Up to three agents run at once, one per lane. Lane A, pages: 63, 63b, 64. Lane B, chat: 62, 65, 66, 67. Lane C, data: 68. 66 waits until 63b is merged; 67 waits until 63 is merged; 64 leaves the chat # picker/card colours for last and rebases first if 65 is mid-run. Build 69 is on hold.
+Up to three agents run at once, one per lane, outside quiet hours; one lane at a time from late January 2027. Which builds are in which lane, and what waits on what: `docs/manager.md`.
 
 1. Own worktree and branch per lane (e.g. git worktree add ../village-a -b lane-a). Each worktree gets its own .env copy, its own npm install, and its own dev server port (3000, 3001, 3002).
-2. Merge one at a time. When a build is done: rebase on latest main, run the full suite, then merge and push. Only one merge at a time; other lanes rebase after it lands.
+2. Merge one at a time, by the manager. When a build is done: rebase on latest main, run the full suite, report to the manager and stop. The manager merges and pushes after Matt's go-ahead; other lanes rebase after it lands.
 3. One database change at a time. Only one open branch may hold a new migration or SQL. If you need SQL while another lane's SQL is still waiting for Matt, stop, say so, and write no migration. Matt runs each SQL himself, a few minutes apart.
 4. Take turns on the local Supabase. Only one lane at a time runs the full browser suite or resets/seeds it (npm run test:seed). Read-only quick checks can run side by side.
 5. Hands off the live database. No SQL, seeds, load scripts or backfills against live. After a deploy, only open live pages to look. Build 68's upload is the one live data job: run it alone, when no SQL is waiting, in small batches.
