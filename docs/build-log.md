@@ -70,6 +70,16 @@ earlier builds are in git and in each spec.
 - **No SQL.** **Spec**: `docs/app-design.md`, "Slice 2". **Tests**: `e2e/page-search.spec.ts`, `page-search.test.ts`; `cast`, `tags`, `kept-filters`,
   `items` and `my-map` now search from the Page. **Shared files**: `globals.css`, `search.ts`, `app-search.ts`, `credits-data.ts`, `e2e/helpers.ts`, `CLAUDE.md`.
 
+## 2026-12-30: Pictures for Pokopia's Pokémon, ready to upload (Build 68)
+
+- **Waiting for Matt's OK.** Nothing is on the live site yet: this is the script, and the list of what it would add.
+- **The list** (`docs/drafts/pokopia-pictures.tsv`, read from the live site): 394 entries, none with a picture. 390 get their Pokémon HOME render from the
+  PokeAPI sprites repo, the 12 forms with entries of their own among them. 4 have none there and are left out: Professor Tangrowth, Peakychu, Mosslax
+  and Stereo Rotom are Pokopia's own, and the ordinary Pokémon would be the wrong picture.
+- **How** (`scripts/pokopia-pictures.mjs`): as an upload on the site (512 pixels, WebP, `guide-pictures`), whole and centered in the piece, 10 at a time. An
+  entry with a picture is skipped. The credit joins the entry's Source. Each is a new version of the entry, and `undo` takes them all back.
+- **Tried** on three entries in the database on this PC, and taken out again. **No SQL.** No app code changed.
+
 ## 2026-12-30: Forum home, follow-ups
 
 - **The game's name always shows** in a chat's path on a phone, whole, and goes to its forum. The title is what's cut.
