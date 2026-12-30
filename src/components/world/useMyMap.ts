@@ -69,7 +69,7 @@ export function useMyMap(gameId: string, on = true) {
     let { data, error } = await db.rpc('save_my_map', { g: gameId, p: toSaved(sent.map) });
     if (error && /on a map of this game/.test(error.message)) {
       // Builders turned one of the maps into something else. Its pins stay on this device, and never stop the rest from saving.
-      const { data: maps } = await db.from('game_blocks').select('block_key').eq('game_id', gameId).eq('look', 'map');
+      const { data: maps } = await db.from('game_blocks').select('block_key').eq('game_id', gameId).eq('look', 'map').not('page_key', 'is', null);
       const there = new Set((maps ?? []).map((b) => b.block_key as string));
       if (maps) ({ data, error } = await db.rpc('save_my_map', { g: gameId, p: toSaved({ ...sent.map, pins: sent.map.pins.filter((p) => !p.on || there.has(p.on)) }) }));
     }

@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-29: Deleting a Block, and Sheets apart from the Planner
+
+- **Delete** in a Block's Builder tools: anyone signed in suggests it with a reason, a moderator approves it, and can bring it back. Nothing in it is lost.
+- **Sheets are only ever their own Block** now, no longer attached under a party. Fortune's Weave has one below Your party; sheets already made stay.
+- **SQL**: `20270114000000_delete_blocks.sql`. **Specs**: `docs/workshop.md`, "Deleting a Block"; `docs/blocks/planner.md`, "Sheets".
+
 ## 2026-12-29: Sheets, a Block any builder can add
 
 - **"Sheets" in Add Block**, for any game with something to pick from; no Characters Block needed. The preview is a filled-in example. Where a

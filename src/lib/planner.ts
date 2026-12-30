@@ -23,7 +23,7 @@ export interface PlanSetup {
   /** The Characters Block a party is picked from, on any Page of the game. Missing: no party, only the player's sheets
    *  (`sheets`, src/lib/player-sheets.ts; docs/blocks/planner.md, "Sheets"). */
   roster?: string;
-  /** A Planner without a party. Every Planner has sheets, this one nothing else. */
+  /** A Sheets Block: players' own sheets, and no party. */
   sheets?: boolean;
   /** The most units a party holds. Missing: no limit (100 at most, as the database allows). */
   size?: number;
@@ -463,3 +463,6 @@ export function joinKind(entry: Pick<Entry, 'description' | 'perRoute'>, route: 
   if (m && !routeLine.trim()) return { kind: 'later', label: `Joins in Part ${m[1].toUpperCase()}` };
   return { kind: 'none' };
 }
+
+/** A Sheets Block: saved as a Planner with no party (docs/blocks/planner.md, "Sheets"). */
+export const isSheets = (b: { type: string; planSetup?: PlanSetup }) => b.type === 'planner' && Boolean(b.planSetup?.sheets) && !b.planSetup?.roster;

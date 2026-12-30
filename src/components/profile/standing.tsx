@@ -66,7 +66,7 @@ export function useStanding(profileId: string | null | undefined) {
       if (placed.length) {
         const [cards, blocks] = await Promise.all([
           db.from('cards').select('id, block_key, slug').in('id', placed.map((x) => x.card_id!)),
-          db.from('game_blocks').select('game_id, block_key, page_key, type').in('game_id', [...new Set(placed.map((x) => x.game_id))]),
+          db.from('game_blocks').select('game_id, block_key, page_key, type').not('page_key', 'is', null).in('game_id', [...new Set(placed.map((x) => x.game_id))]),
         ]);
         const card = new Map(((cards.data ?? []) as { id: string; block_key: string; slug: string }[]).map((c) => [c.id, c]));
         const block = new Map(((blocks.data ?? []) as { game_id: string; block_key: string; page_key: string; type: string }[]).map((b) => [`${b.game_id}:${b.block_key}`, b]));

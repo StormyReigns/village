@@ -143,7 +143,7 @@ export function PublicProfile({ username }: { username: string }) {
   const you = me?.id === person.id;
   const { harvests, title, stars } = titleOf(data);
   // A removal that went through is a harvest, but not something to show as in the app.
-  const shipped = data?.drafts.filter((d) => d.status === 'stable' && d.action !== 'remove') ?? [];
+  const shipped = data?.drafts.filter((d) => d.status === 'stable' && d.action !== 'remove' && d.action !== 'remove_block') ?? [];
   const waiting = data?.drafts.filter((d) => ['checking', 'open', 'approved', 'preview'].includes(d.status)) ?? [];
   // Hiding the Planted count hides what's waiting from everyone else, not from you.
   const showWaiting = you || !data?.hidePlanted;

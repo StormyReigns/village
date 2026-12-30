@@ -229,17 +229,17 @@ test('a shared sheet goes into a chat as a # card', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('signed out: what a sheet is, and signing in to make one; a party Planner keeps its party', async ({ page }) => {
+test('signed out: what a sheet is, and signing in to make one; beside a party they’re a Block of their own', async ({ page }) => {
   const errors = watch(page);
   await page.goto(PLANNER);
   await expect(page.getByText('Plan it like a spreadsheet, without the typing')).toBeVisible();
   await page.getByRole('button', { name: 'New sheet' }).click();
   await expect(page.getByText(/make a sheet and keep it in your account/)).toBeVisible();
   await page.goto('/g/fortunes-weave/party');
-  await expect(page.getByRole('region', { name: 'Your sheets' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New sheet' }), 'once, in the Sheets Block').toHaveCount(1);
   await expect(page.getByRole('button', { name: /Start a Cai run/ })).toBeVisible();
   await fits(page);
-  await shoot(page, 'sheets-under-a-party');
+  await shoot(page, 'sheets-beside-a-party');
   expect(errors).toEqual([]);
 });
 
@@ -295,11 +295,11 @@ test('a builder suggests Sheets for a game without a Planner, seeing a filled-in
   expect(errors).toEqual([]);
 });
 
-test('where a Planner has them already, the list says where', async ({ page }) => {
+test('where a game has Sheets already, the list says where', async ({ page }) => {
   const errors = watch(page);
   await addBlock(page, '/g/fortunes-weave/workshop?page=classes');
   const sheets = types(page).getByRole('option').filter({ hasText: 'Sheets' });
   await expect(sheets).toHaveAttribute('aria-disabled', 'true');
-  await expect(sheets).toContainText(/Already in the app: players’ sheets are in .+, on .+/);
+  await expect(sheets).toContainText('Already in the app: players’ sheets are in Your sheets, on Party');
   expect(errors).toEqual([]);
 });

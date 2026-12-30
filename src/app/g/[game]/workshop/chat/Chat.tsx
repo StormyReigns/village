@@ -181,7 +181,7 @@ export function useThreads(blocks: Placed[], drafts: LiveDraft[], messages: Chat
     const placeOf = (id: string) => blocks.find((b) => b.id === id);
     // A suggested Page or Block (20261122000000): its key is only a suggestion until it's published and
     // may match a real Block's, so it's never placed on one.
-    const suggested = (d: LiveDraft) => (d.action === 'add_page' ? 'New Page' : d.action === 'add_block' ? 'New Block' : d.action === 'game' ? 'Game settings' : undefined);
+    const suggested = (d: LiveDraft) => (d.action === 'add_page' ? 'New Page' : d.action === 'add_block' ? 'New Block' : d.action === 'game' ? 'Game settings' : d.action === 'remove_block' ? 'Deleting a Block' : undefined);
     const byCard = new Map<string, { block: Placed; entry: Entry }>();
     for (const b of blocks) for (const e of b.entries) if (e.ref) byCard.set(e.ref.card, { block: b, entry: e });
 
@@ -970,7 +970,7 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
   // A removal request was approved: the entry left the app (20261120000000_remove_requests.sql).
   // A moderator brought it back (20261120120000_bring_back_entries.sql); the note links the removal.
   const restored = published && Boolean(ev?.restored);
-  const removed = published && !restored && (ev?.removed || draft?.action === 'remove');
+  const removed = published && !restored && (ev?.removed || draft?.action === 'remove' || draft?.action === 'remove_block');
   // Who wrote it, credited with their title (BuilderName). Worded "by X" so no possessive follows the marks.
   const writer = draft ? <BuilderName person={draft.author} stars={false} /> : null;
   const mod = <BuilderName person={m.author} stars={false} />;
@@ -1803,7 +1803,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
           <li className="mx-3 my-0.5 flex items-center gap-2.5 rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-line">
             <FileText size={16} className="shrink-0 text-muted" aria-hidden="true" />
             <span className="min-w-0 flex-1">
-              <BuilderName person={x.d.author} stars={false} /> posted {x.d.action === 'add_page' ? 'a new Page' : x.d.action === 'add_block' ? 'a new Block' : x.d.action === 'remove' ? 'a request to remove it' : x.d.action === 'setup' ? 'a new setup' : x.d.action === 'game' ? 'new game settings' : x.d.cardId ? 'a fix' : 'a new entry'}
+              <BuilderName person={x.d.author} stars={false} /> posted {x.d.action === 'add_page' ? 'a new Page' : x.d.action === 'add_block' ? 'a new Block' : x.d.action === 'remove' ? 'a request to remove it' : x.d.action === 'remove_block' ? 'a request to delete a Block' : x.d.action === 'setup' ? 'a new setup' : x.d.action === 'game' ? 'new game settings' : x.d.cardId ? 'a fix' : 'a new entry'}
               <span className="text-muted"> · {ago(x.d.createdAt)} · {DRAFT_STATUS[x.d.status] ?? x.d.status}</span>
             </span>
             <button onClick={() => onDraft(x.d.id)} className="shrink-0 rounded-full bg-card px-2.5 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">

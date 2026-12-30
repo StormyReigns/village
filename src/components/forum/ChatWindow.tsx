@@ -25,7 +25,7 @@ import { Busy } from './parts';
 // top (Subject). In a game forum's lists it shows as a window (ChatWindow): the same messages, read from the same place, with
 // a box that writes to that one chat. Never a copy. Under a message that links it, it's a small card (LinkCards.tsx).
 
-const DOES: Record<LiveDraft['action'], string> = { edit: 'New entry', remove: 'Asks to remove it', add_page: 'New Page', add_block: 'New section', setup: 'New setup', game: 'Game settings' };
+const DOES: Record<LiveDraft['action'], string> = { edit: 'New entry', remove: 'Asks to remove it', add_page: 'New Page', add_block: 'New section', setup: 'New setup', game: 'Game settings', remove_block: 'Asks to delete it' };
 const isWaiting = (d: LiveDraft) => d.status === 'open' || d.status === 'checking';
 
 /** Where the thing itself is: a waiting update over its entry, else the entry or Block in the app, else its update. */

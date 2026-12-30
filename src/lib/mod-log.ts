@@ -17,7 +17,7 @@ export const LOG_WORDS: Record<string, string> = {
   spoiler_marked: 'marked a message by {who} as a spoiler',
   spoiler_cleared: 'took the spoiler mark off a message by {who}',
   poll_ended: 'ended a poll by {who} early',
-  entry_restored: 'brought back an entry: {what}',
+  entry_restored: 'brought back: {what}',
   entry_removed: 'removed an entry: {what}',
   draft_published: 'published {what}, by {who}',
   draft_declined: 'declined {what}, by {who}',

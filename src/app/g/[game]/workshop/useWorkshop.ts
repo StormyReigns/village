@@ -92,7 +92,7 @@ export interface ChatEvent {
   message?: number;
 }
 
-export type DraftAction = 'edit' | 'remove' | 'add_page' | 'add_block' | 'setup' | 'game';
+export type DraftAction = 'edit' | 'remove' | 'add_page' | 'add_block' | 'setup' | 'game' | 'remove_block';
 
 export interface LiveDraft extends DraftStats {
   blockKey: string;
@@ -100,7 +100,8 @@ export interface LiveDraft extends DraftStats {
   /** 'remove': asks for the entry to leave the app; its source is the reason. 'add_page' and 'add_block'
    *  suggest a new Page (with its first Block) or Block; content holds it (20261122000000, AddBlock.tsx).
    *  'setup' suggests a Block's setup: its fields, a Planner's setup or a map (20261127000000, src/lib/setup-draft.ts).
-   *  'game' suggests the game's settings; its blockKey is '@game' (20261204000000, src/lib/game-settings.ts). */
+   *  'game' suggests the game's settings; its blockKey is '@game' (20261204000000, src/lib/game-settings.ts).
+   *  'remove_block' asks for a whole Block to leave the app; its source is the reason (20270114000000, DeleteBlock.tsx). */
   action: DraftAction;
   title: string;
   content: EntryContent;
@@ -579,7 +580,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     setDrafts(rows.map((r: Row) => {
       return {
         id: r.id as string, blockKey: r.block_key as string, kind: r.kind === 'opinion' ? 'opinion' : 'fact',
-        action: r.action === 'remove' || r.action === 'add_page' || r.action === 'add_block' || r.action === 'setup' || r.action === 'game' ? r.action : 'edit',
+        action: r.action === 'remove' || r.action === 'add_page' || r.action === 'add_block' || r.action === 'setup' || r.action === 'game' || r.action === 'remove_block' ? r.action : 'edit',
         title: r.title as string, content: ((c: Partial<EntryContent>) => ({ ...c, name: c.name ?? (r.title as string), sections: c.sections ?? [], categories: c.categories ?? {} }))(r.content as Partial<EntryContent>), source: (r.source as string) ?? null,
         cardId: (r.card_id as string) ?? null, baseRevision: (r.base_revision_id as number) ?? null,
         theory: Boolean(r.theory), status: r.status as string, declineReason: (r.decline_reason as string) ?? null,
@@ -1031,16 +1032,16 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     return finish(null);
   }, [meId, gameId, router, finish, drafts]);
 
-  /** Brings back an entry a removal took out of the app, as its newest version (20261120120000). */
+  /** Brings back what a removal took out of the app: an entry, as its newest version (20261120120000), or a Block (20270114000000). */
   const restore = useCallback(async (draftId: string) => {
     const db = browserClient();
     if (!db || !meId) return 'Sign in first.';
-    const { error } = await db.rpc('restore_entry', { draft: draftId });
+    const { error } = await db.rpc(drafts.find((d) => d.id === draftId)?.action === 'remove_block' ? 'restore_block' : 'restore_entry', { draft: draftId });
     if (error) return plainError(error.message);
     await appChanged(gameId);
     router.refresh();
     return finish(null);
-  }, [meId, gameId, router, finish]);
+  }, [meId, gameId, router, finish, drafts]);
 
   /** Decline (with a reason), remove, or reopen a Draft. */
   const decide = useCallback(async (draftId: string, status: 'declined' | 'removed' | 'open', reason?: string) => {

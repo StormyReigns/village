@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { isSheets } from '@/lib/planner';
 import { discordEmbedIcons } from '@/lib/site';
 import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -68,7 +69,7 @@ async function Loaded({ params, searchParams }: { params: PageProps<'/g/[game]/[
   const linked = blockLinks(pages, seen, (p, b, e) => sharePath(game.id, p, b, e));
   return (
     <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, seen)} blockLinks={linked} rosters={rosters}
-      sheetBlocks={page.blocks.some((b) => b.type === 'planner') ? sheetBlocks(pages) : undefined}
+      sheetBlocks={page.blocks.some(isSheets) ? sheetBlocks(pages) : undefined}
       pages={pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint }))} questionsPage={questionsPage(pages)?.id} />
   );
 }

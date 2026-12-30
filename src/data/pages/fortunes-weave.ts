@@ -293,6 +293,8 @@ export const PAGES: Page[] = [
         planSetup: { roster: 'units', size: 15, unlock: ['Recruit', '@description'], classes: 'classes',
           slots: [{ key: 'weapons', label: 'Weapons and magic', from: 'weapons-and-magic', count: 3 }] },
         intro: 'Pick who you’ll take. Each one shows what to do next to get them.' }),
+      // Players' own sheets, a Block of their own (docs/blocks/planner.md, "Sheets"; Matt, 2026-12-29).
+      block({ type: 'planner', title: 'Your sheets', icon: 'Table2', entries: [], planSetup: { sheets: true } }),
     ],
   },
   {

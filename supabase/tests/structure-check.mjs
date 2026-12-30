@@ -28,7 +28,7 @@ for (const f of files) {
   try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('page_block_drafts'))), 'utf8'));
-await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('sheets_block'))), 'utf8'));
+for (const part of ['sheets_block', 'delete_blocks']) await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes(part))), 'utf8'));
 ok('migrations applied, and the Page and Block Drafts SQL runs twice');
 
 const B = '22222222-2222-2222-2222-222222222222', FWMOD = '77777777-7777-7777-7777-777777777777';
@@ -92,8 +92,10 @@ JSON.stringify(pl?.plan_setup) === JSON.stringify({ size: 100, roster: 'units', 
 
 // Sheets: a Planner with no party (20270113000000_sheets_block.sql) ----------------------------------
 const SHEETS = { title: 'Your sheets', type: 'planner', icon: 'Table2', sheets: true, extra: 'x', size: 4 };
+await ship(await send('add_block', { pageKey: 'units', block: SHEETS }, { key: 'your-sheets', title: 'Your sheets on Units' }));
+ok('a game with a party Planner can have Sheets too');
 const twice = await send('add_block', { pageKey: 'units', block: SHEETS }, { key: 'your-sheets', title: 'Your sheets on Units' });
-await expectFail(FWMOD, `select public.ship_draft('${twice}')`, 'sheets aren’t added to a game that has a Planner', 'sheets already, in Your party');
+await expectFail(FWMOD, `select public.ship_draft('${twice}')`, 'sheets aren’t added twice', 'sheets already, in Your sheets');
 await db.exec(`insert into public.moderators (profile_id, game_id) values ('${FWMOD}', 'oot')`);
 const sheets = await send('add_page', { page: { title: 'Sheets', icon: 'Table2', tint: 'slate' }, block: SHEETS }, { game: 'oot', key: 'your-sheets', title: 'New Page: Sheets' });
 await expectFail(B, `select public.ship_draft('${sheets}')`, 'a builder can’t publish their own Sheets', 'moderators');

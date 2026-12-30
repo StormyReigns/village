@@ -209,6 +209,12 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
         <ShowNotes gameId={game.id} />
         <div className="mt-3 grid gap-3 sm:gap-4">
           {/* A Block that differs by route waits for the saved route, so it never shows All's view first. */}
+          {/* Its last Block was deleted (docs/workshop.md, "Deleting a Block"). */}
+          {!page.blocks.length && (
+            <p className="app-block rounded-2xl p-6 text-center text-sm text-muted">
+              Nothing is on this Page right now. <a href={`/g/${game.id}/workshop?page=${page.id}`} className="font-bold underline underline-offset-2">Suggest something for it</a>
+            </p>
+          )}
           {page.blocks.map((b) => byRoute && b.byRoute && !ready
             ? <div key={b.id} role="status" aria-label="Loading" className="h-72 animate-pulse rounded-2xl bg-card ring-1 ring-line" />
             : <BlockView key={b.id} block={b} ctx={ctx} />)}

@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { isSheets } from '@/lib/planner';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getApp } from '@/lib/app-data';
@@ -37,7 +38,7 @@ async function Loaded({ params }: { params: Params }) {
   const game = await findGame(gameId);
   if (!game) notFound();
   const [shared, pages] = await Promise.all([getSharedSheet(gameId, id), getApp(gameId)]);
-  const planner = pages.find((p) => p.blocks.some((b) => b.type === 'planner'));
+  const planner = pages.find((p) => p.blocks.some(isSheets));
   const own = planner && <Link href={`/g/${gameId}/${planner.id}`} className="btn-primary inline-flex items-center rounded-full px-4 py-2 text-sm font-bold">Make your own sheet</Link>;
   if (!shared) {
     return (

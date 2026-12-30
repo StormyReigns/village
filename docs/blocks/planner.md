@@ -199,9 +199,10 @@ spreadsheet, so the win is live data and spotted matches.
 filter in one ("Add these 12"). A column of your own: 3 and its words, once. A chip: 1. Regrouping: 2. Who shares it: 1. Sharing: 1.
 
 **What it does**
-- **In every Planner**, under a party where there is one. A Planner can also be sheets alone (`plan_setup` `{"sheets": true}`, Pokopia's).
+- **A Block of their own** (Matt, 2026-12-29; at first they sat under every party, which read as part of the Planner): a Planner is only the party. Sheets are a
+  Block added, moved and deleted like any other, saved as a Planner with no party (`plan_setup` `{"sheets": true}`, `isSheets`). Fortune's Weave has one below Your party.
 - **Adding it to a game** (2026-12-29): "Sheets" in the Workshop's Add Block, for any game with a Block to pick from, no Characters Block needed.
-  Moderators add it; anyone else suggests it. A game needs one: where a Planner is there already the list says which one has the sheets.
+  Moderators add it; anyone else suggests it. A game has one at most: where it's there already the list says so, and where.
   Taps: Add Block (1), Sheets (2), Send (3). The preview is a made-up sheet (`SampleSheet`), never the player's own.
 - **Rows** are entries of one Block, picked in the Planner's picker (tags as filters; spoilers out, and said).
 - **Columns** are the Block's fields. Shown first: up to four that rows can match on, never a spoiler, and a tag most of the Block shares
@@ -225,7 +226,7 @@ follow; past 120, only as the reader gets near. A chip redraws one row, because 
 **Code**: `src/lib/player-sheets.ts` (what a sheet is; `sheets.ts` is the Workshop's spreadsheets), `src/components/planner/` (`Sheets` the list, `SheetView` one open,
 `SheetGrid` table and cards, `SheetPicker`, `SheetColumns`, `SharedSheet`, `useSheets` saving), `/api/sheet-source`.
 **Database**: `20270112000000_sheets.sql` (run by Matt 2026-12-29), then, once the site is live, `20270112100000_pokopia_planner.sql` (Pokopia's Planner Page).
-`20270113000000_sheets_block.sql`: publishing a suggested Sheets Block.
+`20270113000000_sheets_block.sql`: publishing a suggested Sheets Block. `20270114000000_delete_blocks.sql`: Sheets beside a party, and Fortune's Weave's.
 **Tests**: `sheets-check.mjs`, `player-sheets.test.ts`, `e2e/sheets.spec.ts` (also on WebKit as iPhone Chrome), and `scripts/check-sheets.mjs` (the farm
 plan with real local accounts, on the local Pokopia that `scripts/local/pokopia.ts` adds).
 

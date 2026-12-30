@@ -464,7 +464,10 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
    them onto the keyboard). Hidden, not removed: the bar would forget how far it was scrolled. */
 .page-layer:has([data-open-chat=""]:not([data-away])) nav.fixed[aria-label="Pages"] { visibility: hidden; transform: translateY(110%); }
 @media (hover: none) {
-  .page-layer:has(:is(textarea, input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="url"])):focus) nav.fixed[aria-label="Pages"] { visibility: hidden; transform: translateY(110%); }
+  /* Back a moment after typing ends: a tap on a button takes the typing away as the finger goes down, and a bar that came back at
+     once would be under it, taking the tap for itself. */
+  nav.fixed[aria-label="Pages"] { transition: visibility 0s 0.2s; }
+  .page-layer:has(:is(textarea, input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="url"])):focus) nav.fixed[aria-label="Pages"] { visibility: hidden; transform: translateY(110%); transition: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .page-layer:has([data-forum-shell]:not([data-away])) nav.fixed[aria-label="Pages"] { transition: transform var(--move-small) var(--move-ease), visibility var(--move-small); }

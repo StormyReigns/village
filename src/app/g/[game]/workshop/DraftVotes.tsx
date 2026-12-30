@@ -8,13 +8,14 @@ import type { LiveDraft } from './useWorkshop';
 
 /**
  * The vote buttons on an update, the same on its Workshop card and in the game's forum: "Looks right" / "Looks wrong"
- * for a fact, "Remove it" / "Keep it" for a removal, up and down for an opinion or a change to the app's shape (whose
+ * for a fact, "Remove it" / "Keep it" for a removal ("Delete it" for a Block), up and down for an opinion or a change to the app's shape (whose
  * totals stay hidden until five votes).
  */
 export function DraftVotes({ draft, me, onVote }: { draft: LiveDraft; me: Villager | null | undefined; onVote: (v: 0 | 1 | -1) => void }) {
   if (me === null) return <SignInPrompt>Sign in to vote</SignInPrompt>;
   if (!me) return null;
-  const shape = draft.action !== 'edit' && draft.action !== 'remove';
+  const block = draft.action === 'remove_block', removal = draft.action === 'remove' || block;
+  const shape = draft.action !== 'edit' && !removal;
   const total = draft.ups + draft.downs;
   const leaning = total === 0 ? 'no votes yet' : draft.ups >= draft.downs ? 'leaning yes' : 'leaning no';
   if (me.id === draft.author.id && !me.practice) {
@@ -23,9 +24,9 @@ export function DraftVotes({ draft, me, onVote }: { draft: LiveDraft; me: Villag
   }
   const yes = { on: draft.myVote === 1, onClick: () => onVote(draft.myVote === 1 ? 0 : 1) };
   const no = { on: draft.myVote === -1, onClick: () => onVote(draft.myVote === -1 ? 0 : -1) };
-  if (draft.action === 'remove') return (
+  if (removal) return (
     <>
-      <Tip text="It shouldn't be an entry in the app"><VoteButton {...yes} icon={<Check size={15} aria-hidden="true" />}>Remove it</VoteButton></Tip>
+      <Tip text={block ? "The app doesn't need this Block" : "It shouldn't be an entry in the app"}><VoteButton {...yes} icon={<Check size={15} aria-hidden="true" />}>{block ? 'Delete it' : 'Remove it'}</VoteButton></Tip>
       <Tip text="It belongs in the app"><VoteButton {...no} icon={<X size={15} aria-hidden="true" />}>Keep it</VoteButton></Tip>
     </>
   );

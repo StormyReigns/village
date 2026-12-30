@@ -15,7 +15,7 @@ import { pill, Pop } from './SheetParts';
 import { SheetView } from './SheetView';
 import { loadSource, startSheet, useSheetList } from './useSheets';
 
-// Your sheets (docs/blocks/planner.md, "Sheets"), in every game's Planner: under a party where there is one, alone where there isn't.
+// Your sheets (docs/blocks/planner.md, "Sheets"), a Block of their own any game can have, once.
 // The open one is in the address (?sheet=), so Back leaves it.
 
 /** The sheet that's open, and opening another or none. */
@@ -30,12 +30,12 @@ export function useOpenSheet() {
   return { open, set, close };
 }
 
-export function Sheets({ ctx, alone }: { ctx: BlockContext; /** The Planner has no party. */ alone: boolean }) {
+export function Sheets({ ctx }: { ctx: BlockContext }) {
   // Who's here, and when each sheet was changed, are only known in the browser.
-  return useInBrowser() ? <Mine ctx={ctx} alone={alone} /> : <div role="status" aria-label="Loading your sheets" className="shimmer mt-4 h-28 rounded-2xl" />;
+  return useInBrowser() ? <Mine ctx={ctx} /> : <div role="status" aria-label="Loading your sheets" className="shimmer mt-4 h-28 rounded-2xl" />;
 }
 
-function Mine({ ctx, alone }: { ctx: BlockContext; alone: boolean }) {
+function Mine({ ctx }: { ctx: BlockContext }) {
   const { gameId } = ctx, blocks = ctx.sheetBlocks ?? [];
   const me = useVillager();
   const { open, set, close } = useOpenSheet();
@@ -46,24 +46,23 @@ function Mine({ ctx, alone }: { ctx: BlockContext; alone: boolean }) {
     return <SheetView gameId={gameId} id={open} blocks={blocks} spoilers={ctx.spoilers} onShowSpoilers={ctx.onShowSpoilers} onBack={close}
       onDelete={async () => { const wrong = await remove(open); if (!wrong) set(null, 'replace'); return wrong; }} />;
   }
-  if (!blocks.length) return alone ? <p className="mt-3 text-sm text-muted">There’s nothing in this app to make a sheet of yet.</p> : null;
+  if (!blocks.length) return <p className="mt-3 text-sm text-muted">There’s nothing in this app to make a sheet of yet.</p>;
   const start = () => (blocks.length === 1 ? make(blocks[0]) : setChoosing(true));
   const title = (id: string) => blocks.find((b) => b.block === id);
   const none = me === null || heads?.length === 0;
-  const lead = pill + (alone && none ? 'btn-primary' : 'btn-add');
+  const lead = pill + (none ? 'btn-primary' : 'btn-add');
   return (
-    <section aria-label="Your sheets" className={alone ? 'mt-3' : 'mt-4 rounded-2xl bg-card p-3 ring-1 ring-line'}>
+    <section aria-label="Your sheets" className="mt-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {!alone && <h3 className="min-w-0 flex-1 font-display text-lg leading-tight">Your sheets</h3>}
-        {alone && !none && <span className="min-w-0 flex-1 text-sm text-muted">Only you can see these.</span>}
+        {!none && <span className="min-w-0 flex-1 text-sm text-muted">Only you can see these.</span>}
         {!none && me && <button type="button" onClick={start} className={lead}><Plus size={15} strokeWidth={2.5} aria-hidden="true" /> New sheet</button>}
       </div>
       {me === undefined || (me && !heads && !failed) ? <div role="status" aria-label="Loading your sheets" className="shimmer mt-2 h-14 rounded-2xl" /> : failed ? (
         <p className="mt-2 text-sm text-muted">Couldn’t load your sheets. <button type="button" onClick={retry} className="font-bold underline underline-offset-2">Try again</button></p>
       ) : none ? (
-        <div className={alone ? 'grid justify-items-center gap-3 rounded-2xl bg-card-2 px-4 py-8 text-center' : 'mt-1 flex flex-wrap items-center gap-3'}>
-          <p className={'min-w-0 text-sm text-muted ' + (alone ? 'max-w-sm' : 'flex-1 basis-56')}>
-            {alone && <b className="block font-display text-lg leading-tight text-ink">Plan it like a spreadsheet, without the typing</b>}
+        <div className="grid justify-items-center gap-3 rounded-2xl bg-card-2 px-4 py-8 text-center">
+          <p className="min-w-0 max-w-sm text-sm text-muted">
+            <b className="block font-display text-lg leading-tight text-ink">Plan it like a spreadsheet, without the typing</b>
             Pick from the app and the columns fill themselves. Add columns of your own, and see at a glance what goes together.
           </p>
           {me ? <button type="button" onClick={start} className={lead}><Plus size={15} strokeWidth={2.5} aria-hidden="true" /> New sheet</button>

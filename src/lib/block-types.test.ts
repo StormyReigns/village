@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { retypeProblem, sheetsProblem, typeName } from './block-types.ts';
+import { retypeProblem, sheetsProblem, typeName, usedBy } from './block-types.ts';
 
 const empty = { id: 'foes', type: 'collection' as const, title: 'Foes', entries: [] };
 
@@ -26,5 +26,13 @@ test('Sheets go in any game with something to pick from, once', () => {
   const on = (type: 'items' | 'planner' | 'tierlist', title: string) => ({ type, title, page: { title: 'Party' } });
   assert.equal(sheetsProblem([on('items', 'Items')]), null);
   assert.match(sheetsProblem([on('tierlist', 'Tiers')]) ?? '', /add one of those first/);
-  assert.match(sheetsProblem([on('items', 'Items'), on('planner', 'Your party')]) ?? '', /in Your party, on Party/);
+  const party = { ...on('planner', 'Your party'), planSetup: { roster: 'units' } }, sheets = { ...on('planner', 'Your sheets'), planSetup: { sheets: true } };
+  assert.equal(sheetsProblem([on('items', 'Items'), party]), null, 'a party Planner has no sheets of its own');
+  assert.match(sheetsProblem([on('items', 'Items'), party, sheets]) ?? '', /in Your sheets, on Party/);
+});
+
+test('a Block something works from is named, so it isn’t deleted from under it', () => {
+  const tiers = { id: 'tiers', title: 'Unit tiers', tierSetup: { ranks: 'units', tiers: [] } };
+  assert.equal(usedBy('units', [{ id: 'units' }, tiers])?.id, 'tiers');
+  assert.equal(usedBy('planner', [{ id: 'planner', planSetup: { roster: 'units' } }, tiers]), undefined);
 });

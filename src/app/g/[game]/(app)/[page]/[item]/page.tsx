@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { isSheets } from '@/lib/planner';
 import { connection } from 'next/server';
 import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -94,7 +95,7 @@ async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>
   return (
     <>
     <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, page)} blockLinks={linked}
-      sheetBlocks={page.blocks.some((b) => b.type === 'planner') ? sheetBlocks(pages) : undefined}
+      sheetBlocks={page.blocks.some(isSheets) ? sheetBlocks(pages) : undefined}
       openOnLoad={hit.entry && panel ? `${hit.block.id}.${hit.entry.id}` : undefined}
       scrollTo={!hit.entry ? hit.block.id : panel ? undefined : `${hit.block.id}-${hit.entry.id}`} />
     {guide && <script dangerouslySetInnerHTML={{ __html: TO_STEP }} />}

@@ -136,7 +136,7 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
     }
     case 'draft_published': {
       const app = g && p.page ? answerHref(g, p as AnswerPlace) ?? undefined : undefined;
-      if (p.removed) return { icon: 'shipped', title: `Your request to remove ${s(p.title)} was approved`, body: 'It’s out of the app now.', href: draftLink, link: 'see the Draft' };
+      if (p.removed) return { icon: 'shipped', title: `Your request was approved: ${s(p.title)}`, body: 'It’s out of the app now.', href: draftLink, link: 'see the Draft' };
       // A fix that went live is worth sharing: its share card carries the builder's name (docs/rewards.md).
       const share = sharePathOf(g, p);
       return {

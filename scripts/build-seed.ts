@@ -36,7 +36,9 @@ for (const [game, pages] of Object.entries(GAMES)) {
     `  (${q(game)}, ${q(b.id)}, ${q(b.title)}, ${i}, ${q(p.id)}, ${q(b.type)}, ${q(b.look)}, ${q(b.icon)}, ${q(b.intro)}, ${arr(b.filters)}, ${b.byRoute ? 'true' : 'false'}, ${q(b.statName)}, ${b.stats ? `${q(JSON.stringify(b.stats))}::jsonb` : 'null'}, ${b.symbols ? `${q(JSON.stringify(b.symbols))}::jsonb` : 'null'}, ${b.fields ? `${q(JSON.stringify(b.fields))}::jsonb` : 'null'}, ${b.tierSetup ? `${q(JSON.stringify(b.tierSetup))}::jsonb` : 'null'}, ${b.planSetup ? `${q(JSON.stringify(b.planSetup))}::jsonb` : 'null'})`,
   ).join(',\n'));
   out.push('on conflict (game_id, block_key) do update set title = excluded.title, position = excluded.position,');
-  out.push('  page_key = excluded.page_key, type = excluded.type, look = excluded.look, icon = excluded.icon, intro = excluded.intro,');
+  // A Block the community deleted (20270114000000_delete_blocks.sql) stays deleted.
+  out.push("  page_key = case when exists (select 1 from public.drafts d where d.game_id = excluded.game_id and d.block_key = excluded.block_key and d.action = 'remove_block' and d.status = 'stable') then public.game_blocks.page_key else excluded.page_key end,");
+  out.push('  type = excluded.type, look = excluded.look, icon = excluded.icon, intro = excluded.intro,');
   out.push('  filters = excluded.filters, by_route = excluded.by_route, stat_name = excluded.stat_name, stats = excluded.stats, symbols = excluded.symbols,');
   // Builders set up a Block's fields in the Workshop; the starter set only fills a gap.
   // Builders set up a Tier list's tiers too; the starter set only fills a gap.
@@ -72,7 +74,8 @@ for (const [game, pages] of Object.entries(GAMES)) {
 // Blocks from the old layout that the new Pages replaced.
 out.push('-- Old blocks the Pages replaced, when they have no entries. A Block taken off its Page with');
 out.push('-- entries (Mysteries) keeps them and their history, so it stays, just out of the app.');
-out.push(`delete from public.game_blocks b where b.page_key is null and not exists (select 1 from public.cards c where c.game_id = b.game_id and c.block_key = b.block_key);`);
+out.push(`delete from public.game_blocks b where b.page_key is null and not exists (select 1 from public.cards c where c.game_id = b.game_id and c.block_key = b.block_key)
+  and not exists (select 1 from public.drafts d where d.game_id = b.game_id and d.block_key = b.block_key and d.action = 'remove_block');`);
 out.push('');
 
 writeFileSync(new URL('../supabase/seed-app.sql', import.meta.url), out.join('\n'));

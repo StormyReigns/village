@@ -169,6 +169,23 @@ nothing in it yet can become another type: Characters, Items, Classes, Guides, C
   keeps that short for most Builders.
 - The Workshop hides Tier list Blocks (nothing to edit there), so a new one shows in the app only.
 
+## Deleting a Block (2026-12-29)
+
+Matt added a second Planner by accident and couldn't take it back.
+
+- **Where**: "Delete" at the end of a Block's Builder tools, for anyone signed in. It asks why, and says what players lose sight of.
+  Taps: Builder tools (1), Delete (2), why, Send (3).
+- **Always a suggestion**, a moderator's own too. Its card has "Delete it" / "Keep it" votes; a moderator has "Approve and delete", and
+  "Bring back" afterwards. While one waits, Delete opens it instead of sending a second.
+- **Nothing is lost.** The Block leaves its Page (`page_key` becomes empty); its entries, their versions, and players' parties, rankings and sheets
+  stay. Bring back puts it on the same Page, in the same place. Its key stays taken, so a new Block never picks up an old one's entries.
+- **Refused** while a Tier list or Planner works from the Block: that one goes first. Updates and pasted sheets still waiting on it are declined, saying why.
+- The starter content (`supabase/seed-app.sql`) leaves a deleted Block deleted.
+- A Page can end up with no Blocks: it says so, with a way to the Workshop. Deleting a Page isn't built.
+- (With a second Block on Party, a phone's bar came back under the finger when a tap ended typing, and ate the tap. It now waits 0.2 s: globals.css.)
+- **Code**: `DeleteBlock.tsx`, `usedBy` (`src/lib/block-types.ts`). **SQL**: `20270114000000_delete_blocks.sql` (`ship_block_removal`, `restore_block`).
+  **Tests**: `delete-blocks-check.mjs`, `e2e/delete-block.spec.ts`, `scripts/check-delete-block.mjs`.
+
 ## Framing a picture (2026-12-12)
 
 Matt: some Class pictures were cut off by the piece's shape. Now a picture can be framed:

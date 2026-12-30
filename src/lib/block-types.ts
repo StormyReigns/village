@@ -4,6 +4,7 @@
 // haven't had their design pass yet (docs/blocks/README.md).
 
 import type { Block, BlockType } from '../data/pages/types.ts';
+import { isSheets } from './planner.ts';
 
 /** What Add Block offers: the types, and Sheets, which is a Planner with no party (docs/blocks/planner.md, "Sheets"). */
 export type AddType = BlockType | 'sheets';
@@ -36,11 +37,12 @@ export const BLOCK_TYPES: BlockTypeInfo[] = [
 
 export const blockTypeInfo = (type: AddType) => BLOCK_TYPES.find((t) => t.type === type);
 
-/** Why a game can't have a Sheets Block, or null when it can. Every Planner has sheets, so one is enough. */
-export function sheetsProblem(blocks: (Pick<Block, 'type' | 'title'> & { page: { title: string } })[]): string | null {
-  const there = blocks.find((b) => b.type === 'planner');
+/** Why a game can't have a Sheets Block, or null when it can. A player's sheets are the same wherever they
+ *  open, so one is enough. */
+export function sheetsProblem(blocks: (Pick<Block, 'type' | 'title' | 'planSetup'> & { page: { title: string } })[]): string | null {
+  const there = blocks.find(isSheets);
   if (there) return `Already in the app: players’ sheets are in ${there.title}, on ${there.page.title}`;
-  return blocks.some((b) => b.type !== 'tierlist') ? null : 'Sheets pick from the app’s other Blocks, so add one of those first';
+  return blocks.some((b) => b.type !== 'tierlist' && b.type !== 'planner') ? null : 'Sheets pick from the app’s other Blocks, so add one of those first';
 }
 
 /** Our name for a type, with "a" or "an" ("a Collection" for the old type Add Block no longer offers). */
@@ -55,14 +57,17 @@ export const typeName = (type: BlockType) => {
 export const RETYPE_TO: BlockType[] = ['characters', 'items', 'classes', 'guide', 'checklist', 'timeline'];
 const RETYPE_FROM: BlockType[] = ['collection', ...RETYPE_TO];
 
+/** The Tier list or Planner that works from this Block, if one does. */
+export const usedBy = <T extends Pick<Block, 'id' | 'tierSetup' | 'planSetup'>>(id: string, blocks: T[]): T | undefined =>
+  blocks.find((o) => o.id !== id && (o.tierSetup?.ranks === id || o.planSetup?.roster === id || o.planSetup?.classes === id
+    || (o.planSetup?.slots ?? []).some((x) => x.from === id)));
+
 /** Why a Block can't change its type now, in a Builder's words, or null when it can. */
 export function retypeProblem(block: Pick<Block, 'id' | 'type' | 'title' | 'entries'> & Partial<Pick<Block, 'look'>>, blocks: Pick<Block, 'id' | 'tierSetup' | 'planSetup'>[]): string | null {
   if (!RETYPE_FROM.includes(block.type)) return "A Tier list's or Planner's type can't be changed.";
   if (block.look === 'map') return 'A map Block keeps its type: Places on a map are their own kind of Block.';
   if (block.entries.length) return `Only a Block with nothing in it yet can change its type, and ${block.title} has entries.`;
-  const uses = blocks.some((o) => o.id !== block.id && (o.tierSetup?.ranks === block.id || o.planSetup?.roster === block.id
-    || o.planSetup?.classes === block.id || (o.planSetup?.slots ?? []).some((x) => x.from === block.id)));
-  return uses ? `A Tier list or Planner uses ${block.title}, so its type can't change.` : null;
+  return usedBy(block.id, blocks) ? `A Tier list or Planner uses ${block.title}, so its type can't change.` : null;
 }
 
 /** Blocks a Tier list can rank: ones with pieces of their own. */
@@ -78,7 +83,7 @@ export const SYMBOLS = [
 
 /** Page keys the app's own routes use (src/app/g/[game]/: workshop, and plans, tiers, my-map and opengraph-image
  *  in (app)). A Page named one of these gets "-page" after it, or its address would open that route.
- *  ship_structure in 20270113000000_sheets_block.sql keeps the same list. */
+ *  ship_structure in 20270114000000_delete_blocks.sql keeps the same list. */
 export const RESERVED_PAGE_KEYS = ['workshop', 'plans', 'tiers', 'credits', 'my-map', 'sheets', 'opengraph-image'];
 
 /** A key from a name: lowercase words joined by dashes, as Page and Block keys are. */

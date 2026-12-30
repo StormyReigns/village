@@ -353,7 +353,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
               <p className="text-xs text-muted">
                 {type === 'characters' || type === 'items' || type === 'classes' || type === 'guide'
                   ? `It starts with the usual ${info?.name} fields. Once it's added, Set up renames, adds or switches them off.`
-                  : type === 'planner' ? 'Gear slots and the next-step line are in Set up once it\'s added. Players\' own sheets come with it.'
+                  : type === 'planner' ? 'Gear slots and the next-step line are in Set up once it\'s added.'
                   : type === 'sheets' ? 'Nothing to fill in: it works from what\'s already in the app. Each player\'s sheets are their own, until they share one.'
                   : type === 'tierlist' ? 'It starts with S, A, B, C and D. Players rank, and every list counts toward the community tier.'
                   : 'A first version: it works, and gets a proper design pass later.'}
@@ -393,7 +393,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
   );
 }
 
-/** What a Page or Block Draft carries (read by ship_structure in 20270113000000_sheets_block.sql). */
+/** What a Page or Block Draft carries (read by ship_structure in 20270114000000_delete_blocks.sql). */
 export interface StructureContent {
   name: string; sections: []; categories: Record<string, never>;
   /** A new Page (add_page). */

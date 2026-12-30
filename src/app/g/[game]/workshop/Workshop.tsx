@@ -47,6 +47,7 @@ import { EntryForm, ChangeList, type FormStart, type Posted } from './EntryForm'
 import { FieldSetup } from './FieldSetup';
 import { MapSetup } from './MapSetup';
 import { PlannerSetup } from './PlannerSetup';
+import { DeleteBlock, DeleteDraftCard, deletionOf } from './DeleteBlock';
 import { AddBlock, StructurePreview, addTypeOf, structureOf, type StructureContent } from './AddBlock';
 import { kindOf, setupChanges, setupOf, type SetupContent } from '@/lib/setup-draft';
 import { ChangeType } from './ChangeType';
@@ -125,6 +126,7 @@ export function Workshop({ game, pages, routes }: {
   const [trying, setTrying] = useState<LiveDraft | null>(null);
   // An empty Block whose type is being changed (ChangeType.tsx).
   const [retyping, setRetyping] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   // The game's own settings (GameSettings.tsx): name, date, kind, look, cover, routes.
   const [gameSettings, setGameSettings] = useState(false);
   // Rows pasted from a spreadsheet into a Block (?paste=block, from the app's Download menu).
@@ -328,6 +330,7 @@ export function Workshop({ game, pages, routes }: {
     const m = new Map(blocks.map((b) => [b.id, b.page.id]));
     return {
       get: (key: string, d?: LiveDraft) => d?.action === 'add_block' ? structureOf(d.content)?.pageKey
+        : d?.action === 'remove_block' ? m.get(key) ?? deletionOf(d.content).was?.page
         : d?.action === 'add_page' ? (d.status === 'stable' ? m.get(key) : undefined)
         : m.get(key),
     };
@@ -436,6 +439,7 @@ export function Workshop({ game, pages, routes }: {
   const pasteBlock = pasting ? blocks.find((b) => b.id === pasting) : undefined;
   const wikiBlock = wikiFor ? blocks.find((b) => b.id === wikiFor) : undefined;
   const retypeBlock = retyping ? blocks.find((b) => b.id === retyping) : undefined;
+  const deleteBlock = deleting ? blocks.find((b) => b.id === deleting) : undefined;
   // Game settings come before Set up: an Items Set up opens them for the game's symbols, and comes back after.
   const editing = adding ? 'add' : form && blocks.length > 0 ? 'form' : gameSettings ? 'game' : setupBlock ? 'setup' : pasteBlock ? 'paste' : wikiBlock ? 'wiki' : retypeBlock ? 'type' : null;
   const editLabel = editing === 'add' ? (adding?.newPage ? 'New Page' : 'Add a Block') : editing === 'form'
@@ -959,7 +963,9 @@ export function Workshop({ game, pages, routes }: {
                     onAnswer={(a) => setForm({ blockId: a.blockId, entryId: a.entryId, question: a.question })} onOpenDraft={setDetail} />
                 ) : (
                   <AppContents pages={current ? [current] : pages} drafts={drafts} query={query} onReorder={live.mod ? reorderBlocks : undefined} focus={form?.entryId ? `${form.blockId}.${form.entryId}` : undefined}
-                    onFix={(blockId, entryId, field, need) => setForm({ blockId, entryId, field, need })} onAdd={(blockId) => setForm({ blockId })} onSetup={setSetup} onRetype={setRetyping} onPaste={setPasting} onWiki={setWikiFor}
+                    onFix={(blockId, entryId, field, need) => setForm({ blockId, entryId, field, need })} onAdd={(blockId) => setForm({ blockId })} onSetup={setSetup} onRetype={setRetyping}
+                    onDelete={me ? (id) => { const sent = drafts.find((x) => x.action === 'remove_block' && x.blockKey === id && isOpen(x)); if (sent) setDetail(sent.id); else setDeleting(id); } : undefined}
+                    onPaste={setPasting} onWiki={setWikiFor}
                     onDrafts={(cardId) => { const d = drafts.find((x) => x.cardId === cardId && isOpen(x)); if (d) setDetail(d.id); }} />
                 )}
               </>
@@ -1001,6 +1007,12 @@ export function Workshop({ game, pages, routes }: {
             <DraftCard draft={shown} place={placeOf(shown.blockKey)} routes={routes} me={me} startOpen
               chatCount={threads.counts.get(draftThread(shown)) ?? 0} onChat={() => openThread(draftThread(shown))} live={live} />
           </ul>
+        </Sheet>
+      )}
+      {deleteBlock && (
+        <Sheet label={`Delete ${deleteBlock.title}`} onClose={() => setDeleting(null)}>
+          <DeleteBlock block={deleteBlock} blocks={blocks} postDraft={live.postDraft} onClose={() => setDeleting(null)}
+            onSubmitted={(id) => { const page = deleteBlock.page.id; setDeleting(null); setChip(page); setTab('drafts'); setDetail(id); }} />
         </Sheet>
       )}
       <AwayMark />
@@ -1105,7 +1117,7 @@ function DraftModTools({ draft, live, inApp, clashes = '' }: { draft: LiveDraft;
     run(() => live.moderate.decide(draft.id, status, why)).then((ok) => { if (ok) { setDeclining(false); setReason(''); } });
   const publish = (force = false) => run(() => live.moderate.publish(draft.id, force));
   const undecided = draft.status === 'open' || draft.status === 'checking';
-  const removal = draft.action === 'remove';
+  const block = draft.action === 'remove_block', removal = draft.action === 'remove' || block;
   return (
     <div className="mt-3 rounded-2xl bg-sun-soft/60 p-2.5 ring-1 ring-sun/30">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -1113,7 +1125,7 @@ function DraftModTools({ draft, live, inApp, clashes = '' }: { draft: LiveDraft;
         {undecided ? (
           <>
             {removal
-              ? <Tip text="Takes the entry out of the app now. Its versions are kept, so it can come back"><SmallButton tone="bad" disabled={busy} onClick={() => publish()} icon={<Trash2 size={13} aria-hidden="true" />}>{busy ? 'Removing…' : 'Approve and remove'}</SmallButton></Tip>
+              ? <Tip text={block ? 'Takes the Block out of the app now. Everything in it is kept, so it can come back' : 'Takes the entry out of the app now. Its versions are kept, so it can come back'}><SmallButton tone="bad" disabled={busy} onClick={() => publish()} icon={<Trash2 size={13} aria-hidden="true" />}>{block ? (busy ? 'Deleting…' : 'Approve and delete') : busy ? 'Removing…' : 'Approve and remove'}</SmallButton></Tip>
               : draft.action === 'setup'
               ? <Tip text="Changes how the Block is set up in the app now. If its setup changed since this was sent, it says so instead"><SmallButton tone="good" disabled={busy} onClick={() => publish()} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Approve and publish'}</SmallButton></Tip>
               : draft.action === 'add_page' || draft.action === 'add_block'
@@ -1121,7 +1133,7 @@ function DraftModTools({ draft, live, inApp, clashes = '' }: { draft: LiveDraft;
               : clashes
               ? <Tip text={`Puts it in the app now. This fix's ${clashes} win over what was published since; everything else merges`}><SmallButton tone="good" disabled={busy} onClick={() => publish(true)} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : `Publish mine for ${clashes}`}</SmallButton></Tip>
               : <Tip text="Puts it in the app now, as the entry's new version. Earlier versions are kept"><SmallButton tone="good" disabled={busy} onClick={() => publish()} icon={<Check size={13} aria-hidden="true" />}>{busy ? 'Publishing…' : 'Approve and publish'}</SmallButton></Tip>}
-            <Tip text={removal ? 'Keep the entry, with a short reason everyone sees' : 'Say no, with a short reason everyone sees'}><SmallButton disabled={busy} onClick={() => setDeclining(!declining)} icon={<X size={13} aria-hidden="true" />}>Decline</SmallButton></Tip>
+            <Tip text={removal ? `Keep the ${block ? 'Block' : 'entry'}, with a short reason everyone sees` : 'Say no, with a short reason everyone sees'}><SmallButton disabled={busy} onClick={() => setDeclining(!declining)} icon={<X size={13} aria-hidden="true" />}>Decline</SmallButton></Tip>
             {/* For a removal request "Remove" would read as approving it, so hiding spam is "Hide" there. */}
             <Tip text={removal ? 'Hide this request completely. For spam or abuse' : 'Hide it completely. For spam or abuse'}><SmallButton tone={removal ? undefined : 'bad'} disabled={busy} onClick={() => decide('removed')} icon={removal ? <EyeOff size={13} aria-hidden="true" /> : <Trash2 size={13} aria-hidden="true" />}>{removal ? 'Hide' : 'Remove'}</SmallButton></Tip>
           </>
@@ -1129,8 +1141,8 @@ function DraftModTools({ draft, live, inApp, clashes = '' }: { draft: LiveDraft;
           <span className="text-xs text-muted">Brought back to the app.</span>
         ) : draft.status === 'stable' && removal ? (
           <>
-            <span className="mr-1 text-xs text-muted">Removed from the app.</span>
-            <Tip text="Puts the entry back in the app, as its newest version"><SmallButton disabled={busy} onClick={() => run(() => live.moderate.restore(draft.id))} icon={<RotateCcw size={13} aria-hidden="true" />}>{busy ? 'Bringing back…' : 'Bring back'}</SmallButton></Tip>
+            <span className="mr-1 text-xs text-muted">{block ? 'Deleted from the app.' : 'Removed from the app.'}</span>
+            <Tip text={block ? 'Puts the Block back on its Page, with everything that was in it' : 'Puts the entry back in the app, as its newest version'}><SmallButton disabled={busy} onClick={() => run(() => live.moderate.restore(draft.id))} icon={<RotateCcw size={13} aria-hidden="true" />}>{busy ? 'Bringing back…' : 'Bring back'}</SmallButton></Tip>
           </>
         ) : draft.status === 'stable' ? (
           <span className="text-xs text-muted">Published to the app.</span>
@@ -1182,6 +1194,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
   // A Block's setup has no entry either (20261127000000_setup_drafts.sql).
   const setupDraft = draft.action === 'setup' ? setupOf(draft.content) : null;
   if (setupDraft) return <SetupDraftCard draft={draft} setup={setupDraft} place={place} me={me} chatCount={chatCount} onChat={onChat} live={live} startOpen={startOpen} />;
+  if (draft.action === 'remove_block') return <DeleteCard draft={draft} place={place} me={me} chatCount={chatCount} onChat={onChat} live={live} startOpen={startOpen} />;
   if (!place) return null;
   const block = place;
   const stable = draft.cardId ? block.entries.find((e) => e.ref?.card === draft.cardId) : undefined;
@@ -1286,7 +1299,9 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
  * Up and down votes (whether the app should have it is an opinion), its thread, reports, and the
  * moderator's buttons. `children` is what it does, shown when it's opened.
  */
-function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, badge, badgeTip, sub, children }: ProposalProps & {
+function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, badge, badgeTip, sub, children, inApp = false }: ProposalProps & {
+  /** For a deleted Block: it's in the app (again). */
+  inApp?: boolean;
   piece: React.ReactNode; badge: string; badgeTip: string; sub: string; children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(startOpen);
@@ -1340,7 +1355,7 @@ function ProposalCard({ draft, me, chatCount, onChat, live, startOpen, piece, ba
       </div>
       {error && <p role="status" className="mt-2 text-sm text-berry">{error}</p>}
       {reporting && !reported && <ReportForm target={{ draftId: draft.id }} live={live} onDone={() => setReporting(false)} />}
-      {live.mod && <DraftModTools draft={draft} live={live} inApp={false} />}
+      {live.mod && <DraftModTools draft={draft} live={live} inApp={inApp} />}
     </li>
   );
 }
@@ -1385,6 +1400,20 @@ function GameSettingsDraftCard({ settings, ...props }: ProposalProps & { setting
         // eslint-disable-next-line @next/next/no-img-element -- a Builder's upload, shown as it is
         <img src={coverSrc(settings.game.cover)} alt="The suggested cover" className="aspect-[16/9] max-h-56 w-fit max-w-full rounded-xl object-cover ring-1 ring-line" />
       )}
+    </ProposalCard>
+  );
+}
+
+/** Deleting a Block, as a Draft (20270114000000): why, and what leaves the app with it. */
+function DeleteCard({ place, ...props }: ProposalProps & { place?: Placed }) {
+  const { pages } = useContext(WorkshopGame);
+  const { draft } = props;
+  const page = place?.page ?? pages.find((p) => p.id === deletionOf(draft.content).was?.page);
+  return (
+    <ProposalCard {...props} inApp={Boolean(place)} sub={page?.title ?? 'A Page that\'s no longer in the app'}
+      piece={<Piece size={40} color={`var(--${page?.tint ?? 'slate'})`}><BlockIcon name={place?.icon ?? 'Package'} size={15} strokeWidth={2.4} /></Piece>}
+      badge="delete" badgeTip="Asks for this Block to leave the app. Nothing in it is lost, so it can come back">
+      <DeleteDraftCard reason={draft.source} block={place} undecided={draft.status === 'open' || draft.status === 'checking'} />
     </ProposalCard>
   );
 }
@@ -1577,7 +1606,7 @@ function RowPiece({ entry, block, color, done }: { entry: Entry; block: Page['bl
  * "In the app": what's on the selected Page right now, Block by Block, so villagers can
  * pick something to fix or add to without leaving the Workshop.
  */
-function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSetup, onRetype, onPaste, onWiki, onReorder }: {
+function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSetup, onRetype, onDelete, onPaste, onWiki, onReorder }: {
   pages: Page[]; drafts: LiveDraft[]; query: string; focus?: string;
   /** Moderators: saves a new order for a Page's Blocks, dragged by the grip at each Block's top left. */
   onReorder?: (pageId: string, blockIds: string[]) => void;
@@ -1588,6 +1617,8 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
   onSetup: (blockId: string) => void;
   /** An empty Block: change its type (ChangeType.tsx). */
   onRetype: (blockId: string) => void;
+  /** Suggests taking the Block out of the app, or opens the suggestion that's waiting. Missing when signed out. */
+  onDelete?: (blockId: string) => void;
   /** Paste rows from a spreadsheet (docs/blocks/spreadsheets.md). */
   onPaste: (blockId: string) => void;
   /** Characters, Items and Collections: their wiki links (docs/blocks/wiki-links.md). */
@@ -1649,6 +1680,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                     // Without a party there's nothing to set up: its sheets are the players' own.
                     ...(b.planSetup?.sheets && !b.planSetup.roster ? [] : [{ label: 'Set up', hint: `Choose what players build ${b.title} from, how many fit, and the gear slots`, icon: SlidersHorizontal, go: () => onSetup(b.id) }]),
                     { label: 'Move up', icon: ArrowUp, go: move(b, -1) }, { label: 'Move down', icon: ArrowDown, go: move(b, 1) },
+                    { label: 'Delete', hint: `Suggest taking ${b.title} out of the app`, icon: Trash2, go: onDelete ? () => onDelete(b.id) : null },
                   ]} />
                 </div>
                 <p className="mt-2 text-sm text-muted">{b.planSetup?.sheets && !b.planSetup.roster ? 'Players make their own sheets here. They’re private, so there’s nothing to add or fix.' : <>Players plan their own party here. Their plans are private, so there&apos;s nothing to add or fix: Set up chooses what they pick from.</>}</p>
@@ -1677,6 +1709,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                     { label: 'Wiki links', hint: `Which of ${b.title} link to the game's wiki, and which need a look`, icon: BookOpenText, go: ['characters', 'items', 'classes', 'collection'].includes(b.type) ? () => onWiki(b.id) : null },
                     { label: 'Paste rows', hint: `Paste rows from Excel or Google Sheets into ${b.title}`, icon: ClipboardPaste, go: b.type !== 'guide' && b.type !== 'tierlist' ? () => onPaste(b.id) : null },
                     { label: 'Move up', icon: ArrowUp, go: move(b, -1) }, { label: 'Move down', icon: ArrowDown, go: move(b, 1) },
+                    { label: 'Delete', hint: `Suggest taking ${b.title} out of the app`, icon: Trash2, go: onDelete ? () => onDelete(b.id) : null },
                   ]} />
                   <Tip text={`Add something new to ${b.title}`} className="shrink-0">
                     <button onClick={() => onAdd(b.id)} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-leaf">
