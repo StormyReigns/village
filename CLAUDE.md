@@ -54,6 +54,7 @@ Up to three agents run at once, one per lane. Lane A, pages: 63, 63b, 64. Lane B
 4. Take turns on the local Supabase. Only one lane at a time runs the full browser suite or resets/seeds it (npm run test:seed). Read-only quick checks can run side by side.
 5. Hands off the live database. No SQL, seeds, load scripts or backfills against live. After a deploy, only open live pages to look. Build 68's upload is the one live data job: run it alone, when no SQL is waiting, in small batches.
 6. Every report names its lane and the files changed, and says "No SQL" or shows the SQL.
+7. While working, run only the tests for the files you changed. Run the full browser suite once, after rebasing and right before merging. If it fails, re-run only the failed tests until they pass, then do one last full run. When a build ends, stop the dev servers and browsers it started, and nothing else.
 
 ## Decisions to keep
 
