@@ -8,6 +8,7 @@ import { ScrollRow } from '@/components/ScrollRow';
 import { BlockIcon } from '@/components/Icon';
 import { Tip } from '@/components/Tip';
 import { useViewSetting } from '@/components/useViewSetting';
+import { usePhone } from '@/components/usePhone';
 import { ResetChip } from '@/components/ViewSelect';
 import { RichText } from './TextLinks';
 import { SourceBadge, SourceLines, SymbolBadge, SymbolPill, sourceFieldOf, symbolFieldOf, useGameSymbols } from '@/components/GameSymbol';
@@ -22,6 +23,7 @@ import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/s
 import { symbolFor } from './symbols';
 import { initials, useOpenEntry, useTicks } from './entries';
 import { useOffsets } from './useOffsets';
+import { landOn } from '@/lib/land';
 import { entryMark } from './find-entry';
 import { HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
@@ -39,15 +41,14 @@ import { hasTag, tagText, type Picked } from '@/lib/tags';
 // numbers heat-colored within the type, rows that open in place, Compare and a Table) or **simple** (no numbers: a
 // grid of icon and name with A to Z letters). A slim chip row jumps between sections. Each section
 // has its own sort and filter in its header, and only the section in view shows them; its header sticks
-// under the chips, shrinks to one line, and gives way to the next section's.
+// under the chips, shrinks to one line, and gives way to the next section's. On a phone the section in view is named by its
+// chip alone (Build 71): its header is only the line of controls over the rows. The rows' heights are in globals.css (--types-h, --section-h).
 
 /** The device-wide mark for having an item ("Got it"), shared with its full view. */
 export const gotKey = (block: Pick<Block, 'id'>, e: Pick<Entry, 'id'>) => `got:${block.id}.${e.id}`;
 
 /** "Who can use it" (ITEM_FIELDS): names, linked to another Block when Set up points it there. */
 const WHO = 'Who can use it';
-/** The chip row's height; section headers stick under it. */
-const CHIPS_H = '3.25rem';
 
 interface Filters { sym: string[]; src: string[]; who: string }
 const NO_FILTERS: Filters = { sym: [], src: [], who: '' };
@@ -133,6 +134,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   }, [pick, open]);
 
   const offsets = useOffsets();
+  const phone = usePhone();
   const names = listed.map((s) => s.name);
   const { current, stuck } = useCurrentSection(root, names, offsets.top);
 
@@ -151,28 +153,17 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
       row.scrollTo({ left: chip.offsetLeft - 16, behavior: 'smooth' });
     }
   }, [current]);
-  // Sections not drawn yet only have a guessed height, so a jump lands, lets them draw, and corrects itself
-  // (a smooth scroll ended up short by the difference).
-  const jumping = useRef(0);
+  // Sections not drawn yet only have a guessed height, and what's above may still be arriving (a Block's credits), so a jump is
+  // held to its place until it's still, as a jump to a Block is (src/lib/land.ts).
   const jump = (name: string) => {
-    // A new tap cancels the last jump's checks.
-    const me = ++jumping.current;
-    const go = (tries: number) => {
-      if (me !== jumping.current) return;
-      const el = root.current?.querySelector<HTMLElement>(`[data-section="${CSS.escape(name)}"]`);
-      if (!el) return;
-      const chips = root.current?.querySelector<HTMLElement>('[data-chips]')?.offsetHeight ?? 52;
-      const off = el.getBoundingClientRect().top - offsets.top - chips + 1;
-      if (Math.abs(off) > 2) window.scrollTo({ top: window.scrollY + off, behavior: 'instant' });
-      // Keep checking while sections above are still drawing (a few frames), then stop.
-      if (tries > 0) requestAnimationFrame(() => go(Math.abs(off) > 2 ? tries - 1 : Math.min(tries - 1, 2)));
-    };
-    go(20);
+    const el = root.current?.querySelector<HTMLElement>(`[data-section="${CSS.escape(name)}"]`);
+    if (el) landOn(el);
   };
 
   return (
     <TagPick.Provider value={showTag}>
-    <div ref={root} className="items-block mt-2" style={{ '--items-top': `${offsets.top}px`, '--items-bottom': `${offsets.bottom}px` } as React.CSSProperties}>
+    <div ref={root} className={'items-block mt-2' + (ctx.tabs ? ' max-sm:mt-0' : ' max-sm:mt-1')}
+      style={{ '--items-top': `${offsets.top}px`, '--items-bottom': `${offsets.bottom}px`, ...(listed.length > 1 ? {} : { '--types-h': '0px' }) } as React.CSSProperties}>
       {pick && (
         <div data-tag-pick className="flex flex-wrap items-center gap-2 pb-1" style={{ scrollMarginTop: 'calc(var(--items-top) + 0.75rem)' }}>
           <KeptChips filters={kept} />
@@ -181,8 +172,8 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
       )}
       {/* The slim row of sections, pinned under the top bar: tap one to jump there. */}
       {listed.length > 1 && (
-        <div data-chips className="sticky z-20 flex items-center bg-card" style={{ top: 'var(--items-top)', height: CHIPS_H }}>
-        <ScrollRow as="nav" label={`Jump to a kind of ${block.title.toLowerCase()}`} className="flex min-w-0 items-center gap-1.5 px-0.5 py-1">
+        <div data-chips className="sticky z-20 flex items-center bg-card" style={{ top: 'var(--items-top)', height: 'var(--types-h)' }}>
+        <ScrollRow as="nav" label={`Jump to a kind of ${block.title.toLowerCase()}`} progress={phone === false} className="flex min-w-0 items-center gap-1.5 px-0.5 py-1">
           {listed.map((s) => {
             const on = s.name === current;
             const sym = catKey && block.symbols?.[s.name];
@@ -199,7 +190,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
       )}
 
       {listed.map((s) => (
-        <Section key={s.name} name={s.name} items={s.items} pick={pick} holds={s.holds} s={shared} current={s.name === current} stuck={s.name === current && stuck}
+        <Section key={s.name} name={s.name} items={s.items} pick={pick} holds={s.holds} s={shared} current={s.name === current} named={catKey ? listed.length > 1 && s.name === current : true} stuck={s.name === current && stuck}
           view={categoryView(s.items, defs, catField?.views?.[s.name])} />
       ))}
 
@@ -291,8 +282,8 @@ const kindsOf = (e: Entry, s: Shared) => {
 const whoOf = (e: Entry, s: Shared) => (s.whoField ? listItems(valueOf(e, s.whoField).text ?? '') : []);
 
 /** One section: its header (pinned while it scrolls), then its items as rows, a table or a grid. */
-const Section = memo(function Section({ name, items, pick, holds, s, current, stuck, view }: {
-  name: string; items: Entry[]; /** Only the items with this tag are listed; numbers still compare with all of them. */ pick: Picked | null; holds?: string[]; s: Shared; current: boolean; stuck: boolean; view: 'simple' | 'detailed';
+const Section = memo(function Section({ name, items, pick, holds, s, current, named, stuck, view }: {
+  name: string; items: Entry[]; /** Only the items with this tag are listed; numbers still compare with all of them. */ pick: Picked | null; holds?: string[]; s: Shared; current: boolean; /** Its name shows just above already (its chip, or the Block's own name): a phone doesn't say it again. */ named: boolean; stuck: boolean; view: 'simple' | 'detailed';
 }) {
   const id = `${s.gameId}:${s.block.id}:${name}`;
   const initial = defaultSort(view, s.rankKey, items);
@@ -324,22 +315,28 @@ const Section = memo(function Section({ name, items, pick, holds, s, current, st
   const sortBy = (key: string) => setSort(sort === statSort(key) ? statSort(key, true) : sort === statSort(key, true) ? initial : statSort(key));
 
   return (
-    <section data-section={name} aria-label={name} className="relative">
+    <section data-section={name} aria-label={name} className="relative" style={{ scrollMarginTop: 'calc(var(--items-top) + var(--types-h) - 1px)' }}>
       <div data-mark={name} aria-hidden="true" />
       {/* One line, pinned under the chip row while the section scrolls past: the name and count, sort and
           filter for the section in view, and the columns' names, which sort. */}
-      <div className={'sticky z-10 flex items-center gap-x-1 bg-card pb-1.5 pt-2.5 ' + (stuck ? 'shadow-[0_6px_10px_-8px_rgb(0_0_0/0.35)]' : '')}
-        style={{ top: `calc(var(--items-top) + ${CHIPS_H})` }}>
-        <h3 className="flex min-w-0 shrink items-center gap-1.5 font-display text-base leading-tight">
+      <div className={'sticky z-10 flex items-center gap-x-1 bg-card pb-1.5 pt-2.5 max-sm:h-(--section-h) max-sm:py-0 ' + (stuck ? 'shadow-[0_6px_10px_-8px_rgb(0_0_0/0.35)]' : '')}
+        style={{ top: 'calc(var(--items-top) + var(--types-h))' }}>
+        <h3 className={'flex min-w-0 shrink items-center gap-1.5 font-display text-base leading-tight' + (named ? ' max-sm:sr-only' : '')}>
           {sym && <BlockIcon name={sym} size={16} className="shrink-0" style={{ color: wordColor(s.color) }} />}
           <span className="truncate">{name}</span>
           <span className="shrink-0 font-sans text-sm font-normal text-muted">{filtered.length < items.length ? `${filtered.length} of ${items.length}` : items.length}</span>
           {holds?.length ? <span className="min-w-0 truncate font-sans text-xs font-normal text-muted">· {holds.join(', ')}</span> : null}
         </h3>
+        {/* What its chip doesn't say: how many are left by a filter, and the small kinds folded into it. */}
+        {named && (filtered.length < items.length || holds?.length) ? (
+          <span aria-hidden="true" className="min-w-0 truncate pl-1.5 text-xs text-muted sm:hidden">
+            {[filtered.length < items.length ? `${filtered.length} of ${items.length}` : '', holds?.join(', ')].filter(Boolean).join(' · ')}
+          </span>
+        ) : null}
         {/* Sort and filter on every section (search is the Page's now, Build 63), shown for the one in view (Matt, 2026-12-13: a short section
             without them looked broken). */}
         {current && (
-          <span className="flex shrink-0 items-center">
+          <span className="flex shrink-0 items-center max-sm:ml-auto">
             <Tip bare text={changed ? `Sort & filter: ${chip}` : 'Sort & filter'}><button type="button" onClick={() => setSheet(true)} aria-label="Sort and filter" className="relative grid size-7 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
               <SlidersHorizontal size={16} aria-hidden="true" />
               {/* Yellow: the player's own choice is on. */}
@@ -348,7 +345,7 @@ const Section = memo(function Section({ name, items, pick, holds, s, current, st
           </span>
         )}
         {legend && (
-          <span role="group" aria-label={`Sort ${name} by`} className="ml-auto flex shrink-0 gap-1 pr-1.5">
+          <span role="group" aria-label={`Sort ${name} by`} className={'ml-auto flex shrink-0 gap-1 pr-1.5' + (current ? ' max-sm:ml-0' : '')}>
             {cols.map(({ def: d, room }) => {
               const on = sort === statSort(d.key) || sort === statSort(d.key, true);
               return (

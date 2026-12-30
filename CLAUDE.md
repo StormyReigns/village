@@ -187,10 +187,12 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   header in `BlockView` (`Blocks.tsx`): symbol and name, its builders' faces (`BuilderStack`), then Download, Chat, Share, Add. On a phone
   the first three are behind one "…" (`BlockMore`), so the name is never cut. Share is on every Block. Download only where there are
   rows (not Guides, Tier lists, Planners); Add not on Tier lists or Planners. The "Built by" line is at the Block's foot. A Page's only
-  Block doesn't repeat the Page's name.
+  Block doesn't repeat the Page's name. **On a phone with several Blocks the pinned row of Blocks is the header** (Build 71): it names the
+  Block in view and holds its "…" and Add; the first Block draws no header, a later one only its name. Nothing at the top is said twice.
 - **Page search** (Build 63): one search per Page, `PageSearch`, with where it looks beside it (This page, one Block, Whole game); the
   game's home uses the same one. No search inside a Block. Every row, tile or card of an entry carries `{...entryMark(block.id, entry.id)}`
-  (`find-entry.ts`), so a find can scroll to it. A Page's Blocks are chips pinned under the header (`BlockChips` in `PageView.tsx`).
+  (`find-entry.ts`), so a find can scroll to it. A Page's Blocks are a row pinned under the header, chips on a computer and headings on a phone (`BlockChips` in
+  `PageView.tsx`). What pins there takes its height from `--tabs-h`, `--types-h` and `--section-h` (globals.css), never a number of its own.
 - **View settings** (standard from 2026-12-12): a sort, filter, view mode or tab starts from the site's
   default on every visit and holds only while the player stays on the page (`useViewSetting`,
   `src/components/useViewSetting.ts`; it also resets when Next hides a page you left). While one isn't the

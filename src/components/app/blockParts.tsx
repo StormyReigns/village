@@ -51,6 +51,9 @@ export interface BlockContext {
   kept?: KeptFilter<{ routes?: Route[] }> | null;
   /** The Page's only Block, on the Page itself: its header doesn't repeat the name the Page's title gives (Build 63). */
   solo?: boolean;
+  /** One of several Blocks on the Page itself: on a phone the row of Blocks above names the one in view and holds its tools
+   *  (BlockChips in PageView.tsx), so the first Block has no header there and the others only their name (Build 71). */
+  tabs?: boolean;
   /** Every Page in the game, for "Ask the village" and saying which Page a found entry is on. */
   pages?: QPage[];
 }

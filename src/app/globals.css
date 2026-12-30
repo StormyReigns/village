@@ -96,6 +96,10 @@ html:has(.top-bar:not([data-away])) {
 /* The header (Logo.tsx, `TopBar`; 2026-12-30): the ink bar, and the path's strip under it. Slim, and always on screen. --header-h is both,
    for what sticks or stops under them. */
 :root { --row-h: 48px; --strip-h: 32px; --header-h: calc(var(--row-h) + var(--strip-h)); }
+/* What pins under it on a game's Page, each under the last: the row of Blocks (PageView.tsx), then in an Items Block its row of kinds and
+   the section's own line (Items.tsx). Everything that sticks, jumps or lands there counts with these. */
+:root { --tabs-h: 40px; --types-h: 3.25rem; --section-h: 2.75rem; }
+@media (max-width: 639px) { :root { --types-h: 2.25rem; --section-h: 1.75rem; } }
 @media (min-width: 40rem) { :root { --row-h: 52px; --strip-h: 30px; }
   /* Clear of the logo's house, which hangs over the strip. */
   .path-strip > div { padding-left: 5.25rem; } }
@@ -240,10 +244,30 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 /* Page search (Build 63, components/app/PageSearch.tsx): a find tapped in the list is scrolled to and ringed for a moment
    (find-entry.ts). It lands clear of the header and of the Page's Block chips when they're pinned (--chips-h, PageView.tsx). */
 [data-entry] { scroll-margin-top: calc(var(--header-h) + var(--chips-h, 0px) + 0.75rem); }
+.items-block [data-entry] { scroll-margin-top: calc(var(--items-top) + var(--types-h) + var(--section-h) + 0.5rem); }
 [data-found] { outline: 3px solid var(--signal); outline-offset: 3px; border-radius: 1rem; }
 @media (prefers-reduced-motion: no-preference) {
   [data-found] { animation: found 2s var(--move-ease) both; }
   @keyframes found { 0%, 70% { outline-color: var(--signal); } 100% { outline-color: transparent; } }
+}
+/* Where a jump to a Block puts it. On a phone the row of Blocks names it, so a Block after the first lands with its own name (its
+   padding and heading: 2.75rem) just gone under the row (Build 71). */
+.app-block { scroll-margin-top: calc(var(--header-h) + var(--chips-h, 0px) + 0.5rem); }
+@media (max-width: 639px) {
+  .app-block-first { padding-top: 0.25rem; }
+  .app-block-solo { padding-top: 0.5rem; }
+  .app-block-next { scroll-margin-top: calc(var(--header-h) + var(--chips-h, 0px) - 2.75rem); }
+  /* The row of Blocks as headings, not chips: plain names, a line in the Page's color under the one in view. A long name takes two
+     lines before any name is pushed off the side. */
+  .block-tab { position: relative; height: var(--tabs-h); gap: 0.3rem; padding: 0; min-width: min(var(--two-lines), 100%); border-radius: 0; background: none; box-shadow: none; color: var(--muted); font-size: 0.9375rem; line-height: 1.1;
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .block-tab > span { text-wrap: balance; }
+  .block-tab [data-tab-name] { font-weight: 800; }
+  [data-tools-for] [data-block-more] { background: var(--card); }
+  .block-tab [data-tab-count] { color: var(--muted); font-size: 0.8125rem; font-weight: 500; line-height: 1; opacity: 1; }
+  .block-tabs-short [data-tab-count] { display: none; }
+  .block-tab[aria-current] { color: var(--ink); }
+  .block-tab[aria-current]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--tint); }
 }
 /* The Page's Block chips, pinned under the header: a panel of their own then (the skin's .surface), square and edge to edge. */
 .block-chips[data-stuck] { border-radius: 0; box-shadow: 0 1px 0 var(--line), 0 6px 10px -8px rgb(0 0 0 / 0.35); }
@@ -1196,6 +1220,13 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   background-image: linear-gradient(var(--tint), var(--tint));
   background-size: 100% calc(4 * var(--px));
   background-repeat: no-repeat;
+}
+/* A phone's slimmer Blocks start clear of the band, and the line under a Block's name clear of the frame. */
+@media (max-width: 639px) {
+  [data-skin="pixel"] .app-block-first { padding-top: calc(5 * var(--px)); }
+  /* Pinned, it's a plain strip like the path's: a window's frame would hang over the chips under it. */
+  [data-skin="pixel"] .block-chips[data-stuck] { border-radius: 0; box-shadow: 0 var(--px) 0 var(--wood-dk); }
+  [data-skin="pixel"] .block-tab[aria-current]::after { bottom: calc(2 * var(--px)); border-radius: 0; }
 }
 /* Menus and pop-ups sit above the page: a dark wood edge and a hard shadow down and right. */
 [data-skin="pixel"] .pop {

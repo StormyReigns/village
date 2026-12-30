@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronRight, Download, Ellipsis, MessageCircle, Share2 } from 'lucide-react';
 import { MenuItem, Popover } from '@/app/g/[game]/workshop/chat/Popover';
 import { Avatar } from '@/components/Avatar';
@@ -12,6 +13,19 @@ import { badgeText } from '@/lib/chat-bubble';
 
 // Two small parts of a Block's header (Build 63, docs/app-design.md, "A lighter top"): the "…" that holds Download, Chat and Share
 // on a phone, and the stack of builders' faces that opens the Block's credits.
+
+/** Nothing to listen to: the row's places are there as long as the Page is. */
+const noChange = () => () => {};
+
+/**
+ * A Block's tools in the pinned row of Blocks, on a phone (Build 71): drawn in the Block's own place there, which shows while
+ * that Block is the one in view (BlockChips in PageView.tsx). They're still the Block's, so what listens on the Block hears them.
+ */
+export function InBar({ head, block, children }: { /** The Block's header. */ head: RefObject<HTMLElement | null>; block: string; children: React.ReactNode }) {
+  // Found once the page is drawn: the row is above the Block, in the same Page (Next may hold another one, put away).
+  const place = useSyncExternalStore(noChange, () => head.current?.closest('.page-field')?.querySelector(`[data-tools-for="${CSS.escape(block)}"]`) ?? null, () => null);
+  return place && createPortal(children, place);
+}
 
 /** How many faces the stack shows before "+N". */
 export const STACK = 3;

@@ -131,12 +131,21 @@ export async function pageSearch(page: Page, words: string) {
 }
 
 /**
+ * A Block's "…" on a phone: in its header, or, on a Page with several Blocks, in the pinned row of Blocks while it's the one in view
+ * (Build 71). Matches nothing on a computer there.
+ */
+export const blockMore = (page: Page, block: string) => page.locator(`#${block}:visible [data-block-head] [data-block-more], [data-tools-for="${block}"]:visible [data-block-more]`);
+
+/**
  * A Block's Download, Share or Chat button (Build 63): in its header on a computer, behind its "…" on a phone. Presses it.
  * `block`: the Block's id.
  */
 export async function blockTool(page: Page, block: string, tool: 'Download' | 'Share' | 'Chat') {
-  const head = page.locator(`#${block}:visible [data-block-head]`), more = head.locator('[data-block-more]');
+  const head = page.locator(`#${block}:visible [data-block-head]`), more = blockMore(page, block);
+  const phone = (page.viewportSize()?.width ?? 1280) < 640, tab = page.locator(`[data-chip="${block}"]:visible`);
   await expect(async () => {
+    // Another Block is the one in view: its tab brings this one's tools.
+    if (phone && !await more.isVisible() && await tab.count()) { await tab.click({ timeout: 1000 }); await expect(more).toBeVisible({ timeout: 1000 }); }
     if (await more.isVisible()) {
       const menu = page.locator('[role="dialog"][aria-label^="More for "]');
       if (!await menu.isVisible()) await more.click({ timeout: 1000 });

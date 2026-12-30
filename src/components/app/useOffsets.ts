@@ -12,9 +12,10 @@ export function useOffsets() {
     const bar = document.querySelector<HTMLElement>('.top-bar');
     // The phone's bottom bar (the computer's side list has the same name but isn't fixed).
     const nav = [...document.querySelectorAll<HTMLElement>('nav[aria-label="Pages"]')].find((n) => getComputedStyle(n).position === 'fixed');
+    // A Page with several Blocks pins their row under the bar (PageView's BlockChips): what's pinned inside a Block sits under both.
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-block-chips]')];
     const measure = () => {
-      // A Page with several Blocks pins their chips under the bar (PageView's BlockChips): what's pinned inside a Block sits under both.
-      const chips = [...document.querySelectorAll<HTMLElement>('[data-block-chips]')].find((c) => c.offsetHeight > 0);
+      const chips = rows.find((c) => c.offsetHeight > 0);
       const top = (bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0) + (chips?.offsetHeight ?? 0);
       // The bottom bar is fixed (so it has no offsetParent): it counts while it's drawn.
       const bottom = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
@@ -24,6 +25,7 @@ export function useOffsets() {
     const ro = new ResizeObserver(measure);
     if (bar) ro.observe(bar);
     if (nav) ro.observe(nav);
+    rows.forEach((c) => ro.observe(c));
     window.addEventListener('resize', measure);
     return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
   }, []);

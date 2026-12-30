@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { shoot, supabaseUrl, watch } from './helpers';
+import { blockMore, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 63 (docs/app-design.md, "Page search", "Block chips", "A lighter top"): one search per Page with where it looks beside it,
 // the Page's Blocks as chips that stay under the header, and a Block header that leaves room for its name. On the made-up
@@ -111,7 +111,8 @@ test('the chip of the Block in view is filled while scrolling, and a tap on a ch
   await chip(page, 'dungeons-and-places').click();
   await expect(chip(page, 'dungeons-and-places')).toHaveAttribute('aria-current', 'true');
   await expect.poll(async () => Math.round((await page.locator('#dungeons-and-places:visible').boundingBox())!.y - ((await chipsRow(page).boundingBox())!.y + (await chipsRow(page).boundingBox())!.height))).toBeLessThanOrEqual(12);
-  await expect(page.locator('#dungeons-and-places:visible [data-block-head]')).toBeInViewport();
+  // On a phone the tab is the first Block's heading (Build 71), so there it's the map under it that shows.
+  await expect(page.locator(phone(page) ? '#dungeons-and-places:visible [role="application"]' : '#dungeons-and-places:visible [data-block-head]').first()).toBeInViewport();
   expect(errors, 'console errors').toEqual([]);
 });
 
@@ -141,18 +142,21 @@ test('on a phone "…" holds Download, Share and Chat, with the chat\'s number; 
   });
   await page.goto(WORLD);
   const head = page.locator('#dungeons-and-places:visible [data-block-head]');
-  const more = head.locator('[data-block-more]');
+  // On a phone they're in the pinned row, for the Block in view (Build 71).
+  const more = blockMore(page, 'dungeons-and-places'), bar = page.locator('[data-tools-for="dungeons-and-places"]');
   if (!phone(page)) {
-    await expect(more).toBeHidden();
+    await expect(bar.locator('[data-block-more]')).toBeHidden();
     for (const name of ['Download Dungeons and places as a spreadsheet', 'Dungeons and places discussion (3)', 'Share Dungeons and places · World']) await expect(head.getByRole('button', { name })).toBeVisible();
     return;
   }
   for (const name of ['Download Dungeons and places as a spreadsheet', 'Share Dungeons and places · World']) await expect(head.getByRole('button', { name })).toBeHidden();
-  await expect(head.locator('[data-more-count]')).toHaveText('3');
+  await expect(bar.locator('[data-more-count]')).toHaveText('3');
   await expect(more).toHaveAccessibleName('More for Dungeons and places: 3 in its chat');
   // The name is whole, and Add is still its own button.
-  expect(await head.locator('h2').evaluate((h) => h.scrollWidth <= h.clientWidth && getComputedStyle(h).textOverflow !== 'ellipsis')).toBe(true);
-  await expect(head.getByRole('link', { name: 'Add to Dungeons and places' })).toBeVisible();
+  const name = chip(page, 'dungeons-and-places').locator('[data-tab-name]');
+  await expect(name).toHaveText('Dungeons and places');
+  expect(await name.evaluate((h) => h.scrollWidth <= h.clientWidth && getComputedStyle(h).textOverflow !== 'ellipsis')).toBe(true);
+  await expect(bar.getByRole('link', { name: 'Add to Dungeons and places' })).toBeVisible();
   const menu = page.getByRole('dialog', { name: 'More for Dungeons and places' });
   await expect(async () => { if (!await menu.isVisible()) await more.click({ timeout: 1000 }); await expect(menu).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 20_000 });
   expect(await menu.getByRole('button').allTextContents()).toEqual(['Download', 'Share', 'Chat 3']);
@@ -165,10 +169,66 @@ test('on a phone "…" holds Download, Share and Chat, with the chat\'s number; 
   await more.click();
   await menu.getByRole('button', { name: 'Share' }).click();
   await expect(page.getByRole('dialog', { name: 'Share Dungeons and places · World' })).toBeVisible();
+  // An open sheet holds the page still: the row still stands for the Block it was opened from.
+  await expect(chip(page, 'dungeons-and-places')).toHaveAttribute('aria-current', 'true');
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('on a phone the row of Blocks holds the tools of the one in view, and Add opens over the app', async ({ page }) => {
+  test.skip(!phone(page), 'a phone\'s screen');
+  const errors = watch(page);
+  await page.goto(WORLD);
+  const adds = chipsRow(page).getByRole('link', { name: /^Add to / });
+  await expect(adds).toHaveAccessibleName('Add to Dungeons and places');
+  await chip(page, 'foes').click();
+  await expect(adds).toHaveCount(1);
+  await expect(adds).toHaveAccessibleName('Add to Foes');
+  // Landed: the row names it, and its own heading has just gone under the row.
+  const row = (await chipsRow(page).boundingBox())!, own = (await page.locator('#foes:visible h2').first().boundingBox())!;
+  expect(own.y + own.height).toBeLessThanOrEqual(row.y + row.height);
+  await shoot(page, 'block-tab-second');
+  await adds.click();
+  await expect(page.getByRole('dialog').first()).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`${WORLD}`));
+  expect(errors, 'console errors').toEqual([]);
+});
+
+/** How many times words show, on their own, in the top `px` of the Page (what's only for screen readers doesn't count). */
+const shows = (page: Page, words: string, px: number) => page.locator('.page-field:visible').evaluate((field, [w, h]) => [...field.querySelectorAll('*')].filter((el) => {
+  const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+  if (own !== w || el.closest('select')) return false;
+  for (let p: Element | null = el; p && p !== field; p = p.parentElement) { const s = getComputedStyle(p); if (s.clipPath !== 'none' || s.clip !== 'auto' || s.visibility === 'hidden') return false; }
+  const r = el.getBoundingClientRect();
+  return r.width > 2 && r.height > 2 && r.top < (h as number) && r.bottom > 0;
+}).length, [words, px] as const);
+
+for (const path of ['items', 'units', 'world']) {
+  test(`on a phone nothing at the top of ${path} is said twice`, async ({ page }) => {
+    test.skip(!phone(page), 'a phone\'s screen');
+    await page.goto(`${FW}/${path}`);
+    await expect(chipsRow(page)).toBeVisible();
+    const names = await chipsRow(page).locator('[data-tab-name]').allTextContents();
+    expect(names.length).toBeGreaterThan(1);
+    for (const name of names) await expect.poll(() => shows(page, name, 281), { message: name }).toBe(1);
+    const kind = page.locator('section.app-block:visible').first().locator('[data-section]').first();
+    if (await kind.count()) {
+      const name = (await kind.getAttribute('data-section'))!;
+      await expect.poll(() => shows(page, name, 281), { message: name }).toBe(1);
+      // It's still a heading to a screen reader, with its sort and filter in reach.
+      await expect(kind.getByRole('heading', { level: 3 })).toContainText(name);
+      await expect(kind.getByRole('button', { name: 'Sort and filter' })).toBeVisible();
+    }
+  });
+}
+
 test('the builders\' faces open the full credits, and the credits line is at the Block\'s foot', async ({ page }) => {
+  // On a phone with several Blocks there's no header for the faces (Build 71): the line at the foot says it all.
+  if (phone(page)) {
+    await page.goto(WORLD);
+    await expect(page.locator('#dungeons-and-places:visible [data-block-credits]')).toContainText('Built by');
+    await expect(page.locator('#dungeons-and-places:visible [data-builder-stack]')).toBeHidden();
+    return;
+  }
   await page.goto(WORLD);
   const block = page.locator('#dungeons-and-places:visible');
   const stack = block.locator('[data-block-head] [data-builder-stack]');
@@ -187,9 +247,12 @@ test('the builders\' faces open the full credits, and the credits line is at the
 
 // The first entry, list row or map: what the visitor came for.
 const FIRST = '[data-entry], [role="application"]';
-for (const [path, name] of [['units', 'Units'], ['world', 'World'], ['last-chances', 'Last chances']] as const) {
-  test(`on a phone the first entry starts in the top third on ${name}`, async ({ page }, info) => {
+const TOPS = [['units', 'Units'], ['items', 'Items'], ['world', 'World'], ['last-chances', 'Last chances'], ['guides', 'Guides'], ['classes', 'Classes']].flatMap(([path, name]) =>
+  (['items', 'units', 'classes'].includes(path) ? ['plain', 'pixel', 'fantasy'] : ['plain']).map((skin) => [path, name, skin]));
+for (const [path, name, skin] of TOPS) {
+  test(`on a phone the first entry starts in the top third on ${name}${skin === 'plain' ? '' : `, ${skin}`}`, async ({ page }, info) => {
     test.skip(info.project.name === 'desktop', 'a phone\'s screen');
+    await page.addInitScript((s) => localStorage.setItem('village:fortunes-weave:skin', JSON.stringify(s)), skin);
     await page.goto(`${FW}/${path}`);
     const first = page.locator('section.app-block:visible').first().locator(FIRST).first();
     await expect(first).toBeVisible();
@@ -205,9 +268,12 @@ for (const [path, name] of [['units', 'Units'], ['world', 'World'], ['last-chanc
 
 test('Android: the chips slide sideways without moving the page, pinned or not, and the page still scrolls from them', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', 'touch');
-  // Narrow enough that the chips don't all fit, so the row has somewhere to go.
+  // Narrow, with names that don't all fit even on two lines (Build 71: World's own do), so the row has somewhere to go.
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto(WORLD);
+  await page.addStyleTag({ content: '[data-chip] { min-width: 170px !important; }' });
+  // Started up: until then the row may still settle on the Block in view, which would undo a drag.
+  await expect(blockMore(page, 'dungeons-and-places')).toBeVisible();
   const row = chipsRow(page).locator('.chip-strip');
   await expect(row).toBeVisible();
   const room = await row.evaluate((el) => el.scrollWidth - el.clientWidth);

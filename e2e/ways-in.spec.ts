@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { GAME, KESTREL, message, stand, world, type World } from './forum-world';
 import { skinKey } from '../src/lib/skins';
-import { blockTool, fakeSignIn, shoot, watch } from './helpers';
+import { blockMore, blockTool, fakeSignIn, shoot, watch } from './helpers';
 
 // Build 36 (docs/forums.md, "Ways in"): the small bubble on entries and Blocks that
 // have a chat, the press-and-hold menu a new one starts from, the wordless pencil, and the icon's hint. Chats are stood in
@@ -122,15 +122,17 @@ test("a Block's chat: its bubble in the header, and holding its name starts one"
   await start(page, (w) => { w.rows.push(message(840100, 'Could this sort by house?', 1, { thread_key: 'block:units' }), message(840101, 'Seconded.', 1, { thread_key: 'block:units', author_id: KESTREL })); });
   await page.goto(`/g/${GAME}/units`);
   // In the header on a computer; on a phone its number is on the "…" and its row is inside (Build 63).
-  const talk = page.locator('[data-block-talk]').first(), more = page.locator('#units [data-block-more]');
-  if (await more.isVisible()) await expect(page.locator('#units [data-more-count]')).toHaveText('2');
+  const talk = page.locator('[data-block-talk]').first(), more = blockMore(page, 'units'), phone = (page.viewportSize()?.width ?? 1280) < 640;
+  if (phone) await expect(more.locator('xpath=..').locator('[data-more-count]')).toHaveText('2');
   else await expect(talk).toHaveText('2');
   await shoot(page, 'ways-block');
   await blockTool(page, 'units', 'Chat');
   const title = (await talk.getAttribute('aria-label'))!.replace(/ discussion.*/, '');
   await sheetSays(page, title, 'Could this sort by house?');
   await page.goBack();
-  await hold(page, page.locator('#units [data-block-head] h2'));
+  // On a phone with several Blocks its name is its tab (Build 71).
+  const tab = page.locator('[data-chip="units"]:visible');
+  await hold(page, phone && await tab.count() ? tab : page.locator('#units [data-block-head] h2'));
   await expect(menu(page).getByRole('button')).toHaveText(['Discussion (2)', 'Add', 'Share']);
   await page.keyboard.press('Escape');
   await expect(menu(page)).toHaveCount(0);

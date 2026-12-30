@@ -53,7 +53,8 @@ tap or two away.
   first. Types with fewer than five items fold into one "Other" at the end (`foldSmall`), naming what's inside.
   A type a builder put on the tag's list (Set up, "Make a list") keeps its own section however small.
 - **A slim chip row** (a `ScrollRow`) pinned under the top bar: one chip per section with its count. Tapping one
-  scrolls there; the chip of the section in view is filled in the Page color.
+  scrolls there; the chip of the section in view is filled in the Page color. On a phone that chip is the section's name (Build 71): the
+  header under it drops the name and is one slim line (it's still a heading to a screen reader), what a filter leaves ("5 of 26"), Sort & filter, and the columns' names.
 - **Each section shows one of two looks**, picked by `categoryView`: **detailed** when any item in it has a number
   (weapons, spells), **simple** when none does (gifts, materials). A builder can pin either per type (`views` on
   the type field, in Set up). An item that gains numbers later moves its type to detailed, in the same Block.
@@ -94,14 +95,12 @@ tap or two away.
   name, then its Type (`itemKind` in src/lib/item-kinds.ts), in the Page color, so each skin tints it. Never a game's
   icons. Initials only when there's no Type and nothing in the name to go by.
 - **Set up**: an Items Block with Stats off says "Turn on Stats to get columns you can sort and compare."
-- **Controls stay with the list** (Matt's add-on, 2026-12-13). Every section has its own **Search** and
-  **Sort & filter** in its header, and only the section in view shows them. Its header pins under the chip row and,
-  pinned, shrinks to one line: the name, a search icon and a Sort & filter icon (a yellow dot when something isn't the
-  default). The next section's header takes its place. Other sections' headers show their name, count and the names
+- **Controls stay with the list** (Matt's add-on, 2026-12-13). Every section has its own **Sort & filter** in
+  its header, and only the section in view shows it. Its header pins under the chip row, one line: the name (on a phone its chip says it)
+  and a Sort & filter icon (a yellow dot when something isn't the default). The next section's header takes its place. Other sections' headers show their name, count and the names
   of its number columns, which sort when tapped.
-- **Search** is the Block header's box (the site standard). A section's search icon opens it scoped to that section
-  ("In Spear · Reset"); clearing the words searches everything again. It finds names, the words inside, and symbol
-  names.
+- **Search** is the Page's one box (Build 63, `docs/app-design.md`, "Page search"); a section has none of its own. An item it finds
+  lands clear of everything pinned above it, its section's line too.
 - **Sort & filter** is a sheet from the bottom: Sort (by rank E to S where items have ranks, the default; best or
   lowest of each number the type has; A to Z; Z to A), Show as **List** or **Table**, and filters: **Symbol**, **Where
   to get it** (the kinds) and **Usable by** (a unit). Everything applies as it's tapped. They're view settings
@@ -136,6 +135,7 @@ worst frame 67ms and 3 or 4 long tasks (up to 63ms, the first time sections are 
 about 33 over 4,900px down and 8 up, worst frame 116 to 200ms. Per screen scrolled that's fewer dropped frames going
 down and a few more coming up (each change of section redraws its two headers); no visible stutter, and no layout
 shift to speak of (0.09 the first pass down, as unseen sections are first drawn).
+Again 2026-12-30 (Build 71): 33 frames over 21,700px down and 17 coming up, worst frame 83ms, 6 long tasks down and none up, no layout shift.
 
 ## Symbols
 

@@ -198,7 +198,7 @@ Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts
 - A `ScrollRow` like any other: a sideways drag moves the row and never the page, an up or down drag that starts on it scrolls
   the page (checked with touch on a Pixel 7 profile, and on iPhone's engine).
 
-### Labels on the route and the spoilers (Build 63b, 2026-12-30)
+### Labels on the route and the spoilers (Build 63b, 2026-12-30; on a phone they moved in Build 71, below)
 
 - The route filter says its name on every screen: "Flame Lord: All". The spoiler eye has "Spoilers" beside it.
 - On a phone both don't fit at the chips' end, so there the spoilers sit beside the search (not pinned), or, on a Page with one Block and
@@ -223,6 +223,42 @@ Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts
   two, and a Checklist's ring sits closer.
 - **The questions bar** ("Got a question about Units? Ask") is under the Blocks on a phone until Build 67 makes it a chip; on a
   computer it's beside the title as before.
+
+### Nothing said twice (Build 71, 2026-12-30)
+
+Matt, about a game page on his phone: "the top quarter just feels bloated and distracting instead of pulling the user to the tool", and the
+Block tabs "are both critical and overlooked. I've accidentally searched within one Block, not realizing it was in another below it."
+Phones only; a computer keeps the layout above. This replaces what "Block chips" and "A lighter top" say about a phone with several Blocks.
+
+- **The row of Blocks is their heading.** Plain names in the heading's weight, the one in view in ink with a line in the Page's color under
+  it. It still pins and still scrolls the Page (never tabs that hide). A long name takes two lines before another is pushed off the side.
+  How many each holds shows where there's room (not beside the spoilers).
+- **The route is beside the search on every phone Page**, as it already was with one Block: next to the names it left no room for the
+  second Block's, which is the one that gets missed. So it isn't pinned on a phone any more. The spoilers take its place in the row when a
+  Page has both; with no route they stay beside the search.
+- **The first Block has no header of its own** (its name is still a heading to a screen reader). A later Block keeps its name only, to show
+  where the last one ends; a jump lands just past it, so the row and the heading never both say it.
+- **The Block's "…" and "+" sit at the row's right end**, for the Block in view, and change with it. Holding a Block's name in the row
+  opens the menu that holding its heading does. Each Block draws its own there (`InBar`, `BlockHead.tsx`), so they do what they did.
+- **The builders' faces** show only in a header, so not on a phone with several Blocks; the "Built by" line at the foot says it in full.
+- **Items**: the section in view is named by its filled chip alone; see `docs/blocks/items.md`. **Classes**: the view and the order start
+  the chips' row, as on Characters.
+- **The heights of what pins** are in one place, beside `--header-h` in `globals.css`: `--tabs-h`, `--types-h`, `--section-h`.
+
+Where the first entry starts on a 390 by 844 phone (the target is 281):
+
+| Page | Before | Now |
+|---|---|---|
+| Items (Clean, Pixel, Fantasy) | 320, 324, 320 | 238, 248, 238 |
+| Units (Clean, Pixel, Fantasy) | 275, 279, 275 | 233, 243, 233 |
+| World | 275 | 233 |
+| Classes (Clean, Pixel, Fantasy) | 361 | 276, 280, 276 |
+| Last chances (a Checklist) | 270 | 264 |
+| Guides | 190 | 184 |
+| Ocarina's Items, one Block | 282 | 240 |
+
+A Checklist shown as a board (Ocarina's Hearts and Skulltulas) still has its counters, filters and "Next up" first: its first area
+starts at about 585.
 
 ## Later
 

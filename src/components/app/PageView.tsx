@@ -4,7 +4,7 @@ import type { Roster } from '@/lib/planner';
 import type { SheetBlock, SheetsHome } from '@/lib/player-sheets';
 import { builtByCount } from '@/lib/live-credit';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronRight, Clock, Eye, EyeOff, Signpost, Users } from 'lucide-react';
 import type { Block, Page, Route, Tint } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
@@ -13,6 +13,8 @@ import { wordColor } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
 import { ScrollRow } from '@/components/ScrollRow';
 import { usePlayerPrefs } from '@/components/usePlayerPrefs';
+import { usePhone } from '@/components/usePhone';
+import { useHold } from '@/components/chat/useHold';
 import { KeptChip, RouteKeptProvider } from '@/components/Kept';
 import { routeFilter, routeNoun } from '@/lib/kept';
 import { BlockView, type BlockContext } from './Blocks';
@@ -93,25 +95,52 @@ function RouteMenu({ game, route, onPick }: { game: AppGame; route: Route | 'all
   );
 }
 
-/** The chips' row: its height, which everything pinned or landed under it counts in (--chips-h; useOffsets). */
-const CHIPS_H = 40;
+/** A phone's hold is the tab's own there, link or not; on a computer the Block's name has it (Talk.tsx). */
+const NOTHING = ':not(*)', EVERYTHING = '*';
 
-/** A phone's width (the same line the layout draws, 640px). Null until the browser has said. */
-function usePhone(): boolean | null {
-  return useSyncExternalStore(
-    (cb) => { const m = window.matchMedia('(max-width: 639px)'); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
-    () => window.matchMedia('(max-width: 639px)').matches, () => null,
+/** How narrow a name may get in a phone's row: two lines, never three. The longer line of its evenest split, in ems. */
+function twoLines(name: string) {
+  const words = name.split(' ');
+  return Math.min(...words.map((_, i) => Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length))) * 0.58;
+}
+
+/**
+ * One Block's name in the row. On a phone it's the Block's heading too (Build 71), so holding it opens the menu that holding
+ * the heading did: the Block's Talk is asked for it, the way a right-click on the heading asks.
+ */
+function BlockTab({ block, on, n, solid, phone, onGo }: { block: Block; on: boolean; n: number | null; solid: string; phone: boolean; onGo: () => void }) {
+  const tab = useRef<HTMLAnchorElement>(null);
+  const menu = useCallback(() => {
+    const el = tab.current, head = el?.closest('.page-field')?.querySelector(`#${CSS.escape(block.id)} [data-block-head]`);
+    if (!el || !head) return;
+    const at = el.getBoundingClientRect();
+    head.dispatchEvent(new MouseEvent('contextmenu', { clientX: at.left + Math.min(at.width / 2, 60), clientY: at.bottom, cancelable: true }));
+  }, [block.id]);
+  const { touched } = useHold(tab, menu, phone ? NOTHING : EVERYTHING);
+  return (
+    <a ref={tab} href={`#${block.id}`} data-chip={block.id} aria-current={on ? 'true' : undefined} draggable={phone ? false : undefined}
+      onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) onGo(); }}
+      // A phone sends this for its own long-press: the hold has it already.
+      onContextMenu={phone ? (e) => { e.preventDefault(); if (!touched()) menu(); } : undefined}
+      style={{ '--two-lines': `${twoLines(block.title)}em` } as React.CSSProperties}
+      className={'block-tab inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm font-bold ring-1 transition-colors sm:shrink-0 ' + (on ? `${solid} text-white` : 'bg-card/80 ring-line hover:ring-ink')}>
+      {/* Icons only on wider screens, so a phone fits more names. No count on a Tier list or Planner: it ranks or picks
+          another Block's entries and holds none itself, so it always said 0 (the 2026-12-10 review). */}
+      <span className="hidden sm:inline-flex"><BlockIcon name={block.icon} size={14} /></span><span><span data-tab-name>{block.title}</span>{n !== null && <span data-tab-count className={on ? 'opacity-80' : 'text-muted'}> {n}</span>}</span>
+    </a>
   );
 }
 
 /**
- * A Page's Blocks as chips that stay in reach (Build 63; Matt: "I overlook the filter chips at the top 90% of the time"): the row
- * sticks just under the header while the Page scrolls, the chip of the Block being read is filled, and the row slides itself to
- * keep that chip in view. A tap jumps to the Block. Only on a Page with more than one Block. `children`: the route and
- * spoilers, at the row's end.
+ * A Page's Blocks, always in reach (Build 63): the row sticks just under the header while the Page scrolls, marks the Block being
+ * read, and slides itself to keep that one in view. A tap jumps to the Block. Only on a Page with more than one Block. On a phone
+ * they're the Blocks' headings (Build 71; Matt: "both critical and overlooked"): plain names, a line under the one in view, and
+ * that Block's "…" and "+" at the row's end (each Block puts its own there: InBar in BlockHead.tsx). On a computer they're
+ * chips. `children`: the route and spoilers (on a phone only the spoilers, on a Page with a route). `counts`: whether a phone has room for how many each holds.
  */
-function BlockChips({ page, tint, count, children }: { page: Page; tint: Tint; count: (b: Block) => number | null; children?: React.ReactNode }) {
+function BlockChips({ page, tint, count, counts, children }: { page: Page; tint: Tint; count: (b: Block) => number | null; counts: boolean; children?: React.ReactNode }) {
   const t = TINT[tint];
+  const phone = usePhone();
   const bar = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(page.blocks[0]?.id);
   const ids = page.blocks.map((b) => b.id).join(' ');
@@ -121,17 +150,19 @@ function BlockChips({ page, tint, count, children }: { page: Page; tint: Tint; c
     let frame = 0, top = parseFloat(getComputedStyle(el).top) || 0;
     const read = () => {
       frame = 0;
+      // Under an open sheet the page is held still, and only as tall as the screen: the Block in view is the one it was.
+      if (document.documentElement.hasAttribute('data-scroll-locked')) return;
       const box = el.getBoundingClientRect();
       // Pinned: it gets a panel of its own behind it, so what scrolls under doesn't show through (the skin's own panel).
       const stuck = box.top <= top + 0.5 && window.scrollY > 0;
       if (stuck !== el.hasAttribute('data-stuck')) { el.toggleAttribute('data-stuck', stuck); el.classList.toggle('surface', stuck); }
-      // The Block being read: the last one whose top has passed under the row.
+      // The Block being read: the last one that has reached the place a jump puts it (on a phone, its own heading gone under the row).
       let now = '';
       // Its own Page's Blocks: Next may be keeping another screen, put away, with Blocks of the same names.
       const block = (id: string) => el.parentElement?.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
       for (const id of ids.split(' ')) {
         const s = block(id);
-        if (s && (!now || s.getBoundingClientRect().top <= box.bottom + 24)) now = id;
+        if (s && (!now || s.getBoundingClientRect().top <= parseFloat(getComputedStyle(s).scrollMarginTop) + 16)) now = id;
       }
       // At the very end of the Page a short last Block can't reach the row: it's the one in view all the same.
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) now = [...ids.split(' ')].reverse().find((id) => block(id)) ?? now;
@@ -156,24 +187,16 @@ function BlockChips({ page, tint, count, children }: { page: Page; tint: Tint; c
   }, [at]);
   return (
     <div ref={bar} data-block-chips data-capture-hide className="block-chips sticky z-[calc(var(--z-sticky)-2)] -mx-4 mt-0.5 flex items-center gap-1.5 px-5 sm:-mx-5 sm:mt-2 sm:px-6"
-      style={{ top: 'var(--header-h)', height: CHIPS_H }}>
+      style={{ top: 'var(--header-h)', height: 'var(--tabs-h)' }}>
       <div className="min-w-0 flex-1">
-        <ScrollRow as="nav" label="Blocks on this Page" progress={false} className="flex items-center gap-1.5 px-0.5 py-1">
-          {page.blocks.map((b) => {
-            const on = b.id === at, n = count(b);
-            return (
-              <a key={b.id} href={`#${b.id}`} data-chip={b.id} aria-current={on ? 'true' : undefined}
-                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { setAt(b.id); landOn(b.id); } }}
-                className={'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-bold ring-1 transition-colors ' + (on ? `${t.solid} ${t.ring} text-white` : 'bg-card/80 ring-line hover:ring-ink')}>
-                {/* Icons only on wider screens, so a phone fits more chips. No count on a Tier list or Planner: it ranks or picks
-                    another Block's entries and holds none itself, so it always said 0 (the 2026-12-10 review). */}
-                <span className="hidden sm:inline-flex"><BlockIcon name={b.icon} size={14} /></span>{b.title}{n !== null && <span className={on ? 'opacity-80' : 'text-muted'}> {n}</span>}
-              </a>
-            );
-          })}
+        <ScrollRow as="nav" label="Blocks on this Page" progress={false} className={'block-tabs flex items-center gap-4 px-0.5 sm:gap-1.5 sm:py-1' + (counts ? '' : ' block-tabs-short')}>
+          {page.blocks.map((b) => (
+            <BlockTab key={b.id} block={b} on={b.id === at} n={count(b)} solid={`${t.solid} ${t.ring}`} phone={phone === true} onGo={() => { setAt(b.id); landOn(b.id); }} />
+          ))}
         </ScrollRow>
       </div>
       {children}
+      {page.blocks.map((b) => <span key={b.id} data-tools-for={b.id} className={'shrink-0 items-center gap-1.5 sm:hidden ' + (b.id === at ? 'flex' : 'hidden')} />)}
     </div>
   );
 }
@@ -228,6 +251,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
     gameId: game.id,
     page,
     solo: page.blocks.length === 1,
+    tabs: page.blocks.length > 1,
     pageTitle: page.title,
     tint: page.tint,
     route: byRoute ? prefs.route : 'all',
@@ -259,23 +283,32 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
           </button>
         </Tip>
   );
-  // The route and spoilers: at the end of the chips' row, or beside the search on a Page with one Block. A phone's row has room for
-  // the route's words only, so there the spoilers sit beside the search, or, where the route is there, in the Page's only Block's header.
+  // The route and spoilers: at the end of the chips' row, or beside the search on a Page with one Block. On a phone the row of Blocks is
+  // for their names (Build 71), so the route is beside the search on every Page, and the spoilers too where there's no route. With one,
+  // they're in the row of Blocks, or in the header of the Page's only Block.
   const eyeInHead = !chips && byRoute;
-  const settings = (byRoute || (hasSpoilers && !chips)) && (
+  // Until this device's route is read, a quiet placeholder rather than a flash of "All".
+  const waiting = (className: string) => <span className={'inline-block h-8 w-36 shrink-0 animate-pulse rounded-full bg-card ring-1 ring-line ' + className} aria-hidden="true" />;
+  const pickRoute = <RouteMenu game={game} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />;
+  const settings = !chips && (byRoute || hasSpoilers) && (
     <span className="flex min-w-0 items-center gap-1.5">
-      {/* Until this device's route is read, a quiet placeholder rather than a flash of "All". */}
-      {byRoute && (ready ? <RouteMenu game={game} route={prefs.route} onPick={(r) => setPrefs({ route: r })} />
-        : <span className="inline-block h-8 w-36 animate-pulse rounded-full bg-card ring-1 ring-line" aria-hidden="true" />)}
-      {eye(chips || eyeInHead ? 'max-sm:hidden' : '')}
+      {byRoute && (ready ? pickRoute : waiting(''))}
+      {eye(eyeInHead ? 'max-sm:hidden' : '')}
     </span>
   );
   if (eyeInHead) ctx.headTool = eye('sm:hidden');
-  const chipSettings = settings || (hasSpoilers && <span className="flex items-center max-sm:hidden">{eye('')}</span>);
+  // With several Blocks the route has another place on a phone: one of the two is drawn, once the screen's size is known.
+  const known = ready && phone !== null;
+  const chipSettings = (byRoute || hasSpoilers) && (
+    <span className={'flex min-w-0 items-center gap-1.5' + (byRoute && hasSpoilers ? '' : ' max-sm:hidden')}>
+      {byRoute && (known ? !phone && pickRoute : waiting('max-sm:hidden'))}
+      {eye('')}
+    </span>
+  );
 
   return (
     // A Page is a field of its color; its Blocks sit on it as white panels (brand rules in CLAUDE.md).
-    <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-1.5 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`} style={{ '--tint': `var(--${page.tint})`, ...(chips ? { '--chips-h': `${CHIPS_H}px` } : {}) } as React.CSSProperties}>
+    <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-1.5 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`} style={{ '--tint': `var(--${page.tint})`, ...(chips ? { '--chips-h': 'var(--tabs-h)' } : {}) } as React.CSSProperties}>
       {(openOnLoad || scrollTo) && <Welcome game={game} />}
       {/* Kept small so a player reaches the entries fast (Build 63: on a phone the first entry starts in the top third). One search
           for the whole Page, then its Blocks as chips that stay under the header while the Page scrolls. On a phone the title row
@@ -292,18 +325,18 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
           <div className="min-w-0 flex-1 max-sm:hidden">{phone === false ? questions : <div className="h-10" aria-hidden="true" />}</div>
         </div>
         <div className="flex items-center gap-1.5 sm:mt-2.5">
-          <PageSearch className="min-w-38 flex-1" gameId={game.id} gameName={game.shortTitle} page={page} short={chips ? hasSpoilers && 'hint' : Boolean(settings)} askPages={qPages} route={ctx.route} routes={game.routes} noun={routeNoun(game.routeQuestion)} spoilers={prefs.spoilers} />
+          <PageSearch className="min-w-38 flex-1" gameId={game.id} gameName={game.shortTitle} page={page} short={chips && !byRoute ? hasSpoilers && 'hint' : byRoute || hasSpoilers} askPages={qPages} route={ctx.route} routes={game.routes} noun={routeNoun(game.routeQuestion)} spoilers={prefs.spoilers} />
           {!chips && settings && <span className="flex min-w-0 shrink">{settings}</span>}
-          {chips && eye('sm:hidden')}
+          {chips && (byRoute ? known ? phone && <span className="flex min-w-0 shrink">{pickRoute}</span> : waiting('sm:hidden') : eye('sm:hidden'))}
         </div>
       </header>
       {/* Not inside the header: it stays pinned for as long as the Page is on screen. */}
-      {chips && <BlockChips page={page} tint={page.tint} count={(b) => ((ready || !b.byRoute) && b.type !== 'tierlist' && b.type !== 'planner' ? entriesOf(b).filter((e) => onRoute(e, ctx.route) && (prefs.spoilers || !e.spoiler)).length : null)}>{chipSettings}</BlockChips>}
+      {chips && <BlockChips page={page} tint={page.tint} counts={!(byRoute && hasSpoilers)} count={(b) => ((ready || !b.byRoute) && b.type !== 'tierlist' && b.type !== 'planner' ? entriesOf(b).filter((e) => onRoute(e, ctx.route) && (prefs.spoilers || !e.spoiler)).length : null)}>{chipSettings}</BlockChips>}
 
       <OpenFirst.Provider value={openOnLoad ?? null}><TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
       <RouteKeptProvider value={kept}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
         <ShowNotes gameId={game.id} />
-        <div className={(chips ? 'mt-1' : 'mt-2') + ' grid gap-3 sm:mt-3 sm:gap-4'}>
+        <div className={(chips ? 'mt-0.5' : 'mt-1.5') + ' grid gap-3 sm:mt-3 sm:gap-4'}>
           {/* A Block that differs by route waits for the saved route, so it never shows All's view first. */}
           {/* Its last Block was deleted (docs/workshop.md, "Deleting a Block"). */}
           {!page.blocks.length && (

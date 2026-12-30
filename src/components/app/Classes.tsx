@@ -83,9 +83,10 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
 
   const sortOptions = [{ value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' }, ...defs.map((d) => ({ value: statSort(d.key), label: `Best ${d.label}` })),
     ...(sort.endsWith(':worst') ? [{ value: sort, label: `Worst ${statDef?.label} first` }] : [])];
-  return (
-    <>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+  // On a phone they start the chips' row, as on Characters (Build 71): one row where there were two.
+  const hasChips = Boolean(chipTag) && chipValues.length > 1;
+  const controls = (
+      <>
         {/* Yellow marks the player's own choice. */}
         <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
           {views.map(([v, label, Icon]) => (
@@ -101,9 +102,14 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
           // Compare sorts by its column headings; the chip still says so, and resets it.
           <ResetChip label={`Sorted by ${sortOptions.find((o) => o.value === sort)?.label ?? 'a column'}`} onReset={sortMeta.reset} />
         )}
-      </div>
-      {chipTag && chipValues.length > 1 && (
-        <ScrollRow className="-mx-1 mt-2 flex items-center gap-1.5 px-1 py-1" role="group" label={`Filter by ${chipTag.label}`}>
+      </>
+  );
+  return (
+    <>
+      <div className={'mt-2 flex flex-wrap items-center gap-2 sm:mt-3' + (hasChips ? ' max-sm:hidden' : '')}>{controls}</div>
+      {hasChips && chipTag && (
+        <ScrollRow className="-mx-1 mt-1 flex items-center gap-1.5 px-1 py-0.5 sm:mt-2 sm:py-1" role="group" label={`Filter by ${chipTag.label}`}>
+          <span className="contents sm:hidden [&>*]:shrink-0 [&_button]:py-1 [&_select]:h-8 [&_select]:py-0">{controls}</span>
           <FilterChip on={!pick} tint={ctx.tint} onClick={() => setPick(null)}>All · {shown.length}</FilterChip>
           {chipValues.map(([v, n]) => <FilterChip key={v} on={pick === v} tint={ctx.tint} onClick={() => setPick(pick === v ? null : v)}>{v} · {n}</FilterChip>)}
         </ScrollRow>
@@ -116,12 +122,12 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
           <StatTable block={{ ...block, stats: defs }} entries={list} among={shown} sort={sort.startsWith('stat:') ? sort : ''} onSort={setSort} onOpen={open} color={color} />
         </div>
       ) : (
-        bands.map((b) => (
-          <section key={b.tier || 'all'} className="mt-5" aria-label={b.tier ? `${b.tier} classes` : undefined}>
+        bands.map((b, i) => (
+          <section key={b.tier || 'all'} className={i ? 'mt-5' : 'mt-1 sm:mt-5'} aria-label={b.tier ? `${b.tier} classes` : undefined}>
             {b.tier && <BandHeader tier={b.tier} header={b.header} choice={choiceFor(b.tier, shape.choices)} block={block} count={b.items.length} tint={ctx.tint} onOpen={open} />}
             {view === 'ladder' ? (
               b.items.length > 0 && (
-                <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-2 gap-y-3">
+                <ul className="mt-0.5 grid sm:mt-2 grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-2 gap-y-3">
                   {b.items.map((e) => <Tile key={e.id} mark={entryMark(block.id, e.id)} e={e} sub={subline(e)} color={color} routes={routeNames(e.routes)} onOpen={() => open(e)} />)}
                 </ul>
               )
@@ -170,7 +176,7 @@ function BandHeader({ tier, header, choice, block, count, tint, onOpen }: { tier
     </>
   );
   // The band's rule in the Page color, so the ladder reads as rungs.
-  const cls = 'grid w-full gap-0.5 border-b-2 pb-1.5 text-left';
+  const cls = 'grid w-full border-b-2 pb-1 text-left sm:gap-0.5 sm:pb-1.5';
   const rule = { borderColor: `var(--${tint})` };
   if (extra) return (
     <div>

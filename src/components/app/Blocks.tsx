@@ -54,7 +54,7 @@ import { FixButton } from './FixButton';
 import { GhostBody, GhostMark, useGhostView } from './Ghost';
 import { Talk } from './Talk';
 import { BuiltByLine, useGameCredits } from '@/components/BuilderName';
-import { BlockMore, BuilderStack } from './BlockHead';
+import { BlockMore, BuilderStack, InBar } from './BlockHead';
 import { entryMark } from './find-entry';
 import { useTalkCount } from './talk-counts';
 import { blockThread } from '@/lib/threads';
@@ -82,7 +82,8 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   const mine = hasMine && whose === 'mine';
   useEffect(() => { if (hasMine) loadShelves(ctx.gameId); }, [hasMine, ctx.gameId]);
   // The same header on every Block (Matt, 2026-11-29; lighter from Build 63): the name and who built it, then Download, Chat,
-  // Share and Add. On a phone the first three sit behind one "…", so the name is never cut. Search is the Page's (PageSearch).
+  // Share and Add. On a phone the first three sit behind one "…", so the name is never cut; on a Page with several Blocks the
+  // row of Blocks is the header there (`tabs` below). Search is the Page's (PageSearch).
   // Download only where there are rows to put in a sheet (not Guides, Tier lists or Planners). Add only where entries are
   // added (Tier lists and Planners are made from another Block's). Share always.
   // Share links carry the content version, so a share after an edit gets a fresh preview card; a
@@ -105,19 +106,32 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   const tools = !reading && !mine;
   // The Page's only Block: the Page's title says what it is, so the Block's name isn't repeated (on a phone the title sits here).
   const solo = Boolean(ctx.solo);
+  // One of several: on a phone the row of Blocks above names the one in view and has its tools (Build 71). So there the first
+  // Block's header isn't drawn (its name is still a heading to a screen reader), and the others' is only a name, which says
+  // where the last Block ends; a jump lands just past it.
+  const tabs = Boolean(ctx.tabs), first = tabs && ctx.page.blocks[0]?.id === block.id;
+  const more = (className: string) => <BlockMore host={head} title={block.title} chat={chat} className={className} />;
+  const addTo = (className: string, inHead: boolean) => (
+    <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it`} className={'shrink-0 ' + className}>
+      <Link data-tool={inHead ? 'add' : undefined} href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
+        className="btn-add inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold">
+        <Plus size={15} strokeWidth={2.5} aria-hidden="true" /><span className="hidden sm:inline">Add</span>
+      </Link>
+    </Tip></span>
+  );
   return (
-    <section id={block.id} data-capture onClickCapture={adding.onClickCapture} aria-labelledby={`${block.id}-title`} className="app-block min-w-0 rounded-[1.25rem] p-3 sm:p-5"
-      style={{ '--tint': `var(--${ctx.tint})`, scrollMarginTop: 'calc(var(--header-h) + var(--chips-h, 0px) + 0.5rem)' } as React.CSSProperties}>
+    <section id={block.id} data-capture onClickCapture={adding.onClickCapture} aria-labelledby={`${block.id}-title`} className={'app-block min-w-0 rounded-[1.25rem] p-3 sm:p-5' + (first ? ' app-block-first' : tabs ? ' app-block-next' : solo ? ' app-block-solo' : '')}
+      style={{ '--tint': `var(--${ctx.tint})` } as React.CSSProperties}>
       {/* One slim row: the Block's name, who built it, and its tools. Its intro is read out but not shown, to keep the entries
           near the top. The name is never cut: the faces give way first, then it wraps. */}
-      <div ref={head} data-block-head className="flex min-h-8 items-center gap-1 sm:gap-2">
+      <div ref={head} data-block-head className={'flex min-h-8 items-center gap-1 sm:gap-2' + (first ? ' max-sm:sr-only' : '')}>
         {!solo && <BlockIcon name={block.icon} size={18} className={`shrink-0 ${t.text}`} />}
         <div className={solo ? 'sr-only' : 'ml-1 min-w-0 flex-[0_1_auto] sm:ml-0'}>
           <h2 id={`${block.id}-title`} className="font-display text-lg leading-tight [overflow-wrap:anywhere]">{block.title}</h2>
           {intro && <p className="sr-only">{intro}</p>}
         </div>
         {solo && <p data-page-name aria-hidden="true" className="ml-1 min-w-0 flex-[0_1_auto] font-display text-lg leading-tight [overflow-wrap:anywhere] sm:hidden">{ctx.pageTitle}</p>}
-        {tools && <BuilderStack people={builtBy} faces={credits?.faces ?? {}} title={block.title} creditsHref={`/g/${ctx.gameId}/credits`} className="ml-1 flex-[0_100_auto]" />}
+        {tools && <BuilderStack people={builtBy} faces={credits?.faces ?? {}} title={block.title} creditsHref={`/g/${ctx.gameId}/credits`} className={'ml-1 flex-[0_100_auto]' + (tabs ? ' max-sm:hidden' : '')} />}
         <span className="min-w-0 flex-1" />
         {tools && ctx.headTool}
         {/* On a phone these three are behind the "…" (BlockMore presses them); on a computer they show as they always have. */}
@@ -129,16 +143,11 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
           {tools && <span data-block-tool="share" className="contents"><ShareButton path={withVersion(sharePath(ctx.gameId, ctx.page, block), version)} title={`${block.title} · ${ctx.pageTitle}`} what="Block" tint={ctx.tint}
             feedback={feedbackHref(ctx.gameId, ctx.page.id, block.id)} /></span>}
         </span>
-        {tools && <BlockMore host={head} title={block.title} chat={chat} className="sm:hidden" />}
-        {add && tools && (
-          <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it`} className="shrink-0">
-            <Link data-tool="add" href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
-              className="btn-add inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold">
-              <Plus size={15} strokeWidth={2.5} aria-hidden="true" /><span className="hidden sm:inline">Add</span>
-            </Link>
-          </Tip></span>
-        )}
+        {tools && !tabs && more('sm:hidden')}
+        {/* On a phone with the row of Blocks this one is only pressed for (the menu held for): what's tapped is in the row. */}
+        {add && tools && addTo(tabs ? 'max-sm:hidden' : '', true)}
       </div>
+      {tabs && tools && <InBar head={head} block={block.id}>{more('')}{add && addTo('', false)}</InBar>}
       {adding.note && <div className="mt-3">{adding.note}</div>}
       {adding.sheet}
       {updatedSince && <p role="status" className="mt-1 text-xs font-bold text-muted">Updated since this link was shared</p>}
