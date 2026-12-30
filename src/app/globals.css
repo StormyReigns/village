@@ -117,9 +117,12 @@ html:has(.top-bar:not([data-away])) {
 .header-mark { flex-shrink: 0; width: calc(77 * var(--u)); height: calc(62 * var(--u)); max-width: none; margin-top: calc(var(--top) - var(--box));
   filter: drop-shadow(0 2px 3px rgb(11 13 18 / 0.45)); }
 .header-logo .top-bar-word { margin-top: calc(var(--top) - var(--box) + 44 * var(--u) - 0.56em); margin-left: calc(-13 * var(--u)); }
-/* The chat bubble comes out of the word's "e" (Matt, 2026-12-29), so it comes down to it. Only its place: its look is its own. */
-.header-logo + .chat-bubble { top: 5px; margin-left: -1.125rem; }
-@media (min-width: 40rem) { .header-logo + .chat-bubble { top: 8px; margin-left: -1.5rem; } }
+/* The chat bubble is just right of the word's "e", as low as the bar has room for (Matt, 2026-12-30: it floated above
+   the word). Only its place: its look is its own. */
+.header-logo + .chat-bubble { --low: 2px; margin-left: -0.5rem; }
+/* The narrowest phones: the bubble stays where it is, and its button reaches back over the "e" to leave the arrows their room. */
+@media (max-width: 359.98px) { .header-logo + .chat-bubble { --in: 15px; margin-left: -1.125rem; } }
+@media (min-width: 40rem) { .header-logo + .chat-bubble { --low: -2px; margin-left: -0.75rem; } }
 /* Where a pixel of the page isn't a whole number of the screen's (Windows at 125% or 150%, most Android phones, a zoomed page), an edge of the
    word's slice falls between two of them, and both sides came out half see-through: a gray line through the letters. There the parts
    are cut exactly where they fall, a hair over each other (src/lib/wordmark.ts). */
@@ -398,20 +401,20 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .home-bar > div > * { pointer-events: auto; }
 .home-bar[data-stuck] { background: var(--card); box-shadow: inset 0 -1px 0 var(--line); pointer-events: auto; }
 
-/* The chat bubble (Build 29, components/chat/ChatBubble.tsx): small and green, out of the wordmark's "e". The button is
-   44px each way; the bubble sits at its lower left, its tail on the letter, which is where it grows from. */
-:is(.chat-bubble, .talk-icon) { --bubble: #35c46a; --bubble-dots: #fff; }
+/* The chat bubble (Build 29, components/chat/ChatBubble.tsx): small and green, beside the wordmark's "e". The button is
+   44px each way; the bubble sits at its lower left (--low up from its foot), its tail to the letter, which is where it grows from. */
+:is(.chat-bubble, .talk-icon, .forum-bubble) { --bubble: #35c46a; --bubble-dots: #fff; }
 .chat-bubble {
   position: relative; z-index: 1; flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px;
 }
-.chat-bubble-art { position: absolute; left: 5px; bottom: 15px; transform-origin: 0 100%; }
+.chat-bubble-art { position: absolute; left: var(--in, 5px); bottom: var(--low, 15px); transform-origin: 0 100%; }
 .chat-bubble-art svg { display: block; overflow: visible; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)); }
-:is(.chat-bubble, .talk-icon) path { fill: var(--bubble); }
-:is(.chat-bubble, .talk-icon) .bubble-dots { fill: var(--bubble-dots); }
-:is(.chat-bubble, .talk-icon) .bubble-pixel { display: none; }
+:is(.chat-bubble, .talk-icon, .forum-bubble) path { fill: var(--bubble); }
+:is(.chat-bubble, .talk-icon, .forum-bubble) .bubble-dots { fill: var(--bubble-dots); }
+:is(.chat-bubble, .talk-icon, .forum-bubble) .bubble-pixel { display: none; }
 .chat-bubble:hover { --bubble: #46d67b; }
 .chat-bubble-badge {
-  position: absolute; left: 23px; top: 0; min-width: 18px; padding: 0 5px; border-radius: 9px;
+  position: absolute; left: calc(var(--in, 5px) + 18px); bottom: calc(var(--low, 15px) + 11px); min-width: 18px; padding: 0 5px; border-radius: 9px;
   background: var(--signal); color: #15171c; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center;
   box-shadow: 0 0 0 2px var(--ink);
 }
@@ -1290,9 +1293,9 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--wood-hi);
   color: var(--plank-ink);
 }
-[data-skin="pixel"] :is(.chat-bubble, .talk-icon) { --bubble: #4aa83a; --bubble-dots: #fff6da; }
-[data-skin="pixel"] :is(.chat-bubble, .talk-icon) .bubble-round { display: none; }
-[data-skin="pixel"] :is(.chat-bubble, .talk-icon) .bubble-pixel { display: inline; stroke: var(--wood-dk); stroke-width: 1.5; }
+[data-skin="pixel"] :is(.chat-bubble, .talk-icon, .forum-bubble) { --bubble: #4aa83a; --bubble-dots: #fff6da; }
+[data-skin="pixel"] :is(.chat-bubble, .talk-icon, .forum-bubble) .bubble-round { display: none; }
+[data-skin="pixel"] :is(.chat-bubble, .talk-icon, .forum-bubble) .bubble-pixel { display: inline; stroke: var(--wood-dk); stroke-width: 1.5; }
 [data-skin="pixel"] .chat-bubble-badge { border-radius: 0; box-shadow: 0 0 0 var(--px) var(--wood-dk); }
 [data-skin="pixel"] { --header-h: calc(var(--row-h) + var(--strip-h) + 2 * var(--px)); }
 [data-skin="pixel"] .top-bar { --bar-ink: var(--plank-ink); --bar-hover: rgb(0 0 0 / 0.18); }
@@ -1588,11 +1591,16 @@ nav[data-home-side="left"] .app-tabs-frame { padding: 0 env(safe-area-inset-righ
   text-align: center;
   color: var(--ink);
 }
-/* The Forum's gem is always filled, a little smaller while you're elsewhere, so it never looks like the Page you're on
-   (Build 61). On it, its tile is tinted too. */
+/* The Forum is the header's green chat bubble (its color per skin is with .chat-bubble above), never a gem unless you're on
+   it: the one spot of full color in the looping row, to find your place by. On it, the bubble is white in a green gem. */
 .forum-gem { --badge-edge: var(--card); position: relative; display: grid; }
-.nav-tile:not([data-on]) .forum-gem > :first-child { transform: scale(0.86); }
-.nav-tile[data-forum-tab][data-on] { background: color-mix(in srgb, #837800 18%, var(--card)); }
+.forum-bubble svg { display: block; overflow: visible; }
+.forum-gem .forum-bubble[data-on] { --bubble: #fff; --bubble-dots: #1c9850; }
+.forum-gem .forum-bubble[data-on] path { stroke: none; }
+/* In a computer's sidebar it's a tile of its own, first, with its number in the row. */
+.forum-tile { background: var(--card); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, var(--line)); }
+.forum-tile:hover { background: var(--card-2); }
+.forum-tile .count-badge { position: static; box-shadow: none; }
 .forum-gem .count-badge { right: -0.25rem; top: -0.1875rem; }
 .forum-gem .live-dot { position: absolute; left: 0.0625rem; top: 0.125rem; width: 0.625rem; height: 0.625rem; box-shadow: 0 0 0 2px var(--badge-edge); }
 .nav-label { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 700; line-height: 15px; }

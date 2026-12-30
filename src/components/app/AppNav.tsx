@@ -5,9 +5,9 @@ import { WorkshopLink } from '@/components/PageLinks';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { ArrowLeft, Hammer } from 'lucide-react';
 import type { Route, Tint } from '@/data/pages';
-import { BlockIcon, NavSymbol } from '@/components/Icon';
+import { NavSymbol } from '@/components/Icon';
 import { TINT } from './tint';
-import { Piece } from '@/components/Piece';
+import { Piece, pieceHeight } from '@/components/Piece';
 import { initials } from './entries';
 import { HomeStick } from './HomeStick';
 import { usePagePath } from '@/components/usePagePath';
@@ -15,13 +15,14 @@ import { useHomeSide } from './useHomeSide';
 import { HOME_SIDE_JS } from '@/lib/home-side';
 import { homeMotionCss } from '@/lib/home-motion';
 import { useBadge } from '@/components/chat/badge';
+import { BubbleArt } from '@/components/chat/BubbleArt';
 import { LiveDot } from '@/components/forum/LiveDot';
 import { useForumNews } from '@/components/forum/news';
 import { useViewAsSetting } from '@/components/viewAs';
 import { badgeText } from '@/lib/chat-bubble';
 import { forumsHref } from '@/lib/forum';
 import { LIVE } from '@/lib/forum-live';
-import { FORUM_COLOR, NAV_COLOR, labelSize, tabFit, tabMin, tabsRoom, tabWidths } from '@/lib/nav-tabs';
+import { CHAT_GREEN, NAV_COLOR, labelSize, tabFit, tabMin, tabsRoom, tabWidths } from '@/lib/nav-tabs';
 
 export interface NavPage {
   id: string; title: string; short: string; icon: string; tint: Tint; count: number;
@@ -37,6 +38,16 @@ function GameMark({ game }: { game: NavGame }) {
   return <Piece size={44} color="var(--ink)" image={game.cover}>{game.cover ? null : initials(game.shortTitle)}</Piece>;
 }
 
+interface ForumNews { /** The number: what's new for you, and a moderator's reports. */ text: string; reports: boolean; /** When its forum was last spoken in. */ news: string | null }
+const forumName = ({ text }: ForumNews) => (text ? `Forum, ${text} new for you` : undefined);
+const ForumCount = ({ forum }: { forum: ForumNews }) => forum.text && <span aria-hidden="true" data-badge data-reports={forum.reports ? '' : undefined} className={'count-badge ' + (forum.reports ? 'bg-report! text-white!' : '')}>{forum.text}</span>;
+
+/** Forum's symbol in navigation: the header's green chat bubble, filled, so it stands out from the Pages' line symbols. In a gem only when you're on it. */
+function ForumSymbol({ on = false, size }: { on?: boolean; size: number }) {
+  if (on) return <Piece size={size} color={CHAT_GREEN}><span className="forum-bubble" data-on><BubbleArt width={Math.round(size * 0.52)} /></span></Piece>;
+  return <span className="forum-bubble grid shrink-0 place-items-center" style={{ width: size, height: pieceHeight(size) }}><BubbleArt width={size === 44 ? 38 : 32} /></span>;
+}
+
 /**
  * The game app's navigation: a sidebar on computers, a bottom tab bar on phones. The ink
  * top bar (in the app's layout) carries the game's name, the Workshop and your account.
@@ -46,6 +57,8 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
   const home = `/g/${game.id}`;
   const current = pages.find((p) => path.startsWith(`${home}/${p.id}`));
   const news = useForumNews(game.id);
+  const badge = useBadge(), reports = useViewAsSetting() === 'self' ? badge.reports : 0;
+  const forum: ForumNews = { text: badgeText(badge.count + reports), reports: reports > 0, news };
 
   return (
     <>
@@ -63,6 +76,13 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
             </span>
           </HomeStick>
           <nav aria-label="Pages" className="grid gap-1">
+            {/* First, a tile of its own: it's where everyone talks. */}
+            <Link href={forumsHref(game.id)} data-forum-tile aria-label={forumName(forum)} className="forum-tile mb-2 flex items-center gap-3 rounded-2xl px-2 py-1.5 font-extrabold transition">
+              <ForumSymbol size={40} />
+              <span className="min-w-0 flex-1 truncate text-ink">Forum</span>
+              {news && <LiveDot at={news} ms={LIVE.tabMs} />}
+              <ForumCount forum={forum} />
+            </Link>
             {pages.map((p) => {
               const on = p.id === current?.id;
               const t = TINT[p.tint];
@@ -78,11 +98,6 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
             })}
           </nav>
           <div className="grid gap-1 px-2 text-sm font-bold">
-            <Link href={forumsHref(game.id)} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-ink hover:bg-card">
-              {/* In its own color, out of the tools' line: it's where everyone talks (Build 61). */}
-              <span className="-my-1 -ml-1.5 shrink-0"><Piece size={26} color={FORUM_COLOR}><BlockIcon name="MessagesSquare" size={13} strokeWidth={2.4} /></Piece></span> Forum
-              {news && <LiveDot at={news} ms={LIVE.tabMs} />}
-            </Link>
             <WorkshopLink gameId={game.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
               <Hammer size={16} className="text-leaf" aria-hidden="true" /> Workshop
             </WorkshopLink>
@@ -93,7 +108,7 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
         </div>
       </aside>}
 
-      <TabBar game={game} home={home} pages={pages} path={path} current={current} news={news} />
+      <TabBar game={game} home={home} pages={pages} path={path} current={current} forum={forum} />
     </>
   );
 }
@@ -143,16 +158,13 @@ interface Tab { id: string; href: string; label: string; icon: string; /** Its g
  * under it. When every tab fits (a tablet, say), there's one row, sitting
  * in the middle, that doesn't scroll. It keeps clear of the iPhone's home swipe at the bottom.
  */
-function TabBar({ game, home, pages, path, current: page, news }: { game: NavGame; home: string; pages: NavPage[]; path: string; current?: NavPage; /** When its forum was last spoken in. */ news: string | null }) {
+function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGame; home: string; pages: NavPage[]; path: string; current?: NavPage; /** The Forum tab wears the chat bubble's number, the bubble being away on a phone here (Build 61). */ forum: ForumNews }) {
   // The forum home (docs/forums.md), with this game's forum first, is the last tab, after its Pages.
   const current = page?.id ?? (path === `${home}/forum` || path === forumsHref(game.id) ? FORUM_TAB : '');
   const tabs: Tab[] = [
     ...pages.map((p) => ({ id: p.id, href: `${home}/${p.id}`, label: p.short, icon: p.icon, color: `var(--${p.tint})`, rest: NAV_COLOR[p.tint] })),
-    { id: FORUM_TAB, href: forumsHref(game.id), label: 'Forum', icon: 'MessagesSquare', color: FORUM_COLOR, rest: FORUM_COLOR },
+    { id: FORUM_TAB, href: forumsHref(game.id), label: 'Forum', icon: '', color: CHAT_GREEN, rest: CHAT_GREEN },
   ];
-  // The Forum tab wears the chat bubble's number, the bubble being away on a phone here (Build 61).
-  const badge = useBadge(), reports = useViewAsSetting() === 'self' ? badge.reports : 0;
-  const forum = { text: badgeText(badge.count + reports), reports: reports > 0, news };
   // Three always fit on a phone beside the Home button.
   const loops = tabs.length > 3;
   const copies = loops ? COPIES : 1, mid = loops ? MID : 0;
@@ -304,25 +316,25 @@ function TabBar({ game, home, pages, path, current: page, news }: { game: NavGam
 
 /**
  * A tab: the Page's symbol in its color, a bit muted, or in a gem of its full color when you're on it. The words stay in
- * the skin's own ink. The Forum's gem is always filled, a little smaller while you're elsewhere, with the count of what's new for
- * you and a dot while someone's talking there (Build 61). The loop's copies are hidden from screen readers and the keyboard, which get the one real row.
+ * the skin's own ink. The Forum's is the header's green chat bubble (ForumSymbol), the row's fixed landmark, with the count of what's new for
+ * you and a dot while someone's talking there. The loop's copies are hidden from screen readers and the keyboard, which get the one real row.
  */
 function TabLink({ tab, on, copy, placed, edge, forum, onTap }: {
-  tab: Tab; forum?: { text: string; reports: boolean; news: string | null }; on: boolean; copy: boolean; placed: boolean; edge?: 'first' | 'last'; onTap: (id: string, el: HTMLElement) => void;
+  tab: Tab; forum?: ForumNews; on: boolean; copy: boolean; placed: boolean; edge?: 'first' | 'last'; onTap: (id: string, el: HTMLElement) => void;
 }) {
   const size = labelSize(tab.label);
   return (
     <li data-tab={tab.id} data-place={placed || undefined} aria-hidden={copy || undefined}
       className={`shrink-0 snap-start ${copy ? 'app-tab-copy' : ''} ${edge === 'first' ? 'ml-auto' : edge === 'last' ? 'mr-auto' : ''}`}>
       <Link href={tab.href} prefetch={!copy} tabIndex={copy ? -1 : undefined} aria-current={on && !copy ? 'page' : undefined} data-on={on || undefined} data-forum-tab={forum ? '' : undefined}
-        aria-label={forum?.text ? `Forum, ${forum.text} new for you` : undefined}
+        aria-label={forum && forumName(forum)}
         onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) onTap(tab.id, e.currentTarget.parentElement!); }}
         className="nav-tile">
         {forum ? (
           <span className="forum-gem">
-            <Piece size={44} color={tab.color}><BlockIcon name={tab.icon} size={18} strokeWidth={2.4} /></Piece>
+            <ForumSymbol on={on} size={44} />
             {forum.news && <LiveDot at={forum.news} ms={LIVE.tabMs} />}
-            {forum.text && <span aria-hidden="true" data-badge data-reports={forum.reports ? '' : undefined} className={'count-badge ' + (forum.reports ? 'bg-report! text-white!' : '')}>{forum.text}</span>}
+            <ForumCount forum={forum} />
           </span>
         ) : <NavSymbol name={tab.icon} color={tab.color} rest={tab.rest} on={on} size={44} />}
         <span className="nav-label" style={size < 12 ? { fontSize: size, letterSpacing: tab.label.length > 10 ? '-0.04em' : undefined } : undefined}>{tab.label}</span>

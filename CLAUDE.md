@@ -109,7 +109,7 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   (footer, builder card, pictures of a Block); `fused-badge-small.svg` for the app icon and browser tab. In pages, only
   `LogoMark`, and `TopBar` for the header. Every icon is made from those files by `scripts/build-logo.ts`. **In the header the mark hangs over the bar's
   lower edge on purpose** (Matt, 2026-12-29), with a soft shadow, and the word sits under the Farm gem, its lowercase letters level with the house's
-  centre, on a soft dark shadow so it reads over a light page, with the chat bubble's tail on its "e". Sizes and places are all in `.header-logo` (globals.css), counted in the mark's own units.
+  centre, on a soft dark shadow so it reads over a light page, with the chat bubble just right of its "e". Sizes and places are all in `.header-logo` (globals.css), counted in the mark's own units.
   From 640px a forum's row under the bar starts to the right of the mark; on phones the mark hangs less, clear of what's under it. The word "village" as a logo is always `Wordmark`, with the slice.
 - **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
   the old logo's silhouette). `hexagon()` there is the only place Village's shape is drawn: entries, nav gems, picture frames, map pins,
@@ -182,7 +182,8 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   and an open chat's Search and Follow. Never a third row. `--header-h` is both. The game's name is a plain link home; other games, the Look and the button's
   side are in the Home button's menu. A forum's name opens the other forums, and the path starts at "Forums" (Build 62); in a chat
   it goes up to the forum and always shows whole: the title is cut, never the game (2026-12-30). On a phone in
-  a game the chats' number is on the Forum tab, whose gem is always filled.
+  a game the chats' number is on the Forum tab, which is the same green chat
+  bubble, in a gem only when you're on it; on a computer Forum is the sidebar's first tile, with that bubble (Matt, 2026-12-30).
 - **Block header** (standard from 2026-11-29; lighter from Build 63, 2026-12-30, `docs/app-design.md`, "Slice 2"): every Block has the one
   header in `BlockView` (`Blocks.tsx`): symbol and name, its builders' faces (`BuilderStack`), then Download, Chat, Share, Add. On a phone
   the first three are behind one "…" (`BlockMore`), so the name is never cut. Share is on every Block. Download only where there are

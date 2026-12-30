@@ -29,7 +29,7 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
 
 - **A page, at `/forums`**. From a game it's `/g/<game>/forums`: the same page with that game's bar and look around it, and its forum first. Search
   engines are told the first one. One scroll on a phone; on a computer Yours is at the left, Busy now and Forums at the right.
-- **Ways in**: the bubble in every header, the Forum button in a game (the tab along the bottom, the link beside its Pages), the first part of every
+- **Ways in**: the bubble in every header, the Forum button in a game (the tab along the bottom, the first tile above its Pages in a computer's sidebar), the first part of every
   chat's and forum's path, "All forums" in the switcher, "Forums" on the front page. A game's forum is one tap further.
 - **On top**, the search of everything (Search, below), and for those who handle them, the reports waiting.
 - **Yours**: every chat you've posted in or follow. A chat with a tag you haven't read is first, then those with something new, then the rest, each the
@@ -327,10 +327,10 @@ on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in
 `src/components/chat/` (`ChatBubble`, `your-chats`, `badge`, `useReading`, `FollowButton`, `people`), `.chat-bubble*` in
 `globals.css` and `fantasy.css` · **Tests:** `e2e/chat-reach.spec.ts`, `src/lib/chat-bubble.test.ts` · **SQL:** none (Build 25's).
 
-- **The bubble**: the way to the forum home (above; Build 62). Small, green, out of the "e" of the logo in every header and skin. Its own 44 px link beside the
-  logo's link, so a tap on it never goes home. Where the header shows only the picture, it sits by the picture.
-- **On a phone in a game** (Build 61) the header has no bubble: its number is on the Forum tab (docs/home-button.md), and that tab
-  opens what the bubble does. The bubble is in the header on every phone page without that tab: the site's own pages, the Workshop, and an open chat.
+- **The bubble**: the way to the forum home (above; Build 62). Small, green, just right of the "e" of the logo in every header and skin (Matt, 2026-12-30). Its own 44 px link beside the
+  logo's link, so a tap on it never goes home.
+- **On a phone in a game** (Build 61) the bubble is in the bar along the bottom instead: the Forum tab is the same green bubble, with its number
+  (docs/home-button.md), and opens the same page. The bubble is in the header on every phone page without that tab: the site's own pages, the Workshop, and an open chat.
 - **Idle**: a gentle grow or shrink of 3 to 7%, every 20 to 40 seconds. One setting, `BUBBLE_IDLE`: `'always'` (Matt's idea,
   the default for now) or `'when_new'` (only while the number shows). None under reduced motion. The first visit's hint is
   one clear pop, after 2 seconds without a touch, with the shared hint helper; it shows once.

@@ -213,18 +213,26 @@ test('someone tags you: on a phone the Forum tab has the number, on a computer t
     await expect(forumTab(page).locator('[data-badge]')).toHaveText('1');
     await expect(forumTab(page)).toHaveAccessibleName('Forum, 1 new for you');
     await expect(forumTab(page).locator('[data-live-dot]')).toBeVisible();
-    // Filled, though you're on another tab.
-    await expect(forumTab(page).locator('.piece-solid, .piece-label').first()).toBeAttached();
+    // The green bubble, in a gem only once you're there.
+    await expect(forumTab(page).locator('.forum-bubble')).toBeVisible();
+    await expect(forumTab(page).locator('.piece-solid, .piece-label')).toHaveCount(0);
     await shoot(page, 'header-forum-tab');
     await forumTab(page).click();
     await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forums$`));
     await expect(page.locator('[data-forums-home]:visible [data-your-chat]').first()).toBeVisible();
+    await expect(forumTab(page).locator('visible=true').locator('.piece-solid, .piece-label').first()).toBeAttached();
     // An open chat puts the bar away: the bubble is back.
     await page.goto(POST);
     await expect(bubble).toBeVisible();
     return;
   }
   await expect(bubble.locator('[data-badge]')).toHaveText('1');
+  // In the sidebar Forum is the first tile, as big as a Page's, with the same number and dot.
+  const tiles = page.locator('aside nav[aria-label="Pages"] a'), tile = tiles.first();
+  await expect(tile).toHaveAccessibleName('Forum, 1 new for you');
+  await expect(tile.locator('[data-live-dot]')).toBeVisible();
+  const [a, b] = [(await tile.boundingBox())!, (await tiles.nth(1).boundingBox())!];
+  expect([a.width, Math.round(a.height)]).toEqual([b.width, Math.round(b.height)]);
   await bubble.click();
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}/forums$`));
   expect(errors).toEqual([]);
@@ -244,6 +252,22 @@ test('the live dot on the Forum tab goes after ten quiet minutes', async ({ page
   await page.waitForTimeout(1500);
   await expect(forumTab(page).locator('[data-live-dot]')).toHaveCount(0);
   expect(w.rows.some((r) => r.author_id === KESTREL)).toBe(true);
+});
+
+test('the bubble is just right of the "e", inside the bar and level with the word', async ({ page }) => {
+  await reach(page);
+  for (const url of ['/', '/builders', `/g/${GAME}/workshop`]) {
+    await page.goto(url);
+    await expect(top(page).locator('.chat-bubble')).toBeVisible();
+    const at = await top(page).evaluate((bar) => {
+      const box = (q: string) => bar.querySelector(q)!.getBoundingClientRect(), word = box('.top-bar-word'), art = box('.chat-bubble-art svg');
+      return { gap: art.left - word.right, over: word.top - art.top, foot: box('.bar-row').bottom - art.bottom };
+    });
+    expect(at.gap, `${url}: beside the word`).toBeGreaterThanOrEqual(0);
+    expect(at.gap, `${url}: close to it`).toBeLessThanOrEqual(4);
+    expect(at.over, `${url}: not floating over it`).toBeLessThanOrEqual(8);
+    expect(at.foot, `${url}: inside the bar`).toBeGreaterThanOrEqual(0);
+  }
 });
 
 /** Things in the row that sit on each other, and any that stick out of the screen. The logo's own bubble may touch it. */

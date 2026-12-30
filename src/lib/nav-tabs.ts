@@ -12,8 +12,10 @@ import type { Tint } from '@/data/pages';
 export const NAV_COLOR: Record<Tint, string> = {
   berry: '#c24d63', sun: '#ad6134', plum: '#8162ca', sky: '#4176be', teal: '#218187', leaf: '#34844e', indigo: '#5b6dcf', slate: '#697687',
 };
-/** The forum isn't a Page, so it has a color no Page uses: olive gold. Its gem is always filled with it (Build 61), so it stands out
- *  from the Pages' muted symbols. */
+/** The gem behind the white chat bubble when you're on Forum: the header bubble's green, dark enough for white. Elsewhere the tab is
+ *  the green bubble itself (`.forum-bubble`, globals.css). */
+export const CHAT_GREEN = '#1c9850';
+/** The site's own forums' gem in a list of forums (ForumMark): olive gold, a color no Page uses. */
 export const FORUM_COLOR = '#837800';
 
 /** A tab's label, in px: 12, and a little smaller for a long name ("Last chances") so it always shows whole. */

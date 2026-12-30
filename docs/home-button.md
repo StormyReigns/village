@@ -65,7 +65,7 @@ stood half above the bar in a raised notch and covered the last tab, and only th
 | sky | `#4176be` | Story; Dungeons |
 | teal | `#218187` | World |
 | leaf | `#34844e` | Guides |
-| olive (the forum's own) | `#837800` | Forum: opens the forum home, this game's forum first (Build 62). **Always the filled gem** (Build 61), so it stands out and invites a tap: the one you're on also has its tinted tab. Your unread chats' number and the live dot sit on it (docs/forums.md) |
+| green (the header bubble's, per skin) | `#35c46a` in Clean | Forum: opens the forum home, this game's forum first (Build 62). **The header's chat bubble, filled in** (Matt, 2026-12-30; an always-filled gem before, which read as the tab you're on): it invites a tap, and in a row that goes round and round it's the fixed point to find your place by. In a gem (`CHAT_GREEN`, white bubble) only when you're on it. Your unread chats' number and the live dot sit on it (docs/forums.md) |
 
 - **Per skin, only the tile, Home's materials and the divider change** (`.nav-tile`, `--hb-*`, `--nav-post` and `--nav-edge`):
   Clean has a hairline and a soft shadow on the tabs passing under it (`--nav-cast`; Matt, 2026-12-26, after Pixel's); Pixel a
@@ -194,6 +194,8 @@ fights it.
 - Right-click, or a small "…" that shows when focused (or pointed at with a mouse), opens the whole menu: the game's
   home, Search, the quick actions, the Page in the Workshop, and Builders and supporters. The "…" is never in a finger's way (no
   pointer events until focused).
+- On computers Forum is the sidebar's first tile, as big as a Page's, with the same green bubble, number and live dot (Matt, 2026-12-30; a
+  small link beside Workshop before).
 - On computers the sidebar's "App home" carries the same menu (right-click or its "…"); it stays a link.
 - The button is a real `<button>` labelled "Home", described by a hint naming the gestures and the menu.
 - On a computer the search opens in the middle of the screen, with the same box and list.

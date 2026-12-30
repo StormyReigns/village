@@ -116,8 +116,11 @@ for (const skin of SKINS) {
     });
     expect(seen).toHaveLength(8);
     for (const t of seen) expect(t.words, `${t.name}'s label`).toBeGreaterThan(7);
-    // The Forum's gem is filled wherever you are (Build 61).
-    expect(seen.filter((t) => t.gem).map((t) => t.name).sort()).toEqual(['Collect', 'Forum']);
+    // Only the Page you're on has a gem. Forum is the header's green chat bubble, filled.
+    expect(seen.filter((t) => t.gem).map((t) => t.name)).toEqual(['Collect']);
+    const green = await page.locator('.app-tabs > li:not(.app-tab-copy) [data-forum-tab] .forum-bubble path').locator('visible=true').evaluate((p) => getComputedStyle(p).fill);
+    expect(green).toBe({ clean: 'rgb(53, 196, 106)', pixel: 'rgb(74, 168, 58)', fantasy: 'rgb(31, 168, 119)' }[skin]);
+    expect(await page.locator('.chat-bubble-art path').first().evaluate((p) => getComputedStyle(p).fill), 'the same as in the header').toBe(green);
     expect(seen.filter((t) => t.on).map((t) => t.name)).toEqual(['Collect']);
     const rest = seen.filter((t) => !t.gem && t.name !== 'Home');
     for (const t of rest) expect(t.mark, `${t.name}'s symbol`).toBeGreaterThanOrEqual(3);

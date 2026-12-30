@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: Small fixes: Forum stands out on phone and computer, the header bubble and logo
+
+- **Forum on a phone** is the header's green chat bubble, filled in, in every skin; in a gem only when you're on it. It replaces the always-filled
+  olive gem, which read as the tab you're on. Its number and live dot stay.
+- **Forum on a computer** is the sidebar's first tile, as big as a Page's, with the same bubble, number and dot. It replaces the small link beside Workshop.
+- **The header's bubble** sits just right of the "e", inside the bar; it floated above the word.
+- **The logo**: measured, not changed. The file is drawn sharp at every density and nothing cuts it off, in all three skins. What changed on
+  2026-12-30 is its size: 92 by 74 px became 75 by 61 on computers when the bar got slim.
+- **Areas**: `AppNav.tsx`, `nav-tabs.ts`, `globals.css`, `fantasy.css`. **Migrations**: none. **Specs**: docs/home-button.md, docs/forums.md. **Left open**: whether the logo should be bigger again.
+
 ## 2026-12-30: Pictures for Pokopia's Pokémon (Build 68)
 
 - **On the live site** since 2026-12-30, with Matt's OK: 390 added, 0 skipped, 4 unmatched, 0 failed. Checked after: only the picture, its framing and Source changed.
