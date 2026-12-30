@@ -74,8 +74,10 @@ test('a character with three waiting updates: cue, dot, bar, swipe, close and Ba
   await expect(block.getByRole('button', { name: /^Hong Hua/ }).locator('[data-waiting]')).toHaveCount(0);
 
   const card = block.locator('[data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
-  const top = await page.evaluate(() => window.scrollY);
+  // Where the page is as the tap lands, not before: Playwright scrolls a button that's still settling into place to reach it.
+  await cue.evaluate((el) => el.addEventListener('click', () => { document.documentElement.dataset.tappedAt = String(window.scrollY); }, { capture: true, once: true }));
   await cue.click();
+  const top = Number(await page.locator('html').getAttribute('data-tapped-at') ?? NaN);
   const bar = page.getByRole('toolbar', { name: 'Waiting updates' });
   await expect(bar).toContainText('1/3');
   // The first, oldest: the name, its new words beside the old.
@@ -102,7 +104,7 @@ test('a character with three waiting updates: cue, dot, bar, swipe, close and Ba
   await expect(bar).toHaveCount(0);
   await expect(card.locator('[data-ghost]')).toHaveCount(0);
   await expect(cue).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(top + 4);
+  await expect.poll(() => page.evaluate((y) => Math.abs(window.scrollY - y), top)).toBeLessThanOrEqual(4);
 
   // The phone's Back closes it too, and stays on the page.
   await cue.click();

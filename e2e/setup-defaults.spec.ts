@@ -18,8 +18,12 @@ const skinOn = (page: Page) => page.evaluate(() => document.querySelector('.page
 
 /** How a picture is drawn, once it's here. */
 async function drawn(page: Page, at: ReturnType<Page['locator']>) {
-  await at.scrollIntoViewIfNeeded();
-  await expect.poll(() => at.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  // An opening guide keeps its top in place for 2 seconds, until a player's own scroll (src/lib/land.ts). This one isn't, so it's
+  // tried again: a picture far down only loads once it's near the screen.
+  await until(async () => {
+    await at.scrollIntoViewIfNeeded();
+    await expect.poll(() => at.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), { timeout: 1000 }).toBe(true);
+  });
   return at.locator('img').evaluate((i: HTMLImageElement) => { const r = i.getBoundingClientRect(); return { w: r.width, h: r.height, left: r.left, right: r.right, src: i.currentSrc, fit: getComputedStyle(i).objectFit, room: i.closest('[data-picture]')!.parentElement!.clientWidth }; });
 }
 
