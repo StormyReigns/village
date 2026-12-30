@@ -41,7 +41,10 @@ Targets to steer by, not deadlines. The bars still decide when Village launches.
 Standing constraints: one lane at a time from late January (smaller Claude plan); heavy local runs outside 8am to 4pm;
 nothing that costs money until the pilot shows people come back.
 
-## The freeze line: what "stack complete" means (proposed 2026-12-30, waits for Matt's yes)
+## The freeze line: what "stack complete" means (agreed 2026-12-30; the manager sets and moves it)
+
+Matt, 2026-12-30: "As long as we're in motion (including freezing village work for an audit) I'm ok with the freeze line
+being wherever you want to put it." So the manager owns this list; the one rule is that work never stops.
 
 Once everything in the first list is merged, no new features start until the audit pass and its fixes are done. Notes
 that arrive after the line go to the backlog as "after the freeze" unless they fix something in the first list.
