@@ -8,6 +8,112 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 73: My play, slice 1: hold an entry to mark it
+
+**State:** draft, 2026-12-30. Waits on Matt's pick of the mark (pictures 5, `.claude/town/options-5.html`). **Bar:** 1.
+**Backlog:** note 6, "The planning pass". **Branch:** `build-73-my-play`, from origin/main. **No SQL in this slice.**
+**Picked by Matt** from pictures 4 (`.claude/town/options-4.html`): 1c, press and hold, no button.
+
+### Why
+
+Matt: "In general we overdo it on these big pill buttons everywhere." He wants one way to mark any entry for yourself,
+that takes no space, and whose marks fill the Planner by themselves. On his pick: "Let's visually differentiate things
+that can be held for the planner to add, such as an outline or texture on the icon, etc. and tie it back to the planner
+itself."
+
+The player: between fights, phone in one hand, sees a sword or a unit and wants to say "got it" or "she's in my party"
+without opening anything or hunting for a pill under the card. Today that is 1 tap after scrolling on a card, 3 from a
+list, behind four different pills with four wordings.
+
+This slice is everything that needs no database change. Slice 2 (its own prompt, with a migration Matt runs) adds
+"Remind me", "Use with…" (a saved link between two entries), the cap on `player_marks`, the Planner drawn from those
+links, its Cards view, and Set up by ticking Blocks.
+
+### What should be true after
+
+1. **Holding an entry opens My play**, on its card, its row in a list, its tile and its grid picture: a small menu by the
+   finger with the marks that entry can take today. "I have it" (the tick that "Mark as got" and "Mark as recruited"
+   write now, same stored key, so nobody's ticks are lost) and, for a unit on a Planner's roster, "In my party" (a
+   switch; the menu stays open so two things can be done in one visit). With a mouse: right-click, and a keyboard way in.
+2. **One hold, one menu.** Holding an entry's card already opens Discussion, Fix, Share and Report a concern
+   (`Talk.tsx`). Those rows stay, under the My play rows, in the same menu. A hold never opens two things.
+3. **The mark** (Matt's pick from pictures 5: *to fill in*) is on the icon of every entry that can be held for My play,
+   and on the Planner (its Page symbol, its empty spots, its header), so one teaches the other. It changes once the
+   entry is marked. Entries with nothing to mark show nothing. It never looks like the split outline, the amber
+   "editable" dashes or a ghost's hatch.
+4. **The pills are gone**: "Planned for X", "In your party", "Mark as got", "Mark as recruited". What they said is the
+   small mark on the icon and one quiet line on the card ("With Anna", "In your party"), with Undo beside it for a moment
+   after a change.
+5. **A newcomer learns it without words**: on a pause, the icon presses itself in and the menu peeks, twice at most and
+   never again once they've held one (`useHint`).
+6. **Taps**: from a list, a hold and 1 (3 today). From a card, a hold and 1 (1 after scrolling today: the one honest
+   loss; say so in the report with the measured numbers).
+
+### How it should feel
+
+Like picking something up. The icon gives under the finger at once (under 0.1 s), the menu is there by the time the hold
+completes, and letting go without choosing does nothing. In a list of 394 the marks are quiet enough that the list still
+reads as a list. Nothing about it needs reading.
+
+### Where things are (from a read of the code, 2026-12-30; check before relying on it)
+
+- **Ticks**: `src/components/app/entries.ts:114-194` (`useTicks`, `flipTick`), keys `got:block.entry`,
+  `recruited:block.entry` (`tickPrefix`, `src/lib/entry-links.ts:131`); device copy `village:<game>:ticks`; table
+  `player_marks`. Do not add a new kind of mark to that table in this slice.
+- **Party**: `src/components/planner/` (`useParty.ts`, `usePlan.ts`, `PartyMark.tsx`, `Planner.tsx`); saved through
+  `save_party_plan`. "In my party" only for a Planner with a roster, and it needs the route where the Planner is per route.
+- **The pills**: `planner/PartyMark.tsx:32-50` (drawn at `app/CharacterCard.tsx:181`), `app/EntryPanel.tsx:196-210`,
+  `app/Characters.tsx:373-380`. `e2e/videos.spec.ts:209` finds "Mark as got" by name. Small states already on rows:
+  `Items.tsx:466`, `Characters.tsx:409`, `LongList.tsx:36`, `Blocks.tsx:332`.
+- **The hold**: `src/components/chat/useHold.ts` (450 ms, haptic, scroll-safe, cancels the tap) takes one element. Every
+  entry row already carries `{...entryMark(block.id, entry.id)}` (`app/find-entry.ts:8`), so one listener per Page can
+  serve every row; it needs a delegated variant of `useHold`, not a second helper. Not covered by `entryMark` today:
+  `EntryPanel` cards, the Characters strip, search results. The menu is `Popover`; pop-ups over the page use `SkinPortal`.
+- **The icon**: `src/components/EntryPiece.tsx` draws nearly all of them but doesn't know its entry, and is also used in
+  the Workshop, chat and pickers, where the mark must not show. Items rows use their own `Glyph` (`Items.tsx:403`).
+- **Clashes to settle**: the card's hold menu (`app/Talk.tsx:127,202-210`, `e2e/ways-in.spec.ts:80`); `Tip`'s 500 ms
+  hold on controls and Items' symbol badges; the iPhone's callout and text selection (rows need what `.msg` has,
+  `globals.css:691-695`); entries drawn as links keep the phone's own link menu; Characters' profile card swipes
+  sideways (`Characters.tsx:312`).
+
+### Decisions
+
+- **What can be held, in this slice**: an entry that has a tick today, or is on a Planner's roster. Slice 2 replaces
+  that with "Blocks the builder ticked for the Planner".
+- **Checklist rows keep their tick box**: it is already one tap. No hold there.
+- **Open, default yes**: on the card, "I have it" loses its one-tap pill. If the measured cost reads badly, keep a
+  single small tick on the card's icon that works with a tap, and say so.
+- **Open, default no**: showing "212 of 394" on a Block's header. It belongs to slice 2.
+- **Take away before adding**: four pills and the Planner's separate "In your party" wording go; one menu and one mark
+  come in.
+
+### Leave alone
+
+The Planner's own screen, Set up, Sheets, the three "what's next" lists, `player_marks`' shape, plan sharing, the
+Workshop, the forums' message menu, the logo files. No migration. Fortune's Weave's own words in `my-run.ts`,
+`deadline.ts` and `planner.ts` are slice 2's.
+
+### Proof
+
+- Browser tests, phone and computer: hold a row, a tile, a grid picture and a card, tick and untick, add to and take
+  from the party, the old ticks still show, signed out and signed in; right-click and keyboard; the card's Discussion,
+  Fix, Share still reachable (`ways-in`); the hint plays twice at most. A new spec, `e2e/my-play.spec.ts`.
+- Measured at 390 by 844 on Fortune's Weave's Items and Pokopia's Pokémon: taps before and after from a list and from a
+  card; time from finger down to the icon's response and to the menu, CPU slowed 4 times (targets 0.1 s and the hold's
+  450 ms); dropped frames scrolling the 394 list with marks on, against Build 72's numbers (27 of 225 in the grid).
+- Pictures before and after, all three skins, in `.claude/shots/build-73/`.
+- A real iPhone can't be tested by a worker: list what Matt should try by hand (hold a row while scrolling, hold a row
+  that is a link, hold with the page mid-glide).
+- Stop rule: three failed tries at the iPhone callout or the scroll clash, report what's left.
+
+### Finish
+
+Specs updated (`docs/blocks/planner.md`, `characters.md`, `items.md`, `docs/app-design.md`, CLAUDE.md's Tooltips and
+Workshop-simplicity lines where a hold is described). Rebase, full suite once, build-log entry, report to the manager:
+lane, files, "No SQL", the numbers, the pictures, what's left for slice 2.
+
+---
+
 ## Build 72: long lists you can get through, and pictures shown whole
 
 **State:** running (started 2026-12-30). **Bar:** 1. **Backlog:** notes 4 and 7. **Replaces** Build 64 (placeholder hexes).
