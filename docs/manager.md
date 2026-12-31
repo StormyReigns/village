@@ -175,6 +175,11 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Matt ran `20270125000000_rights_form.sql` on live, about 1pm.** Eight migrations run today (18 to 25); 26 waits for the deploy.
+  Rights form app side on `audit-fixes-6` (`32d8208`). The slot went to Build 81a, votes that count (`20270127000000`, branch
+  `build-81a-votes-count` on top of `audit-fixes-6`, the Build 76 chat). For Matt later: a Cloudflare line on the privacy page; the
+  rights form's legal statement is still placeholder text; check `SUPABASE_SECRET_KEY` is in Vercel Production. He is preparing the
+  production-floor page himself and will hand it over.
 - **12:50pm (real time):** names clash count on live was 0. `20270125000000_rights_form.sql` (branch `audit-fixes-6`, `3018a5a`)
   reviewed by the manager: sound; its check passes 136 of 136; link given to Matt. **`20270126000000_rights_form_after.sql` is NOT
   to be run until the new form is live** (after `audit-fixes-6` is merged and deployed): hold its link until then. The server route
