@@ -385,12 +385,14 @@ export function moveMemberTo(plan: Plan, id: string, to: number): Plan {
 /** What other Pages need to mark a party: who's in it ("units.goliath") and which items are planned
  *  for whom ("weapons-and-magic.levin-sword-plus-1": ["Goliath"]). Kept on the device per route. */
 /** `bands`: by class tier, who still has a class to reach there (for "helps Goliath" on Last chances). */
-export interface PartyIndexRoute { members: string[]; items: Record<string, string[]>; bands?: Record<string, string[]> }
+/** `names`: what the planned items are called, for the unit's own card ("With Levin Sword"). */
+export interface PartyIndexRoute { members: string[]; items: Record<string, string[]>; bands?: Record<string, string[]>; names?: Record<string, string> }
 export interface PartyIndex { href: string; byRoute: Record<string, PartyIndexRoute> }
 
-export function partyIndexRoute(plan: Plan, rosterBlock: string, nameOf: (id: string) => string | undefined, slotBlock: (slot: string) => string | undefined): PartyIndexRoute {
+export function partyIndexRoute(plan: Plan, rosterBlock: string, nameOf: (id: string) => string | undefined, slotBlock: (slot: string) => string | undefined, itemName?: (slot: string, id: string) => string | undefined): PartyIndexRoute {
   const items: Record<string, string[]> = {};
   const bands: Record<string, string[]> = {};
+  const names: Record<string, string> = {};
   for (const id of plan.party) {
     const name = nameOf(id);
     if (!name) continue;
@@ -398,10 +400,14 @@ export function partyIndexRoute(plan: Plan, rosterBlock: string, nameOf: (id: st
     for (const [slot, ids] of Object.entries(plan.builds?.[id]?.gear ?? {})) {
       const block = slotBlock(slot);
       if (!block) continue;
-      for (const item of ids) (items[`${block}.${item}`] ??= []).push(name);
+      for (const item of ids) {
+        (items[`${block}.${item}`] ??= []).push(name);
+        const called = itemName?.(slot, item);
+        if (called) names[`${block}.${item}`] = called;
+      }
     }
   }
-  return { members: plan.party.map((id) => `${rosterBlock}.${id}`), items, bands };
+  return { members: plan.party.map((id) => `${rosterBlock}.${id}`), items, bands, ...(Object.keys(names).length ? { names } : {}) };
 }
 
 /** Reads a stored index, keeping only what has the right shape. */
@@ -414,7 +420,8 @@ export function readPartyIndex(raw: unknown): PartyIndex | null {
     if (!v || !Array.isArray(v.members)) continue;
     const items = v.items && typeof v.items === 'object' ? Object.fromEntries(Object.entries(v.items).filter(([, n]) => Array.isArray(n)).map(([key, n]) => [key, n.filter((x) => typeof x === 'string')])) : {};
     const bands = v.bands && typeof v.bands === 'object' ? Object.fromEntries(Object.entries(v.bands).filter(([, n]) => Array.isArray(n)).map(([key, n]) => [key, n.filter((x) => typeof x === 'string')])) : {};
-    byRoute[k] = { members: v.members.filter((x) => typeof x === 'string'), items, bands };
+    const names = v.names && typeof v.names === 'object' ? Object.fromEntries(Object.entries(v.names).filter(([, n]) => typeof n === 'string')) : null;
+    byRoute[k] = { members: v.members.filter((x) => typeof x === 'string'), items, bands, ...(names ? { names } : {}) };
   }
   return { href: r.href, byRoute };
 }

@@ -1,8 +1,8 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import Link from 'next/link';
-import { Check, ChevronDown, ClipboardList } from 'lucide-react';
+import { Bell, Check, ChevronDown, ChevronRight, ClipboardList } from 'lucide-react';
 import type { Block, Entry, Page, Route } from '@/data/pages';
 import { Popover } from '@/app/g/[game]/workshop/chat/Popover';
 import { holdsItself, useHold } from '@/components/chat/useHold';
@@ -10,13 +10,17 @@ import { Piece } from '@/components/Piece';
 import { useHint } from '@/components/useHint';
 import { useVillager } from '@/components/useVillager';
 import { gemCss } from '@/lib/gem-cut';
-import { haveKey, markWords, partyMarks, runsFor, type Marks, type PartyPlace, type Run } from '@/lib/my-play';
+import { haveKey, holds, marked, markWords, partyMarks, remindKey, runsFor, runsSeen, some, withNames, type Marks, type PartyPlace, type Run } from '@/lib/my-play';
 import type { PartyIndex } from '@/lib/planner';
+import { gearOf, goWith, withWhom, type Named } from '@/lib/together';
 import type { RouteOption } from './EntryPanel';
 import { useTicks } from './entries';
 import { catchUp, onPartyIndex, partyIndex, setMember } from './party-store';
+import { useLinks } from './play-store';
+import { putTogether, takeApart, type Half } from './put-together';
 
-// My play (docs/blocks/my-play.md, Build 73): hold an entry anywhere in the app and say "I have it", or put it in your party. The entry's
+// My play (docs/blocks/my-play.md, Builds 73 and 78a): hold an entry anywhere in the app and say "I have it", put it in your party, use it
+// with another entry, or ask to be reminded of it. The entry's
 // icon is cut like a gem where there's something to hold (`cut` on Piece and EntryPiece), and wears a small mark once it's marked. One
 // listener for a whole Page: a list of 394 has none of its own. On a card the same rows sit on top of the card's own hold menu (Talk.tsx).
 
@@ -29,6 +33,10 @@ const UNDO_MS = 7000;
 /** Sent by a card's picture when it's tapped: the card's menu opens there (Talk.tsx). */
 export const CARD_MENU = 'village:card-menu';
 
+// The picker for "Use with…": fetched as a menu that has the row opens.
+const loadUse = () => import('./UseWith');
+const UseWith = lazy(loadUse);
+
 type PlayBlock = Pick<Block, 'id' | 'type' | 'fields' | 'look'>;
 interface Play {
   gameId: string;
@@ -36,9 +44,13 @@ interface Play {
   route: Route | 'all'; routes: RouteOption[]; noun: string;
   me?: string;
   /** An entry's marks, or null where it has nothing to mark. */
-  of: (block: PlayBlock, e: Pick<Entry, 'id' | 'routes' | 'header'>) => Marks | null;
-  toggle: (key: string) => void;
+  of: (block: PlayBlock, e: Pick<Entry, 'id' | 'name' | 'routes' | 'header'>) => Marks | null;
+  /** Resolves to words when the account wouldn't take it. */
+  toggle: (key: string) => Promise<string | null>;
+  ticks: Set<string>;
   index: PartyIndex | null;
+  /** Opens the picker for "Use with…". */
+  use: (block: PlayBlock, e: Entry) => void;
 }
 const PlayContext = createContext<Play | null>(null);
 /** Null in the Workshop's previews: nothing can be marked there, and nothing says so. */
@@ -52,7 +64,7 @@ export function usePartyIndex(gameId: string) {
 /** What a row, tile or picture that can be held carries. */
 export const holdMark = (m: Marks | null | undefined) => (m ? { 'data-holds': '' } : {});
 /** How an entry's icon is cut: flat with nothing to mark, more light on it once it's marked. */
-export const cutOf = (m: Marks | null | undefined) => (m ? (m.have || m.party.length ? 'on' as const : 'rest' as const) : undefined);
+export const cutOf = (m: Marks | null | undefined) => (m ? (marked({ ...m, who: [] }) ? 'on' as const : 'rest' as const) : undefined);
 
 /**
  * Around everything that shows entries: a Page, the game's home, a card over a chat. `page`: the Page it's on, whose entries it listens
@@ -61,27 +73,36 @@ export const cutOf = (m: Marks | null | undefined) => (m ? (m.have || m.party.le
 export function MyPlayProvider({ gameId, page, places = NONE, route, routes, noun = 'Route', children }: {
   gameId: string; page?: Page; places?: PartyPlace[]; route: Route | 'all'; routes: RouteOption[]; noun?: string; children: React.ReactNode;
 }) {
-  const [ticks, toggle] = useTicks(gameId);
+  const [ticks, toggle] = useTicks(gameId), links = useLinks(gameId);
+  const [using, setUsing] = useState<{ block: PlayBlock; entry: Entry } | null>(null);
+  const use = useCallback((block: PlayBlock, entry: Entry) => setUsing({ block, entry }), []);
   const saved = usePartyIndex(gameId), me = useVillager()?.id;
   const away = useMemo(() => places.filter((p) => p.page !== page?.id), [places, page?.id]);
   const index = saved && page?.id && saved.href === `/g/${gameId}/${page.id}` ? null : saved;
+  // Worked out once for the whole Page, so a list of 394 only looks its rows up.
+  const ties = useMemo(() => ({ links: withWhom(links.values(), route), gear: gearOf(index, runsSeen(route, routes).map(([run]) => run)) }), [links, index, route, routes]);
   const play = useMemo<Play>(() => ({
-    gameId, places: away, route, routes, noun, me, toggle, index,
+    gameId, places: away, route, routes, noun, me, toggle, ticks, index, use,
     of: (block, e) => {
-      const key = haveKey(block, e.id), joins = away.some((p) => p.roster === block.id && runsFor(p, e, route, routes).length > 0);
-      const at = partyMarks(index, `${block.id}.${e.id}`, route, routes);
-      return key || joins || at.party.length ? { have: key ? ticks.has(key) : undefined, joins, ...at } : null;
+      const id = `${block.id}.${e.id}`, key = haveKey(block, e.id), joins = away.some((p) => p.roster === block.id && runsFor(p, e, route, routes).length > 0);
+      const at = partyMarks(index, id, route, routes);
+      const linked = ties.links.get(id) ?? NO_TIES, gear = (at.party.length && ties.gear.get(e.name)) || NO_TIES;
+      const tied = gear.length ? [...gear, ...linked.filter((l) => !gear.some((g) => g.key === l.key))] : linked;
+      // One that's with something can always be taken apart, though its Planner may be gone.
+      const uses = !e.header && (tied.length > 0 || goWith(away, block.id).length > 0), remind = ticks.has(remindKey(block.id, e.id));
+      return key || joins || uses || remind || at.party.length ? { have: key ? ticks.has(key) : undefined, joins, ...at, uses, ties: tied, remind } : null;
     },
-  }), [gameId, away, route, routes, noun, me, toggle, index, ticks]);
+  }), [gameId, away, route, routes, noun, me, toggle, index, ticks, ties, use]);
   return (
     <PlayContext.Provider value={play}>
       <style href="gem-cut" precedence="default">{gemCss}</style>
       {children}
       {page && page.blocks.length > 0 && <PageHold page={page} />}
+      {using && <Suspense fallback={null}><UseWith block={using.block} entry={using.entry} onClose={() => setUsing(null)} /></Suspense>}
     </PlayContext.Provider>
   );
 }
-const NONE: PartyPlace[] = [];
+const NONE: PartyPlace[] = [], NO_TIES: Named[] = [];
 
 /** A card outside a Page's own provider (over a chat) still says what's yours. */
 export function WithPlay(p: { gameId: string; route: Route | 'all'; routes: RouteOption[]; children: React.ReactNode }) {
@@ -104,29 +125,50 @@ const useChange = () => useSyncExternalStore((f) => { heard.add(f); return () =>
 /** Flips a mark, and keeps the way back for a moment. */
 function useMarking(play: Play, block: Block, entry: Entry) {
   const key = `${block.id}.${entry.id}`, { gameId, me } = play;
+  // It stays marked here; the account says why it wouldn't take it.
+  const flip = (k: string) => { void play.toggle(k).then((failed) => { if (failed) say({ gameId, key, words: failed }); }); };
   const have = (on: boolean) => {
     const k = haveKey(block, entry.id)!;
-    play.toggle(k);
-    say({ gameId, key, words: on ? '' : 'No longer marked', undo: () => { play.toggle(k); say(null); } });
+    flip(k);
+    say({ gameId, key, words: on ? '' : 'No longer marked', undo: () => { say(null); flip(k); } });
+  };
+  const remind = (on: boolean) => {
+    const k = remindKey(block.id, entry.id);
+    flip(k);
+    say({ gameId, key, words: on ? '' : 'No longer a reminder', undo: () => { say(null); flip(k); } });
   };
   const party = (place: PartyPlace, run: Run, on: boolean) => {
     const go = (now: boolean) => setMember({ gameId, place, run: run.key, block, entry, on: now, me }).then((failed) => { if (failed) say({ gameId, key, words: failed }); });
     void go(on);
     say({ gameId, key, words: on ? '' : 'Out of your party', undo: () => { say(null); void go(!on); } });
   };
-  return { have, party };
+  return { have, party, remind };
+}
+
+/** Puts an entry with another, or takes them apart, and keeps the way back for a moment. Resolves to words when it couldn't be kept. */
+export function usePairing(play: Play, block: string, entry: Entry) {
+  const key = `${block}.${entry.id}`, { gameId, places, route, routes, me } = play;
+  return (two: Half, on: boolean): Promise<string | null> => {
+    const one: Half = { key, name: entry.name, block, categories: entry.categories };
+    const done = (on ? putTogether : takeApart)({ gameId, places, route, routes, me, one, two });
+    const told = (failed: string | null) => { if (failed) say({ gameId, key, words: failed }); return failed; };
+    say({ gameId, key, words: on ? '' : `No longer with ${two.name}`, undo: () => { say(null); void done.undo().then(told); } });
+    return done.failed.then(told);
+  };
 }
 
 // ------------------------------------------------------------------ The menu
 
-/** The two marks, small and solid: green for having it, the Planner's slate for the party. */
-export function MarkPiece({ kind, size = 18, on = true, snap, label }: { kind: 'have' | 'party'; size?: number; on?: boolean; snap?: boolean; label?: string }) {
-  const Icon = kind === 'have' ? Check : ClipboardList;
-  return <Piece size={size} color={kind === 'have' ? 'var(--leaf)' : 'var(--slate)'} outline={!on} snap={snap} label={label}><Icon size={Math.round(size * (kind === 'have' ? 0.52 : 0.46))} strokeWidth={kind === 'have' ? 3.5 : 2.6} aria-hidden="true" /></Piece>;
+type Kind = 'have' | 'party' | 'remind';
+const MARK = { have: [Check, 'var(--leaf)'], party: [ClipboardList, 'var(--slate)'], remind: [Bell, 'var(--plum)'] } as const;
+/** The marks, small and solid: green for having it, the Planner's slate for the party and what it's with, a plum bell for a reminder. */
+export function MarkPiece({ kind, size = 18, on = true, snap, label }: { kind: Kind; size?: number; on?: boolean; snap?: boolean; label?: string }) {
+  const [Icon, color] = MARK[kind];
+  return <Piece size={size} color={color} outline={!on} snap={snap} label={label}><Icon size={Math.round(size * (kind === 'have' ? 0.52 : 0.46))} strokeWidth={kind === 'have' ? 3.5 : 2.6} aria-hidden="true" /></Piece>;
 }
 
 /** One switch in the menu. */
-function Row({ kind, on, note, disabled, onFlip, children }: { kind: 'have' | 'party'; on: boolean; note?: string; disabled?: boolean; onFlip: () => void; children: React.ReactNode }) {
+function Row({ kind, on, note, disabled, onFlip, children }: { kind: Kind; on: boolean; note?: string; disabled?: boolean; onFlip: () => void; children: React.ReactNode }) {
   const [touched, setTouched] = useState(false);
   return (
     <button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => { setTouched(true); onFlip(); }}
@@ -143,12 +185,12 @@ function Row({ kind, on, note, disabled, onFlip, children }: { kind: 'have' | 'p
  */
 export function PlayRows({ block, entry, onDone }: { block: Block; entry: Entry; onDone: () => void }) {
   const play = usePlay(), m = play?.of(block, entry);
-  if (!play || !m || (m.have === undefined && !m.joins)) return null;
+  if (!play || !m || !holds(m)) return null;
   return <Rows play={play} m={m} block={block} entry={entry} onDone={onDone} />;
 }
 function Rows({ play, m, block, entry, onDone }: { play: Play; m: Marks; block: Block; entry: Entry; onDone: () => void }) {
   const { gameId, me, index } = play;
-  const { have, party } = useMarking(play, block, entry);
+  const { have, party, remind } = useMarking(play, block, entry);
   const [open, setOpen] = useState(false);
   const parties = play.places.filter((p) => p.roster === block.id).map((place) => ({ place, runs: runsFor(place, entry, play.route, play.routes) })).filter((p) => p.runs.length);
   // Signed in: a party changed on another device is asked for now, when it's about to be needed, not on every Page.
@@ -158,6 +200,8 @@ function Rows({ play, m, block, entry, onDone }: { play: Play; m: Marks; block: 
     asked.current = true;
     for (const { place, runs } of parties) catchUp(gameId, place, block, runs.map((r) => r.key), me).catch(() => {});
   });
+  useEffect(() => { if (m.uses) loadUse().catch(() => {}); }, [m.uses]);
+  const names = withNames(m);
   const only = !(m.have !== undefined && parties.length);
   const inRun = (run: string) => Boolean(index?.byRoute[run]?.members.includes(`${block.id}.${entry.id}`));
   const full = (place: PartyPlace, run: string) => !inRun(run) && (index?.byRoute[run]?.members.length ?? 0) >= place.size;
@@ -181,6 +225,14 @@ function Rows({ play, m, block, entry, onDone }: { play: Play; m: Marks; block: 
             {open && <div className="thin-scroll ml-4 grid max-h-60 gap-0.5 overflow-y-auto">{runs.map((r) => run(place, r, r.label ?? ''))}</div>}
           </div>
         )))}
+      {m.uses && (
+        <button type="button" onClick={() => { onDone(); play.use(block, entry); }} className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left font-bold hover:bg-card-2 pointer-coarse:min-h-11">
+          <span className="grid w-7 shrink-0 place-items-center"><MarkPiece kind="party" size={26} on={names.length > 0} /></span>
+          <span className="min-w-0 flex-1 leading-tight">Use with…{names.length > 0 && <span className="block text-xs font-normal text-muted">{some(names)}</span>}</span>
+          <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
+        </button>
+      )}
+      {!entry.header && <Row kind="remind" on={m.remind} onFlip={() => { remind(!m.remind); if (only) onDone(); }}>Remind me</Row>}
     </div>
   );
 }
@@ -296,17 +348,19 @@ function Peeking({ at }: { at: { x: number; y: number } }) {
 
 /** Beside an entry's name in a list. */
 export function PlayMarks({ marks: m, size = 16 }: { marks: Marks | null | undefined; size?: number }) {
-  if (!m || !(m.have || m.party.length || m.who.length)) return null;
+  if (!m || !marked(m)) return null;
+  const names = withNames(m);
   return (
     <span data-marks className="inline-flex shrink-0 items-center gap-1 self-center">
       {m.have && <MarkPiece kind="have" size={size} label="You have it" />}
-      {(m.party.length > 0 || m.who.length > 0) && <MarkPiece kind="party" size={size} label={m.party.length ? 'In your party' : `With ${m.who.join(', ')}`} />}
+      {(m.party.length > 0 || names.length > 0) && <MarkPiece kind="party" size={size} label={m.party.length ? 'In your party' : `With ${names.join(', ')}`} />}
+      {m.remind && <MarkPiece kind="remind" size={size} label="You asked to be reminded" />}
     </span>
   );
 }
 /** On the corner of an entry's icon, where there's no name beside it. */
 export function IconMarks({ marks, size = 18, className = '' }: { marks: Marks | null | undefined; size?: number; className?: string }) {
-  return marks && (marks.have || marks.party.length || marks.who.length) ? <span className={'pointer-events-none absolute ' + className}><PlayMarks marks={marks} size={size} /></span> : null;
+  return marks && marked(marks) ? <span className={'pointer-events-none absolute ' + className}><PlayMarks marks={marks} size={size} /></span> : null;
 }
 
 /**
@@ -318,7 +372,7 @@ export function CardIcon({ block, entry, live, children }: { block: PlayBlock; e
   const btn = useRef<HTMLButtonElement>(null), [own, setOwn] = useState<{ x: number; y: number } | null>(null), close = useCallback(() => setOwn(null), [setOwn]);
   if (!m) return <>{children(undefined)}</>;
   // Nothing to open where it's only marked from elsewhere (an item planned for someone).
-  const does = m.have !== undefined || m.joins;
+  const does = holds(m);
   const inside = <>{children(cutOf(m))}<IconMarks marks={m} size={26} className="right-0 top-[9%]" /></>;
   if (!does) return <span className="relative inline-block">{inside}</span>;
   return (<>

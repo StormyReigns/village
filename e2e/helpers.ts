@@ -88,6 +88,8 @@ export async function fakeSignIn(page: Page, daysOld = 1, id = '99999999-9999-49
   await page.route(`${base}/rest/v1/draft_shows*`, (route) => route.request().method() === 'GET'
     ? json(route, [])
     : route.fulfill({ status: route.request().method() === 'DELETE' ? 204 : 201 }));
+  // Their marks and what they put together, asked for on every game page: none, unless a spec keeps them (my-play.spec.ts).
+  await page.route(`${base}/rest/v1/rpc/my_play*`, (route) => json(route, { marks: [], links: [] }));
   // Their own pins, looked for on every map: none, unless a spec keeps them (map-pins.ts).
   await page.route(`${base}/rest/v1/player_maps*`, (route) => json(route, []));
   // Their shared sheets, looked for by a chat's "#": none, unless a spec keeps them (sheets.spec.ts).

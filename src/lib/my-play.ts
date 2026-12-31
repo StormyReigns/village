@@ -1,11 +1,14 @@
 import type { Block, Entry, Page, Route } from '@/data/pages';
 import { onRoute } from './app-search.ts';
 import { tickPrefix } from './entry-links.ts';
-import { partySize, plannerRosters, removeMember, type Build, type PartyIndex, type PartyIndexRoute, type Plan } from './planner.ts';
+import { hasTag } from './tags.ts';
+import type { Named } from './together.ts';
+import { partySize, plannerRosters, removeMember, slotCount, slotsOf, type Build, type PartyIndex, type PartyIndexRoute, type Plan } from './planner.ts';
 
-// My play (docs/blocks/my-play.md, Build 73): what an entry can be marked as when it's held, in every game. Two marks today: "I have
-// it" (the same ticks as before: an item's Got it, a unit's Recruited) and "In my party", for a unit on a Planner's roster. Plain and
-// tested (my-play.test.ts); the device and the account are src/components/app/party-store.ts.
+// My play (docs/blocks/my-play.md, Builds 73 and 78a): what an entry can be marked as when it's held, in every game: "I have it" (the
+// same ticks as before: an item's Got it, a unit's Recruited), "In my party", for a unit on a Planner's roster, "Use with…" another
+// entry (together.ts), and "Remind me". Plain and tested (my-play.test.ts); the device and the account are play-store.ts and
+// party-store.ts in src/components/app.
 
 type TickBlock = Pick<Block, 'id' | 'type' | 'fields' | 'look'>;
 
@@ -14,6 +17,12 @@ export function haveKey(block: TickBlock, entryId: string): string | undefined {
   const start = block.type === 'checklist' ? undefined : tickPrefix(block);
   return start && start + entryId;
 }
+
+/** The mark "Remind me" sets. */
+export const remindKey = (blockId: string, entryId: string) => `remind:${blockId}.${entryId}`;
+
+/** A gear slot, as a Page away from the Planner needs it. */
+export interface PlaceSlot { key: string; from: string; count: number; tag?: { key: string; values: string[] } }
 
 /** A Planner a unit can be put in from anywhere in the game: small enough for every Page to carry. */
 export interface PartyPlace {
@@ -25,13 +34,22 @@ export interface PartyPlace {
   size: number;
   /** A party for each route. */
   byRoute: boolean;
+  /** The Blocks it picks from: the roster, its classes and what its gear comes from. Entries of two of them can be used together. */
+  uses: string[];
+  slots: PlaceSlot[];
 }
 
 /** Every Planner of the game with a roster. */
 export function partyPlaces(gameId: string, pages: Page[]): PartyPlace[] {
   return pages.flatMap((page) => {
     const rosters = page.blocks.some((b) => b.type === 'planner' && b.planSetup?.roster) ? plannerRosters(pages, page) : {};
-    return page.blocks.flatMap((b) => (rosters[b.id] ? [{ planner: b.id, page: page.id, href: `/g/${gameId}/${page.id}`, roster: rosters[b.id].block.id, size: partySize(b.planSetup), byRoute: Boolean(b.byRoute) }] : []));
+    return page.blocks.flatMap((b) => {
+      const r = rosters[b.id];
+      if (!r) return [];
+      const slots = slotsOf(b.planSetup).filter((s) => r.slots?.[s.key]).map((s) => ({ key: s.key, from: s.from, count: slotCount(s), ...(s.tag?.values.length ? { tag: s.tag } : {}) }));
+      return [{ planner: b.id, page: page.id, href: `/g/${gameId}/${page.id}`, roster: r.block.id, size: partySize(b.planSetup), byRoute: Boolean(b.byRoute),
+        uses: [...new Set([r.block.id, ...(r.classes ? [r.classes.block.id] : []), ...slots.map((s) => s.from)])], slots }];
+    });
   });
 }
 
@@ -56,16 +74,32 @@ export interface Marks {
   party: string[];
   /** Who it's planned for (an item): "With Anna". */
   who: string[];
+  /** It can be put with another entry: a Planner picks from its Block, or it's with one already. */
+  uses: boolean;
+  /** What it's been put with, and a unit's planned gear. */
+  ties: Named[];
+  /** They asked to be reminded of it. */
+  remind: boolean;
 }
 
+/** Whether there's anything to change from here, so holding it opens a menu. */
+export const holds = (m: Marks) => m.have !== undefined || m.joins || m.uses;
+/** Whether it's marked as anything. */
+export const marked = (m: Marks) => Boolean(m.have || m.party.length || m.who.length || m.ties.length || m.remind);
+/** Everything it's with, named once each: put together, or planned in a party. */
+export const withNames = (m: Marks) => [...new Set([...m.who, ...m.ties.map((t) => t.name)])].filter(Boolean);
+
 export const NO_PARTY: PartyIndexRoute = { members: [], items: {}, bands: {} };
+
+/** The parties looked at, by the plan's key, with whose run each is: the picked route's, or every route's with All picked. */
+export const runsSeen = (route: Route | 'all', routes: { key: Route; label: string }[]): [string, string][] =>
+  (route !== 'all' && routes.length ? [[route, '']] : [['', ''], ...routes.map((r): [string, string] => [r.key, r.label])]);
 
 /** An entry's place in the parties kept on this device: the picked route's, or every route's with All picked. */
 export function partyMarks(index: PartyIndex | null, key: string, route: Route | 'all', routes: { key: Route; label: string }[]): Pick<Marks, 'party' | 'who'> {
   if (!index) return { party: [], who: [] };
-  const look = route !== 'all' && routes.length ? [[route as string, ''] as const] : [['', ''] as const, ...routes.map((r) => [r.key as string, r.label] as const)];
   const party: string[] = [], who = new Set<string>();
-  for (const [k, label] of look) {
+  for (const [k, label] of runsSeen(route, routes)) {
     const here = index.byRoute[k];
     if (here?.members.includes(key)) party.push(label);
     for (const n of here?.items[key] ?? []) who.add(n);
@@ -73,15 +107,16 @@ export function partyMarks(index: PartyIndex | null, key: string, route: Route |
   return { party, who: [...who] };
 }
 
-const some = (names: string[]) => names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '');
+export const some = (names: string[]) => names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '');
 
 /** The card's one quiet line, in parts: what it says, and whether it's about the party (that part opens the plan). */
 export function markWords(m: Marks): { text: string; party: boolean }[] {
-  const runs = m.party.filter(Boolean);
+  const runs = m.party.filter(Boolean), names = withNames(m);
   return [
     ...(m.have ? [{ text: 'You have it', party: false }] : []),
     ...(m.party.length ? [{ text: `In your party${runs.length ? ` (${some(runs)})` : ''}`, party: true }] : []),
-    ...(m.who.length ? [{ text: `With ${some(m.who)}`, party: true }] : []),
+    ...(names.length ? [{ text: `With ${some(names)}`, party: m.who.length > 0 }] : []),
+    ...(m.remind ? [{ text: 'You asked to be reminded', party: false }] : []),
   ];
 }
 
@@ -125,6 +160,49 @@ export function setInIndex(index: PartyIndex | null, href: string, run: string, 
   };
   const put = (from: Record<string, string[]> = {}, keys: string[] = []) => keys.reduce((o, k) => ({ ...o, [k]: [...(o[k] ?? []).filter((n) => n !== name), name] }), from);
   const items = drop(was.items), bands = drop(was.bands);
-  const here = on ? { members, items: put(was.items, left?.items), bands: put(was.bands, left?.bands) } : { members, items: items.next, bands: bands.next };
+  const here = { ...was, members, ...(on ? { items: put(was.items, left?.items), bands: put(was.bands, left?.bands) } : { items: items.next, bands: bands.next }) };
   return { index: { href: index?.href ?? href, byRoute: { ...index?.byRoute, [run]: here } }, left: { items: items.had, bands: bands.had } };
+}
+
+// ------------------------------------------------------------------ A party member's gear, from another Page
+
+/** The slots an item can go in: they draw from its Block, and it has a tag they ask for. */
+export const slotsFor = (place: PartyPlace, block: string, item: Pick<Entry, 'categories'>) =>
+  place.slots.filter((s) => s.from === block && (!s.tag || s.tag.values.some((v) => hasTag(item, s.tag!.key, v))));
+
+/** Gear with an item in the first slot with room, or out of every slot it's in. Null when there's no room for it, or it wasn't there. */
+function gearWith(gear: Record<string, string[]>, slots: PlaceSlot[], item: string, on: boolean): Record<string, string[]> | null {
+  const has = Object.keys(gear).filter((k) => gear[k].includes(item));
+  if (!on) return has.length ? Object.fromEntries(Object.entries(gear).map(([k, v]) => [k, v.filter((x) => x !== item)] as const).filter(([, v]) => v.length)) : null;
+  if (has.length) return gear;
+  const slot = slots.find((s) => (gear[s.key]?.length ?? 0) < s.count);
+  return slot ? { ...gear, [slot.key]: [...(gear[slot.key] ?? []), item] } : null;
+}
+
+/** A plan with an item in a member's gear, or out of it. Null when it can't be: they aren't in it, or there's no room. */
+export function gearInPlan<P extends Plan>(plan: P, unit: string, slots: PlaceSlot[], item: string, on: boolean): P | null {
+  if (!plan.party.includes(unit)) return null;
+  const build = plan.builds?.[unit], was = build?.gear ?? {}, gear = gearWith(was, slots, item, on);
+  return gear && (gear === was ? plan : { ...plan, builds: { ...plan.builds, [unit]: { ...build, gear } } });
+}
+
+/** The same for a plan as the account stores it. */
+export function gearInSaved(party: SavedMember[], unit: string, slots: PlaceSlot[], item: string, on: boolean): SavedMember[] | null {
+  const member = party.find((m) => m.card === unit);
+  if (!member) return null;
+  const rows = (Array.isArray(member.gear) ? member.gear : []) as { slot: string; cards: string[] }[];
+  const was = Object.fromEntries(rows.filter((r) => typeof r?.slot === 'string' && Array.isArray(r.cards)).map((r) => [r.slot, r.cards]));
+  const gear = gearWith(was, slots, item, on);
+  if (!gear || gear === was) return gear && party;
+  const next: SavedMember = { ...member, gear: Object.entries(gear).map(([slot, cards]) => ({ slot, cards })) };
+  if (!Object.keys(gear).length) delete next.gear;
+  return party.map((m) => (m === member ? next : m));
+}
+
+/** The index with an item planned for someone, or not any more. */
+export function itemInIndex(index: PartyIndex, run: string, item: Named, unit: string, on: boolean): PartyIndex {
+  const was = index.byRoute[run] ?? NO_PARTY, others = (was.items[item.key] ?? []).filter((n) => n !== unit), names = on ? [...others, unit] : others;
+  const items = { ...was.items, [item.key]: names };
+  if (!names.length) delete items[item.key];
+  return { ...index, byRoute: { ...index.byRoute, [run]: { ...was, items, ...(on ? { names: { ...was.names, [item.key]: item.name } } : {}) } } };
 }

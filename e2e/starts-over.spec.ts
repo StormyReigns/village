@@ -83,10 +83,10 @@ test('signed in: only old days are thrown away in the account', async ({ page })
   await fakeSignIn(page, 30);
   const saved = ['today.feed-the-owl@2026-12-01', 'today.get-your-stamp@2026-12-26', 'today.get-your-stamp@2026-12-27', 'got:gear.lantern'];
   const gone: string[] = [];
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/my_play*`, (route) => json(route, { marks: saved, links: [] }));
   await page.route(`${supabaseUrl()}/rest/v1/player_marks*`, (route) => {
-    const m = route.request().method();
-    if (m === 'DELETE') gone.push(new URL(route.request().url()).searchParams.get('mark') ?? 'EVERYTHING');
-    return m === 'GET' ? json(route, saved.map((mark) => ({ mark }))) : json(route, []);
+    if (route.request().method() === 'DELETE') gone.push(new URL(route.request().url()).searchParams.get('mark') ?? 'EVERYTHING');
+    return json(route, []);
   });
   await page.goto(`/g/${CAST}/today`);
   await expect(page.getByText('2 still to do today')).toBeVisible();

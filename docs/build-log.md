@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: My play: "Use with…" and "Remind me" (Build 78a)
+
+- **"Use with…"** in the hold menu puts an entry with another the same Planner picks from (a sword with Anna, from either side): a hold and 2 taps. For someone in the party it's their gear, as before;
+  otherwise it's a link, shown on both entries and on the Planner as "Also with". Classes can be held now too.
+- **"Remind me"**: a small bell on the entry and a line on its card.
+- **A tick taken away on one device stays away on the others.** It used to come back from any device that still had it.
+- **Areas**: `together.ts`, `synced.ts`, `play-store.ts`, `put-together.ts`, `UseWith.tsx` (new); `MyPlay.tsx`, `my-play.ts`, `party-store.ts`, `planner.ts`, `useParty.ts`, `BuildPlan.tsx`, `Classes.tsx`, `Talk.tsx`,
+  `entries.ts`, `app-search.ts`, `e2e/helpers.ts`. **Specs**: docs/blocks/my-play.md.
+- **Migrations**: `20270118000000_my_play_links.sql` (links, caps on marks and links, three tidy-ups the database's advisor asked for). **Not run yet**; it goes before the code.
+- **Open**: database checks, browser tests and speed not run yet; Matt's yes on the words and the bell; Build 78b.
+
 ## 2026-12-31: The rights form: a check without an account, and restored stays
 
 - **Without an account**, the form at `/concern` has Cloudflare's check above Send. Most people only see its tick. Signed in, nothing changes.

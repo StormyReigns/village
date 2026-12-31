@@ -42,6 +42,11 @@ test('the light copy finds what the whole one does, with the same words and none
   assert.ok(!JSON.stringify(lean).includes('Hello'));
 });
 
+test('the light copy says which are a band’s header cards, so "Use with…" can leave them out', () => {
+  const head = pages.map((p) => ({ ...p, blocks: p.blocks.map((b) => ({ ...b, entries: b.entries.map((e, i) => (i ? e : { ...e, header: true })) })) })) as Page[];
+  assert.equal(leanPages(head)[0].blocks[0].entries[0].header, true);
+});
+
 test('a guide opens on its Page, anything else as a card', () => {
   assert.deepEqual(findIn(allHits(pages), 'the harbor', 'all')!.hits.slice(0, 1).map((h) => hitHref('g', h)), ['/g/g/guides?e=guides-block.harbor']);
   assert.equal(hitHref('g', allHits(pages)[0]), '/g/g/people?e=people-block.leda');

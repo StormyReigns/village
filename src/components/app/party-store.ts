@@ -1,9 +1,10 @@
 import type { Block, Entry } from '@/data/pages';
-import { setInIndex, setInPlan, setInSaved, type Left, type PartyPlace, type SavedMember } from '@/lib/my-play';
+import { gearInPlan, gearInSaved, itemInIndex, setInIndex, setInPlan, setInSaved, type Left, type PartyPlace, type PlaceSlot, type SavedMember } from '@/lib/my-play';
 import { readPartyIndex, toSaved, type PartyIndex, type Plan } from '@/lib/planner';
+import type { Named } from '@/lib/together';
 import { browserClient } from '@/lib/supabase/browser';
 
-// Putting a unit in a party, or taking them out, from anywhere in the app (docs/blocks/my-play.md). The Party Page's own way is
+// Putting a unit in a party, taking them out, or giving them an item, from anywhere in the app (docs/blocks/my-play.md). The Party Page's own way is
 // usePlan.ts: it reads what this keeps, and what this can't send (a plan with builds the account hasn't got yet) it sends when it next
 // opens. Here only the one unit changes; the rest of the plan stays as it's stored, since a unit's Page hasn't the classes and items to read it by.
 
@@ -148,6 +149,54 @@ export function setMember(o: { gameId: string; place: PartyPlace; run: string; b
     mark(!on);
     const said = e instanceof Error ? e.message : '';
     return /party is full|slow down/i.test(said) ? said : 'Couldn’t save that. Check your connection and try again.';
+  });
+  queue = work;
+  return work;
+}
+
+/** Two entries' ids in the database, for the account's copy: a Page has only its own entries' ids, and the search's list has none. */
+async function cardsOf(gameId: string, keys: string[]): Promise<string[] | null> {
+  const parts = keys.map((k) => k.split('.')), { data, error } = await browserClient()!.from('cards').select('id, block_key, slug').eq('game_id', gameId).in('slug', parts.map(([, slug]) => slug));
+  if (error) throw new Error(error.message);
+  const ids = parts.map(([b, slug]) => (data ?? []).find((c) => c.block_key === b && c.slug === slug)?.id as string | undefined);
+  return ids.every(Boolean) ? ids as string[] : null;
+}
+
+/**
+ * An item in a party member's gear, or out of it ("Use with…"). `slots`: the ones it fits (slotsFor in src/lib/my-play.ts). The marks
+ * change at once. Resolves to false when it isn't gear (they aren't in that party, or there's no room), so it's kept as a link
+ * instead, and to words when it couldn't be saved; both times the marks are back as they were. Taking out what isn't there only clears its mark.
+ */
+export function setGear(o: { gameId: string; place: PartyPlace; run: string; unit: Named; item: Named; slots: PlaceSlot[]; on: boolean; me?: string }): Promise<boolean | string> {
+  const { gameId, place, run, unit, item, slots, on, me } = o, [unitId, itemId] = [unit.key, item.key].map((k) => k.slice(k.indexOf('.') + 1));
+  const mark = (now: boolean) => { const index = partyIndex(gameId); if (index) writeIndex(gameId, itemInIndex(index, run, item, unit.name, now)); };
+  const was = Boolean(partyIndex(gameId)?.byRoute[run]?.items[item.key]?.includes(unit.name));
+  mark(on);
+  const work = queue.then(async () => {
+    const db = me ? browserClient() : null, row = db ? await theirs(gameId, place.planner, run, me!) : null;
+    let done = false;
+    // The account's copy first, as with a unit.
+    if (row) {
+      const ids = await cardsOf(gameId, [unit.key, item.key]), party = ids && gearInSaved(row.party, ids[0], slots, ids[1], on);
+      if (!party) return false;
+      if (party !== row.party) {
+        const { error } = await db!.rpc('save_party_plan', { g: gameId, b: place.planner, r: run, p: { party } });
+        if (error) throw new Error(error.message);
+        row.party = party;
+        row.at = Math.max(Date.now(), row.at);
+      }
+      done = true;
+    }
+    const store = plansOf(gameId, place.planner), mine = store[run], next = mine && gearInPlan(mine, unitId, slots, itemId, on);
+    if (!next) return done;
+    // Not in the account yet, or newer here: the Party Page sends it when it next opens, since it can read the whole build.
+    write(planStore(gameId, place.planner), { ...store, [run]: { ...next, at: row ? mine.at : Date.now() } });
+    window.dispatchEvent(new Event(PLAN_EVENT));
+    return true;
+  }).then((done) => { if (!done && on) mark(was); return done; }, (e: unknown) => {
+    mark(was);
+    const said = e instanceof Error ? e.message : '';
+    return /slow down/i.test(said) ? said : 'Couldn’t save that. Check your connection and try again.';
   });
   queue = work;
   return work;

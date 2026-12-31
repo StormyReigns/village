@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Check, Plus, Search, X } from 'lucide-react';
 import type { Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
@@ -8,6 +9,7 @@ import { EntryPiece } from '@/components/EntryPiece';
 import { BlockIcon } from '@/components/Icon';
 import { symbolFor } from '@/components/app/EntryPanel';
 import { initials, useTicks } from '@/components/app/entries';
+import { usePlay } from '@/components/app/MyPlay';
 import type { BlockContext } from '@/components/app/blockParts';
 import { useKin } from '@/components/classes/kin';
 import { classesFor } from '@/lib/class-fit';
@@ -51,6 +53,10 @@ export function BuildPlan({ unit, roster, setup, ladder, plan, setPlan, ctx, cla
   const [ticks, toggle] = useTicks(ctx.gameId);
   const build = buildOf(plan, unit.id);
   const slots = slotsOfRoster(roster, setup);
+  // What was put with them anywhere in the app ("Use with…", docs/blocks/my-play.md) and isn't in their gear here.
+  const planned = new Set(slots.flatMap(({ slot, source }) => (build.gear?.[slot.key] ?? []).map((id) => `${source.block.id}.${id}`)));
+  const also = (usePlay()?.of(roster.block, unit)?.ties ?? []).filter((t) => !planned.has(t.key));
+  const pageOf = new Map([...(roster.classes ? [roster.classes] : []), ...slots.map((s) => s.source)].map((s) => [s.block.id, s.page.id]));
   const classColor = roster.classes ? `var(--${roster.classes.page.tint})` : 'var(--indigo)';
   const shownBands = ladder ? ladder.bands.filter((b) => ctx.spoilers || !ladder.spoilerBands.has(b)) : [];
   const hiddenBands = ladder ? ladder.bands.length - shownBands.length : 0;
@@ -139,6 +145,14 @@ export function BuildPlan({ unit, roster, setup, ladder, plan, setPlan, ctx, cla
           </div>
         );
       })}
+      {also.length > 0 && (
+        <p data-also-with className="mt-4 text-sm"><span className="font-bold">Also with</span>{' '}
+          {also.map((t, i) => {
+            const at = pageOf.get(t.key.split('.')[0]);
+            return <span key={t.key}>{i > 0 && ', '}{at ? <Link href={`/g/${ctx.gameId}/${at}?e=${t.key}`} className="underline decoration-line underline-offset-2 hover:decoration-ink">{t.name}</Link> : t.name}</span>;
+          })}
+        </p>
+      )}
     </section>
   );
 }

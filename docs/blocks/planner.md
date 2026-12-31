@@ -362,7 +362,9 @@ while reordering; no sideways scroll. Touch dragging needs a real phone (the bro
 
 Matt: "anything tracked outside the Planner is also shown in the planner... without needing to mark it twice". From the
 expanded-design steps. The Planner's job stays one sentence: your party for this run, and the next thing to do for each.
-The app keeps four kinds of ticks, all in one store (`player_marks`): checklist ticks (Last chances), Recruited, Got it
+Two entries put together from anywhere ("Use with…", docs/blocks/my-play.md) are gear when the unit is in the party and has room, and otherwise show on their card here as "Also with".
+
+The app keeps its ticks in one store (`player_marks`): checklist ticks (Last chances), Recruited, Got it
 (items) and Cleared (World places). My run already shows the route's last chances, recruits and class steps with the same
 ticks. What's missing is the link between a tick and the unit it's for.
 
