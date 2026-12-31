@@ -3,6 +3,21 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Small fixes, batch 4: menus on top, back to the top, samples in view
+
+- **The bell's and your picture's menus** open over everything on the page. They were drawn inside the header, on a layer the Workshop's toolbar and an update's bar shared.
+- **Back to the top**: on a long page, the page's own name in the path (which led nowhere) goes to the top, with an arrow once you're far down. On a phone, the tab you're on does the same.
+- **The letter marker** on a long list goes within 2 seconds and never catches a tap.
+- **Set up**: the field you tap, or the kind you pick for a new one, shows on a sample card at the top of the preview, on every screen and for Checklists and Timelines too.
+- **A picture you upload** shows whole, as the app does. The hexagon, for share pictures and map pins, is under a fold in "Adjust framing".
+- **Visitor view** leaves out the updates you keep in your own app, your checks and your votes.
+- **A second map**: why it can't be added is written down (docs/blocks/world.md). It needs SQL, so it isn't built.
+- **Gone**: the switch back to the old home in the avatar menu and its cookie, the framing view after every upload, its two small previews.
+- **Areas**: `Inbox.tsx`, `AccountButton.tsx`, `ModPowers.tsx`, `PageLine.tsx`, `AppNav.tsx`, `HomeStick.tsx`, `HomeBar.tsx`, `LongList.tsx`, `Ghost.tsx`, `shows.ts`, `PostVotes.tsx`, `usePostVotes.ts`, `useVillager.ts`,
+  `EditorShell.tsx`, `FieldSetup.tsx`, `Framer.tsx`, `PictureInput.tsx`, `Workshop.tsx`, `globals.css`, `home-switch.ts`, `forum-votes.ts`, `page-top.ts` (new), `home-choice.ts` (gone). **Migrations**: none.
+  **Specs**: docs/workshop.md, docs/forums.md, docs/home.md, docs/home-button.md, docs/blocks/ghosts.md, docs/blocks/characters.md, docs/blocks/world.md.
+- **Open**: the old home's own files, still opened by tests at `/?home=old`.
+
 ## 2026-12-31: A forum opens in fewer trips, slice 1 (Build 77)
 
 - **Measured** (docs/forums.md, "Fewer trips"): a game's forum 56 → 28 questions in 5 rounds, not 8; the forum home 28 → 22 in 4, not 5, so not under 20 as hoped. The last answer is in 0.6 s sooner in a forum.
