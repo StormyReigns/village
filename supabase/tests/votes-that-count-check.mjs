@@ -149,6 +149,11 @@ is(await status('zed') === 'draft' && await lv('zed') === '5,0', 'five week-old 
 is((await as(null, `select public.game_vote_count('zed') c`))[0].c === 5, 'the old total still counts them all');
 for (const who of [A, B, V, H]) await want(who, 'zed');
 is(await status('zed') === 'draft' && await lv('zed') === '9,4', 'four that count: still waiting', await lv('zed'));
+await db.exec(`create function public.no_launch() returns trigger language plpgsql as $$ begin raise exception 'not today'; end $$;
+  create trigger no_launch before update on public.games for each row execute function public.no_launch()`);
+await works(V, `select public.ship_draft('${await send(W[2])}', false)`, 'a launch that fails doesn’t stop the change publishing');
+is(await counted(W[2]) === 1 && await status('zed') === 'draft', '...or counting, and the game still waits', [await counted(W[2]), await status('zed')]);
+await db.exec(`drop trigger no_launch on public.games; delete from public.counted_changes where author_id = '${W[2]}'`);
 const lines = async () => (await q(`select count(*)::int c from public.mod_log where action = 'game_launched'`))[0].c;
 await ship(V, await send(W[1]));
 is(await status('zed') === 'live' && await lines() === 0, 'one of the first five gets a change in: that’s five, and it launches in nobody’s name', [await status('zed'), await lines()]);
@@ -204,7 +209,7 @@ for (const [who, m] of [[null, 'a visitor'], [P, 'a stranger'], [S, 'a new game�
   await refused(who, `insert into public.counted_changes (draft_id, author_id, game_id, counted_at) values ('${d}', '${C}', 'fw', now())`, '...nor write a change that counts');
   await refused(who, `insert into public.level_marks (profile_id, game_id) values ('${P}', 'zed')`, '...nor give a level');
   await refused(who, `update public.level_marks set ended_at = now()`, '...nor end one'); await refused(who, `delete from public.level_marks`, '...nor delete one');
-  for (const f of [`level_of('${P}', 'fw')`, `counts_as_voter('${P}')`, `counting_voters()`, `is_new_account('${P}')`, `rebuild_counted_changes()`, `could_let_in('${P}', 'fw', now())`, `launch_by_votes('zed')`, `may_give_level('fw')`])
+  for (const f of [`level_of('${P}', 'fw')`, `counts_as_voter('${P}')`, `counting_voters()`, `is_new_account('${P}')`, `rebuild_counted_changes()`, `could_let_in('${P}', 'fw', now())`, `launch_by_votes('zed')`, `launch_waiting('${P}')`, `may_give_level('fw')`])
     await refused(who, `select public.${f}`, `...nor call ${f.split('(')[0]}`);
 }
 await refused(S, `insert into public.drafts (game_id, block_key, kind, title, content, author_id, status, decided_by) values ('zed', 'units', 'fact', 'Sneak', '{"name":"Sneak"}', '${S}', 'stable', '${F}')`, 'nobody writes a change that’s published already');

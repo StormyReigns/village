@@ -228,11 +228,26 @@ end $$;
 -- Refusing someone new isn't needed any more: their vote waits until it counts.
 drop trigger if exists new_account_limits on public.game_votes;
 
+-- Votes someone has already cast gain force the moment they have it, so any game waiting on them is looked at again. Each game on its own, and
+-- a launch that fails says so and stops nothing else: not the change that counts, not the appointment, not the other games.
+create or replace function public.launch_waiting(who uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare w record;
+begin
+  for w in select v.game_id from public.game_votes v join public.games g on g.id = v.game_id and g.status = 'draft' where v.voter_id = who loop
+    begin
+      perform public.launch_by_votes(w.game_id);
+    exception when others then
+      raise warning 'Game % not launched by its votes: %', w.game_id, sqlerrm;
+    end;
+  end loop;
+end $$;
+
 -- 6. Keeping the list as changes are published -----------------------------------------------------------------------------------------
 -- It never stops publishing. Someone's first one gives force to votes they've already cast, so a game waiting on them may launch.
 create or replace function public.count_change() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare first_one boolean; w record;
+declare first_one boolean := false;
 begin
   begin
     if not public.change_counts(new) then
@@ -242,14 +257,11 @@ begin
     first_one := not public.counts_as_voter(new.author_id);
     insert into public.counted_changes (draft_id, author_id, game_id, let_in_by, counted_at)
     values (new.id, new.author_id, new.game_id, new.decided_by, coalesce(new.decided_at, now())) on conflict (draft_id) do nothing;
-    if first_one then
-      for w in select v.game_id from public.game_votes v join public.games g on g.id = v.game_id and g.status = 'draft' where v.voter_id = new.author_id loop
-        perform public.launch_by_votes(w.game_id);
-      end loop;
-    end if;
   exception when others then
     raise warning 'Change % not counted: %', new.id, sqlerrm;
+    first_one := false;
   end;
+  if first_one then perform public.launch_waiting(new.author_id); end if;
   return null;
 end $$;
 drop trigger if exists drafts_count_change on public.drafts;
@@ -363,6 +375,7 @@ revoke execute on function public.is_new_account(uuid) from public, anon, authen
 revoke execute on function public.level_of(uuid, text) from public, anon, authenticated;
 revoke execute on function public.may_give_level(text) from public, anon, authenticated;
 revoke execute on function public.launch_by_votes(text) from public, anon, authenticated;
+revoke execute on function public.launch_waiting(uuid) from public, anon, authenticated;
 revoke execute on function public.game_votes_launch() from public, anon, authenticated;
 revoke execute on function public.count_change() from public, anon, authenticated;
 revoke execute on function public.uncount_batch() from public, anon, authenticated;
