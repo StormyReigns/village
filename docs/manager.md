@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Build 81a written** (`495c461` SQL, `ff0a11c` app, branch `build-81a-votes-count`), **but its SQL is held:** it changes live
+  behaviour the moment it runs (launch at 5 votes that count, blur at 3, no Discord-age exception). An independent review said "not
+  yet" and nine points went back to the worker; it also needs the full database checks in tonight's loud slot. Earliest for Matt:
+  2027-01-01. The database slot is otherwise free; 80b-1 is better written after 80a is merged.
 - **Matt ran `20270125000000_rights_form.sql` on live, about 1pm.** Eight migrations run today (18 to 25); 26 waits for the deploy.
   Rights form app side on `audit-fixes-6` (`32d8208`). The slot went to Build 81a, votes that count (`20270127000000`, branch
   `build-81a-votes-count` on top of `audit-fixes-6`, the Build 76 chat). For Matt later: a Cloudflare line on the privacy page; the
