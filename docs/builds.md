@@ -8,6 +8,71 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 77: a forum opens in fewer trips (slice 1, no SQL)
+
+**State:** written 2026-12-31, not started. **Bar:** 6. **Backlog:** "Load time (Matt, 2026-12-31)". **Branch:**
+`build-77-forum-trips`, from origin/main. **No SQL in this slice.** A second slice (one read-only function) follows once
+this one is measured.
+
+### Why
+
+Matt: "The biggest loads I've seen are on the forum/chat wherever they appear." Measured on the live site, signed in, phone
+width: a game's forum makes **67 database requests in six or seven waves**, each waiting on the one before ("who am I"
+asked 8 times, `chat_messages` 10, `drafts` 6, `card_pointers` 5, the game's Pages and Blocks 3 times each); the forum home
+makes **33 in five waves**. On a phone network every wave is a round trip, and that is the wait. `docs/database-use.md`
+rule 5 (who's signed in is asked once per page) is broken here.
+
+### What should be true after
+
+1. **"Who am I" is asked once** on a forum page, signed in, on a fresh device too.
+2. **A game's forum opens in about three waves and under 30 requests; the forum home in about three and under 20.**
+   If a number can't be reached without SQL, say which request stands in the way: that's slice 2's case.
+3. **Nothing the page already has is asked for again**: the game's Pages, Blocks and cards arrive with the page.
+4. **Nothing loads twice**: not "Yours" on the forum home, not the Workshop's data on a first signed-in page.
+5. **What a person sees doesn't change**, and nothing gets staler than it is today without the spec saying so.
+6. **A test holds the line**: `e2e/database-use.spec.ts` gains a forum and a forum-home case with request limits, and
+   counts `/auth/v1/user` too, so the next build can't quietly add a wave.
+
+### Where to look (from a read of the code, 2026-12-31; check each against the request log before changing it)
+
+- `src/lib/wins.ts:37`: `getUser()` once per win line, then `updateUser`; called by `cheer/Cheer.tsx:29` for each of your
+  wins on screen. The likely source of seven of the eight. Use the session's own data and save several wins in one go.
+- `src/components/forum/linked.ts` (:68, :76, :140): a win line asks for its draft, then its card, then the game's Pages
+  and Blocks, one after the other and one card at a time, though `forum/page.tsx` already hands `GameForum` the whole app
+  and the Workshop's drafts are loaded. Start from what's there; ask only for what's missing, in one batch.
+- `src/components/chat/badge.ts:28`: raises `version` on every count, changed or not, and `ForumsHome.tsx:157` reloads
+  "Yours" on it: twice on opening, then every minute.
+- `useVillager.ts:72` with `workshop/useWorkshop.ts:815`: on a device's first signed-in page everything is read, then
+  read again once the person is known.
+- `forum/BusyElsewhere.tsx:15`: two more whole lists once the first is quiet. A shared server read like
+  `forum-times.ts`, or load when scrolled to.
+- `components/work.ts` (:31, :43) and `forum/news.ts:20`: ask together, and feed the news from the lists already loaded.
+- The inbox is asked by `badge.ts`, `work.ts` and `useInbox.ts`.
+- `your-chats.ts` reads in five steps; `usePosts.ts` in two. Shorten what can be shortened without SQL.
+
+### How to go about it
+
+- **Measure first.** Write a small script beside `scripts/perf-phone.mjs` that opens both pages signed in on a built copy
+  (phone size, CPU slowed 4 times, a slowed network profile) and prints: requests by table, waves, "who am I" count, time to
+  the first list on screen, time to the last answer. Run it before any change; the same numbers after are the report.
+- **Open Discord's web app once** and note how its channel list and first messages arrive (how many trips), as the bar to
+  aim at. A few lines in the spec, no copying.
+- One cause per commit, each with its before and after count.
+- The live lines (realtime) stay as they are in this slice; count them and say how many open.
+
+### Not in this build
+
+A `forum_list` function and a wider `my_chats` (slice 2, SQL); anything about how the forum looks; the chat page itself
+unless a fix here is shared.
+
+### Done looks like
+
+Both pages' numbers before and after in `docs/forums.md` and the build log; the new test cases passing; unit tests and
+the touched specs passing; then one full suite after rebasing, on the manager's word, **finished by 7:30am or not started**.
+Report: lane, files (shared ones named), "No SQL", what was proved and how, and exactly what slice 2 would still save.
+
+---
+
 ## Build 78: My play, slice 2: "Use with…", and a Planner that fills itself
 
 **State:** written 2026-12-31, not started. **Bar:** 3. **Backlog:** "Matt's reaction to the pictures" and his picks under it.

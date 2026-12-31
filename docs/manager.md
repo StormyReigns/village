@@ -160,6 +160,9 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   were starting, so no full suite ran between or after: Build 74's own full run on `413a06e` stands, Build 76 has no site code and its
   unit tests passed on main. Live check: robots.txt there after 105 s, front page 200. Both worktrees and chats can go. Next free lanes
   (after 4pm): the forum build (prompt not written yet), small-fix batch 3, Build 73 slice 2.
+- **Prompts written ahead (2026-12-31 morning):** Build 77 (a forum opens in fewer trips, slice 1, no SQL; its measuring is loud, so the
+  worker writes code in quiet hours and measures after 4pm) and Build 78 (My play slice 2, SQL, opens with a plan). Both in `docs/builds.md`.
+  Each needs a turn from Matt to start. Order: 77 first (his biggest load complaint), 78's plan beside it.
 - **Small-fix batch 3, lane A: running from 8am 2026-12-31** (chat `small-fixes-3`; Visitor view, two lint errors, a picture grid's
   first screen). Quiet-hours rules: one worker, no builds, suites or speed runs; its full suite and speed run wait for 4pm.
   Lesson (Matt asked): lane B sat idle from 2:30am to 8am because its merge waited on Matt and the next prompt wasn't written. Keep
