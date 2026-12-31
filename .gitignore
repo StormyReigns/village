@@ -49,6 +49,11 @@ next-env.d.ts
 # the database on this PC (docs/local-database.md)
 /.local-db/
 
+# work folders that stay on this PC
+/.claude/sql/
+/supabase/.temp/
+/valley-almanac/
+
 # audits and security reviews stay on this PC: the repo is public (docs/manager.md)
 /audit/
 

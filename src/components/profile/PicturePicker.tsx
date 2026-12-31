@@ -13,7 +13,7 @@ import { Overlay } from '@/components/Overlay';
 // go back to your Discord picture, or remove it and show your initials. Pictures are redrawn
 // in the browser (which also drops hidden photo details, like where it was taken) as a small
 // square, and kept in the "avatars" bucket under your own folder
-// (supabase/migrations/20261125000000_profile_pictures.sql).
+// (supabase/not-run/20261125000000_profile_pictures.sql: not offered until PICTURES_READY in src/lib/avatar.ts).
 
 const OUT = 400; // pixels on each side of the saved picture
 const NOT_READY = 'Profile pictures are almost ready: the database needs one more update.';

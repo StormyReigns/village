@@ -1,13 +1,14 @@
 # Inbox and profiles
 
-**Status:** Built 2026-11-20: news kinds, the inbox page, public profiles, profile pictures. The
-SQL (`20261124000000_inbox_news.sql`, `20261125000000_profile_pictures.sql`) waits on the hub's
-review and Matt's run · **Code:**
+**Status:** The inbox page and public profiles are live (built 2026-11-20). **Not live**: news of mentions, of activity on a waiting
+Draft, and of titles and game badges (marked below), and profile pictures of your own. Their SQL was never run and needs writing again
+(`supabase/not-run/README.md`). News of your Draft being decided waits on Matt's run of
+`20270119000000_draft_news_trigger.sql` · **Code:**
 `src/lib/inbox.ts` (what each kind says and links to), `src/components/inbox/` (`useInbox`, `InboxRow`),
 `src/components/Inbox.tsx` (the bell), `src/app/inbox/` (the page), `src/app/u/[username]/` (public
 profile), `src/components/profile/standing.tsx` (title and badges, shared with `/me`) · **Database:**
-`inbox` (20261108000000_questions.sql), `inbox_marks` and the news triggers (20261124000000) ·
-**Tests:** `supabase/tests/inbox-check.mjs`
+`inbox` (20261108000000_questions.sql), `inbox_draft_decided` and its trigger (20270119000000) ·
+**Tests:** `supabase/tests/draft-news-check.mjs`
 
 ## Who uses it and when
 
@@ -29,13 +30,13 @@ News is written only by the database. Kinds (`type`), and the filter each sits u
 
 | Kind | When | Filter |
 |---|---|---|
-| `mention` | someone @mentions you in a chat message | Mentions and replies |
+| `mention` (not live) | someone @mentions you in a chat message | Mentions and replies |
 | `chat_reply` | someone replied straight to a message of yours | Mentions and replies |
-| `draft_activity` | replies or "Seems wrong" on a Draft of yours still waiting. One item per Draft; while unread it counts up and moves to the top | Mentions and replies |
+| `draft_activity` (not live) | replies or "Seems wrong" on a Draft of yours still waiting. One item per Draft; while unread it counts up and moves to the top | Mentions and replies |
 | `draft_published` / `draft_declined` | a Draft of yours (not a batch) decided by someone else; declines carry the reason | Your Drafts |
 | `batch_*` | your batch published, declined, or a row set aside | Your Drafts |
 | `question_answered` | a question you asked or said "me too" to was answered | Questions |
-| `title_up` / `badge_up` | your title moved up (tenure or role, Keeper stars); a game badge got its color or a leaf | Titles and badges |
+| `title_up` / `badge_up` (not live) | your title moved up (tenure or role, Keeper stars); a game badge got its color or a leaf | Titles and badges |
 | `badge_new` | a village badge was given to you, e.g. "You're Founding Builder #12" (docs/rewards.md) | Titles and badges |
 | `report_new` | for staff: a player reported something they can act on. Red, and unread until opened or handled (docs/staff.md) | Reports |
 | `report_sent` | your report reached the staff; asks if you'd like an update, Yes or No (docs/staff.md) | Reports |
@@ -47,10 +48,10 @@ News is written only by the database. Kinds (`type`), and the filter each sits u
   the news. They're the same marks the header bubble counts, so reading one in either place clears it in both.
 - Items carry ids, not words: a message's or question's text is read from it, so removed things
   don't linger. "Seems wrong" never names the voter.
-- Titles and badges use `src/lib/ranks.ts`'s steps, mirrored in SQL. `inbox_marks` remembers which
+- Not live: titles and badges use `src/lib/ranks.ts`'s steps, mirrored in SQL. `inbox_marks` remembers which
   steps someone has heard about, so clearing the inbox never repeats them. The migration marks
   everyone's current standing silently: only steps reached after it make news.
-- A badge's first color comes with the "You're a Builder" news, so it isn't sent twice.
+- Not live: a badge's first color comes with the "You're a Builder" news, so it isn't sent twice.
 - **"Your fix is live"** (docs/rewards.md, 2026-12-12): `draft_published` reads "Your fix to Iron Sword is live" ("… is in
   the app" for a new entry, its `fresh` flag) and has a Share button. When one arrives, a card drops from the bell once
   (`src/components/inbox/LiveNotice.tsx`) with Share up front; closing, sharing or opening it marks it read.
@@ -60,14 +61,15 @@ News is written only by the database. Kinds (`type`), and the filter each sits u
 
 ## Profiles
 
-- **Pictures** work like any forum (Matt, 2026-11-20): on `/me`, upload a PNG, JPG or WebP and crop
+- **Pictures** (not live, and `/me` doesn't offer them until they are: `PICTURES_READY` in `src/lib/avatar.ts`; until then everyone has
+  their Discord picture or initials) work like any forum (Matt, 2026-11-20): on `/me`, upload a PNG, JPG or WebP and crop
   it to a circle (drag, zoom), go back to your Discord picture, or remove it for your initials. The
   browser redraws it as a 400px square (dropping hidden photo details) into the public `avatars`
   bucket under your own folder, 2 MB at most. `profiles.picture` is null (Discord), `'none'`, or
   that file, and the database refuses anything else, so nobody can point a picture at an outside
   site. Everything that shows a villager reads it through `src/lib/avatar.ts`. A moderator can
   "Take down picture" on a public profile with a reason; the person reads it in their inbox
-  (`picture_removed`) and can upload another. Tests: `supabase/tests/pictures-check.mjs`.
+  (`picture_removed`) and can upload another. Their old check: `supabase/not-run/pictures-check.mjs`.
 - `/me` is yours: picture, name, title ladders, badges, what you've added, settings. It links to how others
   see you and to your inbox.
 - `/u/<username>` is public: name, title, Founder, when they joined, three counts (changes in the app,

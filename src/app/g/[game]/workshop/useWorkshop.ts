@@ -165,7 +165,7 @@ export interface ReportGroup {
 }
 
 type Row = Record<string, unknown>;
-// Every column (all public): `picture` (20261125000000) comes along once that SQL is run, and
+// Every column (all public): `picture` (supabase/not-run) comes along once there is one, and
 // nothing breaks before it is.
 const PROFILE = '*';
 const MESSAGE_COLUMNS = 'id, body, block_key, linked_draft_id, thread_key, spoiler, removed_at, created_at, author_id';

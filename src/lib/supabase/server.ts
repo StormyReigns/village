@@ -15,7 +15,8 @@ export async function serverClient() {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
-        // Server Components can't set cookies; the proxy refreshes the session instead.
+        // Server Components can't set cookies. Nothing is lost: the browser's own client (browser.ts) refreshes the session and
+        // keeps it, and a server action or route that comes through here can set them.
         try { list.forEach(({ name, value, options }) => store.set(name, value, options)); } catch {}
       },
     },

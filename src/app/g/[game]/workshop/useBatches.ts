@@ -50,7 +50,7 @@ export interface NewBatch {
   rows: { content: EntryContent; card?: string; revision?: number; source?: string }[];
 }
 
-// Every column (all public): `picture` (20261125000000) comes along once that SQL is run, and
+// Every column (all public): `picture` (supabase/not-run) comes along once there is one, and
 // nothing breaks before it is.
 const PROFILE = '*';
 const author = (p: Row | null | undefined, id: string): Author => {

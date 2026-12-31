@@ -163,6 +163,7 @@ your own work never counts. For gamers: it should look good and be easy to share
   game's builders in short). Under it, while numbers remain, "Founding Builder spots left: 100 of 100" (the Founder
   isn't counted). The Help build pitch keeps its own Founding line.
 - **"Your fix is live"**: unchanged. `inbox_draft_decided`'s note already opens the live entry and has a Share link.
+  What sends it is `20270119000000_draft_news_trigger.sql`.
 
 ## The badges table
 

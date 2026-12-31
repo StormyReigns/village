@@ -14,8 +14,6 @@ import { lanAddress } from './local/only-local.mjs';
 // The version is fixed here, not in package.json: Vercel has no use for it, and would install it on every deploy.
 const CLI = 'supabase@3.8.0';
 const HOME = '.local-db', FROM = 'supabase/migrations', TO = `${HOME}/supabase/migrations`;
-/** Never run on the live database, on purpose (docs/hub.md), so the one here leaves them out too. */
-const NOT_ON_LIVE = ['20261124000000_inbox_news.sql', '20261125000000_profile_pictures.sql'];
 /** Parts of Supabase the site doesn't use. */
 const WITHOUT = 'imgproxy,studio,postgres-meta,edge-runtime,logflare,vector,supavisor';
 
@@ -47,7 +45,7 @@ function supabase(args, quiet) {
 function lay() {
   rmSync(TO, { recursive: true, force: true });
   mkdirSync(TO, { recursive: true });
-  for (const f of readdirSync(FROM)) if (f.endsWith('.sql') && !NOT_ON_LIVE.includes(f)) copyFileSync(`${FROM}/${f}`, `${TO}/${f}`);
+  for (const f of readdirSync(FROM)) if (f.endsWith('.sql')) copyFileSync(`${FROM}/${f}`, `${TO}/${f}`);
   cpSync('supabase/local/magic-link.html', `${HOME}/supabase/magic-link.html`);
   writeFileSync(`${HOME}/supabase/config.jsonc`, readFileSync('supabase/local/config.jsonc', 'utf8').replace('{{SITE}}', `http://${lanAddress() ?? 'localhost'}:3000`));
 }

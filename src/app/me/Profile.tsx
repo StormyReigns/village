@@ -8,6 +8,7 @@ import { ProfileForm } from '@/components/ProfileDialog';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { Tip } from '@/components/Tip';
 import { PicturePicker } from '@/components/profile/PicturePicker';
+import { PICTURES_READY } from '@/lib/avatar';
 import { GameBadges, TitleChip, draftHref, titleOf, useStanding } from '@/components/profile/standing';
 import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/profile/VillageBadges';
 import { LoadFailed } from '@/components/profile/LoadFailed';
@@ -114,9 +115,9 @@ export function Profile() {
       {/* What you built leads (docs/rewards.md), with Share my builder card. */}
       <BuilderHeadline profileId={me.id} name={me.displayName} title={data ? title : null} stars={stars} badges={badges} founder={Boolean(me.isFounder)} you />
 
-      <Section title="Your picture and name">
-        <PicturePicker me={me} />
-        <div className="mt-6"><ProfileForm villager={me} /></div>
+      <Section title={PICTURES_READY ? 'Your picture and name' : 'Your name'}>
+        {PICTURES_READY && <div className="mb-6"><PicturePicker me={me} /></div>}
+        <ProfileForm villager={me} />
       </Section>
 
       <Section title="Your title">

@@ -3,6 +3,25 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: The migrations folder holds only what live has, and what sends "Your fix is live"
+
+- **Two files that were never run are moved** out of the migrations folder to `supabase/not-run`, with their checks and a README, so
+  `npm test` builds the same database as the live one. The one on this PC left them out already, by name; now it needs no list.
+- **"Your fix is live"** and "not added, and why" were sent by a trigger only one of those files had. It has a small migration of its own.
+- **The profile page doesn't offer a picture upload** until its database part is written. It said "almost ready" before.
+- **Areas**: `supabase/`, `scripts/local-db.mjs`, `package.json`, `src/app/me/Profile.tsx`, `src/lib/avatar.ts`. **Specs**: `docs/inbox.md`,
+  `docs/local-database.md`.
+- **Migrations**: `20270119000000_draft_news_trigger.sql`, after 20270118000000. Not run yet. The site works before and after it.
+- **Open**: `npm test` whole still to be run. News of mentions, waiting Drafts and titles, and profile pictures, need new migrations if wanted.
+
+## 2026-12-31: Small closes: work folders, copied pictures, one comment
+
+- **Three work folders are ignored by git**: `.claude/sql/`, `supabase/.temp/` and `valley-almanac/`.
+- **"Copy as image" fetches only public pictures from our own storage.** The other sites it draws from are the same.
+- **A comment** in `src/lib/supabase/server.ts` says what keeps someone signed in.
+- **Areas**: `.gitignore`, `src/app/api/picture/route.ts`, `src/lib/picture-proxy.ts`. **Migrations**: none.
+- **Open**: `share-cards.spec.ts` still to be run.
+
 ## 2026-12-31: The front page's gems: names in the box, and a small row that stays on a phone (Build 79)
 
 - **The name is in the box under the gem** (Matt picked "1D"), two lines at most, and the picture has the whole stone. The old home's gems too.
