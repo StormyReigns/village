@@ -89,6 +89,7 @@ import { FocusHold } from '@/components/FocusHold';
 import { Overlay } from '@/components/Overlay';
 import { Popover } from './chat/Popover';
 import { tagsOf } from '@/lib/tags';
+import { glide } from '@/lib/motion';
 
 type Sort = 'standouts' | 'new' | 'needs' | 'shipped';
 const SORTS: { key: Sort; label: string }[] = [
@@ -277,7 +278,7 @@ export function Workshop({ game, pages, routes }: {
     const s = strip.getBoundingClientRect(), t = tab.getBoundingClientRect();
     const past = t.left - s.left - 16, beyond = t.right - s.right + 16;
     const to = past < 0 ? strip.scrollLeft + past : beyond > 0 ? strip.scrollLeft + beyond : null;
-    if (to !== null) strip.scrollTo({ left: Math.max(0, to), behavior: tabsMoved.current ? 'smooth' : 'auto' });
+    if (to !== null) strip.scrollTo({ left: Math.max(0, to), behavior: tabsMoved.current ? glide() : 'auto' });
     tabsMoved.current = true;
   }, [chip]);
   const me = useVillager();

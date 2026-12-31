@@ -11,6 +11,7 @@ import { mapPictureUrl, mapSrc, pinMark } from '@/components/world/PictureMap';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
 import { CREDIT_MAX, GROUP, MAP_MAX_SIDE, cleanSpot, clampRatio, mapOf, spotOf } from '@/lib/world-map';
+import { glide } from '@/lib/motion';
 import { flatten } from '@/lib/straighten';
 import { EditorShell } from './EditorShell';
 import { MapFramer, type StraightSetting } from './MapFramer';
@@ -202,7 +203,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   };
   // Keep the picked place in view in the full screen list.
   useEffect(() => {
-    if (picked) document.querySelector(`[data-place="${CSS.escape(picked)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    if (picked) document.querySelector(`[data-place="${CSS.escape(picked)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: glide() });
   }, [picked]);
   /** The place as it would be with its pin change: the spot set, or gone. */
   const withPin = (e: Entry) => {

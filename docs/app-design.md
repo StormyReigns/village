@@ -290,6 +290,7 @@ subtle chevron"): a short line, the choice in plain words, a small quiet arrow, 
   - Opened by touch or a mouse, no ring shows until a key is pressed. Closed by touch, focus doesn't go back into a text box, which would bring the
     keyboard up.
   - A small menu (`Popover.tsx`) isn't a sheet: it opens over one, and Tab past its end closes it.
+- **Less motion**: whoever asked their device for it gets no glides. A scroll in code says `behavior: glide()` (`src/lib/motion.ts`), never 'smooth'.
 
 ## Later
 

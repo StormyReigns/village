@@ -6,6 +6,7 @@ import { CornerUpLeft, X } from 'lucide-react';
 import { activeSlot, dockState, setHost, setMode, setSeek, stop, useDock, type DockMode } from './dock';
 import { YouTubeFrame } from './YouTubeFrame';
 import { Tip } from '@/components/Tip';
+import { glide } from '@/lib/motion';
 
 // The one video player for the whole site (docs/blocks/videos.md, "Pop out"), in the root
 // layout so it never unmounts: a YouTube player restarts if it's moved in the page. While the
@@ -130,7 +131,7 @@ export function VideoDock() {
         if (st.mode === 'inline' && ++missing > 3) setMode('auto');
       } else {
         missing = 0;
-        if (st.seek) { setSeek(false); slot.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        if (st.seek) { setSeek(false); slot.scrollIntoView({ block: 'center', behavior: glide() }); }
         const r = slot.getBoundingClientRect();
         const v = inter(r, visibleArea(slot));
         const area = r.width * r.height;
@@ -174,7 +175,7 @@ export function VideoDock() {
   const back = () => {
     const slot = activeSlot(dockState());
     setMode('auto');
-    if (slot) slot.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (slot) slot.scrollIntoView({ block: 'center', behavior: glide() });
     else { setSeek(true); router.push(now.where); }
   };
 

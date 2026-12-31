@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { badgeText } from '@/lib/chat-bubble';
 import { NEW_PART } from '@/lib/new-part';
+import { glide } from '@/lib/motion';
 
 /** "↓ 12 new" over the bottom of a chat's messages (Build 38): how many new ones are further down, and the way to the
  *  newest. With none, a plain arrow once you've scrolled up a screen. It hangs from the list's bottom edge, so it's above
@@ -31,12 +32,11 @@ export function JumpButton({ list }: { list: HTMLElement | null }) {
 
   if (!list || (!below.n && !below.far)) return null;
   const go = () => {
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Cards that fill in on the way down make the chat longer: it ends at the newest, unless they stop it.
     const over = new AbortController(), stop = () => over.abort();
     for (const ev of ['wheel', 'touchstart', 'keydown'] as const) list.addEventListener(ev, stop, { signal: over.signal, passive: true });
     list.addEventListener('scrollend', () => { list.scrollTop = list.scrollHeight; stop(); }, { signal: over.signal });
-    list.scrollTo({ top: list.scrollHeight, behavior: still ? 'auto' : 'smooth' });
+    list.scrollTo({ top: list.scrollHeight, behavior: glide() });
   };
   return (
     <div className="relative h-0">

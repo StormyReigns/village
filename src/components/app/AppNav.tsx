@@ -24,6 +24,7 @@ import { forumsHref } from '@/lib/forum';
 import { toPageTop } from '@/lib/page-top';
 import { LIVE } from '@/lib/forum-live';
 import { CHAT_GREEN, NAV_COLOR, labelSize, tabFit, tabMin, tabsRoom, tabWidths } from '@/lib/nav-tabs';
+import { glide } from '@/lib/motion';
 
 export interface NavPage {
   id: string; title: string; short: string; icon: string; tint: Tint; count: number;
@@ -137,7 +138,7 @@ const PLACE_JS = "(function(){var r=document.currentScript.parentNode.querySelec
 function place(r: HTMLElement, e: HTMLElement, first: boolean, smooth: boolean) {
   const a = r.getBoundingClientRect(), b = e.getBoundingClientRect();
   const before = first ? 0 : Math.floor(Math.floor(r.clientWidth / b.width) / 2);
-  r.scrollTo({ left: r.scrollLeft + b.left - a.left - before * b.width, behavior: smooth ? 'smooth' : 'instant' });
+  r.scrollTo({ left: r.scrollLeft + b.left - a.left - before * b.width, behavior: smooth ? glide() : 'instant' });
 }
 /** Of a tab's copies on screen, the one nearest the middle of the row (the shortest slide). */
 function nearest(r: HTMLElement, id: string) {
@@ -281,9 +282,9 @@ function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGa
         try { localStorage.setItem(NUDGED, '1'); } catch { /* still nudge this once */ }
         start = r.scrollLeft;
         r.style.scrollSnapType = 'none';
-        r.scrollTo({ left: start + r.clientWidth / 10, behavior: 'smooth' });
+        r.scrollTo({ left: start + r.clientWidth / 10, behavior: glide() });
       }, 900),
-      window.setTimeout(() => r.scrollTo({ left: start, behavior: 'smooth' }), 1350),
+      window.setTimeout(() => r.scrollTo({ left: start, behavior: glide() }), 1350),
       window.setTimeout(() => { r.style.scrollSnapType = ''; }, 1900),
     ];
     return () => { timers.forEach(clearTimeout); r.style.scrollSnapType = ''; };

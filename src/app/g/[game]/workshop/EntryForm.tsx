@@ -36,6 +36,7 @@ import { MapSpotInput } from '@/components/world/MapSpotInput';
 import { pinMark } from '@/components/world/PictureMap';
 import { cleanSpot, mapOf } from '@/lib/world-map';
 import { WikiOpen, WikiPageInput, WikiSourceChip } from '@/components/wiki/WikiTools';
+import { glide } from '@/lib/motion';
 
 /** "How to recruit", "How to recruit and Description", "A, B and C". */
 const listOf = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -256,7 +257,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
       // From a "Needs ..." prompt, its "Add ... for ..." line leads, just under the pinned header (it
       // stays in view on a phone too); otherwise the part being fixed is centered.
       const lead = !restore ? document.getElementById('fix-label') : null;
-      const how = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      const how = glide();
       if (lead) lead.scrollIntoView({ block: 'start', behavior: how });
       else el?.scrollIntoView({ block: 'center', behavior: how });
       if (!restore || picked) el?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });

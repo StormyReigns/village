@@ -28,6 +28,7 @@ import { useViewSetting } from '@/components/useViewSetting';
 import { Tip } from '@/components/Tip';
 import { useTrayDrag } from '@/components/useTrayDrag';
 import { Overlay } from '@/components/Overlay';
+import { glide } from '@/lib/motion';
 
 type Tab = 'community' | 'mine';
 
@@ -83,7 +84,7 @@ function Board({ block, ranked, ctx }: { block: Block; ranked: Block; ctx: Block
   const { open, set, close } = useOpenEntry();
   const [ob, oid] = open?.split('.') ?? [];
   const opened = ob === block.id ? shown.find((e) => e.id === oid) : undefined;
-  const toMine = () => { setTab('mine'); document.getElementById(block.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const toMine = () => { setTab('mine'); document.getElementById(block.id)?.scrollIntoView({ block: 'start', behavior: glide() }); };
 
   return (
     <>

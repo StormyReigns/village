@@ -40,6 +40,7 @@ import { KeptChips } from '@/components/Kept';
 import type { KeptFilter } from '@/lib/kept';
 import { Overlay } from '@/components/Overlay';
 import { hasTag, tagText, type Picked } from '@/lib/tags';
+import { glide } from '@/lib/motion';
 
 // The Items Block (docs/blocks/items.md, the 2026-12-13 redesign). Players open it between fights to decide what
 // to buy, what to go after and who to equip, mostly on a phone. Items sit in sections by their type (the Block's
@@ -162,7 +163,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
     const row = chip?.parentElement;
     if (!chip || !row) return;
     if (chip.offsetLeft < row.scrollLeft || chip.offsetLeft + chip.offsetWidth > row.scrollLeft + row.clientWidth) {
-      row.scrollTo({ left: chip.offsetLeft - 16, behavior: 'smooth' });
+      row.scrollTo({ left: chip.offsetLeft - 16, behavior: glide() });
     }
   }, [current]);
   // Sections not drawn yet only have a guessed height, and what's above may still be arriving (a Block's credits), so a jump is
@@ -886,8 +887,8 @@ function CompareSheet({ items, s, onClose, onRemove }: { items: Entry[]; s: Shar
             </tbody>
           </table>
         </div>
-        {more.left && <SideArrow side="left" onClick={() => box.current?.scrollBy({ left: -box.current.clientWidth * 0.7, behavior: 'smooth' })} />}
-        {more.right && <SideArrow side="right" onClick={() => box.current?.scrollBy({ left: box.current.clientWidth * 0.7, behavior: 'smooth' })} />}
+        {more.left && <SideArrow side="left" onClick={() => box.current?.scrollBy({ left: -box.current.clientWidth * 0.7, behavior: glide() })} />}
+        {more.right && <SideArrow side="right" onClick={() => box.current?.scrollBy({ left: box.current.clientWidth * 0.7, behavior: glide() })} />}
       </div>
       <p className="px-4 pt-1.5 text-xs text-muted">
         {tab === 'stats' ? 'The best in each row is bold with an edge. Ties for best are all marked.' : 'Tap a name for its full card.'}

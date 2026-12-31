@@ -15,6 +15,7 @@ import { FieldSpot, FieldSpots } from './FieldSpot';
 import { recheck, reloadWaiting, useCheck, useGhosts } from './waiting';
 import { setShown, useShows } from './shows';
 import { Talk } from './Talk';
+import { glide } from '@/lib/motion';
 
 // A waiting update drawn over the live entry, on its own card (Build 14, docs/blocks/ghosts.md). The card's parts
 // wrap themselves in GhostMark (the frame: violet dashed edge and hatch, a "New" or "Removed" tag) and GhostBody
@@ -264,7 +265,7 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
     if (!open) return;
     const t = setTimeout(() => {
       const el = host.current?.querySelector<HTMLElement>('[data-ghost]');
-      el?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      el?.scrollIntoView({ block: 'nearest', behavior: glide() });
     }, 60);
     return () => clearTimeout(t);
   }, [open, i, host]);

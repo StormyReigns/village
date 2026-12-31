@@ -99,3 +99,27 @@ test('opened and closed with a tap: no ring, no tooltip, and a text box is left 
   await expect(btn).toBeFocused();
   await expect(btn).toHaveCSS('outline-style', 'none');
 });
+
+test('with less motion asked for, no scroll in code glides', async ({ page }) => {
+  const glides = () => page.evaluate(() => (window as unknown as { glides: string[] }).glides);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const seen: string[] = ((window as unknown as { glides: string[] }).glides = []);
+    for (const name of ['scrollTo', 'scrollBy', 'scrollIntoView'] as const) {
+      const was = Element.prototype[name] as (...a: unknown[]) => void;
+      (Element.prototype as unknown as Record<string, unknown>)[name] = function (this: Element, ...a: unknown[]) {
+        if ((a[0] as ScrollToOptions | undefined)?.behavior === 'smooth') seen.push(name);
+        return was.apply(this, a);
+      };
+    }
+  });
+  await page.goto(`/g/${GAME}/items`);
+  const strip = page.locator('main .chip-strip').locator('visible=true').first();
+  await expect(strip).toBeVisible();
+  await strip.getByRole('button').or(strip.getByRole('link')).last().click();
+  await page.waitForTimeout(500);
+  expect(await glides()).toEqual([]);
+  await page.goto(`/g/${GAME}/units`);
+  await expect(page.locator('main [data-entry]').locator('visible=true').first()).toBeVisible();
+  expect(await glides()).toEqual([]);
+});

@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: With a keyboard, and with less motion
+
+- **"Skip to content"** is the first thing Tab reaches on every page, seen only then.
+- **Every sheet holds the keyboard**: focus moves in, Tab goes round inside, Escape closes the one on top, focus goes back to what opened it. Done once, in `Overlay`; also on the
+  Workshop's editor and its chat on a phone, a map full screen and the phone's share menu.
+- **Less motion**: the scrolls in code that glided for everyone go straight there for whoever asked their device for less.
+- **Gone**: 16 sheets' own Escape listeners.
+- **Areas**: `SkipLink.tsx`, `FocusHold.tsx`, `src/lib/focus.ts` (new), `Overlay.tsx`, `motion.ts`, `layout.tsx`, `globals.css`, `Tip.tsx`, every sheet that had its own Escape, every scroll in code. **Migrations**: none.
+  **Specs**: docs/app-design.md, "With a keyboard".
+- **Open**: contrast and tap sizes (they wait for the audit's browser walk); a try with a real screen reader.
+
 ## 2026-12-31: The Workshop says what kind each Block is (backlog 43)
 
 - **Beside every Block's name** in "In the app", and under the title in Set up, Map, Paste rows and Wiki links: its kind, with its symbol ("Checklist").

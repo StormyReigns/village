@@ -49,6 +49,7 @@ import { FixSeed } from '@/components/fix/seed';
 import { useWaitingPage } from './waiting';
 import { ShowNotes } from './ShowNotes';
 import { useShowsPage } from './shows';
+import { glide } from '@/lib/motion';
 
 /**
  * A game counts as still being built (its front page says so, with what needs help) until it has this
@@ -208,7 +209,7 @@ function BlockChips({ page, tint, count, counts, children }: { page: Page; tint:
     const r = row.getBoundingClientRect(), c = chip.getBoundingClientRect();
     if (c.left >= r.left - 1 && (c.right <= r.right - 8 || c.width > r.width - 8)) return;
     // A chip wider than the row shows from its start; any other sits in the middle.
-    row.scrollTo({ left: row.scrollLeft + c.left - r.left - Math.max(2, (r.width - c.width) / 2), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    row.scrollTo({ left: row.scrollLeft + c.left - r.left - Math.max(2, (r.width - c.width) / 2), behavior: glide() });
   }, [at]);
   return (
     <div ref={bar} data-block-chips data-capture-hide className="block-chips sticky z-[calc(var(--z-sticky)-2)] -mx-4 mt-0.5 flex items-center gap-1.5 px-5 sm:-mx-5 sm:mt-2 sm:px-6"
