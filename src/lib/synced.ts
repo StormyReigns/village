@@ -32,6 +32,12 @@ export function settle(here: Iterable<string>, u: Unsent, account: Iterable<stri
   return { now, unsent: { who: u.who, add: [...now].filter((x) => !theirs.has(x)), drop: u.drop.filter((x) => theirs.has(x) && !now.has(x)) } };
 }
 
+const lots = (all: string[], size: number) => Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size));
+/** What's to be sent, in calls the account can take. What goes away has calls of its own, first: at the account's limit an added one is
+ *  refused, and a refusal undoes all that came with it. */
+export const calls = (u: Unsent, size: { add: number; drop: number }): { add: string[]; drop: string[] }[] =>
+  [...lots(u.drop, size.drop).map((drop) => ({ add: [], drop })), ...lots(u.add, size.add).map((add) => ({ add, drop: [] }))];
+
 /** These got there. One changed back meanwhile is on the other list by now, and stays to be sent. */
 export const sent = (u: Unsent, add: string[], drop: string[]): Unsent => ({ ...u, add: without(u.add, add), drop: without(u.drop, drop) });
 

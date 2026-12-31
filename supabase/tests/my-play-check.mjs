@@ -163,6 +163,9 @@ await db.exec(`insert into public.cards (id, game_id, block_key, slug, position)
 const many = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => l(LEDA, `gear.g${from + i}`));
 for (const [from, to] of [[1, 200], [201, 400], [401, 498]]) await as(P, save(many(from, to)));
 await stopped(P, save(many(499, 499)), 'link 501', /500 things/);
+await as(P, save([], many(2, 2)));
+ok('at the limit, taking apart on its own goes through');
+await as(P, save(many(2, 2)));
 await as(P, save(many(499, 499), many(1, 1)));
 ok('one apart and one together in the same save fits');
 await db.exec(`insert into public.player_marks (profile_id, game_id, mark) values ('${Q}', '${gid}', 'by-hand')`);

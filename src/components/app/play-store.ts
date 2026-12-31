@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
-import { begin, note, readUnsent, sent, settle, type Unsent } from '@/lib/synced';
+import { begin, calls, note, readUnsent, sent, settle, type Unsent } from '@/lib/synced';
 import { linkFrom, linkId, LINKS_FULL, MOST_LINKS, readLinks, type Link } from '@/lib/together';
 
 // What's yours in a game (docs/blocks/my-play.md): your marks (checklist ticks "block.entry", recruited units "recruited:block.entry",
@@ -104,7 +104,6 @@ function leave(gameId: string) {
   s.heard = false;
 }
 
-const lots = <T,>(all: T[], size: number) => Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size));
 /** A refusal the player can do something about. Anything else (no signal) is sent again later, and needs no words. */
 const refusal = (message: string) => (/slow down|that.s all it can keep|take some apart/i.test(message) ? message : null);
 
@@ -119,13 +118,14 @@ function send(gameId: string): Promise<Said> {
     const sendMarks = async () => {
       const marks = unsentOf(gameId, 'ticks');
       if (marks?.who !== me) return null;
-      // A few at a time: their names go in the address.
-      for (const drop of lots(marks.drop, 40)) {
-        const { error } = await db.from('player_marks').delete().eq('profile_id', me).eq('game_id', gameId).in('mark', drop);
-        if (error) return refusal(error.message);
-        got('ticks', [], drop);
-      }
-      for (const add of lots(marks.add, 500)) {
+      // A few to take away at a time: their names go in the address.
+      for (const { add, drop } of calls(marks, { add: 500, drop: 40 })) {
+        if (drop.length) {
+          const { error } = await db.from('player_marks').delete().eq('profile_id', me).eq('game_id', gameId).in('mark', drop);
+          if (error) return refusal(error.message);
+          got('ticks', [], drop);
+          continue;
+        }
         // The account takes up to 200 letters; a longer one stays on this device and mustn't hold up the rest.
         const rows = add.filter((m) => m && m.length <= 200).map((mark) => ({ profile_id: me, game_id: gameId, mark }));
         const { error } = rows.length ? await db.from('player_marks').upsert(rows, { onConflict: 'profile_id,game_id,mark', ignoreDuplicates: true }) : { error: null };
@@ -137,9 +137,7 @@ function send(gameId: string): Promise<Said> {
     const sendLinks = async () => {
       const links = unsentOf(gameId, 'links');
       if (links?.who !== me) return null;
-      const adds = lots(links.add, 200), drops = lots(links.drop, 200);
-      for (let i = 0; i < Math.max(adds.length, drops.length); i++) {
-        const add = adds[i] ?? [], drop = drops[i] ?? [];
+      for (const { add, drop } of calls(links, { add: 200, drop: 200 })) {
         const { data, error } = await db.rpc('save_links', { g: gameId, adds: add.map(linkFrom), drops: drop.map(linkFrom) });
         if (error) return refusal(error.message);
         got('links', add, drop);

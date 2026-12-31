@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, note, readUnsent, sent, settle, type Unsent } from './synced.ts';
+import { begin, calls, note, readUnsent, sent, settle, type Unsent } from './synced.ts';
 
 const list = (s: Set<string>) => [...s].sort();
 
@@ -43,6 +43,12 @@ test('changed back before it got there: the later one is still to be sent', () =
   const back = note(going, 'a', false)!;
   assert.deepEqual(sent(back, ['a'], []), { who: 'me', add: [], drop: ['a'] });
   assert.deepEqual(sent(going, ['a'], []), { who: 'me', add: [], drop: [] });
+});
+
+test('what goes away is sent first, in calls of its own, so a full account cannot refuse it', () => {
+  const u: Unsent = { who: 'me', add: ['a', 'b', 'c'], drop: ['x', 'y', 'z'] };
+  assert.deepEqual(calls(u, { add: 2, drop: 2 }), [{ add: [], drop: ['x', 'y'] }, { add: [], drop: ['z'] }, { add: ['a', 'b'], drop: [] }, { add: ['c'], drop: [] }]);
+  assert.deepEqual(calls({ who: 'me', add: [], drop: [] }, { add: 2, drop: 2 }), []);
 });
 
 test('a record that is not one is none', () => {
