@@ -168,6 +168,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   line; 78b = Cards and a second view, adding from any place, the new Set up ("What players plan with"), no SQL. 78a's quiet part
   runs in the Build 73 chat (lane C, branch `build-78a-use-with`). For Matt: the row's words ("Use with…"), the reminder's bell gem,
   the second view's name ("Table", since "Sheet" clashes with the Sheets Block), who gets a card (party first).
+- **Pictures 7 are with Matt (10:35am):** https://claude.ai/artifact/SPx9wyKsE4cnzCPC67qpjG (the Planner for Build 78b; file
+  `.claude/town/options-7.html`). Its picks: 1B cards, 2B table with names ("Table"), 3A, 4A, 5A. To raise with him: 1B also drops
+  "Your plan for…" from a unit's card and the party's steps in "Your run"; and it draws planned-not-got as a solid gem, where the brand
+  rule says split outline. Pictures 8 (the gems' names, pinned gems and search on a phone; backlog 25, 29) are being drawn.
 - **9:40am 2026-12-31:** drop box emptied (14 notes, backlog "Batch 4", notes 22 to 35). Small-fix batch 4 (notes 21, 22, 24, 31 to 35) is
   being written quietly in the Build 76 chat (lane D, branch `small-fixes-4`). Pictures 7 (the Planner's cards, second view, Remind me,
   Set up; `.claude/town/options-7.html`) are being drawn for Build 78b: publish them privately for Matt when done.
