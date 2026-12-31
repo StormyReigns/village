@@ -11,7 +11,7 @@ import { useSyncExternalStore } from 'react';
  */
 export type ViewAs = 'self' | 'villager' | 'visitor';
 
-const KEY = 'village:view-as';
+export const KEY = 'village:view-as';
 const EVENT = 'village:view-as';
 
 function read(): ViewAs {

@@ -87,6 +87,8 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
 
 **What Village is** (Build 63b, 2026-12-30, `WhatLine.tsx`): someone signed out reads one line at the top of the stage, "Companion guides for your
 games, written and checked by players". It's in the page's HTML, and never flashes for someone this device knows is signed in.
+A moderator in Visitor view reads it too, and isn't shown the made-up villagers in the feed (2026-12-31): what's shown by "signed in" asks
+`useVillager`, never `useAccount`.
 
 ## Why
 

@@ -7,6 +7,7 @@ import { ago, carriesOn } from '@/app/g/[game]/workshop/chat/bits';
 import { Picture } from '@/app/g/[game]/workshop/chat/Picture';
 import { listed } from '@/data/games';
 import { Avatar } from '@/components/Avatar';
+import { useViewAsSetting } from '@/components/viewAs';
 import { useMyId } from '@/components/chat/badge';
 import { Bubble } from '@/components/chat/Bubble';
 import { replyNow } from '@/components/chat/reply-now';
@@ -36,16 +37,18 @@ export interface Built { id: string; card: string | null; game: string; page: st
  *  When it's quiet there's a way in to ask something, so it's never blank. */
 export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number[] }) {
   const all = useGames(), me = useMyId();
+  // Only staff are given the made-up villagers' words: a moderator seeing the site as someone else isn't shown them.
+  const asPlayer = useViewAsSetting() !== 'self';
   const { yours, ready } = useYourGames();
-  const { posts, state } = usePosts('games', 'feed', true);
+  const { posts, state } = usePosts('games', 'feed', true, asPlayer);
   // Which games are yours, what's being said and the replies are settled first (in the browser), so rows don't change
   // places or grow under a finger.
   const known = ready && (state !== 'loading' || posts.length > 0);
   const mine = useMemo(() => yours.map((g) => g.id), [yours]), games = useMemo(() => listed(all), [all]);
   const { rows, quiet } = useMemo(() => (known ? homeChat(posts, pins, mine, games.map((g) => g.id)) : { rows: [], quiet: false }), [known, posts, pins, mine, games]);
   const strip = useMemo(() => (known ? homeBuilds(builds, mine, games.map((g) => g.id), rows.length) : []), [known, builds, mine, games, rows.length]);
-  const { inside, ready: read } = useFeedPosts(rows);
-  const chats = useBuildChats(strip);
+  const { inside, ready: read } = useFeedPosts(rows, asPlayer);
+  const chats = useBuildChats(strip, asPlayer);
   useWatchHere(rows.map((p) => p.place));
   const settled = known && read;
   const name = (id: string) => all.find((g) => g.id === id)?.shortTitle ?? id;

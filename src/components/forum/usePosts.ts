@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import { isPostThread, listTopics, placeOf, type Place } from '@/lib/chat-data';
@@ -9,6 +9,7 @@ import { keep, recall } from '@/lib/chat-kept';
 import { POST_ROOT, POST_WORDS, POSTS_MAX, WORDS_MAX } from '@/lib/early-chat';
 import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
 import { asksForWords, topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
+import { isSeed } from '@/lib/seed-lines';
 import { nameRefs } from './linked';
 import { readVotes } from './usePostVotes';
 import { PINS_CHANGED, readPins } from './usePins';
@@ -40,8 +41,9 @@ const person = (r: Row | null | undefined, id: string): Person => {
 export type From = Place | 'games' | 'everywhere';
 /** Reads them. Throws if it can't.
  *  `older`: with 'games', the newest posts whenever they were, not only the last days' (the home, when it's quiet).
- *  `first` has them a trip sooner, before their reactions are counted, when there's nothing else to wait for. */
-export async function loadPosts(from: From, first?: (posts: Post[]) => void, older = false): Promise<Post[]> {
+ *  `first` has them a trip sooner, before their reactions are counted, when there's nothing else to wait for.
+ *  `asPlayer`: a moderator seeing the site as someone else, so without the made-up villagers' words, which only staff are given. */
+export async function loadPosts(from: From, first?: (posts: Post[]) => void, older = false, asPlayer = false): Promise<Post[]> {
   const db = browserClient();
   if (!db) throw new Error('offline');
   const wide = typeof from === 'string';
@@ -59,8 +61,9 @@ export async function loadPosts(from: From, first?: (posts: Post[]) => void, old
     wide ? [] : readPins(from as Place).catch(() => []),
   ]);
   if (words.error || newest?.error) throw words.error ?? newest!.error;
-  const lines = (words.data ?? []) as unknown as Row[];
-  const roots = [...((newest?.data ?? []) as unknown as Row[])];
+  const given = (rows: unknown) => ((rows ?? []) as Row[]).filter((r) => !asPlayer || !isSeed(r.author_id as string));
+  const lines = given(words.data);
+  const roots = given(newest?.data);
   const have = new Set(roots.map((r) => `post:${r.id}`));
   const pinned = new Map(pins.map((p) => [p.id, p.at]));
   // However old, a pinned post is in the list.
@@ -93,7 +96,7 @@ export async function loadPosts(from: From, first?: (posts: Post[]) => void, old
     readVotes(opinions).catch(() => null),
   ]);
   if (more?.error) throw more.error;
-  roots.push(...((more?.data ?? []) as unknown as Row[]));
+  roots.push(...given(more?.data));
   for (const r of (liked?.data ?? []) as { message_id: number }[]) reactions.set(r.message_id, (reactions.get(r.message_id) ?? 0) + 1);
   for (const r of (best?.data ?? []) as { post_id: number }[]) answered.add(Number(r.post_id));
   split = votes;
@@ -105,14 +108,17 @@ const AHEAD = 10;
 
 /** A forum's posts, newest talk first, kept live. `line`: a name for its own live line, where the same list may be on the
  *  page twice (the forum home beside another list Next has kept): two can't share one. */
-export function usePosts(from: From, line = '', older = false) {
+export function usePosts(from: From, line = '', older = false, asPlayer = false) {
   const scope = typeof from === 'string' ? from : from.scope, game = typeof from !== 'string' && from.scope === 'game' ? from.game : null;
   const [posts, setPosts] = useState<Post[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'offline'>('loading');
-  const kept = `posts:${game ?? scope}${older ? ':older' : ''}`;
+  const kept = `posts:${game ?? scope}${older ? ':older' : ''}${asPlayer ? ':player' : ''}`;
+  /** The list on the page now: an answer to a read for another (before the page knew it's seen as someone else) is dropped. */
+  const now = useRef(kept);
   const load = useCallback(async () => {
     try {
-      const all = await loadPosts(scope === 'games' || scope === 'everywhere' ? scope : placeOf(scope, game)!, (p) => setPosts((had) => (had.length ? had : p)), older);
+      const all = await loadPosts(scope === 'games' || scope === 'everywhere' ? scope : placeOf(scope, game)!, (p) => { if (now.current === kept) setPosts((had) => (had.length ? had : p)); }, older, asPlayer);
+      if (now.current !== kept) return;
       setPosts(all); setState('ready');
       // Without the votes: a split you see because you voted isn't the next person's to see.
       keep(kept, pinnedFirst(all).slice(0, 60).map((p) => ({ ...p, votes: undefined })));
@@ -120,13 +126,14 @@ export function usePosts(from: From, line = '', older = false) {
       if (all.some((p) => !p.spoiler && p.rest.includes('<#'))) nameRefs(all.filter((p) => !p.spoiler).map((p) => p.rest)).then(() => setPosts((p) => [...p]));
       const quiet = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
       quiet(() => { warmPosts(all.slice(0, AHEAD)).catch(() => {}); });
-    } catch { setState((s) => (s === 'ready' ? s : 'offline')); }
-  }, [scope, game, kept, older]);
+    } catch { if (now.current === kept) setState((s) => (s === 'ready' ? s : 'offline')); }
+  }, [scope, game, kept, older, asPlayer]);
   // As it was last seen, before the first frame is drawn.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reading what this device kept, after hydration
   useLayoutEffect(() => { const had = recall<Post[]>(kept); if (had) setPosts((p) => (p.length ? p : had)); }, [kept]);
   useEffect(() => {
     const db = browserClient();
+    now.current = kept;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the first read, then whatever the live line says
     load();
     if (!db) return;
@@ -138,8 +145,10 @@ export function usePosts(from: From, line = '', older = false) {
       .subscribe();
     window.addEventListener(PINS_CHANGED, load);
     return () => { clearTimeout(timer); window.removeEventListener(PINS_CHANGED, load); db.removeChannel(ch); };
-  }, [load, scope, game, line]);
-  return { posts, state, reload: load };
+  }, [load, kept, scope, game, line]);
+  // What was read or kept before the page knew it's being seen as someone else.
+  const shown = useMemo(() => (asPlayer ? posts.filter((p) => !isSeed(p.author.id)) : posts), [posts, asPlayer]);
+  return { posts: shown, state, reload: load };
 }
 
 /** A forum's topics: the ones it starts with at once, then the database's list. An id is needed to post in one. */

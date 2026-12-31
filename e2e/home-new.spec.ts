@@ -259,6 +259,17 @@ test('a quiet site still has conversation: older talk, a starter, then the made-
   expect(errors).toEqual([]);
 });
 
+test('a moderator seeing the site as a visitor isn’t shown the made-up villagers', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('village:view-as', 'visitor'));
+  const w = await world(), seed = '5eed0000-0000-4000-8000-000000000001';
+  w.rows = [post(800021, 'A real question', 'Some words.', 24, 'help'), message(800023, 'A made-up answer', 2, { thread_key: 'post:800021', author_id: seed }),
+    { ...post(800024, 'Made up', 'Some words.', 1, 'help'), author_id: seed }];
+  await stand(page, w);
+  await page.goto('/lab/home-feed');
+  await expect(row(page, 'thread').getByRole('heading')).toHaveText(['A real question']);
+  await expect(feed(page)).not.toContainText('A made-up answer');
+});
+
 test('with nothing said at all there’s still a way in', async ({ page }) => {
   await beenHere(page);
   await quiet(page);
