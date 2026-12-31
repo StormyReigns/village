@@ -175,6 +175,8 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **About 12:45pm: Matt made the two Turnstile keys and saved them in Vercel (Production), then redeployed.** Front page 200 after.
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is a Config value, `TURNSTILE_SECRET_KEY` a Secret. Nothing reads them until the rights-form fix lands.
 - **Matt ran `20270123000000_put_back.sql` on live.** Six migrations run today (18 to 23). "No shared display names." The slot went
   to the names fix (`20270124000000`, branch `audit-fixes-5`, the Build 75 chat). Matt is making two Cloudflare Turnstile keys for
   the rights form; the app will read `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`, which he sets in Vercel himself.
