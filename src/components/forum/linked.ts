@@ -13,7 +13,7 @@ import { crumbs, forumHref, MAIN_CHAT, splitPost } from '@/lib/forum';
 import { blockThread, draftThread, entryThread, type ThreadKey } from '@/lib/threads';
 import { ownHosts, withoutOwnLinks, type VillagePath } from '@/lib/links';
 import { plainRefs, refsIn, type Ref } from '@/lib/refs';
-import { gather } from '@/lib/gather';
+import { gather, isNumber } from '@/lib/gather';
 import { PageOffer, type OfferedDraft, type OfferedTalk, type Spot } from '@/lib/page-offer';
 import { mapTitle, pinCount, sharedMapPath, type SharedAnswer } from '@/lib/my-map';
 import { readSheet, rowCount, sharedSheetPath, type SharedAnswer as SheetAnswer } from '@/lib/player-sheets';
@@ -297,7 +297,7 @@ const MESSAGE_ROW = 'id, body, spoiler, scope, game_id, thread_key, linked_draft
 const messageRow = (hidden: boolean) => gather(async (ids) => {
   const q = database().from('chat_messages').select(MESSAGE_ROW).in('id', ids);
   return new Map(rows(await (hidden ? q : q.is('removed_at', null))).map((r) => [String(r.id), r]));
-});
+}, isNumber);
 const shownMessage = messageRow(false), anyMessage = messageRow(true);
 
 /** One message and where its chat is now, or null once it's removed (or isn't anywhere a chat opens). `hidden`: a removed

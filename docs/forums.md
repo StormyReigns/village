@@ -158,10 +158,10 @@ One conversation that shows up in many places, never copies of it.
   Block (picture, name, game). Removed or hidden: "No longer available". A spoiler's words, name and picture stay hidden.
   In a window's short messages links are words, and a "#" gets its card too ("One home per chat", above). If the database can't be reached, a plain link.
 - What a link points at is read when it shows and kept for 30 seconds (`linked.ts`). Those that show in the same moment are asked for together (`gather.ts`), one question
-  for all the entries of a game, one for updates, one for messages, one for people.
+  for all the entries of a game, one for updates, one for messages, one for people. A mangled link, whose id is no id, is "No longer available" without asking: the database would refuse the others with it.
 - **In a game's forum the page answers first** (Build 77, `page-offer.ts`): it came with the game's Pages, Blocks and entries, and loads the newest updates and who made them, so
   for its first 30 seconds a card about one of those asks nothing. So a card there can be as old as the page is: an entry changed or taken out in that time shows
-  as the page has it, up to a minute in all. A line about a change that just went live never does: when the page's entry isn't newer than what the change began from,
+  as the page has it, up to a minute in all. A line about a change that just went live never does: only an update that was live already is taken from the page, and when the page's entry isn't newer than what the change began from,
   the database is asked. What the page hasn't got is asked for as ever.
 - **Copy link** is in a message's "More" menu.
 - **One size** (Build 42): every link card is 68 px tall, loading, loaded or gone: 12 px corners, 10 px padding, a 44 px picture
