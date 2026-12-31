@@ -37,6 +37,9 @@ export function setViewAs(v: ViewAs) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** The setting as it is this moment, outside a component. */
+export const viewAsNow = read;
+
 /** The raw setting. Use useVillager() for who the page should treat you as. */
 export function useViewAsSetting(): ViewAs {
   return useSyncExternalStore(subscribe, read, () => 'self');

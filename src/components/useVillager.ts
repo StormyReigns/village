@@ -5,7 +5,7 @@ import type { User } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import { askedUser } from '@/lib/asked-user';
-import { useViewAsSetting, type ViewAs } from './viewAs';
+import { useViewAsSetting, viewAsNow, type ViewAs } from './viewAs';
 
 export interface Villager {
   id: string;
@@ -188,6 +188,9 @@ export function useAsVisitor(): boolean {
   // Until the account is known the setting says it (only moderators can set it), so nothing of theirs flashes by.
   return view === 'visitor' && (real === undefined || hasPowers(real));
 }
+
+/** The same this moment, for an effect: on a page's first draw the hook still gives the server's answer, which is never a visitor's. */
+export const asVisitorNow = () => viewAsNow() === 'visitor' && (account.villager === undefined || hasPowers(account.villager));
 
 export async function signOut() {
   await browserClient()?.auth.signOut();

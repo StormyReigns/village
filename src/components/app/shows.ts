@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
-import { useAsVisitor } from '@/components/useVillager';
+import { asVisitorNow, useAsVisitor } from '@/components/useVillager';
 
 // "Show in my app" (Build 15, docs/blocks/ghosts.md): waiting updates a player keeps in their own view of the app until
 // they go live or are turned down. Signed in, a row each in draft_shows (20261220200000_own_drafts.sql), only ever the
@@ -12,7 +12,8 @@ import { useAsVisitor } from '@/components/useVillager';
 // Each time a game's page shows, the list is read again: an update that went live leaves quietly; one turned down,
 // removed or withdrawn leaves with one note ("An update you were showing for Anna was turned down"), said once.
 //
-// In Visitor view none of it is a visitor's: no update is laid in and no note is said. A tick made there lasts until the page is
+// In Visitor view none of it is a visitor's: no update is laid in and no note is said. The list isn't even read, since reading
+// it clears the decided ones: their notes wait until they're back as themselves. A tick made there lasts until the page is
 // loaded again and never reaches the account.
 
 type Row = Record<string, unknown>;
@@ -101,13 +102,14 @@ function ensure(gameId: string, meId: string | null | undefined, fresh: boolean)
 export function useShows(gameId: string, meId?: string | null) {
   const s = storeOf(gameId), visiting = useAsVisitor();
   useSyncExternalStore((l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; }, () => s.version, () => 0);
-  useEffect(() => { if (!visiting) ensure(gameId, meId, false); }, [gameId, meId, visiting]);
+  useEffect(() => { if (!asVisitorNow()) ensure(gameId, meId, false); }, [gameId, meId, visiting]);
   return visiting ? s.visitor : s.ids;
 }
 
 /** Read again each time a game's page shows (PageView), so decided updates leave. */
 export function useShowsPage(gameId: string) {
-  useEffect(() => ensure(gameId, undefined, true), [gameId]);
+  const visiting = useAsVisitor();
+  useEffect(() => { if (!asVisitorNow()) ensure(gameId, undefined, true); }, [gameId, visiting]);
 }
 
 /** Ticks or unticks "Show in my app". Returns an error in plain words, or null. `visiting`: in Visitor view. */
