@@ -138,7 +138,9 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
 Planner. **Waiting on his pick from pictures 5** (https://claude.ai/artifact/5fqtvfTeymuspLCbdK6Yx3, source
 `.claude/town/options-5.html`): 1 inner ring, 2 ridged edge, 3 the notch (the page's pick; it cuts the hexagon, against the
 "only scaled" brand rule), 4 raised key. **Matt picked 1, the inner ring** ("I don't love the way it looks... maybe we could try a couple different ring stylings?"):
-pictures 6 (`.claude/town/options-6.html`, five or six ring stylings) are being made; check, put up, send the link.
+pictures 6 are with him (https://claude.ai/artifact/BGs4MoLfhuKAaMjWXHmbpq, source `.claude/town/options-6.html`): 1 cut gem (the
+page's pick), 2 open ring, 3 cradle, 4 own colour band, 5 soft glow, 6 slate setting. Build 74 is to start on his next message
+(a chat can't be started on a turn he didn't begin).
 Small-fix batch 2 (commit `d981a25` on `claude/small-fixes-2-d68835`, checked, full suite passed, no SQL) waits on his yes to merge.
 Also open: does the Planner's tab wear the mark when you're on another Page; Cards as
 the second view unless he says. Build 73 slice 1 is drafted in `docs/builds.md`: fill in the mark, then start it.
