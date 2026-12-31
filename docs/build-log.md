@@ -8,7 +8,9 @@ earlier builds are in git and in each spec.
 - **A vote counts once the voter has a change in an app that someone else let in.** Anyone may still vote; the vote waits until then. Chosen moderators' votes always count.
 - **A game launches** at 5 votes that count. Its card says how many more are waiting. **A picture blurs by itself** at 3 people whose votes count.
 - **Moderators** read both numbers beside the vote buttons. Players see no new control and the same totals.
-- **Trusted**, by hand, is in the database: given, taken, logged. It has no button and no name yet (Build 81d).
+- **A change a moderator puts back stops counting**, and counts again if they bring it back (docs/staff.md, "Levels").
+- **Trusted**, by hand, is in the database: given, taken, logged. In one game it acts in that game only. It has no button and no name yet (Build 81d).
+- **Stricter at once**: an account under 2 days old with an old Discord account now has a new account's amounts, until it has a change that counts.
 - **Gone**: "any 5 votes" for ready to publish and for launching, the Discord-age exception for new accounts, and the refusal to let a new account vote for a game. For moderators, the hidden totals and "leaning yes".
 - **Areas**: Workshop updates and sheets, the forum's update card, the launch card, mod log; shared: `standouts.ts`, `src/lib/votes.ts` (new), `DraftVotes.tsx`, `ChatWindow.tsx`, `scripts/test-db.mjs`, `package.json`. **Migrations**: `20270127000000_votes_that_count.sql`, before the deploy, not run yet. **Specs**: docs/staff.md, "Levels" and "New accounts"; docs/games.md.
 - **Open**: the type check, the build, the older database checks and the browser tests haven't been run on this yet.

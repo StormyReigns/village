@@ -229,7 +229,7 @@ before that; the vote is kept, and counts from the day they have one. The votes 
   made after that version, by anyone; bringing back a removed entry or Block takes out the removal. Bring the change back and it counts again. An ordinary later change, or an
   approved removal, takes nothing from the changes before it. A game that has launched stays launched. The list is `counted_changes`, kept by a trigger;
   `rebuild_counted_changes()` makes it again from history.
-- **What reads it**: launching a game (5 votes that count), blurring a picture by itself (3 people whose votes count), the Standouts order, and which
+- **What reads it**: launching a game (5 votes that count; looked at again when a voter's first change counts and when one is chosen as a moderator), blurring a picture by itself (3 people whose votes count), the Standouts order, and which
   updates a moderator sees first (5 that count, more for than against). Nothing is published by votes.
 - **Who sees what**: a moderator reads both numbers beside the vote buttons, "3 right · 1 wrong · 2 more don't count yet". Players see what they saw before.
 - **Trusted** (`level_marks`): given and taken by hand, by a game's chosen moderators in their game and by ArchMods and the Admin anywhere. 30 a day, logged,

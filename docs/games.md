@@ -56,7 +56,8 @@ where to help while it's being built.
    Tests: `supabase/tests/start-game-check.mjs`.
 3. **Launch.** "I'd use this" votes on a game being built, from signed-in players other than its starter. At
    5, it launches by itself (a trigger, which must never fail the vote). Only votes that count do
-   (docs/staff.md, "Levels"); the card says how many more are waiting. The totals show, never who voted (`launch_votes()`, 20270127000000). Village moderators get "Launch now"
+   (docs/staff.md, "Levels"); the card says how many more are waiting. The totals show, never who voted (`launch_votes()`, 20270127000000; `game_vote_count()` is only for the site from before it). Votes
+   have the hourly amount in Settings. Village moderators get "Launch now"
    and "Take it down" (spam, duplicates, games we shouldn't host).
    **Built 2026-11-22.** `LaunchCard.tsx` on the app home of a game that hasn't launched: "3 of 5 players would use
    it", five pieces (solid for each vote, split outlines for the rest), "I'd use this" (take it back while it
