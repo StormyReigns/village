@@ -163,6 +163,11 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
 - **Prompts written ahead (2026-12-31 morning):** Build 77 (a forum opens in fewer trips, slice 1, no SQL; its measuring is loud, so the
   worker writes code in quiet hours and measures after 4pm) and Build 78 (My play slice 2, SQL, opens with a plan). Both in `docs/builds.md`.
   Each needs a turn from Matt to start. Order: 77 first (his biggest load complaint), 78's plan beside it.
+- **Build 78 split in two (2026-12-31, 9:30am), on the Build 73 worker's plan, approved by the manager:** 78a = one migration
+  (`player_links` table, `save_links`, `my_play`, caps on marks and links, the three tidy-ups), "Use with…", "Remind me", the card's
+  line; 78b = Cards and a second view, adding from any place, the new Set up ("What players plan with"), no SQL. 78a's quiet part
+  runs in the Build 73 chat (lane C, branch `build-78a-use-with`). For Matt: the row's words ("Use with…"), the reminder's bell gem,
+  the second view's name ("Table", since "Sheet" clashes with the Sheets Block), who gets a card (party first).
 - **Floor at 9am 2026-12-31:** small-fix batch 3 (lane A, `claude/small-fixes-3-b9cc8b`, 3 commits) and Build 77 (lane B,
   `claude/build-77-forum-trips-ac1475`, 10 commits, no SQL) both finished their quiet parts. Loud parts start by themselves: Build 77
   measures 4pm to 5pm; batch 3 rebases and runs its full suite at 5pm; Build 77's full suite after that, on the manager's word. The two
