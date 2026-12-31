@@ -168,6 +168,11 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   line; 78b = Cards and a second view, adding from any place, the new Set up ("What players plan with"), no SQL. 78a's quiet part
   runs in the Build 73 chat (lane C, branch `build-78a-use-with`). For Matt: the row's words ("Use with…"), the reminder's bell gem,
   the second view's name ("Table", since "Sheet" clashes with the Sheets Block), who gets a card (party first).
+- **Small-fix batch 4 quiet part written (about 11am):** nine commits on `small-fixes-4` (worktree `lane-a-63b-5e4f97`, the Build 76
+  chat, lane D), no SQL; nothing run but lint and three unit tests. Note 34 (a second map) needs SQL: Add Block doesn't list maps
+  and the database refuses one; several maps in one Block is a build of its own (`docs/blocks/world.md` on that branch).
+  **Tonight's loud order:** 4pm Build 77 measures; 5pm batch 3 full suite; then batch 4 (rebased on batch 3 once merged), Build 77's
+  full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Pictures 7 are with Matt (10:35am):** https://claude.ai/artifact/SPx9wyKsE4cnzCPC67qpjG (the Planner for Build 78b; file
   `.claude/town/options-7.html`). Its picks: 1B cards, 2B table with names ("Table"), 3A, 4A, 5A. To raise with him: 1B also drops
   "Your plan for…" from a unit's card and the party's steps in "Your run"; and it draws planned-not-got as a solid gem, where the brand
