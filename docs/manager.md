@@ -168,6 +168,9 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   line; 78b = Cards and a second view, adding from any place, the new Set up ("What players plan with"), no SQL. 78a's quiet part
   runs in the Build 73 chat (lane C, branch `build-78a-use-with`). For Matt: the row's words ("Use with…"), the reminder's bell gem,
   the second view's name ("Table", since "Sheet" clashes with the Sheets Block), who gets a card (party first).
+- **Build 78a quiet part written (9:25am):** two commits on `build-78a-use-with` (worktree `build-73-my-play-4b47e9`). Migration
+  `supabase/migrations/20270118000000_my_play_links.sql`: reviewed by the manager, sound; not run anywhere yet. Its loud slot is tonight
+  after lanes B and A (about 7pm), on the manager's word; Matt runs the SQL only after its checks pass here. The one open migration.
 - **Floor at 9am 2026-12-31:** small-fix batch 3 (lane A, `claude/small-fixes-3-b9cc8b`, 3 commits) and Build 77 (lane B,
   `claude/build-77-forum-trips-ac1475`, 10 commits, no SQL) both finished their quiet parts. Loud parts start by themselves: Build 77
   measures 4pm to 5pm; batch 3 rebases and runs its full suite at 5pm; Build 77's full suite after that, on the manager's word. The two
