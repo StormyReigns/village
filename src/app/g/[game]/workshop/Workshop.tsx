@@ -25,7 +25,7 @@ import { EntryPiece } from '@/components/EntryPiece';
 import { HOW_IT_WORKS_PING, HowItWorksButton, MarketDayButton, SHOW_MARKET_DAY } from '@/components/HowItWorks';
 import { Avatar } from '@/components/Avatar';
 import { BuilderName } from '@/components/BuilderName';
-import { useVillager, type Villager } from '@/components/useVillager';
+import { useAskAs, useVillager, type Villager } from '@/components/useVillager';
 import { useViewAsSetting } from '@/components/viewAs';
 import { WaitingChip } from './WaitingChip';
 import { sortStandouts } from '@/lib/standouts';
@@ -283,7 +283,7 @@ export function Workshop({ game, pages, routes }: {
   // phone chat leaves room for it, so it never covers the message box.
   const viewingAs = useViewAsSetting() !== 'self';
   const live = useWorkshop(game.id, me, detail);
-  const batchData = useBatches(game.id, me?.id ?? null, live.mod, live.loadDrafts);
+  const batchData = useBatches(game.id, useAskAs(me) ?? null, live.mod, live.loadDrafts);
   const questions = useQuestions(game.id, me?.id, true);
   const questionBody = useMemo(() => {
     const bodies = new Map(questions.questions.map((q) => [q.id, q.body]));

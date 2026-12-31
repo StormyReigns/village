@@ -30,7 +30,8 @@ tight ones now.
 4. **What's kept outlives a deploy** only while the file that reads it, and what that file imports, stay the same. So `app-read.ts`
    and `games-read.ts` import little, and nothing that reads `NEXT_PHASE`.
 5. **Who's signed in is asked once per page** (`useAccount`, `src/components/useVillager.ts`), and this device remembers it. A read
-   that depends on it waits for `useAccountLooked()`, or it's made twice. A moderator's powers are never taken from what's remembered:
+   that depends on it waits for `useAccountLooked()`, or it's made twice, and asks by `useAskAs()` (Build 77): your id is known before the rest of you, so a new device's
+   first page doesn't ask as a visitor and then again. (A moderator's does, once: only the database says they are one, and then they're shown more.) A moderator's powers are never taken from what's remembered:
    those wait for the database.
 6. **A signed-out read is a plain request** (`src/lib/supabase/plain-read.ts`): nothing in its headers, so the browser doesn't ask
    permission first. That was 28 of a visitor's 64 requests.

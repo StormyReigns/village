@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
-import { canModerate, useAccountLooked, type Villager } from '@/components/useVillager';
+import { canModerate, useAccountLooked, useAskAs, type Villager } from '@/components/useVillager';
 import { workChanged } from '@/components/work';
 import type { EntryContent } from '@/data/pages';
 import { appChanged, gamesChanged } from '@/app/actions';
@@ -431,7 +431,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const t = setTimeout(() => keep(kept, seenOf(messages, drafts, reactions, pollVotes)), 300);
     return () => clearTimeout(t);
   }, [kept, state, whole, messages, drafts, reactions, pollVotes]);
-  const meId = me?.id ?? null;
+  const meId = useAskAs(me) ?? null;
   const mod = canModerate(me, gameId);
 
   // A moderator seeing the site as a villager can vote on their own Drafts. Those
@@ -735,9 +735,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       return;
     }
     if (!looked) return;
-    // The words are what's waited for; reports, reactions and votes fill in. On a device's first page after signing in, who
-    // you are is known only once this has begun, and it all runs again then: the first answer still counts, so nobody waits
-    // for the second.
+    // The words are what's waited for; reports, reactions and votes fill in. On a device's first page after signing in, whether
+    // you're a moderator is known only once this has begun, and for one it all runs again then, with what only they may see: the first
+    // answer still counts, so nobody waits for the second.
     const mine = {};
     if (opened.current?.kept !== kept) opened.current = { kept, runs: new Set() };
     const chat = opened.current;
