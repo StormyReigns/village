@@ -9,10 +9,14 @@ earlier builds are in git and in each spec.
   replies and counts, as a private window does. On a game's home that hasn't launched, a moderator seeing the site as a villager no longer gets the launch buttons.
 - **The choices list** in Set up keeps lint's rules, with no change to how it works. `npm run lint` has no errors.
 - **A long grid** starts only the first screen's pictures. On 394 made-up entries, before and now: a phone 71 and 22, a computer 111 and 39, a big one 133
-  and 47. The browser's own waiting starts everything within about 1,250 px of the screen; now that begins at the first scroll. Nothing moves.
+  and 47. The browser's own waiting starts everything within about 1,250 px of the screen; now that begins at the first scroll. Nothing moves. On paper none are held back.
+  Time till the first screen's pictures are all in (built copy, Pixel 7, CPU slowed 4x, a 1.6 Mbit line, HTTP/2 like the live site; before is the rule switched off):
+  7.6 s to 6.6 with the lab's tiny pictures (4 KB), 9.4 to 7.5 at 10 KB, 15.7 to 10.2 at 25 KB. With no slowed line it gains nothing (1.13 s and 1.19). Measure this
+  over HTTP/2: six pictures at a time, as HTTP/1.1 sends them, hides nearly all of it.
 - **Areas**: `WhatLine.tsx`, `HomeEarly.tsx`, `HomeFeed.tsx`, `useFeedPosts.ts`, `usePosts.ts`, `viewAs.ts`, `LaunchCard.tsx`, `ChoiceList.tsx`, `LongList.tsx`,
   `capture.ts`, `globals.css`. **Migrations**: none. **Specs**: docs/home.md, docs/blocks/characters.md.
-- **Open**: the full suite and the speed run. In Visitor view a card still shows the updates you chose to "Show in my app", and a poll-like bar you see
+- **Checks**: `npm test`, and the full suite (1,196 passed, 156 skipped, none failed).
+- **Open**: in Visitor view a card still shows the updates you chose to "Show in my app", and a poll-like bar you see
   because you voted. Lists that aren't the long grid still use the browser's own waiting.
 
 ## 2026-12-31: Our own copy of the live site, with a restore that's been tried (Build 76)

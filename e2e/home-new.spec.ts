@@ -270,6 +270,23 @@ test('a moderator seeing the site as a visitor isn’t shown the made-up village
   await expect(feed(page)).not.toContainText('A made-up answer');
 });
 
+test('switching to Visitor view drops the made-up replies at once, not when the next read lands', async ({ page }) => {
+  const w = await world(), seed = '5eed0000-0000-4000-8000-000000000001';
+  w.rows = [post(800021, 'A real question', 'Some words.', 24, 'help'), message(800023, 'A made-up answer', 2, { thread_key: 'post:800021', author_id: seed })];
+  await stand(page, w);
+  await page.goto('/lab/home-feed');
+  await expect(feed(page)).toContainText('A made-up answer');
+  // From here every read waits till it's let go.
+  let go = () => {};
+  const held = new Promise<void>((r) => { go = r; });
+  await page.route('**/rest/v1/chat_messages**', async (r) => { await held; await r.fallback(); });
+  await page.evaluate(() => { localStorage.setItem('village:view-as', 'visitor'); window.dispatchEvent(new Event('village:view-as')); });
+  await expect(feed(page)).not.toContainText('A made-up answer', { timeout: 1500 });
+  go();
+  await expect(row(page, 'thread').getByRole('heading')).toHaveText(['A real question']);
+  await expect(feed(page)).not.toContainText('A made-up answer');
+});
+
 test('with nothing said at all there’s still a way in', async ({ page }) => {
   await beenHere(page);
   await quiet(page);
