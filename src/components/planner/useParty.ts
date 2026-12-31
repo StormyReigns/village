@@ -6,10 +6,10 @@ import { onRoute, useTicks } from '@/components/app/entries';
 import { PARTY_EVENT, partyIndexKey } from '@/components/app/party-store';
 import { linksNow, setLink, useLinks } from '@/components/app/play-store';
 import { valueOf, shownFields } from '@/lib/fields';
-import { fillBuild, lineFor, outside, wholePlan, type Places } from '@/lib/plan-cards';
+import { fillBuild, lineFor, linksToDrop, outside, wholePlan, type Places } from '@/lib/plan-cards';
 import { buildOf, partyIndexRoute, partySize, planKey, readPartyIndex, setClassStep, slotCount, slotsOf, stepAt, toggleGear, toggleStepDone, type Build, type Plan, type PlanSetup, type Roster, type StepAt } from '@/lib/planner';
 import { hasTag } from '@/lib/tags';
-import { inRun, linkOf, withWhom, type Named } from '@/lib/together';
+import { linkOf, withWhom, type Named } from '@/lib/together';
 import { usePlan, type PlanSources } from './usePlan';
 import { ladderOf, type ClassLadder } from './sources';
 import { tiesFor, wordsOf } from '@/lib/ties';
@@ -105,26 +105,25 @@ export function useParty(gameId: string, block: Block, roster: Roster, route: Ro
    *  couldn't be kept. */
   const put = useCallback(async (e: Entry, thing: Named, on: boolean, into?: string): Promise<string | null> => {
     const unit = { key: `${rb.id}.${e.id}`, name: e.name }, id = thing.key.slice(thing.key.indexOf('.') + 1), band = places.bandOf(thing.key), now = filled.get(e.id)?.build ?? {};
-    const apart = (key: string) => {
-      const pair = linkOf(unit, { key, name: '' }, '');
-      return Promise.all([...linksNow(gameId).values()].filter((l) => l.a === pair.a && l.b === pair.b && inRun(l.run, route)).map((l) => setLink(gameId, l, false)));
-    };
+    const run = block.byRoute && route !== 'all' ? route : '';
+    const drop = (key: string, how: Parameters<typeof linksToDrop>[2]) =>
+      Promise.all(linksToDrop(linksNow(gameId).values(), linkOf(unit, { key, name: '' }, ''), how).map((l) => setLink(gameId, l, false)));
     if (!on) {
       let next: Plan = plan;
       if (band && buildOf(plan, e.id).classes?.[band]?.id === id) next = setClassStep(plan, e.id, band, null);
       for (const s of places.slots) if ((!into || s.slot.key === into) && s.fits(thing.key) && buildOf(plan, e.id).gear?.[s.slot.key]?.includes(id)) next = toggleGear(next, e.id, s.slot.key, id, s.count);
       setPlan(next);
-      return (await apart(thing.key)).find(Boolean) ?? null;
+      return (await drop(thing.key, { apart: route })).find(Boolean) ?? null;
     }
     if (band) {
-      // One class a tier: the new one takes the old one's place, wherever that was put.
+      // One class a tier: the new one takes the old one's place, in this run.
       const old = now.classes?.[band]?.id;
       setPlan(setClassStep(plan, e.id, band, id));
-      return old && old !== id ? (await apart(`${roster.classes!.block.id}.${old}`)).find(Boolean) ?? null : null;
+      return old && old !== id ? (await drop(`${roster.classes!.block.id}.${old}`, { replacedIn: run })).find(Boolean) ?? null : null;
     }
     const slot = places.slots.find((s) => (!into || s.slot.key === into) && s.fits(thing.key) && (now.gear?.[s.slot.key]?.length ?? 0) < s.count);
     if (slot) { setPlan(toggleGear(plan, e.id, slot.slot.key, id, slot.count)); return null; }
-    return setLink(gameId, linkOf(unit, thing, block.byRoute && route !== 'all' ? route : ''), true);
+    return setLink(gameId, linkOf(unit, thing, run), true);
   }, [rb.id, places, filled, gameId, route, plan, setPlan, roster.classes, block.byRoute]);
   /** Ticks a class as reached, or not. One that was put with them elsewhere is in the plan from then on. */
   const toggleStep = (e: Entry, band: string) => {

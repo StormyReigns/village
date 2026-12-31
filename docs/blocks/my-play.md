@@ -45,7 +45,7 @@ Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…"
 - **A link** (`player_links`, written only by `save_links`) is two entries and a run: the picked route's, or every run with All picked. The database checks that both are in the game and that
   one Planner on a Page uses both Blocks; one that isn't so is left out without stopping the rest.
 - **Gear stays gear**: an item used with someone in the picked run's party, with room in a slot that takes it, is saved in the plan as it always was. Anything else is a link. Screens show
-  both, once each, and taking apart works wherever it was kept (`put-together.ts`). The Planner gives a link a place on the member's card while
+  both, once each, and taking apart works wherever it was kept (`put-together.ts`): a link made for every run goes from every run, whichever route is picked. The Planner gives a link a place on the member's card while
   one is free, and lists the rest under "Also with" (`docs/blocks/planner.md`, "Cards"). A class in someone's plan counts as with them everywhere, like their gear.
 - **Caps**: 500 links and 5,000 marks a game; 300 link saves (200 links each) and 1,200 mark saves an hour. A refusal is said on the card; no signal is not, and it's sent later.
   Marks and links don't wait for each other, and what's taken away goes first, so a full account can always be made room in. A mark over 200 characters stays on the device only.

@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bandShown, bandToPick, fillBuild, lineFor, outside, wholePlan, type Places } from './plan-cards.ts';
+import { bandShown, bandToPick, fillBuild, lineFor, linksToDrop, outside, wholePlan, type Places } from './plan-cards.ts';
 import type { Build } from './planner.ts';
 import type { Link } from './together.ts';
 
@@ -20,6 +20,16 @@ test('what was put with a member fills their empty places; the rest is "also wit
   assert.deepEqual(also.map((x) => x.name), ['axe', 'ring', 'brigand']);
   assert.deepEqual(build.gear, { weapons: ['sword'] }, 'the plan is left as it was');
   assert.equal(fillBuild(build, [t('gear.sword')], places).build, build, 'nothing to add: the same build');
+});
+
+test('a class changed on one route leaves the other routes alone; taken apart, it goes from all it was made for', () => {
+  const l = (run: string): Link => ({ a: 'classes.shido', b: 'units.anna', run, an: 'Shido', bn: 'Anna' }), all = [l(''), l('cai'), l('theodora'), { ...l(''), b: 'units.leda' }];
+  const runs = (x: Link[]) => x.map((k) => k.run);
+  assert.deepEqual(runs(linksToDrop(all, l(''), { replacedIn: 'theodora' })), ['theodora']);
+  assert.deepEqual(runs(linksToDrop(all, l(''), { replacedIn: '' })), [''], 'without routes, the only run there is');
+  assert.deepEqual(runs(linksToDrop(all, l(''), { apart: 'theodora' })), ['', 'theodora']);
+  // What stays has lost its place to the new class, and is still said.
+  assert.deepEqual(fillBuild({ classes: { Specialty: { id: 'brigand' } } }, [t('classes.shido')], places).also.map((x) => x.name), ['shido']);
 });
 
 test('sharing sends what the cards show, and an untouched plan as it is', () => {

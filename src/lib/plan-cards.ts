@@ -36,6 +36,15 @@ export function fillBuild(build: Build, ties: Named[], places: Places): { build:
   return { build: classes === build.classes && gear === build.gear ? build : { ...build, ...(classes ? { classes } : {}), ...(gear ? { gear } : {}) }, also };
 }
 
+/**
+ * The links between two things that go. Taken apart: every one that counts for the picked run, one made for every run too, since it's one
+ * saved thing and it's what they tapped. Only replaced by another (a class for the same tier): just this run's own, so a pick on one route
+ * changes nothing on the others; one for every run stays, and is listed under "Also with" here.
+ */
+export function linksToDrop(links: Iterable<Link>, pair: Pick<Link, 'a' | 'b'>, how: { apart: Parameters<typeof inRun>[1] } | { replacedIn: string }): Link[] {
+  return [...links].filter((l) => l.a === pair.a && l.b === pair.b && ('apart' in how ? inRun(l.run, how.apart) : l.run === how.replacedIn));
+}
+
 /** The plan with every member's card as it's shown, so what's shared is what the player sees. The same plan when nothing was added. */
 export function wholePlan(plan: Plan, shown: (id: string) => Build): Plan {
   const builds = { ...plan.builds };

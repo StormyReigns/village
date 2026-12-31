@@ -73,7 +73,8 @@ Matt's picks of the pictures: 1B, 2A, 3B, 5A. What a player does, sees and ticks
   (in the table, their row).
 - **An empty place is a pale cut gem.** A tap opens the sheet "Use with…" opens (`PickSheet.tsx`), with only what fits: classes of that tier, the ones that suit them first;
   items, the ones you have first. It closes once the place is full. Taps: 2.
-- **The class on a card** is the one they're heading for. A tap opens all their steps, each with a tick for reached and a way to change it. **Any other gem** opens its own
+- **The class on a card** is the one they're heading for. A tap opens all their steps, each with a tick for reached and a way to change it. Changing one changes this
+  route only: a class put with them for every run stays on the other routes, and is listed under "Also with" here. Taking something apart is different: it goes from every run it was made for, with Undo from a hold. **Any other gem** opens its own
   card; **held**, it's My play, as on its own Page. A full slot is changed that way: hold, "Use with…", the member.
 - **Put together anywhere, seen here.** An item or a class put with a member from its own Page takes its place on the card while there's one free
   (`fillBuild` in `src/lib/plan-cards.ts`); with none free it's under "Also with". What's picked here shows on the entries' own Pages too, classes included.
