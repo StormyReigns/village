@@ -11,7 +11,7 @@ earlier builds are in git and in each spec.
 - **The form says what's true**: the picture usually blurs at once, unless staff have looked at it before and put it back.
 - **One more thing on the screen**, and why: it's the one form anyone can send without an account. Someone signed in never sees it.
 - **Areas**: `/concern`, `/api/concern`, `src/lib/human-check.ts`; shared: `.env.example`, `scripts/local-db.mjs` (test keys), `package.json`. **Migrations**: `20270125000000_rights_form.sql` (Matt ran it 2026-12-31); `20270126000000_rights_form_after.sql`, only once this is live, **not run yet**: nothing in the site needs it. **Specs**: docs/staff.md, "Concerns".
-- **Open**: the privacy page needs a line about Cloudflare when it's written. The type check, the build and the browser tests haven't been run on this yet.
+- **Open**: the privacy page needs a line about Cloudflare when it's written. The build and the browser tests haven't been run on this yet.
 
 ## 2026-12-31: One name each
 
@@ -20,7 +20,7 @@ earlier builds are in git and in each spec.
 - **The team's names** are compared the same way, and beside a staff word too. "Matthew" is fine where the Admin is Matt.
 - **Gone**: seeing your Discord name on your own screens when others see your username.
 - **Areas**: signing up, the profile's name form; shared: `useVillager.ts`, `e2e/helpers.ts`, `package.json`. **Migrations**: `20270124000000_one_name_each.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Names".
-- **Open**: the type check, the older database checks and the browser tests haven't been run on this yet.
+- **Open**: the browser tests haven't been run on this yet.
 
 ## 2026-12-31: Putting an entry back, and undoing a sheet: the database part
 
@@ -34,7 +34,7 @@ earlier builds are in git and in each spec.
 - **While it's down** it's off every list, its pages don't open, its chats are closed and search leaves them out. Nothing is deleted, and it comes back as it was.
 - **Gone**: the browser's own "are you sure" box on the launch card, and the site filling in a game from `src/data/games.ts` that the database doesn't list.
 - **Areas**: Staff room, launch card, mod log; shared: `games-read.ts`, `src/app/actions.ts`, `package.json`. **Migrations**: `20270122000000_take_a_game_down.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Taking a game down"; docs/games.md.
-- **Open**: the type check, the older database checks and the browser tests haven't been run on this yet.
+- **Open**: the browser tests haven't been run on this yet.
 
 ## 2026-12-31: Who can see and close a report
 
@@ -43,7 +43,7 @@ earlier builds are in git and in each spec.
 - **A report stays open** until one of those staff closes it, whatever happens to the thing it's about.
 - **Gone** for a starter: the number, the reasons, the notes and "It's fine, dismiss".
 - **Areas**: Notice Board and its Communities part, the red outline in chats, Staff room, feed and log; shared: `useVillager.ts` (`chosenIn` replaces `appointed`), `e2e/helpers.ts`, `package.json`. **Migrations**: `20270121000000_who_closes_reports.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Reports"; docs/chat.md.
-- **Open**: the type check, the older database checks and the browser tests haven't been run on this yet.
+- **Open**: the browser tests haven't been run on this yet.
 
 ## 2026-12-31: The migrations folder holds only what live has, and what sends "Your fix is live"
 
@@ -54,7 +54,7 @@ earlier builds are in git and in each spec.
 - **Areas**: `supabase/`, `scripts/local-db.mjs`, `package.json`, `src/app/me/Profile.tsx`, `src/lib/avatar.ts`. **Specs**: `docs/inbox.md`,
   `docs/local-database.md`.
 - **Migrations**: `20270119000000_draft_news_trigger.sql` (Matt ran it 2026-12-31).
-- **Open**: `npm test` whole still to be run. News of mentions, waiting Drafts and titles, and profile pictures, need new migrations if wanted.
+- **Open**: news of mentions, waiting Drafts and titles, and profile pictures, need new migrations if wanted.
 
 ## 2026-12-31: Small closes: work folders, copied pictures, one comment
 

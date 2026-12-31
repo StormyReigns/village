@@ -123,7 +123,10 @@ talk?.scope === 'talk' ? ok('...stored as Village talk') : bad('talk post as ' +
 const gp = (await works(B, say(B, { game_id: q('fw'), author_id: q(B), body: q('Where is the third key?'), topic_id: topic('game', 'help') }), 'a game forum post in Help')).rows[0];
 gp?.thread_key === `post:${gp?.id}` ? ok('...a game post gets its own thread too') : bad('game post as ' + JSON.stringify(gp));
 await refused(A, say(A, { scope: q('site'), game_id: q('fw'), author_id: q(A), body: q('Mixed') }), 'a site message that names a game', 'chat_messages_scope_check');
-await refused(A, say(A, { scope: q('game'), author_id: q(A), body: q('No game') }), 'a game message with no game', 'chat_messages_scope_check');
+await refused(A, say(A, { scope: q('game'), author_id: q(A), body: q('No game') }), 'a game message with no game', 'nobody posts in a game taken down');
+// The table's own rule stands behind that one, for writes the policies don't see.
+try { await db.query(say(A, { scope: q('game'), author_id: q(A), body: q('No game') })); bad('a game message with no game got past the table'); }
+catch (e) { e.message.includes('chat_messages_scope_check') ? ok('...nor by the table itself (refused)') : bad(`a game message with no game, past the policies: ${e.message}`); }
 await refused(A, say(A, { scope: q('elsewhere'), author_id: q(A), body: q('Where') }), 'a place that does not exist', 'chat_messages_scope_check');
 await refused(A, say(A, { scope: q('site'), author_id: q(A), body: q('Thread'), thread_key: q(`card:${CARD}`) }), 'an entry thread outside a game', 'Outside a game, a thread is a post.');
 await refused(A, say(A, { scope: q('site'), author_id: q(A), body: q('Topic'), topic_id: topic('game', 'help') }), "a game's topic on a site post", "That topic isn't one of this place's.");
