@@ -273,6 +273,21 @@ end $$;
 drop trigger if exists drafts_count_change on public.drafts;
 create trigger drafts_count_change after insert or update of status on public.drafts for each row execute function public.count_change();
 
+-- Choosing someone as a moderator gives their votes force too.
+create or replace function public.count_appointed() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  begin
+    if new.game_id is null or new.appointed_at is not null then perform public.launch_waiting(new.profile_id); end if;
+  exception when others then
+    raise warning 'Games waiting on % not looked at: %', new.profile_id, sqlerrm;
+  end;
+  return null;
+end $$;
+drop trigger if exists moderators_count_appointed on public.moderators;
+create trigger moderators_count_appointed after insert or update of appointed_at, game_id on public.moderators
+  for each row execute function public.count_appointed();
+
 create or replace function public.uncount_batch() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -384,6 +399,7 @@ revoke execute on function public.launch_by_votes(text) from public, anon, authe
 revoke execute on function public.launch_waiting(uuid) from public, anon, authenticated;
 revoke execute on function public.game_votes_launch() from public, anon, authenticated;
 revoke execute on function public.count_change() from public, anon, authenticated;
+revoke execute on function public.count_appointed() from public, anon, authenticated;
 revoke execute on function public.uncount_batch() from public, anon, authenticated;
 revoke execute on function public.give_level(uuid, text, text) from public, anon;
 revoke execute on function public.take_level(uuid, text, text) from public, anon;
@@ -415,7 +431,7 @@ select
               unnest(array['select', 'insert', 'update', 'delete']) a where has_table_privilege(r, t, a))        as tables_are_closed,
   not has_function_privilege('anon', 'public.give_level(uuid, text, text)', 'execute')
     and not has_function_privilege('authenticated', 'public.level_of(uuid, text)', 'execute')                    as inner_parts_are_private,
-  (select count(*) = 2 from pg_trigger where tgname in ('drafts_count_change', 'draft_batches_uncount') and tgenabled = 'O') as new_changes_are_counted,
+  (select count(*) = 3 from pg_trigger where tgname in ('drafts_count_change', 'draft_batches_uncount', 'moderators_count_appointed') and tgenabled = 'O') as new_changes_are_counted,
   (select coalesce(sum(s.ups + s.downs), 0) from public.draft_scores s)
     = (select count(*) from public.draft_votes v join public.drafts d on d.id = v.draft_id where d.status <> 'removed')      as old_totals_unchanged,
   not exists (select 1 from public.draft_scores s where s.counted_ups > s.ups or s.counted_downs > s.downs)      as counted_is_never_more,

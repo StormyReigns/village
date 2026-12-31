@@ -170,6 +170,14 @@ await db.exec(`insert into public.games (id, title, short_title, status, preset)
 await works(P, `insert into public.game_votes (game_id) values ('cap')`, 'a 120th vote for a game in an hour'); await as(P, `delete from public.game_votes where voter_id = '${P}'`);
 await refused(P, `insert into public.game_votes (game_id) values ('cap')`, '...not another, and taking one back frees nothing', /120 votes an hour/);
 
+await db.exec(`insert into public.games (id, title, short_title, status, preset) values ('app', 'App Quest', 'App', 'draft', 'custom')`);
+for (const who of [A, B, H, N, C]) await want(who, 'app');
+is(await status('app') === 'draft' && await lv('app') === '5,4', 'five votes, four that count', await lv('app'));
+await as(F, `select public.appoint_moderator('${C}', 'fw')`);
+is(await status('app') === 'live', 'the fifth is chosen as a moderator: it launches then');
+is((await q(`select actor from public.mod_log where action = 'mod_added' and target = '${C}'`))[0].actor === F, '...and the log still says who chose them');
+await as(F, `select public.remove_moderator('${C}', 'fw')`);
+
 console.log('Blurring a picture');
 const pic = '/games/fw/map.webp', blurred = async () => (await q(`select state from public.concern_pictures where ref = '${pic}'`))[0]?.state;
 await db.exec(`delete from public.counted_changes where author_id in (${W.map((w) => `'${w}'`)})`);
