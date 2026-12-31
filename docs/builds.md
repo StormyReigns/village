@@ -93,6 +93,18 @@ drafts never close by themselves. The weekly thanks stays as "This week's builde
 4. The weekly thanks stays, renamed: **yes**.
 5. A free pass: **any number of hours or days, up to 2 weeks**. **Given per game** (Matt): a pass covers one game, never the whole site, so `free_passes` has no "everywhere" row.
 
+**Titles: Matt's answer to options 12** (`.claude/town/options-12.html`, https://claude.ai/artifact/GNsjaTEWN5Nw9SEE8rjGvQ; 2026-12-31, noon):
+"The current word selection makes the most sense to me. I think we just need to define permissions related to badges and ensure the
+criteria adds up? As well as where it shows up, for which A seems right. If badges take up too much space we can consider Gems. A
+specific colour means a specific thing and you can mouseover or click/tap for details."
+The manager's reading, told to him: **keep today's title words** (no new family, no "Checker", no "Veteran"); 81d's job is to
+(1) write one table of what each existing title lets a person do (whose votes count, who can be one of two checks, what a newcomer
+waits for) and (2) make the criteria add up with Build 81's counting (a change counts only if someone other than its author's own
+game starter let it in), saying who would gain or lose a title; (3) show them where option A shows them. **Gems for marks:** if a
+badge takes too much room beside a name, a small hexagon gem in one colour per meaning, explained by the one `Tip` (hover with a
+mouse, tap on touch as an explain trigger). Pictures first: gem beside pill, in a chat line and on a profile, in each skin; colours
+must not collide with the Page colours, yellow ("act on this") or the cut gem ("hold it").
+
 | # | Build | SQL | Taken away |
 |---|---|---|---|
 | 81a | **Votes that count**: levels, Checker by hand, the launch and blur rules | Yes | The Discord-age exception; the "any 5 votes" ready rule |
