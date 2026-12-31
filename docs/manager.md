@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Matt ran `20270118000000_my_play_links.sql` on live, about 11:45am 2026-12-31** ("SQL is ran"; he didn't say what the result row
+  showed: asked). The manager ran `my-play-check.mjs` in memory first: all passed. So 78a, `second-account` (`f9e5950`, no SQL) and 78b
+  may merge tonight, in that order, and the migration slot is free: A4-1's small trigger migration is being written (the Build 75
+  chat). After it: 82b, 80b, 81a, each in turn.
 - **Options 12 are with Matt (about 11:35am): titles as one family.** https://claude.ai/artifact/GNsjaTEWN5Nw9SEE8rjGvQ
   (`options-12.html`). Its pick: A, "New neighbor, Villager, Builder, Keeper", with "A, but Veteran" offered. To tell him: titles count
   every published change today but Build 81's levels won't, so some people could lose a title; someone could hold a Founding Builder
