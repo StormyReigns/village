@@ -134,6 +134,12 @@ Known costs to tell him: ticking "I have it" goes from 1 tap to 2; a builder may
 Then write Build 73 from his picks (a database change is likely: a saved link between two entries, and a cap on
 `player_marks`; see `audit/manager-notes.md`).
 
+**Running** (new manager chat from 2026-12-30, 9pm): small-fix batch 2, worker chat `small-fixes-2` (lane B, ports 3001 and
+3205, its own worktree and branch): backlog 12, 13, 16, 17 and the Ocarina board's start. Pictures land in
+`.claude/shots/small-fixes-2/`. When it reports: check the diff and the pictures at phone size, then queue the merge for Matt.
+The drop box was emptied that evening (six notes, backlog Batch 3). A second, identical copy of pictures 4 exists
+(https://claude.ai/artifact/LQ1w1GWynuHDHNWLapFDuG, made by mistake at the takeover): Matt can delete it.
+
 **Private pages Matt has** (artifacts, his account only): the production floor with the drop box
 (https://claude.ai/artifact/9LZSedvoPBS9TVK7KCAJsf); pick-from-pictures 1 (Forum, front page:
 https://claude.ai/artifact/T9Uhk7ED24SWksf9Z44NMJ), 2 (long lists: https://claude.ai/artifact/GLJb7357wcwcjap1H8Ufjp),
@@ -142,8 +148,9 @@ How Matt picks design: options as pictures first (today's screen beside each opt
 
 **Next in the stack** (the freeze line, `docs/launch-plan.md`): the planning build ("My play"); trust levels and the safety
 basics (needs Matt's thresholds); usage data (needs him to choose and sign up for a tool); link previews and what search
-engines read; backups with a tried restore, account deletion; small-fix batch 2 (note 11: what sits under a front-page
-gem; the Ocarina Hearts and Skulltulas board starting about 585 px down; the production floor's fix list is parked).
+engines read; backups with a tried restore, account deletion; game developers' credit (backlog 15, with link previews); note 11 (what sits under a front-page
+gem: options first). Next quiet job that needs no answer from Matt: the prompt for link previews and what search
+engines read, written from the code into `docs/builds.md`.
 
 | Open item | State |
 |---|---|
