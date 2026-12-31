@@ -3,13 +3,23 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: The rights form: a check without an account, and restored stays
+
+- **Without an account**, the form at `/concern` has Cloudflare's check above Send. Most people only see its tick. Signed in, nothing changes.
+- **If the check can't be looked at**, the form still reaches staff, and they blur the picture themselves.
+- **A picture staff put back stays**: a later form or quick concerns don't blur it again. Staff still get each one.
+- **The form says what's true**: the picture usually blurs at once, unless staff have looked at it before and put it back.
+- **One more thing on the screen**, and why: it's the one form anyone can send without an account. Someone signed in never sees it.
+- **Areas**: `/concern`, `/api/concern`, `src/lib/human-check.ts`; shared: `.env.example`, `scripts/local-db.mjs` (test keys), `package.json`. **Migrations**: `20270125000000_rights_form.sql`, before the deploy, not run yet; `20270126000000_rights_form_after.sql`, only once this is live, not run yet. **Specs**: docs/staff.md, "Concerns".
+- **Open**: the privacy page needs a line about Cloudflare when it's written. The type check, the build and the browser tests haven't been run on this yet.
+
 ## 2026-12-31: One name each
 
 - **A name is one villager's.** Nobody else takes it, or one that only looks different. Names people have now stay until they change them.
 - **Someone new** from Discord whose name is taken joins with the next free number ("Alex 2"). A name never stops anyone from joining.
 - **The team's names** are compared the same way, and beside a staff word too. "Matthew" is fine where the Admin is Matt.
 - **Gone**: seeing your Discord name on your own screens when others see your username.
-- **Areas**: signing up, the profile's name form; shared: `useVillager.ts`, `e2e/helpers.ts`, `package.json`. **Migrations**: `20270124000000_one_name_each.sql`, not run yet. **Specs**: docs/staff.md, "Names".
+- **Areas**: signing up, the profile's name form; shared: `useVillager.ts`, `e2e/helpers.ts`, `package.json`. **Migrations**: `20270124000000_one_name_each.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Names".
 - **Open**: the type check, the older database checks and the browser tests haven't been run on this yet.
 
 ## 2026-12-31: Taking a game down, and putting it back

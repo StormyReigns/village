@@ -138,13 +138,19 @@ issue easily, and staff must be able to act fast without destroying anyone's wor
 - **The full form**, `/concern`, for anyone, signed out too: from the front page's foot, or filled in from the picture. Signed out, "Report a concern" goes
   there. Name, email, what's theirs, where it shows, and a tick under the legal statement. **The statement is Matt's to write**:
   `RIGHTS_STATEMENT` in `src/lib/concerns.ts`. Each form keeps the words it was sent under.
-- **The form's limits:** 5 a day per device or account, 20 per internet address, 200 from all visitors, and 30 instant blurs a day for the whole site
-  (later forms wait for staff, unblurred), so nobody can blur the village with it.
+- **Without an account, a check that a person is here** (2026-12-31): Cloudflare Turnstile, above Send; most people only see its tick. The site's server
+  (`/api/concern`, `src/lib/human-check.ts`) asks Cloudflare about it, then gives the form to the database with its own key (`send_rights_form`).
+  A check that didn't go through sends nothing, and says so. When Cloudflare can't be asked, or the two settings (`.env.example`) aren't there, the form
+  still reaches staff but blurs nothing by itself. Signed in there's no check and nothing from Cloudflare, and the browser sends the form as before.
+- **The form's limits a day:** 5 per device or account, 20 per internet address (kept only as a scrambled number), 200 from checked visitors, 50 from ones
+  who couldn't be checked; and 3 instant blurs per address or account, 30 for the whole site. A form past those last two waits for staff, unblurred.
 
 **The blur**
 - **For whoever raised it, at once**, with "You reported this · Undo". It stays blurred for them until they undo it, whatever staff decide.
 - **For everyone**, "Under review", when a full form comes in, when staff tap **Blur for everyone** in the same menu, or when enough different accounts raise
   it: 3, in Settings ("concern_blur"). New accounts and the uploader's own don't count.
+- **Restored stays** (2026-12-31): a picture staff put back isn't blurred again by a form or a count, only by staff. They still get each new concern
+  (`concern_pictures.cleared_at`; `20270125000000_rights_form.sql`, checked by `rights-form-check.mjs`).
 - A picture keeps its size. It's one stylesheet over every picture on the site (`pictureCss`), so no place can be forgotten; share pictures show the symbol
   instead. The list of pictures (`/api/pictures-out`) says nothing of who or why.
 - **Its limits:** a blurred picture can still be opened by someone who has its direct address, until it's removed or swapped. Shrunk copies already made can
