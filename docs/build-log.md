@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Small closes: work folders, copied pictures, one comment
+
+- **Three work folders are ignored by git**: `.claude/sql/`, `supabase/.temp/` and `valley-almanac/`.
+- **"Copy as image" fetches only public pictures from our own storage.** The other sites it draws from are the same.
+- **A comment** in `src/lib/supabase/server.ts` says what keeps someone signed in.
+- **Areas**: `.gitignore`, `src/app/api/picture/route.ts`, `src/lib/picture-proxy.ts`. **Migrations**: none.
+- **Open**: `share-cards.spec.ts` still to be run.
+
 ## 2026-12-31: Our own copy of the live site, with a restore that's been tried (Build 76)
 
 - **`npm run backup:live`** copies the whole live database and every picture into a dated folder on this PC, outside the repo, and keeps the last 8. It only reads.
