@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: A field a builder just added is there when you tap Fix (backlog 38)
+
+- **Fix on a card** opens a box for every Picture field, also when the entry has no picture yet. Adding one takes 4 taps.
+- **"More fields" names what it holds** ("More fields · Where, Notes"), in place of the bare words.
+- **Areas**: `EntryForm.tsx`, `completeness.ts`; tests: `completeness.test.ts`, `setup-defaults.spec.ts`, `test-gallery.mjs` (one more made-up entry). **Migrations**: none. **Specs**: docs/blocks/ghosts.md.
+- **Open**: a Checklist entry's own small picture can't be added in the form.
+
 ## 2026-12-31: Set up: tap the preview to find a field (backlog 23)
 
 - **In a Block's Set up**, a tap on any part of the sample card brings that field's row into view and rings it for a moment. One tap, no new control; nothing opens or changes.

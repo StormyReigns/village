@@ -111,6 +111,9 @@ const GAMES = {
   },
 };
 
+// Someone the builders haven't filled in: no pictures, no words.
+GAMES[GALLERY].cards.push(entry(GALLERY, 'cast', 'Wren', 1, { categories: { Type: 'Keeper' } }));
+
 // A guide beside it, linking to a step of it.
 export const WALK_CARD = GAMES[WALKS].cards[0].card.id;
 GAMES[WALKS].cards.push(entry(WALKS, 'howto', 'Swim well', 1, { description: 'For the wet parts.', sections: [{ label: 'Steps', text: `Breathe in.\nDo [[Water Temple, step 3|card:${WALK_CARD}~${stepId(2, 3)}]] slowly.` }] }));
