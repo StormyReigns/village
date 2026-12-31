@@ -10,8 +10,8 @@ earlier builds are in git and in each spec.
 - **A tick taken away on one device stays away on the others.** It used to come back from any device that still had it.
 - **Areas**: `together.ts`, `synced.ts`, `play-store.ts`, `put-together.ts`, `UseWith.tsx` (new); `MyPlay.tsx`, `my-play.ts`, `party-store.ts`, `planner.ts`, `useParty.ts`, `BuildPlan.tsx`, `Classes.tsx`, `Talk.tsx`,
   `entries.ts`, `app-search.ts`, `e2e/helpers.ts`. **Specs**: docs/blocks/my-play.md.
-- **Migrations**: `20270118000000_my_play_links.sql` (links, caps on marks and links, three tidy-ups the database's advisor asked for). **Not run yet**; it goes before the code.
-- **Open**: database checks, browser tests and speed not run yet; Matt's yes on the words; Build 78b.
+- **Migrations**: `20270118000000_my_play_links.sql` (links, caps on marks and links, three tidy-ups the database's advisor asked for). Matt ran it on 2026-12-31, before the code.
+- **Open**: browser tests and speed not run yet; Matt's yes on the words; Build 78b.
 
 ## 2026-12-31: The rights form: a check without an account, and restored stays
 
