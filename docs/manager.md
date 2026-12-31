@@ -173,6 +173,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   and the database refuses one; several maps in one Block is a build of its own (`docs/blocks/world.md` on that branch).
   **Tonight's loud order:** 4pm Build 77 measures; 5pm batch 3 full suite; then batch 4 (rebased on batch 3 once merged), Build 77's
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
+- **Pictures 9 are with Matt (9:50am):** https://claude.ai/artifact/Petee3EuUm332Gaf6dvMdo (`options-9.html`; the Map: backlog 26, 28, 34).
+  Its picks: 1A (list with the map), 2A (a switch for a second set of zones), 3A (several maps in one Block), with "Map" in Add Block
+  first. Each of 2A, 3A and Add Block needs SQL. Backlog 23 (a tap in the Workshop's preview finds its row) is being written in the
+  Build 74 chat (lane F, branch `workshop-find-row`). The scripts that built pictures 7 were overwritten by a helper; the page is intact.
 - **Build 79 quiet part written (9:45am):** `b18308b` on `build-79-home-gems` (worktree of the Build 75 chat, lane E), no SQL, never
   opened in a browser. It also takes the header's search icon off phones (the 2A picture says so; tell Matt). Fifth in tonight's loud
   order, after 78a. Five written builds now wait for loud slots: 77, batch 3, batch 4, 78a, 79. All conflict only in `docs/build-log.md`.
