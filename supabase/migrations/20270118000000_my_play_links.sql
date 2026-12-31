@@ -1,4 +1,4 @@
--- My play, slice 2 (Build 78a, docs/blocks/my-play.md): "Use with…" puts two entries together, "Remind me" is one more mark, and
+-- My play, slice 2 (Build 78a, docs/blocks/my-play.md): "Use with…" puts two entries together, and
 -- marks get the cap they never had.
 -- Run after 20270117000000_made_by.sql, BEFORE the site that goes with it is pushed. Safe to run twice. The site that's live now works
 -- before and after it. Nothing anyone saved is changed or moved: marks, parties and sheets stay as they are.
