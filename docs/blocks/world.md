@@ -463,6 +463,15 @@ My map on for it: only once the code is live). **Tests:** `supabase/tests/my-map
   35 ms each way, 64 ms at worst (asked for: under 100).
 - **Not yet**: copying someone's map, your own picture behind it, more than one map a game.
 
+## Why a second map can't be added (looked into 2026-12-31; not built)
+
+- **Another map Block**: Add Block has no map in its list. A map is an old Collection with the "map" look, and Collection was left out of the list (`BLOCK_TYPES`,
+  `src/lib/block-types.ts`) while Places was being designed. The database refuses one in a suggestion too (`ship_structure`: "That Block type can't be added here"), so
+  every map Block so far came from the starter content or a migration (Pokopia's: `20270107100000_pokopia_world.sql`). It needs **a small SQL change** (that one check, and the
+  look and filters a map Block starts with), and "Map" in Add Block with its example. The app reads maps Block by Block, so a second one should draw, take a picture and take pins as the first does (read in the code, not tried).
+- **Several maps in one Block**: a Block keeps one picture (`game_blocks.map`), and a place's pin is a spot on "the" map. It needs a list of maps and a map's name on every pin, zone
+  and player's pin: a build of its own, with SQL.
+
 ## Your pins (Build 57, 2026-12-29)
 
 Matt asked why My map was only for Pokopia. In most games the world is the same for everyone, so a blank grid is no use there: your pins go **over the
