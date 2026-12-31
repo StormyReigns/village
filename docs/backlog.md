@@ -61,6 +61,25 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 16 | **"Your next game?" will be pushed out of sight** once there are more games, because it always sits at the right end. Align left, or make it always the third gem. | Small fix | 2 | **done 2026-12-30** (small-fix batch 2) (always third: it stays on a phone's first screen) |
 | 17 | **The old logo is still the browser tab's icon and the phone's app icon**, though Matt asked for it to go. | Small fix (look first) | 2 | **done 2026-12-30** (small-fix batch 2). The icon files in the repo were remade on 2026-12-29; find what still serves the old one (a stale file, the phone app's saved copy, or Matt's browser) |
 
+## Batch 4 (drop box, emptied 2026-12-31 9:30am)
+
+| # | Note (Matt's words, shortened) | Track | Bar | State |
+|---|---|---|---|---|
+| 22 | Picture upload's framing "still looks like it's trying to put it into a hexagon even though images don't do that. In the case of some pictures, a frame would be preferable." | Small-fix batch 4 | 2 | new |
+| 23 | Workshop, a Block open: click a thing in the preview and its row in the list lights up for a moment, so you can find it by name. | Small build (Workshop) | 4 | new |
+| 24 | Set up: the example for "Add your own field" hides under the sample card. "Anytime I click on a field, I see the sample." | Small-fix batch 4 | 4 | new |
+| 25 | Front page: the gems' pictures look nice, "but the text looks out of place. What about a bronze placard or something the text is beveled into? Open to better ideas." | Pictures first | 2 | new |
+| 26 | Map: "one of my favourite features, but the List view could use an overhaul." The list under the map, ready to pick from, lighting the place on the map on hover. | Build (Map), pictures first | 3 | new |
+| 27 | Production floor (low priority): real measures of how Village is doing, not charts for looks. Timeline? Tokens, Supabase and Vercel limits? What we spend and what's coming? | Parked with the floor; the limits part is cheap and worth doing early | 8 | new |
+| 28 | Map: a second set of Zones, shown one at a time: "a region where an enemy might spawn, or where an item might appear, with no defined location worthy of a pin." | Build (Map), with 26 | 3 | new |
+| 29 | Front page on a phone: keep the gems and search pinned (smaller), let the boxes under them scroll away and the forum scroll beneath. "There's plenty of space." | Pictures first, with 25 | 2 | new |
+| 30 | The floor's snapshot said 5:05pm at 11:15pm: refresh it whenever the drop box is emptied. | Manager's own job | 8 | new |
+| 31 | Remove "new home page" from the avatar menu: "no reason to retain that old home page." | Small-fix batch 4 | 2 | new |
+| 32 | Long pages need a way to jump back to the top. | Small-fix batch 4 | 3 | new |
+| 33 | Long pages: tapping a letter on the right shows a pop-up that blocks the page; it should fade within about 2 seconds. | Small-fix batch 4 | 3 | new |
+| 34 | Maps: can't add several maps to one Block, and the Workshop gives no way to add another Map Block (tried on Pokopia). | Small-fix batch 4: find out why first | 4 | new |
+| 35 | Block headers (and other things) show over the bell's menu. Tried in Pokopia, World, Workshop. | Small-fix batch 4 (layers) | 7 | new |
+
 ## Small-fix batch 3 (collecting)
 
 | # | Note | Track | Bar | State |
