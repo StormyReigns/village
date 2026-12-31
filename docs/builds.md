@@ -40,6 +40,48 @@ named), "No SQL", what's proven and what isn't.
 
 ---
 
+## Build 78b: the Planner drawn from what you put together
+
+**State:** written 2026-12-31. **Bar:** 3. **Branch:** `build-78b-planner-views`, on top of `build-78a-use-with` (it needs 78a's
+links). **No SQL.** Pictures 7 (`.claude/town/options-7.html` in the main checkout, not in git;
+https://claude.ai/artifact/SPx9wyKsE4cnzCPC67qpjG). **Matt picked 1B, 2A, 3B, 5A** (2026-12-31), and 4B with a doubt:
+"I might be confused here, I don't know what the bell actually does or how." The manager has explained it to him; build
+4B so it can be dropped or swapped for the strip (4A) in one small change, and keep it behind the rest in the commit order.
+
+### What should be true after
+
+1. **1B: one card per party member**, the in-between density: what's with them (class step, gear, "Also with"), their
+   next-step line, pale cut gems for empty places. Tapping an empty place opens 78a's picker. As the picture's own list says,
+   this takes away: "Your plan for…" on a unit's card, the "Next up" box when it's about a party member, and the party's own
+   steps in "Your run". Say in the spec where each of those facts is found now, so nothing a player relied on is lost.
+2. **Planned but not got stays the split outline** (the brand's "not there yet"), not the solid gem the picture drew. The
+   manager told Matt so; he didn't object.
+3. **2A: a second view, a table of gems only** (rows are members; columns are class, gear, also with), switched by one small
+   control named "Table", through `useViewSetting` with its `ResetChip`. It takes Compare's place; Compare moves into "…".
+   Names must still be reachable: a gem's name on hold or tap (`Tip` rules), since 2A shows none.
+4. **3B: "Not in your party" and "Pairs" are there, folded** by default, each with its count.
+5. **4B: Remind me is a small bell beside a card's line**, with one filter ("Reminders") that shows only those cards. No
+   strip on top. The entry's own card says "You asked to be reminded" with Undo, as 78a built.
+6. **5A: Set up is one list, "What players plan with"**, a tick per Block; slot names, counts and limits open under a ticked
+   Items Block. It replaces "Party comes from", "Class steps" and each slot's "draws from" with its "Add a slot" form.
+   Only Characters, Classes and Items Blocks can be ticked for now. Today's Planners open correctly ticked, and a builder's
+   suggestion still goes through `ship_setup` unchanged (if it can't without SQL, stop and say so).
+7. **Nothing a player saved changes**: parties, gear and links read exactly as before, in both views.
+
+### How to go about it
+
+Read `docs/blocks/planner.md` and `docs/blocks/my-play.md` (78a's version). Tap counts in the spec: adding from an empty
+place 2; switching view 1. Measure on the manager's word only: the Party Page opening and scrolling on a phone, CPU slowed
+4 times, against 78a. Not in this build: other kinds of Block in Set up; a shared party showing links that aren't gear
+(say what it would take).
+
+### Done looks like
+
+Both specs rewritten, a build-log entry, `planner` and `my-play` browser specs extended (written, run on the manager's
+word), lint clean. Report: lane, files (shared ones named), "No SQL", what was proved and what wasn't.
+
+---
+
 ## Build 79: the front page's gems: names in the box, and a small row that stays on a phone
 
 **State:** written 2026-12-31; quiet part started the same morning. **Bar:** 2. **Backlog:** notes 25 and 29. **Branch:**
