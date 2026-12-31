@@ -5,6 +5,7 @@ import { AccountButton } from '@/components/AccountButton';
 import { findBox } from '@/components/GameBrowser';
 import { TopBar } from '@/components/Logo';
 import { homeHref } from '@/lib/home-switch';
+import { toPageTop } from '@/lib/page-top';
 
 /** The new home's header (Build 37, docs/home.md): the bar every page has, with the chat bubble out of the "e", your bell and
  *  your account, and one more: a search icon, which goes to the big search under the bar from anywhere down the page. */
@@ -12,7 +13,7 @@ export function HomeBar() {
   const find = () => {
     // Focused in the tap itself, or an iPhone won't open its keyboard.
     findBox()?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    toPageTop();
   };
   return (
     <TopBar front home={homeHref('new')} actions={

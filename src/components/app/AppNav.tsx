@@ -21,6 +21,7 @@ import { useForumNews } from '@/components/forum/news';
 import { useViewAsSetting } from '@/components/viewAs';
 import { badgeText } from '@/lib/chat-bubble';
 import { forumsHref } from '@/lib/forum';
+import { toPageTop } from '@/lib/page-top';
 import { LIVE } from '@/lib/forum-live';
 import { CHAT_GREEN, NAV_COLOR, labelSize, tabFit, tabMin, tabsRoom, tabWidths } from '@/lib/nav-tabs';
 
@@ -330,7 +331,12 @@ function TabLink({ tab, on, copy, placed, edge, forum, onTap }: {
       className={`shrink-0 snap-start ${copy ? 'app-tab-copy' : ''} ${edge === 'first' ? 'ml-auto' : edge === 'last' ? 'mr-auto' : ''}`}>
       <Link href={tab.href} prefetch={!copy} tabIndex={copy ? -1 : undefined} aria-current={on && !copy ? 'page' : undefined} data-on={on || undefined} data-forum-tab={forum ? '' : undefined}
         aria-label={forum && forumName(forum)}
-        onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) onTap(tab.id, e.currentTarget.parentElement!); }}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+          onTap(tab.id, e.currentTarget.parentElement!);
+          // The tab of the page you're on goes back to its top, as in any phone app.
+          if (window.location.pathname + window.location.search === tab.href) { e.preventDefault(); toPageTop(); }
+        }}
         className="nav-tile">
         {forum ? (
           <span className="forum-gem">

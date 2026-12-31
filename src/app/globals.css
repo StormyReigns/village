@@ -426,6 +426,10 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .bar-path[data-forum][data-short="start"] .bar-switch { display: none; }
 .bar-path .bar-end a { display: block; overflow: hidden; line-height: calc(var(--strip-h) - 4px); text-overflow: ellipsis; }
 .bar-path svg { flex-shrink: 0; }
+/* Far down a page its name wears an arrow: press it for the top (PageLine.tsx). The room is the name's own, so the arrow is pressed too. */
+.bar-end[data-far] { position: relative; }
+.bar-path .bar-end[data-far] a { padding-right: 1.25rem; }
+.bar-end [data-to-top] { position: absolute; right: 0.1875rem; pointer-events: none; }
 .bar-path .bar-game svg { opacity: 0.75; }
 .bar-step { flex-shrink: 0; opacity: 0.5; }
 .bar-end { flex: 0 1 auto !important; }

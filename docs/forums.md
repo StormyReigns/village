@@ -228,7 +228,8 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
   strip"): ‹ ›, the path on one line, and in an open chat its Search and Follow. Both always on screen, 80 to 82 px in all (Pixel 4 more). The one row before was 64
   and an open chat's own line 36 to 44 more; the two rows before that, 100 to 112. Its buttons still take a 44 px tap: the room reaches over and under the strip.
 - **The path**: Village › the game › the page. Without room it folds a step at a time into "…", which opens the whole of it: first the middle, then "Village"
-  or "Forums", then the game's name. The page's own name goes last. The front page has nowhere above it, so no strip: its arrows are in the bar.
+  or "Forums", then the game's name. The page's own name goes last, and pressing
+  it goes back to the page's top: past a screen and a half down, an arrow beside it says so (2026-12-31; not in a forum or a chat, whose list scrolls by itself). The front page has nowhere above it, so no strip: its arrows are in the bar.
 - **The game's name** is a plain link to the game's home. Your other games, the Look and the Home button's side are in the Home button's menu (docs/home-button.md).
 - **In a forum or a chat** (Build 62) the path is the forums' own: Forums › Ocarina of Time › Help › the post. "Forums" is the forum home.
 - **A forum's name** opens the forum switcher (`src/components/ForumMenu.tsx`): this forum's own list, up to five of your games' forums, Village talk and the site

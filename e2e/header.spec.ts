@@ -361,3 +361,24 @@ test('on an iPhone, as a home-screen app: the header stays, and the arrows are t
   test.skip(!phone(), 'an iPhone');
   expect((await promisify(execFile)(process.execPath, ['scripts/check-header-iphone.mjs', baseURL!], { timeout: 80_000 })).stdout).toContain('ok');
 });
+
+test("far down a page its name in the path wears an arrow, and goes back to the top; so does the tab you're on", async ({ page }) => {
+  const errors = watch(page);
+  await reach(page);
+  await page.goto(`/g/${GAME}/units`);
+  const name = path(page).locator('.bar-end a'), arrow = path(page).locator('[data-to-top]');
+  await expect(name).toBeVisible();
+  await expect(arrow).toHaveCount(0);
+  const down = () => page.evaluate(() => window.scrollTo({ top: window.innerHeight * 2, behavior: 'instant' }));
+  await down();
+  await expect(arrow).toBeVisible();
+  await name.click();
+  await expect.poll(() => y(page)).toBe(0);
+  await expect(arrow).toHaveCount(0);
+  if (phone()) {
+    await down();
+    await page.locator('.app-tabs a[data-on]:not([tabindex="-1"])').click();
+    await expect.poll(() => y(page)).toBe(0);
+  }
+  expect(errors, 'console errors').toEqual([]);
+});
