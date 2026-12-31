@@ -175,6 +175,11 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Pictures 13 are with Matt (about 2:40pm): Habitats, and any recipe-like list** (backlog 44).
+  https://claude.ai/artifact/NrP6czke6R14WMQU7G2PW8 (`options-13.html`). Its picks: 1A rows that already say it (1C's card behind a
+  tap), 2A no buttons ("You have 3 of 4" once items are marked), 3A a recipe look on the Checklist plus "Recipes" in Add Block.
+  Needs backlog 38 first (on `small-fixes-5`). Drop box emptied again (notes 43 to 45); 43 is on `small-fixes-5` (`78b65fd`).
+  81a's nine review points are fixed (tip `034c18c`); its SQL still waits for tonight's full checks.
 - **Build 81a written** (`495c461` SQL, `ff0a11c` app, branch `build-81a-votes-count`), **but its SQL is held:** it changes live
   behaviour the moment it runs (launch at 5 votes that count, blur at 3, no Discord-age exception). An independent review said "not
   yet" and nine points went back to the worker; it also needs the full database checks in tonight's loud slot. Earliest for Matt:
