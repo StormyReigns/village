@@ -192,7 +192,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
       <div ref={top} className={'mt-2 flex scroll-mt-24 flex-wrap items-center gap-2 sm:mt-3' + (hasChips ? ' max-sm:hidden' : '')}>{controls}</div>
       {hasChips && (
         <div ref={chips}>
-        <ScrollRow className="-mx-1 mt-1.5 flex items-center gap-1.5 px-1 py-1 sm:mt-2" role="group" label={`Filter by ${filterLabel}`}>
+        <ScrollRow className="-mx-1 mt-1.5 flex items-center gap-1.5 px-1 py-1 sm:mt-2" role="group" label={`Filter by ${filterLabel}`} chips={values.length}>
           <span className="contents sm:hidden [&>*]:shrink-0 [&_select]:h-9 [&_select]:py-0">{controls}</span>
           {/* Which tag the chips filter by, when there's more than one to choose from. */}
           {tags.length > 1 && (

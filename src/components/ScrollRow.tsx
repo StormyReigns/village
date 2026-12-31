@@ -16,18 +16,20 @@ import { useTakenOver } from './useAddress';
  * Nothing shows when everything fits. Only `progress={false}` turns the bar off, for a row
  * that must sit flush on an edge (the Workshop's folder tabs).
  */
-export function ScrollRow({ as: Tag = 'div', className = '', label, role, progress = true, children }: {
+export function ScrollRow({ as: Tag = 'div', className = '', label, role, progress = true, chips = 0, children }: {
   as?: 'div' | 'ul' | 'ol' | 'nav'; className?: string; label?: string; role?: string;
   progress?: boolean; children: React.ReactNode;
+  /** How many chips a filter row has: six or more never fit a phone, so its bar has a place from the start. */
+  chips?: number;
 }) {
   const ref = useRef<HTMLElement>(null);
   const [more, setMore] = useState({ left: false, right: false });
   // How much of the row is in view (0 to 1), and how far along it is scrolled (0 to 1).
   const [along, setAlong] = useState({ seen: 1, at: 0 });
-  // Sent ready-drawn, a row doesn't know its width yet. On a phone it nearly always runs over, so the bar's place is held, and stays held in a row
-  // that turns out to fit: otherwise everything under it moves, one way or the other, a moment after it's seen (Build 74).
+  // Sent ready-drawn, a row doesn't know its width yet. One that's sure to run over on a phone holds the bar's
+  // place, or everything under it moves down as the bar arrives (Build 74). Any other keeps none: a row that fits has no bar.
   const here = useTakenOver();
-  const [hold] = useState(!here);
+  const [hold] = useState(!here && chips >= 6);
 
   // Before the first paint, not after it: on a busy page "after" was a third of a second later. It only starts watching; nothing's measured here.
   useLayoutEffect(() => {

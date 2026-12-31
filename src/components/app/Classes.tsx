@@ -109,7 +109,7 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
     <>
       <div className={'mt-2 flex flex-wrap items-center gap-2 sm:mt-3' + (hasChips ? ' max-sm:hidden' : '')}>{controls}</div>
       {hasChips && chipTag && (
-        <ScrollRow className="-mx-1 mt-1 flex items-center gap-1.5 px-1 py-0.5 sm:mt-2 sm:py-1" role="group" label={`Filter by ${chipTag.label}`}>
+        <ScrollRow className="-mx-1 mt-1 flex items-center gap-1.5 px-1 py-0.5 sm:mt-2 sm:py-1" role="group" label={`Filter by ${chipTag.label}`} chips={chipValues.length}>
           <span className="contents sm:hidden [&>*]:shrink-0 [&_button]:py-1 [&_select]:h-8 [&_select]:py-0">{controls}</span>
           <FilterChip on={!pick} tint={ctx.tint} onClick={() => setPick(null)}>All · {shown.length}</FilterChip>
           {chipValues.map(([v, n]) => <FilterChip key={v} on={pick === v} tint={ctx.tint} onClick={() => setPick(pick === v ? null : v)}>{v} · {n}</FilterChip>)}
