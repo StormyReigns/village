@@ -167,8 +167,8 @@ Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts
   at night"); nothing under the name when the name itself is what matched. Four finds a Block when several share the list, twelve
   when it's alone, then "Show all 9 in Items".
 - **A tap** on a find from this Page scrolls to it and rings it in yellow for two seconds (`find-entry.ts`; every Block marks its rows,
-  tiles and cards with `data-entry`). One that isn't drawn as the Page stands (filtered out, on a map, in a folded group) opens
-  the way a tap on it would, and is ringed once it's there. In Whole game a find opens where it lives: its own Page, or on the home a
+  tiles and cards with `data-entry`). One that isn't drawn as the Page stands (filtered out, in a folded group) opens
+  the way a tap on it would, and is ringed once it's there. A place on a map is in the row of cards under it: the map comes to the top and the row slides to it (Build 80). In Whole game a find opens where it lives: its own Page, or on the home a
   card over the home, so Back is the search.
 - **It looks past every filter**: the route, a Block's chips, Child or Adult, "With what I have". So a filter never hides a find
   (CLAUDE.md, "Remembered filters"): an entry from another route says "Flame Lord: Leda only", and comes after your route's. Spoilers
@@ -219,8 +219,8 @@ Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts
 - **A Page with one Block** doesn't say its name twice: the Block's own name is for screen readers only. On a phone the Page's
   title sits in that Block's header; on a Page with several Blocks a phone has no title row (the path just above names the Page,
   and so does the tab below). On a computer the title row is as it was.
-- **Inside a Block on a phone** its view switch and order start its row of chips (Characters, a map), one row where there were
-  two, and a Checklist's ring sits closer.
+- **Inside a Block on a phone** its view switch and order start its row of chips (Characters), one row where there were
+  two (a map's order is under it, with its places, from Build 80), and a Checklist's ring sits closer.
 - **The questions bar** ("Got a question about Units? Ask") is under the Blocks on a phone until Build 67 makes it a chip; on a
   computer it's beside the title as before.
 

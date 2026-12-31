@@ -1,7 +1,7 @@
-import { test, expect } from '@playwright/test';
-import { watch, shoot } from './helpers';
+import { test, expect, type Page } from '@playwright/test';
+import { pageSearch, watch, shoot } from './helpers';
 
-// Maps (the map sample at /lab/map): framing, straightening, labels and zones.
+// Maps (the map sample at /lab/map): framing, straightening, labels and zones. Then the places as cards under a game's own map.
 
 test('a map can be trimmed and turned, and its pins stay on their places', async ({ page }) => {
   const errors = watch(page);
@@ -141,4 +141,123 @@ test('a map photographed on a table can be straightened, labelled and zoned, and
   await app.scrollIntoViewIfNeeded();
   await shoot(page, 'map-table-fantasy');
   expect(errors, 'console errors while straightening, labelling and zoning a map').toEqual([]);
+});
+
+// Build 80 (docs/blocks/world.md, "The places under the map"): the places are a row of cards under the map, which stays in view.
+const WORLD = '/g/fortunes-weave/world', BLOCK = 'dungeons-and-places';
+const phone = () => test.info().project.name !== 'desktop';
+const block = (page: Page) => page.locator(`#${BLOCK}:visible`);
+const worldMap = (page: Page) => block(page).locator('[aria-roledescription="map"]');
+const cards = (page: Page) => block(page).locator('[data-place-card]');
+const lit = (page: Page) => block(page).locator('[data-place-card][data-lit]');
+const litPin = (page: Page) => worldMap(page).locator('button[aria-pressed="true"]');
+const opened = (page: Page) => page.locator('[data-capture][role="dialog"][aria-modal="true"]');
+const strip = (page: Page) => block(page).locator('[data-place-row] .chip-strip');
+const filters = (page: Page) => block(page).getByRole('group', { name: 'Show on the map' });
+async function openWorld(page: Page) {
+  await page.goto(WORLD);
+  await expect(worldMap(page).locator('button[aria-pressed]').first()).toBeAttached();
+  await expect(cards(page).first()).toBeVisible();
+  // Started up: a filter answers.
+  await expect(async () => { await filters(page).getByRole('button').nth(1).click({ timeout: 1000 }); await expect(filters(page).getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true', { timeout: 500 }); }).toPass({ timeout: 20_000 });
+  await filters(page).getByRole('button').first().click();
+  await worldMap(page).evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: 'instant' }));
+}
+/** Points at a card the way this screen does: a finger's first tap, or the mouse over it. */
+const point = (page: Page, i: number) => (phone() ? cards(page).nth(i).getByRole('button').tap() : cards(page).nth(i).hover());
+
+test('every place is a card in one row under the map, and the map stays in view beside it', async ({ page }) => {
+  const errors = watch(page);
+  await openWorld(page);
+  await expect(page.getByRole('group', { name: 'Show as' })).toHaveCount(0);
+  const all = Number(/\d+/.exec((await filters(page).getByRole('button').first().textContent())!)![0]);
+  await expect(cards(page)).toHaveCount(all);
+  // By region, each named once over its cards.
+  const names = await block(page).locator('[data-place-group]').allTextContents();
+  expect(names.length).toBeGreaterThan(1);
+  expect(new Set(names).size).toBe(names.length);
+  // One screen holds the map and a whole card, at the start of the row and at its end.
+  const top = Math.round((await worldMap(page).boundingBox())!.y);
+  await expect(cards(page).first()).toBeInViewport({ ratio: 1 });
+  await strip(page).evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+  await expect(cards(page).last()).toBeInViewport({ ratio: 0.98 });
+  expect(Math.round((await worldMap(page).boundingBox())!.y)).toBe(top);
+  await expect(worldMap(page)).toBeInViewport({ ratio: 0.9 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'nothing wider than the screen').toBeLessThanOrEqual(0);
+  await shoot(page, 'map-cards');
+  expect(errors).toEqual([]);
+});
+
+test('a card lights its pin, then opens the place; closing it leaves both lit', async ({ page }) => {
+  const errors = watch(page);
+  await openWorld(page);
+  const name = (await cards(page).nth(1).locator('[data-row-name]').textContent())!;
+  await point(page, 1);
+  await expect(litPin(page)).toHaveAttribute('aria-label', name);
+  await expect(lit(page)).toHaveCount(1);
+  await expect(opened(page)).toHaveCount(0);
+  await expect(litPin(page)).toBeInViewport();
+  await shoot(page, 'map-card-lit');
+  if (phone()) {
+    // Another card takes the light. Back to the first, and a second tap opens it.
+    await point(page, 0);
+    await expect(litPin(page)).not.toHaveAttribute('aria-label', name);
+    await point(page, 1);
+    await expect(litPin(page)).toHaveAttribute('aria-label', name);
+    await point(page, 1);
+  } else {
+    // The light goes with the mouse. One click opens.
+    await page.mouse.move(2, 2);
+    await expect(litPin(page)).toHaveCount(0);
+    await cards(page).nth(1).getByRole('button').click();
+  }
+  await expect(opened(page).getByRole('heading', { level: 2 })).toHaveText(name);
+  await opened(page).getByRole('button', { name: 'Close' }).click();
+  await expect(opened(page)).toHaveCount(0);
+  await expect(litPin(page)).toHaveAttribute('aria-label', name);
+  await expect(lit(page).locator('[data-row-name]')).toHaveText(name);
+  expect(errors).toEqual([]);
+});
+
+test('on a phone a swipe lights the card it stops on, and the page never moves', async ({ page }) => {
+  test.skip(!phone(), 'a finger');
+  await openWorld(page);
+  const r = (await strip(page).boundingBox())!, y = r.y + r.height / 2, down = await page.evaluate(() => scrollY);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] });
+  await touch('touchStart', r.x + r.width - 40);
+  for (let i = 1; i <= 15; i++) await touch('touchMove', r.x + r.width - 40 - i * 16);
+  await touch('touchEnd');
+  await expect(lit(page)).toHaveCount(1);
+  await expect(lit(page)).toBeInViewport({ ratio: 0.5 });
+  await expect(litPin(page)).toHaveAttribute('aria-label', (await lit(page).locator('[data-row-name]').textContent())!);
+  expect(await page.evaluate(() => scrollY)).toBe(down);
+});
+
+test('a pin has its card in view under the map, and the map\'s groups filter the cards too', async ({ page }) => {
+  await openWorld(page);
+  // The last place with a pin of its own on screen: far along the row.
+  const spots = await worldMap(page).locator('button[aria-pressed]').evaluateAll((l) => l.map((b) => b.getAttribute('aria-label')!));
+  const order = await cards(page).locator('[data-row-name]').allTextContents();
+  const far = [...spots].sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
+  await worldMap(page).getByRole('button', { name: far, exact: true }).click();
+  await expect(opened(page).getByRole('heading', { level: 2 })).toHaveText(far);
+  await opened(page).getByRole('button', { name: 'Close' }).click();
+  await expect(lit(page).locator('[data-row-name]')).toHaveText(far);
+  await expect(lit(page)).toBeInViewport({ ratio: 0.98 });
+  const group = filters(page).getByRole('button').nth(1), n = Number(/(\d+)\s*$/.exec((await group.textContent())!)![1]);
+  await group.click();
+  await expect(cards(page)).toHaveCount(n);
+  await expect(worldMap(page).getByRole('status')).toContainText(`${n} of `);
+});
+
+test('the Page\'s search finds a place in the row, with the map still in view', async ({ page }) => {
+  await openWorld(page);
+  const last = cards(page).last(), name = (await last.locator('[data-row-name]').textContent())!;
+  await pageSearch(page, name);
+  await page.locator(`[data-find="${await last.getAttribute('data-entry')}"]:visible`).first().click();
+  await expect(last).toBeInViewport({ ratio: 0.98 });
+  await expect(worldMap(page)).toBeInViewport({ ratio: 0.9 });
+  await expect(opened(page)).toHaveCount(0);
+  if (await last.getAttribute('data-pin') !== null) await expect(litPin(page)).toHaveAttribute('aria-label', name);
 });
