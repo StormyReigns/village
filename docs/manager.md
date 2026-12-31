@@ -175,6 +175,20 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Plan for 2026-12-31 into New Year's morning** (Matt away from about 7pm, reading on his phone; "optimize for production time
+  and excess tokens this week"):
+  - **Until 4pm, silent:** both audits read. Written ahead, no code run: the video build's prompt and pictures (backlog 39 to 41, causes
+    found: 39 and 40 need one migration, 38 and 41 none), small-fix batch 5 (38), the plan for the second-account fix (36), and options
+    for trust levels (bar 6) for Matt to pick from.
+  - **4:00pm:** 78a's type check and database checks (15 minutes), so its SQL link reaches Matt by 4:30 and he can run it before 7.
+    Build 77 measures 4 to 5.
+  - **5pm to about 11pm, one at a time, each rebased, full suite, merged, live check:** batch 3, batch 4, Build 77, find-row, 80a, 79,
+    then 78a and 78b if Matt ran the SQL (else they wait).
+  - **About 11pm to 2am:** the experience audit's browser walk on the merged main, alone on the PC; the safety audit's local checks.
+    Then one `npm run backup:live` and `backup:try` (this week's copy).
+  - **By 7:30am silent.** One morning summary for Matt: what merged, what the audits found (counts and the first five), what needs him.
+  - **Rest of the week:** fix builds from the audits (Opus), the video build, 80b, the second-account fix, trust levels; then audits
+    A8 to A10 and a re-audit of what changed.
 - **Merges are the manager's call from 2026-12-31, 10:45am** (Matt; CLAUDE.md changed to say so). SQL, deletions, sign-in and
   permissions, the irreversible and anything costing money still stop for him. He is away tonight (New Year), reading on his phone,
   with tokens to spare: "it might be worth planning something big".

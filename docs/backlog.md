@@ -68,15 +68,15 @@ might be worth combining." One build from all of these, pictures first where the
 
 | # | Note (Matt's words, shortened) | Kind | State |
 |---|---|---|---|
-| 39 | "After deleting a video I wasn't able to re-add it. I get the error 'That video is already on this entry.' after confirming it was removed." | Bug: find where the removed one is still counted (may need SQL) | new |
-| 40 | "I don't have a way to adjust the starting timestamp on videos." | Missing control | new |
-| 41 | "Video thumbnails can be useful, not just the video itself. When only a single video is present, let's use the large view that we have when multiple videos are present." | Look | new |
+| 39 | "After deleting a video I wasn't able to re-add it. I get the error 'That video is already on this entry.' after confirming it was removed." | Bug: find where the removed one is still counted (may need SQL) | cause: `remove_video` only marks the row removed and `unique (card_id, youtube_id)` still counts it, on purpose. Fix needs SQL: an `add_video` function that brings back a row you removed yourself (or as a moderator); a moderator's takedown still holds |
+| 40 | "I don't have a way to adjust the starting timestamp on videos." | Missing control | today a link's t= is read and "Start at" shows once the link's card has loaded, but its number keypad has no colon on an iPhone (no-SQL fix); after adding nobody can change it. Needs SQL: `set_video_start` for the adder and moderators, reusing the `StartAt` box |
+| 41 | "Video thumbnails can be useful, not just the video itself. When only a single video is present, let's use the large view that we have when multiple videos are present." | Look | cause: `Videos.tsx:125` gives a lone video the small `VideoRow`; always use `VideoCard`. No extra requests, about 200 px taller on a phone. Ask Matt: the big picture only, or also the row under it |
 
 ## Small-fix batch 5 (collecting)
 
 | # | Note | Track | Bar | State |
 |---|---|---|---|---|
-| 38 | "I added image as a field to habitats, but when I click the pencil on a habitat card, there's no way to add an image." (Pokopia; the card's Fix editor doesn't offer a picture field a builder added.) | Small fix | 1 | new |
+| 38 | "I added image as a field to habitats, but when I click the pencil on a habitat card, there's no way to add an image." (Pokopia; the card's Fix editor doesn't offer a picture field a builder added.) | Small fix | 1 | cause: card mode opens only fields the entry already has something in (`EntryForm.tsx:232`), so a new field hides under "More fields", which doesn't say what's inside. Fix: always open a shown Picture field, and the button names what it holds. Separate gap: a Checklist entry's own small picture has no input at all (habitats is a Checklist): ask Matt which he meant |
 
 ## Batch 4 (drop box, emptied 2026-12-31 9:30am)
 
