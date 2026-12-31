@@ -373,7 +373,7 @@ else is wanted at that moment. **Code:** `src/lib/asked-user.ts`, `gather.ts`, `
 | The forum home | 28 → 22 | 5 → 4 | 1.07 → 0.90 s | 1.23 → 1.06 s | 3 |
 | The same, a new device | 28 → 22 | 6 → 4 | 1.45 → 1.26 s | 1.59 → 1.42 s | 3 |
 
-The forum home isn't under 20. Of its 22, nine belong to every page's header, four to the list (posts, their answers, votes, and the older first messages) and nine to Yours, saved
+The forum home isn't under the 20 hoped for: 22 is accepted for slice 1, and the test holds it there till slice 2 (a wider `my_chats`) brings it under. Of its 22, nine belong to every page's header, four to the list (posts, their answers, votes, and the older first messages) and nine to Yours, saved
 chats and pins. A forum so short that "Busy elsewhere" is on screen at once asks 4 more.
 
 ## Always in reach (Build 29)
