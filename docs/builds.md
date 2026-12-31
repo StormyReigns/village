@@ -8,6 +8,47 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 82: the video player: one video shown large, a start time you can type, adding one back
+
+**State:** written 2026-12-31. **Bar:** 1. **Backlog:** "Video build (collecting)", notes 39 to 41 (and any video note Matt
+drops after: check the backlog before starting each slice). Pictures 10 (`.claude/town/options-10.html` in the main checkout,
+not in git; https://claude.ai/artifact/E5xy6QSE8AyaU8usLDRCfj). **Matt picked 1B, 2A, 3A** (2026-12-31):
+"2A (if we can jump the timestamp for the thumbnail that's ideal. If that's costly, it's not worth it)"; "3A looks good, but
+enable them to conveniently contact the staff asking about it."
+
+### 82a (no SQL). Branch `build-82a-video-card`, from origin/main.
+
+1. **1B: a lone video gets the large card** (`VideoCard`), not the small row; the strip of thumbnails shows only from two
+   videos, as today. `VideoRow` stays only for Copy as image. Say the height on a phone before and after.
+2. **2A: the Start box is always there when adding**, before the link's card has loaded; it takes "4:32", "1:02:03" or plain
+   seconds on a normal keyboard (today's number keypad has no colon on an iPhone), and says back what it understood
+   ("Starts at 4 minutes 32"). A link's own `t=` still fills it.
+3. **The thumbnail at the start time, only if it's cheap:** find out whether a picture for a given second can be had without
+   a new service, a key, or a request per video on every view. If not, say so in one line and leave the thumbnail as it is.
+   Matt: "If that's costly, it's not worth it."
+4. Not in 82a: changing a start time after adding (Matt didn't pick 2C; removing and adding back covers it once 82b lands).
+
+### 82b (SQL; waits its turn behind Build 78a's migration)
+
+1. **Adding a removed video back** (note 39): an `add_video` function that brings back a row you removed yourself or as a
+   moderator, and, as the pictures drew, one that another player took back themselves. A moderator's takedown still holds for
+   everyone. Its own `count_write`; the adder's own like cleared; likes and reports of the old row kept. Decide and write
+   down whether the "Delete · N min left" hour restarts and whether it counts toward the day's limit.
+2. **3A: the message shows above the video before the tap**, in a player's words: your own ("Put it back"), someone else's
+   ("You can still add it"), a moderator's takedown (a plain no). It needs one small read of whether this video was removed
+   here: a function, since players can't read others' removed rows.
+3. **Asking the staff** (Matt): on the takedown message, one tap opens a note to that game's staff with the video and entry
+   already filled in, through what exists (the concern form or the entry's chat: say which and why), not a new channel.
+4. The plan and the SQL as text first, to the manager.
+
+### Done looks like
+
+The videos spec updated, a build-log entry, the videos browser spec extended (written; run on the manager's word),
+`scripts/perf-videos.mjs` run before and after on the manager's word, lint clean. Report: lane, files, "No SQL" or the
+migration's path, what's unproven.
+
+---
+
 ## Build 81: trust levels (bar 6), in seven small builds
 
 **State:** planned 2026-12-31 (the Build 75 chat, reading only); nothing built. **Bar:** 6. **Backlog:** "Trust levels (bar 6):

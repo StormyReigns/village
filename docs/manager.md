@@ -175,6 +175,8 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Matt picked from pictures 10 (about 11:40am): 1B, 2A, 3A**, with a staff contact on the takedown message. Build 82 written in two
+  slices: 82a (no SQL) given to the Build 76 chat (branch `build-82a-video-card`); 82b (SQL) waits behind 78a.
 - **Build 81 (trust levels) planned in seven builds** (`docs/builds.md`), with Matt's five answers. His stale-draft rule pushes a
   draft through on day 8; the manager added a guard (only an author whose votes count, never disputed, never a picture or link)
   and told him. The trusted level's name is open: he suggested something like "veteran"; 81d reworks all titles as one family.
