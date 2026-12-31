@@ -84,6 +84,10 @@ in two slices: the parts with no database change first.
   better home if location pins can be other entries, with a grid overlay option. (Manager's note: My map, Build 55,
   already places any entry on a grid or over a picture; this may be My map with a builder's preset.) "May or may not be
   worth the effort." Parked until a game needs it.
+- **More on "My play" (Matt, later the same night):** be thoughtful about the button; it could be a press and hold, or anything
+  that doesn't take up excessive space. How it's switched on: "the builder makes a Planner, and assigns blocks from the page
+  to the planner. Those blocks in return gain this button." On the Planner the same mark shows, "so you can see where to
+  interact", and you can also add from the Planner itself, "click and add whatever you need wherever".
 - Next: pictures of "My play" (the button, its menu, the Planner as a sheet and one other view) before any build.
 
 ## Rules Matt approved, to add to CLAUDE.md at takeover

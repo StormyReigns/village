@@ -119,23 +119,38 @@ gamers.
 - **Soft targets:** site ready to use by end of January; The Duskbloods pilot around 18 March; Pokémon Winds and Waves as
   the real launch (autumn, undated). Details in the launch plan.
 
-### Where the work stands (evening of 2026-12-30)
+### Where the work stands (night of 2026-12-30; a fresh manager chat starts here)
 
-Live on main: Build 63b, Build 68 (script and record), the fix for Vercel's saved-page allowance, Build 71 (page top, with the
-route chip that stays in sight), small-fix batch 1 (Forum as a green bubble on phones and a first tile on computers, the header
-bubble beside the "e", a bigger header logo on computers), and the front page top (option B2).
+**Live on main** (all pushed and checked): Build 63b; Build 68's script and record; the fix for Vercel's saved-page allowance;
+Build 71 (page top, route chip stays in sight); small-fix batch 1 (Forum as a green bubble on phones and the first tile on
+computers, the header bubble beside the "e", a bigger header logo on computers); the front page top (option B2); the header
+lockup on computers (option C, all three skins); Build 72 (long lists: a picture grid past 60 entries, a letter rail,
+pictures shown whole). Pokopia's Pokémon Page was seen live in the grid.
 
-| Job | State |
+**In flight when this chat ended:** a worker making `.claude/town/options-4.html`, pictures of Matt's "My play" idea (see
+`docs/backlog.md`, "The planning pass"). When it exists: check it, publish it as a private artifact (`publish_files`, title
+"Village: pick from pictures 4 (My play)"), send Matt the link, and wait for his picks. Then write Build 73 from them
+(a database change is likely: a saved link between two entries, and a cap on `player_marks`; see `audit/manager-notes.md`).
+
+**Private pages Matt has** (artifacts, his account only): the production floor with the drop box
+(https://claude.ai/artifact/9LZSedvoPBS9TVK7KCAJsf); pick-from-pictures 1 (Forum, front page:
+https://claude.ai/artifact/T9Uhk7ED24SWksf9Z44NMJ), 2 (long lists: https://claude.ai/artifact/GLJb7357wcwcjap1H8Ufjp),
+3 (planning: https://claude.ai/artifact/PA4ZgppY6KQmpGxyjRtwRM). Their sources are in `.claude/town/` (not in git).
+How Matt picks design: options as pictures first (today's screen beside each option), then a build. Never a wall of words.
+
+**Next in the stack** (the freeze line, `docs/launch-plan.md`): the planning build ("My play"); trust levels and the safety
+basics (needs Matt's thresholds); usage data (needs him to choose and sign up for a tool); link previews and what search
+engines read; backups with a tried restore, account deletion; small-fix batch 2 (note 11: what sits under a front-page
+gem; the Ocarina Hearts and Skulltulas board starting about 585 px down; the production floor's fix list is parked).
+
+| Open item | State |
 |---|---|
-| Header lockup (logo and word as one, option C) | Running on branch `small-fixes-1` (worktree `.claude/worktrees/small-fixes-1`), a new commit on top of what shipped |
-| Long lists and pictures (backlog 4 and 7) | Options page for Matt to pick from, then a build |
-| The planning pass (backlog 6) | Not started: map the four jobs to existing Blocks first |
-| Trust levels and safety basics; usage data; link previews; backups and account deletion | Not started (the freeze line in `docs/launch-plan.md`) |
-| Builds 66, 67, 69, 70 | After the freeze. Their old prompts are in Matt's builds doc and need rewriting |
+| Vercel saved-page writes | Was 154,000 of 200,000 on 2026-12-30 (rolling 30 days). Deploys are cheap since the fix; re-check the Usage page in a few days. Still: batch merges into one push, no preview branches |
 | Walkthrough tests | `walkthroughs.spec.ts:60` failed once under full-suite load, then passed 5 of 5: watch it |
+| The four old lane chats | Top-level sessions, all merged; can be archived |
 
-Worktrees left: `build-71` (merged; remove), `small-fixes-1` (in use), `lane-a-63b-5e4f97` and `lane-c-66805a` (merged; their
-chats are still open, remove when archived).
+Worktrees left, all merged and removable: `build-71`, `build-72`, `small-fixes-1`, `lane-a-63b-5e4f97`, `lane-c-66805a`
+(copy nothing from them; screenshots Matt saw are in `.claude/shots/`). Branches of the same names can go with them.
 
 ### Practical notes (from the previous manager)
 
