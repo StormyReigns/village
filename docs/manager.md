@@ -111,7 +111,7 @@ gamers.
 
 ## State on 2026-12-30 (takeover)
 
-- **Main** is `23c989d`, live. No SQL waiting. Newest migration: `20270116000000_sheet_numbers.sql` (run by Matt).
+- **Main** is `23c989d`, live. No SQL waiting. Newest migration: `20270117000000_made_by.sql` (run by Matt).
 - **The main folder** (`C:\Users\MHegl\Village`) is clean on main again and is the manager's checkout. What was in it before
   (a stale copy with unfinished edits from earlier chats) is kept in the local branch `backup/main-folder-2026-12-30`
   and in the stash; never push that branch. Still uncommitted there, on purpose: Pokopia and Ocarina content drafts in
@@ -138,10 +138,8 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
 - **Lane A, Build 73** (My play slice 1: hold to mark, the cut-gem mark, a shine on square tiles; no SQL): chat `build-73`,
   ports 3000 and 3204. Matt picked 1c (pictures 4), the inner ring (5), the cut gem (6: https://claude.ai/artifact/BGs4MoLfhuKAaMjWXHmbpq).
   Cards is the Planner's second view by default (slice 2).
-- **Lane B, Build 75: done, waits on Matt** (commit `1330fd5` on `claude/build-75-developer-credit-47a13b`). Migration
-  `20270117000000_made_by.sql` reviewed by the manager (rules 1 to 6 and 9 hold; copy for Matt in `.claude/sql/`). Order: Matt runs
-  the SQL, says so, then merge and push. Its full suite ran by accident (1,163 passed; `walkthroughs.spec.ts:60` failed once, then 3 of 3).
-  Not tried in a browser: saving the line while signed in. Auto-fill: Wikidata is the worker's pick (free, no key), as a suggestion only.
+- **Build 75 merged 2026-12-30, 11:15pm** (developers' credit; Matt ran `20270117000000_made_by.sql`). No SQL waiting. Newest migration is that one.
+  Not tried in a browser: saving the line while signed in. Auto-fill parked: Wikidata as a suggestion, Matt to decide.
 - **Lane A, Build 73** was told to run its full suite at 11pm and resend its full report.
 
 **Merged 2026-12-30, 10:35pm:** small-fix batch 2 (`2dbede0`; Matt said "Merge it"). Lane A was told to rebase; tell lane B when

@@ -21,7 +21,7 @@ earlier builds are in git and in each spec.
   Builders page, with "Village is a fan-made companion, not affiliated with them." A game without it gets the plain fan-made line.
 - **The front page's foot** reads the makers from the games; the two company names written into it by hand are gone.
 - **Filled in** for the three games from their makers' own pages. Ocarina of Time's names a publisher only, so its line does too.
-- **Migration**: `20270117000000_made_by.sql`, **not yet run by Matt**; it goes before the site is pushed. Areas: starting a game, Game settings, the game
+- **Migration**: `20270117000000_made_by.sql`, run by Matt 2026-12-30, before the push. Areas: starting a game, Game settings, the game
   app's home and Builders page, the front page. Open: filling it in by itself (docs/games.md, "Who made it").
 
 ## 2026-12-30: Header: the logo and the word as one lockup on computers
