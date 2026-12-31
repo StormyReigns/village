@@ -37,8 +37,9 @@ const person = (r: Row | null | undefined, id: string): Person => {
   return { id, username, name: (r?.display_name as string) || username, avatarUrl: avatarOf(r) };
 };
 
-/** Whose posts: a place's, or the ones people have spoken in lately, in every game ('games') or every forum ('everywhere'). */
-export type From = Place | 'games' | 'everywhere';
+/** Whose posts: a place's, or the ones people have spoken in lately, in every game ('games') or every forum ('everywhere'). 'elsewhere': the
+ *  ones people are answering in every game and the site forum, for under a quiet forum. */
+export type From = Place | 'games' | 'everywhere' | 'elsewhere';
 /** Reads them. Throws if it can't.
  *  `older`: with 'games', the newest posts whenever they were, not only the last days' (the home, when it's quiet).
  *  `first` has them a trip sooner, before their reactions are counted, when there's nothing else to wait for.
@@ -49,25 +50,32 @@ export async function loadPosts(from: From, first?: (posts: Post[]) => void, old
   const wide = typeof from === 'string';
   const talk = (columns: string) => {
     const q = db.from('chat_messages').select(columns).is('removed_at', null);
-    if (from === 'everywhere') return q;
+    if (from === 'everywhere' || from === 'elsewhere') return q;
     return wide ? q.eq('scope', 'game') : from.scope === 'game' ? q.eq('scope', 'game').eq('game_id', from.game) : q.eq('scope', from.scope);
   };
   // The newest words said in any post, then the newest posts; a busy older post is fetched by its id.
+  const recent = new Date(Date.now() - RISING_DAYS * 86400000).toISOString();
   let said = talk(POST_WORDS).like('thread_key', 'post:%');
-  if (wide && !older) said = said.gte('created_at', new Date(Date.now() - RISING_DAYS * 86400000).toISOString());
-  const [words, newest, pins] = await Promise.all([
+  if (from === 'elsewhere') said = said.eq('scope', 'game');
+  if (wide && !older) said = said.gte('created_at', recent);
+  // The site's words whenever they were, so its replies are all counted, as in its own forum.
+  const siteSaid = from === 'elsewhere' ? talk(POST_WORDS).like('thread_key', 'post:%').eq('scope', 'site').order('id', { ascending: false }).limit(WORDS_MAX) : null;
+  const [words, newest, pins, site] = await Promise.all([
     said.order('id', { ascending: false }).limit(WORDS_MAX),
     wide && !older ? null : talk(POST_ROOT).not('topic_id', 'is', null).order('id', { ascending: false }).limit(POSTS_MAX),
     wide ? [] : readPins(from as Place).catch(() => []),
+    siteSaid,
   ]);
-  if (words.error || newest?.error) throw words.error ?? newest!.error;
+  const wrong = words.error ?? newest?.error ?? site?.error;
+  if (wrong) throw wrong;
   const given = (rows: unknown) => ((rows ?? []) as Row[]).filter((r) => !asPlayer || !isSeed(r.author_id as string));
-  const lines = given(words.data);
+  const lines = [...given(words.data), ...given(site?.data)];
   const roots = given(newest?.data);
   const have = new Set(roots.map((r) => `post:${r.id}`));
   const pinned = new Map(pins.map((p) => [p.id, p.at]));
   // However old, a pinned post is in the list.
-  const missing = [...new Set([...pinned].map(([id]) => `post:${id}`).concat(lines.map((w) => w.thread_key as string)))].filter((k) => isPostThread(k) && !have.has(k)).slice(0, 200);
+  const wanted = from === 'elsewhere' ? lines.filter((w) => `post:${w.id}` !== w.thread_key && (w.created_at as string) >= recent).sort((a, b) => Number(b.id) - Number(a.id)) : lines;
+  const missing = [...new Set([...pinned].map(([id]) => `post:${id}`).concat(wanted.map((w) => w.thread_key as string)))].filter((k) => isPostThread(k) && !have.has(k)).slice(0, 200);
   let split: Map<number, VoteCount> | null = null;
   const answered = new Set<number>(), reactions = new Map<number, number>(), late = missing.map((k) => Number(k.slice(5)));
   const replies = new Map<string, Row[]>();
@@ -117,13 +125,14 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
   const now = useRef(kept);
   const load = useCallback(async () => {
     try {
-      const all = await loadPosts(scope === 'games' || scope === 'everywhere' ? scope : placeOf(scope, game)!, (p) => { if (now.current === kept) setPosts((had) => (had.length ? had : p)); }, older, asPlayer);
+      const all = await loadPosts(scope === 'games' || scope === 'everywhere' || scope === 'elsewhere' ? scope : placeOf(scope, game)!, (p) => { if (now.current === kept) setPosts((had) => (had.length ? had : p)); }, older, asPlayer);
       if (now.current !== kept) return;
       setPosts(all); setState('ready');
       // Without the votes: a split you see because you voted isn't the next person's to see.
       keep(kept, pinnedFirst(all).slice(0, 60).map((p) => ({ ...p, votes: undefined })));
       // Then the # tags in their previews get their names.
       if (all.some((p) => !p.spoiler && p.rest.includes('<#'))) nameRefs(all.filter((p) => !p.spoiler).map((p) => p.rest)).then(() => setPosts((p) => [...p]));
+      if (scope === 'elsewhere') return;
       const quiet = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
       quiet(() => { warmPosts(all.slice(0, AHEAD)).catch(() => {}); });
     } catch { if (now.current === kept) setState((s) => (s === 'ready' ? s : 'offline')); }
@@ -139,7 +148,7 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
     if (!db) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => { clearTimeout(timer); timer = setTimeout(load, 400); };
-    const filter = scope === 'everywhere' ? undefined : game ? `game_id=eq.${game}` : `scope=eq.${scope === 'games' ? 'game' : scope}`;
+    const filter = scope === 'everywhere' || scope === 'elsewhere' ? undefined : game ? `game_id=eq.${game}` : `scope=eq.${scope === 'games' ? 'game' : scope}`;
     const ch = db.channel(`forum:${game ?? scope}${line && `:${line}`}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', ...(filter && { filter }) }, ({ new: r }) => { if (isPostThread((r.thread_key as string) ?? null)) soon(); })
       .subscribe();

@@ -568,6 +568,8 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   most rising threads from the site forum and other listed games, each with its path. Workshop chats don't count as posts here.
 - Only threads somebody has answered, in the last 14 days. With none, there's no section. Once the forum has 5, it's gone.
 - The numbers are `QUIET` in `src/lib/forum.ts`; the section is `BusyElsewhere.tsx`.
+- **Read when it's near** (Build 77): once the end of the list is within 800 px of the screen, or at once when you come back to the forum. One list with one live line, only the
+  threads that could show, and their chats aren't read ahead as a list's own are (a finger or pointer on one still does). It was two whole lists with their chats, for 3 rows.
 
 ## Search (Build 41, 2026-12-25)
 
