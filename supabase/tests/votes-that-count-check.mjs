@@ -86,7 +86,7 @@ const quiet = JSON.stringify(await logs());
 await run(mine);
 const r = (await run(mine)).rows[0];
 console.log('Its readout: ' + JSON.stringify(r));
-is(Object.values(r).filter((v) => typeof v === 'boolean').length === 6 && Object.values(r).every((v) => v !== false), 'it runs twice, and the first six say true');
+is(Object.values(r).filter((v) => typeof v === 'boolean').length === 7 && Object.values(r).every((v) => v !== false), 'it runs twice, and the first seven say true');
 is(JSON.stringify(await logs()) === quiet && await status('zed') === 'draft' && await status('yon') === 'draft', 'running it logs, sends and launches nothing');
 
 console.log('From history');
@@ -164,6 +164,11 @@ for (const who of [A, B, H, N]) await want(who, 'yon');
 is(await status('yon') === 'draft', '...so four others aren’t enough');
 await want(M, 'yon'); is(await status('yon') === 'live', 'the fifth vote that counts launches it');
 is((await as(M, `select auth.uid() u`))[0].u === M, 'whoever voted is still signed in');
+
+await db.exec(`insert into public.games (id, title, short_title, status, preset) values ('cap', 'Cap Quest', 'Cap', 'draft', 'custom');
+  insert into public.write_log (who, kind) select '${P}', 'game_votes' from generate_series(1, 119)`);
+await works(P, `insert into public.game_votes (game_id) values ('cap')`, 'a 120th vote for a game in an hour'); await as(P, `delete from public.game_votes where voter_id = '${P}'`);
+await refused(P, `insert into public.game_votes (game_id) values ('cap')`, '...not another, and taking one back frees nothing', /120 votes an hour/);
 
 console.log('Blurring a picture');
 const pic = '/games/fw/map.webp', blurred = async () => (await q(`select state from public.concern_pictures where ref = '${pic}'`))[0]?.state;

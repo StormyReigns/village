@@ -27,6 +27,7 @@ begin;
 do $$
 begin
   if to_regproc('public.send_rights_form') is null or to_regclass('public.mod_log') is null or to_regprocedure('public.is_seed(uuid)') is null
+     or to_regprocedure('public.limit_votes(text, uuid)') is null
      or not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'draft_batches' and column_name = 'undone_at') then
     raise exception 'Run the migrations before this one first (up to 20270125000000).';
   end if;
@@ -196,8 +197,7 @@ end $$;
 -- 5. Launching a game at 5 votes that count ----------------------------------------------------------------------------------------
 create or replace function public.launch_votes(g text) returns table (votes int, counted int)
 language sql stable security definer set search_path = public as $$
-  select count(*)::int, count(c.id)::int
-  from public.game_votes v left join (select x as id from public.counting_voters() x) c on c.id = v.voter_id where v.game_id = g
+  select count(*)::int, (count(*) filter (where public.counts_as_voter(v.voter_id)))::int from public.game_votes v where v.game_id = g
 $$;
 
 -- The votes launch it, not whoever happened to be acting, so for that one line nobody is signed in and the log names nobody.
@@ -205,6 +205,7 @@ create or replace function public.launch_by_votes(g text) returns void
 language plpgsql security definer set search_path = public as $$
 declare one text := current_setting('request.jwt.claim.sub', true); all_of text := current_setting('request.jwt.claims', true);
 begin
+  if not exists (select 1 from public.games x where x.id = g and x.status = 'draft') then return; end if;
   if (select l.counted from public.launch_votes(g) l) < 5 then return; end if;
   perform set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '', true);
   update public.games
@@ -227,6 +228,11 @@ end $$;
 
 -- Refusing someone new isn't needed any more: their vote waits until it counts.
 drop trigger if exists new_account_limits on public.game_votes;
+
+-- These votes are counted as the others are: the "Votes an hour" amount in Settings, each one cast, so taking one back frees nothing.
+drop trigger if exists game_votes_slow_down on public.game_votes;
+create trigger game_votes_slow_down before insert on public.game_votes for each row execute function public.votes_slow_down();
+update public.limit_kinds set note = 'For suggestions, sheets, communities, videos, posts and games waiting to launch, each counted on its own.' where kind = 'vote';
 
 -- Votes someone has already cast gain force the moment they have it, so any game waiting on them is looked at again. Each game on its own, and
 -- a launch that fails says so and stops nothing else: not the change that counts, not the appointment, not the other games.
@@ -396,7 +402,7 @@ select public.rebuild_counted_changes();
 
 commit;
 
--- 11. Readout: the first six should say true. The rest are numbers only. Each person is counted once, at their highest level.
+-- 11. Readout: the first seven should say true. The rest are numbers only. Each person is counted once, at their highest level.
 with people as (
   select p.id, case when public.level_of(p.id, null) in ('admin', 'archmod') then public.level_of(p.id, null)
     when exists (select 1 from public.moderators m where m.profile_id = p.id and m.appointed_at is not null) then 'mod'
@@ -415,6 +421,7 @@ select
   not exists (select 1 from public.draft_scores s where s.counted_ups > s.ups or s.counted_downs > s.downs)      as counted_is_never_more,
   pg_get_functiondef('public.raise_concern(text, uuid, bigint, text)'::regprocedure) like '%counts_as_voter%'
     and pg_get_functiondef('public.raise_concern(text, uuid, bigint, text)'::regprocedure) like '%x.cleared_at is not null%'                 as restored_pictures_still_stay,
+  exists (select 1 from pg_trigger where tgname = 'game_votes_slow_down' and tgenabled = 'O')                    as launch_votes_are_limited,
   (select count(*) from public.drafts d where d.status = 'stable')                                               as changes_in_apps,
   (select count(*) from public.counted_changes)                                                                  as changes_that_count,
   (select count(*) from public.drafts d where d.status = 'stable' and d.decided_by = d.author_id)                as published_by_their_author,
