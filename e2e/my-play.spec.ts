@@ -78,7 +78,6 @@ test('hold a unit: both marks in one visit, kept where they were always kept, an
   // The Party Page has her.
   await page.goto(`/g/${GAME}/party`);
   await expect(page.getByRole('region', { name: 'Your party', exact: true }).filter({ visible: true }).last()).toContainText('Anna');
-  // Nobody is taken out by a hold there: the Planner does that.
   await page.goBack();
   await open(page, row(page, 'units.anna'));
   await flip(page, 'In my party').click();
@@ -323,7 +322,7 @@ test('use an item with someone in the party: it is their gear, as the Planner ke
   await expect.poll(() => page.evaluate((g) => Object.entries(localStorage).filter(([k]) => k.startsWith(`village:${g}:plan:`)).map(([, v]) => v).join(), GAME)).not.toContain(item);
 });
 
-test('a class put with a party member shows on the Planner as "Also with"', async ({ page }) => {
+test('a class put with a party member is their class step on the Planner', async ({ page }) => {
   await set(page);
   await listView(page);
   await open(page, row(page, 'units.anna'));
@@ -333,8 +332,8 @@ test('a class put with a party member shows on the Planner as "Also with"', asyn
   const classes = picker(page).getByRole('region', { name: 'Classes' }).getByRole('switch').first(), name = (await classes.locator('.truncate').textContent())!;
   await classes.click();
   await page.keyboard.press('Escape');
-  await page.goto(`/g/${GAME}/party?e=units.anna`);
-  await expect(page.locator('[data-also-with]').filter({ visible: true }).last()).toContainText(name);
+  await page.goto(`/g/${GAME}/party`);
+  await expect(page.locator('#member-anna:visible').getByRole('button', { name: `Anna’s classes: ${name}, planned` })).toBeVisible();
   await shoot(page, 'use-with-planner');
 });
 

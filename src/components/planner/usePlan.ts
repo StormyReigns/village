@@ -43,6 +43,8 @@ export function planError(message: string): string {
 /** What a plan can pick from: the roster, the classes (with each one's tier) and each gear slot's items. */
 export interface PlanSources {
   roster: Entry[];
+  /** The whole roster, for reading and sending the account's plans for other routes too. Without it, `roster` is all there is. */
+  everyone?: Entry[];
   classes?: { entries: Entry[]; band: (e: Entry) => string };
   slots?: { key: string; entries: Entry[]; count: number }[];
 }
@@ -54,7 +56,7 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
   const of = useSyncExternalStore(onWhose, whose, () => null);
   const key = planKey(route);
   // Entry ids and cards both ways, per Block, and what a stored plan may hold.
-  const { known, refs, back } = useMemo(() => {
+  const { known, whole, refs, back } = useMemo(() => {
     const there = (es: Entry[]) => new Map(es.map((e) => [e.id, e.ref?.card]));
     const backOf = (es: Entry[]) => new Map(es.flatMap((e) => (e.ref ? [[e.ref.card, e.id] as const] : [])));
     const cls = sources.classes?.entries ?? [];
@@ -64,12 +66,14 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
       classBand: new Map(cls.map((e) => [e.id, sources.classes!.band(e)])),
       slots: Object.fromEntries(slots.map((s) => [s.key, { ids: new Set(s.entries.map((e) => e.id)), count: s.count }])),
     };
-    const r = there(roster), rb = backOf(roster), c = there(cls), cb = backOf(cls);
+    // A plan for another route holds people who aren't on this one: they're known when it's read or sent, and only here left out.
+    const everyone = sources.everyone ?? roster, whole: Known = { ...known, ids: new Set(everyone.map((e) => e.id)) };
+    const r = there(everyone), rb = backOf(everyone), c = there(cls), cb = backOf(cls);
     const items = Object.fromEntries(slots.map((s) => [s.key, { to: there(s.entries), from: backOf(s.entries) }]));
     const refs: Refs = { roster: (id) => r.get(id), classes: (id) => c.get(id), item: (slot, id) => items[slot]?.to.get(id) };
     const back: BackRefs = { roster: (card) => rb.get(card), classes: (card) => cb.get(card), item: (slot, card) => items[slot]?.from.get(card) };
-    return { known, refs, back };
-  }, [roster, sources.classes, sources.slots, size]);
+    return { known, whole, refs, back };
+  }, [roster, sources.everyone, sources.classes, sources.slots, size]);
   const [store, setStore] = useState<Store>({});
   // Whose plans have been read from this device (none can be before the page is up). Someone else's are never shown, not even for a moment.
   const [readOf, setReadOf] = useState<string | null | undefined>(undefined), ready = readOf === of;
@@ -87,10 +91,6 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
     setStore(latest.current = readDevice(gameId, blockKey, of));
     setReadOf(of);
     setRows({});
-    // A unit put in or taken out from their own Page (app/party-store.ts).
-    const again = () => setStore(readDevice(gameId, blockKey, of));
-    window.addEventListener(PLAN_EVENT, again);
-    return () => window.removeEventListener(PLAN_EVENT, again);
   }, [gameId, blockKey, of]);
 
   /** Sends one route's plan to your account. */
@@ -101,11 +101,11 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
     // Made signed out: what the account has is asked first, below.
     if (plan.out) { setSave('device'); return; }
     setSave('saving');
-    const { error: err } = await db.rpc('save_party_plan', { g: gameId, b: blockKey, r: k, p: toSaved(tidyPlan(plan, known), refs) });
+    const { error: err } = await db.rpc('save_party_plan', { g: gameId, b: blockKey, r: k, p: toSaved(tidyPlan(plan, whole), refs) });
     if (err) { setSave('error'); setError(planError(err.message)); return; }
     setSave('saved');
     setError(null);
-  }, [me, gameId, blockKey, refs, known]);
+  }, [me, gameId, blockKey, refs, whole]);
 
   const pending = useRef<{ k: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   const flush = useCallback(async () => {
@@ -117,6 +117,26 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
     if (kept) await push(p.k, kept);
   }, [push]);
   useEffect(() => () => { flush(); }, [flush]);
+  /** Sends a route's plan a moment after its last change. */
+  const later = useCallback((k: string) => {
+    if (!me) return;
+    setSave('saving');
+    if (pending.current && pending.current.k !== k) flush();
+    if (pending.current) clearTimeout(pending.current.timer);
+    pending.current = { k, timer: setTimeout(() => { flush(); }, 1000) };
+  }, [me, flush]);
+  // Changed by a hold, here or on another Page (app/party-store.ts). What it couldn't send itself is newer than what was here: it goes now.
+  useEffect(() => {
+    const again = () => {
+      const was = latest.current, now = readDevice(gameId, blockKey, of);
+      latest.current = now;
+      setStore(now);
+      const k = Object.keys(now).find((x) => now[x].at > (was[x]?.at ?? 0));
+      if (k !== undefined) later(k);
+    };
+    window.addEventListener(PLAN_EVENT, again);
+    return () => window.removeEventListener(PLAN_EVENT, again);
+  }, [gameId, blockKey, of, later]);
 
   // Signed in: read your account's plans once. For each route the newer copy wins; one that's newer
   // on this device (or only here) is sent up.
@@ -158,12 +178,8 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
     latest.current = updated;
     setStore(updated);
     writeDevice(gameId, blockKey, of, updated);
-    if (!me) return;
-    setSave('saving');
-    if (pending.current && pending.current.k !== key) flush();
-    if (pending.current) clearTimeout(pending.current.timer);
-    pending.current = { k: key, timer: setTimeout(() => { flush(); }, 1000) };
-  }, [ready, of, plan, key, gameId, blockKey, me, flush]);
+    later(key);
+  }, [ready, of, plan, key, gameId, blockKey, later]);
 
   /** Shares this route's party by its link, or makes it private again (saving it first). The link's
    *  plan id, or an error in words. */

@@ -1,17 +1,16 @@
 'use client';
 
 import { entryVersion, withVersion } from '@/lib/share-version';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, ClipboardList, GripVertical, MoreHorizontal, Plus, Search, Share2, Swords, Table2, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Check, ClipboardList, GripVertical, MoreHorizontal, Plus, Search, Share2, Table2, X } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
-import { EntryPiece } from '@/components/EntryPiece';
-import { BlockIcon } from '@/components/Icon';
-import { EntryPanel, symbolFor } from '@/components/app/EntryPanel';
-import { initials, rememberEntry, useOpenEntry } from '@/components/app/entries';
+import { EntryPanel } from '@/components/app/EntryPanel';
+import { rememberEntry, useOpenEntry } from '@/components/app/entries';
 import type { BlockContext } from '@/components/app/blockParts';
-import { addMember, buildOf, isSheets, joinKind, moveMember, moveMemberTo, removeMember, type Roster } from '@/lib/planner';
-import { BuildPlan } from './BuildPlan';
+import { ResetChip } from '@/components/ViewSelect';
+import { useViewSetting } from '@/components/useViewSetting';
+import { addMember, isSheets, joinKind, moveMember, moveMemberTo, removeMember, type Roster } from '@/lib/planner';
 import { useParty } from './useParty';
 import { SampleSheet } from './SampleSheet';
 import { Sheets } from './Sheets';
@@ -19,36 +18,23 @@ import { loadSource, startSheet } from './useSheets';
 import { useVillager } from '@/components/useVillager';
 import { useRouter } from 'next/navigation';
 import { compares, sheetHref } from '@/lib/player-sheets';
+import { ClassSteps } from './ClassSteps';
+import { MemberCards, MemberTable, Outside, type Opens } from './PartyCards';
+import type { Place } from './PlacePicker';
 import { Runs } from './Runs';
 import { MyRun } from './MyRun';
-import { valueOf } from '@/lib/fields';
+import { ThingPiece } from './things';
 import { Tip } from '@/components/Tip';
 import { KeptMiss } from '@/components/Kept';
 import { tagText, hasTag, tagCounts } from '@/lib/tags';
 
+// The sheet an empty place opens, fetched as it's asked for.
+const PlacePicker = lazy(() => import('./PlacePicker'));
+
 // The Planner Block (docs/blocks/planner.md): your party for this run, picked from the roster (Units),
 // each with the next thing to do for them: recruit, get their gear, reach their next class. Saved on
-// this device, and in your account when signed in. Tapping a unit opens their card over the Party
-// Page, with your plan for them (class steps and gear) at the top.
-
-/** A unit as a piece: solid once they're yours, the split outline while they're still to recruit. */
-function UnitPiece({ entry, roster, color, outline, size = 52 }: { entry: Entry; roster: Block; color: string; outline?: boolean; size?: number }) {
-  const symbol = symbolFor(entry, roster);
-  const inside = symbol ? <BlockIcon name={symbol} size={Math.round(size * 0.22)} strokeWidth={2.4} /> : initials(entry.name);
-  // Still to recruit: the split outline, with their portrait inside it when they have one (review, 2026-11-20:
-  // rows of bare outlines all looked alike on a phone).
-  if (outline && entry.icon) {
-    return (
-      <span className="relative inline-grid shrink-0 place-items-center">
-        <Piece size={size} outline />
-        {/* A light fill under the portrait, so it doesn't show as a dark blob while the picture loads. */}
-        <span className="absolute inset-0 grid place-items-center"><EntryPiece size={Math.round(size * 0.74)} image={entry.icon} color="var(--line)" className="opacity-90" /></span>
-      </span>
-    );
-  }
-  if (outline) return <Piece size={size} outline>{inside}</Piece>;
-  return <EntryPiece size={size} color={color} image={entry.icon}>{entry.icon ? null : inside}</EntryPiece>;
-}
+// this device, and in your account when signed in. Each member's card is drawn from what the player put
+// with them, here or anywhere in the app (PartyCards.tsx; Build 78b).
 
 /** A party, or a player's own sheets where the Planner is a Sheets Block (docs/blocks/planner.md, "Sheets"). */
 export function Planner({ block, ctx }: { block: Block; ctx: BlockContext }) {
@@ -66,19 +52,8 @@ function PartyPlan({ block, ctx }: { block: Block; ctx: BlockContext }) {
 
 function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: BlockContext }) {
   const color = `var(--${roster.page.tint})`;
-  const { plan, setPlan, save, error, signedIn, shared, share, size, setup, rb, onThisRoute, ladder, slots, ticks, toggle, recruits, recruitKey, byId, members, stepOf, tiesOf, classTiesOf } =
-    useParty(ctx.gameId, block, roster, ctx.route, `/g/${ctx.gameId}/${ctx.page.id}`, ctx.spoilers);
-  // Who each tie is for (My run: "Leda's Paralogue · for Buccar"), while they're still to recruit, and their planned
-  // gear still to get, with the item's own Got it (docs/blocks/planner.md, 2026-11-22).
-  const forWhom: Record<string, string[]> = {};
-  for (const e of members) if (stepOf(e).kind === 'recruit') for (const t of tiesOf(e)) (forWhom[t.key] ??= []).push(e.name);
-  const gear = members.flatMap((e) => slots.flatMap(({ slot, src, where, byId: items }) => (buildOf(plan, e.id).gear?.[slot.key] ?? []).flatMap((id) => {
-    const item = items.get(id);
-    if (!item) return [];
-    const key = `got:${src.block.id}.${id}`;
-    const at = where ? valueOf(item, where).text?.split('\n')[0] : undefined;
-    return [{ key, name: `Get ${item.name} for ${e.name}`, needs: at, done: ticks.has(key), toggle: () => toggle(key), href: `/g/${ctx.gameId}/${src.page.id}?e=${src.block.id}.${id}` }];
-  })));
+  const party = useParty(ctx.gameId, block, roster, ctx.route, `/g/${ctx.gameId}/${ctx.page.id}`, ctx.spoilers);
+  const { plan, setPlan, save, error, signedIn, shared, share, size, rb, onThisRoute, byId, members, stepOf } = party;
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState(false);
   const full = members.length >= size;
@@ -122,18 +97,11 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
   const saveLine = !signedIn ? 'Kept on this device. Sign in to keep it on every device.'
     : save === 'saving' ? 'Saving…' : save === 'error' ? error ?? 'Couldn’t save to your account.' : save === 'saved' ? 'Saved to your account' : 'Kept on this device';
 
-  // The party as a strip of faces (Matt, 2026-11-22: party rows and My run said everything twice, and "what's
-  // next" sat at the bottom). Their steps live in Next up and Your run; their classes and gear on their card.
   const [menu, setMenu] = useState(false);
-  // Each unit's planned class steps in ladder order, for the little path of pieces on their card.
-  const pathOf = (e: Entry) => (ladder ? ladder.bands.flatMap((b) => {
-    const step = buildOf(plan, e.id).classes?.[b];
-    const cls = step ? ladder.byId.get(step.id) : undefined;
-    return step && cls ? [{ band: b, name: cls.name, done: Boolean(step.done) }] : [];
-  }) : []);
-  const gearOf = (e: Entry) => Object.values(buildOf(plan, e.id).gear ?? {}).reduce((n, x) => n + x.length, 0);
-  const classColor = roster.classes ? `var(--${roster.classes.page.tint})` : 'var(--indigo)';
-  const toRecruit = members.filter((e) => stepOf(e).kind === 'recruit').length;
+  const [view, setView, viewMeta] = useViewSetting<'cards' | 'table'>(`${ctx.gameId}:${block.id}:party`, 'cards');
+  // What's open over the party: a member's class steps, or the picker for an empty place (`back`: it was opened from the steps).
+  const [sheet, setSheet] = useState<{ unit: Entry; place?: Place; back?: boolean } | null>(null);
+  const opens: Opens = { unit: (e) => set(`${rb.id}.${e.id}`), steps: (unit) => setSheet({ unit }), place: (unit, place) => setSheet({ unit, place }) };
   // The party as a sheet, where this Page has the player's sheets and the roster is something a sheet can be made of: they've picked
   // who already, so it opens filled in (docs/blocks/planner.md, "Sheets", "Ways in").
   const me = useVillager(), router = useRouter();
@@ -144,18 +112,19 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
     loadSource(ctx.gameId, roster.block.id);
     router.push(sheetHref(ctx.gameId, sheetsAt, startSheet(ctx.gameId, me.id, roster.block.id, 'My party, side by side', cards)));
   };
-  const partyStrip = (
+  const partyStrip = (hot?: string) => (
     <section aria-label="Your party" className="rounded-2xl bg-card p-3 ring-1 ring-line">
       <div className="flex items-center gap-2">
         <Piece size={34} color="var(--slate)" cut="rest"><ClipboardList size={15} strokeWidth={2.4} aria-hidden="true" /></Piece>
         <h3 className="min-w-0 flex-1">
           <span className="block font-display text-lg leading-tight">Your party</span>
-          <span className="block text-xs text-muted">{block.planSetup?.size ? `${members.length} of ${size}` : members.length}{toRecruit ? ` · ${toRecruit} still to recruit` : ''}</span>
+          <span className="block text-xs text-muted">{block.planSetup?.size ? `${members.length} of ${size}` : members.length}</span>
         </h3>
         {editing ? (
           <button onClick={() => setEditing(false)} className="rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">Done</button>
         ) : members.length > 0 && (<>
-          {me && sheetsAt && cards.length > 1 && <button onClick={compare} data-compare-party className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-bold ring-1 ring-line hover:ring-ink"><Table2 size={15} aria-hidden="true" /> Compare</button>}
+          <button onClick={() => setView(view === 'table' ? 'cards' : 'table')} aria-pressed={view === 'table'} data-party-view
+            className={'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold ring-1 ' + (view === 'table' ? 'bg-ink text-white ring-ink' : 'bg-card ring-line hover:ring-ink')}><Table2 size={15} aria-hidden="true" /> Table</button>
           <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Party options" className="grid size-9 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
             <MoreHorizontal size={18} aria-hidden="true" />
           </button>
@@ -164,7 +133,8 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
       {menu && !editing && (
         <div className="mt-2 grid gap-0.5 rounded-xl bg-card-2 p-1.5 text-sm">
           <button onClick={() => { setMenu(false); shareParty(); }} className="flex items-center gap-2 rounded-lg px-2 py-2 text-left font-bold hover:bg-card"><Share2 size={15} aria-hidden="true" /> Share this party</button>
-          {members.length > 1 && <button onClick={() => { setMenu(false); setEditing(true); }} className="flex items-center gap-2 rounded-lg px-2 py-2 text-left font-bold hover:bg-card"><GripVertical size={15} aria-hidden="true" /> Reorder or remove</button>}
+          {me && sheetsAt && cards.length > 1 && <button onClick={compare} data-compare-party className="flex items-center gap-2 rounded-lg px-2 py-2 text-left font-bold hover:bg-card"><Table2 size={15} aria-hidden="true" /> Compare side by side</button>}
+          {members.length > 0 && <button onClick={() => { setMenu(false); setEditing(true); }} className="flex items-center gap-2 rounded-lg px-2 py-2 text-left font-bold hover:bg-card"><GripVertical size={15} aria-hidden="true" /> Reorder or remove</button>}
           <p className={'px-2 py-1 text-xs ' + (save === 'error' ? 'text-berry' : 'text-muted')} aria-live="polite">{saveLine}</p>
         </div>
       )}
@@ -184,7 +154,7 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
       {members.length === 0 ? (
         <div className="mt-2 flex items-center gap-3">
           <Piece size={48} color="var(--pale)" cut="pale"><Plus size={16} strokeWidth={2.6} aria-hidden="true" /></Piece>
-          <p className="min-w-0 flex-1 text-sm text-muted">Pick who you’ll take on this run{size < 100 ? `, up to ${size}` : ''}. Each one’s steps show up in your run.</p>
+          <p className="min-w-0 flex-1 text-sm text-muted">Pick who you’ll take on this run{size < 100 ? `, up to ${size}` : ''}. Each one shows what to do next.</p>
           {!picking && <button onClick={() => setPicking(true)} className="btn-primary shrink-0 rounded-full px-4 py-2 text-sm font-bold">Pick units</button>}
         </div>
       ) : editing ? (
@@ -198,7 +168,7 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
                 onPointerUp={() => setDragging(null)} onPointerCancel={() => setDragging(null)}>
                 <GripVertical size={18} />
               </span></Tip>
-              <UnitPiece entry={e} roster={rb} color={color} outline={stepOf(e).kind === 'recruit'} size={36} />
+              <ThingPiece entry={e} block={rb} name={e.name} color={color} outline={stepOf(e).kind === 'recruit'} size={36} />
               <span className="min-w-0 flex-1 truncate font-bold">{e.name}</span>
               <button onClick={() => setPlan(moveMember(plan, e.id, -1))} disabled={i === 0} aria-label={`Move ${e.name} up`}
                 className="grid size-11 shrink-0 place-items-center rounded-full ring-1 ring-line hover:ring-ink disabled:opacity-30"><ArrowUp size={16} aria-hidden="true" /></button>
@@ -210,57 +180,14 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
           ))}
         </ul>
       ) : (
-        // A deployment board (Matt, 2026-11-22: "more fun and interactive, with larger images"): each unit on a card of
-        // their own with a big portrait, a yellow "To recruit" tag while they're still to get, and their class path as
-        // small pieces (solid once reached). Cards lift under a press; a tap opens their classes and gear.
-        <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] sm:gap-2.5">
-          {members.map((e) => {
-            const recruit = stepOf(e).kind === 'recruit';
-            const path = pathOf(e);
-            const gearN = gearOf(e);
-            const heading = path.find((x) => !x.done) ?? path[path.length - 1];
-            return (
-              <li key={e.id}>
-                <button onClick={() => set(`${rb.id}.${e.id}`)}
-                  aria-label={`Open ${e.name}${recruit ? ', still to recruit' : ''}${heading ? `, heading for ${heading.name}` : ''}`}
-                  className="lift relative grid h-full w-full justify-items-center gap-1 rounded-2xl bg-card-2 px-1.5 pb-2.5 pt-3 text-center ring-1 ring-line transition hover:ring-ink active:scale-[0.97]">
-                  {recruit && <span className="absolute left-1.5 top-1.5 z-10 rounded-full bg-signal px-1.5 py-0.5 text-[10px] font-bold leading-none text-ink">To recruit</span>}
-                  <UnitPiece entry={e} roster={rb} color={color} outline={recruit} size={72} />
-                  <span className="line-clamp-1 w-full font-display text-sm leading-tight sm:text-base">{e.name}</span>
-                  {path.length > 0 ? (
-                    <span className="grid justify-items-center gap-0.5">
-                      <span className="flex items-center gap-1" aria-hidden="true">
-                        {path.map((x) => <Piece key={x.band} size={13} color={classColor} outline={!x.done} />)}
-                      </span>
-                      {heading && <span className="line-clamp-1 text-[11px] font-bold leading-tight text-muted">→ {heading.name}</span>}
-                    </span>
-                  ) : (
-                    <span className="text-[11px] leading-tight text-muted">{ladder ? 'Plan classes' : slots.length ? 'Plan gear' : ' '}</span>
-                  )}
-                  {gearN > 0 && <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-muted"><Swords size={11} aria-hidden="true" />{gearN}</span>}
-                </button>
-              </li>
-            );
-          })}
-          {!full && !picking && (
-            <li>
-              <button onClick={() => setPicking(true)}
-                className="lift grid h-full min-h-40 w-full content-center justify-items-center gap-1.5 rounded-2xl border-2 border-dashed border-line px-1.5 py-3 text-center hover:border-ink">
-                <Piece size={56} color="var(--pale)" cut="pale"><Plus size={18} strokeWidth={2.6} aria-hidden="true" /></Piece>
-                <span className="font-display text-sm leading-tight sm:text-base">Add a unit</span>
-                {block.planSetup?.size ? <span className="text-[11px] text-muted">{size - members.length} spots left</span> : null}
-              </button>
-            </li>
-          )}
-        </ul>
+        <>
+          {!viewMeta.isDefault && <ResetChip label="Shown as a table" onReset={viewMeta.reset} className="mt-2" />}
+          {view === 'table' ? <><MemberTable party={party} hot={hot} opens={opens} />{!full && !picking && <AddUnit left={block.planSetup?.size ? size - members.length : undefined} onAdd={() => setPicking(true)} className="mt-2" />}</>
+            : <MemberCards party={party} hot={hot} opens={opens}>{!full && !picking && <li><AddUnit left={block.planSetup?.size ? size - members.length : undefined} onAdd={() => setPicking(true)} className="h-full" /></li>}</MemberCards>}
+          {full && <p className="mt-2 text-xs text-muted">Your party is full: take someone out to add another.</p>}
+        </>
       )}
-      {members.length > 0 && !editing && (
-        <p className="mt-2 text-xs text-muted">
-          
-          {(ladder || slots.length > 0) && `Tap a unit for their ${ladder && slots.length ? 'classes and gear' : ladder ? 'classes' : 'gear'}.`}
-          {full && ' Your party is full: swap someone out to add another.'}
-        </p>
-      )}
+      {!editing && !picking && <Outside party={party} />}
     </section>
   );
 
@@ -268,25 +195,35 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
     <div className="mt-2">
       {picking ? (
         <>
-          {partyStrip}
+          {partyStrip()}
           <Picker roster={rb} entries={onThisRoute} away={rb.entries.filter((e) => !e.header && !onThisRoute.includes(e))} party={plan.party} size={size} color={color} ctx={ctx}
             onToggle={(id) => setPlan(plan.party.includes(id) ? removeMember(plan, id) : addMember(plan, id, size))} onDone={() => setPicking(false)} />
         </>
       ) : (
-        <MyRun roster={roster} ctx={ctx} members={members} plan={plan} setPlan={setPlan} ladder={ladder} recruits={recruits}
-          recruitKey={recruitKey} ticks={ticks} toggle={toggle} onOpenUnit={(e) => set(`${rb.id}.${e.id}`)} forWhom={forWhom} gear={gear}
-          tiesOf={tiesOf} party={partyStrip} />
+        <MyRun roster={roster} ctx={ctx} party={party}>{partyStrip}</MyRun>
       )}
 
       {opened && (
         <EntryPanel entry={opened} block={rb} list={members.includes(opened) ? members : [opened]} route={ctx.route} routes={ctx.routes} gameId={ctx.gameId}
           sharePath={withVersion(`/g/${ctx.gameId}/${roster.page.id}/${rb.id}.${opened.id}`, entryVersion(opened))} color={color}
-          lead={(ladder || slots.length > 0) && plan.party.includes(opened.id) ? <BuildPlan unit={opened} roster={roster} setup={setup} ladder={ladder} plan={plan} setPlan={setPlan} ctx={ctx} classTiesOf={classTiesOf} /> : undefined}
           onGo={(e) => set(`${rb.id}.${e.id}`, 'replace')} onClose={close} />
       )}
+      {sheet && (sheet.place ? (
+        <Suspense fallback={null}>
+          <PlacePicker party={party} unit={sheet.unit} place={sheet.place} ctx={ctx} onClose={() => setSheet(sheet.back ? { unit: sheet.unit } : null)} />
+        </Suspense>
+      ) : <ClassSteps party={party} unit={sheet.unit} onPick={(band) => setSheet({ unit: sheet.unit, place: { band }, back: true })} onShowSpoilers={ctx.onShowSpoilers} onClose={() => setSheet(null)} />)}
     </div>
   );
 }
+
+/** The way to add someone: a pale gem at the end of the party. */
+const AddUnit = ({ left, onAdd, className }: { left?: number; onAdd: () => void; className: string }) => (
+  <button onClick={onAdd} className={'flex w-full items-center gap-2.5 rounded-2xl p-2.5 text-left ring-1 ring-line hover:ring-ink ' + className}>
+    <Piece size={36} color="var(--pale)" cut="pale"><Plus size={13} strokeWidth={2.6} aria-hidden="true" /></Piece>
+    <span className="leading-tight"><b className="block">Add a unit</b>{left !== undefined && <span className="text-xs text-muted">{left} {left === 1 ? 'spot' : 'spots'} left</span>}</span>
+  </button>
+);
 
 /**
  * The roster as pieces to tap in or out of the party, A to Z, searchable (Matt, 2026-11-15: groups spread
@@ -374,7 +311,7 @@ function Picker({ roster, entries, away, party, size, color, ctx, onToggle, onDo
                   className={'group grid w-full justify-items-center gap-0.5 rounded-xl p-1 text-center disabled:opacity-40 ' + (off ? 'opacity-50' : '')}>
                   {/* Yellow marks the player's own choice. */}
                   <span className={'relative rounded-xl p-0.5 ' + (on ? 'bg-signal' : 'group-hover:bg-card')}>
-                    <UnitPiece entry={e} roster={roster} color={color} size={44} />
+                    <ThingPiece entry={e} block={roster} name={e.name} color={color} size={44} />
                     {on && <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-ink text-white"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>}
                   </span>
                   <span className="line-clamp-2 text-xs font-bold leading-tight">{e.name}</span>

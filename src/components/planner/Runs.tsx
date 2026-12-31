@@ -11,6 +11,8 @@ import { initials, onRoute } from '@/components/app/entries';
 import type { BlockContext } from '@/components/app/blockParts';
 import { STEP_LABEL, nextStep, partySize, type Plan, type Roster } from '@/lib/planner';
 import { usePlan } from './usePlan';
+import { planSources } from './useParty';
+import { ladderOf } from './sources';
 
 // The Party Page with All picked in the route switcher (docs/blocks/planner.md; Matt, 2026-11-15: "I'm
 // staring at a boring page"). Every run at a glance: one card per route with its party as pieces and
@@ -39,7 +41,8 @@ export function Runs({ block, roster, ctx }: { block: Block; roster: Roster; ctx
   const rb = roster.block;
   const size = partySize(block.planSetup);
   const units = useMemo(() => rb.entries.filter((e) => !e.header), [rb.entries]);
-  const sources = useMemo(() => ({ roster: units }), [units]);
+  // With its classes and gear, so a plan read from the account, or sent to it, from here keeps them.
+  const sources = useMemo(() => ({ roster: units, ...planSources(roster, block.planSetup, ladderOf(roster.classes, 'all')) }), [units, roster, block.planSetup]);
   // Reading through the saving hook also merges the account's plans when signed in.
   const { all, ready } = usePlan(ctx.gameId, block.id, sources, 'all', size);
   const byId = useMemo(() => new Map(units.map((e) => [e.id, e])), [units]);

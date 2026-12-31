@@ -13,7 +13,7 @@ Build 73 (2026-12-30), slice 1; Build 78a (2026-12-31): "Use with…". One gestu
 - With "I have it" and "In my party" both there, the menu stays open, so two things take one visit. Otherwise choosing one closes it. Letting go without choosing does nothing.
 - **A computer** right-clicks. **A keyboard** has the menu key or Shift F10 on a row, and the card's picture is a button (a tap on it opens the menu too).
 - **On a card it's the one menu**: My play's rows on top, then Discussion, Fix, Share and Report a concern (`Talk.tsx`).
-- A Checklist's rows keep their box and have no hold. On the Party Page the party is changed in the Planner, so "In my party" isn't offered there.
+- A Checklist's rows keep their box and have no hold. On the Party Page every unit, class and item on a card can be held too (Build 78b).
 
 Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…", then the entry; searching adds typing).
 "I have it" from a list, a hold and 1 (3 before: open, find the pill, tap). From a card, a hold and 1, or 2 taps (1 before, after scrolling down to it).
@@ -26,7 +26,7 @@ Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…"
 - **Pressed**, the light turns round and the icon gives a little. **Marked**, it catches more light and wears a small gem: green with a tick (you have it), slate with a
   clipboard (in your party, with something, or planned for someone). Beside the name in a list, on the corner of a picture or a card's icon.
 - **The Planner** wears it too: its symbol when you're on its Page, beside "Your party", and pale on its empty places (they were the split outline).
-- **The card says it in one quiet line** under the name: "You have it", "In your party", "With Anna" (put with her, or planned for her: then it opens the plan), with **Undo** for 7 seconds after a change.
+- **The card says it in one quiet line** under the name: "You have it", "In your party", "With Anna" (put with her, or planned for her: then it opens her card on the Planner), with **Undo** for 7 seconds after a change.
   The pills ("Mark as got", "Mark as recruited", "In your party", "Planned for") are gone.
 - **The hint**: on a phone, 2.5 seconds without a touch and the first icon in view presses itself in while the menu peeks. Twice ever, never after a hold (`useHint`).
 
@@ -45,17 +45,18 @@ Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…"
 - **A link** (`player_links`, written only by `save_links`) is two entries and a run: the picked route's, or every run with All picked. The database checks that both are in the game and that
   one Planner on a Page uses both Blocks; one that isn't so is left out without stopping the rest.
 - **Gear stays gear**: an item used with someone in the picked run's party, with room in a slot that takes it, is saved in the plan as it always was. Anything else is a link. Screens show
-  both, once each, and taking apart works wherever it was kept (`put-together.ts`). The Planner lists the rest on a member's card, under "Also with".
+  both, once each, and taking apart works wherever it was kept (`put-together.ts`). The Planner gives a link a place on the member's card while
+  one is free, and lists the rest under "Also with" (`docs/blocks/planner.md`, "Cards"). A class in someone's plan counts as with them everywhere, like their gear.
 - **Caps**: 500 links and 5,000 marks a game; 300 link saves (200 links each) and 1,200 mark saves an hour. A refusal is said on the card; no signal is not, and it's sent later.
   Marks and links don't wait for each other, and what's taken away goes first, so a full account can always be made room in. A mark over 200 characters stays on the device only.
-- **Gaps**: a shared party doesn't show links that aren't gear. A device that has never opened a party made elsewhere keeps an item for its members as a link. On the Party Page only what
-  something is with already can be changed from the menu.
+- **Gaps**: a shared party shows only what has a place on a member's card, not "Also with" or pairs. A device that has never opened a party made elsewhere keeps an item for its members as a
+  link; the Planner shows it as their gear all the same.
 
 ## How it works
 
 - `src/lib/my-play.ts`: the rules, tested. `src/components/app/MyPlay.tsx`: the provider around a Page, one listener for all its entries, the menu, the marks, Undo.
   `useHold` (`src/components/chat/useHold.ts`) is the same hold as a chat message's, with `within` (one listener for many) and `pressMs`.
-- `src/lib/together.ts`: the links' rules. `play-store.ts`: marks and links, on the device and in the account. `UseWith.tsx`: the picker, its code fetched as a menu opens; it reads the list
+- `src/lib/together.ts`: the links' rules. `play-store.ts`: marks and links, on the device and in the account. `UseWith.tsx`: the picker (`PickSheet.tsx` is its look, the Planner's empty places use it too), its code fetched as a menu opens; it reads the list
   the Home button's search loads (`/api/find`), asked for the first time it's opened.
 - A row that can be held carries `holdMark(marks)` beside `entryMark`, and its icon `cut={cutOf(marks)}`. Outside a `MyPlayProvider` (Workshop previews) nothing can be marked and nothing says so.
 - **The party** (`party-store.ts`): only the one unit changes in the saved plan; everyone else's build is left as stored. Taking someone out and Undo brings
@@ -78,4 +79,4 @@ Build 78a's own numbers (finger down to the picker; the 394 with 40 links) are s
 
 ## Later
 
-Build 78b: the Planner drawn from the links (Cards and a second view), adding from any place, and its Set up ("What players plan with"). "212 of 394" on a Block's header; other marks (caught, read, wanted); Fortune's Weave's own words in the Planner's rules.
+"212 of 394" on a Block's header; other marks (caught, read, wanted); Fortune's Weave's own words in the Planner's rules.

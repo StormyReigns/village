@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Block, Page } from '../data/pages/types.ts';
-import { gearInPlan, gearInSaved, haveKey, holds, itemInIndex, marked, markWords, partyMarks, partyPlaces, runsFor, setInIndex, setInPlan, setInSaved, slotsFor, type Marks, type PartyPlace } from './my-play.ts';
+import type { Plan } from './planner.ts';
+import { classInPlan, classInSaved, gearInPlan, gearInSaved, haveKey, holds, itemInIndex, marked, markWords, partyMarks, partyPlaces, runsFor, setInIndex, setInPlan, setInSaved, slotsFor, type Marks, type PartyPlace } from './my-play.ts';
 
 const recruit = [{ key: 'Recruit', label: 'How to recruit', kind: 'longtext' as const }];
 const block = (type: Block['type'], more: Partial<Block> = {}): Block => ({ id: 'b', type, title: 'B', icon: 'Users', entries: [], ...more });
@@ -111,4 +112,18 @@ test("the card's line: with whom, said once however it was saved", () => {
   const m: Marks = { ...none, have: true, uses: true, who: ['Anna'], ties: [{ key: 'units.anna', name: 'Anna' }, { key: 'units.leda', name: 'Leda' }] };
   assert.deepEqual(markWords(m).map((w) => w.text), ['You have it', 'With Anna, Leda']);
   assert.deepEqual([holds(none), marked(none), holds({ ...none, uses: true }), marked({ ...none, ties: m.ties })], [false, false, true, true]);
+});
+
+test('a planned class taken out from another Page, and back as it was with Undo', () => {
+  const plan: Plan = { party: ['anna'], builds: { anna: { classes: { Beginner: { id: 'myrmidon', done: true } } } } };
+  const out = classInPlan(plan, 'anna', 'myrmidon')!;
+  assert.deepEqual([out.plan.builds, out.left], [{ anna: { classes: {} } }, { band: 'Beginner', done: true }]);
+  assert.deepEqual(classInPlan(out.plan, 'anna', 'myrmidon', out.left)!.plan, plan);
+  assert.equal(classInPlan(plan, 'anna', 'soldier'), null, 'not planned');
+  assert.equal(classInPlan(plan, 'anna', 'soldier', { band: 'Beginner' }), null, 'the tier is taken');
+  const saved = [{ card: 'A', classes: [{ band: 'Beginner', card: 'M', done: true }], gear: [{ slot: 'w', cards: ['S'] }] }];
+  const gone = classInSaved(saved, 'A', 'M')!;
+  assert.deepEqual([gone.party, gone.left], [[{ card: 'A', gear: [{ slot: 'w', cards: ['S'] }] }], { band: 'Beginner', done: true }]);
+  assert.deepEqual(classInSaved(gone.party, 'A', 'M', gone.left)!.party, saved.map((m) => ({ card: m.card, gear: m.gear, classes: m.classes })));
+  assert.equal(classInSaved(saved, 'B', 'M'), null);
 });

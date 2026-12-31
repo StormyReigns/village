@@ -257,6 +257,8 @@ export interface NextStep {
   /** What to show after the label ("Killing Edge · Hightown armory."). */
   text: string;
 }
+/** The same, in parts, for a member's card (plan-cards.ts): what it's called, the rest, and which place in their build it is. */
+export interface StepAt extends NextStep { name?: string; note?: string; slot?: string; id?: string; band?: string }
 
 /** What the next-step line needs to know beyond the unit: their build, and the classes and items in it. */
 export interface StepContext {
@@ -298,20 +300,26 @@ function recruitLine(entry: Entry, c: StepContext): NextStep {
  * With all of it done, the plan ("Swordmaster · Killing Edge"); with nothing planned, "Recruited".
  */
 export function nextStep(entry: Entry, c: StepContext): NextStep {
+  const { kind, text } = stepAt(entry, c);
+  return { kind, text };
+}
+export function stepAt(entry: Entry, c: StepContext): StepAt {
   const how = c.recruited ? null : recruitLine(entry, c);
   if (how?.kind === 'recruit') return how;
   const b = c.build ?? {};
   for (const slot of slotsOf(c.setup)) {
     for (const id of b.gear?.[slot.key] ?? []) {
       const item = c.itemOf?.(slot.key, id);
-      if (item && !item.got) return { kind: 'gear', text: [item.name, item.where && firstSentence(item.where)].filter(Boolean).join(' · ') };
+      if (!item || item.got) continue;
+      const note = item.where && firstSentence(item.where);
+      return { kind: 'gear', text: [item.name, note].filter(Boolean).join(' · '), name: item.name, note, slot: slot.key, id };
     }
   }
   const bands = [...(c.bands ?? []), ...Object.keys(b.classes ?? {}).filter((x) => !c.bands?.includes(x))];
   for (const band of bands) {
     const step = b.classes?.[band];
     const cls = step && c.classOf?.(step.id);
-    if (cls && !step!.done) return { kind: 'class', text: [cls.name, cls.exam].filter(Boolean).join(' · ') };
+    if (cls && !step!.done) return { kind: 'class', text: [cls.name, cls.exam].filter(Boolean).join(' · '), name: cls.name, note: cls.exam || band, band, id: step!.id };
   }
   const lastClass = [...bands].reverse().map((band) => b.classes?.[band] && c.classOf?.(b.classes[band].id)?.name).find(Boolean);
   const firstGear = slotsOf(c.setup).flatMap((s) => (b.gear?.[s.key] ?? []).map((id) => c.itemOf?.(s.key, id)?.name)).filter(Boolean);
@@ -389,14 +397,20 @@ export function moveMemberTo(plan: Plan, id: string, to: number): Plan {
 export interface PartyIndexRoute { members: string[]; items: Record<string, string[]>; bands?: Record<string, string[]>; names?: Record<string, string> }
 export interface PartyIndex { href: string; byRoute: Record<string, PartyIndexRoute> }
 
-export function partyIndexRoute(plan: Plan, rosterBlock: string, nameOf: (id: string) => string | undefined, slotBlock: (slot: string) => string | undefined, itemName?: (slot: string, id: string) => string | undefined): PartyIndexRoute {
+export function partyIndexRoute(plan: Plan, rosterBlock: string, nameOf: (id: string) => string | undefined, slotBlock: (slot: string) => string | undefined, itemName?: (slot: string, id: string) => string | undefined,
+  /** A planned class, as "block.entry" and its name: it's with them wherever it's shown, like their gear. */
+  classOf?: (id: string) => { key: string; name: string } | undefined): PartyIndexRoute {
   const items: Record<string, string[]> = {};
   const bands: Record<string, string[]> = {};
   const names: Record<string, string> = {};
   for (const id of plan.party) {
     const name = nameOf(id);
     if (!name) continue;
-    for (const [band, step] of Object.entries(plan.builds?.[id]?.classes ?? {})) if (step && !step.done) (bands[band] ??= []).push(name);
+    for (const [band, step] of Object.entries(plan.builds?.[id]?.classes ?? {})) {
+      if (step && !step.done) (bands[band] ??= []).push(name);
+      const cls = step && classOf?.(step.id);
+      if (cls) { (items[cls.key] ??= []).push(name); names[cls.key] = cls.name; }
+    }
     for (const [slot, ids] of Object.entries(plan.builds?.[id]?.gear ?? {})) {
       const block = slotBlock(slot);
       if (!block) continue;

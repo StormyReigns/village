@@ -33,6 +33,8 @@ export interface PartyPlace {
   byRoute: boolean;
   /** The Blocks it picks from: the roster, its classes and what its gear comes from. Entries of two of them can be used together. */
   uses: string[];
+  /** The Classes Block its class steps come from. */
+  classes?: string;
   slots: PlaceSlot[];
 }
 
@@ -45,7 +47,7 @@ export function partyPlaces(gameId: string, pages: Page[]): PartyPlace[] {
       if (!r) return [];
       const slots = slotsOf(b.planSetup).filter((s) => r.slots?.[s.key]).map((s) => ({ key: s.key, from: s.from, count: slotCount(s), ...(s.tag?.values.length ? { tag: s.tag } : {}) }));
       return [{ planner: b.id, page: page.id, href: `/g/${gameId}/${page.id}`, roster: r.block.id, size: partySize(b.planSetup), byRoute: Boolean(b.byRoute),
-        uses: [...new Set([r.block.id, ...(r.classes ? [r.classes.block.id] : []), ...slots.map((s) => s.from)])], slots }];
+        uses: [...new Set([r.block.id, ...(r.classes ? [r.classes.block.id] : []), ...slots.map((s) => s.from)])], ...(r.classes ? { classes: r.classes.block.id } : {}), slots }];
     });
   });
 }
@@ -191,6 +193,34 @@ export function gearInSaved(party: SavedMember[], unit: string, slots: PlaceSlot
   const next: SavedMember = { ...member, gear: Object.entries(gear).map(([slot, cards]) => ({ slot, cards })) };
   if (!Object.keys(gear).length) delete next.gear;
   return party.map((m) => (m === member ? next : m));
+}
+
+/** A class step taken out from another Page, kept so Undo puts it back as it was: its tier, and whether it was reached. */
+export interface TakenStep { band: string; done?: boolean }
+
+/** A plan without a member's class, or with it back (`left`). Null when it isn't in it, or its tier has another one by now. */
+export function classInPlan<P extends Plan>(plan: P, unit: string, id: string, left?: TakenStep): { plan: P; left: TakenStep } | null {
+  const build = plan.builds?.[unit], classes = { ...build?.classes };
+  if (left) {
+    if (!plan.party.includes(unit) || classes[left.band]) return null;
+    classes[left.band] = { id, ...(left.done ? { done: true } : {}) };
+  } else {
+    const band = Object.keys(classes).find((b) => classes[b].id === id);
+    if (!band) return null;
+    left = { band, ...(classes[band].done ? { done: true } : {}) };
+    delete classes[band];
+  }
+  return { plan: { ...plan, builds: { ...plan.builds, [unit]: { ...build, classes } } }, left };
+}
+
+/** The same for a plan as the account stores it. */
+export function classInSaved(party: SavedMember[], unit: string, card: string, left?: TakenStep): { party: SavedMember[]; left: TakenStep } | null {
+  const member = party.find((m) => m.card === unit), was = (Array.isArray(member?.classes) ? member.classes : []) as { band: string; card: string; done?: boolean }[];
+  const step = was.find((s) => (left ? s.band === left.band : s.card === card));
+  if (!member || Boolean(step) === Boolean(left)) return null;
+  const classes = left ? [...was, { band: left.band, card, ...(left.done ? { done: true } : {}) }] : was.filter((s) => s !== step), next: SavedMember = { ...member, classes };
+  if (!classes.length) delete next.classes;
+  return { party: party.map((m) => (m === member ? next : m)), left: left ?? { band: step!.band, ...(step!.done ? { done: true } : {}) } };
 }
 
 /** The index with an item planned for someone, or not any more. */

@@ -49,6 +49,8 @@ interface Play {
   toggle: (key: string) => Promise<string | null>;
   ticks: Set<string>;
   index: PartyIndex | null;
+  /** The Page all this is on. */
+  page?: string;
   /** Opens the picker for "Use with…". */
   use: (block: PlayBlock, e: Entry) => void;
 }
@@ -68,36 +70,34 @@ export const cutOf = (m: Marks | null | undefined) => (m ? (marked({ ...m, who: 
 
 /**
  * Around everything that shows entries: a Page, the game's home, a card over a chat. `page`: the Page it's on, whose entries it listens
- * for. On the Party Page itself the party is changed in the Planner, so the marks there say only what you have.
+ * for. `more`: Blocks from other Pages whose entries show here too, a Planner's units, classes and items.
  */
-export function MyPlayProvider({ gameId, page, places = NONE, route, routes, noun = 'Route', children }: {
-  gameId: string; page?: Page; places?: PartyPlace[]; route: Route | 'all'; routes: RouteOption[]; noun?: string; children: React.ReactNode;
+export function MyPlayProvider({ gameId, page, more, places = NONE, route, routes, noun = 'Route', children }: {
+  gameId: string; page?: Page; more?: Block[]; places?: PartyPlace[]; route: Route | 'all'; routes: RouteOption[]; noun?: string; children: React.ReactNode;
 }) {
   const [ticks, toggle] = useTicks(gameId), links = useLinks(gameId);
   const [using, setUsing] = useState<{ block: PlayBlock; entry: Entry } | null>(null);
   const use = useCallback((block: PlayBlock, entry: Entry) => setUsing({ block, entry }), []);
-  const saved = usePartyIndex(gameId), me = useVillager()?.id;
-  const away = useMemo(() => places.filter((p) => p.page !== page?.id), [places, page?.id]);
-  const index = saved && page?.id && saved.href === `/g/${gameId}/${page.id}` ? null : saved;
+  const index = usePartyIndex(gameId), me = useVillager()?.id, pageId = page?.id;
   // Worked out once for the whole Page, so a list of 394 only looks its rows up.
   const ties = useMemo(() => ({ links: withWhom(links.values(), route), gear: gearOf(index, runsSeen(route, routes).map(([run]) => run)) }), [links, index, route, routes]);
   const play = useMemo<Play>(() => ({
-    gameId, places: away, route, routes, noun, me, toggle, ticks, index, use,
+    gameId, places, route, routes, noun, me, toggle, ticks, index, page: pageId, use,
     of: (block, e) => {
-      const id = `${block.id}.${e.id}`, key = haveKey(block, e.id), joins = away.some((p) => p.roster === block.id && runsFor(p, e, route, routes).length > 0);
+      const id = `${block.id}.${e.id}`, key = haveKey(block, e.id), joins = places.some((p) => p.roster === block.id && runsFor(p, e, route, routes).length > 0);
       const at = partyMarks(index, id, route, routes);
       const linked = ties.links.get(id) ?? NO_TIES, gear = (at.party.length && ties.gear.get(e.name)) || NO_TIES;
       const tied = gear.length ? [...gear, ...linked.filter((l) => !gear.some((g) => g.key === l.key))] : linked;
       // One that's with something can always be taken apart, though its Planner may be gone.
-      const uses = !e.header && (tied.length > 0 || goWith(away, block.id).length > 0);
+      const uses = !e.header && (tied.length > 0 || goWith(places, block.id).length > 0);
       return key || joins || uses || at.party.length ? { have: key ? ticks.has(key) : undefined, joins, ...at, uses, ties: tied } : null;
     },
-  }), [gameId, away, route, routes, noun, me, toggle, index, ticks, ties, use]);
+  }), [gameId, places, route, routes, noun, me, toggle, index, ticks, ties, pageId, use]);
   return (
     <PlayContext.Provider value={play}>
       <style href="gem-cut" precedence="default">{gemCss}</style>
       {children}
-      {page && page.blocks.length > 0 && <PageHold page={page} />}
+      {page && page.blocks.length > 0 && <PageHold page={page} more={more} />}
       {using && <Suspense fallback={null}><UseWith block={using.block} entry={using.entry} onClose={() => setUsing(null)} /></Suspense>}
     </PlayContext.Provider>
   );
@@ -237,7 +237,7 @@ const heldRow = (t: Element) => t.closest<HTMLElement>('[data-holds]');
 interface Open { key: string; x: number; y: number; from?: HTMLElement }
 
 /** The one listener for a Page's lists, and the menu it opens where the finger, the mouse or the keyboard is. */
-function PageHold({ page }: { page: Page }) {
+function PageHold({ page, more }: { page: Page; more?: Block[] }) {
   const spot = useRef<HTMLSpanElement>(null), field = useRef<HTMLElement | null>(null), finger = useRef({ x: 0, y: 0 });
   const [menu, setMenu] = useState<Open | null>(null);
   useLayoutEffect(() => { field.current = spot.current?.closest<HTMLElement>('.page-field') ?? null; }, []);
@@ -286,9 +286,9 @@ function PageHold({ page }: { page: Page }) {
   }, []);
   const close = useCallback(() => setMenu((was) => { if (was?.from) setTimeout(() => was.from!.focus({ preventScroll: true })); return null; }), []);
   const at = useMemo(() => {
-    const [b, e] = menu?.key.split('.') ?? [], block = page.blocks.find((x) => x.id === b), entry = block?.entries.find((x) => x.id === e);
+    const [b, e] = menu?.key.split('.') ?? [], block = page.blocks.find((x) => x.id === b) ?? more?.find((x) => x.id === b), entry = block?.entries.find((x) => x.id === e);
     return block && entry ? { block, entry } : null;
-  }, [menu?.key, page]);
+  }, [menu?.key, page, more]);
   return (
     <>
       <span ref={spot} hidden />
@@ -392,7 +392,9 @@ export function PlayLine({ block, entry }: { block: PlayBlock; entry: Pick<Entry
   const mine = now && now.gameId === play?.gameId && now.key === key ? now : null;
   const words = m ? markWords(m) : [];
   if (!play || (!words.length && !mine)) return null;
-  const href = play.index && (m?.party.length ? `${play.index.href}?e=${key}` : play.index.href);
+  // On the Party Page itself, or for someone in no party, there's nowhere else to go.
+  const there = play.index?.href !== `/g/${play.gameId}/${play.page}`;
+  const href = play.index && there && (m?.party.length ? `${play.index.href}#member-${entry.id}` : play.index.href);
   return (
     <p data-play-line role="status" className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
       {mine?.words && <span>{mine.words}</span>}

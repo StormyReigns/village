@@ -1,5 +1,5 @@
 import type { Block, Entry } from '@/data/pages';
-import { gearInPlan, gearInSaved, itemInIndex, setInIndex, setInPlan, setInSaved, type Left, type PartyPlace, type PlaceSlot, type SavedMember } from '@/lib/my-play';
+import { classInPlan, classInSaved, gearInPlan, gearInSaved, itemInIndex, setInIndex, setInPlan, setInSaved, type Left, type PartyPlace, type PlaceSlot, type SavedMember, type TakenStep } from '@/lib/my-play';
 import { readPartyIndex, toSaved, type PartyIndex, type Plan } from '@/lib/planner';
 import type { Named } from '@/lib/together';
 import { browserClient } from '@/lib/supabase/browser';
@@ -174,8 +174,11 @@ async function cardsOf(gameId: string, keys: string[]): Promise<string[] | null>
   return ids.every(Boolean) ? ids as string[] : null;
 }
 
+/** Classes taken out this visit, by whose and in which plan, so Undo puts them back as they were. */
+const stepsLeft = new Map<string, TakenStep>();
+
 /**
- * An item in a party member's gear, or out of it ("Use with…"). `slots`: the ones it fits (slotsFor in src/lib/my-play.ts). The marks
+ * An item in a party member's gear, or out of it ("Use with…"); or a class out of their steps, and back in with Undo. `slots`: the ones it fits (slotsFor in src/lib/my-play.ts). The marks
  * change at once. Resolves to false when it isn't gear (they aren't in that party, or there's no room), so it's kept as a link
  * instead, and to words when it couldn't be saved; both times the marks are back as they were. Taking out what isn't there only clears its mark.
  */
@@ -183,14 +186,20 @@ export function setGear(o: { gameId: string; place: PartyPlace; run: string; uni
   const { gameId, place, run, unit, item, slots, on, me } = o, of = whose(), [unitId, itemId] = [unit.key, item.key].map((k) => k.slice(k.indexOf('.') + 1));
   const mark = (now: boolean) => { const index = partyIndex(gameId, of); if (index) writeIndex(gameId, of, itemInIndex(index, run, item, unit.name, now)); };
   const was = Boolean(partyIndex(gameId, of)?.byRoute[run]?.items[item.key]?.includes(unit.name));
+  const isClass = item.key.slice(0, item.key.indexOf('.')) === place.classes, stash = [of, gameId, place.planner, run, unit.key, item.key].join('|');
+  // A class goes in from the Planner, which knows its tier; from here only back to where it was.
+  if (isClass && on && !stepsLeft.has(stash)) return Promise.resolve(false);
+  const left = on ? stepsLeft.get(stash) : undefined;
   mark(on);
   const work = queue.then(async () => {
     const db = me ? browserClient() : null, row = db ? await theirs(gameId, place.planner, run, me!, true) : null;
     let done = false;
     // The account's copy first, as with a unit.
     if (row) {
-      const ids = await cardsOf(gameId, [unit.key, item.key]), party = ids && gearInSaved(row.party, ids[0], slots, ids[1], on);
+      const ids = await cardsOf(gameId, [unit.key, item.key]), step = ids && isClass ? classInSaved(row.party, ids[0], ids[1], left) : null;
+      const party = isClass ? step?.party : ids && gearInSaved(row.party, ids[0], slots, ids[1], on);
       if (!party) return false;
+      if (step && !on) stepsLeft.set(stash, step.left);
       if (party !== row.party) {
         stillMe(me!);
         const { error } = await db!.rpc('save_party_plan', { g: gameId, b: place.planner, r: run, p: { party } });
@@ -200,7 +209,9 @@ export function setGear(o: { gameId: string; place: PartyPlace; run: string; uni
       }
       done = true;
     }
-    const store = plansOf(gameId, place.planner, of), mine = store[run], next = mine && gearInPlan(mine, unitId, slots, itemId, on);
+    const store = plansOf(gameId, place.planner, of), mine = store[run], step = mine && isClass ? classInPlan(mine, unitId, itemId, left) : null;
+    const next = isClass ? step?.plan : mine && gearInPlan(mine, unitId, slots, itemId, on);
+    if (step && !on) stepsLeft.set(stash, step.left);
     if (!next) return done;
     // Not in the account yet, or newer here: the Party Page sends it when it next opens, since it can read the whole build.
     write(planStore(gameId, place.planner, of), { ...store, [run]: { ...next, at: row ? mine.at : Date.now() } });

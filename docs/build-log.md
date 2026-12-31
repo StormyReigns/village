@@ -3,6 +3,19 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: The Planner, drawn from what you put together (Build 78b)
+
+- **A card for each party member**: the next thing to do, with its tick, their class, their gear, and "Also with". A pale gem is an empty place: a tap opens the "Use with…" sheet with what fits.
+- **Table** shows the same party in gems only. Under the party, folded: "Not in your party" and "Pairs".
+- **What's put with someone anywhere** takes its place on their card, and what's picked here shows on the entries' own Pages. Everything on a card can be held.
+- **Set up** is one list, "What players plan with": a tick for each Characters, Classes and Items Block.
+- **Gone**: "Your plan for…" on a unit's card, the "Next up" box for a member's own step (their line turns yellow), the party's steps in "Your run", "To recruit" tags, Compare's own button (now in "…"),
+  and in Set up "Party comes from", "Class steps" and "draws from".
+- **Areas**: `plan-cards.ts`, `plan-setup.ts`, `PickSheet.tsx`, `PartyCards.tsx`, `PlacePicker.tsx`, `ClassSteps.tsx`, `things.tsx` (new), `BuildPlan.tsx` (gone); `Planner.tsx`, `MyRun.tsx`, `useParty.ts`, `usePlan.ts`,
+  `PartyHome.tsx`, `Runs.tsx`, `PlannerSetup.tsx`, `UseWith.tsx`, `party-store.ts`, `planner.ts`, `my-play.ts`; shared: `MyPlay.tsx`, `PageView.tsx`, `Peek.tsx`, `EntryPanel.tsx`. **Migrations**: none.
+  **Specs**: docs/blocks/planner.md, docs/blocks/my-play.md.
+- **Open**: types, build, browser tests and speed not run yet.
+
 ## 2026-12-31: Two accounts on one device
 
 - **Each account's marks, links and parties are apart** on a device two people sign in on. Signing in brings your own and what was marked signed out; what the last person couldn't send waits for them.
