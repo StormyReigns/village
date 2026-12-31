@@ -74,6 +74,18 @@ cap); (2) fold party and builds into Sheets; (3) keep the Blocks and fix the thr
 in two slices: the parts with no database change first.
 **Open for Matt:** does "location" mean front/back row or a spot on a map; should a second playthrough start with clean ticks.
 
+**Matt's reaction to the pictures (2026-12-30, late, "I might be too tired for this"): leaning to direction 1, reshaped.**
+- "In general we overdo it on these big pill buttons everywhere." Instead of a button per action: one universal **"My play"**
+  button on every entry that opens a menu and lets you add any entry to any other (assign a character to a sword, or a
+  sword to a character), alongside the other things a player marks. Those links **fill the Planner Block, which could
+  just be a Sheet**, "though I'd definitely welcome an alternative view for the sheet".
+- **Party position** as one tool, not two: the builder sets the number of slots, or lets the player choose, per game; the
+  player places any entry the builder enabled. Also usable inside Guides for strategies; the normal map might be the
+  better home if location pins can be other entries, with a grid overlay option. (Manager's note: My map, Build 55,
+  already places any entry on a grid or over a picture; this may be My map with a builder's preset.) "May or may not be
+  worth the effort." Parked until a game needs it.
+- Next: pictures of "My play" (the button, its menu, the Planner as a sheet and one other view) before any build.
+
 ## Rules Matt approved, to add to CLAUDE.md at takeover
 
 - **Take away before adding** (approved 2026-12-30). A build that adds a control, row, label or setting to a screen names
