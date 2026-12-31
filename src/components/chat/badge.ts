@@ -21,11 +21,16 @@ const SOON_MS = 1200;
 /** As many chats as one live line can watch. */
 const WATCHED = 100;
 
-export interface Badge { count: number; /** Reports and concerns nobody has handled and you haven't opened: moderators only (docs/staff.md). */ reports: number; /** The game of the newest of them. */ reportGame: string | null; /** Goes up with every fresh read, so an open list reads itself again. */ version: number }
+export interface Badge { count: number; /** Reports and concerns nobody has handled and you haven't opened: moderators only (docs/staff.md). */ reports: number; /** The game of the newest of them. */ reportGame: string | null; /** Goes up when something may have changed since the page opened (the number moved, a live line spoke, something was read
+ *  here, the tab was come back to), so an open list reads itself again. Not for the first count: a list reads itself as it opens (Build 77). */ version: number }
 const NONE: Badge = { count: 0, reports: 0, reportGame: null, version: 0 };
 let badge = NONE;
 const listeners = new Set<() => void>();
-const set = (count: number, reports: number, reportGame: string | null) => { badge = { count, reports, reportGame, version: badge.version + 1 }; listeners.forEach((fn) => fn()); };
+const set = (count: number, reports: number, reportGame: string | null, news = true) => {
+  if (!news && count === badge.count && reports === badge.reports && reportGame === badge.reportGame) return;
+  badge = { count, reports, reportGame, version: badge.version + (news ? 1 : 0) };
+  listeners.forEach((fn) => fn());
+};
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export const useBadge = () => useSyncExternalStore(subscribe, () => badge, () => NONE);
 export const badgeNow = () => badge.count;
@@ -45,7 +50,7 @@ export const followsChanged = () => { follows(); refresh(); };
 function start(me: string): () => void {
   const db = browserClient();
   if (!db) return () => {};
-  let over = false, timer: ReturnType<typeof setTimeout> | undefined, line: RealtimeChannel | null = null, watching = '';
+  let over = false, first = true, timer: ReturnType<typeof setTimeout> | undefined, line: RealtimeChannel | null = null, watching = '';
   /** Unread notices of reports, once the ones just opened are read. */
   const readReports = async (): Promise<{ n: number; game: string | null } | null> => {
     const { data, error } = await db.from('inbox').select('id, game_id, payload').eq('profile_id', me).in('type', REPORTS).is('read_at', null).order('id', { ascending: false }).limit(200);
@@ -58,10 +63,14 @@ function start(me: string): () => void {
     const left = rows.filter((x) => !read.includes(x));
     return { n: left.length, game: left[0]?.game_id ?? null };
   };
-  const count = async (all = true) => {
+  /** `heard`: something says there's news, whatever the number does. */
+  const count = async (all = true, heard = true) => {
     const [r, reports] = await Promise.all([myChatCounts(db).catch(() => null), all ? readReports().catch(() => null) : null]);
     // One that couldn't be read keeps the number it had.
-    if (!over && (r?.ok || reports !== null)) set(r?.ok ? r.data.total : badge.count, reports ? reports.n : badge.reports, reports ? reports.game : badge.reportGame);
+    if (over || !(r?.ok || reports !== null)) return;
+    const total = r?.ok ? r.data.total : badge.count, n = reports ? reports.n : badge.reports;
+    set(total, n, reports ? reports.game : badge.reportGame, heard || (!first && (total !== badge.count || n !== badge.reports)));
+    first = false;
   };
   const soon = () => { clearTimeout(timer); timer = setTimeout(() => count(), SOON_MS); };
   const watch = async () => {
@@ -83,12 +92,12 @@ function start(me: string): () => void {
   const poll = setInterval(() => {
     if (document.visibilityState !== 'visible') return;
     polls += 1;
-    if (polls % ALL_EVERY === 0) again(); else count(false);
+    if (polls % ALL_EVERY === 0) again(); else count(false, false);
   }, POLL_MS);
   document.addEventListener('visibilitychange', again);
   refresh = soon;
   follows = () => { watch(); };
-  count();
+  count(true, false);
   watch();
   return () => {
     over = true;

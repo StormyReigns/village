@@ -47,6 +47,9 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
   keeps its place until you come anew.
 - **What it reads**: your chats, the last 14 days' posts in one read, and your games. When each forum was last spoken in is one
   answer for everyone, kept 5 minutes (docs/database-use.md). Pins only when nothing is busy. It listens to at most 8 forums for who's there.
+- **When Yours is read again** (Build 77): when the bubble's number moves, a live line says something was said in a chat you follow or about you, you read something here, or
+  you come back to the tab; and every 5 minutes besides. Not when the number is merely counted: that read the list twice on opening and again each minute. So a chat you
+  posted in but don't follow, which no line carries, can show new words up to 5 minutes late while you watch the list (1 before).
 - **Fast**: everything that isn't about you or the time is in the page's own HTML. Nothing in `ForumsHome` outside its two `<Suspense>` may read the address or
   the clock while it's first drawn, or the whole page waits for the code. Measured with `node scripts/perf-forums.mjs` (Pixel 7, 4x slower, seed in view):
   from a tap on the Forum tab the page is up in 0.35 s and Busy now in 0.55 s; from a cold link 0.27 s and 1.02 s, which is the code starting.
