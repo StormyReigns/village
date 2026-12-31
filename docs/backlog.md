@@ -69,6 +69,24 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 19 | Two lint errors in `workshop/ChoiceList.tsx` (found by small-fix batch 2). | Small fix | 7 | new |
 | 20 | Fortune's Weave pictures look soft in the front page's gems (tiny originals, 80 to 110 px); Ocarina's gem has no pictures at all. | Small fix (look first) | 2 | new |
 
+## Load time (Matt, 2026-12-31)
+
+"The biggest loads I've seen are on the forum/chat wherever they appear, and slightly less so on the pokemon tab for pokopia with the images."
+Measured the same night on the live site, signed in as Matt, phone width, a fast home connection (one visit each, not a proper run):
+
+| Page | Server answers | First paint | Last database answer | Database requests | What it shows |
+|---|---|---|---|---|---|
+| A game's forum (`/g/pokopia/forum`) | 0.04 s | 0.48 s | 1.78 s | **67**, in six or seven waves, each waiting on the one before | "who am I" asked 8 times, `chat_messages` 10, `drafts` 6, `card_pointers` 5, the game's Pages and Blocks 3 times each |
+| The forum home (`/forums`) | 0.04 s | 0.19 s | 1.13 s | **33**, five waves | the same pattern |
+| Pokopia's Pokémon | 0.18 s | 0.56 s | 1.94 s | 23, and 84 pictures at once | 392 of 394 pictures wait until scrolled to, but the first 84 all start together |
+
+On a phone network every wave costs a round trip, so six waves is where the wait comes from. `docs/database-use.md` rule 5 (who's signed in is asked once per page) is broken on the forum.
+
+| Item | Track | Bar | State |
+|---|---|---|---|
+| **A forum opens in one trip**: what a forum or chat needs to draw arrives together (one function, or with the page), not in waves; "who am I" once. Target from the launch plan's bar 3; measure Discord web the same way first. | Build (likely one read-only function: SQL for Matt) | 3 | next: prompt to write, after Build 74 |
+| **The first screen of a long picture grid loads only what shows**: 16 to 20 pictures, the rest as they near the screen; pictures at the size they're drawn. | Small build | 1 | new: with the forum build or small-fix batch 3 |
+
 ## What the paid database plan opens up (2026-12-30)
 
 Matt moved Supabase to Pro with Micro compute and said "make use of it". Checked the same night: the plan shows as Pro; Supabase's
