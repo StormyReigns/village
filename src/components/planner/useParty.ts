@@ -61,15 +61,15 @@ export function useParty(gameId: string, block: Block, roster: Roster, route: Ro
   useEffect(() => {
     if (!ready) return;
     try {
-      const prev = readPartyIndex(JSON.parse(localStorage.getItem(partyIndexKey(gameId)) ?? 'null'));
+      const prev = readPartyIndex(JSON.parse(localStorage.getItem(partyIndexKey(gameId, saving.of)) ?? 'null'));
       const here = partyIndexRoute(plan, rb.id, (id) => byId.get(id)?.name, (slot) => roster.slots?.[slot]?.block.id, (slot, id) => slots.find((s) => s.slot.key === slot)?.byId.get(id)?.name);
       const next = { href, byRoute: { ...(prev?.byRoute ?? {}), [planKey(route)]: here } };
       const text = JSON.stringify(next);
-      if (localStorage.getItem(partyIndexKey(gameId)) === text) return;
-      localStorage.setItem(partyIndexKey(gameId), text);
+      if (localStorage.getItem(partyIndexKey(gameId, saving.of)) === text) return;
+      localStorage.setItem(partyIndexKey(gameId, saving.of), text);
       window.dispatchEvent(new Event(PARTY_EVENT));
     } catch { /* storage unavailable */ }
-  }, [ready, plan, rb.id, byId, roster.slots, slots, gameId, route, href]);
+  }, [ready, saving.of, plan, rb.id, byId, roster.slots, slots, gameId, route, href]);
 
   // What each unit's plan hangs on that's ticked elsewhere (src/lib/ties.ts): the route's last chances and the game's
   // items, by name both ways. Spoilers stay out unless the player shows them.

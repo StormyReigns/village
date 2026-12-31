@@ -5,6 +5,7 @@ import type { User } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import { askedUser } from '@/lib/asked-user';
+import { setWhose } from '@/lib/whose';
 import { useViewAsSetting, viewAsNow, type ViewAs } from './viewAs';
 
 export interface Villager {
@@ -63,9 +64,11 @@ function start() {
   // No database configured: signed out.
   if (!db) { tell(null, null); return; }
   let turn = 0, who: string | null = null, readAt = -Infinity;
-  const load = async (user: User | null) => {
+  // `refused`: the database says that sign-in doesn't stand. Otherwise none may only mean no signal to renew it with.
+  const load = async (user: User | null, refused = false) => {
     const mine = ++turn;
     who = user?.id ?? null;
+    setWhose(who, !refused);
     if (!user) { remember(null); tell(null, null); return; }
     if (account.id !== user.id) say({ ...account, id: user.id });
     readAt = performance.now();
@@ -103,7 +106,7 @@ function start() {
     load(user);
   });
   // Asks the database whether that sign-in still stands. One it refuses is signed out; no answer changes nothing.
-  askedUser(db).then(({ error }) => { if (who && (error?.status === 401 || error?.status === 403)) load(null); }, () => {});
+  askedUser(db).then(({ error }) => { if (who && (error?.status === 401 || error?.status === 403)) load(null, true); }, () => {});
   // Reload after the villager changes their name.
   const reload = () => { askedUser(db, true).then(({ data }) => load(data.user)).catch(() => {}); };
   window.addEventListener('village:profile-changed', reload);

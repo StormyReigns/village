@@ -13,7 +13,8 @@ const row = (page: Page, key: string) => page.locator(`[data-entry="${key}"]:vis
 const menu = (page: Page) => page.locator('[data-play-menu]');
 const flip = (page: Page, name: string) => page.locator('[data-my-play]').getByRole('switch', { name });
 const stored = (page: Page, key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
-const ticks = (page: Page, game = GAME) => stored(page, `village:${game}:ticks`);
+/** What the device keeps: signed out, or `of` an account (src/lib/shelf.ts). */
+const ticks = (page: Page, game = GAME, of = '') => stored(page, `village:${game}:ticks${of && `@${of}`}`);
 
 async function hold(page: Page, at: Locator, ms = 650) {
   await at.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -269,7 +270,7 @@ test('a row that is a link: a tap opens it here, a hold is still a hold, and the
 
 const picker = (page: Page) => page.locator('[data-use-with]');
 const choice = (page: Page, name: string | RegExp) => picker(page).getByRole('switch', { name }).first();
-const links = (page: Page) => stored(page, `village:${GAME}:links`);
+const links = (page: Page, of = '') => stored(page, `village:${GAME}:links${of && `@${of}`}`);
 /** A hold and "Use with…": the entry in the picker is the second tap. */
 const useWith = async (page: Page, at: Locator) => { await open(page, at); await menu(page).getByRole('button', { name: /Use with/ }).click(); await expect(picker(page)).toBeVisible(); };
 
@@ -351,7 +352,7 @@ test('signed in: when the account takes no more marks, links still go', async ({
   await expect.poll(() => saves.length).toBe(1);
   expect(saves[0].adds).toHaveLength(1);
   // The mark is still here, to be sent another time.
-  expect(await ticks(page)).toEqual(['recruited:units.leda']);
+  expect(await ticks(page, GAME, me)).toEqual(['recruited:units.leda']);
 });
 
 test('signed in: what was made signed out is sent once, and what was taken away on another device goes here too', async ({ page }) => {
@@ -370,10 +371,85 @@ test('signed in: what was made signed out is sent once, and what was taken away 
   await listView(page);
   await expect.poll(() => saves.length).toBe(1);
   expect(saves[0]).toMatchObject({ adds: [{ a: 'classes.y', b: 'units.anna', run: '' }], drops: [] });
-  expect(await ticks(page)).toEqual(['recruited:units.leda']);
-  expect((await links(page)).map((l: { a: string }) => l.a)).toEqual(['classes.y']);
+  expect(await ticks(page, GAME, me)).toEqual(['recruited:units.leda']);
+  expect((await links(page, me)).map((l: { a: string }) => l.a)).toEqual(['classes.y']);
   expect(sent.filter((s) => s.startsWith('DELETE'))).toHaveLength(1);
   expect(sent.find((s) => s.startsWith('DELETE'))).toContain('units.gone');
   expect(sent.find((s) => s.startsWith('POST'))).toContain('units.leda');
   expect(sent.find((s) => s.startsWith('POST'))).not.toContain('units.anna');
+});
+
+test('two accounts on one device: each has their own and the signed-out ones, and signing out leaves nothing on screen', async ({ page }) => {
+  const errors = watch(page), A = '99999999-9999-4999-8999-999999999999', B = '88888888-8888-4888-8888-888888888888';
+  const have: Record<string, string[]> = { [A]: ['recruited:units.leda'], [B]: [] }, posts: { profile_id: string; mark: string }[] = [], parties: { who: string; party: unknown[] }[] = [];
+  let who = A, signal = true;
+  await set(page);
+  const signIn = async (id: string) => {
+    who = id;
+    await fakeSignIn(page, 30, id);
+    await page.route(`${supabaseUrl()}/rest/v1/rpc/my_play*`, (route) => json(route, { marks: have[who], links: [] }));
+    await page.route(`${supabaseUrl()}/rest/v1/player_marks*`, (route) => {
+      if (!signal) return route.abort();
+      if (route.request().method() === 'POST') for (const m of route.request().postDataJSON() as typeof posts) { posts.push(m); have[m.profile_id].push(m.mark); }
+      return json(route, []);
+    });
+    await page.route(`${supabaseUrl()}/rest/v1/party_plans*`, (route) => json(route, []));
+    await page.route(`${supabaseUrl()}/rest/v1/rpc/save_party_plan*`, (route) => { parties.push({ who, party: route.request().postDataJSON().p.party }); return json(route, null); });
+    await listView(page);
+  };
+  const has = (key: string) => row(page, key).getByRole('img', { name: 'You have it' }), inParty = (key: string) => row(page, key).getByRole('img', { name: 'In your party' });
+  const signOut = async () => {
+    await page.getByRole('button', { name: /^Signed in as/ }).click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true }).first()).toBeVisible();
+  };
+  await signIn(A);
+  await expect(has('units.leda')).toBeVisible();
+  // A marks one more and puts them in the party; the mark can't be sent.
+  signal = false;
+  await open(page, row(page, 'units.anna'));
+  await flip(page, 'I have it').click();
+  await flip(page, 'In my party').click();
+  await page.keyboard.press('Escape');
+  await expect(has('units.anna')).toBeVisible();
+  await expect.poll(() => parties.length).toBe(1);
+  await signOut();
+  // On the very page they left, and on the next one.
+  for (const again of [false, true]) {
+    if (again) await listView(page);
+    await expect(row(page, 'units.anna')).toBeVisible();
+    for (const mark of [has('units.leda'), has('units.anna'), inParty('units.anna')]) await expect(mark).toHaveCount(0);
+  }
+  // Nobody signed in: one mark.
+  await open(page, row(page, 'units.benditz'));
+  await flip(page, 'I have it').click();
+  await page.keyboard.press('Escape');
+  signal = true;
+  await signIn(B);
+  await expect(has('units.benditz')).toBeVisible();
+  await expect(has('units.anna')).toHaveCount(0);
+  await expect(inParty('units.anna')).toHaveCount(0);
+  await expect.poll(() => posts.map((p) => [p.profile_id, p.mark])).toEqual([[B, 'recruited:units.benditz']]);
+  // A again: what waited is sent now, as theirs.
+  await signOut();
+  await signIn(A);
+  await expect(has('units.anna')).toBeVisible();
+  await expect(inParty('units.anna')).toBeVisible();
+  await expect(has('units.benditz')).toHaveCount(0);
+  await expect.poll(() => posts.slice(1).map((p) => [p.profile_id, p.mark])).toEqual([[A, 'recruited:units.anna']]);
+  expect(parties.every((p) => p.who === A)).toBe(true);
+  // The mark that couldn't be sent, and nothing else.
+  expect(errors.filter((e) => !/ERR_FAILED|Failed to (load|fetch)/i.test(e))).toEqual([]);
+});
+
+test('no signal to renew the sign-in with: what is theirs is still on screen', async ({ page }) => {
+  const me = '99999999-9999-4999-8999-999999999999';
+  await set(page, { 'village:whose': me, [`village:${GAME}:ticks@${me}`]: ['recruited:units.leda'], [`village:${GAME}:ticks-unsent@${me}`]: { add: [], drop: [] } });
+  await fakeSignIn(page, 30, me);
+  // The same sign-in, run out an hour ago, and nobody to ask for another.
+  const [cookie] = (await page.context().cookies()).filter((c) => c.name.endsWith('-auth-token')), session = JSON.parse(Buffer.from(cookie.value.replace('base64-', ''), 'base64url').toString());
+  await page.context().addCookies([{ ...cookie, value: `base64-${Buffer.from(JSON.stringify({ ...session, expires_at: Math.floor(Date.now() / 1000) - 3600 })).toString('base64url')}` }]);
+  await page.route(`${supabaseUrl()}/auth/v1/**`, (route) => route.abort());
+  await listView(page);
+  await expect(row(page, 'units.leda').getByRole('img', { name: 'You have it' })).toBeVisible();
 });

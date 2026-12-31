@@ -74,7 +74,7 @@ What this means for the design:
   out. A full party says "Your party is full: swap someone out".
 - Reorder by dragging or by the row's menu (Move up, Move down, Remove), never drag only.
 - Empty: "Plan your party" with one line on what it does and a yellow "Pick your first unit".
-- Saved as you go: on this device for everyone, and in the account when signed in.
+- Saved as you go: on this device for everyone, and in the account when signed in. Each account's parties are apart on a shared device, and so are signed-out ones (`my-play.md`, "Two accounts, one device").
 
 ### A member's plan
 

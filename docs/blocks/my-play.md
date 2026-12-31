@@ -33,8 +33,15 @@ Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…"
 ## Where it's kept
 
 - **On the device** always; signed in, in the account too. `my_play` answers with a player's marks and links together, in place of the marks' own request, so a Page asks no more than before.
-- **What's taken away stays away** (`src/lib/synced.ts`): the device keeps a list of what the account hasn't been told. Signed in, the account's list wins, with those on top. Only the
-  first time on a device are the two added together, so a tick taken away before Build 78a can come back once.
+- **What's taken away stays away** (`src/lib/synced.ts`): the device keeps a list of what the account hasn't been told. Signed in, the account's list wins, with those on top.
+- **Two accounts, one device** (`src/lib/shelf.ts`, `whose.ts`): marks, links and parties are kept on shelves, one per account (the key ends in `@` and the account) and one for what's made
+  signed out (the plain key). Each account's shelf has its list and what it hasn't been told. So:
+  - Signing in moves the signed-out shelf, in every game, onto that account's own, once. Nobody gets or sends another's; what one couldn't send waits for them.
+  - Signing out shows the signed-out shelf, so nothing of theirs is on screen. Their shelf stays in the browser's storage, for what isn't sent yet and to show at once next time.
+  - A party made signed out fills a run the account has none in. Where it has one, the account's stays, and the other is there again when signed out.
+  - A sign-in that can't be renewed for want of a signal still counts, so a phone with no signal shows its player's things.
+  - **The limit**: a device from before this has no record of whose things it holds. The first to sign in gets all of it added to theirs, once, so what was mixed before stays mixed, and a tick
+    taken away elsewhere can come back that once.
 - **A link** (`player_links`, written only by `save_links`) is two entries and a run: the picked route's, or every run with All picked. The database checks that both are in the game and that
   one Planner on a Page uses both Blocks; one that isn't so is left out without stopping the rest.
 - **Gear stays gear**: an item used with someone in the picked run's party, with room in a slot that takes it, is saved in the plan as it always was. Anything else is a link. Screens show

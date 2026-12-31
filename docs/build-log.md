@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Two accounts on one device
+
+- **Each account's marks, links and parties are apart** on a device two people sign in on. Signing in brings your own and what was marked signed out; what the last person couldn't send waits for them.
+- **Signing out** leaves none of your marks, links or parties on screen.
+- **Once per device**: one from before this can't say whose things it holds, so all of it goes to the first to sign in.
+- **Areas**: `shelf.ts`, `whose.ts` (new); `synced.ts`, `play-store.ts`, `party-store.ts`, `usePlan.ts`, `useParty.ts`, `useVillager.ts`. **Migrations**: none. **Specs**: docs/blocks/my-play.md.
+- **Open**: types, build and browser tests not run yet.
+
 ## 2026-12-31: My play: "Use with…" (Build 78a)
 
 - **"Use with…"** in the hold menu puts an entry with another the same Planner picks from (a sword with Anna, from either side): a hold and 2 taps. For someone in the party it's their gear, as before;

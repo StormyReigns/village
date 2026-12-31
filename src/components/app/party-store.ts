@@ -3,28 +3,31 @@ import { gearInPlan, gearInSaved, itemInIndex, setInIndex, setInPlan, setInSaved
 import { readPartyIndex, toSaved, type PartyIndex, type Plan } from '@/lib/planner';
 import type { Named } from '@/lib/together';
 import { browserClient } from '@/lib/supabase/browser';
+import { shelfKey, type KeptParty } from '@/lib/shelf';
+import { onWhose, whose } from '@/lib/whose';
 
 // Putting a unit in a party, taking them out, or giving them an item, from anywhere in the app (docs/blocks/my-play.md). The Party Page's own way is
 // usePlan.ts: it reads what this keeps, and what this can't send (a plan with builds the account hasn't got yet) it sends when it next
 // opens. Here only the one unit changes; the rest of the plan stays as it's stored, since a unit's Page hasn't the classes and items to read it by.
 
-export const partyIndexKey = (gameId: string) => `village:${gameId}:party`;
+// Both are kept per account, and once for what's made signed out (src/lib/shelf.ts). A change stays with whoever made it, though they sign out meanwhile.
+export const partyIndexKey = (gameId: string, of: string | null) => shelfKey(`village:${gameId}:party`, of);
 /** The marks changed. */
 export const PARTY_EVENT = 'village-party';
 /** A plan on this device changed from outside its Planner. */
 export const PLAN_EVENT = 'village-plan';
 
-type Kept = Plan & { at: number };
-const planStore = (gameId: string, planner: string) => `village:${gameId}:plan:${planner}`;
+type Kept = Plan & KeptParty;
+export const planStore = (gameId: string, planner: string, of: string | null) => shelfKey(`village:${gameId}:plan:${planner}`, of);
 const read = (key: string): unknown => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
 const write = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ } };
-const plansOf = (gameId: string, planner: string) => (read(planStore(gameId, planner)) ?? {}) as Record<string, Kept>;
+const plansOf = (gameId: string, planner: string, of: string | null) => (read(planStore(gameId, planner, of)) ?? {}) as Record<string, Kept>;
 
 // The index, as one value every mark reads. Parsed again only when its text changed.
 const parsed = new Map<string, { text: string | null; index: PartyIndex | null }>();
-export function partyIndex(gameId: string): PartyIndex | null {
+export function partyIndex(gameId: string, of = whose()): PartyIndex | null {
   let text: string | null = null;
-  try { text = localStorage.getItem(partyIndexKey(gameId)); } catch { /* storage unavailable */ }
+  try { text = localStorage.getItem(partyIndexKey(gameId, of)); } catch { /* storage unavailable */ }
   const had = parsed.get(gameId);
   if (had && had.text === text) return had.index;
   let index: PartyIndex | null = null;
@@ -35,14 +38,18 @@ export function partyIndex(gameId: string): PartyIndex | null {
 export function onPartyIndex(cb: () => void) {
   window.addEventListener(PARTY_EVENT, cb);
   window.addEventListener('storage', cb);
-  return () => { window.removeEventListener(PARTY_EVENT, cb); window.removeEventListener('storage', cb); };
+  const off = onWhose(cb);
+  return () => { off(); window.removeEventListener(PARTY_EVENT, cb); window.removeEventListener('storage', cb); };
 }
-function writeIndex(gameId: string, index: PartyIndex) {
-  write(partyIndexKey(gameId), index);
+function writeIndex(gameId: string, of: string | null, index: PartyIndex) {
+  write(partyIndexKey(gameId, of), index);
   window.dispatchEvent(new Event(PARTY_EVENT));
 }
 
 // ------------------------------------------------------------------ The account's copy
+
+/** Someone else signed in while a change was on its way: it isn't theirs to save. */
+const stillMe = (me: string) => { if (whose() !== me) throw new Error('someone else'); };
 
 interface Row { party: SavedMember[]; at: number }
 const rows = new Map<string, Promise<Map<string, Row>>>();
@@ -68,8 +75,10 @@ function accountRows(gameId: string, planner: string, me: string, again = false)
 }
 /** The account's party for a run, when it's the one that counts: this device has none, or an older one. `now`: as it is this moment. */
 async function theirs(gameId: string, planner: string, run: string, me: string, now = false): Promise<Row | null> {
-  const mine = plansOf(gameId, planner)[run]?.at ?? -1;
+  const kept = plansOf(gameId, planner, me)[run], mine = kept?.at ?? -1;
   let row = (await accountRows(gameId, planner, me, now)).get(run);
+  // This one was made signed out: it only fills a run the account has nothing in.
+  if (kept?.out) return row?.party.length ? row : null;
   // Changed on the Party Page since it was asked for.
   if (!now && row && row.at < mine) row = (await accountRows(gameId, planner, me, true)).get(run);
   return row && row.at >= mine ? row : null;
@@ -81,11 +90,11 @@ export async function catchUp(gameId: string, place: PartyPlace, block: Block, r
   const idOf = new Map(block.entries.flatMap((e) => (e.ref ? [[e.ref.card, `${block.id}.${e.id}`] as const] : [])));
   for (const run of runs) {
     const row = await theirs(gameId, place.planner, run, me);
-    if (!row) continue;
+    if (!row || whose() !== me) continue;
     const members = row.party.flatMap((m) => idOf.get(m.card) ?? []);
     const index = partyIndex(gameId), here = index?.byRoute[run];
     if ((here?.members ?? []).join() === members.join()) continue;
-    writeIndex(gameId, { href: index?.href ?? place.href, byRoute: { ...index?.byRoute, [run]: { items: {}, bands: {}, ...here, members } } });
+    writeIndex(gameId, me, { href: index?.href ?? place.href, byRoute: { ...index?.byRoute, [run]: { items: {}, bands: {}, ...here, members } } });
   }
 }
 
@@ -100,11 +109,11 @@ let queue: Promise<unknown> = Promise.resolve();
  * words when it couldn't be done, and then the marks are back as they were.
  */
 export function setMember(o: { gameId: string; place: PartyPlace; run: string; block: Block; entry: Entry; on: boolean; me?: string }): Promise<string | null> {
-  const { gameId, place, run, block, entry, on, me } = o, key = `${block.id}.${entry.id}`, stash = `${gameId}|${place.planner}|${run}|${entry.id}`;
+  const { gameId, place, run, block, entry, on, me } = o, of = whose(), key = `${block.id}.${entry.id}`, stash = `${of}|${gameId}|${place.planner}|${run}|${entry.id}`;
   const mark = (now: boolean) => {
-    const r = setInIndex(partyIndex(gameId), place.href, run, key, entry.name, now, leftBehind.get(stash));
+    const r = setInIndex(partyIndex(gameId, of), place.href, run, key, entry.name, now, leftBehind.get(stash));
     if (!now) leftBehind.set(stash, { at: 0, ...leftBehind.get(stash), ...r.left });
-    writeIndex(gameId, r.index);
+    writeIndex(gameId, of, r.index);
   };
   const full = `Your party is full (${place.size}). Take someone out first.`;
   mark(on);
@@ -112,6 +121,7 @@ export function setMember(o: { gameId: string; place: PartyPlace; run: string; b
     const db = me ? browserClient() : null, card = entry.ref?.card;
     const row = db ? await theirs(gameId, place.planner, run, me!, true) : null;
     const save = async (party: unknown) => {
+      stillMe(me!);
       const { error } = await db!.rpc('save_party_plan', { g: gameId, b: place.planner, r: run, p: { party } });
       if (error) throw new Error(error.message);
     };
@@ -126,25 +136,26 @@ export function setMember(o: { gameId: string; place: PartyPlace; run: string; b
         row.at = Math.max(Date.now(), row.at);
       }
     }
-    const store = plansOf(gameId, place.planner), mine = store[run];
+    const store = plansOf(gameId, place.planner, of), mine = store[run];
     // Only in the account so far: the Party Page brings it here whole, with its classes and gear.
     if (row && !mine) return null;
     const next = setInPlan(mine ?? { party: [], at: 0 }, entry.id, on, place.size, leftBehind.get(stash));
     if (next.full) throw new Error(full);
     if (next.left) leftBehind.set(stash, { ...leftBehind.get(stash), ...next.left });
     // An older copy than the account's stays the older one.
-    const kept: Kept = { ...next.plan, at: row ? mine!.at : Date.now() };
+    const kept: Kept = { ...next.plan, at: row ? mine!.at : Date.now(), ...(!of && !mine ? { out: true as const } : {}) };
     // New to the account, and nothing in it but who's in: it can go now. One with builds waits for the Party Page, which can read them.
     if (db && !row && block.entries.length && !Object.keys(kept.builds ?? {}).length) {
       await save(toSaved(kept, { roster: (id) => block.entries.find((e) => e.id === id)?.ref?.card }).party);
+      delete kept.out;
       await accountRows(gameId, place.planner, me!, true).catch(() => {});
     }
-    write(planStore(gameId, place.planner), { ...store, [run]: kept });
+    write(planStore(gameId, place.planner, of), { ...store, [run]: kept });
     window.dispatchEvent(new Event(PLAN_EVENT));
     return null;
   }).then(() => {
     // Back in: what was kept for them is theirs again, unless they were taken out once more meanwhile.
-    if (on && partyIndex(gameId)?.byRoute[run]?.members.includes(key)) leftBehind.delete(stash);
+    if (on && partyIndex(gameId, of)?.byRoute[run]?.members.includes(key)) leftBehind.delete(stash);
     return null;
   }, (e: unknown) => {
     mark(!on);
@@ -169,9 +180,9 @@ async function cardsOf(gameId: string, keys: string[]): Promise<string[] | null>
  * instead, and to words when it couldn't be saved; both times the marks are back as they were. Taking out what isn't there only clears its mark.
  */
 export function setGear(o: { gameId: string; place: PartyPlace; run: string; unit: Named; item: Named; slots: PlaceSlot[]; on: boolean; me?: string }): Promise<boolean | string> {
-  const { gameId, place, run, unit, item, slots, on, me } = o, [unitId, itemId] = [unit.key, item.key].map((k) => k.slice(k.indexOf('.') + 1));
-  const mark = (now: boolean) => { const index = partyIndex(gameId); if (index) writeIndex(gameId, itemInIndex(index, run, item, unit.name, now)); };
-  const was = Boolean(partyIndex(gameId)?.byRoute[run]?.items[item.key]?.includes(unit.name));
+  const { gameId, place, run, unit, item, slots, on, me } = o, of = whose(), [unitId, itemId] = [unit.key, item.key].map((k) => k.slice(k.indexOf('.') + 1));
+  const mark = (now: boolean) => { const index = partyIndex(gameId, of); if (index) writeIndex(gameId, of, itemInIndex(index, run, item, unit.name, now)); };
+  const was = Boolean(partyIndex(gameId, of)?.byRoute[run]?.items[item.key]?.includes(unit.name));
   mark(on);
   const work = queue.then(async () => {
     const db = me ? browserClient() : null, row = db ? await theirs(gameId, place.planner, run, me!, true) : null;
@@ -181,6 +192,7 @@ export function setGear(o: { gameId: string; place: PartyPlace; run: string; uni
       const ids = await cardsOf(gameId, [unit.key, item.key]), party = ids && gearInSaved(row.party, ids[0], slots, ids[1], on);
       if (!party) return false;
       if (party !== row.party) {
+        stillMe(me!);
         const { error } = await db!.rpc('save_party_plan', { g: gameId, b: place.planner, r: run, p: { party } });
         if (error) throw new Error(error.message);
         row.party = party;
@@ -188,10 +200,10 @@ export function setGear(o: { gameId: string; place: PartyPlace; run: string; uni
       }
       done = true;
     }
-    const store = plansOf(gameId, place.planner), mine = store[run], next = mine && gearInPlan(mine, unitId, slots, itemId, on);
+    const store = plansOf(gameId, place.planner, of), mine = store[run], next = mine && gearInPlan(mine, unitId, slots, itemId, on);
     if (!next) return done;
     // Not in the account yet, or newer here: the Party Page sends it when it next opens, since it can read the whole build.
-    write(planStore(gameId, place.planner), { ...store, [run]: { ...next, at: row ? mine.at : Date.now() } });
+    write(planStore(gameId, place.planner, of), { ...store, [run]: { ...next, at: row ? mine.at : Date.now() } });
     window.dispatchEvent(new Event(PLAN_EVENT));
     return true;
   }).then((done) => { if (!done && on) mark(was); return done; }, (e: unknown) => {
