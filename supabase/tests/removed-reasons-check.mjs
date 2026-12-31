@@ -53,7 +53,10 @@ await db.exec(`
 const id = (n) => `${String(n).repeat(8)}-${String(n).repeat(4)}-${String(n).repeat(4)}-${String(n).repeat(4)}-${String(n).repeat(12)}`;
 const [A, B, M, S] = [1, 2, 3, 4].map(id), [ONE, TWO] = ['a', 'b'].map(id);
 const q = async (text) => (await db.query(text)).rows;
+// This database counts time in thousandths of a second (the live one in millionths): two saves in one would share their key, so each step waits for the next.
+const nextMoment = () => { const t = Date.now(); while (Date.now() === t); };
 const as = (who, text) => db.transaction(async (tx) => {
+  nextMoment();
   await tx.exec(`set local role ${who ? 'authenticated' : 'anon'}; select set_config('request.jwt.claim.sub', '${who ?? ''}', true);`);
   return (await tx.query(text)).rows;
 });

@@ -76,7 +76,10 @@ JSON.stringify(ev.rows) === JSON.stringify([{ from_revision: null, to_revision: 
   ? ok('pointer moves are logged (publish, then rollback)') : bad('pointer audit ' + JSON.stringify(ev.rows));
 
 // Signed-in villager B
+// This database counts time in thousandths of a second (the live one in millionths): two saves in one would share their key, so each step waits for the next.
+const nextMoment = () => { const t = Date.now(); while (Date.now() === t); };
 const asUser = async (uid, sql) => {
+  nextMoment();
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${uid}', false);`);
   try { return await db.query(sql); } finally { await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`); }
 };
