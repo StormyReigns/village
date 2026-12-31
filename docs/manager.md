@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Matt picked trust levels (about 11am): 1B, 2B, 3C, 4B, 5B, 6C, each with an addition, and no Market Day** (backlog, "Trust levels"
+  and note 42). Build 81's planning pass (reading only) is in the Build 75 chat. The safety audit's four reports are written in
+  `audit/` (its in-memory checks run from 4pm); what they found stays there and in `audit/manager-notes.md`, never here.
+  Experience audit: Phase 1 done (a 77-item task list in `audit/`); its walk stands in the answers and never resets the database.
 - **Pictures 10 are with Matt (about 10:55am): the video player.** https://claude.ai/artifact/E5xy6QSE8AyaU8usLDRCfj
   (`options-10.html`). Board 1 is settled already (a lone video gets the large card, no strip: 1A). Open: 2A/2B/2C for the start
   time, 3A/3B for the messages when adding one back, and whether a player may re-add a video ANOTHER player took back. He is still

@@ -61,6 +61,23 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 16 | **"Your next game?" will be pushed out of sight** once there are more games, because it always sits at the right end. Align left, or make it always the third gem. | Small fix | 2 | **done 2026-12-30** (small-fix batch 2) (always third: it stays on a phone's first screen) |
 | 17 | **The old logo is still the browser tab's icon and the phone's app icon**, though Matt asked for it to go. | Small fix (look first) | 2 | **done 2026-12-30** (small-fix batch 2). The icon files in the repo were remade on 2026-12-29; find what still serves the old one (a stale file, the phone app's saved copy, or Matt's browser) |
 
+## Trust levels (bar 6): Matt's picks from options 11 (2026-12-31)
+
+The options page: `.claude/town/options-11.html` (https://claude.ai/artifact/4KNNkmpmQ6MTCnG3JTKFFV). His answers, in his words:
+
+| Question | Pick | What he added |
+|---|---|---|
+| 1. Levels | **1B** | "but also ensure mods have the ability to add/remove" (a moderator can give or take a level by hand) |
+| 2. A new account's first days | **2B** | |
+| 3. What a vote weighs | **3C** | "but expect this to change over time. It might be useful to add ArchMod tools to modify this (per game, or for the whole site)": the thresholds are settings, like the limits in `docs/staff.md`, "Settings" |
+| 4. The automatic first pass | **4B** | "let's give all mods the ability to add a 'free pass' to an individual for a set amount of time. Removes restrictions so they can work unimpeded." |
+| 5. Reports | **5B** | |
+| 6. What players see | **6C** | "but let's be sure to use appropriate verbiage across the board, not just 'not trusted'": every level and state gets a kind, plain name |
+
+| # | Note | Track | Bar | State |
+|---|---|---|---|---|
+| 42 | **No Market Day** (Matt, 2026-12-31): "I don't think we need a market day? We just need a way to handle stale drafts." So: drop the weekly Market Day (CLAUDE.md "Rewards", `docs/rewards.md`, the Market Day thanks, the word in builder tools), and design what happens to a draft nobody settles (how long it waits, who is nudged, when it closes and what its author is told). Say what Market Day did that still needs a home. | Build, with trust levels; options first for the stale-draft rule | 6 | new |
+
 ## Video build (collecting; Matt is still dropping notes, 2026-12-31)
 
 Matt: "I'm dropping a lot of video player-related feedback as I work them into the apps. If you have any video work planned, it
