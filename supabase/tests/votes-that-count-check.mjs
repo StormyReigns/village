@@ -146,9 +146,11 @@ const want = (who, g) => as(who, `insert into public.game_votes (game_id) values
 for (const w of W) await want(w, 'zed');
 const lv = async (g) => { const x = (await as(null, `select votes v, counted c from public.launch_votes('${g}')`))[0]; return `${x.v},${x.c}`; };
 is(await status('zed') === 'draft' && await lv('zed') === '5,0', 'five week-old accounts can’t launch a game', await lv('zed'));
-is((await as(null, `select public.game_vote_count('zed') c`))[0].c === 5, 'the old total still counts them all');
+const card = async (who) => (await as(who, `select public.game_vote_count('zed') c`))[0].c;
+is(await card(null) === 0, 'the site from before shows the votes that count', await card(null));
 for (const who of [A, B, V, H]) await want(who, 'zed');
 is(await status('zed') === 'draft' && await lv('zed') === '9,4', 'four that count: still waiting', await lv('zed'));
+is([await card(null), await card(A), await card(W[0]), await card(M), await card(P)].join() === '4,4,4,4,3', '...the site from before says 4, and 3 to someone whose own vote wouldn’t be the fifth', [await card(null), await card(A), await card(W[0]), await card(M), await card(P)]);
 await db.exec(`create function public.no_launch() returns trigger language plpgsql as $$ begin raise exception 'not today'; end $$;
   create trigger no_launch before update on public.games for each row execute function public.no_launch()`);
 await works(V, `select public.ship_draft('${await send(W[2])}', false)`, 'a launch that fails doesn’t stop the change publishing');

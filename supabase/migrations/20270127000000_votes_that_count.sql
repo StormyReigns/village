@@ -1,7 +1,7 @@
 -- Votes that count: levels, first part (Build 81a; docs/staff.md, "Levels"). Safe to run twice.
 -- Run after 20270125000000_rights_form.sql, in the SQL Editor as usual, BEFORE the site that goes with it is pushed.
 -- (20270126000000 changes nothing here: before or after it, either way.)
--- The site as it is keeps publishing, voting and showing its totals as before. Running this publishes, launches and blurs nothing.
+-- The site as it is keeps publishing, voting and showing its totals as before, but for one: a game waiting to launch shows the votes that count. Running this publishes, launches and blurs nothing.
 --
 -- The rule: anyone may vote. A vote has force once the voter has a change in an app that someone else let in.
 --
@@ -198,6 +198,16 @@ end $$;
 create or replace function public.launch_votes(g text) returns table (votes int, counted int)
 language sql stable security definer set search_path = public as $$
   select count(*)::int, (count(*) filter (where public.counts_as_voter(v.voter_id)))::int from public.game_votes v where v.game_id = g
+$$;
+
+-- The site from before this file reads game_vote_count, adds one for a vote just cast and says "launched" at 5. So it answers the votes that
+-- count, and to someone whose own vote wouldn't count yet, 3 at most: they never see a launch that didn't happen. The new site asks launch_votes.
+create or replace function public.game_vote_count(g text) returns int
+language sql stable security definer set search_path = public as $$
+  select case when auth.uid() is null or public.counts_as_voter(auth.uid())
+                or exists (select 1 from public.game_votes v where v.game_id = g and v.voter_id = auth.uid()) then l.counted
+              else least(l.counted, 3) end
+  from public.launch_votes(g) l
 $$;
 
 -- The votes launch it, not whoever happened to be acting, so for that one line nobody is signed in and the log names nobody.
@@ -407,6 +417,8 @@ grant execute on function public.give_level(uuid, text, text) to authenticated;
 grant execute on function public.take_level(uuid, text, text) to authenticated;
 -- Totals only, never who: visitors read these too, as before.
 revoke all on function public.launch_votes(text) from public;
+revoke all on function public.game_vote_count(text) from public;
+grant execute on function public.game_vote_count(text) to anon, authenticated;
 revoke all on function public.draft_vote_counts() from public;
 revoke all on function public.batch_vote_counts() from public;
 grant execute on function public.launch_votes(text) to anon, authenticated;
