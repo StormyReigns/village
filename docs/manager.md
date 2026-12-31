@@ -140,8 +140,9 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   Cards is the Planner's second view by default (slice 2).
 - **Lane B, Build 75** (developers' credit; **holds the one open migration**, stops for Matt): chat `build-75`, ports 3001 and 3205.
 
-**Waiting on Matt's yes to merge:** small-fix batch 2, commit `d981a25` on `claude/small-fixes-2-d68835` (checked; full suite
-passed; no SQL). After the merge: rebase note to both lanes.
+**Merged 2026-12-30, 10:35pm:** small-fix batch 2 (`2dbede0`; Matt said "Merge it"). Lane A was told to rebase; tell lane B when
+it first reports. Its worktree and chat (`small-fixes-2`) can go. Left over for small-fix batch 3: two lint errors in
+`workshop/ChoiceList.tsx`; soft Fortune's Weave pictures in the gems (tiny originals); Ocarina has no pictures for its gem.
 
 **Next:** Build 74 (link previews; drafted) after Build 73 lands, since both change entry rows. Then Build 73 slice 2 (SQL).
 Drop box emptied 2026-12-30 evening. A duplicate of pictures 4 (https://claude.ai/artifact/LQ1w1GWynuHDHNWLapFDuG) can be deleted by Matt.

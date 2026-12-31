@@ -54,12 +54,12 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 
 | # | Note | Track | Bar | State |
 |---|---|---|---|---|
-| 12 | **Pictures inside the front page's gems are hard to make out.** They were meant to look like they appear inside the gem, "like a crystal ball showing a fortune". Matt thinks the gems were made smaller at some point and the pictures went with them. | Small fix (look first: before and after pictures) | 2 | next: small-fix batch 2 |
-| 13 | **The dropdown in the search bar should look like part of the bar**: the whole thing white, a short divider, then the choice with a subtle chevron. | Small fix | 1 | next: small-fix batch 2 |
+| 12 | **Pictures inside the front page's gems are hard to make out.** They were meant to look like they appear inside the gem, "like a crystal ball showing a fortune". Matt thinks the gems were made smaller at some point and the pictures went with them. | Small fix (look first: before and after pictures) | 2 | **done 2026-12-30** (small-fix batch 2) |
+| 13 | **The dropdown in the search bar should look like part of the bar**: the whole thing white, a short divider, then the choice with a subtle chevron. | Small fix | 1 | **done 2026-12-30** (small-fix batch 2) |
 | 14 | **The front page's forum view should show what posts hold** (charts, pictures, cards). Matt wasn't sure it was tracked. | Build | 3 | after the freeze: it is Build 66's ground (home feed). Add this note to that build's prompt when it's written. |
 | 15 | **Credit to each game's developers.** At least an optional field when a game is made; best if it fills itself from the game's name. | Build (a database change: one column) | 5 | new: goes with "what link previews and search engines read" (stack item 6), which touches the same game details |
-| 16 | **"Your next game?" will be pushed out of sight** once there are more games, because it always sits at the right end. Align left, or make it always the third gem. | Small fix | 2 | next: small-fix batch 2 (always third: it stays on a phone's first screen) |
-| 17 | **The old logo is still the browser tab's icon and the phone's app icon**, though Matt asked for it to go. | Small fix (look first) | 2 | next: small-fix batch 2. The icon files in the repo were remade on 2026-12-29; find what still serves the old one (a stale file, the phone app's saved copy, or Matt's browser) |
+| 16 | **"Your next game?" will be pushed out of sight** once there are more games, because it always sits at the right end. Align left, or make it always the third gem. | Small fix | 2 | **done 2026-12-30** (small-fix batch 2) (always third: it stays on a phone's first screen) |
+| 17 | **The old logo is still the browser tab's icon and the phone's app icon**, though Matt asked for it to go. | Small fix (look first) | 2 | **done 2026-12-30** (small-fix batch 2). The icon files in the repo were remade on 2026-12-29; find what still serves the old one (a stale file, the phone app's saved copy, or Matt's browser) |
 
 ## The planning pass: what the study found (2026-12-30, backlog 6)
 
