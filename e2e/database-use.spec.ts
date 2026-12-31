@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { fakeSignIn, supabaseUrl, watch } from './helpers';
+import { message, post, DRAFT, KESTREL } from './forum-world';
+import { fakeSignIn, json, supabaseUrl, watch } from './helpers';
+import { inSite, mark, reach } from './reach-world';
 
 // The site asks the database for no more than it needs (docs/database-use.md): who's signed in once a page, a chat once,
 // a signed-out read without asking the browser's permission, and no live line for someone only reading.
@@ -60,3 +62,64 @@ test('a visitor reads a game with plain requests and holds no live line open', a
   expect(lines).toBe(0);
   expect(errors).toEqual([]);
 });
+
+/** Everything the page asks the database, "who am I" and the questions that are posted included. */
+function trips(page: Page) {
+  const seen: { what: string; whole: string }[] = [], base = supabaseUrl();
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (!r.url().startsWith(base) || r.method() === 'OPTIONS' || !/^\/(rest|auth)\/v1\//.test(u.pathname)) return;
+    // The key goes in the address or in a header: the same question either way.
+    u.searchParams.delete('apikey');
+    seen.push({ what: `${r.method()} ${u.pathname.replace(/^\/(rest|auth)\/v1\//, '')}`, whole: `${r.method()} ${decodeURIComponent(u.pathname + u.search)} ${r.postData() ?? ''}` });
+  });
+  return seen;
+}
+const twice = (seen: { whole: string }[]) => [...new Set(seen.map((r) => r.whole))].filter((q) => seen.filter((r) => r.whole === q).length > 1);
+const count = (seen: { what: string }[], what: string) => seen.filter((r) => r.what === what).length;
+
+/** A forum with what costs the most: my own wins among its lines, somebody else's, a busy comment, and chats I follow. */
+async function busyForum(page: Page) {
+  const w = await reach(page), live = '00000000-0000-4000-8000-0000000000c2';
+  await page.route(`${supabaseUrl()}/rest/v1/profiles*`, (r) => ((new URL(r.request().url()).searchParams.get('id') ?? '').includes(KESTREL)
+    ? json(r, [{ id: KESTREL, username: 'kestrel_fw', display_name: 'Kestrel' }, { id: ME, username: 'newcomer', display_name: 'Newcomer' }]) : r.fallback()));
+  w.drafts.push({ ...w.drafts[0], id: live, card_id: w.card, title: 'Eshmel', status: 'stable', author_id: ME });
+  const says = (id: number, h: number, event: Record<string, unknown>) => message(id, 'A line.', h, { kind: 'system', thread_key: `line:${id}`, event });
+  w.rows.push(
+    says(800060, 0.2, { type: 'busy', message: 800004 }),
+    says(800061, 0.4, { type: 'win', draft: live, action: 'edit', isNew: false, parts: ['icon'], builders: [ME, KESTREL] }),
+    says(800062, 0.6, { type: 'win', batch: DRAFT, block: 'units', count: 14, builders: [ME] }),
+    says(800063, 0.8, { type: 'win', batch: DRAFT, block: 'items', count: 3, builders: [KESTREL] }),
+    post(800070, 'Which class for Eshmel?', 'She keeps dying.', 2, 'builds'), inSite(800071, 'New here.', 1),
+  );
+  const here = { scope: 'game', game_id: GAME };
+  w.marks.push(mark('post:800005', { follow: 'self' }), mark('post:800001', { ...here, last_read_id: 800001 }), mark(`card:${w.card}`, { ...here, last_read_id: 800004 }));
+}
+const FORUMS = [
+  { name: "a game's forum", path: `/g/${GAME}/forum`, first: '[aria-label="Chats"] > li', limit: 30 },
+  { name: 'the forum home', path: '/forums', first: '[data-forums-home] [data-your-chat]', limit: 20 },
+];
+for (const { name, path, first, limit } of FORUMS) for (const known of [true, false]) {
+  test(`${name} opens in under ${limit} questions, "who am I" once and none twice (${known ? 'a device that knows them' : 'a new device'})`, async ({ page }) => {
+    await busyForum(page);
+    const errors = watch(page);
+    if (known) {
+      await page.goto('/credits');
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('village:me'))).not.toBeNull();
+      await settled(page);
+    }
+    const seen = trips(page);
+    await page.goto(path);
+    await expect(page.locator(first).first()).toBeVisible();
+    await settled(page);
+    const list = seen.map((r) => r.what).sort().join('\n');
+    expect(count(seen, 'GET user'), list).toBe(1);
+    expect(twice(seen)).toEqual([]);
+    expect(seen.length, list).toBeLessThan(limit);
+    // The Workshop's chat is one read, whoever is looking (none on the forum home).
+    expect(seen.filter((r) => r.whole.includes('/chat_messages') && r.whole.includes('limit=300')).length).toBeLessThanOrEqual(1);
+    // What the game's page came with isn't asked for again: its Pages, its Blocks, an entry's card.
+    if (path !== '/forums') for (const t of ['app_pages', 'game_blocks', 'card_pointers']) expect(count(seen, `GET ${t}`), t).toBe(0);
+    expect(errors).toEqual([]);
+  });
+}
