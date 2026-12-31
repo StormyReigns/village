@@ -94,6 +94,9 @@ might be worth combining." One build from all of these, pictures first where the
 | # | Note | Track | Bar | State |
 |---|---|---|---|---|
 | 38 | "I added image as a field to habitats, but when I click the pencil on a habitat card, there's no way to add an image." (Pokopia; the card's Fix editor doesn't offer a picture field a builder added.) | Small fix | 1 | cause: card mode opens only fields the entry already has something in (`EntryForm.tsx:232`), so a new field hides under "More fields", which doesn't say what's inside. Fix: always open a shown Picture field, and the button names what it holds. Separate gap: a Checklist entry's own small picture has no input at all (habitats is a Checklist): Matt meant the field he added in Set up; the Checklist picture stays a separate, smaller gap |
+| 43 | "I can't tell what sort of block is used for Habitats in pokopia. This should be very apparent within the Workshop." | Small-fix batch 5 | 4 | new |
+| 44 | **Pokopia's Habitats (a Checklist) is impractical for what a player wants** (Matt, 2026-12-31): two buttons, "With what I have" and "Brings someone new", that he doesn't know how to use ("I assume I have to mark items as I have... since it's not intuitive, I imagine nobody will use it"). "As a gamer I want to quickly find the name/num of the habitat I'm looking for and then immediately see an image example and/or list of items required + description of how to assemble, as well as which pokemon can be obtained by it. Right now I have a bunch of numbers, dots and lists, multiple clicks to get what I need." Judge it as design for any game (a recipe-like thing: what you need, how to make it, what it gives), not Pokopia's data. | Study, then pictures first | 1 | new |
+| 45 | A full-screen option for the production floor. | Matt's own floor project (he is preparing it and will hand it over) | 8 | new |
 
 ## Batch 4 (drop box, emptied 2026-12-31 9:30am)
 
