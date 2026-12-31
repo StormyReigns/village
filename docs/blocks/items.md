@@ -88,6 +88,7 @@ tap or two away.
   **Getting to a Block**: its tab at the top of the Page, and a link to it (`#accessories`), land on its title however long the list above is.
   They keep it there while rows still being drawn change height, and let go at the player's first touch or scroll; Back to a page with a "#"
   is the browser's own: it opens at that Block. `landOn`, `landOnHash` (`src/lib/land.ts`), every kind of Block.
+  The list is there to scroll before the scripts are (Build 74), so a scroll made before then is noted (`EarlyHands.tsx`) and never undone either.
   **What they all do is said once** (2026-12-27): a sentence every item in a section says ("Breaks rocks faster" on every steak) goes over
   its rows. Each row then shows the tags that differ in that section, then its own words ("Spicy · Explode · A bigger boost than most
   steaks."). One item that doesn't say it, and it's back on every row. Nothing to set up: `saidByAll`, `ownWords` (`src/lib/items.ts`).

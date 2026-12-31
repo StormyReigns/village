@@ -54,6 +54,29 @@ test('a link straight to a Block opens there, gives way to a scroll, and Back co
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('a scroll made before the scripts have started is never undone', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto(LONG);
+  const id = (await lastTab(page).getAttribute('href'))!.slice(1);
+  await page.goto('about:blank');
+  let go = () => {};
+  const held = new Promise<void>((r) => { go = r; });
+  await page.route('**/_next/static/chunks/*.js*', async (route) => { await held; await route.continue(); });
+  await page.goto(`${LONG}#${id}`, { waitUntil: 'commit' });
+  // Where the browser puts them by itself, most times: with the scripts held back it sometimes doesn't, so it's done here.
+  await expect(page.locator(`#${id}`)).toBeAttached({ timeout: 15_000 });
+  await expect.poll(async () => { await page.evaluate((b) => document.getElementById(b)!.scrollIntoView(), id); return page.evaluate(() => window.scrollY); }).toBeGreaterThan(500);
+  await page.mouse.move(200, 500);
+  await page.mouse.wheel(0, -900);
+  await expect.poll(() => landed(page, id)).toBe(false);
+  go();
+  // The scripts have started and asked where to land. Nothing has pulled them back.
+  await page.waitForFunction(() => (window as unknown as { __hands?: string | null }).__hands === null, null, { timeout: 15_000 });
+  await page.waitForTimeout(1500);
+  expect(await landed(page, id)).toBe(false);
+  expect(errors, 'console errors').toEqual([]);
+});
+
 test('a tag on a card opened from a guide shows the others with it, there on the card', async ({ page }) => {
   test.skip(!process.env.NEXT_PUBLIC_SUPABASE_URL, 'only the test copy of the site has the made-up games');
   const errors = watch(page);

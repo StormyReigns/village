@@ -8,6 +8,9 @@ import { wantedRestore } from './back-spot';
 let landing = 0;
 const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
+/** Runs in the page before the scripts do (EarlyHands.tsx): the first scroll or touch leaves the address it was made at, for landOnHash. */
+export const EARLY_HANDS = `(function(w){${JSON.stringify(HANDS)}.forEach(function(e){w.addEventListener(e,function(){if(w.__hands===undefined)w.__hands=location.href},{once:true,passive:true})})})(window)`;
+
 /** `hold`: how long to keep it there while the page above it settles; `wait`: how long it may take to show up at all. `box`: what
  *  scrolls, when it's a sheet's own part and not the page. */
 export function landOn(id: string | HTMLElement, { hold = 700, wait = 0, box }: { hold?: number; wait?: number; box?: HTMLElement | null } = {}): () => void {
@@ -42,6 +45,10 @@ if (typeof window !== 'undefined') window.addEventListener('popstate', () => { b
 /** On arriving at a page: what its address's "#" names comes into view. Not on the way back, on a reload, or under an open card. */
 export function landOnHash(): (() => void) | undefined {
   const { hash, href, pathname, search } = window.location;
+  // The browser had already put them there, and they've moved on since: scrolling away is never undone. Asked once: it's about the page's first arrival.
+  const early = window as unknown as { __hands?: string | null }, moved = early.__hands === href;
+  early.__hands = null;
+  if (moved) return;
   if (hash.length < 2) return;
   const cards = new URLSearchParams(search);
   if (cards.has('e') || cards.has('peek') || wantedRestore(pathname + search + hash) !== null) return;
