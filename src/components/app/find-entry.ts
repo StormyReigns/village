@@ -2,7 +2,7 @@ import { landOn } from '@/lib/land';
 
 // Bringing one entry into view from a search (PageSearch.tsx): the page scrolls to it and it's ringed for a moment. Every Block
 // marks its entries with `data-entry="<block>.<entry>"` (entryMark). One that isn't drawn right now (filtered out, in a folded
-// group, behind a map) is opened instead, the way a tap on it would, and ringed once it's there.
+// group) is opened instead, the way a tap on it would, and ringed once it's there.
 
 /** What an entry's row, tile or card carries so a search can find it on the page. */
 export const entryMark = (blockId: string, entryId: string) => ({ 'data-entry': `${blockId}.${entryId}` });
@@ -19,10 +19,19 @@ function ring(el: HTMLElement) {
   ringed = { el, timer: setTimeout(() => { el.removeAttribute('data-found'); ringed = null; }, FOUND_MS) };
 }
 
-/** Scrolls to an entry and rings it. `open`: how its Block opens one that isn't on the page as it stands. */
+/** Told to an entry's card as a search finds it: one in a row that slides sideways comes into view there (PlaceCards.tsx). */
+export const FOUND = 'village:found';
+
+/** Scrolls to an entry and rings it. One in a `data-find-home` (a map with its row of places) brings that to the top, not itself, so
+ *  the map isn't scrolled away. `open`: how its Block opens one that isn't on the page as it stands. */
 export function showEntry(blockId: string, entryId: string, open: (key: string) => void) {
   const key = `${blockId}.${entryId}`, el = drawn(key);
-  if (el) { landOn(el, { hold: 900 }); ring(el); return; }
+  if (el) {
+    landOn(el.closest<HTMLElement>('[data-find-home]') ?? el, { hold: 900 });
+    el.dispatchEvent(new CustomEvent(FOUND, { bubbles: true }));
+    ring(el);
+    return;
+  }
   // The one on screen: a screen Next has put away may hold a Block of the same name.
   const block = [...document.querySelectorAll<HTMLElement>(`#${CSS.escape(blockId)}`)].find((b) => b.getClientRects().length > 0);
   if (block) landOn(block, { hold: 400 });

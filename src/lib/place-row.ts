@@ -1,0 +1,14 @@
+// The row of place cards under a map (docs/blocks/world.md, "The places under the map"): which card a swipe has stopped on.
+
+/**
+ * The card a row has come to rest on. In the middle of a long row that's the one in the middle of the screen. Near either end no card can reach
+ * the middle, so the spot it's judged by slides along with the row: the first card at the start, the last at the end, and each in between has a
+ * turn. `middles`: each card's middle, in px from the row's own start. -1 with no cards.
+ */
+export function cardAt(middles: number[], scroll: number, seen: number, whole: number): number {
+  const room = whole - seen;
+  const spot = room > 0 ? scroll + (Math.min(room, Math.max(0, scroll)) / room) * seen : 0;
+  let best = -1;
+  middles.forEach((m, i) => { if (best < 0 || Math.abs(m - spot) < Math.abs(middles[best] - spot)) best = i; });
+  return best;
+}

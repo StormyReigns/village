@@ -9,13 +9,14 @@ import { TINT } from './tint';
 import { Piece } from '@/components/Piece';
 import { useTicks } from './entries';
 import type { BlockContext } from './Blocks';
-import { PictureMap, clearKey } from '@/components/world/PictureMap';
+import { FIND_HOME, PictureMap, clearKey } from '@/components/world/PictureMap';
+import { PlaceCards, type PlaceGroups } from '@/components/world/PlaceCards';
 import { mapOf } from '@/lib/world-map';
 import { Overlay } from '@/components/Overlay';
 
 // The "map" look for a Collection: places grouped by region (the Block's first filter) and
 // drawn as a map of region tiles. Mark places cleared as you go, and the tiles fill in.
-// With a map picture (docs/blocks/world.md), the picture with a pin for each place instead.
+// With a map picture (docs/blocks/world.md), the picture with a pin for each place instead. Either has its places as cards under it.
 
 export interface Region { name: string; label: string; places: Entry[]; hub: boolean }
 
@@ -45,20 +46,22 @@ function levels(places: Entry[]) {
   return lo === hi ? `Lv ${lo}` : `Lv ${lo}–${hi}`;
 }
 
-export function RegionMap({ block, ctx, regions, onOpen, onOpenPlace, lead }: {
+export function RegionMap({ block, ctx, regions, groups, onOpen, onOpenPlace, order }: {
   block: Block; ctx: BlockContext; regions: Region[]; onOpen: (r: Region) => void;
-  /** With a map picture, on a phone: the Block's Map or List and its order, at the start of the map's chips. */
-  lead?: React.ReactNode;
-  /** With a map picture: a tapped pin opens the place's card. */
-  onOpenPlace?: (e: Entry) => void;
+  /** The places as they stand in the row under the map, and what changes their order. */
+  groups: PlaceGroups;
+  order?: React.ReactNode;
+  /** Opens a place's card. */
+  onOpenPlace: (e: Entry) => void;
 }) {
   const [ticks] = useTicks(ctx.gameId);
   const t = TINT[ctx.tint];
   const map = mapOf(block);
-  if (map && onOpenPlace) return <PictureMap block={block} ctx={ctx} map={map} places={regions.flatMap((r) => r.places)} onOpenPlace={onOpenPlace} lead={lead} />;
+  if (map) return <PictureMap block={block} ctx={ctx} map={map} places={regions.flatMap((r) => r.places)} groups={groups} onOpenPlace={onOpenPlace} order={order} />;
   return (
-    // Map paper: a faint dot grid under the tiles.
-    <div className="mt-4 rounded-2xl bg-card-2 p-3 ring-1 ring-line [background-image:radial-gradient(color-mix(in_srgb,var(--muted)_28%,transparent)_1px,transparent_1.5px)] [background-size:16px_16px]">
+    <div data-find-home className={FIND_HOME}>
+      {/* Map paper: a faint dot grid under the tiles. */}
+      <div className="mt-4 rounded-2xl bg-card-2 p-3 ring-1 ring-line [background-image:radial-gradient(color-mix(in_srgb,var(--muted)_28%,transparent)_1px,transparent_1.5px)] [background-size:16px_16px]">
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
         {regions.map((r) => {
           const done = r.places.filter((e) => ticks.has(clearKey(block, e))).length;
@@ -90,6 +93,9 @@ export function RegionMap({ block, ctx, regions, onOpen, onOpenPlace, lead }: {
         })}
       </ul>
       <p className="mt-2.5 px-1 text-xs text-muted">Tap a region to see what&apos;s there. Mark places cleared and the map fills in. Layout is rough, placed by players.</p>
+      </div>
+      {order && <div data-capture-hide className="mt-2 flex justify-end">{order}</div>}
+      <PlaceCards block={block} groups={groups} color={`var(--${ctx.tint})`} pinned={() => false} cleared={(e) => ticks.has(clearKey(block, e))} onOpen={onOpenPlace} />
     </div>
   );
 }

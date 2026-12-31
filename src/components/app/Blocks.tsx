@@ -27,7 +27,6 @@ import { MyMap } from '@/components/world/MyMap';
 import { loadShelves } from '@/components/world/map-things';
 import { RichText } from './TextLinks';
 import { RegionMap, RegionSheet, regionsOf, type Region } from './MapBlock';
-import { mapOf } from '@/lib/world-map';
 import { TINT } from './tint';
 import { StatTable, statSort } from './StatTable';
 import { Characters } from './Characters';
@@ -189,15 +188,15 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const play = usePlay();
   const recruited = shown.filter((e) => ticks.has(`recruited:${block.id}.${e.id}`)).length;
   const { set } = useOpenEntry();
-  // View settings: the default on every visit (useViewSetting).
-  const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, block.statName ? 'stat' : 'az');
-  const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null);
   const filter = block.filters?.[0];
-  // The map look shows region tiles; "List" shows the places as rows.
+  // A map has its places in a row of cards under it, region by region where there's more than one (docs/blocks/world.md).
   const isMap = block.look === 'map';
-  const [asList, setAsList] = useViewSetting<boolean>(`${ctx.gameId}:${block.id}:as-list`, false);
+  const byRegion = isMap && Boolean(filter) && new Set(block.entries.map((e) => e.categories[filter!] || 'Other')).size > 1;
+  // View settings: the default on every visit (useViewSetting).
+  const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, byRegion ? 'group' : block.statName ? 'stat' : 'az');
+  const [pick, setPick] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:pick`, null);
   const [region, setRegion] = useState<Region | null>(null);
-  const look = isMap ? 'rows' : block.look ?? 'slots';
+  const look = block.look ?? 'slots';
   const t = TINT[ctx.tint];
   const color = `var(--${ctx.tint})`; // entries are pieces in their Page's color
 
@@ -215,60 +214,50 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
     const def = block.stats?.find((d) => sort.startsWith(statSort(d.key)));
     if (def) return found.sort((a, b) => byStat(def, sort.endsWith(':worst'))(a, b) || byName(a, b));
     if (sort === 'stat') return found.sort((a, b) => num(a.stat) - num(b.stat) || byName(a, b));
+    // On a map: the regions as the Block has them, and in each the lowest level first, then A to Z.
+    if (sort === 'group' && isMap) return regionsOf(block, shown).flatMap((r) => [...r.places].sort((a, b) => num(a.stat) - num(b.stat) || byName(a, b)));
     if (sort === 'group' && filter) return found.sort((a, b) => a.categories[filter].localeCompare(b.categories[filter]) || byName(a, b));
     return found.sort(byName);
-  }, [shown, pick, filter, sort, block]);
+  }, [shown, pick, filter, sort, block, isMap]);
 
   const mine = (e: Entry) => (ctx.route !== 'all' ? e.perRoute?.[ctx.route]?.[0]?.text : undefined);
   const groups = sort === 'group' && filter
     ? list.reduce<[string, Entry[]][]>((g, e) => {
-        const v = e.categories[filter];
+        const v = isMap ? e.categories[filter] || 'Other' : e.categories[filter];
         if (g.at(-1)?.[0] === v) g.at(-1)![1].push(e); else g.push([v, [e]]);
         return g;
       }, [])
     : [['', list] as [string, Entry[]]];
   const openIt = (e: Entry) => set(`${block.id}.${e.id}`);
 
-  // Map or List, and the order. Over a map picture on a phone they start the map's own row of chips (Build 63: one row, so the
-  // map starts higher); everywhere else they have a row of their own.
-  const onPicture = isMap && !asList && Boolean(mapOf(block));
-  const controls = block.entries.length > 8 ? (
-    <>
-      {isMap && (
-        <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
-          {([[false, 'Map'], [true, 'List']] as const).map(([v, label]) => (
-            <button key={label} type="button" onClick={() => setAsList(v)} aria-pressed={asList === v}
-              className={'rounded-full px-3 py-1.5 ' + (asList === v ? 'bg-card text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink')}>{label}</button>
-          ))}
-        </div>
-      )}
-      <ViewSelect value={sort} onChange={setSort} meta={sortMeta} label="Sort" chip="Sorted by" options={[
+  // A map's order stands with its row of cards, under the map.
+  const order = block.entries.length > 8 ? (
+    <ViewSelect value={sort} onChange={setSort} meta={sortMeta} label="Sort" chip="Sorted by" options={[
         ...(block.statName ? [{ value: 'stat', label: `By ${block.statName.toLowerCase()}` }] : []),
         ...(block.stats ?? []).map((d) => ({ value: statSort(d.key), label: `Best ${d.label.toLowerCase()}` })),
         ...(sort.endsWith(':worst') ? [{ value: sort, label: 'Worst first' }] : []),
         { value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' },
         ...(filter ? [{ value: 'group', label: `By ${filter.toLowerCase()}` }] : [])]} />
-    </>
   ) : null;
 
   return (
     <>
-      {controls && <div className={'mt-2 flex flex-wrap items-center gap-2 sm:mt-3' + (onPicture ? ' max-sm:hidden' : '')}>{controls}</div>}
+      {order && !isMap && <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-3">{order}</div>}
       {(block.look ?? 'slots') === 'portraits' && (
         <p className="mt-3 flex items-center gap-2 text-sm">
           <span className="rounded-full bg-leaf-soft px-2.5 py-0.5 font-bold text-leaf">Recruited {recruited} / {shown.length}</span>
           <span className="text-muted">Tap the corner of a card once they join you.</span>
         </p>
       )}
-      {values.length > 1 && !(isMap && !asList) && (
+      {values.length > 1 && !isMap && (
         <ScrollRow className="-mx-1 mt-2 flex gap-1.5 px-1 py-1" role="group" label={`Filter by ${filter}`} chips={values.length}>
           <FilterChip on={!pick} tint={ctx.tint} onClick={() => setPick(null)}>All · {shown.length}</FilterChip>
           {values.map(([v, n]) => <FilterChip key={v} on={pick === v} tint={ctx.tint} onClick={() => setPick(pick === v ? null : v)}>{v} · {n}</FilterChip>)}
         </ScrollRow>
       )}
 
-      {isMap && !asList ? (
-        <><EntryIndex block={block} /><RegionMap block={block} ctx={ctx} regions={regionsOf(block, shown)} onOpen={setRegion} onOpenPlace={openIt} lead={controls} /></>
+      {isMap ? (
+        <RegionMap block={block} ctx={ctx} regions={regionsOf(block, shown)} groups={groups} onOpen={setRegion} onOpenPlace={openIt} order={order} />
       ) : list.length === 0 ? (
         <p className="mt-6 text-center text-sm text-muted">Nothing here with that filter.</p>
       ) : groups.map(([g, es]) => (
