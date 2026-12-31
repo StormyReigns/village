@@ -1098,7 +1098,7 @@ function KindExample({ label, kind, block, field, sample, routes, color }: { lab
   const guide = block.type === 'guide';
   const name = label.trim() || (item ? ITEM_EXAMPLE_NAMES[kind] : guide ? GUIDE_EXAMPLE_NAMES[kind] : undefined) || EXAMPLE_NAMES[kind];
   const sampleStats = kind === 'chart' ? (item ? ['Might', 'Hit', 'Weight', 'Crit'] : ['HP', 'Str', 'Mag', 'Spd', 'Def']).map((l) => ({ key: `${name}.${l.toLowerCase()}`, label: l, better: 'high' as const })) : undefined;
-  const draft = { title: block.title, icon: block.icon, type: block.type, stats: block.stats, fields: [field ? { ...field, off: undefined, group: undefined } : { key: name, label: name, kind, stats: sampleStats, ...(item && kind === 'chart' ? { noWeb: true } : {}) }, ...(field?.key === TIER ? [] : [{ key: TIER, label: 'Community tier', kind: 'tier' as const, off: true }])], stats: [] };
+  const draft = { title: block.title, icon: block.icon, type: block.type, stats: block.stats, fields: [field ? { ...field, off: undefined, group: undefined } : { key: name, label: name, kind, stats: sampleStats, ...(item && kind === 'chart' ? { noWeb: true } : {}) }, ...(field?.key === TIER ? [] : [{ key: TIER, label: 'Community tier', kind: 'tier' as const, off: true }])] };
   const entry = johnDoe(draft);
   const more = (item ? ITEM_EXAMPLE_VALUES[kind] : guide ? GUIDE_EXAMPLE_VALUES[kind] : undefined) ?? EXAMPLE_VALUES[kind];
   if (field) entry.sections = sample?.sections.filter((s) => s.label === field.key) ?? entry.sections;
