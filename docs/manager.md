@@ -134,22 +134,17 @@ Known costs to tell him: ticking "I have it" goes from 1 tap to 2; a builder may
 Then write Build 73 from his picks (a database change is likely: a saved link between two entries, and a cap on
 `player_marks`; see `audit/manager-notes.md`).
 
-**Matt picked 1c** (2026-12-30, 9pm): press and hold, no button, with a mark on every holdable icon that ties back to the
-Planner. **Waiting on his pick from pictures 5** (https://claude.ai/artifact/5fqtvfTeymuspLCbdK6Yx3, source
-`.claude/town/options-5.html`): 1 inner ring, 2 ridged edge, 3 the notch (the page's pick; it cuts the hexagon, against the
-"only scaled" brand rule), 4 raised key. **Matt picked 1, the inner ring** ("I don't love the way it looks... maybe we could try a couple different ring stylings?"):
-pictures 6 are with him (https://claude.ai/artifact/BGs4MoLfhuKAaMjWXHmbpq, source `.claude/town/options-6.html`): 1 cut gem (the
-page's pick), 2 open ring, 3 cradle, 4 own colour band, 5 soft glow, 6 slate setting. Build 74 is to start on his next message
-(a chat can't be started on a turn he didn't begin).
-Small-fix batch 2 (commit `d981a25` on `claude/small-fixes-2-d68835`, checked, full suite passed, no SQL) waits on his yes to merge.
-Also open: does the Planner's tab wear the mark when you're on another Page; Cards as
-the second view unless he says. Build 73 slice 1 is drafted in `docs/builds.md`: fill in the mark, then start it.
+**Running since 2026-12-30, 10:30pm** (prompts in `docs/builds.md`; neither worker runs the full suite until told, one at a time):
+- **Lane A, Build 73** (My play slice 1: hold to mark, the cut-gem mark, a shine on square tiles; no SQL): chat `build-73`,
+  ports 3000 and 3204. Matt picked 1c (pictures 4), the inner ring (5), the cut gem (6: https://claude.ai/artifact/BGs4MoLfhuKAaMjWXHmbpq).
+  Cards is the Planner's second view by default (slice 2).
+- **Lane B, Build 75** (developers' credit; **holds the one open migration**, stops for Matt): chat `build-75`, ports 3001 and 3205.
 
-**Running** (new manager chat from 2026-12-30, 9pm): small-fix batch 2, worker chat `small-fixes-2` (lane B, ports 3001 and
-3205, its own worktree and branch): backlog 12, 13, 16, 17 and the Ocarina board's start. Pictures land in
-`.claude/shots/small-fixes-2/`. When it reports: check the diff and the pictures at phone size, then queue the merge for Matt.
-The drop box was emptied that evening (six notes, backlog Batch 3). A second, identical copy of pictures 4 exists
-(https://claude.ai/artifact/LQ1w1GWynuHDHNWLapFDuG, made by mistake at the takeover): Matt can delete it.
+**Waiting on Matt's yes to merge:** small-fix batch 2, commit `d981a25` on `claude/small-fixes-2-d68835` (checked; full suite
+passed; no SQL). After the merge: rebase note to both lanes.
+
+**Next:** Build 74 (link previews; drafted) after Build 73 lands, since both change entry rows. Then Build 73 slice 2 (SQL).
+Drop box emptied 2026-12-30 evening. A duplicate of pictures 4 (https://claude.ai/artifact/LQ1w1GWynuHDHNWLapFDuG) can be deleted by Matt.
 
 **Private pages Matt has** (artifacts, his account only): the production floor with the drop box
 (https://claude.ai/artifact/9LZSedvoPBS9TVK7KCAJsf); pick-from-pictures 1 (Forum, front page:
