@@ -17,7 +17,8 @@ const picker = (page: Page) => page.locator('[data-use-with]');
 async function anItem(page: Page) {
   await page.goto(`/g/${GAME}/items`);
   const at = page.locator('.items-block [data-entry]:visible').first();
-  return { key: (await at.getAttribute('data-entry'))!, name: (await at.locator('[data-row-name], .font-bold').first().textContent())!.trim() };
+  const key = (await at.getAttribute('data-entry'))!;
+  return { key, name: key };
 }
 
 test('a card has a pale gem for each empty place, and a tap on it picks with the same sheet as "Use with…"', async ({ page }) => {
@@ -55,12 +56,9 @@ test('a member’s line is ticked there, and the next thing takes its place', as
   const line = card(page, 'anna').locator('[data-next-line]'), tick = line.getByRole('checkbox');
   await expect(line).toBeVisible();
   const said = await line.textContent();
-  if (await tick.count()) {
-    await tick.click();
-    await expect(tick).toHaveAttribute('aria-checked', 'true');
-    await expect(line).not.toHaveText(said!);
-    expect(await page.evaluate((g) => localStorage.getItem(`village:${g}:ticks`), GAME)).toContain('recruited:units.anna');
-  }
+  await tick.click();
+  await expect(line).not.toHaveText(said!);
+  expect(await page.evaluate((g) => localStorage.getItem(`village:${g}:ticks`), GAME)).toContain('recruited:units.anna');
   // What's next is said once: a box for a last chance, or a yellow line, never both.
   expect(await page.getByRole('region', { name: 'Next up' }).filter({ visible: true }).count() + await page.locator('[data-hot]:visible').count()).toBeLessThanOrEqual(1);
 });

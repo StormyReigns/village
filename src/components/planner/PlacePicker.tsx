@@ -50,7 +50,7 @@ export default function PlacePicker({ party, unit, place, ctx, onClose }: { part
   const flip = (c: Choice) => {
     const on = !isOn(c);
     setSaid(null);
-    void put(unit, c, on).then((failed) => {
+    void put(unit, c, on, spot?.slot.key).then((failed) => {
       if (failed) setSaid(failed);
       else if (on && (band || has.length + 1 >= party.countOf(spot!.slot.key))) onClose();
     });

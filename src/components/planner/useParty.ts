@@ -101,8 +101,9 @@ export function useParty(gameId: string, block: Block, roster: Roster, route: Ro
   };
 
   /** Puts a class or an item with a member, or takes it away: in its place in the plan, or, with none free, as a link like one made
-   *  anywhere else. Resolves to words when it couldn't be kept. */
-  const put = useCallback(async (e: Entry, thing: Named, on: boolean): Promise<string | null> => {
+   *  anywhere else. `into`: the slot whose place was tapped, for two slots that take the same things. Resolves to words when it
+   *  couldn't be kept. */
+  const put = useCallback(async (e: Entry, thing: Named, on: boolean, into?: string): Promise<string | null> => {
     const unit = { key: `${rb.id}.${e.id}`, name: e.name }, id = thing.key.slice(thing.key.indexOf('.') + 1), band = places.bandOf(thing.key), now = filled.get(e.id)?.build ?? {};
     const apart = (key: string) => {
       const pair = linkOf(unit, { key, name: '' }, '');
@@ -111,7 +112,7 @@ export function useParty(gameId: string, block: Block, roster: Roster, route: Ro
     if (!on) {
       let next: Plan = plan;
       if (band && buildOf(plan, e.id).classes?.[band]?.id === id) next = setClassStep(plan, e.id, band, null);
-      for (const s of places.slots) if (s.fits(thing.key) && buildOf(plan, e.id).gear?.[s.slot.key]?.includes(id)) next = toggleGear(next, e.id, s.slot.key, id, s.count);
+      for (const s of places.slots) if ((!into || s.slot.key === into) && s.fits(thing.key) && buildOf(plan, e.id).gear?.[s.slot.key]?.includes(id)) next = toggleGear(next, e.id, s.slot.key, id, s.count);
       setPlan(next);
       return (await apart(thing.key)).find(Boolean) ?? null;
     }
@@ -121,7 +122,7 @@ export function useParty(gameId: string, block: Block, roster: Roster, route: Ro
       setPlan(setClassStep(plan, e.id, band, id));
       return old && old !== id ? (await apart(`${roster.classes!.block.id}.${old}`)).find(Boolean) ?? null : null;
     }
-    const slot = places.slots.find((s) => s.fits(thing.key) && (now.gear?.[s.slot.key]?.length ?? 0) < s.count);
+    const slot = places.slots.find((s) => (!into || s.slot.key === into) && s.fits(thing.key) && (now.gear?.[s.slot.key]?.length ?? 0) < s.count);
     if (slot) { setPlan(toggleGear(plan, e.id, slot.slot.key, id, slot.count)); return null; }
     return setLink(gameId, linkOf(unit, thing, block.byRoute && route !== 'all' ? route : ''), true);
   }, [rb.id, places, filled, gameId, route, plan, setPlan, roster.classes, block.byRoute]);
