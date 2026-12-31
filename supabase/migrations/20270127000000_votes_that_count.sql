@@ -7,7 +7,7 @@
 --
 -- What it adds
 --   counted_changes   one row per published change that counts. It counts when an appointed moderator, an ArchMod or the Admin let it in, and
---                     that wasn't its author. Someone who only started a game doesn't make a change count. Written by a trigger when a Draft is
+--                     that wasn't its author. Someone who only started a game doesn't make a change count, and one a moderator put back stops counting. Written by a trigger when a Draft is
 --                     published, and rebuilt from history by rebuild_counted_changes(), which this file runs once.
 --   level_marks       the trusted level: who has it, where, who gave it and who ended it. Rows are ended, never deleted.
 --   Neither can be read or written from the browser.
@@ -81,12 +81,48 @@ language sql stable security definer set search_path = public as $$
                                and r.game_id is not distinct from a.game_id))
 $$;
 
+-- Has a moderator put this change back since? Then it stops counting, as an undone sheet's rows do, and counts again if they bring it back.
+--   An entry: putting back an earlier version takes out every change made after that version (revert_entry).
+--   A removal, of an entry or a Block: it's out once what it removed is back in the app.
+-- A later change on top of it is the ordinary life of an entry, and so is a later removal: neither takes anything away.
+create or replace function public.change_stands(d public.drafts) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare card uuid; v record; was bigint; stands uuid[] := '{}'; at_version jsonb := '{}';
+begin
+  if d.action = 'remove' then
+    return not exists (select 1 from public.pointer_events e where e.card_id = d.card_id and e.channel = 'stable' and e.from_revision is null
+                       and e.created_at > coalesce(d.decided_at, d.created_at));
+  elsif d.action = 'remove_block' then
+    return not exists (select 1 from public.game_blocks b where b.game_id = d.game_id and b.block_key = d.block_key and b.page_key is not null)
+      and not exists (select 1 from public.drafts x where x.game_id = d.game_id and x.block_key = d.block_key and x.action = 'remove_block'
+                      and x.status = 'stable' and x.decided_at > d.decided_at);
+  end if;
+  select r.card_id into card from public.card_revisions r where r.draft_id = d.id order by r.id desc limit 1;
+  if card is null or not exists (select 1 from public.card_revisions r where r.card_id = card and r.draft_id is null and r.summary like 'Put back: %') then
+    return true;
+  end if;
+  -- The entry's versions in order, with the changes each one holds. A version put back holds what the one it copies held.
+  for v in select r.id, r.content, r.draft_id, r.draft_id is null and coalesce(r.summary, '') like 'Put back: %' as back
+           from public.card_revisions r where r.card_id = card order by r.id loop
+    if v.back then
+      select max(o.id) into was from public.card_revisions o where o.card_id = card and o.id < v.id and o.content = v.content;
+      if was is not null then
+        select coalesce(array_agg(x::uuid), '{}') into stands from jsonb_array_elements_text(at_version -> was::text) x;
+      end if;
+    elsif v.draft_id is not null then stands := stands || v.draft_id;
+    end if;
+    at_version := at_version || jsonb_build_object(v.id::text, to_jsonb(stands));
+  end loop;
+  return d.id = any (stands);
+end $$;
+
 -- The whole rule, in one place. A sheet that was undone earns nothing, and neither do the made-up villagers.
 create or replace function public.change_counts(d public.drafts) returns boolean
 language sql stable security definer set search_path = public as $$
   select d.status = 'stable' and d.decided_by is not null and d.decided_by <> d.author_id and not public.is_seed(d.author_id)
     and public.could_let_in(d.decided_by, d.game_id, coalesce(d.decided_at, now()))
     and not exists (select 1 from public.draft_batches b where b.id = d.batch_id and b.undone_at is not null)
+    and public.change_stands(d)
 $$;
 
 -- Makes the list again from history. Returns how many changes count.
@@ -261,25 +297,59 @@ end $$;
 
 -- 6. Keeping the list as changes are published -----------------------------------------------------------------------------------------
 -- It never stops publishing. Someone's first one gives force to votes they've already cast, so a game waiting on them may launch.
-create or replace function public.count_change() returns trigger
+create or replace function public.count_one(d public.drafts) returns void
 language plpgsql security definer set search_path = public as $$
 declare first_one boolean := false;
 begin
   begin
-    if not public.change_counts(new) then
-      if tg_op = 'UPDATE' then delete from public.counted_changes c where c.draft_id = new.id; end if;
-      return null;
+    if not public.change_counts(d) then
+      delete from public.counted_changes c where c.draft_id = d.id;
+      return;
     end if;
-    first_one := not public.counts_as_voter(new.author_id);
+    first_one := not public.counts_as_voter(d.author_id);
     insert into public.counted_changes (draft_id, author_id, game_id, let_in_by, counted_at)
-    values (new.id, new.author_id, new.game_id, new.decided_by, coalesce(new.decided_at, now())) on conflict (draft_id) do nothing;
+    values (d.id, d.author_id, d.game_id, d.decided_by, coalesce(d.decided_at, now())) on conflict (draft_id) do nothing;
   exception when others then
-    raise warning 'Change % not counted: %', new.id, sqlerrm;
+    raise warning 'Change % not counted: %', d.id, sqlerrm;
     first_one := false;
   end;
-  if first_one then perform public.launch_waiting(new.author_id); end if;
+  if first_one then perform public.launch_waiting(d.author_id); end if;
+end $$;
+
+create or replace function public.count_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.count_one(new);
   return null;
 end $$;
+
+-- An entry put back, or brought back after a removal: its changes are looked at again. The same for a Block brought back.
+create or replace function public.count_put_back() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d public.drafts;
+begin
+  begin
+    if tg_table_name = 'game_blocks' then
+      for d in select x.* from public.drafts x where x.game_id = new.game_id and x.block_key = new.block_key and x.action = 'remove_block' and x.status = 'stable' loop
+        perform public.count_one(d);
+      end loop;
+    elsif new.from_revision is null or exists (select 1 from public.card_revisions r where r.id = new.to_revision and r.draft_id is null and r.summary like 'Put back: %') then
+      for d in select x.* from public.drafts x where x.status = 'stable'
+               and (x.id in (select r.draft_id from public.card_revisions r where r.card_id = new.card_id) or (x.action = 'remove' and x.card_id = new.card_id)) loop
+        perform public.count_one(d);
+      end loop;
+    end if;
+  exception when others then
+    raise warning 'Changes to % not looked at again: %', case when tg_table_name = 'game_blocks' then 'a Block' else 'an entry' end, sqlerrm;
+  end;
+  return null;
+end $$;
+drop trigger if exists pointer_events_count_back on public.pointer_events;
+create trigger pointer_events_count_back after insert on public.pointer_events
+  for each row when (new.channel = 'stable') execute function public.count_put_back();
+drop trigger if exists game_blocks_count_back on public.game_blocks;
+create trigger game_blocks_count_back after update of page_key on public.game_blocks
+  for each row when (old.page_key is null and new.page_key is not null) execute function public.count_put_back();
 drop trigger if exists drafts_count_change on public.drafts;
 create trigger drafts_count_change after insert or update of status on public.drafts for each row execute function public.count_change();
 
@@ -409,6 +479,9 @@ revoke execute on function public.launch_by_votes(text) from public, anon, authe
 revoke execute on function public.launch_waiting(uuid) from public, anon, authenticated;
 revoke execute on function public.game_votes_launch() from public, anon, authenticated;
 revoke execute on function public.count_change() from public, anon, authenticated;
+revoke execute on function public.change_stands(public.drafts) from public, anon, authenticated;
+revoke execute on function public.count_one(public.drafts) from public, anon, authenticated;
+revoke execute on function public.count_put_back() from public, anon, authenticated;
 revoke execute on function public.count_appointed() from public, anon, authenticated;
 revoke execute on function public.uncount_batch() from public, anon, authenticated;
 revoke execute on function public.give_level(uuid, text, text) from public, anon;
@@ -443,7 +516,7 @@ select
               unnest(array['select', 'insert', 'update', 'delete']) a where has_table_privilege(r, t, a))        as tables_are_closed,
   not has_function_privilege('anon', 'public.give_level(uuid, text, text)', 'execute')
     and not has_function_privilege('authenticated', 'public.level_of(uuid, text)', 'execute')                    as inner_parts_are_private,
-  (select count(*) = 3 from pg_trigger where tgname in ('drafts_count_change', 'draft_batches_uncount', 'moderators_count_appointed') and tgenabled = 'O') as new_changes_are_counted,
+  (select count(*) = 5 from pg_trigger where tgname in ('drafts_count_change', 'draft_batches_uncount', 'moderators_count_appointed', 'pointer_events_count_back', 'game_blocks_count_back') and tgenabled = 'O') as new_changes_are_counted,
   (select coalesce(sum(s.ups + s.downs), 0) from public.draft_scores s)
     = (select count(*) from public.draft_votes v join public.drafts d on d.id = v.draft_id where d.status <> 'removed')      as old_totals_unchanged,
   not exists (select 1 from public.draft_scores s where s.counted_ups > s.ups or s.counted_downs > s.downs)      as counted_is_never_more,

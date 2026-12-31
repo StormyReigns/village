@@ -125,6 +125,34 @@ await db.exec(`insert into public.drafts (game_id, block_key, kind, title, conte
 await as(M, `select public.ship_batch('${b}')`); is(await counted(P) === 2, 'a sheet’s rows count when it’s published');
 await as(M, `select public.undo_batch('${b}', 'Wrong game')`); is(await counted(P) === 0, '...and stop when it’s undone');
 
+console.log('Changes put back');
+const Y = id('e'), Z = id('f');
+await db.exec(`insert into auth.users (id) values ('${Y}'), ('${Z}'); update public.profiles set created_at = now() - interval '9 days' where id in ('${Y}', '${Z}')`);
+/** A change to an entry (card empty: a new one), let in by the moderator. Gives the entry and the version it made. */
+const change = async (author, name, card = null, action = 'edit') => {
+  const base = card ? `(select revision_id from public.card_pointers where card_id = '${card}' and channel = 'stable')` : 'null';
+  const x = (await as(author, `insert into public.drafts (game_id, block_key, kind, title, content, author_id, status, action, card_id, base_revision_id)
+    values ('fw', 'units', 'fact', '${name}', '{"name":"${name}"}', '${author}', 'open', '${action}', ${card ? `'${card}'` : 'null'}, null) returning id`))[0].id;
+  if (card && action === 'edit') await db.exec(`update public.drafts set base_revision_id = ${base} where id = '${x}'`);
+  await ship(M, x);
+  const rev = (await q(`select card_id c, id from public.card_revisions where draft_id = '${x}'`))[0];
+  return { draft: x, card: rev?.c ?? card, rev: rev?.id };
+};
+const live = async (card) => (await q(`select revision_id r from public.card_pointers where card_id = '${card}' and channel = 'stable'`))[0]?.r ?? null;
+const back = async (card, to) => as(M, `select public.revert_entry('${card}', ${to}, ${await live(card)}, 'Not right')`);
+const both = async () => `${await counted(Y)},${await counted(Z)}`;
+const e1 = await change(Y, 'Elm'), e2 = await change(Z, 'Elm Tree', e1.card);
+is(await both() === '1,1', 'an entry, and a change on top of it: both count', await both());
+await back(e1.card, e1.rev); is(await both() === '1,0', 'the change is put back: it stops counting, and the entry still does', await both());
+await q(`select public.rebuild_counted_changes()`); is(await both() === '1,0', '...and made again from history, the same', await both());
+const e3 = await change(Y, 'Elm Two', e1.card); is(await both() === '2,0', 'a change after that counts as usual', await both());
+await back(e1.card, e2.rev); is(await both() === '1,1', 'their version is brought back: it counts again, and the one after the first put-back is out', await both());
+await q(`select public.rebuild_counted_changes()`); is(await both() === '1,1', '...from history too', await both());
+const gone = await change(Z, 'Elm Tree', e1.card, 'remove'); is(await both() === '1,2', 'an approved removal is a change like any other, and what it removed still counts', await both());
+await as(M, `select public.restore_entry('${gone.draft}')`); is(await both() === '1,1', 'the entry is brought back: the removal stops counting', await both());
+await q(`select public.rebuild_counted_changes()`); is(await both() === '1,1', '...from history too', await both());
+await db.exec(`delete from public.counted_changes where author_id in ('${Y}', '${Z}')`);
+
 console.log('Votes on a change');
 const d = await send(C);
 for (const w of W) await vote(w, d);
