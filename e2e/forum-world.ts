@@ -10,7 +10,9 @@ export const at = (h: number) => new Date(Date.now() - h * 3600000).toISOString(
 
 export type Row = Record<string, unknown> & { id: number; body: string; thread_key: string | null; scope: string; game_id: string | null; topic_id: string | null; created_at: string; author_id: string };
 export interface World { card: string; rows: Row[]; drafts: Record<string, unknown>[]; votes: Record<string, unknown>[]; /** Signed in as a moderator: only they are given removed messages, as the database does. */ staff?: boolean;
-  /** Taps on messages (This helped, Agree, Disagree), and each Help post's best answer. */ taps: { message: number; who: string; value: 1 | -1 }[]; best: Record<number, number> }
+  /** Taps on messages (This helped, Agree, Disagree), and each Help post's best answer. */ taps: { message: number; who: string; value: 1 | -1 }[]; best: Record<number, number>;
+  /** Given to messages before the page opened: they come with a list's posts and the chats read ahead (Build 77). */
+  reactions?: { message_id: number; emoji: string; profile_id: string; created_at: string }[]; pollVotes?: { message_id: number; choice: number; profile_id: string; voted_at: string }[] }
 export const TOPICS = [['game', 'help', 'Help'], ['game', 'story', 'Story'], ['game', 'builds', 'Builds'], ['site', 'general', 'General'], ['site', 'ideas', 'Ideas'], ['talk', 'blocks', 'Blocks'], ['talk', 'ideas', 'Ideas'], ['talk', 'bugs', 'Bugs']]
   .map(([scope, key, name], i) => ({ id: `t-${scope}-${key}`, scope, game_id: null, key, name, position: i, kind: `${scope}/${key}` === 'game/help' ? 'help' : ['game/story', 'game/builds', 'site/ideas', 'talk/blocks', 'talk/ideas'].includes(`${scope}/${key}`) ? 'opinion' : null }));
 
@@ -108,8 +110,9 @@ export async function stand(page: Page, w: World, who?: Who) {
     if (r.request().method() === 'POST') w.votes.push(r.request().postDataJSON());
     return json(r, [], 201);
   });
-  /** A post is read with its best answer, as the database embeds it. */
-  const full = (x: Row) => ({ ...dress(x, who), answer: w.best[x.id] ? { message_id: w.best[x.id] } : null });
+  /** A post is read with its best answer, its reactions and its poll's votes, as the database embeds them. */
+  const full = (x: Row) => ({ ...dress(x, who), answer: w.best[x.id] ? { message_id: w.best[x.id] } : null,
+    reactions: (w.reactions ?? []).filter((r) => r.message_id === x.id), votes: (w.pollVotes ?? []).filter((v) => v.message_id === x.id) });
   await page.route(`${base}/rest/v1/chat_messages*`, (route) => {
     const r = route.request(), one = r.headers().accept?.includes('vnd.pgrst.object');
     const readable = w.rows.filter((x) => w.staff || !x.removed_at);
