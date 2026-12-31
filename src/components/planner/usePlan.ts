@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Entry, Route } from '@/data/pages';
 import { browserClient } from '@/lib/supabase/browser';
+import { PLAN_EVENT } from '@/components/app/party-store';
 import { useVillager } from '@/components/useVillager';
 import { EMPTY_PLAN, fromSaved, planKey, samePlan, tidyPlan, toSaved, type BackRefs, type Known, type Plan, type Refs } from '@/lib/planner';
 
@@ -80,6 +81,10 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading device storage after hydration
     setStore(readDevice(gameId, blockKey));
     setReady(true);
+    // A unit put in or taken out from their own Page (app/party-store.ts).
+    const again = () => setStore(readDevice(gameId, blockKey));
+    window.addEventListener(PLAN_EVENT, again);
+    return () => window.removeEventListener(PLAN_EVENT, again);
   }, [gameId, blockKey]);
 
   /** Sends one route's plan to your account. */

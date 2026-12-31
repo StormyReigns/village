@@ -12,6 +12,7 @@ import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { shadeHex } from '@/lib/shades';
 import { questionsPage } from '@/lib/questions';
 import { plannerRosters } from '@/lib/planner';
+import { partyPlaces } from '@/lib/my-play';
 import { sheetBlocks, sheetsHome } from '@/lib/player-sheets';
 
 export async function generateStaticParams() {
@@ -68,7 +69,7 @@ async function Loaded({ params, searchParams }: { params: PageProps<'/g/[game]/[
   const seen = Object.keys(rosters).length ? { ...page, blocks: [...page.blocks, ...Object.values(rosters).map((r) => r.block)] } : page;
   const linked = blockLinks(pages, seen, (p, b, e) => sharePath(game.id, p, b, e));
   return (
-    <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, seen)} blockLinks={linked} rosters={rosters}
+    <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, seen)} blockLinks={linked} rosters={rosters} parties={partyPlaces(game.id, pages)}
       sheetBlocks={page.blocks.some(isSheets) ? sheetBlocks(pages) : undefined}
       sheetsHome={sheetsHome(pages)}
       pages={pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint }))} questionsPage={questionsPage(pages)?.id} />

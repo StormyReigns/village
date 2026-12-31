@@ -24,29 +24,42 @@ function gliding(el: HTMLElement) {
   return false;
 }
 
+/** When the page stops picking words (ms into the touch): it restyles everything on it, 25 ms for a list of 394 on a slow phone, so
+ *  never in the frame that shows the press. Well before an iPhone starts picking, at half a second. */
+const HUSH_MS = 250;
+
 /** Things in a message with a hold, or a text box, of their own: a reaction says who reacted. */
 const OWN = 'input, textarea, select, form, [data-reactions] button';
 
+/** On something with a tap of its own that is held like the rest of its card: an entry's picture (app/MyPlay.tsx). */
+export const HOLD_TOO = 'data-hold-too';
+/** Whether what was touched has a hold of its own, so this isn't one. */
+export const holdsItself = (target: Element, own: string) => { const hit = target.closest(own); return Boolean(hit && !hit.hasAttribute(HOLD_TOO)); };
+
 /** Calls `onHold` when a finger rests on `row`, but not on what has a hold of its `own` (entries and Blocks: app/Talk.tsx). `touched()` says whether a finger was just on it, for the menu event a
- *  phone sends on its own long-press. */
-export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void, own = OWN) {
-  const act = useRef(onHold);
-  useEffect(() => { act.current = onHold; });
+ *  phone sends on its own long-press. `within`: one listener for a whole page of things to hold (every entry of a Page: app/MyPlay.tsx):
+ *  which of them was touched, or null for none. `pressMs`: how long until it shows it's being held. */
+export function useHold(row: RefObject<HTMLElement | null>, onHold: (held: HTMLElement) => void, own = OWN, { within, pressMs = HOME_MOTION.ringDelayMs }: { within?: (target: Element) => HTMLElement | null; pressMs?: number } = {}) {
+  const act = useRef(onHold), pick = useRef(within);
+  useEffect(() => { act.current = onHold; pick.current = within; });
   const last = useRef(-Infinity);
   useEffect(() => {
-    const el = row.current;
-    if (!el) return;
+    const box = row.current;
+    if (!box) return;
+    /** What's under the finger. */
+    let el = box;
     watchScrolling();
-    let g: HomeGesture | null = null, finger: number | null = null, timer = 0, press = 0, ease = 0, held = false;
+    let g: HomeGesture | null = null, finger: number | null = null, timer = 0, press = 0, hush = 0, ease = 0, held = false;
     const root = document.documentElement;
     /** The message settles back: a finger that lifted or moved off isn't a hold. */
     const letGo = () => {
-      clearTimeout(timer); clearTimeout(press);
+      clearTimeout(timer); clearTimeout(press); cancelAnimationFrame(press); clearTimeout(hush);
       if (el.dataset.pressing === undefined) return;
       delete el.dataset.pressing;
       el.dataset.released = '';
       clearTimeout(ease);
-      ease = window.setTimeout(() => { delete el.dataset.released; }, HOLD_MOTION.closeMs);
+      const was = el;
+      ease = window.setTimeout(() => { delete was.dataset.released; }, HOLD_MOTION.closeMs);
     };
     const rest = () => {
       letGo();
@@ -61,20 +74,27 @@ export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void, 
       // A second finger is a pinch.
       if (g) { g.cancel(); rest(); return; }
       held = false;
-      if ((e.target as Element).closest(own)) return;
+      if (holdsItself(e.target as Element, own)) return;
+      const at = pick.current ? pick.current(e.target as Element) : box;
+      if (!at) return;
+      if (at !== el) { clearTimeout(ease); delete el.dataset.released; el = at; }
       const t = e.changedTouches[0], t0 = performance.now();
       last.current = t0;
       g = new HomeGesture(t.clientX, t.clientY, t0, gliding(el));
       finger = t.identifier;
       window.addEventListener('scroll', scrolled, { capture: true, passive: true });
       if (g.stopper) return;
-      press = window.setTimeout(() => {
-        delete el.dataset.released;
-        el.dataset.pressing = '';
+      const pressed = () => { delete el.dataset.released; el.dataset.pressing = ''; };
+      // Chrome holds every timer back for about 100 ms once a finger lands, but not its frames: a quick press counts those.
+      if (pressMs < HOME_MOTION.ringDelayMs) {
+        const frame = () => { if (performance.now() - t0 >= pressMs) pressed(); else press = requestAnimationFrame(frame); };
+        press = requestAnimationFrame(frame);
+      } else press = window.setTimeout(pressed, pressMs);
+      hush = window.setTimeout(() => {
         // An iPhone picks words from whatever is under the finger half a second in, which by then is the menu that opened
         // there: nothing on the page can be picked while a finger rests on a message (globals.css).
         root.dataset.holding = '';
-      }, HOME_MOTION.ringDelayMs);
+      }, pressMs < HOME_MOTION.ringDelayMs ? HUSH_MS : pressMs);
       timer = window.setTimeout(() => {
         if (!g?.holdDue(t0 + GESTURE.holdMs)) return;
         held = true;
@@ -82,7 +102,7 @@ export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void, 
         haptic();
         // The tip its landing opened (a time's) closes.
         window.dispatchEvent(new Event(SWIPED));
-        act.current();
+        act.current(el);
       }, GESTURE.holdMs);
     };
     const move = (e: TouchEvent) => {
@@ -99,17 +119,17 @@ export function useHold(row: RefObject<HTMLElement | null>, onHold: () => void, 
       rest();
     };
     const cancel = (e: TouchEvent) => { if (g && find(e)) { last.current = performance.now(); g.cancel(); rest(); } };
-    el.addEventListener('touchstart', start, { passive: true });
-    el.addEventListener('touchmove', move, { passive: true });
-    el.addEventListener('touchend', end, { passive: false });
-    el.addEventListener('touchcancel', cancel);
+    box.addEventListener('touchstart', start, { passive: true });
+    box.addEventListener('touchmove', move, { passive: true });
+    box.addEventListener('touchend', end, { passive: false });
+    box.addEventListener('touchcancel', cancel);
     return () => {
       rest();
-      el.removeEventListener('touchstart', start);
-      el.removeEventListener('touchmove', move);
-      el.removeEventListener('touchend', end);
-      el.removeEventListener('touchcancel', cancel);
+      box.removeEventListener('touchstart', start);
+      box.removeEventListener('touchmove', move);
+      box.removeEventListener('touchend', end);
+      box.removeEventListener('touchcancel', cancel);
     };
-  }, [row, own]);
+  }, [row, own, pressMs]);
   return { touched: () => performance.now() - last.current < 1000 };
 }

@@ -291,3 +291,8 @@ subtle chevron"): a short line, the choice in plain words, a small quiet arrow, 
 Existing code reads Fortune's Weave's words out of text: deadline sorting assumes Part I is chapters 1 to 12
 and Parts II and III follow (`src/lib/deadline.ts`), and My run orders by "Renown" (`src/lib/my-run.ts`). A
 builder on another game can't change either. Raised as its own follow-up, 2026-11-22.
+
+## Hold to mark (Build 73, 2026-12-30)
+
+What can be held is cut like a gem; a hold opens one small menu (My play's rows, and on a card its own rows under them). It replaced the pills at the foot of a
+card and the party's marks. Spec: `docs/blocks/my-play.md`.

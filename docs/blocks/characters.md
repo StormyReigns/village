@@ -32,6 +32,7 @@ fantasy or adventure game has a cast, which is why it's Block 1.
   with two or more values can sort and filter the cast (Group, Role or class, Playable or
   NPC...): the chips start on the Block's own filter, a small chooser before them switches
   tag, and sorting by a tag brings its chips up.
+- **Hold someone to mark them** (2026-12-30): "I have it" and "In my party", on their row, picture or card (`docs/blocks/my-play.md`). Replaces "Mark as recruited".
 - The address holds the character, so links and share cards open straight to them.
 
 ## A long cast (Build 72, 2026-12-30)

@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: My play, slice 1: hold an entry to mark it (Build 73)
+
+- **Hold an entry** on its row, tile, picture or card: "I have it" and, for a unit, "In my party". Right-click on a computer, the menu key on a keyboard. On a card its own
+  rows (Discussion, Fix, Share, Report) are under them in the one menu. The same saved ticks and parties as before.
+- **The cut gem** marks what can be held, in every skin, and on the Planner. Marked, it catches more light and wears a small mark.
+- **Gone**: "Mark as got", "Mark as recruited", "In your party" and "Planned for". One quiet line on the card instead, with Undo for a moment.
+- **Measured**: from a list a hold and 1 tap (3 taps before). The icon gives in 64 to 80 ms with the CPU slowed 4 times; the menu is there at 475 ms at full speed, 540 to 640 slowed (450 wanted).
+- **Areas**: `MyPlay.tsx`, `party-store.ts`, `my-play.ts`, `gem-cut.ts` (new), `PartyMark.tsx` (gone), `useHold.ts`, `Talk.tsx`, `Piece.tsx`, `EntryPiece.tsx`, `Icon.tsx`, `AppNav.tsx`, `PageView.tsx`, `Peek.tsx`,
+  every list and card of entries, `Planner.tsx`, `Runs.tsx`, `usePlan.ts`, `useParty.ts`, `globals.css`, `fantasy.css`. **Migrations**: none. **Specs**: docs/blocks/my-play.md.
+- **Open**: the shine's strength on square pictures (Matt picks); a try on a real iPhone.
+
 ## 2026-12-30: Small fixes, batch 2: gem pictures, the search's box, the third gem, Ocarina's board
 
 - **The pictures in the front page's gems** can be made out: one at a time, 54 px wide on a phone (33 before, two at once behind the name), sharp for about 4 seconds,

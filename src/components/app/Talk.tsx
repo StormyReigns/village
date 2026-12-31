@@ -18,10 +18,12 @@ import { blockThread, entryThread } from '@/lib/threads';
 import { CONTROL } from '@/lib/tip';
 import { MenuItem, Popover } from '@/app/g/[game]/workshop/chat/Popover';
 import { BubbleArt } from '@/components/chat/BubbleArt';
-import { useHold } from '@/components/chat/useHold';
+import { holdsItself, useHold } from '@/components/chat/useHold';
 import { FixSeed } from '@/components/fix/seed';
 import { Tip } from '@/components/Tip';
 import { useHint } from '@/components/useHint';
+import { hintDone } from '@/lib/hints';
+import { CARD_MENU, PLAY_HINT, PlayRows, PRESS_MS, usePlay } from './MyPlay';
 import { useTalkCount } from './talk-counts';
 
 // The sheet's code is fetched once a chat here could be opened, so a tap on the bubble opens it without waiting.
@@ -118,13 +120,16 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
   const closeMenu = useCallback(() => setMenu(null), []);
   /** The card's own buttons, so the menu does exactly what they do. */
   const tool = (name: string) => (host.current?.closest('[data-capture]') ?? host.current)?.querySelector<HTMLElement>(`[data-tool="${name}"]`);
+  // What it can be marked as sits on top (docs/blocks/my-play.md), so an entry has one hold and one menu.
+  const play = usePlay(), marks = entry && play?.of(block, entry), plays = Boolean(marks && (marks.have !== undefined || marks.joins));
   const openMenu = (at: { x: number; y: number }) => {
     if (!real) return;
+    if (plays) void hintDone(PLAY_HINT.name);
     loadTalk().then(() => loaded(), () => {});
     setMenu({ ...at, tools: [entry ? 'fix' : 'add', 'share'].filter((t) => tool(t)) });
   };
   const press = (name: string) => { setMenu(null); tool(name)?.click(); };
-  const { touched } = useHold(host, () => openMenu(finger.current), OWN);
+  const { touched } = useHold(host, () => openMenu(finger.current), OWN, plays ? { pressMs: PRESS_MS } : undefined);
   const latest = useRef({ openMenu, touched });
   useEffect(() => { latest.current = { openMenu, touched }; });
   useEffect(() => {
@@ -132,7 +137,7 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
     if (!el) return;
     const down = (e: TouchEvent) => { const t = e.changedTouches[0]; finger.current = { x: t.clientX, y: t.clientY }; };
     const context = (e: MouseEvent) => {
-      if ((e.target as Element).closest(OWN)) return;
+      if (holdsItself(e.target as Element, OWN)) return;
       // A phone sends this for its own long-press: the hold has it already.
       if (latest.current.touched()) { e.preventDefault(); return; }
       // Words picked to be copied keep the browser's own menu.
@@ -140,9 +145,14 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
       e.preventDefault();
       latest.current.openMenu({ x: e.clientX, y: e.clientY });
     };
+    // The card's picture, tapped (CardIcon in MyPlay.tsx).
+    const asked = (e: Event) => { e.stopPropagation(); e.preventDefault(); latest.current.openMenu((e as CustomEvent<{ x: number; y: number }>).detail); };
+    // A card in a list (Timeline, a cast's profile): the Page's own hold leaves it to this one.
+    el.setAttribute('data-own-menu', '');
     el.addEventListener('touchstart', down, { passive: true });
     el.addEventListener('contextmenu', context);
-    return () => { el.removeEventListener('touchstart', down); el.removeEventListener('contextmenu', context); };
+    el.addEventListener(CARD_MENU, asked);
+    return () => { el.removeAttribute('data-own-menu'); el.removeEventListener('touchstart', down); el.removeEventListener('contextmenu', context); el.removeEventListener(CARD_MENU, asked); };
   }, [host]);
   // The card holds still under its menu (a profile slides with a finger).
   const menuOpen = menu !== null;
@@ -200,7 +210,8 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
         </Tip>
       )}
       <Popover anchor={spot} at={menu ?? undefined} open={menuOpen} onClose={closeMenu} label={`${entry?.name ?? block.title} options`}>
-        <div data-hold-menu className="grid min-w-44 gap-0.5 text-sm">
+        <div data-hold-menu className="grid min-w-44 max-w-72 gap-0.5 text-sm">
+          {plays && entry && <><PlayRows block={block} entry={entry} onDone={closeMenu} /><hr className="mx-2 my-0.5 border-line" /></>}
           <MenuItem onClick={() => { setMenu(null); tap(); }} icon={<MessageCircle size={15} aria-hidden="true" />}>{some ? `Discussion (${count})` : 'Start a chat'}</MenuItem>
           {menu?.tools.includes('fix') && <MenuItem onClick={() => press('fix')} icon={<Pencil size={15} aria-hidden="true" />}>Fix</MenuItem>}
           {menu?.tools.includes('add') && <MenuItem onClick={() => press('add')} icon={<Plus size={15} aria-hidden="true" />}>Add</MenuItem>}

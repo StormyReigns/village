@@ -134,9 +134,12 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
 - **Pieces never touch in layouts**: leave a clear gap between them.
 - **Solid = there, split outline = "not there yet, tap to fill"** (one meaning everywhere, 2026-12-30, Build 63b): an ink edge with
   pink (#ff2bd6) and violet (#8b3dff) offset copies. It covers the ways into building ("add", a new Page, an entry that still needs
-  something) and a player's own unticked boxes and empty Party slots. Never decoration, and never on something already there. The split is
+  something) and a player's own unticked boxes. Never decoration, and never on something already there. The split is
   also the loading look (not there yet, on its way), the one kind you don't tap. Solid pieces are one color. (`glitch` on `Piece` and `Wordmark`, a
   yellow and violet split, was the old banner logo's look and is unused for now.)
+- **The cut gem = hold it** (Build 73, 2026-12-30, `docs/blocks/my-play.md`): an entry's icon with a bevel lit from the top left can be held (right-clicked) to mark it: "I have it", "In my
+  party". Marked, it catches more light and wears a small mark. Only on what can be marked, never decoration; the Planner's empty places are pale ones. One hold, one menu: a card's own rows sit under
+  My play's. `cut` on `Piece` and `EntryPiece`, `holdMark` on the row.
 - **Add and Fix** (Matt, 2026-12-20): the two ways to change the app look the same in every skin. Adding something
   new to a Block is a "+" in the split outline (`btn-add` in globals.css), at the right end of the Block's header.
   Fixing an entry is the yellow pencil, no word on it (`FixButton`, `src/components/app/FixButton.tsx`) in the same spot on the
@@ -211,7 +214,7 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
 - **Tooltips** (standard from 2026-12-12; touch rules 2026-12-14, rules in `src/lib/tip.ts`): only `Tip`
   (`src/components/Tip.tsx`), never a `title` attribute. One style (`.tip` in globals.css, restyled per skin). With a
   mouse: shows on hover, beside what it describes. On touch: tapping a control (button, sort header, filter, toggle)
-  only does its action; its tip shows on a long-press, and the tap that follows is cancelled. Things that only explain
+  only does its action; its tip shows on a long-press, and the tap that follows is cancelled (an entry's long-press is its My play menu instead). Things that only explain
   (a badge, a time, a heat cell, or a trigger marked `explain`, like an (i) icon) show on a tap. A touch tip sits
   just above what was touched (below near the top of the screen), clear of the finger and never over it, and rings
   it (2026-12-15: a tip at the screen's edge was "nowhere near the thing I'm tapping"). Every tip closes on scroll (of the page or a box it's in), on the next tap or
@@ -269,7 +272,7 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
     "unsent".
   - Players see three states: Waiting for votes, In the app, Not added. Facts are voted "Looks right" / "Looks
     wrong"; removals keep their own "Remove it" / "Keep it". The "fix this" icon is the pencil (2026-12-20).
-  - Count the taps when adding a flow: a fix 4 or fewer, a new entry 5 or fewer. Write the count in the spec.
+  - Count the taps when adding a flow: a fix 4 or fewer, a new entry 5 or fewer, marking an entry a hold and 1. Write the count in the spec.
 
 ## Safety rules (launch audit, 2026-12-20)
 

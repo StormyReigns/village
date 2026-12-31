@@ -4,7 +4,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight, List, MapPin, SlidersHorizontal, Table2, X } from 'lucide-react';
 import type { Block, Entry, FieldDef, StatDef } from '@/data/pages';
-import { Piece, pieceImage } from '@/components/Piece';
+import { pieceImage, type Cut } from '@/components/Piece';
+import { bevelOf } from '@/components/EntryPiece';
 import { ScrollRow } from '@/components/ScrollRow';
 import { BlockIcon } from '@/components/Icon';
 import { Tip } from '@/components/Tip';
@@ -22,7 +23,8 @@ import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
 import { turnedScale } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
 import { symbolFor } from './symbols';
-import { initials, useOpenEntry, useTicks } from './entries';
+import { initials, useOpenEntry } from './entries';
+import { cutOf, holdMark, PlayMarks, usePlay } from './MyPlay';
 import { useOffsets } from './useOffsets';
 import { landOn } from '@/lib/land';
 import { entryMark } from './find-entry';
@@ -45,9 +47,6 @@ import { hasTag, tagText, type Picked } from '@/lib/tags';
 // under the chips, shrinks to one line, and gives way to the next section's. On a phone the section in view is named by its
 // chip alone (Build 71): its header is only the line of controls over the rows. The rows' heights are in globals.css (--types-h, --section-h).
 
-/** The device-wide mark for having an item ("Got it"), shared with its full view. */
-export const gotKey = (block: Pick<Block, 'id'>, e: Pick<Entry, 'id'>) => `got:${block.id}.${e.id}`;
-
 /** "Who can use it" (ITEM_FIELDS): names, linked to another Block when Set up points it there. */
 const WHO = 'Who can use it';
 
@@ -63,7 +62,8 @@ interface Shared {
   block: Block; gameId: string; color: string; route: BlockContext['route']; routes: BlockContext['routes'];
   defs: StatDef[]; rankKey?: string; catKey?: string;
   set: GameSymbol[]; symField?: FieldDef; kinds: SourceKind[]; srcField?: FieldDef; whoField?: FieldDef;
-  ticks: Set<string>; openRow: string | null; cmp: string[];
+  /** What each item is marked as, and what can be (MyPlay.tsx). Null in a preview. */
+  play: ReturnType<typeof usePlay>; openRow: string | null; cmp: string[];
   /** Every item the player can see, for heat across the whole Block. */
   all: Entry[];
   onRow: (id: string) => void; onCompare: (id: string) => void; onOpen: (e: Entry) => void;
@@ -82,7 +82,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { open, set: openEntry } = useOpenEntry();
   // A tag tapped on a card or an open row ("Trend: Cute"): only the items with it, in every section.
   const [pick, setPick] = useViewSetting<Picked | null>(`${ctx.gameId}:${block.id}:tag`, null);
-  const [ticks] = useTicks(ctx.gameId);
+  const play = usePlay();
 
   // A letter rank (E to S) on the items: weapons. Sections read weakest first, like the game's shop.
   const rankKey = useMemo(() => fields.find((f) => isCategory(f) && !f.spoiler && /rank/i.test(f.key) && shown.some((e) => isRank(e.categories[f.key])))?.key, [fields, shown]);
@@ -145,8 +145,8 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   // redraws only the two headers involved, not every row (the phone check: frames dropped while flicking).
   const shared: Shared = useMemo(() => ({
     block, gameId: ctx.gameId, color, route: ctx.route, routes: ctx.routes, defs, rankKey, catKey, set, symField, kinds, srcField, whoField,
-    ticks, openRow, cmp, all: shown, onRow, onCompare, onOpen,
-  }), [block, ctx.gameId, color, ctx.route, ctx.routes, defs, rankKey, catKey, set, symField, kinds, srcField, whoField, ticks, openRow, cmp, shown, onRow, onCompare, onOpen]);
+    play, openRow, cmp, all: shown, onRow, onCompare, onOpen,
+  }), [block, ctx.gameId, color, ctx.route, ctx.routes, defs, rankKey, catKey, set, symField, kinds, srcField, whoField, play, openRow, cmp, shown, onRow, onCompare, onOpen]);
   // The current section's chip stays in view in its row.
   useEffect(() => {
     const chip = root.current?.querySelector<HTMLElement>('[data-chips] [aria-current="true"]');
@@ -400,21 +400,25 @@ const Section = memo(function Section({ first, corner, name, items, pick, holds,
 
 /** What's in an item's small square: its picture (whole, Build 72), else its type's symbol in the Page color, else one of the
  *  Village's generic glyphs for its kind (a sword, a flask...: ItemGlyph, Build 5), else, last, its initials. */
-function Glyph({ e, block, color, px }: { e: Entry; block: Block; color: string; px: number }) {
+function Glyph({ e, block, color, px, cut }: { e: Entry; block: Block; color: string; px: number; cut?: Cut }) {
+  const bevel = cut && <span aria-hidden="true" className="tile-cut pointer-events-none absolute inset-0" />;
+  const vars = { '--tile-color': color, '--tile-corner': 'var(--radius-lg)', '--bevel': `${bevelOf(px)}px` } as React.CSSProperties;
   if (e.icon) {
     const turn = e.iconFrame?.rotate;
     return (
-      <span className="grid shrink-0 place-items-center overflow-hidden rounded-lg" style={{ width: px, height: px, background: `color-mix(in srgb, ${color} 13%, var(--card))` }}>
+      <span data-cut={cut} className="relative grid shrink-0 place-items-center overflow-hidden rounded-lg" style={{ ...vars, width: px, height: px, background: `color-mix(in srgb, ${color} 13%, var(--card))` }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a small uploaded picture */}
-        <img {...pieceImage(e.icon, px)} alt="" loading="lazy" decoding="async" className="size-[92%] object-contain" style={turn ? { transform: `rotate(${turn}deg) scale(${turnedScale(turn, e.iconFrame!.ar, 1)})` } : undefined} />
+        <img {...pieceImage(e.icon, px)} alt="" loading="lazy" decoding="async" draggable={false} className="size-[92%] object-contain" style={turn ? { transform: `rotate(${turn}deg) scale(${turnedScale(turn, e.iconFrame!.ar, 1)})` } : undefined} />
+        {bevel}
       </span>
     );
   }
   const symbol = symbolFor(e, block);
   const kind = symbol ? undefined : itemKind(e.name, e.categories[block.filters?.[0] ?? ''] ?? Object.values(e.categories)[0]);
   return (
-    <span className="grid shrink-0 place-items-center rounded-lg text-[11px] font-bold" style={{ width: px, height: px, background: `color-mix(in srgb, ${color} 13%, var(--card))`, color: wordColor(color) }}>
+    <span data-cut={cut} className="relative grid shrink-0 place-items-center rounded-lg text-[11px] font-bold" style={{ ...vars, width: px, height: px, background: `color-mix(in srgb, ${color} 13%, var(--card))`, color: wordColor(color) }}>
       {symbol ? <BlockIcon name={symbol} size={Math.round(px * 0.56)} strokeWidth={2.2} /> : kind ? <ItemGlyph kind={kind} size={Math.round(px * 0.56)} /> : initials(e.name)}
+      {bevel}
     </span>
   );
 }
@@ -426,11 +430,6 @@ function RankChip({ r, className = '' }: { r: string; className?: string }) {
     <span className={'grid h-4 min-w-4 place-items-center rounded px-0.5 text-[10px] font-black leading-none ' + className}
       style={{ background: `linear-gradient(135deg, var(--metal-${k}-from), var(--metal-${k}-to))`, color: `var(--metal-${k}-ink)` }}>{r.trim().toUpperCase()}</span>
   );
-}
-
-/** The "Got it" mark: a small solid piece with a tick (nothing until you have it). */
-function GotMark({ size = 14 }: { size?: number }) {
-  return <Piece size={size} color="var(--leaf)" label="Got it"><Check size={Math.round(size * 0.55)} strokeWidth={3.5} aria-hidden="true" /></Piece>;
 }
 
 /**
@@ -448,22 +447,22 @@ export function DetailRow({ e, among, s, cols, sort, plain, apart, onFilterSymbo
   const syms = symbolsOf(e, s);
   const kinds = kindsOf(e, s);
   const rank = s.rankKey ? e.categories[s.rankKey] : undefined;
-  const got = s.ticks.has(gotKey(s.block, e));
+  const marks = s.play?.of(s.block, e);
   const hasNumbers = cols.some(({ def: d }) => typeof e.stats?.[d.key] === 'number');
   return (
     // Every other row has a faint wash, so a long list reads across. Opened, the row and its details are one card:
     // a light wash of the Page color behind both, one edge around them (Matt, 2026-12-14: it looked disconnected).
-    <li {...entryMark(s.block.id, e.id)} className={open ? 'my-1 rounded-xl' : 'rounded-lg even:bg-card-2/70'}
+    <li {...entryMark(s.block.id, e.id)} {...holdMark(marks)} className={open ? 'my-1 rounded-xl' : 'rounded-lg even:bg-card-2/70'}
       style={open ? { background: `color-mix(in srgb, ${s.color} 9%, var(--card))`, boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${s.color} 45%, transparent)` } : undefined}>
       <button type="button" onClick={() => s.onRow(e.id)} aria-expanded={open} className={'flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2 text-left' + (open ? '' : ' hover:bg-card-2')}>
         <span className="relative shrink-0">
-          <Glyph e={e} block={s.block} color={s.color} px={34} />
+          <Glyph e={e} block={s.block} color={s.color} px={34} cut={cutOf(marks)} />
           {rank && isRank(rank) && <RankChip r={rank} className="absolute -bottom-1 -right-1.5 ring-2 ring-card" />}
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-sm font-bold">{e.name}</span>
-            {got && <GotMark />}
+            <PlayMarks marks={marks} />
             {lines?.type && <span className="shrink-0 text-xs text-muted">{lines.type}</span>}
           </span>
           {(syms.length > 0 || kinds.length > 0 || lines?.does) && (
@@ -947,7 +946,7 @@ export function ItemRowSample({ e, block, color }: { e: Entry; block: Block; col
   const srcField = sourceFieldOf(fields);
   const shared: Shared = {
     block, gameId: '', color, route: 'all', routes: [], defs, set, symField: symbolFieldOf(fields), kinds: srcField?.sources ?? [], srcField,
-    whoField: fields.find((f) => f.key === WHO && f.kind !== 'longtext'), ticks: new Set(), openRow: e.id, cmp: [], all: [e],
+    whoField: fields.find((f) => f.key === WHO && f.kind !== 'longtext'), play: null, openRow: e.id, cmp: [], all: [e],
     onRow: () => {}, onCompare: () => {}, onOpen: () => {},
   };
   const cols = rowColumns(defs, [e]);

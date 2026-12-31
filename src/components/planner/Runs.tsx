@@ -106,7 +106,7 @@ export function Runs({ block, roster, ctx }: { block: Block; roster: Roster; ctx
                 ) : (
                   <>
                     <span className="flex gap-1.5" aria-hidden="true">
-                      {[0, 1, 2].map((i) => <Piece key={i} size={34} outline>{i === 0 ? <Plus size={11} /> : null}</Piece>)}
+                      {[0, 1, 2].map((i) => <Piece key={i} size={34} color="var(--pale)" cut="pale">{i === 0 ? <Plus size={12} strokeWidth={2.6} /> : ' '}</Piece>)}
                     </span>
                     <span className="text-sm font-bold">Start a {r.label} run</span>
                   </>

@@ -14,7 +14,7 @@ const icon = (page: Page) => page.locator('[data-ghost-talk]:not([data-quiet])')
 const menu = (page: Page) => page.locator('[data-hold-menu]');
 /** Hints that would move something else, already seen. */
 const calm = (page: Page, more: object = {}) => page.addInitScript((h) => { if (!localStorage.getItem('village:hints')) localStorage.setItem('village:hints', JSON.stringify(h)); }, { 'chat-bubble': { shown: 1, done: true }, ...more });
-const seen = { 'entry-chat': { shown: 2, done: true } };
+const seen = { 'my-play': { shown: 2, done: true }, 'entry-chat': { shown: 2, done: true } };
 
 /** The card's corner in the middle of the screen, still, for a picture. */
 const corner = async (page: Page) => { await card(page).locator('[data-ghost-talk]').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(400); };
@@ -100,7 +100,8 @@ test('an entry with none has a quiet bubble with no number: one tap starts a cha
   await page.goBack();
   await expect(page.getByRole('dialog', { name: 'Discussion: Eshmel' })).toHaveCount(0);
   await hold(page, card(page).getByRole('heading', { level: 2 }).first());
-  await expect(menu(page).getByRole('button')).toHaveText(['Start a chat', 'Fix', 'Share', 'Report a concern']);
+  await expect(menu(page).getByRole('switch')).toHaveText(['I have it']);
+  await expect(menu(page).getByRole('button')).toHaveText([/^In my party/, 'Start a chat', 'Fix', 'Share', 'Report a concern']);
   await shoot(page, 'ways-hold');
   await menu(page).getByRole('button', { name: 'Start a chat' }).click();
   const sheet = await sheetSays(page, 'Eshmel', 'Start the thread');
@@ -109,7 +110,7 @@ test('an entry with none has a quiet bubble with no number: one tap starts a cha
   await expect(sheet).toContainText('First here.');
   await sheet.getByRole('button', { name: 'Close discussion' }).click();
   await expect(card(page).getByRole('button', { name: 'Discussion (1)' })).toBeVisible();
-  // The menu's Fix is the pencil.
+  // My play's rows are on top (Build 73), the card's own under them. The menu's Fix is the pencil.
   await hold(page, card(page).getByRole('heading', { level: 2 }).first());
   await menu(page).getByRole('button', { name: 'Fix' }).click();
   await expect(page.locator('[data-card-editor]')).toBeVisible();

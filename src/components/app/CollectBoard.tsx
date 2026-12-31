@@ -159,7 +159,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
       )}
       {items && haveOn && items.got === 0 && (
         <p className="px-1 text-sm text-muted">
-          Nothing is marked Got it yet. {items.href ? <a href={items.href} className="font-bold text-ink underline">Mark what you have</a> : 'Mark what you have'} on {items.title}.
+          You haven’t marked anything “I have it” yet. {items.href ? <a href={items.href} className="font-bold text-ink underline">Mark what you have</a> : 'Mark what you have'} on {items.title}.
         </p>
       )}
 

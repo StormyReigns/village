@@ -34,6 +34,8 @@ import type { Mention } from '@/data/pages/links';
 import type { RouteOption } from './EntryPanel';
 import { OpenFirst, colorFor, onRoute, useRecent, useTicks } from './entries';
 import { PageSearch } from './PageSearch';
+import { MyPlayProvider } from './MyPlay';
+import { partyPlaces, type PartyPlace } from '@/lib/my-play';
 import { entriesOf } from '@/lib/fields';
 import { completeness } from '@/lib/completeness';
 import { TINT } from './tint';
@@ -223,7 +225,7 @@ function BlockChips({ page, tint, count, counts, children }: { page: Page; tint:
   );
 }
 
-export function PageView({ game, page, openOnLoad, scrollTo, links = [], mentions, pages = [], questionsPage, kin, blockLinks, rosters, sheetBlocks, sheetsHome }: {
+export function PageView({ game, page, openOnLoad, scrollTo, links = [], mentions, pages = [], questionsPage, kin, blockLinks, rosters, parties, sheetBlocks, sheetsHome }: {
   game: AppGame; page: Page; openOnLoad?: string; scrollTo?: string; links?: TextLinkData['names'];
   mentions?: Record<string, Mention[]>;
   /** Units and classes: what this Page's cards know about the kin Block (src/lib/class-fit.ts). */
@@ -236,6 +238,8 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   questionsPage?: string;
   /** Planner Blocks: the roster each picks from (plannerRosters in src/lib/planner.ts). */
   rosters?: Record<string, Roster>;
+  /** The game's parties a unit can be put in from here (partyPlaces in src/lib/my-play.ts). */
+  parties?: PartyPlace[];
   /** Planner Blocks: what a sheet can be made from (sheetBlocks in src/lib/player-sheets.ts). */
   sheetBlocks?: SheetBlock[];
   sheetsHome?: SheetsHome | null;
@@ -358,7 +362,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
       {!chips && <KeptStrip />}
 
       <OpenFirst.Provider value={openOnLoad ?? null}><TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
-      <RouteKeptProvider value={kept}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
+      <RouteKeptProvider value={kept}><MyPlayProvider gameId={game.id} page={page} places={parties} route={ready ? prefs.route : 'all'} routes={game.routes} noun={routeNoun(game.routeQuestion)}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
         <ShowNotes gameId={game.id} />
         <div className={(chips ? 'mt-0.5' : 'mt-1.5') + ' grid gap-3 sm:mt-3 sm:gap-4'}>
           {/* A Block that differs by route waits for the saved route, so it never shows All's view first. */}
@@ -374,7 +378,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
           {questionsPage === page.id && <AllQuestions gameId={game.id} pages={pages} allPages={[page]} />}
           {phone && <div className="min-w-0 px-1 sm:hidden">{questions}</div>}
         </div>
-      </PeekProvider></RouteKeptProvider>
+      </PeekProvider></MyPlayProvider></RouteKeptProvider>
       </FixSeed.Provider></LinksProvider></KinProvider></TextLinksProvider></OpenFirst.Provider>
     </div>
     </KeptPinsProvider>
@@ -395,7 +399,7 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
   const recent = useRecent(game.id);
   const noun = routeNoun(game.routeQuestion);
   const kept = useMemo(() => routeFilter(prefs.route, game.routes, noun, () => setPrefs({ route: 'all' })), [prefs.route, game.routes, noun, setPrefs]);
-  const stand = useMemo(() => homePage(game), [game]);
+  const stand = useMemo(() => homePage(game), [game]), parties = useMemo(() => partyPlaces(game.id, pages), [game.id, pages]);
   const askPages = useMemo(() => pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint })), [pages]);
   const [ticks] = useTicks(game.id);
   const [newHereHidden, hideNewHere] = useStored(`village:${game.id}:new-here-hidden`, false);
@@ -410,7 +414,7 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
   const building = game.building || filled.total < BUILT_COUNT || filled.done / filled.total < BUILT_SHARE;
 
   return (
-    <RouteKeptProvider value={kept}><PeekProvider gameId={game.id} page={stand} pages={pages} route={prefs.route} routes={game.routes} spoilers={prefs.spoilers}>
+    <RouteKeptProvider value={kept}><MyPlayProvider gameId={game.id} page={stand} places={parties} route={prefs.route} routes={game.routes} noun={noun}><PeekProvider gameId={game.id} page={stand} pages={pages} route={prefs.route} routes={game.routes} spoilers={prefs.spoilers}>
     <div className="mt-3 grid grid-cols-1 gap-4 lg:mt-0">
       {/* The top bar already names the game; the title stays for screen readers and the tab. */}
       <h1 className="sr-only">{game.title}</h1>
@@ -480,6 +484,6 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
 
       <MadeBy game={game} />
     </div>
-    </PeekProvider></RouteKeptProvider>
+    </PeekProvider></MyPlayProvider></RouteKeptProvider>
   );
 }

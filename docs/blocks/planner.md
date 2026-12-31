@@ -92,8 +92,9 @@ the top, then the usual card below:
 
 ### On other Blocks (slice 2 or later)
 
-A unit in your party shows a small "In your party" mark on Units, and an item you've planned shows
-"Planned for Ninae" on its card, so the plan follows the player around the app.
+A unit in your party wears a small mark on Units, and an item you've planned says "With Ninae" on its card, so the plan follows
+the player around the app. From 2026-12-30 (Build 73) holding a unit anywhere puts them in or takes them out, and the empty places are pale
+cut gems: `docs/blocks/my-play.md`.
 
 ## Fields
 

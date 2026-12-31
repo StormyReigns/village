@@ -11,6 +11,7 @@ import { LinksProvider } from './EntryLinks';
 import { clearKey } from '@/components/world/PictureMap';
 import { onRoute, rememberEntry } from './entries';
 import { peekEntry } from './peek-action';
+import { WithPlay } from './MyPlay';
 import { usePeekHere, type OpenCard } from './peek-here';
 import { listOrder } from '@/lib/collect';
 import { DEADLINE } from '@/lib/fields';
@@ -219,7 +220,7 @@ export function PeekPanel({ peeked, step, gameId, route, routes, spoilers, local
   );
   // An entry of this Page already has its links and classes from the Page around it.
   if (local) return panel;
-  return <KinProvider kin={peeked.kin}><LinksProvider links={peeked.links}>{panel}</LinksProvider></KinProvider>;
+  return <WithPlay gameId={gameId} route={route} routes={routes}><KinProvider kin={peeked.kin}><LinksProvider links={peeked.links}>{panel}</LinksProvider></KinProvider></WithPlay>;
 }
 
 /** Gets an entry link's pop-up ready ahead of a tap (Just built, as its pieces come into view). */

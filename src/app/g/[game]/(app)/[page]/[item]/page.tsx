@@ -8,6 +8,7 @@ import { getApp } from '@/lib/app-data';
 import { classKin } from '@/lib/class-fit';
 import { sheetBlocks, sheetsHome } from '@/lib/player-sheets';
 import { PageView } from '@/components/app/PageView';
+import { partyPlaces } from '@/lib/my-play';
 import { entryLinks, findItem, itemParam, mapMentions, resolveItem, sharePath } from '@/data/pages/links';
 import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { getShareInfo } from '@/lib/share-card';
@@ -98,7 +99,7 @@ async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>
   const panel = hit.block.type === 'collection' || hit.block.type === 'checklist' || hit.block.type === 'characters' || hit.block.type === 'items' || hit.block.type === 'classes' || hit.block.type === 'guide';
   return (
     <>
-    <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, page)} blockLinks={linked}
+    <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} parties={partyPlaces(game.id, pages)} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, page)} blockLinks={linked}
       sheetBlocks={page.blocks.some(isSheets) ? sheetBlocks(pages) : undefined}
       sheetsHome={sheetsHome(pages)}
       openOnLoad={hit.entry && panel ? `${hit.block.id}.${hit.entry.id}` : undefined}

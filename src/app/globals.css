@@ -282,6 +282,30 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .items-block [data-entry] { scroll-margin-top: calc(var(--items-top) + var(--types-h) + var(--section-h) + 0.5rem); }
 /* An entry with a picture (EntryPiece.tsx, Build 72): whole, on a pale tile of its Page's color, in a piece's own box. */
 .entry-tile { border-radius: var(--tile-corner, 0.75rem); background: color-mix(in srgb, var(--tile-color, var(--ink)) 13%, var(--card)); }
+/* The cut gem (Build 73, docs/blocks/my-play.md): what can be held, lit from the top left. A piece's cut is a picture made once
+   (src/lib/gem-cut.ts); a picture's square tile has a bevel of its own color and a still glint across its corner. Held, the light
+   turns round and the icon gives a little; marked, it catches more light. */
+.gem-cut { background: var(--gem-rest) 0 0 / 100% 100% no-repeat; }
+[data-cut="on"] > .gem-cut { background-image: var(--gem-on); }
+[data-cut="pale"] { --pale: color-mix(in srgb, var(--slate) 20%, var(--card)); --pale-ink: color-mix(in srgb, var(--slate) 80%, var(--ink)); }
+[data-cut="pale"] > .gem-cut { background-image: var(--gem-pale); }
+[data-pressing] [data-cut] > .gem-cut { background-image: var(--gem-held); }
+.tile-cut {
+  --lit: color-mix(in srgb, var(--tile-color) 10%, transparent); --lit-2: color-mix(in srgb, var(--tile-color) 20%, transparent);
+  --dim: color-mix(in srgb, var(--tile-color) 38%, transparent); --dim-2: color-mix(in srgb, var(--tile-color) 52%, transparent);
+  border-radius: inherit; border: var(--bevel, 3px) solid; border-color: var(--lit) var(--dim) var(--dim-2) var(--lit-2);
+  background: linear-gradient(135deg, transparent 13%, rgb(255 255 255 / var(--shine, 0.6)) 13.5% 23%, transparent 23.5% 27%, rgb(255 255 255 / var(--shine, 0.6)) 27.5% 30.5%, transparent 31%) padding-box;
+}
+[data-cut="on"] > .tile-cut { --shine: 0.95; --dim: color-mix(in srgb, var(--tile-color) 62%, transparent); --dim-2: color-mix(in srgb, var(--tile-color) 80%, transparent); --lit: color-mix(in srgb, var(--tile-color) 22%, transparent); --lit-2: color-mix(in srgb, var(--tile-color) 34%, transparent); }
+[data-pressing] [data-cut] > .tile-cut { border-color: var(--dim-2) var(--lit-2) var(--lit) var(--dim); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-cut] { transition: transform var(--move-small) var(--move-ease); }
+  [data-pressing] [data-cut] { transform: scale(0.93); transition-duration: 80ms; }
+  .play-peek { transform-origin: 1.5rem 0; animation: play-peek var(--hm-hint) var(--hm-ease) both; }
+  @keyframes play-peek { 0%, 12%, 100% { opacity: 0; transform: translateY(-6px) scale(0.92); } 30%, 78% { opacity: 1; transform: none; } }
+}
+/* Resting a finger on one picks no words and brings up no phone menu of its own. */
+@media (hover: none) { [data-holds] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 /* The letters down a long list (LongList.tsx) and the marker beside the finger. */
 .letter-rail { color: color-mix(in oklab, color-mix(in srgb, var(--tile-color) 82%, var(--ink)), white var(--words-lift, 0%)); -webkit-touch-callout: none; }
 .letter-now { transform: translateY(-50%); z-index: 1; filter: drop-shadow(0 6px 10px rgb(21 23 28 / 0.35)); }
@@ -1293,6 +1317,7 @@ input:not(:placeholder-shown) ~ .find-hint { display: none; }
 [data-skin="pixel"] .px-hide { display: none; }
 [data-skin="pixel"] :is(.rounded-full, [class*="rounded-["]) { border-radius: var(--radius-lg); }
 [data-skin="pixel"] .entry-tile { border-radius: var(--radius-sm); }
+[data-skin="pixel"] .gem-cut { -webkit-mask: var(--piece-mask-pixel-24) 0 0 / 100% 100% no-repeat; mask: var(--piece-mask-pixel-24) 0 0 / 100% 100% no-repeat; }
 
 /* Windows: parchment framed in wood, a light inner edge, and the frame's dark foot. A Block also wears
    its Page's color as a band across the top. */

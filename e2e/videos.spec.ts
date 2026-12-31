@@ -206,7 +206,7 @@ for (const many of [true, false]) {
     await page.waitForTimeout(700);
     const places = async () => {
       const top = Math.round((await panel.boundingBox())!.y), name = Math.round((await panel.getByRole('heading', { name: /Iron Sword/ }).first().boundingBox())!.y);
-      return { top, name, got: many ? 0 : Math.round((await panel.getByRole('checkbox', { name: 'Mark as got' }).boundingBox())!.y) };
+      return { top, name, got: many ? 0 : Math.round((await panel.getByRole('button', { name: 'My play: Iron Sword' }).boundingBox())!.y) };
     };
     const before = await places();
     arrive();

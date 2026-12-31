@@ -25,7 +25,13 @@ test('a card lists who shares the most, with what they share, and opens them', a
     await expect(list(page).getByRole('button', { name: /Wick/ })).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 20_000 });
   // Someone the player has wears a check.
-  await page.getByRole('button', { name: 'Mark as recruited' }).filter({ visible: true }).first().click();
+  // Once the card has slid in: a page still moving closes its menus.
+  const have = page.getByRole('switch', { name: 'I have it' });
+  await expect(async () => {
+    await page.getByRole('button', { name: 'My play: Cinder' }).filter({ visible: true }).first().click({ timeout: 1000 });
+    await expect(have).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+  await have.click();
   await list(page).getByRole('button', { name: /Wick/ }).click();
   await expect(list(page).getByRole('img', { name: 'You have this one' })).toBeVisible();
   expect(errors, 'console errors').toEqual([]);

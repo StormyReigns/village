@@ -60,6 +60,9 @@ const maskFor = (cols: number) => `var(--piece-mask-skin-${cols}, ${PIECE_MASK})
 /** How tall a piece of this width is. */
 export const pieceHeight = (size: number) => Math.round(size * ASPECT * 10) / 10;
 
+/** How a thing that can be held is cut (src/lib/gem-cut.ts): the light on it is a picture in the stylesheet (`.gem-cut`, `.tile-cut`). */
+export type Cut = 'rest' | 'on' | 'pale';
+
 /**
  * One piece. It only ever scales: `size` is its width in pixels, or 'fill' to take the
  * width of its box (in a grid cell, say).
@@ -75,7 +78,7 @@ export const pieceHeight = (size: number) => Math.round(size * ASPECT * 10) / 10
  * styles show one (px-hide, px-only), so pieces need no idea which skin is on. In the Fantasy skin
  * (docs/skins-fantasy.md) a solid piece is cut as a gem: facets drawn over it (fx-only) and a glow in its color.
  */
-export function Piece({ size, color = 'var(--ink)', outline = false, glitch = false, snap = false, ink = 'var(--ink)', image, frame, label, className = '', style, children }: {
+export function Piece({ size, color = 'var(--ink)', outline = false, glitch = false, snap = false, ink = 'var(--ink)', image, frame, label, cut, className = '', style, children }: {
   size: number | 'fill';
   color?: string;
   outline?: boolean;
@@ -87,6 +90,8 @@ export function Piece({ size, color = 'var(--ink)', outline = false, glitch = fa
   image?: string;
   /** How the picture sits in the shape (src/lib/framing.ts). None: centered, filling the piece. */
   frame?: Frame;
+  /** Cut like a gem: something to hold (docs/blocks/my-play.md). `on`: it's marked. `pale`: an empty place for one. */
+  cut?: Cut;
   /** Read out instead of the picture, when the piece means something on its own. */
   label?: string;
   className?: string;
@@ -113,7 +118,7 @@ export function Piece({ size, color = 'var(--ink)', outline = false, glitch = fa
   // For skins that light a solid piece in its own color (Fantasy's glow).
   const gem = outline ? undefined : { '--piece-color': color, '--piece-w': `${fill ? 80 : size}px` } as CSSProperties;
   return (
-    <span role={label ? 'img' : undefined} aria-label={label} className={`piece ${outline ? '' : 'piece-solid '}relative inline-block shrink-0 align-middle ${className}`}
+    <span role={label ? 'img' : undefined} aria-label={label} data-cut={cut} className={`piece ${outline ? '' : 'piece-solid '}relative inline-block shrink-0 align-middle ${className}`}
       style={{ ...box, ...gem, ...style }}>
       <svg viewBox={VIEWBOX} width="100%" height="100%" aria-hidden="true" className="absolute inset-0 overflow-visible">
         <g className="px-hide">
@@ -173,10 +178,11 @@ export function Piece({ size, color = 'var(--ink)', outline = false, glitch = fa
       )}
       {/* The Fantasy skin's gem facets, cut to the piece's shape by its stylesheet. */}
       {!outline && !image && !cutout && <span aria-hidden="true" className="fx-only piece-gem pointer-events-none absolute inset-0" />}
+      {cut && !outline && <span aria-hidden="true" className="gem-cut pointer-events-none absolute inset-0" />}
       {children != null && (
         <span aria-hidden={label ? true : undefined}
           className="piece-label absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center whitespace-nowrap font-extrabold leading-none"
-          style={{ left: `${PIECE_SPOT.x * 100}%`, top: `${PIECE_SPOT.y * 100}%`, fontSize: fill ? '19cqw' : Math.round(size * 0.19), color: outline ? ink : '#fff' }}>
+          style={{ left: `${PIECE_SPOT.x * 100}%`, top: `${PIECE_SPOT.y * 100}%`, fontSize: fill ? '19cqw' : Math.round(size * 0.19), color: outline ? ink : cut === 'pale' ? 'var(--pale-ink)' : '#fff' }}>
           {children}
         </span>
       )}

@@ -2,7 +2,7 @@
 
 import { entryVersion, withVersion } from '@/lib/share-version';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, GripVertical, MoreHorizontal, Plus, Search, Share2, Swords, Table2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ClipboardList, GripVertical, MoreHorizontal, Plus, Search, Share2, Swords, Table2, X } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
 import { EntryPiece } from '@/components/EntryPiece';
@@ -147,6 +147,7 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
   const partyStrip = (
     <section aria-label="Your party" className="rounded-2xl bg-card p-3 ring-1 ring-line">
       <div className="flex items-center gap-2">
+        <Piece size={34} color="var(--slate)" cut="rest"><ClipboardList size={15} strokeWidth={2.4} aria-hidden="true" /></Piece>
         <h3 className="min-w-0 flex-1">
           <span className="block font-display text-lg leading-tight">Your party</span>
           <span className="block text-xs text-muted">{block.planSetup?.size ? `${members.length} of ${size}` : members.length}{toRecruit ? ` · ${toRecruit} still to recruit` : ''}</span>
@@ -182,7 +183,7 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
 
       {members.length === 0 ? (
         <div className="mt-2 flex items-center gap-3">
-          <Piece size={48} outline><Plus size={16} aria-hidden="true" /></Piece>
+          <Piece size={48} color="var(--pale)" cut="pale"><Plus size={16} strokeWidth={2.6} aria-hidden="true" /></Piece>
           <p className="min-w-0 flex-1 text-sm text-muted">Pick who you’ll take on this run{size < 100 ? `, up to ${size}` : ''}. Each one’s steps show up in your run.</p>
           {!picking && <button onClick={() => setPicking(true)} className="btn-primary shrink-0 rounded-full px-4 py-2 text-sm font-bold">Pick units</button>}
         </div>
@@ -245,7 +246,7 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
             <li>
               <button onClick={() => setPicking(true)}
                 className="lift grid h-full min-h-40 w-full content-center justify-items-center gap-1.5 rounded-2xl border-2 border-dashed border-line px-1.5 py-3 text-center hover:border-ink">
-                <Piece size={56} outline><Plus size={18} aria-hidden="true" /></Piece>
+                <Piece size={56} color="var(--pale)" cut="pale"><Plus size={18} strokeWidth={2.6} aria-hidden="true" /></Piece>
                 <span className="font-display text-sm leading-tight sm:text-base">Add a unit</span>
                 {block.planSetup?.size ? <span className="text-[11px] text-muted">{size - members.length} spots left</span> : null}
               </button>

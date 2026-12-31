@@ -26,7 +26,7 @@ export function samplePage({ n, two, view, bare }: { n: number; two: boolean; vi
     id, title, type: 'characters', icon: 'Users', filters: ['Job'], entries, ...more,
     fields: [
       { key: 'No', label: 'No.', kind: 'number' }, { key: 'Job', label: 'Specialty', kind: 'tag', many: true },
-      { key: 'Home', label: 'Ideal habitat', kind: 'tag' }, { key: 'Tips', label: 'Good to know', kind: 'longtext' },
+      { key: 'Home', label: 'Ideal habitat', kind: 'tag' }, { key: 'Recruit', label: 'How to recruit', kind: 'longtext' }, { key: 'Tips', label: 'Good to know', kind: 'longtext' },
     ],
   });
   return {

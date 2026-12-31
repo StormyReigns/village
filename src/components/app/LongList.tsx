@@ -1,7 +1,6 @@
 'use client';
 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { EntryPiece } from '@/components/EntryPiece';
@@ -10,6 +9,8 @@ import type { LetterStep } from '@/lib/letters';
 import { stopGlide } from '@/lib/scroll-lock';
 import { initials } from './entries';
 import { entryMark } from './find-entry';
+import type { Marks } from '@/lib/my-play';
+import { cutOf, holdMark, IconMarks, usePlay } from './MyPlay';
 import { symbolFor } from './symbols';
 import { useOffsets } from './useOffsets';
 
@@ -19,21 +20,21 @@ import { useOffsets } from './useOffsets';
 // ------------------------------------------------------------------ The pictures
 
 /** One entry: its picture whole (or its piece), and its name. Drawn again only when something of its own changes. */
-const Tile = memo(function Tile({ e, pictured, block, color, letter, note, waiting, done, onOpen }: {
-  e: Entry; pictured: boolean; block: Block; color: string; letter?: string; note?: string; waiting?: boolean; done?: string; onOpen: (e: Entry) => void;
+const Tile = memo(function Tile({ e, pictured, block, color, letter, note, waiting, marks, onOpen }: {
+  e: Entry; pictured: boolean; block: Block; color: string; letter?: string; note?: string; waiting?: boolean; marks?: Marks | null; onOpen: (e: Entry) => void;
 }) {
   const symbol = e.icon ? undefined : symbolFor(e, block);
   return (
-    <li {...entryMark(block.id, e.id)} className="min-w-0">
+    <li {...entryMark(block.id, e.id)} {...holdMark(marks)} className="min-w-0">
       <button type="button" onClick={() => onOpen(e)} className="group relative grid w-full content-start gap-0.5 text-center">
         <span className="relative block">
-          <EntryPiece size="fill" tile={pictured} color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5">
+          <EntryPiece size="fill" cut={cutOf(marks)} tile={pictured} color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5">
             {e.icon ? null : symbol ? <BlockIcon name={symbol} size="1.7em" strokeWidth={2.4} /> : initials(e.name)}
           </EntryPiece>
           {/* Where a letter starts, for the eye that follows the rail. */}
           {letter && <span aria-hidden="true" data-letter-mark={letter} className="absolute -left-1 -top-1"><Piece size={23} color={color}><span className="text-[11px]">{letter}</span></Piece></span>}
           {waiting && <span data-waiting className="ghost-dot absolute right-1 top-1 bg-card" role="img" aria-label="Updates waiting" />}
-          {done && <span className="absolute bottom-1 right-1 grid size-4 place-items-center rounded-full bg-leaf text-white"><Check size={11} strokeWidth={3.5} aria-label={done} /></span>}
+          <IconMarks marks={marks} className="bottom-0.5 right-0" />
         </span>
         {/* One line, or two where the name has words to break between: a single long word is cut short, never split. */}
         <span className={'min-w-0 text-xs font-bold leading-[1.2] ' + (/\s/.test(e.name.trim()) ? 'line-clamp-2' : 'truncate')}>{e.name}</span>
@@ -41,16 +42,17 @@ const Tile = memo(function Tile({ e, pictured, block, color, letter, note, waiti
       </button>
     </li>
   );
-});
+}, (a, b) => (Object.keys(b) as (keyof typeof b)[]).every((k) => k === 'marks' ? JSON.stringify(a.marks) === JSON.stringify(b.marks) : a[k] === b[k]));
 
-/** `pictured`: most have a picture, so a piece sits on the same tile. `marks`: say where each letter starts. `note`: a line under the name (what the list is sorted by). `done`: ticked, in words ("Recruited"). */
-export function PictureGrid({ list, pictured, block, color, marks, note, waiting, done, onOpen }: {
-  list: Entry[]; pictured: boolean; block: Block; color: string; marks: LetterStep[]; note?: (e: Entry) => string | undefined; waiting: Map<string, number>; done?: (e: Entry) => string | undefined; onOpen: (e: Entry) => void;
+/** `pictured`: most have a picture, so a piece sits on the same tile. `marks`: say where each letter starts. `note`: a line under the name (what the list is sorted by). */
+export function PictureGrid({ list, pictured, block, color, marks, note, waiting, onOpen }: {
+  list: Entry[]; pictured: boolean; block: Block; color: string; marks: LetterStep[]; note?: (e: Entry) => string | undefined; waiting: Map<string, number>; onOpen: (e: Entry) => void;
 }) {
+  const play = usePlay();
   const starts = useMemo(() => new Map(marks.map((s) => [s.first, s.letter])), [marks]);
   return (
     <ul data-picture-grid className="grid grid-cols-4 gap-x-1.5 gap-y-2 pt-1 sm:mt-3 sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] sm:gap-x-2.5 sm:gap-y-3">
-      {list.map((e) => <Tile key={e.id} e={e} pictured={pictured} block={block} color={color} letter={pictured ? starts.get(e.id) : undefined} note={note?.(e)} waiting={waiting.has(e.id)} done={done?.(e)} onOpen={onOpen} />)}
+      {list.map((e) => <Tile key={e.id} e={e} pictured={pictured} block={block} color={color} letter={pictured ? starts.get(e.id) : undefined} note={note?.(e)} waiting={waiting.has(e.id)} marks={play?.of(block, e)} onOpen={onOpen} />)}
     </ul>
   );
 }

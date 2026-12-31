@@ -123,7 +123,7 @@ tap or two away.
   helpers (`parseSpan`, `isMeasure`, `heatAmong`, `differs`) in `src/lib/items.ts`.
 - **Range** is its own short-text field on Weapons and magic (2026-12-14), shown in an opened row with the numbers
   and in Compare's Stats.
-- **Got it**, share links and link previews are as before (same addresses and tick keys).
+- **Got it** is "I have it" in the menu a hold opens (2026-12-30, `docs/blocks/my-play.md`), with the same tick keys. Share links and link previews are as before.
 - Retired with the redesign: cards, metal tiles and icon rows chosen by count, sideways strips, the Tiles / List /
   Compare switch, "On the tile", standout badges and grouping by any tag.
 

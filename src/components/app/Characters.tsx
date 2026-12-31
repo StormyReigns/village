@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Check, ChevronLeft, ChevronRight, LayoutGrid, LayoutList, SquareUser } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutGrid, LayoutList, SquareUser } from 'lucide-react';
 import { FixButton } from './FixButton';
 import type { Block, Entry } from '@/data/pages';
 import { ShareButton } from '@/components/ShareButton';
@@ -17,6 +17,8 @@ import { CharacterCard, TagPick } from './CharacterCard';
 import { symbolFor } from './symbols';
 import { initials, useOpenEntry, useTicks } from './entries';
 import { entryMark } from './find-entry';
+import type { Marks } from '@/lib/my-play';
+import { cutOf, holdMark, PlayMarks, usePlay } from './MyPlay';
 import { FilterChip, HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
 import { statSort } from './StatTable';
 import { LetterRail, PictureGrid } from './LongList';
@@ -62,7 +64,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   const tapped = useSyncExternalStore(noChange, () => Boolean(window.history.state?.villageEntry), () => false);
   const linked = Boolean(open?.startsWith(`${block.id}.`)) && !tapped;
   const view: View = linked ? 'profiles' : picked;
-  const [ticks, toggle] = useTicks(ctx.gameId);
+  const [ticks] = useTicks(ctx.gameId), play = usePlay();
   // Entries with waiting updates get a small dashed dot in the strip and the list (Ghost.tsx).
   const waiting = useWaitingCounts(ctx.gameId, block);
   const color = `var(--${ctx.tint})`;
@@ -214,19 +216,16 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
       ) : view === 'profiles' && cur ? (
         <>
           <Strip block={block} list={list} cur={cur} color={color} waiting={waiting} onPick={(e) => go(e, Math.sign(list.indexOf(e) - at) as Dir)} />
-          <Profile key={cur.id} block={block} ctx={ctx} e={cur} prev={list[at - 1]} next={list[at + 1]} n={at + 1} of={list.length} color={color} onGo={go} enter={enter}
-            recruited={recruits ? ticks.has(`recruited:${block.id}.${cur.id}`) : undefined} has={has} onRecruit={() => toggle(`recruited:${block.id}.${cur.id}`)} />
+          <Profile key={cur.id} block={block} ctx={ctx} e={cur} prev={list[at - 1]} next={list[at + 1]} n={at + 1} of={list.length} color={color} onGo={go} enter={enter} has={has} />
         </>
       ) : view === 'grid' ? (
         <LetterRail steps={steps} blockId={block.id} color={color}>
-          <PictureGrid list={list} pictured={pictured} block={block} color={color} marks={steps} note={note} waiting={waiting} onOpen={openOne}
-            done={recruits ? (e) => (ticks.has(`recruited:${block.id}.${e.id}`) ? 'Recruited' : undefined) : undefined} />
+          <PictureGrid list={list} pictured={pictured} block={block} color={color} marks={steps} note={note} waiting={waiting} onOpen={openOne} />
         </LetterRail>
       ) : (
         <LetterRail steps={steps} blockId={block.id} color={color}>
         <ul className="grid grid-cols-1 sm:mt-3">
-          {list.map((e, i) => <Row key={e.id} e={e} block={block} color={color} first={i === 0} pictured={pictured} waiting={waiting.has(e.id)} onOpen={() => set(`${block.id}.${e.id}`)}
-            recruited={recruits ? ticks.has(`recruited:${block.id}.${e.id}`) : undefined} />)}
+          {list.map((e, i) => <Row key={e.id} e={e} block={block} color={color} first={i === 0} pictured={pictured} waiting={waiting.has(e.id)} onOpen={() => set(`${block.id}.${e.id}`)} marks={play?.of(block, e)} />)}
         </ul>
         </LetterRail>
       )}
@@ -278,9 +277,9 @@ function Strip({ block, list, cur, color, waiting, onPick }: { block: Block; lis
  * sideways swipe: let go past a quarter of the way and it slides off as the next one
  * slides in; let go sooner and it springs back. Up-and-down still scrolls the page.
  */
-function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruited, has, onRecruit }: {
+function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, has }: {
   block: Block; ctx: BlockContext; e: Entry; prev?: Entry; next?: Entry; n: number; of: number; color: string;
-  onGo: (e: Entry | undefined, dir?: Dir) => void; enter: Dir; recruited?: boolean; has?: (e: Entry) => boolean; onRecruit: () => void;
+  onGo: (e: Entry | undefined, dir?: Dir) => void; enter: Dir; has?: (e: Entry) => boolean;
 }) {
   const card = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; dx: number; side?: boolean } | null>(null);
@@ -370,14 +369,6 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
             {ghost.wrap(<CharacterCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} has={has} />)}
           </>
         )}
-        {recruited !== undefined && (
-          <div data-capture-hide className="mt-5 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={onRecruit} aria-pressed={recruited}
-              className={'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1 ' + (recruited ? 'bg-leaf text-white ring-leaf' : 'ring-line hover:ring-leaf')}>
-              <Check size={15} aria-hidden="true" /> {recruited ? 'Recruited' : 'Mark as recruited'}
-            </button>
-          </div>
-        )}
         {fix.note && <div className="mt-4">{fix.note}</div>}
         {fix.sheet}
         {e.source && <p className="mt-4 text-xs text-muted">Source: {e.source}</p>}
@@ -390,7 +381,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
 }
 
 /** One character in the List: piece, name, what they are and where, and when they turn up. */
-function Row({ e, block, color, first, onOpen, recruited, waiting, pictured }: { e: Entry; block: Block; color: string; first: boolean; /** Most have a picture: bigger ones, and those without sit on the same tile. */ pictured: boolean; onOpen: () => void; recruited?: boolean; waiting?: boolean }) {
+function Row({ e, block, color, first, onOpen, marks, waiting, pictured }: { e: Entry; block: Block; color: string; first: boolean; /** Most have a picture: bigger ones, and those without sit on the same tile. */ pictured: boolean; onOpen: () => void; marks?: Marks | null; waiting?: boolean }) {
   const fields = shownFields(block).filter((f) => !f.spoiler);
   const text = (spot: string, kind?: string) => fields.filter((f) => spotOf(f) === spot && (!kind || f.kind === kind))
     .map((f) => valueOf(e, f)).map((v) => v.text ?? v.byRoute[0]?.[1]).filter(Boolean) as string[];
@@ -399,14 +390,14 @@ function Row({ e, block, color, first, onOpen, recruited, waiting, pictured }: {
   const sub = [tagText(text('tags', 'tag')[0]), text('meta', 'place')[0]].filter(Boolean).join(' · ');
   const when = text('meta', 'when')[0];
   return (
-    <li {...entryMark(block.id, e.id)} className={first ? '' : 'border-t border-line'}>
+    <li {...entryMark(block.id, e.id)} {...holdMark(marks)} className={first ? '' : 'border-t border-line'}>
       <button type="button" onClick={onOpen} className={'flex w-full items-center gap-3 rounded-xl px-1 text-left hover:bg-card-2 ' + (pictured ? 'py-1.5' : 'py-2.5')}>
-        <EntryPiece size={pictured ? 58 : 46} tile={pictured} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={pictured ? 44 : 46} /></EntryPiece>
+        <EntryPiece size={pictured ? 58 : 46} cut={cutOf(marks)} tile={pictured} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={pictured ? 44 : 46} /></EntryPiece>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className="truncate font-bold">{e.name}</span>
             {beside && <span className="shrink-0 text-xs text-muted">{beside}</span>}
-            {recruited && <Check size={14} className="shrink-0 self-center text-leaf" aria-label="Recruited" />}
+            <PlayMarks marks={marks} />
             {waiting && <span data-waiting className="ghost-dot self-center" role="img" aria-label="Updates waiting" />}
           </span>
           {sub && <span className="block truncate text-sm text-muted">{sub}</span>}

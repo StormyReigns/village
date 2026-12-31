@@ -24,7 +24,7 @@ import { StatTable, statSort } from './StatTable';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { CommunityTier } from '@/components/tiers/CommunityTier';
-import { PartyMark } from '@/components/planner/PartyMark';
+import { CardIcon, PlayLine } from './MyPlay';
 import { ClassFit } from '@/components/classes/ClassFit';
 import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { groupOrder } from '@/lib/items';
@@ -144,9 +144,9 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
     <article className="relative min-w-0">
       {sample && <span className="absolute right-0 top-0 rounded-full bg-card-2 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">Sample</span>}
       <div className="relative flex w-fit">
-        <GhostMark k="icon" inline><EntryPiece size={size} color={portrait} image={entry.icon} frame={entry.iconFrame}>
+        <GhostMark k="icon" inline><CardIcon block={block as Block} entry={entry} live={Boolean(onGo && !sample && block.id)}>{(cut) => <EntryPiece size={size} cut={cut} color={portrait} image={entry.icon} frame={entry.iconFrame}>
           {entry.icon ? null : symbol ? <BlockIcon name={symbol} size={Math.round(size * 0.2)} strokeWidth={2.4} /> : initials(entry.name) || <BlockIcon name={block.icon} size={Math.round(size * 0.2)} />}
-        </EntryPiece></GhostMark>
+        </EntryPiece>}</CardIcon></GhostMark>
         {/* The community tier: a big letter on the portrait's corner, when Set up has it on. The sample shows a
             made-up "A" so builders see what the switch does; other previews have no real card, so nothing. */}
         {showsTier(block) && (sample ? <CommunityTier demo entryId="" size={size} /> : 'id' in entry && <CommunityTier cardId={cardIdOf(entry)} entryId={String(entry.id)} size={size} />)}
@@ -177,8 +177,8 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
         </div>
         {/* The entry's page on the game's wiki, right under the name, once it's checked (docs/blocks/wiki-links.md). */}
         <WikiLink cardId={sample ? undefined : cardIdOf(entry)} sample={sample} className="-mt-1" />
-        {/* In the app only (previews have no onGo): "In your party" or "Planned for Goliath" (docs/blocks/planner.md). */}
-        {onGo && !sample && block.id && 'id' in entry && <PartyMark blockId={block.id} entryId={String(entry.id)} />}
+        {/* In the app only (previews have no onGo): what it's marked as, in one line (docs/blocks/my-play.md). */}
+        {onGo && !sample && block.id && 'id' in entry && <PlayLine block={block as Block} entry={entry as Entry} />}
         {(at('tags').length > 0 || entry.routes?.length) ? (
           <div className="flex flex-wrap gap-1.5">
             {at('tags').map((f) => {

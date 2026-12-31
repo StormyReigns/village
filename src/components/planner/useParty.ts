@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import type { Block, Entry, Route } from '@/data/pages';
 import { onRoute, useTicks } from '@/components/app/entries';
+import { PARTY_EVENT, partyIndexKey } from '@/components/app/party-store';
 import { valueOf, shownFields } from '@/lib/fields';
 import { buildOf, nextStep, partyIndexRoute, partySize, planKey, readPartyIndex, slotCount, slotsOf, type NextStep, type Roster } from '@/lib/planner';
 import { usePlan, type PlanSources } from './usePlan';
@@ -16,8 +17,6 @@ import type { Tie } from './TieChips';
 // on the device (who's in the party, which items are planned for whom) so cards on other Pages can say
 // "In your party" without loading the Planner.
 
-export const partyIndexKey = (gameId: string) => `village:${gameId}:party`;
-export const PARTY_EVENT = 'village-party';
 
 export function useParty(gameId: string, block: Block, roster: Roster, route: Route | 'all', href: string, spoilers = false) {
   const size = partySize(block.planSetup);

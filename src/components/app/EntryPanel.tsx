@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pencil, TriangleAlert, X } from 'lucide-react';
 import { FixButton } from './FixButton';
 import type { Block, Entry, EntryContent, Route } from '@/data/pages';
@@ -10,7 +10,7 @@ import { PictureNote } from '@/components/concern/PictureNote';
 import { ShareButton } from '@/components/ShareButton';
 import { RichText } from './TextLinks';
 import { tintFor, useTicks } from './entries';
-import { Piece, preloadPiece } from '@/components/Piece';
+import { preloadPiece } from '@/components/Piece';
 import type { Mention } from '@/data/pages/links';
 import { heatFill, placeText, statFacts } from '@/lib/stats';
 import { CharacterCard } from './CharacterCard';
@@ -63,6 +63,7 @@ export function Lines({ text, skip }: { text: string; skip?: string }) {
 
 export { symbolFor } from './symbols';
 export { EntryIcon } from './EntryIcon';
+import { CardIcon, PlayLine } from './MyPlay';
 
 
 /** Fetches the picture an entry's card will show, at the card's size (see EntryDetails), before it opens. */
@@ -95,13 +96,6 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   const prev = at > 0 ? list[at - 1] : undefined;
   const next = at >= 0 && at < list.length - 1 ? list[at + 1] : undefined;
   const [ticks, toggleTick] = useTicks(gameId);
-  const people = (block.look ?? 'slots') === 'portraits' || (block.type === 'characters' && (block.fields ?? []).some((f) => !f.off && /recruit/i.test(`${f.key} ${f.label}`)));
-  const recruitKey = `recruited:${block.id}.${entry.id}`;
-  // Items: "Got it", on this device (and the player's account when signed in), like recruits.
-  const gotKey = block.type === 'items' ? `got:${block.id}.${entry.id}` : null;
-  const got = gotKey ? ticks.has(gotKey) : false;
-  // The tick snaps into place as it turns solid, only when ticked just now.
-  const [snapGot, setSnapGot] = useState(false);
   const fixHref = (field: string) => `/g/${gameId}/workshop?fix=${block.id}.${entry.id}&field=${encodeURIComponent(field)}`;
   // Fix links on this card open the fix sheet over it, and it comes back here when sent.
   // Fix turns the card itself into the editor (Build 17); posting opens the player's update as its ghost.
@@ -191,22 +185,6 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
                 </section>
               )}
             </>
-          )}
-
-          {gotKey && (
-            <button data-capture-hide type="button" onClick={() => { toggleTick(gotKey); setSnapGot(!got); }} role="checkbox" aria-checked={got}
-              className="mt-4 inline-flex items-center gap-2.5 rounded-full py-1 pl-1 pr-4 text-sm font-bold ring-1 ring-line hover:ring-leaf">
-              {/* A piece as the tick box: solid with a check once you have it, the split outline until then. */}
-              <Piece size={34} color="var(--leaf)" outline={!got} snap={got && snapGot}>{got ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : null}</Piece>
-              {got ? 'Got it' : 'Mark as got'}
-            </button>
-          )}
-
-          {people && (
-            <button data-capture-hide type="button" onClick={() => toggleTick(recruitKey)} aria-pressed={ticks.has(recruitKey)}
-              className={'mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1 ' + (ticks.has(recruitKey) ? 'bg-leaf text-white ring-leaf' : 'ring-line hover:ring-leaf')}>
-              <Check size={15} aria-hidden="true" /> {ticks.has(recruitKey) ? 'Recruited' : 'Mark as recruited'}
-            </button>
           )}
 
           {entry.source && <p className="mt-6 text-xs text-muted">Source: {entry.source}</p>}
@@ -310,10 +288,11 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   return (
     <>
       <div className="flex items-center gap-4">
-        <GhostMark k="icon" inline><EntryIcon entry={entry} block={block} size="lg" color={color} /></GhostMark>
+        <GhostMark k="icon" inline><CardIcon block={block as Block} entry={entry} live={Boolean(onGo && block.id)}>{(cut) => <EntryIcon entry={entry} block={block} size="lg" color={color} cut={cut} />}</CardIcon></GhostMark>
         <div className="min-w-0">
           <h2 className="font-display text-2xl leading-tight"><GhostMark k="name" inline><GhostBody inline>{entry.name}</GhostBody></GhostMark></h2>
           {/* The wiki link right under the name, as on character and item cards (docs/blocks/wiki-links.md). */}
+          {onGo && block.id && 'id' in entry && <PlayLine block={block as Block} entry={entry as Entry} />}
           {block.type === 'collection' && <WikiLink cardId={cardIdOf(entry)} className="mt-0.5" />}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {Object.entries(entry.categories).map(([k, v]) => (

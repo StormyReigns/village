@@ -4,7 +4,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { byDeadline, choiceOptions, helpsWho } from '@/lib/deadline';
 import { Ring } from './Ring';
 import { planKey } from '@/lib/planner';
-import { usePartyIndex } from '@/components/planner/PartyMark';
+import { cutOf, holdMark, IconMarks, PlayMarks, usePartyIndex, usePlay } from './MyPlay';
 import Link from 'next/link';
 import { Check, ChevronDown, ChevronRight, Hourglass, Plus, Sparkles } from 'lucide-react';
 import type { Block, Entry, Route } from '@/data/pages';
@@ -13,7 +13,8 @@ import { ShareButton } from '@/components/ShareButton';
 import { entrySharePath, useBlockVersion, useUpdatedSince } from '@/components/shareVersions';
 import { withVersion } from '@/lib/share-version';
 import { BlockIcon } from '@/components/Icon';
-import { Piece } from '@/components/Piece';
+import { Piece, type Cut } from '@/components/Piece';
+import type { Marks } from '@/lib/my-play';
 import { EntryPiece } from '@/components/EntryPiece';
 import { Tip } from '@/components/Tip';
 import { ScrollRow } from '@/components/ScrollRow';
@@ -184,6 +185,7 @@ const num = (s?: string) => Number(/\d+/.exec(s ?? '')?.[0] ?? Infinity);
 function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, out, spoilers } = useVisible(block, ctx);
   const [ticks, toggle] = useTicks(ctx.gameId);
+  const play = usePlay();
   const recruited = shown.filter((e) => ticks.has(`recruited:${block.id}.${e.id}`)).length;
   const { set } = useOpenEntry();
   // View settings: the default on every visit (useViewSetting).
@@ -274,8 +276,8 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
           {look === 'portraits' && (
             <ul className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {es.map((e) => (
-                <li key={e.id} {...entryMark(block.id, e.id)}>
-                  <Portrait e={e} color={color} symbol={symbolFor(e, block)} note={mine(e) ?? (filter ? e.categories[filter] : undefined)} strong={Boolean(mine(e))} onOpen={() => openIt(e)}
+                <li key={e.id} {...entryMark(block.id, e.id)} {...holdMark(play?.of(block, e))}>
+                  <Portrait e={e} cut={cutOf(play?.of(block, e))} color={color} symbol={symbolFor(e, block)} note={mine(e) ?? (filter ? e.categories[filter] : undefined)} strong={Boolean(mine(e))} onOpen={() => openIt(e)}
                     recruited={ticks.has(`recruited:${block.id}.${e.id}`)} onRecruit={() => toggle(`recruited:${block.id}.${e.id}`)} />
                 </li>
               ))}
@@ -283,19 +285,19 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
           )}
           {look === 'slots' && (
             <ul className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-5 xl:grid-cols-7">
-              {es.map((e) => <li key={e.id} {...entryMark(block.id, e.id)}><Slot e={e} color={color} symbol={symbolFor(e, block)} filter={filter} onOpen={() => openIt(e)} /></li>)}
+              {es.map((e) => <li key={e.id} {...entryMark(block.id, e.id)} {...holdMark(play?.of(block, e))}><Slot e={e} marks={play?.of(block, e)} color={color} symbol={symbolFor(e, block)} filter={filter} onOpen={() => openIt(e)} /></li>)}
             </ul>
           )}
           {look === 'table' && <StatTable block={block} entries={es} among={shown} sort={sort} onSort={setSort} onOpen={openIt} filter={filter} color={color} />}
           {look === 'rows' && (
             <ul className="grid gap-2">
               {es.map((e) => (
-                <li key={e.id} {...entryMark(block.id, e.id)}>
+                <li key={e.id} {...entryMark(block.id, e.id)} {...holdMark(play?.of(block, e))}>
                   <button onClick={() => openIt(e)} className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-2.5 text-left ring-1 ring-line hover:ring-2 hover:ring-[var(--line)] hover:bg-card">
-                    <EntryIcon entry={e} block={block} size="sm" color={color} />
+                    <EntryIcon entry={e} block={block} size="sm" color={color} cut={cutOf(play?.of(block, e))} />
                     {/* On a phone the place goes under the name, so the name has the row's width; beside both on a computer. */}
                     <span className="grid min-w-0 flex-1 items-center justify-items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-                      <span data-row-name className="font-bold leading-tight">{e.name}</span>
+                      <span className="inline-flex items-center gap-1.5"><span data-row-name className="font-bold leading-tight">{e.name}</span><PlayMarks marks={play?.of(block, e)} /></span>
                       {e.stat && <span data-row-place className={`my-1 rounded-full px-2.5 py-0.5 text-xs font-bold sm:col-start-2 sm:row-start-1 sm:my-0 sm:py-1 ${e.description ? 'sm:row-span-2' : ''} ${t.soft} ${t.text}`}>{e.stat}</span>}
                       {e.description && <span className="line-clamp-1 text-sm text-muted sm:col-start-1">{e.description}</span>}
                     </span>
@@ -320,13 +322,13 @@ function PieceMark({ e, symbol }: { e: Entry; symbol?: string }) {
 }
 
 /** A character: their piece with the name and a note underneath; the recruited tick sits beside the name. */
-function Portrait({ e, color, symbol, note, strong, onOpen, recruited, onRecruit }: {
-  e: Entry; color: string; symbol?: string; note?: string; strong: boolean; onOpen: () => void; recruited?: boolean; onRecruit?: () => void;
+function Portrait({ e, cut, color, symbol, note, strong, onOpen, recruited, onRecruit }: {
+  e: Entry; cut?: Cut; color: string; symbol?: string; note?: string; strong: boolean; onOpen: () => void; recruited?: boolean; onRecruit?: () => void;
 }) {
   return (
     <div className="flex flex-col items-center gap-1 text-center">
       <button onClick={onOpen} aria-label={e.name} className="group w-full">
-        <EntryPiece size="fill" color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5"><PieceMark e={e} symbol={symbol} /></EntryPiece>
+        <EntryPiece size="fill" cut={cut} color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5"><PieceMark e={e} symbol={symbol} /></EntryPiece>
       </button>
       <span className="flex w-full items-center justify-center gap-1">
         {onRecruit && (
@@ -343,11 +345,11 @@ function Portrait({ e, color, symbol, note, strong, onOpen, recruited, onRecruit
 }
 
 /** An item: its piece (picture, symbol or initials) with the name and its type underneath. */
-function Slot({ e, color, symbol, filter, onOpen }: { e: Entry; color: string; symbol?: string; filter?: string; onOpen: () => void }) {
+function Slot({ e, marks, color, symbol, filter, onOpen }: { e: Entry; marks?: Marks | null; color: string; symbol?: string; filter?: string; onOpen: () => void }) {
   const kind = filter ? e.categories[filter] : undefined;
   return (
     <button onClick={onOpen} className="group flex w-full flex-col items-center gap-1 text-center">
-      <EntryPiece size="fill" color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5"><PieceMark e={e} symbol={symbol} /></EntryPiece>
+      <span className="relative block w-full"><EntryPiece size="fill" cut={cutOf(marks)} color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5"><PieceMark e={e} symbol={symbol} /></EntryPiece><IconMarks marks={marks} className="bottom-0.5 right-0" /></span>
       <span className="line-clamp-2 text-xs font-bold leading-tight">{e.name}</span>
       {kind && <span className="-mt-0.5 text-[11px] leading-tight text-muted">{kind}</span>}
     </button>

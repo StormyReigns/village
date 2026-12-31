@@ -68,10 +68,11 @@ test('recruiting someone moves the count, and the filter keeps what brings someo
   const errors = watch(page);
   await page.goto(`/g/${CAST}/cast?e=cast.ember`);
   await expect(async () => {
-    const b = page.locator('button[aria-pressed]').filter({ hasText: /recruited/i }).filter({ visible: true }).first();
-    if (await b.getAttribute('aria-pressed') !== 'true') await b.click({ timeout: 1000 });
-    await expect(b).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 });
+    await page.getByRole('button', { name: 'My play: Ember' }).filter({ visible: true }).first().click({ timeout: 1000 });
+    await expect(page.getByRole('switch', { name: 'I have it' })).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
+  await page.getByRole('switch', { name: 'I have it' }).click();
+  await expect(page.locator('[data-play-line]:visible').first()).toContainText('You have it');
   await page.goto(`/g/${CAST}/spots`);
   await open(page, 'Fields');
   await expect(row(page, 'Campfire').locator('[data-left]')).toHaveText('1 of 2 to meet');

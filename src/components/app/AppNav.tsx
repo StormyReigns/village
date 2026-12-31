@@ -30,6 +30,8 @@ export interface NavPage {
   blocks: { id: string; title: string; add: boolean }[];
   /** Something on it differs by route. */
   byRoute: boolean;
+  /** It has a Planner: its symbol is cut like what can be put in it (docs/blocks/my-play.md). */
+  party?: boolean;
 }
 export interface NavGame { id: string; shortTitle: string; cover?: string; routes: { key: Route; label: string }[]; routeQuestion?: string }
 
@@ -89,7 +91,7 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
               return (
                 <Link key={p.id} href={`${home}/${p.id}`} prefetch aria-current={on ? 'page' : undefined}
                   className={'flex items-center gap-3 rounded-2xl px-2 py-1.5 transition ' + (on ? `${t.soft} font-extrabold` : 'font-bold hover:bg-card-2')}>
-                  <NavSymbol name={p.icon} color={`var(--${p.tint})`} on={on} />
+                  <NavSymbol name={p.icon} color={`var(--${p.tint})`} on={on} cut={p.party ? 'rest' : undefined} />
                   <span className="min-w-0 flex-1 truncate text-ink">{p.title}</span>
                   {/* A Page of the player's own (Party) has no entries to count. */}
                   {p.count > 0 && <span className="text-xs text-muted">{p.count}</span>}
@@ -150,7 +152,7 @@ function nearest(r: HTMLElement, id: string) {
 const noChange = () => () => {};
 
 const FORUM_TAB = ':forum';
-interface Tab { id: string; href: string; label: string; icon: string; /** Its gem's color when you're on it. */ color: string; /** Its symbol's when you're not. */ rest: string }
+interface Tab { id: string; href: string; label: string; icon: string; /** Its gem's color when you're on it. */ color: string; /** Its symbol's when you're not. */ rest: string; party?: boolean }
 
 /**
  * Phones: every Page in one row that you swipe sideways, round and round, and the Home button (HomeStick) in a slot of
@@ -162,7 +164,7 @@ function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGa
   // The forum home (docs/forums.md), with this game's forum first, is the last tab, after its Pages.
   const current = page?.id ?? (path === `${home}/forum` || path === forumsHref(game.id) ? FORUM_TAB : '');
   const tabs: Tab[] = [
-    ...pages.map((p) => ({ id: p.id, href: `${home}/${p.id}`, label: p.short, icon: p.icon, color: `var(--${p.tint})`, rest: NAV_COLOR[p.tint] })),
+    ...pages.map((p) => ({ id: p.id, href: `${home}/${p.id}`, label: p.short, icon: p.icon, color: `var(--${p.tint})`, rest: NAV_COLOR[p.tint], party: p.party })),
     { id: FORUM_TAB, href: forumsHref(game.id), label: 'Forum', icon: '', color: CHAT_GREEN, rest: CHAT_GREEN },
   ];
   // Three always fit on a phone beside the Home button.
@@ -336,7 +338,7 @@ function TabLink({ tab, on, copy, placed, edge, forum, onTap }: {
             {forum.news && <LiveDot at={forum.news} ms={LIVE.tabMs} />}
             <ForumCount forum={forum} />
           </span>
-        ) : <NavSymbol name={tab.icon} color={tab.color} rest={tab.rest} on={on} size={44} />}
+        ) : <NavSymbol name={tab.icon} color={tab.color} rest={tab.rest} on={on} size={44} cut={tab.party ? 'rest' : undefined} />}
         <span className="nav-label" style={size < 12 ? { fontSize: size, letterSpacing: tab.label.length > 10 ? '-0.04em' : undefined } : undefined}>{tab.label}</span>
       </Link>
     </li>
