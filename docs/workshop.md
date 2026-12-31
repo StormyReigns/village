@@ -259,8 +259,10 @@ something new 2 (+, Send, after typing its name), a new Block 4 from the Worksho
 
 **Add your own field** (Matt, 2026-12-15: "hard to understand what the field is or what it looks like"): Set up asks "How
 should it look?" first, with each kind as a tile (a symbol, its name and a few words on what players see), then the
-name, whose example follows the kind. On a phone, picking a kind or typing a name turns the preview sheet (always in
-view) into that field on a sample card; "Show the whole card" or adding the field goes back.
+name, whose example follows the kind. Picking a kind, typing a name, or opening a field the Block has already puts that
+field on a sample card of its own at the top of the preview, and the preview goes to it (Matt, 2026-12-31: "Anytime I click on a field, I see
+the sample"; on a computer the example was under the whole card, out of sight). On a phone it takes the sheet, which comes up if it was tucked
+away; "Show the whole card", closing the row or adding the field goes back.
 
 ## The hammer (Build 61, 2026-12-29)
 

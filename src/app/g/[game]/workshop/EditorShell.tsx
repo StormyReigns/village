@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MessageCircle, PenLine, X, ZoomIn, ZoomOut } from 'lucide-react';
-import { SheetHandle, useBeside, useSheetSize, useWideBox } from './split';
+import { SHEET, SheetHandle, useBeside, useSheetSize, useWideBox } from './split';
 import { Resizer } from './chat/Resizer';
 import { useStored } from '@/components/useStored';
 import { Tip } from '@/components/Tip';
@@ -48,7 +48,7 @@ export function EditSwap({ on, count, editLabel, onEdit, onChat }: {
  * chat; on smaller ones it fills the screen. Closing with unsaved changes asks first: save a
  * draft, or discard.
  */
-export function EditorShell({ floating = false, label, title, titleExtra, actions, note, onClose, dirty, onSaveDraft, onDiscard, draftHint, tint, sheetExtra, editor, preview, aside }: {
+export function EditorShell({ floating = false, label, title, titleExtra, actions, note, onClose, dirty, onSaveDraft, onDiscard, draftHint, tint, sheetExtra, editor, preview, previewLead, previewShows, aside }: {
   /** What a screen reader calls the dialog. */
   label: string;
   title: string;
@@ -71,13 +71,22 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
   sheetExtra?: ReactNode;
   editor: ReactNode;
   preview: ReactNode;
+  /** Above the preview: the one thing being worked on right now. */
+  previewLead?: ReactNode;
+  /** Names it. When it becomes something else, the preview goes back to its top, and a sheet tucked away comes up, so it's in view. */
+  previewShows?: string;
   /** Wide frames only: more help under the preview. */
   aside?: ReactNode;
   /** Opened over the app rather than in the Workshop (the fix sheet): always a sheet on its own layer, never a column. */
   floating?: boolean;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
-  const [sheet, setSheet] = useSheetSize();
+  const [kept, setSheet] = useSheetSize();
+  // A tucked-away sheet comes up for what `previewShows` names, till it's moved by hand or there's nothing to show; the size kept on this device stays.
+  const [shows, setShows] = useState(previewShows);
+  const [up, setUp] = useState(false);
+  if (shows !== previewShows) { setShows(previewShows); setUp(previewShows !== undefined && kept < 30); }
+  const sheet = up ? SHEET.start : kept;
   const [asking, setAsking] = useState(false);
   const wide = useWideBox(dialog);
   const beside = useBeside();
@@ -100,6 +109,8 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
   const [fit, setFit] = useStored('village:editor:preview-fit', true);
   const previewBox = useRef<HTMLDivElement>(null);
   const [boxWidth, setBoxWidth] = useState(0);
+  // The column scrolls when it's beside the form, the box inside it when it's a sheet.
+  useEffect(() => { if (previewShows) for (const el of [sheetBox.current, previewBox.current]) el?.scrollTo({ top: 0 }); }, [previewShows]);
   useEffect(() => {
     const el = previewBox.current;
     if (!el) return;
@@ -145,7 +156,7 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
           )}
           <div ref={sheetBox} data-sheet className="relative z-10 flex shrink-0 flex-col rounded-t-[1.5rem] shadow-[0_-1px_0_var(--line),0_-14px_28px_-8px_rgba(21,23,28,0.38)] @3xl:block @3xl:h-auto @3xl:min-h-0 @3xl:overflow-y-auto @3xl:overscroll-contain @3xl:rounded-none @3xl:border-l @3xl:border-line @3xl:px-6 @3xl:pb-6 @3xl:pt-4 @3xl:shadow-none"
             style={wide ? undefined : { height: `${sheet}%`, background: `var(--${tint}-soft)` }}>
-            <SheetHandle pct={sheet} onChange={setSheet}>
+            <SheetHandle pct={sheet} onChange={(n) => { setUp(false); setSheet(n); }}>
               <div className="flex items-center gap-2">
                 <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">Players see</p>
                 {narrow && (
@@ -162,6 +173,7 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
               style={wide ? { background: `var(--${tint}-soft)` } : undefined}>
               {/* Drawn at a phone's width and shrunk to fit, so nothing is cut off. */}
               <div style={scaled ? { width: PHONE, zoom: boxWidth / PHONE } : narrow ? { width: PHONE } : undefined}>
+                {previewLead}
                 {preview}
               </div>
             </div>
