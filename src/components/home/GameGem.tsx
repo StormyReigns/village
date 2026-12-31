@@ -12,11 +12,10 @@ import { pieceImage } from '@/components/Piece';
 
 // A game on the front page, as a gem (docs/home.md, "Pick your game"; Matt, 2026-12-13, step cut 2026-12-14; the
 // logo's hexagon from Build 54). A step cut in the game's color: two stepped rings of facets around a flat table, each
-// facet its own shade (lit from the top left), one sharp white highlight on the upper-left facets, and the game's name
-// set into its lower half. Inside the table, like a crystal ball, one of the app's real pictures at a time: a blurred
+// facet its own shade (lit from the top left), one sharp white highlight on the upper-left facets. Nothing is
+// written on it (Build 79, Matt: "the text looks out of place"): the name leads the box under it. Inside the table, like a crystal ball, one of the app's real pictures at a time: a blurred
 // ghost gathers, the picture clears and stays, then thins out upward as a random next one gathers. A game with no pictures shows a sparkle in its color. Under the stone, two
-// soft shapes on the page: a dark contact shadow and a wider glow in the gem's color. Under it, the full name and what
-// the Start form asked: played on, kind, out, look. The whole tile opens the app.
+// soft shapes on the page: a dark contact shadow and a wider glow in the gem's color. The whole tile opens the app.
 // Everything with an edge is SVG (2026-12-29): no clip-path and no picture of a gem anywhere, so it's as smooth as the logo.
 // Motion is CSS (`gem` styles in globals.css), transform and opacity only: the blur is a still, pre-blurred copy that
 // fades out as the sharp one fades in. Gems off screen are paused; with reduced motion one picture stands still.
@@ -42,13 +41,16 @@ function shadeOf(light: number, ring: number) {
 }
 /** The facets start a hair inside the outline, so only the outline meets the page: edges stacked on one line blend with
  *  the page one by one, and that hardens into steps (2026-12-29). */
-const FACETS = [[0.3, RINGS[1]], [RINGS[1], RINGS[2]]].flatMap(([from, to], ring) => {
+const ringOf = (from: number, to: number, ring: number) => {
   const out = cut(from), inn = cut(to);
   return SIDES.map(([x, y], i) => ({
     points: points([out[i], out[(i + 1) % SIDES.length], inn[(i + 1) % SIDES.length], inn[i]]),
     fill: shadeOf(x * LIGHT[0] + y * LIGHT[1], ring),
   }));
-});
+};
+const FACETS = [...ringOf(0.3, RINGS[1], 0), ...ringOf(RINGS[1], RINGS[2], 1)];
+/** A small gem's: one ring, as two would be lines a pixel apart. */
+const SMALL_FACETS = ringOf(0.3, RINGS[2], 0);
 const STONE = points(cut(0));
 const TABLE = points(cut(RINGS[2]));
 /** Where two facets meet: a line from each corner in to the table, and the step between the rings. */
@@ -94,17 +96,13 @@ function Cut({ id }: { id: string }) {
         <radialGradient id={`${id}-deep`} gradientUnits="userSpaceOnUse" cx={50} cy={44} r={39}>
           <stop offset={0.58} style={{ stopColor: 'color-mix(in oklab, var(--gem), black 30%)' }} stopOpacity={0} /><stop offset={1} style={{ stopColor: 'color-mix(in oklab, var(--gem), black 30%)' }} stopOpacity={0.9} />
         </radialGradient>
-        <linearGradient id={`${id}-foot`} gradientUnits="userSpaceOnUse" x1={0} y1={48} x2={0} y2={66}>
-          <stop offset={0} style={{ stopColor: 'color-mix(in oklab, var(--gem), black 45%)' }} stopOpacity={0} /><stop offset={1} style={{ stopColor: 'color-mix(in oklab, var(--gem), black 45%)' }} stopOpacity={0.88} />
-        </linearGradient>
         <linearGradient id={`${id}-sheen`} gradientUnits="userSpaceOnUse" x1={T} y1={T} x2={100 - T} y2={100 - T}>
           <stop offset={0} stopColor="#fff" stopOpacity={0.2} /><stop offset={0.34} stopColor="#fff" stopOpacity={0.06} /><stop offset={0.345} stopColor="#fff" stopOpacity={0} />
         </linearGradient>
       </defs>
       <polygon points={table} fill="var(--gem)" opacity={0.1} />
-      {/* Deep in the stone: its color closes in around the picture, most of all under the name. */}
+      {/* Deep in the stone: its color closes in around the picture. */}
       <polygon points={table} fill={`url(#${id}-deep)`} />
-      <polygon points={table} fill={`url(#${id}-foot)`} />
       <polygon points={table} fill={`url(#${id}-sheen)`} />
       <g id={`${id}-facets`}>
         {FACETS.map((f, i) => <polygon key={i} points={f.points} style={{ fill: f.fill }} />)}
@@ -124,7 +122,7 @@ const Reflection = ({ of, children }: { of: string; children?: ReactNode }) => (
   <svg className="gem-reflection" viewBox="0 66 100 34" aria-hidden="true">{children && <polygon points={TABLE} style={{ fill: 'color-mix(in oklab, var(--gem), black 24%)' }} />}<use href={`#${of}`} />{children}</svg>
 );
 
-/** Over the name: the table's edge catching light, the one sharp highlight on the upper-left facet, and the light that
+/** Over it all: the table's edge catching light, the one sharp highlight on the upper-left facet, and the light that
  *  crosses the stone on hover. */
 function Glass({ id }: { id: string }) {
   return (
@@ -174,7 +172,7 @@ function Vision({ peek, delay, onTurn }: { peek: Peek; delay: number; onTurn: ()
     </span>
   );
 }
-/** `small` (Build 37): the new home's tile, its strip two short words. `back`: the game this device opened last. */
+/** `small` (Build 37): the new home's tile, its box the name and one short line. `back`: the game this device opened last. */
 export function GameGem({ game, peeks, live, small = false, back = false }: { game: Game; peeks: Peek[]; live: GameLive; small?: boolean; back?: boolean }) {
   // Which picture each of the two turns shows. The first ones are fixed, so the server's page and the first paint agree.
   const [turns, setTurns] = useState([0, 1 % Math.max(1, peeks.length)]);
@@ -213,35 +211,34 @@ export function GameGem({ game, peeks, live, small = false, back = false }: { ga
               <Vision key={k} peek={peeks[p]} delay={-(phase + 1.2 + k * LIFE / 2)} onTurn={() => reroll(k)} />
             )) : (
               <svg className="gem-sparkle" viewBox="0 0 100 100" aria-hidden="true">
-                {/* Where the pictures would be, over the name: one large, two smaller beside it. */}
-                <g transform="translate(32 13) scale(1.8)"><path d={STAR} /></g>
-                <g transform="translate(66 12) scale(0.7)"><path d={STAR} /></g>
-                <g transform="translate(18 38) scale(0.6)"><path d={STAR} /></g>
+                {/* Where the pictures would be: one large, two smaller beside it. */}
+                <g transform="translate(32 32) scale(1.8)"><path d={STAR} /></g>
+                <g transform="translate(66 22) scale(0.7)"><path d={STAR} /></g>
+                <g transform="translate(20 62) scale(0.6)"><path d={STAR} /></g>
               </svg>
             )}
             </span>
           </span>
           <Cut id={id} />
-          {/* The name, set into the stone's lower half, clear of the picture above it. */}
-          <h3 className="gem-title font-display"><span>{game.shortTitle}</span></h3>
           <Glass id={id} />
           <svg className="gem-spark" viewBox="0 0 20 20" aria-hidden="true"><path fill="#fff" d={STAR} /></svg>
         </span>
       </span>
       {/* Its stand (Matt, 2026-12-15), slim since Build 20 (2026-12-20): a strip edged in the gem's color that the
-          stone rests on, so they read as one thing. What it's played on and what kind of game, then what's live in it
-          now: its entries and the updates waiting for players to check. */}
-      <span className="gem-label gem-strip" aria-hidden="true">
-        {back ? <span data-continue className="btn-primary self-start rounded-full px-2 text-xs font-bold leading-[18px]">Continue</span>
-          : <span className={'font-bold' + (small ? ' truncate' : '')}>{small ? game.genre : what}</span>}
-        <span data-gem-live className={'text-muted' + (small ? ' truncate' : '')}>{small ? now.split(' · ')[0] : now}</span>
+          stone rests on, so they read as one thing. The name (Build 79), then what's live in it now: its entries and the
+          updates waiting for players to check. The old home has room for what it's played on and its kind too. */}
+      <span className="gem-label gem-strip">
+        <h3 className="gem-name font-display">{game.shortTitle}</h3>
+        {!small && <span aria-hidden="true">{what}</span>}
+        {small && back ? <span data-continue aria-hidden="true" className="btn-primary self-start rounded-full px-2 text-xs font-bold leading-4">Continue</span>
+          : <span data-gem-live aria-hidden="true" className={'text-muted' + (small ? ' truncate' : '')}>{small ? now.split(' · ')[0] : now}</span>}
       </span>
     </Link>
   );
 }
 
 /** A game that isn't here yet: any Builder can start it (docs/games.md). An empty stone in the split outline,
- *  "not built yet", with its name in the middle like the others, on a stand in the same split outline. */
+ *  "not built yet", on a stand in the same split outline with its name, like the others. */
 export function StartGem({ small = false }: { small?: boolean }) {
   const id = useId();
   return (
@@ -259,20 +256,56 @@ export function StartGem({ small = false }: { small?: boolean }) {
               <polygon points={STONE} stroke="var(--ghost-ink, var(--ink))" vectorEffect="non-scaling-stroke" />
             </g>
           </svg>
-          <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-[14%] text-center">
-            <Plus className="size-[18cqw]" strokeWidth={2} aria-hidden="true" />
-            <h3 className="font-display text-[11cqw] leading-[1.05]">Your game next?</h3>
-          </span>
+          <span className="absolute inset-0 grid place-items-center"><Plus className="size-[32cqw]" strokeWidth={2} aria-hidden="true" /></span>
         </span>
       </span>
       <span className="gem-label gem-label-new gem-strip">
-        {small ? <><span className="truncate font-bold">Start a game</span><span className="truncate text-muted">Any game</span></> : (
+        <h3 className="gem-name font-display">Your game next?</h3>
+        {small ? <span className="truncate text-muted">Start it</span> : (
           <>
             <span className="text-muted">Its Workshop opens right away.</span>
             <span className="btn-primary self-start rounded-full px-3 py-1 text-[13px] font-bold">Start a game</span>
           </>
         )}
       </span>
+    </Link>
+  );
+}
+
+/** A game in the row that stays on a phone (Build 79, HomeTiles.tsx): a small stone, one picture standing still, its name under it.
+ *  `back`: the game this device opened last, its name in yellow. */
+export function PinnedGem({ game, peek, back = false }: { game: Game; peek?: Peek; back?: boolean }) {
+  return (
+    <Link href={`/g/${game.id}`} aria-label={`${back ? 'Continue ' : ''}${game.title}`} data-last={back ? '' : undefined} className="gem-pin" style={{ '--gem': shadeHex(game.hue, game.shade) } as CSSProperties}>
+      <span className="gem-pin-stone">
+        <svg className="gem-layer" viewBox="0 0 100 100" aria-hidden="true"><polygon points={points(cut(RINGS[2] - 1))} style={{ fill: 'color-mix(in oklab, var(--gem), white 22%)' }} />{!peek && <g transform="translate(28 28) scale(2.2)"><path fill="#fff" d={STAR} /></g>}</svg>
+        {/* The big gem's first picture at the same size, so there's nothing more to fetch. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- community pictures, sized small */}
+        {peek && <span className="gem-table" style={BOX_STYLE}><img {...pieceImage(peek.image!, 96)} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" /></span>}
+        <svg className="gem-layer" viewBox="0 0 100 100" aria-hidden="true">
+          {SMALL_FACETS.map((f, i) => <polygon key={i} points={f.points} style={{ fill: f.fill }} />)}
+          <polygon className="gem-seam" points={TABLE} />
+          <polygon className="gem-edge" points={STONE} />
+        </svg>
+      </span>
+      <span className="gem-pin-name">{game.shortTitle}</span>
+    </Link>
+  );
+}
+
+/** "Your game next?" in that row. */
+export function PinnedStart() {
+  return (
+    <Link href="/start" className="gem-pin">
+      <span className="gem-pin-stone">
+        <svg className="gem-layer" viewBox="0 0 100 100" fill="none" strokeWidth={1.5} strokeLinejoin="round" aria-hidden="true">
+          <polygon points={STONE} stroke="#8b3dff" transform="translate(-2.2 1.1)" vectorEffect="non-scaling-stroke" />
+          <polygon points={STONE} stroke="#ff2bd6" transform="translate(2.2 -1.1)" vectorEffect="non-scaling-stroke" />
+          <polygon points={STONE} fill="var(--ink)" stroke="#fff" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <Plus size={19} strokeWidth={2.4} className="relative" aria-hidden="true" />
+      </span>
+      <span className="gem-pin-name">Your game?</span>
     </Link>
   );
 }

@@ -35,6 +35,21 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
 - **The reflection** (`.gem-reflection`): each gem's lower third, mirrored in the floor and faded out within that third. It's the stone's own SVG
   facets drawn again with `<use>`, a CSS mask for the fade, no blur and no picture; it holds still, and sinks 8 px as a stone lifts 8. What
   drifts inside a gem isn't mirrored. The strip under each gem has the same words as before and lies over the reflection's end.
+- **The name is in the box under the gem** (Build 79, 2026-12-31; Matt: "the text looks out of place", picked "1D"), not across the stone, so the
+  picture gets the whole of it. Two lines at most, then cut, and always room for two, so every box is as tall. Under it "Continue" on the
+  game opened last, else how many entries. Gone: the name and its dark shading on the stone, the kind of game in the box ("Tactics
+  RPG"; still read out, and in the search), the number of entries on the game that says Continue, "Start a game" and "Any game" ("Your game next?", "Start it").
+  The box is about 14 px taller, and the feed starts that much lower.
+- **The row that stays, on a phone** (Build 79; Matt: "sticky the Gems and search bar, scroll away the boxes under the gems, and allow the forum
+  content to scroll beneath it", picked "2A"): once the big gems have gone, small ones (44 px, the name under them) and the search stay
+  under the header, 124 px (`--gems-h` in globals.css). 672 px of an 844 px screen are left for the talk, 796 before.
+  - **One search, not two.** The stage itself sticks (`position: sticky`), with only its foot in view, so the box is the very same one, with whatever
+    was typed. The small gems are drawn over the place of the boxes and only fade in (`HomeTiles`, `.gem-pins`). The big ones never shrink.
+  - **Nothing moves**: the row is out of the page's flow and always there. `FindPin` tells the stylesheet how tall the stage is and when it's stuck;
+    it does nothing while the page scrolls.
+  - **Every game is in it**, however many (no "All N games"), in the big ones' order: yours first, the last one's name in yellow, "Your game?" third.
+  - The header's search icon is gone on phones: the search is always there. Computers keep it, and nothing stays there.
+  - Only while the search is under the gems. With `first="search"` there is no such row yet: decide it when that changes.
 - **Its height is kept** while the gems load (`GemsRoom`). The feed's first card at 390 by 844: 397 px down (398 before), 541 on a first visit (542);
   at 1280 by 800: 437 (440) and 581 (584).
 - **Find your game** finds **games only** (Matt, 2026-12-25: people here are looking for a game; it used to list Blocks' entries
@@ -210,15 +225,15 @@ essay.
 3. **The games**, straight after the search (Build 20, 2026-12-20: "Pick your game", its paragraph and "N games so far"
    were wasted space; the section keeps a hidden heading for screen readers): a **gem** per game (the four most popular),
    then **Your game next?** as an empty gem in the
-   split outline ("not built yet"), its name in the middle like the others. Gems replaced the cards on 2026-12-13 (Matt; mockup: the "Game gems" canvas,
+   split outline ("not built yet"), its name in its box like the others. Gems replaced the cards on 2026-12-13 (Matt; mockup: the "Game gems" canvas,
    https://claude.ai/artifact/7TwG9MAHm6zywA95iGgs2N). `GameGem` (`src/components/home/GameGem.tsx`, styles under
    "Game gems" in globals.css): a **step cut** in the game's color (its hue in its shade; Matt, 2026-12-14): the
    logo's hexagon (Build 54; it was a square with clipped corners), two stepped rings of facets around a flat table, one SVG so it stays crisp small. Each
    facet is its own shade, lit from the top left (lighter there, darker bottom right), with hairlines where facets meet
    and one sharp white highlight on the upper-left facet. The table has a soft glow inside. The game's **short name is
-   set into the stone**, in its lower half since 2026-12-30 (white, edged dark above and light below, a faint glow in the game's color, on the stone's own dark). Inside the table, like a crystal ball, the app's **real pictures** come
-   one at a time over the name (Matt, 2026-12-30: "hard to make out"; the stones had shrunk from about 137 px to 91 on a phone, leaving each
-   picture 33 px wide, two at once, half behind the name; now 54 px): a blurred ghost gathers from below, the picture clears and stays about
+   in the box under it** since Build 79 (it was set into the stone's lower half). Inside the table, like a crystal ball, the app's **real pictures** come
+   one at a time (Matt, 2026-12-30: "hard to make out"; the stones had shrunk from about 137 px to 91 on a phone, leaving each
+   picture 33 px wide, two at once, half behind the name; then 54 px, and 60 px from Build 79): a blurred ghost gathers from below, the picture clears and stays about
    4 s, then thins out upward as a random next one gathers. Its edges are feathered, and the gem's color closes in around it, with the
    glass's sheen over it, so it's in the stone and not on it. A game with no pictures shows three sparkles in its color
    (never letters like "BP"). The pool (`gemPeeksOf` in `src/lib/home.ts`, tested) is the app's pictures from every
@@ -234,7 +249,7 @@ essay.
    picture's ghost moves on its own, a little ahead); gems off screen pause; with reduced motion one picture stands
    still. The stone is 80% of its column, centered, and rests on its **stand** (Matt, 2026-12-15): a white label
    edged in the gem's color, starting under the stone's lower part so its shadow and glow fall on it, which ties the
-   details to their gem without boxing the stone in. Since Build 20 the stand is a **slim strip** of two lines: what it's
+   details to their gem without boxing the stone in. Since Build 20 the stand is a **slim strip**: its name (Build 79), what it's
    played on and its kind ("Switch 2 · Tactics RPG"; "Nintendo" dropped before Switch), then what's live in it ("517
    entries · 3 updates waiting": entries a visitor sees, `entryCount`, and waiting updates from one query for the whole
    page, `waitingCounts` in home-data.ts, a paste-in batch counting once; `gemLines` in home.ts, tested). "Out" and

@@ -100,6 +100,8 @@ html:has(.top-bar:not([data-away])) {
    the section's own line (Items.tsx). Everything that sticks, jumps or lands there counts with these. */
 :root { --tabs-h: 40px; --types-h: 3.25rem; --section-h: 2.75rem; }
 @media (max-width: 639px) { :root { --types-h: 2.25rem; --section-h: 1.75rem; } }
+/* What stays under the front page's header on a phone: small gems, then the search (FindPin.tsx reads it, in px). */
+:root { --gems-h: 124px; }
 @media (min-width: 40rem) { :root { --row-h: 52px; --strip-h: 30px; }
   /* Clear of the logo's house, which hangs over the strip. */
   .path-strip > div { padding-left: 5.25rem; } }
@@ -1072,11 +1074,38 @@ input:not(:placeholder-shown) ~ .find-hint { display: none; }
 .home-tiles-all > * { width: calc((100% - 20px) / 3); }
 .home-tiles .gem { width: 92%; }
 .home-tiles .gem-label.gem-strip { gap: 1px; padding-inline: 8px; padding-bottom: 7px; font-size: 12px; border-radius: 14px; }
-.home-tiles .gem-label > * { max-width: 100%; }
+.home-tiles .gem-label > * { max-width: 100%; line-height: 16px; }
+/* The name first, always with room for two lines, so every box is as tall however the names fall (GemsRoom counts on it). */
+.home-tiles .gem-label > .gem-name { min-height: 29px; margin-bottom: 1px; font-size: 13px; line-height: 14.5px; }
 @media (min-width: 40rem) {
   .home-tiles { flex-wrap: wrap; justify-content: center; gap: 20px 16px; }
   .home-tiles > * { width: 128px; }
+  .home-tiles .gem-label > .gem-name { min-height: 34px; font-size: 15px; line-height: 17px; }
 }
+/* The row that stays on a phone (Build 79, FindPin.tsx, docs/home.md): the stage sticks with only its foot in view, --gems-h of it: the
+   search as it is, and over the boxes' place the small gems, which fade in there. The big ones never change size. */
+.gem-pins { display: none; }
+@media (max-width: 639.98px) {
+  .find-stage { position: relative; }
+  .find-stage[data-pins] { position: sticky; z-index: calc(var(--z-sticky) - 1); top: calc(var(--row-h) + var(--gems-h) - var(--find-h)); }
+  .find-stage[data-pinned] { box-shadow: 0 6px 12px -6px rgb(0 0 0 / 0.45); }
+  /* Above the search (44px) and the stage's own 12px under it. In from the edges by what the row's arrows stick out. */
+  .gem-pins {
+    --foot: 56px; display: block; position: absolute; z-index: 3; inset: auto 0 var(--foot); height: calc(var(--gems-h) - var(--foot)); padding: 4px 8px 0; background: var(--ink);
+    opacity: 0; visibility: hidden; transition: opacity var(--move-small) var(--move-ease), visibility 0s var(--move-small);
+  }
+  .find-stage[data-pinned] .gem-pins { opacity: 1; visibility: visible; transition-delay: 0s; }
+  /* The big ones are behind the header by now: out of reach, and still. */
+  .find-stage[data-pinned] [data-gems] { visibility: hidden; transition: visibility 0s var(--move-small); }
+  .find-stage[data-pinned] [data-gems] * { animation-play-state: paused; }
+  /* What a search finds has to fit under it: the page no longer moves it up. */
+  .find-stage[data-pinned] .find-search section { max-height: calc(100dvh - var(--row-h) - var(--gems-h) - 16px); }
+}
+.gem-pin { display: grid; justify-items: center; gap: 2px; width: 90px; height: 60px; color: #fff; outline: none; }
+.gem-pin:focus-visible { border-radius: 10px; box-shadow: inset 0 0 0 2px var(--signal); }
+.gem-pin-stone { position: relative; display: grid; place-items: center; width: 44px; height: 44px; }
+.gem-pin-name { max-width: 100%; padding-inline: 3px; overflow: hidden; font-size: 11px; font-weight: 700; line-height: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.gem-pin[data-last] .gem-pin-name { color: var(--signal); }
 
 /* The Workbench's typing boxes stay plain: white, a dashed edge (stronger on hover and focus) and the yellow ring
    on the one being typed in. Not search and filter boxes (bg-transparent inside a pill, or data-find). */
@@ -1534,7 +1563,7 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 /* Game gems on the front page (src/components/home/GameGem.tsx, docs/home.md; Matt, 2026-12-13; the logo's
    hexagon from Build 54): a step cut in the game's color (--gem). The stone is SVG (smooth at any size). The
    pictures' box is a plain rectangle under the facets, whose edge is the table's: nothing is cut out with clip-path, and
-   the box itself never moves. One picture at a time gathers inside it, over the name, under the glass's highlight. Under the stone, two soft
+   the box itself never moves. One picture at a time gathers inside it, under the glass's highlight. Under the stone, two soft
    shapes on the page (gradients, no filter): a contact shadow and a glow in the gem's color. Motion is transform and
    opacity only; `.gem-still` (off screen) pauses it; reduced motion keeps one picture still. */
 .gem-tile { outline: none; }
@@ -1549,7 +1578,12 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 @media (max-width: 639px) { .gem-label { padding: calc(15% + 10px) 12px 12px; border-radius: 16px; } }
 /* Not built yet: the stand in the split outline too, an ink edge with violet and pink copies. */
 .gem-label-new { border-color: var(--ink); box-shadow: -2px 1px 0 #8b3dff, 2px -1px 0 #ff2bd6; }
-/* Slim since Build 20 (2026-12-20): two short lines, the stone still resting on the strip's top edge. */
+/* The name leads the box (Build 79): two lines, then it's cut. */
+.gem-name {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0;
+  font-size: 17px; line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: anywhere;
+}
+/* Slim since Build 20 (2026-12-20), the stone still resting on the strip's top edge. */
 .gem-strip { gap: 2px; padding: calc(15% + 8px) 12px 10px; font-size: 13px; line-height: 1.35; }
 .gem-label-new.gem-strip { gap: 6px; }
 @media (max-width: 639px) { .gem-strip { padding: calc(15% + 8px) 10px 10px; border-radius: 16px; } }
@@ -1585,27 +1619,15 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   .gem-seam-table { stroke-opacity: 0.2; }
   .gem-seam-glass { stroke-width: 0.8px; stroke-opacity: 0.32; }
 }
-/* The picture: the table's width, over the name. Feathered edges, so it's in the glass, never a cut-out shape. */
+/* The picture: nearly the whole table (Build 79: the name was over its lower part). Feathered edges, so it's in the glass, never a cut-out shape. */
 .gem-ap {
-  position: absolute; display: block; left: 10%; top: 1%; width: 80%; aspect-ratio: 1;
+  position: absolute; display: block; left: 5.5%; top: 5.5%; width: 89%; aspect-ratio: 1;
   -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent); mask-image: radial-gradient(closest-side, #000 74%, transparent);
 }
 .gem-soft, .gem-sharp { position: absolute; inset: 0; display: block; }
 .gem-soft { opacity: 0; filter: blur(4px); }
 .gem-ap img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .gem-sparkle { position: absolute; inset: 0; width: 100%; height: 100%; fill: color-mix(in oklab, var(--gem), white 62%); }
-/* The name, set into the stone's lower half: white, lit from the top left like the facets, glowing a little in the gem's color, on
-   the stone's own dark. */
-.gem-title {
-  position: absolute; inset: 54% 0 auto; height: 27%; margin: 0; padding: 0 14%; display: grid; place-items: center; text-align: center;
-  color: rgb(255 255 255 / 0.96); font-size: 12cqw; line-height: 1.02; letter-spacing: -0.01em; text-wrap: balance;
-  pointer-events: none;
-}
-.gem-title > span {
-  position: relative;
-  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 255 255 / 0.3), 0 0.06em 0.18em rgb(0 0 0 / 0.5),
-    0 0 0.7em color-mix(in oklab, var(--gem), white 25%);
-}
 .gem-shine { transform-box: fill-box; transform-origin: center; transform: rotate(22deg); }
 .gem-spark { position: absolute; left: 9%; top: 15.5%; width: 9%; height: 9%; transform: scale(0); pointer-events: none; }
 .gem-ghost { position: relative; display: block; aspect-ratio: 1; container-type: inline-size; }

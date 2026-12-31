@@ -27,11 +27,12 @@ test('the usual bar, as tall as a game’s and with no path under it, then one s
   await beenHere(page);
   await stand(page, await world());
   await page.goto(HOME);
-  // The logo with the chat bubble beside it, then the search icon and Sign in.
-  await expect(bar(page).locator('a, button')).toHaveCount(4);
-  for (const [role, name] of [['link', 'Village square'], ['link', 'Chats'], ['button', 'Find your game'], ['button', 'Sign in']] as const) await expect(bar(page).getByRole(role, { name })).toBeVisible();
+  // The logo with the chat bubble beside it, then the search icon (not on a phone, where the search itself stays: Build 79) and Sign in.
+  const icon = bar(page).getByRole('button', { name: 'Find your game' });
+  await expect(icon).toBeVisible({ visible: !phone() });
+  for (const [role, name] of [['link', 'Village square'], ['link', 'Chats'], ['button', 'Sign in']] as const) await expect(bar(page).getByRole(role, { name })).toBeVisible();
   const x = async (name: string, role: 'link' | 'button' = 'button') => (await bar(page).getByRole(role, { name }).boundingBox())!.x;
-  expect(await x('Chats', 'link')).toBeLessThan(await x('Find your game') - 40);
+  expect(await x('Chats', 'link')).toBeLessThan(await x(phone() ? 'Sign in' : 'Find your game') - 40);
   await expect(strip(page)).toBeHidden();
   await expect(page.locator('[data-game-tile]').first()).toBeVisible();
   const row1 = bar(page).locator('.bar-row'), tall = (await bar(page).boundingBox())!.height;
@@ -51,9 +52,11 @@ test('the usual bar, as tall as a game’s and with no path under it, then one s
   // The icon goes to the search, from anywhere down the page.
   await expect(row(page, 'thread').first()).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 9999, behavior: 'instant' }));
-  await bar(page).getByRole('button', { name: 'Find your game' }).click();
-  await expect(box(page)).toBeFocused();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  if (!phone()) {
+    await icon.click();
+    await expect(box(page)).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  }
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await page.goto(`/g/${GAME}`);
   await expect(bar(page)).toBeVisible();
@@ -341,8 +344,7 @@ test('staff can go back to the old home for their browser, and return', async ({
   await bar(page).getByRole('link', { name: 'Village square' }).click();
   await expect(box(page)).toBeVisible();
   // The copy Next kept of the first one is hidden: the icon goes to the search on screen.
-  await bar(page).getByRole('button', { name: 'Find your game' }).click();
-  await expect(box(page)).toBeFocused();
+  if (!phone()) { await bar(page).getByRole('button', { name: 'Find your game' }).click(); await expect(box(page)).toBeFocused(); }
   await bar(page).getByRole('button', { name: /Signed in as/ }).click();
   await shoot(page, 'home-new-signed-in');
   const on = page.getByRole('switch', { name: /New home page/ });
@@ -369,9 +371,9 @@ test('at 390 px the first row of the feed is on the first screen', async ({ page
   await page.reload();
   const second = await top();
   console.log(`first feed row at 390 px: ${first} px down on a first visit, ${second} px after`);
-  // No lower than before the stage (2026-12-30): 542 and 398.
-  expect(first).toBeLessThanOrEqual(542);
-  expect(second).toBeLessThanOrEqual(398);
+  // 542 and 398 before the names moved into the boxes, which made those 14 px taller (Build 79).
+  expect(first).toBeLessThanOrEqual(556);
+  expect(second).toBeLessThanOrEqual(412);
 });
 
 test('with 24 games the feed stays where it was: five, and the rest a tap away', async ({ page }) => {
@@ -426,4 +428,128 @@ test('a game’s gem is drawn whole, with nothing cut out by CSS', async ({ page
   await expect.poll(sunk, { message: 'its reflection goes down as far' }).toBeGreaterThan(was + 7);
   await page.waitForTimeout(600);
   expect(await room(), 'room above the lifted stone').toBeGreaterThanOrEqual(1);
+});
+
+// Build 79: the name leads the box under the gem, and nothing is written on the stone.
+test('a gem’s name is in its box, on two lines at most, and every box is as tall as its room was', async ({ page }) => {
+  await beenHere(page, [GAME]);
+  await quiet(page);
+  await page.goto(HOME);
+  const tiles = page.locator('[data-gems] .home-tiles > li');
+  await expect(page.locator('[data-continue]')).toHaveCount(1);
+  await expect(tiles.nth(2).locator('.gem-label')).toContainText('Your game next?');
+  for (const tile of await tiles.all()) {
+    await expect(tile.locator('.gem-label .gem-name')).toHaveCount(1);
+    await expect(tile.locator('.gem')).toHaveText('');
+  }
+  // One line of words under the name: "Continue" on the last game, how much is in it on the others.
+  await expect(tiles.first().locator('.gem-label > *')).toHaveText([NAME, 'Continue']);
+  const tall = () => tiles.evaluateAll((all) => [...new Set(all.map((t) => Math.round(t.querySelector('.gem-label')!.getBoundingClientRect().height)))]);
+  const before = await tall();
+  expect(before).toHaveLength(1);
+  // A long name is cut after two lines and the box stays as it was; so does the room kept while they load (one short line).
+  for (const words of ['Xenoblade Chronicles X: Definitive Edition of Everything', 'Go']) {
+    const name = await tiles.first().locator('.gem-name').evaluate((el, w) => { el.textContent = w; return { h: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight) }; }, words);
+    expect(name.h).toBeLessThanOrEqual(name.line * 2 + 1);
+    expect(await tall()).toEqual(before);
+  }
+  await shoot(page, 'home-new-names');
+});
+
+const pins = (page: Page) => page.locator('[data-gem-pins]:visible');
+const goTo = async (page: Page, y: number) => {
+  await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(y);
+};
+/** Everything that moved without being asked to, from here on (Chrome's own count). */
+const countShifts = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { shifts: number };
+  w.shifts = 0;
+  new PerformanceObserver((list) => { for (const e of list.getEntries()) w.shifts += (e as unknown as { value: number }).value; }).observe({ type: 'layout-shift' });
+});
+
+test('on a phone small gems and the search stay under the header, and nothing jumps', async ({ page }) => {
+  test.skip(!phone(), 'phones only');
+  const errors = watch(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await beenHere(page, ['ocarina-of-time']);
+  await stand(page, await world());
+  await page.goto(HOME);
+  await expect(row(page, 'thread').first()).toBeVisible();
+  const stage = page.locator('.find-stage:visible');
+  await expect(stage).toHaveAttribute('data-pins', '');
+  // At the top: only the big ones, and what Village is, clear of everything.
+  await expect(pins(page)).toHaveCount(0);
+  const line = page.locator('[data-what-line]');
+  await expect(line).toBeVisible();
+  expect(await line.evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), 'nothing over the line').toBe(true);
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await countShifts(page);
+  const head = (await bar(page).boundingBox())!.height, tall = await page.evaluate(() => document.documentElement.scrollHeight);
+  const lead = row(page, 'thread').first(), at0 = (await lead.boundingBox())!.y;
+  await goTo(page, 420);
+  await expect(pins(page)).toBeVisible();
+  // 124 px in all, right under the header; the search in it is the page's only one.
+  const foot = (await stage.boundingBox())!, small = (await pins(page).boundingBox())!, search = (await box(page).boundingBox())!;
+  expect(Math.round(foot.y + foot.height - head)).toBe(124);
+  expect(Math.round(small.y)).toBe(Math.round(head));
+  expect(search.y).toBeGreaterThan(small.y + small.height - 1);
+  await expect(page.locator('[data-find-game]:visible')).toHaveCount(1);
+  await expect(page.locator('[data-gems]')).toBeHidden();
+  // The talk goes on beneath it, moved by the scroll and by nothing else.
+  expect(Math.abs((await lead.boundingBox())!.y - (at0 - 420))).toBeLessThan(1);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(tall);
+  await shoot(page, 'home-new-pinned');
+  // The last game is first, and said to be.
+  const links = pins(page).locator('[data-gem-pin] a');
+  await expect(links.first()).toHaveAttribute('href', '/g/ocarina-of-time');
+  await expect(links.first()).toHaveAccessibleName(/^Continue /);
+  await expect(pins(page).locator('[data-last]')).toHaveCount(1);
+  expect(await links.evaluateAll((all) => all.every((a) => { const r = a.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; })), 'big enough to tap').toBe(true);
+  // Back up: the big ones again, and the page where it was.
+  await goTo(page, 0);
+  await expect(pins(page)).toHaveCount(0);
+  await expect(page.locator('[data-gems]')).toBeVisible();
+  expect(Math.abs((await lead.boundingBox())!.y - at0)).toBeLessThan(1);
+  expect(await page.evaluate(() => (window as unknown as { shifts: number }).shifts), 'layout shift').toBe(0);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test('from the row that stays: any game in one tap, and the same search with what was typed', async ({ page }) => {
+  test.skip(!phone(), 'phones only');
+  await beenHere(page);
+  await stand(page, await world());
+  await page.goto(HOME);
+  await expect(row(page, 'thread').first()).toBeVisible();
+  const games = await page.locator('[data-game-tile]').count();
+  await expect(async () => {
+    await box(page).fill('oot');
+    await expect(page.getByRole('link', { name: /Ocarina of Time.*Open the app/ })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await goTo(page, 420);
+  await expect(pins(page)).toBeVisible();
+  await expect(box(page)).toHaveValue('oot');
+  // What it finds fits on the screen under it, over the talk.
+  const found = page.locator('.find-search section[aria-live]'), r = (await found.boundingBox())!;
+  expect(r.y + r.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  const link = found.getByRole('link').first();
+  expect(await link.evaluate((el) => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }), 'nothing over it').toBe(true);
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  expect(await page.evaluate(() => Math.round(window.scrollY)), 'the page stays put').toBe(420);
+  expect(await pins(page).locator('[data-gem-pin]').count(), 'every game').toBeGreaterThanOrEqual(games);
+  await pins(page).locator('[data-gem-pin="ocarina-of-time"] a').click();
+  await expect(page).toHaveURL(/\/g\/ocarina-of-time$/);
+});
+
+test('on a computer nothing stays but the header', async ({ page }) => {
+  test.skip(phone(), 'computers only');
+  await beenHere(page);
+  await stand(page, await world());
+  await page.goto(HOME);
+  await expect(row(page, 'thread').first()).toBeVisible();
+  await goTo(page, 420);
+  await expect(pins(page)).toHaveCount(0);
+  expect((await box(page).boundingBox())!.y).toBeLessThan(300);
+  await expect(page.locator('.find-stage:visible')).toHaveCSS('position', 'static');
 });
