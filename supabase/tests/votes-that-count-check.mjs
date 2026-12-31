@@ -153,6 +153,11 @@ await as(M, `select public.restore_entry('${gone.draft}')`); is(await both() ===
 await q(`select public.rebuild_counted_changes()`); is(await both() === '1,1', '...from history too', await both());
 await db.exec(`delete from public.counted_changes where author_id in ('${Y}', '${Z}')`);
 
+await db.exec(`insert into public.game_blocks (game_id, block_key, page_key, title, type, icon) values ('fw', 'spare', null, 'Spare', 'characters', 'Users');
+  insert into public.drafts (game_id, block_key, kind, title, content, author_id, status, action, decided_by, decided_at) values ('fw', 'spare', 'fact', 'Delete Spare', '{"was":{"page":"units"}}', '${Z}', 'stable', 'remove_block', '${M}', now())`);
+is(await counted(Z) === 1, 'deleting a Block counts');
+await as(M, `select public.restore_block(id) from public.drafts where title = 'Delete Spare'`); is(await counted(Z) === 0, '...and stops when the Block is brought back');
+
 console.log('Votes on a change');
 const d = await send(C);
 for (const w of W) await vote(w, d);
@@ -256,9 +261,10 @@ console.log('Straight at the tables');
 for (const [who, m] of [[null, 'a visitor'], [P, 'a stranger'], [S, 'a new game’s starter'], [M, 'a moderator']]) {
   for (const t of ['counted_changes', 'level_marks']) await refused(who, `select * from public.${t}`, `${m} can’t read ${t}`);
   await refused(who, `insert into public.counted_changes (draft_id, author_id, game_id, counted_at) values ('${d}', '${C}', 'fw', now())`, '...nor write a change that counts');
+  await refused(who, `update public.counted_changes set author_id = '${P}'`, '...nor change one'); await refused(who, `delete from public.counted_changes`, '...nor delete one');
   await refused(who, `insert into public.level_marks (profile_id, game_id) values ('${P}', 'zed')`, '...nor give a level');
   await refused(who, `update public.level_marks set ended_at = now()`, '...nor end one'); await refused(who, `delete from public.level_marks`, '...nor delete one');
-  for (const f of [`level_of('${P}', 'fw')`, `counts_as_voter('${P}')`, `counting_voters()`, `is_new_account('${P}')`, `is_new_in('${P}', 'fw')`, `rebuild_counted_changes()`, `could_let_in('${P}', 'fw', now())`, `launch_by_votes('zed')`, `launch_waiting('${P}')`, `may_give_level('fw')`])
+  for (const f of [`level_of('${P}', 'fw')`, `counts_as_voter('${P}')`, `counting_voters()`, `is_new_account('${P}')`, `is_new_in('${P}', 'fw')`, `rebuild_counted_changes()`, `count_one(null)`, `change_stands(null)`, `could_let_in('${P}', 'fw', now())`, `launch_by_votes('zed')`, `launch_waiting('${P}')`, `may_give_level('fw')`])
     await refused(who, `select public.${f}`, `...nor call ${f.split('(')[0]}`);
 }
 await refused(S, `insert into public.drafts (game_id, block_key, kind, title, content, author_id, status, decided_by) values ('zed', 'units', 'fact', 'Sneak', '{"name":"Sneak"}', '${S}', 'stable', '${F}')`, 'nobody writes a change that’s published already');
