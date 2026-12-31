@@ -153,7 +153,15 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   640 ms on a slowed phone (450 of it is the hold). Next for lane A: Build 74. Slice 2 (SQL) after.
 - **Backups (2026-12-31):** Supabase's restore was tried and passed (under 7 minutes, every count equal to live; `docs/backups.md`).
   The throwaway project was deleted the same night (Matt said yes); only `village` is left in the organisation.
-  Build 76 (our own copy with pictures; prompt in `docs/builds.md`) starts once Matt has added `SUPABASE_DB_URL` to `.env.live`.
+  `SUPABASE_DB_URL` is in `.env.live` (Matt set the password with `scripts/set-db-password.mjs`; it connects).
+- **Build 76 (our own copy), lane B: done, waits for Matt's yes to merge** (2026-12-31, 2:30am). Commit `940f447` on
+  `claude/build-76-own-backup-a2cbfa` (worktree `lane-a-63b-5e4f97`), no SQL. First real copy: `C:\Users\MHegl\village-backups\2026-12-31-0034`,
+  17.1 MB, 117 tables, 17 accounts, 546 pictures. The manager ran `backup:try` itself: PASS in 18 s. Open: no weekly task yet (needs
+  the PC on, Docker and the local database running); the copy is on one PC only; putting it into a new Supabase project is untried.
+- **Build 74 (link previews, search engines), lane A: in its last turn** (commit `df89695` on `claude/build-74-link-previews-baef1b`,
+  worktree `small-fixes-2-d68835`, no SQL). Manager's call: entry pages are served unsaved with the list behind the card left out, because
+  a crawl would cost up to 68,000 saved-page writes a game. Also asked: a spoiler's share picture must not show its name. Then its full
+  suite. Parked: JSON-LD for search engines (small, later).
 
 **Merged 2026-12-30, 10:35pm:** small-fix batch 2 (`2dbede0`; Matt said "Merge it"). Lane A was told to rebase; tell lane B when
 it first reports. Its worktree and chat (`small-fixes-2`) can go. Left over for small-fix batch 3: two lint errors in
