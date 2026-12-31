@@ -233,14 +233,14 @@ before that; the vote is kept, and counts from the day they have one. The votes 
   updates a moderator sees first (5 that count, more for than against). Nothing is published by votes.
 - **Who sees what**: a moderator reads both numbers beside the vote buttons, "3 right · 1 wrong · 2 more don't count yet". Players see what they saw before.
 - **Trusted** (`level_marks`): given and taken by hand, by a game's chosen moderators in their game and by ArchMods and the Admin anywhere. 30 a day, logged,
-  never to yourself, never by someone who only started the game. It ends "new" for that person. It doesn't make their votes count by itself. No button
+  never to yourself, never by someone who only started the game. It ends "new" for that person where it was given: in that game, or everywhere. It doesn't make their votes count by itself. No button
   yet: what it's called and where it shows is Build 81d.
 - `level_of(person, game)`: admin, archmod, mod, trusted, builder, villager or new. Internal. These are the database's words, not titles.
 - Checked by `votes-that-count-check.mjs`.
 
 ## New accounts
 
-An account is new for its first 2 days, until it has a change that counts or someone trusts it. How old its Discord account is doesn't matter (from
+An account is new for its first 2 days, until it has a change that counts or someone trusts it (in one game: there only). How old its Discord account is doesn't matter (from
 Build 81a). Village-wide moderators never are. While new:
 - 5 chat messages a minute and 60 an hour (10 a minute for everyone else).
 - 60 Drafts a day (300 for everyone else); no limit of this kind in a game they moderate, or for batches.

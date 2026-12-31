@@ -86,7 +86,7 @@ const quiet = JSON.stringify(await logs());
 await run(mine);
 const r = (await run(mine)).rows[0];
 console.log('Its readout: ' + JSON.stringify(r));
-is(Object.values(r).filter((v) => typeof v === 'boolean').length === 7 && Object.values(r).every((v) => v !== false), 'it runs twice, and the first seven say true');
+is(Object.values(r).filter((v) => typeof v === 'boolean').length === 8 && Object.values(r).every((v) => v !== false), 'it runs twice, and the first eight say true');
 is(JSON.stringify(await logs()) === quiet && await status('zed') === 'draft' && await status('yon') === 'draft', 'running it logs, sends and launches nothing');
 
 console.log('From history');
@@ -236,13 +236,19 @@ is(await level(P, 'fw') === 'trusted' && await level(P, 'oot') === 'villager', '
 is(!(await q(`select public.counts_as_voter('${P}') x`))[0].x, 'it doesn’t make their votes count by itself: a change in an app does');
 await refused(M, give(P), 'not twice', /already have it/);
 await refused(P, take(P), 'its holder can’t touch it', /Only this game/);
-await works(M, give(joined), 'given to someone new'); is(!(await isNew(joined)), '...they aren’t new any more');
+await works(M, give(joined), 'given to someone new'); 
+const role = async (g) => (await q(`select public.limit_role('draft', '${joined}', ${g ? `'${g}'` : 'null'}) r from set_config('request.jwt.claims', '{"sub":"${joined}"}', false)`))[0].r;
+is([await role('fw'), await role('oot'), await role(null)].join() === 'villager,new,new', '...they aren’t new in that game, and still are in every other', [await role('fw'), await role('oot'), await role(null)]);
+is(await level(joined, 'oot') === 'new', '...by their level too');
+await works(V, give(joined, null), 'an ArchMod trusts them everywhere'); is(await role('oot') === 'villager' && !(await isNew(joined)), '...and they’re new nowhere');
+await works(V, take(joined, null), '...and takes that back');
+await db.exec(`select set_config('request.jwt.claims', '', false)`);
 await works(V, take(P), 'an ArchMod takes it');
 is(await level(P, 'fw') === 'villager' && (await q(`select count(*)::int c from public.level_marks where profile_id = '${P}' and ended_by = '${V}' and given_by = '${M}'`))[0].c === 1, 'it ends, and who gave and who took it stay written down');
 await refused(V, take(P), 'not twice', /don't have it/);
 await works(V, give(P, null), 'an ArchMod gives it for the whole village'); is(await level(P, 'oot') === 'trusted', '...and it holds everywhere');
 const log = await q(`select action a, actor, target from public.mod_log where action like 'level_%' order by id`);
-is(log.map((x) => x.a).join() === 'level_given,level_given,level_taken,level_given' && log[0].actor === M && log[0].target === P, 'each one is in the log, with who did it', log);
+is(log.map((x) => x.a).join() === 'level_given,level_given,level_given,level_taken,level_taken,level_given' && log[0].actor === M && log[0].target === P, 'each one is in the log, with who did it', log);
 await db.exec(`insert into public.write_log (who, kind) select '${M}', 'level' from generate_series(1, 28)`);
 await refused(M, give(A), '30 a day at most', /30 today/); await refused(M, take(joined), '...taking counts too', /30 today/);
 
@@ -252,7 +258,7 @@ for (const [who, m] of [[null, 'a visitor'], [P, 'a stranger'], [S, 'a new game�
   await refused(who, `insert into public.counted_changes (draft_id, author_id, game_id, counted_at) values ('${d}', '${C}', 'fw', now())`, '...nor write a change that counts');
   await refused(who, `insert into public.level_marks (profile_id, game_id) values ('${P}', 'zed')`, '...nor give a level');
   await refused(who, `update public.level_marks set ended_at = now()`, '...nor end one'); await refused(who, `delete from public.level_marks`, '...nor delete one');
-  for (const f of [`level_of('${P}', 'fw')`, `counts_as_voter('${P}')`, `counting_voters()`, `is_new_account('${P}')`, `rebuild_counted_changes()`, `could_let_in('${P}', 'fw', now())`, `launch_by_votes('zed')`, `launch_waiting('${P}')`, `may_give_level('fw')`])
+  for (const f of [`level_of('${P}', 'fw')`, `counts_as_voter('${P}')`, `counting_voters()`, `is_new_account('${P}')`, `is_new_in('${P}', 'fw')`, `rebuild_counted_changes()`, `could_let_in('${P}', 'fw', now())`, `launch_by_votes('zed')`, `launch_waiting('${P}')`, `may_give_level('fw')`])
     await refused(who, `select public.${f}`, `...nor call ${f.split('(')[0]}`);
 }
 await refused(S, `insert into public.drafts (game_id, block_key, kind, title, content, author_id, status, decided_by) values ('zed', 'units', 'fact', 'Sneak', '{"name":"Sneak"}', '${S}', 'stable', '${F}')`, 'nobody writes a change that’s published already');

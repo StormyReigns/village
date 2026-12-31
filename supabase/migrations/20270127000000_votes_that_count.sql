@@ -152,14 +152,34 @@ language sql stable security definer set search_path = public as $$
   select who is not null and exists (select 1 from public.counting_voters(who))
 $$;
 
--- New: here under 2 days, with no change that counts, and nobody has said they know them (made them a moderator, or trusted).
+-- New: here under 2 days, with no change that counts, and nobody has said they know them (made them a moderator, or trusted them everywhere).
 create or replace function public.is_new_account(who uuid) returns boolean
 language plpgsql stable security definer set search_path = public as $$
 begin
   if to_regclass('auth.identities') is null then return false; end if;  -- the older checks' test database
   return exists (select 1 from public.profiles p where p.id = who and p.created_at > now() - interval '2 days')
     and not public.counts_as_voter(who)
-    and not exists (select 1 from public.level_marks k where k.profile_id = who and k.ended_at is null);
+    and not exists (select 1 from public.level_marks k where k.profile_id = who and k.ended_at is null and k.game_id is null);
+end $$;
+-- The same, about one game: being trusted there lifts what's new there, and nowhere else.
+create or replace function public.is_new_in(who uuid, g text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_new_account(who)
+    and not exists (select 1 from public.level_marks k where k.profile_id = who and k.ended_at is null and k.game_id = g)
+$$;
+
+-- The amounts in Settings ask about the game they're for. One condition changed inside limit_role, as it is in the database now.
+do $$
+declare
+  fn  constant regprocedure := 'public.limit_role(text, uuid, text)';
+  was constant text := 'public.is_new_account(who)';
+  def text := replace(pg_get_functiondef(fn), E'\r', '');
+begin
+  if position('public.is_new_in(who, g)' in def) > 0 then return; end if;  -- done already
+  if (length(def) - length(replace(def, was, ''))) / length(was) <> 1 then
+    raise exception 'limit_role isn''t as expected. Nothing was changed: send this message to Claude.';
+  end if;
+  execute replace(def, was, 'public.is_new_in(who, g)');
 end $$;
 
 -- The highest that applies in this game (g empty: everywhere). Being trusted doesn't by itself make a vote count: ask counts_as_voter.
@@ -473,6 +493,7 @@ revoke execute on function public.rebuild_counted_changes() from public, anon, a
 revoke execute on function public.counting_voters(uuid) from public, anon, authenticated;
 revoke execute on function public.counts_as_voter(uuid) from public, anon, authenticated;
 revoke execute on function public.is_new_account(uuid) from public, anon, authenticated;
+revoke execute on function public.is_new_in(uuid, text) from public, anon, authenticated;
 revoke execute on function public.level_of(uuid, text) from public, anon, authenticated;
 revoke execute on function public.may_give_level(text) from public, anon, authenticated;
 revoke execute on function public.launch_by_votes(text) from public, anon, authenticated;
@@ -503,7 +524,7 @@ select public.rebuild_counted_changes();
 
 commit;
 
--- 11. Readout: the first seven should say true. The rest are numbers only. Each person is counted once, at their highest level.
+-- 11. Readout: the first eight should say true. The rest are numbers only. Each person is counted once, at their highest level.
 with people as (
   select p.id, case when public.level_of(p.id, null) in ('admin', 'archmod') then public.level_of(p.id, null)
     when exists (select 1 from public.moderators m where m.profile_id = p.id and m.appointed_at is not null) then 'mod'
@@ -523,6 +544,7 @@ select
   pg_get_functiondef('public.raise_concern(text, uuid, bigint, text)'::regprocedure) like '%counts_as_voter%'
     and pg_get_functiondef('public.raise_concern(text, uuid, bigint, text)'::regprocedure) like '%x.cleared_at is not null%'                 as restored_pictures_still_stay,
   exists (select 1 from pg_trigger where tgname = 'game_votes_slow_down' and tgenabled = 'O')                    as launch_votes_are_limited,
+  pg_get_functiondef('public.limit_role(text, uuid, text)'::regprocedure) like '%is_new_in(who, g)%'               as trust_stays_in_its_game,
   (select count(*) from public.drafts d where d.status = 'stable')                                               as changes_in_apps,
   (select count(*) from public.counted_changes)                                                                  as changes_that_count,
   (select count(*) from public.drafts d where d.status = 'stable' and d.decided_by = d.author_id)                as published_by_their_author,
