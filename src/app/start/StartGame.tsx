@@ -10,6 +10,7 @@ import { LOOKS, guessLook } from '@/lib/game-looks';
 import { GameCover } from '@/components/GameCover';
 import { useVillager } from '@/components/useVillager';
 import { useGames } from '@/components/GamesProvider';
+import { MADE_BY_EXAMPLE, MADE_BY_MAX, tidyMadeBy } from '@/lib/made-by';
 import { browserClient } from '@/lib/supabase/browser';
 import { gamesChanged } from '@/app/actions';
 
@@ -38,6 +39,7 @@ export function StartGame() {
   const [platform, setPlatform] = useState('');
   const [release, setRelease] = useState('');
   const [kind, setKind] = useState('');
+  const [madeBy, setMadeBy] = useState('');
   const [look, setLook] = useState<Shade | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -58,12 +60,14 @@ export function StartGame() {
     if (!platform.trim()) { setNote('Say what it’s played on.'); return; }
     if (!release) { setNote('Add its release date. A guess is fine.'); return; }
     if (!kind.trim()) { setNote('Say what kind of game it is, in a few words.'); return; }
+    if (madeBy.trim().length === 1) { setNote('Say who made it in full, or leave it empty.'); return; }
     const db = browserClient();
     if (!db) { setNote('Sign in first.'); return; }
     setBusy(true);
     setNote('');
     const { data, error } = await db.rpc('start_game', {
       p_title: name.trim(), p_short: shortName, p_platform: platform.trim(), p_release: release, p_genre: kind.trim(), p_shade: shade,
+      ...(tidyMadeBy(madeBy) ? { p_made_by: tidyMadeBy(madeBy) } : {}),
     });
     if (error || typeof data !== 'string') {
       setBusy(false);
@@ -131,6 +135,10 @@ export function StartGame() {
             ))}
           </div>
         </fieldset>
+        <label className="grid gap-1">
+          <span className="text-sm font-bold">Who made it <span className="font-normal text-muted">(optional)</span></span>
+          <input value={madeBy} onChange={(e) => setMadeBy(e.target.value)} maxLength={MADE_BY_MAX} placeholder={MADE_BY_EXAMPLE} className={box} />
+        </label>
 
         {note && <p role="status" className="text-sm font-bold text-berry">{note}</p>}
         <div className="flex flex-wrap items-center gap-3">

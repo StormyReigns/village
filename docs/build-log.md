@@ -15,6 +15,15 @@ earlier builds are in git and in each spec.
 - **Areas**: `GameGem.tsx`, `HomeTiles.tsx`, `HomeEarly.tsx`, `PageSearch.tsx`, `CollectBoard.tsx`, `Blocks.tsx`, `globals.css`. **Migrations**: none. **Specs**: docs/home.md,
   docs/app-design.md, docs/blocks/checklist.md. **Left open**: new addresses for the app icons, so installed apps pick the new one up.
 
+## 2026-12-30: Credit to each game's developers (Build 75)
+
+- **A game can say who made it**: one optional line, set when a game is started or in Game settings. It's the last line of the game's home and its
+  Builders page, with "Village is a fan-made companion, not affiliated with them." A game without it gets the plain fan-made line.
+- **The front page's foot** reads the makers from the games; the two company names written into it by hand are gone.
+- **Filled in** for the three games from their makers' own pages. Ocarina of Time's names a publisher only, so its line does too.
+- **Migration**: `20270117000000_made_by.sql`, **not yet run by Matt**; it goes before the site is pushed. Areas: starting a game, Game settings, the game
+  app's home and Builders page, the front page. Open: filling it in by itself (docs/games.md, "Who made it").
+
 ## 2026-12-30: Header: the logo and the word as one lockup on computers
 
 - **From 1024 px** the bar comes down behind the bigger logo, so "village" is level with the house and every letter is on the dark; it crossed onto the

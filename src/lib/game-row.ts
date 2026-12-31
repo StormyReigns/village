@@ -50,6 +50,8 @@ export function gameFromRow(r: Row, starter?: Game): Game | null {
   const title = text(r.title, 120) ?? starter?.title;
   if (!title) return null;
   const cover = text(r.cover, 300);
+  // Until 20270117000000_made_by.sql is run there's no column, and the starter game's is used; after that, empty means it doesn't say.
+  const madeBy = 'made_by' in r ? text(r.made_by, 120) : starter?.madeBy;
   return {
     id: r.id as string,
     title,
@@ -60,6 +62,7 @@ export function gameFromRow(r: Row, starter?: Game): Game | null {
     next: text(r.next, 120) ?? starter?.next,
     hue: one(r.hue, HUES) ?? starter?.hue ?? 'leaf',
     genre: text(r.genre, 40) ?? starter?.genre ?? '',
+    ...(madeBy ? { madeBy } : {}),
     shade: one(r.shade, SHADES) ?? starter?.shade,
     // The skin it opens in (Game settings, 20270106000000_setup_defaults.sql); one we don't have is as if none were set.
     ...(isSkin(r.default_skin) ? { defaultSkin: r.default_skin } : {}),

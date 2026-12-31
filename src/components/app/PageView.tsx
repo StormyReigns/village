@@ -40,6 +40,7 @@ import { TINT } from './tint';
 import { AllQuestions, QuestionBar, type QPage } from '@/components/questions/Questions';
 import { CommunitiesCard } from '@/components/communities/Communities';
 import { LaunchCard } from './LaunchCard';
+import { MadeBy } from './MadeBy';
 import { FixSeed } from '@/components/fix/seed';
 import { useWaitingPage } from './waiting';
 import { ShowNotes } from './ShowNotes';
@@ -63,6 +64,8 @@ export interface AppGame {
   routeWhen?: string;
   /** Started by a Builder and not launched for players yet (docs/games.md). */
   building?: boolean;
+  /** Who made the game itself (src/lib/made-by.ts). */
+  madeBy?: string;
   /** Who started it (they can't vote to launch their own game). */
   createdBy?: string;
 }
@@ -475,6 +478,7 @@ export function AppHome({ game, pages, builders = 0 }: { game: AppGame; pages: P
       {/* Every way to help, in one quiet box at the very end. */}
       <HelpBuild gameId={game.id} shortTitle={game.shortTitle} pages={pages} />
 
+      <MadeBy game={game} />
     </div>
     </PeekProvider></RouteKeptProvider>
   );

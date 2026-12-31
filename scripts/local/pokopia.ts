@@ -45,7 +45,7 @@ const MON = { tags: ['Specialty', 'Favorites', 'Pokédex', 'Ideal habitat', 'Fla
 const HOME = { tags: ['Group'], words: ['No.', 'What to place'] };
 const field = (key: string, kind: string, more = {}) => ({ key, label: key, kind, ...more });
 const all = [...entries('pokemon', list('pokopia-pokemon'), MON.tags, MON.words), ...entries('habitats', list('pokopia-habitats'), HOME.tags, HOME.words)];
-sql(`insert into public.games (id, title, short_title, platform, status, preset) values (${q(GAME)}, 'Pokémon Pokopia', 'Pokopia', ${q(MARK)}, 'draft', 'cozy');
+sql(`insert into public.games (id, title, short_title, platform, status, preset, made_by) values (${q(GAME)}, 'Pokémon Pokopia', 'Pokopia', ${q(MARK)}, 'draft', 'cozy', 'KOEI TECMO GAMES, published by Nintendo');
 insert into public.app_pages (game_id, page_key, title, short, icon, tint, blurb, position) values
   (${q(GAME)}, 'pokemon', 'Pokemon', 'Pokemon', 'Users', 'sky', '', 0), (${q(GAME)}, 'habitats', 'Habitats', 'Habitats', 'Trees', 'leaf', '', 1);
 insert into public.game_blocks (game_id, block_key, page_key, title, type, icon, position, filters, fields) values

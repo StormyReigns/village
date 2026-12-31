@@ -270,7 +270,7 @@ essay.
 7. **Goes where players already are**: the newest videos on entries with the creator's name across the top (from
    YouTube, never from whoever added it; "Videos from N creators so far"), each opening the entry it's on; and three
    lines on Discord (Share cards, posts when an app gets better, servers listed on a game's app).
-8. **Footer**: the logo, "Made by players, for players", CC BY-SA, the fan-project line.
+8. **Footer**: the logo, "Made by players, for players", CC BY-SA, who made each game listed (docs/games.md, "Who made it"; Build 75), the fan-project line.
 
 ## Rules
 

@@ -20,6 +20,13 @@ test('after 20261130000000, the row is the same game', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(gameFromRow(row, fw))), JSON.parse(JSON.stringify(fw)));
 });
 
+test('who made it: the row once it has the column, even empty; the starter game until then', () => {
+  const row = { id: 'fortunes-weave', title: fw.title, status: 'live' };
+  assert.equal(gameFromRow(row, fw)?.madeBy, fw.madeBy);
+  assert.equal(gameFromRow({ ...row, made_by: 'Tall Order' }, fw)?.madeBy, 'Tall Order');
+  assert.equal(gameFromRow({ ...row, made_by: null }, fw)?.madeBy, undefined);
+});
+
 test('a game the database has and games.ts does not (started by a Builder) stands on its own', () => {
   const g = gameFromRow({ id: 'hollow-spire', title: 'Hollow Spire', short_title: 'Spire', platform: 'PC', release_date: '2027-02-01', status: 'prelaunch', genre: 'Metroidvania', shade: 'fantasy', hue: 'sky' });
   assert.equal(g?.shortTitle, 'Spire');

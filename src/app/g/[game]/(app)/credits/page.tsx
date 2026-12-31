@@ -17,6 +17,7 @@ import { Tip } from '@/components/Tip';
 import { CreatorNote, CreatorNotesProvider } from '@/components/credits/CreatorNotes';
 import { ThisWeek } from '@/components/credits/ThisWeek';
 import { FoundIt } from '@/components/credits/FoundIt';
+import { MadeBy } from '@/components/app/MadeBy';
 
 // A game app's Builders page (docs/rewards.md, "Builders page"), at /g/<game>/credits so links already shared keep
 // working: this week's Market Day builders, everyone who built the app ranked by what's live of theirs and credit from
@@ -224,6 +225,8 @@ async function Builders({ params }: { params: PageProps<'/g/[game]/credits'>['pa
           <Hammer size={15} aria-hidden="true" /> Help build it
         </Link>
       </section>
+
+      <MadeBy game={game} />
     </div>
   );
 }

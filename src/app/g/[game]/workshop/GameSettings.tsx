@@ -13,6 +13,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { gamesChanged } from '@/app/actions';
 import { LOOKS, lookOf } from '@/lib/game-looks';
 import { changedSettings, PAGE_NAME_MAX, PAGE_SHORT_MAX, pageNamesProblem, renamedPages, routeKey, settingsContent, settingsOfRow, shortFor, type GameSettings, type NamedPage, type PathsRow } from '@/lib/game-settings';
+import { MADE_BY_EXAMPLE, MADE_BY_MAX, tidyMadeBy } from '@/lib/made-by';
 import type { Page, Route } from '@/data/pages';
 import { RouteLine } from '@/components/app/HomeNext';
 import { routeNoun } from '@/lib/kept';
@@ -20,7 +21,7 @@ import { EditorShell } from './EditorShell';
 import { SymbolSetEditor } from './SymbolSet';
 import { uploadPicture, type NewDraft } from './useWorkshop';
 
-// A game's settings (docs/games.md, slice 4): its name, short name, platform, release date, kind, look, default skin
+// A game's settings (docs/games.md, slice 4): its name, short name, platform, release date, kind, who made it, look, default skin
 // (Build 53, docs/skins.md), cover and routes. The game's moderators save them; anyone else signed in sends them as a Draft for votes, checked again by
 // ship_game (20261204000000). A route's key never changes and routes the game has can't be removed, since entries
 // depend on them; they can be renamed, and new ones added. The wiki has its own editor (WikiCheck).
@@ -32,7 +33,7 @@ const SkinPicker = lazy(() => import('./SkinPicker').then((m) => ({ default: m.S
 
 const box = 'w-full rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-signal';
 const COLUMNS: Record<keyof GameSettings, string> = {
-  title: 'title', shortTitle: 'short_title', platform: 'platform', releaseDate: 'release_date', genre: 'genre', shade: 'shade', defaultSkin: 'default_skin', myMap: 'my_map', cover: 'cover', paths: 'paths', symbols: 'symbols',
+  title: 'title', shortTitle: 'short_title', platform: 'platform', releaseDate: 'release_date', genre: 'genre', madeBy: 'made_by', shade: 'shade', defaultSkin: 'default_skin', myMap: 'my_map', cover: 'cover', paths: 'paths', symbols: 'symbols',
 };
 
 /** A route as it's being edited: a new one gets its key when it's saved. */
@@ -62,7 +63,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
     const db = browserClient();
     if (!db) return;
     Promise.all([
-      db.from('games').select('title, short_title, platform, release_date, genre, shade, default_skin, my_map, cover, paths, symbols').eq('id', gameId).maybeSingle(),
+      db.from('games').select('title, short_title, platform, release_date, genre, made_by, shade, default_skin, my_map, cover, paths, symbols').eq('id', gameId).maybeSingle(),
       db.from('app_pages').select('page_key, title, short, icon, tint').eq('game_id', gameId).order('position'),
     ]).then(([{ data }, named]) => {
       if (!data || named.error) { setNote("Couldn't load this game's settings."); return; }
@@ -93,7 +94,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
     };
   };
   const now: GameSettings | null = s && { ...s, title: s.title.trim(), shortTitle: s.shortTitle?.trim() || null, platform: s.platform?.trim() || null,
-    genre: s.genre?.trim() || null, paths: paths(), symbols: s.symbols?.map((x) => ({ ...x, name: x.name.trim() })) ?? null };
+    genre: s.genre?.trim() || null, madeBy: tidyMadeBy(s.madeBy), paths: paths(), symbols: s.symbols?.map((x) => ({ ...x, name: x.name.trim() })) ?? null };
   const changes = was && now ? changedSettings(was, now) : {};
   const renamed = renamedPages(wasPages, pages);
   const dirty = Object.keys(changes).length > 0 || renamed.pages.length > 0;
@@ -109,6 +110,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
     if (!now) return 'Still loading.';
     if (now.title.length < 2) return 'The game needs its name.';
     if ('shortTitle' in changes && !now.shortTitle) return 'Say what players call it.';
+    if (now.madeBy?.length === 1) return 'Say who made it in full, or leave it empty.';
     if (now.symbols?.some((x) => !x.name)) return 'Every symbol needs a name.';
     if (now.paths) {
       if (!now.paths.question) return 'Routes need their question, like "Which house are you playing?".';
@@ -172,7 +174,7 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
       label="Game settings"
       title="Game settings"
       titleExtra={
-        <Tip explain text="The game's name, its Pages' names, date, kind, look, default skin, cover and routes. Moderators save them; anyone else sends them for votes.">
+        <Tip explain text="The game's name, its Pages' names, date, kind, who made it, look, default skin, cover and routes. Moderators save them; anyone else sends them for votes.">
           <button type="button" aria-label="About game settings" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink"><Info size={17} aria-hidden="true" /></button>
         </Tip>
       }
@@ -215,6 +217,10 @@ export function GameSettingsEditor({ gameId, mod, me, postDraft, onSubmitted, on
               <input value={s.genre ?? ''} onChange={(e) => set({ genre: e.target.value })} maxLength={40} className={box} />
             </label>
           </div>
+          <label className="grid gap-1">
+            <span className="text-sm font-bold">Who made it <span className="font-normal text-muted">(optional)</span></span>
+            <input value={s.madeBy ?? ''} onChange={(e) => set({ madeBy: e.target.value })} maxLength={MADE_BY_MAX} placeholder={MADE_BY_EXAMPLE} className={box} />
+          </label>
           {pages.length > 0 && (
             <section aria-labelledby="page-names-title" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-card p-3 ring-1 ring-line">
               <h3 id="page-names-title" className="flex items-center gap-1.5 font-bold"><FileText size={15} aria-hidden="true" /> Pages</h3>

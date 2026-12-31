@@ -19,6 +19,8 @@ test('a row becomes settings, and only what changed is sent, with what it was', 
 });
 
 test('what a Draft changes, in words', () => {
+  assert.deepEqual(settingsChanges(was, { madeBy: 'Tall Order' }), ['Who made it: Tall Order']);
+  assert.deepEqual(settingsChanges({ madeBy: 'Tall Order' }, { madeBy: null }), ['Takes away the line on who made it']);
   assert.deepEqual(settingsChanges(was, { platform: 'Switch 2', releaseDate: '2027-03-15', shade: 'cozy', cover: 'spire/a/b.webp' }),
     ['Played on Switch 2', 'Comes out March 15, 2027', 'Look: Cozy', 'Adds a cover picture']);
   const paths = { question: 'Which knight?', options: [{ key: 'ash', label: 'Ash', note: '' }, { key: 'iris', label: 'Iris', note: '' }] };

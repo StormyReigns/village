@@ -24,6 +24,8 @@ export interface Game {
   /** Hue for this game's accents, from the village palette. */
   hue: 'berry' | 'sky' | 'leaf' | 'sun';
   genre: string;
+  /** Who made it, as one line: "Intelligent Systems, published by Nintendo" (src/lib/made-by.ts). Missing: it doesn't say. */
+  madeBy?: string;
   /** How the genre shades the Page colors and corners (src/lib/shades.ts). Standard if unset. */
   shade?: Shade;
   /** The skin a visitor sees until they pick their own (src/lib/skins.ts, docs/skins.md). Clean if unset. */
@@ -83,6 +85,8 @@ export const STARTER_GAMES: Game[] = [
     next: 'Expansion Pass Wave 2 this holiday',
     hue: 'berry',
     genre: 'Tactics RPG',
+    // nintendo.com, its store page: Developer and Publisher.
+    madeBy: 'Intelligent Systems, published by Nintendo',
     shade: 'fantasy',
     popularity: 1,
     // Classes got a Page of its own (2026-11-11); class entries are found wherever they are now.
@@ -100,6 +104,8 @@ export const STARTER_GAMES: Game[] = [
     next: 'Out now on Switch 2. The Workshop is open: help build its app',
     hue: 'leaf',
     genre: 'Action-adventure',
+    // nintendo.com, its store page: it names a publisher and no developer.
+    madeBy: 'published by Nintendo',
     shade: 'fantasy',
     popularity: 2,
     aliases: ['oot', 'zelda', 'loz', 'tloz', 'legend of zelda'],

@@ -40,7 +40,7 @@ export default async function NewHome() {
           <MostWanted small />
         </div>
       </main>
-      <HomeFooter home={homeHref('new')}>
+      <HomeFooter games={games} home={homeHref('new')}>
         <Suspense fallback={null}><About games={games} /></Suspense>
       </HomeFooter>
     </>

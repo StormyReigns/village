@@ -25,6 +25,8 @@ export interface GameSettings {
   platform: string | null;
   releaseDate: string | null;
   genre: string | null;
+  /** Who made it, as one line (src/lib/made-by.ts). */
+  madeBy: string | null;
   shade: Shade | null;
   /** The skin a visitor sees until they pick their own (docs/skins.md): null is Clean. */
   defaultSkin: Skin | null;
@@ -39,7 +41,7 @@ export interface GameSettings {
 /** What a Draft can change: the game's own settings, and the names of any of its Pages. */
 export interface SettingsPatch extends Partial<GameSettings> { pages?: PageName[] }
 export type SettingKey = keyof GameSettings;
-export const SETTING_KEYS: SettingKey[] = ['title', 'shortTitle', 'platform', 'releaseDate', 'genre', 'shade', 'defaultSkin', 'myMap', 'cover', 'paths', 'symbols'];
+export const SETTING_KEYS: SettingKey[] = ['title', 'shortTitle', 'platform', 'releaseDate', 'genre', 'madeBy', 'shade', 'defaultSkin', 'myMap', 'cover', 'paths', 'symbols'];
 
 /** A Draft's content: the settings it changes, and those settings as they were when it was sent. */
 export interface GameSettingsContent {
@@ -53,7 +55,7 @@ export function settingsOfRow(r: Record<string, unknown>): GameSettings {
   const str = (v: unknown) => (typeof v === 'string' ? v : null);
   return {
     title: str(r.title) ?? '', shortTitle: str(r.short_title), platform: str(r.platform), releaseDate: str(r.release_date),
-    genre: str(r.genre), shade: str(r.shade) as Shade | null, defaultSkin: str(r.default_skin) as Skin | null, myMap: r.my_map === true, cover: str(r.cover), paths: (r.paths as PathsRow | null) ?? null,
+    genre: str(r.genre), madeBy: str(r.made_by), shade: str(r.shade) as Shade | null, defaultSkin: str(r.default_skin) as Skin | null, myMap: r.my_map === true, cover: str(r.cover), paths: (r.paths as PathsRow | null) ?? null,
     symbols: Array.isArray(r.symbols) ? (r.symbols as GameSymbol[]) : null,
   };
 }
@@ -137,6 +139,7 @@ export function settingsChanges(before: SettingsPatch, game: SettingsPatch): str
   if ('platform' in game) out.push(`Played on ${game.platform}`);
   if ('releaseDate' in game) out.push(`Comes out ${day(game.releaseDate)}`);
   if ('genre' in game) out.push(`Kind of game: ${game.genre}`);
+  if ('madeBy' in game) out.push(game.madeBy ? `Who made it: ${game.madeBy}` : 'Takes away the line on who made it');
   if ('shade' in game) out.push(`Look: ${SHADE_WORDS[game.shade ?? 'standard']}`);
   if ('defaultSkin' in game) out.push(`Default skin: ${SKINS.find((x) => x.id === (game.defaultSkin ?? 'clean'))?.label ?? game.defaultSkin}`);
   if ('myMap' in game) out.push(game.myMap ? 'Turns on My map: each player can lay out their own world' : 'Turns off My map');

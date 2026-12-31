@@ -46,7 +46,7 @@ export default async function VillageSquare() {
         <Square games={games} />
       </Suspense>
 
-      <HomeFooter />
+      <HomeFooter games={games} />
     </>
   );
 }

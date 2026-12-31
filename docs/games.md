@@ -73,6 +73,19 @@ where to help while it's being built.
    were sent. The wiki keeps its own editor (WikiCheck). Tests: `supabase/tests/game-settings-check.mjs`.
    From 2026-12-26 it also renames the game's Pages (docs/workshop.md, "Renaming a Page").
 
+## Who made it (Build 75, 2026-12-30)
+
+A game can say who made it: one optional line, `games.made_by` ("Intelligent Systems, published by Nintendo"), 120 characters at most.
+
+- **Set** at `/start`, the last box, and in Game settings under the basics. The game's moderators save it; anyone else sends it as a
+  Draft, like the other settings ("madeBy" in `ship_game`). `start_game` has a second form that takes the line and calls the first.
+- **Shown** as the quiet last line of the game's home and its Builders page (`src/components/app/MadeBy.tsx`), and in the front page's
+  foot for the games listed there (the first six that say). All the words are in `src/lib/made-by.ts`.
+- **Empty is fine**: "Village is a fan-made companion to Spire, not affiliated with its makers." Never "Unknown".
+- **Only what the maker's own page says.** Ocarina of Time's store page names a publisher and no developer, so it says "published by Nintendo".
+- **Not filled in by itself**: that needs an outside service, for Matt to decide.
+- SQL: `20270117000000_made_by.sql`. Tests: `supabase/tests/made-by-check.mjs`, `src/lib/made-by.test.ts`, `e2e/made-by.spec.ts`.
+
 Later: new games start with no Pages, instead of prebuilt ones like `src/data/pages/ocarina-of-time.ts`.
 
 ## Open questions
