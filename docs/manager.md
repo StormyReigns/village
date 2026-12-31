@@ -175,6 +175,14 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Merges are the manager's call from 2026-12-31, 10:45am** (Matt; CLAUDE.md changed to say so). SQL, deletions, sign-in and
+  permissions, the irreversible and anything costing money still stop for him. He is away tonight (New Year), reading on his phone,
+  with tokens to spare: "it might be worth planning something big".
+  **Tonight's plan:** (1) from 4pm, prove and merge the eight written builds one at a time: Build 77, batch 3, batch 4, find-row, 80a,
+  79, then 78a's checks (its SQL waits for Matt, so 78a and 78b stay unmerged), all loud work over by 7:30am. (2) The safety and
+  data audits A4 to A7, on the big model, in their own chat, reading from the morning and using the local database at night.
+  (3) The experience audits A1 to A3, in their own chat: reading by day, the browser walk on the merged site late at night.
+  Reports go to `audit/`, never committed.
 - **Video (Matt, about 10:40am):** he is dropping a lot of video-player notes into the drop box as he works videos into the apps;
   combine them with any video work. None is planned, so: when he says he's done (or by this evening), empty the drop box and write
   ONE video build from all of them, pictures first where the look changes. Don't pick them off one at a time.

@@ -37,7 +37,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   Matt's notes, sorted: `docs/backlog.md`. What changed, newest first: `docs/build-log.md`.
 - **Workers report to the manager, not to Matt.** A worker finishes on its own branch, runs its checks, says what it changed and
   how it proved it, and stops. It never merges, pushes to main or waits on Matt in its own chat.
-- **Matt approves merges in the manager chat.** The manager then merges one at a time, with the full suite between each.
+- **The manager decides merges** (Matt, 2026-12-31: "I don't think you need to ask me for merge permissions. You're more informed than I am on impact"; before that he approved each one). One at a time, a full suite passed on what is merged, and Matt is told after. Still stopping for Matt: database changes, anything that deletes data, touches sign-in or permissions, can't be undone, or costs money.
 - **Database changes stop for Matt.** The worker writes the migration file and shows the SQL; the manager reviews it against
   `docs/hub.md`'s checklist and the Safety rules below; Matt runs it. Nobody else runs SQL on the live database.
 - **Take away before adding** (Matt, 2026-12-30). A build that adds a control, row, label or setting to a screen names what it
@@ -58,7 +58,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
 Up to three agents run at once, one per lane, outside quiet hours; one lane at a time from late January 2027. Which builds are in which lane, and what waits on what: `docs/manager.md`.
 
 1. Own worktree and branch per lane (e.g. git worktree add ../village-a -b lane-a). Each worktree gets its own .env copy, its own npm install, and its own dev server port (3000, 3001, 3002).
-2. Merge one at a time, by the manager. When a build is done: rebase on latest main, run the full suite, report to the manager and stop. The manager merges and pushes after Matt's go-ahead; other lanes rebase after it lands.
+2. Merge one at a time, by the manager. When a build is done: rebase on latest main, run the full suite, report to the manager and stop. The manager merges and pushes; other lanes rebase after it lands.
 3. One database change at a time. Only one open branch may hold a new migration or SQL. If you need SQL while another lane's SQL is still waiting for Matt, stop, say so, and write no migration. Matt runs each SQL himself, a few minutes apart.
 4. Take turns on the local Supabase. Only one lane at a time runs the full browser suite or resets/seeds it (npm run test:seed). Read-only quick checks can run side by side.
 5. Hands off the live database. No SQL, seeds, load scripts or backfills against live. After a deploy, only open live pages to look. Build 68's upload is the one live data job: run it alone, when no SQL is waiting, in small batches.
