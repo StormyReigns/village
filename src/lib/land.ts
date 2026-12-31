@@ -11,6 +11,12 @@ const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 /** Runs in the page before the scripts do (EarlyHands.tsx): the first scroll or touch leaves the address it was made at, for landOnHash. */
 export const EARLY_HANDS = `(function(w){${JSON.stringify(HANDS)}.forEach(function(e){w.addEventListener(e,function(){if(w.__hands===undefined)w.__hands=location.href},{once:true,passive:true})})})(window)`;
 
+/** What scrolls around something: its sheet's or column's own part, or null when it's the page. */
+export function scrollerOf(el: HTMLElement | null): HTMLElement | null {
+  for (let p = el?.parentElement; p && p !== document.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  return null;
+}
+
 /** `hold`: how long to keep it there while the page above it settles; `wait`: how long it may take to show up at all. `box`: what
  *  scrolls, when it's a sheet's own part and not the page. */
 export function landOn(id: string | HTMLElement, { hold = 700, wait = 0, box }: { hold?: number; wait?: number; box?: HTMLElement | null } = {}): () => void {

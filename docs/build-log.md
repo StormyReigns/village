@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Set up: tap the preview to find a field (backlog 23)
+
+- **In a Block's Set up**, a tap on any part of the sample card brings that field's row into view and rings it for a moment. One tap, no new control; nothing opens or changes.
+- **In a map's editor**, a tapped pin brings its place's row into view, and clears a search that leaves it out.
+- **Gone**: in Set up's preview, the sample's numbers and pictures no longer open anything.
+- **Areas**: `FieldSpot.tsx`, `find-field.ts` (new), `FieldSetup.tsx`, `MapSetup.tsx`; shared: `Ghost.tsx`, `CharacterCard.tsx`, `ListFields.tsx`, `Items.tsx`, `Walkthrough.tsx`, `find-entry.ts`,
+  `land.ts`, `globals.css`. **Migrations**: none. **Specs**: docs/workshop.md.
+
 ## 2026-12-31: Adding a removed video back (Build 82b)
 
 - **Put it back**: a video you deleted can be added again, with its likes, and so can one another player took back. "That video is already on this entry" no longer says so when it isn't.

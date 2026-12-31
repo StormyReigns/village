@@ -331,6 +331,8 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   [data-found] { animation: found 2s var(--move-ease) both; }
   @keyframes found { 0%, 70% { outline-color: var(--signal); } 100% { outline-color: transparent; } }
 }
+/* A part of Set up's preview that finds its field's row (FieldSpot.tsx). */
+[data-field-part] { cursor: pointer; }
 /* Where a jump to a Block puts it. On a phone the row of Blocks names it, so a Block after the first lands with its own name (its
    padding and heading: 2.75rem) just gone under the row (Build 71). */
 .app-block { scroll-margin-top: calc(var(--header-h) + var(--chips-h, 0px) + 0.5rem); }

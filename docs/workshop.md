@@ -25,6 +25,14 @@ How the Workshop itself works, apart from any one Block. Each Block's own editor
 - **Editors never grow past their column**: a wide row inside (the Page chips) scrolls instead
   (2026-11-15 fix). The preview is drawn at 440px and shrunk to fit, with an "Actual size" switch, and
   the line before it drags to widen it (remembered per device).
+- **Tap the preview to find a field** (Matt, 2026-12-31): in a Block's Set up, tapping any part of the sample card, row or guide
+  brings that field's row into view in the list and rings it for a moment (the ring a search's find gets, `showRow` in `find-entry.ts`). **1 tap**, no new
+  control. A row already in view stays where it is. It only points: the row doesn't open, and the part's own tap (numbers open the comparing table) is stopped; a spoiler's cover
+  still lifts, and the name finds the Name row. The rows are one plain list, so none is ever in a folded group; a field switched off isn't on the card to tap.
+  In code: a card marks each part with `GhostMark` (or `FieldSpot` where a waiting update can't change it), and only Set up turns the marks on
+  (`FieldSpots`, `FieldSpot.tsx`; `find-field.ts`), so in the app a card has nothing extra in it. A new part of a card needs one of the two.
+  **On a map** the same: a pin tapped in the map's editor brings its place's row into view (yellow already, as the picked one), and clears a search that leaves it out.
+  Not for a Planner's Set up: its sample party isn't made of fields.
 - **The "+" Page tab** is pinned at the right of the tab row; the tabs scroll behind it.
 - **"In the app" shows what needs help** (Matt, 2026-11-21: the lists felt bland and overwhelming, all
   brown and beige). Each Block has a progress line ("78 of 148 filled in") and a "need help" filter.

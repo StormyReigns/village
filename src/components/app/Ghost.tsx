@@ -11,6 +11,7 @@ import { CHECK_SHOWS_IT, canCheck, checkWords, confirmDraft, unconfirmDraft } fr
 import { browserClient } from '@/lib/supabase/browser';
 import { useAsVisitor, useVillager } from '@/components/useVillager';
 import { SignInSheet } from '@/components/SignInPrompt';
+import { FieldSpot, FieldSpots } from './FieldSpot';
 import { recheck, reloadWaiting, useCheck, useGhosts } from './waiting';
 import { setShown, useShows } from './shows';
 import { Talk } from './Talk';
@@ -58,7 +59,8 @@ export function GhostMark({ k, filter, inline = false, className = '', children 
   children: React.ReactNode;
 }) {
   const { scope, changes } = useMarked(k, filter);
-  if (!changes.length) return <>{children}</>;
+  const spots = useContext(FieldSpots);
+  if (!changes.length) return spots && typeof k === 'string' ? <FieldSpot k={k} inline={inline}>{children}</FieldSpot> : <>{children}</>;
   if (scope?.mode === 'pending') {
     return (
       <span data-pending-twice className={`ghost-part ghost-pending ${inline ? 'ghost-inline' : 'block'} ${className}`}>

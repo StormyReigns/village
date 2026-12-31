@@ -1,4 +1,4 @@
-import { landOn } from '@/lib/land';
+import { landOn, scrollerOf } from '@/lib/land';
 
 // Bringing one entry into view from a search (PageSearch.tsx): the page scrolls to it and it's ringed for a moment. Every Block
 // marks its entries with `data-entry="<block>.<entry>"` (entryMark). One that isn't drawn right now (filtered out, in a folded
@@ -17,6 +17,13 @@ function ring(el: HTMLElement) {
   if (ringed) { clearTimeout(ringed.timer); ringed.el.removeAttribute('data-found'); }
   el.setAttribute('data-found', '');
   ringed = { el, timer: setTimeout(() => { el.removeAttribute('data-found'); ringed = null; }, FOUND_MS) };
+}
+
+/** A row of an editor's list: brought into view in its own column when it isn't, and ringed (`light`) unless it says so itself. */
+export function showRow(el: HTMLElement, light = true) {
+  const box = scrollerOf(el), r = el.getBoundingClientRect(), b = box?.getBoundingClientRect();
+  if (!b || r.top < b.top || r.bottom > b.bottom) landOn(el, { box, hold: 400 });
+  if (light) ring(el);
 }
 
 /** Told to an entry's card as a search finds it: one in a row that slides sideways comes into view there (PlaceCards.tsx). */

@@ -13,6 +13,9 @@ import { Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
 import { useWide } from './split';
 import { EditorShell } from './EditorShell';
+import { FieldSpot, FieldSpots } from '@/components/app/FieldSpot';
+import { fieldPart } from '@/lib/changes';
+import { findField } from './find-field';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
 import { appChanged } from '@/app/actions';
@@ -225,6 +228,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   };
 
   return (
+    // A tap on a part of the preview finds its field's row here.
+    <FieldSpots.Provider value={findField}>
     <EditorShell
       label={`Set up ${block.title}`}
       title={`Set up ${block.title}`}
@@ -263,12 +268,12 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
         {views.length > 1 && <ViewSetup views={views} value={opens} auto={autoView(draft)} onPick={(v) => { setOpensIn(v ?? ''); setNote(''); }} />}
         {check && <OverSetup over={over} dated={hasDeadlines({ ...block, fields: undefined }, DEADLINE)} onChange={setOver} />}
         <ul className="grid rounded-2xl bg-card ring-1 ring-line">
-          <li className="flex items-center gap-2 rounded-t-2xl bg-card-2 px-3 py-2 text-sm">
+          <li data-field-row="name" className="flex scroll-mt-12 items-center gap-2 rounded-t-2xl bg-card-2 px-3 py-2 text-sm">
             <span className="w-[62px] shrink-0" /><span className="font-bold">Name</span><span className="ml-auto text-xs text-muted">{check ? 'Everything on the list has one: the bold line by its tick box' : block.type === 'timeline' ? 'Every part has one: the title of its card ("Part I: The mine" puts Part I above it)' : item ? 'Every item has one: on its row or in its grid, and the title of its full view' : block.type === 'classes' ? 'Every class has one: under its piece on the ladder, and the title of its card' : guide ? 'Every guide has one: its title in the list and at the top' : 'Every character has one: the big title on their card'}</span>
           </li>
           {rows.map(({ f, i }) => f.key.startsWith(FROM) ? (
             // An other side from a links field elsewhere: on or off, and where it sits; named over there.
-            <li key={f.key} ref={sort.itemRef(f.key)} className={'grid gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
+            <li key={f.key} ref={sort.itemRef(f.key)} data-field-row={fieldPart(f)} className={'grid scroll-mt-12 gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
               <div className="flex items-center gap-2">
               {grip(f)}
               <button type="button" role="switch" aria-checked={!f.off} aria-label={`Show ${f.label}`} onClick={() => patch(i, { off: !f.off || undefined })}
@@ -296,7 +301,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               )}
             </li>
           ) : (
-            <li key={f.key} ref={sort.itemRef(f.key)} className={'grid gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
+            <li key={f.key} ref={sort.itemRef(f.key)} data-field-row={fieldPart(f)} className={'grid scroll-mt-12 gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
               {/* Just the name, a show switch and drag (CLAUDE.md, "Workshop simplicity"); the rest opens on a tap. */}
               <div className="flex items-center gap-2">
                 {grip(f)}
@@ -619,6 +624,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
         <p className="text-xs text-muted">Made-up values, so you can see each field&apos;s place. Spoiler fields show covered, the way players first see them.{item && ' The grid button on a field puts it on the tile too.'}</p>
       }
     />
+    </FieldSpots.Provider>
   );
 }
 
@@ -700,18 +706,18 @@ function SampleChecklistRow({ sample, draft, color }: { sample: ReturnType<typeo
   return (
     <div className="grid gap-2">
       <SampleMeter block={draft} color={color} soft="bg-card" />
-      {by && <p className="px-1 text-sm"><span className="font-bold">{fieldText(sample, by) || by.label}</span> <span className="text-muted">1 of 3 left{startsOver(draft) ? '' : ' (when nothing has a deadline)'}</span></p>}
+      {by && <FieldSpot k={fieldPart(by)}><p className="px-1 text-sm"><span className="font-bold">{fieldText(sample, by) || by.label}</span> <span className="text-muted">1 of 3 left{startsOver(draft) ? '' : ' (when nothing has a deadline)'}</span></p></FieldSpot>}
       <div className="flex items-start gap-3 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
         <Piece size={44} color={color} outline />
         <div className="min-w-0 flex-1">
-          <span className="block font-bold leading-tight">{sample.name}</span>
-          {when && (
-            <span className="mt-1 inline-flex items-start gap-1 rounded-lg bg-card px-2 py-0.5 text-sm ring-1 ring-line">
+          <FieldSpot k="name" inline><span className="block font-bold leading-tight">{sample.name}</span></FieldSpot>
+          {when && deadline && (
+            <FieldSpot k={fieldPart(deadline)} inline><span className="mt-1 inline-flex items-start gap-1 rounded-lg bg-card px-2 py-0.5 text-sm ring-1 ring-line">
               <Hourglass size={13} className="mt-1 shrink-0" style={{ color }} aria-hidden="true" /> <span>{when}</span>
-            </span>
+            </span></FieldSpot>
           )}
           <div className="flex flex-wrap gap-x-1.5"><FieldChips entry={sample} fields={rowFields(draft)} tint={color} /></div>
-          {counted?.left?.trim() && <LeftChip text={`1 of 2 ${counted.left.trim()}`} />}
+          {counted?.left?.trim() && <FieldSpot k={fieldPart(counted)} inline><LeftChip text={`1 of 2 ${counted.left.trim()}`} /></FieldSpot>}
         </div>
       </div>
     </div>
@@ -727,9 +733,9 @@ function SampleTimelineCard({ sample, draft, color }: { sample: ReturnType<typeo
       <span className="absolute left-0 top-3"><Piece size={44} color={color}>{sample.order}</Piece></span>
       <article className="rounded-2xl bg-card-2 p-4 ring-1 ring-line">
         {part && <p className="text-xs font-bold uppercase tracking-wide" style={{ color }}>{part}</p>}
-        <h3 className="font-display text-xl leading-tight">{title}</h3>
+        <FieldSpot k="name"><h3 className="font-display text-xl leading-tight">{title}</h3></FieldSpot>
         <FieldLines entry={sample} fields={extraFields(draft)} />
-        {about && sample.description && <p className="mt-1.5 leading-relaxed">{sample.description}</p>}
+        {about && sample.description && <FieldSpot k={fieldPart(about)}><p className="mt-1.5 leading-relaxed">{sample.description}</p></FieldSpot>}
         <FieldPictures entry={sample} fields={extraFields(draft)} title={draft.title} />
       </article>
     </div>
@@ -1127,17 +1133,17 @@ function KindExample({ label, kind, block, field, sample, routes, color }: { lab
 function SampleRow({ draft }: { draft: Pick<Block, 'fields' | 'stats'> }) {
   const e = johnDoe(draft);
   const fields = shownFields(draft).filter((f) => !f.spoiler);
-  const first = (spot: string, kind?: FieldKind) => fields.filter((f) => spotOf(f) === spot && (!kind || f.kind === kind)).map((f) => valueOf(e, f).text).find(Boolean);
-  const sub = [first('tags', 'tag'), first('meta', 'place')].filter(Boolean).join(' · ');
+  const first = (spot: string, kind?: FieldKind) => fields.filter((f) => spotOf(f) === spot && (!kind || f.kind === kind)).map((f) => ({ f, text: valueOf(e, f).text })).find((x) => x.text);
+  const sub = [first('tags', 'tag'), first('meta', 'place')].filter((x) => x !== undefined), when = first('meta', 'when');
   const besideField = fields.find((f) => spotOf(f) === 'beside');
   return (
     <div className="flex items-center gap-3">
       <Piece size={46} color="#b8bcc8">JD</Piece>
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2"><span className="font-bold">{e.name}</span>{besideField && first('beside') && <span className="text-xs text-muted">{besideText(besideField, first('beside')!)}</span>}</span>
-        {sub && <span className="block truncate text-sm text-muted">{sub}</span>}
+        <span className="flex items-baseline gap-2"><FieldSpot k="name" inline><span className="font-bold">{e.name}</span></FieldSpot>{besideField && first('beside') && <FieldSpot k={fieldPart(first('beside')!.f)} inline><span className="text-xs text-muted">{besideText(besideField, first('beside')!.text!)}</span></FieldSpot>}</span>
+        {sub.length > 0 && <span className="block truncate text-sm text-muted">{sub.map(({ f, text }, i) => <FieldSpot key={f.key} k={fieldPart(f)} inline>{i > 0 && ' · '}{text}</FieldSpot>)}</span>}
       </span>
-      {first('meta', 'when') && <span className="shrink-0 text-xs font-bold">{first('meta', 'when')}</span>}
+      {when && <FieldSpot k={fieldPart(when.f)} inline><span className="shrink-0 text-xs font-bold">{when.text}</span></FieldSpot>}
     </div>
   );
 }

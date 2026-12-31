@@ -11,6 +11,7 @@ import { RichText } from './TextLinks';
 import { EntryLink } from './Peek';
 import { useBlockLinks } from './EntryLinks';
 import { FieldPicture, PictureOf } from './Pictures';
+import { FieldSpot } from './FieldSpot';
 import { GhostBody, GhostMark } from './Ghost';
 import { fieldPart } from '@/lib/changes';
 import { cardIdOf } from '@/components/videos/Videos';
@@ -57,16 +58,16 @@ export function FieldChips({ entry, fields, route, tint }: { entry: EntryContent
   if (!shown.length) return null;
   return (
     <>
-      {shown.map(({ f, text }) => f.kind === 'tag' ? (
-        <span key={f.key} className={'mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-bold ' + tintFor(text)}>{text}</span>
+      {shown.map(({ f, text }) => <FieldSpot key={f.key} k={fieldPart(f)} inline>{f.kind === 'tag' ? (
+        <span className={'mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-bold ' + tintFor(text)}>{text}</span>
       ) : (
-        <span key={f.key} className="mt-1 inline-flex max-w-full items-start gap-1 rounded-lg bg-card px-2 py-0.5 text-sm ring-1 ring-line">
+        <span className="mt-1 inline-flex max-w-full items-start gap-1 rounded-lg bg-card px-2 py-0.5 text-sm ring-1 ring-line">
           {f.kind === 'place' ? <MapPin size={13} className="mt-1 shrink-0" style={{ color: wordColor(tint) }} aria-label={f.label} />
             : f.kind === 'when' ? <Clock size={13} className="mt-1 shrink-0" style={{ color: wordColor(tint) }} aria-label={f.label} />
             : <span className="shrink-0 font-bold">{f.label}:</span>}
           <span className="min-w-0">{f.kind === 'links' ? <LinkedNames entry={entry} f={f} route={route} text={text} /> : <RichText text={text} skip={entry.name} />}</span>
         </span>
-      ))}
+      )}</FieldSpot>)}
     </>
   );
 }
@@ -78,10 +79,12 @@ export function FieldLines({ entry, fields, route }: { entry: EntryContent; fiel
   return (
     <dl className="mt-2 grid gap-1 text-sm">
       {shown.map(({ f, text }) => (
-        <div key={f.key} className="flex gap-3">
+        <FieldSpot key={f.key} k={fieldPart(f)}>
+        <div className="flex gap-3">
           <dt className="w-24 shrink-0 font-bold text-muted">{f.label}</dt>
           <dd className="min-w-0">{f.spoiler ? <Hidden text={text} /> : <RichText text={text} />}</dd>
         </div>
+        </FieldSpot>
       ))}
     </dl>
   );

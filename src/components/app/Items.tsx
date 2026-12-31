@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight, List, MapPin, SlidersHorizontal, Table2, X } from 'lucide-react';
 import type { Block, Entry, FieldDef, StatDef } from '@/data/pages';
@@ -16,7 +16,7 @@ import { RichText } from './TextLinks';
 import { SourceBadge, SourceLines, SymbolBadge, SymbolPill, sourceFieldOf, symbolFieldOf, useGameSymbols } from '@/components/GameSymbol';
 import { wordColor } from '@/lib/skins';
 import { byStat, heatFill, statAbbr, statFacts } from '@/lib/stats';
-import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
+import { allStatDefs, chartDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/fields';
 import { defaultViewOf } from '@/lib/block-views';
 import { bestValue, categoryView, differs, foldSmall, groupOrder, heatAmong, isMeasure, ownWords, parseSpan, rowColumns, saidByAll } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
@@ -27,7 +27,9 @@ import { initials, useOpenEntry } from './entries';
 import { cutOf, holdMark, PlayMarks, usePlay } from './MyPlay';
 import { useOffsets } from './useOffsets';
 import { landOn } from '@/lib/land';
+import { fieldPart } from '@/lib/changes';
 import { EntryAnchor } from './EntryAnchor';
+import { FieldSpot, FieldSpots } from './FieldSpot';
 import { entryMark } from './find-entry';
 import { HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
@@ -68,7 +70,13 @@ interface Shared {
   /** Every item the player can see, for heat across the whole Block. */
   all: Entry[];
   onRow: (id: string) => void; onCompare: (id: string) => void; onOpen: (e: Entry) => void;
+  /** Set up's sample row: a tap on a part finds its field's row (FieldSpot.tsx). */
+  spots?: boolean;
 }
+/** A field's part of a row, marked only on Set up's sample, so a long list has nothing more to draw. */
+const spotted = (s: Shared, f: FieldDef | undefined, key: string, part: React.ReactElement) => (s.spots && f ? <FieldSpot key={key} k={fieldPart(f)} inline>{part}</FieldSpot> : part);
+/** The chart a number is in. */
+const chartOf = (s: Shared, d: StatDef) => (s.spots ? shownFields(s.block).find((f) => f.kind === 'chart' && chartDefs(s.block, f).some((x) => x.key === d.key)) : undefined);
 
 export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, out, spoilers } = useVisible(block, ctx);
@@ -468,9 +476,9 @@ export function DetailRow({ e, among, s, cols, sort, plain, apart, onFilterSymbo
           </span>
           {(syms.length > 0 || kinds.length > 0 || lines?.does) && (
             <span className="flex min-w-0 items-center gap-1 overflow-hidden">
-              {syms.slice(0, 3).map((x) => <SymbolBadge key={x.id} s={x} size={18} />)}
+              {syms.slice(0, 3).map((x) => spotted(s, s.symField, x.id, <SymbolBadge key={x.id} s={x} size={18} />))}
               {syms.length > 3 && <span className="text-[11px] font-bold text-muted">+{syms.length - 3}</span>}
-              {kinds.slice(0, 2).map((k) => <SourceBadge key={k.name} kind={k} className="ml-0.5" />)}
+              {kinds.slice(0, 2).map((k) => spotted(s, s.srcField, k.name, <SourceBadge key={k.name} kind={k} className="ml-0.5" />))}
               {lines?.does && <span className="min-w-0 truncate text-xs text-muted">{lines.does}</span>}
             </span>
           )}
@@ -485,7 +493,7 @@ export function DetailRow({ e, among, s, cols, sort, plain, apart, onFilterSymbo
           <span className="flex shrink-0 gap-1" aria-label={cols.map(({ def: d }) => `${d.label} ${e.stats?.[d.key] ?? 'none'}`).join(', ')}>
             {cols.map(({ def: d, room }) => {
               const facts = statFacts(d, e, among);
-              return (
+              return spotted(s, chartOf(s, d), d.key,
                 <span key={d.key} className={'w-8 rounded-md text-center text-[13px] font-bold leading-[1.625rem] tabular-nums ' + ROOM[room] + (sort.startsWith(statSort(d.key)) ? ' ring-2 ring-ink' : ' ring-1 ring-line')}
                   style={{ background: facts ? heatFill(facts.goodness, s.color) : 'var(--card-2)' }}>{e.stats?.[d.key] ?? '–'}</span>
               );
@@ -551,7 +559,7 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
             // Against the best of its type: higher-is-better from zero, lower-is-better from the worst.
             // Everyone at 0 (a type with no crit) shows an empty bar, not a full one.
             const pct = d.better === 'high' ? (best > 0 ? v / best : 0) : (worst === best ? 1 : 0.15 + 0.85 * (worst - v) / (worst - best));
-            return (
+            return spotted(s, chartOf(s, d), d.key,
               <div key={d.key} className="grid grid-cols-[4.5rem_2rem_minmax(0,1fr)] items-center gap-2 text-xs">
                 <span className="font-bold text-muted">{d.label}</span>
                 <span className="text-right font-bold tabular-nums">{v}</span>
@@ -559,7 +567,7 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
               </div>
             );
           })}
-          {spans.map((f) => (
+          {spans.map((f) => spotted(s, f, f.key,
             <div key={f.key} className="grid grid-cols-[4.5rem_2rem_minmax(0,1fr)] items-center gap-2 text-xs">
               <span className="font-bold text-muted">{f.label}</span>
               <span className="text-right font-bold tabular-nums">{text(f)!.replace('-', '–')}</span>
@@ -568,18 +576,18 @@ function Opened({ e, among, s, syms, onFilterSymbol }: { e: Entry; among: Entry[
           <p className="text-[11px] text-muted">Bars compare with the best in this section.</p>
         </div>
       )}
-      {does && <p data-does className="whitespace-pre-line leading-relaxed">{text(does)}</p>}
-      {syms.length > 0 && (
+      {does && spotted(s, does, 'does', <p data-does className="whitespace-pre-line leading-relaxed">{text(does)}</p>)}
+      {syms.length > 0 && spotted(s, s.symField, 'symbols',
         <div className="flex flex-wrap gap-1.5">
           {syms.map((x) => onFilterSymbol ? (
             <Tip key={x.id} bare text={`Show only ${x.name}`}><button type="button" onClick={() => onFilterSymbol(x.id)} className="rounded-full hover:ring-1 hover:ring-ink"><SymbolPill s={x} /></button></Tip>
           ) : <SymbolPill key={x.id} s={x} />)}
         </div>
       )}
-      {where && (
+      {where && spotted(s, s.srcField, 'where',
         <div><h4 className="mb-1 text-xs font-bold text-muted">{s.srcField!.label}</h4><SourceLines text={where} kinds={s.kinds} draw={(t) => <RichText text={t} skip={e.name} />} /></div>
       )}
-      {who.length > 0 && (
+      {who.length > 0 && spotted(s, s.whoField, 'who',
         <div>
           <h4 className="mb-1 text-xs font-bold text-muted">{s.whoField!.label}</h4>
           <p className="flex flex-wrap gap-1.5">{who.slice(0, 12).map((w) => <span key={w.name} className="rounded-full bg-card px-2 py-0.5 text-xs"><b>{w.name}</b>{w.note && <span className="text-muted"> {w.note}</span>}</span>)}
@@ -941,14 +949,14 @@ function useSideMore(ref: React.RefObject<HTMLElement | null>, again: string) {
  * choices (headline numbers, symbols, kinds of source), opened so every part shows.
  */
 export function ItemRowSample({ e, block, color }: { e: Entry; block: Block; color: string }) {
-  const set = useGameSymbols();
+  const set = useGameSymbols(), spots = useContext(FieldSpots) !== null;
   const fields = shownFields(block);
   const defs = allStatDefs(block);
   const srcField = sourceFieldOf(fields);
   const shared: Shared = {
     block, gameId: '', color, route: 'all', routes: [], defs, set, symField: symbolFieldOf(fields), kinds: srcField?.sources ?? [], srcField,
     whoField: fields.find((f) => f.key === WHO && f.kind !== 'longtext'), play: null, openRow: e.id, cmp: [], all: [e],
-    onRow: () => {}, onCompare: () => {}, onOpen: () => {},
+    onRow: () => {}, onCompare: () => {}, onOpen: () => {}, spots,
   };
   const cols = rowColumns(defs, [e]);
   const legend = cols.length > 0;
