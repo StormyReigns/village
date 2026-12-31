@@ -3,6 +3,11 @@
 Started 2026-12-27, when the free plan ran over with one person on the site: 5.3 of 5 GB sent out and 1.44 of 1 GB of logs in a
 month. Every request also writes about 2 KB of log, so fewer requests save both.
 
+**From 2026-12-30 the database is on the Pro plan with Micro compute** (Matt). The limits that started this page are far away
+now (250 GB sent out a month instead of 5; logs kept 7 days; daily backups kept 7 days; the project never pauses). The rules below
+stay: they are also why pages are fast, and Vercel is still on its free plan, where the saved-page and cache allowances are the
+tight ones now.
+
 ## Where it went (one day, 2026-12-27: 31,129 requests)
 
 - **Our server reading whole games again**: about 940 times a day, nearly three quarters of everything sent out. The copies were

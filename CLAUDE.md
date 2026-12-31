@@ -342,7 +342,7 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
     fixing until Matt says which to fix.
   - Never wait on a running test with repeated checks. Run it in the foreground, or tell Matt it's
     running and stop.
-- **The live database is on a free plan** (2026-12-27, rules and how to measure: `docs/database-use.md`). Look at a change on
+- **The live database is on Supabase's Pro plan, Micro compute** (Matt, 2026-12-30; free before, and it ran over). The rules that keep its use small stay, because they also keep the site fast (`docs/database-use.md`). Look at a change on
   `npm run dev` and measure speed on a built copy (`node scripts/test-site.mjs 3202`), both on the local database, never on the live site. A server read
   everyone shares is `'use cache: remote'`, kept a minute when it failed. In the browser, who's signed in comes from
   `useAccount`/`useVillager`, never a read of its own, and a live line only goes where people wait for what it brings.

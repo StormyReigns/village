@@ -32,7 +32,9 @@ anything that costs money or changes a plan or account setting. Otherwise decide
 - Usage: plenty until late January 2027, then a modest plan. By then: one lane at a time, short prompts, small batches.
   The biggest model is for the manager and the deep audits only; workers run on Opus; Sonnet for small fixes.
 - Quiet hours, 8am to 4pm: Matt's wife works near the PC. No full suites, builds, speed runs or several agents then.
-- The live database is on a free plan shared with Matt's other project (Hint Hint). Tests run on the local database only.
+- The live database is on Supabase's Pro plan with Micro compute since 2026-12-30 (Matt upgraded; the organisation also holds
+  Hint Hint's project, "Wishlist"). Daily backups now exist. Tests still run on the local database only, and nobody but Matt
+  runs SQL on live.
   Treat live load as a real cost: no re-reading whole games, short polling, or live subscriptions that aren't needed.
 - The repo is public. Nothing that describes a security gap is committed: it stays in `audit/` (ignored by git).
 - Nothing that costs money until the pilot shows people come back.

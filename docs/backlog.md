@@ -69,6 +69,19 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 19 | Two lint errors in `workshop/ChoiceList.tsx` (found by small-fix batch 2). | Small fix | 7 | new |
 | 20 | Fortune's Weave pictures look soft in the front page's gems (tiny originals, 80 to 110 px); Ocarina's gem has no pictures at all. | Small fix (look first) | 2 | new |
 
+## What the paid database plan opens up (2026-12-30)
+
+Matt moved Supabase to Pro with Micro compute and said "make use of it". Checked the same night: the plan shows as Pro; Supabase's
+own advice for the project has no errors (its security list is kept in `audit/`).
+
+| Item | Track | Bar | State |
+|---|---|---|---|
+| **Backups with a tried restore**: daily backups come with the plan. Matt confirms they show in the dashboard (Database, Backups); then one restore is tried into the database on this PC and timed, and the steps written down. | Small build (Matt starts the download) | 7 | next: stack item 7 is now mostly a check |
+| **Tidy-ups Supabase suggests**, for the next migration that is open anyway (Build 73 slice 2): `player_maps`' "read own map" rule asks who you are once per row (wrap it in a select); `chat_thread_marks` has no primary key; `is_seed` sets no search_path (Safety rule 1). 86 unused indexes are mostly on links between tables: leave them until there is real traffic to judge by. | With slice 2's SQL | 7 | new |
+| **The quick live check after each merge** (`npm run test:live`, each question asked once): cost was the reason it is "only when Matt asks". | Rule change, Matt decides | 7 | proposed |
+| **Sign-in's share of connections** is a fixed 10; Supabase suggests a percentage so it grows with the compute size. A dashboard setting. | Matt, a setting | 7 | proposed |
+| **Not changed by this**: Vercel is still free, so saved pages (154,000 of 200,000 on 2026-12-30) and deploys remain the tight limits; a sitemap still leaves entries out (Build 74). | | 7 | note |
+
 ## The planning pass: what the study found (2026-12-30, backlog 6)
 
 Read from code and specs; nothing was run. The parts mostly exist but are scattered.
