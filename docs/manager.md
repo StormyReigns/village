@@ -158,10 +158,12 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   `claude/build-76-own-backup-a2cbfa` (worktree `lane-a-63b-5e4f97`), no SQL. First real copy: `C:\Users\MHegl\village-backups\2026-12-31-0034`,
   17.1 MB, 117 tables, 17 accounts, 546 pictures. The manager ran `backup:try` itself: PASS in 18 s. Open: no weekly task yet (needs
   the PC on, Docker and the local database running); the copy is on one PC only; putting it into a new Supabase project is untried.
-- **Build 74 (link previews, search engines), lane A: in its last turn** (commit `df89695` on `claude/build-74-link-previews-baef1b`,
-  worktree `small-fixes-2-d68835`, no SQL). Manager's call: entry pages are served unsaved with the list behind the card left out, because
-  a crawl would cost up to 68,000 saved-page writes a game. Also asked: a spoiler's share picture must not show its name. Then its full
-  suite. Parked: JSON-LD for search engines (small, later).
+- **Build 74 (link previews, search engines), lane A: done, waits for Matt's yes to merge** (2026-12-31, about 4am). Four commits
+  ending `413a06e` on `claude/build-74-link-previews-baef1b` (worktree `small-fixes-2-d68835`), on main, no SQL. Full suite on `413a06e`:
+  1,190 passed, 156 skipped, 0 failed (two earlier full runs each caught a bug of its own, both fixed). Entry pages are served unsaved
+  (the manager's call: a crawl would cost up to 68,000 saved-page writes a game); a spoiler's share picture doesn't name it. Open: the
+  page shifts a little more landing on a Block link (1.23 against main's 1.07); pasted links not tried in the real Discord, Telegram,
+  Mastodon or Bluesky; a spoiler's address still holds its name; JSON-LD parked.
 
 **Merged 2026-12-30, 10:35pm:** small-fix batch 2 (`2dbede0`; Matt said "Merge it"). Lane A was told to rebase; tell lane B when
 it first reports. Its worktree and chat (`small-fixes-2`) can go. Left over for small-fix batch 3: two lint errors in
