@@ -158,8 +158,8 @@ How Matt picks design: options as pictures first (today's screen beside each opt
 **Next in the stack** (the freeze line, `docs/launch-plan.md`): the planning build ("My play"); trust levels and the safety
 basics (needs Matt's thresholds); usage data (needs him to choose and sign up for a tool); link previews and what search
 engines read; backups with a tried restore, account deletion; game developers' credit (backlog 15, with link previews); note 11 (what sits under a front-page
-gem: options first). Next quiet job that needs no answer from Matt: the prompt for link previews and what search
-engines read, written from the code into `docs/builds.md`.
+gem: options first). Build 74 (link previews and search engines) is drafted in `docs/builds.md`, no SQL, ready for a free lane; developers' credit
+follows it as a small build with one column.
 
 | Open item | State |
 |---|---|

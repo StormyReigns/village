@@ -8,6 +8,94 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 74: what a pasted link and a search engine read
+
+**State:** draft, 2026-12-30, ready to start when a lane is free. **Bar:** 5. **Backlog:** standing item "What search
+engines and link previews read". **Branch:** `build-74-link-previews`, from origin/main. **No SQL.**
+Developers' credit (backlog 15) is its own small build after this one, because it needs a column Matt runs.
+
+### Why
+
+Village content has to be useful where it's posted (Discord, Reddit), and a regular gamer has to be able to find an item
+by searching for it. Entry, Page, tier list and plan links already preview well. The rest doesn't: a search engine that
+doesn't run scripts sees an Items Page of 374 entries as a heading and a blurb, and a pasted forum link says only "Village".
+
+The person: someone in a Discord channel who sees a pasted Village link and decides in a second whether to tap it; and
+someone who types "killing edge fortune's weave" into a search box.
+
+### What should be true after
+
+1. **An entry's words are in the page a crawler gets**, without running scripts: its name, its fields' text, where to
+   get it. The same for a Page (each entry's name, as a real link to the entry) and a guide. Measure: fetch the HTML with
+   scripts off and count entries named and linked: Items 0 of 374 today, target all of them.
+2. **Every public page says what it is when pasted**: its own title, a one-line description, and a picture. Today these
+   say "Village" or have no picture: `/forums`, `/forum`, `/talk`, `/builders`, `/start`, `/concern`, a game's forums,
+   credits pages, shared sheets and maps, profiles. One shared helper builds title, description, Open Graph and Twitter
+   together, so a page can't set one and lose the picture (Next replaces `openGraph` whole).
+3. **A pasted chat link previews as that chat**: its title, the forum and game, a first line. Chats are `?chat=` read in
+   the browser today, so every one previews as its forum.
+4. **One address per thing**: a canonical on entries, Pages and guides (share links add `?v=`, and `?e=block.entry`
+   redirects to a second form).
+5. **What shouldn't be found isn't**: `robots` keeps crawlers out of `/api`, `/og`, `/embed`, the Workshop, staff, lab,
+   sign-in; every page of a game that hasn't launched is noindex, not only its home (`docs/games.md` already says so);
+   a spoiler entry's name is not in a title a search result would show.
+6. **A sitemap** of what should be found.
+
+### How it should feel
+
+A pasted link looks like someone made it on purpose: the game, the thing, one useful line, a picture in the game's
+colours. A search result reads like the answer, not like a site's name.
+
+### Where things are (from a read of the code and two local builds, 2026-12-30; check before relying on it)
+
+- **Defaults**: `src/app/layout.tsx:27-37`; site address `src/lib/site.ts:2` (falls back to the vercel.app name).
+- **Pages with their own tags**: `(app)/page.tsx:14`, `[page]/page.tsx:22`, `[page]/[item]/page.tsx:41`,
+  `tiers/[list]:30`, `plans/[plan]:27`, `credits:34`, `(forum)/forum:15`, `workshop/page.tsx:17`.
+- **Pictures**: `src/lib/og-card.tsx` (`villageCard`), `og-tiers`, `og-party`, `og-share.tsx`,
+  `src/app/og/[game]/[page]/[item]/route.tsx`; fonts in `src/lib/og-fonts`, logo `src/lib/og-art/gem-hive.png` (used as it is).
+  `opengraph-image.tsx:5` says it covers every page without its own; credits and game forums get none.
+- **Why entry text is missing**: `useSearchParams` in `useOpenEntry` (`src/components/app/entries.ts:69`) pushes the
+  list out of the server's HTML. Entries are buttons, not links (`Items.tsx:601`, `Characters.tsx:403`, `Guides.tsx:169`).
+  Guides send their words through `connection()` (Build 59): check what a crawler really gets.
+- **Chats**: `GameForum.tsx:38`, `VillageForum.tsx:41`.
+- **Reads that add no query**: `getApp` and `findGame` (`'use cache: remote'`, `app-read.ts:37`, `games-read.ts:15`).
+  Tier list Blocks make three calls of their own.
+- **Tests today**: `e2e/share-cards.spec.ts` (Fortune's Weave Block links only), `home-new.spec.ts:315`.
+
+### Decisions
+
+- **Cost comes first.** Vercel's saved-page writes were at 154,000 of 200,000 on 2026-12-30, and each entry a crawler
+  visits is about one saved page, again after every deploy or publish. So the sitemap lists the homes, every game's
+  Pages, guides and forums, **not every entry**; crawlers reach entries through the Pages' links. Say in the report how
+  many saved pages a full crawl of one game would write, and whether entry pages could be served without being saved.
+- **Entry links must not break the tray.** A tap still opens the entry over the list as today; the link is what a
+  crawler, a middle-click and "copy link" get.
+- **Open, default yes**: a spoiler entry's title reads "Spoiler: <Page name>" for search engines and previews.
+- **Open, default no**: JSON-LD structured data. Report what it would take; don't build it.
+- **Take away before adding**: nothing new is drawn on any screen. Remove the three separate ways pages build their
+  tags in favour of the one helper.
+
+### Leave alone
+
+How entries open for a player, the look of the existing share pictures, the forums' design, the database, sign-in.
+No live-site crawling or measuring: local builds only (`node scripts/test-site.mjs 3202`).
+
+### Proof
+
+- A test that fetches each kind of page from a built copy with scripts off and checks title, description, canonical,
+  picture (a real 1200 by 630 PNG) and noindex where due; and the counts in item 1, before and after.
+- `robots.txt` and the sitemap read back and checked against the list in item 5.
+- Page-jump time and long tasks on Items and Pokopia's Pokémon before and after (`node scripts/perf-phone.mjs`):
+  putting the words in the HTML must not slow the page. Stop rule: if it costs more than 10%, report and stop.
+- Pictures of how five links look pasted (a mock of Discord's card is enough): entry, Page, game forum, a chat, credits.
+
+### Finish
+
+Specs updated (`docs/forums.md`, `docs/games.md`, `docs/database-use.md`: its "over a thousand pages" line is out of date).
+Rebase, full suite once, build-log entry, report to the manager: lane, files, "No SQL", the numbers, what's left.
+
+---
+
 ## Build 73: My play, slice 1: hold an entry to mark it
 
 **State:** draft, 2026-12-30. Waits on Matt's pick of the mark (pictures 5, `.claude/town/options-5.html`). **Bar:** 1.
