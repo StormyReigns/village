@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **12:50pm (real time):** names clash count on live was 0. `20270125000000_rights_form.sql` (branch `audit-fixes-6`, `3018a5a`)
+  reviewed by the manager: sound; its check passes 136 of 136; link given to Matt. **`20270126000000_rights_form_after.sql` is NOT
+  to be run until the new form is live** (after `audit-fixes-6` is merged and deployed): hold its link until then. The server route
+  needs `SUPABASE_SECRET_KEY` in Vercel, which the video routes already use.
 - **Matt ran `20270124000000_one_name_each.sql` on live** (he didn't give the clash count: asked). Seven migrations run today (18 to
   24). App side on `audit-fixes-5` (`47b2be3`). The slot went to the rights form (`20270125000000` now, `20270126000000` only after the
   deploy; branch `audit-fixes-6`, the Build 75 chat). Small follow-up noted: the name form still makes a new person pick a username too.
