@@ -38,6 +38,9 @@ anything that costs money or changes a plan or account setting. Otherwise decide
   Treat live load as a real cost: no re-reading whole games, short polling, or live subscriptions that aren't needed.
 - The repo is public. Nothing that describes a security gap is committed: it stays in `audit/` (ignored by git).
 - Nothing that costs money until the pilot shows people come back.
+  One exception, Matt's own call (2026-12-30): Supabase Pro, paid from a $75 credit. At about $25 a month for Village it lasts
+  to roughly the end of March 2027 (end of February while Wishlist's compute is on the same bill). **Raise it with Matt in
+  mid-February**: stay on Pro for the pilot, or go back. He wants the most made of it: backups with a tried restore first.
 
 ## Keeping production running (Matt, 2026-12-30)
 
