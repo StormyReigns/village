@@ -38,6 +38,20 @@ notice a week. 21 days: the author is asked "Still right?". 45 days: it closes a
 That's on us, not your fix. Send it again?", one tap). The clock stops if no moderator has visited for 14 days; disputed
 drafts never close by themselves. The weekly thanks stays as "This week's builders".
 
+**Matt's answers (2026-12-31, about 11:30am):**
+1. A vote counts only once the voter has had a change accepted: **yes**.
+2. The trusted level's word: not "Checker"; "maybe more along the lines of 'veteran'? We can reimagine the tags we have already
+   in place if needed." So 81d reworks the whole set of titles (tenure plus role, `docs/rewards.md`) as one family, with
+   options for Matt before it's built. "Veteran" must not read as time served alone, since the level is earned by accepted work.
+3. Stale drafts, his rule, replacing option B: **day 4** the game's moderators get a notice; **day 7** moderators are warned it
+   will be pushed through, and the author is asked "Is this still right?"; **day 8** it is pushed (published).
+   **The manager's guard, told to Matt:** a draft is pushed by itself only if its author's votes count (they have an accepted
+   change) and nobody has voted "Looks wrong"; a newcomer's draft, a disputed one, a removal, and anything with a picture or an
+   outside link is never pushed by the clock: at day 8 it goes to ArchMods instead. Without this, the clock is how a spare
+   account gets something live with nobody looking. The clock stops while no moderator has visited the game for 14 days.
+4. The weekly thanks stays, renamed: **yes**.
+5. A free pass: **any number of hours or days, up to 2 weeks**.
+
 | # | Build | SQL | Taken away |
 |---|---|---|---|
 | 81a | **Votes that count**: levels, Checker by hand, the launch and blur rules | Yes | The Discord-age exception; the "any 5 votes" ready rule |
