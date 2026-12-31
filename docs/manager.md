@@ -158,6 +158,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   were starting, so no full suite ran between or after: Build 74's own full run on `413a06e` stands, Build 76 has no site code and its
   unit tests passed on main. Live check: robots.txt there after 105 s, front page 200. Both worktrees and chats can go. Next free lanes
   (after 4pm): the forum build (prompt not written yet), small-fix batch 3, Build 73 slice 2.
+- **Small-fix batch 3, lane A: running from 8am 2026-12-31** (chat `small-fixes-3`; Visitor view, two lint errors, a picture grid's
+  first screen). Quiet-hours rules: one worker, no builds, suites or speed runs; its full suite and speed run wait for 4pm.
+  Lesson (Matt asked): lane B sat idle from 2:30am to 8am because its merge waited on Matt and the next prompt wasn't written. Keep
+  the next prompt written ahead, and during quiet hours run one quiet worker (code and lint only) rather than nothing.
 - **Build 76 (our own copy), lane B: merged** (was: done, waits for Matt's yes) (2026-12-31, 2:30am). Commit `940f447` on
   `claude/build-76-own-backup-a2cbfa` (worktree `lane-a-63b-5e4f97`), no SQL. First real copy: `C:\Users\MHegl\village-backups\2026-12-31-0034`,
   17.1 MB, 117 tables, 17 accounts, 546 pictures. The manager ran `backup:try` itself: PASS in 18 s. Open: no weekly task yet (needs
