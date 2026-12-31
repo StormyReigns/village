@@ -1505,7 +1505,7 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 /* Game gems on the front page (src/components/home/GameGem.tsx, docs/home.md; Matt, 2026-12-13; the logo's
    hexagon from Build 54): a step cut in the game's color (--gem). The stone is SVG (smooth at any size). The
    pictures' box is a plain rectangle under the facets, whose edge is the table's: nothing is cut out with clip-path, and
-   the box itself never moves. Pictures drift up inside it like wisps, tinted by the gem, under the glass's highlight. Under the stone, two soft
+   the box itself never moves. One picture at a time gathers inside it, over the name, under the glass's highlight. Under the stone, two soft
    shapes on the page (gradients, no filter): a contact shadow and a glow in the gem's color. Motion is transform and
    opacity only; `.gem-still` (off screen) pauses it; reduced motion keeps one picture still. */
 .gem-tile { outline: none; }
@@ -1556,27 +1556,21 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   .gem-seam-table { stroke-opacity: 0.2; }
   .gem-seam-glass { stroke-width: 0.8px; stroke-opacity: 0.32; }
 }
-.gem-ap { position: absolute; display: block; }
-.gem-tilt, .gem-soft, .gem-sharp { display: block; }
-.gem-soft { position: absolute; inset: 0; opacity: 0; filter: blur(4px); }
-/* Feathered edges, so a picture is a wisp in the glass, never a cut-out shape. */
-.gem-tilt {
-  -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent);
-  mask-image: radial-gradient(closest-side, #000 50%, transparent);
+/* The picture: the table's width, over the name. Feathered edges, so it's in the glass, never a cut-out shape. */
+.gem-ap {
+  position: absolute; display: block; left: 10%; top: 1%; width: 80%; aspect-ratio: 1;
+  -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent); mask-image: radial-gradient(closest-side, #000 74%, transparent);
 }
-.gem-ap .piece { display: block; }
+.gem-soft, .gem-sharp { position: absolute; inset: 0; display: block; }
+.gem-soft { opacity: 0; filter: blur(4px); }
+.gem-ap img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .gem-sparkle { position: absolute; inset: 0; width: 100%; height: 100%; fill: color-mix(in oklab, var(--gem), white 62%); }
-/* The name, set into the stone: white, lit from the top left like the facets, glowing a little in the gem's color, on
-   a darker hollow so it reads over any picture. */
+/* The name, set into the stone's lower half: white, lit from the top left like the facets, glowing a little in the gem's color, on
+   the stone's own dark. */
 .gem-title {
-  position: absolute; inset: 0; margin: 0; padding: 0 16%; display: grid; place-items: center; text-align: center;
+  position: absolute; inset: 54% 0 auto; height: 27%; margin: 0; padding: 0 14%; display: grid; place-items: center; text-align: center;
   color: rgb(255 255 255 / 0.96); font-size: 12cqw; line-height: 1.02; letter-spacing: -0.01em; text-wrap: balance;
   pointer-events: none;
-}
-.gem-title::before {
-  content: ''; position: absolute; inset: 30% 14%; border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--gem), black 60%), transparent);
-  opacity: 0.7;
 }
 .gem-title > span {
   position: relative;
@@ -1612,20 +1606,19 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
   .gem-still .gem-ap, .gem-still .gem-soft, .gem-still .gem-sharp, .gem-still .gem-sparkle path, .gem-still .gem-spark {
     animation-play-state: paused;
   }
-  /* Like smoke (Matt, 2026-12-15: wispy, not blooming): the whole drifts up with a slight sway and barely grows; a
-     blurred ghost gathers from below, the picture clears for a moment, then thins out as its ghost rises ahead. */
+  /* Like smoke (Matt, 2026-12-15: wispy, not blooming): a blurred ghost gathers from below, the picture clears and stays, then
+     thins out as its ghost rises. Done a little past half its time, as the next one gathers. */
   @keyframes gem-rise {
-    0% { opacity: 0; transform: translate(-2%, 12%) scale(0.97); }
-    35% { opacity: 1; transform: translate(1.5%, 3%) scale(1); }
-    60% { opacity: 1; transform: translate(-1%, -4%) scale(1.02); }
-    100% { opacity: 0; transform: translate(2.5%, -16%) scale(1.04); }
+    0% { opacity: 0; transform: translateY(7%) scale(0.97); }
+    8% { opacity: 1; transform: translateY(2%) scale(1); }
+    50% { opacity: 1; transform: translateY(-1%) scale(1.01); }
+    60%, 100% { opacity: 0; transform: translateY(-10%) scale(1.03); }
   }
-  @keyframes gem-focus { 0%, 20% { opacity: 0; } 46%, 58% { opacity: 0.9; } 86%, 100% { opacity: 0; } }
+  @keyframes gem-focus { 0% { opacity: 0; } 9%, 49% { opacity: 1; } 58%, 100% { opacity: 0; } }
   @keyframes gem-wisp {
-    0% { opacity: 0.9; transform: translateY(8%) scale(1.04); }
-    42% { opacity: 0.45; transform: translateY(0) scale(1.06); }
-    60% { opacity: 0.45; transform: translateY(-6%) scale(1.1); }
-    100% { opacity: 1; transform: translateY(-18%) scale(1.18); }
+    0% { opacity: 0.9; transform: translateY(6%) scale(1.04); }
+    9%, 49% { opacity: 0; transform: translateY(0) scale(1.02); }
+    58%, 100% { opacity: 0.9; transform: translateY(-10%) scale(1.1); }
   }
   @keyframes gem-breathe { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.05); } }
   @keyframes gem-twinkle { 0%, 74%, 100% { transform: scale(0) rotate(0); } 85% { transform: scale(1) rotate(45deg); } }

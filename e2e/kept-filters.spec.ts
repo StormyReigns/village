@@ -126,6 +126,16 @@ test('the party picker points at the run someone joins on', async ({ page }) => 
 const OOT = '/g/ocarina-of-time/collectibles';
 const child = (page: Page) => page.getByRole('group', { name: 'Who and when' }).getByRole('button', { name: 'Child' });
 
+test('on a phone the board starts in the top third, and Next up opens its area', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', 'a phone\'s screen');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(OOT);
+  const area = page.locator('li[id^="collect-"]').first();
+  await expect(area).toBeVisible();
+  expect((await area.boundingBox())!.y).toBeLessThanOrEqual(281);
+  await expect(async () => { await page.getByRole('button', { name: /^Next up: / }).click(); await expect(page.locator('li[id^="collect-"] > [aria-expanded="true"]')).toHaveCount(1, { timeout: 1000 }); }).toPass();
+});
+
 test('Child: a chip, a hint for what only an adult can get, and Show all', async ({ page }) => {
   const errors = watch(page);
   await page.goto(OOT);

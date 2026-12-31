@@ -8,14 +8,13 @@ import type { Peek } from '@/lib/home';
 import { shadeHex } from '@/lib/shades';
 import { gemLines, type GameLive } from '@/lib/home';
 import { hexagon } from '@/lib/piece';
-import { Piece } from '@/components/Piece';
+import { pieceImage } from '@/components/Piece';
 
 // A game on the front page, as a gem (docs/home.md, "Pick your game"; Matt, 2026-12-13, step cut 2026-12-14; the
 // logo's hexagon from Build 54). A step cut in the game's color: two stepped rings of facets around a flat table, each
 // facet its own shade (lit from the top left), one sharp white highlight on the upper-left facets, and the game's name
-// set into the middle. Inside the table, like a crystal ball, the app's real pictures drift up like wisps: a blurred
-// ghost gathers, the picture clears for a moment, then thins out upward, two at a time, overlapping. Each next one is a random picture at
-// a random place, above or below the name. A game with no pictures shows a sparkle in its color. Under the stone, two
+// set into its lower half. Inside the table, like a crystal ball, one of the app's real pictures at a time: a blurred
+// ghost gathers, the picture clears and stays, then thins out upward as a random next one gathers. A game with no pictures shows a sparkle in its color. Under the stone, two
 // soft shapes on the page: a dark contact shadow and a wider glow in the gem's color. Under it, the full name and what
 // the Start form asked: played on, kind, out, look. The whole tile opens the app.
 // Everything with an edge is SVG (2026-12-29): no clip-path and no picture of a gem anywhere, so it's as smooth as the logo.
@@ -92,15 +91,20 @@ function Cut({ id }: { id: string }) {
   return (
     <svg className="gem-layer" viewBox="0 0 100 100" aria-hidden="true">
       <defs>
-        <radialGradient id={`${id}-light`} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={1} gradientTransform={`translate(50 ${T + TW * 0.46}) scale(${TW * 0.48} ${TW * 0.42})`}>
-          <stop offset={0} stopColor="#fff" stopOpacity={0.16} /><stop offset={1} stopColor="#fff" stopOpacity={0} />
+        <radialGradient id={`${id}-deep`} gradientUnits="userSpaceOnUse" cx={50} cy={44} r={39}>
+          <stop offset={0.58} style={{ stopColor: 'color-mix(in oklab, var(--gem), black 30%)' }} stopOpacity={0} /><stop offset={1} style={{ stopColor: 'color-mix(in oklab, var(--gem), black 30%)' }} stopOpacity={0.9} />
         </radialGradient>
+        <linearGradient id={`${id}-foot`} gradientUnits="userSpaceOnUse" x1={0} y1={48} x2={0} y2={66}>
+          <stop offset={0} style={{ stopColor: 'color-mix(in oklab, var(--gem), black 45%)' }} stopOpacity={0} /><stop offset={1} style={{ stopColor: 'color-mix(in oklab, var(--gem), black 45%)' }} stopOpacity={0.88} />
+        </linearGradient>
         <linearGradient id={`${id}-sheen`} gradientUnits="userSpaceOnUse" x1={T} y1={T} x2={100 - T} y2={100 - T}>
           <stop offset={0} stopColor="#fff" stopOpacity={0.2} /><stop offset={0.34} stopColor="#fff" stopOpacity={0.06} /><stop offset={0.345} stopColor="#fff" stopOpacity={0} />
         </linearGradient>
       </defs>
-      <polygon points={table} fill="var(--gem)" opacity={0.34} />
-      <polygon points={table} fill={`url(#${id}-light)`} />
+      <polygon points={table} fill="var(--gem)" opacity={0.1} />
+      {/* Deep in the stone: its color closes in around the picture, most of all under the name. */}
+      <polygon points={table} fill={`url(#${id}-deep)`} />
+      <polygon points={table} fill={`url(#${id}-foot)`} />
       <polygon points={table} fill={`url(#${id}-sheen)`} />
       <g id={`${id}-facets`}>
         {FACETS.map((f, i) => <polygon key={i} points={f.points} style={{ fill: f.fill }} />)}
@@ -142,69 +146,39 @@ function Glass({ id }: { id: string }) {
 
 /* ---- The pictures inside. ---- */
 
-/** Seconds for one picture's whole life, from a wisp to a wisp. Two run half a life apart, so they overlap softly. */
-const LIFE = 7;
-/** Pictures are this wide, in percent of the table, at random in between. */
-const SIZE = [42, 50];
-/** And tilted up to this many degrees either way. */
-const TILT = 9;
-/** A piece's height over its width (the piece's outline). */
-const ASPECT = 1610 / 1772;
+/** Seconds for one picture's whole life. Two take turns, half a life apart: as one thins out the next gathers in its place. */
+const LIFE = 9;
 
-/** One picture's turn: which, where its middle comes to rest (percent of the table), how wide and how tilted. */
-interface Slot { peek: number; x: number; y: number; w: number; tilt: number }
-
-/** The first turns are fixed, so the server's page and the first paint agree: one above the name, one below. */
-const START: Omit<Slot, 'peek'>[] = [{ x: 38, y: 29, w: 46, tilt: -6 }, { x: 62, y: 71, w: 44, tilt: 7 }];
-
-/** A random one of 0..n-1 that isn't taken, else any. */
+/** The next picture: a random one of 0..n-1 that isn't showing, else any. */
 function pick(n: number, taken: number[]) {
   const free = Array.from({ length: n }, (_, i) => i).filter((i) => !taken.includes(i));
   const from = free.length ? free : Array.from({ length: n }, (_, i) => i);
   return from[Math.floor(Math.random() * from.length)];
 }
 
-/** A random spot on the other side of the name from `other`, so the two never sit on each other. */
-function place(other: Omit<Slot, 'peek'> | undefined): Omit<Slot, 'peek'> {
-  const above = other ? other.y > 50 : Math.random() < 0.5;
-  const rand = (a: number, b: number) => a + Math.random() * (b - a);
-  return {
-    w: rand(SIZE[0], SIZE[1]), x: rand(32, 68), y: above ? rand(25, 33) : rand(67, 75),
-    tilt: Math.round(rand(-TILT, TILT)),
-  };
-}
-
 /** A steady number from the game's id, so each gem runs a little out of step with the others (and the server agrees). */
 const phaseOf = (id: string) => ([...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 25) / 10;
 
-/** A picture drifting up through the table like a wisp of smoke (Matt, 2026-12-15: wispy and fading, not blooming): a
- *  blurred ghost gathers from below, the picture clears for a moment, then thins out upward, its ghost rising ahead of
- *  it. Its edges are feathered, so it never shows a hard outline. */
-function Rising({ peek, slot, delay, onTurn }: { peek: Peek; slot: Slot; delay: number; onTurn: () => void }) {
-  const left = slot.x - slot.w / 2, top = slot.y - slot.w * ASPECT / 2;
-  const style = {
-    left: `${r1(left)}%`, top: `${r1(top)}%`, width: `${r1(slot.w)}%`,
-    '--gem-life': `${LIFE}s`, '--gem-delay': `${delay.toFixed(2)}s`,
-  } as CSSProperties;
+/** A picture in the glass, as big as the table allows (2026-12-30, Matt: "hard to make out"; two at a time and half as wide before): a
+ *  blurred ghost gathers, the picture clears and stays a few seconds, then thins out upward. Its edges are feathered into the stone. */
+function Vision({ peek, delay, onTurn }: { peek: Peek; delay: number; onTurn: () => void }) {
+  const style = { '--gem-life': `${LIFE}s`, '--gem-delay': `${delay.toFixed(2)}s` } as CSSProperties;
   // Only the slot's own clock turns it over (its two copies' clocks bubble up too).
   const turn = (e: AnimationEvent) => { if (e.target === e.currentTarget) onTurn(); };
-  const piece = <Piece size={96} color="var(--gem)" image={peek.image} style={{ width: '100%', height: 'auto', aspectRatio: '1772 / 1610' }} />;
+  // eslint-disable-next-line @next/next/no-img-element -- community pictures, sized small
+  const picture = <img {...pieceImage(peek.image!, 96)} alt="" decoding="async" draggable={false} />;
   return (
     <span className="gem-ap" aria-hidden="true" style={style} onAnimationIteration={turn}>
-      <span className="gem-tilt" style={{ transform: `rotate(${slot.tilt}deg)` }}>
-        <span className="gem-soft">{piece}</span>
-        <span className="gem-sharp">{piece}</span>
-      </span>
+      <span className="gem-soft">{picture}</span>
+      <span className="gem-sharp">{picture}</span>
     </span>
   );
 }
 /** `small` (Build 37): the new home's tile, its strip two short words. `back`: the game this device opened last. */
 export function GameGem({ game, peeks, live, small = false, back = false }: { game: Game; peeks: Peek[]; live: GameLive; small?: boolean; back?: boolean }) {
-  const [slots, setSlots] = useState<Slot[]>(() => START.map((s, k) => ({ ...s, peek: k % Math.max(1, peeks.length) })));
-  const reroll = (k: number) => setSlots((cur) => cur.map((s, j) => j !== k ? s : {
-    peek: pick(peeks.length, cur.map((o) => o.peek)),
-    ...place(cur[1 - k]),
-  }));
+  // Which picture each of the two turns shows. The first ones are fixed, so the server's page and the first paint agree.
+  const [turns, setTurns] = useState([0, 1 % Math.max(1, peeks.length)]);
+  const reroll = (k: number) => setTurns((cur) => cur.map((p, j) => (j === k ? pick(peeks.length, cur) : p)));
 
   // Gems off screen hold still: nothing animates that nobody can see.
   const stone = useRef<HTMLSpanElement>(null);
@@ -235,20 +209,20 @@ export function GameGem({ game, peeks, live, small = false, back = false }: { ga
           <Bed id={id} />
           <span className="gem-table" style={BOX_STYLE}>
             <span className="gem-square" style={SQUARE_STYLE}>
-            {peeks.length ? slots.map((s, k) => (
-              <Rising key={k} peek={peeks[s.peek]} slot={s} delay={-(phase + 2.6 + k * LIFE / 2)} onTurn={() => reroll(k)} />
+            {peeks.length ? turns.map((p, k) => (
+              <Vision key={k} peek={peeks[p]} delay={-(phase + 1.2 + k * LIFE / 2)} onTurn={() => reroll(k)} />
             )) : (
               <svg className="gem-sparkle" viewBox="0 0 100 100" aria-hidden="true">
-                {/* Clear of the name: one up and to the left, two smaller toward the other corners. */}
-                <g transform="translate(14 10) scale(1.2)"><path d={STAR} /></g>
-                <g transform="translate(70 66) scale(0.8)"><path d={STAR} /></g>
-                <g transform="translate(74 14) scale(0.5)"><path d={STAR} /></g>
+                {/* Where the pictures would be, over the name: one large, two smaller beside it. */}
+                <g transform="translate(32 13) scale(1.8)"><path d={STAR} /></g>
+                <g transform="translate(66 12) scale(0.7)"><path d={STAR} /></g>
+                <g transform="translate(18 38) scale(0.6)"><path d={STAR} /></g>
               </svg>
             )}
             </span>
           </span>
           <Cut id={id} />
-          {/* The name, set into the stone: over the pictures, on a darker hollow so it reads over any of them. */}
+          {/* The name, set into the stone's lower half, clear of the picture above it. */}
           <h3 className="gem-title font-display"><span>{game.shortTitle}</span></h3>
           <Glass id={id} />
           <svg className="gem-spark" viewBox="0 0 20 20" aria-hidden="true"><path fill="#fff" d={STAR} /></svg>

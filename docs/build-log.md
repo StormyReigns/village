@@ -3,6 +3,18 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: Small fixes, batch 2: gem pictures, the search's box, the third gem, Ocarina's board
+
+- **The pictures in the front page's gems** can be made out: one at a time, 54 px wide on a phone (33 before, two at once behind the name), sharp for about 4 seconds,
+  with less of the gem's color over them. The name sits in the stone's lower half. The stones are the size they were.
+- **Where the search looks** is part of its one box: a short line, plain words, a quiet arrow, in all three skins.
+- **"Your game next?"** is always the third gem.
+- **A Checklist board on a phone** starts its first area at 263 px (579 before), 277 with five counters: slim counters, Next up and the filters in one row
+  that swipes, the total and "Sign in" under the list. Computers as before.
+- **The old icon**: every icon file, here and on the live site, is the new logo; what still shows the old one is a copy saved on the device. Nothing changed.
+- **Areas**: `GameGem.tsx`, `HomeTiles.tsx`, `HomeEarly.tsx`, `PageSearch.tsx`, `CollectBoard.tsx`, `Blocks.tsx`, `globals.css`. **Migrations**: none. **Specs**: docs/home.md,
+  docs/app-design.md, docs/blocks/checklist.md. **Left open**: new addresses for the app icons, so installed apps pick the new one up.
+
 ## 2026-12-30: Header: the logo and the word as one lockup on computers
 
 - **From 1024 px** the bar comes down behind the bigger logo, so "village" is level with the house and every letter is on the dark; it crossed onto the

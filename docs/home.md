@@ -43,7 +43,7 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   What's inside a game is searched in that game. It's `GameBrowser home`, without chips; a miss still says "No app for X yet" with Start it and
   Ask for it; signing in to ask comes back to this home. Above it the gems, small: on a phone one row that swipes, the fourth peeking in (2026-12-27; it was rows of three, and a third game pushed the feed down by 226 px). The games this
   device opened lately come first, the latest saying **Continue** (in place before the page's code has loaded: `HomeEarly`).
-  Five games and "Your game next?", then "All N games".
+  Five games, then "All N games". **"Your game next?" is always the third gem** (Matt, 2026-12-30: at the end, more games pushed it out of sight).
 - **What's happening: conversation leads** (Build 37b, 2026-12-24: "The new home's feed links updates rather than chat … pull people into
   conversation as quickly as possible … alive, never empty or dead"). Up to four conversations from games' forums (`homeChat`): the most
   rising one leads, whichever game it's in, then your games' first. Spoiler posts show only their title.
@@ -216,12 +216,11 @@ essay.
    logo's hexagon (Build 54; it was a square with clipped corners), two stepped rings of facets around a flat table, one SVG so it stays crisp small. Each
    facet is its own shade, lit from the top left (lighter there, darker bottom right), with hairlines where facets meet
    and one sharp white highlight on the upper-left facet. The table has a soft glow inside. The game's **short name is
-   set into the stone** (white, edged dark above and light below, a faint glow in the game's color, on a darker hollow
-   so it reads over any picture). Inside the table, like a crystal ball, the app's **real pictures** drift up like
-   wisps (Matt, 2026-12-15: wispy and fading, not blooming): a blurred ghost gathers from below, the picture clears for
-   a moment above or below the name with feathered edges, then thins out upward as its ghost rises ahead, about 7 s
-   each, two at a time half a life apart, each next one a random picture at a random spot and tilt. They're tinted by the gem's color
-   with the glass's sheen over them, and clipped to the table. A game with no pictures shows three sparkles in its color
+   set into the stone**, in its lower half since 2026-12-30 (white, edged dark above and light below, a faint glow in the game's color, on the stone's own dark). Inside the table, like a crystal ball, the app's **real pictures** come
+   one at a time over the name (Matt, 2026-12-30: "hard to make out"; the stones had shrunk from about 137 px to 91 on a phone, leaving each
+   picture 33 px wide, two at once, half behind the name; now 54 px): a blurred ghost gathers from below, the picture clears and stays about
+   4 s, then thins out upward as a random next one gathers. Its edges are feathered, and the gem's color closes in around it, with the
+   glass's sheen over it, so it's in the stone and not on it. A game with no pictures shows three sparkles in its color
    (never letters like "BP"). The pool (`gemPeeksOf` in `src/lib/home.ts`, tested) is the app's pictures from every
    Block, one Page at a time. Under the stone, on the page, two soft shapes (gradients, no filter): a small dark contact
    shadow and a wider glow in the gem's color, like light through glass. A small star twinkles at the highlight, and

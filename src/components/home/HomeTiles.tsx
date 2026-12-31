@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useState } from 'react';
 import type { Game } from '@/data/games';
 import type { GameLive, Peek } from '@/lib/home';
 import { ScrollRow } from '@/components/ScrollRow';
@@ -12,6 +12,8 @@ export interface Tile { game: Game; peeks: Peek[]; live: GameLive }
 
 /** Games before "All games". */
 const FIRST = 5;
+/** "Your game next?" is always this gem in the row, on a phone's first screen however many games there are (Matt, 2026-12-30). */
+const START_AT = 2;
 
 /** The new home's games (Build 37): the ones this device opened lately first, the last of them saying "Continue". */
 export function HomeTiles({ tiles }: { tiles: Tile[] }) {
@@ -30,16 +32,21 @@ export function HomeTiles({ tiles }: { tiles: Tile[] }) {
     const place = (t: Tile) => { const at = recent.indexOf(t.game.id); return at < 0 ? recent.length : at; };
     return [...tiles].sort((a, b) => place(a) - place(b));
   }, [tiles, recent]);
+  const row = ordered.slice(0, all ? undefined : FIRST);
+  const start = <li data-start-tile><StartGem small /></li>;
   return (
     <section aria-labelledby="games">
       <h2 id="games" className="sr-only">Games</h2>
       {/* One row that swipes on a phone, so more games never push the conversations down. */}
       <div data-gems>
       <ScrollRow as="ul" className={`home-tiles${all ? ' home-tiles-all' : ''}`}>
-        {ordered.slice(0, all ? undefined : FIRST).map((t) => (
-          <li key={t.game.id} data-game-tile={t.game.id}><GameGem game={t.game} peeks={t.peeks} live={t.live} small back={t.game.id === recent[0]} /></li>
+        {row.map((t, i) => (
+          <Fragment key={t.game.id}>
+            {i === START_AT && start}
+            <li data-game-tile={t.game.id}><GameGem game={t.game} peeks={t.peeks} live={t.live} small back={t.game.id === recent[0]} /></li>
+          </Fragment>
         ))}
-        <li><StartGem small /></li>
+        {row.length <= START_AT && start}
       </ScrollRow>
       </div>
       {!all && tiles.length > FIRST && (

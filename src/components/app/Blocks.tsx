@@ -579,11 +579,14 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
     );
   };
 
+  const keepTicks = (className: string) => <p className={'text-sm text-muted ' + className}><Link href={`/signin?next=${encodeURIComponent(`/g/${ctx.gameId}/${ctx.page.id}`)}`} className="font-bold text-leaf underline">Sign in</Link> to keep your ticks on every device.</p>;
   // A long grouped list is a board of tiles (docs/blocks/checklist.md, "The board").
   if (groups && showsBoard(block, shown.length, false)) return (
     <>
-      {!me && <p className="mt-3 text-sm text-muted"><Link href={`/signin?next=${encodeURIComponent(`/g/${ctx.gameId}/${ctx.page.id}`)}`} className="font-bold text-leaf underline">Sign in</Link> to keep your ticks on every device.</p>}
+      {/* On a phone it's under the list: the top is for the first area. */}
+      {!me && keepTicks('mt-3 max-sm:hidden')}
       <CollectBoard block={block} ctx={ctx} shown={shown} ticks={ticks} snapped={snapped} lastTick={lastTick} can={can} row={(e, note) => row(e, -1, true, note)} />
+      {!me && keepTicks('mt-2 px-1 sm:hidden')}
       <HiddenNote out={out} spoilers={spoilers} ctx={ctx} />
       <OpenPanel block={block} list={shown} ctx={ctx} />
     </>

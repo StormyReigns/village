@@ -47,6 +47,15 @@ test('a word only the second Block has is found from the top of the Page, groupe
   expect(errors, 'console errors').toEqual([]);
 });
 
+// 2026-12-30: where it looks is part of the search's one box, and still 44px to tap.
+test('where it looks sits inside the search box', async ({ page }) => {
+  await page.goto(WORLD);
+  const pick = scope(page), look = await pick.evaluate((el) => ({ fill: getComputedStyle(el.parentElement!).backgroundColor, tall: el.getBoundingClientRect().height, wide: el.getBoundingClientRect().width }));
+  expect(look.fill).toBe('rgba(0, 0, 0, 0)');
+  expect(look.tall).toBeGreaterThanOrEqual(44);
+  expect(look.wide).toBeGreaterThanOrEqual(44);
+});
+
 test('picking one Block narrows what is found', async ({ page }) => {
   await page.goto(WORLD);
   await search(page, 'World', 'giant');

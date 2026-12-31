@@ -102,31 +102,41 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
       onPick={() => { setKind(kind === m.name ? '' : m.name); setOpen(null); }} />
   ));
 
+  const total = (className: string, hint = false) => (
+    <p className={'px-1 text-sm text-muted ' + className}>
+      <b className="text-ink">{totalGot} of {shown.length}</b> {word} · <b className="text-ink">{areasDone}</b> of {allAreas.length} {plural(by.label).toLowerCase()} done.
+      {hint && ' Tap a counter to see where the rest are.'}
+    </p>
+  );
+
+  // On a phone the top is for the first area (2026-12-30): slim counters, then one row with Next up and the filters; the total is under
+  // the list when there are counters. On a computer each has a line of its own.
   return (
-    <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 max-sm:mt-0.5 max-sm:gap-1">
       <KeptChips filters={kept} />
       {meters.length > 0 && (meters.length > 5
         ? <ScrollRow label="What to count" className="gap-1">{counterRow}</ScrollRow>
-        : <div role="group" aria-label="What to count" className="flex gap-1">{counterRow}</div>)}
+        : <div role="group" aria-label="What to count" className="flex gap-1 max-sm:gap-0.5">{counterRow}</div>)}
 
       {picked ? <Track m={picked} c={choiceOf(picked.name)} color={color} soft={t.soft} word={word} />
-        : (
-          <p className="px-1 text-sm text-muted">
-            <b className="text-ink">{totalGot} of {shown.length}</b> {word} · <b className="text-ink">{areasDone}</b> of {allAreas.length} {plural(by.label).toLowerCase()} done.
-            {meters.length > 0 && ' Tap a counter to see where the rest are.'}
-          </p>
-        )}
+        : total(meters.length ? 'max-sm:hidden' : '', meters.length > 0)}
 
-      {(filters.length > 0 || items || links) && (
-        <div className="flex flex-wrap items-center gap-1.5">
+      {(filters.length > 0 || items || links || next) && (
+        <ScrollRow label="Next up and filters" progress={false} className={'flex items-center gap-1.5 p-px sm:flex-wrap' + (filters.length > 0 || items || links ? '' : ' sm:hidden')}>
+          {next && (
+            <button onClick={() => openArea(next.name)} aria-label={`Next up: ${next.name}`} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-card pl-2.5 pr-3.5 text-left ring-1 ring-ink sm:hidden">
+              <Sparkles size={16} className="shrink-0" aria-hidden="true" />
+              <span className="grid leading-tight"><span className="text-[11px] text-muted">Next up</span><b className="max-w-40 truncate text-sm leading-tight">{next.name}</b></span>
+            </button>
+          )}
           {filters.map((f) => (
-            <div key={f.key} role="group" aria-label={f.label} className="inline-flex items-center gap-0.5 rounded-full p-0.5 ring-1 ring-line">
-              <span className="pl-2 pr-1 text-xs text-muted">{f.label}</span>
+            <div key={f.key} role="group" aria-label={f.label} className="inline-flex shrink-0 items-center gap-0.5 rounded-full p-0.5 ring-1 ring-line">
+              <span className="pl-2 pr-1 text-xs text-muted max-sm:sr-only">{f.label}</span>
               {['', ...chipsOf(f)].map((c) => {
                 const on = (picks[f.key] ?? '') === c;
                 return (
                   <button key={c || 'any'} onClick={() => setPicks({ ...picks, [f.key]: c })} aria-pressed={on}
-                    className={'min-h-9 rounded-full px-3 text-sm font-bold ' + (on ? 'bg-signal text-ink ring-1 ring-ink' : 'hover:bg-card-2')}>
+                    className={'min-h-9 rounded-full px-3 text-sm max-sm:px-2.5 font-bold ' + (on ? 'bg-signal text-ink ring-1 ring-ink' : 'hover:bg-card-2')}>
                     {c || 'Any'}
                   </button>
                 );
@@ -135,17 +145,17 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
           ))}
           {items && (
             <button onClick={() => setHaveOn(!haveOn)} aria-pressed={haveOn}
-              className={'inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-sm font-bold ring-1 ' + (haveOn ? 'bg-signal text-ink ring-ink' : 'bg-card ring-line hover:ring-ink')}>
+              className={'inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm font-bold ring-1 ' + (haveOn ? 'bg-signal text-ink ring-ink' : 'bg-card ring-line hover:ring-ink')}>
               <Check size={14} strokeWidth={3} aria-hidden="true" /> With what I have
             </button>
           )}
           {links && (
             <button onClick={() => links.set(!links.on)} aria-pressed={links.on}
-              className={'inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-sm font-bold ring-1 ' + (links.on ? 'bg-signal text-ink ring-ink' : 'bg-card ring-line hover:ring-ink')}>
+              className={'inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm font-bold ring-1 ' + (links.on ? 'bg-signal text-ink ring-ink' : 'bg-card ring-line hover:ring-ink')}>
               <Check size={14} strokeWidth={3} aria-hidden="true" /> {links.chip}
             </button>
           )}
-        </div>
+        </ScrollRow>
       )}
       {items && haveOn && items.got === 0 && (
         <p className="px-1 text-sm text-muted">
@@ -154,7 +164,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
       )}
 
       {next ? (
-        <button onClick={() => openArea(next.name)} className="flex items-center gap-2.5 rounded-2xl bg-card p-3 text-left ring-2 ring-ink">
+        <button onClick={() => openArea(next.name)} className="flex items-center gap-2.5 rounded-2xl bg-card p-3 text-left ring-2 ring-ink max-sm:hidden">
           <Sparkles size={18} className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1 text-sm leading-snug">
             <b>Next up: {next.name}</b>
@@ -208,6 +218,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
           );
         })}
       </ul>
+      {meters.length > 0 && !picked && total('mt-1 sm:hidden')}
 
       {news && (
         <div role="status" className="rise fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink p-3 text-white shadow-2xl md:bottom-6">
@@ -235,10 +246,14 @@ function symbolOf(c: Choice | undefined, name: string, size: number) {
 function Counter({ m, c, color, on, bump, onPick }: { m: Meter; c?: Choice; color: string; on: boolean; bump?: number; onPick: () => void }) {
   return (
     <button onClick={onPick} aria-pressed={on} aria-label={`${m.name}: ${m.got} of ${m.total}`}
-      className={'flex min-w-[64px] flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 pb-2 pt-1.5 ' + (on ? 'bg-signal ring-2 ring-ink' : 'hover:bg-card-2')}>
-      <Piece size={40} color={color}>{symbolOf(c, m.name, 17)}</Piece>
-      <span key={bump} className={'font-display text-xl leading-none ' + (bump ? 'bump' : '')}>{m.got}</span>
-      <span className="text-[11px] leading-none text-muted">/ {m.total}</span>
+      className={'flex min-w-[64px] flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 pb-2 pt-1.5 max-sm:min-w-[62px] max-sm:gap-0 max-sm:px-0.5 max-sm:py-1 ' + (on ? 'bg-signal ring-2 ring-ink' : 'hover:bg-card-2')}>
+      <span className="max-sm:hidden"><Piece size={40} color={color}>{symbolOf(c, m.name, 17)}</Piece></span>
+      {/* A phone: the plain symbol beside the count, on one line. */}
+      <span className="contents max-sm:flex max-sm:items-center max-sm:gap-px">
+        {c?.symbol && hasIcon(c.symbol) && <span className="sm:hidden" style={{ color: on ? undefined : wordColor(color) }}><BlockIcon name={c.symbol} size={12} strokeWidth={2.6} /></span>}
+        <span key={bump} className={'font-display text-xl leading-none max-sm:text-[15px] max-sm:leading-none ' + (bump ? 'bump' : '')}>{m.got}</span>
+        <span className="text-[11px] leading-none text-muted">/<span className="max-sm:hidden"> </span>{m.total}</span>
+      </span>
       <span className="mt-0.5 line-clamp-2 text-center text-[11px] font-bold leading-tight">{m.name}</span>
     </button>
   );

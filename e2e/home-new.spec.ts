@@ -384,7 +384,12 @@ test('with 24 games the feed stays where it was: five, and the rest a tap away',
   // On a phone they're one row that swipes, so more games never push the feed down.
   if (phone()) expect(new Set(await tiles.evaluateAll((all) => all.map((t) => Math.round(t.getBoundingClientRect().top)))).size).toBe(1);
   await shoot(page, 'home-new-many-games');
+  // "Your game next?" is the third gem, on the first screen (2026-12-30), with the row short or all of it open.
+  const third = page.locator('.home-tiles > li').nth(2);
+  await expect(third).toHaveAttribute('data-start-tile');
+  await expect(third).toBeInViewport({ ratio: 0.99 });
   await page.getByRole('button', { name: 'All 24 games' }).click();
+  await expect(third).toHaveAttribute('data-start-tile');
   await expect(tiles).toHaveCount(24);
   await shoot(page, 'home-new-many-games-open');
   expect(await sideways(page)).toBeLessThanOrEqual(0);

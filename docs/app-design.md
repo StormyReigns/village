@@ -261,8 +261,11 @@ Where the first entry starts on a 390 by 844 phone (the target is 281):
 | Guides | 190 | 184 |
 | Ocarina's Items, one Block | 282 | 212 |
 
-A Checklist shown as a board (Ocarina's Hearts and Skulltulas) still has its counters, filters and "Next up" first: its first area
-starts at about 585.
+A Checklist shown as a board (Ocarina's Hearts and Skulltulas) starts its first area at 263 px since 2026-12-30 (579 before), 277 with five counters:
+`docs/blocks/checklist.md`, "On a phone".
+
+**Where the search looks is part of its box** (Matt, 2026-12-30: "keep the whole thing white, do a small partial divide, then the selection with a
+subtle chevron"): a short line, the choice in plain words, a small quiet arrow, in every skin. 44 px to tap. What it does is unchanged.
 
 ### Long lists, and pictures shown whole (Build 72, 2026-12-30)
 

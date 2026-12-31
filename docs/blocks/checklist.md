@@ -67,6 +67,10 @@ are the way in, and you tick right on the board.
   count and the next reward or set. The last one in an area turns its row solid, and the bar says "Zora River
   complete!".
 
+**On a phone** (2026-12-30) the top is for the first area, in the top third of the screen: the counters are one slim row (the plain symbol beside
+the count, the name under it), then one row that swipes holds Next up and the filters. The total ("78 of 160 found") and "Sign in to keep your
+ticks" are under the list; the total stays on top when there are no counters. A computer keeps the layout above.
+
 Set up (all optional, kept in the Block's fields, so no database change):
 
 | Where | Option | Kept as |

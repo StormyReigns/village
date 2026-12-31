@@ -149,7 +149,7 @@ export function PageSearch({ gameId, gameName, page, pages, askPages, route, rou
   const showing = !shut && asked.trim().length > 0 && (found !== null || (wide && !Array.isArray(fetched)));
   return (
     <div ref={root} data-page-search data-scope={scope} className={'relative min-w-0 ' + className}>
-      <div className={'flex items-center rounded-full bg-card focus-within:ring-sky ' + (big ? 'gap-3 py-1.5 pl-4 pr-1.5 ring-2 ring-ink' : 'h-10 gap-2 pl-3 pr-1 ring-1 ring-line focus-within:ring-2')}>
+      <div className={'flex items-center rounded-full bg-card focus-within:ring-sky ' + (big ? 'gap-3 py-1.5 pl-4 ring-2 ring-ink' : 'h-10 gap-2 pl-3 ring-1 ring-line focus-within:ring-2')}>
         <Search size={big ? 20 : 16} className={big ? 'shrink-0' : 'shrink-0 text-muted'} aria-hidden="true" />
         <input ref={input} type="search" enterKeyHint="search" autoComplete="off" value={query} placeholder={short && phoneHint ? 'Search…' : hint}
           data-short={short || undefined} aria-label={page ? `Search ${page.title}` : 'Search the app'}
@@ -161,12 +161,12 @@ export function PageSearch({ gameId, gameName, page, pages, askPages, route, rou
             <X size={15} aria-hidden="true" />
           </button>
         )}
-        {/* Where it looks: the phone's own picker laid over the words. */}
-        <span className={'relative inline-flex shrink-0 items-center gap-1 rounded-full bg-card-2 text-sm font-bold ring-1 ring-line focus-within:ring-2 focus-within:ring-sky hover:ring-ink ' + (big ? 'h-10 pl-3.5 pr-2.5' : short === true && phoneHint && scope === 'page' ? 'size-8 justify-center' : 'h-8 pl-3 pr-2')}>
+        {/* Where it looks, part of the box (Matt, 2026-12-30): a short line, the words, a quiet arrow. The phone's own picker lies over them. */}
+        <span className={'relative inline-flex h-10 shrink-0 items-center gap-1 text-sm before:absolute before:left-0 before:h-5 before:w-px before:bg-line has-[:focus-visible]:underline ' + (short === true && phoneHint && scope === 'page' ? 'w-11 justify-center pr-1' : 'pl-3 ' + (big ? 'pr-4' : 'pr-3'))}>
           {/* Sharing its row on a phone, at the default: just the arrow, so the box keeps room to type in. */}
           <span data-scope-name className={'max-w-28 truncate sm:max-w-44' + (short === true && phoneHint && scope === 'page' ? ' sr-only' : '')}>{where}</span>
-          <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
-          <select value={scope} onChange={(e) => pick(e.target.value as Scope)} aria-label="Search in" className="absolute inset-0 w-full cursor-pointer opacity-0">
+          <ChevronDown size={14} className="shrink-0 text-muted" aria-hidden="true" />
+          <select value={scope} onChange={(e) => pick(e.target.value as Scope)} aria-label="Search in" className="absolute inset-x-0 -inset-y-0.5 h-11 w-full cursor-pointer opacity-0">
             {page && <option value="page">This page</option>}
             {blocks.length > 1 && blocks.map((b) => <option key={b.id} value={blockScope(b.id)}>{b.title}</option>)}
             <option value="game">Whole game</option>

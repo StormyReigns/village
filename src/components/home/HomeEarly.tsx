@@ -13,7 +13,9 @@ const STYLE = 'home-early-tile';
 const EARLY = `(function(){try{var s=localStorage,put=function(c,id){var e=document.createElement('style');e.id=id;e.textContent=c;document.head.appendChild(e)};`
   + `if(!s.getItem(${JSON.stringify(HOME_PLAYED)}))put('.home-strip:not([data-on]){display:grid}','');`
   + `if(s.getItem(${JSON.stringify(KEPT)}))put('[data-what-line=""]{display:none}','');`
-  + `var g=JSON.parse(s.getItem(${JSON.stringify(RECENT_GAMES)})||'[]')[0];if(/^[a-z0-9-]{1,64}$/.test(g||''))put('[data-game-tile="'+g+'"]{order:-1}',${JSON.stringify(STYLE)})}catch(e){}})()`;
+  + `var g=JSON.parse(s.getItem(${JSON.stringify(RECENT_GAMES)})||'[]')[0];if(/^[a-z0-9-]{1,64}$/.test(g||'')){var t='[data-game-tile="'+g+'"]';`
+  // One from behind "Your game next?" pushes the second game behind it, so that gem stays the third.
+  + `put(t+'{order:-3}.home-tiles>:first-child:has(~[data-start-tile]~'+t+'){order:-2}[data-start-tile]:has(~'+t+'){order:-1}',${JSON.stringify(STYLE)})}}catch(e){}})()`;
 
 const noChange = () => () => {};
 export function HomeEarly() {
