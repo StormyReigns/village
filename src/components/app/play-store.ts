@@ -126,9 +126,7 @@ function send(gameId: string): Promise<Said> {
           got('ticks', [], drop);
           continue;
         }
-        // The account takes up to 200 letters; a longer one stays on this device and mustn't hold up the rest.
-        const rows = add.filter((m) => m && m.length <= 200).map((mark) => ({ profile_id: me, game_id: gameId, mark }));
-        const { error } = rows.length ? await db.from('player_marks').upsert(rows, { onConflict: 'profile_id,game_id,mark', ignoreDuplicates: true }) : { error: null };
+        const { error } = await db.from('player_marks').upsert(add.map((mark) => ({ profile_id: me, game_id: gameId, mark })), { onConflict: 'profile_id,game_id,mark', ignoreDuplicates: true });
         if (error) return refusal(error.message);
         got('ticks', add, []);
       }
@@ -137,7 +135,7 @@ function send(gameId: string): Promise<Said> {
     const sendLinks = async () => {
       const links = unsentOf(gameId, 'links');
       if (links?.who !== me) return null;
-      for (const { add, drop } of calls(links, { add: 200, drop: 200 })) {
+      for (const { add, drop } of calls(links, { add: 200, drop: 200, longest: Infinity })) {
         const { data, error } = await db.rpc('save_links', { g: gameId, adds: add.map(linkFrom), drops: drop.map(linkFrom) });
         if (error) return refusal(error.message);
         got('links', add, drop);

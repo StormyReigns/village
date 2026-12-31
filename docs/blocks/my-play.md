@@ -40,6 +40,7 @@ Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…"
 - **Gear stays gear**: an item used with someone in the picked run's party, with room in a slot that takes it, is saved in the plan as it always was. Anything else is a link. Screens show
   both, once each, and taking apart works wherever it was kept (`put-together.ts`). The Planner lists the rest on a member's card, under "Also with".
 - **Caps**: 500 links and 5,000 marks a game; 300 link saves (200 links each) and 1,200 mark saves an hour. A refusal is said on the card; no signal is not, and it's sent later.
+  Marks and links don't wait for each other, and what's taken away goes first, so a full account can always be made room in. A mark over 200 characters stays on the device only.
 - **Gaps**: a shared party doesn't show links that aren't gear. A device that has never opened a party made elsewhere keeps an item for its members as a link. On the Party Page only what
   something is with already can be changed from the menu.
 
