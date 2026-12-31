@@ -8,6 +8,7 @@ import { ShareButton } from '@/components/ShareButton';
 import { entrySharePath } from '@/components/shareVersions';
 import { BlockIcon } from '@/components/Icon';
 import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { Tip } from '@/components/Tip';
 import { ScrollRow } from '@/components/ScrollRow';
 import { DESCRIPTION, besideText, hasValue, isCategory, listItems, shownFields, spotOf, valueOf, type FieldValue } from '@/lib/fields';
@@ -166,7 +167,7 @@ function GuideRow({ entry, block, route, ticks, color, onOpen }: { entry: Entry;
   return (
     <li {...entryMark(block.id, entry.id)}>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-3 text-left ring-1 ring-line hover:ring-ink">
-        <Piece size={46} color={color} image={entry.icon}>{entry.icon ? null : <BlockIcon name={symbol} size={16} strokeWidth={2.4} />}</Piece>
+        <EntryPiece size={46} color={color} image={entry.icon}>{entry.icon ? null : <BlockIcon name={symbol} size={16} strokeWidth={2.4} />}</EntryPiece>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="font-display text-lg leading-tight">{entry.name}</span>
           {/* Two lines, so the row itself answers ("Give them a gift to unlock Recruit, then…"). */}

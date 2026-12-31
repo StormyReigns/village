@@ -1,13 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Check, ChevronLeft, ChevronRight, LayoutList, SquareUser } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, LayoutGrid, LayoutList, SquareUser } from 'lucide-react';
 import { FixButton } from './FixButton';
 import type { Block, Entry } from '@/data/pages';
 import { ShareButton } from '@/components/ShareButton';
 import { entrySharePath } from '@/components/shareVersions';
 import { ScrollRow } from '@/components/ScrollRow';
-import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { BlockIcon } from '@/components/Icon';
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip, ViewSelect } from '@/components/ViewSelect';
@@ -19,31 +19,36 @@ import { initials, useOpenEntry, useTicks } from './entries';
 import { entryMark } from './find-entry';
 import { FilterChip, HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
 import { statSort } from './StatTable';
+import { LetterRail, PictureGrid } from './LongList';
 import { EntryBuiltBy } from './EntryBuiltBy';
 import { useFixSheet } from '@/components/fix/FixSheet';
 import { useGhostView } from './Ghost';
 import { useWaitingCounts } from './waiting';
 import { KeptChips } from '@/components/Kept';
 import type { KeptFilter } from '@/lib/kept';
-import { eitherFilter, isEither, opensAsList } from '@/lib/cast';
+import { GRID_PAST, eitherFilter, isEither, isLong, opensAsList } from '@/lib/cast';
 import { defaultViewOf } from '@/lib/block-views';
+import { letterSteps, type LetterStep } from '@/lib/letters';
 import { hasTag, holdsSeveral, passesPicks, pickCounts, tagCounts, tagText, togglePick, type Picked } from '@/lib/tags';
 
-type View = 'profiles' | 'list';
+type View = 'profiles' | 'grid' | 'list';
+const VIEWS = { profiles: ['Profiles', SquareUser], grid: ['Grid', LayoutGrid], list: ['List', LayoutList] } as const;
+const NO_STEPS: LetterStep[] = [];
 const NO_PICKS: Picked[] = [];
 /** Nothing to listen to: the history's mark is read again on every draw. */
 const noChange = () => () => {};
 type Dir = -1 | 0 | 1;
 
 /**
- * Characters: a List to scan, sort and filter (how a big cast opens), or one profile at a
- * time with a strip of pieces to jump between them (how a small one does; src/lib/cast.ts).
+ * Characters: a wall of pictures with letters down its side (how a long cast opens; LongList.tsx), a List to scan, sort and filter
+ * (how a big one does), or one profile at a time with a strip of pieces to jump between them (a small one; src/lib/cast.ts).
  * The card is laid out by the Block's fields (see CharacterCard).
  */
 export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const { shown, out, spoilers } = useVisible(block, ctx);
+  const long = isLong(block), chosen = defaultViewOf(block) as View | undefined;
   // View settings: the default on every visit (useViewSetting). The view is the one Set up chose, else by the cast's size.
-  const [picked, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, (defaultViewOf(block) as View | undefined) ?? (opensAsList(block) ? 'list' : 'profiles'));
+  const [picked, setView] = useViewSetting<View>(`${ctx.gameId}:${block.id}:view`, chosen ?? (long ? 'grid' : opensAsList(block) ? 'list' : 'profiles'));
   // Everything picked, across tags: an entry shows when it has them all (src/lib/tags.ts).
   const [picks, setPicks, picksMeta] = useViewSetting<Picked[]>(`${ctx.gameId}:${block.id}:picks`, NO_PICKS);
   const [sort, setSort, sortMeta] = useViewSetting<string>(`${ctx.gameId}:${block.id}:sort`, 'az');
@@ -76,12 +81,12 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   // Whether a tag's picks add up (an entry can have both) or swap.
   const adds = (key: string) => Boolean(fields.find((f) => f.key === key)?.many) || holdsSeveral(shown, key);
   const unpick = (p: Picked) => picksMeta.change((now) => now.filter((x) => x.key !== p.key || x.value !== p.value));
-  // A tag tapped on a card: everyone with it, in the List, with that tag's chip on.
+  // A tag tapped on a card: everyone with it, in the grid or the List, with that tag's chip on.
   const showTag = (key: string, value: string) => {
     setGroupBy(key);
     setPicks([{ key, value }]);
     setHalf(null);
-    switchTo('list');
+    switchTo(view !== 'profiles' ? view : long ? 'grid' : 'list');
     top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const top = useRef<HTMLDivElement>(null);
@@ -130,6 +135,21 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
     if (blockId === block.id) set(null, 'replace');
   };
 
+  // A long cast in name order has its letters down the side; in another order, or once filters leave a few
+  // rows, they step aside, and the grid says what it's sorted by.
+  const steps = useMemo(() => (long && list.length > GRID_PAST / 2 && (sort === 'az' || sort === 'za') ? letterSteps(list) : NO_STEPS), [long, sort, list]);
+  // Where most have a picture, the ones without sit on the same tile. With only a few, they stay the plain pieces they are.
+  const pictured = useMemo(() => shown.filter((e) => e.icon).length * 2 >= shown.length, [shown]);
+  const note = useMemo(() => {
+    const by = sort.startsWith('group:') ? sort.slice(6) : null, def = allStatDefs(block).find((d) => sort === statSort(d.key));
+    return by ? (e: Entry) => tagText(e.categories[by]) : def ? (e: Entry) => { const v = e.stats?.[def.key]; return v === undefined ? undefined : `${def.label} ${v}`; } : undefined;
+  }, [sort, block]);
+  const openOne = useCallback((e: Entry) => set(`${block.id}.${e.id}`), [set, block.id]);
+  // A long cast is its pictures or a List; a short one Profiles or a List. The third is there where its Builders chose it, and while
+  // it's what a link opened.
+  const order: View[] = long ? ['grid', 'list', 'profiles'] : ['profiles', 'list', 'grid'];
+  const views = order.filter((v, i) => i < 2 || v === chosen || v === view);
+
   // How the cast shows and its order. On a phone they start the chips' row (Build 63: one row, so the first of the cast starts
   // higher); on a computer, and where there are no chips, they have a row of their own.
   const hasChips = values.length > 1 || picks.length > 0;
@@ -137,14 +157,14 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
     <>
       {/* Yellow marks the player's own choice. */}
       <div role="group" aria-label="Show as" className="flex rounded-full bg-card-2 p-0.5 text-sm font-bold ring-1 ring-line">
-        {([['profiles', 'Profiles', SquareUser], ['list', 'List', LayoutList]] as const).map(([v, label, Icon]) => (
+        {views.map((v) => [v, ...VIEWS[v]] as const).map(([v, label, Icon]) => (
           <button key={v} type="button" onClick={() => switchTo(v)} aria-pressed={view === v} aria-label={label}
             className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ' + (view === v ? 'bg-signal text-ink' : 'text-muted hover:text-ink')}>
             <Icon size={15} aria-hidden="true" /><span className="hidden sm:inline">{label}</span>
           </button>
         ))}
       </div>
-      {view === 'list' && (
+      {view !== 'profiles' && (
         <ViewSelect value={sort} meta={sortMeta} label="Sort" chip="Sorted by" onChange={(v) => {
           setSort(v);
           // Sorting by a tag also brings its chips up for filtering.
@@ -197,14 +217,21 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
           <Profile key={cur.id} block={block} ctx={ctx} e={cur} prev={list[at - 1]} next={list[at + 1]} n={at + 1} of={list.length} color={color} onGo={go} enter={enter}
             recruited={recruits ? ticks.has(`recruited:${block.id}.${cur.id}`) : undefined} has={has} onRecruit={() => toggle(`recruited:${block.id}.${cur.id}`)} />
         </>
+      ) : view === 'grid' ? (
+        <LetterRail steps={steps} blockId={block.id} color={color}>
+          <PictureGrid list={list} pictured={pictured} block={block} color={color} marks={steps} note={note} waiting={waiting} onOpen={openOne}
+            done={recruits ? (e) => (ticks.has(`recruited:${block.id}.${e.id}`) ? 'Recruited' : undefined) : undefined} />
+        </LetterRail>
       ) : (
+        <LetterRail steps={steps} blockId={block.id} color={color}>
         <ul className="grid grid-cols-1 sm:mt-3">
-          {list.map((e, i) => <Row key={e.id} e={e} block={block} color={color} first={i === 0} waiting={waiting.has(e.id)} onOpen={() => set(`${block.id}.${e.id}`)}
+          {list.map((e, i) => <Row key={e.id} e={e} block={block} color={color} first={i === 0} pictured={pictured} waiting={waiting.has(e.id)} onOpen={() => set(`${block.id}.${e.id}`)}
             recruited={recruits ? ticks.has(`recruited:${block.id}.${e.id}`) : undefined} />)}
         </ul>
+        </LetterRail>
       )}
       <HiddenNote out={out} spoilers={spoilers} ctx={ctx} />
-      {view === 'list' && <OpenPanel block={block} list={list} ctx={ctx} />}
+      {view !== 'profiles' && <OpenPanel block={block} list={list} ctx={ctx} />}
     </TagPick.Provider>
   );
 }
@@ -233,7 +260,7 @@ function Strip({ block, list, cur, color, waiting, onPick }: { block: Block; lis
             <li key={e.id} className="shrink-0">
               <button type="button" onClick={() => onPick(e)} aria-current={on} aria-label={waiting.has(e.id) ? `${e.name}, updates waiting` : e.name} className="group flex w-14 flex-col items-center gap-1">
                 <span className={'relative rounded-lg p-0.5 transition ' + (on ? 'bg-signal' : 'group-hover:-translate-y-0.5')}>
-                  <Piece size={46} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={46} /></Piece>
+                  <EntryPiece size={46} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={46} /></EntryPiece>
                   {waiting.has(e.id) && <span data-waiting className="ghost-dot absolute -right-0.5 -top-0.5 bg-card" aria-hidden="true" />}
                 </span>
                 <span className={'w-full truncate text-center text-[11px] leading-tight ' + (on ? 'font-bold text-ink' : 'text-muted')}>{e.name}</span>
@@ -363,7 +390,7 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, recruit
 }
 
 /** One character in the List: piece, name, what they are and where, and when they turn up. */
-function Row({ e, block, color, first, onOpen, recruited, waiting }: { e: Entry; block: Block; color: string; first: boolean; onOpen: () => void; recruited?: boolean; waiting?: boolean }) {
+function Row({ e, block, color, first, onOpen, recruited, waiting, pictured }: { e: Entry; block: Block; color: string; first: boolean; /** Most have a picture: bigger ones, and those without sit on the same tile. */ pictured: boolean; onOpen: () => void; recruited?: boolean; waiting?: boolean }) {
   const fields = shownFields(block).filter((f) => !f.spoiler);
   const text = (spot: string, kind?: string) => fields.filter((f) => spotOf(f) === spot && (!kind || f.kind === kind))
     .map((f) => valueOf(e, f)).map((v) => v.text ?? v.byRoute[0]?.[1]).filter(Boolean) as string[];
@@ -373,8 +400,8 @@ function Row({ e, block, color, first, onOpen, recruited, waiting }: { e: Entry;
   const when = text('meta', 'when')[0];
   return (
     <li {...entryMark(block.id, e.id)} className={first ? '' : 'border-t border-line'}>
-      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-card-2">
-        <Piece size={46} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={46} /></Piece>
+      <button type="button" onClick={onOpen} className={'flex w-full items-center gap-3 rounded-xl px-1 text-left hover:bg-card-2 ' + (pictured ? 'py-1.5' : 'py-2.5')}>
+        <EntryPiece size={pictured ? 58 : 46} tile={pictured} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={pictured ? 44 : 46} /></EntryPiece>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className="truncate font-bold">{e.name}</span>

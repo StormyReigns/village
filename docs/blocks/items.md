@@ -160,7 +160,7 @@ undead, Curse, Poison, Heals, Stops moving, Silence, Strikes twice, Long range.
 
 The card in the details panel, laid out by every switched-on field, using the Characters
 card's parts:
-- **Picture** as a piece, smaller than a character's portrait.
+- **Picture** whole on a pale tile (a piece without one), smaller than a character's portrait. A row's small square shows it whole too (Build 72).
 - **Name** in bold, with short fields beside it (Price, Sell price).
 - **Tags** under the name as pills (Type, Rank or rarity), tappable to show every item with it.
 - **What it does** and **Where to get it**, near the top in the starter order. "Where to get

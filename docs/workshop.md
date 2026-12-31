@@ -124,7 +124,7 @@ sends one as a Draft. `20261127000000_setup_drafts.sql` adds the action `setup`;
 
 ## Default view (Build 53, 2026-12-28)
 
-- **Where**: Set up, "Default view", above the fields, on a Block with more than one view (`src/lib/block-views.ts`): Characters (Profiles, List),
+- **Where**: Set up, "Default view", above the fields, on a Block with more than one view (`src/lib/block-views.ts`): Characters (Profiles, Grid, List),
   Classes (Ladder, List, Compare with numbers) and Items (List, Table with numbers). A Checklist's board has its own choice, on its field.
 - **Auto** is where every Block starts, and leaves it to the Block; the line under the chips says what that is now.
 - A view holds only while a player stays on the page (CLAUDE.md, "View settings"), so the default opens on every visit.
@@ -192,6 +192,9 @@ Matt added a second Planner by accident and couldn't take it back.
   **Tests**: `delete-blocks-check.mjs`, `e2e/delete-block.spec.ts`, `scripts/check-delete-block.mjs`.
 
 ## Framing a picture (2026-12-12)
+
+**Since Build 72 (2026-12-30)** lists and cards show an entry's picture whole, so framing is for what still cuts it to the hexagon: share pictures and map
+pins. Its turn counts everywhere.
 
 Matt: some Class pictures were cut off by the piece's shape. Now a picture can be framed:
 - **The framing view** (`workshop/Framer.tsx`) opens right after an upload, and from "Adjust framing" beside

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Check, Plus, Search, X } from 'lucide-react';
 import type { Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { BlockIcon } from '@/components/Icon';
 import { symbolFor } from '@/components/app/EntryPanel';
 import { initials, useTicks } from '@/components/app/entries';
@@ -33,7 +34,7 @@ function Tile({ entry, color, outline, empty, label, sub, on, onClick }: {
       <span className={'rounded-xl p-0.5 ' + (on ? 'bg-signal' : '')}>
         {empty ? <Piece size={40} outline><Plus size={14} aria-hidden="true" /></Piece>
           : outline ? <Piece size={40} outline>{initials(entry!.name)}</Piece>
-            : <Piece size={40} color={color} image={entry!.icon}>{entry!.icon ? null : initials(entry!.name)}</Piece>}
+            : <EntryPiece size={40} color={color} image={entry!.icon}>{entry!.icon ? null : initials(entry!.name)}</EntryPiece>}
       </span>
       <span className="line-clamp-2 text-xs font-bold leading-tight">{label}</span>
       {sub && <span className="line-clamp-2 text-[0.7rem] leading-tight text-muted">{sub}</span>}
@@ -166,7 +167,7 @@ function ClassPicker({ unit, roster, ladder, band, chosen, color, ctx, onPick, o
   const Row = ({ e, why }: { e: Entry; why?: string }) => (
     <li>
       <button onClick={() => onPick(e.id)} aria-pressed={chosen === e.id} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-card">
-        <span className={'rounded-xl p-0.5 ' + (chosen === e.id ? 'bg-signal' : '')}><Piece size={34} color={color} image={e.icon}>{e.icon ? null : initials(e.name)}</Piece></span>
+        <span className={'rounded-xl p-0.5 ' + (chosen === e.id ? 'bg-signal' : '')}><EntryPiece size={34} color={color} image={e.icon}>{e.icon ? null : initials(e.name)}</EntryPiece></span>
         <span className="min-w-0">
           <span className="block text-sm font-bold leading-tight">{e.name}</span>
           <span className="block text-xs text-muted">{[ladder.exam(e), why && `Raises ${why}`].filter(Boolean).join(' · ')}</span>
@@ -231,7 +232,7 @@ function GearPicker({ slot, entries, chosen, count, color, ctx, blockTitle, filt
                   <li key={e.id}>
                     <button onClick={() => onToggle(e.id)} aria-pressed={on} disabled={!on && full} className="grid w-full justify-items-center gap-1 rounded-xl p-1 text-center disabled:opacity-40">
                       <span className={'relative rounded-xl p-0.5 ' + (on ? 'bg-signal' : '')}>
-                        <Piece size={40} color={color} image={e.icon}>{e.icon ? null : symbol ? <BlockIcon name={symbol} size={9} strokeWidth={2.4} /> : initials(e.name)}</Piece>
+                        <EntryPiece size={40} color={color} image={e.icon}>{e.icon ? null : symbol ? <BlockIcon name={symbol} size={9} strokeWidth={2.4} /> : initials(e.name)}</EntryPiece>
                         {on && <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-ink text-white"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>}
                       </span>
                       <span className="line-clamp-2 text-xs font-bold leading-tight">{e.name}</span>

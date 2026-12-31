@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import type { Tint } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { Overlay } from '@/components/Overlay';
-import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { initials } from '@/components/app/entries';
 import type { SourceRow } from '@/lib/player-sheets';
 import { wordColor } from '@/lib/skins';
@@ -17,9 +17,9 @@ export function EntryMark({ e, tint, size }: { e: SourceRow; tint: Tint; size: n
   return (
     // Its name is always written beside it, so its initials aren't read out as well.
     <span aria-hidden="true" className="inline-flex shrink-0">
-      <Piece size={size} color={`var(--${tint})`} image={e.i} frame={e.f}>
+      <EntryPiece size={size} color={`var(--${tint})`} image={e.i} frame={e.f}>
         {e.i ? null : e.y ? <BlockIcon name={e.y} size={Math.round(size * 0.24)} strokeWidth={2.4} /> : initials(e.n)}
-      </Piece>
+      </EntryPiece>
     </span>
   );
 }

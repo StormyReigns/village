@@ -6,6 +6,7 @@ import type { Metadata } from 'next';
 import type { Block, Entry } from '@/data/pages';
 import { findGame, getGames } from '@/lib/games-data';
 import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { BlockIcon } from '@/components/Icon';
 import { symbolFor } from '@/components/app/symbols';
 import { NO_PLAN, getSharedPlan } from '@/lib/plan-share';
@@ -78,7 +79,7 @@ async function Loaded({ params }: { params: Params }) {
             {members.map(({ unit, classes, gear }) => (
               <li key={unit.id} className="flex gap-3 px-3 py-3">
                 <Link href={cardOf(roster.page.id, roster.block.id, unit.id)} aria-label={`Open ${unit.name}`} className="shrink-0">
-                  <Piece size={48} color={unitColor} image={unit.icon} frame={unit.iconFrame}><Mark e={unit} block={roster.block} px={48} /></Piece>
+                  <EntryPiece size={48} color={unitColor} image={unit.icon} frame={unit.iconFrame}><Mark e={unit} block={roster.block} px={48} /></EntryPiece>
                 </Link>
                 <div className="min-w-0 flex-1">
                   <Link href={cardOf(roster.page.id, roster.block.id, unit.id)} className="font-bold leading-tight hover:underline">{unit.name}</Link>

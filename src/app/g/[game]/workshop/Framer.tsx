@@ -98,7 +98,7 @@ export function Framer({ src, frame, color, name, onDone, onCancel }: {
         className="rise grid max-h-[100dvh] w-full max-w-md gap-3 overflow-y-auto rounded-t-[2rem] bg-card p-4 shadow-soft sm:rounded-[2rem] sm:p-5">
         <div>
           <h2 className="font-display text-xl">Frame the picture</h2>
-          <p className="text-sm text-muted">Drag to move it, pinch or scroll to zoom. The faint part is cut off by the shape.</p>
+          <p className="text-sm text-muted">For share pictures and map pins, which cut it to the shape. Lists and cards show it whole. Drag to move it, pinch or scroll to zoom.</p>
         </div>
         {failed ? (
           <p role="alert" className="rounded-xl bg-berry-soft px-3 py-2 text-sm text-berry">Couldn’t load the picture to frame it.</p>

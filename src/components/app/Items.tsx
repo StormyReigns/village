@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight, List, MapPin, SlidersHorizontal, Table2, X } from 'lucide-react';
 import type { Block, Entry, FieldDef, StatDef } from '@/data/pages';
-import { Piece } from '@/components/Piece';
+import { Piece, pieceImage } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
 import { BlockIcon } from '@/components/Icon';
 import { Tip } from '@/components/Tip';
@@ -19,7 +19,7 @@ import { allStatDefs, isCategory, listItems, shownFields, valueOf } from '@/lib/
 import { defaultViewOf } from '@/lib/block-views';
 import { bestValue, categoryView, differs, foldSmall, groupOrder, heatAmong, isMeasure, ownWords, parseSpan, rowColumns, saidByAll } from '@/lib/items';
 import { isRank, metalKey, rankStep } from '@/lib/rank-colors';
-import { frameStyle } from '@/lib/framing';
+import { turnedScale } from '@/lib/framing';
 import { sourceLine, symbolIds, type GameSymbol, type SourceKind } from '@/lib/symbol-library';
 import { symbolFor } from './symbols';
 import { initials, useOpenEntry, useTicks } from './entries';
@@ -398,14 +398,15 @@ const Section = memo(function Section({ first, corner, name, items, pick, holds,
   );
 });
 
-/** What's in an item's small square: its picture (framed), else its type's symbol in the Page color, else one of the
+/** What's in an item's small square: its picture (whole, Build 72), else its type's symbol in the Page color, else one of the
  *  Village's generic glyphs for its kind (a sword, a flask...: ItemGlyph, Build 5), else, last, its initials. */
 function Glyph({ e, block, color, px }: { e: Entry; block: Block; color: string; px: number }) {
   if (e.icon) {
+    const turn = e.iconFrame?.rotate;
     return (
-      <span className="relative shrink-0 overflow-hidden rounded-lg bg-card-2" style={{ width: px, height: px }}>
+      <span className="grid shrink-0 place-items-center overflow-hidden rounded-lg" style={{ width: px, height: px, background: `color-mix(in srgb, ${color} 13%, var(--card))` }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a small uploaded picture */}
-        <img src={e.icon} alt="" loading="lazy" className={e.iconFrame ? '' : 'size-full object-cover'} style={e.iconFrame ? frameStyle(e.iconFrame, 1) : undefined} />
+        <img {...pieceImage(e.icon, px)} alt="" loading="lazy" decoding="async" className="size-[92%] object-contain" style={turn ? { transform: `rotate(${turn}deg) scale(${turnedScale(turn, e.iconFrame!.ar, 1)})` } : undefined} />
       </span>
     );
   }

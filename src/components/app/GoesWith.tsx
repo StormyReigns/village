@@ -6,6 +6,7 @@ import type { Block, Entry, EntryContent, FieldDef, Route } from '@/data/pages';
 import { useCapturing } from '@/components/capture/capturing';
 import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { PAIRS_SHOWN, allShare, andNames, pairsFor, sharedText, suitsGroup } from '@/lib/pairs';
 import { LINKS_SHOWN, LinkChip, LinkRow, onRoute, useBlockLinks } from './EntryLinks';
 import { initials } from './entries';
@@ -57,7 +58,7 @@ export function GoesWith({ f, entry, block, route, color, has, sample, onGo, cla
           const inner = (
             <>
               <span className="relative shrink-0">
-                <Piece size={34} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</Piece>
+                <EntryPiece size={34} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</EntryPiece>
                 {has?.(e) && <span role="img" aria-label="You have this one" className="absolute -bottom-1 -right-1 grid size-4 place-items-center rounded-full bg-leaf text-white ring-2 ring-card"><Check size={10} strokeWidth={4} aria-hidden="true" /></span>}
               </span>
               <span className="grid min-w-0 text-left leading-tight"><span className="text-sm font-bold">{e.name}</span><span className="text-xs text-muted">{sharedText(shared)}</span></span>

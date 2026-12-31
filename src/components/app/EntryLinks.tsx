@@ -10,7 +10,7 @@ import { BlockIcon } from '@/components/Icon';
 import { placedFrom, type BlockLinks, type Incoming, type LinkRow, type LinkTarget } from '@/lib/entry-links';
 import { Check } from 'lucide-react';
 import { KeptMiss, useRouteKept } from '@/components/Kept';
-import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { amountText } from '@/lib/fields';
 import { initials } from './entries';
 
@@ -60,7 +60,7 @@ export function LinkChip({ name, note, row, color, amounts = false, ticked = fal
   const inner = (
     <>
       <span className="relative">
-        <Piece size={34} color={color} image={row?.icon} frame={row?.iconFrame}>{row?.icon ? null : symbol ? <BlockIcon name={symbol} size={13} strokeWidth={2.4} /> : initials(name)}</Piece>
+        <EntryPiece size={34} color={color} image={row?.icon} frame={row?.iconFrame}>{row?.icon ? null : symbol ? <BlockIcon name={symbol} size={13} strokeWidth={2.4} /> : initials(name)}</EntryPiece>
         {ticked && <span role="img" aria-label="You have this one" className="absolute -bottom-1 -right-1 grid size-4 place-items-center rounded-full bg-leaf text-white ring-2 ring-card"><Check size={10} strokeWidth={4} aria-hidden="true" /></span>}
       </span>
       <span className="grid text-left leading-tight"><span className="text-sm font-bold">{name}</span>{text && <span className="text-xs text-muted">{text}</span>}</span>

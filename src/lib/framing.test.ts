@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanFrame, dragFrame, frameBox, type Frame } from './framing.ts';
+import { cleanFrame, dragFrame, frameBox, type Frame, turnedScale } from './framing.ts';
 
 const f = (o: Partial<Frame>): Frame => ({ x: 50, y: 50, zoom: 1, rotate: 0, fit: 'cover', ar: 1, ...o });
 
@@ -33,4 +33,12 @@ test('dragging moves the picture with the finger, also when it is turned', () =>
   assert.ok(dragFrame(f({ zoom: 2 }), 20, 0, 200, 1).x < 50);
   // Turned half way round, dragging right moves the focal point right.
   assert.ok(dragFrame(f({ zoom: 2, rotate: 180 }), 20, 0, 200, 1).x > 50);
+});
+
+test('a turned picture shown whole keeps its corners in the box', () => {
+  assert.equal(turnedScale(0, 2, 1), 1);
+  assert.equal(turnedScale(180, 0.5, 1.1).toFixed(3), '1.000');
+  // A wide one stood on end in a square is exactly as tall as it was wide.
+  assert.equal(turnedScale(90, 2, 1).toFixed(3), '1.000');
+  assert.equal(turnedScale(45, 1, 1).toFixed(3), Math.SQRT1_2.toFixed(3));
 });

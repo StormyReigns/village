@@ -11,6 +11,16 @@ earlier builds are in git and in each spec.
 - **The front page** has no path, so the shape can't be seen on the dark stage; it hangs from the bar once the page scrolls. From 1024 to 1279 px the stage's line
   starts 16 px lower, clear of the logo. **Phones and tablets**: unchanged.
 - **Areas**: `globals.css`, `fantasy.css`, `Logo.tsx`. **Migrations**: none. **Specs**: CLAUDE.md ("Brand rules"), docs/forums.md ("On every page").
+## 2026-12-30: Long lists: a picture grid, a letter rail, pictures shown whole (Build 72)
+
+- **An entry's picture is never cut to the hexagon** in lists and on cards, in any Block, the chats, the Workshop, Planners and Tier lists: whole, on a pale tile of its Page's
+  color. Without a picture it's the solid piece, as before. Map pins, share pictures, games' covers and the logo keep the hexagon. The brand rule changed (CLAUDE.md, "The piece").
+- **A Characters Block past 60 entries opens as a grid**, four pictures across on a phone, with a Grid and List switch where Profiles and List were. Letters down
+  the side: tap or slide, with a marker that says how many. A Block of 60 or fewer is as it was.
+- **Measured** (390 by 844, 394 made-up entries): 20 whole entries on the first screen (8 before) and 14 screens to the end (38 before). Scrolling
+  with the CPU slowed 4 times: 27 dropped frames of 225 and 34 ms at worst in the grid, 150 of 728 and 50 ms in the List.
+- **Areas**: `EntryPiece.tsx` and `LongList.tsx` (new), `Characters.tsx`, `EntryIcon.tsx`, `Items.tsx` (its small square), every caller that drew an entry's picture in a `Piece`, `cast.ts`,
+  `block-views.ts`, `framing.ts`, `letters.ts` (new), `globals.css`, `/lab/long-list`. **Migrations**: none. **Specs**: docs/blocks/characters.md, docs/app-design.md.
 
 ## 2026-12-30: Front page top: one stage, reflections, search under the gems
 

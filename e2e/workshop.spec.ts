@@ -38,7 +38,7 @@ test('a picture\'s framing is kept, and survives a reload', async ({ page }) => 
   await shoot(page, 'framer');
   await framer.getByRole('button', { name: 'Use this framing' }).click();
   await expect(framer).toHaveCount(0);
-  const framed = page.locator('#entry-form .piece-frame img').first();
+  const framed = page.locator('#entry-form [data-whole] img').first();
   await expect(framed).toHaveAttribute('style', /rotate\(90deg\)/);
   const style = await framed.getAttribute('style');
 
@@ -46,7 +46,7 @@ test('a picture\'s framing is kept, and survives a reload', async ({ page }) => 
   await page.reload();
   await expect(page.locator('[data-unsent]')).toContainText('You have unsent work on Diviner');
   await page.locator('[data-unsent]').getByRole('button', { name: 'Resume' }).click();
-  await expect(page.locator('#entry-form .piece-frame img').first()).toHaveAttribute('style', style!);
+  await expect(page.locator('#entry-form [data-whole] img').first()).toHaveAttribute('style', style!);
   expect(errors, 'console errors while framing').toEqual([]);
 });
 

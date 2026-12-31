@@ -280,6 +280,15 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .items-section-named > [data-mark] { top: var(--section-h); }
 }
 .items-block [data-entry] { scroll-margin-top: calc(var(--items-top) + var(--types-h) + var(--section-h) + 0.5rem); }
+/* An entry with a picture (EntryPiece.tsx, Build 72): whole, on a pale tile of its Page's color, in a piece's own box. */
+.entry-tile { border-radius: var(--tile-corner, 0.75rem); background: color-mix(in srgb, var(--tile-color, var(--ink)) 13%, var(--card)); }
+/* The letters down a long list (LongList.tsx) and the marker beside the finger. */
+.letter-rail { color: color-mix(in oklab, color-mix(in srgb, var(--tile-color) 82%, var(--ink)), white var(--words-lift, 0%)); -webkit-touch-callout: none; }
+.letter-now { transform: translateY(-50%); z-index: 1; filter: drop-shadow(0 6px 10px rgb(21 23 28 / 0.35)); }
+@media (prefers-reduced-motion: no-preference) {
+  .letter-now { transform-origin: 100% 50%; animation: letter-now var(--move-small) var(--move-ease); }
+  @keyframes letter-now { from { opacity: 0; transform: translateY(-50%) scale(0.7); } }
+}
 [data-found] { outline: 3px solid var(--signal); outline-offset: 3px; border-radius: 1rem; }
 @media (prefers-reduced-motion: no-preference) {
   [data-found] { animation: found 2s var(--move-ease) both; }
@@ -1283,6 +1292,7 @@ input:not(:placeholder-shown) ~ .find-hint { display: none; }
 [data-skin="pixel"] .px-only { display: inline; }
 [data-skin="pixel"] .px-hide { display: none; }
 [data-skin="pixel"] :is(.rounded-full, [class*="rounded-["]) { border-radius: var(--radius-lg); }
+[data-skin="pixel"] .entry-tile { border-radius: var(--radius-sm); }
 
 /* Windows: parchment framed in wood, a light inner edge, and the frame's dark foot. A Block also wears
    its Page's color as a band across the top. */

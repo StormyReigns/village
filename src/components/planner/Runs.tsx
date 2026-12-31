@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { ArrowRight, Plus } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { BlockIcon } from '@/components/Icon';
 import { symbolFor } from '@/components/app/EntryPanel';
 import { initials, onRoute } from '@/components/app/entries';
@@ -18,7 +19,7 @@ import { usePlan } from './usePlan';
 
 function Mini({ e, roster, color }: { e: Entry; roster: Block; color: string }) {
   const symbol = symbolFor(e, roster);
-  return <Piece size={34} color={color} image={e.icon}>{e.icon ? null : symbol ? <BlockIcon name={symbol} size={8} strokeWidth={2.4} /> : initials(e.name)}</Piece>;
+  return <EntryPiece size={34} color={color} image={e.icon}>{e.icon ? null : symbol ? <BlockIcon name={symbol} size={8} strokeWidth={2.4} /> : initials(e.name)}</EntryPiece>;
 }
 
 /** A sample unit for the explainer: the first unit on the first route with a real recruiting step. */

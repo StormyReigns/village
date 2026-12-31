@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { ShieldCheck, X } from 'lucide-react';
 import { useGame } from '@/components/GamesProvider';
 import { BlockIcon } from '@/components/Icon';
-import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { useThing } from '@/components/forum/linked';
 import type { ChatCommand, CommandChat } from '@/lib/chat-commands';
 import { COMMAND_BUTTONS, type CommandButton } from '@/lib/chat-commands';
@@ -19,7 +19,7 @@ export function PickIcon({ thing, size }: { thing: Pick<PickThing, 'picture' | '
   const color = thing.tint ? `var(--${thing.tint})` : 'var(--muted)';
   return (
     <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, color }}>
-      {thing.picture ? <Piece size={size} color={color} image={thing.picture} frame={thing.frame} /> : <BlockIcon name={thing.symbol} size={Math.round(size * 0.62)} />}
+      {thing.picture ? <EntryPiece size={size} color={color} image={thing.picture} frame={thing.frame} /> : <BlockIcon name={thing.symbol} size={Math.round(size * 0.62)} />}
     </span>
   );
 }

@@ -11,6 +11,7 @@ import { sharePath } from '@/data/pages/links';
 import { entrySharePath, publishVersion, tierKey } from '@/components/shareVersions';
 import { withVersion } from '@/lib/share-version';
 import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { BlockIcon } from '@/components/Icon';
 import {
   MIN_LISTS, REASON_MAX, communityText, communityTier, fromCommunity, inLimits, place, placedCount, setReason, letterStyle, tierFill, tierOf, tiersOf, titleOf,
@@ -140,7 +141,7 @@ function PieceButton({ e, block, color, outline = false, picked = false, snap = 
       className={'group flex w-[3.6rem] shrink-0 select-none sm:w-16 flex-col items-center gap-0.5 rounded-xl p-0.5 [-webkit-touch-callout:none] ' + (picked ? 'bg-signal' : 'hover:bg-black/5')} {...rest}>
       <span className={'transition ' + (picked ? '-translate-y-0.5' : 'group-hover:-translate-y-0.5')}>
         {outline ? <Piece size={PIECE} outline image={e.icon}><Mark e={e} block={block} px={PIECE} /></Piece>
-          : <Piece size={PIECE} color={color} image={e.icon} snap={snap}><Mark e={e} block={block} px={PIECE} /></Piece>}
+          : <EntryPiece size={PIECE} color={color} image={e.icon} snap={snap}><Mark e={e} block={block} px={PIECE} /></EntryPiece>}
       </span>
       <span className={'w-full truncate text-center text-[11px] leading-tight ' + (picked ? 'font-extrabold text-ink' : 'font-bold text-ink')}>{e.name}</span>
     </button>
@@ -239,7 +240,7 @@ function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId
       <div role="dialog" data-capture aria-modal="true" aria-label={`${e.name} in the community tiers`} onClick={(ev) => ev.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-2 pt-5">
-          <Piece size={52} color={color} image={e.icon}><Mark e={e} block={ranked} px={52} /></Piece>
+          <EntryPiece size={52} color={color} image={e.icon}><Mark e={e} block={ranked} px={52} /></EntryPiece>
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-xl font-extrabold leading-tight">{e.name}</h2>
             <p className="text-sm text-muted">{text ? <>Community tier: <span className="font-bold text-ink">{text}</span>{c.settled && <> · {c.lists} lists</>}</> : 'Nobody has placed it yet'}</p>
@@ -340,7 +341,7 @@ function TierSheet({ t, i, tiers, shown, counts, ranked, color, title, onPick, o
               {here.map(({ e, n, total }) => (
                 <li key={e.id}>
                   <button type="button" onClick={() => onPick(e.id)} className="flex w-full items-center gap-3 rounded-xl px-1.5 py-1.5 text-left hover:bg-card-2">
-                    <Piece size={40} color={color} image={e.icon}><Mark e={e} block={ranked} px={40} /></Piece>
+                    <EntryPiece size={40} color={color} image={e.icon}><Mark e={e} block={ranked} px={40} /></EntryPiece>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-bold">{e.name}</span>
                       {total >= MIN_LISTS ? (

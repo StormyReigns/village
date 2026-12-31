@@ -8,7 +8,7 @@ const chart = [{ key: '@stats', label: 'Stats', kind: 'chart' as const }];
 const ids = (b: Parameters<typeof viewsOf>[0]) => viewsOf(b).map((v) => v.id);
 
 test('only Blocks with more than one view have a choice', () => {
-  assert.deepEqual(ids({ type: 'characters' }), ['profiles', 'list']);
+  assert.deepEqual(ids({ type: 'characters' }), ['profiles', 'grid', 'list']);
   assert.deepEqual(ids({ type: 'classes', fields: chart, stats }), ['ladder', 'list', 'compare']);
   assert.deepEqual(ids({ type: 'items', fields: chart, stats }), ['list', 'table']);
   for (const type of ['guide', 'tierlist', 'checklist', 'timeline', 'collection'] as const) assert.deepEqual(ids({ type }), []);

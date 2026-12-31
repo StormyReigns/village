@@ -12,7 +12,7 @@ export interface BlockViewChoice { id: string; label: string }
 export function viewsOf(block: Pick<Block, 'type' | 'fields' | 'stats'>): BlockViewChoice[] {
   const numbers = allStatDefs(block).length > 0;
   switch (block.type) {
-    case 'characters': return [{ id: 'profiles', label: 'Profiles' }, { id: 'list', label: 'List' }];
+    case 'characters': return [{ id: 'profiles', label: 'Profiles' }, { id: 'grid', label: 'Grid' }, { id: 'list', label: 'List' }];
     case 'classes': return [{ id: 'ladder', label: 'Ladder' }, { id: 'list', label: 'List' }, ...(numbers ? [{ id: 'compare', label: 'Compare' }] : [])];
     case 'items': return numbers ? [{ id: 'list', label: 'List' }, { id: 'table', label: 'Table' }] : [];
     default: return [];

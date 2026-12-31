@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Block, Entry } from '../data/pages/index.ts';
-import { eitherFilter, isEither, opensAsList, PROFILES_MAX } from './cast.ts';
+import { eitherFilter, GRID_PAST, isEither, isLong, opensAsList, PROFILES_MAX } from './cast.ts';
 
 const entry = (i: number, met: string): Entry => ({ id: `e${i}`, name: `E${i}`, sections: met ? [{ label: 'Age', text: met }] : [], categories: {} });
 const cast = (...met: string[]) => met.map((m, i) => entry(i, m));
@@ -29,4 +29,11 @@ test('a big cast opens as a list, a small one as profiles', () => {
   assert.equal(opensAsList({ entries: many }), true);
   assert.equal(opensAsList({ entries: many.slice(1) }), false);
   assert.equal(opensAsList({ entries: [{ ...many[0], header: true }, ...many.slice(1)] }), false);
+});
+
+test('past a number of entries it opens as pictures, counted with spoilers hidden', () => {
+  const many = Array.from({ length: GRID_PAST + 1 }, (_, i) => entry(i, ''));
+  assert.equal(isLong({ entries: many }), true);
+  assert.equal(isLong({ entries: many.slice(1) }), false);
+  assert.equal(isLong({ entries: [{ ...many[0], spoiler: true }, ...many.slice(1)] }), false);
 });

@@ -114,7 +114,10 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
 - **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
   the old logo's silhouette). `hexagon()` there is the only place Village's shape is drawn: entries, nav gems, picture frames, map pins,
   share pictures, the front page's game gems and the logo all use it. Nothing else draws its own. Its box kept the old size, so it's narrower
-  than its box. Only scaled, never stretched. It is every entry, every Page symbol's backing, and tick boxes.
+  than its box. Only scaled, never stretched. It is every entry without a picture, every Page symbol's backing, and tick boxes.
+- **An entry with a picture shows it whole** (Build 72, 2026-12-30; replaces "every entry is a piece"), on a pale tile of its Page's color, in
+  lists and on cards; the solid piece is for entries without one. Both are `EntryPiece` (`src/components/EntryPiece.tsx`), never a `Piece` with an
+  entry's picture. Map pins, share pictures, games' covers, the front page's gems and the logo keep the hexagon.
   Pages and Blocks are never pieces. Compact views of many items (Items' small tiles and rows)
   show the plain symbol instead of a piece (Matt, 2026-11-15). Entries show a group symbol (a Block's `symbols`, e.g.
   one per faction) when set, else initials.

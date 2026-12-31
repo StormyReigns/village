@@ -56,6 +56,16 @@ export function frameStyle(f: Frame, boxAspect: number) {
 }
 
 /**
+ * How much a picture shown whole shrinks so that, turned the way its framing turns it, no corner leaves its box (Build 72: lists and
+ * cards show it whole, so of the framing only the turn counts there). The picture is already fitted in the box (object-contain).
+ */
+export function turnedScale(rotate: number, ar: number, boxAspect: number): number {
+  const w = Math.min(boxAspect, ar), h = w / ar; // the fitted picture, in box heights
+  const r = (rotate * Math.PI) / 180, c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
+  return Math.min(boxAspect / (w * c + h * s), 1 / (w * s + h * c));
+}
+
+/**
  * Moves the focal point for a drag of (dx, dy) pixels on a box `boxWidth` pixels wide: the picture
  * follows the finger, also when it's turned.
  */

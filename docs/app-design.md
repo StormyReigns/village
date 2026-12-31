@@ -264,6 +264,15 @@ Where the first entry starts on a 390 by 844 phone (the target is 281):
 A Checklist shown as a board (Ocarina's Hearts and Skulltulas) still has its counters, filters and "Next up" first: its first area
 starts at about 585.
 
+### Long lists, and pictures shown whole (Build 72, 2026-12-30)
+
+- **An entry's picture is whole** wherever a list or a card shows it (`EntryPiece`): on a pale tile of the Page's color, in exactly the box a piece
+  takes, so nothing around it moved. Without a picture it's the solid piece. Of a picture's framing (Workshop, "Adjust framing") only the turn counts there; the
+  rest is for what still cuts it to the hexagon: share pictures and map pins.
+- **A Characters Block past 60 entries opens as a grid of pictures with letters down its side**: `docs/blocks/characters.md`, "A long cast". Nothing was added above
+  the first entry (231 px before; 235 now, room for the first letter's mark). Only Characters for now: it's the one Block shown as a plain list of pieces with names that gets this long. Items has its sections, Classes
+  its ladder, and a Checklist's rows are for ticking.
+
 ## Later
 
 - **Each route-filtered list** starts with "Theodora · 8 more on other routes" (one tap to show them, greyed with

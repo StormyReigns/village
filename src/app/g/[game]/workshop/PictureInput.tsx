@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Crop, ImagePlus, Trash2 } from 'lucide-react';
-import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { BlockIcon } from '@/components/Icon';
 import { initials } from '@/components/app/entries';
 import { pictureUrl } from '@/components/app/Pictures';
@@ -10,7 +10,7 @@ import type { Frame } from '@/lib/framing';
 import { Framer } from './Framer';
 
 /**
- * An entry's picture: it fills the entry's piece everywhere in the app, in place of its
+ * An entry's picture: shown whole in lists and on cards, and cut to the piece on share pictures and map pins, in place of its
  * symbol or initials. Uploads go to the same public bucket as guide pictures (game/you/file),
  * redrawn small, and the entry keeps the picture's web address as its `icon`. Framing it (where it sits
  * in the shape) opens right after an upload, and again from "Adjust framing"; it's kept as settings,
@@ -42,7 +42,7 @@ export function PictureInput({ value, frame, name, symbol, color, upload, onChan
 
   return (
     <div role="group" aria-labelledby="picture-label" className={'flex items-center gap-3 ' + className}>
-      <Piece size={64} color={color} image={value} frame={frame} outline={busy} ink={color}>{value ? null : symbol ? <BlockIcon name={symbol} size={13} strokeWidth={2.4} /> : initials(name) || null}</Piece>
+      <EntryPiece size={64} color={color} image={value} frame={frame} outline={busy} ink={color}>{value ? null : symbol ? <BlockIcon name={symbol} size={13} strokeWidth={2.4} /> : initials(name) || null}</EntryPiece>
       <div className="grid min-w-0 flex-1 gap-1">
         <span id="picture-label" className="text-sm font-bold">Picture <span className="font-normal text-muted">(optional)</span></span>
         <div className="flex flex-wrap items-center gap-2">
@@ -63,7 +63,7 @@ export function PictureInput({ value, frame, name, symbol, color, upload, onChan
           )}
         </div>
         <span className={'text-xs ' + (note ? 'text-berry' : 'text-muted')} role={note ? 'alert' : undefined}>
-          {note || (upload ? 'A portrait or icon, cut to the piece. Game art is fine: say where it came from in Source.' : 'You can add a picture once you’re signed in.')}
+          {note || (upload ? 'A portrait or icon, shown whole. Game art is fine: say where it came from in Source.' : 'You can add a picture once you’re signed in.')}
         </span>
       </div>
       {framing && value && (

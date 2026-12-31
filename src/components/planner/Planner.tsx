@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, GripVertical, MoreHorizontal, Plus, Search, Share2, Swords, Table2, X } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { BlockIcon } from '@/components/Icon';
 import { EntryPanel, symbolFor } from '@/components/app/EntryPanel';
 import { initials, rememberEntry, useOpenEntry } from '@/components/app/entries';
@@ -41,12 +42,12 @@ function UnitPiece({ entry, roster, color, outline, size = 52 }: { entry: Entry;
       <span className="relative inline-grid shrink-0 place-items-center">
         <Piece size={size} outline />
         {/* A light fill under the portrait, so it doesn't show as a dark blob while the picture loads. */}
-        <span className="absolute inset-0 grid place-items-center"><Piece size={Math.round(size * 0.74)} image={entry.icon} color="var(--line)" className="opacity-90" /></span>
+        <span className="absolute inset-0 grid place-items-center"><EntryPiece size={Math.round(size * 0.74)} image={entry.icon} color="var(--line)" className="opacity-90" /></span>
       </span>
     );
   }
   if (outline) return <Piece size={size} outline>{inside}</Piece>;
-  return <Piece size={size} color={color} image={entry.icon}>{entry.icon ? null : inside}</Piece>;
+  return <EntryPiece size={size} color={color} image={entry.icon}>{entry.icon ? null : inside}</EntryPiece>;
 }
 
 /** A party, or a player's own sheets where the Planner is a Sheets Block (docs/blocks/planner.md, "Sheets"). */

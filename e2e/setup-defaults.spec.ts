@@ -206,7 +206,7 @@ test('Set up: the default view as chips, and Thumbnail or Full width for each pi
   const { sent, posted } = await drafts(page);
   await setUp(page, 'cast', 'Cast');
   const views = page.getByRole('radiogroup', { name: 'Default view' });
-  await expect(views.getByRole('radio')).toHaveText(['Auto', 'Profiles', 'List']);
+  await expect(views.getByRole('radio')).toHaveText(['Auto', 'Profiles', 'Grid', 'List']);
   await expect(views.getByRole('radio', { name: 'Auto' })).toHaveAttribute('aria-checked', 'true');
   await views.getByRole('radio', { name: 'List' }).click();
   const small = page.getByRole('radiogroup', { name: 'How big Up close shows' });

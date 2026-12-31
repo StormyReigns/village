@@ -15,8 +15,8 @@ fantasy or adventure game has a cast, which is why it's Block 1.
 
 ## What a player sees
 
-- **How it opens** (2026-12-26): more than 12 characters open as the List, a smaller cast as Profiles
-  (`opensAsList`, `src/lib/cast.ts`). A link to someone opens their profile
+- **How it opens**: more than 60 characters open as the Grid (2026-12-30, "A long cast" below), more than 12 as the List, a smaller cast as
+  Profiles (`isLong`, `opensAsList`, `src/lib/cast.ts`). A link to someone opens their profile
   either way. Switching holds while the player stays on the page.
 - **Profiles**: a strip of small pieces across the top to jump between
   characters, with one profile card below. Swipe the card sideways for the next one:
@@ -34,10 +34,31 @@ fantasy or adventure game has a cast, which is why it's Block 1.
   tag, and sorting by a tag brings its chips up.
 - The address holds the character, so links and share cards open straight to them.
 
+## A long cast (Build 72, 2026-12-30)
+
+Matt, on Pokopia's 394 Pokémon: "This looks bad", and "it feels like just an infinite scroll". He picked these from mocked options (1A, 2B+A).
+Code: `LongList.tsx` (the grid and the letters; neither knows which Block it's in), `src/lib/letters.ts`. Try it: `/lab/long-list`.
+
+- **Past 60 entries it opens as the Grid**: pictures, four across on a phone, as many as fit at that size on a computer (80 px at least, so
+  names read). `GRID_PAST` is the one number. It counts what a player first sees, spoilers hidden, so showing them never changes the view:
+  Fortune's Weave's Units (67, 55 without spoilers) stays a List. At 60 or under nothing changed.
+- **The switch** is Grid and List, where Profiles and List were. Profiles stays as a third where Builders chose it in Set up, and while a link
+  has someone's profile open. Set up offers Grid to a Block of any size; Auto follows the number.
+- **A tile** is the picture whole on a pale tile (CLAUDE.md, "The piece") and the name: two lines where it has a space to break at, else cut
+  short. Where most of a cast has pictures, someone without one has their piece on the same tile; with only a few pictures the pieces stay plain. Recruited
+  is a tick on the tile's corner, updates waiting the dashed dot. Pictures load as they come near.
+- **The letters** run down the right edge, in the Grid and the List, while the order is A to Z or Z to A. Tap one or slide along them: the page is
+  there at once, and a big piece beside the finger says the letter and how many it has. Only letters with entries are there. The rail stands
+  still just above the bottom bar, near the thumb. As the page scrolls, the letter in view wears a piece. To a keyboard it's one slider.
+- **In another order the letters step aside** (a tag's words and a stat's numbers don't fit a rail), and each tile says under its name what it's sorted
+  by. They also go once filters leave 30 or fewer.
+- **Measured** at 390 by 844, 394 made-up entries: 20 whole ones on the first screen (8 in the List) and 14 screens to the end (38). Scrolling to the end with the CPU
+  slowed 4 times (`node scripts/perf-long-list.mjs`, medians of 3): 12% of frames dropped, 34 ms at worst; the List 21% and 50 ms.
+
 ## The card
 
 Laid out by the Block's fields (Matt's layout, 2026-10-29):
-- **Portrait** as a piece, on the left: game art when there is some, else the group's symbol (e.g. a
+- **Portrait** on the left: game art when there is some, whole on a pale tile; without it a piece with the group's symbol (e.g. a
   flame for Fiery Mane), else initials.
 - **Name** in bold, with a short field beside it (Age).
 - **Tags** under the name as pills (Role or class, Group, Playable or NPC, yes/no fields).
@@ -144,6 +165,7 @@ own, with a thin line between them; on a phone the sheet opens at the size it wa
   Why: one character at a time suits "who is this?", and a list suits comparing.
 - 2026-12-26: a cast over 12 opens as the List (replaces "Profiles by default" for those). Why: Ocarina's 38 people opened on
   the Bean Seller, and finding anyone else meant scrolling a strip of initials.
+- 2026-12-30: a cast over 60 opens as the Grid (replaces the List for those). Why: 394 rows were 38 screens, 8 to a screen.
 - 2026-12-28: a builder can set which one it opens in (docs/workshop.md, "Default view"); unset, the rule above.
 - 2026-10-29: a strip of small pieces above the profile card to jump between characters.
 - 2026-10-29: stats as a chart that can scroll or open bigger. Why: convenience, it saves

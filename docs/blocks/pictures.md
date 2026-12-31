@@ -7,7 +7,7 @@ pinching), `src/lib/guides.ts` (the `[picture:…]` marks), `CharacterInputs.tsx
 
 Some games need a big picture on a card (a map of where a chest is, a puzzle's answer); others don't. So a builder decides, field by field.
 
-An entry's own picture is something else: the small one cut to the piece at the top of its card.
+An entry's own picture is something else: the small one at the top of its card and in lists, whole on a pale tile (Build 72).
 
 ## What a builder sets
 

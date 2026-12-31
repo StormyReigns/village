@@ -32,7 +32,7 @@ import { useDragSort } from './useDragSort';
 import { backOf, bothOf, incomingFields, pointsAway, showableTags, withFromRows } from '@/lib/entry-links';
 import { setupContent, type SetupPart } from '@/lib/setup-draft';
 import { defaultViewOf, viewsOf, type BlockViewChoice } from '@/lib/block-views';
-import { opensAsList } from '@/lib/cast';
+import { isLong, opensAsList } from '@/lib/cast';
 import { WEEKDAYS, hourText, startsOver, type StartsOver } from '@/lib/starts-over';
 import { DEADLINE, ROW_MAX, extraFields, groupField, listLook, rowFields } from '@/lib/fields';
 import { FieldChips, FieldLines, FieldPictures, LeftChip, fieldText, hasDeadlines } from '@/components/app/ListFields';
@@ -622,7 +622,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
 }
 
 /** What a Block opens as while its Builders haven't chosen, in the words of its views. */
-const autoView = (block: Block) => (block.type === 'characters' ? (opensAsList(block) ? 'List, since there are many' : 'Profiles, or List past 12') : block.type === 'classes' ? 'Ladder' : 'List');
+const autoView = (block: Block) => (block.type === 'characters' ? (isLong(block) ? 'Grid, since there are so many' : opensAsList(block) ? 'List, since there are many' : 'Profiles, List past 12, or Grid past 60') : block.type === 'classes' ? 'Ladder' : 'List');
 
 /** How big a field's pictures show (docs/blocks/pictures.md). */
 function PictureSetup({ f, onPick }: { f: FieldDef; onPick: (full: boolean) => void }) {

@@ -32,12 +32,12 @@ export function pieceImage(src: string, size: number | 'fill'): { src: string; s
   return { src: optimized(src, one), srcSet: `${optimized(src, one)} 1x, ${optimized(src, two)} 2x` };
 }
 
-/** Fetches a piece's picture ahead of time, at the size it will be drawn (and its framing's zoom), so it's already
+/** Fetches a piece's picture ahead of time, at the size it will be drawn so it's already
  *  there when the piece appears (a card about to open). The browser keeps it; asking twice costs nothing. */
 const warmed = new Set<string>();
-export function preloadPiece(image: string | undefined, size: number, frame?: { zoom: number }) {
+export function preloadPiece(image: string | undefined, size: number) {
   if (!image || typeof window === 'undefined') return;
-  const { src, srcSet } = pieceImage(image, frame ? Math.round(size * Math.max(1, frame.zoom)) : size);
+  const { src, srcSet } = pieceImage(image, size);
   if (warmed.has(src)) return;
   warmed.add(src);
   const img = new Image();
@@ -65,7 +65,8 @@ export const pieceHeight = (size: number) => Math.round(size * ASPECT * 10) / 10
  * width of its box (in a grid cell, say).
  * - Solid (the default) is something built, in `color`.
  * - `outline` is a slot nobody has filled yet: an `ink` line with pink and violet copies.
- * - `image` fills the piece with a picture, cut to its shape.
+ * - `image` fills the piece with a picture, cut to its shape: map pins, games' covers, framing. An entry in a list or on a card is an
+ *   EntryPiece (EntryPiece.tsx), which shows its picture whole.
  * Children (short initials or a symbol) sit in the middle of the body. Names belong under
  * the piece, not in it.
  * A solid piece is never blank: with no children and no picture, "village" is cut out of it

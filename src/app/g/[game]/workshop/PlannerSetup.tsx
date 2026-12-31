@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, Info, Plus, Trash2, X } from 'lucide-react';
 import type { Block, Page } from '@/data/pages';
 import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { Tip } from '@/components/Tip';
 import { initials } from '@/components/app/entries';
 import { EditorShell } from './EditorShell';
@@ -257,7 +258,7 @@ function Preview({ setup, roster, classes, itemBlocks, tint }: { setup: PlanSetu
               return (
                 <li key={e.id} className="flex items-center gap-3 px-3 py-2.5">
                   {step.kind === 'recruit' ? <Piece size={44} outline>{initials(e.name)}</Piece>
-                    : <Piece size={44} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</Piece>}
+                    : <EntryPiece size={44} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</EntryPiece>}
                   <span className="min-w-0">
                     <span className="block font-bold leading-tight">{e.name}</span>
                     {step.text && <span className="mt-0.5 block text-sm leading-snug text-muted">{STEP_LABEL[step.kind] && <span className="font-bold text-ink">{STEP_LABEL[step.kind]}: </span>}{step.text}</span>}

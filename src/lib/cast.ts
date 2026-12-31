@@ -7,6 +7,12 @@ import { shownFields, valueOf } from './fields.ts';
 export const PROFILES_MAX = 12;
 export const opensAsList = (block: Pick<Block, 'entries'>) => block.entries.filter((e) => !e.header).length > PROFILES_MAX;
 
+/** More entries than this open as a wall of pictures with letters down its side (Build 72): a list this long is only flicked past. The
+ *  one number to change. */
+export const GRID_PAST = 60;
+/** Counted as a player first sees the Block, its spoilers hidden (like the numbers on the Pages), so it never changes as they're shown. */
+export const isLong = (block: Pick<Block, 'entries'>) => block.entries.filter((e) => !e.header && !e.spoiler).length > GRID_PAST;
+
 /** "Child and adult" is both a Child and an Adult. */
 const partsOf = (text: string | undefined) => (text ?? '').split(/\s*[,;/&]\s*|\s+(?:and|or)\s+/i).map((p) => p.trim()).filter(Boolean);
 const key = (p: string) => p.toLowerCase();

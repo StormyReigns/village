@@ -68,7 +68,7 @@ export { EntryIcon } from './EntryIcon';
 /** Fetches the picture an entry's card will show, at the card's size (see EntryDetails), before it opens. */
 export function preloadEntryCard(entry: Pick<Entry, 'icon' | 'iconFrame'>, block: Pick<Block, 'type'>) {
   if (block.type === 'guide') return;
-  preloadPiece(entry.icon, block.type === 'items' || block.type === 'classes' ? 96 : 136, entry.iconFrame);
+  preloadPiece(entry.icon, block.type === 'items' || block.type === 'classes' ? 96 : 136);
 }
 
 /**

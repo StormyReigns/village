@@ -6,7 +6,7 @@ import type { Metadata } from 'next';
 import { Users } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { findGame, getGames } from '@/lib/games-data';
-import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { BlockIcon } from '@/components/Icon';
 import { symbolFor } from '@/components/app/symbols';
 import { NO_LIST, getSharedList } from '@/lib/tier-share';
@@ -82,7 +82,7 @@ async function Loaded({ params }: { params: Params }) {
             {((list.rows[t.key] ?? []).map((id) => entries.get(id)).filter(Boolean) as Entry[]).map((e) => (
               <li key={e.id} className="flex w-[3.6rem] flex-col items-center gap-0.5 p-0.5 sm:w-16">
                 <Tip bare text={list.reasons[e.id] || e.name}>
-                  <Piece size={48} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={ranked} px={48} /></Piece>
+                  <EntryPiece size={48} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={ranked} px={48} /></EntryPiece>
                   <span className="w-full truncate text-center text-[11px] font-bold leading-tight">{e.name}</span>
                 </Tip>
               </li>

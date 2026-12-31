@@ -4,7 +4,7 @@ import { Fragment, createContext, useContext, useEffect, useMemo, useState } fro
 import Link from 'next/link';
 import { Check, ChevronDown, Clock, EyeOff, MapPin, Pencil, TriangleAlert, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, FieldDef, Route, StatDef } from '@/data/pages';
-import { Piece } from '@/components/Piece';
+import { EntryPiece } from '@/components/EntryPiece';
 import { PictureNote } from '@/components/concern/PictureNote';
 import { SourceLines, SymbolList } from '@/components/GameSymbol';
 import { wordColor } from '@/lib/skins';
@@ -144,9 +144,9 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
     <article className="relative min-w-0">
       {sample && <span className="absolute right-0 top-0 rounded-full bg-card-2 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">Sample</span>}
       <div className="relative flex w-fit">
-        <GhostMark k="icon" inline><Piece size={size} color={portrait} image={entry.icon} frame={entry.iconFrame}>
+        <GhostMark k="icon" inline><EntryPiece size={size} color={portrait} image={entry.icon} frame={entry.iconFrame}>
           {entry.icon ? null : symbol ? <BlockIcon name={symbol} size={Math.round(size * 0.2)} strokeWidth={2.4} /> : initials(entry.name) || <BlockIcon name={block.icon} size={Math.round(size * 0.2)} />}
-        </Piece></GhostMark>
+        </EntryPiece></GhostMark>
         {/* The community tier: a big letter on the portrait's corner, when Set up has it on. The sample shows a
             made-up "A" so builders see what the switch does; other previews have no real card, so nothing. */}
         {showsTier(block) && (sample ? <CommunityTier demo entryId="" size={size} /> : 'id' in entry && <CommunityTier cardId={cardIdOf(entry)} entryId={String(entry.id)} size={size} />)}
@@ -441,7 +441,7 @@ function FieldBody({ f, v, route, routeName, name, block, onGo, color, ranks }: 
           const note = item ? amountText(i.note) : i.note;
           const inner = (
             <>
-              <Piece size={34} color={color} image={who?.icon}>{who?.icon ? null : symbol ? <BlockIcon name={symbol} size={12} strokeWidth={2.4} /> : initials(i.name)}</Piece>
+              <EntryPiece size={34} color={color} image={who?.icon}>{who?.icon ? null : symbol ? <BlockIcon name={symbol} size={12} strokeWidth={2.4} /> : initials(i.name)}</EntryPiece>
               <span className="grid text-left leading-tight"><span className="text-sm font-bold">{i.name}</span>{note && <span className="text-xs text-muted">{note}</span>}</span>
             </>
           );
