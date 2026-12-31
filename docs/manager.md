@@ -175,6 +175,9 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Matt ran `20270123000000_put_back.sql` on live.** Six migrations run today (18 to 23). "No shared display names." The slot went
+  to the names fix (`20270124000000`, branch `audit-fixes-5`, the Build 75 chat). Matt is making two Cloudflare Turnstile keys for
+  the rights form; the app will read `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`, which he sets in Vercel himself.
 - **12:50pm:** `20270123000000_put_back.sql` (branch `audit-fixes-4`, `b642e61`) reviewed by the manager: sound; its check passes 127
   lines. Link given to Matt. Read ahead, for the slots after: names (one SQL; Matt asked whether two villagers may share a display
   name) and the rights form (needs two Cloudflare Turnstile keys only Matt can make, and two SQL files, one after the deploy).
