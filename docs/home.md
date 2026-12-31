@@ -49,6 +49,8 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
     it does nothing while the page scrolls.
   - **Every game is in it**, however many (no "All N games"), in the big ones' order: yours first, the last one's name in yellow, "Your game?" third.
   - The header's search icon is gone on phones: the search is always there. Computers keep it, and nothing stays there.
+  - What a search finds scrolls inside its own panel, which ends above the phone's keyboard (`useKeyboard('fit')`, the chats' helper, without
+    their jump to the top).
   - Only while the search is under the gems. With `first="search"` there is no such row yet: decide it when that changes.
 - **Its height is kept** while the gems load (`GemsRoom`). The feed's first card at 390 by 844: 397 px down (398 before), 541 on a first visit (542);
   at 1280 by 800: 437 (440) and 581 (584).

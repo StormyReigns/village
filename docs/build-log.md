@@ -10,7 +10,7 @@ earlier builds are in git and in each spec.
   stage sticks by its foot, and the small gems fade in over it. Every game is in the row, the last one opened in yellow.
 - **Taken away**: the name and its shading on the stone; the kind of game in the box; the entries on the game that says Continue; "Start a game" and
   "Any game"; the header's search icon on phones.
-- **Areas**: `src/components/home/` (`GameGem`, `HomeTiles`, `HomeFind`, `HomeBar`, new `FindPin`), `globals.css`, `e2e/home-new.spec.ts`. **Migrations**: none.
+- **Areas**: `src/components/home/` (`GameGem`, `HomeTiles`, `HomeFind`, `HomeBar`, new `FindPin`), `forum/useKeyboard.ts` (a `'fit'` mode), `globals.css`, `e2e/home-new.spec.ts`. **Migrations**: none.
   **Specs**: docs/home.md.
 - **Open**: written in quiet hours. The browser tests, layout shift and dropped frames on a slowed phone are still to be run; not tried on a real iPhone.
 

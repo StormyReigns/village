@@ -542,6 +542,36 @@ test('from the row that stays: any game in one tap, and the same search with wha
   await expect(page).toHaveURL(/\/g\/ocarina-of-time$/);
 });
 
+// An iPhone lays its keyboard over the page and only the visual viewport gets shorter, which is done here by hand (as in forum-shell.spec.ts).
+test('what a search finds in the row that stays ends above the keyboard, and the page stays put', async ({ page }) => {
+  test.skip(!phone(), 'phones only');
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.addInitScript(() => {
+    const w = window as unknown as { keyboard: number }, real = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')!.get!;
+    w.keyboard = 0;
+    Object.defineProperty(VisualViewport.prototype, 'height', { get() { return real.call(this) - w.keyboard; } });
+  });
+  await beenHere(page);
+  await stand(page, await world());
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/wanted_count*`, (r) => json(r, 0));
+  await page.goto(HOME);
+  await expect(row(page, 'thread').first()).toBeVisible();
+  await expect(page.locator('.find-stage:visible')).toHaveAttribute('data-pins', '');
+  await goTo(page, 420);
+  await expect(pins(page)).toBeVisible();
+  await box(page).tap();
+  await page.evaluate(() => { (window as unknown as { keyboard: number }).keyboard = 336; window.visualViewport!.dispatchEvent(new Event('resize')); });
+  await box(page).fill('A game that is not in Village yet');
+  const ask = page.locator('[data-no-game]').getByRole('button', { name: 'Ask for it' }), panel = page.locator('.find-search section[aria-live]');
+  await expect(ask).toBeVisible();
+  await expect.poll(async () => { const r = (await panel.boundingBox())!; return r.y + r.height; }).toBeLessThanOrEqual(664 - 336);
+  // Reached by scrolling the panel, not the page.
+  await panel.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  const r = (await ask.boundingBox())!;
+  expect(r.y + r.height).toBeLessThanOrEqual(664 - 336);
+  expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(420);
+});
+
 test('on a computer nothing stays but the header', async ({ page }) => {
   test.skip(phone(), 'computers only');
   await beenHere(page);

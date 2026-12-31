@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useKeyboard } from '@/components/forum/useKeyboard';
 
 /** Keeps the foot of the front page's stage on a phone's screen (Build 79, docs/home.md, "The row that stays"). The stage itself is
  *  what sticks, all but its foot above the header, so the search in it is the one search there is. This stands right after the stage and
@@ -8,6 +9,8 @@ import { useEffect, useRef } from 'react';
  *  again, and only as the row shows or goes. */
 export function FindPin() {
   const mark = useRef<HTMLSpanElement>(null);
+  // What a search finds ends above the keyboard, which an iPhone lays over the page.
+  useKeyboard('fit');
   useEffect(() => {
     const end = mark.current, stage = end?.previousElementSibling as HTMLElement | null;
     if (!end || !stage) return;
