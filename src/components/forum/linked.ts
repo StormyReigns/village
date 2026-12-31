@@ -80,7 +80,8 @@ export function useOffer(game: string, pages: Page[], talk: OfferedTalk | null) 
     offer = mine;
     return () => { give.current?.({ drafts: [], people: [] }); if (offer === mine) offer = null; };
   }, [game, pages]);
-  useEffect(() => { if (talk) give.current?.(talk); }, [talk]);
+  // New Pages (a server refresh) make a new offer, which waits for the same talk again.
+  useEffect(() => { if (talk) give.current?.(talk); }, [talk, game, pages]);
 }
 
 /** A game's Pages and Blocks as they are now, without their entries. */
