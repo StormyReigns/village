@@ -204,7 +204,7 @@ const in2 = await db.query(`select profile_id from public.inbox where payload->>
 in2.rows.length === 1 && in2.rows[0].profile_id === C ? ok('linking sends the reply too, but not to whoever answered') : bad('inbox 2 ' + JSON.stringify(in2.rows));
 
 // The inbox is private and written only by the database.
-// (Other news, like a Draft published, lands too since 20261124000000, so it compares with what's there.)
+// (Other news, like a Draft published, lands too, so it compares with what's there.)
 const mine = await asUser(C, `select count(*)::int as n from public.inbox`);
 const theirs = await asUser(B, `select count(*)::int as n from public.inbox`);
 const owned = async (who) => (await db.query(`select count(*)::int as n from public.inbox where profile_id = '${who}'`)).rows[0].n;

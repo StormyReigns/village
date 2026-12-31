@@ -65,7 +65,7 @@ function DraftList({ drafts, data, tag }: { drafts: TheirDraft[]; data: Standing
 
 /**
  * For moderators: take down someone's picture, with a reason they'll read in their inbox. Their
- * initials show instead, and they can upload another (remove_picture, 20261125000000).
+ * initials show instead, and they can upload another (remove_picture, supabase/not-run).
  */
 function TakeDown({ person, onDone }: { person: Person; onDone: () => void }) {
   const [open, setOpen] = useState(false);

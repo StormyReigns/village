@@ -251,8 +251,8 @@ Since 2026-11-12:
   `supabase/tests/chat-data-check.mjs` (114 checks, as anon, a stranger and a new game's starter; runs twice).
   Reviewed by the hub checklist in the same chat. **Run by Matt 2026-12-22** (checked live: 223 messages all 'game', 8
   topics, 3 marks from the backfill, the four triggers and ten functions there, signed-out visitors can't follow,
-  players can't write marks). If 20261124000000_inbox_news.sql is ever run, mentions would also reach the bell: drop
-  its mention part first.
+  players can't write marks). Mentions don't reach the bell as inbox news (`supabase/not-run/README.md`): whoever
+  writes that leaves its mention part out.
 - **Editing and removing your own messages** (Build 30, 2026-12-22; docs/chat.md, "Step 7"): 20261224000000_own_messages.sql
   adds `chat_messages.edited_at` (stamped by the database only), `chat_message_edits` (the words before each change; read by
   the place's moderators, written by a trigger, no client writes or deletes) and two functions for signed-in players,
@@ -292,9 +292,9 @@ Since 2026-11-12:
   site by itself (the games list is kept for days): afterwards a moderator saves a change in that game's Game settings.
 - **Your pins** (Build 57, 2026-12-29): 20270108000000_map_overlay.sql, after 20270107000000 (run it again if that one ever is). No new table: `my_map_on` (inside only) lets
   a game with a map picture keep players' pins, `save_my_map` takes notes (80 characters) and which map a pin is on, and `shared_map` leaves notes out. Tests: `my-map-check.mjs`. **Run by Matt 2026-12-29.**
-- **Not run yet, found in batch C:** 20261124000000_inbox_news.sql (no `inbox_marks` table live) and
-  20261125000000_profile_pictures.sql (no `remove_picture`, no avatars bucket). If inbox_news is ever run, rerun
-  20261212000000's `inbox_draft_decided` and 20261220100000 after it: it carries an older `inbox_draft_decided`.
+- **Never run, and moved out (2026-12-31):** 20261124000000_inbox_news.sql and 20261125000000_profile_pictures.sql are in
+  `supabase/not-run`. Don't run them as they are: each needs a new migration written first. The one trigger the first held that later files
+  count on is 20270119000000_draft_news_trigger.sql. Tests: `supabase/tests/draft-news-check.mjs`. **Waits on Matt's run.**
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**

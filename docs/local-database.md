@@ -58,8 +58,8 @@ site's.
 
 ## How it differs from live
 
-- Two migrations are left out here because they were never run on live: `20261124000000_inbox_news.sql` and
-  `20261125000000_profile_pictures.sql` (`NOT_ON_LIVE` in `scripts/local-db.mjs`: take one off that list when it runs on live).
+- Nothing is left out: `supabase/migrations` holds only what was run on live, or is next to be. Two files that never were are in
+  `supabase/not-run` (its README), which nothing reads.
 - The Supabase command-line tool is never linked to the live project. Live has no list of which migrations ran, so a push from it would
   try them all again. SQL still goes to live by hand, in the SQL Editor.
 - The local gateway is taught one thing the live one does: to take the public key out of an address (`openGate`).

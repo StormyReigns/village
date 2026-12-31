@@ -190,10 +190,8 @@ is((await readout())[1] === false, 'after rerunning the limits SQL the readout s
 await both();
 is(same(await ids('passage'), [reply]) && same(await near('passage zyzzyva'), [reply]) && (await readout()).every((v) => v === true), 'and running this again puts it right');
 
-// Like the live database on 2026-12-25: 20261125000000_profile_pictures.sql was never run, so profiles has no picture.
-await db.exec(`alter table public.profiles drop column picture cascade`);
-await both();
-is((await readout()).every((v) => v === true) && (await find('passage'))[0]?.picture === null, 'it runs and finds without the profile pictures SQL too');
+// profiles has no picture of its own yet (supabase/not-run/README.md): a search says so, and doesn't stop.
+is((await find('passage'))[0]?.picture === null, 'it finds without profile pictures of our own');
 
 // 6. Speed: 20,000 messages ---------------------------------------------------------------------------------------------------
 await db.exec(`set session_replication_role = replica;

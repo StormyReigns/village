@@ -24,9 +24,8 @@ await db.exec(`
 `);
 const run = async (f) => { try { await db.exec(readFileSync(join(dir, f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); } };
 for (const f of files.filter((f) => f < mine)) await run(f);
-// Like the live database on 2026-12-24: 20261124000000_inbox_news.sql was never run, and tier_removed_reasons isn't there.
-await db.exec(`drop index if exists public.chat_author_idx; drop index if exists public.votes_voter_idx;
-  drop table if exists public.inbox_marks; drop table if exists public.tier_removed_reasons;`);
+// Like the live database on 2026-12-24: tier_removed_reasons isn't there.
+await db.exec(`drop table if exists public.tier_removed_reasons;`);
 
 // A writes, B is a stranger, M moderates 'fw', V is Village-wide, S starts a game of their own (and so moderates only that).
 const id = (n) => `${String(n).repeat(8)}-${String(n).repeat(4)}-${String(n).repeat(4)}-${String(n).repeat(4)}-${String(n).repeat(12)}`;
