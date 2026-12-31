@@ -1101,8 +1101,10 @@ function KindExample({ label, kind, block, field, sample, routes, color }: { lab
   const draft = { title: block.title, icon: block.icon, type: block.type, stats: block.stats, fields: [field ? { ...field, off: undefined, group: undefined } : { key: name, label: name, kind, stats: sampleStats, ...(item && kind === 'chart' ? { noWeb: true } : {}) }, ...(field?.key === TIER ? [] : [{ key: TIER, label: 'Community tier', kind: 'tier' as const, off: true }])] };
   const entry = johnDoe(draft);
   const more = (item ? ITEM_EXAMPLE_VALUES[kind] : guide ? GUIDE_EXAMPLE_VALUES[kind] : undefined) ?? EXAMPLE_VALUES[kind];
-  if (field) entry.sections = sample?.sections.filter((s) => s.label === field.key) ?? entry.sections;
-  else if (more) entry.sections = entry.sections.map((s) => ({ ...s, text: more }));
+  // A field that's switched off isn't in the Block's sample: it keeps the made-up value it has here.
+  const there = field && sample?.sections.filter((s) => s.label === field.key);
+  if (there?.length) entry.sections = there;
+  else if (!field && more) entry.sections = entry.sections.map((s) => ({ ...s, text: more }));
   const list = listLook(block), onRow = field && (field.key === DEADLINE || field.tile);
   return (
     <div data-field-example>
