@@ -50,7 +50,7 @@ drafts never close by themselves. The weekly thanks stays as "This week's builde
    outside link is never pushed by the clock: at day 8 it goes to ArchMods instead. Without this, the clock is how a spare
    account gets something live with nobody looking. The clock stops while no moderator has visited the game for 14 days.
 4. The weekly thanks stays, renamed: **yes**.
-5. A free pass: **any number of hours or days, up to 2 weeks**.
+5. A free pass: **any number of hours or days, up to 2 weeks**. **Given per game** (Matt): a pass covers one game, never the whole site, so `free_passes` has no "everywhere" row.
 
 | # | Build | SQL | Taken away |
 |---|---|---|---|
