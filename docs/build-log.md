@@ -3,6 +3,18 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Small fixes, batch 3: Visitor view, the choices list, a long grid's pictures
+
+- **Visitor view** on the front page: the line saying what Village is shows, from the first moment, and the feed leaves out the made-up villagers' posts,
+  replies and counts, as a private window does. On a game's home that hasn't launched, a moderator seeing the site as a villager no longer gets the launch buttons.
+- **The choices list** in Set up keeps lint's rules, with no change to how it works. `npm run lint` has no errors.
+- **A long grid** starts only the first screen's pictures. On 394 made-up entries, before and now: a phone 71 and 22, a computer 111 and 39, a big one 133
+  and 47. The browser's own waiting starts everything within about 1,250 px of the screen; now that begins at the first scroll. Nothing moves.
+- **Areas**: `WhatLine.tsx`, `HomeEarly.tsx`, `HomeFeed.tsx`, `useFeedPosts.ts`, `usePosts.ts`, `viewAs.ts`, `LaunchCard.tsx`, `ChoiceList.tsx`, `LongList.tsx`,
+  `capture.ts`, `globals.css`. **Migrations**: none. **Specs**: docs/home.md, docs/blocks/characters.md.
+- **Open**: the full suite and the speed run. In Visitor view a card still shows the updates you chose to "Show in my app", and a poll-like bar you see
+  because you voted. Lists that aren't the long grid still use the browser's own waiting.
+
 ## 2026-12-31: Our own copy of the live site, with a restore that's been tried (Build 76)
 
 - **`npm run backup:live`** copies the whole live database and every picture into a dated folder on this PC, outside the repo, and keeps the last 8. It only reads.

@@ -20,6 +20,35 @@ import { useOffsets } from './useOffsets';
 
 // ------------------------------------------------------------------ The pictures
 
+/** How far below the screen a picture starts to load once the page has moved: about what a browser's own waiting allows. */
+const AHEAD = 1200;
+
+/**
+ * A browser's own lazy pictures start from more than a screen away: 84 at once in a grid of 394. Here only the first rows' start with the
+ * page, by a rule in globals.css (`data-pictures-wait`), so they never wait for a script. This starts the rest: at once what else is on
+ * the screen, and, from the first scroll on, what's coming. Every picture's place is its tile's, so nothing moves as it arrives.
+ */
+function useNearPictures(list: Entry[]) {
+  const box = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let io: IntersectionObserver | undefined;
+    const watch = (ahead: number) => {
+      io?.disconnect();
+      const now = io = new IntersectionObserver((seen) => {
+        for (const s of seen) if (s.isIntersecting) { s.target.setAttribute('data-near', ''); now.unobserve(s.target); }
+      }, { rootMargin: `${ahead}px 0px` });
+      el.querySelectorAll(':scope > li:not([data-near])').forEach((li) => now.observe(li));
+    };
+    const moved = () => watch(AHEAD);
+    if (window.scrollY > 0) moved();
+    else { watch(0); window.addEventListener('scroll', moved, { once: true, passive: true }); }
+    return () => { io?.disconnect(); window.removeEventListener('scroll', moved); };
+  }, [list]);
+  return box;
+}
+
 /** One entry: its picture whole (or its piece), and its name. Drawn again only when something of its own changes. */
 const Tile = memo(function Tile({ e, pictured, block, color, letter, note, waiting, marks, onOpen }: {
   e: Entry; pictured: boolean; block: Block; color: string; letter?: string; note?: string; waiting?: boolean; marks?: Marks | null; onOpen: (e: Entry) => void;
@@ -50,9 +79,10 @@ export function PictureGrid({ list, pictured, block, color, marks, note, waiting
   list: Entry[]; pictured: boolean; block: Block; color: string; marks: LetterStep[]; note?: (e: Entry) => string | undefined; waiting: Map<string, number>; onOpen: (e: Entry) => void;
 }) {
   const play = usePlay();
+  const box = useNearPictures(list);
   const starts = useMemo(() => new Map(marks.map((s) => [s.first, s.letter])), [marks]);
   return (
-    <ul data-picture-grid className="grid grid-cols-4 gap-x-1.5 gap-y-2 pt-1 sm:mt-3 sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] sm:gap-x-2.5 sm:gap-y-3">
+    <ul ref={box} data-picture-grid data-pictures-wait className="grid grid-cols-4 gap-x-1.5 gap-y-2 pt-1 sm:mt-3 sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] sm:gap-x-2.5 sm:gap-y-3">
       {list.map((e) => <Tile key={e.id} e={e} pictured={pictured} block={block} color={color} letter={pictured ? starts.get(e.id) : undefined} note={note?.(e)} waiting={waiting.has(e.id)} marks={play?.of(block, e)} onOpen={onOpen} />)}
     </ul>
   );

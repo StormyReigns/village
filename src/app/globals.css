@@ -285,6 +285,14 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .items-block [data-entry] { scroll-margin-top: calc(var(--items-top) + var(--types-h) + var(--section-h) + 0.5rem); }
 /* An entry with a picture (EntryPiece.tsx, Build 72): whole, on a pale tile of its Page's color, in a piece's own box. */
 .entry-tile { border-radius: var(--tile-corner, 0.75rem); background: color-mix(in srgb, var(--tile-color, var(--ink)) 13%, var(--card)); }
+/* A long grid's pictures past the first screen (6 rows of 4 on a phone, 48 on a computer) wait until they're near (useNearPictures,
+   LongList.tsx): a lazy picture that isn't drawn isn't fetched. Without scripts, or in a browser that can't say, none wait. */
+@media (scripting: enabled) and (max-width: 639px) {
+  [data-pictures-wait] > li:nth-child(n + 25):not([data-near]) .entry-tile > img { display: none; }
+}
+@media (scripting: enabled) and (min-width: 640px) {
+  [data-pictures-wait] > li:nth-child(n + 49):not([data-near]) .entry-tile > img { display: none; }
+}
 /* The cut gem (Build 73, docs/blocks/my-play.md): what can be held, lit from the top left. A piece's cut is a picture made once
    (src/lib/gem-cut.ts); a picture's square tile has a bevel of its own color and a still glint across its corner. Held, the light
    turns round and the icon gives a little; marked, it catches more light. */

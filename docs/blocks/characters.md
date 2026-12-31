@@ -47,7 +47,9 @@ Code: `LongList.tsx` (the grid and the letters; neither knows which Block it's i
   has someone's profile open. Set up offers Grid to a Block of any size; Auto follows the number.
 - **A tile** is the picture whole on a pale tile (CLAUDE.md, "The piece") and the name: two lines where it has a space to break at, else cut
   short. Where most of a cast has pictures, someone without one has their piece on the same tile; with only a few pictures the pieces stay plain. Recruited
-  is a tick on the tile's corner, updates waiting the dashed dot. Pictures load as they come near.
+  is a tick on the tile's corner, updates waiting the dashed dot. Only the first screen's pictures
+  start with the page (at most 24 on a phone, 48 on a computer, or what's on the screen if that's more); from the first scroll the rest load 1,200 px
+  ahead (`useNearPictures`, 2026-12-31).
 - **The letters** run down the right edge, in the Grid and the List, while the order is A to Z or Z to A. Tap one or slide along them: the page is
   there at once, and a big piece beside the finger says the letter and how many it has. Only letters with entries are there. The rail stands
   still just above the bottom bar, near the thumb. As the page scrolls, the letter in view wears a piece. To a keyboard it's one slider.
