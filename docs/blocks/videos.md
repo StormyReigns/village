@@ -8,7 +8,7 @@ ranking; plain and tested), `src/components/videos/` (`Videos.tsx`: the part, th
 `src/lib/youtube.ts` (asks YouTube, saves the answer), `src/lib/video-details.ts` (reads what was saved),
 `src/app/api/videos/lookup` (a pasted link), `src/app/api/cron/videos` (the daily refresh) ·
 **Database:** `supabase/migrations/20261108180000_videos.sql` (reviewed by the hub, run by Matt 2026-11-08);
-`20270109000000_youtube_details.sql` (what YouTube says; run by Matt 2026-12-29); `20270110000000_video_ranking.sql` (scores, pins, a guide's own videos; run by Matt 2026-12-29); `20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19); `20270120000000_video_back.sql` (adding a removed one back; not run yet). Tests:
+`20270109000000_youtube_details.sql` (what YouTube says; run by Matt 2026-12-29); `20270110000000_video_ranking.sql` (scores, pins, a guide's own videos; run by Matt 2026-12-29); `20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19); `20270120000000_video_back.sql` (adding a removed one back; run by Matt 2026-12-31). Tests:
 `supabase/tests/videos-check.mjs`, `youtube-check.mjs`, `video-ranking-check.mjs`, `video-back-check.mjs`, `e2e/videos.spec.ts`, and `node scripts/check-youtube.mjs`
 (a built copy, the database here and a made-up YouTube, end to end); speed: `scripts/perf-videos.mjs`.
 

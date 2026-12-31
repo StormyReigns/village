@@ -9,7 +9,7 @@ earlier builds are in git and in each spec.
 - **Said before the tap**, above the pasted video, in place of "Is this the one?": yours, another player's, or a moderator's takedown, never by name.
 - **A takedown holds** for everyone but that game's moderators. **"Ask the staff"** opens the entry's own chat with a note to them already written; you send it.
 - **Areas**: `Videos.tsx`, `useVideos.ts`, `Talk.tsx`, `unsent-chat.ts`, `open-talk.ts` (new), `mod-log.ts`, `package.json`, `e2e/videos.spec.ts`, `supabase/tests/video-back-check.mjs` (new).
-  **Migrations**: `20270120000000_video_back.sql`, not run yet: it goes before this code. **Specs**: docs/blocks/videos.md.
+  **Migrations**: `20270120000000_video_back.sql`, run by Matt 2026-12-31. **Specs**: docs/blocks/videos.md.
 - **Open**: a video put back starts where the box says (0:00 when empty), not where it started before.
 
 ## 2026-12-31: One video shown large, and a start time you can type (Build 82a)
