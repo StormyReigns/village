@@ -119,21 +119,23 @@ gamers.
 - **Soft targets:** site ready to use by end of January; The Duskbloods pilot around 18 March; Pokémon Winds and Waves as
   the real launch (autumn, undated). Details in the launch plan.
 
-### Lanes
+### Where the work stands (evening of 2026-12-30)
 
-| Lane | Build | State |
-|---|---|---|
-| A | 63: page search, lighter Page top | Merged (`fa2aa5d`). Matt's screenshot shows the page top still has seven rows: backlog notes 2 and 3 |
-| A | 63b: review fixes (words, labels, layout) | Running in its own chat on `claude/lane-a-63b-5e4f97`; started under the old rules, so it waits for Matt's go-ahead in its own chat |
-| A | 64: placeholder hexes per skin | Not started. Rethink first: backlog note 7 (pictures in hexes) changes what it should do |
-| B | 65: media in posts, # cards open in place | Merged (`23c989d`) |
-| B | 66: home feed Mix/Hot/New, then 67: Ask beside the title | Not started. 66 waits on 63b; 67 on 66 |
-| C | 68: Pokopia images in bulk | Pictures are live. The script and undo record are on branch `lane-c`, unmerged: needs a rebase, one full suite, Matt's go-ahead |
-| C | 70: pictures in bulk for every game | Not started. Waits on 68 and 64 |
-| | 69: the Home button | On hold until Matt adds notes |
+Live on main: Build 63b, Build 68 (script and record), the fix for Vercel's saved-page allowance, Build 71 (page top, with the
+route chip that stays in sight), small-fix batch 1 (Forum as a green bubble on phones and a first tile on computers, the header
+bubble beside the "e", a bigger header logo on computers), and the front page top (option B2).
 
-The prompts for 63b to 70 are in Matt's builds doc (written by an earlier assistant). Before starting any of them, rewrite
-it to the rules above and check it against the backlog: several are overtaken by Matt's later notes.
+| Job | State |
+|---|---|
+| Header lockup (logo and word as one, option C) | Running on branch `small-fixes-1` (worktree `.claude/worktrees/small-fixes-1`), a new commit on top of what shipped |
+| Long lists and pictures (backlog 4 and 7) | Options page for Matt to pick from, then a build |
+| The planning pass (backlog 6) | Not started: map the four jobs to existing Blocks first |
+| Trust levels and safety basics; usage data; link previews; backups and account deletion | Not started (the freeze line in `docs/launch-plan.md`) |
+| Builds 66, 67, 69, 70 | After the freeze. Their old prompts are in Matt's builds doc and need rewriting |
+| Walkthrough tests | `walkthroughs.spec.ts:60` failed once under full-suite load, then passed 5 of 5: watch it |
+
+Worktrees left: `build-71` (merged; remove), `small-fixes-1` (in use), `lane-a-63b-5e4f97` and `lane-c-66805a` (merged; their
+chats are still open, remove when archived).
 
 ### Practical notes (from the previous manager)
 
