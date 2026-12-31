@@ -84,6 +84,20 @@ const KIT_FIELDS = [{ key: 'Type', label: 'Kind', kind: 'tag', choices: [{ name:
 const kits = () => KIT_LIST.map(([name, Type], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000f10${i + 1}`, game_id: CAST, block_key: 'kits', slug: name.toLowerCase().replaceAll(' ', '-'), position: i },
   revision: { id: 900601 + i, content: { name, sections: [{ label: 'Where to get it', text: 'The shop' }], categories: { Type } } } }));
 
+/** Its crafts: a Checklist that shows as recipes, long enough to scroll (e2e/recipes.spec.ts). */
+const CRAFT_LIST = [['Brazier', '1', 'By hand', 'Logs ×3\nLantern', 'Ember\nCinder', 'Stack the logs, then light the Lantern under them.'], ['Signal fire', '2', 'By hand', 'Lantern\nKite', 'Gale'], ['Weather vane', '12', 'At a bench', 'Windmill\nOld rope', ''],
+  ...Array.from({ length: 60 }, (_, i) => [`Plan ${String.fromCharCode(65 + Math.floor(i / 10))}${i % 10}`, String(20 + i), 'At a bench', 'Logs ×2', ''])];
+const CRAFT_FIELDS = [
+  { key: 'Kind', label: 'Made', kind: 'tag', group: true, choices: [{ name: 'By hand' }, { name: 'At a bench' }] },
+  { key: 'No', label: 'No.', kind: 'number', part: 'number' },
+  { key: 'Picture', label: 'Picture', kind: 'picture', full: true, part: 'picture' },
+  { key: 'Needs', label: 'What to bring', kind: 'links', to: 'gear', part: 'needs' },
+  { key: '@description', label: 'How to make it', kind: 'longtext', part: 'how', recipes: true, ticked: 'built' },
+  { key: 'Gives', label: 'Who comes', kind: 'links', to: 'cast', part: 'gives' },
+];
+const crafts = () => CRAFT_LIST.map(([name, No, Kind, Needs, Gives, how], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000f2${String(i + 1).padStart(2, '0')}`, game_id: CAST, block_key: 'crafts', slug: name.toLowerCase().replaceAll(' ', '-'), position: i },
+  revision: { id: 900701 + i, content: { name, ...(how ? { description: how } : {}), sections: [{ label: 'No', text: No }, { label: 'Needs', text: Needs }, ...(Gives ? [{ label: 'Gives', text: Gives }] : [])], categories: { Kind } } } }));
+
 const at = '2026-12-01T12:00:00Z';
 const game = (id) => ({ id, title: 'The Made-up Tower', short_title: 'Tower', platform: 'PC', release_date: '2027-06-01', status: 'draft', next: null, hue: 'plum',
   genre: 'Puzzle', shade: 'standard', cover: null, popularity: 9999, paths: null, moved_pages: null, aliases: null, created_by: MADE_UP_PLAYER, symbols: null, wiki: null });
@@ -100,7 +114,7 @@ const pointer = (id) => ({ updated_at: at, card: { id: cardOf(id), game_id: id, 
 
 /** The made-up games' answers: a list of rows (or { status, body }), or null for a question that isn't about them. */
 export function madeUpGames() {
-  const named = new Map([...MADE_UP.map((id) => [id, pages()]), [CAST, [{ page_key: 'cast', title: 'Cast', short: 'Cast', icon: 'Users', tint: 'sky', blurb: '', position: 0 }, { page_key: 'spots', title: 'Spots', short: 'Spots', icon: 'MapPin', tint: 'leaf', blurb: '', position: 1 }, { page_key: 'gear', title: 'Gear', short: 'Gear', icon: 'Backpack', tint: 'sun', blurb: '', position: 2 }, { page_key: 'guides', title: 'Guides', short: 'Guides', icon: 'BookOpen', tint: 'plum', blurb: '', position: 3 }, { page_key: 'meals', title: 'Meals', short: 'Meals', icon: 'Utensils', tint: 'teal', blurb: '', position: 4 }, { page_key: 'today', title: 'Today', short: 'Today', icon: 'Clock', tint: 'indigo', blurb: '', position: 5 }, { page_key: 'kits', title: 'Kits', short: 'Kits', icon: 'Castle', tint: 'slate', blurb: '', position: 6 }]]]);
+  const named = new Map([...MADE_UP.map((id) => [id, pages()]), [CAST, [{ page_key: 'cast', title: 'Cast', short: 'Cast', icon: 'Users', tint: 'sky', blurb: '', position: 0 }, { page_key: 'spots', title: 'Spots', short: 'Spots', icon: 'MapPin', tint: 'leaf', blurb: '', position: 1 }, { page_key: 'gear', title: 'Gear', short: 'Gear', icon: 'Backpack', tint: 'sun', blurb: '', position: 2 }, { page_key: 'guides', title: 'Guides', short: 'Guides', icon: 'BookOpen', tint: 'plum', blurb: '', position: 3 }, { page_key: 'meals', title: 'Meals', short: 'Meals', icon: 'Utensils', tint: 'teal', blurb: '', position: 4 }, { page_key: 'today', title: 'Today', short: 'Today', icon: 'Clock', tint: 'indigo', blurb: '', position: 5 }, { page_key: 'kits', title: 'Kits', short: 'Kits', icon: 'Castle', tint: 'slate', blurb: '', position: 6 }, { page_key: 'crafts', title: 'Crafts', short: 'Crafts', icon: 'ScrollText', tint: 'berry', blurb: '', position: 7 }, { page_key: 'party', title: 'Party', short: 'Party', icon: 'ClipboardList', tint: 'berry', blurb: '', position: 8 }]]]);
   const is = (q, key) => (q.get(key)?.startsWith('eq.') ? q.get(key).slice(3) : null);
   const mapped = myMaps(game), sheeted = sheetGames(game);
   return {
@@ -139,10 +153,12 @@ export function madeUpGames() {
       const id = is(q, 'game_id') ?? is(q, 'card.game_id');
       if (!named.has(id)) return null;
       if (path === '/rest/v1/app_pages') return named.get(id);
-      if (path === '/rest/v1/game_blocks') return id === CAST ? [{ ...block(CAST, 'cast', 'cast', 'Cast', 'characters', 0), filters: ['Job'], fields: CAST_FIELDS }, { ...block(CAST, 'spots', 'spots', 'Spots', 'checklist', 1), fields: SPOT_FIELDS }, { ...block(CAST, 'gear', 'gear', 'Gear', 'items', 2), filters: ['Type'], fields: GEAR_FIELDS }, block(CAST, 'howto', 'guides', 'How to', 'guide', 3), { ...block(CAST, 'meals', 'meals', 'Dishes', 'items', 4), filters: ['Type', 'Flavor'], fields: MEAL_FIELDS }, { ...block(CAST, 'today', 'today', 'Today', 'checklist', 5), fields: TODAY_FIELDS }, { ...block(CAST, 'kits', 'kits', 'Kits', 'items', 6), filters: ['Type'], fields: KIT_FIELDS }] : blocks(id);
+      if (path === '/rest/v1/game_blocks') return id === CAST ? [{ ...block(CAST, 'cast', 'cast', 'Cast', 'characters', 0), filters: ['Job'], fields: CAST_FIELDS }, { ...block(CAST, 'spots', 'spots', 'Spots', 'checklist', 1), fields: SPOT_FIELDS }, { ...block(CAST, 'gear', 'gear', 'Gear', 'items', 2), filters: ['Type'], fields: GEAR_FIELDS }, block(CAST, 'howto', 'guides', 'How to', 'guide', 3), { ...block(CAST, 'meals', 'meals', 'Dishes', 'items', 4), filters: ['Type', 'Flavor'], fields: MEAL_FIELDS }, { ...block(CAST, 'today', 'today', 'Today', 'checklist', 5), fields: TODAY_FIELDS }, { ...block(CAST, 'kits', 'kits', 'Kits', 'items', 6), filters: ['Type'], fields: KIT_FIELDS }, { ...block(CAST, 'crafts', 'crafts', 'Crafts', 'checklist', 7), fields: CRAFT_FIELDS },
+        // Its party: who's in the cast, each with one thing from the gear ("Use with…" on a recipe's pieces, e2e/recipes.spec.ts).
+        { ...block(CAST, 'party', 'party', 'Your party', 'planner', 8), plan_setup: { roster: 'cast', size: 3, slots: [{ key: 'carries', label: 'Carries', from: 'gear', count: 1 }] } }] : blocks(id);
       if (path === '/rest/v1/card_pointers') {
         const only = q.get('card.id') ?? q.get('card.slug'), row = pointer(id);
-        if (id === CAST) return [...cast(), ...spots(), ...gear(), ...guides(), ...meals(), ...today(), ...kits()].filter((c) => !only || only.includes(c.card.id) || only.includes(c.card.slug));
+        if (id === CAST) return [...cast(), ...spots(), ...gear(), ...guides(), ...meals(), ...today(), ...kits(), ...crafts()].filter((c) => !only || only.includes(c.card.id) || only.includes(c.card.slug));
         return !only || only.includes(row.card.id) || /\browan\b/.test(only) ? [row] : [];
       }
       return null;

@@ -2,7 +2,8 @@
 
 import { BuilderName } from '@/components/BuilderName';
 import type { CreditPerson } from '@/lib/builder-credit';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { AlignLeft, ArrowDown, ArrowUp, ChartColumn, ChevronDown, CircleCheck, Clock, Eye, EyeOff, FileText, GripVertical, Hash, Hourglass, ImageIcon, Info, Link2, List, ListOrdered, ListPlus, MapPin, Plus, Rows3, Sparkles, Star, Tag, ToggleRight, Trash2, Type, Users, X } from 'lucide-react';
 import type { Block, FieldDef, FieldKind, Page, StatDef } from '@/data/pages';
@@ -40,6 +41,9 @@ import { WEEKDAYS, hourText, startsOver, type StartsOver } from '@/lib/starts-ov
 import { DEADLINE, ROW_MAX, extraFields, groupField, listLook, rowFields } from '@/lib/fields';
 import { FieldChips, FieldLines, FieldPictures, LeftChip, fieldText, hasDeadlines } from '@/components/app/ListFields';
 import { EntryDetails } from '@/components/app/EntryPanel';
+import { SampleRecipe } from '@/components/app/Recipes';
+import { isRecipes } from '@/lib/recipes';
+import { RecipeSetup } from './RecipeSetup';
 import type { NewDraft } from './useWorkshop';
 import { tagsOf } from '@/lib/tags';
 
@@ -112,6 +116,15 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   // Checklists and Timelines: their own row or card, with the fields set up here added to it.
   const list = listLook(block);
   const check = block.type === 'checklist';
+  // Shown as recipes: the board, the row and starting over have no say, so their settings aren't offered.
+  const recipe = isRecipes({ type: block.type, fields }), rowed = check && !recipe;
+  const [others, setOthers] = useState(false);
+  // A tap on a part of the preview finds its field's row here. A recipe's rows are folded away but for its parts: one that's only there is opened first.
+  const find = (part: string, e: MouseEvent<HTMLElement>) => {
+    const rows = [...e.currentTarget.closest('[data-split]')?.querySelectorAll<HTMLElement>('[data-field-row]') ?? []];
+    if (recipe && !others && !rows.some((r) => r.dataset.fieldRow === part) && (part === 'name' || fields.some((f) => fieldPart(f) === part))) flushSync(() => setOthers(true));
+    findField(part, e);
+  };
   const onRow = fields.filter((f) => !f.off && f.tile && f.key !== DEADLINE && f.key !== DESCRIPTION).length;
   const kinds = kindsFor(block.type);
 
@@ -228,8 +241,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   };
 
   return (
-    // A tap on a part of the preview finds its field's row here.
-    <FieldSpots.Provider value={findField}>
+    <FieldSpots.Provider value={find}>
     <EditorShell
       label={`Set up ${block.title}`}
       title={`Set up ${block.title}`}
@@ -267,10 +279,17 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
       editor={
         <>
         {views.length > 1 && <ViewSetup views={views} value={opens} auto={autoView(draft)} onPick={(v) => { setOpensIn(v ?? ''); setNote(''); }} />}
-        {check && <OverSetup over={over} dated={hasDeadlines({ ...block, fields: undefined }, DEADLINE)} onChange={setOver} />}
-        <ul className="grid rounded-2xl bg-card ring-1 ring-line">
+        {check && <RecipeSetup fields={fields} onChange={(next) => { setFields(next); setNote(''); }}
+          sideName={(f) => incoming.find((y) => `${FROM}${y.key}` === f.key)?.label ?? f.label} />}
+        {recipe && (
+          <button type="button" onClick={() => { setOthers(!others); setTrying(null); }} aria-expanded={others} className="tap mb-3 inline-flex items-center gap-1.5 justify-self-start rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
+            {others ? 'Fewer settings' : 'All fields: names, groups, order, your own'} <ChevronDown size={14} className={others ? 'rotate-180' : ''} aria-hidden="true" />
+          </button>
+        )}
+        {rowed && <OverSetup over={over} dated={hasDeadlines({ ...block, fields: undefined }, DEADLINE)} onChange={setOver} />}
+        {(!recipe || others) && <><ul className="grid rounded-2xl bg-card ring-1 ring-line">
           <li data-field-row="name" className="flex scroll-mt-12 items-center gap-2 rounded-t-2xl bg-card-2 px-3 py-2 text-sm">
-            <span className="w-[62px] shrink-0" /><span className="font-bold">Name</span><span className="ml-auto text-xs text-muted">{check ? 'Everything on the list has one: the bold line by its tick box' : block.type === 'timeline' ? 'Every part has one: the title of its card ("Part I: The mine" puts Part I above it)' : item ? 'Every item has one: on its row or in its grid, and the title of its full view' : block.type === 'classes' ? 'Every class has one: under its piece on the ladder, and the title of its card' : guide ? 'Every guide has one: its title in the list and at the top' : 'Every character has one: the big title on their card'}</span>
+            <span className="w-[62px] shrink-0" /><span className="font-bold">Name</span><span className="ml-auto text-xs text-muted">{recipe ? 'Every one has one, under its picture' : check ? 'Everything on the list has one: the bold line by its tick box' : block.type === 'timeline' ? 'Every part has one: the title of its card ("Part I: The mine" puts Part I above it)' : item ? 'Every item has one: on its row or in its grid, and the title of its full view' : block.type === 'classes' ? 'Every class has one: under its piece on the ladder, and the title of its card' : guide ? 'Every guide has one: its title in the list and at the top' : 'Every character has one: the big title on their card'}</span>
           </li>
           {rows.map(({ f, i }) => f.key.startsWith(FROM) ? (
             // An other side from a links field elsewhere: on or off, and where it sits; named over there.
@@ -297,7 +316,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               <button type="button" onClick={() => move(i, 1)} disabled={i === fields.length - 1} aria-label={`Move ${f.label} down`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink disabled:opacity-30"><ArrowDown size={15} aria-hidden="true" /></button>
               <span className="size-8 shrink-0" />
               </div>
-              {check && !f.off && incoming.find((y) => `${FROM}${y.key}` === f.key)?.ticks && (
+              {rowed && !f.off && incoming.find((y) => `${FROM}${y.key}` === f.key)?.ticks && (
                 <LeftSetup f={f} onChange={(p, only) => { setFields(fields.map((x, j) => (j === i ? { ...x, ...p } : only ? { ...x, left: undefined, leftChip: undefined } : x))); setNote(''); }} />
               )}
             </li>
@@ -326,7 +345,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                     <input value={f.label} onChange={(e) => patch(i, { label: e.target.value })} aria-label="Field name" className={input + ' min-w-40 flex-1 font-bold'} />
                 <span className="shrink-0 truncate rounded-md bg-card px-1.5 py-0.5 text-center text-[11px] font-bold">{f.symbols ? 'Symbols' : f.kind === 'links' && pointsAway(f, block.id) ? 'Links' : kindLabel(f.kind, block.type)}</span>
                 {/* Checklists: whether it shows on each row too (two at most), beside the deadline. */}
-                {check && (f.key === DEADLINE || f.key === DESCRIPTION || f.kind === 'longtext' || f.kind === 'picture' ? <Tip bare text={f.key === DEADLINE ? 'The deadline is always on the row' : 'Too big for the row: shown when it\'s tapped'}><span className="size-8 shrink-0" /></Tip> : (
+                {rowed && (f.key === DEADLINE || f.key === DESCRIPTION || f.kind === 'longtext' || f.kind === 'picture' ? <Tip bare text={f.key === DEADLINE ? 'The deadline is always on the row' : 'Too big for the row: shown when it\'s tapped'}><span className="size-8 shrink-0" /></Tip> : (
                   <Tip bare text={f.tile ? 'On each row, and when it\'s tapped' : onRow >= ROW_MAX ? `The row is full (${ROW_MAX} things). Take one off to put this on` : 'Shown when tapped. Tap to put it on each row too'}><button type="button" onClick={() => patch(i, { tile: !f.tile || undefined })} aria-pressed={Boolean(f.tile)} aria-label={`${f.label} on each row`}
                     disabled={!f.tile && onRow >= ROW_MAX}
                     className={'grid size-8 shrink-0 place-items-center rounded-full disabled:opacity-30 ' + (f.tile && !f.off ? 'bg-signal text-ink' : 'text-muted/60 hover:text-ink')}>
@@ -408,11 +427,11 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                 <div className="grid gap-1.5 text-xs text-muted">
                   <label className="flex items-center gap-1.5">
                     <input type="checkbox" checked={Boolean(f.group)} onChange={(e) => groupBy(i, e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
-                    Group the list by {f.label}{over ? '' : ' when nothing on it has a deadline'}
+                    Group the list by {f.label}{over || recipe ? '' : ' when nothing on it has a deadline'}
                   </label>
-                  {f.group && orderField(draft) && <p>Each group goes by {orderField(draft)!.label}, the number on its rows, smallest first.</p>}
+                  {f.group && !recipe && orderField(draft) && <p>Each group goes by {orderField(draft)!.label}, the number on its rows, smallest first.</p>}
                   {/* Grouped: a long list shows as a board of tiles, one per choice (docs/blocks/checklist.md, the board). */}
-                  {f.group && !over && (
+                  {f.group && !over && !recipe && (
                     <label className="flex flex-wrap items-center gap-1.5">
                       Show it as a board of {f.label} tiles
                       <select value={f.board ?? ''} onChange={(e) => patch(i, { board: (e.target.value || undefined) as FieldDef['board'] })}
@@ -423,7 +442,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                       </select>
                     </label>
                   )}
-                  {f.group && !over && f.board !== 'never' && (
+                  {f.group && !over && !recipe && f.board !== 'never' && (
                     <label className="flex flex-wrap items-center gap-1.5">
                       The board calls what&apos;s ticked
                       <input value={f.ticked ?? ''} onChange={(e) => patch(i, { ticked: e.target.value || undefined })} placeholder="found" maxLength={20} aria-label="Word for a ticked thing"
@@ -432,13 +451,13 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                     </label>
                   )}
                   {/* Counting by the field the tiles group by would only repeat the tiles. */}
-                  {f.kind === 'tag' && !f.group && (
+                  {f.kind === 'tag' && !f.group && !recipe && (
                     <label className="flex items-center gap-1.5">
                       <input type="checkbox" checked={Boolean(f.count)} onChange={(e) => countBy(i, e.target.checked)} className="size-3.5 accent-[var(--color-ink)]" />
                       Count by {f.label} at the top of the board: a meter for each choice{f.count ? '. Rewards and sets go in its list' : ''}
                     </label>
                   )}
-                  {f.kind === 'tag' && !f.group && (
+                  {f.kind === 'tag' && !f.group && !recipe && (
                     <label className="flex items-center gap-1.5">
                       <input type="checkbox" checked={Boolean(f.filter)} onChange={(e) => patch(i, { filter: e.target.checked || undefined })} className="size-3.5 accent-[var(--color-ink)]" />
                       Players can filter the board by {f.label}{f.filter ? ': a chip for each choice. In its list, a choice can count as others (Either age as Child and Adult)' : ''}
@@ -550,7 +569,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               aria-label="New field name" className={input + ' min-w-40 flex-1'} />
             <button type="button" onClick={add} className="rounded-full bg-ink px-4 py-1.5 text-sm font-bold text-paper">Add</button>
           </div>
-        </div>
+        </div></>}
 
           {!canSave && !proposal && (
             <p className="text-sm text-muted">{signedIn
@@ -586,8 +605,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
         // A Checklist row or a Timeline card as the app draws it, then what tapping it shows.
         <div className="grid gap-3">
           <div className="rounded-2xl bg-card p-3 ring-1 ring-line">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">{check ? 'On the list' : 'In order'}</p>
-            {check ? <SampleChecklistRow sample={sample} draft={draft} color={color} /> : <SampleTimelineCard sample={sample} draft={draft} color={color} />}
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">{recipe ? 'In the grid' : check ? 'On the list' : 'In order'}</p>
+            {recipe ? <SampleRecipe entry={sample} block={draft} color={color} /> : check ? <SampleChecklistRow sample={sample} draft={draft} color={color} /> : <SampleTimelineCard sample={sample} draft={draft} color={color} />}
           </div>
           {check && (
             <div className="rounded-2xl bg-card p-3 ring-1 ring-line md:p-4">
@@ -1112,7 +1131,7 @@ function KindExample({ label, kind, block, field, sample, routes, color }: { lab
   const there = field && sample?.sections.filter((s) => s.label === field.key);
   if (there?.length) entry.sections = there;
   else if (!field && more) entry.sections = entry.sections.map((s) => ({ ...s, text: more }));
-  const list = listLook(block), onRow = field && (field.key === DEADLINE || field.tile);
+  const list = listLook(block), onRow = field && !isRecipes(block) && (field.key === DEADLINE || field.tile);
   return (
     <div data-field-example>
       <div className="grid gap-2 rounded-2xl border border-dashed border-line p-3">

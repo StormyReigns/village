@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useRouter } from 'next/navigation';
 import { HOLD_TOO } from '@/components/chat/useHold';
 import { useAddress } from '@/components/useAddress';
-import type { Entry, Page, Route } from '@/data/pages';
+import type { Block, Entry, Page, Route } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
 import { KinProvider } from '@/components/classes/kin';
 import { EntryPanel, preloadEntryCard, type RouteOption } from './EntryPanel';
@@ -39,6 +39,8 @@ import { FixSeed } from '@/components/fix/seed';
 interface PeekApi {
   open: OpenCard;
   prefetch: (href: string) => void;
+  /** The entry itself, with its Block: what holding a piece of it needs (PieceHold, MyPlay.tsx). Null when it isn't one, or couldn't be fetched. */
+  find: (href: string) => Promise<{ block: Block; entry: Entry } | null>;
 }
 
 const PeekContext = createContext<PeekApi | null>(null);
@@ -110,7 +112,14 @@ export function PeekProvider({ gameId, page, pages, route, routes, spoilers, chi
       if (hit?.entry) preloadEntryCard(hit.entry, hit.block);
       whenIdle(() => warmPeek(gameId, pages, to.page));
     },
-  }), [gameId, page.id, pages, set]);
+    find: async (href) => {
+      const to = parse(href, gameId);
+      if (!to) return null;
+      const here = to.page === page.id ? page : pages?.find((p) => p.id === to.page);
+      const hit = here ? resolveItem(here, to.item) : await load(gameId, to.page, to.item);
+      return hit?.entry ? { block: hit.block, entry: hit.entry } : null;
+    },
+  }), [gameId, page, pages, set]);
 
   // The Home button's search, outside this, opens its finds here.
   usePeekHere(api.open);
@@ -230,18 +239,23 @@ export function usePeekPrefetch() {
   return useContext(PeekContext)?.prefetch;
 }
 
+/** Opens an entry's address over the page, or fetches it ahead, for a list with one listener for all its links. Null outside a Page. */
+export const usePeek = () => useContext(PeekContext);
+
 /**
  * A link to an entry. Inside a game's Pages it opens the entry in a pop-up on top; with a
  * modifier key (new tab) or outside a Page (Workshop previews), it's a plain link.
  */
-export function EntryLink({ href, className, title, hold, label, children }: {
+export function EntryLink({ href, className, title, hold, held, label, children }: {
   href: string; className?: string; title?: string; children: React.ReactNode;
   /** It's an entry's own row or icon: held, it opens My play like any other (EntryAnchor.tsx). */
   hold?: boolean; label?: string;
+  /** What a piece of it carries where it can be held (`pieceHold`, MyPlay.tsx). */
+  held?: Record<string, string>;
 }) {
   const peek = useContext(PeekContext);
   const link = (
-    <Link href={href} className={className} aria-label={label} prefetch={peek ? false : undefined} {...(hold ? { [HOLD_TOO]: '', draggable: false } : {})}
+    <Link href={href} className={className} aria-label={label} prefetch={peek ? false : undefined} {...held} {...(hold ? { [HOLD_TOO]: '' } : {})} draggable={hold || held?.['data-hold-piece'] ? false : undefined}
       onPointerEnter={() => peek?.prefetch(href)} onTouchStart={() => peek?.prefetch(href)}
       onClick={(e) => {
         if (!peek || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

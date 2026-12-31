@@ -45,6 +45,8 @@ import { dayOf, nextText, startsOver, tickKey } from '@/lib/starts-over';
 import { usePeriod } from './usePeriod';
 import { FieldChips, FieldLines, FieldPictures, LeftChip, groupsBy, hasDeadlines } from './ListFields';
 import { CollectBoard } from './CollectBoard';
+import { Recipes } from './Recipes';
+import { isRecipes } from '@/lib/recipes';
 import { useCollectFilters } from './collectFilters';
 import { KeptChips } from '@/components/Kept';
 import { listOrder, showsBoard } from '@/lib/collect';
@@ -573,6 +575,15 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
   };
 
   const keepTicks = (className: string) => <p className={'text-sm text-muted ' + className}><Link href={`/signin?next=${encodeURIComponent(`/g/${ctx.gameId}/${ctx.page.id}`)}`} className="font-bold text-leaf underline">Sign in</Link> to keep your ticks on every device.</p>;
+  // Recipes (docs/blocks/checklist.md, "Recipes"): a picture grid that says what each needs and gives, in place of rows or a board.
+  if (isRecipes(block)) return (
+    <>
+      <Recipes block={block} ctx={ctx} shown={shown} ticks={ticks} snapped={snapped} onTick={tick} onOpen={(e) => set(`${block.id}.${e.id}`)} />
+      {!me && keepTicks('mt-1 px-1')}
+      <HiddenNote out={out} spoilers={spoilers} ctx={ctx} />
+      <OpenPanel block={block} list={shown} ctx={ctx} />
+    </>
+  );
   // A long grouped list is a board of tiles (docs/blocks/checklist.md, "The board").
   if (groups && showsBoard(block, shown.length, false)) return (
     <>

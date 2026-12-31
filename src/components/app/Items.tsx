@@ -232,7 +232,7 @@ export function Items({ block, ctx }: { block: Block; ctx: BlockContext }) {
  * line just under the chip row. An IntersectionObserver wakes it when a marker crosses the line, and a check once
  * scrolling settles catches jumps that skip past every marker. Nothing runs on each frame of a scroll.
  */
-function useCurrentSection(root: React.RefObject<HTMLDivElement | null>, names: string[], top: number) {
+export function useCurrentSection(root: React.RefObject<HTMLDivElement | null>, names: string[], top: number) {
   const [state, setState] = useState<{ current: string; stuck: boolean }>({ current: names[0] ?? '', stuck: false });
   const key = names.join('\n');
   useEffect(() => {

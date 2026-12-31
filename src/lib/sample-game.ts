@@ -5,9 +5,9 @@
 
 import type { AddType } from './block-types.ts';
 import type { Block, BlockType, Entry, Page, StatDef, Tint } from '@/data/pages/types';
-import { commonFor, DESCRIPTION, LEADS_TO, MADE_FROM } from './fields';
+import { commonFor, DESCRIPTION, LEADS_TO, MADE_FROM, RECIPE_FIELDS } from './fields';
 import type { Sheet } from './player-sheets.ts';
-import { STEPS, TIP, WATCH_OUT } from './guides.ts';
+import { SAMPLE_PICTURE, STEPS, TIP, WATCH_OUT } from './guides.ts';
 import { DEFAULT_TIERS } from './tiers';
 
 const entry = (id: string, name: string, more: Partial<Entry> = {}): Entry => ({ id, name, sections: [], categories: {}, ...more });
@@ -83,6 +83,14 @@ const CHECKLIST: Entry[] = [
   entry('sample-miss-kraken', 'Kraken\'s Eye', { description: 'Beat the Reef Kraken without anyone falling.', sections: sec({ Before: 'The Reef Kraken fight' }) }),
 ];
 
+const RECIPES: Entry[] = [
+  entry('sample-make-potion', 'Potion', { description: 'Boil the herbs at any campfire until they turn blue.', sections: sec({ No: '1', Picture: SAMPLE_PICTURE, Needs: 'Sea Herb: 2', Gives: 'Heals 20 HP' }) }),
+  entry('sample-make-bow', 'Driftwood Bow', { description: 'Take both to the smithy in Harbor Town.', sections: sec({ No: '2', Needs: 'Driftwood: 3\nSea Herb: 1', Gives: 'A light bow for Rangers' }) }),
+  entry('sample-make-lamp', 'Reef lamp', { description: 'Hang it on the pier, then wait for night.', sections: sec({ No: '3', Picture: SAMPLE_PICTURE, Needs: 'Iron Sword\nSea Herb: 4', Gives: 'Lights the reef' }) }),
+];
+/** What a recipe in the preview needs is the sample game's Items, so each shows as its own piece. */
+const RECIPE_SETUP = RECIPE_FIELDS.map((f) => (f.part === 'needs' ? { ...f, kind: 'links' as const, to: 'sample-items' } : f));
+
 const STORY: Entry[] = [
   entry('sample-ch1', 'The lighthouse goes dark', { order: 1, description: 'Wren and Tomas set out to find out who put out the light.' }),
   entry('sample-ch2', 'Harbor Town', { order: 2, description: 'Maeve patches you up and points you to the library.' }),
@@ -116,19 +124,19 @@ export interface SampleChoices {
  * Builder's choices, plus the sample Blocks a Tier list or Planner draws from (not shown).
  */
 export function samplePage(c: SampleChoices): { page: Page; block: Block } {
-  const type: BlockType = c.type === 'sheets' ? 'planner' : c.type;
+  const type: BlockType = c.type === 'sheets' ? 'planner' : c.type === 'recipes' ? 'checklist' : c.type;
   const block: Block = {
     id: 'sample-new',
     type,
     title: c.title.trim() || 'Untitled',
     icon: c.icon,
     intro: c.intro?.trim() || undefined,
-    fields: SAMPLE_ENTRIES[type] && (c.type === 'characters' || c.type === 'items' || c.type === 'classes' || c.type === 'guide') ? commonFor(c.type) : undefined,
+    fields: c.type === 'recipes' ? RECIPE_SETUP : SAMPLE_ENTRIES[type] && (c.type === 'characters' || c.type === 'items' || c.type === 'classes' || c.type === 'guide') ? commonFor(c.type) : undefined,
     stats: c.type === 'characters' ? STATS : undefined,
     filters: c.type === 'items' ? ['Type'] : undefined,
     tierSetup: c.type === 'tierlist' ? { ranks: CAST_BLOCK.id, tiers: DEFAULT_TIERS } : undefined,
     planSetup: c.type === 'planner' ? { roster: CAST_BLOCK.id, size: 4, unlock: ['How to recruit', DESCRIPTION], classes: CLASS_BLOCK.id } : c.type === 'sheets' ? { sheets: true } : undefined,
-    entries: SAMPLE_ENTRIES[type] ?? [],
+    entries: c.type === 'recipes' ? RECIPES : SAMPLE_ENTRIES[type] ?? [],
   };
   const page: Page = {
     id: 'sample-page', title: c.pageTitle.trim() || 'New Page', short: c.pageTitle.trim().split(/\s+/)[0] || 'New', icon: c.pageIcon, tint: c.tint, blurb: '',

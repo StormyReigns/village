@@ -7,7 +7,8 @@ import type { Page, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { AskFromSearch, type QPage } from '@/components/questions/Questions';
 import { hitHref, opensInPage, searchHint, type Hit } from '@/lib/app-search';
-import { blockScope, findGroups, hitsIn, matchOf, type FoundGroup, type Scope } from '@/lib/page-search';
+import { blockScope, findGroups, hitsIn, matchOf, recipeLine, type FoundGroup, type Scope } from '@/lib/page-search';
+import type { BlockLinks } from '@/lib/entry-links';
 import { EntryIcon } from './EntryIcon';
 import type { RouteOption } from './EntryPanel';
 import { setOpenEntry } from './entries';
@@ -16,6 +17,7 @@ import { loadFinds, useFinds } from './find-data';
 import { EntryLink } from './Peek';
 
 const noChange = () => () => {};
+const NO_LINKS: BlockLinks = { targets: {}, incoming: {} };
 
 /** One question a pause: this long after the last letter. */
 export const SEARCH_PAUSE_MS = 150;
@@ -32,7 +34,7 @@ const ROW = 'flex w-full items-center gap-3 rounded-2xl px-2 py-1.5 text-left ho
  * searched in the browser, from what's already here. The whole game is too, from the light copy the Home button's search uses
  * (/api/find, asked for once), or from `pages` where the screen has every Page already (the home).
  */
-export function PageSearch({ gameId, gameName, page, pages, askPages, route, routes, noun, spoilers = false, big = false, short = false, className = '' }: {
+export function PageSearch({ gameId, gameName, page, pages, askPages, route, routes, noun, spoilers = false, big = false, short = false, links = NO_LINKS, className = '' }: {
   gameId: string; gameName: string;
   /** The Page it's on; none on the game's home, where it searches the whole game. */
   page?: Page;
@@ -41,6 +43,8 @@ export function PageSearch({ gameId, gameName, page, pages, askPages, route, rou
   /** For "Ask the village" when nothing is found. */
   askPages?: QPage[];
   route: Route | 'all'; routes: RouteOption[]; noun: string; spoilers?: boolean;
+  /** This Page's links to other Blocks: a recipe's find says what it needs and gives. */
+  links?: BlockLinks;
   /** The home's big box. */
   big?: boolean;
   /** The box shares its row (a phone, with the route and spoilers beside it): its hint is just "Search…" there, and "This page" only an arrow ('hint': the words stay). */
@@ -101,12 +105,16 @@ export function PageSearch({ gameId, gameName, page, pages, askPages, route, rou
     return `${noun}: ${r.map((k) => routes.find((o) => o.key === k)?.label ?? k).join(', ')} only`;
   };
   const row = (h: Hit) => {
-    const m = matchOf(h, asked, open), note = routeNote(h);
+    const recipe = recipeLine(h, links, route), note = routeNote(h);
+    // A recipe says what it needs and gives, whatever matched.
+    const m = recipe && (recipe.needs || recipe.gives) ? null : matchOf(h, asked, open);
     const inside: ReactNode = (
       <>
         <EntryIcon entry={h.e} block={h.b} size="sm" />
         <span className="min-w-0 flex-1">
-          <span className="block font-bold leading-tight">{h.e.name}</span>
+          <span className="block font-bold leading-tight">{recipe?.number && <span data-find-number className="mr-1.5 text-muted">{recipe.number}</span>}{h.e.name}</span>
+          {recipe?.needs && <span data-find-needs className="line-clamp-2 text-sm leading-snug text-muted">{recipe.needs}</span>}
+          {recipe?.gives && <span data-find-gives className="line-clamp-1 text-sm font-bold text-muted"><span aria-hidden="true">→ </span><span className="sr-only">Gives </span>{recipe.gives}</span>}
           {m && (
             <span data-match className="line-clamp-1 text-sm text-muted">
               {m.label && <span className="font-bold">{m.label}: </span>}{m.before}{m.hit && <mark className="rounded-sm bg-signal/40 px-0.5 font-bold text-ink">{m.hit}</mark>}{m.after}

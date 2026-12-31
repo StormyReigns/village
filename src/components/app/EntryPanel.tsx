@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pencil, TriangleAlert, X } from 'lucide-react';
 import { FixButton } from './FixButton';
 import type { Block, Entry, EntryContent, Route } from '@/data/pages';
@@ -19,7 +19,7 @@ import type { WalkHere } from './Walkthrough';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { EntryLink } from './Peek';
-import { DESCRIPTION, fieldsOf, linkItems, listLook } from '@/lib/fields';
+import { DESCRIPTION, FROM, fieldsOf, linkItems, listLook } from '@/lib/fields';
 import { FieldPicture, PictureOf } from './Pictures';
 import { rowNamed, tickPrefix } from '@/lib/entry-links';
 import { AwaySection, LinkChip, LinkRow, useAway, useBlockLinks } from './EntryLinks';
@@ -30,6 +30,9 @@ import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { useFixSheet } from '@/components/fix/FixSheet';
 import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostView } from './Ghost';
 import { tagText } from '@/lib/tags';
+import { isRecipes, recipeOf, recipeParts, sidesOf } from '@/lib/recipes';
+import { capital, tickWord } from '@/lib/collect';
+import { Piece } from '@/components/Piece';
 
 
 /** Parts most entries in this Block have, which this one is missing: invitations to add them. */
@@ -63,7 +66,7 @@ export function Lines({ text, skip }: { text: string; skip?: string }) {
 
 export { symbolFor } from './symbols';
 export { EntryIcon } from './EntryIcon';
-import { CardIcon, PlayLine } from './MyPlay';
+import { CardIcon, PieceHold, PlayLine } from './MyPlay';
 
 
 /** Fetches the picture an entry's card will show, at the card's size (see EntryDetails), before it opens. */
@@ -245,7 +248,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   /** Characters: open someone named in Relationships. */
   onGo?: (e: Entry) => void;
 }) {
-  const { targets } = useBlockLinks();
+  const allLinks = useBlockLinks(), { targets } = allLinks;
   const keptRoute = useRouteKept();
   // What links here from other Blocks (docs/blocks/entry-links.md). The cards below draw their own, and a place has What's here.
   const away = useAway(block, entry.name, route, block.type !== 'checklist');
@@ -267,6 +270,11 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
   // A Checklist field whose names point at another Block (You need → Items) shows them as pieces that open them.
   const linkedTo = (key: string) => { const f = setUp?.find((x) => x.key === key); return f?.kind === 'links' && f.to ? targets[f.to] : undefined; };
   const pictured = (key: string) => setUp?.find((f) => f.key === key && f.kind === 'picture');
+  // A Checklist that shows as recipes leads with the picture, then what it needs, how, and what it gives (docs/blocks/checklist.md, "Recipes").
+  const recipe = block.type && isRecipes({ type: block.type, fields: block.fields }) ? recipeParts({ type: block.type, fields: block.fields }, sidesOf({ id: block.id ?? '' }, allLinks)) : null;
+  const made = recipe && recipeOf(entry, { id: block.id ?? '', type: 'checklist', fields: block.fields }, recipe, allLinks, route);
+  // The picture and the number are at the top, so they have no section of their own.
+  const onTop = [recipe?.number?.key, recipe?.picture?.key];
   const sections = setUp
     ? [...setUp.filter((f) => !f.off && f.key !== DESCRIPTION).flatMap((f) => entry.sections.filter((s) => s.label === f.key)),
        ...entry.sections.filter((s) => !setUp.some((f) => f.key === s.label))]
@@ -278,18 +286,77 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
     const at = spot(x.after);
     return at < 0 ? 0 : sections.filter((s) => { const i = spot(s.label); return i >= 0 && i <= at; }).length;
   };
-  const awayBefore = (i: number) => away.filter((x) => awayAt(x) === i).map((x) => <AwaySection key={x.inc.key} away={x} ticks={ticks} />);
+  const awayBefore = (i: number) => away.filter((x) => awayAt(x) === i).map((x) => <AwaySection key={x.inc.key} away={x} ticks={ticks} held={Boolean(recipe)} />);
   const mine = route !== 'all' ? entry.perRoute?.[route] : undefined;
   // In the game's own route order (the database keeps object keys in its own order).
   const allRoutes = route === 'all' && entry.perRoute
     ? routes.filter((r) => entry.perRoute?.[r.key]?.length).map((r) => [r.key, entry.perRoute![r.key]!] as [Route, Entry['sections']])
     : [];
+  const description = entry.description && (
+    <GhostMark k="description">
+      <div className="mt-4 flex items-start gap-1 leading-relaxed">
+        <div className="min-w-0 flex-1">
+          {recipe?.how?.key === DESCRIPTION && <h3 className="text-xs font-bold uppercase tracking-wide text-muted">{recipe.how.label}</h3>}
+          <GhostBody><Lines text={entry.description} skip={entry.name} /></GhostBody>
+        </div>
+        {fixHref && <FixPencil href={fixHref('description')} what="the description" />}
+      </div>
+    </GhostMark>
+  );
+  const section = (s: Entry['sections'][number]) => (
+    <GhostMark k={`section:${s.label}`} filter={(c) => !c.route}>
+    <section className="mt-4">
+      <div className="flex items-center">
+        <h3 className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">{labelOf(s.label)}</h3>
+        {fixHref && <FixPencil href={fixHref(`section:${s.label}`)} what={s.label} />}
+      </div>
+      <GhostBody whole={pictured(s.label) !== undefined}>{(() => {
+        const t = linkedTo(s.label), f = pictured(s.label);
+        if (f) return <PictureOf.Provider value={{ card: cardIdOf(entry) ?? null, where: `${entry.name}, in ${block.title}` }}><FieldPicture f={f} text={s.text} name={entry.name} /></PictureOf.Provider>;
+        // On a recipe each piece can be held too, and says when it's had already.
+        const holds = recipe && [recipe.needs?.key, recipe.gives?.key].includes(s.label) ? new Map([...made!.needs, ...made!.gives].map((x) => [x.row?.href, x])) : null;
+        return t
+          ? <LinkRow items={linkItems(s.text).map((it, i) => { const row = rowNamed(t, it.name), piece = row && holds?.get(row.href); return { key: `${i}.${it.name}`, node: <LinkChip name={it.name} note={it.note} amounts={Boolean(recipe)} color={`var(--${t.tint})`} row={row} piece={piece} ticked={Boolean(piece?.hold && ticks?.has(piece.hold))} /> }; })} />
+          : <div className="mt-1"><Lines text={s.text} skip={entry.name} /></div>;
+      })()}</GhostBody>
+    </section>
+    </GhostMark>
+  );
+  // A recipe's parts in their own order, then the rest as Set up has it. A part nobody has filled in says so, to those who can.
+  const recipeBody = () => {
+    const gives = recipe!.gives?.key.startsWith(FROM) ? recipe!.gives.key.slice(FROM.length) : undefined;
+    const part = (f?: { key: string; label: string }) => {
+      if (!f) return null;
+      if (f.key.startsWith(FROM)) return away.filter((x) => x.inc.key === gives).map((x) => <AwaySection key={x.inc.key} away={x} ticks={ticks} held />);
+      const s = sections.find((x) => x.label === f.key);
+      return f.key === DESCRIPTION ? description || (fixHref && <Invite label={f.label} href={fixHref('description')} />)
+        : s ? section(s) : fixHref && !entry.perRoute && <Invite label={f.label} href={fixHref(`section:${f.key}`)} />;
+    };
+    const { needs, how } = recipe!, used = [needs?.key, how?.key, recipe!.gives?.key, ...onTop];
+    return (
+      <>
+        {part(needs)}
+        {part(how)}
+        {part(recipe!.gives)}
+        {how?.key !== DESCRIPTION && description}
+        {sections.filter((s) => !used.includes(s.label)).map((s) => <Fragment key={s.label}>{section(s)}</Fragment>)}
+        {away.filter((x) => x.inc.key !== gives).map((x) => <AwaySection key={x.inc.key} away={x} ticks={ticks} held />)}
+        {fixHref && recipe!.picture && !made!.picture && <Invite label={recipe!.picture.label} href={fixHref(`section:${recipe!.picture.key}`)} />}
+      </>
+    );
+  };
+  const id = (entry as Partial<Entry>).id, tick = recipe && onTick && id && block.id ? `${block.id}.${id}` : null;
   return (
     <>
+      {recipe?.picture && made?.picture && (
+        <GhostMark k={`section:${recipe.picture.key}`} filter={(c) => !c.route}>
+          <div data-recipe-picture className="-mt-1.5 mb-3"><GhostBody whole><PictureOf.Provider value={{ card: cardIdOf(entry) ?? null, where: `${entry.name}, in ${block.title}` }}><FieldPicture f={{ ...recipe.picture, full: true }} text={made.picture} name={entry.name} /></PictureOf.Provider></GhostBody></div>
+        </GhostMark>
+      )}
       <div className="flex items-center gap-4">
-        <GhostMark k="icon" inline><CardIcon block={block as Block} entry={entry} live={Boolean(onGo && block.id)}>{(cut) => <EntryIcon entry={entry} block={block} size="lg" color={color} cut={cut} />}</CardIcon></GhostMark>
+        {!(made?.picture && !entry.icon) && <GhostMark k="icon" inline><CardIcon block={block as Block} entry={entry} live={Boolean(onGo && block.id)}>{(cut) => <EntryIcon entry={entry} block={block} size={made?.picture ? 'md' : 'lg'} color={color} cut={cut} />}</CardIcon></GhostMark>}
         <div className="min-w-0">
-          <h2 className="font-display text-2xl leading-tight"><GhostMark k="name" inline><GhostBody inline>{entry.name}</GhostBody></GhostMark></h2>
+          <h2 className="font-display text-2xl leading-tight">{recipe?.number && made?.number && <GhostMark k={`section:${recipe.number.key}`} inline><span data-recipe-number className="mr-2 text-muted"><GhostBody inline>{made.number}</GhostBody></span></GhostMark>}<GhostMark k="name" inline><GhostBody inline>{entry.name}</GhostBody></GhostMark></h2>
           {/* The wiki link right under the name, as on character and item cards (docs/blocks/wiki-links.md). */}
           {onGo && block.id && 'id' in entry && <PlayLine block={block as Block} entry={entry as Entry} />}
           {block.type === 'collection' && <WikiLink cardId={cardIdOf(entry)} className="mt-0.5" />}
@@ -302,6 +369,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
             ) : null}
           </div>
         </div>
+        {tick && <MadeBox key={tick} name={entry.name} word={tickWord({ type: 'checklist', fields: block.fields })} on={Boolean(ticks?.has(tick))} color={color} onTick={() => onTick!(tick)} />}
       </div>
       <PictureNote src={entry.icon} under />
 
@@ -329,14 +397,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
         <KeptMiss out={routes.filter((r) => entry.perRoute?.[r.key]?.some((s) => !entry.sections.some((x) => x.label === s.label))).map((r) => ({ name: r.label, routes: [r.key] }))} filters={[keptRoute]} className="mt-4" />
       )}
 
-      {entry.description && (
-        <GhostMark k="description">
-          <div className="mt-4 flex items-start gap-1 leading-relaxed">
-            <div className="min-w-0 flex-1"><GhostBody><Lines text={entry.description} skip={entry.name} /></GhostBody></div>
-            {fixHref && <FixPencil href={fixHref('description')} what="the description" />}
-          </div>
-        </GhostMark>
-      )}
+      {!recipe && description}
 
       {block.stats?.length && entry.stats ? <GhostMark k="stats"><StatTiles entry={entry} block={block} fix={fixHref?.('stats')} color={color} /></GhostMark> : null}
 
@@ -362,33 +423,29 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
       {fixHref && invite?.description && <Invite label="About" href={fixHref('description')} />}
       {fixHref && invite && block.stats?.length && !entry.stats ? <Invite label="Stats" href={fixHref('stats')} /> : null}
 
-      {sections.map((s, i) => (
-        <Fragment key={s.label}>
-        {awayBefore(i)}
-        <GhostMark k={`section:${s.label}`} filter={(c) => !c.route}>
-        <section className="mt-4">
-          <div className="flex items-center">
-            <h3 className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">{labelOf(s.label)}</h3>
-            {fixHref && <FixPencil href={fixHref(`section:${s.label}`)} what={s.label} />}
-          </div>
-          <GhostBody whole={pictured(s.label) !== undefined}>{(() => {
-            const t = linkedTo(s.label), f = pictured(s.label);
-            if (f) return <PictureOf.Provider value={{ card: cardIdOf(entry) ?? null, where: `${entry.name}, in ${block.title}` }}><FieldPicture f={f} text={s.text} name={entry.name} /></PictureOf.Provider>;
-            return t
-              ? <LinkRow items={linkItems(s.text).map((it, i) => ({ key: `${i}.${it.name}`, node: <LinkChip name={it.name} note={it.note} color={`var(--${t.tint})`} row={rowNamed(t, it.name)} /> }))} />
-              : <div className="mt-1"><Lines text={s.text} skip={entry.name} /></div>;
-          })()}</GhostBody>
-        </section>
-        </GhostMark>
-        </Fragment>
-      ))}
-      {awayBefore(sections.length)}
+      {recipe ? <PieceHold data-recipe-card>{recipeBody()}</PieceHold> : (
+        <>
+          {sections.map((s, i) => <Fragment key={s.label}>{awayBefore(i)}{section(s)}</Fragment>)}
+          {awayBefore(sections.length)}
+        </>
+      )}
 
-      {fixHref && invite?.sections.map((l) => <Invite key={l} label={l} href={fixHref(`section:${l}`)} />)}
+      {fixHref && invite?.sections.filter((l) => !recipe || !Object.values(recipe).some((f) => f?.key === l)).map((l) => <Invite key={l} label={l} href={fixHref(`section:${l}`)} />)}
 
       {/* Videos (docs/blocks/videos.md): the large card, as on character and item cards. */}
       <Videos cardId={cardIdOf(entry)} size="small" name={entry.name} className="mt-4" />
     </>
+  );
+}
+
+/** The tick on a recipe's card, the same one as its tile's: it's built, cooked, made. */
+function MadeBox({ name, word, on, color, onTick }: { name: string; word: string; on: boolean; color?: string; onTick: () => void }) {
+  const [touched, setTouched] = useState(false);
+  return (
+    <button type="button" role="checkbox" aria-checked={on} aria-label={`${capital(word)}: ${name}`} onClick={() => { setTouched(true); onTick(); }} data-capture-hide
+      className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-card-2 pl-2 pr-3.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
+      <Piece key={String(on)} size={28} color={color} outline={!on} snap={on && touched}>{on ? <Check size={12} strokeWidth={3.5} aria-hidden="true" /> : null}</Piece> {capital(word)}
+    </button>
   );
 }
 

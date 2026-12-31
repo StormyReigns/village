@@ -37,7 +37,7 @@ export function ChangeType({ gameId, block, blocks, mod, signedIn, postDraft, on
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const problem = retypeProblem(block, blocks);
-  const blocked = (t: AddType) => !(RETYPE_TO as AddType[]).includes(t) ? 'Add this as a new Block instead: it works from other Blocks'
+  const blocked = (t: AddType) => t === 'recipes' ? 'Pick Checklist, then “A recipe” in its Set up' : !(RETYPE_TO as AddType[]).includes(t) ? 'Add this as a new Block instead: it works from other Blocks'
     : t === block.type ? `${block.title} is this already` : null;
   const shown = peek ?? type;
 
@@ -100,7 +100,7 @@ export function ChangeType({ gameId, block, blocks, mod, signedIn, postDraft, on
           </p>
           {!problem && (
             <TypePicker type={type} open={open} setOpen={setOpen} peek={peek} setPeek={setPeek} blocked={blocked}
-              onPick={(t) => { if (t !== 'sheets') setType(t); setOpen(false); setPeek(null); setNote(''); }} />
+              onPick={(t) => { if (t !== 'sheets' && t !== 'recipes') setType(t); setOpen(false); setPeek(null); setNote(''); }} />
           )}
           {type && (
             <p className="text-sm text-muted">

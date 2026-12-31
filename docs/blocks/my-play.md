@@ -14,6 +14,8 @@ Build 73 (2026-12-30), slice 1; Build 78a (2026-12-31): "Use with…". One gestu
 - **A computer** right-clicks. **A keyboard** has the menu key or Shift F10 on a row, and the card's picture is a button (a tap on it opens the menu too).
 - **On a card it's the one menu**: My play's rows on top, then Discussion, Fix, Share and Report a concern (`Talk.tsx`).
 - A Checklist's rows keep their box and have no hold. On the Party Page every unit, class and item on a card can be held too (Build 78b).
+- **A small piece on a recipe** (Build 83, docs/blocks/checklist.md, "Recipes"), on its tile or its card, can be held where it stands. Its menu has the same rows as that entry's own hold:
+  "I have it" at once, the rest as the entry arrives. A green check says you have it; what it's put with shows on its own card (`PieceHold`, `pieceHold` in `MyPlay.tsx`).
 
 Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…", then the entry; searching adds typing).
 "I have it" from a list, a hold and 1 (3 before: open, find the pill, tap). From a card, a hold and 1, or 2 taps (1 before, after scrolling down to it).

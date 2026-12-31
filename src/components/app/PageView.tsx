@@ -358,7 +358,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
           <div className="min-w-0 flex-1 max-sm:hidden">{phone === false ? questions : <div className="h-10" aria-hidden="true" />}</div>
         </div>
         <div className="flex items-center gap-1.5 sm:mt-2.5">
-          <PageSearch className="min-w-38 flex-1" gameId={game.id} gameName={game.shortTitle} page={page} short={chips && !byRoute ? hasSpoilers && 'hint' : byRoute || hasSpoilers} askPages={qPages} route={ctx.route} routes={game.routes} noun={routeNoun(game.routeQuestion)} spoilers={prefs.spoilers} />
+          <PageSearch className="min-w-38 flex-1" links={blockLinks} gameId={game.id} gameName={game.shortTitle} page={page} short={chips && !byRoute ? hasSpoilers && 'hint' : byRoute || hasSpoilers} askPages={qPages} route={ctx.route} routes={game.routes} noun={routeNoun(game.routeQuestion)} spoilers={prefs.spoilers} />
           {!chips && settings && <span className="flex min-w-0 shrink">{settings}</span>}
           {chips && (byRoute ? known ? phone && <span className="flex min-w-0 shrink">{pickRoute}</span> : waiting('sm:hidden') : eye('sm:hidden'))}
         </div>

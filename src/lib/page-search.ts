@@ -1,5 +1,7 @@
 import type { Block, Page, Route } from '@/data/pages';
 import { SEARCH_FROM, entryParts, entryText, onRoute, type Hit } from './app-search.ts';
+import { hasNumber, isRecipes, numberAsked, recipeOf, recipeParts, sidesOf, thingsLine } from './recipes.ts';
+import type { BlockLinks } from './entry-links.ts';
 import { closest, rank, searchWords, words, type Searchable } from './search.ts';
 import { plainTextRefs } from './text-refs.ts';
 
@@ -34,10 +36,13 @@ export function hitsIn(pages: Page[], scope: Scope, pageId?: string): Hit[] {
  * rest. `open`: the player has spoilers showing, so they're found like anything else. Null until there's enough to search for.
  */
 export function findGroups(all: Hit[], query: string, route: Route | 'all', open = false): PageFound | null {
-  if (query.trim().length < SEARCH_FROM) return null;
-  const view = (h: Hit) => textOf(h, open);
   const seen = open ? all : all.filter((h) => !h.e.spoiler);
-  const ranked = rank(seen, query, view), mine = (h: Hit) => onRoute(h.e, route);
+  // A number finds the recipe that has it, first, however short it is.
+  const n = numberAsked(query), numbered = n === null ? [] : seen.filter((h) => isRecipes(h.b) && hasNumber(h.e, recipeParts(h.b).number, n));
+  const short = query.trim().length < SEARCH_FROM;
+  if (short && !numbered.length) return null;
+  const view = (h: Hit) => textOf(h, open);
+  const ranked = [...numbered, ...(short ? [] : rank(seen, query, view).filter((h) => !numbered.includes(h)))], mine = (h: Hit) => onRoute(h.e, route);
   const groups = new Map<string, FoundGroup>();
   for (const h of [...ranked.filter(mine), ...ranked.filter((h) => !mine(h))]) {
     const key = `${h.p.id}/${h.b.id}`, g = groups.get(key) ?? { p: h.p, b: h.b, count: 0, hits: [] };
@@ -48,7 +53,7 @@ export function findGroups(all: Hit[], query: string, route: Route | 'all', open
   return {
     groups: [...groups.values()], total: ranked.length,
     near: ranked.length ? [] : closest(seen, query, view),
-    spoilers: open ? 0 : rank(all.filter((h) => h.e.spoiler), query, view).length,
+    spoilers: open || short ? 0 : rank(all.filter((h) => h.e.spoiler), query, view).length,
   };
 }
 
@@ -59,6 +64,13 @@ function textOf(h: Hit, open: boolean): Searchable {
   let t = kept.get(h.e);
   if (!t) kept.set(h.e, (t = entryText(h.e, h.b, open)));
   return t;
+}
+
+/** What a recipe's find says without being opened: its number, what it needs, and what it gives. Null for anything else. */
+export function recipeLine(h: Hit, links: BlockLinks, route: Route | 'all'): { number: string; needs: string; gives: string } | null {
+  if (!isRecipes(h.b)) return null;
+  const r = recipeOf(h.e, h.b, recipeParts(h.b, sidesOf(h.b, links)), links, route);
+  return { number: r.number, needs: thingsLine(r.needs, 4), gives: thingsLine(r.gives) };
 }
 
 /** The field that matched, and the words around the match: "Recruit: …talk to her in the **harbor**…". */

@@ -15,6 +15,7 @@ import type { PartyIndex } from '@/lib/planner';
 import { gearOf, goWith, withWhom, type Named } from '@/lib/together';
 import type { RouteOption } from './EntryPanel';
 import { useTicks } from './entries';
+import { usePeek } from './Peek';
 import { catchUp, onPartyIndex, partyIndex, setMember } from './party-store';
 import { useLinks } from './play-store';
 import { putTogether, takeApart, type Half } from './put-together';
@@ -178,12 +179,12 @@ function Row({ kind, on, note, disabled, onFlip, children }: { kind: Kind; on: b
  * What an entry can be marked as today, as switches. With both, the menu stays open so two things can be done in one visit; with one,
  * choosing it is the end of it. Nothing where there's nothing to mark. `onDone`: close the menu.
  */
-export function PlayRows({ block, entry, onDone }: { block: Block; entry: Entry; onDone: () => void }) {
+export function PlayRows({ block, entry, onDone, rest }: { block: Block; entry: Entry; onDone: () => void; /** "I have it" is there already, drawn by who asks (a piece's menu). */ rest?: boolean }) {
   const play = usePlay(), m = play?.of(block, entry);
   if (!play || !m || !holds(m)) return null;
-  return <Rows play={play} m={m} block={block} entry={entry} onDone={onDone} />;
+  return <Rows play={play} m={m} block={block} entry={entry} onDone={onDone} rest={rest} />;
 }
-function Rows({ play, m, block, entry, onDone }: { play: Play; m: Marks; block: Block; entry: Entry; onDone: () => void }) {
+function Rows({ play, m, block, entry, onDone, rest }: { play: Play; m: Marks; block: Block; entry: Entry; onDone: () => void; rest?: boolean }) {
   const { gameId, me, index } = play;
   const { have, party } = useMarking(play, block, entry);
   const [open, setOpen] = useState(false);
@@ -206,7 +207,7 @@ function Rows({ play, m, block, entry, onDone }: { play: Play; m: Marks; block: 
   );
   return (
     <div data-my-play className="grid gap-0.5">
-      {m.have !== undefined && <Row kind="have" on={m.have} onFlip={() => { have(!m.have); if (only) onDone(); }}>I have it</Row>}
+      {m.have !== undefined && !rest && <Row kind="have" on={m.have} onFlip={() => { have(!m.have); if (only) onDone(); }}>I have it</Row>}
       {parties.map(({ place, runs }) => (runs.length === 1
         ? run(place, runs[0], 'In my party', runs[0].label && `${runs[0].label}’s run`)
         : (
@@ -236,6 +237,51 @@ const NOT_ROW = 'input, textarea, select, label, a[href], [role="checkbox"], [da
 const heldRow = (t: Element) => t.closest<HTMLElement>('[data-holds]');
 interface Open { key: string; x: number; y: number; from?: HTMLElement }
 
+/**
+ * The other ways to ask for a held thing's menu: a right-click, the menu key and Shift F10. `own`: what has a hold of its own;
+ * `find`: what was held. Gives where the finger last landed, for the hold itself (useHold).
+ */
+function useMenuKeys(field: RefObject<HTMLElement | null>, own: string, find: (t: Element) => HTMLElement | null, show: (row: HTMLElement, at: { x: number; y: number }, from?: HTMLElement) => void, touched: () => boolean, finger: RefObject<{ x: number; y: number }>) {
+  const latest = useRef({ show, touched, find });
+  useEffect(() => { latest.current = { show, touched, find }; });
+  useEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    const down = (e: TouchEvent) => { const t = e.changedTouches[0]; finger.current = { x: t.clientX, y: t.clientY }; };
+    /** Under the row's icon, for a menu asked for with the keyboard. */
+    const byKey = (row: HTMLElement) => {
+      const r = (row.querySelector('[data-cut]') ?? row).getBoundingClientRect();
+      latest.current.show(row, { x: r.left + Math.min(r.width / 2, 40), y: r.bottom }, document.activeElement as HTMLElement);
+    };
+    const context = (e: MouseEvent) => {
+      const t = e.target as Element, row = holdsItself(t, own) ? null : latest.current.find(t);
+      if (!row) return;
+      // A phone sends this for its own long-press: the hold has it already.
+      if (latest.current.touched()) { e.preventDefault(); return; }
+      // Words picked to be copied keep the browser's own menu.
+      if (window.getSelection()?.toString()) return;
+      e.preventDefault();
+      if (e.button === 2 && (e.clientX || e.clientY)) latest.current.show(row, { x: e.clientX, y: e.clientY });
+      else byKey(row);
+    };
+    // The menu key and Shift F10 ask for it on Windows by themselves; a Mac has neither.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'ContextMenu' && !(e.key === 'F10' && e.shiftKey)) return;
+      const t = e.target as Element, row = holdsItself(t, own) ? null : latest.current.find(t);
+      if (!row) return;
+      e.preventDefault();
+      byKey(row);
+    };
+    el.addEventListener('touchstart', down, { passive: true });
+    el.addEventListener('contextmenu', context);
+    el.addEventListener('keydown', key);
+    return () => { el.removeEventListener('touchstart', down); el.removeEventListener('contextmenu', context); el.removeEventListener('keydown', key); };
+  }, [field, own, finger]);
+}
+
+/** The menu's first line: whose marks these are. */
+const MenuTop = ({ name }: { name: string }) => <p className="flex min-w-0 items-center gap-1.5 px-2.5 pb-0.5 pt-1.5 text-xs text-muted"><span className="shrink-0 font-bold text-ink">My play</span><span className="truncate">{name}</span></p>;
+
 /** The one listener for a Page's lists, and the menu it opens where the finger, the mouse or the keyboard is. */
 function PageHold({ page, more }: { page: Page; more?: Block[] }) {
   const spot = useRef<HTMLSpanElement>(null), field = useRef<HTMLElement | null>(null), finger = useRef({ x: 0, y: 0 });
@@ -249,41 +295,7 @@ function PageHold({ page, more }: { page: Page; more?: Block[] }) {
     setMenu({ key, ...at, from });
   };
   const { touched } = useHold(field, (row) => show(row, finger.current), NOT_ROW, { within: heldRow, pressMs: PRESS_MS });
-  const latest = useRef({ show, touched });
-  useEffect(() => { latest.current = { show, touched }; });
-  useEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    const down = (e: TouchEvent) => { const t = e.changedTouches[0]; finger.current = { x: t.clientX, y: t.clientY }; };
-    /** Under the row's icon, for a menu asked for with the keyboard. */
-    const byKey = (row: HTMLElement) => {
-      const r = (row.querySelector('[data-cut]') ?? row).getBoundingClientRect();
-      latest.current.show(row, { x: r.left + Math.min(r.width / 2, 40), y: r.bottom }, document.activeElement as HTMLElement);
-    };
-    const context = (e: MouseEvent) => {
-      const t = e.target as Element, row = holdsItself(t, NOT_ROW) ? null : heldRow(t);
-      if (!row) return;
-      // A phone sends this for its own long-press: the hold has it already.
-      if (latest.current.touched()) { e.preventDefault(); return; }
-      // Words picked to be copied keep the browser's own menu.
-      if (window.getSelection()?.toString()) return;
-      e.preventDefault();
-      if (e.button === 2 && (e.clientX || e.clientY)) latest.current.show(row, { x: e.clientX, y: e.clientY });
-      else byKey(row);
-    };
-    // The menu key and Shift F10 ask for it on Windows by themselves; a Mac has neither.
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== 'ContextMenu' && !(e.key === 'F10' && e.shiftKey)) return;
-      const t = e.target as Element, row = holdsItself(t, NOT_ROW) ? null : heldRow(t);
-      if (!row) return;
-      e.preventDefault();
-      byKey(row);
-    };
-    el.addEventListener('touchstart', down, { passive: true });
-    el.addEventListener('contextmenu', context);
-    el.addEventListener('keydown', key);
-    return () => { el.removeEventListener('touchstart', down); el.removeEventListener('contextmenu', context); el.removeEventListener('keydown', key); };
-  }, []);
+  useMenuKeys(field, NOT_ROW, heldRow, show, touched, finger);
   const close = useCallback(() => setMenu((was) => { if (was?.from) setTimeout(() => was.from!.focus({ preventScroll: true })); return null; }), []);
   const at = useMemo(() => {
     const [b, e] = menu?.key.split('.') ?? [], block = page.blocks.find((x) => x.id === b) ?? more?.find((x) => x.id === b), entry = block?.entries.find((x) => x.id === e);
@@ -295,12 +307,76 @@ function PageHold({ page, more }: { page: Page; more?: Block[] }) {
       {at && (
         <Popover anchor={spot} at={menu!} open onClose={close} label={`My play: ${at.entry.name}`}>
           <div data-play-menu className="grid min-w-48 max-w-72 gap-0.5 text-sm">
-            <p className="flex min-w-0 items-center gap-1.5 px-2.5 pb-0.5 pt-1.5 text-xs text-muted"><span className="shrink-0 font-bold text-ink">My play</span><span className="truncate">{at.entry.name}</span></p>
+            <MenuTop name={at.entry.name} />
             <PlayRows block={at.block} entry={at.entry} onDone={close} />
           </div>
         </Popover>
       )}
       {hint.peek && <Peeking at={hint.peek} />}
+    </>
+  );
+}
+
+/** An entry as a linked piece knows it: "block.entry", and the mark "I have it" sets on it, where it has one. */
+export interface PieceOf { at?: string; hold?: string }
+const plansFrom = (places: PartyPlace[], at = '') => places.filter((p) => p.uses.includes(at.split('.')[0]));
+/** Whether holding a linked piece would offer anything, as holding the entry's own row does: it can be had, or a Planner picks from its Block. */
+export const pieceHolds = (play: Play | null, of: PieceOf | undefined) => Boolean(of && (of.hold || (play && plansFrom(play.places, of.at).length)));
+/** What a linked piece carries so it can be held where it stands, on another entry's tile or card. Nothing when `can` is false. */
+export const pieceHold = (can: boolean, { at = '', hold = '' }: PieceOf, name: string): Record<string, string> => (can ? { 'data-holds': '', 'data-hold-piece': at, 'data-hold-key': hold, 'data-hold-name': name } : {});
+const PIECE_OWN = 'input, textarea, select';
+const heldPiece = (t: Element) => t.closest<HTMLElement>('[data-hold-piece]');
+
+/**
+ * Around linked pieces that can be held (a recipe's tiles, its card): one listener for all of them. A piece is another Block's entry, so
+ * "I have it" is there at once and the rest of what its own hold offers follows as the entry arrives; a tap still opens its card.
+ */
+export function PieceHold(p: { children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  const play = usePlay();
+  // A preview in the Workshop: nothing can be marked.
+  return play ? <Held play={play} {...p} /> : <div {...p} />;
+}
+function Held({ play, children, ...rest }: { play: Play; children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  const box = useRef<HTMLDivElement>(null), spot = useRef<HTMLSpanElement>(null), finger = useRef({ x: 0, y: 0 }), peek = usePeek();
+  const [menu, setMenu] = useState<Piecing | null>(null);
+  const { done } = useHint(PLAY_HINT.name, null, PLAY_HINT);
+  const show = (row: HTMLElement, at: { x: number; y: number }, from?: HTMLElement) => {
+    const { holdPiece = '', holdKey, holdName = '' } = row.dataset, next: Piecing = { key: holdPiece, hold: holdKey || undefined, name: holdName, ...at, from };
+    done();
+    setMenu(next);
+    const href = row.getAttribute('href');
+    // Usually here already: a finger or a mouse on it has asked for it (EntryLink, Recipes).
+    void (href && peek ? peek.find(href) : Promise.resolve(null)).then((found) => setMenu((now) => (now === next ? { ...now, found } : now)));
+  };
+  const { touched } = useHold(box, (row) => show(row, finger.current), PIECE_OWN, { within: heldPiece, pressMs: PRESS_MS });
+  useMenuKeys(box, PIECE_OWN, heldPiece, show, touched, finger);
+  const close = useCallback(() => setMenu((was) => { if (was?.from) setTimeout(() => was.from!.focus({ preventScroll: true })); return null; }), []);
+  return (
+    <div ref={box} {...rest}>
+      {children}
+      <span ref={spot} hidden />
+      {menu && (
+        <Popover anchor={spot} at={menu} open onClose={close} label={`My play: ${menu.name}`}>
+          <div data-play-menu className="grid min-w-48 max-w-72 gap-0.5 text-sm">
+            <MenuTop name={menu.name} />
+            <PieceRows play={play} menu={menu} onDone={close} />
+          </div>
+        </Popover>
+      )}
+    </div>
+  );
+}
+/** `found`: the entry, once it's here; null when it couldn't be fetched. */
+type Piecing = Open & { name: string; hold?: string; found?: { block: Block; entry: Entry } | null };
+function PieceRows({ play, menu: { key, hold, found }, onDone }: { play: Play; menu: Piecing; onDone: () => void }) {
+  const plans = plansFrom(play.places, key), joins = plans.filter((p) => p.roster === key.split('.')[0]).length;
+  return (
+    <>
+      {hold && <Row kind="have" on={play.ticks.has(hold)} onFlip={() => { void play.toggle(hold); if (!joins) onDone(); }}>I have it</Row>}
+      {found ? <PlayRows block={found.block} entry={found.entry} onDone={onDone} rest />
+        // On its way: as tall as what comes, so nothing moves under a finger.
+        : found === undefined ? plans.length > 0 && Array.from({ length: joins + 1 }, (_, i) => <span key={i} aria-hidden="true" className="shimmer h-9 rounded-xl pointer-coarse:h-11" />)
+        : !hold && <p role="status" className="px-2.5 pb-1.5 text-muted">Couldn’t load that. Tap it to open its card.</p>}
     </>
   );
 }

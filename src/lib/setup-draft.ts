@@ -4,7 +4,8 @@
 
 import type { Block, BlockMap, BlockType, FieldDef, StatDef } from '../data/pages/types.ts';
 import type { PlanSetup } from './planner.ts';
-import { FIELD_KINDS, FROM, fieldsOf } from './fields.ts';
+import { DESCRIPTION, FIELD_KINDS, FROM, fieldsOf } from './fields.ts';
+import { RECIPE_PARTS, isRecipes } from './recipes.ts';
 import { overText, startsOver } from './starts-over.ts';
 import { typeName } from './block-types.ts';
 import { viewsOf } from './block-views.ts';
@@ -81,6 +82,15 @@ export function setupChanges(block: Pick<Block, 'type' | 'fields' | 'stats' | 'p
     // A Checklist that starts over: said as one thing, in words.
     const [old, over] = [startsOver(block), startsOver({ type: block.type, fields: setup.fields })];
     if (!same(old, over)) out.push(over ? `The list starts over ${overText(over)}` : 'The list no longer starts over');
+    // A Checklist's recipe look, and which field is which part of one.
+    const recipes = isRecipes({ type: block.type, fields: setup.fields });
+    if (isRecipes(block) !== recipes) out.push(recipes ? 'Shows each entry as a recipe: a picture, what it needs and what it gives' : 'Shows each entry as a line to tick again');
+    if (recipes) for (const { part, name: called } of RECIPE_PARTS) {
+      const of = (fs?: FieldDef[] | null) => fs?.find((f) => f.part === part), f = of(setup.fields);
+      if (of(block.fields)?.key !== f?.key) out.push(f ? `${called}: ${f.label}` : `${called}: nothing`);
+    }
+    const said = (fs?: FieldDef[] | null) => fs?.find((f) => f.key === DESCRIPTION)?.ticked ?? '';
+    if (recipes && said(block.fields) !== said(setup.fields)) out.push(`Says "${said(setup.fields) || 'made'}" for what's ticked`);
     const byKey = new Map(was.map((f) => [f.key, f]));
     for (const f of now) {
       const b = byKey.get(f.key);

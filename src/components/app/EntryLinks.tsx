@@ -7,12 +7,14 @@ import type { Block, Entry, Route } from '@/data/pages';
 import { hasTag, tagText } from '@/lib/tags';
 import { symbolFor } from './symbols';
 import { BlockIcon } from '@/components/Icon';
-import { placedFrom, type BlockLinks, type Incoming, type LinkRow, type LinkTarget } from '@/lib/entry-links';
+import { holdStart, placedFrom, type BlockLinks, type Incoming, type LinkRow, type LinkTarget } from '@/lib/entry-links';
 import { Check } from 'lucide-react';
 import { KeptMiss, useRouteKept } from '@/components/Kept';
 import { EntryPiece } from '@/components/EntryPiece';
 import { amountText } from '@/lib/fields';
 import { initials } from './entries';
+import { pieceHold, pieceHolds, usePlay, type PieceOf } from './MyPlay';
+import { pieceOf } from '@/lib/recipes';
 
 // Links across Blocks (docs/blocks/entry-links.md): what a Page's cards know about the Blocks their
 // links point at, and the other sides they show from Blocks elsewhere. Built on the server by
@@ -55,18 +57,18 @@ export function LinkRow({ items }: { items: { key: string; node: React.ReactNode
 }
 
 /** One linked entry: a small piece in its Page's color, its name and note, opening it when it's known. */
-export function LinkChip({ name, note, row, color, amounts = false, ticked = false, symbol }: { name: string; note: string; row?: LinkRow; color: string; amounts?: boolean; /** The player has it already: a small check on its piece. */ ticked?: boolean; /** Its group's symbol, in place of its initials. */ symbol?: string }) {
-  const text = amounts ? amountText(note) : note;
+export function LinkChip({ name, note, row, color, amounts = false, ticked = false, symbol, piece }: { name: string; note: string; row?: LinkRow; color: string; amounts?: boolean; /** The player has it already: a small check on its piece. */ ticked?: boolean; /** Its group's symbol, in place of its initials. */ symbol?: string; /** Inside a PieceHold: its entry, to hold. It's cut then, as everything that can be held. */ piece?: PieceOf }) {
+  const text = amounts ? amountText(note) : note, can = pieceHolds(usePlay(), piece);
   const inner = (
     <>
       <span className="relative">
-        <EntryPiece size={34} color={color} image={row?.icon} frame={row?.iconFrame}>{row?.icon ? null : symbol ? <BlockIcon name={symbol} size={13} strokeWidth={2.4} /> : initials(name)}</EntryPiece>
+        <EntryPiece size={34} cut={row && can ? (ticked ? 'on' : 'rest') : undefined} color={color} image={row?.icon} frame={row?.iconFrame}>{row?.icon ? null : symbol ? <BlockIcon name={symbol} size={13} strokeWidth={2.4} /> : initials(name)}</EntryPiece>
         {ticked && <span role="img" aria-label="You have this one" className="absolute -bottom-1 -right-1 grid size-4 place-items-center rounded-full bg-leaf text-white ring-2 ring-card"><Check size={10} strokeWidth={4} aria-hidden="true" /></span>}
       </span>
       <span className="grid text-left leading-tight"><span className="text-sm font-bold">{name}</span>{text && <span className="text-xs text-muted">{text}</span>}</span>
     </>
   );
-  return row ? <EntryLink href={row.href} className="flex items-center gap-2 rounded-xl hover:bg-card-2">{inner}</EntryLink>
+  return row ? <EntryLink href={row.href} held={pieceHold(can, piece ?? {}, name)} className="flex items-center gap-2 rounded-xl hover:bg-card-2">{inner}</EntryLink>
     : <span className="flex items-center gap-2">{inner}</span>;
 }
 
@@ -141,13 +143,13 @@ export function useAway(block: { id?: string } & Partial<Pick<Block, 'fields'>>,
 }
 
 /** One of them, with its heading; with `ticks`, the ones the player has already are marked. */
-export function AwaySection({ away: { inc, rows, out }, ticks, className = 'text-xs font-bold uppercase tracking-wide text-muted', style }: { away: Away; ticks?: Set<string>; className?: string; style?: React.CSSProperties }) {
+export function AwaySection({ away: { inc, rows, out }, ticks, held = false, className = 'text-xs font-bold uppercase tracking-wide text-muted', style }: { away: Away; ticks?: Set<string>; /** Inside a PieceHold: each can be held to mark it. */ held?: boolean; className?: string; style?: React.CSSProperties }) {
   const keptRoute = useRouteKept();
   if (!rows.length && !keptRoute) return null;
   return (
     <section className="mt-4">
       <h3 className={className} style={style}>{inc.label}</h3>
-      <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note={r.note} row={r} amounts color={`var(--${inc.tint})`} ticked={Boolean(inc.tick && ticks?.has(inc.tick + r.id))} /> }))} />
+      <LinkRow items={rows.map((r) => ({ key: r.href, node: <LinkChip name={r.name} note={r.note} row={r} amounts color={`var(--${inc.tint})`} ticked={Boolean(inc.tick && ticks?.has(inc.tick + r.id))} piece={held ? pieceOf(inc.key.split('.')[0], r, holdStart(inc.tick)) : undefined} /> }))} />
       {keptRoute && <KeptMiss out={out} filters={[keptRoute]} className="mt-2" />}
     </section>
   );

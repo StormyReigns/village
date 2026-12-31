@@ -101,7 +101,7 @@ export const linesOf = (items: Linked[]) => items.map((i) => (i.note ? `${i.name
 export interface LinkRow { name: string; href: string; icon?: string; iconFrame?: Frame; routes?: Route[]; /** The entry's id in its Block, for marks like an item's Got it. */ id?: string }
 
 /** A Block that links on this Page point at, with its entries (spoilers and band headers left out). */
-export interface LinkTarget { title: string; tint: Tint; rows: LinkRow[]; /** The Block's type: Items have Got it marks. */ type?: Block['type'] }
+export interface LinkTarget { title: string; tint: Tint; rows: LinkRow[]; /** The Block's type: Items have Got it marks. */ type?: Block['type']; /** How "I have it" on one of its entries starts, for a Block that isn't Items (Recruited). */ tick?: string }
 
 /** An other side shown on a Block here, from a links field of a Block elsewhere. */
 export interface Incoming {
@@ -138,6 +138,9 @@ export function tickPrefix(b: Pick<Block, 'id' | 'type' | 'fields' | 'look'>): s
   return recruits ? `recruited:${b.id}.` : undefined;
 }
 
+/** The start of a mark "I have it" can set (Got it, Recruited), or undefined: a Checklist's own ticks have their box. */
+export const holdStart = (start?: string) => (start && /^(got|recruited):/.test(start) ? start : undefined);
+
 /** A Block's tags that a tag elsewhere can show entries by: switched on, and no spoiler. */
 export const showableTags = (b: Pick<Block, 'fields' | 'type'>) => shownFields(b).filter((f) => f.kind === 'tag' && !f.spoiler);
 
@@ -160,7 +163,7 @@ export function blockLinks(pages: Page[], page: Page, href: (p: Page, b: Block, 
   const away = awayFields(pages);
 
   const targets: Record<string, LinkTarget> = {};
-  const aim = (t?: Placed) => { if (t && !targets[t.b.id]) targets[t.b.id] = { title: t.b.title, tint: t.p.tint, type: t.b.type, rows: seen(t.b).map((e) => rowOf(t, e)) }; };
+  const aim = (t?: Placed) => { if (t && !targets[t.b.id]) targets[t.b.id] = { title: t.b.title, tint: t.p.tint, type: t.b.type, ...(t.b.type !== 'items' && t.b.type !== 'checklist' && tickPrefix(t.b) ? { tick: tickPrefix(t.b) } : {}), rows: seen(t.b).map((e) => rowOf(t, e)) }; };
   for (const { f } of away.filter((x) => x.p.id === page.id)) aim(all.find((x) => x.b.id === f.to));
 
   // Tags that show another Block's entries with the same value, only for the values entries here have.

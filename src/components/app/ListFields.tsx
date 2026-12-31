@@ -3,7 +3,7 @@
 import { Fragment } from 'react';
 import { Clock, MapPin, Users } from 'lucide-react';
 import type { Block, EntryContent, FieldDef, Route } from '@/data/pages';
-import { linkItems, valueOf } from '@/lib/fields';
+import { linkItems, textOn } from '@/lib/fields';
 import { startsOver } from '@/lib/starts-over';
 import { rowNamed } from '@/lib/entry-links';
 import { wordColor } from '@/lib/skins';
@@ -21,11 +21,7 @@ import { tintFor } from './entries';
 // players see them: small chips on a Checklist row, short lines on a Timeline card. Used by the app and by
 // Set up's preview, so the preview is exactly the app.
 
-/** A field's value for the player's route: their route's own, else the shared one. */
-export function fieldText(entry: EntryContent, f: FieldDef, route: Route | 'all' = 'all') {
-  const v = valueOf(entry, f);
-  return (route !== 'all' ? v.byRoute.find(([r]) => r === route)?.[1] : undefined) ?? v.text ?? '';
-}
+export const fieldText = textOn;
 
 /** Lines joined into one, for a chip or a short line ("Lantern · Mine key"). */
 const oneLine = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean).join(' · ');

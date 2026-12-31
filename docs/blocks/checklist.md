@@ -5,7 +5,7 @@
 `src/components/app/Blocks.tsx`, `src/components/app/ListFields.tsx`, `CHECKLIST_FIELDS` / `rowFields` /
 `groupField` in `src/lib/fields.ts`, `src/lib/deadline.ts`; the board: `src/components/app/CollectBoard.tsx` and
 `src/lib/collect.ts` (tested) · **Mockup:** the "Collect Block: board mockup" canvas
-(https://claude.ai/artifact/YREKMASh8Mm9iN3R5FsMjn)
+(https://claude.ai/artifact/YREKMASh8Mm9iN3R5FsMjn) · the recipe look (Build 83, 2026-12-31): `src/components/app/Recipes.tsx`, `src/lib/recipes.ts` (tested)
 
 ## What it's for
 
@@ -27,6 +27,54 @@ in under 30 seconds.
 
 With every route showing, the ones whose deadline differs by route are one line at the list's end, "9 more once you pick your Flame Lord", with
 the picker in it (Build 63b, 2026-12-30). Picking there is the same as the filter at the top. The ring still counts them.
+
+## Recipes (Build 83, 2026-12-31)
+
+For entries that each need some things and give something: a habitat, a dish, a craft, a build. From Matt on Pokopia's Habitats: "I want to
+quickly find the name/num of the habitat I'm looking for and then immediately see an image example and/or list of items required ... Right now I
+have a bunch of numbers, dots and lists, multiple clicks to get what I need." He picked 1B, 2A and 3A of the pictures.
+
+- **A grid of tiles**, two across on a phone. Each says it all without opening: the picture with the number on its corner (the entry's piece when
+  it has no picture), the name, what it needs (up to 4, then "+2 more") and what it gives (up to 3). How to make it is on the card only.
+- **Each small piece is the real entry**: a tap opens its card, a hold marks it "I have it" (docs/blocks/my-play.md). A thing that isn't an entry is plain words.
+- **"You have 3 of 4"** shows once something it needs is marked; with nothing marked, nothing is said. A mark says "I have it", never how many. So
+  when every kind is marked it's "You have it all" only if no amount is asked for, else "You have some of each". It goes once the recipe is ticked.
+- **The tick** is on the picture's corner (28 px drawn, 44 px to tap) and on the card, in the Block's own word ("Built"; "Made" unless Set up says).
+- **Groups** are chips under the header that jump, and a line that stays as you scroll ("No. 1 to 49 · 2 built"). No folding.
+- **By number**, inside each group or down the whole list.
+- **The search** finds "12", "#12" and "No. 12" first, and each find says what it needs and gives. A whole-game search from another Page shows
+  the name only: what it reads there has no fields.
+- **The card**: picture as wide as the card, number, name and tick; then what it needs, how, what it gives, and the rest. An empty part says "Add it".
+- **Routes**: what it gives on other routes is counted ("+2 on other routes"), never left out unsaid.
+
+| "What does #12 need?" on 275 habitats | Before | Now |
+|---|---|---|
+| By scrolling | 1 tap to open its group, then find the row | 0 |
+| By search | 2 taps (the search, the find) | 1 (the search: the find says it) |
+| The picture | none | 0 small, 1 large |
+| How to build it | none | 1 |
+| Number 151 | open group 4, then find it | 1 chip |
+
+**What went, on this look only**: the counters, dots, folding groups, "Next up", the totals line, field labels on rows, and both filters
+("With what I have", "Brings someone new") with their chips and "You haven't marked anything yet". Hearts, Skulltulas and every other board keep theirs.
+
+### Setting it up
+
+At the top of a Checklist's Set up, **Each entry looks like**: "A line to tick" or "A recipe". Picking a recipe fills in which field is the number, the picture, what it
+needs, how to make it and what it gives (it can be an other side, like Who comes); each can be changed, or made new. The board, row, filter and
+starting-over settings aren't offered then. No entry and no tick changes, either way. An existing list changes over in 4 taps: Builder tools, Set up, A recipe, Save setup.
+
+| Kept as (in the Block's `fields`) | On |
+|---|---|
+| `recipes: true` | the description field |
+| `part: 'number' \| 'picture' \| 'needs' \| 'how' \| 'gives'` | the field that is that part |
+| `ticked: 'built'` | the description field (else the group field's) |
+
+**Add Block** offers "Recipes" to moderators: a Checklist with these fields already made. A suggested new Block carries no fields
+(`ship_structure`), so for anyone else it says to send a Checklist and pick "A recipe" in its Set up. Offering it to everyone needs that function to save `fields`: a database change, not written.
+
+**Long lists**: a tile off the screen isn't laid out or painted (`.recipe-tile`), pictures load as they come near, one tick redraws one tile, and all the
+pieces share one listener. Not measured yet.
 
 ## The board (long collections)
 
@@ -196,6 +244,9 @@ nothing on it has a deadline" (one at most). Moderators save; anyone else signed
   Checklist entry another Block points at showed nothing of it, and "what brings me something new?" needs both Blocks at once.
 
 - 2026-12-27: a list can start over by itself (Matt: "Build both"), and only things with a deadline are a last chance.
+
+- 2026-12-31: a recipe look for things that need some things and give something (Matt: 1B, 2A, 3A). It's a choice in Set up, not a new Block, so a list can
+  change over with its entries and ticks. The two filters weren't understood ("I imagine nobody will use it"), so a tile says what you have instead.
 
 ## Open questions
 

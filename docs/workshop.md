@@ -28,7 +28,8 @@ How the Workshop itself works, apart from any one Block. Each Block's own editor
 - **Tap the preview to find a field** (Matt, 2026-12-31): in a Block's Set up, tapping any part of the sample card, row or guide
   brings that field's row into view in the list and rings it for a moment (the ring a search's find gets, `showRow` in `find-entry.ts`). **1 tap**, no new
   control. A row already in view stays where it is. It only points: the row doesn't open, and the part's own tap (numbers open the comparing table) is stopped; a spoiler's cover
-  still lifts, and the name finds the Name row. The rows are one plain list, so none is ever in a folded group; a field switched off isn't on the card to tap.
+  still lifts, and the name finds the Name row. The rows are one plain list, so none is in a folded group; a field switched off isn't on the card to tap.
+  For recipes the list is folded away: a part goes to its line under "Which field is which?", and any other opens "All fields" first.
   In code: a card marks each part with `GhostMark` (or `FieldSpot` where a waiting update can't change it), and only Set up turns the marks on
   (`FieldSpots`, `FieldSpot.tsx`; `find-field.ts`), so in the app a card has nothing extra in it. A new part of a card needs one of the two.
   **On a map** the same: a pin tapped in the map's editor brings its place's row into view (yellow already, as the picked one), and clears a search that leaves it out.

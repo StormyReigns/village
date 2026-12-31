@@ -4,7 +4,8 @@
 
 import type { Block, Choice, EntryContent, FieldDef, Route } from '@/data/pages/types';
 import type { Incoming } from './entry-links.ts';
-import { FROM, choicesOf, extraFields, groupField, linkItems, rowFields } from './fields.ts';
+import { DESCRIPTION, FROM, choicesOf, extraFields, groupField, linkItems, rowFields } from './fields.ts';
+import { isRecipes, recipeParts } from './recipes.ts';
 import { startsOver } from './starts-over.ts';
 
 /** A grouped list longer than this shows as a board, unless Set up says always or never. */
@@ -16,12 +17,15 @@ export const countField = (block: Pick<Block, 'fields' | 'type'>) => extraFields
 /** Whether a Checklist shows as a board: it's grouped, nothing has a deadline, and it's long (or Set up says so). */
 export function showsBoard(block: Pick<Block, 'fields' | 'type'>, count: number, deadlines: boolean) {
   const by = groupField(block);
-  if (!by || deadlines || by.board === 'never' || startsOver(block)) return false;
+  if (!by || deadlines || by.board === 'never' || startsOver(block) || isRecipes(block)) return false;
   return by.board === 'always' || count > BOARD_AT;
 }
 
-/** The board's word for a ticked thing: "found", unless Set up gives another ("built"). */
-export const tickWord = (block: Pick<Block, 'fields' | 'type'>) => groupField(block)?.ticked?.trim().toLowerCase() || 'found';
+/** The word for a ticked thing: "found" on the board and "made" on recipes, unless Set up gives another ("built"). */
+export const tickWord = (block: Pick<Block, 'fields' | 'type'>) => ((isRecipes(block) && block.fields?.find((f) => f.key === DESCRIPTION)?.ticked) || groupField(block)?.ticked)?.trim().toLowerCase() || (isRecipes(block) ? 'made' : 'found');
+
+/** A word as a label starts: "Built". */
+export const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** The number a grouped Checklist lists each group by: the first one Set up puts on its rows. */
 export const orderField = (block: Pick<Block, 'fields' | 'type'>) => (groupField(block) ? rowFields(block).find((f) => f.kind === 'number') : undefined);
@@ -37,6 +41,8 @@ export function byNumber<E extends EntryContent>(entries: E[], f?: FieldDef): E[
  *  arrows and "3 of 275", go by this one order. Any other list, or one with deadlines, keeps its order. */
 export function listOrder<E extends EntryContent>(entries: E[], block: Pick<Block, 'fields' | 'type'>, deadlines: boolean): E[] {
   const by = groupField(block), f = orderField(block);
+  // Recipes go by their number, with or without groups, and a deadline is only one more thing on the card.
+  if (isRecipes(block)) { const list = byNumber(entries, recipeParts(block).number); return by ? areasOf(list, by, () => false).flatMap((a) => a.items) : list; }
   return !by || !f || deadlines ? entries : areasOf(byNumber(entries, f), by, () => false).flatMap((a) => a.items);
 }
 

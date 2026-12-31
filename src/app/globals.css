@@ -296,6 +296,11 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .items-section-named > [data-mark] { top: var(--section-h); }
 }
 .items-block [data-entry] { scroll-margin-top: calc(var(--items-top) + var(--types-h) + var(--section-h) + 0.5rem); }
+/* A recipe's tile (Recipes.tsx, Build 83): one off the screen keeps its place and isn't laid out or painted, so 275 of them scroll like
+   one screenful. Its picture's ground is a pale wash of the Page's color, in every skin. */
+.recipe-tile { content-visibility: auto; contain-intrinsic-size: auto 16rem; }
+.recipe-face { background: color-mix(in srgb, var(--tile-color) 13%, var(--card)); }
+.recipe-have { box-shadow: inset 0 0 0 1px var(--leaf); color: color-mix(in oklab, color-mix(in srgb, var(--leaf) 82%, var(--ink)), white var(--words-lift, 0%)); }
 /* An entry with a picture (EntryPiece.tsx, Build 72): whole, on a pale tile of its Page's color, in a piece's own box. */
 .entry-tile { border-radius: var(--tile-corner, 0.75rem); background: color-mix(in srgb, var(--tile-color, var(--ink)) 13%, var(--card)); }
 /* A long grid's pictures past the first screen (6 rows of 4 on a phone, 48 on a computer) wait until they're near (useNearPictures,

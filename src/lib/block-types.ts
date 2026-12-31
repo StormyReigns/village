@@ -5,9 +5,11 @@
 
 import type { Block, BlockType } from '../data/pages/types.ts';
 import { isSheets } from './planner.ts';
+import { isRecipes } from './recipes.ts';
 
-/** What Add Block offers: the types, and Sheets, which is a Planner with no party (docs/blocks/planner.md, "Sheets"). */
-export type AddType = BlockType | 'sheets';
+/** What Add Block offers: the types, Sheets, which is a Planner with no party (docs/blocks/planner.md, "Sheets"), and Recipes, a Checklist
+ *  with the recipe look on (docs/blocks/checklist.md, "Recipes"). */
+export type AddType = BlockType | 'sheets' | 'recipes';
 
 export interface BlockTypeInfo {
   type: AddType;
@@ -32,6 +34,7 @@ export const BLOCK_TYPES: BlockTypeInfo[] = [
   { type: 'planner', name: 'Planner', question: 'Who am I taking, and what will they become?', icon: 'ClipboardList', example: 'Your party, Your build' },
   { type: 'sheets', name: 'Sheets', question: 'What goes together, and what’s my plan?', icon: 'Table2', example: 'Your sheets, Farm plans' },
   { type: 'checklist', name: 'Checklist', question: 'What can I still miss, and what have I done?', icon: 'Hourglass', example: 'Last chances, Collectibles', firstVersion: true },
+  { type: 'recipes', name: 'Recipes', question: 'What do I need for this, and what do I get?', icon: 'ScrollText', example: 'Recipes, Habitats, Crafting', firstVersion: true },
   { type: 'timeline', name: 'Timeline', question: 'What happens when, and where am I in the story?', icon: 'Flag', example: 'Story, Chapters, Dungeons', firstVersion: true },
 ];
 
@@ -46,9 +49,9 @@ export function sheetsProblem(blocks: (Pick<Block, 'type' | 'title' | 'planSetup
 }
 
 /** A Block's kind as builders read it in the Workshop: Add Block's own name and symbol for it, and the old Collection by its look. */
-export function kindOf(block: Pick<Block, 'type' | 'look' | 'planSetup'>): { name: string; icon: string } {
+export function kindOf(block: Pick<Block, 'type' | 'look' | 'planSetup' | 'fields'>): { name: string; icon: string } {
   if (block.type === 'collection') return block.look === 'map' ? { name: 'Map collection', icon: 'MapPin' } : { name: 'Collection', icon: 'Package' };
-  const info = blockTypeInfo(isSheets(block) ? 'sheets' : block.type);
+  const info = blockTypeInfo(isSheets(block) ? 'sheets' : isRecipes(block) ? 'recipes' : block.type);
   return { name: info?.name ?? block.type, icon: info?.icon ?? 'Package' };
 }
 

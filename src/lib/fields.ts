@@ -210,6 +210,16 @@ export const CHECKLIST_FIELDS: FieldDef[] = [
   { key: DESCRIPTION, label: 'Description', kind: 'longtext' },
 ];
 
+/** What Add Block's "Recipes" starts with: a Checklist with the recipe look on (src/lib/recipes.ts), every part ready to fill. Builders
+ *  point "What it needs" and "What it gives" at another Block in Set up, and then each thing is a piece that opens. */
+export const RECIPE_FIELDS: FieldDef[] = [
+  { key: 'No', label: 'No.', kind: 'number', tile: true, part: 'number' },
+  { key: 'Picture', label: 'Picture', kind: 'picture', full: true, part: 'picture' },
+  { key: 'Needs', label: 'What it needs', kind: 'list', part: 'needs' },
+  { key: DESCRIPTION, label: 'How to make it', kind: 'longtext', part: 'how', recipes: true },
+  { key: 'Gives', label: 'What it gives', kind: 'list', part: 'gives' },
+];
+
 /** A Timeline's fields (docs/blocks/timeline.md): today's description, then starters a Builder switches on. */
 export const TIMELINE_FIELDS: FieldDef[] = [
   { key: 'When', label: 'When', kind: 'when', off: true },
@@ -289,6 +299,12 @@ export function valueOf(entry: EntryContent, f: FieldDef): FieldValue {
   return { text, byRoute };
 }
 
+/** A field's value for the player's route: their route's own, else the shared one. */
+export function textOn(entry: EntryContent, f: FieldDef, route: Route | 'all' = 'all') {
+  const v = valueOf(entry, f);
+  return (route !== 'all' ? v.byRoute.find(([r]) => r === route)?.[1] : undefined) ?? v.text ?? '';
+}
+
 /** Whether an entry has anything for this field (the chart counts its numbers). */
 export function hasValue(entry: EntryContent, f: FieldDef) {
   if (f.kind === 'chart') {
@@ -340,6 +356,8 @@ const CLASS_SAMPLE: Partial<Record<string, string>> = {
 const CHECKLIST_SAMPLE: Partial<Record<string, string>> = {
   [DEADLINE]: 'Before you leave the old mine', Where: 'Old mine, lower floor', 'How to get it': 'Break the cracked wall with a bomb.', Reward: 'A silver token',
 };
+/** The same for a Checklist that shows as recipes. */
+const RECIPE_SAMPLE: Partial<Record<NonNullable<FieldDef['part']>, string>> = { needs: 'Oak log ×3\nStone: from the river\nLantern', how: 'Place them in a ring, with the lantern in the middle.', gives: 'A warm camp' };
 const TIMELINE_SAMPLE: Partial<Record<string, string>> = {
   When: 'After the festival', Where: 'Old mine', Boss: 'Cave Troll', 'You get': 'Lantern\nMine key',
 };
@@ -383,11 +401,11 @@ export function johnDoe(block: Pick<Block, 'fields' | 'stats'> & Partial<Pick<Bl
     if (f.key === DESCRIPTION) {
       description = guide ? 'Bring two archers and take out the healers first. The boss never moves, so you can rest before the last push.'
         : item ? 'A line or two of flavor or extra notes goes here.' : klass ? 'What the class is good at, in a line or two.'
-        : check ? 'Behind the cracked wall on the lower floor.' : story ? 'The mine has gone quiet, and the town wants to know why. A line or two about this part goes here.'
+        : check ? (f.part === 'how' ? RECIPE_SAMPLE.how : 'Behind the cracked wall on the lower floor.') : story ? 'The mine has gone quiet, and the town wants to know why. A line or two about this part goes here.'
         : 'A few lines about who they are and why you would bring them along go here.';
       continue;
     }
-    const v = (item ? ITEM_SAMPLE[f.key] : guide ? GUIDE_SAMPLE[f.key] : klass ? CLASS_SAMPLE[f.key] : check ? CHECKLIST_SAMPLE[f.key] : story ? TIMELINE_SAMPLE[f.key] : undefined) ?? (/\bage\b/i.test(f.label) ? '30' : f.kind === 'tag' ? f.label : f.kind === 'playable' ? toggleOptions(f)[0]
+    const v = (check && f.part && f.kind !== 'number' && f.kind !== 'picture' ? RECIPE_SAMPLE[f.part] : item ? ITEM_SAMPLE[f.key] : guide ? GUIDE_SAMPLE[f.key] : klass ? CLASS_SAMPLE[f.key] : check ? CHECKLIST_SAMPLE[f.key] : story ? TIMELINE_SAMPLE[f.key] : undefined) ?? (/\bage\b/i.test(f.label) ? '30' : f.kind === 'tag' ? f.label : f.kind === 'playable' ? toggleOptions(f)[0]
       : item && f.kind === 'links' ? 'Sample part: 2' : SAMPLE[f.kind]);
     // A tag that holds several shows two, so builders see how it will look.
     const two = choicesOf(f).slice(0, 2).map((c) => c.name);
@@ -398,5 +416,5 @@ export function johnDoe(block: Pick<Block, 'fields' | 'stats'> & Partial<Pick<Bl
   const defs = shownFields(block).filter((f) => f.kind === 'chart').flatMap((f) => chartDefs(block, f));
   // A class's numbers are modifiers, so some are below zero.
   const stats = defs.length ? Object.fromEntries(defs.map((d, i) => [d.key, klass ? ((i * 7) % 6) * 5 - 5 : 8 + ((i * 7) % 13)])) : undefined;
-  return { name: item ? 'Sample item' : guide ? 'Beat the bridge fort' : klass ? 'Sample class' : check ? 'Silver token' : story ? 'Chapter 3: The old mine' : 'John Doe', description, sections, categories, stats, ...(story ? { order: 3 } : {}) };
+  return { name: item ? 'Sample item' : guide ? 'Beat the bridge fort' : klass ? 'Sample class' : check ? (shownFields(block).some((f) => f.recipes) ? 'Campfire' : 'Silver token') : story ? 'Chapter 3: The old mine' : 'John Doe', description, sections, categories, stats, ...(story ? { order: 3 } : {}) };
 }

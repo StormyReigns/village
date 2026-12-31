@@ -19,6 +19,9 @@ import { BLOCK_TYPES, RANKABLE, RESERVED_PAGE_KEYS, SYMBOLS, blockTypeInfo, keyF
 import { samplePage } from '@/lib/sample-game';
 import { plannerRosters } from '@/lib/planner';
 import { DEFAULT_TIERS } from '@/lib/tiers';
+import { RECIPE_FIELDS } from '@/lib/fields';
+import { blockLinks } from '@/lib/entry-links';
+import { LinksProvider } from '@/components/app/EntryLinks';
 
 /** The eight Page colors, in the order Pages usually take them (CLAUDE.md, Brand rules). */
 const TINTS: Tint[] = ['berry', 'indigo', 'sun', 'plum', 'sky', 'teal', 'leaf', 'slate'];
@@ -99,11 +102,13 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
     t === 'tierlist' && !rankable.length ? (newPage ? 'Ranks a Characters, Items or Classes Block on the same Page, so add one of those first' : `Needs a Characters, Items or Classes Block on ${page?.title ?? 'this Page'} to rank`)
     : t === 'planner' && !rosters.length ? 'Needs a Characters Block in this game to pick a party from'
     : t === 'sheets' ? sheetsProblem(allBlocks)
+    // A Draft of a new Block carries no fields yet, so it would arrive as a plain Checklist.
+    : t === 'recipes' && !mod ? 'Only a moderator can add this one for now. Send a Checklist, then pick “A recipe” in its Set up'
     : null;
 
   const type = form.type;
-  // Sheets are saved as a Planner with no party. They're each player's own, so a route changes nothing.
-  const savedType: BlockType | null = type === 'sheets' ? 'planner' : type;
+  // Sheets are saved as a Planner with no party. They're each player's own, so a route changes nothing. Recipes are a Checklist, set up.
+  const savedType: BlockType | null = type === 'sheets' ? 'planner' : type === 'recipes' ? 'checklist' : type;
   const canByRoute = type !== 'guide' && type !== 'tierlist' && type !== 'sheets';
   const info = type ? blockTypeInfo(type) : null;
   const shownType = peek ?? type;
@@ -174,6 +179,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
         roster, ...(form.classes && classBlocks.some((b) => b.id === form.classes) ? { classes: form.classes } : {}),
         ...(size > 0 ? { size: Math.min(100, Math.round(size)) } : {}),
       } : type === 'sheets' ? { sheets: true } : null,
+      ...(type === 'recipes' ? { fields: RECIPE_FIELDS } : {}),
     });
     if (error) {
       // Don't leave an empty Page behind.
@@ -356,6 +362,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
                   : type === 'planner' ? 'Gear slots and the next-step line are in Set up once it\'s added.'
                   : type === 'sheets' ? 'Nothing to fill in: it works from what\'s already in the app. Each player\'s sheets are their own, until they share one.'
                   : type === 'tierlist' ? 'It starts with S, A, B, C and D. Players rank, and every list counts toward the community tier.'
+                  : type === 'recipes' ? 'It starts with a number, a picture, what it needs, how to make it and what it gives. Set up can point what it needs at your Items.'
                   : 'A first version: it works, and gets a proper design pass later.'}
               </p>
             </fieldset>
@@ -455,7 +462,7 @@ function PreviewBody({ gameId, type, tint, title, icon, intro, page, note }: {
         </div>
       )}
       <div className="rounded-[1.25rem] bg-card ring-1 ring-line">
-        <BlockView block={block} ctx={ctx} />
+        <LinksProvider links={type === 'recipes' ? blockLinks([p], p, () => '#') : undefined}><BlockView block={block} ctx={ctx} /></LinksProvider>
       </div>
       <p className="text-xs text-muted">{note}</p>
     </div>

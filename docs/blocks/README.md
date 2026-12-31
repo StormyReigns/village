@@ -52,7 +52,7 @@ designed properly), **Idea** (not built).
 | – | Phone app (integration) | Live (2026-11-09): install, offline reading | The whole site | |
 | – | Rewards for builders (shared) | Items 1 to 4 built (2026-12-12); SQL waits on review and Matt's run | Share pictures, entry panel, inbox, profiles, front page, each app's credits page, Discord | [../rewards.md](../rewards.md) |
 | – | Collection: slots and rows | Live, first version | Foes | |
-| – | Checklist | Live, first version; Set up (2026-11-21) | Last chances; Ocarina · Hearts and Skulltulas | [checklist.md](checklist.md) |
+| – | Checklist | Live, first version; Set up (2026-11-21); the Recipes look (Build 83, 2026-12-31), offered in Add Block as "Recipes" | Last chances; Ocarina · Hearts and Skulltulas; for Recipes: Pokopia · Habitats, once a builder switches it | [checklist.md](checklist.md) |
 | – | Timeline | Live, first version; Set up (2026-11-21) | Story; Ocarina · Dungeons | [timeline.md](timeline.md) |
 
 Pick the next Block with Matt, give it a number here, and start its file from the template.

@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Recipes: a list you read without opening (Build 83, backlog 44)
+
+- **A Checklist can show as recipes**: a picture grid where each tile says its number, name, what it needs and what it gives. The card adds the large picture and how to make it.
+- **"What does #12 need?"** is 0 taps by scrolling and 1 by search, which finds a number first (before: 1 tap and a hunt, or 2).
+- **Each small piece** opens its own card, and can be held to mark it. "You have 3 of 4" shows only once something is marked, and never calls an amount enough.
+- **Gone on this look**: the dots, folding groups, "Next up", the totals line, and the filters "With what I have" and "Brings someone new". Other lists and boards are as they were.
+- **Set up** has "Each entry looks like: a line to tick, or a recipe", which fills in which field is which. **Add Block** offers "Recipes" to moderators.
+- **Areas**: new `Recipes.tsx`, `recipes.ts`, `RecipeSetup.tsx`; shared: `Blocks.tsx`, `EntryPanel.tsx`, `EntryLinks.tsx`, `MyPlay.tsx`, `Peek.tsx`, `PageSearch.tsx`, `PageView.tsx`, `Items.tsx`, `ListFields.tsx`, `FieldSetup.tsx`, `AddBlock.tsx`, `ChangeType.tsx`, `globals.css`, `fields.ts`, `collect.ts`, `entry-links.ts`, `page-search.ts`, `block-types.ts`, `setup-draft.ts`, `sample-game.ts`, `types.ts`; tests: `recipes.test.ts`, `recipes.spec.ts`, `test-games.mjs` (one more made-up Page). **Migrations**: none. **Specs**: docs/blocks/checklist.md, "Recipes".
+- **Open**: the build, the browser tests and the speed with 275 tiles haven't been run. A suggested "Recipes" Block needs a database change. Habitats is unchanged until a builder switches it, and has no pictures or how-to lines yet.
+
 ## 2026-12-31: Putting an entry back, and undoing a sheet
 
 - **Earlier versions**: a game's moderators can put an entry back to any earlier version, from its Fix or from a published update's card. It shows what would change first.

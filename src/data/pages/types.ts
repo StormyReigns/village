@@ -92,6 +92,11 @@ export interface FieldDef {
   board?: 'always' | 'never';
   /** Checklists, on the group field: the board's word for a ticked thing ("built", "done"). Missing: "found". */
   ticked?: string;
+  /** Checklists, on the description (the one field every one has): the list shows as recipes, a picture grid that says what each needs
+   *  and gives (docs/blocks/checklist.md, "Recipes"; `isRecipes` in src/lib/recipes.ts). Its word for a ticked thing is `ticked` here. */
+  recipes?: boolean;
+  /** Recipes: which part of one this field is. Until any field has one, they're guessed (`recipeParts`). */
+  part?: 'number' | 'picture' | 'needs' | 'how' | 'gives';
   /** Checklists, on the deadline: the list starts over every day or week, at an hour (0 to 23) and, weekly, a weekday (0 is
    *  Sunday), by the player's clock or, with `utc`, at one moment for everyone. Such a list has no deadlines and is never
    *  a board (docs/blocks/checklist.md, "A list that starts over"; `startsOver` in src/lib/starts-over.ts). */

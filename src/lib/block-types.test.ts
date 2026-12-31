@@ -23,7 +23,7 @@ test('a map Block keeps its type', () => {
 });
 
 test('every Block says its kind, in the word Add Block uses', () => {
-  for (const t of BLOCK_TYPES) if (t.type !== 'sheets') assert.deepEqual(kindOf({ type: t.type }), { name: t.name, icon: t.icon });
+  for (const t of BLOCK_TYPES) if (t.type !== 'sheets' && t.type !== 'recipes') assert.deepEqual(kindOf({ type: t.type }), { name: t.name, icon: t.icon });
   assert.equal(kindOf({ type: 'planner', planSetup: { sheets: true } }).name, 'Sheets');
   assert.equal(kindOf({ type: 'collection', look: 'map' }).name, 'Map collection');
   assert.equal(kindOf({ type: 'collection', look: 'rows' }).name, 'Collection');
