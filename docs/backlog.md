@@ -79,6 +79,8 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 33 | Long pages: tapping a letter on the right shows a pop-up that blocks the page; it should fade within about 2 seconds. | Small-fix batch 4 | 3 | written, waits for its checks |
 | 34 | Maps: can't add several maps to one Block, and the Workshop gives no way to add another Map Block (tried on Pokopia). | Small-fix batch 4: find out why first | 4 | Matt picked 3A, and wants several Map Blocks too, maybe maps inside other Blocks: Build 80b, SQL. Cause found: needs SQL (Add Block has no Map choice and the database refuses one); several maps in one Block is its own build |
 | 35 | Block headers (and other things) show over the bell's menu. Tried in Pokopia, World, Workshop. | Small-fix batch 4 (layers) | 7 | written, waits for its checks |
+| 36 | **A second account on the same device inherits the first one's marks, links and parties** (found reviewing Build 78, 2026-12-31; marks and parties do this on the live site today). A shared phone or family PC mixes two people's lists for good. Fix: the device keeps apart what matches the account, what that account hasn't been sent yet, and what was marked signed out; a new sign-in gets only the signed-out part. No SQL. Before launch. | Small build | 7 | new |
+| 37 | If a builder removes a gear slot, holding a unit to change the party can fail with "Couldn't save that" for a player whose saved party still has gear in that slot, until they change their party on the Party Page. Probably live since Build 73. Closing it fully (and gear lost when a Block is unticked while a player edits) needs SQL in `save_party_plan`. | Small fix, with 80b's migration | 7 | new |
 
 ## Small-fix batch 3 (collecting)
 

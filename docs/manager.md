@@ -175,6 +175,9 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **10:35am:** 78a/78b's six findings all real, fixed: `build-78a-no-remind` tip `273c546`, `build-78b-views-no-remind` tip `0df7602`; migration
+  unchanged. Batch 3's two small ones fixed (`47203ac`). New backlog notes 36 (a second account on one device) and 37 (a removed
+  gear slot). Diffs for reviewers without a shell are exported to the session scratchpad; batch 4's review is running.
 - **Reviews by reading, while nothing loud may run (from 10:30am):** each written build gets a read-only reviewer before its loud slot.
   Build 77: three real bugs in `linked.ts`, fixed (`42ca475`, `48e6ed3`, `7400ca7`, fixtures `fc51b99`). Builds 78a/78b: six findings sent to
   the worker (another device's party overwritten by a stale save; a marks refusal blocking links; a class change on one route removing an
