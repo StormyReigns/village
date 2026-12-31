@@ -163,6 +163,11 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
 - **Prompts written ahead (2026-12-31 morning):** Build 77 (a forum opens in fewer trips, slice 1, no SQL; its measuring is loud, so the
   worker writes code in quiet hours and measures after 4pm) and Build 78 (My play slice 2, SQL, opens with a plan). Both in `docs/builds.md`.
   Each needs a turn from Matt to start. Order: 77 first (his biggest load complaint), 78's plan beside it.
+- **Floor at 9am 2026-12-31:** small-fix batch 3 (lane A, `claude/small-fixes-3-b9cc8b`, 3 commits) and Build 77 (lane B,
+  `claude/build-77-forum-trips-ac1475`, 10 commits, no SQL) both finished their quiet parts. Loud parts start by themselves: Build 77
+  measures 4pm to 5pm; batch 3 rebases and runs its full suite at 5pm; Build 77's full suite after that, on the manager's word. The two
+  will meet in `usePosts.ts` (small merge). Build 78's planning pass was given to the idle Build 73 chat (reading only).
+  A new worker needs a turn from Matt, but an idle worker chat can be given the next job any time: use that to chain.
 - **Small-fix batch 3, lane A: running from 8am 2026-12-31** (chat `small-fixes-3`; Visitor view, two lint errors, a picture grid's
   first screen). Quiet-hours rules: one worker, no builds, suites or speed runs; its full suite and speed run wait for 4pm.
   Lesson (Matt asked): lane B sat idle from 2:30am to 8am because its merge waited on Matt and the next prompt wasn't written. Keep

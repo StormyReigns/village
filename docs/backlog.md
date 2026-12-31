@@ -65,9 +65,10 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 
 | # | Note | Track | Bar | State |
 |---|---|---|---|---|
-| 18 | **Visitor view doesn't show what a visitor sees** (Matt, 2026-12-30): the front page's line above the gems ("Companion guides for your games...") stays hidden. `WhatLine.tsx` asks `useAccount` (who is really signed in), not `useVillager` (who the page should treat you as, `viewAs.ts`); `HomeEarly.tsx` hides it by this device's memory too. Sweep the front page and game home for the same mistake: Visitor view must match a private window. | Small fix | 2 | new |
-| 19 | Two lint errors in `workshop/ChoiceList.tsx` (found by small-fix batch 2). | Small fix | 7 | new |
+| 18 | **Visitor view doesn't show what a visitor sees** (Matt, 2026-12-30): the front page's line above the gems ("Companion guides for your games...") stays hidden. `WhatLine.tsx` asks `useAccount` (who is really signed in), not `useVillager` (who the page should treat you as, `viewAs.ts`); `HomeEarly.tsx` hides it by this device's memory too. Sweep the front page and game home for the same mistake: Visitor view must match a private window. | Small fix | 2 | built, waits for its suite |
+| 19 | Two lint errors in `workshop/ChoiceList.tsx` (found by small-fix batch 2). | Small fix | 7 | built, waits for its suite |
 | 20 | Fortune's Weave pictures look soft in the front page's gems (tiny originals, 80 to 110 px); Ocarina's gem has no pictures at all. | Small fix (look first) | 2 | new |
+| 21 | Visitor view still shows two of your own things: updates you chose to "Show in my app" on cards, and an Agree/Disagree split you see only because you voted (left by small-fix batch 3). | Small fix | 7 | new |
 
 ## Load time (Matt, 2026-12-31)
 
