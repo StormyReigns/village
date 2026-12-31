@@ -8,6 +8,64 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 78: My play, slice 2: "Use with…", and a Planner that fills itself
+
+**State:** written 2026-12-31, not started. **Bar:** 3. **Backlog:** "Matt's reaction to the pictures" and his picks under it.
+**Branch:** `build-78-my-play-links`, from origin/main. **Has SQL: one migration, shown to the manager, run by Matt. It is the
+only open migration: check with the manager before writing it.** Starts with a short plan the manager reads before any code.
+
+### Why
+
+Slice 1 (Build 73, `docs/blocks/my-play.md`) gave every entry one hold and one menu: "I have it", "In my party". Matt's
+idea was bigger: the same menu lets a player **put any entry with any other** (a sword with a character, or the character
+with the sword), and those links fill the Planner, "which could just be a Sheet", with a second view. A builder switches
+it on by making a Planner and ticking which Blocks of the game feed it; those Blocks' entries gain the hold.
+
+### What should be true after
+
+1. **"Use with…" in the hold menu.** On an entry whose Block feeds a Planner, the menu has a row that opens a small picker
+   of the entries it can go with (the Planner's other Blocks), searchable, the likely ones first. Choosing one saves the
+   link; choosing it again removes it. It works from either side, and one link is one saved thing, never two.
+2. **"Remind me".** A second kind of mark on any holdable entry: a plain flag the player sees again on the Planner and on
+   the entry ("You asked to be reminded"). No dates, no notifications in this build.
+3. **A builder switches it on by ticking Blocks.** In the Planner's Set up: a list of the game's Blocks with a tick each
+   (take away before adding: say what this replaces in today's Set up, or why it can carry one more thing). Unticked
+   Blocks' entries lose "Use with…" but keep "I have it".
+4. **The Planner is drawn from the links.** Two views, Cards (the default) and Sheet, by the one `useViewSetting`. A card
+   is one entry with what's put with it; the sheet is the same as rows. From the Planner itself a player can add to any
+   place ("click and add whatever you need wherever"): the same picker. Today's party plans keep working and nothing a
+   player saved is lost: say how the saved party plans and the new links live together.
+5. **The cut gem is the only mark** for "you can hold this", and marked entries say what they're with in the card's one
+   quiet line ("With Anna"), as slice 1 does for a party.
+6. **Every write has a cap.** `player_marks` has none today (Safety rule 5): add it, and whatever holds the links gets its
+   own, with a pglite check that tries the direct write as `anon`, a stranger and a new game's starter (rule 6).
+7. **Three tidy-ups ride in the same migration** (the Supabase advisor's): `player_maps`' "read own map" policy wraps
+   `auth.uid()` in a select; `chat_thread_marks` gets a primary key; `is_seed` sets `search_path`.
+
+### How to go about it
+
+- **First, a plan, no code:** where links are saved (reuse `player_marks` with a new kind, or a table of its own), how a
+  signed-out player's links are kept and later sent, how the Planner reads them without a new round trip per entry, and
+  what happens to `party-store.ts`. One page, to the manager. Wait for the answer.
+- Then the migration file and its checks; show the SQL to the manager and carry on with everything that runs on the local
+  database. Never run it on live.
+- Count the taps (CLAUDE.md, "Workshop simplicity"): putting two entries together is a hold and 2 at most. Write the
+  count in the spec.
+- Measure on a built copy, phone size, CPU slowed 4 times: finger down to the picker, and scrolling the 394 with links on
+  40 of them, against slice 1's numbers in the spec.
+
+### Not in this build
+
+Party position on a grid; other marks (caught, read, wanted); "212 of 394" on a Block's header; dates on a reminder.
+
+### Done looks like
+
+The spec (`docs/blocks/my-play.md`) rewritten for both slices, a build-log entry, unit tests and database checks passing,
+the touched browser specs passing, then one full suite after rebasing, on the manager's word. Report: lane, files, the SQL
+as a file path, what was proved and how, what wasn't.
+
+---
+
 ## Build 76: our own copy of the live site's data and pictures, with a restore that's been tried
 
 **State:** ready, 2026-12-31. Starts once Matt has added one line to `.env.live` (below). **Bar:** 7 (stack item 7).
