@@ -137,7 +137,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
 **Matt picked 1c** (2026-12-30, 9pm): press and hold, no button, with a mark on every holdable icon that ties back to the
 Planner. **Waiting on his pick from pictures 5** (https://claude.ai/artifact/5fqtvfTeymuspLCbdK6Yx3, source
 `.claude/town/options-5.html`): 1 inner ring, 2 ridged edge, 3 the notch (the page's pick; it cuts the hexagon, against the
-"only scaled" brand rule), 4 raised key. Also open: does the Planner's tab wear the mark when you're on another Page; Cards as
+"only scaled" brand rule), 4 raised key. **Matt picked 1, the inner ring** ("I don't love the way it looks... maybe we could try a couple different ring stylings?"):
+pictures 6 (`.claude/town/options-6.html`, five or six ring stylings) are being made; check, put up, send the link.
+Small-fix batch 2 (commit `d981a25` on `claude/small-fixes-2-d68835`, checked, full suite passed, no SQL) waits on his yes to merge.
+Also open: does the Planner's tab wear the mark when you're on another Page; Cards as
 the second view unless he says. Build 73 slice 1 is drafted in `docs/builds.md`: fill in the mark, then start it.
 
 **Running** (new manager chat from 2026-12-30, 9pm): small-fix batch 2, worker chat `small-fixes-2` (lane B, ports 3001 and

@@ -104,7 +104,7 @@ in two slices: the parts with no database change first.
   that can be held for the planner to add, such as an outline or texture on the icon, etc. and tie it back to the planner
   itself." So the hold needs a mark a person can learn: the same mark on every holdable entry's icon and on the Planner.
   It must not look like the split outline ("not there yet"), the amber dashes ("editable") or a ghost's violet hatch.
-  Pictures 5 show options for that mark. The Planner's second view wasn't picked: Cards unless he says otherwise.
+  Pictures 5 show options for that mark. **He picked the inner ring** (2026-12-30), not loving its look: pictures 6 try ring stylings. The Planner's second view wasn't picked: Cards unless he says otherwise.
 
 ## Rules Matt approved, to add to CLAUDE.md at takeover
 
