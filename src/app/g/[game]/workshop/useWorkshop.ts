@@ -240,16 +240,13 @@ export async function warmPosts(posts: { thread: string; place: Place; lastAt: s
   if (!todo.length) return;
   todo.forEach((p) => warming.add(p.thread));
   try {
-    const { data, error } = await db.from('chat_messages').select(MESSAGE).in('thread_key', todo.map((p) => p.thread)).is('removed_at', null).order('id', { ascending: false }).limit(THREAD_MAX);
+    // Their reactions and poll votes with them (Build 77), put in the order they came.
+    const { data, error } = await db.from('chat_messages').select(`${MESSAGE},reactions:chat_reactions(${REACTIONS}),votes:chat_poll_votes(${VOTES})`).in('thread_key', todo.map((p) => p.thread)).is('removed_at', null).order('id', { ascending: false }).limit(THREAD_MAX);
     if (error) return;
-    const rows = ((data ?? []) as unknown as Row[]).reverse(), ids = rows.map((r) => r.id as number);
-    if (!ids.length) return;
-    const [r, v] = await Promise.all([
-      db.from('chat_reactions').select(REACTIONS).in('message_id', ids).order('created_at').limit(1000),
-      db.from('chat_poll_votes').select(VOTES).in('message_id', ids).order('voted_at').limit(1000),
-    ]);
-    if (r.error || v.error) return;
-    const reactions = groupReactions((r.data ?? []) as unknown as Row[]), votes = groupVotes((v.data ?? []) as unknown as Row[]);
+    const rows = ((data ?? []) as unknown as Row[]).reverse();
+    if (!rows.length) return;
+    const all = (of: 'reactions' | 'votes', at: string) => rows.flatMap((m) => (m[of] as Row[] | undefined) ?? []).sort((a, b) => String(a[at]).localeCompare(String(b[at])));
+    const reactions = groupReactions(all('reactions', 'created_at')), votes = groupVotes(all('votes', 'voted_at'));
     for (const p of todo) {
       const messages = rows.filter((m) => m.thread_key === p.thread).map((m) => toMessage(m, toAuthor(m.author as Row, m.author_id as string)));
       // Past the cap the oldest are missing: a post without its first message isn't worth showing.

@@ -331,7 +331,7 @@ on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in
 - **Kept as last seen** (`src/lib/chat-kept.ts`): a chat or list seen before is on screen in the first frame, and the
   database's answer brings it up to date. For the page, and on the device for a week (24 at most). Never removed messages, never
   your own votes. A message removed since can show for the moment until the answer is in.
-- **Read ahead** (`warmPosts`): the ten posts at the top of a list, in one read once the page is quiet, and any post the
+- **Read ahead** (`warmPosts`): the ten posts at the top of a list, in one read (their reactions and poll votes come with them, Build 77) once the page is quiet, and any post the
   pointer is on. Not with the phone's data saver on.
 - **Asked early** (`src/lib/early-chat.ts`): on a page load the HTML itself asks for the open post's messages, or the list's
   posts, while the code is still on its way. It's an async module script, first in the shell: a plain one waits for the
@@ -348,6 +348,23 @@ on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in
   468 → 253; the list 552 → 275; its picture 694 → 260 (74 KB → 17). On a slowed computer (4x, like a phone): reopening
   170 → 62, from the list 324 → 150, a fresh link 863 → 690. What's left on a fresh link is the page's own code arriving.
 - **Tests:** `e2e/chat-fast.spec.ts`.
+
+## Fewer trips (Build 77, 2026-12-31)
+
+Signed in, a forum asked the database many small things one after the other, and the last had to come before the page was still. Each is asked once now, together with whatever
+else is wanted at that moment. **Code:** `src/lib/asked-user.ts`, `gather.ts`, `page-offer.ts`, `src/components/inbox/unread.ts` and what's named below · **SQL:** none · **Tests:**
+`e2e/database-use.spec.ts` (under 30 questions for a game's forum, under 20 for the forum home, "who am I" once, none twice), a unit test beside each · **Count them:**
+`node scripts/perf-forum-trips.mjs` against a built copy.
+
+- **Who you are** is asked once; wins, the header and the page share the answer ("Wins").
+- **A line's card, its people and its names** come from the page itself when it has them, else in one question of each kind ("Links are live cards").
+- **Yours** is read once on opening, in three steps ("The forum home").
+- **A new device's first page** reads the Workshop's chats once (docs/database-use.md, rule 5). A moderator's reads them twice: only the database says they are one.
+- **A post in a list** brings its reactions and its best answer with it. Votes are still a second question: they're private, so only `chat_vote_counts` may count them.
+- **Busy elsewhere** is read when it's near ("Quiet forums").
+- **Live lines** are as they were, but for one fewer under a quiet forum.
+
+**Before and after**: not measured yet.
 
 ## Always in reach (Build 29)
 

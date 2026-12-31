@@ -42,7 +42,7 @@ const person = (r: Row | null | undefined, id: string): Person => {
 export type From = Place | 'games' | 'everywhere' | 'elsewhere';
 /** Reads them. Throws if it can't.
  *  `older`: with 'games', the newest posts whenever they were, not only the last days' (the home, when it's quiet).
- *  `first` has them a trip sooner, before their reactions are counted, when there's nothing else to wait for.
+ *  `first` has them a trip sooner, before their votes are counted, when there's nothing else to wait for.
  *  `asPlayer`: a moderator seeing the site as someone else, so without the made-up villagers' words, which only staff are given. */
 export async function loadPosts(from: From, first?: (posts: Post[]) => void, older = false, asPlayer = false): Promise<Post[]> {
   const db = browserClient();
@@ -77,7 +77,7 @@ export async function loadPosts(from: From, first?: (posts: Post[]) => void, old
   const wanted = from === 'elsewhere' ? lines.filter((w) => `post:${w.id}` !== w.thread_key && (w.created_at as string) >= recent).sort((a, b) => Number(b.id) - Number(a.id)) : lines;
   const missing = [...new Set([...pinned].map(([id]) => `post:${id}`).concat(wanted.map((w) => w.thread_key as string)))].filter((k) => isPostThread(k) && !have.has(k)).slice(0, 200);
   let split: Map<number, VoteCount> | null = null;
-  const answered = new Set<number>(), reactions = new Map<number, number>(), late = missing.map((k) => Number(k.slice(5)));
+  const late = missing.map((k) => Number(k.slice(5)));
   const replies = new Map<string, Row[]>();
   for (const w of lines) if (`post:${w.id}` !== w.thread_key) replies.set(w.thread_key as string, [...(replies.get(w.thread_key as string) ?? []), w]);
   const done = () => roots.flatMap((r): Post[] => {
@@ -87,26 +87,21 @@ export async function loadPosts(from: From, first?: (posts: Post[]) => void, old
     const thread = `post:${r.id}`, answers = replies.get(thread) ?? [], last = answers[0];
     return [{
       id: r.id as number, thread, place, topic: (r.topic as Post['topic']) ?? null, ...said, spoiler: Boolean(r.spoiler),
-      author: person(r.author as Row, r.author_id as string), replies: answers.length, reactions: reactions.get(r.id as number) ?? 0,
+      author: person(r.author as Row, r.author_id as string), replies: answers.length, reactions: Array.isArray(r.reactions) ? r.reactions.length : 0,
       at: r.created_at as string, lastAt: (last?.created_at ?? r.created_at) as string, lastBy: last ? person(last.author as Row, last.author_id as string).name : null,
       ...(pinned.has(r.id as number) ? { pinned: pinned.get(r.id as number) } : {}),
-      ...(answered.has(r.id as number) ? { answered: true } : {}), ...(split?.has(r.id as number) && !asksForWords(said.title) ? { votes: split.get(r.id as number) } : {}),
+      ...(r.answer ? { answered: true } : {}), ...(split?.has(r.id as number) && !asksForWords(said.title) ? { votes: split.get(r.id as number) } : {}),
     }];
   }).sort((a, b) => b.lastAt.localeCompare(a.lastAt));
   if (!late.length) first?.(done());
-  const ids = [...roots.map((r) => r.id as number), ...late];
   // Which are opinions is known for the ones listed; an older one spoken in again is asked about too.
   const opinions = [...roots.filter((r) => topicKind((r.topic as Row | null)?.kind) === 'opinion').map((r) => r.id as number), ...late];
-  const [more, liked, best, votes] = await Promise.all([
+  const [more, votes] = await Promise.all([
     late.length ? talk(POST_ROOT).in('id', late) : null,
-    ids.length ? db.from('chat_reactions').select('message_id').in('message_id', ids) : null,
-    ids.length ? db.from('chat_answers').select('post_id').in('post_id', ids) : null,
     readVotes(opinions).catch(() => null),
   ]);
   if (more?.error) throw more.error;
   roots.push(...given(more?.data));
-  for (const r of (liked?.data ?? []) as { message_id: number }[]) reactions.set(r.message_id, (reactions.get(r.message_id) ?? 0) + 1);
-  for (const r of (best?.data ?? []) as { post_id: number }[]) answered.add(Number(r.post_id));
   split = votes;
   return done();
 }
