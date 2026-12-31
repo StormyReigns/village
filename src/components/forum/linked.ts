@@ -152,10 +152,10 @@ async function blockThing(game: string, id: string): Promise<Thing | null> {
 /** Many entries of one game at once, by card ("Yours" on the forum home). */
 export const findCards = async (game: string, ids: string[]): Promise<Thing[]> => (await entriesBy(game, 'id', ids)).map((e) => entryThing(game, e));
 
-/** An update: one the page on screen has loaded, else from the database, those asked for in the same moment together. */
+/** An update: one gone live that the page on screen has loaded, else from the database, those asked for in the same moment together. */
 const updateRow = gather(async (ids) => new Map(rows(await database().from('drafts').select('id, game_id, card_id, block_key, title, action, status, base_revision_id').in('id', ids)).map((r) => [r.id as string, r])));
 async function findUpdate(game: string, id: string): Promise<OfferedDraft | null> {
-  const here = (await offered(game)?.talk)?.drafts.find((d) => d.id === id);
+  const here = await offered(game)?.shipped(id);
   if (here) return here;
   const d = await updateRow(id);
   return d && d.game_id === game ? { id, cardId: (d.card_id as string) ?? null, blockKey: d.block_key as string, title: d.title as string, action: (d.action as string) ?? undefined, status: d.status as string, baseRevision: (d.base_revision_id as number) ?? null } : null;

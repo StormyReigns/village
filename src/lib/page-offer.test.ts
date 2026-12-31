@@ -23,6 +23,15 @@ test("news about an entry isn't answered from a page made before it", () => {
   assert.equal(offer.entry('card:c-eshmel', null)?.entry.id, 'eshmel');
 });
 
+test("an update is answered for only once it's live: an open one may have changed since the page loaded", async () => {
+  const draft = (id: string, status: string) => ({ id, status, cardId: null, blockKey: 'units', title: id, baseRevision: null });
+  const has = new PageOffer('fw', pages, Promise.resolve({ drafts: [draft('a', 'open'), draft('b', 'stable'), draft('c', 'removed')], people: [] }));
+  assert.equal(await has.shipped('a'), null);
+  assert.equal((await has.shipped('b'))?.id, 'b');
+  assert.equal(await has.shipped('c'), null);
+  assert.equal(await has.shipped('nobody'), null);
+});
+
 test('it is for its own game, and for half a minute', () => {
   assert.equal(offer.good('fw', 1000 + OFFER_MS - 1), true);
   assert.equal(offer.good('fw', 1000 + OFFER_MS), false);

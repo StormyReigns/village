@@ -34,6 +34,8 @@ export class PageOffer {
   }
   /** For this game, and still young enough. */
   good = (game: string, now = Date.now()) => game === this.game && now - this.at < OFFER_MS;
+  /** An update of the page's that has gone live. One still open when they loaded may have gone live since, and the line that says so asks here: that's for the database. */
+  shipped = async (id: string) => (await this.talk).drafts.find((d) => d.id === id && d.status === 'stable') ?? null;
   block = (id: string) => this.blocks.get(id) ?? null;
   /** An entry by its chat's key. `after`: only one newer than this version of it, since the page may be a little older than the news about it. */
   entry(key: string, after?: number | null): Spot | null {
