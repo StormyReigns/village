@@ -337,6 +337,23 @@ test('a class put with a party member shows on the Planner as "Also with"', asyn
   await shoot(page, 'use-with-planner');
 });
 
+test('signed in: when the account takes no more marks, links still go', async ({ page }) => {
+  const me = '99999999-9999-4999-8999-999999999999', saves: { adds: unknown[] }[] = [], one = { a: 'classes.y', b: 'units.anna', an: 'y', bn: 'Anna', run: '' };
+  await set(page, {
+    [`village:${GAME}:ticks`]: ['recruited:units.leda'], [`village:${GAME}:ticks-unsent`]: { who: me, add: ['recruited:units.leda'], drop: [] },
+    [`village:${GAME}:links`]: [one], [`village:${GAME}:links-unsent`]: { who: me, add: ['classes.y|units.anna|'], drop: [] },
+  });
+  await fakeSignIn(page, 30, me);
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/my_play*`, (route) => json(route, { marks: [], links: [] }));
+  await page.route(`${supabaseUrl()}/rest/v1/player_marks*`, (route) => json(route, { message: 'You’ve marked 5,000 things in this game, and that’s all it can keep.' }, 400));
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/save_links*`, (route) => { saves.push(route.request().postDataJSON()); return json(route, [one]); });
+  await listView(page);
+  await expect.poll(() => saves.length).toBe(1);
+  expect(saves[0].adds).toHaveLength(1);
+  // The mark is still here, to be sent another time.
+  expect(await ticks(page)).toEqual(['recruited:units.leda']);
+});
+
 test('signed in: what was made signed out is sent once, and what was taken away on another device goes here too', async ({ page }) => {
   const me = '99999999-9999-4999-8999-999999999999', link = (a: string, b: string) => ({ a, b, an: a, bn: b, run: '' });
   await set(page, {

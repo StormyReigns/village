@@ -17,6 +17,9 @@ interface Store {
   /** Sends wait for each other. */
   work: Promise<unknown>;
 }
+/** Words for a refusal the player can do something about, for each kind on its own: a full list of marks says nothing about a link. */
+interface Said { ticks: string | null; links: string | null }
+const NOTHING_SAID: Said = { ticks: null, links: null };
 const stores = new Map<string, Store>();
 const NO_TICKS = new Set<string>(), NO_LINKS = new Map<string, Link>();
 type Kind = 'ticks' | 'links';
@@ -105,15 +108,17 @@ const lots = <T,>(all: T[], size: number) => Array.from({ length: Math.ceil(all.
 /** A refusal the player can do something about. Anything else (no signal) is sent again later, and needs no words. */
 const refusal = (message: string) => (/slow down|that.s all it can keep|take some apart/i.test(message) ? message : null);
 
-/** Sends what the account hasn't been told, once it has answered. What fails stays for the next time. Resolves to words when it refused. */
-function send(gameId: string): Promise<string | null> {
+/** Sends what the account hasn't been told, once it has answered. What fails stays for the next time, and neither kind waits for the
+ *  other: a refused mark must not keep links from the account. */
+function send(gameId: string): Promise<Said> {
   const s = storeOf(gameId);
-  const go = async (): Promise<string | null> => {
+  const go = async (): Promise<Said> => {
     const db = browserClient(), me = s.me;
-    if (!db || !me || !s.heard) return null;
+    if (!db || !me || !s.heard) return NOTHING_SAID;
     const got = (kind: Kind, add: string[], drop: string[]) => { const u = unsentOf(gameId, kind); if (u?.who === me) setUnsent(gameId, kind, sent(u, add, drop)); };
-    const marks = unsentOf(gameId, 'ticks');
-    if (marks?.who === me) {
+    const sendMarks = async () => {
+      const marks = unsentOf(gameId, 'ticks');
+      if (marks?.who !== me) return null;
       // A few at a time: their names go in the address.
       for (const drop of lots(marks.drop, 40)) {
         const { error } = await db.from('player_marks').delete().eq('profile_id', me).eq('game_id', gameId).in('mark', drop);
@@ -127,9 +132,11 @@ function send(gameId: string): Promise<string | null> {
         if (error) return refusal(error.message);
         got('ticks', add, []);
       }
-    }
-    const links = unsentOf(gameId, 'links');
-    if (links?.who === me) {
+      return null;
+    };
+    const sendLinks = async () => {
+      const links = unsentOf(gameId, 'links');
+      if (links?.who !== me) return null;
       const adds = lots(links.add, 200), drops = lots(links.drop, 200);
       for (let i = 0; i < Math.max(adds.length, drops.length); i++) {
         const add = adds[i] ?? [], drop = drops[i] ?? [];
@@ -138,10 +145,11 @@ function send(gameId: string): Promise<string | null> {
         got('links', add, drop);
         takeLinks(gameId, data);
       }
-    }
-    return null;
+      return null;
+    };
+    return { ticks: await sendMarks().catch(() => null), links: await sendLinks().catch(() => null) };
   };
-  const work = s.work.then(go).catch(() => null);
+  const work = s.work.then(go).catch(() => NOTHING_SAID);
   s.work = work;
   return work;
 }
@@ -156,7 +164,7 @@ function setMark(gameId: string, id: string, on: boolean) {
   setUnsent(gameId, 'ticks', note(unsentOf(gameId, 'ticks'), id, on));
 }
 /** Flips one. Resolves to words when the account wouldn't take it. */
-const flip = (gameId: string, id: string) => { load(gameId); setMark(gameId, id, !storeOf(gameId).ticks.has(id)); return send(gameId); };
+const flip = (gameId: string, id: string) => { load(gameId); setMark(gameId, id, !storeOf(gameId).ticks.has(id)); return send(gameId).then((said) => said.ticks); };
 
 /** Throws marks away for good, here and in the account: ones from days gone by, in a list that starts over (usePeriod.ts). */
 export function dropTicks(gameId: string, marks: string[]) {
@@ -179,7 +187,7 @@ export async function setLink(gameId: string, link: Link, on: boolean): Promise<
   if (on) next.set(id, link); else next.delete(id);
   setLinks(gameId, next);
   setUnsent(gameId, 'links', note(unsentOf(gameId, 'links'), id, on));
-  return send(gameId);
+  return (await send(gameId)).links;
 }
 export const linksNow = (gameId: string) => { load(gameId); return storeOf(gameId).links; };
 
