@@ -8,6 +8,49 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 83: Recipes: a list you read without opening (Habitats, and anything like it)
+
+**State:** written 2026-12-31. **Bar:** 1. **Backlog:** note 44. Pictures 13 (`.claude/town/options-13.html` in the main
+checkout, not in git; https://claude.ai/artifact/NrP6czke6R14WMQU7G2PW8). **Matt picked 1B, 2A, 3A** (2026-12-31).
+**Branch:** `build-83-recipes`, on top of `small-fixes-5` (it needs that branch's fix: a picture field a builder added is
+reachable from the card's pencil).
+
+### Why
+
+Matt, on Pokopia's Habitats (a Checklist): "As a gamer I want to quickly find the name/num of the habitat I'm looking for
+and then immediately see an image example and/or list of items required + description of how to assemble, as well as which
+pokemon can be obtained by it. Right now I have a bunch of numbers, dots and lists, multiple clicks to get what I need." And
+of its two buttons, "With what I have" and "Brings someone new": "I actually don't know how to make use of these... since
+it's not intuitive, I imagine nobody will use it." Judge it for any game: a recipe-like entry has a name or number, a
+picture, what it needs, how to make it, and what it gives.
+
+### What should be true after
+
+1. **1B: a picture grid.** Each tile: the picture first (the entry's piece when there is none, never a blank), its number
+   and name, what it needs as small pieces, and who or what comes of it. The common question is answered without opening
+   anything. A tap opens the card, which leads with the large picture, the needs, the how-to and what it gives. The how-to
+   line lives on the card (Matt didn't ask for it on the tile). Say the taps for "what does #12 need", today and after.
+2. **Found by number or name** with the Page's one search (`PageSearch`); a find shows needs and results in its line. Every
+   tile carries `entryMark`. A long list (275 habitats) is a `LongList`-style grid that loads only what shows and scrolls
+   smoothly: measure it on the manager's word.
+3. **2A: the two buttons go.** Once a player has marked items ("I have it", the hold), a tile quietly says "You have 3 of 4";
+   with nothing marked it says nothing. No control to learn. Where an amount matters ("×4"), don't claim "all": say how you
+   handle it, since a mark doesn't count how many. Their `KeptFilter`s and chips go with them; say what else read them.
+4. **3A: a recipe look on the Checklist**, chosen in Set up, and offered as "Recipes" in Add Block (as Sheets sits on the
+   Planner). Existing Checklists keep working untouched; Habitats is switched by a builder in a few taps, with no entry or
+   player's tick moved. If Add Block or a suggestion needs SQL to accept it, stop there, say so, and write no migration
+   until the manager gives the slot; everything else must work without it.
+5. Needs and results are real entries: each small piece opens its own card (one tap) and can be held to mark it.
+6. Every skin; the cut gem only on what can be held; tick boxes keep a 44 px touch area.
+
+### Done looks like
+
+The Checklist's spec updated (and `docs/blocks/README.md`), a build-log entry, browser spec cases written (run on the
+manager's word), lint clean. Report: lane, files (shared ones named), "No SQL" or what SQL it would need, what's unproven,
+and what Pokopia's Habitats still needs from a builder (pictures and how-to lines don't exist yet).
+
+---
+
 ## Build 82: the video player: one video shown large, a start time you can type, adding one back
 
 **State:** written 2026-12-31. **Bar:** 1. **Backlog:** "Video build (collecting)", notes 39 to 41 (and any video note Matt

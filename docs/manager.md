@@ -175,6 +175,8 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Matt picked from pictures 13 (about 2:50pm): 1B, 2A, 3A.** Build 83 written (`docs/builds.md`); its quiet part is in the Build 75
+  chat (branch `build-83-recipes` on `small-fixes-5`).
 - **The Lab (2:45pm 2026-12-31):** Matt wants the production floor rebuilt from scratch as a game: an R&D/office building, a
   receptionist, a break area and cafeteria, an elevator with a floor per project, Village high up with a large view. "I want it to
   feel like a game first, and we'll work in the practicality." Art: `C:\Users\MHegl\Downloads\ModernAssets2`. Being built in chat
