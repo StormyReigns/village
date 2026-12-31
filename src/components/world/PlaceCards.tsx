@@ -40,22 +40,25 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
    *  the row shorter moves it too, and that's nobody pointing at a card. */
   const hand = useRef({ by: false, down: false, moved: false });
   const letGo = () => { hand.current = { by: false, down: hand.current.down, moved: false }; };
-  /** Lit by the swipe that stopped on it: it's where it should be already. */
-  const swiped = useRef<string | null>(null);
+  /** What lit a card, when it was this row: a swipe that stopped on it, which leaves it where it is, or a tap. */
+  const here = useRef<{ id: string; by: 'swipe' | 'tap' } | null>(null);
   const latest = useRef({ lit, onLight });
   useEffect(() => { latest.current = { lit, onLight }; });
 
-  /** Brings a card to the middle of the row. Only the row moves, never the page. */
-  const center = (id: string) => {
+  /** Brings a card to the middle of the row, or after a tap only as far as it takes to show it whole, so the next tap in the same spot is
+   *  still on it. Only the row moves, never the page. */
+  const bring = (id: string, tapped = false) => {
     const row = box.current?.querySelector<HTMLElement>('.chip-strip'), card = row?.querySelector<HTMLElement>(`[data-place-card="${CSS.escape(id)}"]`);
     if (!row || !card) return;
     letGo();
     const r = row.getBoundingClientRect(), c = card.getBoundingClientRect();
-    row.scrollTo({ left: row.scrollLeft + c.left - r.left - (r.width - c.width) / 2, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    const by = !tapped ? c.left - r.left - (r.width - c.width) / 2 : c.left < r.left ? c.left - r.left : Math.max(0, c.right - r.right);
+    if (Math.abs(by) > 1) row.scrollTo({ left: row.scrollLeft + by, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   };
   useEffect(() => {
-    if (lit && swiped.current !== lit) center(lit);
-    swiped.current = null;
+    const mine = here.current?.id === lit ? here.current : null;
+    here.current = null;
+    if (lit && mine?.by !== 'swipe') bring(lit, mine?.by === 'tap');
   }, [lit]);
 
   useEffect(() => {
@@ -71,7 +74,7 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
       const at = cards[cardAt(cards.map((c) => { const r = c.getBoundingClientRect(); return r.left + r.width / 2 - from; }), row.scrollLeft, row.clientWidth, row.scrollWidth)];
       const id = at?.dataset.placeCard;
       if (!id || !('pin' in at.dataset) || id === latest.current.lit) return;
-      swiped.current = id;
+      here.current = { id, by: 'swipe' };
       latest.current.onLight?.(id);
     };
     const settle = () => { clearTimeout(timer); timer = setTimeout(stopped, STILL); };
@@ -83,7 +86,7 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
     const onFound = (e: Event) => {
       const at = (e.target as HTMLElement).closest<HTMLElement>('[data-place-card]'), id = at?.dataset.placeCard;
       if (!at || !id) return;
-      center(id);
+      bring(id);
       if ('pin' in at.dataset) latest.current.onLight?.(id);
     };
     row.addEventListener('touchstart', touch, { passive: true });
@@ -107,7 +110,7 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
                   <li key={e.id} data-place-card={e.id} {...(has ? { 'data-pin': '' } : {})} {...(on ? { 'data-lit': '' } : {})} {...entryMark(block.id, e.id)} {...holdMark(marks)} className="flex w-52 shrink-0 data-found:-outline-offset-3!">
                     <EntryAnchor block={block} entry={e}
                       // A key press (0) is a choice already: only a finger has nothing to point with, so its first tap points.
-                      onOpen={(ev) => { letGo(); if (on || !has || !onLight || ev.detail === 0) onOpen(e); else onLight(e.id); }}
+                      onOpen={(ev) => { letGo(); if (on || !has || !onLight || ev.detail === 0) onOpen(e); else { here.current = { id: e.id, by: 'tap' }; onLight(e.id); } }}
                       onPointerEnter={(ev) => { if (ev.pointerType === 'mouse' && has) onHover?.(e.id); }} onPointerLeave={(ev) => { if (ev.pointerType === 'mouse') onHover?.(null); }}
                       onFocus={(ev) => { if (has && ev.currentTarget.matches(':focus-visible')) onHover?.(e.id); }} onBlur={() => onHover?.(null)}
                       className={'flex w-full flex-col gap-1.5 rounded-2xl p-2.5 text-left ' + (on ? 'bg-[color-mix(in_srgb,var(--signal)_24%,var(--card))] ring-2 ring-signal' : 'bg-card-2 ring-1 ring-line')}>
