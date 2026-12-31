@@ -8,9 +8,97 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 72: long lists you can get through, and pictures shown whole
+
+**State:** running (started 2026-12-30). **Bar:** 1. **Backlog:** notes 4 and 7. **Replaces** Build 64 (placeholder hexes).
+**Branch:** `build-72-long-lists`, from origin/main. **Picked by Matt** from the options page (`.claude/town/options-2.html`): 1A and 2B+A.
+
+### Why
+
+Matt, on Pokopia's Pokémon list (394 entries; a small picture inside a solid blue hexagon, a name, one line): "This looks
+bad. Maybe we need to reconsider how images are displayed in blocks." And: "it feels like just an infinite scroll, surely we
+could handle this better? Maybe the convenience to jump to a letter, and/or re-sorting as smaller tiles past a certain
+quantity of entries." On the rule that every entry is a hexagon piece: "I'm indifferent about that brand rule, I just like
+tying things together when it makes sense to do so."
+
+The player: mid-game, phone in one hand, looking for one entry or browsing for one that fits. Today about 7 entries fit a
+phone screen, so 394 is about 52 screens. The comparable to beat is a Pokédex list on a big Pokémon database site on a
+phone: picture-led, many per screen, a quick jump.
+
+### What should be true after
+
+1. **An entry with a real picture shows it whole** (option 1A): on a pale tile in its Page's colour, never clipped by the
+   hexagon and never fighting a solid colour. An entry without a picture keeps today's solid piece with its symbol or
+   initials. The two sit well side by side in one list. This is one shared change, wherever a list or card shows an
+   entry's small picture; map pins, share pictures, the front page's gems and the logo keep the hexagon.
+2. **A long Block opens as a picture grid** (option 2B): past a set number of entries (start at 60, one setting), four
+   across on a phone, each tile the picture and the name. A grid/list switch sits where the view switch is today and
+   explains itself without words. Target: at least 16 entries on a 390 by 844 screen at the top of the list (today about 7).
+   A Block under the number looks and behaves exactly as today.
+3. **Any letter is one slide away** (option 2A's rail): while a long list is in name order, letters run down the right
+   edge; sliding or tapping jumps there, with a large marker showing the letter and how many entries it has. In another
+   order (say by number) the rail shows that order's steps or steps aside: your call, said in the report.
+4. **Nothing is added above the first entry** (CLAUDE.md, "Take away before adding"): the switch replaces what's there.
+   The first entry stays within the top third of a phone screen (Build 71's test).
+5. **It holds up at 394**: scrolling stays smooth and pictures load as they come into view.
+
+### How it should feel
+
+Like flicking through a well-kept collection: picture-led, quick, calm. A little showy is fine in the grid; the list stays plain.
+
+### Where things are
+
+- The Characters Block and its Profiles / List views: `src/components/app/Characters.tsx`, `CharacterCard.tsx`
+  (`opensAsList` switches to List past 12 entries). A builder's default view per Block (Build 53) is in Set up:
+  `docs/workshop.md`, `src/lib/fields.ts`. Decide how Grid joins those views and that setting; don't strand a Block whose
+  builder chose Profiles.
+- The small picture or piece for an entry: `src/components/Piece.tsx`, `EntryIcon` and its callers; pictures in a field:
+  `src/components/app/Pictures.tsx` (`EntryPicture`). Items' small tiles and rows: `src/components/app/Items.tsx`.
+- The pinned rows and their offsets after Build 71: `src/components/app/PageView.tsx`, `useOffsets.ts`; a found entry must
+  not land under them. View switches reset per visit (`useViewSetting`, CLAUDE.md "View settings"); anything sideways is a
+  `ScrollRow`; tooltips only through `Tip`; one z-index scale.
+- Skins: Pixel and Fantasy restyle pieces and tiles (`globals.css` from about line 1133, `src/app/skins/fantasy.css`).
+- The database on this PC has no Pokopia. Don't add content to it. Build a `/lab` page with a made-up Block of 394
+  entries (some with pictures, some without; reuse a few local picture files) to develop, test and measure against.
+
+### Decisions
+
+- **Open: which Blocks get the grid.** Default: every Block whose entries are shown as a list of pieces with names
+  (Characters first; Items' own tiles stay as they are unless the shared picture change touches them). Say what you chose.
+- **Open: tile size on computers.** Default: as many columns as fit at the phone tile's size, capped so names stay readable.
+- The brand rule changes with this build: write the new wording (an entry with a picture shows it whole on its Page's
+  tint; the solid piece is for entries without one) into CLAUDE.md, "The piece".
+
+### Leave alone
+
+Chat and forums, the header, the front page, the bottom bar. Build 71's rows except where the switch sits. No SQL expected;
+if you think you need some, stop and tell the manager.
+
+### Proof
+
+- **Measure before and after**, same method, at 390 by 844: entries on the first screen and screens to reach the end, on the
+  lab Block and on the longest real local Block. Scroll smoothness on the lab Block with the CPU slowed 4 times (dropped
+  frames, worst frame), list against grid, three runs each, medians.
+- **Tests:** a Block over the number opens as a grid and the switch goes to List and back; one under it is unchanged;
+  the rail jumps to a letter and shows its count; an entry with a picture is whole (its natural ratio kept) and one
+  without is the solid piece; the first entry is still in the top third; a searched entry lands clear of the pinned rows.
+- **Screenshots**, before and after, phone and one computer width: the lab Block (top and mid-list, grid and list), a
+  short real Block (unchanged), in Clean; the grid also in Pixel and Fantasy.
+- Run only your own specs, one worker. **Never the full suite**: the manager schedules it.
+- **Stop rule:** under 10% gain from another change, or 3 failed tries at one thing: stop and report what's left.
+
+### Finish
+
+Update `docs/blocks/characters.md`, `docs/app-design.md` and the brand rule. Add a build-log entry. One commit on your
+branch: "Long lists: a picture grid, a letter rail, pictures shown whole". Report to the manager in under 25 lines: the
+measurements, the Open choices you made, what changed in the shared picture piece and where it shows, tests and build
+results, anything skipped and why, what needs a real phone, the branch and commit, and absolute screenshot paths.
+
+---
+
 ## Build 71: the top of a game page gets out of the way
 
-**State:** running (started 2026-12-30). **Bar:** 1. **Backlog:** notes 2 and 3. **Branch:** `build-71-page-top`, cut from
+**State:** done, live 2026-12-30 (first Items entry 320 px to 210). **Bar:** 1. **Backlog:** notes 2 and 3. **Branch:** `build-71-page-top`, cut from
 `claude/lane-a-63b-5e4f97` (Build 63b, which changes the same files and merges first).
 
 ### Why
