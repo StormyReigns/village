@@ -195,7 +195,9 @@ links, its Cards view, and Set up by ticking Blocks.
    as the bevel of a cut gem, lit from the top left like the logo's gems, in shades of the icon's own colour, no new colour.
    Mid-hold the light flips, so it looks pressed in; once marked it catches more light and wears its small mark. On a pale
    picture tile it is the same bevel on the rounded square (weakest there: if a portrait fills its tile the bevel goes on
-   top; show Matt both). In Fantasy, where gems are already shaded, make sure it still reads. The logo files are not touched
+   top; show Matt both). **Matt, on seeing it: "Might need to add a diagonal shine or something to square icons tho, they are
+   harder to identify."** So the square tile gets something more than the bevel, a still diagonal glint across a corner like light
+   on glass, quiet enough for a list of 394: bring two or three strengths as pictures beside the hexagon, at list size. In Fantasy, where gems are already shaded, make sure it still reads. The logo files are not touched
    or copied: this is drawn from `hexagon()`. It is on the icon of every entry that can be held for My play,
    and on the Planner (its Page symbol, its empty spots, its header), so one teaches the other. It changes once the
    entry is marked. Entries with nothing to mark show nothing. It never looks like the split outline, the amber
