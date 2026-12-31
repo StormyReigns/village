@@ -175,6 +175,12 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Reviews by reading, while nothing loud may run (from 10:30am):** each written build gets a read-only reviewer before its loud slot.
+  Build 77: three real bugs in `linked.ts`, fixed (`42ca475`, `48e6ed3`, `7400ca7`, fixtures `fc51b99`). Builds 78a/78b: six findings sent to
+  the worker (another device's party overwritten by a stale save; a marks refusal blocking links; a class change on one route removing an
+  every-run link; drops rolled back with adds over 500 links; long marks deleted; re-ticking an Items Block dropping gear). Open question
+  with the worker: a second account on one device inherits the first one's marks and links. Batches 3 and 4 under review. Still to
+  review: 79, 80a, find-row.
 - **Matt, about 10:25am: "I think we can drop the remind me"; and leave the swept-in draft files in the repo.** So
   `build-78a-no-remind` and `build-78b-views-no-remind` go forward; the reminder versions are set aside. Build 80b's plan is approved
   and saved under its prompt; its small choices stand at the plan's recommendations.
