@@ -175,6 +175,12 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **10:10am: Build 78b and Build 80a quiet parts written.** 78b: `build-78b-planner-views` (tip `49965e4`, bell last), with
+  `build-78b-views-no-remind` and `build-78a-no-remind` kept in case Matt drops Remind me; the worker needs that answer before 78a's loud
+  slot. No single list of the whole party's remaining steps any more. 80a: `18bcd4d`, `16dab0b` on `build-80a-map-cards`; Map/List switch
+  gone; the row starts by region (the old List by level); 1.5 cards show on a phone; no row in full screen.
+  **Eight written builds wait for loud slots**: 77, batch 3, batch 4, 78a, 78b, 79, find-row, 80a. That is the limit: no new code until
+  some are proven and merged. Quiet work left is review, reading diffs, and plans (80b).
 - **Matt picked from pictures 9 (about 10:05am): 1C, 2B, 3A**, and wants several Map Blocks too, perhaps maps inside other Blocks.
   Build 80 written in two slices: 80a (cards under the map, no SQL) given to the Build 76 chat (lane D, branch `build-80a-map-cards`);
   80b (Map in Add Block, several maps in a Block, second zone set; SQL) waits until 78a's migration has been run.
