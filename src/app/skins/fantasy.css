@@ -303,9 +303,9 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, .skin-sample, [data-
 [data-skin="fantasy"] [data-pressing] [data-cut] > .gem-cut { background-image: var(--gem-held); }
 [data-skin="fantasy"] .tile-cut {
   --lit: rgb(255 255 255 / 0.42); --lit-2: rgb(255 255 255 / 0.26); --dim: rgb(0 0 0 / 0.34); --dim-2: rgb(0 0 0 / 0.5);
-  --shine: 0.22;
+  --shine: 0.12;
 }
-[data-skin="fantasy"] [data-cut="on"] > .tile-cut { --lit: rgb(255 255 255 / 0.62); --lit-2: rgb(255 255 255 / 0.44); --dim: rgb(0 0 0 / 0.38); --dim-2: rgb(0 0 0 / 0.55); --shine: 0.42; }
+[data-skin="fantasy"] [data-cut="on"] > .tile-cut { --lit: rgb(255 255 255 / 0.62); --lit-2: rgb(255 255 255 / 0.44); --dim: rgb(0 0 0 / 0.38); --dim-2: rgb(0 0 0 / 0.55); --shine: 0.22; }
 [data-skin="fantasy"] .piece-label { text-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
 
 /* ---- Items: the metals stay (they're the items' own), set into dark glass slots. Gold (A) and the S sheen

@@ -12,7 +12,8 @@ earlier builds are in git and in each spec.
 - **Measured**: from a list a hold and 1 tap (3 taps before). The icon gives in 64 to 80 ms with the CPU slowed 4 times; the menu is there at 475 ms at full speed, 540 to 640 slowed (450 wanted).
 - **Areas**: `MyPlay.tsx`, `party-store.ts`, `my-play.ts`, `gem-cut.ts` (new), `PartyMark.tsx` (gone), `useHold.ts`, `Talk.tsx`, `Piece.tsx`, `EntryPiece.tsx`, `Icon.tsx`, `AppNav.tsx`, `PageView.tsx`, `Peek.tsx`,
   every list and card of entries, `Planner.tsx`, `Runs.tsx`, `usePlan.ts`, `useParty.ts`, `globals.css`, `fantasy.css`. **Migrations**: none. **Specs**: docs/blocks/my-play.md.
-- **Open**: the shine's strength on square pictures (Matt picks); a try on a real iPhone.
+- **The shine** on square pictures is the quiet one of three (Matt). **Every floating menu** (`Popover.tsx`): opened by touch or a mouse, its first row no longer wears the keyboard's ring.
+- **Open**: a try on a real iPhone.
 
 ## 2026-12-30: Small fixes, batch 2: gem pictures, the search's box, the third gem, Ocarina's board
 

@@ -3,6 +3,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { SkinPortal } from '@/components/SkinPortal';
 
+/** Whether the last thing pressed was a key: only then does a menu that opens show where focus is. */
+let byKey = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', () => { byKey = true; }, true);
+  for (const press of ['pointerdown', 'touchstart']) document.addEventListener(press, () => { byKey = false; }, { capture: true, passive: true });
+}
+
 /**
  * A small box that floats beside a button (the reaction picker, a message's "…" menu), over
  * the chat rather than inside it. It opens below the button, or above when there's no room,
@@ -55,6 +62,7 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
   useEffect(() => {
     if (!open) return;
     const button = anchor.current, el = box.current;
+    if (el && !byKey) el.dataset.noRing = '';
     requestAnimationFrame(() => el?.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true }));
     return () => {
       if (document.activeElement === document.body || el?.contains(document.activeElement)) button?.focus({ preventScroll: true });
@@ -67,7 +75,7 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
       const t = e.target as Node;
       if (!box.current?.contains(t) && !anchor.current?.contains(t)) onClose();
     };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    const key = (e: KeyboardEvent) => { delete box.current?.dataset.noRing; if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
     // Only what its button is in: the phone's Page bar nudging itself aside isn't the chat scrolling.
     const scroll = (e: Event) => { if (!anchor.current || (e.target as Node).contains(anchor.current)) onClose(); };
     const width = window.innerWidth;

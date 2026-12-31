@@ -33,6 +33,8 @@ test('hold an item in the list: "I have it", its mark, and off again', async ({ 
   await page.goto(ITEMS);
   const at = page.locator('.items-block [data-entry]:visible').first(), key = (await at.getAttribute('data-entry'))!;
   await open(page, at);
+  // The keyboard's ring isn't on it: nobody pressed a key.
+  expect(await flip(page, 'I have it').evaluate((el) => [document.activeElement === el, getComputedStyle(el).outlineStyle])).toEqual([true, 'none']);
   // Nothing else opened: the row is as it was, and the menu has the one thing an item can be.
   await expect(menu(page).getByRole('switch')).toHaveText(['I have it']);
   await expect(page).not.toHaveURL(/e=/);
@@ -140,6 +142,8 @@ test('the keyboard: the menu key on a row opens it, and closing goes back to the
   await page.goto(ITEMS);
   const btn = page.locator('.items-block [data-entry]:visible').first().getByRole('button').first();
   await expect(async () => { await btn.focus(); await page.keyboard.press('Shift+F10'); await expect(menu(page)).toBeVisible({ timeout: 1000 }); }).toPass();
+  await expect(flip(page, 'I have it')).toBeFocused();
+  await expect(flip(page, 'I have it')).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Escape');
   await expect(menu(page)).toHaveCount(0);
   await expect(btn).toBeFocused();

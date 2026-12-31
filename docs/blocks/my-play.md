@@ -19,7 +19,7 @@ Taps: from a list, a hold and 1 (3 before: open, find the pill, tap). From a car
 
 - **The cut gem** marks what can be held: a bevel inside the icon's edge, lit from the top left, in shades of its own color (`src/lib/gem-cut.ts`, drawn from
   `hexagon()`; pictures as CSS variables, so 394 are one picture drawn 394 times). A picture's square tile has the same bevel and a still glint across
-  its corner (`.tile-cut` in globals.css; `--shine` is its strength). Fantasy cuts deeper; Pixel cuts to its grid. An entry with nothing to mark is flat.
+  its corner (`.tile-cut` in globals.css; the quiet one of three, Matt, 2026-12-31). Fantasy cuts deeper; Pixel cuts to its grid. An entry with nothing to mark is flat.
 - **Pressed**, the light turns round and the icon gives a little. **Marked**, it catches more light and wears a small gem: green with a tick (you have it), slate with a
   clipboard (in your party, or planned for someone). Beside the name in a list, on the corner of a picture or a card's icon.
 - **The Planner** wears it too: its symbol when you're on its Page, beside "Your party", and pale on its empty places (they were the split outline).

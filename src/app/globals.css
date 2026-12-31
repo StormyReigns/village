@@ -207,6 +207,9 @@ html:has(.top-bar:not([data-away])) {
   /* Whatever can be pressed shows the finger, as links do (Tailwind leaves buttons the plain arrow). A cursor- class still wins. */
   button:not(:disabled), [role='button']:not([aria-disabled='true']), summary, select:not(:disabled),
   input:is([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='range']):not(:disabled) { cursor: pointer; }
+  /* A menu opened by touch or a mouse: focus is in it, but the browser draws its ring as if a key had asked, and a ringed row reads as
+     picked. The first key brings it back (Popover.tsx). */
+  [data-no-ring] :focus-visible:not(input, textarea) { outline: none; }
   /* On the ink bar, blue would barely show. */
   .bg-ink :focus-visible { outline-color: var(--signal); }
 }
@@ -293,10 +296,11 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .tile-cut {
   --lit: color-mix(in srgb, var(--tile-color) 10%, transparent); --lit-2: color-mix(in srgb, var(--tile-color) 20%, transparent);
   --dim: color-mix(in srgb, var(--tile-color) 38%, transparent); --dim-2: color-mix(in srgb, var(--tile-color) 52%, transparent);
+  --shine: 0.35;
   border-radius: inherit; border: var(--bevel, 3px) solid; border-color: var(--lit) var(--dim) var(--dim-2) var(--lit-2);
-  background: linear-gradient(135deg, transparent 13%, rgb(255 255 255 / var(--shine, 0.6)) 13.5% 23%, transparent 23.5% 27%, rgb(255 255 255 / var(--shine, 0.6)) 27.5% 30.5%, transparent 31%) padding-box;
+  background: linear-gradient(135deg, transparent 13%, rgb(255 255 255 / var(--shine)) 13.5% 23%, transparent 23.5% 27%, rgb(255 255 255 / var(--shine)) 27.5% 30.5%, transparent 31%) padding-box;
 }
-[data-cut="on"] > .tile-cut { --shine: 0.95; --dim: color-mix(in srgb, var(--tile-color) 62%, transparent); --dim-2: color-mix(in srgb, var(--tile-color) 80%, transparent); --lit: color-mix(in srgb, var(--tile-color) 22%, transparent); --lit-2: color-mix(in srgb, var(--tile-color) 34%, transparent); }
+[data-cut="on"] > .tile-cut { --shine: 0.6; --dim: color-mix(in srgb, var(--tile-color) 62%, transparent); --dim-2: color-mix(in srgb, var(--tile-color) 80%, transparent); --lit: color-mix(in srgb, var(--tile-color) 22%, transparent); --lit-2: color-mix(in srgb, var(--tile-color) 34%, transparent); }
 [data-pressing] [data-cut] > .tile-cut { border-color: var(--dim-2) var(--lit-2) var(--lit) var(--dim); }
 @media (prefers-reduced-motion: no-preference) {
   [data-cut] { transition: transform var(--move-small) var(--move-ease); }
