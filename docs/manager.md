@@ -127,10 +127,12 @@ computers, the header bubble beside the "e", a bigger header logo on computers);
 lockup on computers (option C, all three skins); Build 72 (long lists: a picture grid past 60 entries, a letter rail,
 pictures shown whole). Pokopia's Pokémon Page was seen live in the grid.
 
-**In flight when this chat ended:** a worker making `.claude/town/options-4.html`, pictures of Matt's "My play" idea (see
-`docs/backlog.md`, "The planning pass"). When it exists: check it, publish it as a private artifact (`publish_files`, title
-"Village: pick from pictures 4 (My play)"), send Matt the link, and wait for his picks. Then write Build 73 from them
-(a database change is likely: a saved link between two entries, and a cap on `player_marks`; see `audit/manager-notes.md`).
+**Waiting on Matt:** his picks from pick-from-pictures 4, the "My play" idea (https://claude.ai/artifact/BadHCKjUHBsUbzFg2uyThw,
+source `.claude/town/options-4.html`): the button (A an icon by the pencil, B a small corner tab, C press and hold; the worker and
+the manager would pick B with C's hold as a shortcut in lists) and the Planner's second view (Cards or Board; pick Cards).
+Known costs to tell him: ticking "I have it" goes from 1 tap to 2; a builder may add one optional word ("Lives in") per link.
+Then write Build 73 from his picks (a database change is likely: a saved link between two entries, and a cap on
+`player_marks`; see `audit/manager-notes.md`).
 
 **Private pages Matt has** (artifacts, his account only): the production floor with the drop box
 (https://claude.ai/artifact/9LZSedvoPBS9TVK7KCAJsf); pick-from-pictures 1 (Forum, front page:
