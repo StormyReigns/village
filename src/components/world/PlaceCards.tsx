@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { ScrollRow } from '@/components/ScrollRow';
@@ -39,7 +39,7 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
   /** A finger moves the row (`by`), is still on it (`down`), and has moved it (`moved`). Over once the row is still: a filter that makes
    *  the row shorter moves it too, and that's nobody pointing at a card. */
   const hand = useRef({ by: false, down: false, moved: false });
-  const letGo = () => { hand.current = { by: false, down: hand.current.down, moved: false }; };
+  const letGo = useCallback(() => { hand.current = { by: false, down: hand.current.down, moved: false }; }, []);
   /** What lit a card, when it was this row: a swipe that stopped on it, which leaves it where it is, or a tap. */
   const here = useRef<{ id: string; by: 'swipe' | 'tap' } | null>(null);
   const latest = useRef({ lit, onLight });
@@ -47,19 +47,19 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
 
   /** Brings a card to the middle of the row, or after a tap only as far as it takes to show it whole, so the next tap in the same spot is
    *  still on it. Only the row moves, never the page. */
-  const bring = (id: string, tapped = false) => {
+  const bring = useCallback((id: string, tapped = false) => {
     const row = box.current?.querySelector<HTMLElement>('.chip-strip'), card = row?.querySelector<HTMLElement>(`[data-place-card="${CSS.escape(id)}"]`);
     if (!row || !card) return;
     letGo();
     const r = row.getBoundingClientRect(), c = card.getBoundingClientRect();
     const by = !tapped ? c.left - r.left - (r.width - c.width) / 2 : c.left < r.left ? c.left - r.left : Math.max(0, c.right - r.right);
     if (Math.abs(by) > 1) row.scrollTo({ left: row.scrollLeft + by, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  };
+  }, [letGo]);
   useEffect(() => {
     const mine = here.current?.id === lit ? here.current : null;
     here.current = null;
     if (lit && mine?.by !== 'swipe') bring(lit, mine?.by === 'tap');
-  }, [lit]);
+  }, [lit, bring]);
 
   useEffect(() => {
     const el = box.current, row = el?.querySelector<HTMLElement>('.chip-strip');
@@ -94,7 +94,7 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
     row.addEventListener('scroll', onScroll, { passive: true });
     el.addEventListener(FOUND, onFound);
     return () => { clearTimeout(timer); row.removeEventListener('touchstart', touch); for (const end of ['touchend', 'touchcancel']) row.removeEventListener(end, lift); row.removeEventListener('scroll', onScroll); el.removeEventListener(FOUND, onFound); };
-  }, []);
+  }, [bring, letGo]);
 
   return (
     <div ref={box} data-place-cards data-capture-hide className="mt-1.5">
