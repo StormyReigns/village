@@ -135,8 +135,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
 `player_marks`; see `audit/manager-notes.md`).
 
 **Matt picked 1c** (2026-12-30, 9pm): press and hold, no button, with a mark on every holdable icon that ties back to the
-Planner (backlog, "The planning pass"). Pictures 5 (`.claude/town/options-5.html`, options for that mark) are being made by a
-subagent: check, put up as a private page, send the link. Second view not picked: Cards by default. Build 73 waits on the mark.
+Planner. **Waiting on his pick from pictures 5** (https://claude.ai/artifact/5fqtvfTeymuspLCbdK6Yx3, source
+`.claude/town/options-5.html`): 1 inner ring, 2 ridged edge, 3 the notch (the page's pick; it cuts the hexagon, against the
+"only scaled" brand rule), 4 raised key. Also open: does the Planner's tab wear the mark when you're on another Page; Cards as
+the second view unless he says. Build 73 slice 1 is drafted in `docs/builds.md`: fill in the mark, then start it.
 
 **Running** (new manager chat from 2026-12-30, 9pm): small-fix batch 2, worker chat `small-fixes-2` (lane B, ports 3001 and
 3205, its own worktree and branch): backlog 12, 13, 16, 17 and the Ocarina board's start. Pictures land in
