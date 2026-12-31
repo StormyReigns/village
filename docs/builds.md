@@ -8,9 +8,74 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 75: credit to each game's developers
+
+**State:** running (started 2026-12-30). **Bar:** 5. **Backlog:** note 15. **Branch:** `build-75-developer-credit`, from
+origin/main. **Has SQL: one migration, shown to the manager, run by Matt. Do not run it on the live database.**
+
+### Why
+
+Matt: "We need to introduce credit to game developers. At minimum as an optional field in the game creation. Ideal state is
+it's auto populated from the game name somehow." Village promotes the people whose work it stands on; nobody should feel
+their work was taken. Today the only notice is on the front page's foot, and it hard-codes Nintendo and Intelligent Systems.
+
+### What should be true after
+
+1. **A game can say who made it**: one optional line (developer, and publisher if different), set when the game is started
+   and editable in the game's settings by whoever may edit them today.
+2. **It shows where a player would look**: the foot of the game's home and its credits page, in plain words ("Fortune's
+   Weave is made by … Village is a fan-made companion, not affiliated."). The front page's foot stops naming two
+   companies by hand and reads from the games.
+3. **The three games that exist have theirs filled in** by the starter data, each with its source checked.
+4. **Empty is fine**: a game without it shows the plain fan-made line, never a blank or "Unknown".
+
+### How it should feel
+
+Like a credit on a book's title page: there, correct, quiet. One more optional box when starting a game, already filled
+when we can know it, never a hurdle.
+
+### Where things are (from a read of the code, 2026-12-30; check before relying on it)
+
+- **Type and reader**: `src/data/games.ts:15-53`, `src/lib/game-row.ts:46`. **Table**: `20261020000000_init.sql:54`,
+  extended by `20261130000000`.
+- **Made at** `/start` (`StartGame.tsx`, `start_game`, latest in `20270104000000:479`). **Edited in** `GameSettings.tsx`,
+  `src/lib/game-settings.ts:42`, `ship_game`. Column-grant pattern: `20270106000000`, `20270107000000`.
+- **Notices today**: `src/components/home/HomeFooter.tsx:23`, the dismissible "fan-made" line in `HomeHooks.tsx:89`.
+- **Checks**: `supabase/tests/start-game-check`, `game-settings-check`; unit `game-row`.
+
+### Decisions
+
+- **The migration**: a nullable text column with a length check, the narrowest grant that lets the settings path write
+  it, and the functions that must carry it. Follow CLAUDE.md's Safety rules 1 to 6 and 9, with a pglite check that tries
+  the direct write as `anon`, a stranger and a new game's starter. Newest migration on main is
+  `20270116000000_sheet_numbers.sql`: date yours after it.
+- **Filling it by itself**: there is no game-database lookup in the code, and a new outside service is a cost and a
+  dependency. So: not in this build. Report what it would take (which free source, its terms, whether it needs a key),
+  for Matt to decide.
+- **Take away before adding**: the hand-written company names in the footer go. The new box at `/start` sits under the
+  fold with the other optional details if there is one; say where it went.
+
+### Leave alone
+
+Everything else about starting a game, the gems, share pictures, the Workshop's other settings. Nothing on the live
+database: the local one runs the migration by itself under `npm run dev`.
+
+### Proof
+
+`npm test` (the new pglite check included), tests for the settings and start flows touched, pictures at phone size of the
+game home's foot, the credits page and the start form, before and after. Full suite: **ask the manager before running it**
+(another lane is working tonight).
+
+### Finish
+
+Specs updated (`docs/games.md`, `docs/home.md`, `docs/rewards.md` if the credits page is described there), build-log entry
+(migration file named, "not yet run by Matt"), then report to the manager: lane, files, **the SQL in full**, checks, pictures.
+
+---
+
 ## Build 74: what a pasted link and a search engine read
 
-**State:** draft, 2026-12-30, ready to start when a lane is free. **Bar:** 5. **Backlog:** standing item "What search
+**State:** draft, 2026-12-30. Starts after Build 73 lands: both change entry rows (73 adds the hold, 74 makes rows links). **Bar:** 5. **Backlog:** standing item "What search
 engines and link previews read". **Branch:** `build-74-link-previews`, from origin/main. **No SQL.**
 Developers' credit (backlog 15) is its own small build after this one, because it needs a column Matt runs.
 
@@ -98,9 +163,10 @@ Rebase, full suite once, build-log entry, report to the manager: lane, files, "N
 
 ## Build 73: My play, slice 1: hold an entry to mark it
 
-**State:** draft, 2026-12-30. Waits on Matt's pick of the mark (pictures 5, `.claude/town/options-5.html`). **Bar:** 1.
+**State:** running (started 2026-12-30). **Bar:** 1.
 **Backlog:** note 6, "The planning pass". **Branch:** `build-73-my-play`, from origin/main. **No SQL in this slice.**
-**Picked by Matt** from pictures 4 (`.claude/town/options-4.html`): 1c, press and hold, no button.
+**Picked by Matt** from pictures 4 (`.claude/town/options-4.html`): 1c, press and hold, no button; from pictures 5: the
+inner ring; from pictures 6 (`.claude/town/options-6.html`): styling 1, the cut gem.
 
 ### Why
 
@@ -125,7 +191,12 @@ links, its Cards view, and Set up by ticking Blocks.
    switch; the menu stays open so two things can be done in one visit). With a mouse: right-click, and a keyboard way in.
 2. **One hold, one menu.** Holding an entry's card already opens Discussion, Fix, Share and Report a concern
    (`Talk.tsx`). Those rows stay, under the My play rows, in the same menu. A hold never opens two things.
-3. **The mark** (Matt's pick from pictures 5: *to fill in*) is on the icon of every entry that can be held for My play,
+3. **The mark is the cut gem** (pictures 6, styling 1: open that file and match it): the ring inside the icon's edge is drawn
+   as the bevel of a cut gem, lit from the top left like the logo's gems, in shades of the icon's own colour, no new colour.
+   Mid-hold the light flips, so it looks pressed in; once marked it catches more light and wears its small mark. On a pale
+   picture tile it is the same bevel on the rounded square (weakest there: if a portrait fills its tile the bevel goes on
+   top; show Matt both). In Fantasy, where gems are already shaded, make sure it still reads. The logo files are not touched
+   or copied: this is drawn from `hexagon()`. It is on the icon of every entry that can be held for My play,
    and on the Planner (its Page symbol, its empty spots, its header), so one teaches the other. It changes once the
    entry is marked. Entries with nothing to mark show nothing. It never looks like the split outline, the amber
    "editable" dashes or a ghost's hatch.
