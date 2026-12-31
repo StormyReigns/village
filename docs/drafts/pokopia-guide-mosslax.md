@@ -9,7 +9,7 @@ The same words as `pokopia-guide-mosslax.tsv`. For Story help. Published 2026-12
 - Put the food on the Offering dish in front of Mosslax. You can't take it back.
 - Cooked food gives a bigger boost than raw food. The dishes here are among the strongest.
 
-**The six flavors** (as the guide's steps, like "Who teaches which move")
+**The six flavors** (a list, nothing to tick, like "Who teaches which move")
 1. Spicy, for more Pokémon in your habitats: Fresh carrot, or cook a Crouton salad.
 2. Sweet, for more relics to dig up: Pecha Berry, or cook a Fluffy bread.
 3. Bitter, for more rare items: Rawst Berry, or cook a Bitter hamburger steak.

@@ -1,6 +1,6 @@
 # Pokopia · Today: the plan (2026-12-27)
 
-**Status:** Matt said yes to piece 1 (2026-12-27). The guide, the five dolls and four small card fixes are published. Piece 2 is planned in full, not built.
+**Status:** Matt said yes to piece 1 (2026-12-27). The guide, the five dolls and four small card fixes are published. Piece 2 is built and live; the Today list is on the Guides Page, and its eight rows are published.
 
 ## The answer in short
 
@@ -77,6 +77,17 @@ A Checklist that starts over at 5:00, called **Today**, first on the Guides Page
 
 The three PC rows come first: one stop, three ticks.
 
+**The sheet** (2026-12-27): `pokopia-today.tsv`, eight rows. Checked with the site's own paste code: 8 new, no problems. Sent for review the same day.
+
+- Set up it needs: starts over every day at 5:00 am by the player's clock; grouped by **Where** (At the PC, Around town, Out and about); a text field
+  **Opens up**, shown on each row; Description when tapped.
+- Order: the three PC things, then what's in town, then what's outside.
+- Search summaries of Bulbapedia and Game8 now also back the Honey swap, one stamp a day and one drink a machine. Both sites refuse to be read
+  directly, so they aren't named as sources on the rows.
+- They disagree on two things, so the rows don't say them: whether the first stamp card comes with the first PC or on a Friday, and whether the player picks Vespiquen's
+  furniture or gets a random choice.
+- Weakest row: "Break the glowing spots". No page beyond the two fan sites says new ones come every day.
+
 **Left off**
 
 | Thing | Why |
@@ -151,9 +162,10 @@ cards point at without explaining. Anyone who plays can overrule it.
 1. Settle the Pokémetal and Crystal fragment question, and prepare the five dolls and the guide as sheets. Nothing sent. **Done** 2026-12-27.
 2. Send them for review. **Published** 2026-12-27.
 3. Plan the daily list in full. **Done** 2026-12-27.
-4. Fix "Last chance" on the home, with tests. **Built** 2026-12-27, not pushed.
-5. Build "Starts over" for Checklists, with tests, and the home line. **Built** 2026-12-27, not pushed.
-6. After the push: add the Today Block to Pokopia's Guides Page, and send the eight rows for review.
+4. Fix "Last chance" on the home, with tests. **Live** 2026-12-27.
+5. Build "Starts over" for Checklists, with tests, and the home line. **Live** 2026-12-27.
+6. Write the eight rows as a sheet. **Done** 2026-12-27.
+7. Add the Today Block to Pokopia's Guides Page, and send the eight rows for review. **Done** 2026-12-27, published the same day; rows, links and ticks checked on the live site at phone size.
 
 ## Sources
 

@@ -173,6 +173,8 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   and the database refuses one; several maps in one Block is a build of its own (`docs/blocks/world.md` on that branch).
   **Tonight's loud order:** 4pm Build 77 measures; 5pm batch 3 full suite; then batch 4 (rebased on batch 3 once merged), Build 77's
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
+- **Matt picked 1D and 2A from pictures 8** (2026-12-31, late morning). Build 79 written (`docs/builds.md`); its quiet part runs in
+  the Build 75 chat (lane E, branch `build-79-home-gems`). Pictures 7 still wait for his picks.
 - **Pictures 8 are with Matt (about 11:15am):** https://claude.ai/artifact/QrR8Uj84HutnKFoSZsbMqB (`options-8.html`; backlog 25 and 29).
   Its picks: 1D (no plate, the name in the box under the gem) and 2C (small gems pinned at 74 px, search behind the header's icon).
   Pictures 9 (the Map's list, a second set of zones, more than one map; backlog 26, 28, 34) are being drawn.

@@ -68,11 +68,11 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 22 | Picture upload's framing "still looks like it's trying to put it into a hexagon even though images don't do that. In the case of some pictures, a frame would be preferable." | Small-fix batch 4 | 2 | written, waits for its checks |
 | 23 | Workshop, a Block open: click a thing in the preview and its row in the list lights up for a moment, so you can find it by name. | Small build (Workshop) | 4 | new |
 | 24 | Set up: the example for "Add your own field" hides under the sample card. "Anytime I click on a field, I see the sample." | Small-fix batch 4 | 4 | written, waits for its checks |
-| 25 | Front page: the gems' pictures look nice, "but the text looks out of place. What about a bronze placard or something the text is beveled into? Open to better ideas." | Pictures first | 2 | new |
+| 25 | Front page: the gems' pictures look nice, "but the text looks out of place. What about a bronze placard or something the text is beveled into? Open to better ideas." | Pictures first | 2 | Matt picked 1D (name in the box, no plate): Build 79 |
 | 26 | Map: "one of my favourite features, but the List view could use an overhaul." The list under the map, ready to pick from, lighting the place on the map on hover. | Build (Map), pictures first | 3 | new |
 | 27 | Production floor (low priority): real measures of how Village is doing, not charts for looks. Timeline? Tokens, Supabase and Vercel limits? What we spend and what's coming? | Parked with the floor; the limits part is cheap and worth doing early | 8 | new |
 | 28 | Map: a second set of Zones, shown one at a time: "a region where an enemy might spawn, or where an item might appear, with no defined location worthy of a pin." | Build (Map), with 26 | 3 | new |
-| 29 | Front page on a phone: keep the gems and search pinned (smaller), let the boxes under them scroll away and the forum scroll beneath. "There's plenty of space." | Pictures first, with 25 | 2 | new |
+| 29 | Front page on a phone: keep the gems and search pinned (smaller), let the boxes under them scroll away and the forum scroll beneath. "There's plenty of space." | Pictures first, with 25 | 2 | Matt picked 2A (small gems and search pinned): Build 79 |
 | 30 | The floor's snapshot said 5:05pm at 11:15pm: refresh it whenever the drop box is emptied. | Manager's own job | 8 | new |
 | 31 | Remove "new home page" from the avatar menu: "no reason to retain that old home page." | Small-fix batch 4 | 2 | written, waits for its checks |
 | 32 | Long pages need a way to jump back to the top. | Small-fix batch 4 | 3 | written, waits for its checks |

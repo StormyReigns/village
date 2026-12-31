@@ -8,6 +8,49 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 79: the front page's gems: names in the box, and a small row that stays on a phone
+
+**State:** written 2026-12-31; quiet part started the same morning. **Bar:** 2. **Backlog:** notes 25 and 29. **Branch:**
+`build-79-home-gems`, from origin/main. **No SQL.** Pictures 8 (`.claude/town/options-8.html`,
+https://claude.ai/artifact/QrR8Uj84HutnKFoSZsbMqB): **Matt picked 1D and 2A** (2026-12-31).
+
+### Why
+
+Matt: the gems' pictures look nice, "but the text looks out of place". And on a phone: "sticky the Gems and search bar,
+scroll away the boxes under the gems, and allow the forum content to scroll beneath it. We keep a reduced view of the game
+selector, but still enable scrolling of the content."
+
+### What should be true after
+
+1. **1D: the name is in the box under the gem**, not across the stone. The picture gets the whole gem. Names go under a
+   piece, as the brand rule says. A long name wraps to two lines, then cuts; "Your next game?" keeps its place as the third.
+   Take away: the name on the gem, and the kind-of-game line in the box if the name needs its room (say what went).
+2. **2A: on a phone, small gems and the search stay pinned** once the big gems have scrolled away, about 124 px, under the
+   header. The boxes scroll away; the forum scrolls beneath. It is a **second, simpler row that appears**, not the big gems
+   shrinking as you scroll (that would be choppy: CLAUDE.md, "Motion and loading"). It is part of the page, never a third
+   header row. Its height is a CSS variable beside `--tabs-h`. On a computer nothing pins, as today.
+3. **Every game is one tap away** from the pinned row, the current choice is plain, and the search there is the same one
+   search, not a second box with its own state.
+4. **Nothing jumps**: no layout shift when the row appears or goes, and the page's scroll place holds when it does.
+5. **Signed-out visitors** still get their line above the gems; the pinned row never covers it at the top of the page.
+
+### How to go about it
+
+- Read `docs/home.md`, the pictures' file, and `src/components/home/` (`GameGem.tsx`, `HomeTiles.tsx`, `HomeStick.tsx`,
+  `HomeBar.tsx`, `WhatLine.tsx`, `HomeFeed.tsx`). Two unmerged branches change files near here: `claude/small-fixes-3-b9cc8b`
+  and `small-fixes-4`. Read both and build so a rebase is small; say where you overlap.
+- Measure after 4pm only, on the manager's word: layout shift and dropped frames while scrolling the front page on a phone
+  (CPU slowed 4 times), before and after; and the px left for content on an 844 px screen, and in Safari with its bars.
+- Sideways scrolling in the pinned row is a `ScrollRow`. Touch targets 44 px (`.tap`).
+
+### Done looks like
+
+`docs/home.md` updated, a build-log entry, `home-new` specs extended (the row appears, a game is one tap, nothing shifts),
+lint clean; the loud checks and one full suite on the manager's word, finished by 7:30am or not started. Report: lane,
+files (shared ones named), "No SQL", what was proved and what wasn't. Not tried on a real iPhone is said plainly.
+
+---
+
 ## Build 77: a forum opens in fewer trips (slice 1, no SQL)
 
 **State:** written 2026-12-31, not started. **Bar:** 6. **Backlog:** "Load time (Matt, 2026-12-31)". **Branch:**
