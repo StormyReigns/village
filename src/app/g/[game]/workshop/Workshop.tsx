@@ -68,6 +68,7 @@ import { PasteSheet } from './PasteSheet';
 import { WikiCheck } from '@/components/wiki/WikiCheck';
 import { BatchCard } from './BatchCard';
 import { BlockKind } from './BlockKind';
+import { EarlierVersions } from './EarlierVersions';
 import { useBatches } from './useBatches';
 import { EditorChat, EditSwap } from './EditorShell';
 import { Resizer } from './chat/Resizer';
@@ -1110,7 +1111,9 @@ function Empty({ title, body, action }: { title: string; body: string; action?: 
 
 /** Moderator buttons for a Draft: approve, decline with a reason, remove, or reopen; for a
  *  published removal, bring the entry back. `inApp`: the entry it's about is in the app now. */
-function DraftModTools({ draft, live, inApp, clashes = '' }: { draft: LiveDraft; live: WorkshopData; inApp: boolean;
+function DraftModTools({ draft, live, inApp, clashes = '', versions }: { draft: LiveDraft; live: WorkshopData; inApp: boolean;
+  /** A published update's entry, in the app: its earlier versions, to put one back. */
+  versions?: React.ReactNode;
   /** A fix that clashes with one published since, the parts in words: publishing it means "mine wins" there. */
   clashes?: string }) {
   const [declining, setDeclining] = useState(false);
@@ -1147,7 +1150,7 @@ function DraftModTools({ draft, live, inApp, clashes = '' }: { draft: LiveDraft;
             <span className="mr-1 text-xs text-muted">{block ? 'Deleted from the app.' : 'Removed from the app.'}</span>
             <Tip text={block ? 'Puts the Block back on its Page, with everything that was in it' : 'Puts the entry back in the app, as its newest version'}><SmallButton disabled={busy} onClick={() => run(() => live.moderate.restore(draft.id))} icon={<RotateCcw size={13} aria-hidden="true" />}>{busy ? 'Bringing back…' : 'Bring back'}</SmallButton></Tip>
           </>
-        ) : draft.status === 'stable' ? (
+        ) : draft.status === 'stable' && versions ? versions : draft.status === 'stable' ? (
           <span className="text-xs text-muted">Published to the app.</span>
         ) : (
           <SmallButton disabled={busy} onClick={() => decide('open')} icon={<RotateCcw size={13} aria-hidden="true" />}>
@@ -1183,6 +1186,7 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
   // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
   const gameSymbols = useGameSymbols();
   const answering = useContext(AnsweringQuestion);
+  const { gameId } = useContext(WorkshopGame);
   const [open, setOpen] = useState(startOpen);
   const [reporting, setReporting] = useState(false);
   const [error, setError] = useState('');
@@ -1287,7 +1291,8 @@ function DraftCard({ draft, place, routes, me, chatCount, onChat, live, startOpe
       {(practiceVote || draft.practiceVote) && <p className="mt-2 text-xs text-muted">Your own Draft: votes here are practice. They&apos;re saved on this device, show in every view, and only you see them.</p>}
       {error && <p role="status" className="mt-2 text-sm text-berry">{error}</p>}
       {reporting && !reported && <ReportForm target={{ draftId: draft.id }} live={live} onDone={() => setReporting(false)} />}
-      {live.mod && <DraftModTools draft={draft} live={live} inApp={Boolean(stable)} clashes={clashes} />}
+      {live.mod && <DraftModTools draft={draft} live={live} inApp={Boolean(stable)} clashes={clashes}
+        versions={stable && draft.cardId ? <EarlierVersions gameId={gameId} card={draft.cardId} block={block} routes={routes} /> : undefined} />}
     </li>
   );
 }

@@ -203,6 +203,8 @@ One screen that fills in as you go, not a wizard of separate pages:
   fix (2026-12-19, `20261219000000_merge_fixes.sql`, see docs/workshop.md "Fixes merge"): only a row
   that changes the same part as a fix published since, differently, is set aside as its own Draft,
   so the newer fix is never overwritten without a look.
+- **Undoing**: a moderator can undo a published batch in one step (2026-12-31, `20270123000000_put_back.sql`; docs/workshop.md,
+  "Earlier versions, and undoing a sheet").
 - **Limits**: a batch counts as one against the 20-an-hour Drafts limit, holds up to 200 rows, and
   each player can send 3 batches a day, across all games. The Admin and ArchMods skip that count
   (`20270102000000_batches_for_moderators.sql`). Checked by the database, not just the page.

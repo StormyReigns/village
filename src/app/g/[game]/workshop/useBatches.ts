@@ -8,6 +8,8 @@ import type { EntryContent } from '@/data/pages';
 import { appChanged } from '@/app/actions';
 import { useAccountLooked } from '@/components/useVillager';
 import { workChanged } from '@/components/work';
+import { undoneWords, type Undone } from '@/lib/undone';
+import { putBack } from './putBack';
 import { plainError, type Author } from './useWorkshop';
 
 // Batches: rows pasted from a spreadsheet, reviewed together (docs/blocks/spreadsheets.md, level
@@ -25,6 +27,8 @@ export interface Batch {
   status: 'open' | 'stable' | 'declined' | 'removed';
   declineReason: string | null;
   createdAt: string;
+  /** When a moderator undid it after it was published (20270123000000_put_back.sql). */
+  undoneAt: string | null;
   author: Author;
   ups: number;
   downs: number;
@@ -69,7 +73,7 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
   const load = useCallback(async () => {
     const db = browserClient();
     if (!db) return;
-    let q = db.from('draft_batches').select(`id, block_key, title, source, status, decline_reason, created_at, author_id, author:profiles!draft_batches_author_id_fkey(${PROFILE})`)
+    let q = db.from('draft_batches').select(`id, block_key, title, source, status, decline_reason, created_at, undone_at, author_id, author:profiles!draft_batches_author_id_fkey(${PROFILE})`)
       .eq('game_id', gameId).order('created_at', { ascending: false }).limit(100);
     if (!mod) q = q.neq('status', 'removed');
     const [b, s, v] = await Promise.all([
@@ -85,7 +89,7 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
       const sc = scores.get(r.id as string);
       return {
         id: r.id as string, blockKey: r.block_key as string, title: r.title as string, source: r.source as string,
-        status: r.status as Batch['status'], declineReason: (r.decline_reason as string) ?? null, createdAt: r.created_at as string,
+        status: r.status as Batch['status'], declineReason: (r.decline_reason as string) ?? null, createdAt: r.created_at as string, undoneAt: (r.undone_at as string) ?? null,
         author: author(r.author as Row, r.author_id as string),
         ups: Number(sc?.ups ?? 0), downs: Number(sc?.downs ?? 0), standout: Number(sc?.standout ?? 0),
         myVote: (mine.get(r.id as string) ?? 0) as 0 | 1 | -1,
@@ -163,6 +167,29 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
     return { shipped: r.shipped ?? 0, aside: r.aside ?? 0 };
   }, [meId, gameId, router, load, onDraftsChanged]);
 
+  /** Moderators: undo a published sheet in one step, with a reason. Says what happened, in words. */
+  const undo = useCallback(async (batchId: string, why: string): Promise<{ said?: string; error?: string }> => {
+    const db = browserClient();
+    if (!db || !meId) return { error: 'Sign in first.' };
+    const { data, error } = await db.rpc('undo_batch', { batch: batchId, why });
+    if (error) return { error: plainError(error.message) };
+    await appChanged(gameId);
+    router.refresh();
+    await Promise.all([load(), onDraftsChanged()]);
+    return { said: undoneWords(data as Undone) };
+  }, [meId, gameId, router, load, onDraftsChanged]);
+
+  /** Moderators: an entry an undone sheet took out of the app, back in as that row had it. */
+  const bringBack = useCallback(async (row: BatchRow): Promise<string | null> => {
+    const db = browserClient();
+    if (!db || !meId || !row.cardId) return 'Sign in first.';
+    const { data } = await db.from('card_revisions').select('id').eq('draft_id', row.id).maybeSingle();
+    if (!data) return 'Couldn’t find that version. Try again in a moment.';
+    const problem = await putBack(gameId, row.cardId, (data as { id: number }).id, null);
+    if (!problem) router.refresh();
+    return problem;
+  }, [meId, gameId, router]);
+
   /** Moderators: decline with a reason the sender gets in their inbox. */
   const decline = useCallback(async (batchId: string, reason: string) => {
     const db = browserClient();
@@ -190,7 +217,7 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
     return error ? plainError(error.message) : null;
   }, [meId, onDraftsChanged]);
 
-  return { batches, ready, missing, load, loadRows, send, vote, ship, decline, withdraw, setAside };
+  return { batches, ready, missing, load, loadRows, send, vote, ship, undo, bringBack, decline, withdraw, setAside };
 }
 
 export type BatchData = ReturnType<typeof useBatches>;

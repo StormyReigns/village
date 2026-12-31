@@ -66,6 +66,8 @@ export interface ChatEvent {
   /** batch_…: a batch of rows pasted from a sheet (20261112000000_draft_batches.sql), which has no
    *  single Draft: its id, and how many rows went out or were set aside. */
   type: 'published' | 'declined' | 'batch_published' | 'batch_declined' | 'withdrawn' | 'replaced'
+    /** A moderator put an entry back to an earlier version, or undid a sheet (20270123000000_put_back.sql). */
+    | 'put_back' | 'batch_undone'
     /** The forum's own lines (20261225000000_forum_lines.sql, src/lib/forum-lines.ts): never in the Workshop. */
     | 'win' | 'busy' | 'milestone';
   draft: string;
@@ -76,6 +78,12 @@ export interface ChatEvent {
   author: string;
   /** The revision the Draft started from, to show what changed; null for a new entry. */
   before: number | null;
+  /** put_back: the version it made; `before` is the one it took the place of, null if the entry was out of the app. */
+  after?: number;
+  /** batch_undone: entries put back, taken out, and left as they are because they changed since. */
+  back?: number;
+  out?: number;
+  left?: number;
   isNew?: boolean;
   /** A removal was published: the entry left the app (20261120000000_remove_requests.sql). */
   removed?: boolean;

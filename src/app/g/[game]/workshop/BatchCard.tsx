@@ -2,7 +2,7 @@
 
 import { useGameSymbols } from '@/components/GameSymbol';
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, MapPin, ShieldCheck, Sheet, TriangleAlert, Undo2, X } from 'lucide-react';
+import { Check, ChevronDown, MapPin, RotateCcw, ShieldCheck, Sheet, TriangleAlert, Undo2, X } from 'lucide-react';
 import type { Villager } from '@/components/useVillager';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { Tip } from '@/components/Tip';
@@ -43,7 +43,8 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
   const block = place;
   const color = `var(--${block.page.tint})`;
   const mine = me?.id === batch.author.id && !me?.practice;
-  const isOpen = batch.status === 'open';
+  const isOpen = batch.status === 'open', undone = Boolean(batch.undoneAt);
+  const here = new Set(block.entries.map((e) => e.ref?.card));
   const total = batch.ups + batch.downs;
   const leaning = total === 0 ? 'no votes yet' : batch.ups >= batch.downs ? 'leaning yes' : 'leaning no';
   const needsVote = Boolean(me && !mine && !batch.myVote && isOpen);
@@ -66,7 +67,7 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
             <Avatar name={batch.author.name} url={batch.author.avatarUrl} size={18} />
-            {block.page.title === block.title ? block.title : `${block.page.title} · ${block.title}`} · <BuilderName person={batch.author} link={false} /> · {ago(batch.createdAt)} · {STATUS[batch.status]}
+            {block.page.title === block.title ? block.title : `${block.page.title} · ${block.title}`} · <BuilderName person={batch.author} link={false} /> · {ago(batch.createdAt)} · {undone ? 'undone' : STATUS[batch.status]}
           </span>
           <span className="mt-0.5 block text-sm"><span className="font-bold">From:</span> {batch.source}</span>
         </span>
@@ -84,7 +85,7 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
                 {counts!.fresh} new · {counts!.fixed} fixed{isOpen ? ' · spot-check the ones you know' : ''}
               </p>
               <ul className="grid gap-1.5">
-                {live.map((r) => <BatchRowLine key={r.id} row={r} block={block} routes={routes} color={color} canSetAside={Boolean(me) && isOpen} data={data} onChanged={reload} />)}
+                {live.map((r) => <BatchRowLine key={r.id} row={r} block={block} routes={routes} color={color} canSetAside={Boolean(me) && isOpen} out={mod && undone && Boolean(r.cardId) && !here.has(r.cardId!)} data={data} onChanged={reload} />)}
               </ul>
               {live.length === 0 && <p className="text-sm text-muted">No rows left in this batch.</p>}
             </>
@@ -115,13 +116,16 @@ export function BatchCard({ batch, place, routes, me, mod, data, startOpen = fal
       </div>
       {error && <p role="status" className="mt-2 text-sm text-berry">{error}</p>}
       {done && <p role="status" className="mt-2 text-sm text-leaf">{done}</p>}
+      {mod && batch.status === 'stable' && !undone && <UndoSheet batch={batch} data={data} onDone={(m) => { setDone(m); setRows(null); }} />}
       {mod && isOpen && <BatchModTools batch={batch} data={data} onDone={(m) => { setDone(m); setRows(null); }} />}
     </li>
   );
 }
 
-function BatchRowLine({ row, block, routes, color, canSetAside, data, onChanged }: {
-  row: BatchRow; block: Placed; routes: RouteOption[]; color: string; canSetAside: boolean; data: BatchData; onChanged: () => void;
+function BatchRowLine({ row, block, routes, color, canSetAside, out, data, onChanged }: {
+  row: BatchRow; block: Placed; routes: RouteOption[]; color: string; canSetAside: boolean;
+  /** For a moderator: this row's entry left the app when the sheet was undone, and can come back. */
+  out: boolean; data: BatchData; onChanged: () => void;
 }) {
   // The game's symbols, so a Draft's symbols read as names (docs/blocks/items.md).
   const gameSymbols = useGameSymbols();
@@ -158,10 +162,47 @@ function BatchRowLine({ row, block, routes, color, canSetAside, data, onChanged 
               </button>
             </Tip>
           ))}
+          {out && (
+            <Tip text="Puts this entry in the app again, as the sheet had it" className="justify-self-start">
+              <SmallButton disabled={busy} onClick={() => run(() => data.bringBack(row))} icon={<RotateCcw size={13} aria-hidden="true" />}>{busy ? 'Bringing it back…' : 'Bring back'}</SmallButton>
+            </Tip>
+          )}
           {error && <p role="status" className="text-sm text-berry">{error}</p>}
         </div>
       )}
     </li>
+  );
+}
+
+/** A published sheet's one moderator button (docs/workshop.md, "Undoing a sheet"), where Publish and Decline were. */
+function UndoSheet({ batch, data, onDone }: { batch: Batch; data: BatchData; onDone: (message: string) => void }) {
+  const [asking, setAsking] = useState(false);
+  const [why, setWhy] = useState('');
+  const { run, busy, error } = useAction();
+  const undo = () => run(async () => {
+    const r = await data.undo(batch.id, why);
+    if (r.error) return r.error;
+    onDone(r.said!);
+    return null;
+  });
+  return (
+    <div className="mt-3 rounded-2xl bg-sun-soft/60 p-2.5 ring-1 ring-sun/30">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-sun"><ShieldCheck size={14} aria-hidden="true" /> Moderator</span>
+        <SmallButton disabled={busy} onClick={() => setAsking(!asking)} icon={<Undo2 size={13} aria-hidden="true" />}>Undo this sheet</SmallButton>
+      </div>
+      {asking && (
+        <form className="mt-2 grid gap-2 text-sm" onSubmit={(e) => { e.preventDefault(); void undo(); }}>
+          <p>Entries it changed go back to how they were, and entries it added leave the app. Fixes made since are kept, and every version can be put back.</p>
+          <div className="flex flex-wrap gap-2">
+            <input value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} autoFocus aria-label="Why undo it?" placeholder="Why? The sender and everyone will see this."
+              className="min-w-0 flex-1 rounded-full bg-card px-3 py-1.5 ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-sky" />
+            <button disabled={busy || why.trim().length < 3} className="rounded-full bg-ink px-3 py-1.5 font-bold text-paper disabled:opacity-50">{busy ? 'Undoing…' : 'Undo it'}</button>
+          </div>
+        </form>
+      )}
+      {error && <p role="status" className="mt-1.5 text-sm text-berry">{error}</p>}
+    </div>
   );
 }
 

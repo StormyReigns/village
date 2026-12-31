@@ -8,7 +8,7 @@ import type { Block, Entry, EntryContent, Page, Route, Section } from '@/data/pa
 import { BlockIcon } from '@/components/Icon';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { ScrollRow } from '@/components/ScrollRow';
-import type { Villager } from '@/components/useVillager';
+import { canModerate, type Villager } from '@/components/useVillager';
 import { EntryDetails, EntryIcon, symbolFor, type RouteOption } from '@/components/app/EntryPanel';
 import { CharacterCard } from '@/components/app/CharacterCard';
 import { GuideCard } from '@/components/app/Guides';
@@ -25,6 +25,7 @@ import { useWide } from './split';
 import { EditorShell } from './EditorShell';
 import { changesBetween } from '@/lib/changes';
 import { ChangeList } from './ChangeList';
+import { EarlierVersions } from './EarlierVersions';
 import { clearUnsent, hasWriting, listUnsent, readUnsent, saveUnsent, type Unsent } from './unsent';
 import { uploadPicture, type NewDraft } from './useWorkshop';
 import { PictureInput } from './PictureInput';
@@ -754,6 +755,8 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
           <Trash2 size={14} aria-hidden="true" /> Shouldn&apos;t be in the app? Ask to remove it
         </button>
       ))}
+      {/* For the game's moderators: undoing a bad change without typing the old values in again. */}
+      {fixing?.ref && !replacing && canModerate(me, gameId) && <EarlierVersions gameId={gameId} card={fixing.ref.card} block={block} routes={routes} onDone={onClose} />}
     </form>
   );
 

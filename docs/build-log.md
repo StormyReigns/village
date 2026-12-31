@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Putting an entry back, and undoing a sheet
+
+- **Earlier versions**: a game's moderators can put an entry back to any earlier version, from its Fix or from a published update's card. It shows what would change first.
+- **Undo this sheet**: a published sheet comes out in one step. Later work is kept, and entries it had to leave are named.
+- **Nothing is deleted**: putting back adds a version. The entry's chat and whoever's change came out are told, and it's in the mod log.
+- **Gone**: "Published to the app." on a published update's card.
+- **Areas**: the entry's editor, Draft and sheet cards, chat notes, mod log; shared: `EntryForm.tsx`, `Workshop.tsx`, `Chat.tsx`, `package.json`. **Migrations**: `20270123000000_put_back.sql`, Matt ran it 2026-12-31. **Specs**: docs/workshop.md, "Earlier versions, and undoing a sheet"; docs/blocks/spreadsheets.md.
+- **Open**: its browser tests haven't been run yet.
+
 ## 2026-12-31: The Planner, drawn from what you put together (Build 78b)
 
 - **A card for each party member**: the next thing to do, with its tick, their class, their gear, and "Also with". A pale gem is an empty place: a tap opens the "Use with…" sheet with what fits.
@@ -55,8 +64,8 @@ earlier builds are in git and in each spec.
 ## 2026-12-31: Putting an entry back, and undoing a sheet: the database part
 
 - **A game's moderators** can put an entry back to an earlier version, and undo a whole published sheet. Nothing is deleted: putting back adds a version.
-- **No screen uses it yet.** The buttons are a build of their own.
-- **Areas**: `supabase/`, `package.json`. **Migrations**: `20270123000000_put_back.sql` (Matt ran it 2026-12-31). **Specs**: docs/workshop.md, "Earlier versions", comes with the buttons.
+- **The buttons** came after it, the same day (above).
+- **Areas**: `supabase/`, `package.json`. **Migrations**: `20270123000000_put_back.sql` (Matt ran it 2026-12-31). **Specs**: docs/workshop.md, "Earlier versions".
 
 ## 2026-12-31: Taking a game down, and putting it back
 

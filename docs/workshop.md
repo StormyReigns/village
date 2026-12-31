@@ -182,6 +182,34 @@ nothing in it yet can become another type: Characters, Items, Classes, Guides, C
   keeps that short for most Builders.
 - The Workshop hides Tier list Blocks (nothing to edit there), so a new one shows in the app only.
 
+## Earlier versions, and undoing a sheet (2026-12-31)
+
+A bad change that got in the app comes out again without typing the old values back in. For the game's moderators, its starter included.
+
+- **One entry**: "Earlier versions" is in the entry's Fix, under "Ask to remove it", and on a published update's card, where it took the place of
+  "Published to the app." Tap a version to see what would change, then "Put this version back". Why can be left out.
+  Taps: 3 from the editor (Earlier versions, the version, Put back), 4 from the entry's card.
+- **A sheet**: a published sheet's card has "Undo this sheet", where Publish and Decline were. It asks why. Taps: open the card (1), Undo (2), why, Undo it (3).
+  What happens to each row's entry:
+
+  | The sheet | Changed since? | What happens |
+  |---|---|---|
+  | fixed it | no | back to the version before |
+  | fixed it | yes | only the sheet's changes come off; if a later fix changed the same part, it's left as it is and named |
+  | added it | no | out of the app; fixes waiting on it are declined, saying why |
+  | added it | yes | left as it is and named |
+  | either | out of the app already, or put right by hand | nothing |
+
+  An undone sheet stays under "In the app", marked undone, and each entry it took out has "Bring back".
+- **Nothing is deleted.** Putting back adds a new version with the old one's content, so any of it can be put back again. A fix still waiting
+  merges on top as usual ("Fixes merge").
+- **If the entry changed while they were looking**, it says so and shows the list again. 60 entries and 10 sheets an hour.
+- **Who's told**: a note in the entry's chat with what changed (a sheet: one note, in its Block's chat); one inbox note to each author with a
+  part that was in the app and no longer is, never to yourself; one line in the mod log. Nothing on Discord, and nothing in the game's chat.
+- **Credit** follows what's live by itself. The moderator gets none for it.
+- **Code**: `EarlierVersions.tsx`, `putBack.ts`, `UndoSheet` in `BatchCard.tsx`, `src/lib/undone.ts`. **SQL**: `20270123000000_put_back.sql`
+  (`revert_entry`, `undo_batch`). **Tests**: `put-back-check.mjs`, `e2e/put-back.spec.ts`.
+
 ## A Block's kind (2026-12-31)
 
 Matt couldn't tell what kind of Block Pokopia's Habitats was (backlog 43).

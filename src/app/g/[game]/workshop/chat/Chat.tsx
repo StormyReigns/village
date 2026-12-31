@@ -34,6 +34,7 @@ import { useSheetThings } from '@/components/planner/sheet-things';
 import { useGames } from '@/components/GamesProvider';
 import { browserClient } from '@/lib/supabase/browser';
 import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
+import { undoneWords } from '@/lib/undone';
 import { Picture } from './Picture';
 import { PostFlow } from './PostFlow';
 import { BoxMediaRow, useMediaDrag, type BoxItem } from './BoxMedia';
@@ -941,25 +942,62 @@ function WeekLine({ marketDay, notes, me, live }: { marketDay: string; notes: Ch
  * for something published, what changed. Marked as the Village's, never a person's.
  */
 function SystemNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me: Villager | null | undefined; live: ThreadData }) {
-  if (m.event?.type === 'batch_published' || m.event?.type === 'batch_declined') return <BatchNote m={m} me={me} live={live} />;
+  if (m.event?.type === 'put_back') return <PutBackNote m={m} info={info} me={me} live={live} />;
+  if (m.event?.type === 'batch_published' || m.event?.type === 'batch_declined' || m.event?.type === 'batch_undone') return <BatchNote m={m} me={me} live={live} />;
   return <DraftNote m={m} info={info} me={me} live={live} />;
 }
 
-/** A batch of rows from a sheet, published or declined (docs/blocks/spreadsheets.md). */
-function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | undefined; live: ThreadData }) {
-  const ev = m.event!;
-  const published = ev.type === 'batch_published';
+/** An entry put back to an earlier version by a moderator: who, why, and what changed (docs/workshop.md, "Earlier versions"). */
+function PutBackNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me: Villager | null | undefined; live: ThreadData }) {
+  const links = useContext(ChatLinks);
+  const { before, after, reason } = m.event!;
+  const [was, setWas] = useState<{ before?: EntryContent; after: EntryContent } | null>(null);
+  useEffect(() => {
+    // Out of the app before: everything in it would be a change.
+    if (!before || !after) return;
+    let gone = false;
+    browserClient()?.from('card_revisions').select('id, content').in('id', [before, after]).then(({ data }) => {
+      const of = (id: number) => (data as { id: number; content: EntryContent }[] | null)?.find((r) => r.id === id)?.content;
+      const now = of(after);
+      if (!gone && now) setWas({ before: of(before), after: now });
+    });
+    return () => { gone = true; };
+  }, [before, after]);
   return (
     <li className="mx-3 my-0.5 overflow-hidden rounded-xl bg-card ring-1 ring-ink/70">
       <div className="flex items-center gap-2 bg-ink py-1 pl-1 pr-3 text-xs font-bold text-paper">
         <SystemMark />
-        <span>{published ? 'A batch from a sheet is in the app' : 'A batch was declined'}</span>
+        <span>{before ? 'Put back' : 'Back in the app'}</span>
+        <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="ml-auto font-normal opacity-70">{clock(m.createdAt)}</time></Tip>
+      </div>
+      <div className="px-3 py-2 text-sm">
+        <p>{m.body}</p>
+        <p className="mt-0.5 text-muted">By <BuilderName person={m.author} stars={false} className="text-ink" />{reason ? <>: “{reason}”</> : '.'}</p>
+        {was && info.block && links && <Suspense fallback={null}><DraftChanges before={was.before} after={was.after} block={info.block} routes={links.routes} /></Suspense>}
+        <div className="mt-1 flex items-start gap-1">
+          <div className="min-w-0 flex-1"><Reactions m={m} me={me} live={live} /></div>
+          {me && <span className="shrink-0"><ReactButton m={m} me={me} live={live} /></span>}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** A batch of rows from a sheet, published, declined or undone (docs/blocks/spreadsheets.md). */
+function BatchNote({ m, me, live }: { m: ChatMessage; me: Villager | null | undefined; live: ThreadData }) {
+  const ev = m.event!;
+  const published = ev.type === 'batch_published', undone = ev.type === 'batch_undone';
+  return (
+    <li className="mx-3 my-0.5 overflow-hidden rounded-xl bg-card ring-1 ring-ink/70">
+      <div className="flex items-center gap-2 bg-ink py-1 pl-1 pr-3 text-xs font-bold text-paper">
+        <SystemMark />
+        <span>{undone ? 'A batch from a sheet was undone' : published ? 'A batch from a sheet is in the app' : 'A batch was declined'}</span>
         <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="ml-auto font-normal opacity-70">{clock(m.createdAt)}</time></Tip>
       </div>
       <div className="px-3 py-2 text-sm">
         <p>{m.body}</p>
         <p className="mt-0.5 text-muted">
-          {published ? <>Approved by <BuilderName person={m.author} stars={false} className="text-ink" />: {ev.shipped ?? 0} published{ev.aside ? `, ${ev.aside} set aside as Drafts of their own` : ''}.</> : <>Declined by <BuilderName person={m.author} stars={false} className="text-ink" />.</>}
+          {undone ? <>Undone by <BuilderName person={m.author} stars={false} className="text-ink" />{ev.reason ? <>: “{ev.reason}”</> : ''} {undoneWords({ back: ev.back ?? 0, out: ev.out ?? 0, left: ev.left ?? 0 })}</> : published ? <>Approved by <BuilderName person={m.author} stars={false} className="text-ink" />: {ev.shipped ?? 0} published{ev.aside ? `, ${ev.aside} set aside as Drafts of their own` : ''}.</> : <>Declined by <BuilderName person={m.author} stars={false} className="text-ink" />.</>}
         </p>
         <div className="mt-1 flex items-start gap-1">
           <div className="min-w-0 flex-1"><Reactions m={m} me={me} live={live} /></div>
