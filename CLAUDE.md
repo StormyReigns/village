@@ -51,7 +51,7 @@ work, and Pixel) and `docs/skins-fantasy.md`.
   (`npm run test:live`) only when Matt asks (2026-12-27).
 - **Model by task.** The manager and the deep audits on the biggest model; workers that write code on Opus; Sonnet for small
   fixes and notes. When a chat gets long, start a fresh one from its files.
-- **Quiet hours.** From 8am to 4pm keep this PC quiet: no full suites, builds, speed runs or several agents at once.
+- **Quiet hours.** From 8am to 4pm keep this PC quiet: no full suites, builds, speed runs or several agents at once. Silent by 8am, not from 8am (Matt, 2026-12-31): nothing loud starts unless it will be finished by 7:30am, and whatever is still loud at 7:45 is stopped.
 
 ## Running in parallel
 

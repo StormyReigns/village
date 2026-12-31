@@ -32,6 +32,8 @@ anything that costs money or changes a plan or account setting. Otherwise decide
 - Usage: plenty until late January 2027, then a modest plan. By then: one lane at a time, short prompts, small batches.
   The biggest model is for the manager and the deep audits only; workers run on Opus; Sonnet for small fixes.
 - Quiet hours, 8am to 4pm: Matt's wife works near the PC. No full suites, builds, speed runs or several agents then.
+  Silent BY 8am (Matt, 2026-12-31): no loud job starts unless it ends by 7:30am; every loud brief carries that deadline, and a worker
+  still loud at 7:45 stops and reports. The last full suite of a night starts by 6:45am.
 - The live database is on Supabase's Pro plan with Micro compute since 2026-12-30 (Matt upgraded; the organisation also holds
   Hint Hint's project, "Wishlist"). Daily backups now exist. Tests still run on the local database only, and nobody but Matt
   runs SQL on live.
