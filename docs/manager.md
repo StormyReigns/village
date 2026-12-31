@@ -154,7 +154,11 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
 - **Backups (2026-12-31):** Supabase's restore was tried and passed (under 7 minutes, every count equal to live; `docs/backups.md`).
   The throwaway project was deleted the same night (Matt said yes); only `village` is left in the organisation.
   `SUPABASE_DB_URL` is in `.env.live` (Matt set the password with `scripts/set-db-password.mjs`; it connects).
-- **Build 76 (our own copy), lane B: done, waits for Matt's yes to merge** (2026-12-31, 2:30am). Commit `940f447` on
+- **Builds 74 and 76 merged 2026-12-31, 7:50am** (Matt: "we're ok to merge both"; `1ccb447`..`739be3f` and `c46e4fa`). Quiet hours
+  were starting, so no full suite ran between or after: Build 74's own full run on `413a06e` stands, Build 76 has no site code and its
+  unit tests passed on main. Live check: robots.txt there after 105 s, front page 200. Both worktrees and chats can go. Next free lanes
+  (after 4pm): the forum build (prompt not written yet), small-fix batch 3, Build 73 slice 2.
+- **Build 76 (our own copy), lane B: merged** (was: done, waits for Matt's yes) (2026-12-31, 2:30am). Commit `940f447` on
   `claude/build-76-own-backup-a2cbfa` (worktree `lane-a-63b-5e4f97`), no SQL. First real copy: `C:\Users\MHegl\village-backups\2026-12-31-0034`,
   17.1 MB, 117 tables, 17 accounts, 546 pictures. The manager ran `backup:try` itself: PASS in 18 s. Open: no weekly task yet (needs
   the PC on, Docker and the local database running); the copy is on one PC only; putting it into a new Supabase project is untried.
