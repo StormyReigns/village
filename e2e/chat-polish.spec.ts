@@ -52,7 +52,7 @@ for (const how of ['link', 'list'] as const) {
     await page.route(`${supabaseUrl()}/rest/v1/chat_thread_marks*`, (r) => json(r, []));
     // What the cards show comes late, so their loading shapes are really seen.
     await page.route(`${supabaseUrl()}/rest/v1/**`, async (r) => {
-      if (/card_pointers|app_pages|game_blocks|id=eq\.(800004|999999)/.test(r.request().url())) await new Promise((x) => setTimeout(x, 900));
+      if (/card_pointers|app_pages|game_blocks|id=in\.\(.*(800004|999999)/.test(r.request().url())) await new Promise((x) => setTimeout(x, 900));
       await r.fallback().catch(() => {});
     });
     await watchMoves(page);
