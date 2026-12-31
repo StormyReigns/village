@@ -760,8 +760,8 @@ export function Workshop({ game, pages, routes }: {
               </div>
             ) : (
               <>
-                {/* Stays in reach while the column scrolls. */}
-                <div className="z-(--z-sticky) -mx-3 px-3 pb-2 sm:-mx-4 sm:px-4 pt-4 lg:sticky lg:top-0" style={{ background: tint }}>
+                {/* Stays in reach while the column scrolls. Under the header's layer: level with it, being later, it covered what opens from the header. */}
+                <div className="z-[calc(var(--z-sticky)-1)] -mx-3 px-3 pb-2 sm:-mx-4 sm:px-4 pt-4 lg:sticky lg:top-0" style={{ background: tint }}>
                   {/* The Page's name, and its tools on the right of the same row. */}
                   <div className="flex items-center gap-1.5 sm:gap-2">
                     {searching ? (

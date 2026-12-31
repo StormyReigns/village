@@ -314,7 +314,7 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
 
   const bar = ghost ? (
     <div data-capture-hide role="toolbar" aria-label="Waiting updates"
-      className="absolute left-1/2 top-0 z-(--z-sticky) flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5">
+      className="absolute left-1/2 top-0 z-[calc(var(--z-sticky)-1)] flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5">
       <span className="ghost-bar inline-flex h-8 items-center rounded-full px-1 text-sm font-bold">
         <button type="button" onClick={() => step(-1)} disabled={i === 0} aria-label="Previous update" className="grid size-7 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30"><ChevronLeft size={16} aria-hidden="true" /></button>
         <span aria-live="polite" className="min-w-8 text-center tabular-nums">{i + 1}/{ghosts.length}</span>

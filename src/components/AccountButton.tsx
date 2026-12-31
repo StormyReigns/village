@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { usePathname } from 'next/navigation';
 import { LogOut, UserPen, X } from 'lucide-react';
 import { hasPowers, isStaff, seenAs, signOut, useAccount, type Villager } from './useVillager';
@@ -10,6 +10,7 @@ import { ModPowers, ViewAsReminder } from './ModPowers';
 import { SIGN_IN_CARD, SignInForm } from './SignInForm';
 import { Avatar } from './Avatar';
 import { Overlay } from './Overlay';
+import { Popover } from '@/app/g/[game]/workshop/chat/Popover';
 
 /** The inbox bell. Only someone signed in has one, and it shows once its news is in, so its code comes after the page's own.
  *  Fetched here, not with lazy() and Suspense: React holds updates back while those wait, and the front page's banner
@@ -52,16 +53,15 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
   const path = usePathname() || '/';
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
+  const face = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setMenu(false), []);
 
   useEffect(() => {
-    if (!open && !menu) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); setMenu(false); } };
-    const onClick = (e: MouseEvent) => { if (menu && !box.current?.contains(e.target as Node)) setMenu(false); };
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     window.addEventListener('keydown', onKey);
-    window.addEventListener('mousedown', onClick);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('mousedown', onClick); };
-  }, [open, menu]);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   if (villager === undefined) return <span className={'inline-block h-9 w-10 rounded-full sm:w-20 ' + (dark ? 'bg-white/10' : 'bg-card-2')} aria-hidden="true" />;
 
@@ -90,10 +90,10 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
   // A new account still has its placeholder name (villager_1a2b3c4d) until they pick one.
   const fresh = villager.username.startsWith('villager_');
   return (
-    <div ref={box} className="relative flex items-center sm:gap-1">
+    <div className="relative flex items-center sm:gap-1">
       {/* Replies to your questions, and other news for you (src/components/Inbox.tsx). */}
       <LateBell dark={dark} />
-      <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={`Signed in as ${villager.displayName}`}
+      <button ref={face} onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={`Signed in as ${villager.displayName}`}
         className="btn-quiet flex items-center gap-2 rounded-full p-1 text-sm font-bold sm:pr-3">
         <span className="relative">
           <Avatar name={villager.displayName} url={villager.avatarUrl} />
@@ -102,8 +102,8 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
         {/* On phones just the avatar, so the bar has room for the bell; the name is in the menu. */}
         <span className="hidden max-w-28 truncate sm:inline">{villager.displayName}</span>
       </button>
-      {menu && (
-        <div className={'surface pop absolute right-0 top-full z-40 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl p-2 text-sm text-ink ' + (powers ? 'w-72' : 'w-56')}>
+      {/* Over the whole page, like the bell's list (Inbox.tsx). */}
+      <Popover anchor={face} open={menu} onClose={closeMenu} label="Your account" boxClassName={'surface pop max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain p-2 text-sm ' + (powers ? 'w-72' : 'w-56')}>
           <p className="px-3 py-2">
             <span className="block font-bold">{villager.displayName}</span>
             <span className="block text-muted">@{villager.username}{villager.isFounder ? ' · Founder' : ''}</span>
@@ -116,8 +116,7 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
             <LogOut size={16} aria-hidden="true" /> Sign out
           </button>
           {powers && <ModPowers view={powers} staff={staff} close={() => setMenu(false)} />}
-        </div>
-      )}
+      </Popover>
     </div>
   );
 }
