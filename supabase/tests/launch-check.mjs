@@ -28,6 +28,8 @@ for (const f of files) {
   try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
 }
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('game_launch'))), 'utf8'));
+// Run again, it needs the newer take_down_game() again after it, as 20270122000000 says.
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('take_a_game_down'))), 'utf8'));
 ok('migrations applied, and the launch SQL runs twice');
 
 const ids = Array.from({ length: 8 }, (_, i) => `${String(i + 1).repeat(8)}-1111-1111-1111-111111111111`);
@@ -82,9 +84,9 @@ launched === 'live' ? ok('a Village moderator launches it now, live since its da
 await fails(VMOD, `select public.launch_game('${out}')`, 'only a game waiting to launch', "isn't waiting");
 
 const spam = await start(P3, 'Free Gems Now', '2027-01-01');
-await fails(P4, `select public.take_down_game('${spam}')`, "a player can't take a game down", 'Village moderators');
+await fails(P4, `select public.take_down_game('${spam}')`, "a player can't take a game down", 'Only ArchMods');
 await as(VMOD, `select public.take_down_game('${spam}')`);
 (await status(spam)).status === 'archived' ? ok('a Village moderator takes it down') : bad('take down');
 const hidden = (await as(P4, `select count(*)::int as n from public.games where id = '${spam}'`)).rows[0].n;
 hidden === 0 ? ok('a game taken down is hidden from players') : bad('still visible');
-await fails(VMOD, `select public.take_down_game('fortunes-weave')`, "a launched game can't be taken down here", 'hasn');
+await fails(VMOD, `select public.take_down_game('fortunes-weave')`, 'a launched game needs a reason (the rest is in take-a-game-down-check.mjs)', 'Say why');

@@ -45,6 +45,7 @@ export const LOG_WORDS: Record<string, string> = {
   best_answer_cleared: 'unmarked the best answer, by {who}',
   topic_added: 'added the topic {what}',
   game_taken_down: 'took down {what}',
+  game_restored: 'put back {what}',
   game_launched: 'launched {what}',
   game_status_changed: 'changed the status of {what}',
   settings_changed: 'changed the game’s settings: {what}',

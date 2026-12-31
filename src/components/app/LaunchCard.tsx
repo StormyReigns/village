@@ -9,6 +9,7 @@ import { wordColor } from '@/lib/skins';
 import { useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 import { gameLaunchCheck } from '@/app/actions';
+import { GameDown } from '@/components/staff/GameDown';
 
 /** How many "I'd use this" votes launch a game (game_votes_launch in 20261203000000_game_launch.sql). */
 export const LAUNCH_VOTES = 5;
@@ -26,6 +27,7 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
   const [villageMod, setVillageMod] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [taking, setTaking] = useState(false);
   const [done, setDone] = useState<'launched' | 'down' | null>(null);
   const starter = Boolean(me && createdBy && me.id === createdBy);
 
@@ -54,9 +56,9 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- loading the votes from the database once signed-in state is known
   useEffect(() => { void load(); }, [load]);
 
-  const launched = async (what: 'launched' | 'down') => {
+  const launched = async () => {
     await gameLaunchCheck(gameId);
-    setDone(what);
+    setDone('launched');
     router.refresh();
   };
 
@@ -73,18 +75,17 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
     const next = (count ?? 0) + (mine ? -1 : 1);
     setMine(!mine);
     setCount(next);
-    if (!mine && next >= LAUNCH_VOTES) await launched('launched');
+    if (!mine && next >= LAUNCH_VOTES) await launched();
   };
 
-  const moderate = async (what: 'launch' | 'down') => {
-    if (what === 'down' && !window.confirm(`Take ${shortTitle} down? Players won't see it any more. Use this for spam, duplicates, or games we shouldn't host.`)) return;
+  const launch = async () => {
     const db = browserClient();
     if (!db) return;
     setBusy(true);
-    const { error } = what === 'launch' ? await db.rpc('launch_game', { gid: gameId }) : await db.rpc('take_down_game', { gid: gameId });
+    const { error } = await db.rpc('launch_game', { gid: gameId });
     setBusy(false);
     if (error) { setNote(error.message); return; }
-    await launched(what === 'launch' ? 'launched' : 'down');
+    await launched();
   };
 
   if (done) {
@@ -126,15 +127,16 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
         <Link href={`/g/${gameId}/workshop`} className="rounded-full bg-card px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Help build it</Link>
         {villageMod && count !== null && (
           <span className="ml-auto flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => moderate('launch')} disabled={busy} className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-leaf disabled:opacity-60">
+            <button type="button" onClick={launch} disabled={busy} className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-leaf disabled:opacity-60">
               <Rocket size={14} aria-hidden="true" /> Launch now
             </button>
-            <button type="button" onClick={() => moderate('down')} disabled={busy} className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold text-berry ring-1 ring-line hover:ring-berry disabled:opacity-60">
+            <button type="button" onClick={() => setTaking(!taking)} aria-expanded={taking} disabled={busy} className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold text-berry ring-1 ring-line hover:ring-berry disabled:opacity-60">
               <Trash2 size={14} aria-hidden="true" /> Take it down
             </button>
           </span>
         )}
       </div>
+      {taking && <div className="mt-3"><GameDown gameId={gameId} title={shortTitle} down={false} onDone={() => setDone('down')} onCancel={() => setTaking(false)} /></div>}
       {note && <p role="status" className="mt-2 text-sm font-bold text-berry">{note}</p>}
     </section>
   );

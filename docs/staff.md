@@ -223,6 +223,20 @@ old: a friend a Builder invites isn't slowed down, a throwaway is. Village-wide 
 
 Videos (3 a day in the first week) and starting games (one a day, everyone) have their own.
 
+## Taking a game down
+
+An ArchMod or the Admin can take any game down, launched or not, and put it back (2026-12-31, `20270122000000_take_a_game_down.sql`).
+
+- **In the Staff room**, on the game's row under "Go to": the crossed-out eye, why, **Take it down**. 2 taps and the reason, from Tools (one more
+  tap on a phone, to open Tools). A game that's down says "taken down" and has **Put it back** there, the same way; its own pages are gone, so this is
+  the only place. A game that hasn't launched also has "Take it down" on its launch card. Both use `GameDown.tsx`.
+- **Down**, it's off the front page and every list, its app, Workshop and forum don't open, its chats are closed and search leaves them out.
+  Its moderators and the ArchMods can still read its data, but nobody posts in its chats.
+- **Nothing is deleted.** It comes back with the status it had (`games.status_before`), and everything in it as it was.
+- **Why** is 3 to 300 characters, in the mod log, for staff only.
+- The site shows only the games the database gives a visitor. `src/data/games.ts` fills in only when the database can't be read, for a minute or so.
+- Tests: `supabase/tests/take-a-game-down-check.mjs`, `e2e/mods.spec.ts`.
+
 ## What a game's moderator can touch
 
 Anyone can start a game and so moderate it (`20261230000000_moderator_limits.sql`, run by Matt 2026-12-24). On messages: mark a

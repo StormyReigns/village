@@ -11,12 +11,12 @@ type Role = 'admin' | 'archmod' | 'mod' | 'starter' | 'none';
 interface Call { name: string; args: Record<string, unknown> }
 interface Member { profile_id: string; name: string; username: string; game_id: string | null; role: string; since: string; by_name: string | null; can_remove: boolean }
 interface Ban { id: number; made: number; reason: string; game_id: string | null; open: boolean }
-interface Team extends World { calls: Call[]; team: Member[]; bans: Ban[]; log: Record<string, unknown>[]; /** The database's clock, ahead of ours by this. */ ahead: number }
+interface Team extends World { calls: Call[]; team: Member[]; bans: Ban[]; log: Record<string, unknown>[]; games: { id: string; status: string }[]; /** The database's clock, ahead of ours by this. */ ahead: number }
 
 async function staff(page: Page, role: Role): Promise<Team> {
   const base = supabaseUrl(), village = role === 'admin' || role === 'archmod', onTeam = village || role === 'mod';
   const since = new Date().toISOString();
-  const w: Team = { ...await world(), staff: role !== 'none', calls: [], bans: [], log: [], ahead: 0, team: [
+  const w: Team = { ...await world(), staff: role !== 'none', calls: [], bans: [], log: [], games: [], ahead: 0, team: [
     { profile_id: 'f', name: 'Matt', username: 'matt', game_id: null, role: 'admin', since, by_name: null, can_remove: false },
     { profile_id: KESTREL, name: 'Kestrel', username: 'kestrel_fw', game_id: GAME, role: 'starter', since, by_name: null, can_remove: village },
   ] };
@@ -41,8 +41,12 @@ async function staff(page: Page, role: Role): Promise<Team> {
     w.log.unshift({ id: w.log.length + 1, at: new Date().toISOString(), actor: ME, actor_name: 'Newcomer', game_id: null, target: KESTREL, target_name: 'Kestrel', message_id: null, draft_id: null, subject: null, reason: null, wants_update: null, ...line });
   };
   const denied = 'The Staff room is for moderators.';
+  w.games.push({ id: GAME, status: 'live' }, { id: OOT, status: 'prelaunch' });
+  const standing = (id: string) => w.games.find((g) => g.id === id)!;
+  await rpc('take_down_game', (a) => { standing(a.gid as string).status = 'archived'; did('down', a, { action: 'game_taken_down', game_id: a.gid, target: null, target_name: null, subject: 'Ocarina of Time', reason: a.why }); return null; });
+  await rpc('restore_game', (a) => { standing(a.gid as string).status = 'prelaunch'; did('back', a, { action: 'game_restored', game_id: a.gid, target: null, target_name: null, subject: 'Ocarina of Time', reason: a.why }); return 'prelaunch'; });
   await rpc('staff_stats', () => (onTeam ? { villagers: 2, new_this_week: 0, active_this_week: 1, games_live: 2, games_building: 0, published_this_week: 0,
-    games: [{ id: GAME, title: NAME, status: 'live', mine: true, waiting: 0, flags: 1, notices: 0 }, { id: OOT, title: 'Ocarina of Time', status: 'prelaunch', mine: village, waiting: 0, flags: 0, notices: 0 }] } : denied));
+    games: [{ id: GAME, title: NAME, status: standing(GAME).status, mine: true, waiting: 0, flags: 1, notices: 0 }, { id: OOT, title: 'Ocarina of Time', status: standing(OOT).status, mine: village, waiting: 0, flags: 0, notices: 0 }] } : denied));
   await rpc('staff_feed', () => []);
   await rpc('villager_mutes', () => []);
   // One report in a game, one in Village talk: a game's mod reads both, and acts on their own game's.
@@ -273,6 +277,43 @@ test('a ban from the message itself, in its chat', async ({ page }) => {
   await expect(row.getByRole('status')).toContainText('is banned in');
   expect(w.calls).toEqual([{ name: 'ban', args: { who: KESTREL, g: GAME, why: 'Insulting other players' } }]);
   expect(errors).toEqual([]);
+});
+
+test('an ArchMod takes a launched game down and puts it back, each with why, and it’s in the log', async ({ page }) => {
+  const errors = watch(page), w = await staff(page, 'archmod');
+  await page.goto('/staff');
+  if (!desktop()) await openTab(page, 'Tools');
+  const row = page.locator(`[data-game="${OOT}"]`);
+  await row.getByRole('button', { name: 'Take Ocarina of Time down' }).click();
+  const down = row.getByRole('form', { name: 'Take Ocarina of Time down' });
+  await expect(down).toContainText('Nothing is deleted, and you can put it back.');
+  await expect(down.getByRole('button', { name: 'Take it down' })).toBeDisabled();
+  await down.getByLabel(/^Why/).fill('Its makers asked');
+  await fits(page);
+  await shoot(page, 'mods-take-down');
+  await down.getByRole('button', { name: 'Take it down' }).click();
+  await expect(row).toContainText('taken down');
+  // Its own pages are gone, so the list no longer goes there.
+  await expect(row.getByRole('link')).toHaveCount(0);
+  await row.getByRole('button', { name: 'Put it back' }).click();
+  const back = row.getByRole('form', { name: 'Put Ocarina of Time back' });
+  await back.getByLabel(/^Why/).fill('They said yes');
+  await fits(page);
+  await back.getByRole('button', { name: 'Put it back' }).click();
+  await expect(row).not.toContainText('taken down');
+  await expect(row.getByRole('link')).toHaveCount(2);
+  expect(w.calls).toEqual([{ name: 'down', args: { gid: OOT, why: 'Its makers asked' } }, { name: 'back', args: { gid: OOT, why: 'They said yes' } }]);
+  await openTab(page, 'Mod log');
+  await expect(page.getByRole('region', { name: 'Mod log' }).locator('[data-action]')).toHaveText([/Newcomer put back Ocarina of Time.*“They said yes”/, /Newcomer took down Ocarina of Time.*“Its makers asked”/]);
+  expect(errors).toEqual([]);
+});
+
+test('a game’s mod isn’t offered to take one down', async ({ page }) => {
+  await staff(page, 'mod');
+  await page.goto('/staff');
+  if (!desktop()) await openTab(page, 'Tools');
+  await expect(page.locator(`[data-game="${GAME}"]`).getByRole('link')).toHaveCount(2);
+  await expect(page.locator('[data-game]').getByRole('button')).toHaveCount(0);
 });
 
 test('someone who only started a game isn’t in the Staff room', async ({ page }) => {

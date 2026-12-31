@@ -15,7 +15,9 @@ import { browserClient } from '@/lib/supabase/browser';
 import { ScrollRow } from '@/components/ScrollRow';
 import { useViewSetting } from '@/components/useViewSetting';
 import { messageHref, noticeBoardHref, reasonLabel } from '@/lib/reports';
+import { Tip } from '@/components/Tip';
 import { BansToReview } from './BansToReview';
+import { GameDown } from './GameDown';
 import { ModLog } from './ModLog';
 import { ModTeam } from './ModTeam';
 import { OpenReports } from './OpenReports';
@@ -74,18 +76,18 @@ export function StaffRoom() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [problem, setProblem] = useState<'sql' | 'denied' | null>(null);
 
-  useEffect(() => {
-    if (!isStaff(me)) return;
-    const db = browserClient();
-    if (!db) return;
-    const load = () => db.rpc('staff_stats').then(({ data, error }) => {
+  const load = useCallback(() => {
+    browserClient()?.rpc('staff_stats').then(({ data, error }) => {
       if (error) { setProblem(missingSql(error.message) ? 'sql' : 'denied'); return; }
       setStats(data as Stats);
     });
+  }, []);
+  useEffect(() => {
+    if (!isStaff(me)) return;
     load();
     const t = setInterval(load, 60_000);
     return () => clearInterval(t);
-  }, [me]);
+  }, [me, load]);
 
   if (me === undefined) return <main className="mx-auto h-96 w-full max-w-screen-2xl animate-pulse px-4 pt-6" />;
   if (!isStaff(me) || problem === 'denied') {
@@ -133,7 +135,7 @@ export function StaffRoom() {
       </div>
       <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[17rem_minmax(0,1fr)_23rem]">
         <section aria-label="Tools and numbers" className={(panel === 'tools' ? 'block' : 'hidden') + ' min-h-0 overflow-y-auto lg:block'}>
-          <Tools stats={stats} me={me} />
+          <Tools stats={stats} me={me} onGames={load} />
         </section>
         <section aria-label="Staff chat" className={(panel === 'chat' ? 'flex' : 'hidden') + ' h-[calc(100dvh-10rem)] min-h-0 flex-col rounded-2xl bg-card ring-1 ring-line lg:flex lg:h-auto'}>
           <StaffChat meId={me.id} siteMod={isArchMod(me)} />
@@ -166,7 +168,9 @@ function OwnBoards({ ids }: { ids: (string | null)[] }) {
 
 // ------------------------------------------------------------------ Left: tools, numbers, links
 
-function Tools({ stats, me }: { stats: Stats | null; me: Villager }) {
+function Tools({ stats, me, onGames }: { stats: Stats | null; me: Villager; onGames: () => void }) {
+  /** The game being taken down or put back. */
+  const [asking, setAsking] = useState<string | null>(null);
   const tile = (label: string, n: number | undefined, sub?: string) => (
     <div className="rounded-2xl bg-card p-3 ring-1 ring-line">
       <p className="text-xs font-bold uppercase tracking-wide text-muted">{label}</p>
@@ -174,7 +178,7 @@ function Tools({ stats, me }: { stats: Stats | null; me: Villager }) {
       {sub && <p className="text-xs text-muted">{sub}</p>}
     </div>
   );
-  const mine = (stats?.games ?? []).filter((g) => g.mine);
+  const mine = (stats?.games ?? []).filter((g) => g.mine && g.status !== 'archived');
   const busy = mine.filter((g) => g.waiting + g.flags + g.notices > 0);
   return (
     <div className="grid gap-4">
@@ -225,10 +229,16 @@ function Tools({ stats, me }: { stats: Stats | null; me: Villager }) {
         <h2 className="px-1 font-display text-lg">Go to</h2>
         <ul className="mt-2 grid gap-1">
           {(stats?.games ?? []).map((g) => (
-            <li key={g.id} className="flex items-center gap-1 rounded-xl bg-card px-3 py-1.5 text-sm ring-1 ring-line">
-              <span className="min-w-0 flex-1 truncate font-bold">{g.title}{g.status === 'draft' && <span className="ml-1 font-normal text-muted">· being built</span>}</span>
+            <li key={g.id} data-game={g.id} className="flex flex-wrap items-center gap-1 rounded-xl bg-card px-3 py-1.5 text-sm ring-1 ring-line">
+              <span className="min-w-0 flex-1 truncate font-bold">{g.title}{g.status === 'draft' && <span className="ml-1 font-normal text-muted">· being built</span>}{g.status === 'archived' && <span className="ml-1 font-normal text-muted">· taken down</span>}</span>
+              {g.status !== 'archived' && <>
               <Link href={`/g/${g.id}/workshop`} aria-label={`${g.title} Workshop`} title="Workshop" className="grid size-8 place-items-center rounded-full hover:bg-card-2"><Hammer size={15} aria-hidden="true" /></Link>
               <Link href={`/g/${g.id}`} aria-label={`${g.title} app`} title="The app" className="grid size-8 place-items-center rounded-full hover:bg-card-2"><Gamepad2 size={15} aria-hidden="true" /></Link>
+              </>}
+              {isArchMod(me) && (g.status === 'archived'
+                ? <button type="button" onClick={() => setAsking(asking === g.id ? null : g.id)} aria-expanded={asking === g.id} className="h-8 rounded-full px-3 font-bold ring-1 ring-line hover:ring-ink">Put it back</button>
+                : <Tip bare text="Take it down"><button type="button" onClick={() => setAsking(asking === g.id ? null : g.id)} aria-expanded={asking === g.id} aria-label={`Take ${g.title} down`} className="tap grid size-8 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-report"><EyeOff size={15} aria-hidden="true" /></button></Tip>)}
+              {asking === g.id && <GameDown key={g.status} gameId={g.id} title={g.title} down={g.status === 'archived'} onDone={() => { setAsking(null); onGames(); }} onCancel={() => setAsking(null)} />}
             </li>
           ))}
           <li><Link href="/start" className="flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-bold hover:bg-card"><Plus size={15} aria-hidden="true" /> Start a game</Link></li>
