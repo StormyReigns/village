@@ -59,7 +59,7 @@ export function RegionMap({ block, ctx, regions, groups, onOpen, onOpenPlace, or
   const map = mapOf(block);
   if (map) return <PictureMap block={block} ctx={ctx} map={map} places={regions.flatMap((r) => r.places)} groups={groups} onOpenPlace={onOpenPlace} order={order} />;
   return (
-    <div data-find-home className={FIND_HOME}>
+    <div>
       {/* Map paper: a faint dot grid under the tiles. */}
       <div className="mt-4 rounded-2xl bg-card-2 p-3 ring-1 ring-line [background-image:radial-gradient(color-mix(in_srgb,var(--muted)_28%,transparent)_1px,transparent_1.5px)] [background-size:16px_16px]">
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
@@ -95,7 +95,10 @@ export function RegionMap({ block, ctx, regions, groups, onOpen, onOpenPlace, or
       <p className="mt-2.5 px-1 text-xs text-muted">Tap a region to see what&apos;s there. Mark places cleared and the map fills in. Layout is rough, placed by players.</p>
       </div>
       {order && <div data-capture-hide className="mt-2 flex justify-end">{order}</div>}
-      <PlaceCards block={block} groups={groups} color={`var(--${ctx.tint})`} pinned={() => false} cleared={(e) => ticks.has(clearKey(block, e))} onOpen={onOpenPlace} />
+      {/* A search lands on the row itself: many regions fill a phone's screen. */}
+      <div data-find-home className={FIND_HOME}>
+        <PlaceCards block={block} groups={groups} color={`var(--${ctx.tint})`} pinned={() => false} cleared={(e) => ticks.has(clearKey(block, e))} onOpen={onOpenPlace} />
+      </div>
     </div>
   );
 }

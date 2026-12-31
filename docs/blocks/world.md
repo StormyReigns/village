@@ -448,7 +448,7 @@ the map stays put while you look through them. It takes the List view's place: *
   and cards together. The List's own region chips are gone: the row is by region already.
 - **"Add my own pin" and "My pins"** (games without My map) are right under the row. In full screen it's a tool on the map, as before.
 - **Full screen** has no row: the map has the whole screen, and pins open places there.
-- **A map without a picture** (region tiles) has the same row under the tiles; its cards open at once.
+- **A map without a picture** (region tiles) has the same row under the tiles; its cards open at once, and a search brings the row to the top, not the tiles.
 
 **Taps, on a phone, from the World Page** (counted from the code):
 
