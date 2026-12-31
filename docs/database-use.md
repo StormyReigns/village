@@ -26,8 +26,7 @@ tight ones now.
    version before was put back (2026-12-27). If a shared copy can't be used, that server now reads the game itself, as before. Vercel's free plan counts that cache in
    pieces of 8 KB, a million read and 200,000 written a month. Past that it stops until the month is over, and the site reads
    the database as before. Watch it in Vercel, Usage, "Runtime Cache".
-3. **A build keeps its own copy** (`src/lib/building.ts`): it drew over a thousand pages when this was written, and read the shared one 4,400 times. From 2026-12-30 one entry link per game is
-   drawn ahead; every other is drawn on its first visit.
+3. **A build keeps its own copy** (`src/lib/building.ts`): it drew over a thousand pages when this was written, and read the shared one 4,400 times. Entry pages are no longer among them.
 4. **What's kept outlives a deploy** only while the file that reads it, and what that file imports, stay the same. So `app-read.ts`
    and `games-read.ts` import little, and nothing that reads `NEXT_PHASE`.
 5. **Who's signed in is asked once per page** (`useAccount`, `src/components/useVillager.ts`), and this device remembers it. A read
@@ -89,19 +88,15 @@ from logs where source = 'edge_logs' group by who order by requests desc limit 2
 
 ## Pages Vercel saves (Build 74, 2026-12-31)
 
-A page is saved the first time it's opened after a deploy, and Vercel counts what's written in pieces of 8 KB. Measured on a built copy, by what lands on disk (Vercel may
-count less, if it squeezes them first):
+A saved page is written the first time it's opened after a deploy, and Vercel counts what's written in pieces of 8 KB: 200,000 a month (154,000 were gone by 2026-12-31).
 
-| | Saved | Pieces |
-|---|---|---|
-| An item of Fortune's Weave | 1.2 MB | about 152 |
-| A unit or a class | 0.6 MB | about 80 |
-| The Items Page | 2.2 MB (1.2 before its links) | 284 (152 before) |
-| **Every page of Fortune's Weave** (519 entries, 11 more) | about 530 pages | **about 68,000** |
-
-Most of an entry's page is the whole Page's data, saved again with each entry. So the sitemap leaves entries out, but their links are in each Page now, and a crawler may follow them.
-**Entry pages can be served unsaved**: without `generateStaticParams` in `[item]/page.tsx` nothing is written per entry, and a crawler still reads every word (tried, 2026-12-31). The price is
-some work by the server on each visit, and the page sent grows from 382 KB to 1.7 MB unless the list behind the card is left out there too. Not done: for Matt to decide.
+- **Entry pages aren't saved** (Matt's manager, 2026-12-31): `[item]/page.tsx` has no `generateStaticParams`, and a test keeps it so. Saved, a crawl of Fortune's Weave's 519 entries
+  would have written about 67,000 pieces (an item is 1.2 MB on disk, a unit or class 0.6), and again after each deploy. Now 20 entries write nothing.
+- **What a visit costs**: the server draws it, 28 ms on this PC (3 saved, 86 the first time). It reads the shared, kept copy, so the database is asked nothing new. An item's page is 418 KB
+  (382 saved): the list behind the card is left out (`ListsLater`), or it would be 1.7 MB. The card shows at the same moment on a phone.
+- **`await connection()`** there keeps Next from sending the page's data twice.
+- **Pages are saved**, as before: Fortune's Weave's Items is 284 pieces with its links (152 before), all its Pages together about 1,300. The sitemap lists them, not the entries.
+- **Discord and the like** were never given the saved copy: for readers on its list Next draws the page each time.
 
 ## Left for later
 

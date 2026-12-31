@@ -1,3 +1,4 @@
+import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots';
 import type { NextConfig } from "next";
 import { existsSync } from "node:fs";
 import { isLocal, live } from "./scripts/local/is-local.mjs";
@@ -36,6 +37,9 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 2678400,
   },
   partialPrefetching: true,
+  // A title that's worked out for each visit (an entry, a pasted chat) is sent after the page's top, unless the reader is on this list: Next's own
+  // (node_modules/next/dist/shared/lib/router/utils/html-bots.js), and the apps it leaves out that draw a card from the top alone (Build 74).
+  htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|TelegramBot|Mastodon|Cardyb|Pinterest|Viber|Snapchat|Iframely|Embedly`, 'i'),
   // Production builds merge modules into one scope ("scope hoisting"); with the import loop between TextLinks,
   // Peek, EntryPanel and CharacterCard, the merged module read lib/stats before it had loaded, and an item's full
   // card crashed (statFacts "is not a function"), only in production (2026-12-13, the Items redesign). Dev mode

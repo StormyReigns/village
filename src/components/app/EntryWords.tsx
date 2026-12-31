@@ -22,11 +22,11 @@ export function EntryWords({ name, facts }: { name: string; facts: ShareFacts })
 }
 
 /**
- * Keeps the Page's lists out of an entry page's saved copy: they're 1.7 MB for Items, once for each of its 374 entries, and Vercel counts
- * saved pages by size (docs/database-use.md). Reading the address with Next's own hook is what does it: Next leaves whatever does
- * that for the browser to draw. The Page itself has them, as links.
+ * What only the browser draws. On an entry's own page that's the Page's lists: for Items they're 1.3 MB, sent again with each of its 374
+ * entries, and the Page itself has them, as links. On a Page that waits for the player's route it's the whole Page. Reading the address
+ * with Next's own hook keeps it out of a saved page; an entry's page isn't saved, so there it's left out by hand.
  */
 export function ListsLater({ children }: { children: ReactNode }) {
   useSearchParams();
-  return children;
+  return useTakenOver() ? children : <div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />;
 }

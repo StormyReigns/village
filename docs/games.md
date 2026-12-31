@@ -98,7 +98,7 @@ What a search engine, or an app drawing a pasted link's card, reads. Nothing her
   sent half-drawn, half the screen moved when the lists came.
 - **One helper** makes a page's title, line, picture and address: `pageMeta()` (`src/lib/page-meta.ts`), or `privateMeta()` for a page nobody should find. A test fails if a page writes its own.
 - **One address per thing**: an entry, a guide and a Page each name their own ("canonical"), whatever is after the "?".
-- **A game not launched** says "noindex" on every page. **A spoiler entry** is "Spoiler: Units" in titles and lines, never its name.
+- **A game not launched** says "noindex" on every page. **A spoiler entry** is "Spoiler: Units" in titles, lines and its picture, never its name.
 - **`/robots.txt`** keeps crawlers out of what isn't for reading. The apps that draw cards get their own rule, since the pictures are under `/og`.
 - **`/sitemap.xml`** lists homes, Pages, guides, forums and Builders, not every entry: see docs/database-use.md, "Pages Vercel saves".
 - **Tests:** `e2e/link-previews.spec.ts`, `src/lib/page-meta.test.ts`, and "a row that is a link" in `e2e/my-play.spec.ts`.

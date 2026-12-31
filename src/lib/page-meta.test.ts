@@ -37,3 +37,8 @@ test('a Page’s links, made in one pass, are the ones sharePath gives', () => {
   const all = sharePaths('t', page);
   for (const b of page.blocks) for (const e of b.entries) assert.equal(all.get(`${b.id}.${e.id}`), sharePath('t', page, b, e));
 });
+
+test('entry pages are never saved: a crawl of one game would use a third of the month’s allowance (docs/database-use.md)', () => {
+  const page = readFileSync('src/app/g/[game]/(app)/[page]/[item]/page.tsx', 'utf8');
+  assert.doesNotMatch(page, /export (async function|const) generateStaticParams/);
+});

@@ -11,9 +11,10 @@ earlier builds are in git and in each spec.
 - **Measured** (phone, CPU slowed 4 times): the first item is on screen at 931 ms (1728 before), a class at 788 (1181). Units and World are as before. Jumps between Pages are within 4%.
 - **Gone**: each page's own way of making its tags (22 pages).
 - **Areas**: every page's tags; `page-meta.ts`, `page-cards.ts`, `chat-links.ts`, `chat-preview.ts`, `chat-names.ts`, `chat-words.ts`, `chat-meta.tsx`, `EntryAnchor.tsx`, `EntryWords.tsx`, `useAddress.ts`, `/og/page-card`,
-  `robots.ts`, `sitemap.ts` (new); every list of entries, `PageView.tsx`, `ScrollRow.tsx`, `links.ts`, `share-card.ts`, `next.config.ts`, `scripts/test-*.mjs`. **Migrations**: none.
+  `robots.ts`, `sitemap.ts` (new); every list of entries, `PageView.tsx`, `ScrollRow.tsx`, `links.ts`, `share-card.ts`, `og-share.tsx`, `next.config.ts`, `scripts/test-*.mjs`. **Migrations**: none.
   **Specs**: docs/games.md, docs/forums.md, docs/database-use.md, docs/blocks/README.md.
-- **Open**: whether entry pages are served unsaved (a full crawl of Fortune's Weave would save about 530 pages, 68,000 pieces); a spoiler entry's share picture still names it.
+- **Entry pages aren't saved any more**: 20 opened write nothing (160 files before). A crawl of Fortune's Weave would have used a third of the month's allowance. An item's page is 418 KB (382), its card shows at the same moment.
+- **A spoiler entry's share picture** says "Spoiler: Units", as its title does. A picture an app already kept stays until its entry changes.
 
 ## 2026-12-30: My play, slice 1: hold an entry to mark it (Build 73)
 

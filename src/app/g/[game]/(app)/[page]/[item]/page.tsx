@@ -3,7 +3,7 @@ import { isSheets } from '@/lib/planner';
 import { connection } from 'next/server';
 import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
-import { findGame, getGames } from '@/lib/games-data';
+import { findGame } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { classKin } from '@/lib/class-fit';
 import { sheetBlocks, sheetsHome } from '@/lib/player-sheets';
@@ -22,16 +22,9 @@ import { EntryWords, ListsLater } from '@/components/app/EntryWords';
 // that entry open (or that Block in view), and gives Discord and other apps a proper
 // preview: a title, a short summary, the Page's color, and a picture (src/app/og/…/route.tsx).
 
-// One link per game is made ahead of time, so Next has a shell to build; every other link is made on its first visit and
-// kept. Making one for every entry of every game at every deploy used up Vercel's allowance for saved pages (2026-12-30:
-// about 25,000 a day once Pokopia's entries were in).
-export async function generateStaticParams() {
-  const all = await Promise.all((await getGames()).map(async (g) => {
-    const p = (await getApp(g.id)).find((x) => x.blocks.length);
-    return p ? [{ game: g.id, page: p.id, item: p.blocks[0].id }] : [];
-  }));
-  return all.flat();
-}
+// Drawn for each visit and never saved (Build 74): with no generateStaticParams, Next keeps only the frame around it. Kept ready-made, a crawl
+// of one game's entries wrote about a third of what Vercel allows in a month (docs/database-use.md, "Pages Vercel saves"). What it reads
+// is still the shared, kept copy, so a visit asks the database nothing new.
 
 async function find(params: PageProps<'/g/[game]/[page]/[item]'>['params']) {
   const { game: gameId, page: pageId, item } = await params;
@@ -73,6 +66,8 @@ export default function SharedItem({ params }: PageProps<'/g/[game]/[page]/[item
 }
 
 async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>['params'] }) {
+  // For this visit only: without it Next sends the page's data a second time, for the browser to keep.
+  await connection();
   const { game, page, hit } = await find(params);
   if (!game) notFound();
   if (!page || !hit) {
@@ -83,10 +78,8 @@ async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>
     if (now) redirect(`/g/${game.id}/${now.page.id}/${itemParam(now.page, now.block, now.entry)}`);
     notFound();
   }
-  // A guide is sent with its words in the page, so it's there to read before the scripts are (Build 59). A page kept ready-made
-  // can't be: which entry is open is read from the address, and Next leaves whatever reads it for the browser to draw.
+  // A guide is sent with its words in the page, so it's there to read before the scripts are (Build 59).
   const guide = hit.entry && hit.block.type === 'guide';
-  if (guide) await connection();
   const routes = game.paths?.options.map((o) => ({ key: o.key, label: o.label })) ?? [];
   const pages = await getApp(game.id);
   const linked = blockLinks(pages, page, (p, b, e) => sharePath(game.id, p, b, e));
@@ -104,7 +97,7 @@ async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>
     return (
       <>
         {hit.entry && <EntryWords name={hit.entry.spoiler ? `Spoiler: ${page.title}` : hit.entry.name} facts={shareFacts(hit.block, hit.entry, Object.fromEntries(routes.map((r) => [r.key, r.label])))} />}
-        <Suspense fallback={<div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />}><ListsLater>{view}</ListsLater></Suspense>
+        <ListsLater>{view}</ListsLater>
       </>
     );
   }

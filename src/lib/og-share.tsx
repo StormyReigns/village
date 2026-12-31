@@ -23,7 +23,7 @@ import { shortDate } from './share-version';
 import { countWords, type ShareInfo } from './share-card';
 import type { Tint } from '@/data/pages';
 import type { Shade } from './shades';
-import { tagValues, tagText } from './tags';
+import { tagValues } from './tags';
 
 // The share card for a Block or entry (docs/blocks/discord.md): the picture Discord shows under a
 // shared link. Each kind of Block gets its own layout: a portrait grid for people and things, rows
@@ -74,7 +74,6 @@ export function fallbackCard({ tint = 'leaf', shade, kicker = 'Village', title }
 async function entryCard(info: ShareInfo, updated?: string) {
   const { game, page, block } = info;
   const entry = info.entry!;
-  const type = tagText(Object.values(entry.categories)[0]);
   // Who built it, on the bottom line: every share credits its builders and Village at once.
   // As plain words with each builder's title and Founding number (docs/rewards.md), shortened to fit the pill.
   const [image, credits, ranks] = await Promise.all([entry.spoiler ? null : pictureData(entry.icon, 300, PICTURE_BUDGET, entry.iconFrame), entryCredits(game.id, entry.ref?.card), getGames().then((gs) => builderRanks(gs.map((g) => g.id)))]);
@@ -92,9 +91,9 @@ async function entryCard(info: ShareInfo, updated?: string) {
     });
   }
 
-  // A spoiler says so and no more; everything else shows its whole answer (src/lib/share-facts.ts).
+  // A spoiler says so and no more, its name included, as in the page's title (src/lib/share-card.ts); everything else shows its whole answer (src/lib/share-facts.ts).
   if (entry.spoiler) {
-    return villageCard({ tint: page.tint, shade: game.shade, kicker: `${game.shortTitle} · ${type ?? block.title}`, title: entry.name, icon: true, image: null, facts: info.facts!.fields.map((f) => ({ label: f.label, text: f.lines.join(' ') })), by, updated });
+    return villageCard({ tint: page.tint, shade: game.shade, kicker: `${game.shortTitle} · ${block.title}`, title: `Spoiler: ${page.title}`, icon: true, image: null, facts: info.facts!.fields.map((f) => ({ label: f.label, text: f.lines.join(' ') })), by, updated });
   }
   return answerCard({ color: info.color, kicker: `${game.shortTitle} · ${block.title}`, title: entry.name, image, facts: info.facts!, by, updated });
 }

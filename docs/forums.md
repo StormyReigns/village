@@ -166,6 +166,8 @@ A chat's link pasted in Discord or anywhere else shows that chat: its title, its
 - **A twin page**: `/forum/chat` (and in a game, and Village talk) is the forum with the chat's own title. Whoever only reads the page is sent there by
   `src/lib/chat-links.ts`, with the address unchanged. A person's browser never is: a title that depends on the address made every chat opened in the forum wait for the server.
   They're told apart by a header every browser sends ("Sec-Fetch-Dest"), not by a list of robots.
+- **In the page's head**: some apps read only that. Next puts a per-visit title there for the apps on its list; Telegram, Mastodon, Bluesky and a few more are added in
+  `next.config.ts` (`htmlLimitedBots`).
 - **The picture** is drawn at `/og/page-card/…`, for chats, forums, credits, profiles and the site's own pages.
 - **Tests:** `e2e/link-previews.spec.ts`, `src/lib/page-meta.test.ts`.
 
