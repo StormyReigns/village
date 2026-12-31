@@ -38,7 +38,7 @@ say('two fingers move the map', await frames(async (way) => {
   await touch('touchEnd', []);
 }));
 
-const row = page.locator('[data-place-row]:visible .chip-strip');
+const row = page.locator('[data-place-cards]:visible .chip-strip');
 if (await row.count()) {
   const r = await row.boundingBox(), y = r.y + r.height / 2;
   say('a swipe along the cards', await frames(async (way) => {

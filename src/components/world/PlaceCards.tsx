@@ -97,7 +97,7 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
   }, []);
 
   return (
-    <div ref={box} data-place-row data-capture-hide className="mt-1.5">
+    <div ref={box} data-place-cards data-capture-hide className="mt-1.5">
       <ScrollRow label={`Places in ${block.title}`} role="group" chips={groups.reduce((n, [, es]) => n + es.length, 0)} className="-mx-1 flex gap-4 px-1 py-1">
         {groups.map(([name, places]) => (
           <div key={name || '-'} role={name ? 'group' : undefined} aria-label={name || undefined} className="flex shrink-0 flex-col">

@@ -152,7 +152,7 @@ const cards = (page: Page) => block(page).locator('[data-place-card]');
 const lit = (page: Page) => block(page).locator('[data-place-card][data-lit]');
 const litPin = (page: Page) => worldMap(page).locator('button[aria-pressed="true"]');
 const opened = (page: Page) => page.locator('[data-capture][role="dialog"][aria-modal="true"]');
-const strip = (page: Page) => block(page).locator('[data-place-row] .chip-strip');
+const strip = (page: Page) => block(page).locator('[data-place-cards] .chip-strip');
 const filters = (page: Page) => block(page).getByRole('group', { name: 'Show on the map' });
 async function openWorld(page: Page) {
   await page.goto(WORLD);

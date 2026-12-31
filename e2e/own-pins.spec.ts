@@ -50,7 +50,7 @@ test('until there is a pin of your own, the community map only gains a button', 
   await expect(mine(page).getByRole('button')).toHaveCount(1);
   await expect(mine(page).getByText('Only you will see it.')).toBeVisible();
   // Under the row of places, which stays right under the map (Build 80).
-  const row = (await page.locator('[data-place-row]:visible').boundingBox())!;
+  const row = (await page.locator('[data-place-cards]:visible').boundingBox())!;
   expect(row.y).toBeGreaterThanOrEqual((await map(page).boundingBox())!.y + (await map(page).boundingBox())!.height);
   expect((await start(page).boundingBox())!.y).toBeGreaterThanOrEqual(row.y + row.height - 1);
   // A place still opens its card.
