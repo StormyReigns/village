@@ -50,6 +50,30 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 10 | **The green chat bubble over "village" sits in an odd place** (drop box, 2026-12-30): it used to be close to the "e", to its right. It also isn't always there and Matt can't tell why (since Build 61 it is hidden on phones inside a game, where the Forum tab carries the count; nothing says so). Decide one rule a person can predict, and fix its place against the new logo. | Small fix (with notes 1, 5, 8) | 3 | new |
 | 11 | **What sits under each game gem on the front page** (Matt, 2026-12-30, picking option B2): players know the game from its title, so the strip should earn its place. Things they might want: release date, console, how many drafts are open. Look into what is practical. Today: platform and kind, then entries and updates waiting. | Small fix (options first) | 2 | new |
 
+## The planning pass: what the study found (2026-12-30, backlog 6)
+
+Read from code and specs; nothing was run. The parts mostly exist but are scattered.
+
+- **Equip each unit:** only the Planner's builds, only in Fortune's Weave, only for units already in the party, only from the
+  Party Page. An item's card says "Planned for X" but can't start a plan. Removing a unit erases their build with no undo.
+- **Party, order, place:** order is saved but only sets the display; no front/back or position; one party per route.
+- **Don't miss things:** three separate "what's next" lists (home "Coming up", the Party Page's "Next up", Last chances'
+  own) with different rules. A player can't flag something themselves. "My run" would misfire outside Fortune's Weave
+  (it takes every Checklist, deadline or not; the home got that fix on 2026-12-27, My run didn't).
+- **Track collections:** ticks exist ("Got it", "Recruited", Checklist) and share one store, but Items and Characters
+  show no "212 of 394" and no "still to get"; an item's tick is three taps deep. Sheets ignore the ticks.
+- **Reads as a form:** a row of empty class slots per unit before anything is decided; "0 of 3" gear counts.
+- **Also:** Fortune's Weave's own words are in the code (`my-run.ts`, `deadline.ts`, `planner.ts`); ticks are not per
+  playthrough and there is no "new playthrough"; the Planner's spec describes notes that were never built; Collection is
+  listed in CLAUDE.md but no longer offered.
+
+**Directions put to Matt:** (1) one "My run" gathered from marks players already make: merge the three lists, hide the
+empty slots behind "Plan next step", counts and "Still to get" on Items and Characters, start equipping from an item's
+card with undo, and one "Remind me" on every card (the notes-without-a-notepad piece; needs a database change for the
+cap); (2) fold party and builds into Sheets; (3) keep the Blocks and fix the three worst frictions. Manager recommends 1,
+in two slices: the parts with no database change first.
+**Open for Matt:** does "location" mean front/back row or a spot on a map; should a second playthrough start with clean ticks.
+
 ## Rules Matt approved, to add to CLAUDE.md at takeover
 
 - **Take away before adding** (approved 2026-12-30). A build that adds a control, row, label or setting to a screen names
