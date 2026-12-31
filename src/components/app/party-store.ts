@@ -47,7 +47,8 @@ function writeIndex(gameId: string, index: PartyIndex) {
 interface Row { party: SavedMember[]; at: number }
 const rows = new Map<string, Promise<Map<string, Row>>>();
 
-/** The account's parties of a Planner: asked when a menu that needs them opens, and again only when this device has a newer one. */
+/** The account's parties of a Planner: asked when a menu that needs them opens, and `again` before every change, since a save sends the
+ *  whole party and another device may have changed it since. */
 function accountRows(gameId: string, planner: string, me: string, again = false) {
   const key = `${me}|${gameId}|${planner}`;
   let p = again ? undefined : rows.get(key);
@@ -65,12 +66,12 @@ function accountRows(gameId: string, planner: string, me: string, again = false)
   }
   return p;
 }
-/** The account's party for a run, when it's the one that counts: this device has none, or an older one. */
-async function theirs(gameId: string, planner: string, run: string, me: string): Promise<Row | null> {
+/** The account's party for a run, when it's the one that counts: this device has none, or an older one. `now`: as it is this moment. */
+async function theirs(gameId: string, planner: string, run: string, me: string, now = false): Promise<Row | null> {
   const mine = plansOf(gameId, planner)[run]?.at ?? -1;
-  let row = (await accountRows(gameId, planner, me)).get(run);
+  let row = (await accountRows(gameId, planner, me, now)).get(run);
   // Changed on the Party Page since it was asked for.
-  if (row && row.at < mine) row = (await accountRows(gameId, planner, me, true)).get(run);
+  if (!now && row && row.at < mine) row = (await accountRows(gameId, planner, me, true)).get(run);
   return row && row.at >= mine ? row : null;
 }
 
@@ -109,7 +110,7 @@ export function setMember(o: { gameId: string; place: PartyPlace; run: string; b
   mark(on);
   const work = queue.then(async () => {
     const db = me ? browserClient() : null, card = entry.ref?.card;
-    const row = db ? await theirs(gameId, place.planner, run, me!) : null;
+    const row = db ? await theirs(gameId, place.planner, run, me!, true) : null;
     const save = async (party: unknown) => {
       const { error } = await db!.rpc('save_party_plan', { g: gameId, b: place.planner, r: run, p: { party } });
       if (error) throw new Error(error.message);
@@ -173,7 +174,7 @@ export function setGear(o: { gameId: string; place: PartyPlace; run: string; uni
   const was = Boolean(partyIndex(gameId)?.byRoute[run]?.items[item.key]?.includes(unit.name));
   mark(on);
   const work = queue.then(async () => {
-    const db = me ? browserClient() : null, row = db ? await theirs(gameId, place.planner, run, me!) : null;
+    const db = me ? browserClient() : null, row = db ? await theirs(gameId, place.planner, run, me!, true) : null;
     let done = false;
     // The account's copy first, as with a unit.
     if (row) {

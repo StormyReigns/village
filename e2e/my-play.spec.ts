@@ -181,6 +181,24 @@ test('signed in: a party kept in the account gains one unit and keeps the rest o
   expect(sent[0].p.party[0]).toEqual(kept[0]);
 });
 
+test('signed in: what another device changed since the menu opened is kept', async ({ page }) => {
+  await set(page);
+  await fakeSignIn(page, 30);
+  const one = { card: '11111111-1111-4111-8111-111111111111' }, two = { card: '22222222-2222-4222-8222-222222222222' }, sent: { p: { party: unknown[] } }[] = [];
+  let account = [one], asks = 0;
+  await page.route(`${supabaseUrl()}/rest/v1/party_plans*`, (route) => { asks++; return json(route, [{ route: 'theodora', plan: { party: account }, updated_at: new Date().toISOString() }]); });
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/save_party_plan*`, (route) => { sent.push(route.request().postDataJSON()); return json(route, null); });
+  await listView(page);
+  await open(page, row(page, 'units.anna'));
+  await expect.poll(() => asks).toBeGreaterThan(0);
+  // The other device adds someone while this menu is open.
+  account = [one, two];
+  await flip(page, 'In my party').click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0].p.party.slice(0, 2)).toEqual([one, two]);
+  expect(sent[0].p.party).toHaveLength(3);
+});
+
 test('signed in: when it can’t be saved the mark goes back', async ({ page }) => {
   await set(page);
   await fakeSignIn(page, 30);
