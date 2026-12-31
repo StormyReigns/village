@@ -148,7 +148,13 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   Cards is the Planner's second view by default (slice 2).
 - **Build 75 merged 2026-12-30, 11:15pm** (developers' credit; Matt ran `20270117000000_made_by.sql`). No SQL waiting. Newest migration is that one.
   Not tried in a browser: saving the line while signed in. Auto-fill parked: Wikidata as a suggestion, Matt to decide.
-- **Lane A, Build 73** was told to run its full suite at 11pm and resend its full report.
+- **Build 73 slice 1: ready, waits on Matt** (commit `97f96a1` on `claude/build-73-my-play-4b47e9`, rebased, no SQL; full suite 3 failures of 1,177,
+  all pass now). He picks the shine on square pictures (quiet, middle, strong; middle is set) and says yes to the merge. Known: the menu opens in
+  540 to 640 ms on a slowed phone (target 450); not tried on a real iPhone; the worker changed CLAUDE.md's brand lines (cut gem = hold it; the
+  Planner's empty places are pale gems, not the split outline): show Matt. Pictures in `.claude/shots/build-73/`.
+- **Backups (2026-12-31):** Supabase is restoring the newest backup into a throwaway project `village-restore-test` (`kumujmrlbsguolkoxrhz`,
+  started 06:03 UTC). When it is healthy: compare its tables and counts with live, write `docs/backups.md`, then **ask Matt before deleting it**
+  (it is billed while it exists). Build 76 (our own copy with pictures; prompt in `docs/builds.md`) starts once Matt has added `SUPABASE_DB_URL` to `.env.live`.
 
 **Merged 2026-12-30, 10:35pm:** small-fix batch 2 (`2dbede0`; Matt said "Merge it"). Lane A was told to rebase; tell lane B when
 it first reports. Its worktree and chat (`small-fixes-2`) can go. Left over for small-fix batch 3: two lint errors in
