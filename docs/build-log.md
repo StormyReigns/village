@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Who can see and close a report
+
+- **One rule**: a game's reports are read and closed by the Admin, the ArchMods and the mods chosen for that game. They're also who is told of one.
+- **Someone who started a game** sees "A message here was reported" on its Notice Board, with Remove message and Mark as spoiler. Hiding, Drafts and 1-hour bans are as before.
+- **A report stays open** until one of those staff closes it, whatever happens to the thing it's about.
+- **Gone** for a starter: the number, the reasons, the notes and "It's fine, dismiss".
+- **Areas**: Notice Board and its Communities part, the red outline in chats, Staff room, feed and log; shared: `useVillager.ts` (`chosenIn` replaces `appointed`), `e2e/helpers.ts`, `package.json`. **Migrations**: `20270121000000_who_closes_reports.sql`, not run yet; run it before this goes live. **Specs**: docs/staff.md, "Reports"; docs/chat.md.
+- **Open**: the type check, the older database checks and the browser tests haven't been run on this yet.
+
 ## 2026-12-31: Our own copy of the live site, with a restore that's been tried (Build 76)
 
 - **`npm run backup:live`** copies the whole live database and every picture into a dated folder on this PC, outside the repo, and keeps the last 8. It only reads.

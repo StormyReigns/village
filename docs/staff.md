@@ -76,7 +76,7 @@ Matt, 2026-12-26 (Build 51): "User safety comes first (firefighting), then site 
 | **Admin** (Matt, the Founder) | everything an ArchMod can, and choosing ArchMods | |
 | **ArchMod** (a `moderators` row without a game; "Village-wide moderator" in older notes) | every mod tool in every game; reviews bans; chooses game mods | the Admin |
 | **Game mod** (a row with a game and `appointed_at`) | their game's reports, messages and 1-hour bans; the Staff room | ArchMods and the Admin |
-| **Starter** (a row with a game, no `appointed_at`) | someone who started a game: the same tools in it, not the Staff room | starting the game |
+| **Starter** (a row with a game, no `appointed_at`) | someone who started a game: its messages, Drafts and 1-hour bans; sees what was reported, not the reports; not the Staff room | starting the game |
 
 - **Where:** "Mod team" in the Staff room's tools (`ModTeam.tsx`): find someone by name, choose what they look after. A starter
   has "Make a mod". They're told in their inbox (`mod_added`). Removing asks once more. 30 changes an hour.
@@ -102,17 +102,25 @@ Matt, 2026-12-26 (Build 51): "User safety comes first (firefighting), then site 
 Matt, 2026-12-24: he reported a message as "Rude or hurtful" and nothing reached him; the only trace was a feed line that opened
 the Workshop. Every report from a player is urgent for staff, not only the serious kinds.
 
-- **Who's told:** that game's moderators, every Village-wide moderator and the Founder. For the site forum and Village talk, the
+- **Who reads and closes a report** (2026-12-31, `20270121000000_who_closes_reports.sql`): the Admin, the ArchMods, and the mods chosen
+  for that game. One rule, `may_close_report(game)` in the database and `mayDecide` in the app, used by the table, the Staff room, the feed
+  and the log. A report stays open until one of them closes it, also when the thing it's about is hidden, published or taken down by
+  someone else.
+- **Someone who started a game** and wasn't chosen as its mod sees on its Notice Board "A message here was reported", with Remove
+  message and Mark as spoiler (or the button that takes down a Draft, question, video, tier list reason or listing). Never who
+  reported it, why, or how many (`reported_here(game)`). What they hide leaves their board and still waits for staff. Making them
+  a mod in "Mod team" gives them the rest.
+- **Who's told:** the same people: that game's chosen mods, every ArchMod and the Admin. For the site forum and Village talk, the
   last two. Each gets an inbox notice (`report_new`), and the header bubble counts it and turns red. In the inbox, the bell and
-  "Chats" it stands in red. From "Chats", staff go to the Staff room; a game's moderator goes to that game's **Notice Board** in
-  its Workshop (`?tab=notices`), where its open reports wait with Remove, Mark as spoiler and dismiss. Looking at the inbox doesn't clear it: opening the report does, or anyone handling it.
+  "Chats" it stands in red. From "Chats", staff go to the Staff room. A game's open reports also wait on its **Notice Board** in
+  its Workshop (`?tab=notices`), with Remove, Mark as spoiler and dismiss. Looking at the inbox doesn't clear it: opening the report does, or anyone handling it.
 - **The block on top of the Staff room** (`OpenReports.tsx`, from `staff_reports()`): newest first, one row per reported thing,
   with the reasons, the message's first line, its path, when, and who reported. **Open**, or tapping the report itself, goes to the message; **Handled** and
   **Hide message** close every report on it, with an optional reason only staff see (`handle_report()`). Two taps each.
 - **Open** (and the feed's line) lands on the message, scrolled to and highlighted, in a game or outside one, also when it's
   hidden: moderators see it marked "Removed". Everyone else gets "no longer available".
-- **In its chat** a message with an open report has a red outline and "Reported · only moderators see this", for those who can
-  act on it. "See the site as a villager" hides it, and the red number.
+- **In its chat** a message with an open report has a red outline and "Reported · only moderators see this", for that game's
+  moderators. "See the site as a villager" hides it, and the red number.
 - **The person reported never learns who reported them.** The notice names nobody. A moderator who is reported isn't told, and
   doesn't see that report in the block, the feed, the counts or the table. A game's moderator sees no other game's reports.
 - While Matt is the only Village-wide moderator, a report about Matt outside another moderator's game reaches nobody.

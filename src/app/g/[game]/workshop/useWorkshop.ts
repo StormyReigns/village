@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
-import { canModerate, useAccountLooked, type Villager } from '@/components/useVillager';
+import { canModerate, mayDecide, useAccountLooked, type Villager } from '@/components/useVillager';
 import { workChanged } from '@/components/work';
 import type { EntryContent } from '@/data/pages';
 import { appChanged, gamesChanged } from '@/app/actions';
@@ -147,14 +147,14 @@ export const targetKey = (t: Target) => ('messageId' in t ? `m:${t.messageId}` :
 const targetColumn = (t: Target) => ('messageId' in t ? { message_id: t.messageId } : 'draftId' in t ? { draft_id: t.draftId } : 'questionId' in t ? { question_id: t.questionId } : 'videoId' in t ? { video_id: t.videoId } : { tier_placement_id: t.tierReasonId });
 const targetOf = (r: Row): Target | null => (r.message_id ? { messageId: r.message_id as number } : r.draft_id ? { draftId: r.draft_id as string } : r.question_id ? { questionId: r.question_id as string } : r.video_id ? { videoId: r.video_id as string } : r.tier_placement_id ? { tierReasonId: r.tier_placement_id as string } : null);
 
-/** Open reports about one thing, gathered for the Notice Board. */
+/** Open reports about one thing, gathered for the Notice Board. For a moderator who doesn't close them, only the thing itself: no reasons, notes, number or time. */
 export interface ReportGroup {
   key: string;
   target: Target;
   reasons: ReportReason[];
   notes: { by: string; note: string }[];
   count: number;
-  firstAt: string;
+  firstAt: string | null;
   message?: { body: string; author: Author; removed: boolean; spoiler: boolean };
   draft?: { title: string; status: string; blockKey: string };
   question?: { body: string; pageKey: string | null; status: string; spoiler: boolean };
@@ -171,6 +171,62 @@ const PROFILE = '*';
 const MESSAGE_COLUMNS = 'id, body, block_key, linked_draft_id, thread_key, spoiler, removed_at, created_at, author_id';
 const DRAFT_COLUMNS = `id, block_key, kind, title, content, card_id, base_revision_id, source, theory, status, decline_reason, created_at, author_id, author:profiles!drafts_author_id_fkey(${PROFILE})`;
 const missingColumn = (e: { message?: string } | null) => Boolean(e && /(kind|event|thread_key|attachments|reply_to|poll)\b.*does not exist|does not exist.*(kind|event|attachments|reply_to|poll)/.test(e.message ?? ''));
+
+/** What a report can be about: its column on a report, its table, and what the Notice Board shows of it. */
+const THINGS = {
+  message: ['message_id', 'chat_messages', `body, spoiler, removed_at, author_id, author:profiles!chat_messages_author_id_fkey(${PROFILE})`],
+  draft: ['draft_id', 'drafts', 'title, status, block_key'],
+  question: ['question_id', 'questions', 'body, page_key, status, spoiler'],
+  video: ['video_id', 'videos', 'youtube_id, start_seconds, status, card:cards(slug, block_key)'],
+  tierReason: ['tier_placement_id', 'tier_placements', 'reason, tier_key, card:cards(slug, block_key)'],
+} as const;
+
+/** What's reported in a game and still showing, for its moderators who don't close reports: the things, and nothing about who or why. */
+async function reportedHere(db: NonNullable<ReturnType<typeof browserClient>>, gameId: string): Promise<Row[]> {
+  const { data } = await db.rpc('reported_here', { g: gameId });
+  return (data ?? []) as Row[];
+}
+
+/** Those rows with the things themselves, as a report's own row carries them. One that can't be read is left out. */
+async function withThings(db: NonNullable<ReturnType<typeof browserClient>>, rows: Row[]): Promise<Row[]> {
+  const kinds = await Promise.all(Object.entries(THINGS).map(async ([as, [column, table, columns]]) => {
+    const ids = rows.flatMap((r) => (r[column] ? [r[column] as string | number] : []));
+    if (!ids.length) return [];
+    const { data } = await db.from(table).select(`id, ${columns}`).in('id', ids);
+    return ((data ?? []) as unknown as Row[]).map((thing) => ({ [column]: thing.id, [as]: thing }) as Row);
+  }));
+  return kinds.flat();
+}
+
+/** Open reports gathered by what they're about. */
+function groupsOf(rows: Row[]): ReportGroup[] {
+  const groups = new Map<string, ReportGroup>();
+  for (const r of rows) {
+    const target = targetOf(r);
+    if (!target) continue;
+    const key = targetKey(target);
+    let g = groups.get(key);
+    if (!g) {
+      const m = r.message as Row | null, d = r.draft as Row | null, q = r.question as Row | null, v = r.video as Row | null, tr = r.tierReason as Row | null;
+      const vc = (Array.isArray(v?.card) ? v?.card[0] : v?.card) as Row | null | undefined;
+      const tc = (Array.isArray(tr?.card) ? tr?.card[0] : tr?.card) as Row | null | undefined;
+      g = {
+        key, target, reasons: [], notes: [], count: 0, firstAt: (r.created_at as string) ?? null,
+        message: m ? { body: m.body as string, spoiler: Boolean(m.spoiler), removed: Boolean(m.removed_at), author: toAuthor(m.author as Row, m.author_id as string) } : undefined,
+        draft: d ? { title: d.title as string, status: d.status as string, blockKey: d.block_key as string } : undefined,
+        question: q ? { body: q.body as string, pageKey: (q.page_key as string) ?? null, status: q.status as string, spoiler: Boolean(q.spoiler) } : undefined,
+        video: v ? { youtubeId: v.youtube_id as string, start: (v.start_seconds as number) ?? 0, status: v.status as string, slug: (vc?.slug as string) ?? null, blockKey: (vc?.block_key as string) ?? null } : undefined,
+        tierReason: tr ? { text: (tr.reason as string) ?? null, tier: tr.tier_key as string, slug: (tc?.slug as string) ?? null, blockKey: (tc?.block_key as string) ?? null } : undefined,
+      };
+      groups.set(key, g);
+    }
+    if (!r.reason) continue;
+    g.count += 1;
+    if (!g.reasons.includes(r.reason as ReportReason)) g.reasons.push(r.reason as ReportReason);
+    if (r.note) g.notes.push({ by: toAuthor(r.reporter as Row, '').name, note: r.note as string });
+  }
+  return [...groups.values()];
+}
 
 function toAuthor(p: Row | null | undefined, id: string): Author {
   const username = (p?.username as string) ?? 'villager';
@@ -398,7 +454,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   const [drafts, setDrafts] = useState<LiveDraft[]>([]);
   const [reports, setReports] = useState<ReportGroup[]>([]);
   const [myReports, setMyReports] = useState<Set<string>>(new Set());
-  /** Messages with an open report, for staff who can act on it (the database gives nobody else any). */
+  /** Messages with an open report, for this game's moderators (the database gives nobody else any). */
   const [flagged, setFlagged] = useState<Set<number>>(new Set());
   /** Reactions on each message, oldest first. */
   const [reactions, setReactions] = useState<Map<number, Reaction[]>>(new Map());
@@ -433,6 +489,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   }, [kept, state, whole, messages, drafts, reactions, pollVotes]);
   const meId = me?.id ?? null;
   const mod = canModerate(me, gameId);
+  /** Whether they also read and close reports here; a game's starter only sees what was reported (docs/staff.md, "Reports"). */
+  const closes = mayDecide(me, gameId);
 
   // A moderator seeing the site as a villager can vote on their own Drafts. Those
   // votes stay in this browser: the database never lets authors vote for themselves.
@@ -601,12 +659,14 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (state === 'ready' && !drafts.some((d) => d.id === want)) loadDrafts().catch(() => {});
   }, [want, state, drafts, loadDrafts]);
 
-  /** Your own reports (so buttons can say "Reported"), and for moderators, every open one. */
+  /** Your own reports (so buttons can say "Reported"), and for moderators, every open one, or what they're about. */
   const loadReports = useCallback(async () => {
     const db = browserClient();
     if (!db || !meId || !mod) setFlagged((s) => (s.size ? new Set() : s));
     if (!db || !meId) { setMyReports(new Set()); setReports([]); return; }
-    if (mod) {
+    const here = mod && !closes ? await reportedHere(db, gameId) : null;
+    if (here) setFlagged(new Set(here.flatMap((r) => (r.message_id ? [r.message_id as number] : []))));
+    else if (mod) {
       db.from('flags').select('message_id').eq('status', 'open').not('message_id', 'is', null).order('id', { ascending: false }).limit(500)
         .then(({ data, error }) => { if (!error) setFlagged(new Set((data ?? []).map((r) => r.message_id as number))); });
     }
@@ -620,43 +680,20 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (mine.error) mine = await mineOf('message_id, draft_id');
     setMyReports(new Set(((mine.data ?? []) as unknown as Row[]).map(targetOf).filter((t): t is Target => Boolean(t)).map(targetKey)));
     if (!mod || scoped) { setReports([]); return; }
+    if (here) { setReports(groupsOf(await withThings(db, here))); return; }
     const columns = `id, reason, note, created_at, message_id, draft_id,
         reporter:profiles!flags_reporter_id_fkey(${PROFILE}),
-        message:chat_messages!flags_message_id_fkey(body, spoiler, removed_at, author_id, author:profiles!chat_messages_author_id_fkey(${PROFILE})),
-        draft:drafts!flags_draft_id_fkey(title, status, block_key)`;
+        message:chat_messages!flags_message_id_fkey(${THINGS.message[2]}),
+        draft:drafts!flags_draft_id_fkey(${THINGS.draft[2]})`;
     const open = (cols: string) => db.from('flags').select(cols).eq('game_id', gameId).eq('status', 'open').order('created_at');
-    const withQuestions = `${columns}, question_id, question:questions!flags_question_id_fkey(body, page_key, status, spoiler)`;
-    const withVideos = `${withQuestions}, video_id, video:videos!flags_video_id_fkey(youtube_id, start_seconds, status, card:cards(slug, block_key))`;
-    let { data, error } = await open(`${withVideos}, tier_placement_id, tierReason:tier_placements!flags_tier_placement_id_fkey(reason, tier_key, card:cards(slug, block_key))`);
+    const withQuestions = `${columns}, question_id, question:questions!flags_question_id_fkey(${THINGS.question[2]})`;
+    const withVideos = `${withQuestions}, video_id, video:videos!flags_video_id_fkey(${THINGS.video[2]})`;
+    let { data, error } = await open(`${withVideos}, tier_placement_id, tierReason:tier_placements!flags_tier_placement_id_fkey(${THINGS.tierReason[2]})`);
     if (error) ({ data, error } = await open(withVideos));
     if (error) ({ data, error } = await open(withQuestions));
     if (error) ({ data, error } = await open(columns));
-    const groups = new Map<string, ReportGroup>();
-    for (const r of (data ?? []) as unknown as Row[]) {
-      const target = targetOf(r);
-      if (!target) continue;
-      const key = targetKey(target);
-      let g = groups.get(key);
-      if (!g) {
-        const m = r.message as Row | null, d = r.draft as Row | null, q = r.question as Row | null, v = r.video as Row | null, tr = r.tierReason as Row | null;
-        const vc = (Array.isArray(v?.card) ? v?.card[0] : v?.card) as Row | null | undefined;
-        const tc = (Array.isArray(tr?.card) ? tr?.card[0] : tr?.card) as Row | null | undefined;
-        g = {
-          key, target, reasons: [], notes: [], count: 0, firstAt: r.created_at as string,
-          message: m ? { body: m.body as string, spoiler: Boolean(m.spoiler), removed: Boolean(m.removed_at), author: toAuthor(m.author as Row, m.author_id as string) } : undefined,
-          draft: d ? { title: d.title as string, status: d.status as string, blockKey: d.block_key as string } : undefined,
-          question: q ? { body: q.body as string, pageKey: (q.page_key as string) ?? null, status: q.status as string, spoiler: Boolean(q.spoiler) } : undefined,
-          video: v ? { youtubeId: v.youtube_id as string, start: (v.start_seconds as number) ?? 0, status: v.status as string, slug: (vc?.slug as string) ?? null, blockKey: (vc?.block_key as string) ?? null } : undefined,
-          tierReason: tr ? { text: (tr.reason as string) ?? null, tier: tr.tier_key as string, slug: (tc?.slug as string) ?? null, blockKey: (tc?.block_key as string) ?? null } : undefined,
-        };
-        groups.set(key, g);
-      }
-      g.count += 1;
-      if (!g.reasons.includes(r.reason as ReportReason)) g.reasons.push(r.reason as ReportReason);
-      if (r.note) g.notes.push({ by: toAuthor(r.reporter as Row, '').name, note: r.note as string });
-    }
-    setReports([...groups.values()]);
-  }, [gameId, meId, mod, scoped]);
+    setReports(groupsOf((data ?? []) as unknown as Row[]));
+  }, [gameId, meId, mod, closes, scoped]);
 
   /** Everyone's reactions in this game. Before the reactions SQL is run there are none. */
   /** Everyone's poll votes in this game. Before the polls SQL is run there are none. */
@@ -959,10 +996,10 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   /** Closes the open reports about something: 'resolved' when acted on, 'dismissed' when not. */
   const closeReports = useCallback(async (t: Target, status: 'resolved' | 'dismissed') => {
     const db = browserClient();
-    if (!db || !meId) return;
+    if (!db || !meId || !closes) return;
     const q = db.from('flags').update({ status, handled_by: meId, handled_at: new Date().toISOString() }).eq('status', 'open');
     await ('messageId' in t ? q.eq('message_id', t.messageId) : 'draftId' in t ? q.eq('draft_id', t.draftId) : 'questionId' in t ? q.eq('question_id', t.questionId) : 'videoId' in t ? q.eq('video_id', t.videoId) : q.eq('tier_placement_id', t.tierReasonId));
-  }, [meId]);
+  }, [meId, closes]);
 
   const finish = useCallback(async (error: { message: string } | null) => {
     if (error) return plainError(error.message);
@@ -1096,7 +1133,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
   }, [closeReports, finish]);
 
   return {
-    state, messages, reactions, pollVotes, typing, drafts: shownDrafts, reports, myReports, flagged, mod,
+    state, messages, reactions, pollVotes, typing, drafts: shownDrafts, reports, myReports, flagged, mod, closes,
     send, loadThread, loadMessage, react, editMessage, removeOwnMessage, votePoll, closePoll, postDraft, vote, view, report, loadDrafts,
     moderate: { removeMessage, markSpoiler, earlierWords, publish, restore, decide, dismissReports, removeQuestion, removeVideo, removeTierReason },
   };

@@ -20,8 +20,8 @@ export interface Villager {
   isModerator: boolean;
   /** Games they moderate; null means every game. */
   modGames: (string | null)[];
-  /** Chosen as a mod by an ArchMod or the Admin, not only the starter of a game: one of the staff (docs/staff.md, "The team"). */
-  appointed?: boolean;
+  /** Where an ArchMod or the Admin chose them as a mod, not only as the starter of a game: that makes them staff (docs/staff.md, "The team"). */
+  chosenIn?: (string | null)[];
   /** A moderator seeing the site as a villager: their own posts are treated as someone else's. */
   practice?: boolean;
 }
@@ -88,7 +88,7 @@ function start() {
       isFounder: Boolean(data?.is_founder),
       isModerator: Boolean(mods.data?.length),
       modGames: (mods.data ?? []).map((m) => m.game_id as string | null),
-      appointed: (mods.data ?? []).some((m) => Boolean(m.appointed_at)),
+      chosenIn: (mods.data ?? []).filter((m) => m.appointed_at).map((m) => m.game_id as string | null),
     };
     if (!error && !mods.error) remember(villager);
     tell(villager);
@@ -136,7 +136,7 @@ export function hasPowers(v: Villager | null | undefined): v is Villager {
 /** The mod team: the Admin, the ArchMods and the game mods they chose, not someone who only started a game (is_staff in the
  *  database, docs/staff.md). They have the Staff Room. */
 export function isStaff(v: Villager | null | undefined): v is Villager {
-  return Boolean(v && (isArchMod(v) || (!v.practice && v.appointed)));
+  return Boolean(v && (isArchMod(v) || (!v.practice && v.chosenIn?.length)));
 }
 
 /** An ArchMod, who looks after every game, or the Admin (runs_village in the database). */
@@ -148,7 +148,7 @@ export function isArchMod(v: Villager | null | undefined): boolean {
 export function seenAs(real: Villager | null | undefined, view: ViewAs): Villager | null | undefined {
   if (!hasPowers(real) || view === 'self') return real;
   if (view === 'visitor') return null;
-  return { ...real, isModerator: false, modGames: [], appointed: false, practice: true };
+  return { ...real, isModerator: false, modGames: [], chosenIn: [], practice: true };
 }
 
 /** Whether these moderator tools apply on this game (never while seeing the site as someone else). */
@@ -156,9 +156,9 @@ export function canModerate(v: Villager | null | undefined, gameId: string): boo
   return Boolean(v && !v.practice && v.modGames.some((g) => g === null || g === gameId));
 }
 
-/** Whether you may blur a picture here and decide concerns about it (may_decide_concern in the database): an ArchMod or the Admin anywhere,
- *  a game's chosen mods in their game. */
-export const mayDecide = (v: Villager | null | undefined, gameId: string | null): boolean => isArchMod(v) || Boolean(gameId && isStaff(v) && canModerate(v, gameId));
+/** Whether you may read and close reports here, blur a picture and decide concerns about it (may_close_report and may_decide_concern in the
+ *  database): an ArchMod or the Admin anywhere, a game's chosen mods in their game. */
+export const mayDecide = (v: Villager | null | undefined, gameId: string | null): boolean => isArchMod(v) || Boolean(gameId && v && !v.practice && v.chosenIn?.includes(gameId));
 
 /**
  * Who the page should treat you as. Usually your account; for a moderator using

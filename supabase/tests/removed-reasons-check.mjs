@@ -85,6 +85,7 @@ await run(mine); await run(mine);
 const readout = (await q(readFileSync(join(dir, mine), 'utf8').split('-- 3. Readout')[1].replace(/^[^\n]*\n/, '')))[0];
 is(Object.values(readout).every((v) => v === true), 'it runs twice, and its readout says true on every line', readout);
 for (const f of files.filter((f) => f > mine)) await run(f);
+await db.exec(`update public.moderators set appointed_at = now() where profile_id = '${M}'`);  // a report closes for the mods chosen for a game (20270121000000)
 
 // After
 await withdraw(A); await submit(A);

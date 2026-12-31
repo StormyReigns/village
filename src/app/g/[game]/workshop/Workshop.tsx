@@ -1468,7 +1468,7 @@ function SetupDraftCard({ setup, place, ...props }: ProposalProps & { setup: Set
   );
 }
 
-/** Moderators' Notice Board: open reports, one card per reported thing. */
+/** Moderators' Notice Board: open reports, one card per reported thing. Someone who doesn't close them here sees what was reported and can take it down. */
 function ReportQueue({ live, blocks }: { live: WorkshopData; blocks: Placed[] }) {
   if (live.reports.length === 0) {
     return <Empty title="No reports waiting" body="When a villager reports a message, a Draft, a question or a video, it waits here. Only moderators see reports." />;
@@ -1482,6 +1482,7 @@ function ReportQueue({ live, blocks }: { live: WorkshopData; blocks: Placed[] })
 
 function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; blocks: Placed[] }) {
   const { run, busy, error } = useAction();
+  const thing = 'messageId' in r.target ? 'message' : 'draftId' in r.target ? 'Draft' : 'questionId' in r.target ? 'question' : 'videoId' in r.target ? 'video' : 'tier list reason';
   const reasons = r.reasons.map((k) => REASONS.find((x) => x.key === k)?.label ?? k);
   const block = r.draft ? blocks.find((b) => b.id === r.draft!.blockKey) : undefined;
   const questionPage = r.question ? blocks.find((b) => b.page.id === r.question!.pageKey)?.page : undefined;
@@ -1492,10 +1493,10 @@ function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; b
     <li className="rise rounded-3xl bg-card-2 p-3 ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="inline-flex items-center gap-1 rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">
-          <Flag size={12} aria-hidden="true" /> {r.count} {r.count === 1 ? 'report' : 'reports'}
+          <Flag size={12} aria-hidden="true" /> {live.closes ? `${r.count} ${r.count === 1 ? 'report' : 'reports'}` : `A ${thing} here was reported`}
         </span>
         {reasons.map((x) => <span key={x} className="rounded-full bg-card px-2 py-0.5 text-xs font-bold ring-1 ring-line">{x}</span>)}
-        <span className="ml-auto text-xs text-muted">{ago(r.firstAt)}</span>
+        {r.firstAt && <span className="ml-auto text-xs text-muted">{ago(r.firstAt)}</span>}
       </div>
       {r.message ? (
         <div className="mt-2 flex gap-2.5 rounded-2xl bg-card p-2.5 ring-1 ring-line">
@@ -1561,9 +1562,11 @@ function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; b
           <SmallButton tone="bad" disabled={busy} onClick={() => run(() => live.moderate.decide((r.target as { draftId: string }).draftId, 'removed'))}
             icon={<Trash2 size={13} aria-hidden="true" />}>Remove Draft</SmallButton>
         )}
-        <SmallButton disabled={busy} onClick={() => run(() => live.moderate.dismissReports(r.target))} icon={<Check size={13} aria-hidden="true" />}>
-          It&apos;s fine, dismiss
-        </SmallButton>
+        {live.closes && (
+          <SmallButton disabled={busy} onClick={() => run(() => live.moderate.dismissReports(r.target))} icon={<Check size={13} aria-hidden="true" />}>
+            It&apos;s fine, dismiss
+          </SmallButton>
+        )}
       </div>
       {error && <p role="status" className="mt-1.5 text-sm text-berry">{error}</p>}
     </li>
