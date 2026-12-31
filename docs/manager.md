@@ -175,6 +175,9 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Matt ran `20270121000000_who_closes_reports.sql` on live.** Four migrations run today (18 to 21). App side on `audit-fixes-2`
+  (`e31e529`). The slot went to the audit's next fix (taking down a launched game; `20270122000000`, branch `audit-fixes-3`, the
+  Build 75 chat). After it: undoing a published change (plan being read in the Build 74 chat), then names, the rights form, 80b-1, 81a.
 - **About 1pm:** `20270121000000_who_closes_reports.sql` (branch `audit-fixes-2`, `c37af7b`) reviewed by the manager: sound; its check
   passes 108 of 108. It changes who may read and close a report (permissions), so it is Matt's to run: link given. It patches five
   live functions line by line and stops, changing nothing, if a line isn't found. The app side is being written. 82b's app side is
