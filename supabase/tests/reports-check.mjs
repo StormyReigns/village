@@ -1,7 +1,7 @@
 // Checks 20261227000000_reports_reach_staff.sql: a report pings everyone who can act on it and nobody else, the person
 // reported learns nothing even when they're staff, handling it clears the notices, and direct table writes are refused.
-// The Staff Room itself is for Village-wide staff only (20261231100000_staff_village_wide.sql); a game's moderator reads their
-// game's reports in the table, as its Notice Board does.
+// From 20270121000000_who_closes_reports.sql, a game's reports are for the mods chosen for it (M and N here), not someone who only
+// started it (S): who-closes-reports-check.mjs tries that rule from every side.
 // Usage: node supabase/tests/reports-check.mjs supabase/migrations
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -56,6 +56,7 @@ is(await pinged(old) === 'FMV', 'it runs twice, and a report already waiting pin
 const readout = (await q(readFileSync(join(dir, mine), 'utf8').split('-- 8. Readout')[1].replace(/^[^\n]*\n/, '')))[0];
 is(Object.values(readout).every((v) => v === true), 'its readout says true on every line', readout);
 for (const f of files.filter((f) => f > mine)) await run(f);
+await db.exec(`update public.moderators set appointed_at = now() where profile_id in ('${M}', '${N}')`);
 
 // Who hears of it
 const g1 = await say(A), f1 = await report(B, g1);
@@ -89,7 +90,7 @@ is((await as(V, `select detail from public.staff_feed() where kind = 'report_han
 const seen = await as(V, `select * from public.staff_reports()`), row = seen.find((r) => r.id === f1);
 is(row && row.can_act && row.body.startsWith('Words') && row.reporter_id === B && row.note === 'Please look', 'staff see every report, its words, who sent it and their note', row);
 is((await as(V, `select who from public.staff_feed() where kind = 'flag' and ref_id = ${f1}`))[0].who === B, '...and in the feed');
-for (const [who, m] of [[M, "its game's moderator"], [N, "another game's moderator"], [S, 'a stranger']]) for (const f of ['staff_reports', 'staff_feed', 'staff_stats']) await refused(who, `select * from public.${f}()`, `${m} can't open ${f}`, /for moderators/);
+for (const [who, m] of [[S, 'a stranger']]) for (const f of ['staff_reports', 'staff_feed', 'staff_stats']) await refused(who, `select * from public.${f}()`, `${m} can't open ${f}`, /for moderators/);
 const mr = (await as(M, `select reporter_id, note from public.flags where id = ${f1}`))[0];
 is(mr?.reporter_id === B && mr.note === 'Please look', "its game's moderator reads it on the Notice Board, with who sent it and their note", mr);
 is((await as(N, `select id from public.flags where id = ${f1}`)).length === 0, "another game's moderator reads nothing of it");
@@ -131,4 +132,5 @@ await refused(B, `insert into public.inbox (profile_id, type) values ('${A}', 'r
 const HG = (await as(S, `select public.start_game('Hades', 'Hades', 'PC', '2020-09-17', 'Roguelike', 'fantasy') as id`))[0].id;
 is((await as(S, `select id from public.flags where id = ${f3}`)).length === 0, "a new game's starter reads no other game's reports in the table");
 await refused(S, `select public.handle_report(${f3})`, '...nor handles them', /yours to handle/);
-is(await pinged(await report(B, await say(A, 'game', HG))) === 'FSV', '...but is pinged for their own');
+const own = await report(B, await say(A, 'game', HG));
+is(await pinged(own) === 'FV' && (await as(S, `select id from public.flags where id = ${own}`)).length === 0, '...and a report in their own is for the Village-wide moderator and the Founder');

@@ -294,7 +294,7 @@ Since 2026-11-12:
   a game with a map picture keep players' pins, `save_my_map` takes notes (80 characters) and which map a pin is on, and `shared_map` leaves notes out. Tests: `my-map-check.mjs`. **Run by Matt 2026-12-29.**
 - **Never run, and moved out (2026-12-31):** 20261124000000_inbox_news.sql and 20261125000000_profile_pictures.sql are in
   `supabase/not-run`. Don't run them as they are: each needs a new migration written first. The one trigger the first held that later files
-  count on is 20270119000000_draft_news_trigger.sql. Tests: `supabase/tests/draft-news-check.mjs`. **Waits on Matt's run.**
+  count on is 20270119000000_draft_news_trigger.sql. Tests: `supabase/tests/draft-news-check.mjs`. **Run by Matt 2026-12-31.**
 
 Open, waiting on Matt:
 - **Tests only Matt can do (signed in or on his phone):**
@@ -348,7 +348,8 @@ them in the sidebar or with ListAgents. The old hub chat (very long) is kept as 
   draft. **Run by Matt 2026-12-29** without the hub's review. Tests: walkthroughs-check.mjs (30 checks).
 - **Concerns** (2026-12-28, docs/staff.md, "Concerns"): 20270105000000_concerns.sql, after 20270104000000. New tables `concerns`, `concern_pictures` and `concern_salt`
   (closed to clients), a private `held-pictures` bucket, and storage rules: a picture under review can't be deleted, and only whoever may decide moves it.
-  Open to signed-out visitors on purpose: `raise_rights_concern` (capped per device, address and day) and `pictures_out`. **Run by Matt 2026-12-28** without the
+  Open to signed-out visitors on purpose: `pictures_out`, and `raise_rights_concern` until 20270126000000_rights_form_after.sql. If 20270105000000 is
+  run again, run 20270125000000_rights_form.sql and then 20270126000000 after it. **Run by Matt 2026-12-28** without the
   hub's review. Tests: supabase/tests/concerns-check.mjs.
 - **Limits staff set** (2026-12-28, docs/staff.md, "Settings"): 20270104000000_limit_settings.sql, after 20270103000000. New tables `limit_kinds`
   and `limit_settings` (closed to clients), `game_id` on `write_log`, and one place that counts, `limit_hold`; the slow-down functions,

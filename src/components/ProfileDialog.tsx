@@ -12,7 +12,7 @@ const field = 'w-full rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line outline-n
 /** Choose the name others see, and your @username. Used on the profile page. */
 export function ProfileForm({ villager, onSaved }: { villager: Villager; onSaved?: () => void }) {
   const fresh = villager.username.startsWith('villager_');
-  const [name, setName] = useState(villager.displayName);
+  const [name, setName] = useState(fresh && villager.displayName === villager.username ? '' : villager.displayName);
   const [username, setUsername] = useState(fresh ? '' : villager.username);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,7 +36,7 @@ export function ProfileForm({ villager, onSaved }: { villager: Villager; onSaved
 
   return (
     <form onSubmit={save} className="grid gap-3">
-      {fresh && <p className="text-sm text-muted">Right now you show up as @{villager.username}. Pick how other villagers will know you.</p>}
+      {fresh && <p className="text-sm text-muted">Right now others see you as {villager.displayName}. Pick how other villagers will know you.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1">
           <span className="text-sm font-bold">Name</span>

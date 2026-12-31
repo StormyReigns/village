@@ -8,6 +8,13 @@ import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 // answers as it does. On a phone 390 px wide.
 const FILE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp', PATH = `${GAME}/${KESTREL}/${FILE}`, REF = `chat-images/${PATH}`, MSG = 870001;
 const phone = () => test.info().project.name === 'phone';
+/** Cloudflare's check, standing in for it: it goes through at once, or can't be loaded. Each one drawn gives its own token. */
+async function humanCheck(page: Page, works = true) {
+  await page.route('https://challenges.cloudflare.com/**', (r) => (works ? r.fulfill({
+    contentType: 'text/javascript',
+    body: `let n = 0; window.turnstile = { render(box, o) { n += 1; box.textContent = 'Check ' + n; setTimeout(() => o.callback('tok-' + n)); return String(n); }, remove() {} };`,
+  }) : r.abort()));
+}
 interface Call { name: string; args: Record<string, unknown> }
 interface Village extends World { calls: Call[]; /** Files moved: from bucket/key to bucket/key. */ moves: string[]; out: [string, string][]; mine: { id: number; ref: string | null; card_id: string | null; reason: string | null; status: string }[]; concerns: Record<string, unknown>[] }
 
@@ -44,6 +51,13 @@ async function open(page: Page, { staff = false, signedIn = true, refuse = '' } 
   await rpc('undo_concern', () => { v.mine = []; return null; });
   await rpc('blur_picture', () => { v.out = [[REF, 'blurred']]; return 32; });
   await rpc('raise_rights_concern', (a) => refuse || { id: 33, blurred: Boolean(a.p_ref) });
+  // A visitor's form goes to the site's server, which has the check looked at (src/lib/human-check.test.ts) and asks the database.
+  await page.route('**/api/concern', (r) => {
+    const b = r.request().postDataJSON() as Record<string, unknown>;
+    v.calls.push({ name: 'api/concern', args: b });
+    if (!b.token) return json(r, { error: 'The check above Send didn’t go through.' }, 400);
+    return refuse ? json(r, { error: refuse }, 400) : json(r, { blurred: Boolean(b.ref) });
+  });
   await rpc('staff_concerns', (a) => v.concerns.filter((c) => (a.p_done ? c.decision : !c.decision)));
   await rpc('decide_concern', (a) => {
     const state = { restore: 'shown', remove: 'removed', swap: 'swapped', close: null }[a.p_decision as string];
@@ -128,6 +142,7 @@ test('for everyone: blurred with "Under review", taken down, or a placeholder in
 
 test('signed out, a concern opens the full form, filled in from the picture; sending it needs the statement', async ({ page }) => {
   const errors = watch(page), v = await open(page, { signedIn: false });
+  await humanCheck(page);
   await inForum(page);
   await (await menu(page)).getByRole('button', { name: 'Report a concern' }).click();
   await expect(page).toHaveURL(/\/concern\?/);
@@ -140,29 +155,67 @@ test('signed out, a concern opens the full form, filled in from the picture; sen
   const send = page.getByRole('button', { name: 'Send', exact: true });
   await send.click();
   await expect(page.getByRole('main').getByRole('alert')).toContainText('Tick the box');
-  expect(called(v, 'raise_rights_concern')).toEqual([]);
+  expect(called(v, 'api/concern')).toEqual([]);
+  await expect(page.locator('[data-human-check]')).toHaveText('Check 1');
   await page.getByRole('checkbox').check();
   await shoot(page, 'concern-form');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await send.click();
   await expect(page.getByRole('status').filter({ hasText: 'It’s sent.' })).toContainText('blurred for everyone while staff look');
-  const { args } = called(v, 'raise_rights_concern')[0];
-  expect(args).toMatchObject({ p_name: 'Rita', p_email: 'rita@example.test', p_work: 'My drawing of a sun', p_place: 'A message by Kestrel', p_ref: REF, p_message: MSG });
-  expect(args.p_device).toMatch(/^[0-9a-f-]{36}$/);
+  const { args } = called(v, 'api/concern')[0];
+  expect(args).toMatchObject({ name: 'Rita', email: 'rita@example.test', work: 'My drawing of a sun', place: 'A message by Kestrel', ref: REF, message: MSG, token: 'tok-1' });
+  expect(args.device).toMatch(/^[0-9a-f-]{36}$/);
+  expect(called(v, 'raise_rights_concern')).toEqual([]);
   expect(errors).toEqual([]);
 });
 
+const fill = async (page: Page) => {
+  for (const [label, words] of [['Your name', 'Rita'], ['Your email', 'rita@example.test'], ['What’s yours', 'A photo'], ['Where it shows on Village', 'The Items page']]) await page.getByLabel(label).fill(words);
+  await page.getByRole('checkbox').check();
+};
+
+test('signed in, the form has no check and goes as it did', async ({ page }) => {
+  const errors = watch(page), v = await open(page);
+  let asked = 0;
+  await page.route('https://challenges.cloudflare.com/**', (r) => { asked += 1; return r.abort(); });
+  await page.goto('/concern');
+  await fill(page);
+  await expect(page.locator('[data-human-check]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'It’s sent.' })).toContainText('Staff have it now');
+  expect(called(v, 'raise_rights_concern')[0].args).toMatchObject({ p_name: 'Rita', p_place: 'The Items page', p_ref: null });
+  expect(called(v, 'api/concern')).toEqual([]);
+  expect(asked).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the check can’t load: the form says so, offers signing in, and keeps what they wrote', async ({ page }) => {
+  await open(page, { signedIn: false });
+  await humanCheck(page, false);
+  await page.goto('/concern');
+  await fill(page);
+  const alert = page.getByRole('main').getByRole('alert');
+  // Till it's known that it can't, Send says to wait.
+  await expect(async () => { await page.getByRole('button', { name: 'Send', exact: true }).click(); await expect(alert).toContainText('sign in', { timeout: 500 }); }).toPass();
+  await expect(page.getByLabel('What’s yours')).toHaveValue('A photo');
+});
+
 test('the form from the front page’s foot, on its own; too many are refused in plain words', async ({ page }) => {
-  await open(page, { signedIn: false, refuse: 'You’ve sent 5 forms today.' });
+  const v = await open(page, { signedIn: false, refuse: 'You’ve sent 5 forms today.' });
+  await humanCheck(page);
   await page.goto('/');
   await page.getByRole('contentinfo').getByRole('link', { name: 'Report a concern' }).click();
   await expect(page).toHaveURL(/\/concern$/);
-  for (const [label, words] of [['Your name', 'Rita'], ['Your email', 'rita@example.test'], ['What’s yours', 'A photo'], ['Where it shows on Village', 'The Items page']]) await page.getByLabel(label).fill(words);
-  await page.getByRole('checkbox').check();
+  await fill(page);
+  await expect(page.locator('[data-human-check]')).toHaveText('Check 1');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByRole('main').getByRole('alert')).toContainText('5 forms today');
   // What they wrote is still there.
   await expect(page.getByLabel('What’s yours')).toHaveValue('A photo');
+  // A check is good for one form: the next try has its own.
+  await expect(page.locator('[data-human-check]')).toHaveText('Check 2');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(() => called(v, 'api/concern').map((c) => c.args.token)).toEqual(['tok-1', 'tok-2']);
 });
 
 test('an entry’s menu has it too, apart from the rest', async ({ page }) => {

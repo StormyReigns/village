@@ -104,10 +104,11 @@ Kept for the record; "Step 1: threads" below says what changed.
 - **Moderators** see a "…" on every message: Mark as spoiler (or unmark), and Remove (or
   Restore). Removed messages vanish for everyone else, live; moderators still see them
   faded, with "Removed · only moderators see it".
-- **Staff are told of every report**, and a reported message has a red outline for those who can act on it: docs/staff.md, "Reports".
+- **Staff are told of every report**, and a reported message has a red outline for the game's moderators: docs/staff.md, "Reports".
 - **The Notice Board** chip: for moderators, open reports, one card per reported thing, with
   the reasons, notes, and buttons (Remove message, Mark as spoiler, Remove Draft, "It's fine,
-  dismiss"). Acting on a report closes it. The chip's count is the number of open reports,
+  dismiss"). Acting on a report closes it. Someone who only started the game sees what was reported and can take it down, without
+  the reasons, the notes or dismiss (docs/staff.md, "Reports"). The chip's count is the number of open reports,
   for moderators only. Villagers see "No reports waiting" with a line about players' "not
   quite" taps in the app, which aren't shown here at all (they're a separate `reports` table).
 - **Rate limit:** 10 messages a minute per person, from the database.

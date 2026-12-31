@@ -3,6 +3,48 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: The rights form: a check without an account, and restored stays
+
+- **Without an account**, the form at `/concern` has Cloudflare's check above Send. Most people only see its tick. Signed in, nothing changes.
+- **If the check can't be looked at**, the form still reaches staff, and they blur the picture themselves.
+- **A picture staff put back stays**: a later form or quick concerns don't blur it again. Staff still get each one.
+- **The form says what's true**: the picture usually blurs at once, unless staff have looked at it before and put it back.
+- **One more thing on the screen**, and why: it's the one form anyone can send without an account. Someone signed in never sees it.
+- **Areas**: `/concern`, `/api/concern`, `src/lib/human-check.ts`; shared: `.env.example`, `scripts/local-db.mjs` (test keys), `package.json`. **Migrations**: `20270125000000_rights_form.sql` (Matt ran it 2026-12-31); `20270126000000_rights_form_after.sql`, only once this is live, **not run yet**: nothing in the site needs it. **Specs**: docs/staff.md, "Concerns".
+- **Open**: the privacy page needs a line about Cloudflare when it's written. The type check, the build and the browser tests haven't been run on this yet.
+
+## 2026-12-31: One name each
+
+- **A name is one villager's.** Nobody else takes it, or one that only looks different. Names people have now stay until they change them.
+- **Someone new** from Discord whose name is taken joins with the next free number ("Alex 2"). A name never stops anyone from joining.
+- **The team's names** are compared the same way, and beside a staff word too. "Matthew" is fine where the Admin is Matt.
+- **Gone**: seeing your Discord name on your own screens when others see your username.
+- **Areas**: signing up, the profile's name form; shared: `useVillager.ts`, `e2e/helpers.ts`, `package.json`. **Migrations**: `20270124000000_one_name_each.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Names".
+- **Open**: the type check, the older database checks and the browser tests haven't been run on this yet.
+
+## 2026-12-31: Putting an entry back, and undoing a sheet: the database part
+
+- **A game's moderators** can put an entry back to an earlier version, and undo a whole published sheet. Nothing is deleted: putting back adds a version.
+- **No screen uses it yet.** The buttons are a build of their own.
+- **Areas**: `supabase/`, `package.json`. **Migrations**: `20270123000000_put_back.sql` (Matt ran it 2026-12-31). **Specs**: docs/workshop.md, "Earlier versions", comes with the buttons.
+
+## 2026-12-31: Taking a game down, and putting it back
+
+- **Any game**: an ArchMod or the Admin can take one down, launched or not, from its row in the Staff room, and put it back there. Each asks why, for the mod log.
+- **While it's down** it's off every list, its pages don't open, its chats are closed and search leaves them out. Nothing is deleted, and it comes back as it was.
+- **Gone**: the browser's own "are you sure" box on the launch card, and the site filling in a game from `src/data/games.ts` that the database doesn't list.
+- **Areas**: Staff room, launch card, mod log; shared: `games-read.ts`, `src/app/actions.ts`, `package.json`. **Migrations**: `20270122000000_take_a_game_down.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Taking a game down"; docs/games.md.
+- **Open**: the type check, the older database checks and the browser tests haven't been run on this yet.
+
+## 2026-12-31: Who can see and close a report
+
+- **One rule**: a game's reports are read and closed by the Admin, the ArchMods and the mods chosen for that game. They're also who is told of one.
+- **Someone who started a game** sees "A message here was reported" on its Notice Board, with Remove message and Mark as spoiler. Hiding, Drafts and 1-hour bans are as before.
+- **A report stays open** until one of those staff closes it, whatever happens to the thing it's about.
+- **Gone** for a starter: the number, the reasons, the notes and "It's fine, dismiss".
+- **Areas**: Notice Board and its Communities part, the red outline in chats, Staff room, feed and log; shared: `useVillager.ts` (`chosenIn` replaces `appointed`), `e2e/helpers.ts`, `package.json`. **Migrations**: `20270121000000_who_closes_reports.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Reports"; docs/chat.md.
+- **Open**: the type check, the older database checks and the browser tests haven't been run on this yet.
+
 ## 2026-12-31: The migrations folder holds only what live has, and what sends "Your fix is live"
 
 - **Two files that were never run are moved** out of the migrations folder to `supabase/not-run`, with their checks and a README, so
@@ -11,7 +53,7 @@ earlier builds are in git and in each spec.
 - **The profile page doesn't offer a picture upload** until its database part is written. It said "almost ready" before.
 - **Areas**: `supabase/`, `scripts/local-db.mjs`, `package.json`, `src/app/me/Profile.tsx`, `src/lib/avatar.ts`. **Specs**: `docs/inbox.md`,
   `docs/local-database.md`.
-- **Migrations**: `20270119000000_draft_news_trigger.sql`, after 20270118000000. Not run yet. The site works before and after it.
+- **Migrations**: `20270119000000_draft_news_trigger.sql` (Matt ran it 2026-12-31).
 - **Open**: `npm test` whole still to be run. News of mentions, waiting Drafts and titles, and profile pictures, need new migrations if wanted.
 
 ## 2026-12-31: Small closes: work folders, copied pictures, one comment

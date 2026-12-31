@@ -64,14 +64,16 @@ const isUp = () => { const up = run('docker', ['ps', '--format', '{{.Names}}']).
 /** .env.local: what `npm run dev`, the builds and the tests here read. Only ever this PC's. */
 function writeEnv() {
   const url = `http://${lanAddress() ?? 'localhost'}:54321`, now = existsSync('.env.local') ? readFileSync('.env.local', 'utf8') : '';
-  if (now.includes(`URL=${url}\n`) && /SECRET_KEY=\S/.test(now)) return url;
+  if (now.includes(`URL=${url}\n`) && /SUPABASE_SECRET_KEY=\S/.test(now) && now.includes('TURNSTILE_SECRET_KEY=')) return url;
   // An entry keeps its picture's whole address, so they follow when this PC's address on the Wi-Fi changes.
   sql(`update public.card_revisions set content = regexp_replace(content::text, 'http://[^/"]+:54321/', '${url}/', 'g')::jsonb where content::text like '%:54321/%'`);
   const s = status();
   if (!s) stop('The database on this PC is not running. Start it with: npm run db:start');
   writeFileSync('.env.local', [
     '# The database on this PC, written by scripts/local-db.mjs (docs/local-database.md). The live keys are in .env.live.',
-    `NEXT_PUBLIC_SUPABASE_URL=${url}`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${s.PUBLISHABLE_KEY}`, `SUPABASE_SECRET_KEY=${s.SECRET_KEY}`, ''].join('\n'));
+    `NEXT_PUBLIC_SUPABASE_URL=${url}`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${s.PUBLISHABLE_KEY}`, `SUPABASE_SECRET_KEY=${s.SECRET_KEY}`,
+    '# Cloudflare’s published test keys: a check that always goes through. Never the real ones.',
+    'NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA', 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA', ''].join('\n'));
   return url;
 }
 

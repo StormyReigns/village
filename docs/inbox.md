@@ -2,8 +2,8 @@
 
 **Status:** The inbox page and public profiles are live (built 2026-11-20). **Not live**: news of mentions, of activity on a waiting
 Draft, and of titles and game badges (marked below), and profile pictures of your own. Their SQL was never run and needs writing again
-(`supabase/not-run/README.md`). News of your Draft being decided waits on Matt's run of
-`20270119000000_draft_news_trigger.sql` · **Code:**
+(`supabase/not-run/README.md`). News of your Draft being decided is live
+(`20270119000000_draft_news_trigger.sql`, run 2026-12-31) · **Code:**
 `src/lib/inbox.ts` (what each kind says and links to), `src/components/inbox/` (`useInbox`, `InboxRow`),
 `src/components/Inbox.tsx` (the bell), `src/app/inbox/` (the page), `src/app/u/[username]/` (public
 profile), `src/components/profile/standing.tsx` (title and badges, shared with `/me`) · **Database:**

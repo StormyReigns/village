@@ -3,15 +3,17 @@ import { ask, at, author, GAME, KESTREL, ME, message, stand, world, type World }
 import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Reports reach staff (docs/staff.md, "Reports"): the red number and notice, the Staff room's block, Open at the message,
-// and the red outline only staff see. Who the database tells, and what it lets each person read, is checked in
-// supabase/tests/reports-check.mjs; the stand-in here answers as it does.
+// and the red outline only moderators see. Who the database tells, and what it lets each person read, is checked in
+// supabase/tests/reports-check.mjs and who-closes-reports-check.mjs; the stand-in here answers as it does.
 const RUDE = 840001, TALK = 840002, HIDDEN = 840003;
 interface Flag extends Record<string, unknown> { id: number; message_id: number; game_id: string | null; reason: string; status: string; created_at: string }
 interface Notice extends Record<string, unknown> { id: number; profile_id: string; game_id: string | null; type: string; payload: Record<string, unknown>; read_at: string | null; created_at: string }
 interface Desk extends World { flags: Flag[]; notices: Notice[]; handled: Record<string, unknown>[] }
 
-async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN], moderates = null as string | null } = {}): Promise<Desk> {
+async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN], moderates = null as string | null, chosen = false } = {}): Promise<Desk> {
   const base = supabaseUrl(), w: Desk = { ...await world(), staff, flags: [], notices: [], handled: [] };
+  // Someone who only started the game is told of no report and reads none: only what was reported there.
+  const starter = Boolean(moderates) && !chosen;
   // Enough talk above and below that landing on the message means scrolling to it.
   const line = (i: number) => message(841000 + i, `Line ${i}, a few words long.`, 5 - i / 20, { thread_key: 'post:800001' });
   w.rows.push(...Array.from({ length: 40 }, (_, i) => line(i)));
@@ -23,13 +25,13 @@ async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN], 
   reports.forEach((id, i) => {
     const m = w.rows.find((r) => r.id === id)!, created_at = at(0.4 + i / 10);
     w.flags.push({ id: 50 + i, message_id: id, game_id: m.game_id, reason: i ? 'spam' : 'rude', status: 'open', created_at });
-    w.notices.push({ id: 90 + i, profile_id: ME, game_id: m.game_id, type: 'report_new', payload: { flag: 50 + i, message: id, reason: i ? 'spam' : 'rude' }, read_at: null, created_at });
+    if (!starter) w.notices.push({ id: 90 + i, profile_id: ME, game_id: m.game_id, type: 'report_new', payload: { flag: 50 + i, message: id, reason: i ? 'spam' : 'rude' }, read_at: null, created_at });
   });
   await fakeSignIn(page, 30);
   await stand(page, w);
-  if (staff) await page.route(`${base}/rest/v1/moderators*`, (r) => json(r, [{ game_id: moderates }]));
+  if (staff) await page.route(`${base}/rest/v1/moderators*`, (r) => json(r, [{ game_id: moderates, appointed_at: chosen ? at(30) : null }]));
   // Only staff are given others' reports.
-  await page.route(`${base}/rest/v1/flags*`, (r) => json(r, staff && !r.request().url().includes('reporter_id=')
+  await page.route(`${base}/rest/v1/flags*`, (r) => json(r, staff && !starter && !r.request().url().includes('reporter_id=')
     ? ask(r.request().url(), w.flags).map((f) => { const m = w.rows.find((x) => x.id === f.message_id)!; return { ...f, reporter: author(KESTREL), message: { ...m, author: author(m.author_id) } }; }) : []));
   await page.route(`${base}/rest/v1/inbox*`, (r) => {
     const mine = staff ? ask(r.request().url(), w.notices) : [];
@@ -49,6 +51,8 @@ async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN], 
       author_id: m.author_id, author_name: author(m.author_id).display_name,
     };
   }));
+  await rpc('reported_here', ({ g }) => (staff ? open().filter((f) => f.game_id === g && !w.rows.find((m) => m.id === f.message_id)?.removed_at) : [])
+    .map((f) => ({ message_id: f.message_id, draft_id: null, question_id: null, video_id: null, tier_placement_id: null, community_id: null })));
   // The rest of the Staff room is mods.spec.ts's.
   await rpc('staff_bans', () => []);
   await rpc('staff_team', () => []);
@@ -194,7 +198,8 @@ test('the inbox shows a report in red, and looking at it is not opening it', asy
   expect(errors).toEqual([]);
 });
 
-test('a game’s moderator is sent to its Notice Board, not the Staff room', async ({ page }) => {
+test('someone who started a game sees what was reported on its Notice Board, and nothing about the report', async ({ page }) => {
+  const errors = watch(page);
   await desk(page, { reports: [RUDE], moderates: GAME });
   await page.goto('/staff');
   await expect(page.getByRole('heading', { name: 'The Staff room is for the mod team' })).toBeVisible();
@@ -208,14 +213,24 @@ test('a game’s moderator is sent to its Notice Board, not the Staff room', asy
   await expect(powers).toContainText('New home page');
   await expect(powers.getByRole('link', { name: 'Staff room' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  // The red line in their chats leads to the board, open at the report.
-  await expect(badge(page)).toHaveText('1');
-  await page.locator('.chat-bubble:visible').click();
-  await page.getByRole('link', { name: '1 report needs you' }).click();
-  await expect(page).toHaveURL(new RegExp(`/g/${GAME}/workshop`));
+  await expect(badge(page)).toHaveCount(0);
+  await page.getByRole('link', { name: /Notice Board$/ }).click();
   await expect(page.getByRole('heading', { name: 'Notice Board' })).toBeVisible();
-  await expect(page.getByText('You are all terrible at this game')).toBeVisible();
-  await expect(page.getByRole('button', { name: /fine, dismiss/ })).toBeVisible();
+  const card = page.getByRole('listitem').filter({ hasText: 'A message here was reported' });
+  await expect(card).toContainText('You are all terrible at this game');
+  for (const words of ['Rude or hurtful', 'Robin', '1 report']) await expect(card).not.toContainText(words);
+  await expect(card.getByRole('button')).toHaveText(['Remove message', 'Mark as spoiler']);
+  await shoot(page, 'reports-notice-board-starter');
+  expect(errors).toEqual([]);
+});
+
+test('a mod chosen for a game reads and closes its reports on the Notice Board', async ({ page }) => {
+  await desk(page, { reports: [RUDE], moderates: GAME, chosen: true });
+  await page.goto(`/g/${GAME}/workshop?tab=notices`);
+  const card = page.getByRole('listitem').filter({ hasText: 'You are all terrible at this game' });
+  await expect(card).toContainText('1 report');
+  await expect(card).toContainText('Rude or hurtful');
+  await expect(card.getByRole('button')).toHaveText(['Remove message', 'Mark as spoiler', 'It\'s fine, dismiss']);
   await shoot(page, 'reports-notice-board');
 });
 

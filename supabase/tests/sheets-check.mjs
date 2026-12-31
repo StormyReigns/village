@@ -26,18 +26,19 @@ await db.exec(`
 `);
 const changed = ['flag_game()', 'handle_report(bigint, boolean, text)', 'report_notify(public.flags)', 'report_place(public.flags)', 'staff_reports()', 'log_mod_action()'];
 const defs = async () => Object.fromEntries(await Promise.all(changed.map(async (f) => [f, (await db.query(`select replace(pg_get_functiondef('public.${f}'::regprocedure), E'\\r', '') as d`)).rows[0].d])));
+const truths = (r, n) => Object.values(r).length === n && Object.values(r).every((v) => v === true);
 let old;
 for (const f of files) {
   if (f.includes('_sheets.sql')) old = await defs();
   try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
+  if (!f.includes('_sheets.sql')) continue;
+  const now = await defs();
+  const gone = changed.flatMap((f) => old[f].split('\n').filter((l) => !now[f].split('\n').includes(l)).map((l) => l.trim()));
+  check(gone.length === 12, 'only the lines it means to change changed', `${gone.length}\n${gone.join('\n')}`);
+  const readout = (await db.exec(read('_sheets.sql').replace(/\r?\n/g, '\r\n'))).at(-1).rows[0];
+  check(truths(readout, 8), 'it runs twice, and its readout is all true', JSON.stringify(readout));
+  check(JSON.stringify(await defs()) === JSON.stringify(now), 'the second run changes nothing');
 }
-const truths = (r, n) => Object.values(r).length === n && Object.values(r).every((v) => v === true);
-const now = await defs();
-const gone = changed.flatMap((f) => old[f].split('\n').filter((l) => !now[f].split('\n').includes(l)).map((l) => l.trim()));
-check(gone.length === 12, 'only the lines it means to change changed', `${gone.length}\n${gone.join('\n')}`);
-const readout = (await db.exec(read('_sheets.sql').replace(/\r?\n/g, '\r\n'))).at(-1).rows[0];
-check(truths(readout, 8), 'it runs twice, and its readout is all true', JSON.stringify(readout));
-check(JSON.stringify(await defs()) === JSON.stringify(now), 'the second run changes nothing');
 
 // People, games, entries ---------------------------------------------------------------------------------------------------
 const S = '22222222-2222-2222-2222-222222222222', P = '44444444-4444-4444-4444-444444444444', X = '55555555-5555-5555-5555-555555555555';
@@ -174,7 +175,6 @@ await db.exec(`insert into public.write_log (who, kind) select '${X}', 'sheet_sh
 await db.exec(`delete from auth.users where id = '${X}'`); check((await db.query(`select count(*)::int as n from public.player_sheets where id = '${card(7)}'`)).rows[0].n === 0, 'an account that goes takes its sheets with it');
 
 // A number column, and what's been shared (20270116000000_sheet_numbers.sql) -------------------------------------------------
-// The first file was run a second time above, which put the old save_sheet back: this one goes after it, as its header says.
 {
   const N = '66666666-6666-6666-6666-666666666666', M = '77777777-7777-7777-7777-777777777777';
   await db.exec(`insert into auth.users (id) values ('${N}'), ('${M}')`);

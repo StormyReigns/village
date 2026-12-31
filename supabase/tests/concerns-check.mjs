@@ -58,6 +58,8 @@ await run(mine);
 const readout = (await run(mine)).rows[0];
 is(Object.values(readout).every((v) => v === true), 'it runs twice and its readout is all true', readout);
 is((await q(`select (select count(*) from public.mod_log) + (select count(*) from public.inbox) + (select count(*) from public.concerns) as n`))[0].n == 0, 'running it logs, sends and blurs nothing');
+// The rest is checked on the database as it is now, up to the file that moves visitors' forms to the site's server (rights-form-check.mjs has that).
+for (const f of files.filter((f) => f > mine && f < '20270126000000')) await run(f);
 
 let n = 0;
 /** A new picture by someone, in a bucket and folder; its ref. */
@@ -136,7 +138,9 @@ console.log('The full form');
 await later();
 const p5 = await picture();
 const f1 = (await works(null, form({ ref: p5 }), 'a visitor sends it'))[0].r;
-is(f1.blurred && await out(p5) === 'blurred', '...and the picture blurs at once');
+is(!f1.blurred && !(await out(p5)), '...and staff blur it: nobody checked who sent it');
+const p5b = await picture(), f1b = (await works(B, form({ ref: p5b }), 'someone signed in sends it'))[0].r;
+is(f1b.blurred && await out(p5b) === 'blurred', '...and the picture blurs at once');
 const inRoom = async (who, cid, done = false) => (await as(who, `select * from public.staff_concerns(${done}) where id = ${cid}`))[0];
 is((await inRoom(V, f1.id))?.contact_email === 'rita@studio.example' && (await inRoom(F, f1.id))?.kind === 'form', 'it waits in the Staff Room, with how to answer');
 const seenByM = await inRoom(M, f1.id), seenByN = await inRoom(N, f1.id);
@@ -154,8 +158,8 @@ is(!JSON.stringify(await q(`select * from public.write_log`)).includes('203.0.11
 await works(null, form({ place: 'Elsewhere', device: id('f') }), 'someone else still can', { 'x-forwarded-for': '198.51.100.7, 10.0.0.1' });
 await db.exec(`insert into public.write_log (who, kind) select '00000000-0000-0000-0000-000000000000', 'concern_form_blur' from generate_series(1, 30)`);
 const p6 = await picture();
-is((await as(null, form({ ref: p6, device: id('e') })))[0].r.blurred === false && (await q(`select count(*) n from public.concerns where ref = '${p6}'`))[0].n == 1, 'past 30 blurs a day a form still reaches staff, and they blur it');
-await db.exec(`insert into public.write_log (who, kind) select '00000000-0000-0000-0000-000000000000', 'concern_visitors' from generate_series(1, 200)`);
+is((await as(D, form({ ref: p6 })))[0].r.blurred === false && (await q(`select count(*) n from public.concerns where ref = '${p6}'`))[0].n == 1, 'past 30 blurs a day a form still reaches staff, and they blur it');
+await db.exec(`insert into public.write_log (who, kind) select '00000000-0000-0000-0000-000000000000', 'concern_unchecked' from generate_series(1, 50)`);
 await refused(null, form({ place: 'Late', device: id('b') }), 'visitors can’t fill the table', /very busy/);
 await works(D, form({ place: 'Late' }), '...and someone signed in still gets through');
 await later();

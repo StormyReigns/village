@@ -129,17 +129,19 @@ const stats = (await asUser(SITE, 'select public.staff_stats() as s')).rows[0].s
 stats.games?.find((g) => g.id === 'fw')?.mine === true && stats.games.find((g) => g.id === 'fortunes-weave')?.mine === true && typeof stats.villagers === 'number' ? ok('stats: numbers, and each game with whether it\'s yours') : bad(`stats: ${JSON.stringify(stats)}`);
 await expectFail(VILLAGER, 'select public.staff_stats()', 'a villager can\'t read the stats', 'for moderators');
 
-// Someone who starts a game: its moderator, never staff. They keep their own game's reports, and never see made-up villagers.
+// Someone who starts a game: its moderator, never staff. They see what was reported in their own game, not the reports, and never see made-up villagers.
 const HADES = (await asUser(VILLAGER, `select public.start_game('Hades', 'Hades', 'PC', '2020-09-17', 'Roguelike', 'fantasy') as id`)).rows[0].id;
 const now = (await asUser(VILLAGER, `select public.is_moderator('${HADES}') as mod, public.is_staff() as staff`)).rows[0];
 now.mod && !now.staff ? ok('starting a game makes you its moderator, not staff') : bad(`a starter: ${JSON.stringify(now)}`);
 await expectFail(VILLAGER, 'select * from public.staff_reports()', 'nor does it open the reports', 'for moderators');
 await db.exec(`insert into public.chat_messages (game_id, author_id, body) values ('${HADES}', '${GAMEMOD}', 'spam in Hades'), ('fw', '${GAMEMOD}', 'spam in FW');
   insert into public.flags (game_id, message_id, reason, reporter_id) select game_id, id, 'spam', '${FOUNDER}' from public.chat_messages where body like 'spam in %'`);
-const theirs = (await asUser(VILLAGER, `select f.id, m.body from public.flags f join public.chat_messages m on m.id = f.message_id where f.status = 'open'`)).rows;
-theirs.length === 1 && theirs[0].body === 'spam in Hades' ? ok("they read their own game's reports, and only those") : bad(`a starter reads ${JSON.stringify(theirs)}`);
-await asUser(VILLAGER, `select public.handle_report(${theirs[0]?.id}, true)`);
-(await db.query(`select f.status, m.removed_by from public.flags f join public.chat_messages m on m.id = f.message_id where f.id = ${theirs[0]?.id}`)).rows[0]?.removed_by === VILLAGER ? ok('and can hide the message and close it') : bad('handling their own failed');
+const theirs = (await asUser(VILLAGER, `select m.id, m.body from public.reported_here('${HADES}') r join public.chat_messages m on m.id = r.message_id`)).rows;
+theirs.length === 1 && theirs[0].body === 'spam in Hades' ? ok("they see what was reported in their own game, and only that") : bad(`a starter sees ${JSON.stringify(theirs)}`);
+(await asUser(VILLAGER, 'select id from public.flags')).rows.length === 0 ? ok('and none of the reports') : bad('a starter reads reports');
+await asUser(VILLAGER, `update public.chat_messages set removed_at = now(), removed_by = '${VILLAGER}' where id = ${theirs[0]?.id}`);
+const hid = (await db.query(`select f.status, m.removed_by from public.flags f join public.chat_messages m on m.id = f.message_id where m.id = ${theirs[0]?.id}`)).rows[0];
+hid?.removed_by === VILLAGER && hid.status === 'open' ? ok('they can hide the message, and its report waits for staff') : bad(`hiding their own: ${JSON.stringify(hid)}`);
 const MADE_UP = '5eed0000-0000-4000-8000-000000000001';
 await db.exec(`insert into auth.users (id) values ('${MADE_UP}')`);
 for (const [uid, want, who] of [[SITE, 1, 'staff see'], [GAMEMOD, 0, "a game's moderator never sees"]]) {

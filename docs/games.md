@@ -61,7 +61,7 @@ where to help while it's being built.
    **Built 2026-11-22.** `LaunchCard.tsx` on the app home of a game that hasn't launched: "3 of 5 players would use
    it", five pieces (solid for each vote, split outlines for the rest), "I'd use this" (take it back while it
    waits), "Help build it". Its starter sees "Share its link" instead of a vote. Village moderators see "Launch now"
-   and "Take it down" (archives it; only for games that haven't launched). The fifth vote launches it (prelaunch
+   and "Take it down", which asks why (docs/staff.md, "Taking a game down": any game, launched or not, and back). The fifth vote launches it (prelaunch
    or live by its date), and `gameLaunchCheck` refreshes the front page. Tests: `supabase/tests/launch-check.mjs`.
 4. **Game settings as Drafts.** In the game's Workshop: cover picture, routes and their question, wiki,
    genre, name and date, sent as setup Drafts like a Block's setup, published by the game's moderators.

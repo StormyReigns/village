@@ -5,7 +5,6 @@ import { serverClient } from '@/lib/supabase/server';
 import { appTag, GAMES_TAG, PICTURES_TAG } from '@/lib/cache-tags';
 import { askPicturesOut, picturesOut } from '@/lib/pictures-out';
 import { findGame } from '@/lib/games-data';
-import { STARTER_GAMES } from '@/data/games';
 
 /**
  * Refreshes a game's app right after a moderator publishes. Only moderators of that
@@ -34,8 +33,8 @@ export async function gamesChanged(gameId: string) {
 }
 
 /**
- * After a vote or a moderator's "Launch now" / "Take it down" (docs/games.md, slice 3): if the game is no longer
- * waiting to launch, refresh the games list so the front page shows it (or stops showing it). Anyone can ask; it
+ * After a vote, a moderator's "Launch now", or a game taken down or put back (docs/games.md, slice 3; docs/staff.md): if where the game
+ * stands has changed, refresh the games list so the front page shows it (or stops showing it). Anyone can ask; it
  * only refreshes when the database and the cached list disagree (launch audit, 2026-12-20, finding 11: it used to
  * refresh for any launched or unknown game, so a loop of calls could keep the site rebuilding).
  */
@@ -47,8 +46,6 @@ export async function gameLaunchCheck(gameId: string) {
     findGame(gameId),
   ]);
   if (error) return;
-  // A starter game the database doesn't have yet shows from src/data/games.ts: nothing to compare.
-  if (!data && STARTER_GAMES.some((g) => g.id === gameId)) return;
   const now = !data || data.status === 'archived' ? 'gone' : data.status === 'draft' ? 'building' : 'launched';
   const before = !cached ? 'gone' : cached.status === 'building' ? 'building' : 'launched';
   if (now !== before) { updateTag(GAMES_TAG); updateTag(appTag(gameId)); }

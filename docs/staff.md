@@ -76,7 +76,7 @@ Matt, 2026-12-26 (Build 51): "User safety comes first (firefighting), then site 
 | **Admin** (Matt, the Founder) | everything an ArchMod can, and choosing ArchMods | |
 | **ArchMod** (a `moderators` row without a game; "Village-wide moderator" in older notes) | every mod tool in every game; reviews bans; chooses game mods | the Admin |
 | **Game mod** (a row with a game and `appointed_at`) | their game's reports, messages and 1-hour bans; the Staff room | ArchMods and the Admin |
-| **Starter** (a row with a game, no `appointed_at`) | someone who started a game: the same tools in it, not the Staff room | starting the game |
+| **Starter** (a row with a game, no `appointed_at`) | someone who started a game: its messages, Drafts and 1-hour bans; sees what was reported, not the reports; not the Staff room | starting the game |
 
 - **Where:** "Mod team" in the Staff room's tools (`ModTeam.tsx`): find someone by name, choose what they look after. A starter
   has "Make a mod". They're told in their inbox (`mod_added`). Removing asks once more. 30 changes an hour.
@@ -102,17 +102,25 @@ Matt, 2026-12-26 (Build 51): "User safety comes first (firefighting), then site 
 Matt, 2026-12-24: he reported a message as "Rude or hurtful" and nothing reached him; the only trace was a feed line that opened
 the Workshop. Every report from a player is urgent for staff, not only the serious kinds.
 
-- **Who's told:** that game's moderators, every Village-wide moderator and the Founder. For the site forum and Village talk, the
+- **Who reads and closes a report** (2026-12-31, `20270121000000_who_closes_reports.sql`): the Admin, the ArchMods, and the mods chosen
+  for that game. One rule, `may_close_report(game)` in the database and `mayDecide` in the app, used by the table, the Staff room, the feed
+  and the log. A report stays open until one of them closes it, also when the thing it's about is hidden, published or taken down by
+  someone else.
+- **Someone who started a game** and wasn't chosen as its mod sees on its Notice Board "A message here was reported", with Remove
+  message and Mark as spoiler (or the button that takes down a Draft, question, video, tier list reason or listing). Never who
+  reported it, why, or how many (`reported_here(game)`). What they hide leaves their board and still waits for staff. Making them
+  a mod in "Mod team" gives them the rest.
+- **Who's told:** the same people: that game's chosen mods, every ArchMod and the Admin. For the site forum and Village talk, the
   last two. Each gets an inbox notice (`report_new`), and the header bubble counts it and turns red. In the inbox, the bell and
-  "Chats" it stands in red. From "Chats", staff go to the Staff room; a game's moderator goes to that game's **Notice Board** in
-  its Workshop (`?tab=notices`), where its open reports wait with Remove, Mark as spoiler and dismiss. Looking at the inbox doesn't clear it: opening the report does, or anyone handling it.
+  "Chats" it stands in red. From "Chats", staff go to the Staff room. A game's open reports also wait on its **Notice Board** in
+  its Workshop (`?tab=notices`), with Remove, Mark as spoiler and dismiss. Looking at the inbox doesn't clear it: opening the report does, or anyone handling it.
 - **The block on top of the Staff room** (`OpenReports.tsx`, from `staff_reports()`): newest first, one row per reported thing,
   with the reasons, the message's first line, its path, when, and who reported. **Open**, or tapping the report itself, goes to the message; **Handled** and
   **Hide message** close every report on it, with an optional reason only staff see (`handle_report()`). Two taps each.
 - **Open** (and the feed's line) lands on the message, scrolled to and highlighted, in a game or outside one, also when it's
   hidden: moderators see it marked "Removed". Everyone else gets "no longer available".
-- **In its chat** a message with an open report has a red outline and "Reported · only moderators see this", for those who can
-  act on it. "See the site as a villager" hides it, and the red number.
+- **In its chat** a message with an open report has a red outline and "Reported · only moderators see this", for that game's
+  moderators. "See the site as a villager" hides it, and the red number.
 - **The person reported never learns who reported them.** The notice names nobody. A moderator who is reported isn't told, and
   doesn't see that report in the block, the feed, the counts or the table. A game's moderator sees no other game's reports.
 - While Matt is the only Village-wide moderator, a report about Matt outside another moderator's game reaches nobody.
@@ -130,13 +138,19 @@ issue easily, and staff must be able to act fast without destroying anyone's wor
 - **The full form**, `/concern`, for anyone, signed out too: from the front page's foot, or filled in from the picture. Signed out, "Report a concern" goes
   there. Name, email, what's theirs, where it shows, and a tick under the legal statement. **The statement is Matt's to write**:
   `RIGHTS_STATEMENT` in `src/lib/concerns.ts`. Each form keeps the words it was sent under.
-- **The form's limits:** 5 a day per device or account, 20 per internet address, 200 from all visitors, and 30 instant blurs a day for the whole site
-  (later forms wait for staff, unblurred), so nobody can blur the village with it.
+- **Without an account, a check that a person is here** (2026-12-31): Cloudflare Turnstile, above Send; most people only see its tick. The site's server
+  (`/api/concern`, `src/lib/human-check.ts`) asks Cloudflare about it, then gives the form to the database with its own key (`send_rights_form`).
+  A check that didn't go through sends nothing, and says so. When Cloudflare can't be asked, or the two settings (`.env.example`) aren't there, the form
+  still reaches staff but blurs nothing by itself. Signed in there's no check and nothing from Cloudflare, and the browser sends the form as before.
+- **The form's limits a day:** 5 per device or account, 20 per internet address (kept only as a scrambled number), 200 from checked visitors, 50 from ones
+  who couldn't be checked; and 3 instant blurs per address or account, 30 for the whole site. A form past those last two waits for staff, unblurred.
 
 **The blur**
 - **For whoever raised it, at once**, with "You reported this · Undo". It stays blurred for them until they undo it, whatever staff decide.
 - **For everyone**, "Under review", when a full form comes in, when staff tap **Blur for everyone** in the same menu, or when enough different accounts raise
   it: 3, in Settings ("concern_blur"). New accounts and the uploader's own don't count.
+- **Restored stays** (2026-12-31): a picture staff put back isn't blurred again by a form or a count, only by staff. They still get each new concern
+  (`concern_pictures.cleared_at`; `20270125000000_rights_form.sql`, checked by `rights-form-check.mjs`).
 - A picture keeps its size. It's one stylesheet over every picture on the site (`pictureCss`), so no place can be forgotten; share pictures show the symbol
   instead. The list of pictures (`/api/pictures-out`) says nothing of who or why.
 - **Its limits:** a blurred picture can still be opened by someone who has its direct address, until it's removed or swapped. Shrunk copies already made can
@@ -214,6 +228,34 @@ old: a friend a Builder invites isn't slowed down, a throwaway is. Village-wide 
 - No "I'd use this" vote, so five throwaway accounts can't launch a game. The message says when they can.
 
 Videos (3 a day in the first week) and starting games (one a day, everyone) have their own.
+
+## Names
+
+One name each (Matt, 2026-12-31: no shared display names; `20270124000000_one_name_each.sql`). Chats show a villager's name, so a name is one person's.
+
+- **Compared as they look** (`name_key`): capitals, accents, spaces, signs, emoji and look-alike letters of other alphabets don't make a name different, so "Léna!" and "Lena"
+  are one. Other alphabets are otherwise left as they are. Nobody takes someone's name or username as their name, or someone's name as their username.
+- **A name needs a letter or a number** in it, 1 to 40 characters. 10 changes a week.
+- **Names from before stay** until changed, also when two people share one. The migration's readout counts them, and a line above it lists them by account.
+- **Someone new** whose Discord name is taken gets the next free number ("Alex 2"). A name that can't be used is left out, and they join as their username. A name never
+  stops anyone from joining.
+- **The team's names:** an ArchMod's or the Admin's name is refused alone or beside a staff word ("Matt Admin"), and staff words alone, numbered or not. "Matthew" and "Matt 2" are fine.
+- **On your own screens** your name is the one others see, never what Discord calls you.
+- Tests: `supabase/tests/one-name-each-check.mjs`, `e2e/names.spec.ts`.
+
+## Taking a game down
+
+An ArchMod or the Admin can take any game down, launched or not, and put it back (2026-12-31, `20270122000000_take_a_game_down.sql`).
+
+- **In the Staff room**, on the game's row under "Go to": the crossed-out eye, why, **Take it down**. 2 taps and the reason, from Tools (one more
+  tap on a phone, to open Tools). A game that's down says "taken down" and has **Put it back** there, the same way; its own pages are gone, so this is
+  the only place. A game that hasn't launched also has "Take it down" on its launch card. Both use `GameDown.tsx`.
+- **Down**, it's off the front page and every list, its app, Workshop and forum don't open, its chats are closed and search leaves them out.
+  Its moderators and the ArchMods can still read its data, but nobody posts in its chats.
+- **Nothing is deleted.** It comes back with the status it had (`games.status_before`), and everything in it as it was.
+- **Why** is 3 to 300 characters, in the mod log, for staff only.
+- The site shows only the games the database gives a visitor. `src/data/games.ts` fills in only when the database can't be read, for a minute or so.
+- Tests: `supabase/tests/take-a-game-down-check.mjs`, `e2e/mods.spec.ts`.
 
 ## What a game's moderator can touch
 
