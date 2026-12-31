@@ -61,6 +61,23 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 16 | **"Your next game?" will be pushed out of sight** once there are more games, because it always sits at the right end. Align left, or make it always the third gem. | Small fix | 2 | **done 2026-12-30** (small-fix batch 2) (always third: it stays on a phone's first screen) |
 | 17 | **The old logo is still the browser tab's icon and the phone's app icon**, though Matt asked for it to go. | Small fix (look first) | 2 | **done 2026-12-30** (small-fix batch 2). The icon files in the repo were remade on 2026-12-29; find what still serves the old one (a stale file, the phone app's saved copy, or Matt's browser) |
 
+## Video build (collecting; Matt is still dropping notes, 2026-12-31)
+
+Matt: "I'm dropping a lot of video player-related feedback as I work them into the apps. If you have any video work planned, it
+might be worth combining." One build from all of these, pictures first where the look changes. Don't pick them off singly.
+
+| # | Note (Matt's words, shortened) | Kind | State |
+|---|---|---|---|
+| 39 | "After deleting a video I wasn't able to re-add it. I get the error 'That video is already on this entry.' after confirming it was removed." | Bug: find where the removed one is still counted (may need SQL) | new |
+| 40 | "I don't have a way to adjust the starting timestamp on videos." | Missing control | new |
+| 41 | "Video thumbnails can be useful, not just the video itself. When only a single video is present, let's use the large view that we have when multiple videos are present." | Look | new |
+
+## Small-fix batch 5 (collecting)
+
+| # | Note | Track | Bar | State |
+|---|---|---|---|---|
+| 38 | "I added image as a field to habitats, but when I click the pencil on a habitat card, there's no way to add an image." (Pokopia; the card's Fix editor doesn't offer a picture field a builder added.) | Small fix | 1 | new |
+
 ## Batch 4 (drop box, emptied 2026-12-31 9:30am)
 
 | # | Note (Matt's words, shortened) | Track | Bar | State |
