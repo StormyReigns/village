@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Pictures 10 are with Matt (about 10:55am): the video player.** https://claude.ai/artifact/E5xy6QSE8AyaU8usLDRCfj
+  (`options-10.html`). Board 1 is settled already (a lone video gets the large card, no strip: 1A). Open: 2A/2B/2C for the start
+  time, 3A/3B for the messages when adding one back, and whether a player may re-add a video ANOTHER player took back. He is still
+  dropping video notes: write the one video build once he picks and says he's done. 39, 2C and 3A need SQL (after 78a's is run).
 - **Options 11 are with Matt (about 10:50am): trust levels (bar 6).** https://claude.ai/artifact/4KNNkmpmQ6MTCnG3JTKFFV
   (`.claude/town/options-11.html`). Six questions; its picks 1B, 2B, 3C, 4B, 5B, 6B; thresholds are guesses. To check before building:
   the helper found no function or button that puts an entry's previous version back (CLAUDE.md says rollback moves a pointer); the
