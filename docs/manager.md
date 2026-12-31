@@ -39,8 +39,11 @@ anything that costs money or changes a plan or account setting. Otherwise decide
 - The repo is public. Nothing that describes a security gap is committed: it stays in `audit/` (ignored by git).
 - Nothing that costs money until the pilot shows people come back.
   One exception, Matt's own call (2026-12-30): Supabase Pro, paid from a $75 credit. At about $25 a month for Village it lasts
-  to roughly the end of March 2027 (end of February while Wishlist's compute is on the same bill). **Raise it with Matt in
+  to roughly the end of March 2027 (Wishlist was moved to its own free organisation, "Hint Hint", on 2026-12-31, so it is off this bill). **Raise it with Matt in
   mid-February**: stay on Pro for the pilot, or go back. He wants the most made of it: backups with a tried restore first.
+  **Backups, seen in the dashboard 2026-12-31:** daily, 8 kept (24 to 31 Dec), kind "physical", so they can't be downloaded: a restore is
+  either over the live project or "Restore to new project" (beta; makes a second project in the same organisation, billed while it
+  exists). **Pictures are not in them** (Storage: `chat-images`, `map-pictures`, `held-pictures` and the entry pictures): they need a copy of their own.
 
 ## Keeping production running (Matt, 2026-12-30)
 
