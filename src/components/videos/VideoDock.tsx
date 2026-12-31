@@ -202,7 +202,7 @@ export function VideoDock() {
   };
 
   return (
-    <div ref={box} role="region" aria-label={`Video: ${title}`}
+    <div ref={box} data-video-dock role="region" aria-label={`Video: ${title}`}
       className={'invisible fixed z-(--z-dock) flex flex-col overflow-hidden rounded-2xl bg-ink ' + (docked ? 'shadow-[0_12px_32px_-8px_rgba(21,23,28,0.55)] ring-1 ring-white/10' : '')}>
       {docked ? (
         <Tip bare mouseOnly text="Drag to move it"><div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}

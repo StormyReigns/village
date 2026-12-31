@@ -207,9 +207,9 @@ html:has(.top-bar:not([data-away])) {
   /* Whatever can be pressed shows the finger, as links do (Tailwind leaves buttons the plain arrow). A cursor- class still wins. */
   button:not(:disabled), [role='button']:not([aria-disabled='true']), summary, select:not(:disabled),
   input:is([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='range']):not(:disabled) { cursor: pointer; }
-  /* A menu opened by touch or a mouse: focus is in it, but the browser draws its ring as if a key had asked, and a ringed row reads as
+  /* A menu or sheet opened by touch or a mouse, or what gets the focus back from one: focus is in it, but the browser draws its ring as if a key had asked, and a ringed row reads as
      picked. The first key brings it back (Popover.tsx). */
-  [data-no-ring] :focus-visible:not(input, textarea) { outline: none; }
+  :is([data-no-ring], [data-no-ring] *):focus-visible:not(input, textarea) { outline: none; }
   /* On the ink bar, blue would barely show. */
   .bg-ink :focus-visible { outline-color: var(--signal); }
   /* Where the keyboard was put, not something to press: the page's main content, a sheet (landOn, src/lib/focus.ts). */

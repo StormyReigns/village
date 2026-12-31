@@ -7,6 +7,7 @@ import { Tip } from './Tip';
 import { SkinPortal } from './SkinPortal';
 import { cardImagePath } from '@/lib/share-version';
 import type { CaptureFooter } from '@/components/capture/capture';
+import { FocusHold } from './FocusHold';
 import { useScrollLock } from './Overlay';
 
 /** Where a share path's picture footer comes from: /g/a/b/c?v=x → /api/share-footer/a/b/c. */
@@ -173,6 +174,7 @@ export function ShareButton({ path, title, what, className = '', quiet = false, 
         const list = (
           <div ref={menuBox} role="dialog" aria-label={`Share ${title}`}
             className={'pop rise bg-card text-ink ' + (sheet ? 'fixed inset-x-0 bottom-0 z-(--z-sheet) rounded-t-[2rem] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]' : 'absolute right-0 z-50 w-72 rounded-2xl p-2 ' + (up ? 'bottom-10' : 'top-10'))}>
+            {sheet && <FocusHold />}
             <div className={'flex items-start gap-2 px-3 pb-1 ' + (sheet ? 'pt-1' : 'pt-2')}>
               <p className="min-w-0 flex-1 truncate font-display text-lg leading-tight">Share {title}</p>
               <button type="button" onClick={() => setOpen(false)} className={'grid size-8 shrink-0 place-items-center rounded-full bg-card-2' + (sheet ? '' : ' hidden')} aria-label="Close"><X size={16} aria-hidden="true" /></button>

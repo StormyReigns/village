@@ -624,11 +624,8 @@ function Sheet({ title, onClose, children, footer, wide = false, fill = false }:
 }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const key = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', key);
     box.current?.querySelector<HTMLElement>('button, input, select')?.focus({ preventScroll: true });
-    return () => window.removeEventListener('keydown', key);
-  }, [onClose]);
+  }, []);
   return (
     <Overlay onClose={onClose} className="flex items-end justify-center bg-ink/40 sm:items-center">
         <div ref={box} role="dialog" aria-modal="true" aria-label={title} onClick={(ev) => ev.stopPropagation()} className={'flex max-h-[86dvh] w-full flex-col rounded-t-3xl bg-card text-ink shadow-2xl sm:rounded-3xl ' + (wide ? 'max-w-3xl' : 'max-w-md')}>

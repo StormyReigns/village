@@ -111,12 +111,7 @@ export function RegionSheet({ region, block, ctx, onClose, onOpenPlace }: {
   const [snapped, setSnapped] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const t = TINT[ctx.tint];
-  useEffect(() => {
-    box.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEffect(() => { box.current?.focus(); }, []);
 
   const done = region.places.filter((e) => ticks.has(clearKey(block, e))).length;
   // What's here: entries elsewhere that mention the region or one of its places.

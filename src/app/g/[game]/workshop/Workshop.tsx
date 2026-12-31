@@ -85,6 +85,7 @@ import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
 import type { ViewSettingMeta } from '@/components/useViewSetting';
 import { draftState } from '@/lib/draft-states';
+import { FocusHold } from '@/components/FocusHold';
 import { Overlay } from '@/components/Overlay';
 import { Popover } from './chat/Popover';
 import { tagsOf } from '@/lib/tags';
@@ -984,8 +985,8 @@ export function Workshop({ game, pages, routes }: {
       {/* On smaller screens the chat opens over the editor, with the same switch in the same
           place, so it feels like flipping between the two rather than leaving the edit. */}
       {editing && !beside && chatOver === editKey && (
-        <div role="dialog" aria-modal="true" aria-label="Chat" className="above-keyboard rise fixed inset-x-0 z-(--z-sheet) flex flex-col bg-paper"
-          onKeyDown={(e) => { if (e.key === 'Escape') setChatOver(null); }}>
+        <div role="dialog" aria-modal="true" aria-label="Chat" className="above-keyboard rise fixed inset-x-0 z-(--z-sheet) flex flex-col bg-paper">
+          <FocusHold onEscape={() => setChatOver(null)} />
           {threadInfo ? threadPanel({
             onBack: closeThread,
             bar: <EditSwap on="chat" count={chatCount} editLabel={`Back to ${editLabel}`} onEdit={() => setChatOver(null)} />,
@@ -1081,12 +1082,7 @@ function NewPageTab({ first, on, onClick }: { first: boolean; on: boolean; onCli
 /** A Draft opened on its own: a sheet on phones, a centered panel on computers. */
 function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    box.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEffect(() => { box.current?.focus(); }, []);
   return (
     <Overlay onClose={onClose}>
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}

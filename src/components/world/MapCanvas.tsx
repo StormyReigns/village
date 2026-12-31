@@ -14,6 +14,7 @@ import { mover, type Mover } from '@/components/app/mover';
 import { GESTURE } from '@/lib/home-gesture';
 import { haptic } from '@/lib/haptic';
 import { Tip } from '@/components/Tip';
+import { FocusHold } from '@/components/FocusHold';
 import { useScrollLock } from '@/components/Overlay';
 import { PictureNote } from '@/components/concern/PictureNote';
 import { usePicture } from '@/components/concern/store';
@@ -359,7 +360,7 @@ export function MapCanvas({ src, faint = false, onAdd, adding, onMovePin, onHold
     // closes a card (or one opened from it) leaves the map as it was.
     const covered = () => [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
       .some((d) => frame.current && frame.current.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING);
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !covered()) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !covered()) close(); };
     const onPop = () => {
       const at = window.history.state;
       if (!pushed.current || at?.villageMap || at?.villageEntry || at?.villagePeek) return;
@@ -494,6 +495,7 @@ export function MapCanvas({ src, faint = false, onAdd, adding, onMovePin, onHold
     // Full screen goes straight under <body>, so nothing on the page (a Block's animation, the
     // phone's tab bar) can sit over it or trap it.
     <div className={full ? 'overlay fixed inset-0 z-(--z-sheet) flex flex-col bg-ink' : 'relative @container'}>
+      {full && <FocusHold />}
       <div ref={frame} role="application" aria-label={alt} aria-roledescription="map"
         style={full || frameClass ? undefined : { height: `clamp(15rem, calc(100cqw * ${pic.h / pic.w}), min(66dvh, 40rem${cards ? ', max(20rem, 100dvh - 23rem)' : ''}))` }}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}

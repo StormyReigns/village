@@ -7,6 +7,7 @@ import { SHEET, SheetHandle, useBeside, useSheetSize, useWideBox } from './split
 import { Resizer } from './chat/Resizer';
 import { useStored } from '@/components/useStored';
 import { Tip } from '@/components/Tip';
+import { FocusHold } from '@/components/FocusHold';
 import { Overlay, useScrollLock } from '@/components/Overlay';
 
 /** The width a preview is drawn at before it's shrunk to fit its column. On a wide screen the app's Blocks
@@ -126,7 +127,8 @@ export function EditorShell({ floating = false, label, title, block, titleExtra,
 
   const box = (
       <div ref={dialog} tabIndex={-1} role="dialog" aria-modal={modal} aria-label={label} onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); if (asking) setAsking(false); else close(); } }}
+        // Only its own: React also passes up the keys of a sheet opened from it, which close that sheet.
+        onKeyDown={(e) => { if (e.key === 'Escape' && e.currentTarget.contains(e.target as Node)) { e.stopPropagation(); if (asking) setAsking(false); else close(); } }}
         className={'@container workbench rise relative flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden shadow-soft outline-none md:h-[92vh] md:rounded-[2rem] ' + (floating ? '' : 'lg:h-full lg:max-w-none lg:rounded-2xl lg:shadow-none lg:ring-1 lg:ring-line')}>
         <div className="flex shrink-0 items-center gap-3 px-4 py-2.5 @3xl:px-6 @3xl:pb-3 @3xl:pt-4">
           {/* First in the bar, where the chat has it too. */}
@@ -191,6 +193,7 @@ export function EditorShell({ floating = false, label, title, block, titleExtra,
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-ink/30 p-4" onClick={() => setAsking(false)}>
             <div role="alertdialog" aria-modal="true" aria-labelledby="close-ask" aria-describedby="close-ask-hint" onClick={(e) => e.stopPropagation()}
               className="rise grid w-full max-w-sm gap-3 rounded-[1.5rem] bg-card p-5 shadow-soft">
+              <FocusHold />
               <h3 id="close-ask" className="font-display text-xl">You haven&apos;t sent this yet</h3>
               <p id="close-ask-hint" className="text-sm text-muted">{draftHint}</p>
               <div className="flex flex-wrap items-center gap-2">
@@ -208,6 +211,7 @@ export function EditorShell({ floating = false, label, title, block, titleExtra,
     <div className="fixed inset-0 z-(--z-sheet) flex items-end justify-center bg-ink/30 backdrop-blur-sm md:items-center md:p-6 lg:static lg:z-auto lg:min-h-0 lg:flex-1 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
       onClick={beside ? undefined : close}>
       {box}
+      {modal && <FocusHold />}
     </div>
   );
 }

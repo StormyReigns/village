@@ -168,7 +168,8 @@ export function WideSearch({ use, query, setQuery }: { use: HomeUse; query: stri
   const { game, close } = use;
   useEffect(() => { loadFinds(game.id); }, [game.id]);
   return (
-    <Overlay onClose={() => close()}>
+    // Its Escape is the Home button's (HomeStick.tsx), which takes the keyboard back.
+    <Overlay onClose={() => close()} escape={false}>
       <div role="dialog" aria-modal="true" aria-label={`Search ${game.shortTitle}`} data-home-search onClick={(e) => e.stopPropagation()}
         className="hb-sheet flex h-[min(36rem,86dvh)] w-full max-w-lg flex-col rounded-t-[2rem] bg-card text-ink shadow-soft sm:rounded-[2rem]">
         <SearchParts use={use} query={query} setQuery={setQuery} autoFocus />
@@ -296,7 +297,7 @@ export function PhoneOver({ use, stick, open, locked, view, setView, query, setQ
     },
   });
   return (
-    <Overlay onClose={() => close()} lock={locked} className="hb-over" data-home-over data-open={open ?? undefined}>
+    <Overlay onClose={() => close()} lock={locked} hold={open === 'search'} escape={false} className="hb-over" data-home-over data-open={open ?? undefined}>
       <div ref={dim} data-off="" className="hb-dim" />
       {/* A dialog only while it's open: a card's keys and the video dock look for the topmost one in the page. */}
       <div ref={sheet} data-off="" role={open === 'search' ? 'dialog' : undefined} aria-modal={open === 'search' || undefined} aria-label={`Search ${game.shortTitle}`} data-home-search onClick={(e) => e.stopPropagation()} className="hb-find">

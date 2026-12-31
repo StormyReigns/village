@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import type { Tint } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
@@ -32,13 +31,6 @@ export const quiet = pill + 'bg-card ring-1 ring-line hover:ring-ink disabled:op
 
 /** A sheet over the page, from the bottom on a phone: its name, what's in it, and a bar at the end for its main button. */
 export function Pop({ title, onClose, children, foot, tall = false }: { title: string; onClose: () => void; children: React.ReactNode; foot?: React.ReactNode; tall?: boolean }) {
-  const close = useRef(onClose);
-  useEffect(() => { close.current = onClose; });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) close.current(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
   return (
     <Overlay onClose={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}

@@ -43,13 +43,6 @@ export function Framer({ src, frame, color, name, onDone, onCancel }: {
     return () => window.removeEventListener('resize', fit);
   }, []);
 
-  // Escape cancels.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
-
   // Scroll to zoom (the page doesn't scroll while the pointer is over the picture).
   useEffect(() => {
     const el = box.current;

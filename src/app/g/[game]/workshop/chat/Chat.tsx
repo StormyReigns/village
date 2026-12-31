@@ -1886,6 +1886,8 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
       className={FRAME + className}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || !onBack || e.defaultPrevented) return;
+        // React also passes up the keys of a sheet opened from the chat: they're that sheet's.
+        if (!e.currentTarget.contains(e.target as Node)) return;
         if (e.target instanceof HTMLInputElement && e.target.value.trim()) return;
         e.stopPropagation();
         onBack();

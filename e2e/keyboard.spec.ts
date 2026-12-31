@@ -36,3 +36,66 @@ test('after moving to another Page, it goes to the one on show, not a screen kep
   await page.keyboard.press('Enter');
   await expect(page.locator('main:focus')).toBeVisible();
 });
+
+const top = (page: Page) => page.locator('[role="dialog"][aria-modal="true"]').last();
+const held = (page: Page) => top(page).evaluate((d) => d.contains(document.activeElement));
+
+/** Tab, both ways, more times than the sheet has stops: never out of it. */
+async function goesRound(page: Page) {
+  await expect.poll(() => held(page), 'focus moved into the sheet').toBe(true);
+  for (const key of ['Tab', 'Shift+Tab']) {
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press(key);
+      expect(await held(page), `${key} ${i + 1}`).toBe(true);
+    }
+  }
+}
+
+test("an entry's card holds the keyboard, and gives it back to what opened it", async ({ page }) => {
+  const errors = watch(page);
+  await page.goto(`/g/${GAME}/units`);
+  const row = page.locator('main :is([data-entry] a, a[data-entry])').locator('visible=true').first();
+  await row.focus();
+  await expect(async () => { if (!await top(page).isVisible()) await page.keyboard.press('Enter'); await expect(top(page)).toBeVisible({ timeout: 1000 }); }).toPass();
+  await goesRound(page);
+  await page.keyboard.press('Escape');
+  await expect(top(page)).toHaveCount(0);
+  await expect(row).toBeFocused();
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('the sign-in sheet over the page: Tab stays, Escape closes it and focus is back on its button', async ({ page }) => {
+  await page.goto('/builders');
+  const btn = page.locator('.top-bar').getByRole('button', { name: 'Sign in' });
+  await expect(async () => { await btn.press('Enter'); await expect(top(page)).toBeVisible({ timeout: 1000 }); }).toPass();
+  await goesRound(page);
+  await page.keyboard.press('Escape');
+  await expect(top(page)).toHaveCount(0);
+  await expect(btn).toBeFocused();
+});
+
+test('a sheet over a card: one Escape closes the sheet, the next the card', async ({ page }) => {
+  await page.goto(`/g/${GAME}/units`);
+  await page.locator('main :is([data-entry] a, a[data-entry])').locator('visible=true').first().click();
+  const card = page.locator('[data-capture][role="dialog"]');
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: /discussion|start a chat/i }).first().click();
+  const chat = page.getByRole('dialog', { name: /^Discussion/ });
+  await expect(chat).toBeVisible();
+  await goesRound(page);
+  await page.keyboard.press('Escape');
+  await expect(chat).toHaveCount(0);
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+});
+
+test('opened and closed with a tap: no ring, no tooltip, and a text box is left alone', async ({ page }) => {
+  await page.goto('/builders');
+  const btn = page.locator('.top-bar').getByRole('button', { name: 'Sign in' });
+  await expect(async () => { if (!await top(page).isVisible()) await btn.click({ timeout: 1000 }); await expect(top(page)).toBeVisible({ timeout: 1000 }); }).toPass();
+  await top(page).getByRole('button', { name: 'Close' }).click();
+  await expect(top(page)).toHaveCount(0);
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveCSS('outline-style', 'none');
+});

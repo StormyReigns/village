@@ -281,6 +281,15 @@ subtle chevron"): a short line, the choice in plain words, a small quiet arrow, 
 - **"Skip to content"** (`SkipLink.tsx`, once, in the root layout) is the first thing Tab reaches on every page and is seen only then. It
   goes past the header and the Pages to the page's `<main>`, so every page has one. Next keeps hidden screens in the page, each with
   its own `<main>`: the link takes the one on show.
+- **A sheet holds the keyboard while it's open.** `Overlay` does it for every sheet (`FocusHold.tsx`, `src/lib/focus.ts`): focus moves in (to the
+  sheet itself, unless it has a better place), Tab goes round inside it and a video playing in it, Escape closes the one on top and nothing under
+  it, and focus goes back to what opened it. So a sheet needs no Escape of its own; one whose Escape does more (an entry's card, in ghost view)
+  says `escape={false}` and listens itself.
+  - What covers the page without an `Overlay` puts a `FocusHold` in itself: the Workshop's editor and its chat on a phone, a map full screen, the share
+    menu on a phone.
+  - Opened by touch or a mouse, no ring shows until a key is pressed. Closed by touch, focus doesn't go back into a text box, which would bring the
+    keyboard up.
+  - A small menu (`Popover.tsx`) isn't a sheet: it opens over one, and Tab past its end closes it.
 
 ## Later
 

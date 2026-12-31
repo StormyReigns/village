@@ -56,7 +56,6 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
   return (
     <Overlay plain onClose={onClose} className="above-keyboard flex items-end justify-center bg-ink/30 backdrop-blur-sm sm:items-center sm:p-6">
       <div role="dialog" aria-modal="true" aria-label={`Discussion: ${name}`} onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
         className="rise flex h-[88%] w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] bg-(--forum-tint) text-ink shadow-soft in-data-keyboard:h-full sm:h-[85%] sm:rounded-[2rem]">
         <OverPage value><ChatLinks.Provider value={links}>
         <ThreadPanel info={info} messages={messages} me={me} live={live} gameId={gameId} inApp
