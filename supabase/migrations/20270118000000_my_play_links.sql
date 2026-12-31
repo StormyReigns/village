@@ -103,7 +103,7 @@ begin
   if jsonb_array_length(adds) > 200 or jsonb_array_length(drops) > 200 then
     raise exception 'That''s too many at once: 200 at most.' using errcode = 'P0001';
   end if;
-  -- Counted before they're looked at, so checking them can't be made to run without end.
+  -- 300 an hour. A save refused further down undoes its own count, so only the ones that went through are counted.
   if not public.count_write('link', me, 300, interval '1 hour') then
     raise exception 'Slow down a little: this will save in a while.' using errcode = 'P0001';
   end if;
