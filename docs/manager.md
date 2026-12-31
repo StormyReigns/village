@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Options 11 are with Matt (about 10:50am): trust levels (bar 6).** https://claude.ai/artifact/4KNNkmpmQ6MTCnG3JTKFFV
+  (`.claude/town/options-11.html`). Six questions; its picks 1B, 2B, 3C, 4B, 5B, 6B; thresholds are guesses. To check before building:
+  the helper found no function or button that puts an entry's previous version back (CLAUDE.md says rollback moves a pointer); the
+  safety audit should confirm. Small-fix batch 5 (note 38) is being written in the Build 74 chat (branch `small-fixes-5`).
 - **No silent hours on 2027-01-01** (Matt, 10:45am on the 31st: his wife is off for the holiday). Today's silence still holds until
   4pm; after that loud work may run straight through New Year's Day until 7:30am on 2027-01-02. Tell workers when it matters.
   Matt's answers: a single video gets the large view with NO row of thumbnails under it; note 38 is the field he added in Set up
