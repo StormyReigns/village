@@ -175,6 +175,9 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Matt, about 10:25am: "I think we can drop the remind me"; and leave the swept-in draft files in the repo.** So
+  `build-78a-no-remind` and `build-78b-views-no-remind` go forward; the reminder versions are set aside. Build 80b's plan is approved
+  and saved under its prompt; its small choices stand at the plan's recommendations.
 - **10:10am: Build 78b and Build 80a quiet parts written.** 78b: `build-78b-planner-views` (tip `49965e4`, bell last), with
   `build-78b-views-no-remind` and `build-78a-no-remind` kept in case Matt drops Remind me; the worker needs that answer before 78a's loud
   slot. No single list of the whole party's remaining steps any more. 80a: `18bcd4d`, `16dab0b` on `build-80a-map-cards`; Map/List switch

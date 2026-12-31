@@ -85,7 +85,7 @@ https://claude.ai/artifact/SPx9wyKsE4cnzCPC67qpjG). **Matt picked 1B, 2A, 3B, 5A
    control named "Table", through `useViewSetting` with its `ResetChip`. It takes Compare's place; Compare moves into "…".
    Names must still be reachable: a gem's name on hold or tap (`Tip` rules), since 2A shows none.
 4. **3B: "Not in your party" and "Pairs" are there, folded** by default, each with its count.
-5. **4B: Remind me is a small bell beside a card's line**, with one filter ("Reminders") that shows only those cards. No
+5. **Dropped (Matt, 2026-12-31): no Remind me, in 78a or 78b.** Branches `build-78a-no-remind` and `build-78b-views-no-remind`. Was: **4B: Remind me is a small bell beside a card's line**, with one filter ("Reminders") that shows only those cards. No
    strip on top. The entry's own card says "You asked to be reminded" with Undo, as 78a built.
 6. **5A: Set up is one list, "What players plan with"**, a tick per Block; slot names, counts and limits open under a ticked
    Items Block. It replaces "Party comes from", "Class steps" and each slot's "draws from" with its "Add a slot" form.
