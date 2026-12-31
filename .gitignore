@@ -51,3 +51,8 @@ next-env.d.ts
 
 # audits and security reviews stay on this PC: the repo is public (docs/manager.md)
 /audit/
+
+# The Lab (Matt's production-floor game): its own project with bought pack art; never in this repo
+/.claude/floor/
+# copies of migrations handed to Matt to run
+/.claude/sql/
