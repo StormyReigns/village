@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Our own copy of the live site, with a restore that's been tried (Build 76)
+
+- **`npm run backup:live`** copies the whole live database and every picture into a dated folder on this PC, outside the repo, and keeps the last 8. It only reads.
+- **`npm run backup:try`** restores a copy into a throwaway database with no network, compares every count, checks every picture, says PASS or FAIL and removes the throwaway.
+- **Run for real**: 117 tables, 23,845 rows and 546 pictures, all equal; 17.1 MB; 157 s to take, 18 s to try.
+- **Areas**: `scripts/backup.mjs`, `scripts/backup-try.mjs`, `scripts/backup/parts.mjs`, `src/lib/backup.test.ts`, `package.json`. **Migrations**: none. **Specs**: docs/backups.md.
+- **Open**: whether it runs weekly by itself, and a second place for the copy (it's on one PC).
+
 ## 2026-12-31: What a pasted link and a search engine read (Build 74)
 
 - **Words without scripts**: a Page's entries are real links (Fortune's Weave's Items: 374 of 374, none before), and an entry's page has its words. A tap and a hold work as before.

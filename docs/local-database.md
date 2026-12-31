@@ -47,6 +47,7 @@ Its keys are in `.env.live`, which only the commands ending in ":live" read:
 | `npm run dev:live` | The site on this PC, with the live database. What you change there is real |
 | `npm run test:live` | The quick browser tests on the live site. Only when Matt asks |
 | `npm run db:check:live` | Whether the live database answers |
+| `npm run backup:live` | Our own copy of the live site, pictures included. It only reads (docs/backups.md) |
 | `npm run seed:live -- counts` | The made-up villagers on the live site (`add`, `remove`, `counts`, `show`, `check`) |
 
 Anything else that tries stops with a message saying so. Three locks (`scripts/local/only-local.mjs`): the site won't start with a live

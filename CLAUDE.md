@@ -314,6 +314,7 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   `node scripts/perf-tray-open.mjs` times a Just built card opening on a game's home (tap to card, server trip, picture).
   `node scripts/perf-videos.mjs` times a spot with 8 videos: opening, first play, switching.
   A local production server keeps old pages in `.next/server/route-cache`: delete it after a rebuild.
+- `npm run backup:live` copies the live database and every picture to this PC, outside the repo; `npm run backup:try` proves the newest copy restores (`docs/backups.md`).
 - `npm run db:seed-app` builds `supabase/seed-app.sql` from the starter Pages; `npm run db:check`
   checks the database answers and the schema and starter data are in. Made once, rerun when
   their source changes: `node scripts/build-cutout.ts`, `build-pixel-piece.ts`, `build-fantasy-art.ts`, `build-og-icons.ts`,
