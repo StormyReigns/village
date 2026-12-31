@@ -8,6 +8,38 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 78b: the Planner drawn from what you put together
+
+**State:** written 2026-12-31; quiet part started the same morning. **Bar:** 3. **Branch:** `build-78b-planner-cards`, stacked on
+`build-78a-use-with` (78a merges first). **No SQL.** Pictures 7 (`.claude/town/options-7.html`,
+https://claude.ai/artifact/SPx9wyKsE4cnzCPC67qpjG): **Matt picked 1B, 2A, 3B, 4B and 5A** (2026-12-31).
+
+### What should be true after
+
+1. **1B, cards:** the Planner is a card per party member, the in-between density: what's with them (class step, gear,
+   "Also with"), their next-step line, pale cut gems for empty places. Tapping an empty place opens the same picker as
+   "Use with…". What 1B takes away, as the pictures list it: "Your plan for…" on a unit's card, the "Next up" box when it's
+   about a party member, and the party's own steps in "Your run". Name each removal in the spec.
+2. **2A, the second view:** a table of gems only (rows are members; columns class, gear, also with), switched by one small
+   control named "Table", a `useViewSetting` with its `ResetChip`. It takes the Compare button's place; Compare moves into "…".
+3. **3B, who gets a card:** party members first; "Not in your party" and "Pairs" sit below, both folded.
+4. **4B, Remind me** (only if Matt keeps the feature: asked 2026-12-31): a bell beside each card's line, and one filter.
+   No strip on top.
+5. **5A, Set up:** one list, "What players plan with", a tick per Block (Characters, Classes and Items for now), slot names
+   and limits opening under a ticked Items Block. It replaces "Party comes from", "Class steps" and each slot's "draws from".
+   Today's Planners open correctly ticked; nothing a builder set is lost.
+6. **Planned but not got yet stays the split outline** (the brand rule), not the solid gem the pictures drew. Manager's call
+   unless Matt says otherwise.
+7. Saved parties and shared parties keep working; say what a shared party shows of links that aren't gear.
+
+### Done looks like
+
+`docs/blocks/planner.md` and `my-play.md` updated, a build-log entry, unit tests for the rules, browser spec cases written;
+loud checks and a full suite on the manager's word, finished by 7:30am or not started. Report: lane, files (shared ones
+named), "No SQL", what's proven and what isn't.
+
+---
+
 ## Build 79: the front page's gems: names in the box, and a small row that stays on a phone
 
 **State:** written 2026-12-31; quiet part started the same morning. **Bar:** 2. **Backlog:** notes 25 and 29. **Branch:**
