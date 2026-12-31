@@ -8,6 +8,51 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 81: trust levels (bar 6), in seven small builds
+
+**State:** planned 2026-12-31 (the Build 75 chat, reading only); nothing built. **Bar:** 6. **Backlog:** "Trust levels (bar 6):
+Matt's picks" and note 42. Each build with SQL waits its turn: one open migration at a time, Matt runs each.
+
+**Matt's picks:** 1B with moderators giving or taking a level by hand; 2B; 3C with thresholds as ArchMod settings, per game or
+site-wide; 4B plus a free pass a moderator gives one person for a set time; 5B; 6C with kind, plain names; no Market Day.
+
+**The plan's two tightenings (the manager agrees; Matt to confirm the first):**
+- A vote has force only once the voter has **a change in an app**, not after a number of days: spare accounts can simply wait.
+- A change earns a level only if an appointed moderator, an ArchMod or the Admin let it in, or two Checkers did: a game's
+  starter can't raise their own spare accounts.
+
+**The data:** `level_marks` (who holds the top level, where, given and ended by whom; rows ended, never deleted),
+`counted_changes` (one row per published change that counts; rebuildable from history), `level_of(person, game)`,
+`free_passes` (never adds voting power or publishing; never to yourself; capped), `trust_settings` (village or one game,
+with fixed lowest values). No direct writes to any of them. `is_new_account`, `limit_role`, `draft_vote_counts`,
+`batch_vote_counts`, `game_votes_launch` and `raise_concern` change to read levels.
+
+**The names (proposed):** New here · Villager · Builder (a counted change; Artisan and later titles stay) · Checker (the
+trusted level: a job, so not having it says nothing about you) · "Open pass until Friday". States in a player's words:
+"Links and pictures open after your first change goes in, or on 7 January"; "A moderator looks at this one first. Nothing
+is lost."; "1 of 2 checks"; "A moderator is taking a look". One mark per name; passes and holds show only to the person and
+moderators. The tenure ladder's first step, also "New", gets another word.
+
+**Stale drafts without Market Day (proposed, option B):** 7 days: the game's moderators and Checkers get one combined
+notice a week. 21 days: the author is asked "Still right?". 45 days: it closes as Not added ("Nobody got to this one.
+That's on us, not your fix. Send it again?", one tap). The clock stops if no moderator has visited for 14 days; disputed
+drafts never close by themselves. The weekly thanks stays as "This week's builders".
+
+| # | Build | SQL | Taken away |
+|---|---|---|---|
+| 81a | **Votes that count**: levels, Checker by hand, the launch and blur rules | Yes | The Discord-age exception; the "any 5 votes" ready rule |
+| 81b | Alerts to Discord, one-tap Hide, a closing line, pause, only chosen staff close reports, a rules page | Yes | "Do you require an update?"; the box before Hide |
+| 81c | First days, the free pass, links held | Yes | The 2-day and first-week video rules |
+| 81d | The names everywhere | Small | "2 players saw this"; the title pill where a mark shows |
+| 81e | Stale drafts; Market Day out | Yes | Market Day |
+| 81f | Undo a published change; then two Checkers publish; starters after launch; the settings screen | Yes, the largest | Moderators touching every fix |
+| 81g | The rest of the automatic first pass; typo fixes live | Yes | Typos in the moderators' list |
+
+Before strangers arrive: 81a to 81c. After a few weeks of real use: 81f and 81g. Cut first: 81g, then per-game settings.
+Also needed from Matt before strangers: a second ArchMod, and a private Discord channel for alerts.
+
+---
+
 ## Build 80: the Map: its list beside it, more maps, a second set of zones
 
 **State:** written 2026-12-31. **Bar:** 3. **Backlog:** notes 26, 28, 34. Pictures 9 (`.claude/town/options-9.html` in the
