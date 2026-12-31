@@ -50,6 +50,17 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 10 | **The green chat bubble over "village" sits in an odd place** (drop box, 2026-12-30): it used to be close to the "e", to its right. It also isn't always there and Matt can't tell why (since Build 61 it is hidden on phones inside a game, where the Forum tab carries the count; nothing says so). Decide one rule a person can predict, and fix its place against the new logo. | Small fix (with notes 1, 5, 8) | 3 | new |
 | 11 | **What sits under each game gem on the front page** (Matt, 2026-12-30, picking option B2): players know the game from its title, so the strip should earn its place. Things they might want: release date, console, how many drafts are open. Look into what is practical. Today: platform and kind, then entries and updates waiting. | Small fix (options first) | 2 | new |
 
+## Batch 3: 2026-12-30, evening (drop box)
+
+| # | Note | Track | Bar | State |
+|---|---|---|---|---|
+| 12 | **Pictures inside the front page's gems are hard to make out.** They were meant to look like they appear inside the gem, "like a crystal ball showing a fortune". Matt thinks the gems were made smaller at some point and the pictures went with them. | Small fix (look first: before and after pictures) | 2 | next: small-fix batch 2 |
+| 13 | **The dropdown in the search bar should look like part of the bar**: the whole thing white, a short divider, then the choice with a subtle chevron. | Small fix | 1 | next: small-fix batch 2 |
+| 14 | **The front page's forum view should show what posts hold** (charts, pictures, cards). Matt wasn't sure it was tracked. | Build | 3 | after the freeze: it is Build 66's ground (home feed). Add this note to that build's prompt when it's written. |
+| 15 | **Credit to each game's developers.** At least an optional field when a game is made; best if it fills itself from the game's name. | Build (a database change: one column) | 5 | new: goes with "what link previews and search engines read" (stack item 6), which touches the same game details |
+| 16 | **"Your next game?" will be pushed out of sight** once there are more games, because it always sits at the right end. Align left, or make it always the third gem. | Small fix | 2 | next: small-fix batch 2 (always third: it stays on a phone's first screen) |
+| 17 | **The old logo is still the browser tab's icon and the phone's app icon**, though Matt asked for it to go. | Small fix (look first) | 2 | next: small-fix batch 2. The icon files in the repo were remade on 2026-12-29; find what still serves the old one (a stale file, the phone app's saved copy, or Matt's browser) |
+
 ## The planning pass: what the study found (2026-12-30, backlog 6)
 
 Read from code and specs; nothing was run. The parts mostly exist but are scattered.
