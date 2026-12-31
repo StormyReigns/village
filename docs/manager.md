@@ -175,6 +175,11 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Noon 2026-12-31:** `20270119000000_draft_news_trigger.sql` (branch `audit-fixes-1`, `39133b8`) reviewed by the manager: one trigger,
+  safe either way; its check passes 14 of 14. Link given to Matt; it is the one open migration until he runs it. Also written:
+  `a11y-1` (three commits: skip link, sheets hold the keyboard via `Overlay`, `glide()` for scrolls; once 78a is in, `focus.test.ts`
+  needs `UseWith.tsx` on its list). 78b restacked: merge order 78a `ff6343b`, `second-account` `f9e5950`, 78b `15f402f`.
+  Thirteen written branches wait for loud slots.
 - **Matt ran `20270118000000_my_play_links.sql` on live, about 11:45am 2026-12-31** ("SQL is ran"; he didn't say what the result row
   showed: asked). The manager ran `my-play-check.mjs` in memory first: all passed. So 78a, `second-account` (`f9e5950`, no SQL) and 78b
   may merge tonight, in that order, and the migration slot is free: A4-1's small trigger migration is being written (the Build 75
