@@ -61,6 +61,14 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 16 | **"Your next game?" will be pushed out of sight** once there are more games, because it always sits at the right end. Align left, or make it always the third gem. | Small fix | 2 | **done 2026-12-30** (small-fix batch 2) (always third: it stays on a phone's first screen) |
 | 17 | **The old logo is still the browser tab's icon and the phone's app icon**, though Matt asked for it to go. | Small fix (look first) | 2 | **done 2026-12-30** (small-fix batch 2). The icon files in the repo were remade on 2026-12-29; find what still serves the old one (a stale file, the phone app's saved copy, or Matt's browser) |
 
+## Small-fix batch 3 (collecting)
+
+| # | Note | Track | Bar | State |
+|---|---|---|---|---|
+| 18 | **Visitor view doesn't show what a visitor sees** (Matt, 2026-12-30): the front page's line above the gems ("Companion guides for your games...") stays hidden. `WhatLine.tsx` asks `useAccount` (who is really signed in), not `useVillager` (who the page should treat you as, `viewAs.ts`); `HomeEarly.tsx` hides it by this device's memory too. Sweep the front page and game home for the same mistake: Visitor view must match a private window. | Small fix | 2 | new |
+| 19 | Two lint errors in `workshop/ChoiceList.tsx` (found by small-fix batch 2). | Small fix | 7 | new |
+| 20 | Fortune's Weave pictures look soft in the front page's gems (tiny originals, 80 to 110 px); Ocarina's gem has no pictures at all. | Small fix (look first) | 2 | new |
+
 ## The planning pass: what the study found (2026-12-30, backlog 6)
 
 Read from code and specs; nothing was run. The parts mostly exist but are scattered.
