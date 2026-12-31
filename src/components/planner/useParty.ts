@@ -7,7 +7,7 @@ import { PARTY_EVENT, partyIndexKey } from '@/components/app/party-store';
 import { linksNow, setLink, useLinks } from '@/components/app/play-store';
 import { valueOf, shownFields } from '@/lib/fields';
 import { fillBuild, lineFor, linksToDrop, outside, wholePlan, type Places } from '@/lib/plan-cards';
-import { buildOf, partyIndexRoute, partySize, planKey, readPartyIndex, setClassStep, slotCount, slotsOf, stepAt, toggleGear, toggleStepDone, type Build, type Plan, type PlanSetup, type Roster, type StepAt } from '@/lib/planner';
+import { buildOf, partyIndexRoute, partySize, planKey, readPartyIndex, setClassStep, slotCount, slotsOf, stepAt, toggleGear, toggleStepDone, type Build, type Plan, type PlanSetup, type PlanSlot, type Roster, type StepAt } from '@/lib/planner';
 import { hasTag } from '@/lib/tags';
 import { linkOf, withWhom, type Named } from '@/lib/together';
 import { usePlan, type PlanSources } from './usePlan';
@@ -22,11 +22,13 @@ import type { Thing } from './things';
 // on the device (who's in the party, which items are planned for whom) so cards on other Pages can say
 // "In your party" without loading the Planner.
 
+/** Whether a slot's tag limit takes an item. */
+const takes = (slot: PlanSlot, e: Entry) => !slot.tag?.values.length || slot.tag.values.some((v) => hasTag(e, slot.tag!.key, v));
 /** What a Planner's plans can hold, whatever the route: its classes with their tiers, and each slot's items. */
 export const planSources = (roster: Roster, setup: PlanSetup | undefined, ladder: ClassLadder | undefined): Omit<PlanSources, 'roster'> => ({
   everyone: roster.block.entries.filter((e) => !e.header),
   classes: ladder && roster.classes ? { entries: [...ladder.byId.values()], band: ladder.bandOf } : undefined,
-  slots: slotsOf(setup).flatMap((slot) => { const src = roster.slots?.[slot.key]; return src ? [{ key: slot.key, entries: src.block.entries.filter((e) => !e.header), count: slotCount(slot) }] : []; }),
+  slots: slotsOf(setup).flatMap((slot) => { const src = roster.slots?.[slot.key]; return src ? [{ key: slot.key, entries: src.block.entries.filter((e) => !e.header), count: slotCount(slot), fits: (e: Entry) => takes(slot, e) }] : []; }),
 });
 const NOTHING: { build: Build; also: Named[] } = { build: {}, also: [] };
 
@@ -59,7 +61,7 @@ export function useParty(gameId: string, block: Block, roster: Roster, route: Ro
     bandOf: (key) => { const [b, id] = key.split('.'), c = b === roster.classes?.block.id ? ladder?.byId.get(id) : undefined; return c && ladder?.bandOf(c); },
     slots: slots.map(({ slot, src, byId: items }) => ({ slot, count: slotCount(slot), fits: (key) => {
       const [b, id] = key.split('.'), e = b === src.block.id ? items.get(id) : undefined;
-      return Boolean(e && !e.header && (!slot.tag?.values.length || slot.tag.values.some((v) => hasTag(e, slot.tag!.key, v))));
+      return Boolean(e && !e.header && takes(slot, e));
     } })),
   }), [roster.classes, ladder, slots]);
   const filled = useMemo(() => {

@@ -107,6 +107,9 @@ characters; under items, its slots: a name, how many fit, and which kinds. It re
 - One Characters and one Classes Block at a time: ticking another takes the first one's place. Unticked by mistake, ticking it again brings everything under it back.
 - Ticking an Items Block gives it one slot with its name. **Every ticked Items Block has a slot** (the picture had one without): the database keeps slots only, and a change there
   would be SQL. A slot's key never changes, so renaming keeps everyone's plans.
+- **A Block unticked, saved, and ticked again later** gets a slot with a new key. Players' gear finds its place in it by what it is (`tidyPlan`), as far as it fits. Meanwhile it isn't
+  shown, and stays on the device through any edit (`keepSpare`), class steps too. The account can't hold it without SQL: a player who changes their party in between has it back only on
+  a device that had it.
 - What a setup names that the game no longer has is listed, to be taken out.
 
 **Tested**: `plan-cards.test.ts`, `plan-setup.test.ts`, `e2e/planner.spec.ts`, `e2e/my-play.spec.ts`.

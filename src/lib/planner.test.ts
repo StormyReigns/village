@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addMember, firstSentence, fromSaved, moveMember, nextStep, partySize, planKey, plannerRosters, removeMember, samePlan,
+  addMember, firstSentence, fromSaved, keepSpare, moveMember, nextStep, partySize, planKey, plannerRosters, removeMember, samePlan,
   setClassStep, slotCount, tidyPlan, toSaved, toggleGear, toggleStepDone, unlockFields, type Plan, type StepContext,
 } from './planner.ts';
 import { DESCRIPTION } from './fields.ts';
@@ -63,6 +63,30 @@ test('a stored plan is tidied: known units once each within the size, and builds
   assert.deepEqual(tidyPlan('junk', known).party, []);
   const t = tidyPlan({ party: ['a'], builds: { a: { classes: { Beginner: { id: 'myrmidon', done: true }, Specialty: { id: 'myrmidon' }, Master: { id: 'gone' } }, gear: { weapons: ['iron', 'iron', 'old'], rings: ['x'] } }, x: { classes: {} } } }, known);
   assert.deepEqual(t, { party: ['a'], builds: { a: { classes: { Beginner: { id: 'myrmidon', done: true } }, gear: { weapons: ['iron'] } } } });
+});
+
+test('a gear slot taken out and put back under another key: the gear is there again', () => {
+  const ids = new Set(['a']), arms = { ids: new Set(['iron', 'bow', 'axe']), count: 2 };
+  const had: Plan = { party: ['a'], builds: { a: { classes: { Beginner: { id: 'myr' } }, gear: { weapons: ['iron', 'bow'] } } } };
+  // Its Block unticked: nothing shows, and an edit made meanwhile doesn't lose it here.
+  const without = { ids, size: 5, slots: {} };
+  const seen = tidyPlan(had, without);
+  assert.deepEqual(seen, { party: ['a'] });
+  const kept = keepSpare(addMember(seen, 'b', 5), had, without);
+  assert.deepEqual(kept.builds, had.builds);
+  // Ticked again: the slot is named after the Block now.
+  const back = { ids, size: 5, classBand: new Map([['myr', 'Beginner']]), slots: { 'weapons-and-magic': arms } };
+  const now = tidyPlan(kept, back);
+  assert.deepEqual(now.builds, { a: { classes: { Beginner: { id: 'myr' } }, gear: { 'weapons-and-magic': ['iron', 'bow'] } } });
+  // Taken out by the player after that, it doesn't come back.
+  const less = keepSpare(toggleGear(now, 'a', 'weapons-and-magic', 'bow', 2), kept, back);
+  assert.deepEqual(tidyPlan(less, back).builds?.a.gear, { 'weapons-and-magic': ['iron'] });
+  assert.equal(keepSpare(now, now, back), now, 'nothing spare: the very same plan');
+});
+
+test('gear from a slot that is gone goes only where it fits and there is room', () => {
+  const known = { ids: new Set(['a']), size: 5, slots: { ring: { ids: new Set(['iron', 'band']), count: 1, fits: new Set(['band']) }, arms: { ids: new Set(['iron', 'bow', 'band']), count: 2 } } };
+  assert.deepEqual(tidyPlan({ party: ['a'], builds: { a: { gear: { arms: ['bow'], old: ['bow', 'iron', 'band', 'gone'] } } } }, known).builds?.a.gear, { arms: ['bow', 'iron'], ring: ['band'] });
 });
 
 test('the account keeps cards and builds; the device keeps entry ids', () => {

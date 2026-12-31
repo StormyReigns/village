@@ -128,11 +128,14 @@ export interface Known {
   size: number;
   /** Class id to its tier. */
   classBand?: Map<string, string>;
-  /** Slot key to its items and count. */
-  slots?: Record<string, { ids: Set<string>; count: number }>;
+  /** Slot key to its items and count. `fits`: the ones its tag limit takes, where it has one. */
+  slots?: Record<string, { ids: Set<string>; count: number; fits?: Set<string> }>;
 }
 
-/** Keeps only units still in the roster (each once, within the size), and builds that still fit. */
+/**
+ * Keeps only units still in the roster (each once, within the size), and builds that still fit. An item in a slot the Planner no longer has
+ * goes to one that takes it and has room: a builder who takes a slot out and puts one back gives it another key.
+ */
 export function tidyPlan(plan: unknown, known: Known): Plan {
   const raw = plan && typeof plan === 'object' && Array.isArray((plan as Plan).party) ? (plan as Plan).party : [];
   const seen = new Set<string>();
@@ -155,9 +158,39 @@ export function tidyPlan(plan: unknown, known: Known): Plan {
       const kept = [...new Set(items.filter((x): x is string => typeof x === 'string' && s.ids.has(x)))].slice(0, s.count);
       if (kept.length) gear[slot] = kept;
     }
+    for (const x of spareGear(b, known).flatMap(([, items]) => items)) {
+      if (Object.values(gear).some((g) => g.includes(x))) continue;
+      const to = Object.entries(known.slots ?? {}).find(([slot, s]) => (s.fits ?? s.ids).has(x) && (gear[slot]?.length ?? 0) < s.count)?.[0];
+      if (to) gear[to] = [...(gear[to] ?? []), x];
+    }
     out = withBuild(out, id, { classes, gear });
   }
   return out;
+}
+
+/** A stored build's gear in slots this Planner doesn't have. */
+const spareGear = (b: Build, known: Known) => Object.entries(b.gear ?? {}).filter(([slot, items]) => !known.slots?.[slot] && Array.isArray(items))
+  .map(([slot, items]): [string, string[]] => [slot, items.filter((x) => typeof x === 'string')]);
+
+/**
+ * A plan about to replace `was` on this device, with what the Planner has no use for today kept in it, unseen: gear no slot could hold, and
+ * class steps while it has no classes. It's back when a builder ticks that Block again. The account can't keep it (save_party_plan
+ * takes only the Planner's own slots), so another device, or a plan made there, has it no more.
+ */
+export function keepSpare<P extends Plan>(next: P, was: Plan | undefined, known: Known): P {
+  const builds = { ...next.builds };
+  let more = false;
+  for (const id of next.party) {
+    const b = was?.builds?.[id];
+    if (!b || typeof b !== 'object') continue;
+    const gear = spareGear(b, known).map(([slot, items]): [string, string[]] => [slot, items.filter((x) => !Object.values(known.slots ?? {}).some((s) => s.ids.has(x)))]).filter(([, items]) => items.length);
+    const classes = known.classBand?.size ? {} : b.classes ?? {};
+    if (!gear.length && !Object.keys(classes).length) continue;
+    const now = builds[id] ?? {};
+    builds[id] = { ...now, ...(Object.keys(classes).length ? { classes: { ...classes, ...now.classes } } : {}), ...(gear.length ? { gear: { ...Object.fromEntries(gear), ...now.gear } } : {}) };
+    more = true;
+  }
+  return more ? { ...next, builds } : next;
 }
 
 /** Two plans are the same when they'd be saved the same. */

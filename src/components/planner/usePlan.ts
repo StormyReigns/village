@@ -7,7 +7,7 @@ import { matchParties, type KeptParty } from '@/lib/shelf';
 import { onWhose, whose } from '@/lib/whose';
 import { PLAN_EVENT, planStore } from '@/components/app/party-store';
 import { useVillager } from '@/components/useVillager';
-import { EMPTY_PLAN, fromSaved, planKey, samePlan, tidyPlan, toSaved, type BackRefs, type Known, type Plan, type Refs } from '@/lib/planner';
+import { EMPTY_PLAN, fromSaved, keepSpare, planKey, samePlan, tidyPlan, toSaved, type BackRefs, type Known, type Plan, type Refs } from '@/lib/planner';
 
 // One Planner Block's plans (docs/blocks/planner.md): your party for each route, kept on this device
 // for everyone and in your account when signed in (public.party_plans, written only by
@@ -46,7 +46,8 @@ export interface PlanSources {
   /** The whole roster, for reading and sending the account's plans for other routes too. Without it, `roster` is all there is. */
   everyone?: Entry[];
   classes?: { entries: Entry[]; band: (e: Entry) => string };
-  slots?: { key: string; entries: Entry[]; count: number }[];
+  /** `fits`: whether its tag limit takes an item. */
+  slots?: { key: string; entries: Entry[]; count: number; fits?: (e: Entry) => boolean }[];
 }
 
 export function usePlan(gameId: string, blockKey: string, sources: PlanSources, route: Route | 'all', size: number) {
@@ -64,14 +65,16 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
     const known: Known = {
       ids: new Set(roster.map((e) => e.id)), size,
       classBand: new Map(cls.map((e) => [e.id, sources.classes!.band(e)])),
-      slots: Object.fromEntries(slots.map((s) => [s.key, { ids: new Set(s.entries.map((e) => e.id)), count: s.count }])),
+      slots: Object.fromEntries(slots.map((s) => [s.key, { ids: new Set(s.entries.map((e) => e.id)), count: s.count, fits: s.fits && new Set(s.entries.filter(s.fits).map((e) => e.id)) }])),
     };
     // A plan for another route holds people who aren't on this one: they're known when it's read or sent, and only here left out.
     const everyone = sources.everyone ?? roster, whole: Known = { ...known, ids: new Set(everyone.map((e) => e.id)) };
     const r = there(everyone), rb = backOf(everyone), c = there(cls), cb = backOf(cls);
     const items = Object.fromEntries(slots.map((s) => [s.key, { to: there(s.entries), from: backOf(s.entries) }]));
     const refs: Refs = { roster: (id) => r.get(id), classes: (id) => c.get(id), item: (slot, id) => items[slot]?.to.get(id) };
-    const back: BackRefs = { roster: (card) => rb.get(card), classes: (card) => cb.get(card), item: (slot, card) => items[slot]?.from.get(card) };
+    const back: BackRefs = { roster: (card) => rb.get(card), classes: (card) => cb.get(card),
+      // From a slot that's gone: whichever Block has it, so tidyPlan can find it a place.
+      item: (slot, card) => (items[slot] ? [items[slot]] : Object.values(items)).map((i) => i.from.get(card)).find(Boolean) };
     return { known, whole, refs, back };
   }, [roster, sources.everyone, sources.classes, sources.slots, size]);
   const [store, setStore] = useState<Store>({});
@@ -156,8 +159,11 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
       if (err) { setError(planError(err.message)); setSave('error'); return; }
       setRows(Object.fromEntries(((data ?? []) as { id: string; route: string; shared?: boolean }[]).map((r) => [r.route, { id: r.id, shared: Boolean(r.shared) }])));
       const party = (p: unknown) => (p as { party?: unknown[] } | null)?.party;
-      const { now: merged, send: toSend, back: spare } = matchParties<Kept>(readDevice(gameId, blockKey, me.id), Object.fromEntries((data ?? []).map((r) =>
-        [r.route, { plan: { ...fromSaved(r.plan, back), at: Date.parse(r.updated_at) || 0 }, some: Boolean(party(r.plan)?.length) }])));
+      const device = readDevice(gameId, blockKey, me.id);
+      // Gear with no slot today comes along from this device's copy, unless that one was made signed out: it isn't the same party.
+      const same = (k: string) => (device[k]?.out ? undefined : device[k]);
+      const { now: merged, send: toSend, back: spare } = matchParties<Kept>(device, Object.fromEntries((data ?? []).map((r) =>
+        [r.route, { plan: { ...keepSpare(fromSaved(r.plan, back), same(r.route), whole), at: Date.parse(r.updated_at) || 0 }, some: Boolean(party(r.plan)?.length) }])));
       setStore(latest.current = merged);
       writeDevice(gameId, blockKey, me.id, merged);
       // Made signed out where the account has one already: kept for when nobody's signed in.
@@ -165,7 +171,7 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
       for (const k of toSend) await push(k, merged[k]);
       if (!toSend.length) setSave('saved');
     })().catch(() => { linked.current = null; });
-  }, [me?.id, of, gameId, blockKey, back, roster.length, push]);
+  }, [me?.id, of, gameId, blockKey, back, whole, roster.length, push]);
 
   const shown = ready ? store : NONE;
   const plan = useMemo(() => tidyPlan(shown[key] ?? EMPTY_PLAN, known), [shown, key, known]);
@@ -174,12 +180,12 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
   const setPlan = useCallback((next: Plan) => {
     if (!ready || samePlan(next, plan)) return;
     const had = latest.current[key];
-    const updated: Store = { ...latest.current, [key]: { ...next, at: Date.now(), ...(had?.out || (!of && !had) ? { out: true as const } : {}) } };
+    const updated: Store = { ...latest.current, [key]: { ...keepSpare(next, had, known), at: Date.now(), ...(had?.out || (!of && !had) ? { out: true as const } : {}) } };
     latest.current = updated;
     setStore(updated);
     writeDevice(gameId, blockKey, of, updated);
     later(key);
-  }, [ready, of, plan, key, gameId, blockKey, later]);
+  }, [ready, of, plan, key, gameId, blockKey, known, later]);
 
   /** Shares this route's party by its link, or makes it private again (saving it first). The link's
    *  plan id, or an error in words. */
