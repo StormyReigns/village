@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Adding a removed video back (Build 82b)
+
+- **Put it back**: a video you deleted can be added again, with its likes, and so can one another player took back. "That video is already on this entry" no longer says so when it isn't.
+- **Said before the tap**, above the pasted video, in place of "Is this the one?": yours, another player's, or a moderator's takedown, never by name.
+- **A takedown holds** for everyone but that game's moderators. **"Ask the staff"** opens the entry's own chat with a note to them already written; you send it.
+- **Areas**: `Videos.tsx`, `useVideos.ts`, `Talk.tsx`, `unsent-chat.ts`, `open-talk.ts` (new), `mod-log.ts`, `package.json`, `e2e/videos.spec.ts`, `supabase/tests/video-back-check.mjs` (new).
+  **Migrations**: `20270120000000_video_back.sql`, not run yet: it goes before this code. **Specs**: docs/blocks/videos.md.
+- **Open**: a video put back starts where the box says (0:00 when empty), not where it started before.
+
 ## 2026-12-31: One video shown large, and a start time you can type (Build 82a)
 
 - **One video** on a card or an entry gets the large card, as several do. On a phone about 379 px tall (168 before, both measured on the drawing). No row of thumbnails under one.
@@ -10,7 +19,6 @@ earlier builds are in git and in each spec.
 - **Gone**: the small row on cards, with its own Like, "⋯" and play button (it's only in Copy as image now), and the number keys without a colon.
 - **The thumbnail stays as it is**: YouTube has no public picture for a given second.
 - **Areas**: `Videos.tsx`, `videos.ts`, `videos.test.ts`, `e2e/videos.spec.ts`, `scripts/perf-videos.mjs` (`PERF_VIDEOS=1`: a lone video, and the part's height). **Migrations**: none. **Specs**: docs/blocks/videos.md.
-- **Open**: adding a removed video back (Build 82b, needs SQL).
 
 ## 2026-12-31: The places as cards under the map (Build 80a)
 

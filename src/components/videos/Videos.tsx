@@ -2,13 +2,13 @@
 
 import { useCapturing } from '@/components/capture/capturing';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink, Flag, MoreHorizontal, PictureInPicture2, Pin, PinOff, Play, Plus, ThumbsUp, Trash2, X } from 'lucide-react';
 import { canModerate, useVillager } from '@/components/useVillager';
 import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, countText, parseVideoLink, sayTime, smallThumb, subscribeUrl, thumbUrl, watchUrl, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
-import { lookUp, useVideos, type LiveVideo } from './useVideos';
+import { lookUp, useVideos, type LiveVideo, type RemovedBy } from './useVideos';
 import { addSlot, play, removeSlot, setMode, stop, useDock } from './dock';
 import { wordColor } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
@@ -16,6 +16,11 @@ import { Overlay } from '@/components/Overlay';
 import { SignInSheet } from '@/components/SignInPrompt';
 import { ScrollRow } from '@/components/ScrollRow';
 import type { RelatedAsk } from '@/lib/related-videos';
+import { gamePlace } from '@/lib/chat-data';
+import { chatId } from '@/lib/chat-trail';
+import { forumHref } from '@/lib/forum';
+import { openTalk } from '@/lib/open-talk';
+import { addWords } from '@/lib/unsent-chat';
 
 // Videos on an entry (docs/blocks/videos.md). They play in YouTube's own privacy-enhanced
 // player, only after a tap, and every one says who made it, as YouTube says (saved, so nothing here asks YouTube).
@@ -68,6 +73,8 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   const [adding, setAdding] = useState(false);
   // The one picked here last: it stays up front after it's closed.
   const [picked, setPicked] = useState<string | null>(null);
+  /** The video just put back, said under it. */
+  const [back, setBack] = useState<string | null>(null);
   useEffect(() => { onSteps?.({ me, data }); }, [onSteps, me, data]);
   if ((!cardId && !waiting?.length) || data.state === 'missing' || data.state === 'offline') return null;
   const videos = inSteps?.length ? data.videos.filter((v) => !inSteps.includes(v.youtubeId)) : data.videos, heading = label ?? (size === 'big' ? 'Videos related to this guide' : 'Videos');
@@ -82,14 +89,16 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
 
   // The videos on this entry itself; the others come from what a guide links to.
   const here = data.videos.filter((v) => v.from === undefined);
-  const adder = adding && (
-    <AddVideo name={name} signedIn={Boolean(me)} already={here.map((v) => v.youtubeId)} onAdd={data.add} onClose={() => setAdding(false)}
+  const isBack = back ? here.find((v) => v.youtubeId === back) : undefined;
+  const add = () => { setBack(null); setAdding(true); };
+  const adder = adding && cardId && (
+    <AddVideo cardId={cardId} name={name} me={me} already={here.map((v) => v.youtubeId)} whoRemoved={data.removedHere} onAdd={data.add} onBack={setBack} onClose={() => setAdding(false)}
       top={here.length >= BETTER_CHECK_AT ? here[0] : undefined} />
   );
   if (addTo !== undefined && !videos.length) {
     return addTo && createPortal(
       <>
-        <button type="button" onClick={() => setAdding(true)}
+        <button type="button" onClick={add}
           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
           <Plus size={14} aria-hidden="true" /> Add a video
         </button>
@@ -110,10 +119,11 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
 
   // Up front: the one playing here, else the one picked last, else the best.
   const playingHere = videos.find((v) => dock.now?.id === v.id);
-  const front = playingHere ?? videos.find((v) => v.id === picked) ?? videos[0];
+  const front = playingHere ?? isBack ?? videos.find((v) => v.id === picked) ?? videos[0];
   const choose = (v: LiveVideo) => {
     if (v === playingHere) { setMode('inline'); return; }
     setPicked(v.id);
+    setBack(null);
     data.countPlay(v.id);
     play({ id: v.id, youtubeId: v.youtubeId, start: v.start, title: v.info.title });
   };
@@ -124,11 +134,12 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted" style={color ? { color: wordColor(color) } : undefined}>{heading}</h3>
       {front && <VideoCard v={front} {...shared} onClose={size === 'small' && playingHere ? stop : undefined}
         row={several && !capturing ? <Thumbs videos={videos} front={front} playing={Boolean(playingHere)} onPick={choose} /> : undefined} />}
+      {isBack && <p role="status" data-capture-hide className="text-sm font-bold">It’s back{isBack.likes > 0 && `, with its ${isBack.likes} ${isBack.likes === 1 ? 'like' : 'likes'}`}.</p>}
       {capturing && several && (
         <ul className="grid gap-2">{videos.filter((v) => v !== front).map((v) => <li key={v.id}><VideoRow v={v} /></li>)}</ul>
       )}
       {cardId && <div data-capture-hide className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setAdding(true)}
+        <button type="button" onClick={add}
           className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ' + (videos.length ? 'text-muted hover:text-ink' : 'btn-quiet')}>
           <Plus size={14} aria-hidden="true" /> Add a video
         </button>
@@ -497,13 +508,19 @@ function VideoRow({ v }: { v: LiveVideo }) {
 }
 
 /** Add a video: paste a link and the card fills itself (/api/videos/lookup); where it starts is a box that's there from the start. */
-function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
-  name: string; signedIn: boolean; already: string[];
-  onAdd: (youtubeId: string, start: number, better?: boolean) => Promise<string | null>; onClose: () => void;
+function AddVideo({ cardId, name, me, already, whoRemoved, onAdd, onBack, onClose, top }: {
+  cardId: string; name: string; me: ReturnType<typeof useVillager>; already: string[];
+  /** Whether it was here before and taken down, asked as the link is pasted. */
+  whoRemoved: (youtubeId: string) => Promise<RemovedBy | null>;
+  onAdd: (youtubeId: string, start: number, better?: boolean) => Promise<string | null>;
+  /** A video taken down earlier is back. */
+  onBack: (youtubeId: string) => void; onClose: () => void;
   /** The spot's top video, when it already has 3 or more: adding first asks whether yours is better. */
   top?: LiveVideo;
 }) {
+  const { game } = useParams<{ game: string }>(), router = useRouter(), signedIn = Boolean(me);
   const [asking, setAsking] = useState(false);
+  const [removed, setRemoved] = useState<RemovedBy | null>(null);
   const [text, setText] = useState('');
   const [link, setLink] = useState<VideoLink | null>(null);
   const [said, setSaid] = useState<LookedUp | undefined>(undefined);
@@ -529,6 +546,7 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
     const l = parseVideoLink(value);
     setLink(l);
     setSaid(undefined);
+    setRemoved(null);
     const mine = byHand.current;
     if (mine && l) mine.id ??= l.id;
     if (!mine || (l && mine.id !== l.id)) {
@@ -537,19 +555,32 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
     }
     const turn = ++asked.current;
     // Only the last paste's answer counts.
-    if (l) lookUp(l.id).then((s) => { if (turn === asked.current) setSaid(s); });
+    if (l) Promise.all([lookUp(l.id), whoRemoved(l.id)]).then(([s, by]) => { if (turn === asked.current) { setSaid(s); setRemoved(by); } });
   };
 
   const start = startText.trim() ? parseTime(startText) : 0;
   const isAlready = Boolean(link && already.includes(link.id));
-  const ready = Boolean(link && info && info.ok && start !== null && !isAlready);
+  // A moderator's takedown holds for everyone but this game's moderators.
+  const takenDown = removed === 'staff' && !canModerate(me, game), putsBack = removed === 'yours' || (removed === 'staff' && !takenDown);
+  const ready = Boolean(link && info && info.ok && start !== null && !isAlready && !takenDown);
 
   const submit = async (better = false) => {
     if (!link || !ready || start === null) return;
     setBusy(true);
     const err = await onAdd(link.id, start, better);
     setBusy(false);
-    if (err) setError(err); else onClose();
+    if (err) { setError(err); return; }
+    if (putsBack) onBack(link.id);
+    onClose();
+  };
+
+  /** The entry's own chat, with a note to this game's moderators written in its box: theirs to change and send. */
+  const askStaff = () => {
+    if (!link || !info?.ok) return;
+    const key = `card:${cardId}` as const;
+    addWords(chatId(game, key), `@mods Could this video come back on ${name}? “${info.title.replace(/[<>@#]/g, '')}” ${watchUrl(link.id)}`);
+    onClose();
+    if (!openTalk({ gameId: game, key })) router.push(forumHref(gamePlace(game), { chat: key }));
   };
 
   return (
@@ -598,7 +629,8 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
             </div>
           ) : link && info && info.ok && (
             <div className="grid gap-2 rounded-2xl bg-card-2 p-3">
-              <span className="text-xs font-bold uppercase tracking-wide text-muted">Is this the one?</span>
+              {removed ? <p role="status" data-video-removed={removed} className="text-sm font-bold">{removedText(removed, name, takenDown)}</p>
+                : <span className="text-xs font-bold uppercase tracking-wide text-muted">Is this the one?</span>}
               <div>
                 <CreatorBar info={info} small preview />
                 <div className="flex items-center gap-3 rounded-b-xl bg-card p-2 ring-1 ring-inset ring-line">
@@ -624,9 +656,14 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
                   {busy ? 'Adding…' : 'Yes, mine’s better'}
                 </button>
               </>
+            ) : signedIn && takenDown && info?.ok ? (
+              <>
+                <button type="button" onClick={onClose} className="rounded-full px-3 py-2 font-bold text-muted hover:text-ink">Close</button>
+                <button type="button" onClick={askStaff} className="btn-primary rounded-full px-5 py-2 font-bold">Ask the staff</button>
+              </>
             ) : signedIn ? (
-              <button type="button" disabled={!ready || busy} onClick={() => (top ? setAsking(true) : submit())} className="btn-primary rounded-full px-5 py-2 font-bold disabled:opacity-50">
-                {busy ? 'Adding…' : 'Add video'}
+              <button type="button" disabled={!ready || busy} onClick={() => (top && !putsBack ? setAsking(true) : submit())} className="btn-primary rounded-full px-5 py-2 font-bold disabled:opacity-50">
+                {putsBack ? (busy ? 'Putting it back…' : 'Put it back') : busy ? 'Adding…' : 'Add video'}
               </button>
             ) : (
               <SignInLink className="btn-primary inline-flex rounded-full px-5 py-2 font-bold" what="add a video">Sign in to add it</SignInLink>
@@ -636,6 +673,13 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
       </div>
     </Overlay>
   );
+}
+
+/** Said above a pasted video that was here before, in place of "Is this the one?". Never who took it down. */
+function removedText(by: RemovedBy, name: string, takenDown: boolean): string {
+  if (by === 'yours') return 'You took this one down earlier. Adding it puts it back, with its likes.';
+  if (by === 'player') return 'Another player added this, then took it back. You can still add it. It’ll be yours.';
+  return takenDown ? `A moderator took this video off ${name}. So it can’t be added here again.` : `A moderator took this video off ${name}. You’re a moderator here, so you can put it back.`;
 }
 
 /** One side of "Is yours better than this one?": the thumbnail, who made it and the title. */

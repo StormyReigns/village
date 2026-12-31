@@ -449,6 +449,8 @@ one bubble shape), `.talk-icon` in `globals.css` · **SQL:** none · **Tests:** 
 - **The hint**: 2.5 seconds without a touch after an entry's icon comes into view, it bounces once (`TALK_HINT`). Twice at
   most, never after a tap, one icon at a time, none under reduced motion. The outline never bounces.
 - **Taps**: 1 to any entry's or Block's chat, or to start it.
+- **From elsewhere on the card** (Build 82b, 2026-12-31): "Ask the staff" about a video a moderator took down opens the entry's chat with a note already in its box
+  (`src/lib/open-talk.ts`; docs/blocks/videos.md, "Adding one back").
 
 ## Press and hold (Build 30)
 

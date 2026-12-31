@@ -8,8 +8,8 @@ ranking; plain and tested), `src/components/videos/` (`Videos.tsx`: the part, th
 `src/lib/youtube.ts` (asks YouTube, saves the answer), `src/lib/video-details.ts` (reads what was saved),
 `src/app/api/videos/lookup` (a pasted link), `src/app/api/cron/videos` (the daily refresh) ·
 **Database:** `supabase/migrations/20261108180000_videos.sql` (reviewed by the hub, run by Matt 2026-11-08);
-`20270109000000_youtube_details.sql` (what YouTube says; run by Matt 2026-12-29); `20270110000000_video_ranking.sql` (scores, pins, a guide's own videos; run by Matt 2026-12-29); `20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19). Tests:
-`supabase/tests/videos-check.mjs`, `youtube-check.mjs`, `video-ranking-check.mjs`, `e2e/videos.spec.ts`, and `node scripts/check-youtube.mjs`
+`20270109000000_youtube_details.sql` (what YouTube says; run by Matt 2026-12-29); `20270110000000_video_ranking.sql` (scores, pins, a guide's own videos; run by Matt 2026-12-29); `20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19); `20270120000000_video_back.sql` (adding a removed one back; not run yet). Tests:
+`supabase/tests/videos-check.mjs`, `youtube-check.mjs`, `video-ranking-check.mjs`, `video-back-check.mjs`, `e2e/videos.spec.ts`, and `node scripts/check-youtube.mjs`
 (a built copy, the database here and a made-up YouTube, end to end); speed: `scripts/perf-videos.mjs`.
 
 Not a Block of its own: videos are a part that sits on whatever they're about, on any entry
@@ -194,6 +194,28 @@ second, only through its player's private, signed addresses.
 
 Add needs signing in. A link that isn't a public video YouTube allows to be played
 elsewhere is turned away with a plain reason.
+
+### Adding one back (Build 82b, 2026-12-31)
+
+A removed video is remembered, so a takedown sticks, but that no longer stops a player undoing their own. As a link is pasted, the database is
+asked once whether that video was here before (`video_removed_here`: yours, another player's or staff, never by name). The answer stands where
+"Is this the one?" would, before the tap:
+
+| Who took it down | It says | The button |
+|---|---|---|
+| You | You took this one down earlier. Adding it puts it back, with its likes. | Put it back |
+| Another player, their own | Another player added this, then took it back. You can still add it. It'll be yours. | Add video |
+| A moderator | A moderator took this video off (the entry). So it can't be added here again. | Ask the staff |
+| A moderator, and you are one here | …You're a moderator here, so you can put it back. | Put it back |
+
+- **Putting it back** is `add_video`, the one function for new ones too. The old likes and reports stay, your own like is cleared, its hour of "Delete"
+  starts again, and it counts toward the day's limit. It comes up front with "It's back, with its 3 likes." It starts where the box says, not where it did before.
+- "Put it back" never asks "Is yours better than this one?".
+- **Asking the staff** closes the sheet and opens the entry's own chat over the card, with a note in its box: "@mods Could this video come back on
+  Iron Sword?", its title and its link. The player can change it, and sends it themselves (4 taps from the card). The tag tells that game's moderators
+  (docs/staff.md, "Calling the mods"), and they answer right there. **Why the chat, not the concern form:** a quick concern has no words of its own and
+  never gets an answer back; the full form is a legal one, with a name, an email and a statement. **What that means:** the question, and the link, are public.
+  Words already waiting in the box stay above the note. In code: `openTalk` (`src/lib/open-talk.ts`), which the card's bubble listens for, and `addWords`.
 
 ## Data
 
