@@ -5,7 +5,7 @@ import { begin, note, readUnsent, sent, settle, type Unsent } from '@/lib/synced
 import { linkFrom, linkId, LINKS_FULL, MOST_LINKS, readLinks, type Link } from '@/lib/together';
 
 // What's yours in a game (docs/blocks/my-play.md): your marks (checklist ticks "block.entry", recruited units "recruited:block.entry",
-// "remind:block.entry"...) and what you put together (src/lib/together.ts). One shared store per game, so every Block and panel agrees.
+// ...) and what you put together (src/lib/together.ts). One shared store per game, so every Block and panel agrees.
 // Kept on this device; when you're signed in, also in your account (public.player_marks and player_links, read together by my_play), so
 // they follow you to every device. What the account hasn't been told yet is kept too (src/lib/synced.ts), so what's taken away stays away.
 

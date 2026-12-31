@@ -7,7 +7,7 @@ const recruit = [{ key: 'Recruit', label: 'How to recruit', kind: 'longtext' as 
 const block = (type: Block['type'], more: Partial<Block> = {}): Block => ({ id: 'b', type, title: 'B', icon: 'Users', entries: [], ...more });
 const routes = [{ key: 'cai', label: 'Cai' }, { key: 'theodora', label: 'Theodora' }] as { key: never; label: string }[];
 const place: PartyPlace = { planner: 'party', page: 'party', href: '/g/x/party', roster: 'units', size: 2, byRoute: true, uses: ['units'], slots: [] };
-const none: Marks = { joins: false, party: [], who: [], uses: false, ties: [], remind: false };
+const none: Marks = { joins: false, party: [], who: [], uses: false, ties: [] };
 
 test('"I have it" is the tick that was there before; a Checklist keeps its box, and a guide has none', () => {
   assert.equal(haveKey(block('items'), 'sword'), 'got:b.sword');
@@ -107,8 +107,8 @@ test("the index follows: planned for Anna, by name, and gone again", () => {
   assert.deepEqual(setInIndex(on, place.href, 'cai', 'units.anna', 'Anna', false).index.byRoute.cai.names, { 'gear.sword': 'Sword' });
 });
 
-test("the card's line: with whom, said once however it was saved, and the reminder", () => {
-  const m: Marks = { ...none, have: true, uses: true, who: ['Anna'], ties: [{ key: 'units.anna', name: 'Anna' }, { key: 'units.leda', name: 'Leda' }], remind: true };
-  assert.deepEqual(markWords(m).map((w) => w.text), ['You have it', 'With Anna, Leda', 'You asked to be reminded']);
-  assert.deepEqual([holds(none), marked(none), holds({ ...none, uses: true }), marked({ ...none, remind: true })], [false, false, true, true]);
+test("the card's line: with whom, said once however it was saved", () => {
+  const m: Marks = { ...none, have: true, uses: true, who: ['Anna'], ties: [{ key: 'units.anna', name: 'Anna' }, { key: 'units.leda', name: 'Leda' }] };
+  assert.deepEqual(markWords(m).map((w) => w.text), ['You have it', 'With Anna, Leda']);
+  assert.deepEqual([holds(none), marked(none), holds({ ...none, uses: true }), marked({ ...none, ties: m.ties })], [false, false, true, true]);
 });

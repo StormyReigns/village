@@ -2,7 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
 // My play (docs/blocks/my-play.md, Builds 73 and 78a): hold an entry, on its row, tile, picture or card, and say "I have it", "In my
-// party", "Use with…" or "Remind me".
+// party" or "Use with…".
 // A mouse right-clicks, a keyboard has the menu key. The ticks and the party are the ones that were there before.
 const GAME = 'fortunes-weave', UNITS = `/g/${GAME}/units`, ITEMS = `/g/${GAME}/items`, CREATURES = '/lab/long-list';
 const phone = () => test.info().project.name === 'phone';
@@ -37,7 +37,7 @@ test('hold an item in the list: "I have it", its mark, and off again', async ({ 
   // The keyboard's ring isn't on it: nobody pressed a key.
   expect(await flip(page, 'I have it').evaluate((el) => [document.activeElement === el, getComputedStyle(el).outlineStyle])).toEqual([true, 'none']);
   // Nothing else opened: the row is as it was, and the menu has what an item can be.
-  await expect(menu(page).getByRole('button').or(menu(page).getByRole('switch'))).toHaveText(['I have it', 'Use with…', 'Remind me']);
+  await expect(menu(page).getByRole('button').or(menu(page).getByRole('switch'))).toHaveText(['I have it', 'Use with…']);
   await expect(page).not.toHaveURL(/e=/);
   await shoot(page, 'my-play-item');
   await flip(page, 'I have it').click();
@@ -95,7 +95,7 @@ test('on the card: the same menu, its own rows under it, one quiet line, and Und
   await expect(page.getByRole('button', { name: /Mark as|Recruited/ }).filter({ visible: true })).toHaveCount(0);
   const both = page.locator('[data-hold-menu]');
   await open(page, card.getByRole('heading', { level: 2 }).first(), both);
-  await expect(both.locator('button')).toHaveText(['I have it', /^In my party/, 'Use with…', 'Remind me', /chat|Discussion/, 'Fix', 'Share', 'Report a concern']);
+  await expect(both.locator('button')).toHaveText(['I have it', /^In my party/, 'Use with…', /chat|Discussion/, 'Fix', 'Share', 'Report a concern']);
   await expect(menu(page)).toHaveCount(0);
   await shoot(page, 'my-play-card');
   await flip(page, 'In my party').click();
@@ -130,7 +130,7 @@ test('with no route picked, the party asks whose run', async ({ page }) => {
   const at = page.locator('#units [data-entry][data-holds]:visible').first();
   await open(page, at);
   await menu(page).getByRole('button', { name: /In my party/ }).click();
-  const runs = menu(page).getByRole('switch').filter({ hasNotText: /I have it|Remind me/ }), n = await runs.count();
+  const runs = menu(page).getByRole('switch').filter({ hasNotText: /I have it/ }), n = await runs.count();
   expect(n).toBeGreaterThan(1);
   await runs.first().click();
   await expect(runs.first()).toHaveAttribute('aria-checked', 'true');
@@ -247,7 +247,7 @@ test('a row that is a link: a tap opens it here, a hold is still a hold, and the
   expect(errors).toEqual([]);
 });
 
-// ------------------------------------------------------------------ "Use with…" and "Remind me" (Build 78a)
+// ------------------------------------------------------------------ "Use with…" (Build 78a)
 
 const picker = (page: Page) => page.locator('[data-use-with]');
 const choice = (page: Page, name: string | RegExp) => picker(page).getByRole('switch', { name }).first();
@@ -317,19 +317,6 @@ test('a class put with a party member shows on the Planner as "Also with"', asyn
   await page.goto(`/g/${GAME}/party?e=units.anna`);
   await expect(page.locator('[data-also-with]').filter({ visible: true }).last()).toContainText(name);
   await shoot(page, 'use-with-planner');
-});
-
-test('"Remind me": a bell on the row, a line on the card, and off again', async ({ page }) => {
-  await set(page);
-  await listView(page);
-  await open(page, row(page, 'units.anna'));
-  await flip(page, 'Remind me').click();
-  await page.keyboard.press('Escape');
-  await expect(row(page, 'units.anna').getByRole('img', { name: 'You asked to be reminded' })).toBeVisible();
-  expect(await ticks(page)).toEqual(['remind:units.anna']);
-  await shoot(page, 'remind-me');
-  await page.goto(`${UNITS}?e=units.anna`);
-  await expect(page.locator('#units [data-play-line]').filter({ visible: true }).last()).toHaveText('You asked to be reminded');
 });
 
 test('signed in: what was made signed out is sent once, and what was taken away on another device goes here too', async ({ page }) => {

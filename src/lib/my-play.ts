@@ -6,8 +6,8 @@ import type { Named } from './together.ts';
 import { partySize, plannerRosters, removeMember, slotCount, slotsOf, type Build, type PartyIndex, type PartyIndexRoute, type Plan } from './planner.ts';
 
 // My play (docs/blocks/my-play.md, Builds 73 and 78a): what an entry can be marked as when it's held, in every game: "I have it" (the
-// same ticks as before: an item's Got it, a unit's Recruited), "In my party", for a unit on a Planner's roster, "Use with…" another
-// entry (together.ts), and "Remind me". Plain and tested (my-play.test.ts); the device and the account are play-store.ts and
+// same ticks as before: an item's Got it, a unit's Recruited), "In my party", for a unit on a Planner's roster, and "Use with…" another
+// entry (together.ts). Plain and tested (my-play.test.ts); the device and the account are play-store.ts and
 // party-store.ts in src/components/app.
 
 type TickBlock = Pick<Block, 'id' | 'type' | 'fields' | 'look'>;
@@ -17,9 +17,6 @@ export function haveKey(block: TickBlock, entryId: string): string | undefined {
   const start = block.type === 'checklist' ? undefined : tickPrefix(block);
   return start && start + entryId;
 }
-
-/** The mark "Remind me" sets. */
-export const remindKey = (blockId: string, entryId: string) => `remind:${blockId}.${entryId}`;
 
 /** A gear slot, as a Page away from the Planner needs it. */
 export interface PlaceSlot { key: string; from: string; count: number; tag?: { key: string; values: string[] } }
@@ -78,14 +75,12 @@ export interface Marks {
   uses: boolean;
   /** What it's been put with, and a unit's planned gear. */
   ties: Named[];
-  /** They asked to be reminded of it. */
-  remind: boolean;
 }
 
 /** Whether there's anything to change from here, so holding it opens a menu. */
 export const holds = (m: Marks) => m.have !== undefined || m.joins || m.uses;
 /** Whether it's marked as anything. */
-export const marked = (m: Marks) => Boolean(m.have || m.party.length || m.who.length || m.ties.length || m.remind);
+export const marked = (m: Marks) => Boolean(m.have || m.party.length || m.who.length || m.ties.length);
 /** Everything it's with, named once each: put together, or planned in a party. */
 export const withNames = (m: Marks) => [...new Set([...m.who, ...m.ties.map((t) => t.name)])].filter(Boolean);
 
@@ -116,7 +111,6 @@ export function markWords(m: Marks): { text: string; party: boolean }[] {
     ...(m.have ? [{ text: 'You have it', party: false }] : []),
     ...(m.party.length ? [{ text: `In your party${runs.length ? ` (${some(runs)})` : ''}`, party: true }] : []),
     ...(names.length ? [{ text: `With ${some(names)}`, party: m.who.length > 0 }] : []),
-    ...(m.remind ? [{ text: 'You asked to be reminded', party: false }] : []),
   ];
 }
 

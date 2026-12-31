@@ -2,7 +2,7 @@
 
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import Link from 'next/link';
-import { Bell, Check, ChevronDown, ChevronRight, ClipboardList } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, ClipboardList } from 'lucide-react';
 import type { Block, Entry, Page, Route } from '@/data/pages';
 import { Popover } from '@/app/g/[game]/workshop/chat/Popover';
 import { holdsItself, useHold } from '@/components/chat/useHold';
@@ -10,7 +10,7 @@ import { Piece } from '@/components/Piece';
 import { useHint } from '@/components/useHint';
 import { useVillager } from '@/components/useVillager';
 import { gemCss } from '@/lib/gem-cut';
-import { haveKey, holds, marked, markWords, partyMarks, remindKey, runsFor, runsSeen, some, withNames, type Marks, type PartyPlace, type Run } from '@/lib/my-play';
+import { haveKey, holds, marked, markWords, partyMarks, runsFor, runsSeen, some, withNames, type Marks, type PartyPlace, type Run } from '@/lib/my-play';
 import type { PartyIndex } from '@/lib/planner';
 import { gearOf, goWith, withWhom, type Named } from '@/lib/together';
 import type { RouteOption } from './EntryPanel';
@@ -19,8 +19,8 @@ import { catchUp, onPartyIndex, partyIndex, setMember } from './party-store';
 import { useLinks } from './play-store';
 import { putTogether, takeApart, type Half } from './put-together';
 
-// My play (docs/blocks/my-play.md, Builds 73 and 78a): hold an entry anywhere in the app and say "I have it", put it in your party, use it
-// with another entry, or ask to be reminded of it. The entry's
+// My play (docs/blocks/my-play.md, Builds 73 and 78a): hold an entry anywhere in the app and say "I have it", put it in your party, or use it
+// with another entry. The entry's
 // icon is cut like a gem where there's something to hold (`cut` on Piece and EntryPiece), and wears a small mark once it's marked. One
 // listener for a whole Page: a list of 394 has none of its own. On a card the same rows sit on top of the card's own hold menu (Talk.tsx).
 
@@ -89,8 +89,8 @@ export function MyPlayProvider({ gameId, page, places = NONE, route, routes, nou
       const linked = ties.links.get(id) ?? NO_TIES, gear = (at.party.length && ties.gear.get(e.name)) || NO_TIES;
       const tied = gear.length ? [...gear, ...linked.filter((l) => !gear.some((g) => g.key === l.key))] : linked;
       // One that's with something can always be taken apart, though its Planner may be gone.
-      const uses = !e.header && (tied.length > 0 || goWith(away, block.id).length > 0), remind = ticks.has(remindKey(block.id, e.id));
-      return key || joins || uses || remind || at.party.length ? { have: key ? ticks.has(key) : undefined, joins, ...at, uses, ties: tied, remind } : null;
+      const uses = !e.header && (tied.length > 0 || goWith(away, block.id).length > 0);
+      return key || joins || uses || at.party.length ? { have: key ? ticks.has(key) : undefined, joins, ...at, uses, ties: tied } : null;
     },
   }), [gameId, away, route, routes, noun, me, toggle, index, ticks, ties, use]);
   return (
@@ -132,17 +132,12 @@ function useMarking(play: Play, block: Block, entry: Entry) {
     flip(k);
     say({ gameId, key, words: on ? '' : 'No longer marked', undo: () => { say(null); flip(k); } });
   };
-  const remind = (on: boolean) => {
-    const k = remindKey(block.id, entry.id);
-    flip(k);
-    say({ gameId, key, words: on ? '' : 'No longer a reminder', undo: () => { say(null); flip(k); } });
-  };
   const party = (place: PartyPlace, run: Run, on: boolean) => {
     const go = (now: boolean) => setMember({ gameId, place, run: run.key, block, entry, on: now, me }).then((failed) => { if (failed) say({ gameId, key, words: failed }); });
     void go(on);
     say({ gameId, key, words: on ? '' : 'Out of your party', undo: () => { say(null); void go(!on); } });
   };
-  return { have, party, remind };
+  return { have, party };
 }
 
 /** Puts an entry with another, or takes them apart, and keeps the way back for a moment. Resolves to words when it couldn't be kept. */
@@ -159,9 +154,9 @@ export function usePairing(play: Play, block: string, entry: Entry) {
 
 // ------------------------------------------------------------------ The menu
 
-type Kind = 'have' | 'party' | 'remind';
-const MARK = { have: [Check, 'var(--leaf)'], party: [ClipboardList, 'var(--slate)'], remind: [Bell, 'var(--plum)'] } as const;
-/** The marks, small and solid: green for having it, the Planner's slate for the party and what it's with, a plum bell for a reminder. */
+type Kind = 'have' | 'party';
+const MARK = { have: [Check, 'var(--leaf)'], party: [ClipboardList, 'var(--slate)'] } as const;
+/** The marks, small and solid: green for having it, the Planner's slate for the party and what it's with. */
 export function MarkPiece({ kind, size = 18, on = true, snap, label }: { kind: Kind; size?: number; on?: boolean; snap?: boolean; label?: string }) {
   const [Icon, color] = MARK[kind];
   return <Piece size={size} color={color} outline={!on} snap={snap} label={label}><Icon size={Math.round(size * (kind === 'have' ? 0.52 : 0.46))} strokeWidth={kind === 'have' ? 3.5 : 2.6} aria-hidden="true" /></Piece>;
@@ -190,7 +185,7 @@ export function PlayRows({ block, entry, onDone }: { block: Block; entry: Entry;
 }
 function Rows({ play, m, block, entry, onDone }: { play: Play; m: Marks; block: Block; entry: Entry; onDone: () => void }) {
   const { gameId, me, index } = play;
-  const { have, party, remind } = useMarking(play, block, entry);
+  const { have, party } = useMarking(play, block, entry);
   const [open, setOpen] = useState(false);
   const parties = play.places.filter((p) => p.roster === block.id).map((place) => ({ place, runs: runsFor(place, entry, play.route, play.routes) })).filter((p) => p.runs.length);
   // Signed in: a party changed on another device is asked for now, when it's about to be needed, not on every Page.
@@ -232,7 +227,6 @@ function Rows({ play, m, block, entry, onDone }: { play: Play; m: Marks; block: 
           <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
         </button>
       )}
-      {!entry.header && <Row kind="remind" on={m.remind} onFlip={() => { remind(!m.remind); if (only) onDone(); }}>Remind me</Row>}
     </div>
   );
 }
@@ -354,7 +348,6 @@ export function PlayMarks({ marks: m, size = 16 }: { marks: Marks | null | undef
     <span data-marks className="inline-flex shrink-0 items-center gap-1 self-center">
       {m.have && <MarkPiece kind="have" size={size} label="You have it" />}
       {(m.party.length > 0 || names.length > 0) && <MarkPiece kind="party" size={size} label={m.party.length ? 'In your party' : `With ${names.join(', ')}`} />}
-      {m.remind && <MarkPiece kind="remind" size={size} label="You asked to be reminded" />}
     </span>
   );
 }

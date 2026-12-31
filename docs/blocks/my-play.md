@@ -1,6 +1,6 @@
 # My play: hold an entry to mark it
 
-Build 73 (2026-12-30), slice 1; Build 78a (2026-12-31): "Use with…" and "Remind me". One gesture for "this is mine" on anything in the app: hold it, and say so.
+Build 73 (2026-12-30), slice 1; Build 78a (2026-12-31): "Use with…". One gesture for "this is mine" on anything in the app: hold it, and say so.
 
 ## What a player does
 
@@ -10,13 +10,12 @@ Build 73 (2026-12-30), slice 1; Build 78a (2026-12-31): "Use with…" and "Remin
   - **In my party**: a unit on a Planner's roster. A switch. It joins the picked route's party; with All picked, the menu asks whose run.
   - **Use with…**: an entry of a Block a Planner picks from (its units, its classes, what its gear comes from). It opens a picker of the Planner's other Blocks:
     what it's with now on top, then the likely ones (the party, what you have), searchable. A tap puts the two together, another takes them apart. From either side it's one saved thing.
-  - **Remind me**: on anything that has a menu. A bell on the entry and "You asked to be reminded" on its card. No dates and no notifications.
 - With "I have it" and "In my party" both there, the menu stays open, so two things take one visit. Otherwise choosing one closes it. Letting go without choosing does nothing.
 - **A computer** right-clicks. **A keyboard** has the menu key or Shift F10 on a row, and the card's picture is a button (a tap on it opens the menu too).
 - **On a card it's the one menu**: My play's rows on top, then Discussion, Fix, Share and Report a concern (`Talk.tsx`).
 - A Checklist's rows keep their box and have no hold. On the Party Page the party is changed in the Planner, so "In my party" isn't offered there.
 
-Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…", then the entry; searching adds typing). Remind me: a hold and 1.
+Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…", then the entry; searching adds typing).
 "I have it" from a list, a hold and 1 (3 before: open, find the pill, tap). From a card, a hold and 1, or 2 taps (1 before, after scrolling down to it).
 
 ## What it looks like
@@ -25,9 +24,9 @@ Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…"
   `hexagon()`; pictures as CSS variables, so 394 are one picture drawn 394 times). A picture's square tile has the same bevel and a still glint across
   its corner (`.tile-cut` in globals.css; the quiet one of three, Matt, 2026-12-31). Fantasy cuts deeper; Pixel cuts to its grid. An entry with nothing to mark is flat.
 - **Pressed**, the light turns round and the icon gives a little. **Marked**, it catches more light and wears a small gem: green with a tick (you have it), slate with a
-  clipboard (in your party, with something, or planned for someone), plum with a bell (remind me). Beside the name in a list, on the corner of a picture or a card's icon.
+  clipboard (in your party, with something, or planned for someone). Beside the name in a list, on the corner of a picture or a card's icon.
 - **The Planner** wears it too: its symbol when you're on its Page, beside "Your party", and pale on its empty places (they were the split outline).
-- **The card says it in one quiet line** under the name: "You have it", "In your party", "With Anna" (put with her, or planned for her: then it opens the plan), "You asked to be reminded", with **Undo** for 7 seconds after a change.
+- **The card says it in one quiet line** under the name: "You have it", "In your party", "With Anna" (put with her, or planned for her: then it opens the plan), with **Undo** for 7 seconds after a change.
   The pills ("Mark as got", "Mark as recruited", "In your party", "Planned for") are gone.
 - **The hint**: on a phone, 2.5 seconds without a touch and the first icon in view presses itself in while the menu peeks. Twice ever, never after a hold (`useHint`).
 
