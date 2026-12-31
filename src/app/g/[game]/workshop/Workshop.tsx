@@ -67,6 +67,7 @@ import { blockTypeInfo } from '@/lib/block-types';
 import { PasteSheet } from './PasteSheet';
 import { WikiCheck } from '@/components/wiki/WikiCheck';
 import { BatchCard } from './BatchCard';
+import { BlockKind } from './BlockKind';
 import { useBatches } from './useBatches';
 import { EditorChat, EditSwap } from './EditorShell';
 import { Resizer } from './chat/Resizer';
@@ -1679,8 +1680,11 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
               <section key={b.id} ref={arrange ? sort.itemRef(b.id) : undefined} className={'min-w-0 rounded-2xl bg-card p-3' + lifted(b)}
                 style={{ boxShadow: `inset 0 0 0 1px color-mix(in srgb, var(--${p.tint}) 22%, var(--line))` }}>
                 <div className="flex items-center gap-2">
-                  <BlockIcon name={b.icon} size={17} className="shrink-0" style={{ color: `var(--${p.tint})` }} />
-                  <h4 className="min-w-0 flex-1 truncate font-bold">{b.title}</h4>
+                  {/* Its kind beside its name, in place of its own symbol; under it where a phone has no room. */}
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <h4 className="max-w-full truncate font-bold">{b.title}</h4>
+                    <BlockKind block={b} color={`var(--${p.tint})`} />
+                  </div>
                   <BuilderTools title={b.title} tools={[
                     // Without a party there's nothing to set up: its sheets are the players' own.
                     ...(b.planSetup?.sheets && !b.planSetup.roster ? [] : [{ label: 'Set up', hint: `Choose what players build ${b.title} from, how many fit, and the gear slots`, icon: SlidersHorizontal, go: () => onSetup(b.id) }]),
@@ -1697,8 +1701,10 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                 style={{ boxShadow: `inset 0 0 0 1px color-mix(in srgb, var(--${p.tint}) 22%, var(--line))` }}>
                 <div className="flex items-center gap-2">
                   <button onClick={() => fold(b.id)} aria-expanded={!isFolded} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                    <BlockIcon name={b.icon} size={17} className="shrink-0" style={{ color: `var(--${p.tint})` }} />
-                    <h4 className="truncate font-bold">{b.title}</h4>
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <h4 className="max-w-full truncate font-bold">{b.title}</h4>
+                      <BlockKind block={b} color={`var(--${p.tint})`} />
+                    </span>
                     <ChevronDown size={15} className={'shrink-0 text-muted transition ' + (isFolded ? '-rotate-90' : '')} aria-hidden="true" />
                   </button>
                   {b.type === 'collection' && b.look === 'map' && (

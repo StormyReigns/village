@@ -45,6 +45,13 @@ export function sheetsProblem(blocks: (Pick<Block, 'type' | 'title' | 'planSetup
   return blocks.some((b) => b.type !== 'tierlist' && b.type !== 'planner') ? null : 'Sheets pick from the app’s other Blocks, so add one of those first';
 }
 
+/** A Block's kind as builders read it in the Workshop: Add Block's own name and symbol for it, and the old Collection by its look. */
+export function kindOf(block: Pick<Block, 'type' | 'look' | 'planSetup'>): { name: string; icon: string } {
+  if (block.type === 'collection') return block.look === 'map' ? { name: 'Map collection', icon: 'MapPin' } : { name: 'Collection', icon: 'Package' };
+  const info = blockTypeInfo(isSheets(block) ? 'sheets' : block.type);
+  return { name: info?.name ?? block.type, icon: info?.icon ?? 'Package' };
+}
+
 /** Our name for a type, with "a" or "an" ("a Collection" for the old type Add Block no longer offers). */
 export const typeName = (type: BlockType) => {
   const name = type === 'collection' ? 'Collection' : blockTypeInfo(type)?.name ?? type;

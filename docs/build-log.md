@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: The Workshop says what kind each Block is (backlog 43)
+
+- **Beside every Block's name** in "In the app", and under the title in Set up, Map, Paste rows and Wiki links: its kind, with its symbol ("Checklist").
+- **Gone**: the Block's own symbol in front of its name there.
+- **Areas**: `Workshop.tsx`, `EditorShell.tsx` (shared by every editor), `BlockKind.tsx`, `block-types.ts`. **Migrations**: none. **Specs**: docs/workshop.md, "A Block's kind".
+- **Open**: its browser test is written, not run.
+
 ## 2026-12-31: A field a builder just added is there when you tap Fix (backlog 38)
 
 - **Fix on a card** opens a box for every Picture field, also when the entry has no picture yet. Adding one takes 4 taps.

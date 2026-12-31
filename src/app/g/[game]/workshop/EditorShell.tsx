@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MessageCircle, PenLine, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { BlockKind } from './BlockKind';
 import { SHEET, SheetHandle, useBeside, useSheetSize, useWideBox } from './split';
 import { Resizer } from './chat/Resizer';
 import { useStored } from '@/components/useStored';
@@ -48,10 +49,12 @@ export function EditSwap({ on, count, editLabel, onEdit, onChat }: {
  * chat; on smaller ones it fills the screen. Closing with unsaved changes asks first: save a
  * draft, or discard.
  */
-export function EditorShell({ floating = false, label, title, titleExtra, actions, note, onClose, dirty, onSaveDraft, onDiscard, draftHint, tint, sheetExtra, editor, preview, previewLead, previewShows, aside }: {
+export function EditorShell({ floating = false, label, title, block, titleExtra, actions, note, onClose, dirty, onSaveDraft, onDiscard, draftHint, tint, sheetExtra, editor, preview, previewLead, previewShows, aside }: {
   /** What a screen reader calls the dialog. */
   label: string;
   title: string;
+  /** A builder's editor for one Block: its kind stands under the title. Left out where players write (the entry form). */
+  block?: Parameters<typeof BlockKind>[0]['block'];
   /** Beside the title, like an "i" with how it works. */
   titleExtra?: ReactNode;
   /** The main action (Submit, Save setup), pinned beside the X. */
@@ -129,7 +132,10 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
           {/* First in the bar, where the chat has it too. */}
           {chat && <EditSwap on="edit" count={chat.count} editLabel={`Editing ${title}`} onChat={chat.open} />}
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <h2 className="truncate font-display text-xl @3xl:text-2xl">{title}</h2>
+            <div className="min-w-0">
+              <h2 className={'truncate font-display text-xl @3xl:text-2xl' + (block ? ' leading-tight' : '')}>{title}</h2>
+              {block && <BlockKind block={block} color={`var(--${tint})`} plain />}
+            </div>
             {titleExtra}
           </div>
           {actions && <div id="entry-actions" className="shrink-0">{actions}</div>}

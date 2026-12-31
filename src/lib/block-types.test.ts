@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { retypeProblem, sheetsProblem, typeName, usedBy } from './block-types.ts';
+import { BLOCK_TYPES, kindOf, retypeProblem, sheetsProblem, typeName, usedBy } from './block-types.ts';
 
 const empty = { id: 'foes', type: 'collection' as const, title: 'Foes', entries: [] };
 
@@ -20,6 +20,13 @@ test("a Block with entries, a Tier list or Planner, or one they use, keeps its t
 
 test('a map Block keeps its type', () => {
   assert.match(retypeProblem({ ...empty, look: 'map' }, []) ?? '', /map Block/);
+});
+
+test('every Block says its kind, in the word Add Block uses', () => {
+  for (const t of BLOCK_TYPES) if (t.type !== 'sheets') assert.deepEqual(kindOf({ type: t.type }), { name: t.name, icon: t.icon });
+  assert.equal(kindOf({ type: 'planner', planSetup: { sheets: true } }).name, 'Sheets');
+  assert.equal(kindOf({ type: 'collection', look: 'map' }).name, 'Map collection');
+  assert.equal(kindOf({ type: 'collection', look: 'rows' }).name, 'Collection');
 });
 
 test('Sheets go in any game with something to pick from, once', () => {

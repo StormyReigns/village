@@ -182,6 +182,17 @@ nothing in it yet can become another type: Characters, Items, Classes, Guides, C
   keeps that short for most Builders.
 - The Workshop hides Tier list Blocks (nothing to edit there), so a new one shows in the app only.
 
+## A Block's kind (2026-12-31)
+
+Matt couldn't tell what kind of Block Pokopia's Habitats was (backlog 43).
+
+- **Where**: beside the Block's name in "In the app", in Add Block's own word and symbol ("Habitats · Checklist"). On a phone it goes under the
+  name when there's no room, so it's never cut. It took the place of the Block's own symbol there, which said nothing the name didn't.
+- **In a builder's editor** (Set up, Map, Paste rows, Wiki links): under the title, in the same bar. Not in the entry form: players use it, and a
+  kind is a builder's word. Change type already says it in its first line.
+- **Taps to learn it**: 0. The old type Add Block no longer offers is "Collection", or "Map collection" with the map look.
+- **Code**: `BlockKind.tsx`, `kindOf` (`src/lib/block-types.ts`). **Tests**: `block-types.test.ts`, `e2e/block-kind.spec.ts`.
+
 ## Deleting a Block (2026-12-29)
 
 Matt added a second Planner by accident and couldn't take it back.

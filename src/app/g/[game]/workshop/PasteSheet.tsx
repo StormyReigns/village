@@ -312,6 +312,7 @@ export function PasteSheet({ gameId, block, routes, me, data, onClose, onSent }:
     <EditorShell
       label={`Paste from a sheet into ${block.title}`}
       title={`Paste into ${block.title}`}
+      block={block}
       actions={me === null ? (
         <SignInPrompt forWhat="send rows from your sheet">Send</SignInPrompt>
       ) : (

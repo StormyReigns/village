@@ -350,6 +350,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
     <EditorShell
       label={`Map of ${block.title}`}
       title={`Map: ${block.title}`}
+      block={block}
       titleExtra={
         <Tip explain text="Pick a place (or add a new one), then tap where it is on the map. Undo (or Ctrl+Z) takes back a slip. Send sends your pins and new places together as one batch, voted on like any fix. Anything you haven't sent stays on this device.">
           <button type="button" aria-label="How placing pins works" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
