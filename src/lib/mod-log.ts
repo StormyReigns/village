@@ -68,6 +68,8 @@ export const LOG_WORDS: Record<string, string> = {
   archmod_removed: 'removed {who} as an ArchMod',
   mod_added: 'made {who} a game mod',
   mod_removed: 'removed {who} as a game mod',
+  level_given: 'marked {who} as trusted',
+  level_taken: 'took the trusted mark off {who}',
   muted: 'muted {who}: {what}',
   mute_lifted: 'lifted the mute on {who}',
   banned: 'banned {who} for 1 hour',

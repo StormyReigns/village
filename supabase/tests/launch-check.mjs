@@ -30,6 +30,8 @@ for (const f of files) {
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('game_launch'))), 'utf8'));
 // Run again, it needs the newer take_down_game() again after it, as 20270122000000 says.
 await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('take_a_game_down'))), 'utf8'));
+// ...and the votes that count (20270127000000), itself run twice.
+await db.exec(readFileSync(join(process.argv[2], files.find((f) => f.includes('_votes_that_count'))), 'utf8'));
 ok('migrations applied, and the launch SQL runs twice');
 
 const ids = Array.from({ length: 8 }, (_, i) => `${String(i + 1).repeat(8)}-1111-1111-1111-111111111111`);
@@ -38,6 +40,9 @@ await db.exec(`
   insert into auth.users (id) values ${ids.map((u) => `('${u}')`).join(', ')};
   insert into public.moderators (profile_id, game_id) values ('${VMOD}', null);
 `);
+// Only the votes of people with a change in an app launch a game (votes-that-count-check.mjs has the rest).
+await db.exec(`insert into public.drafts (game_id, block_key, kind, title, content, author_id, status, decided_by, decided_at)
+  select 'fortunes-weave', 'units', 'fact', 'A fix', '{"name":"A fix"}', x::uuid, 'stable', '${VMOD}', now() from unnest(array['${[P1, P2, P3, P4, P5].join("','")}']) x`);
 const as = async (uid, sql) => {
   await db.exec(`set role ${uid ? 'authenticated' : 'anon'}; select set_config('request.jwt.claim.sub', '${uid ?? ''}', false);`);
   try { return await db.query(sql); } finally { await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`); }
