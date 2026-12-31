@@ -134,6 +134,10 @@ Known costs to tell him: ticking "I have it" goes from 1 tap to 2; a builder may
 Then write Build 73 from his picks (a database change is likely: a saved link between two entries, and a cap on
 `player_marks`; see `audit/manager-notes.md`).
 
+**Matt picked 1c** (2026-12-30, 9pm): press and hold, no button, with a mark on every holdable icon that ties back to the
+Planner (backlog, "The planning pass"). Pictures 5 (`.claude/town/options-5.html`, options for that mark) are being made by a
+subagent: check, put up as a private page, send the link. Second view not picked: Cards by default. Build 73 waits on the mark.
+
 **Running** (new manager chat from 2026-12-30, 9pm): small-fix batch 2, worker chat `small-fixes-2` (lane B, ports 3001 and
 3205, its own worktree and branch): backlog 12, 13, 16, 17 and the Ocarina board's start. Pictures land in
 `.claude/shots/small-fixes-2/`. When it reports: check the diff and the pictures at phone size, then queue the merge for Matt.

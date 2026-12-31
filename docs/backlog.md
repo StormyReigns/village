@@ -100,6 +100,11 @@ in two slices: the parts with no database change first.
   to the planner. Those blocks in return gain this button." On the Planner the same mark shows, "so you can see where to
   interact", and you can also add from the Planner itself, "click and add whatever you need wherever".
 - Next: pictures of "My play" (the button, its menu, the Planner as a sheet and one other view) before any build.
+- **Matt's pick from pictures 4 (2026-12-30, 9pm): 1c, press and hold, no button.** And: "Let's visually differentiate things
+  that can be held for the planner to add, such as an outline or texture on the icon, etc. and tie it back to the planner
+  itself." So the hold needs a mark a person can learn: the same mark on every holdable entry's icon and on the Planner.
+  It must not look like the split outline ("not there yet"), the amber dashes ("editable") or a ghost's violet hatch.
+  Pictures 5 show options for that mark. The Planner's second view wasn't picked: Cards unless he says otherwise.
 
 ## Rules Matt approved, to add to CLAUDE.md at takeover
 
