@@ -92,6 +92,10 @@ export function PictureGrid({ list, pictured, block, color, marks, note, waiting
 
 /** The marker stays a moment after a tap, or a tap would only flash it. */
 const LINGER = 700;
+/** And never longer than this on one letter: a finger resting there, or a lift the phone never told of, doesn't leave it over the page. */
+const AT_MOST = 1600;
+/** Its fading out (`.letter-now` in globals.css). */
+const FADE = 200;
 
 /**
  * The letters of a list in name order, down its right edge: tap one or slide along them, and the page is there at once. A marker beside
@@ -103,7 +107,7 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
   const { top, bottom } = useOffsets();
   const [{ height, from }, setPlace] = useState({ height: 0, from: 0 });
   const [at, setAt] = useState(0);
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState<'on' | 'going' | null>(null);
   const linger = useRef<ReturnType<typeof setTimeout>>(undefined);
   // The letter picked, and where the page came to rest for it: it's the one in view until the page moves on, even at the list's end or
   // where two letters share a row.
@@ -162,7 +166,8 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
     window.addEventListener('scroll', later, { passive: true });
     return () => { cancelAnimationFrame(frame); ro.disconnect(); window.removeEventListener('scroll', later); };
   }, [steps, blockId, on, top]);
-  useEffect(() => () => clearTimeout(linger.current), []);
+  // Left mid-tap, Next keeps the page as it was: it doesn't come back with the marker still up.
+  useEffect(() => () => { clearTimeout(linger.current); setHeld(null); }, []);
 
   const go = (i: number) => {
     const to = Math.min(steps.length - 1, Math.max(0, i));
@@ -176,8 +181,11 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
   // Where a touch began, and on which letter: a slide counts from there, so nothing jumps if the rail itself moved (at the list's end).
   const began = useRef({ y: 0, i: 0 });
   const slide = (y: number) => Math.min(steps.length - 1, Math.max(0, began.current.i + Math.round((y - began.current.y) / (height / steps.length))));
-  const show = () => { clearTimeout(linger.current); setHeld(true); };
-  const hide = (after = LINGER) => { clearTimeout(linger.current); linger.current = setTimeout(() => setHeld(false), after); };
+  const hide = (after = LINGER) => {
+    clearTimeout(linger.current);
+    linger.current = setTimeout(() => { setHeld((h) => h && 'going'); linger.current = setTimeout(() => setHeld(null), FADE); }, after);
+  };
+  const show = () => { setHeld('on'); hide(AT_MOST); };
 
   // The list stays the same one as the letters come and go, so nothing in it is drawn again.
   const now = steps[here] ?? { letter: '', n: 0 }, y = height * ((here + 0.5) / steps.length);
@@ -195,7 +203,12 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
             began.current = { y: r.top + (i + 0.5) * row, i };
             show(); went.current = null; go(i);
           }}
-          onPointerMove={(p) => { if (p.currentTarget.hasPointerCapture(p.pointerId)) go(slide(p.clientY)); }}
+          onPointerMove={(p) => {
+            if (!p.currentTarget.hasPointerCapture(p.pointerId)) return;
+            const i = slide(p.clientY);
+            if (went.current?.i !== i) show();
+            go(i);
+          }}
           onPointerUp={() => hide()} onPointerCancel={() => hide(0)}
           onContextMenu={(p) => p.preventDefault()}
           onKeyDown={(k) => {
@@ -209,7 +222,7 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
             </span>
           ))}
           {held && (
-            <span data-letter-now aria-hidden="true" className="letter-now pointer-events-none absolute right-full mr-3" style={{ top: Math.min(height - 56, Math.max(56, y)) }}>
+            <span data-letter-now data-going={held === 'going' || undefined} aria-hidden="true" className="letter-now pointer-events-none absolute right-full mr-3" style={{ top: Math.min(height - 56, Math.max(56, y)) }}>
               <Piece size={116} color={color}>
                 <span className="grid justify-items-center gap-1"><span className="text-[44px]">{now.letter}</span><span className="text-sm font-bold">{now.n}</span></span>
               </Piece>

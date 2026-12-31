@@ -112,8 +112,9 @@ test('a letter is one tap or one slide away, and says how many it has', async ({
   await expect(marker).toHaveText(/^P\d+$/);
   await landed('P');
   await shoot(page, 'long-list-slide');
+  // A finger that stays on a letter doesn't keep the marker over the page.
+  await expect(marker).toHaveCount(0, { timeout: 2500 });
   await page.mouse.up();
-  await expect(marker).toHaveCount(0);
   await expect(bar).toHaveAttribute('aria-valuetext', /^P, /);
   // With the keyboard, and it follows the page.
   await bar.press('ArrowUp');

@@ -320,7 +320,8 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 @media (hover: none) { [data-holds] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 /* The letters down a long list (LongList.tsx) and the marker beside the finger. */
 .letter-rail { color: color-mix(in oklab, color-mix(in srgb, var(--tile-color) 82%, var(--ink)), white var(--words-lift, 0%)); -webkit-touch-callout: none; }
-.letter-now { transform: translateY(-50%); z-index: 1; filter: drop-shadow(0 6px 10px rgb(21 23 28 / 0.35)); }
+.letter-now { transform: translateY(-50%); z-index: 1; transition: opacity 200ms var(--move-ease); filter: drop-shadow(0 6px 10px rgb(21 23 28 / 0.35)); }
+.letter-now[data-going] { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .letter-now { transform-origin: 100% 50%; animation: letter-now var(--move-small) var(--move-ease); }
   @keyframes letter-now { from { opacity: 0; transform: translateY(-50%) scale(0.7); } }

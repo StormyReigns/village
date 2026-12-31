@@ -51,7 +51,7 @@ Code: `LongList.tsx` (the grid and the letters; neither knows which Block it's i
   start with the page (at most 24 on a phone, 48 on a computer, or what's on the screen if that's more); from the first scroll the rest load 1,200 px
   ahead (`useNearPictures`, 2026-12-31).
 - **The letters** run down the right edge, in the Grid and the List, while the order is A to Z or Z to A. Tap one or slide along them: the page is
-  there at once, and a big piece beside the finger says the letter and how many it has. Only letters with entries are there. The rail stands
+  there at once, and a big piece beside the finger says the letter and how many it has; it fades within 2 seconds, finger down or not, and never takes a tap (2026-12-31). Only letters with entries are there. The rail stands
   still just above the bottom bar, near the thumb. As the page scrolls, the letter in view wears a piece. To a keyboard it's one slider.
 - **In another order the letters step aside** (a tag's words and a stat's numbers don't fit a rail), and each tile says under its name what it's sorted
   by. They also go once filters leave 30 or fewer.
