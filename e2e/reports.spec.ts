@@ -205,7 +205,7 @@ test('a game’s moderator is sent to its Notice Board, not the Staff room', asy
   // Their menu's moderator part has no Staff room (the path under the header names this page, so look only there).
   await page.getByRole('button', { name: /^Signed in as/ }).click();
   const powers = page.getByText('See the site as', { exact: true }).locator('..');
-  await expect(powers).toContainText('New home page');
+  await expect(powers).toContainText('A visitor');
   await expect(powers.getByRole('link', { name: 'Staff room' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   // The red line in their chats leads to the board, open at the report.

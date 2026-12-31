@@ -72,10 +72,10 @@ test('the one that leads shows five messages, one being talked in three, a calm 
 
 test('the switch: the standard home has the plain address, and the rewrites follow it', () => {
   assert.deepEqual([homeHref('old', 'old'), homeHref('new', 'old'), homeHref('old', 'new'), homeHref('new', 'new')], ['/', '/?home=new', '/?home=old', '/']);
-  const [asked, chosen] = homeRewrites('old');
-  assert.deepEqual(asked.has, [{ type: 'query', key: 'home', value: 'new' }]);
-  assert.deepEqual(chosen.has, [{ type: 'cookie', key: 'village-home', value: 'new' }]);
+  const asked = homeRewrites('old');
+  assert.equal(asked.length, 1);
+  assert.deepEqual(asked[0].has, [{ type: 'query', key: 'home', value: 'new' }]);
   // Once swapped, everyone gets the new one unless they ask for the old.
   assert.equal(homeRewrites('new')[1].has, undefined);
-  assert.equal(homeRewrites('new')[1].missing?.length, 2);
+  assert.deepEqual(homeRewrites('new')[1].missing, [{ type: 'query', key: 'home', value: 'old' }]);
 });

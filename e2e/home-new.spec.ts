@@ -356,7 +356,7 @@ test('the old home is at /?home=old, for people only, and the new one still has 
   }
 });
 
-test('staff can go back to the old home for their browser, and return', async ({ page }) => {
+test('the logo comes back to the home from anywhere, and the staff menu offers no other one', async ({ page }) => {
   await beenHere(page);
   await fakeSignIn(page, 30);
   await page.route(`${supabaseUrl()}/rest/v1/moderators*`, (r) => json(r, [{ game_id: null }]));
@@ -373,17 +373,8 @@ test('staff can go back to the old home for their browser, and return', async ({
   await expect(box(page)).toBeFocused();
   await bar(page).getByRole('button', { name: /Signed in as/ }).click();
   await shoot(page, 'home-new-signed-in');
-  const on = page.getByRole('switch', { name: /New home page/ });
-  await expect(on).toHaveAttribute('aria-checked', 'true');
-  await on.click();
-  await expect(page.locator('header.home-banner')).toBeVisible();
-  await expect(page).toHaveURL(/[^/]\/$/);
-  // And on again, from any page's menu.
-  await page.goto('/builders');
-  await page.getByRole('button', { name: /Signed in as/ }).click();
-  await expect(on).toHaveAttribute('aria-checked', 'false');
-  await on.click();
-  await expect(box(page)).toBeVisible();
+  await expect(page.getByText('See the site as', { exact: true })).toBeVisible();
+  await expect(page.getByRole('switch', { name: /home page/ })).toHaveCount(0);
 });
 
 test('at 390 px the first row of the feed is on the first screen', async ({ page }) => {
