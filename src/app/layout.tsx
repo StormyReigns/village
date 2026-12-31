@@ -6,6 +6,7 @@ import "./globals.css";
 import { SearchHost } from "@/components/chat/SearchHost";
 import { VideoDock } from "@/components/videos/VideoDock";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { SkipLink } from "@/components/SkipLink";
 import { GamesProvider } from "@/components/GamesProvider";
 import { HeaderColor } from "@/components/HeaderColor";
 import { ConcernDesk } from "@/components/concern/ConcernDesk";
@@ -54,6 +55,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: HOME_WIFI }} />}
         {/* Pictures under review, as this device last knew them, before anything is drawn (docs/staff.md, "Concerns"). */}
         <script dangerouslySetInnerHTML={{ __html: EARLY_CSS }} />
+        {/* Before anything else that Tab can reach. */}
+        <SkipLink />
         <GamesProvider games={games}>
         {/* The page, sealed in its own layer, so nothing in it can rise above a sheet (CLAUDE.md, "Layers"). */}
         <div className="page-layer">{children}</div>

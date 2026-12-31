@@ -276,6 +276,12 @@ subtle chevron"): a short line, the choice in plain words, a small quiet arrow, 
   the first entry (231 px before; 235 now, room for the first letter's mark). Only Characters for now: it's the one Block shown as a plain list of pieces with names that gets this long. Items has its sections, Classes
   its ladder, and a Checklist's rows are for ticking.
 
+## With a keyboard (2026-12-31)
+
+- **"Skip to content"** (`SkipLink.tsx`, once, in the root layout) is the first thing Tab reaches on every page and is seen only then. It
+  goes past the header and the Pages to the page's `<main>`, so every page has one. Next keeps hidden screens in the page, each with
+  its own `<main>`: the link takes the one on show.
+
 ## Later
 
 - **Each route-filtered list** starts with "Theodora · 8 more on other routes" (one tap to show them, greyed with
