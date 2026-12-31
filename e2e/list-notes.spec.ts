@@ -30,8 +30,8 @@ test('the same with a kind of source, on the card and in the opened row', async 
   await expect(line.getByRole('link', { name: 'Windmill' })).toBeVisible();
 
   await page.goto(`/g/${CAST}/meals`);
-  const row = page.locator('#meals li').filter({ has: page.locator('button[aria-expanded]').filter({ hasText: 'Sweet stew' }) });
-  await row.locator('button[aria-expanded]').first().click();
+  const row = page.locator('#meals li').filter({ has: page.locator('[aria-expanded]').filter({ hasText: 'Sweet stew' }) });
+  await row.locator('[aria-expanded]').first().click();
   await expect(row.getByRole('listitem').filter({ hasText: 'behind the' })).toHaveText('Shop · behind the Windmill, from 5:00');
   await fits(page);
   await shoot(page, 'list-notes-row');

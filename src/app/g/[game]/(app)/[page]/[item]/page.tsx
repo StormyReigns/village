@@ -14,7 +14,9 @@ import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { getShareInfo } from '@/lib/share-card';
 import { withVersion } from '@/lib/share-version';
 import { cardPath } from '@/lib/share-embed';
-import { discordEmbedIcons } from '@/lib/site';
+import { pageMeta } from '@/lib/page-meta';
+import { shareFacts } from '@/lib/share-facts';
+import { EntryWords, ListsLater } from '@/components/app/EntryWords';
 
 // A shared Block or entry: /g/fortunes-weave/items/paradise-fish. It shows the Page with
 // that entry open (or that Block in view), and gives Discord and other apps a proper
@@ -45,21 +47,15 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]/[
   // picture and Discord's embed: spoiler-safe, dated, and under Discord's length limit.
   const info = await getShareInfo(gameId, pageId, item);
   if (!info) return { title: 'Not found' };
-  const { title, description } = info;
-  // The card picture carries the content version, so a share after an edit gets a fresh picture.
-  const image = { url: cardPath(info, item), width: 1200, height: 630, alt: `A Village card for ${title}`, type: 'image/png' };
-  return {
-    title,
-    description,
-    openGraph: { title, description, siteName: 'Village', type: 'article', url: withVersion(info.path, info.version), images: [image] },
-    twitter: { card: 'summary_large_image', title, description, images: [image] },
-    // Discord colors the edge of the preview with this. It lives here, not in the viewport,
-    // so the page can still be prerendered.
-    other: { 'theme-color': info.color },
-    // Discord's component embed (a custom card, docs/blocks/discord.md), linked rather than inline
-    // because Next.js only writes <meta> and <link> into the head. The tags above stay as the fallback.
-    icons: discordEmbedIcons(withVersion(`/og/${gameId}/${pageId}/${encodeURIComponent(item)}/embed`, info.version)),
-  };
+  return pageMeta({
+    title: info.title, line: info.description, article: true, game: info.game, color: info.color,
+    // One address, without the "?v=" a share adds; a Block's is its Page's.
+    at: info.entry ? info.path : `/g/${info.game.id}/${info.page.id}`,
+    // The card picture carries the content version, so a share after an edit gets a fresh picture.
+    picture: { url: cardPath(info, item) },
+    // Discord's component embed (docs/blocks/discord.md); the tags stay as the fallback.
+    embed: withVersion(`/og/${gameId}/${pageId}/${encodeURIComponent(item)}/embed`, info.version),
+  });
 }
 
 /**
@@ -97,14 +93,25 @@ async function Loaded({ params }: { params: PageProps<'/g/[game]/[page]/[item]'>
   // Timelines show every entry in place; the others open it (Characters: on the card; Guides:
   // the one guide, in place of the list).
   const panel = hit.block.type === 'collection' || hit.block.type === 'checklist' || hit.block.type === 'characters' || hit.block.type === 'items' || hit.block.type === 'classes' || hit.block.type === 'guide';
-  return (
-    <>
+  const view = (
     <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} parties={partyPlaces(game.id, pages)} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, page)} blockLinks={linked}
       sheetBlocks={page.blocks.some(isSheets) ? sheetBlocks(pages) : undefined}
       sheetsHome={sheetsHome(pages)}
       openOnLoad={hit.entry && panel ? `${hit.block.id}.${hit.entry.id}` : undefined}
       scrollTo={!hit.entry ? hit.block.id : panel ? undefined : `${hit.block.id}-${hit.entry.id}`} />
-    {guide && <script dangerouslySetInnerHTML={{ __html: TO_STEP }} />}
+  );
+  if (!guide) {
+    return (
+      <>
+        {hit.entry && <EntryWords name={hit.entry.spoiler ? `Spoiler: ${page.title}` : hit.entry.name} facts={shareFacts(hit.block, hit.entry, Object.fromEntries(routes.map((r) => [r.key, r.label])))} />}
+        <Suspense fallback={<div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />}><ListsLater>{view}</ListsLater></Suspense>
+      </>
+    );
+  }
+  return (
+    <>
+    {view}
+    <script dangerouslySetInnerHTML={{ __html: TO_STEP }} />
     </>
   );
 }

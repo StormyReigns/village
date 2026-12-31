@@ -1,8 +1,9 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { privateMeta } from '@/lib/page-meta';
 import { ConfirmPanel } from './ConfirmPanel';
 
-export const metadata: Metadata = { title: 'Finish signing in' };
+export const metadata: Metadata = privateMeta('Finish signing in');
 
 // Where emailed sign-in links land. Signing in waits for a button press, so email apps
 // that pre-open links to scan them can't use the one-time link up.

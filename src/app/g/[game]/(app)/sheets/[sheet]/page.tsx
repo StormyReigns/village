@@ -7,6 +7,8 @@ import { getApp } from '@/lib/app-data';
 import { findGame, getGames } from '@/lib/games-data';
 import { getSharedSheet, NO_SHEET } from '@/lib/sheet-share';
 import { rowCount, sheetsHome } from '@/lib/player-sheets';
+import { pageCard } from '@/lib/page-cards';
+import { pageMeta, privateMeta } from '@/lib/page-meta';
 import { SharedSheet } from '@/components/planner/SharedSheet';
 
 // Someone's own sheet, by its link: /g/pokopia/sheets/<sheet id> (docs/blocks/planner.md, "Sheets"). Look, don't touch.
@@ -22,11 +24,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { game: gameId, sheet } = await params;
   const game = await findGame(gameId);
   const shared = game ? await getSharedSheet(gameId, sheet) : null;
+  if (!game || !shared) return privateMeta('A sheet');
   // For whoever has the link, never a search engine's.
-  const robots = { index: false };
-  if (!game || !shared) return { title: 'A sheet', robots };
-  const title = `${shared.sheet.title} · ${game.shortTitle}`, description = `${shared.maker}’s sheet of ${shared.src.title}: ${rowCount(shared.sheet.rows.length)}.`;
-  return { title, description, robots, openGraph: { title, description, siteName: 'Village' }, twitter: { card: 'summary_large_image', title, description } };
+  return pageMeta({ title: `${shared.sheet.title} · ${game.shortTitle}`, line: `${shared.maker}’s sheet of ${shared.src.title}: ${rowCount(shared.sheet.rows.length)}.`, unlisted: true, game,
+    at: `/g/${game.id}/sheets/${shared.id}`, picture: pageCard('g', game.id, 'sheet', shared.id) });
 }
 
 export default function SharedSheetPage({ params }: { params: Params }) {

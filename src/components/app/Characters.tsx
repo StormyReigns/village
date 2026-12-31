@@ -16,6 +16,7 @@ import { allStatDefs, besideText, isCategory, shownFields, spotOf, valueOf } fro
 import { CharacterCard, TagPick } from './CharacterCard';
 import { symbolFor } from './symbols';
 import { initials, useOpenEntry, useTicks } from './entries';
+import { EntryAnchor } from './EntryAnchor';
 import { entryMark } from './find-entry';
 import type { Marks } from '@/lib/my-play';
 import { cutOf, holdMark, PlayMarks, usePlay } from './MyPlay';
@@ -257,13 +258,13 @@ function Strip({ block, list, cur, color, waiting, onPick }: { block: Block; lis
           const on = e.id === cur.id;
           return (
             <li key={e.id} className="shrink-0">
-              <button type="button" onClick={() => onPick(e)} aria-current={on} aria-label={waiting.has(e.id) ? `${e.name}, updates waiting` : e.name} className="group flex w-14 flex-col items-center gap-1">
+              <EntryAnchor block={block} entry={e} onOpen={() => onPick(e)} aria-current={on} aria-label={waiting.has(e.id) ? `${e.name}, updates waiting` : e.name} className="group flex w-14 flex-col items-center gap-1">
                 <span className={'relative rounded-lg p-0.5 transition ' + (on ? 'bg-signal' : 'group-hover:-translate-y-0.5')}>
                   <EntryPiece size={46} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={46} /></EntryPiece>
                   {waiting.has(e.id) && <span data-waiting className="ghost-dot absolute -right-0.5 -top-0.5 bg-card" aria-hidden="true" />}
                 </span>
                 <span className={'w-full truncate text-center text-[11px] leading-tight ' + (on ? 'font-bold text-ink' : 'text-muted')}>{e.name}</span>
-              </button>
+              </EntryAnchor>
             </li>
           );
         })}
@@ -391,7 +392,7 @@ function Row({ e, block, color, first, onOpen, marks, waiting, pictured }: { e: 
   const when = text('meta', 'when')[0];
   return (
     <li {...entryMark(block.id, e.id)} {...holdMark(marks)} className={first ? '' : 'border-t border-line'}>
-      <button type="button" onClick={onOpen} className={'flex w-full items-center gap-3 rounded-xl px-1 text-left hover:bg-card-2 ' + (pictured ? 'py-1.5' : 'py-2.5')}>
+      <EntryAnchor block={block} entry={e} onOpen={onOpen} className={'flex w-full items-center gap-3 rounded-xl px-1 text-left hover:bg-card-2 ' + (pictured ? 'py-1.5' : 'py-2.5')}>
         <EntryPiece size={pictured ? 58 : 46} cut={cutOf(marks)} tile={pictured} color={color} image={e.icon} frame={e.iconFrame}><Mark e={e} block={block} px={pictured ? 44 : 46} /></EntryPiece>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
@@ -403,7 +404,7 @@ function Row({ e, block, color, first, onOpen, marks, waiting, pictured }: { e: 
           {sub && <span className="block truncate text-sm text-muted">{sub}</span>}
         </span>
         {when && <span className="max-w-[40%] shrink-0 text-right text-xs font-bold leading-tight">{when}</span>}
-      </button>
+      </EntryAnchor>
     </li>
   );
 }

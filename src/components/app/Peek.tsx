@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { useAddress } from '@/components/useAddress';
 import type { Entry, Page, Route } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
 import { KinProvider } from '@/components/classes/kin';
@@ -72,7 +73,7 @@ export function PeekProvider({ gameId, page, pages, route, routes, spoilers, chi
   pages?: Page[];
 }) {
   const router = useRouter();
-  const param = useSearchParams().get('peek');
+  const param = useAddress().get('peek');
   // "page/item", and "~step" for a place in a walkthrough.
   const [at, item, step] = useMemo(() => {
     if (!param) return [null, null];

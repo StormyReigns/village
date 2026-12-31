@@ -23,7 +23,7 @@ test('Items: filter a section by a symbol, compare two, and sort its table', asy
   await expect(spear.getByText('1 filter', { exact: true })).toBeVisible();
 
   // Compare two: open a row, tick Compare, the same for the next, then the tray's Compare.
-  const rows = spear.locator('li > button[aria-expanded]');
+  const rows = spear.locator('li > [aria-expanded]');
   for (const i of [0, 1]) {
     await rows.nth(i).click();
     await spear.getByRole('button', { name: 'Compare', exact: true }).click();
@@ -86,7 +86,7 @@ for (const skin of ['pixel', 'fantasy'] as const) {
     const block = page.locator('#weapons-and-magic');
     await block.locator('[data-chips]').getByRole('button', { name: /^Black Magic/ }).click();
     const section = block.locator('section[aria-label="Black Magic"]');
-    await section.locator('li > button[aria-expanded]').nth(2).click();
+    await section.locator('li > [aria-expanded]').nth(2).click();
     await expect(section.getByRole('button', { name: 'Full card' })).toBeVisible();
     await page.waitForLoadState('networkidle').catch(() => {});
     await shoot(page, `items-${skin}`);
@@ -173,7 +173,7 @@ test('Items: compare five swords, every field, and only the differences', async 
   const block = page.locator('#weapons-and-magic');
   const sword = block.locator('section[aria-label="Sword"]');
   await block.locator('[data-chips]').getByRole('button', { name: /^Sword/ }).click();
-  const rows = sword.locator('li > button[aria-expanded]');
+  const rows = sword.locator('li > [aria-expanded]');
   for (const i of [0, 1, 2, 3, 4]) {
     await rows.nth(i).click();
     await sword.getByRole('button', { name: 'Compare', exact: true }).click();
@@ -227,7 +227,7 @@ test('Items: the mouse wheel scrolls Compare sideways', async ({ page }, info) =
   const block = page.locator('#weapons-and-magic');
   const sword = block.locator('section[aria-label="Sword"]');
   await block.locator('[data-chips]').getByRole('button', { name: /^Sword/ }).click();
-  const rows = sword.locator('li > button[aria-expanded]');
+  const rows = sword.locator('li > [aria-expanded]');
   for (const i of [0, 1, 2, 3, 4, 5, 6, 7]) {
     await rows.nth(i).click();
     await sword.getByRole('button', { name: 'Compare', exact: true }).click();
@@ -249,7 +249,7 @@ test('OoT Items: rows with what each does and where to get it, glyphs instead of
   const errors = watch(page);
   await page.goto('/g/ocarina-of-time/items');
   const block = page.locator('#items');
-  const row = block.locator('section[aria-label="Item"] li > button[aria-expanded]').first();
+  const row = block.locator('section[aria-label="Item"] li > [aria-expanded]').first();
   await expect(row).toBeVisible();
   await expect(row.locator('svg path').first()).toBeAttached();
   await expect(row.getByLabel('Where to get it')).toBeVisible();

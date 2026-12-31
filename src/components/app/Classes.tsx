@@ -13,6 +13,7 @@ import { aboutParts, allStatDefs, isCategory, shownFields, valueOf } from '@/lib
 import { defaultViewOf } from '@/lib/block-views';
 import { bandOf, bandOrder, choiceFor, classShape, rankLine } from '@/lib/classes';
 import { initials, useOpenEntry } from './entries';
+import { EntryAnchor } from './EntryAnchor';
 import { entryMark } from './find-entry';
 import { FilterChip, OpenPanel, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
@@ -128,12 +129,12 @@ export function Classes({ block, ctx }: { block: Block; ctx: BlockContext }) {
             {view === 'ladder' ? (
               b.items.length > 0 && (
                 <ul className="mt-0.5 grid sm:mt-2 grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-2 gap-y-3">
-                  {b.items.map((e) => <Tile key={e.id} mark={entryMark(block.id, e.id)} e={e} sub={subline(e)} color={color} routes={routeNames(e.routes)} onOpen={() => open(e)} />)}
+                  {b.items.map((e) => <Tile key={e.id} block={block} mark={entryMark(block.id, e.id)} e={e} sub={subline(e)} color={color} routes={routeNames(e.routes)} onOpen={() => open(e)} />)}
                 </ul>
               )
             ) : (
               <ul className="mt-1 grid">
-                {b.items.map((e, i) => <Row key={e.id} mark={entryMark(block.id, e.id)} e={e} sub={shape.ranks ? rankLine(e, shape.ranks) : ''} color={color} first={i === 0} routes={routeNames(e.routes)} tag={chipTag?.key} onOpen={() => open(e)} />)}
+                {b.items.map((e, i) => <Row key={e.id} block={block} mark={entryMark(block.id, e.id)} e={e} sub={shape.ranks ? rankLine(e, shape.ranks) : ''} color={color} first={i === 0} routes={routeNames(e.routes)} tag={chipTag?.key} onOpen={() => open(e)} />)}
               </ul>
             )}
             {b.hidden > 0 && (
@@ -190,10 +191,10 @@ function BandHeader({ tier, header, choice, block, count, tint, onOpen }: { tier
 }
 
 /** One class on the ladder: its piece, its name under it like an app icon, and its exam. */
-function Tile({ e, mark, sub, color, routes, onOpen }: { e: Entry; mark: ReturnType<typeof entryMark>; sub: string; color: string; routes: string; onOpen: () => void }) {
+function Tile({ block, e, mark, sub, color, routes, onOpen }: { block: Block; e: Entry; mark: ReturnType<typeof entryMark>; sub: string; color: string; routes: string; onOpen: () => void }) {
   return (
     <li {...mark} className="min-w-0">
-      <button type="button" onClick={onOpen} className="group grid w-full justify-items-center gap-1 rounded-2xl p-1.5 text-center hover:bg-card-2">
+      <EntryAnchor block={block} entry={e} onOpen={onOpen} className="group grid w-full justify-items-center gap-1 rounded-2xl p-1.5 text-center hover:bg-card-2">
         <span className="transition group-hover:-translate-y-0.5">
           <EntryPiece size={56} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</EntryPiece>
         </span>
@@ -201,16 +202,16 @@ function Tile({ e, mark, sub, color, routes, onOpen }: { e: Entry; mark: ReturnT
         {/* Skill ranks are the tile's answer ("can she take it?"), so they get room for three skills on a phone. */}
         {sub && <span className="line-clamp-3 w-full text-[11px] leading-tight text-muted">{sub}</span>}
         {routes && <span className="inline-flex max-w-full items-center gap-0.5 truncate text-[10px] font-bold text-muted"><Lock size={9} strokeWidth={3} aria-hidden="true" />{routes}</span>}
-      </button>
+      </EntryAnchor>
     </li>
   );
 }
 
 /** One class in the List: piece, name, its exam, how it moves and any route lock in a line. */
-function Row({ e, mark, sub, color, first, routes, tag, onOpen }: { e: Entry; mark: ReturnType<typeof entryMark>; sub: string; color: string; first: boolean; routes: string; tag?: string; onOpen: () => void }) {
+function Row({ block, e, mark, sub, color, first, routes, tag, onOpen }: { block: Block; e: Entry; mark: ReturnType<typeof entryMark>; sub: string; color: string; first: boolean; routes: string; tag?: string; onOpen: () => void }) {
   return (
     <li {...mark} className={first ? '' : 'border-t border-line'}>
-      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-card-2">
+      <EntryAnchor block={block} entry={e} onOpen={onOpen} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-card-2">
         <EntryPiece size={44} color={color} image={e.icon} frame={e.iconFrame}>{e.icon ? null : initials(e.name)}</EntryPiece>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2">
@@ -219,7 +220,7 @@ function Row({ e, mark, sub, color, first, routes, tag, onOpen }: { e: Entry; ma
           </span>
           <span className="truncate text-sm text-muted">{sub}{routes && <>{sub && ' · '}<Lock size={11} strokeWidth={2.5} className="inline align-[-1px]" aria-label="Only on" /> {routes}</>}</span>
         </span>
-      </button>
+      </EntryAnchor>
     </li>
   );
 }

@@ -28,8 +28,8 @@ test('a part with a how-many opens its item, and the item says where it goes', a
 test('an item without numbers opens to what is known about it, before the full card', async ({ page }) => {
   const errors = watch(page);
   await page.goto(`/g/${CAST}/gear`);
-  const row = page.locator('#gear li').filter({ has: page.locator('button[aria-expanded]').filter({ hasText: 'Lantern' }) });
-  const button = row.locator('button[aria-expanded]').first();
+  const row = page.locator('#gear li').filter({ has: page.locator('[aria-expanded]').filter({ hasText: 'Lantern' }) });
+  const button = row.locator('[aria-expanded]').first();
   // What can be pressed shows the finger.
   expect(await button.evaluate((b) => getComputedStyle(b).cursor)).toBe('pointer');
   await expect(async () => {
@@ -78,16 +78,16 @@ test("a tag opens the other Block's entries under it, and everyone with it is on
   await expect(shows.getByRole('heading')).toHaveText('Gear: Warm · 2');
 
   await shows.getByRole('button', { name: 'Show everyone with Warm' }).click();
-  await expect(page.locator('section.app-block li button .font-bold.truncate')).toHaveText(['Ember']);
+  await expect(page.locator('section.app-block li [role="button"] .font-bold.truncate')).toHaveText(['Ember']);
   expect(errors, 'console errors').toEqual([]);
 });
 
 test('a tag on an item shows every item with it, from an open row and from the full card', async ({ page }) => {
   const errors = watch(page);
   await page.goto(`/g/${CAST}/gear`);
-  const gear = page.locator('#gear'), rows = gear.locator('li button[aria-expanded] .font-bold.truncate');
-  const row = gear.locator('li').filter({ has: page.locator('button[aria-expanded]').filter({ hasText: 'Lantern' }) });
-  const button = row.locator('button[aria-expanded]').first();
+  const gear = page.locator('#gear'), rows = gear.locator('li [aria-expanded] .font-bold.truncate');
+  const row = gear.locator('li').filter({ has: page.locator('[aria-expanded]').filter({ hasText: 'Lantern' }) });
+  const button = row.locator('[aria-expanded]').first();
   await expect(async () => {
     if (await button.getAttribute('aria-expanded') !== 'true') await button.click({ timeout: 1000 });
     await expect(row.locator('[data-quick]')).toBeVisible({ timeout: 1000 });
@@ -118,7 +118,7 @@ test('a tag on an item shows every item with it, from an open row and from the f
   await expect(rows).toHaveText(['Lantern', 'Logs']);
   await expect(picked).toBeInViewport();
   // The arrows on a card step through only those.
-  await gear.locator('li button[aria-expanded]').first().click();
+  await gear.locator('li [aria-expanded]').first().click();
   await gear.getByRole('button', { name: 'Full card' }).click();
   await expect(page.getByRole('dialog', { name: 'Lantern' })).toContainText('1 of 2');
   await page.getByRole('dialog', { name: 'Lantern' }).getByRole('button', { name: 'Close' }).click();
@@ -140,7 +140,7 @@ test('Set up: which Block a tag shows, by which of its tags', async ({ page }) =
   }).toPass({ timeout: 20_000 });
   const pick = page.getByRole('combobox', { name: 'Tapping one also shows' }).first();
   await expect(async () => {
-    if (!await pick.isVisible()) await page.locator('button[aria-expanded]').getByText('Home', { exact: true }).first().click({ timeout: 1000 });
+    if (!await pick.isVisible()) await page.locator('[aria-expanded]').getByText('Home', { exact: true }).first().click({ timeout: 1000 });
     await expect(pick).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
   await expect(pick.locator('option:checked')).toHaveText('Gear, by Suits');

@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { existsSync } from "node:fs";
 import { isLocal, live } from "./scripts/local/is-local.mjs";
 import { homeRewrites } from "./src/lib/home-switch";
+import { chatLinkRewrites } from "./src/lib/chat-links";
 
 // Pictures people upload live in our Supabase storage. Next's optimizer serves them shrunk to the
 // size a piece shows them at (src/components/Piece.tsx), sharp instead of scaled down in the browser.
@@ -71,7 +72,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       // Which front page "/" shows (Build 37): the switch is src/lib/home-switch.ts.
-      beforeFiles: homeRewrites(),
+      // And a link to a chat has the chat's own title (Build 74): src/lib/chat-links.ts.
+      beforeFiles: [...homeRewrites(), ...chatLinkRewrites()],
       afterFiles: [{ source: '/favicon.ico', destination: '/icon.png' }],
       fallback: [],
     };

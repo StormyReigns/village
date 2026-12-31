@@ -8,15 +8,13 @@ import { TopBar } from '@/components/Logo';
 import { getGames } from '@/lib/games-data';
 import { listed } from '@/data/games';
 import { foundingSpots, villageBuilderCredit } from '@/lib/credits-data';
+import { siteMeta } from '@/lib/page-cards';
 import { addUp, builtWords, foundingLeft, weekTop, weekWords } from '@/lib/live-credit';
 
 // The village-wide Builders page (docs/rewards.md, "Home row"), opened from "Built by the village" on the front page:
 // this week's top builders across games, then each game's builders in short, opening that game's Builders page.
 
-export const metadata: Metadata = {
-  title: 'Builders',
-  description: 'The players who build Village’s game apps, and what of theirs is live.',
-};
+export const metadata: Metadata = siteMeta('builders');
 
 const shell = 'mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6';
 

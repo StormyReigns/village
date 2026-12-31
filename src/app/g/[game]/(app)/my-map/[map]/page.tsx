@@ -7,6 +7,8 @@ import { findGame, getGames } from '@/lib/games-data';
 import { keepsPins, mapTitle, pinCount, pinsOver } from '@/lib/my-map';
 import { getSharedMap, NO_MAP } from '@/lib/my-map-share';
 import { mapOf } from '@/lib/world-map';
+import { pageCard } from '@/lib/page-cards';
+import { pageMeta, privateMeta } from '@/lib/page-meta';
 import { SharedMapView, type PinnedMap } from '@/components/world/SharedMap';
 
 // Someone's own map, by its link: /g/pokopia/my-map/<map id> (docs/blocks/world.md, "My map" and "Your pins"). Look, don't touch.
@@ -22,11 +24,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { game: gameId, map } = await params;
   const game = await findGame(gameId);
   const shared = game ? await getSharedMap(gameId, map) : null;
+  if (!game || !shared) return privateMeta('A map');
   // For whoever has the link, never a search engine's.
-  const robots = { index: false };
-  if (!game || !shared) return { title: 'A map', robots };
-  const title = `${mapTitle(shared.maker)} · ${game.shortTitle}`, description = `${pinCount(shared.pins.length)} on their own map of ${game.shortTitle}.`;
-  return { title, description, robots, openGraph: { title, description, siteName: 'Village' }, twitter: { card: 'summary_large_image', title, description } };
+  return pageMeta({ title: `${mapTitle(shared.maker)} · ${game.shortTitle}`, line: `${pinCount(shared.pins.length)} on their own map of ${game.shortTitle}.`, unlisted: true, game,
+    at: `/g/${game.id}/my-map/${map}`, picture: pageCard('g', game.id, 'map', map) });
 }
 
 export default function SharedMapPage({ params }: { params: Params }) {

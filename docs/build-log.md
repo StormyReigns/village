@@ -3,6 +3,18 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: What a pasted link and a search engine read (Build 74)
+
+- **Words without scripts**: a Page's entries are real links (Fortune's Weave's Items: 374 of 374, none before), and an entry's page has its words. A tap and a hold work as before.
+- **A pasted link** has its own title, line and picture on every public page, from one helper. A chat's link shows that chat.
+- **Search**: one address per thing, `robots.txt`, a sitemap without entries, "noindex" on every page of a game not launched, spoiler names out of titles.
+- **Measured** (phone, CPU slowed 4 times): the first item is on screen at 931 ms (1728 before), a class at 788 (1181). Units and World are as before. Jumps between Pages are within 4%.
+- **Gone**: each page's own way of making its tags (22 pages).
+- **Areas**: every page's tags; `page-meta.ts`, `page-cards.ts`, `chat-links.ts`, `chat-preview.ts`, `chat-names.ts`, `chat-words.ts`, `chat-meta.tsx`, `EntryAnchor.tsx`, `EntryWords.tsx`, `useAddress.ts`, `/og/page-card`,
+  `robots.ts`, `sitemap.ts` (new); every list of entries, `PageView.tsx`, `ScrollRow.tsx`, `links.ts`, `share-card.ts`, `next.config.ts`, `scripts/test-*.mjs`. **Migrations**: none.
+  **Specs**: docs/games.md, docs/forums.md, docs/database-use.md, docs/blocks/README.md.
+- **Open**: whether entry pages are served unsaved (a full crawl of Fortune's Weave would save about 530 pages, 68,000 pieces); a spoiler entry's share picture still names it.
+
 ## 2026-12-30: My play, slice 1: hold an entry to mark it (Build 73)
 
 - **Hold an entry** on its row, tile, picture or card: "I have it" and, for a unit, "In my party". Right-click on a computer, the menu key on a keyboard. On a card its own

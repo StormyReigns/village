@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => { if (test.info().project.name !== 'desktop'
 
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 const chips = (page: Page, tag: string) => page.getByRole('group', { name: `Filter by ${tag}` });
-const names = (page: Page) => page.locator('section.app-block li button .font-bold.truncate');
+const names = (page: Page) => page.locator('section.app-block li [role="button"] .font-bold.truncate');
 async function list(page: Page) {
   await page.goto(`/g/${CAST}/cast`);
   // A tap before the page has started up is lost.

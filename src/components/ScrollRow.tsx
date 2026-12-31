@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { fadeMask } from './ScrollBox';
+import { useTakenOver } from './useAddress';
 
 /**
  * The one way anything scrolls sideways on the site (chips, tabs, shelves, cards), modeled on
@@ -22,8 +24,13 @@ export function ScrollRow({ as: Tag = 'div', className = '', label, role, progre
   const [more, setMore] = useState({ left: false, right: false });
   // How much of the row is in view (0 to 1), and how far along it is scrolled (0 to 1).
   const [along, setAlong] = useState({ seen: 1, at: 0 });
+  // Sent ready-drawn, a row doesn't know its width yet. On a phone it nearly always runs over, so the bar's place is held, and stays held in a row
+  // that turns out to fit: otherwise everything under it moves, one way or the other, a moment after it's seen (Build 74).
+  const here = useTakenOver();
+  const [hold] = useState(!here);
 
-  useEffect(() => {
+  // Before the first paint, not after it: on a busy page "after" was a third of a second later. It only starts watching; nothing's measured here.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const update = () => {
@@ -53,7 +60,9 @@ export function ScrollRow({ as: Tag = 'div', className = '', label, role, progre
     el.addEventListener('scroll', later, { passive: true });
     el.addEventListener('wheel', onWheel, { passive: false });
     // The first measure comes from here too, once the browser has laid the row out anyway.
-    const seen = new ResizeObserver(update);
+    // It's drawn at once, in the same frame: the bar arriving a frame later moved everything under the row by 9px (Build 74).
+    let first = true;
+    const seen = new ResizeObserver(() => { if (first) { first = false; flushSync(update); } else update(); });
     seen.observe(el);
     // What's in the row changes too (a search or a filter): measure again then.
     const changed = new MutationObserver(later);
@@ -73,6 +82,7 @@ export function ScrollRow({ as: Tag = 'div', className = '', label, role, progre
       <Tag ref={ref as never} aria-label={label} role={role} className={'chip-strip overflow-x-auto ' + className} style={fadeMask('horizontal', more.left, more.right)}>{children}</Tag>
       {more.left && <button data-capture-hide type="button" onClick={() => go(-1)} aria-label="Scroll left" className={arrow + ' -left-2'}><ChevronLeft size={18} aria-hidden="true" /></button>}
       {more.right && <button data-capture-hide type="button" onClick={() => go(1)} aria-label="Scroll right" className={arrow + ' -right-2'}><ChevronRight size={18} aria-hidden="true" /></button>}
+      {progress && hold && along.seen === 1 && <div aria-hidden="true" className="mt-1.5 h-0.75 sm:hidden" />}
       {progress && along.seen < 1 && (
         <div data-capture-hide aria-hidden="true" className="mx-auto mt-1.5 h-0.75 w-20 overflow-hidden rounded-full bg-ink/10">
           <div className="h-full rounded-full bg-ink/45" style={{ width: `${along.seen * 100}%`, marginLeft: `${along.at * (1 - along.seen) * 100}%` }} />

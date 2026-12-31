@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { stopGlide } from '@/lib/scroll-lock';
-import { useSearchParams } from 'next/navigation';
+import { useAddress } from '@/components/useAddress';
 import { useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 
@@ -66,7 +66,7 @@ export function setOpenEntry(key: string | null, how: 'push' | 'replace' = 'push
 }
 
 export function useOpenEntry() {
-  const open = useSearchParams().get('e');
+  const open = useAddress().get('e');
   const set = setOpenEntry;
   const close = useCallback(() => {
     // Opened from this page: step back, so Back and Close agree. Opened from a link: just drop it.

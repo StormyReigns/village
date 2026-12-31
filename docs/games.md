@@ -88,6 +88,21 @@ A game can say who made it: one optional line, `games.made_by` ("Intelligent Sys
 
 Later: new games start with no Pages, instead of prebuilt ones like `src/data/pages/ocarina-of-time.ts`.
 
+## Found by search (Build 74, 2026-12-31)
+
+What a search engine, or an app drawing a pasted link's card, reads. Nothing here is drawn on a screen.
+
+- **Words without scripts**: a Page's list has every entry's name as a real link (`EntryAnchor.tsx`); an entry's own page has its name, fields, stats and where to get it
+  (`EntryWords.tsx`), taken away once the page runs. A tap still opens the entry over the list, and a hold still opens its menu.
+- **A Page that differs by route** (Units, World) is still the browser's to draw, since it waits for the player's route. The server sends its name and its entries' links beside it (`PageIndex`):
+  sent half-drawn, half the screen moved when the lists came.
+- **One helper** makes a page's title, line, picture and address: `pageMeta()` (`src/lib/page-meta.ts`), or `privateMeta()` for a page nobody should find. A test fails if a page writes its own.
+- **One address per thing**: an entry, a guide and a Page each name their own ("canonical"), whatever is after the "?".
+- **A game not launched** says "noindex" on every page. **A spoiler entry** is "Spoiler: Units" in titles and lines, never its name.
+- **`/robots.txt`** keeps crawlers out of what isn't for reading. The apps that draw cards get their own rule, since the pictures are under `/og`.
+- **`/sitemap.xml`** lists homes, Pages, guides, forums and Builders, not every entry: see docs/database-use.md, "Pages Vercel saves".
+- **Tests:** `e2e/link-previews.spec.ts`, `src/lib/page-meta.test.ts`, and "a row that is a link" in `e2e/my-play.spec.ts`.
+
 ## Open questions
 
 - What a launch vote is called on the button ("I'd use this", "Launch it").

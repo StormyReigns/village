@@ -209,3 +209,39 @@ test('the hint shows on a pause, twice at most, and never after a hold', async (
   await open(page, page.locator('.items-block [data-entry]:visible').first());
   await expect.poll(async () => (await count()).done).toBe(true);
 });
+
+test('a row that is a link: a tap opens it here, a hold is still a hold, and the link is there to copy or open elsewhere', async ({ page, context }) => {
+  const errors = watch(page);
+  await set(page);
+  await page.goto(ITEMS);
+  const at = page.locator('.items-block [data-entry]:visible').first(), link = at.locator('a[href]').first();
+  await expect(link).toHaveAttribute('href', new RegExp(`^${ITEMS}/[\\w.-]+$`));
+  // Held: the menu, on the same page, and the phone's own link menu is kept away.
+  await page.evaluate(() => { document.addEventListener('contextmenu', (e) => { (window as unknown as { kept: boolean }).kept = e.defaultPrevented; }); });
+  const was = page.url();
+  await open(page, link);
+  expect(page.url()).toBe(was);
+  if (phone()) expect(await link.evaluate((el) => getComputedStyle(el).userSelect)).toBe('none');
+  else expect(await page.evaluate(() => (window as unknown as { kept: boolean }).kept)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(menu(page)).toHaveCount(0);
+  // Opened somewhere else (a mouse with Ctrl): its own page, in a tab of its own, and nothing opens here.
+  if (!phone()) {
+    const [tab] = await Promise.all([context.waitForEvent('page'), link.click({ modifiers: ['ControlOrMeta'] })]);
+    await expect(tab).toHaveURL(new RegExp(ITEMS));
+    await tab.close();
+    expect(page.url()).toBe(was);
+  }
+  // Pressed: what the row always did, on the same page. An item folds open in the list; a creature's card opens over it.
+  const press = (l: Locator) => (phone() ? l.tap() : l.click());
+  await press(link);
+  await expect(link).toHaveAttribute('aria-expanded', 'true');
+  expect(page.url()).toBe(was);
+  await page.goto('/g/made-up-creatures/creatures');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { (window as unknown as { same: boolean }).same = true; });
+  await press(page.locator('[data-entry="creatures.albat"] a[href]:visible').first());
+  await expect(page).toHaveURL(/e=creatures\.albat/);
+  expect(await page.evaluate(() => (window as unknown as { same?: boolean }).same)).toBe(true);
+  expect(errors).toEqual([]);
+});

@@ -33,6 +33,7 @@ import { GLOSSARY, IN_GAME_DATES } from '@/data/glossary';
 import type { Mention } from '@/data/pages/links';
 import type { RouteOption } from './EntryPanel';
 import { OpenFirst, colorFor, onRoute, useRecent, useTicks } from './entries';
+import { EntryHrefs } from './EntryAnchor';
 import { PageSearch } from './PageSearch';
 import { MyPlayProvider } from './MyPlay';
 import { partyPlaces, type PartyPlace } from '@/lib/my-play';
@@ -361,7 +362,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
       {chips && <BlockChips page={page} tint={page.tint} counts={!(byRoute && hasSpoilers)} count={(b) => ((ready || !b.byRoute) && b.type !== 'tierlist' && b.type !== 'planner' ? entriesOf(b).filter((e) => onRoute(e, ctx.route) && (prefs.spoilers || !e.spoiler)).length : null)}>{chipSettings}</BlockChips>}
       {!chips && <KeptStrip />}
 
-      <OpenFirst.Provider value={openOnLoad ?? null}><TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
+      <EntryHrefs gameId={game.id} page={page}><OpenFirst.Provider value={openOnLoad ?? null}><TextLinksProvider value={textLinks}><KinProvider kin={kin}><LinksProvider links={blockLinks}><FixSeed.Provider value={page}>
       <RouteKeptProvider value={kept}><MyPlayProvider gameId={game.id} page={page} places={parties} route={ready ? prefs.route : 'all'} routes={game.routes} noun={routeNoun(game.routeQuestion)}><PeekProvider gameId={game.id} page={page} route={ctx.route} routes={game.routes} spoilers={prefs.spoilers}>
         <ShowNotes gameId={game.id} />
         <div className={(chips ? 'mt-0.5' : 'mt-1.5') + ' grid gap-3 sm:mt-3 sm:gap-4'}>
@@ -379,7 +380,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
           {phone && <div className="min-w-0 px-1 sm:hidden">{questions}</div>}
         </div>
       </PeekProvider></MyPlayProvider></RouteKeptProvider>
-      </FixSeed.Provider></LinksProvider></KinProvider></TextLinksProvider></OpenFirst.Provider>
+      </FixSeed.Provider></LinksProvider></KinProvider></TextLinksProvider></OpenFirst.Provider></EntryHrefs>
     </div>
     </KeptPinsProvider>
   );

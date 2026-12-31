@@ -135,7 +135,13 @@ test('Back from an entry the search found, and the page under it is where it was
   await start(page);
   const under = `/g/${GAME}/units`;
   await page.goto(under);
-  await expect(page.locator('main:visible h1, #units [data-block-head]').first()).toBeVisible();
+  await expect(page.locator('#units [data-entry]').first()).toBeVisible();
+  // Its rows have found their size: a place noted before that is a few pixels off (this failed 4 times in 5 on a phone).
+  await page.waitForFunction(() => {
+    const w = window as unknown as { tall?: number; since?: number }, tall = document.documentElement.scrollHeight;
+    if (w.tall !== tall) { w.tall = tall; w.since = performance.now(); }
+    return performance.now() - w.since! > 500;
+  });
   await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
   const top = await page.evaluate(() => scrollY);
   expect(top).toBeGreaterThan(100);

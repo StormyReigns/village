@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { discordEmbedIcons } from '@/lib/site';
+import { pageMeta } from '@/lib/page-meta';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -37,15 +37,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const description = top
     ? `${top.t.label}: ${top.ids.slice(0, 6).map((id) => shared.entries.get(id)?.name).filter(Boolean).join(', ')}. See the whole list, and what the community thinks, on Village.`
     : 'A tier list on Village.';
-  return {
-    title,
-    description,
-    openGraph: { title, description, siteName: 'Village', type: 'article' },
-    twitter: { card: 'summary_large_image', title, description },
-    other: { 'theme-color': shadeHex(shared.page.tint, game.shade) },
+  return pageMeta({
+    title, line: description, article: true, at: `/g/${game.id}/tiers/${list}`, game, color: shadeHex(shared.page.tint, game.shade),
     // Discord's component embed: the tiers in tidy lines (docs/blocks/discord.md).
-    icons: discordEmbedIcons(`/embed/tiers/${game.id}/${list}`),
-  };
+    embed: `/embed/tiers/${game.id}/${list}`,
+  });
 }
 
 export default function SharedTierList({ params }: { params: Params }) {

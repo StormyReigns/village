@@ -8,6 +8,7 @@ import { Piece } from '@/components/Piece';
 import type { LetterStep } from '@/lib/letters';
 import { stopGlide } from '@/lib/scroll-lock';
 import { initials } from './entries';
+import { EntryAnchor } from './EntryAnchor';
 import { entryMark } from './find-entry';
 import type { Marks } from '@/lib/my-play';
 import { cutOf, holdMark, IconMarks, usePlay } from './MyPlay';
@@ -26,7 +27,7 @@ const Tile = memo(function Tile({ e, pictured, block, color, letter, note, waiti
   const symbol = e.icon ? undefined : symbolFor(e, block);
   return (
     <li {...entryMark(block.id, e.id)} {...holdMark(marks)} className="min-w-0">
-      <button type="button" onClick={() => onOpen(e)} className="group relative grid w-full content-start gap-0.5 text-center">
+      <EntryAnchor block={block} entry={e} onOpen={() => onOpen(e)} className="group relative grid w-full content-start gap-0.5 text-center">
         <span className="relative block">
           <EntryPiece size="fill" cut={cutOf(marks)} tile={pictured} color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5">
             {e.icon ? null : symbol ? <BlockIcon name={symbol} size="1.7em" strokeWidth={2.4} /> : initials(e.name)}
@@ -39,7 +40,7 @@ const Tile = memo(function Tile({ e, pictured, block, color, letter, note, waiti
         {/* One line, or two where the name has words to break between: a single long word is cut short, never split. */}
         <span className={'min-w-0 text-xs font-bold leading-[1.2] ' + (/\s/.test(e.name.trim()) ? 'line-clamp-2' : 'truncate')}>{e.name}</span>
         {note && <span className="truncate text-[11px] leading-tight text-muted">{note}</span>}
-      </button>
+      </EntryAnchor>
     </li>
   );
 }, (a, b) => (Object.keys(b) as (keyof typeof b)[]).every((k) => k === 'marks' ? JSON.stringify(a.marks) === JSON.stringify(b.marks) : a[k] === b[k]));

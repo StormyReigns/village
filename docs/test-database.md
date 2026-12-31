@@ -27,6 +27,7 @@ was cancelled at the 3-second limit.
   sign-in, their moderator's. So `page-names.spec.ts` renames a Page through the real screens and sees the new name.
 - **The live line**: says "connected" and stays quiet.
 - **A made-up cast** (`made-up-cast`, same file) nobody changes: six characters whose tags hold several, for `tags.spec.ts`.
+- **A long made-up Page** (`made-up-creatures`, `scripts/test-creatures.mjs`) nobody changes: 394 creatures, one a spoiler, and a few chats, for `link-previews.spec.ts` and speed runs.
 - **Two for setup defaults** (`made-up-gallery` and `made-up-skinned`, `scripts/test-gallery.mjs`) nobody changes: Blocks with Picture fields and
   guides with pictures (drawn here, with red edges so a cut one shows), and a game with a default skin and default views.
 - **Two with My map on, and one without** (`made-up-map` and `made-up-bare`; `made-up-over`, for pins over the community's map; `scripts/test-mymap.mjs`): each made-up player's map is kept in memory, so a test can save one,

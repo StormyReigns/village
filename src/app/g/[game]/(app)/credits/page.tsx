@@ -17,6 +17,8 @@ import { Tip } from '@/components/Tip';
 import { CreatorNote, CreatorNotesProvider } from '@/components/credits/CreatorNotes';
 import { ThisWeek } from '@/components/credits/ThisWeek';
 import { FoundIt } from '@/components/credits/FoundIt';
+import { GAME_CARDS, pageCard } from '@/lib/page-cards';
+import { pageMeta } from '@/lib/page-meta';
 import { MadeBy } from '@/components/app/MadeBy';
 
 // A game app's Builders page (docs/rewards.md, "Builders page"), at /g/<game>/credits so links already shared keep
@@ -36,9 +38,8 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/credits'
   const { game: id } = await params;
   const game = await findGame(id);
   if (!game) return { title: 'Not found' };
-  const title = `Builders · ${game.shortTitle}`;
-  const description = `The players who built the ${game.shortTitle} app on Village, and the creators whose videos are in it.`;
-  return { title, description, openGraph: { title, description, siteName: 'Village' } };
+  const { title, line } = GAME_CARDS.credits(game);
+  return pageMeta({ title: `${title} · ${game.shortTitle}`, line, at: `/g/${game.id}/credits`, game, picture: pageCard('g', game.id, 'credits') });
 }
 
 export default function BuildersPage({ params }: PageProps<'/g/[game]/credits'>) {

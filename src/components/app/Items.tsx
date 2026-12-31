@@ -27,6 +27,7 @@ import { initials, useOpenEntry } from './entries';
 import { cutOf, holdMark, PlayMarks, usePlay } from './MyPlay';
 import { useOffsets } from './useOffsets';
 import { landOn } from '@/lib/land';
+import { EntryAnchor } from './EntryAnchor';
 import { entryMark } from './find-entry';
 import { HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
 import { StatTable, statSort } from './StatTable';
@@ -454,7 +455,7 @@ export function DetailRow({ e, among, s, cols, sort, plain, apart, onFilterSymbo
     // a light wash of the Page color behind both, one edge around them (Matt, 2026-12-14: it looked disconnected).
     <li {...entryMark(s.block.id, e.id)} {...holdMark(marks)} className={open ? 'my-1 rounded-xl' : 'rounded-lg even:bg-card-2/70'}
       style={open ? { background: `color-mix(in srgb, ${s.color} 9%, var(--card))`, boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${s.color} 45%, transparent)` } : undefined}>
-      <button type="button" onClick={() => s.onRow(e.id)} aria-expanded={open} className={'flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2 text-left' + (open ? '' : ' hover:bg-card-2')}>
+      <EntryAnchor block={s.block} entry={e} onOpen={() => s.onRow(e.id)} aria-expanded={open} className={'flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2 text-left' + (open ? '' : ' hover:bg-card-2')}>
         <span className="relative shrink-0">
           <Glyph e={e} block={s.block} color={s.color} px={34} cut={cutOf(marks)} />
           {rank && isRank(rank) && <RankChip r={rank} className="absolute -bottom-1 -right-1.5 ring-2 ring-card" />}
@@ -491,7 +492,7 @@ export function DetailRow({ e, among, s, cols, sort, plain, apart, onFilterSymbo
             })}
           </span>
         )}
-      </button>
+      </EntryAnchor>
       {open && <Opened e={e} among={among} s={s} syms={syms} onFilterSymbol={onFilterSymbol} />}
     </li>
   );

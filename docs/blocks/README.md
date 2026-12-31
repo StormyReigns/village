@@ -21,6 +21,11 @@ designed and refined on its own, with its decisions written down here.
 - **Genre first**: fantasy and adventure (Fortune's Weave, Ocarina of Time) until those
   Blocks are settled. Other genres come later.
 
+## An entry is a link (Build 74)
+
+An entry's row, tile or card in a list is a real link to it (`EntryAnchor`, `src/components/app/EntryAnchor.tsx`), for search engines, a middle-click and "copy link".
+A plain tap is still the Block's own (open the card, or fold the row open), and a hold is My play's menu. A new Block with a list of entries does the same.
+
 ## Roadmap
 
 Status: **Refined** (designed with Matt and built), **Live, first version** (works, not yet

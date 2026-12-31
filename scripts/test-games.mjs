@@ -4,6 +4,7 @@
 //
 // One for each browser size, so tests running side by side don't share one. They're "being built" (docs/games.md):
 // open by their address, never listed.
+import { CREATURES, creaturesAnswer } from './test-creatures.mjs';
 import { galleryAnswer, galleryGames } from './test-gallery.mjs';
 import { myMaps } from './test-mymap.mjs';
 import { sheetGames } from './test-sheets.mjs';
@@ -104,10 +105,10 @@ export function madeUpGames() {
   const mapped = myMaps(game), sheeted = sheetGames(game);
   return {
     /** Added to the list of every game. */
-    games: () => [...[...MADE_UP, CAST].map(game), ...galleryGames(), ...mapped.games(), ...sheeted.games()],
+    games: () => [...[...MADE_UP, CAST, CREATURES].map(game), ...galleryGames(), ...mapped.games(), ...sheeted.games()],
     answer(method, url, body, authorization = '') {
       const u = new URL(url, 'http://x'), q = u.searchParams, path = u.pathname;
-      const gallery = galleryAnswer(method, path, q);
+      const gallery = galleryAnswer(method, path, q) ?? creaturesAnswer(game, method, path, q);
       if (gallery) return gallery;
       let sent = {};
       try { sent = JSON.parse(body || '{}'); } catch { /* not a function's arguments */ }

@@ -8,6 +8,7 @@ import { GameShade } from '@/components/GameShade';
 import type { Metadata } from 'next';
 import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
+import { pageMeta } from '@/lib/page-meta';
 import { Workshop } from './Workshop';
 
 export async function generateStaticParams() {
@@ -17,11 +18,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<'/g/[game]/workshop'>): Promise<Metadata> {
   const game = await findGame((await params).game);
   if (!game) return { title: 'Workshop' };
-  const title = `${game.shortTitle} Workshop`;
-  const description = `Help build the ${game.shortTitle} companion app: suggest fixes, add what's missing, and vote.`;
-  return { title, description, openGraph: { title, description, siteName: 'Village' },
-    // Not launched yet (docs/games.md): reachable by its link, kept out of search engines.
-    ...(game.status === 'building' ? { robots: { index: false, follow: false } } : {}) };
+  return pageMeta({ title: `${game.shortTitle} Workshop`, line: `Help build the ${game.shortTitle} companion app: suggest fixes, add what's missing, and vote.`, at: `/g/${game.id}/workshop`, game });
 }
 
 // The URL is read inside <Suspense> so navigation can show the shell instantly.

@@ -17,6 +17,14 @@ export function sharePath(gameId: string, page: Page, block: Block, entry?: Entr
   return `/g/${gameId}/${page.id}/${itemParam(page, block, entry)}`;
 }
 
+/** Every entry's sharePath on a Page, by "block.entry". One pass over the ids: asking sharePath for each compares every entry with every other. */
+export function sharePaths(gameId: string, page: Page): Map<string, string> {
+  const uses = new Map<string, number>();
+  for (const b of page.blocks) uses.set(b.id, 1);
+  for (const b of page.blocks) for (const id of new Set(b.entries.map((e) => e.id))) uses.set(id, (uses.get(id) ?? 0) + 1);
+  return new Map(page.blocks.flatMap((b) => b.entries.map((e) => [`${b.id}.${e.id}`, `/g/${gameId}/${page.id}/${uses.get(e.id)! > 1 ? `${b.id}.` : ''}${e.id}`] as const)));
+}
+
 /** What a share address points at: a Block, or an entry inside one. */
 export function resolveItem(page: Page, item: string): { block: Block; entry?: Entry } | null {
   const decoded = decodeURIComponent(item);

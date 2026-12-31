@@ -2,12 +2,10 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { AccountButton } from '@/components/AccountButton';
 import { TopBar } from '@/components/Logo';
+import { siteMeta } from '@/lib/page-cards';
 import { StartGame } from './StartGame';
 
-export const metadata: Metadata = {
-  title: 'Start a game',
-  description: "Start a companion app for a game that isn't in Village yet. Its Workshop opens right away.",
-};
+export const metadata: Metadata = siteMeta('start');
 
 // Starting a game (docs/games.md, slice 2). The name a search didn't find arrives as ?name=, read inside <Suspense>.
 export default function StartPage() {

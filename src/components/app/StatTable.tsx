@@ -1,5 +1,6 @@
 'use client';
 
+import { EntryAnchor } from './EntryAnchor';
 import { entryMark } from './find-entry';
 import { holdMark, PlayMarks, usePlay } from './MyPlay';
 
@@ -119,9 +120,9 @@ export function StatTable({ block, entries, among, sort, onSort, onOpen, filter,
             {compare ? (
               <span className="min-w-0 flex-1 font-bold leading-tight">{e.name}</span>
             ) : (
-              <button type="button" onClick={(ev) => { ev.stopPropagation(); onOpen(e); }} className="block text-left font-bold leading-tight hover:underline">
+              <EntryAnchor block={block} entry={e} onOpen={(ev) => { ev.stopPropagation(); onOpen(e); }} className="block text-left font-bold leading-tight hover:underline">
                 {e.name}
-              </button>
+              </EntryAnchor>
             )}
             {!compare && <PlayMarks marks={play?.of(block, e)} size={14} />}
             {compare && focused && e.name !== mark && (

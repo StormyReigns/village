@@ -26,7 +26,8 @@ tight ones now.
    version before was put back (2026-12-27). If a shared copy can't be used, that server now reads the game itself, as before. Vercel's free plan counts that cache in
    pieces of 8 KB, a million read and 200,000 written a month. Past that it stops until the month is over, and the site reads
    the database as before. Watch it in Vercel, Usage, "Runtime Cache".
-3. **A build keeps its own copy** (`src/lib/building.ts`): it draws over a thousand pages, and read the shared one 4,400 times.
+3. **A build keeps its own copy** (`src/lib/building.ts`): it drew over a thousand pages when this was written, and read the shared one 4,400 times. From 2026-12-30 one entry link per game is
+   drawn ahead; every other is drawn on its first visit.
 4. **What's kept outlives a deploy** only while the file that reads it, and what that file imports, stay the same. So `app-read.ts`
    and `games-read.ts` import little, and nothing that reads `NEXT_PHASE`.
 5. **Who's signed in is asked once per page** (`useAccount`, `src/components/useVillager.ts`), and this device remembers it. A read
@@ -85,6 +86,22 @@ from logs where source = 'edge_logs' group by who order by requests desc limit 2
 | `staff_messages` | The Staff Room | Yes |
 | `questions`, `question_askers` | The Workshop only (every page of a game until 2026-12-27) | There, yes |
 | `draft_votes` | Nobody since 2026-12-27 | No. Taking it off the list changes nothing you could measure |
+
+## Pages Vercel saves (Build 74, 2026-12-31)
+
+A page is saved the first time it's opened after a deploy, and Vercel counts what's written in pieces of 8 KB. Measured on a built copy, by what lands on disk (Vercel may
+count less, if it squeezes them first):
+
+| | Saved | Pieces |
+|---|---|---|
+| An item of Fortune's Weave | 1.2 MB | about 152 |
+| A unit or a class | 0.6 MB | about 80 |
+| The Items Page | 2.2 MB (1.2 before its links) | 284 (152 before) |
+| **Every page of Fortune's Weave** (519 entries, 11 more) | about 530 pages | **about 68,000** |
+
+Most of an entry's page is the whole Page's data, saved again with each entry. So the sitemap leaves entries out, but their links are in each Page now, and a crawler may follow them.
+**Entry pages can be served unsaved**: without `generateStaticParams` in `[item]/page.tsx` nothing is written per entry, and a crawler still reads every word (tried, 2026-12-31). The price is
+some work by the server on each visit, and the page sent grows from 382 KB to 1.7 MB unless the list behind the card is left out there too. Not done: for Matt to decide.
 
 ## Left for later
 

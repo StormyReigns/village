@@ -185,7 +185,7 @@ function Rows({ play, m, block, entry, onDone }: { play: Play; m: Marks; block: 
   );
 }
 
-/** What isn't an entry's hold: a box to tick, something to type in, a link (the phone's own menu), a card with its own menu. */
+/** What isn't an entry's hold: a box to tick, something to type in, a link of its own (the phone's own menu; an entry's row is a link that's held like any row: EntryAnchor.tsx), a card with its own menu. */
 const NOT_ROW = 'input, textarea, select, label, a[href], [role="checkbox"], [data-check-row], [data-own-menu]';
 const heldRow = (t: Element) => t.closest<HTMLElement>('[data-holds]');
 interface Open { key: string; x: number; y: number; from?: HTMLElement }

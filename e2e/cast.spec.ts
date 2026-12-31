@@ -4,7 +4,7 @@ import { pageSearch, shoot, watch } from './helpers';
 // A big cast (docs/blocks/characters.md): it opens as a List, narrows by Child or Adult, and a search never gives away a
 // spoiler. On Ocarina's People.
 const OOT = 'ocarina-of-time', PEOPLE = `/g/${OOT}/characters`;
-const rows = (page: Page) => page.locator('#people li button .font-bold.truncate');
+const rows = (page: Page) => page.locator('#people li [role="button"] .font-bold.truncate');
 const metAs = (page: Page) => page.getByRole('group', { name: 'Met as' });
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 

@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { discordEmbedIcons } from '@/lib/site';
+import { pageMeta } from '@/lib/page-meta';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -34,14 +34,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const description = names.length
     ? `${names.slice(0, 8).join(', ')}${names.length > 8 ? ` and ${names.length - 8} more` : ''}. See each one’s classes and gear, and plan your own, on Village.`
     : 'A party on Village.';
-  return {
-    title, description,
-    openGraph: { title, description, siteName: 'Village', type: 'article' },
-    twitter: { card: 'summary_large_image', title, description },
-    other: { 'theme-color': shadeHex(shared.page.tint, game.shade) },
+  return pageMeta({
+    title, line: description, article: true, at: `/g/${game.id}/plans/${plan}`, game, color: shadeHex(shared.page.tint, game.shade),
     // Discord's component embed: each unit and their classes (docs/blocks/discord.md).
-    icons: discordEmbedIcons(`/embed/plans/${game.id}/${plan}`),
-  };
+    embed: `/embed/plans/${game.id}/${plan}`,
+  });
 }
 
 export default function SharedParty({ params }: { params: Params }) {

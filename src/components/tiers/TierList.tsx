@@ -4,7 +4,8 @@ import { ShareButton } from '@/components/ShareButton';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { useAddress } from '@/components/useAddress';
 import { Check, Flag, MessageSquareText, Plus, Send, Share2, Sparkles, Undo2, Users, UserRound, X } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import { sharePath } from '@/data/pages/links';
@@ -54,7 +55,7 @@ function Board({ block, ranked, ctx }: { block: Block; ranked: Block; ctx: Block
   // A Classes tier's header card isn't a piece to rank.
   const shown = useMemo(() => visible.filter((e) => !e.header && inLimits(e, block.tierSetup)), [visible, block.tierSetup]);
   const data = useTierList(ctx.gameId, block.id, shown, tiers);
-  const params = useSearchParams();
+  const params = useAddress();
   // ?mine=<block> opens your own list ("Make your own" on a shared list).
   const [tab, setTab] = useViewSetting<Tab>(`${ctx.gameId}:${block.id}:tab`, 'community'); // a view setting: the default on every visit
   const mineAsked = params.get('mine') === block.id;

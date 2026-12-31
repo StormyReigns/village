@@ -5,6 +5,7 @@ import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { gameBuilderCredit } from '@/lib/credits-data';
 import { buildersOf } from '@/lib/live-credit';
+import { pageMeta } from '@/lib/page-meta';
 import { AppHome } from '@/components/app/PageView';
 
 export async function generateStaticParams() {
@@ -14,10 +15,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<'/g/[game]'>): Promise<Metadata> {
   const game = await findGame((await params).game);
   if (!game) return { title: 'Game' };
-  const description = `The ${game.shortTitle} companion app, built and checked by players.`;
-  return { title: game.shortTitle, description, openGraph: { title: game.title, description, siteName: 'Village' },
-    // Not launched yet (docs/games.md): reachable by its link, kept out of search engines.
-    ...(game.status === 'building' ? { robots: { index: false, follow: false } } : {}) };
+  return pageMeta({ title: game.shortTitle, shared: game.title, line: `The ${game.shortTitle} companion app, built and checked by players.`, at: `/g/${game.id}`, game });
 }
 
 // The game app's front door. The URL is read inside <Suspense> so navigation is instant.

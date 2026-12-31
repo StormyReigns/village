@@ -1,12 +1,14 @@
 import { Suspense } from 'react';
 import { isSheets } from '@/lib/planner';
-import { discordEmbedIcons } from '@/lib/site';
+import { pageMeta } from '@/lib/page-meta';
 import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { classKin } from '@/lib/class-fit';
 import { PageView } from '@/components/app/PageView';
+import { PageIndex } from '@/components/app/EntryAnchor';
+import { ListsLater } from '@/components/app/EntryWords';
 import { entryLinks, mapMentions, movedPagePath, sharePath } from '@/data/pages/links';
 import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { shadeHex } from '@/lib/shades';
@@ -25,18 +27,11 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/[page]'>
   const g = await findGame(game);
   const p = (await getApp(game)).find((x) => x.id === page);
   if (!p || !g) return { title: 'Page' };
-  const title = `${p.title} · ${g.shortTitle}`;
-  return {
-    title,
-    description: p.blurb,
-    openGraph: { title, description: p.blurb, siteName: 'Village' },
-    twitter: { card: 'summary_large_image', title, description: p.blurb },
-    // Discord colors the edge of the preview with this. It lives here, not in the viewport,
-    // so the page can still be prerendered.
-    other: { 'theme-color': shadeHex(p.tint, g.shade) },
+  return pageMeta({
+    title: `${p.title} · ${g.shortTitle}`, line: p.blurb || `${p.title} in the ${g.shortTitle} app, built and checked by players.`, at: `/g/${g.id}/${p.id}`, game: g, color: shadeHex(p.tint, g.shade),
     // Discord's component embed: the Page's Blocks in a few tidy lines (docs/blocks/discord.md).
-    icons: discordEmbedIcons(`/embed/page/${g.id}/${p.id}`),
-  };
+    embed: `/embed/page/${g.id}/${p.id}`,
+  });
 }
 
 
@@ -68,10 +63,19 @@ async function Loaded({ params, searchParams }: { params: PageProps<'/g/[game]/[
   const rosters = plannerRosters(pages, page);
   const seen = Object.keys(rosters).length ? { ...page, blocks: [...page.blocks, ...Object.values(rosters).map((r) => r.block)] } : page;
   const linked = blockLinks(pages, seen, (p, b, e) => sharePath(game.id, p, b, e));
-  return (
+  const view = (
     <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, seen)} blockLinks={linked} rosters={rosters} parties={partyPlaces(game.id, pages)}
       sheetBlocks={page.blocks.some(isSheets) ? sheetBlocks(pages) : undefined}
       sheetsHome={sheetsHome(pages)}
       pages={pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint }))} questionsPage={questionsPage(pages)?.id} />
+  );
+  // A Page that differs by route can't be drawn till the player's route is known, so it's the browser's to draw, as ever: sent half-drawn, its
+  // loading boxes gave way to the lists a moment later and half the screen moved (Build 74). Its entries' links are sent beside it.
+  if (!routes.length || !page.blocks.some((b) => b.byRoute)) return view;
+  return (
+    <>
+      <PageIndex gameId={game.id} page={page} />
+      <Suspense fallback={<div className="mt-3 h-96 animate-pulse rounded-2xl bg-card" />}><ListsLater>{view}</ListsLater></Suspense>
+    </>
   );
 }

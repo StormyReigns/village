@@ -86,7 +86,7 @@ test('a pin opens the full card, the same one the List opens, and closing it lea
 
   // The List's card, word for word.
   await page.getByRole('group', { name: 'Show as' }).getByRole('button', { name: 'List' }).click();
-  await page.locator(`#${BLOCK} li button`).filter({ has: page.getByText(name, { exact: true }) }).first().click();
+  await page.locator(`#${BLOCK} li :is(a, button)`).filter({ has: page.getByText(name, { exact: true }) }).first().click();
   await expect(pencil(page)).toBeVisible();
   await expect.poll(() => card(page).innerText()).toBe(words);
   expect(errors).toEqual([]);

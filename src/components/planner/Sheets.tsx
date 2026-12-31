@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useAddress } from '@/components/useAddress';
 import { ChevronRight, Link2, Plus, Table2 } from 'lucide-react';
 import { FilterChip, type BlockContext } from '@/components/app/blockParts';
 import { BlockIcon } from '@/components/Icon';
@@ -22,7 +22,7 @@ import { loadSource, startSheet, useSheetList, useSource } from './useSheets';
 
 /** The sheet that's open, and opening another or none. */
 export function useOpenSheet() {
-  const open = useSearchParams().get('sheet');
+  const open = useAddress().get('sheet');
   const set = useCallback((id: string | null, how: 'push' | 'replace' = 'push') => {
     const url = new URL(window.location.href);
     if (id) url.searchParams.set('sheet', id); else url.searchParams.delete('sheet');

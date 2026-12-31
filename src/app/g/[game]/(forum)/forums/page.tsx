@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { findGame, getGames } from '@/lib/games-data';
+import { siteMeta } from '@/lib/page-cards';
 import { forumTimes } from '@/lib/forum-times';
 import { ForumsHome, ForumsLoading } from '@/components/forum/ForumsHome';
 
@@ -13,7 +14,7 @@ export async function generateStaticParams() {
 }
 
 // One page to search engines, whichever game it's opened from.
-export const metadata: Metadata = { title: 'Forums', alternates: { canonical: '/forums' } };
+export const metadata: Metadata = siteMeta('forums');
 
 export default function Page({ params }: PageProps<'/g/[game]/forums'>) {
   return <Suspense fallback={<ForumsLoading />}><Home params={params} /></Suspense>;

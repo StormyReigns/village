@@ -157,6 +157,18 @@ One conversation that shows up in many places, never copies of it.
 - **One size** (Build 42): every link card is 68 px tall, loading, loaded or gone: 12 px corners, 10 px padding, a 44 px picture
   (`LinkCards.tsx`).
 
+## What a pasted link says (Build 74, 2026-12-31)
+
+A chat's link pasted in Discord or anywhere else shows that chat: its title, its forum and game, the first line and a picture.
+
+- **What it reads**: what a signed-out visitor may see (`src/lib/chat-preview.ts`). Covered words, codes and pictures are left out of the line. A spoiler post, a
+  removed message or a chat that isn't in that forum shows the forum's own title, line and picture.
+- **A twin page**: `/forum/chat` (and in a game, and Village talk) is the forum with the chat's own title. Whoever only reads the page is sent there by
+  `src/lib/chat-links.ts`, with the address unchanged. A person's browser never is: a title that depends on the address made every chat opened in the forum wait for the server.
+  They're told apart by a header every browser sends ("Sec-Fetch-Dest"), not by a list of robots.
+- **The picture** is drawn at `/og/page-card/…`, for chats, forums, credits, profiles and the site's own pages.
+- **Tests:** `e2e/link-previews.spec.ts`, `src/lib/page-meta.test.ts`.
+
 ## Moving between chats (Build 28)
 
 **Code:** `src/lib/chat-trail.ts` (which chats and pages came before and after, and each chat's spot), `useChatStop.ts` (saves and

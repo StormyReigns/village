@@ -22,10 +22,11 @@ import { rememberEntry, useOpenHere, useTicks } from './entries';
 import { useCapturing } from '@/components/capture/capturing';
 import { RichText, TextCards, useEntryNames, useTextGame } from './TextLinks';
 import { WalkBar, WalkFrame, WalkSteps, type WalkHere } from './Walkthrough';
+import { EntryAnchor } from './EntryAnchor';
 import { entryMark } from './find-entry';
 import { FilterChip, HiddenNote, useVisible, type BlockContext } from './blockParts';
 import { Videos, cardIdOf, type StepShared } from '@/components/videos/Videos';
-import { useSearchParams } from 'next/navigation';
+import { useAddress } from '@/components/useAddress';
 import { relatedTo } from '@/lib/related-videos';
 import { useBlockLinks } from './EntryLinks';
 import { wordColor } from '@/lib/skins';
@@ -166,7 +167,7 @@ function GuideRow({ entry, block, route, ticks, color, onOpen }: { entry: Entry;
   const line = gist(entry);
   return (
     <li {...entryMark(block.id, entry.id)}>
-      <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-3 text-left ring-1 ring-line hover:ring-ink">
+      <EntryAnchor block={block} entry={entry} onOpen={onOpen} className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-3 text-left ring-1 ring-line hover:ring-ink">
         <EntryPiece size={46} color={color} image={entry.icon}>{entry.icon ? null : <BlockIcon name={symbol} size={16} strokeWidth={2.4} />}</EntryPiece>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="font-display text-lg leading-tight">{entry.name}</span>
@@ -175,7 +176,7 @@ function GuideRow({ entry, block, route, ticks, color, onOpen }: { entry: Entry;
           {meta && <span className="flex items-center gap-1 text-xs font-bold text-muted">{done?.all && <Check size={13} strokeWidth={3} className="text-leaf" aria-hidden="true" />}{meta}</span>}
         </span>
         <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
-      </button>
+      </EntryAnchor>
     </li>
   );
 }
@@ -196,7 +197,7 @@ function GuideReader({ block, entry, ctx, videoAddTo, tools, hidden, children }:
   children: React.ReactNode;
 }) {
   const box = useRef<HTMLElement>(null);
-  const step = useSearchParams().get('step');
+  const step = useAddress().get('step');
   const [ticks, toggle] = useTicks(ctx.gameId);
   // Its pencil turns the guide itself into the editor (Build 17), over the app, never off to the Workshop.
   const focus = useRef<(id: string) => void>(() => {});

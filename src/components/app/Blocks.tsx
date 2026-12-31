@@ -57,6 +57,7 @@ import { GhostBody, GhostMark, useGhostView } from './Ghost';
 import { Talk } from './Talk';
 import { BuiltByLine, useGameCredits } from '@/components/BuilderName';
 import { BlockMore, BuilderStack, InBar } from './BlockHead';
+import { EntryAnchor, EntryIndex } from './EntryAnchor';
 import { entryMark } from './find-entry';
 import { useTalkCount } from './talk-counts';
 import { blockThread } from '@/lib/threads';
@@ -267,7 +268,7 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
       )}
 
       {isMap && !asList ? (
-        <RegionMap block={block} ctx={ctx} regions={regionsOf(block, shown)} onOpen={setRegion} onOpenPlace={openIt} lead={controls} />
+        <><EntryIndex block={block} /><RegionMap block={block} ctx={ctx} regions={regionsOf(block, shown)} onOpen={setRegion} onOpenPlace={openIt} lead={controls} /></>
       ) : list.length === 0 ? (
         <p className="mt-6 text-center text-sm text-muted">Nothing here with that filter.</p>
       ) : groups.map(([g, es]) => (
@@ -277,7 +278,7 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
             <ul className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {es.map((e) => (
                 <li key={e.id} {...entryMark(block.id, e.id)} {...holdMark(play?.of(block, e))}>
-                  <Portrait e={e} cut={cutOf(play?.of(block, e))} color={color} symbol={symbolFor(e, block)} note={mine(e) ?? (filter ? e.categories[filter] : undefined)} strong={Boolean(mine(e))} onOpen={() => openIt(e)}
+                  <Portrait block={block} e={e} cut={cutOf(play?.of(block, e))} color={color} symbol={symbolFor(e, block)} note={mine(e) ?? (filter ? e.categories[filter] : undefined)} strong={Boolean(mine(e))} onOpen={() => openIt(e)}
                     recruited={ticks.has(`recruited:${block.id}.${e.id}`)} onRecruit={() => toggle(`recruited:${block.id}.${e.id}`)} />
                 </li>
               ))}
@@ -285,7 +286,7 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
           )}
           {look === 'slots' && (
             <ul className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-5 xl:grid-cols-7">
-              {es.map((e) => <li key={e.id} {...entryMark(block.id, e.id)} {...holdMark(play?.of(block, e))}><Slot e={e} marks={play?.of(block, e)} color={color} symbol={symbolFor(e, block)} filter={filter} onOpen={() => openIt(e)} /></li>)}
+              {es.map((e) => <li key={e.id} {...entryMark(block.id, e.id)} {...holdMark(play?.of(block, e))}><Slot block={block} e={e} marks={play?.of(block, e)} color={color} symbol={symbolFor(e, block)} filter={filter} onOpen={() => openIt(e)} /></li>)}
             </ul>
           )}
           {look === 'table' && <StatTable block={block} entries={es} among={shown} sort={sort} onSort={setSort} onOpen={openIt} filter={filter} color={color} />}
@@ -293,7 +294,7 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
             <ul className="grid gap-2">
               {es.map((e) => (
                 <li key={e.id} {...entryMark(block.id, e.id)} {...holdMark(play?.of(block, e))}>
-                  <button onClick={() => openIt(e)} className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-2.5 text-left ring-1 ring-line hover:ring-2 hover:ring-[var(--line)] hover:bg-card">
+                  <EntryAnchor block={block} entry={e} onOpen={() => openIt(e)} className="flex w-full items-center gap-3 rounded-2xl bg-card-2 p-2.5 text-left ring-1 ring-line hover:ring-2 hover:ring-[var(--line)] hover:bg-card">
                     <EntryIcon entry={e} block={block} size="sm" color={color} cut={cutOf(play?.of(block, e))} />
                     {/* On a phone the place goes under the name, so the name has the row's width; beside both on a computer. */}
                     <span className="grid min-w-0 flex-1 items-center justify-items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -301,7 +302,7 @@ function Collection({ block, ctx }: { block: Block; ctx: BlockContext }) {
                       {e.stat && <span data-row-place className={`my-1 rounded-full px-2.5 py-0.5 text-xs font-bold sm:col-start-2 sm:row-start-1 sm:my-0 sm:py-1 ${e.description ? 'sm:row-span-2' : ''} ${t.soft} ${t.text}`}>{e.stat}</span>}
                       {e.description && <span className="line-clamp-1 text-sm text-muted sm:col-start-1">{e.description}</span>}
                     </span>
-                  </button>
+                  </EntryAnchor>
                 </li>
               ))}
             </ul>
@@ -322,14 +323,14 @@ function PieceMark({ e, symbol }: { e: Entry; symbol?: string }) {
 }
 
 /** A character: their piece with the name and a note underneath; the recruited tick sits beside the name. */
-function Portrait({ e, cut, color, symbol, note, strong, onOpen, recruited, onRecruit }: {
-  e: Entry; cut?: Cut; color: string; symbol?: string; note?: string; strong: boolean; onOpen: () => void; recruited?: boolean; onRecruit?: () => void;
+function Portrait({ block, e, cut, color, symbol, note, strong, onOpen, recruited, onRecruit }: {
+  block: Block; e: Entry; cut?: Cut; color: string; symbol?: string; note?: string; strong: boolean; onOpen: () => void; recruited?: boolean; onRecruit?: () => void;
 }) {
   return (
     <div className="flex flex-col items-center gap-1 text-center">
-      <button onClick={onOpen} aria-label={e.name} className="group w-full">
+      <EntryAnchor block={block} entry={e} onOpen={onOpen} aria-label={e.name} className="group block w-full">
         <EntryPiece size="fill" cut={cut} color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5"><PieceMark e={e} symbol={symbol} /></EntryPiece>
-      </button>
+      </EntryAnchor>
       <span className="flex w-full items-center justify-center gap-1">
         {onRecruit && (
           <button type="button" onClick={onRecruit} role="checkbox" aria-checked={recruited} aria-label={`Recruited: ${e.name}`}
@@ -345,14 +346,14 @@ function Portrait({ e, cut, color, symbol, note, strong, onOpen, recruited, onRe
 }
 
 /** An item: its piece (picture, symbol or initials) with the name and its type underneath. */
-function Slot({ e, marks, color, symbol, filter, onOpen }: { e: Entry; marks?: Marks | null; color: string; symbol?: string; filter?: string; onOpen: () => void }) {
+function Slot({ block, e, marks, color, symbol, filter, onOpen }: { block: Block; e: Entry; marks?: Marks | null; color: string; symbol?: string; filter?: string; onOpen: () => void }) {
   const kind = filter ? e.categories[filter] : undefined;
   return (
-    <button onClick={onOpen} className="group flex w-full flex-col items-center gap-1 text-center">
+    <EntryAnchor block={block} entry={e} onOpen={onOpen} className="group flex w-full flex-col items-center gap-1 text-center">
       <span className="relative block w-full"><EntryPiece size="fill" cut={cutOf(marks)} color={color} image={e.icon} frame={e.iconFrame} className="transition-transform group-hover:-translate-y-0.5"><PieceMark e={e} symbol={symbol} /></EntryPiece><IconMarks marks={marks} className="bottom-0.5 right-0" /></span>
       <span className="line-clamp-2 text-xs font-bold leading-tight">{e.name}</span>
       {kind && <span className="-mt-0.5 text-[11px] leading-tight text-muted">{kind}</span>}
-    </button>
+    </EntryAnchor>
   );
 }
 
@@ -368,6 +369,7 @@ function Timeline({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const extra = extraFields(block);
   return (
     <>
+      <EntryIndex block={block} />
       <ol className="relative mt-5 grid gap-4 pl-12">
         <span className={`absolute bottom-6 left-[1.2rem] top-6 w-1 rounded-full ${t.soft}`} aria-hidden="true" />
         {steps.map((e) => <TimelineRow key={e.id} e={e} block={block} ctx={ctx} extra={extra} name={name} />)}
@@ -560,11 +562,11 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
           </button>
         </Tip>
         {/* The deadline sits outside the button: its game words are buttons of their own. */}
-        <div className="min-w-0 flex-1 [&_:is(a,button:not([data-opens]))]:relative [&_:is(a,button:not([data-opens]))]:z-10">
-          <button data-opens onClick={() => set(`${block.id}.${e.id}`)} className="block w-full text-left after:absolute after:inset-0 after:rounded-2xl">
+        <div className="min-w-0 flex-1 [&_:is(a,button):not([data-opens])]:relative [&_:is(a,button):not([data-opens])]:z-10">
+          <EntryAnchor data-opens block={block} entry={e} onOpen={() => set(`${block.id}.${e.id}`)} className="block w-full text-left after:absolute after:inset-0 after:rounded-2xl">
             {next && <span className="block text-[11px] font-bold uppercase tracking-wide text-ink">Next up</span>}
             <span className={'block font-bold leading-tight ' + (on && !plain ? 'line-through' : '')}>{e.name}</span>
-          </button>
+          </EntryAnchor>
           {deadline(e) && !on && (
             <span className="mt-1 inline-flex items-start gap-1 rounded-lg bg-card px-2 py-0.5 text-sm ring-1 ring-line">
               <Hourglass size={13} className={`mt-1 shrink-0 ${t.text}`} aria-hidden="true" /> <span><RichText text={deadline(e)!.split('\n')[0]} /></span>
@@ -587,6 +589,7 @@ function Checklist({ block, ctx }: { block: Block; ctx: BlockContext }) {
     <>
       {/* On a phone it's under the list: the top is for the first area. */}
       {!me && keepTicks('mt-3 max-sm:hidden')}
+      <EntryIndex block={block} />
       <CollectBoard block={block} ctx={ctx} shown={shown} ticks={ticks} snapped={snapped} lastTick={lastTick} can={can} row={(e, note) => row(e, -1, true, note)} />
       {!me && keepTicks('mt-2 px-1 sm:hidden')}
       <HiddenNote out={out} spoilers={spoilers} ctx={ctx} />

@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { TopBar } from '@/components/Logo';
+import { privateMeta } from '@/lib/page-meta';
 import { SignInPanel } from './SignInPanel';
 
-export const metadata: Metadata = { title: 'Sign in' };
+export const metadata: Metadata = privateMeta('Sign in');
 
 // A full page for signing in, used when a sign-in link fails or someone lands here directly.
 export default function SignInPage() {

@@ -82,7 +82,7 @@ test('a letter is one tap or one slide away, and says how many it has', async ({
   await page.mouse.down();
   await expect(marker).toHaveText(/^G\d+$/);
   const n = Number((await marker.innerText()).replace(/\D/g, ''));
-  expect(n).toBe(await tiles(page).evaluateAll((all) => all.filter((li) => li.querySelector('button')!.innerText.trim().split('\n').at(-1)!.startsWith('G')).length));
+  expect(n).toBe(await tiles(page).evaluateAll((all) => all.filter((li) => li.querySelector<HTMLElement>('[role="button"]')!.innerText.trim().split('\n').at(-1)!.startsWith('G')).length));
   await landed('G');
   // Slid on to P without letting go: the rail stays under the finger.
   at = await middle('P');

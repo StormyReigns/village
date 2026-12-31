@@ -110,7 +110,8 @@ export async function getShareInfo(gameId: string, pageId: string, item: string)
     const updatedAt = entry.ref?.at ?? null;
     return {
       game, page, block, entry, facts, picture: entry.spoiler ? undefined : entry, kind: 'entry', shown: shownEntries(block), updatedAt, version: entryVersion(entry), path,
-      title: `${entry.name} · ${game.shortTitle}`, summary, description: dated(updatedAt, summary), color,
+      // A search result shows the title to people who never asked: a spoiler's says only where it is.
+      title: `${entry.spoiler ? `Spoiler: ${page.title}` : entry.name} · ${game.shortTitle}`, summary, description: dated(updatedAt, summary), color,
     };
   }
 
