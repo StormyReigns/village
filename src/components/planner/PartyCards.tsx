@@ -171,12 +171,12 @@ export function Outside({ party }: { party: Party }) {
   return (
     <>
       {units.length > 0 && (
-        <Fold title="Not in your party" says={units.map((u) => u.unit.name).join(', ')}>
+        <Fold title="Not in your party" n={units.length} says={units.map((u) => u.unit.name).join(', ')}>
           <ul className="grid gap-1.5 md:grid-cols-2">{units.map((u) => <Together key={u.unit.key} party={party} things={[u.unit, ...u.with]} />)}</ul>
         </Fold>
       )}
       {pairs.length > 0 && (
-        <Fold title="Pairs" says={pairs.length === 1 ? pairs[0].map((x) => x.name).join(' and ') : `${pairs.length} of them`}>
+        <Fold title="Pairs" n={pairs.length} says={pairs.map((p) => p.map((x) => x.name).join(' and ')).join(', ')}>
           <ul className="grid gap-1.5 md:grid-cols-2">{pairs.map((p) => <Together key={`${p[0].key}|${p[1].key}`} party={party} things={p} />)}</ul>
         </Fold>
       )}
@@ -188,12 +188,12 @@ const Together = ({ party, things }: { party: Party; things: Named[] }) => (
     {things.map((t) => { const x = party.thingOf(t.key, t.name); return <Gem key={t.key} thing={x} outline={!party.isThere(t.key)} size={38} named label={`Open ${x.name}`} />; })}
   </li>
 );
-function Fold({ title, says, children }: { title: string; says: string; children: React.ReactNode }) {
+function Fold({ title, n, says, children }: { title: string; n: number; says: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <section aria-label={title} className="mt-2 rounded-2xl ring-1 ring-line">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-left">
-        <span className="min-w-0 flex-1 leading-tight"><b className="block text-sm">{title}</b><span className="block truncate text-xs text-muted">{says}</span></span>
+        <span className="min-w-0 flex-1 leading-tight"><b className="block text-sm">{title} <span className="font-normal text-muted">· {n}</span></b><span className="block truncate text-xs text-muted">{says}</span></span>
         <ChevronDown size={18} className={'shrink-0 text-muted ' + (open ? 'rotate-180' : '')} aria-hidden="true" />
       </button>
       {open && <div className="px-2 pb-2">{children}</div>}

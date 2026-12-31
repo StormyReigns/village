@@ -89,6 +89,7 @@ test('put together anywhere, seen here: gear on a member’s card, others folded
   await page.goto(PARTY);
   await expect(card(page, 'anna').locator(`[data-entry="${item.key}"]`)).toBeVisible();
   const out = page.getByRole('region', { name: 'Not in your party' }).filter({ visible: true });
+  await expect(out).toContainText('Not in your party · 1');
   await expect(out).toContainText('Leda');
   await expect(out.locator('[data-entry]')).toHaveCount(0);
   await out.getByRole('button', { expanded: false }).click();
@@ -114,6 +115,12 @@ test('Table: the same party in gems, and Reset goes back to cards', async ({ pag
   const table = page.locator('[data-party-table]:visible');
   await expect(table.locator('tbody tr')).toHaveCount(2);
   await expect(table.getByRole('button', { name: 'Pick a class for Leda' })).toBeVisible();
+  // No names in it: a mouse gets each on hover.
+  if (!phone()) {
+    await table.getByRole('button', { name: 'Pick a class for Leda' }).hover();
+    await expect(page.locator('.tip')).toContainText('Class');
+    await page.mouse.move(0, 0);
+  }
   await fits(page);
   await shoot(page, 'planner-table');
   await page.getByRole('button', { name: 'Reset: Shown as a table' }).filter({ visible: true }).click();

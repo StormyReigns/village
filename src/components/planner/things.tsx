@@ -5,6 +5,7 @@ import type { Block, Entry } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { EntryPiece } from '@/components/EntryPiece';
 import { Piece } from '@/components/Piece';
+import { Tip } from '@/components/Tip';
 import { entryMark } from '@/components/app/find-entry';
 import { initials } from '@/components/app/entries';
 import { cutOf, holdMark, usePlay } from '@/components/app/MyPlay';
@@ -38,6 +39,8 @@ export function ThingPiece({ entry, block, name, color, outline, size, cut, snap
 
 /** Beside or under an icon: its name, or read out only, where there's no room for it. */
 const Name = ({ children }: { children: React.ReactNode }) => <span className="line-clamp-2 w-full text-[11px] font-bold leading-tight">{children}</span>;
+/** In the table there's no room for a name: a mouse sees it on hover. A finger's hold already has it, on top of the My play menu. */
+const Hover = ({ text, off, children }: { text: string; off?: boolean; children: React.ReactNode }) => (off ? children : <Tip bare mouseOnly text={text}>{children}</Tip>);
 const PLACE = 'grid justify-items-center gap-1 text-center ';
 
 /** Something with a member: a tap opens it (`onPress`, else its own card), a hold marks it like anywhere else (not on a sheet, `flat`). */
@@ -49,8 +52,10 @@ export function Gem({ thing: t, outline, size, named, label, flat, onPress }: {
   const look = PLACE + (named ? 'w-16 rounded-xl p-1 hover:bg-card-2' : 'rounded-lg p-0.5 hover:bg-card-2');
   return (
     <span className="inline-grid" {...(!flat && t.block && t.entry ? entryMark(t.block.id, t.entry.id) : {})} {...holdMark(marks)}>
-      {onPress || !t.href ? <button type="button" onClick={onPress} aria-label={label} className={look}>{inside}</button>
-        : <EntryLink href={t.href} hold label={label} className={look}>{inside}</EntryLink>}
+      <Hover text={t.name} off={named || flat}>
+        {onPress || !t.href ? <button type="button" onClick={onPress} aria-label={label} className={look}>{inside}</button>
+          : <EntryLink href={t.href} hold label={label} className={look}>{inside}</EntryLink>}
+      </Hover>
     </span>
   );
 }
@@ -58,9 +63,11 @@ export function Gem({ thing: t, outline, size, named, label, flat, onPress }: {
 /** An empty place: a pale gem that opens the picker. */
 export function Empty({ name, size, named, label, onPress }: { name: string; size: number; named?: boolean; label: string; onPress: () => void }) {
   return (
-    <button type="button" onClick={onPress} aria-label={label} className={PLACE + (named ? 'w-16 rounded-xl p-1 hover:bg-card-2' : 'rounded-lg p-0.5 hover:bg-card-2')}>
-      <Piece size={size} color="var(--pale)" cut="pale"><Plus size={Math.round(size * 0.36)} strokeWidth={2.6} aria-hidden="true" /></Piece>
-      {named && <span className="line-clamp-2 w-full text-[11px] leading-tight text-muted">{name}</span>}
-    </button>
+    <Hover text={name} off={named}>
+      <button type="button" onClick={onPress} aria-label={label} className={PLACE + (named ? 'w-16 rounded-xl p-1 hover:bg-card-2' : 'rounded-lg p-0.5 hover:bg-card-2')}>
+        <Piece size={size} color="var(--pale)" cut="pale"><Plus size={Math.round(size * 0.36)} strokeWidth={2.6} aria-hidden="true" /></Piece>
+        {named && <span className="line-clamp-2 w-full text-[11px] leading-tight text-muted">{name}</span>}
+      </button>
+    </Hover>
   );
 }

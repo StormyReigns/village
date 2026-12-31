@@ -77,16 +77,29 @@ Matt's picks of the pictures: 1B, 2A, 3B, 5A. What a player does, sees and ticks
   card; **held**, it's My play, as on its own Page. A full slot is changed that way: hold, "Use with…", the member.
 - **Put together anywhere, seen here.** An item or a class put with a member from its own Page takes its place on the card while there's one free
   (`fillBuild` in `src/lib/plan-cards.ts`); with none free it's under "Also with". What's picked here shows on the entries' own Pages too, classes included.
-- **Table**: the same party in gems only, so gaps show. A view setting: cards again on the next visit, a chip while it's on.
-- **Under the party, folded**: "Not in your party" (units you put something with) and "Pairs" (an item with a class). Not drawn when there are none.
+- **Table**: the same party in gems only, so gaps show. One tap there, one back. A gem's name is a hover away with a mouse; a hold has it on top of its menu, a tap on its card. A view setting: cards again on the next visit, a chip while it's on.
+- **Under the party, folded**: "Not in your party" (units you put something with) and "Pairs" (an item with a class). Each with its count. Not drawn when there are none.
 - **Planned but not there yet is the split outline**, there is solid. The pictures had solid gems; the brand's rule won.
 
 **Taken away**: "Your plan for…" on a unit's card, with its own pickers and its "Reached?" and "Got it?" buttons; the "Next up" box when it's about a member; recruits, classes
 and gear in "Your run", which keeps the last chances ("for Goliath"); "To recruit" tags, the "→ Shido" lines, the count of weapons and "Tap a unit for…" on the old tiles; "still to
 recruit" in the header; Compare's own button (it's in "…").
 
+**Where it is now**
+
+| What a player used to look for | Now |
+|---|---|
+| A unit's planned classes, and how to reach each | The class on their card: a tap opens every tier with its exam and what it needs |
+| "Reached?" | The tick on their line for the next class, or any tier's tick in their steps |
+| Planned gear, and where to get it | The gems on their card; their line says where the next one is, each item's own card says it too |
+| "Got it?" | The tick on their line, or hold the item: "I have it" |
+| Who's still to recruit, and how | Outlined icon, and their line; the unit's own card has the whole of it |
+| What to do next of everything | The yellow line, or the box for a last chance |
+| What recruits, classes and gear are left, in one list | One line a card, and the table for gaps. There's no list of every step any more: only each member's next one |
+
 **A shared party** shows each member's classes and gear, with what filled a place on their card. It doesn't show "Also with", units outside the party, or pairs. Saved and shared parties
-from before open as they were. A party shared before something was put with a member elsewhere shows it once it's shared again.
+from before open as they were. To show links that have no place too, sharing would have to save them beside the plan: a new column or a wider `party_plans` check and `share_party_plan`, so SQL.
+A party shared before something was put with a member elsewhere shows it once it's shared again.
 
 **Set up**: one list, **"What players plan with"**, with a tick for each Characters, Classes and Items Block (`src/lib/plan-setup.ts`). Party size and "How to get a unit" open under the
 characters; under items, its slots: a name, how many fit, and which kinds. It replaces "Party comes from", "Class steps" and each slot's "draws from".
