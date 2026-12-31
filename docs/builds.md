@@ -8,6 +8,51 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 80: the Map: its list beside it, more maps, a second set of zones
+
+**State:** written 2026-12-31. **Bar:** 3. **Backlog:** notes 26, 28, 34. Pictures 9 (`.claude/town/options-9.html` in the
+main checkout, not in git; https://claude.ai/artifact/Petee3EuUm332Gaf6dvMdo). **Matt picked 1C, 2B, 3A** (2026-12-31):
+"1C because I can see the map while I scroll, 2B to avoid big pill button, 3A but I also want to be able to add multiple map
+blocks, likely even integrate maps into other blocks."
+
+Two slices. **80a has no SQL and starts now. 80b has SQL and waits until Build 78a's migration has been run by Matt** (one
+open migration at a time).
+
+### 80a: the list as cards under the map (1C). Branch `build-80a-map-cards`, from origin/main.
+
+1. **Under the map, a row of place cards that scrolls sideways** (a `ScrollRow`), so the map stays in view while you look
+   through places. It replaces the separate List view: say what happens to the Map/List switch (it should go).
+2. **Picking lights the place**: tapping a card lights its pin and brings it into view on the map; tapping it again (or its
+   open control) opens the card. On a computer, hover lights the pin. Tapping a pin brings its card into view in the row.
+   Count the taps in the spec, against today.
+3. **A long list is still usable**: 40 places, grouped the way the List is today (say how the grouping shows in a row of
+   cards), found by the Page's one search (`PageSearch`), never a new box. Every card carries `entryMark`.
+4. **Games without My map keep "Add my own pin" and "My pins"**: find them a place and say where.
+5. **Nothing pinned grows the header**; heights from CSS variables. The Map has had drawing trouble on iPhones: change how
+   the map itself is drawn as little as possible, and say plainly that it is not tried on a real iPhone.
+- Branch `workshop-find-row` (unmerged) changes `MapSetup.tsx` so a tapped pin scrolls the editor's list: read it, don't
+  collide. `small-fixes-4` (unmerged) wrote the cause of note 34 into `docs/blocks/world.md`: read that too.
+
+### 80b: more maps, and a second set of zones (SQL; not started)
+
+1. **"Map" in Add Block**, so a game can have several Map Blocks (the database refuses one in a suggestion today).
+2. **3A: several maps in one Block**, a row of map names to switch (a cave inside the town); pins and zones say which map
+   they're on; today's single map becomes the first without anyone's pins moving.
+3. **2B: one chooser for what the map shows** (areas, what appears, pin kinds), not a separate switch and not a pill button.
+   A second set of zones for "where things appear": tapping one turns the cards into what appears there. A builder copies
+   the first set or starts empty.
+4. Parked, Matt's wider idea: a map inside other Blocks (a guide step, an entry's card). Write in the spec what 3A's data
+   shape would need so that stays possible; don't build it.
+The worker opens 80b with a one-page plan and the SQL as text, as Build 78 did.
+
+### Done looks like (80a)
+
+`docs/blocks/world.md` updated, a build-log entry, the `maps` spec extended (written; run on the manager's word), lint clean.
+Loud checks and measuring (map panning and the card row on a phone, CPU slowed 4 times, before and after) only on the
+manager's word, finished by 7:30am or not started. Report: lane, files (shared ones named), "No SQL", what's unproven.
+
+---
+
 ## Build 78b: the Planner drawn from what you put together
 
 **State:** written 2026-12-31; quiet part started the same morning. **Bar:** 3. **Branch:** `build-78b-planner-cards`, stacked on

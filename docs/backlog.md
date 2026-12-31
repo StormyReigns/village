@@ -69,15 +69,15 @@ build: build only a handful of pages per game ahead of time and let the rest be 
 | 23 | Workshop, a Block open: click a thing in the preview and its row in the list lights up for a moment, so you can find it by name. | Small build (Workshop) | 4 | new |
 | 24 | Set up: the example for "Add your own field" hides under the sample card. "Anytime I click on a field, I see the sample." | Small-fix batch 4 | 4 | written, waits for its checks |
 | 25 | Front page: the gems' pictures look nice, "but the text looks out of place. What about a bronze placard or something the text is beveled into? Open to better ideas." | Pictures first | 2 | Matt picked 1D (name in the box, no plate): Build 79 |
-| 26 | Map: "one of my favourite features, but the List view could use an overhaul." The list under the map, ready to pick from, lighting the place on the map on hover. | Build (Map), pictures first | 3 | new |
+| 26 | Map: "one of my favourite features, but the List view could use an overhaul." The list under the map, ready to pick from, lighting the place on the map on hover. | Build (Map), pictures first | 3 | Matt picked 1C (cards under the map): Build 80a |
 | 27 | Production floor (low priority): real measures of how Village is doing, not charts for looks. Timeline? Tokens, Supabase and Vercel limits? What we spend and what's coming? | Parked with the floor; the limits part is cheap and worth doing early | 8 | new |
-| 28 | Map: a second set of Zones, shown one at a time: "a region where an enemy might spawn, or where an item might appear, with no defined location worthy of a pin." | Build (Map), with 26 | 3 | new |
+| 28 | Map: a second set of Zones, shown one at a time: "a region where an enemy might spawn, or where an item might appear, with no defined location worthy of a pin." | Build (Map), with 26 | 3 | Matt picked 2B (one chooser): Build 80b, SQL |
 | 29 | Front page on a phone: keep the gems and search pinned (smaller), let the boxes under them scroll away and the forum scroll beneath. "There's plenty of space." | Pictures first, with 25 | 2 | Matt picked 2A (small gems and search pinned): Build 79 |
 | 30 | The floor's snapshot said 5:05pm at 11:15pm: refresh it whenever the drop box is emptied. | Manager's own job | 8 | new |
 | 31 | Remove "new home page" from the avatar menu: "no reason to retain that old home page." | Small-fix batch 4 | 2 | written, waits for its checks |
 | 32 | Long pages need a way to jump back to the top. | Small-fix batch 4 | 3 | written, waits for its checks |
 | 33 | Long pages: tapping a letter on the right shows a pop-up that blocks the page; it should fade within about 2 seconds. | Small-fix batch 4 | 3 | written, waits for its checks |
-| 34 | Maps: can't add several maps to one Block, and the Workshop gives no way to add another Map Block (tried on Pokopia). | Small-fix batch 4: find out why first | 4 | cause found: needs SQL (Add Block has no Map choice and the database refuses one); several maps in one Block is its own build |
+| 34 | Maps: can't add several maps to one Block, and the Workshop gives no way to add another Map Block (tried on Pokopia). | Small-fix batch 4: find out why first | 4 | Matt picked 3A, and wants several Map Blocks too, maybe maps inside other Blocks: Build 80b, SQL. Cause found: needs SQL (Add Block has no Map choice and the database refuses one); several maps in one Block is its own build |
 | 35 | Block headers (and other things) show over the bell's menu. Tried in Pokopia, World, Workshop. | Small-fix batch 4 (layers) | 7 | written, waits for its checks |
 
 ## Small-fix batch 3 (collecting)
