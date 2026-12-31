@@ -36,8 +36,10 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
 }) {
   const play = usePlay();
   const box = useRef<HTMLDivElement>(null);
-  /** The row is moving because of a finger, not because it was brought somewhere. */
-  const byHand = useRef(false);
+  /** A finger moves the row (`by`), is still on it (`down`), and has moved it (`moved`). Over once the row is still: a filter that makes
+   *  the row shorter moves it too, and that's nobody pointing at a card. */
+  const hand = useRef({ by: false, down: false, moved: false });
+  const letGo = () => { hand.current = { by: false, down: hand.current.down, moved: false }; };
   /** Lit by the swipe that stopped on it: it's where it should be already. */
   const swiped = useRef<string | null>(null);
   const latest = useRef({ lit, onLight });
@@ -47,7 +49,7 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
   const center = (id: string) => {
     const row = box.current?.querySelector<HTMLElement>('.chip-strip'), card = row?.querySelector<HTMLElement>(`[data-place-card="${CSS.escape(id)}"]`);
     if (!row || !card) return;
-    byHand.current = false;
+    letGo();
     const r = row.getBoundingClientRect(), c = card.getBoundingClientRect();
     row.scrollTo({ left: row.scrollLeft + c.left - r.left - (r.width - c.width) / 2, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   };
@@ -60,9 +62,10 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
     const el = box.current, row = el?.querySelector<HTMLElement>('.chip-strip');
     if (!el || !row) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const touch = () => { byHand.current = true; };
     const stopped = () => {
-      if (!byHand.current) return;
+      const { by, down, moved } = hand.current;
+      if (!down) letGo();
+      if (!by || !moved) return;
       const from = row.getBoundingClientRect().left - row.scrollLeft;
       const cards = [...row.querySelectorAll<HTMLElement>('[data-place-card]')];
       const at = cards[cardAt(cards.map((c) => { const r = c.getBoundingClientRect(); return r.left + r.width / 2 - from; }), row.scrollLeft, row.clientWidth, row.scrollWidth)];
@@ -71,7 +74,11 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
       swiped.current = id;
       latest.current.onLight?.(id);
     };
-    const onScroll = () => { clearTimeout(timer); timer = setTimeout(stopped, STILL); };
+    const settle = () => { clearTimeout(timer); timer = setTimeout(stopped, STILL); };
+    const touch = () => { hand.current = { by: true, down: true, moved: false }; };
+    // A flick goes on moving after the finger has left: each scroll puts the end off.
+    const lift = () => { hand.current.down = false; settle(); };
+    const onScroll = () => { if (hand.current.by) hand.current.moved = true; settle(); };
     // The Page's search found one of these: it may be far along the row (find-entry.ts).
     const onFound = (e: Event) => {
       const at = (e.target as HTMLElement).closest<HTMLElement>('[data-place-card]'), id = at?.dataset.placeCard;
@@ -80,9 +87,10 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
       if ('pin' in at.dataset) latest.current.onLight?.(id);
     };
     row.addEventListener('touchstart', touch, { passive: true });
+    for (const end of ['touchend', 'touchcancel']) row.addEventListener(end, lift, { passive: true });
     row.addEventListener('scroll', onScroll, { passive: true });
     el.addEventListener(FOUND, onFound);
-    return () => { clearTimeout(timer); row.removeEventListener('touchstart', touch); row.removeEventListener('scroll', onScroll); el.removeEventListener(FOUND, onFound); };
+    return () => { clearTimeout(timer); row.removeEventListener('touchstart', touch); for (const end of ['touchend', 'touchcancel']) row.removeEventListener(end, lift); row.removeEventListener('scroll', onScroll); el.removeEventListener(FOUND, onFound); };
   }, []);
 
   return (
@@ -99,7 +107,7 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
                   <li key={e.id} data-place-card={e.id} {...(has ? { 'data-pin': '' } : {})} {...(on ? { 'data-lit': '' } : {})} {...entryMark(block.id, e.id)} {...holdMark(marks)} className="flex w-52 shrink-0 data-found:-outline-offset-3!">
                     <EntryAnchor block={block} entry={e}
                       // A key press (0) is a choice already: only a finger has nothing to point with, so its first tap points.
-                      onOpen={(ev) => { if (on || !has || !onLight || ev.detail === 0) onOpen(e); else onLight(e.id); }}
+                      onOpen={(ev) => { letGo(); if (on || !has || !onLight || ev.detail === 0) onOpen(e); else onLight(e.id); }}
                       onPointerEnter={(ev) => { if (ev.pointerType === 'mouse' && has) onHover?.(e.id); }} onPointerLeave={(ev) => { if (ev.pointerType === 'mouse') onHover?.(null); }}
                       onFocus={(ev) => { if (has && ev.currentTarget.matches(':focus-visible')) onHover?.(e.id); }} onBlur={() => onHover?.(null)}
                       className={'flex w-full flex-col gap-1.5 rounded-2xl p-2.5 text-left ' + (on ? 'bg-[color-mix(in_srgb,var(--signal)_24%,var(--card))] ring-2 ring-signal' : 'bg-card-2 ring-1 ring-line')}>

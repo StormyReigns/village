@@ -232,6 +232,14 @@ test('on a phone a swipe lights the card it stops on, and the page never moves',
   await expect(lit(page)).toBeInViewport({ ratio: 0.5 });
   await expect(litPin(page)).toHaveAttribute('aria-label', (await lit(page).locator('[data-row-name]').textContent())!);
   expect(await page.evaluate(() => scrollY)).toBe(down);
+  // Then a filter with few places: the row gets shorter and moves by itself, and nothing else lights up.
+  const was = (await lit(page).locator('[data-row-name]').textContent())!;
+  await strip(page).evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+  await page.waitForTimeout(400);
+  await expect(litPin(page)).toHaveAttribute('aria-label', was);
+  await filters(page).getByRole('button').last().tap();
+  await page.waitForTimeout(400);
+  for (const name of await lit(page).locator('[data-row-name]').allTextContents()) expect(name).toBe(was);
 });
 
 test('a pin has its card in view under the map, and the map\'s groups filter the cards too', async ({ page }) => {
