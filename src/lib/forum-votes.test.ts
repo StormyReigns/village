@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agreeShare, asksForWords, guess, helpedWords, NO_VOTES, splitWords, toCount, topicKind } from './forum-votes.ts';
+import { agreeShare, asksForWords, asVisitorSees, guess, helpedWords, NO_VOTES, splitWords, toCount, topicKind } from './forum-votes.ts';
 
 test('a row from the database, and a message with no votes', () => {
   assert.deepEqual(toCount({ message_id: 1, helped: 3, agree: null, disagree: null, votes: 3, mine: 1 }), { helped: 3, agree: null, disagree: null, votes: 3, mine: 1 });
@@ -18,6 +18,12 @@ test('the bar shows only once the split is known', () => {
   assert.equal(splitWords({ ...NO_VOTES, agree: 1200, disagree: 1 }), '1,200 agree · 1 disagree');
   assert.equal(helpedWords(1), 'Helped 1 person');
   assert.equal(helpedWords(4), 'Helped 4 people');
+});
+
+test('Visitor view: no vote of yours, and no split you see only because you voted', () => {
+  assert.deepEqual(asVisitorSees({ helped: 0, agree: 3, disagree: 1, votes: 4, mine: 1 }), { helped: 0, agree: null, disagree: null, votes: 4, mine: null });
+  assert.deepEqual(asVisitorSees({ helped: 0, agree: 3, disagree: 2, votes: 5, mine: -1 }), { helped: 0, agree: 3, disagree: 2, votes: 5, mine: null });
+  assert.deepEqual(asVisitorSees({ helped: 2, agree: null, disagree: null, votes: 2, mine: 1 }), { helped: 2, agree: null, disagree: null, votes: 2, mine: null });
 });
 
 test('a tap is shown at once: on, off, and changing sides, one vote each', () => {

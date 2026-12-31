@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { CircleCheck, Lightbulb, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { SignInSheet } from '@/components/SignInPrompt';
 import { Tip } from '@/components/Tip';
-import type { Villager } from '@/components/useVillager';
+import { useAsVisitor, type Villager } from '@/components/useVillager';
 import { VoteButton } from '@/app/g/[game]/workshop/DraftVotes';
-import { agreeShare, helpedWords, splitWords, type VoteCount } from '@/lib/forum-votes';
+import { agreeShare, asVisitorSees, helpedWords, splitWords, type VoteCount } from '@/lib/forum-votes';
 import type { PostVotes } from './usePostVotes';
 
 // How votes look in the forums (docs/forums.md, "Votes"): "This helped" under a reply in a Help post, Agree and Disagree
@@ -83,6 +83,7 @@ export function BestTag({ children = 'Best answer' }: { children?: React.ReactNo
 
 /** In a list: a Help post that's answered, or how an opinion post is split. */
 export function PostState({ post }: { post: { answered?: boolean; votes?: VoteCount } }) {
+  const visiting = useAsVisitor();
   if (post.answered) return <BestTag>Answered</BestTag>;
-  return <Split count={post.votes} className="w-12" />;
+  return <Split count={visiting && post.votes ? asVisitorSees(post.votes) : post.votes} className="w-12" />;
 }

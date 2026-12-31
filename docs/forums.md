@@ -549,7 +549,7 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   already there, so it's only labeled. The post says "Answered" in lists. The same menu takes it off.
 - **Agree and Disagree**, under the post itself, never on replies. One vote each: the other side moves it, the same side takes it
   back. The thin bar has no numbers; a tap (or the mouse over it) says "12 agree · 5 disagree". It's hidden until you've voted or 5
-  have, and the database doesn't send the split before that. In lists it's a small bar. A poll has no Agree or Disagree: it
+  have, and the database doesn't send the split before that. In Visitor view your own vote doesn't count for that (`asVisitorSees`). In lists it's a small bar. A poll has no Agree or Disagree: it
   asks its own question. **A post whose title ends in a question mark has none either** (`asksForWords`; Matt, 2026-12-30): "Who's the one unit you'd never
   bench?" wants words, not a verdict. That's every starter thread. Votes it already had are kept in the database, only not shown.
 - **Votes are private**: you can read only your own; everyone else gets counts (`chat_vote_counts`).

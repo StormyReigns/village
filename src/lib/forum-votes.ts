@@ -14,6 +14,11 @@ export const asksForWords = (title: string) => /[?？][^\p{L}\p{N}]*$/u.test(tit
 export interface VoteCount { helped: number; agree: number | null; disagree: number | null; votes: number; mine: 1 | -1 | null }
 export const NO_VOTES: VoteCount = { helped: 0, agree: null, disagree: null, votes: 0, mine: null };
 
+/** From how many votes everyone sees the split: forum_vote_rules() in the database. */
+export const SPLIT_FROM = 5;
+/** The same votes as somebody signed out sees them: none is theirs, and a split shown only because you voted is hidden. */
+export const asVisitorSees = (c: VoteCount): VoteCount => ({ ...c, mine: null, ...(c.votes < SPLIT_FROM ? { agree: null, disagree: null } : {}) });
+
 /** A chat_vote_counts row, or nothing for a message without votes. */
 export function toCount(r: Record<string, unknown> | null | undefined): VoteCount {
   if (!r) return NO_VOTES;

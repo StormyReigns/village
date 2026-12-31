@@ -38,6 +38,7 @@ Taps: 1 to see the first update (the cue), 1 more per update.
 - **"Show in my app"**: a tick box under it. Checking ticks it; unticking keeps the check. Your own new update is
   ticked from the start (`sendDraft`). Signed in it's a row in `draft_shows`; signed out it's kept on the device under
   `village:shows:<game>` (not with unsent work), and moves to the account on signing in (`src/components/app/shows.ts`).
+  A moderator in Visitor view sees none of theirs, nor their own check; a tick made there never reaches the account (2026-12-31).
 - **Pending**: kept updates are laid into your normal card the same way publishing would (`pendingOf`), with a small
   "Pending · only in your app" pill beside the cue. Two that change the same part: the newer one shows, and the part
   gets a dotted "Newer update" tag. Each time a page shows, the list is read again: one that went live leaves quietly;

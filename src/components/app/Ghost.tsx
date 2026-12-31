@@ -9,7 +9,7 @@ import { agoWords, byPart, markOf, pendingOf, waitingWords, wordDiff, type Ghost
 import { workChanged } from '@/components/work';
 import { CHECK_SHOWS_IT, canCheck, checkWords, confirmDraft, unconfirmDraft } from '@/lib/checks';
 import { browserClient } from '@/lib/supabase/browser';
-import { useVillager } from '@/components/useVillager';
+import { useAsVisitor, useVillager } from '@/components/useVillager';
 import { SignInSheet } from '@/components/SignInPrompt';
 import { recheck, reloadWaiting, useCheck, useGhosts } from './waiting';
 import { setShown, useShows } from './shows';
@@ -375,7 +375,8 @@ function GhostActions({ gameId, ghost, onGone, onEdit }: { gameId: string; ghost
   const me = useVillager();
   const id = ghost.draft.id;
   const shows = useShows(gameId, me === undefined ? undefined : me?.id ?? null);
-  const check = useCheck(gameId, id);
+  const real = useCheck(gameId, id), visiting = useAsVisitor();
+  const check = visiting ? { ...real, mine: false } : real;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [signIn, setSignIn] = useState(false);
@@ -424,7 +425,7 @@ function GhostActions({ gameId, ghost, onGone, onEdit }: { gameId: string; ghost
       )}
       <p data-checks className="text-center text-xs text-muted">{checkWords(check.seen)}</p>
       <label className="inline-flex items-center gap-2 justify-self-start text-sm font-bold">
-        <input type="checkbox" checked={shown} onChange={async (e) => said(await setShown(gameId, id, e.target.checked))} className="size-4 accent-[#8b3dff]" />
+        <input type="checkbox" checked={shown} onChange={async (e) => said(await setShown(gameId, id, e.target.checked, visiting))} className="size-4 accent-[#8b3dff]" />
         Show in my app
       </label>
       {mine && !withdrawing && (

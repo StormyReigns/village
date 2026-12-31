@@ -182,6 +182,13 @@ export function useVillager(): Villager | null | undefined {
   return useMemo(() => seenAs(real, view), [real, view]);
 }
 
+/** A moderator in Visitor view: signed in, seen as nobody. For what is read with the real account and would give it away. */
+export function useAsVisitor(): boolean {
+  const real = useAccount(), view = useViewAsSetting();
+  // Until the account is known the setting says it (only moderators can set it), so nothing of theirs flashes by.
+  return view === 'visitor' && (real === undefined || hasPowers(real));
+}
+
 export async function signOut() {
   await browserClient()?.auth.signOut();
 }

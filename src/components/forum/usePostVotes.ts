@@ -4,9 +4,9 @@ import { createContext, useCallback, useEffect, useMemo, useRef, useState } from
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { plainError } from '@/app/g/[game]/workshop/useWorkshop';
-import type { Villager } from '@/components/useVillager';
+import { useAsVisitor, type Villager } from '@/components/useVillager';
 import { splitPost } from '@/lib/forum';
-import { asksForWords, guess, NO_VOTES, toCount, topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
+import { asksForWords, asVisitorSees, guess, NO_VOTES, toCount, topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
 
 // An open post's votes and best answer (docs/forums.md, "Votes"). The votes themselves are private, so they come as counts
 // from the database, and a browser that votes tells the others reading the post to look again.
@@ -122,6 +122,7 @@ export function usePostVotes({ thread, known, messages, me }: {
     return null;
   }, [best, meId]);
 
+  const visiting = useAsVisitor();
   const asker = Boolean(meId && messages.some((m) => m.id === root && m.author.id === meId));
-  return useMemo(() => ({ thread, kind, best, marked, asker, count: (id: number) => counts.get(id) ?? NO_VOTES, vote, mark }), [thread, kind, best, marked, asker, counts, vote, mark]);
+  return useMemo(() => ({ thread, kind, best, marked, asker, count: (id: number) => { const c = counts.get(id) ?? NO_VOTES; return visiting ? asVisitorSees(c) : c; }, vote, mark }), [thread, kind, best, marked, asker, counts, visiting, vote, mark]);
 }
