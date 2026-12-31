@@ -8,6 +8,76 @@ the manager, and never merges, pushes to main, or runs SQL on the live database.
 
 ---
 
+## Build 76: our own copy of the live site's data and pictures, with a restore that's been tried
+
+**State:** ready, 2026-12-31. Starts once Matt has added one line to `.env.live` (below). **Bar:** 7 (stack item 7).
+**Branch:** `build-76-own-backup`, from origin/main. **No SQL on live: it only reads.**
+
+### Why
+
+Matt moved the database to Supabase's paid plan on 2026-12-30 and wants the most made of it, backups first. What the
+dashboard showed: eight daily backups, of a kind that can't be downloaded, and **files in Storage are not in them**: entry
+pictures, chat pictures, map pictures, held pictures. If a builder's picture is deleted, or the project is lost, no backup
+has it. A restore of Supabase's own backup into a new project was tried on 2026-12-31 (see `docs/backups.md`). This build
+is the other half: a copy we hold ourselves, which we have proved we can rebuild from.
+
+### What should be true after
+
+1. **One command makes a full copy**: `npm run backup:live` writes a dated folder outside the repo (default
+   `C:\Users\MHegl\village-backups\<date>`, one setting) holding the whole database (every schema Village uses, sign-in
+   accounts included) and every file in every Storage bucket, with a short list of what's in it (tables with row counts,
+   buckets with file counts and sizes). It only reads. It keeps the last 8 copies and removes older ones.
+2. **One command rebuilds from a copy, somewhere safe**: `npm run backup:try -- <folder>` restores it into a throwaway
+   database on this PC (its own container and port, never the shared local database the tests use, never live), puts the
+   pictures back into that copy's storage or a folder beside it, compares the counts with the list from item 1, prints
+   pass or fail and how long it took, and removes the throwaway.
+3. **It has been run once for real**: a copy taken, restored, counts equal, times written down.
+4. **`docs/backups.md` says it in plain steps**: what Supabase keeps and for how long, what it doesn't (pictures), how to
+   restore Supabase's own backup (the 2026-12-31 notes are already there), how to take and try our copy, how often, and
+   what to do on the day something is lost.
+
+### How it should feel
+
+Boring. One command, a line per step, a clear pass or fail at the end. Nothing to remember.
+
+### Where things are
+
+- `.env.live` holds the live site's address and secret key; only commands ending `:live` read it (`package.json`), and the
+  line `VILLAGE_LIVE` is what lets a program reach live. `docs/local-database.md` and `docs/database-use.md` explain the wall.
+- **The database's own address and password are not on this PC.** Matt adds one line to `.env.live` himself:
+  `SUPABASE_DB_URL=` followed by the "Session pooler" connection string from the dashboard's Connect button. Never print
+  it, log it or put it in a file that git sees. If the line is missing, the command says so in plain words and stops.
+- `pg_dump` and `pg_restore` of the right version (17) are inside the local Supabase container (`supabase_db_village`);
+  the Supabase CLI is 3.8.0 (`npx supabase`), never linked to the live project.
+- Buckets: `chat-images`, `map-pictures`, `held-pictures`, and wherever entry pictures live: find them all by asking
+  Storage for its list of buckets, not from a list in code.
+
+### Decisions
+
+- **The copy holds people's accounts** (Discord names, emails). It stays on this PC, outside the repo and outside any
+  folder that syncs to the cloud; `docs/backups.md` says so. Nothing from it is ever committed or pasted into a chat.
+- **How often**: weekly, and before any migration that changes or removes data. Open, default: the manager runs it by
+  hand; report what a Windows scheduled task would take, don't set one up.
+- **Load on live**: one read of a small database. Run it outside 8am to 4pm only because of this PC's fan, and never
+  while another lane runs the full suite.
+- **Take away before adding**: nothing on any screen. No new dependency if `pg_dump` in the container and `fetch` do it.
+
+### Leave alone
+
+The live database's contents and settings, the shared local database, sign-in, every page. No migration.
+
+### Proof
+
+The run in item 3 with its output; a unit test for the keep-last-8 rule and for the missing-line message; `npm run lint`,
+`npm test`. No browser tests are needed: say so.
+
+### Finish
+
+`docs/backups.md` written, CLAUDE.md's "Commands and folders" gains the two commands (one line), build-log entry, report
+to the manager: files, "No SQL", the counts and times, where the copy is and how big.
+
+---
+
 ## Build 75: credit to each game's developers
 
 **State:** running (started 2026-12-30). **Bar:** 5. **Backlog:** note 15. **Branch:** `build-75-developer-credit`, from
