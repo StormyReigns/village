@@ -45,6 +45,18 @@ open migration at a time).
    shape would need so that stays possible; don't build it.
 The worker opens 80b with a one-page plan and the SQL as text, as Build 78 did.
 
+**The plan (the Build 76 chat, 2026-12-31; approved by the manager, Matt's choices open):** two builds, one migration.
+- **80b-1 (SQL):** `ship_structure` accepts a Collection with the 'map' look (Add Block offers Map); `game_blocks.maps`, a new
+  jsonb column for the maps after the first (at most 7 more, 400 KB), each with a fixed id; a pin's `spot` and a player's own pin
+  gain an optional `map` (none means the first map, so no row is rewritten and no pin moves); the map checks move out of
+  `ship_setup` into an internal `clean_map`; a map with places on it can't be removed. `ship_setup` is patched line by line, as
+  `20270106000000_setup_defaults.sql` did.
+- **80b-2 (no SQL beyond 80b-1's):** a second set of zones (`moreZones`, each zone may list what appears there) and the one
+  chooser in the map's corner stack, replacing the shapes button, the Layers button and the row of kind chips.
+- **Cut first:** 'Enter' from a place to its cave; My map as a name in the row; reordering maps.
+- **Later, a map inside other Blocks:** only a pointer `{block, map}` is stored there; fixed ids keep that possible.
+- **Before it starts:** 78a's migration run, 80a merged, `workshop-find-row` landed (it also changes `MapSetup.tsx`).
+
 ### Done looks like (80a)
 
 `docs/blocks/world.md` updated, a build-log entry, the `maps` spec extended (written; run on the manager's word), lint clean.
