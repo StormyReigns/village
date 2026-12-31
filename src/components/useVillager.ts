@@ -4,6 +4,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
+import { askedUser } from '@/lib/asked-user';
 import { useViewAsSetting, type ViewAs } from './viewAs';
 
 export interface Villager {
@@ -100,9 +101,9 @@ function start() {
     load(user);
   });
   // Asks the database whether that sign-in still stands. One it refuses is signed out; no answer changes nothing.
-  db.auth.getUser().then(({ error }) => { if (who && (error?.status === 401 || error?.status === 403)) load(null); }, () => {});
+  askedUser(db).then(({ error }) => { if (who && (error?.status === 401 || error?.status === 403)) load(null); }, () => {});
   // Reload after the villager changes their name.
-  const reload = () => { db.auth.getUser().then(({ data }) => load(data.user)).catch(() => {}); };
+  const reload = () => { askedUser(db, true).then(({ data }) => load(data.user)).catch(() => {}); };
   window.addEventListener('village:profile-changed', reload);
   // Signed out, coming back to this tab: an emailed link may have signed in from another tab (the sign-in sheet
   // keeps the player on their page, CLAUDE.md "Workshop simplicity"), so look again.

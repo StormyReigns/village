@@ -635,6 +635,9 @@ A small burst of confetti, 0.85 seconds, out of the thing itself. **Code:** `src
   is on screen and still, one at a time.
 - **Once per win per person**: this device remembers the last 300; the account, the latest 24 (it travels with every signed-in
   request, so it's short). On a new device, a win older than those 24 could cheer once more.
+- **What it asks** (Build 77): the page asks the account once and every win reads that answer (`src/lib/asked-user.ts`, shared with `useVillager`), at most a
+  minute old; the wins seen together are saved in one go, a second after the last. So a win cheered on another device within that
+  minute can cheer here too, and a page closed within that second has told only this device.
 - **Reduced motion**: no confetti, a still sparkle beside the words, also once.
 
 ## Times after gaps (Build 42, 2026-12-25)

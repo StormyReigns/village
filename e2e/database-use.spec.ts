@@ -104,7 +104,7 @@ for (const { name, path, first, limit } of FORUMS) for (const known of [true, fa
     await busyForum(page);
     const errors = watch(page);
     if (known) {
-      await page.goto('/credits');
+      await page.goto('/start');
       await expect.poll(() => page.evaluate(() => localStorage.getItem('village:me'))).not.toBeNull();
       await settled(page);
     }

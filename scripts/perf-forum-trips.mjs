@@ -82,7 +82,7 @@ async function open(browser, session, { path, list }) {
   const page = await context.newPage(), cdp = await context.newCDPSession(page);
   const quiet = async (ms) => { while (going || Date.now() - last < ms) await new Promise((ok) => setTimeout(ok, 50)); };
   if (!FRESH) {
-    await page.goto(`${BASE}/credits`);
+    await page.goto(`${BASE}/start`);
     await page.waitForFunction(() => localStorage.getItem('village:me'));
     await quiet(1500);
   }

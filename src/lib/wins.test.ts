@@ -15,3 +15,16 @@ test('a win is taken once per person', async () => {
   assert.equal(await takeWin('you', 'line:1'), true);
   assert.equal(await takeWin('me', 'best:1'), true);
 });
+
+test('several wins are saved to the account at once, none over another', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const saved: string[][] = [];
+  const account = { had: async () => ['line:7'], save: async (list: string[]) => saved.push(list) };
+  assert.deepEqual(await Promise.all([takeWin('her', 'line:8', account), takeWin('her', 'line:9', account), takeWin('her', 'line:7', account)]), [true, true, false]);
+  assert.deepEqual(saved, []);
+  t.mock.timers.tick(1000);
+  assert.deepEqual(saved, [['line:7', 'line:8', 'line:9']]);
+  await takeWin('her', 'best:1', account);
+  t.mock.timers.tick(1000);
+  assert.deepEqual(saved[1], ['line:7', 'line:8', 'line:9', 'best:1']);
+});

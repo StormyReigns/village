@@ -27,7 +27,7 @@ test('who is signed in is asked once for the whole page: useAccount, never a rea
   const src = new URL('../', import.meta.url);
   const asks = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
     .filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts') && /auth\.getUser\(|from\('moderators'\)\.select/.test(readFileSync(new URL(encodeURI(f), src), 'utf8')));
-  assert.deepEqual(asks.filter((f) => !['app/actions.ts', 'components/useVillager.ts', 'lib/wins.ts'].includes(f)), []);
+  assert.deepEqual(asks.filter((f) => !['app/actions.ts', 'components/useVillager.ts', 'lib/asked-user.ts'].includes(f)), []);
 });
 
 test('"village" as a logo is one drawing, the slice and all: Wordmark, never the word set by hand (CLAUDE.md, "The slice")', () => {
