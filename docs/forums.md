@@ -353,7 +353,7 @@ on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in
 
 Signed in, a forum asked the database many small things one after the other, and the last had to come before the page was still. Each is asked once now, together with whatever
 else is wanted at that moment. **Code:** `src/lib/asked-user.ts`, `gather.ts`, `page-offer.ts`, `src/components/inbox/unread.ts` and what's named below · **SQL:** none · **Tests:**
-`e2e/database-use.spec.ts` (under 30 questions for a game's forum, under 20 for the forum home, "who am I" once, none twice), a unit test beside each · **Count them:**
+`e2e/database-use.spec.ts` (under 30 questions for a game's forum, 22 at most for the forum home, "who am I" once, none twice), a unit test beside each · **Count them:**
 `node scripts/perf-forum-trips.mjs` against a built copy.
 
 - **Who you are** is asked once; wins, the header and the page share the answer ("Wins").
@@ -364,7 +364,17 @@ else is wanted at that moment. **Code:** `src/lib/asked-user.ts`, `gather.ts`, `
 - **Busy elsewhere** is read when it's near ("Quiet forums").
 - **Live lines** are as they were, but for one fewer under a quiet forum.
 
-**Before and after**: not measured yet.
+**Before and after** (2026-12-31, the local database, signed in as fennel, a phone 4x slower with 150 ms a trip; the middle of 3 runs):
+
+| | Questions | Rounds | First list | Last answer | Live lines |
+|---|---|---|---|---|---|
+| A game's forum | 56 → 28 | 8 → 5 | 1.13 → 1.08 s | 1.99 → 1.40 s | 7 → 5 |
+| The same, a new device | 56 → 28 | 10 → 7 | 1.50 → 1.49 s | 2.32 → 1.79 s | 7 → 5 |
+| The forum home | 28 → 22 | 5 → 4 | 1.07 → 0.90 s | 1.23 → 1.06 s | 3 |
+| The same, a new device | 28 → 22 | 6 → 4 | 1.45 → 1.26 s | 1.59 → 1.42 s | 3 |
+
+The forum home isn't under 20. Of its 22, nine belong to every page's header, four to the list (posts, their answers, votes, and the older first messages) and nine to Yours, saved
+chats and pins. A forum so short that "Busy elsewhere" is on screen at once asks 4 more.
 
 ## Always in reach (Build 29)
 

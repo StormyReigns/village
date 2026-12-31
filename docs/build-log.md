@@ -3,8 +3,9 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
-## 2026-12-31: A forum opens in fewer trips, slice 1 (Build 77): not measured or browser-tested yet
+## 2026-12-31: A forum opens in fewer trips, slice 1 (Build 77)
 
+- **Measured** (docs/forums.md, "Fewer trips"): a game's forum 56 → 28 questions in 5 rounds, not 8; the forum home 28 → 22 in 4, not 5, so not under 20 as hoped. The last answer is in 0.6 s sooner in a forum.
 - **Asked once**: who you are (each win asked, and saved, by itself), the Workshop's chats on a new device's first page, Yours on the forum home, unread reports and news.
 - **Asked together**: cards, people and messages named in a game's forum; what's to vote on. Yours comes in three steps, not five.
 - **Not asked at all**: what the page has already (Pages, Blocks, entries, its newest updates and their builders); when the forum was last spoken in, on the forum itself.
@@ -13,7 +14,7 @@ earlier builds are in git and in each spec.
   (1 before); a win cheered on another device in the last minute can cheer here too.
 - **Areas**: `linked.ts`, `usePosts.ts`, `GameForum.tsx`, `BusyElsewhere.tsx`, `news.ts`, `useYourGames.ts`, `badge.ts`, `your-chats.ts`, `work.ts`, `useInbox.ts`, `wins.ts`, `useVillager.ts`, `useWorkshop.ts`,
   `Workshop.tsx`, `early-chat.ts`; new: `asked-user.ts`, `gather.ts`, `page-offer.ts`, `inbox/unread.ts`, `scripts/perf-forum-trips.mjs`. **Migrations**: none. **Specs**: docs/forums.md, docs/database-use.md.
-- **Open**: the numbers before and after, the browser tests, a type check. Slice 2 (SQL): one function for a list's posts with their votes, and `my_chats` with words and titles.
+- **Open**: the full browser suite; three rounds, not reached in either. Slice 2 (SQL): one function for a list's posts with their votes, and `my_chats` with words and titles.
 
 ## 2026-12-31: Small fixes, batch 3: Visitor view, the choices list, a long grid's pictures
 
