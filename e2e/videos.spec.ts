@@ -132,17 +132,33 @@ const playing = async (page: Page, id: string) => {
   await expect(page.frameLocator('iframe[src*="youtube"]').locator('body')).toHaveAttribute('data-video', id);
 };
 
-test('one video: the player alone, no row, and its saved thumbnail before play', async ({ page }) => {
+test('one video: the large card, no row, its saved thumbnail before play, and closing it changes nothing', async ({ page }) => {
   const errors = watch(page);
+  if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
   await fakeVideos(page, [{ ...FIVE[2], details: { thumb_url: 'https://i.ytimg.com/vi/testvideo03/sddefault.jpg' } }]);
   const part = await videosPart(page);
   await expect(part.locator('button[aria-label^="Play "]')).toHaveCount(1);
   await expect(part.locator('img[src$="/testvideo03/sddefault.jpg"]')).toHaveCount(1);
   await expect(thumbs(part)).toHaveCount(0);
   await expect(frames(page)).toHaveCount(0);
-  await part.getByRole('button', { name: 'Play First film' }).click();
+  // As wide as the part, with what a card has: when it starts, and the way to YouTube.
+  const player = part.getByRole('button', { name: 'Play First film' });
+  const wide = async () => [Math.round((await player.boundingBox())!.width), Math.round((await part.boundingBox())!.width)];
+  const [w, all] = await wide();
+  expect(w).toBe(all);
+  await expect(part.getByText('Starts at 4:32')).toBeVisible();
+  await expect(part.getByRole('link', { name: 'Watch on YouTube' })).toBeVisible();
+  const tall = (await part.boundingBox())!.height;
+  test.info().annotations.push({ type: 'height of a lone video', description: `${Math.round(tall)} px` });
+  await part.scrollIntoViewIfNeeded();
+  await shoot(page, 'videos-one');
+  await player.click();
   await playing(page, 'testvideo03');
   await expect(thumbs(part)).toHaveCount(0);
+  await part.getByRole('button', { name: 'Close the video' }).click();
+  await expect(frames(page)).toHaveCount(0);
+  expect(await wide()).toEqual([w, all]);
+  expect((await part.boundingBox())!.height).toBeCloseTo(tall, 0);
   expect(errors).toEqual([]);
 });
 
@@ -579,6 +595,40 @@ test('every form of link fills the card in', async ({ page }) => {
     await expect(sheet.getByRole('button', { name: 'Add video' })).toBeEnabled();
   }
   await shoot(page, 'videos-filled');
+  expect(errors).toEqual([]);
+});
+
+test('the Start box is there before a link, says back what it understood, and keeps what you typed', async ({ page }) => {
+  const errors = watch(page), sent: Record<string, unknown>[] = [];
+  if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
+  await fakeSignIn(page, 30);
+  await fakeVideos(page, [{ ...FIVE[2] }], { onInsert: (row) => { sent.push(row); return { status: 201, body: { id: '00000000-0000-0000-0000-0000000000ff' } }; } });
+  const part = await videosPart(page);
+  await part.getByRole('button', { name: 'Add a video' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Add a video' }), box = sheet.getByLabel('YouTube link'), start = sheet.getByLabel(/^Start at/), add = sheet.getByRole('button', { name: 'Add video' });
+  await expect(start).toBeVisible();
+  // Not the number keys, which have no colon on an iPhone.
+  await expect(start).not.toHaveAttribute('inputmode', /.*/);
+  for (const [typed, said] of [['4:32', 'Starts at 4 minutes 32'], ['1:02:03', 'Starts at 1 hour 2 minutes 3'], ['90', 'Starts at 1 minute 30']]) {
+    await start.fill(typed);
+    await expect(sheet.getByText(said, { exact: true })).toBeVisible();
+  }
+  // Typed first, it stays when the link comes, even one with its own time.
+  await box.fill('https://youtu.be/newvideo999?t=272');
+  await expect(sheet.getByText('Is this the one?')).toBeVisible();
+  await expect(start).toHaveValue('90');
+  await shoot(page, 'videos-start-at');
+  await start.fill('soon');
+  await expect(sheet.getByText('Write it like 4:32, 1:02:03 or 90.')).toBeVisible();
+  await expect(add).toBeDisabled();
+  // Another video: its own time, not the last one's.
+  await start.fill('5:00');
+  await box.fill('https://youtu.be/othervideo1?t=272');
+  await expect(start).toHaveValue('4:32');
+  await expect(add).toBeEnabled();
+  await add.click();
+  await expect(sheet).toHaveCount(0);
+  expect(sent.map((r) => [r.youtube_id, r.start_seconds])).toEqual([['othervideo1', 272]]);
   expect(errors).toEqual([]);
 });
 

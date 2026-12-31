@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: One video shown large, and a start time you can type (Build 82a)
+
+- **One video** on a card or an entry gets the large card, as several do. On a phone about 379 px tall (168 before, both measured on the drawing). No row of thumbnails under one.
+- **Start at** is there as "Add a video" opens, on the normal keyboard, and says back what it understood ("Starts at 4 minutes 32"). What you typed stays when the link comes.
+- **Gone**: the small row on cards, with its own Like, "⋯" and play button (it's only in Copy as image now), and the number keys without a colon.
+- **The thumbnail stays as it is**: YouTube has no public picture for a given second.
+- **Areas**: `Videos.tsx`, `videos.ts`, `videos.test.ts`, `e2e/videos.spec.ts`, `scripts/perf-videos.mjs` (`PERF_VIDEOS=1`: a lone video, and the part's height). **Migrations**: none. **Specs**: docs/blocks/videos.md.
+- **Open**: adding a removed video back (Build 82b, needs SQL).
+
 ## 2026-12-31: The places as cards under the map (Build 80a)
 
 - **A map's places are cards in one row under it**, by region, so the map stays in view while you look through them.

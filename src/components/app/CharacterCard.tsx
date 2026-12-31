@@ -330,7 +330,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
       {/* Units and classes (src/components/classes): the classes for a unit, or who suits a class, after the
           card's own fields. Nothing without a kin Block, or in samples and previews. */}
       {!sample && <ClassFit entry={entry} blockId={block.id} cast={others.map((e) => e.stats)} color={color} said={route !== 'all'} />}
-      {/* Videos (docs/blocks/videos.md): small rows after everything else. */}
+      {/* Videos (docs/blocks/videos.md): the large card, after everything else. */}
       <Videos cardId={sample ? undefined : cardIdOf(entry)} size="small" name={entry.name} color={color} className="mt-4" />
     </article>
     </PictureOf.Provider>

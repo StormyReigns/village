@@ -1,7 +1,8 @@
 // Videos speed check: a spot with 8 videos on a mid-range phone (Pixel 7 screen, CPU slowed 4x), with YouTube's real player and
 // thumbnails, on a built copy. The spot's videos are stood in for in the browser, so no database is changed.
 //   node scripts/test-site.mjs 3212, then: PERF_URL=http://localhost:3212 node scripts/perf-videos.mjs [label]     (PERF_RUNS=<n>)
-// Prints, as the middle of the runs, in ms:
+// PERF_VIDEOS=1: a spot with a lone video instead of 8 (no switching then).
+// Prints, as the middle of the runs, in ms (and `tall`: the video part's height in px):
 //   open     from going to the entry's address until its first video can be tapped, and how much the page moved (CLS)
 //   thumbs   thumbnails loaded with the page, and their KB
 //   first    from the tap until the first video plays
@@ -13,7 +14,7 @@ const BASE = process.env.PERF_URL ?? 'http://localhost:3212', RUNS = Number(proc
 onlyLocal(BASE, 'This speed check');
 const DB = `http://localhost:${Number(new URL(BASE).port) + 1000}`;
 // Open films by Blender (CC BY): always there, playable anywhere, no ads.
-const IDS = ['aqz-KE-bpKQ', 'eRsGyueVLvQ', 'R6MlUcmOul8', 'WhWc3b3KhnY', 'mN0zPOpADL4', '_cMxraX_5RE', 'UXqq0ZvbOnk', 'SkVqJ1SGeL0'];
+const IDS = ['aqz-KE-bpKQ', 'eRsGyueVLvQ', 'R6MlUcmOul8', 'WhWc3b3KhnY', 'mN0zPOpADL4', '_cMxraX_5RE', 'UXqq0ZvbOnk', 'SkVqJ1SGeL0'].slice(0, Number(process.env.PERF_VIDEOS ?? 8));
 const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(body) });
 const rowId = (i) => `00000000-0000-0000-0000-00000000000${i + 1}`;
 const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
@@ -39,6 +40,8 @@ async function run(browser) {
   await page.waitForTimeout(2500);
   const cls = await page.evaluate(() => Math.round(window.__cls * 1000) / 1000), loaded = { n: thumbs.length, kb: Math.round(thumbs.reduce((a, b) => a + b, 0) / 1024) };
 
+  const tall = Math.round((await spot.boundingBox()).height);
+
   /** Taps, then waits until YouTube's player is really moving on that video. */
   const plays = async (button, id) => {
     const from = Date.now();
@@ -53,8 +56,8 @@ async function run(browser) {
     }
     return null;
   };
-  const out = { open, cls, thumbs: loaded, first: await plays(first, IDS[0]), switch: [] };
-  for (const i of [1, 3, 2]) {
+  const out = { open, cls, tall, thumbs: loaded, first: await plays(first, IDS[0]), switch: [] };
+  for (const i of [1, 3, 2].filter((n) => n < IDS.length)) {
     await page.waitForTimeout(2500);
     const more = spot.getByRole('button', { name: /more videos?$/ });
     if (await more.count()) { await more.tap(); await page.waitForTimeout(500); }
@@ -72,4 +75,4 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--autoplay-po
 const runs = [];
 for (let i = 0; i < RUNS; i++) { const r = await run(browser); runs.push(r); console.error(JSON.stringify(r)); }
 await browser.close();
-console.log(JSON.stringify({ label, open: middle(runs.map((r) => r.open)), cls: middle(runs.map((r) => r.cls)), thumbs: runs[0].thumbs, first: middle(runs.map((r) => r.first ?? 99999)), switch: middle(runs.flatMap((r) => r.switch.map((x) => x ?? 99999))), slowest: Math.max(...runs.flatMap((r) => r.switch.map((x) => x ?? 99999))), players: Math.max(...runs.map((r) => r.players)) }));
+console.log(JSON.stringify({ label, open: middle(runs.map((r) => r.open)), cls: middle(runs.map((r) => r.cls)), tall: runs[0].tall, thumbs: runs[0].thumbs, first: middle(runs.map((r) => r.first ?? 99999)), switch: IDS.length < 2 ? null : middle(runs.flatMap((r) => r.switch.map((x) => x ?? 99999))), slowest: IDS.length < 2 ? null : Math.max(...runs.flatMap((r) => r.switch.map((x) => x ?? 99999))), players: Math.max(...runs.map((r) => r.players)) }));
