@@ -3,6 +3,18 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: A forum opens in fewer trips, slice 1 (Build 77): not measured or browser-tested yet
+
+- **Asked once**: who you are (each win asked, and saved, by itself), the Workshop's chats on a new device's first page, Yours on the forum home, unread reports and news.
+- **Asked together**: cards, people and messages named in a game's forum; what's to vote on. Yours comes in three steps, not five.
+- **Not asked at all**: what the page has already (Pages, Blocks, entries, its newest updates and their builders); when the forum was last spoken in, on the forum itself.
+- **Later**: "Busy elsewhere" is read as you near it, as one list with one live line (two before).
+- **Older than before, by a little** (each in the spec): a card in a game's forum can be up to a minute old; a chat you don't follow can show new words in Yours up to 5 minutes late while you watch
+  (1 before); a win cheered on another device in the last minute can cheer here too.
+- **Areas**: `linked.ts`, `usePosts.ts`, `GameForum.tsx`, `BusyElsewhere.tsx`, `news.ts`, `useYourGames.ts`, `badge.ts`, `your-chats.ts`, `work.ts`, `useInbox.ts`, `wins.ts`, `useVillager.ts`, `useWorkshop.ts`,
+  `Workshop.tsx`, `early-chat.ts`; new: `asked-user.ts`, `gather.ts`, `page-offer.ts`, `inbox/unread.ts`, `scripts/perf-forum-trips.mjs`. **Migrations**: none. **Specs**: docs/forums.md, docs/database-use.md.
+- **Open**: the numbers before and after, the browser tests, a type check. Slice 2 (SQL): one function for a list's posts with their votes, and `my_chats` with words and titles.
+
 ## 2026-12-31: Small fixes, batch 3: Visitor view, the choices list, a long grid's pictures
 
 - **Visitor view** on the front page: the line saying what Village is shows, from the first moment, and the feed leaves out the made-up villagers' posts,
