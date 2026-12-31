@@ -127,10 +127,10 @@ check((await play(Q)).links.length === 0 && (await put(Q, [], [l(ANNA, SWORD, 't
 
 // Marks ---------------------------------------------------------------------------------------------------------------
 const mark = (who, list, g = gid) => `insert into public.player_marks (profile_id, game_id, mark) values ${list.map((m) => `('${who}', '${g}', '${m}')`).join(', ')}`;
-await as(P, mark(P, ['got:gear.sword', 'remind:units.leda']));
+await as(P, mark(P, ['got:gear.sword', 'recruited:units.leda']));
 await as(P, mark(P, ['got:gear.sword', 'got:gear.bow']) + ' on conflict do nothing');
 const p = await play(P);
-check(JSON.stringify([...p.marks].sort()) === JSON.stringify(['got:gear.bow', 'got:gear.sword', 'remind:units.leda']) && p.links.length === 2, 'marks and links come in one answer', JSON.stringify(p));
+check(JSON.stringify([...p.marks].sort()) === JSON.stringify(['got:gear.bow', 'got:gear.sword', 'recruited:units.leda']) && p.links.length === 2, 'marks and links come in one answer', JSON.stringify(p));
 check((await play(P, other)).marks.length === 0 && (await play(Q)).marks.length === 0, "never another game's, or another player's");
 await stopped(null, mark(P, ['x']), 'a visitor marks', /row-level security|permission denied/);
 for (const [who, name] of people.slice(1)) {

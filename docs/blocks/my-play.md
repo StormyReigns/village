@@ -70,4 +70,4 @@ Build 78a's own numbers (finger down to the picker; the 394 with 40 links) are s
 
 ## Later
 
-Build 78b: the Planner drawn from the links (Cards and a second view), adding from any place, a list of reminders, and its Set up ("What players plan with"). "212 of 394" on a Block's header; other marks (caught, read, wanted); Fortune's Weave's own words in the Planner's rules.
+Build 78b: the Planner drawn from the links (Cards and a second view), adding from any place, and its Set up ("What players plan with"). "212 of 394" on a Block's header; other marks (caught, read, wanted); Fortune's Weave's own words in the Planner's rules.
