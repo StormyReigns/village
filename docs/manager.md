@@ -175,6 +175,11 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **The Lab (2:45pm 2026-12-31):** Matt wants the production floor rebuilt from scratch as a game: an R&D/office building, a
+  receptionist, a break area and cafeteria, an elevator with a floor per project, Village high up with a large view. "I want it to
+  feel like a game first, and we'll work in the practicality." Art: `C:\Users\MHegl\Downloads\ModernAssets2`. Being built in chat
+  `the-lab` in `.claude/floor/` (not Village's code, not in git); it reads `.claude/floor/floor-state.json`, which the manager fills
+  with real state later (and refreshes when the drop box is emptied: backlog 30). The drop box stays at its old address.
 - **Pictures 13 are with Matt (about 2:40pm): Habitats, and any recipe-like list** (backlog 44).
   https://claude.ai/artifact/NrP6czke6R14WMQU7G2PW8 (`options-13.html`). Its picks: 1A rows that already say it (1C's card behind a
   tap), 2A no buttons ("You have 3 of 4" once items are marked), 3A a recipe look on the Checklist plus "Recipes" in Add Block.
