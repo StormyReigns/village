@@ -67,11 +67,11 @@ export function supabaseKey(): string {
  * database's answers about who that is. Other database requests go through as a signed-out visitor. `id`: another made-up
  * player, such as the one who moderates the made-up games (scripts/test-games.mjs).
  */
-export async function fakeSignIn(page: Page, daysOld = 1, id = '99999999-9999-4999-8999-999999999999') {
+export async function fakeSignIn(page: Page, daysOld = 1, id = '99999999-9999-4999-8999-999999999999', meta: Record<string, unknown> = {}) {
   const base = supabaseUrl();
   const ref = new URL(base).hostname.split('.')[0];
   const created = new Date(Date.now() - daysOld * 86400000).toISOString();
-  const user = { id, aud: 'authenticated', role: 'authenticated', email: 'new@example.test', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: created };
+  const user = { id, aud: 'authenticated', role: 'authenticated', email: 'new@example.test', app_metadata: { provider: 'email' }, user_metadata: meta, created_at: created };
   const b64 = (s: string) => Buffer.from(s).toString('base64url');
   const token = `${b64('{"alg":"HS256","typ":"JWT"}')}.${b64(JSON.stringify({ sub: id, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 }))}.sig`;
   const session = { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'fake', user };

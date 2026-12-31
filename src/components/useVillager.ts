@@ -81,7 +81,8 @@ function start() {
     const villager: Villager = {
       id: user.id,
       username: data?.username ?? 'villager',
-      displayName: data?.display_name || meta.full_name || meta.name || data?.username || 'Villager',
+      // As everyone else sees them. What Discord calls them stands in only while their profile couldn't be read.
+      displayName: data ? data.display_name || data.username : meta.full_name || meta.name || 'Villager',
       avatarUrl: avatarOf(data, meta.avatar_url) ?? undefined,
       picture: (data?.picture as string | null) ?? null,
       discordUrl: (data?.avatar_url as string) || meta.avatar_url || undefined,

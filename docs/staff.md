@@ -223,6 +223,20 @@ old: a friend a Builder invites isn't slowed down, a throwaway is. Village-wide 
 
 Videos (3 a day in the first week) and starting games (one a day, everyone) have their own.
 
+## Names
+
+One name each (Matt, 2026-12-31: no shared display names; `20270124000000_one_name_each.sql`). Chats show a villager's name, so a name is one person's.
+
+- **Compared as they look** (`name_key`): capitals, accents, spaces, signs, emoji and look-alike letters of other alphabets don't make a name different, so "Léna!" and "Lena"
+  are one. Other alphabets are otherwise left as they are. Nobody takes someone's name or username as their name, or someone's name as their username.
+- **A name needs a letter or a number** in it, 1 to 40 characters. 10 changes a week.
+- **Names from before stay** until changed, also when two people share one. The migration's readout counts them, and a line above it lists them by account.
+- **Someone new** whose Discord name is taken gets the next free number ("Alex 2"). A name that can't be used is left out, and they join as their username. A name never
+  stops anyone from joining.
+- **The team's names:** an ArchMod's or the Admin's name is refused alone or beside a staff word ("Matt Admin"), and staff words alone, numbered or not. "Matthew" and "Matt 2" are fine.
+- **On your own screens** your name is the one others see, never what Discord calls you.
+- Tests: `supabase/tests/one-name-each-check.mjs`, `e2e/names.spec.ts`.
+
 ## Taking a game down
 
 An ArchMod or the Admin can take any game down, launched or not, and put it back (2026-12-31, `20270122000000_take_a_game_down.sql`).

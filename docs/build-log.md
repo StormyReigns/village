@@ -3,12 +3,21 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: One name each
+
+- **A name is one villager's.** Nobody else takes it, or one that only looks different. Names people have now stay until they change them.
+- **Someone new** from Discord whose name is taken joins with the next free number ("Alex 2"). A name never stops anyone from joining.
+- **The team's names** are compared the same way, and beside a staff word too. "Matthew" is fine where the Admin is Matt.
+- **Gone**: seeing your Discord name on your own screens when others see your username.
+- **Areas**: signing up, the profile's name form; shared: `useVillager.ts`, `e2e/helpers.ts`, `package.json`. **Migrations**: `20270124000000_one_name_each.sql`, not run yet. **Specs**: docs/staff.md, "Names".
+- **Open**: the type check, the older database checks and the browser tests haven't been run on this yet.
+
 ## 2026-12-31: Taking a game down, and putting it back
 
 - **Any game**: an ArchMod or the Admin can take one down, launched or not, from its row in the Staff room, and put it back there. Each asks why, for the mod log.
 - **While it's down** it's off every list, its pages don't open, its chats are closed and search leaves them out. Nothing is deleted, and it comes back as it was.
 - **Gone**: the browser's own "are you sure" box on the launch card, and the site filling in a game from `src/data/games.ts` that the database doesn't list.
-- **Areas**: Staff room, launch card, mod log; shared: `games-read.ts`, `src/app/actions.ts`, `package.json`. **Migrations**: `20270122000000_take_a_game_down.sql`, not run yet; run it before this goes live. **Specs**: docs/staff.md, "Taking a game down"; docs/games.md.
+- **Areas**: Staff room, launch card, mod log; shared: `games-read.ts`, `src/app/actions.ts`, `package.json`. **Migrations**: `20270122000000_take_a_game_down.sql` (Matt ran it 2026-12-31). **Specs**: docs/staff.md, "Taking a game down"; docs/games.md.
 - **Open**: the type check, the older database checks and the browser tests haven't been run on this yet.
 
 ## 2026-12-31: Who can see and close a report
