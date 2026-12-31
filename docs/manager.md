@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **No silent hours on 2027-01-01** (Matt, 10:45am on the 31st: his wife is off for the holiday). Today's silence still holds until
+  4pm; after that loud work may run straight through New Year's Day until 7:30am on 2027-01-02. Tell workers when it matters.
+  Matt's answers: a single video gets the large view with NO row of thumbnails under it; note 38 is the field he added in Set up
+  (not the Checklist's own small picture, which stays a separate gap).
 - **Plan for 2026-12-31 into New Year's morning** (Matt away from about 7pm, reading on his phone; "optimize for production time
   and excess tokens this week"):
   - **Until 4pm, silent:** both audits read. Written ahead, no code run: the video build's prompt and pictures (backlog 39 to 41, causes
