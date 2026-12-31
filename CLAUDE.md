@@ -109,7 +109,7 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   (footer, builder card, pictures of a Block); `fused-badge-small.svg` for the app icon and browser tab. In pages, only
   `LogoMark`, and `TopBar` for the header. Every icon is made from those files by `scripts/build-logo.ts`. **In the header the mark hangs over the bar's
   lower edge on purpose** (Matt, 2026-12-29), with a soft shadow, and the word sits under the Farm gem, its lowercase letters level with the house's
-  centre (on computers, where the mark is 92 by 74 px, it stands on the bar's edge beside that gem; Matt, 2026-12-30), on a soft dark shadow so it reads over a light page, with the chat bubble just right of its "e". Sizes and places are all in `.header-logo` (globals.css), counted in the mark's own units.
+  centre (on computers the mark is 92 by 74 px, and the bar comes down behind mark and word, with a slanted end before the path, so they're one piece on the dark in each skin's own material; Matt, 2026-12-30), on a soft dark shadow so it reads over a light page, with the chat bubble just right of its "e". Sizes and places are all in `.header-logo` (globals.css), counted in the mark's own units.
   From 640px a forum's row under the bar starts to the right of the mark; on phones the mark hangs less, clear of what's under it. The word "village" as a logo is always `Wordmark`, with the slice.
 - **The piece** (`src/components/Piece.tsx`, outline in `src/lib/piece.ts`): **one hexagon, pointy top, the logo's gem** (Build 54; replaces
   the old logo's silhouette). `hexagon()` there is the only place Village's shape is drawn: entries, nav gems, picture frames, map pins,
@@ -178,7 +178,7 @@ Up to three agents run at once, one per lane, outside quiet hours; one lane at a
   a thin "how far along" bar, on phones too. Never a bare `overflow-x-auto` strip. Exceptions: the
   phone's looping Page bar (`AppNav`, no ends) and wide tables (`StatTable`).
 - **The header** (2026-12-30, Matt: "always on screen", slim; `docs/forums.md`, "On every page"): two slim sticky rows on every page and skin. The ink bar
-  (48px, 52 on computers): logo, bubble, then the Workshop's hammer (with what waits for you), bell and you. Under it the path's strip (32px, 30): ‹ ›, the path,
+  (48px, 52 on computers): logo, bubble, then the Workshop's hammer (with what waits for you), bell and you. Under it the path's strip (32px, 30; on computers it starts after the logo): ‹ ›, the path,
   and an open chat's Search and Follow. Never a third row. `--header-h` is both. The game's name is a plain link home; other games, the Look and the button's
   side are in the Home button's menu. A forum's name opens the other forums, and the path starts at "Forums" (Build 62); in a chat
   it goes up to the forum and always shows whole: the title is cut, never the game (2026-12-30). On a phone in

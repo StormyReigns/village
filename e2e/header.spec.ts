@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import sharp from 'sharp';
 import { test, expect, type Page } from '@playwright/test';
 import { at, DRAFT, GAME, KESTREL, message, NAME } from './forum-world';
 import { json, shoot, supabaseUrl, watch } from './helpers';
@@ -254,23 +255,23 @@ test('the live dot on the Forum tab goes after ten quiet minutes', async ({ page
   expect(w.rows.some((r) => r.author_id === KESTREL)).toBe(true);
 });
 
-test('the bubble is just right of the "e", inside the bar and level with the word', async ({ page }) => {
+test('the bubble is just right of the "e", inside the dark and level with the word', async ({ page }) => {
   await reach(page);
   for (const url of ['/', '/builders', `/g/${GAME}/workshop`]) {
     await page.goto(url);
     await expect(top(page).locator('.chat-bubble')).toBeVisible();
     const at = await top(page).evaluate((bar) => {
       const box = (q: string) => bar.querySelector(q)!.getBoundingClientRect(), word = box('.top-bar-word'), art = box('.chat-bubble-art svg');
-      return { gap: art.left - word.right, over: word.top - art.top, foot: box('.bar-row').bottom - art.bottom };
+      return { gap: art.left - word.right, over: word.top - art.top, foot: (innerWidth >= 1024 ? 82 : box('.bar-row').bottom) - art.bottom };
     });
     expect(at.gap, `${url}: beside the word`).toBeGreaterThanOrEqual(0);
     expect(at.gap, `${url}: close to it`).toBeLessThanOrEqual(4);
     expect(at.over, `${url}: not floating over it`).toBeLessThanOrEqual(8);
-    expect(at.foot, `${url}: inside the bar`).toBeGreaterThanOrEqual(0);
+    expect(at.foot, `${url}: on the dark`).toBeGreaterThanOrEqual(0);
   }
 });
 
-test('on a computer the logo is 92 by 74, clear of the arrows and the path, and the header no taller', async ({ page }) => {
+test('on a computer the logo and its word are one piece on the dark, clear of the arrows, and the header no taller', async ({ page }) => {
   test.skip(phone(), 'computers');
   await reach(page);
   for (const skin of ['clean', 'pixel', 'fantasy']) {
@@ -281,7 +282,8 @@ test('on a computer the logo is 92 by 74, clear of the arrows and the path, and 
       await page.setViewportSize({ width, height: 800 });
       const at = await top(page).evaluate((bar) => {
         const box = (q: string) => bar.querySelector(q)!.getBoundingClientRect(), mark = box('.header-mark'), row = box('.bar-row'), strip = box('.path-strip');
-        return { size: [mark.width, mark.height], top: mark.top, foot: strip.bottom - mark.bottom, arrows: box('.ch-way').left - (mark.left + mark.width * 0.8), rows: [row.height, strip.height] };
+        const word = box('.top-bar-word'), house = mark.top + (44 / 62) * mark.height;
+        return { level: Math.abs((word.top + 0.56 * word.height) - house), tall: innerWidth && bar.getBoundingClientRect().height - parseFloat(getComputedStyle(bar).borderBottomWidth), size: [mark.width, mark.height], top: mark.top, foot: strip.bottom - mark.bottom, arrows: box('.ch-way').left - (mark.left + mark.width * 0.8), rows: [row.height, strip.height] };
       });
       expect(at.size, `${skin}, ${width}`).toEqual([92, 74]);
       expect(at.top).toBeGreaterThanOrEqual(0);
@@ -289,8 +291,41 @@ test('on a computer the logo is 92 by 74, clear of the arrows and the path, and 
       // The house, its lowest gem, ends four fifths across.
       expect(at.arrows, `${skin}, ${width}: clear of the arrows`).toBeGreaterThanOrEqual(4);
       expect(at.rows).toEqual([52, 30]);
+      expect(at.tall).toBe(82);
+      expect(at.level, `${skin}, ${width}: the word is level with the house`).toBeLessThanOrEqual(1);
+      // What's behind the word and the bubble, with them away: the bar's own dark, all of it.
+      const hide = await page.addStyleTag({ content: '.header-logo, .chat-bubble { visibility: hidden !important; }' });
+      const [word, art] = await top(page).evaluate((bar) => ['.top-bar-word', '.chat-bubble-art svg'].map((q) => { const r = bar.querySelector(q)!.getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), right: Math.ceil(r.right), bottom: Math.ceil(r.bottom) }; }));
+      const { data, info } = await sharp(await page.screenshot({ clip: { x: word.x, y: word.y, width: art.right - word.x, height: word.bottom - word.y }, scale: 'css' })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const bar = { clean: [21, 23, 28], pixel: [138, 74, 32], fantasy: [15, 11, 36] }[skin]!;
+      let off = 0;
+      for (let i = 0; i < data.length; i += info.channels) off = Math.max(off, ...bar.map((c, k) => Math.abs(c - data[i + k])));
+      expect(off, `${skin}, ${width}: only the bar behind the word`).toBeLessThanOrEqual(skin === 'pixel' ? 32 : 10);
+      await hide.evaluate((el) => (el as unknown as HTMLElement).remove());
     }
+    // The arrows can be pressed: nothing of the bar lies over them.
+    expect(await top(page).evaluate((bar) => [...bar.querySelectorAll('.ch-way > *')].filter((e) => { const r = e.getBoundingClientRect(); return !document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.ch-way'); }).length)).toBe(0);
   }
+});
+
+test('beside the logo a long path folds, and keeps the game and the last part', async ({ page }) => {
+  test.skip(phone(), 'computers');
+  const w = await reach(page), long = 'Where do I find the second key, and is there any way back into the temple once the door has closed behind me for good? Asking for a friend who saved inside';
+  w.rows = w.rows.map((r) => (r.id === 800001 ? { ...r, body: String(r.body).replace(TITLE, long) } : r));
+  for (const width of [1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(POST);
+    await wherePath(page, ['Forums', NAME, 'Help', long]);
+    const name = path(page).getByRole('link', { name: NAME, exact: true }), last = path(page).getByRole('link', { name: long });
+    await expect(name).toBeVisible();
+    expect(await name.locator('.game-name').evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'the game whole').toBe(true);
+    expect((await last.boundingBox())!.width, 'the last part').toBeGreaterThan(100);
+    await expect(path(page).getByRole('button', { name: 'Show the full path' })).toBeVisible();
+    expect(await clashes(page), `at ${width}`).toEqual([]);
+    if (width === 1024) await shoot(page, 'header-long-path');
+  }
+  await path(page).getByRole('button', { name: 'Show the full path' }).click();
+  await expect(page.getByRole('group', { name: 'Full path' }).getByRole('link', { name: 'Help' })).toBeVisible();
 });
 
 /** Things in the row that sit on each other, and any that stick out of the screen. The logo's own bubble may touch it. */

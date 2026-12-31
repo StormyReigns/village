@@ -103,10 +103,27 @@ html:has(.top-bar:not([data-away])) {
 @media (min-width: 40rem) { :root { --row-h: 52px; --strip-h: 30px; }
   /* Clear of the logo's house, which hangs over the strip. */
   .path-strip > div { padding-left: 5.25rem; } }
-@media (min-width: 64rem) { .path-strip > div { padding-left: 6.5rem; } }
+@media (min-width: 64rem) { .path-strip > div { padding-left: 15.125rem; } }
 .bar-row { position: relative; z-index: 2; height: var(--row-h); pointer-events: none; }
 .bar-row > div > * { pointer-events: auto; }
-.path-strip { position: relative; z-index: 1; height: var(--strip-h); background: var(--paper); color: var(--ink); box-shadow: inset 0 -1px 0 var(--line); }
+.path-strip { position: relative; z-index: 1; height: var(--strip-h); color: var(--ink);
+  --ground: var(--paper); --ground-edge: inset 0 -1px 0 var(--line); }
+/* Its ground, which a skin sets. */
+.path-strip::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ground); box-shadow: var(--ground-edge); }
+/* On computers the bar comes down behind the logo and its word, so they're one piece on the dark (Matt, 2026-12-30). Nothing is added:
+   the bar's own material is behind the strip already, and the strip's ground starts after a slant (--from its top, --slant how far
+   it leans). A skin with an edge between the two draws it with ::after, the same shape a little further left. */
+@media (min-width: 64rem) {
+  .top-bar { --bar-w: 72rem; --slant: 18px; --from: calc(max(0px, (100% - var(--bar-w)) / 2) + 244px); }
+  .top-bar[data-wide] { --bar-w: 96rem; }
+  .path-strip::before { clip-path: polygon(var(--from) 0, 100% 0, 100% 100%, calc(var(--from) - var(--slant)) 100%); }
+  /* The front page has no strip, but its bar stays over the page as it scrolls: there the same shape hangs from the bar. At the top it
+     can't be told from the stage. A little shorter, clear of the stage's line. */
+  .bar-row:last-child::after {
+    content: ""; position: absolute; z-index: -1; top: 100%; left: 0; width: calc(var(--from) - 8px); height: 30px; background: var(--ink);
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  }
+}
 /* The header's logo: the approved mark and the word as one, sitting on the bar and hanging over its lower edge on
    purpose (Matt, 2026-12-29). Everything is counted in the mark's own units (its drawing is 77 by 62; `--u` is the size of one), so the two
    can't drift apart: the house's centre is 44 down, and the middle of the lowercase letters, 0.56em down the word's line, sits level with
@@ -118,12 +135,11 @@ html:has(.top-bar:not([data-away])) {
 .header-mark { flex-shrink: 0; width: calc(77 * var(--u)); height: calc(62 * var(--u)); max-width: none; margin-top: calc(var(--top) - var(--box));
   filter: drop-shadow(0 2px 3px rgb(11 13 18 / 0.45)); }
 .header-logo .top-bar-word { margin-top: calc(var(--mid) - var(--box) - 0.56em); margin-left: calc(-13 * var(--u)); }
-/* Bigger on computers (Matt, 2026-12-30), 92 by 74 whole pixels, hanging over most of the strip. The house's centre is under the bar
-   there, so the word stands on the bar's edge instead, beside the Farm gem's lower side. */
+/* Bigger on computers (Matt, 2026-12-30), 92 by 74 whole pixels. The word is level with the house as everywhere, below the bar's edge:
+   the bar comes down behind them (`.path-strip::before`). */
 @media (min-width: 64rem) {
-  .header-logo { --u: calc(92px / 77); --mid: 45px; font-size: 28px; }
+  .header-logo { --u: calc(92px / 77); --top: 4px; font-size: 28px; }
   .header-mark { width: 92px; height: 74px; }
-  .header-logo .top-bar-word { margin-left: calc(-4 * var(--u)); }
 }
 /* The chat bubble is just right of the word's "e", as low as the bar has room for (Matt, 2026-12-30: it floated above
    the word). Only its place: its look is its own. */
@@ -131,6 +147,7 @@ html:has(.top-bar:not([data-away])) {
 /* The narrowest phones: the bubble stays where it is, and its button reaches back over the "e" to leave the arrows their room. */
 @media (max-width: 359.98px) { .header-logo + .chat-bubble { --in: 15px; margin-left: -1.125rem; } }
 @media (min-width: 40rem) { .header-logo + .chat-bubble { --low: -2px; margin-left: -0.75rem; } }
+@media (min-width: 64rem) { .header-logo + .chat-bubble { top: 12px; } }
 /* Where a pixel of the page isn't a whole number of the screen's (Windows at 125% or 150%, most Android phones, a zoomed page), an edge of the
    word's slice falls between two of them, and both sides came out half see-through: a gray line through the letters. There the parts
    are cut exactly where they fall, a hair over each other (src/lib/wordmark.ts). */
@@ -985,6 +1002,8 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 .find-hint > :first-child { display: none; }
 input:not(:placeholder-shown) ~ .find-hint { display: none; }
 @container (min-width: 28rem) { .find-hint > :first-child { display: inline; } .find-hint > :last-child { display: none; } }
+/* Below the logo, which comes down to the line on a computer too narrow for the two side by side. */
+@media (min-width: 64rem) and (max-width: 79.99rem) { .find-stage .find-in { padding-top: 34px; } }
 @media (min-width: 40rem) {
   .find-in { gap: 14px; padding-block: 18px; }
   .find-line { font-size: 21px; }
@@ -1343,7 +1362,17 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 [data-skin="pixel"] { --header-h: calc(var(--row-h) + var(--strip-h) + 2 * var(--px)); }
 [data-skin="pixel"] .top-bar { --bar-ink: var(--plank-ink); --bar-hover: rgb(0 0 0 / 0.18); }
 /* The path is on a parchment label under the plank. */
-[data-skin="pixel"] .path-strip { --bar-ink: var(--ink); background: var(--parchment); box-shadow: inset 0 var(--px) 0 var(--wood-dk); }
+[data-skin="pixel"] .path-strip { --bar-ink: var(--ink); --ground: var(--parchment); --ground-edge: inset 0 var(--px) 0 var(--wood-dk); }
+/* Where the plank comes down behind the logo it's cut in steps, whole pixels, its dark edge along them. */
+@media (min-width: 64rem) {
+  [data-skin="pixel"] .path-strip::before { --f: var(--from); clip-path: polygon(var(--f) 0, 100% 0, 100% 100%, calc(var(--f) - 16px) 100%, calc(var(--f) - 16px) 24px,
+    calc(var(--f) - 12px) 24px, calc(var(--f) - 12px) 18px, calc(var(--f) - 8px) 18px, calc(var(--f) - 8px) 12px, calc(var(--f) - 4px) 12px, calc(var(--f) - 4px) 6px, var(--f) 6px); }
+  [data-skin="pixel"] .path-strip::after { --f: calc(var(--from) - 4px); content: ""; position: absolute; inset: 0; z-index: -2; background: var(--wood-dk);
+    clip-path: polygon(var(--f) 0, 100% 0, 100% 100%, calc(var(--f) - 16px) 100%, calc(var(--f) - 16px) 22px, calc(var(--f) - 12px) 22px, calc(var(--f) - 12px) 16px,
+      calc(var(--f) - 8px) 16px, calc(var(--f) - 8px) 10px, calc(var(--f) - 4px) 10px, calc(var(--f) - 4px) 4px, var(--f) 4px); }
+  /* An odd width puts the middle between two pixels. */
+  @supports (width: round(down, 1px, 1px)) { [data-skin="pixel"] .top-bar { --from: calc(round(down, max(0px, (100% - var(--bar-w)) / 2), 1px) + 244px); } }
+}
 /* The hammer is on a parchment tile, gold-edged for a builder; its badge a square, as the bubble's. */
 [data-skin="pixel"] .work-button { border-radius: 3px; background-color: var(--parchment); color: var(--ink); box-shadow: 0 0 0 var(--px) var(--wood-dk), inset 0 calc(-1.5 * var(--px)) 0 var(--parchment-2); }
 [data-skin="pixel"] .work-button:hover { background-color: #fff0cc; }

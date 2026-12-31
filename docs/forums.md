@@ -196,6 +196,10 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
 `src/components/forum/header-path.ts` (a forum tells the header which chat is open), `.bar-*` and `.path-strip` in `globals.css` · **Tests:** `e2e/header.spec.ts`.
 
 - **The ink bar**, 48 px on a phone and 52 on a computer: the logo with its word and bubble, then the Workshop's hammer (docs/workshop.md), the bell and you.
+- **On computers the bar comes down behind the logo** (Matt, 2026-12-30; from 1024 px): the 92 by 74 px mark and the word, level with its house, are one piece
+  on the dark, and the path's strip starts after a slanted end. The header is as tall as before. The strip's ground is `.path-strip::before`, cut to
+  the slant, so what shows is the bar's own material: ink, Pixel's plank (cut in steps, with its dark edge), Fantasy's night (its gold rule goes down the slant).
+  A skin sets `--ground` and `--ground-edge`. The front page has no strip: the same shape hangs from its bar, unseen on the stage and there once the page scrolls.
 - **The path's strip** under it, 32 and 30 px, light (Matt, 2026-12-30: the path in the bar felt "too crowded"; "I had expected this to sit below the black
   strip"): ‹ ›, the path on one line, and in an open chat its Search and Follow. Both always on screen, 80 to 82 px in all (Pixel 4 more). The one row before was 64
   and an open chat's own line 36 to 44 more; the two rows before that, 100 to 112. Its buttons still take a 44 px tap: the room reaches over and under the strip.

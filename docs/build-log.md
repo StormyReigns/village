@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-30: Header: the logo and the word as one lockup on computers
+
+- **From 1024 px** the bar comes down behind the bigger logo, so "village" is level with the house and every letter is on the dark; it crossed onto the
+  light strip before. A slanted end, then the path, which starts 136 px further right and folds a little sooner. The header is as tall as it was.
+- **Each skin in its own material**: ink; Pixel's plank cut in steps with its dark edge; Fantasy's night with its gold rule down the slant.
+- **The front page** has no path, so the shape can't be seen on the dark stage; it hangs from the bar once the page scrolls. From 1024 to 1279 px the stage's line
+  starts 16 px lower, clear of the logo. **Phones and tablets**: unchanged.
+- **Areas**: `globals.css`, `fantasy.css`, `Logo.tsx`. **Migrations**: none. **Specs**: CLAUDE.md ("Brand rules"), docs/forums.md ("On every page").
+
 ## 2026-12-30: Front page top: one stage, reflections, search under the gems
 
 - **One dark stage** under the header, in its ink: what Village is, the games, then the search. Three separate pieces before. The first visit's

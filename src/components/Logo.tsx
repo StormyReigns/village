@@ -36,7 +36,8 @@ export function Wordmark({ className = '', glitch = false, lifted = false }: { c
  * The header of every screen, two slim rows that stay as the page scrolls (2026-12-30; one row before). The ink bar: the logo with its word
  * (back to the village square), the chat bubble, and the screen's actions on the right. Under it the path strip: the ways back and forward
  * and the path (PageLine.tsx), and at its right end what an open chat offers (`StripTools`). The front page has nothing above it, so
- * no strip: its arrows are in the bar. The logo hangs a little over the bar's lower edge on purpose (Matt, 2026-12-29).
+ * no strip: its arrows are in the bar. The logo hangs a little over the bar's lower edge on purpose (Matt, 2026-12-29); on computers the
+ * bar itself comes down behind it and its word (`.path-strip::before` in globals.css; 2026-12-30).
  */
 export function TopBar({ actions, wide = false, front = false, home = '/', tabs = false, at = {} }: { actions?: ReactNode; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean;
   /** The front page (Build 37): nothing above it, so no path. */ front?: boolean; /** Where the logo goes. */ home?: string;
@@ -46,7 +47,7 @@ export function TopBar({ actions, wide = false, front = false, home = '/', tabs 
   // It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>).
   const line = <Suspense fallback={<PageLineRoom />}><PageLine {...at} front={front} /></Suspense>;
   return (
-    <header className="top-bar sticky top-0 z-(--z-sticky) bg-ink text-white">
+    <header data-wide={wide || undefined} className="top-bar sticky top-0 z-(--z-sticky) bg-ink text-white">
       <AwayMark />
       <div className="bar-row"><div className={`mx-auto flex h-full w-full ${width} items-center gap-1 px-2 sm:gap-2 sm:px-6`}>
         <Link href={home} aria-label="Village square" className="header-logo shrink-0 rounded-lg">
