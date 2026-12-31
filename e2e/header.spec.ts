@@ -31,7 +31,7 @@ async function waiting(page: Page, has: { drafts: { id: string; mine: object[] }
     return r.fallback();
   });
   await page.route(`${base}/rest/v1/draft_batches*`, (r) => (r.request().url().includes('mine%3Abatch_votes') || r.request().url().includes('mine:batch_votes') ? json(r, []) : r.fallback()));
-  await page.route(`${base}/rest/v1/inbox*`, (r) => (r.request().url().includes('eq.draft_activity') ? json(r, Array.from({ length: has.news ?? 0 }, (_, id) => ({ id }))) : r.fallback()));
+  await page.route(`${base}/rest/v1/inbox*`, (r) => (r.request().url().includes('draft_activity') ? json(r, Array.from({ length: has.news ?? 0 }, (_, id) => ({ id, type: 'draft_activity', game_id: GAME, payload: {} }))) : r.fallback()));
 }
 
 for (const skin of ['clean', 'pixel', 'fantasy']) {
@@ -197,7 +197,7 @@ test("the hammer counts what waits for your vote and your updates' news, and has
 test("in a game you don't build, votes waiting aren't yours", async ({ page }) => {
   await reach(page);
   await waiting(page, { drafts: [{ id: DRAFT, mine: [] }], builds: false });
-  const asked = page.waitForResponse((r) => r.url().includes('eq.draft_activity'));
+  const asked = page.waitForResponse((r) => r.url().includes('draft_activity'));
   await page.goto(`/g/${GAME}/units`);
   await asked;
   await page.waitForTimeout(500);

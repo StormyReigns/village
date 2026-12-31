@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { myChatCounts } from '@/lib/chat-data';
-import { REPORTS } from '@/lib/inbox';
+import { unreadReports } from '@/components/inbox/unread';
 import { useViewAsSetting } from '@/components/viewAs';
 
 // The number on the header's bubble (Build 29, docs/forums.md): tags, replies to you, and new posts in chats you follow,
@@ -52,12 +52,10 @@ function start(me: string): () => void {
   if (!db) return () => {};
   let over = false, first = true, timer: ReturnType<typeof setTimeout> | undefined, line: RealtimeChannel | null = null, watching = '';
   /** Unread notices of reports, once the ones just opened are read. */
-  const readReports = async (): Promise<{ n: number; game: string | null } | null> => {
-    const { data, error } = await db.from('inbox').select('id, game_id, payload').eq('profile_id', me).in('type', REPORTS).is('read_at', null).order('id', { ascending: false }).limit(200);
-    if (error) return null;
+  const readReports = async (fresh: boolean): Promise<{ n: number; game: string | null }> => {
+    const rows = await unreadReports(db, me, fresh);
     const just = opened;
     opened = [];
-    const rows = (data ?? []) as { id: number; game_id: string | null; payload: { message?: number; flag?: number; concern?: number } | null }[];
     const read = rows.filter((x) => just.some((o) => (o.concern ? o.concern === x.payload?.concern : o.flag ? o.flag === x.payload?.flag : o.message !== undefined && o.message === x.payload?.message)));
     if (read.length) await db.from('inbox').update({ read_at: new Date().toISOString() }).in('id', read.map((x) => x.id));
     const left = rows.filter((x) => !read.includes(x));
@@ -65,7 +63,7 @@ function start(me: string): () => void {
   };
   /** `heard`: something says there's news, whatever the number does. */
   const count = async (all = true, heard = true) => {
-    const [r, reports] = await Promise.all([myChatCounts(db).catch(() => null), all ? readReports().catch(() => null) : null]);
+    const [r, reports] = await Promise.all([myChatCounts(db).catch(() => null), all ? readReports(heard).catch(() => null) : null]);
     // One that couldn't be read keeps the number it had.
     if (over || !(r?.ok || reports !== null)) return;
     const total = r?.ok ? r.data.total : badge.count, n = reports ? reports.n : badge.reports;

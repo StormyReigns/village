@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { browserClient } from '@/lib/supabase/browser';
 import { useAccountLooked } from '@/components/useVillager';
 
 // When a game's forum was last spoken in, for the live dot on its tab (Build 61): the time of the newest message in any of its
 // chats, asked as the game opens and every couple of minutes while it's on screen. A question, not a live line: a page
-// people only read holds none open (docs/database-use.md).
+// people only read holds none open (docs/database-use.md). On the forum itself nobody asks: it has just read those chats, and tells (Build 77).
 
 const EVERY_MS = 2 * 60_000;
 const known = new Map<string, { at: string | null; read: number }>();
@@ -23,10 +24,26 @@ async function newest(game: string): Promise<string | null> {
   return at;
 }
 
+const TOLD = 'village:forum-news';
+/** A game's forum says when it was last spoken in, from the chats it has loaded. */
+export function useTellNews(game: string, at: string | null) {
+  useEffect(() => {
+    if (!at) return;
+    known.set(game, { at, read: Date.now() });
+    window.dispatchEvent(new Event(TOLD));
+  }, [game, at]);
+}
+
 export function useForumNews(game: string): string | null {
-  const looked = useAccountLooked();
+  const looked = useAccountLooked(), told = usePathname() === `/g/${game}/forum`;
   const [news, setNews] = useState<{ game: string; at: string | null } | null>(null);
   useEffect(() => {
+    if (told) {
+      const hear = () => { const had = known.get(game); if (had) setNews({ game, at: had.at }); };
+      hear();
+      window.addEventListener(TOLD, hear);
+      return () => window.removeEventListener(TOLD, hear);
+    }
     if (!looked) return;
     let gone = false;
     const look = () => { if (document.visibilityState === 'visible') newest(game).then((at) => { if (!gone) setNews({ game, at }); }, () => {}); };
@@ -34,6 +51,6 @@ export function useForumNews(game: string): string | null {
     const t = setInterval(look, EVERY_MS);
     document.addEventListener('visibilitychange', look);
     return () => { gone = true; clearInterval(t); document.removeEventListener('visibilitychange', look); };
-  }, [game, looked]);
+  }, [game, looked, told]);
   return news?.game === game ? news.at : null;
 }

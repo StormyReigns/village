@@ -176,7 +176,7 @@ test('on a phone the Workshop’s one counter has the hammer’s number, with a 
     return r.fallback();
   });
   await page.route(`${base}/rest/v1/draft_batches*`, (r) => (/mine(%3A|:)batch_votes/.test(r.request().url()) ? json(r, []) : r.fallback()));
-  await page.route(`${base}/rest/v1/inbox*`, (r) => (r.request().url().includes('eq.draft_activity') ? json(r, [{ id: 1 }]) : r.fallback()));
+  await page.route(`${base}/rest/v1/inbox*`, (r) => (r.request().url().includes('draft_activity') ? json(r, [{ id: 1, type: 'draft_activity', game_id: 'fortunes-weave', payload: {} }]) : r.fallback()));
   await page.goto(`${FW}/units`);
   const hammer = page.locator('.top-bar').locator('visible=true').getByRole('link', { name: /^Workshop/ });
   await expect(hammer).toHaveAccessibleName('Workshop, 3 waiting');

@@ -483,7 +483,7 @@ stand-in live line several browsers share), `src/lib/forum-live.test.ts`, `avata
   `ChatHeader`, which every chat and list has. All that's sent is a random name for the browser: two tabs are one person, a
   phone and a computer are two. You see who has left only since you arrived, so two people's numbers can differ for 2 minutes.
 - **Live dots**: beside the last-active time of a post, or of a chat's window in a list, whose newest message is under 5 minutes
-  old. The game's Forum button has one for 10 minutes after the forum's last message (Build 61; `LIVE.tabMs`, read on entry and every 2 minutes). It pulses for the first minute.
+  old. The game's Forum button has one for 10 minutes after the forum's last message (Build 61; `LIVE.tabMs`, read on entry and every 2 minutes; on the forum itself, from its own chats). It pulses for the first minute.
 - **Typing**: "DekuNutDealer is typing…" or "2 people are typing…", just above an open chat's box. A broadcast on the chat's
   signal line (below), at most every 2 seconds; cleared 4 seconds after the last key, when the box is emptied, or on send (6
   seconds after the last word from someone whose connection dropped). It carries an id and the chat, never a name or words:
