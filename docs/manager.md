@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **12:20pm (real time; several times above this line were guesses and run about 40 minutes fast):**
+  `20270122000000_take_a_game_down.sql` (branch `audit-fixes-3`, `a5c0f28`) reviewed by the manager: sound; its check passes 160 of 160.
+  The new chat rule relies on `chat_messages_scope_check` and the games foreign key, both there. Link given to Matt. The plan for
+  undoing a published change (`revert_entry`, `undo_batch`) is ready in the Build 74 chat for the slot after.
 - **Matt ran `20270121000000_who_closes_reports.sql` on live.** Four migrations run today (18 to 21). App side on `audit-fixes-2`
   (`e31e529`). The slot went to the audit's next fix (taking down a launched game; `20270122000000`, branch `audit-fixes-3`, the
   Build 75 chat). After it: undoing a published change (plan being read in the Build 74 chat), then names, the rights form, 80b-1, 81a.
