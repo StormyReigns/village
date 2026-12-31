@@ -175,6 +175,12 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Options 12 are with Matt (about 11:35am): titles as one family.** https://claude.ai/artifact/GNsjaTEWN5Nw9SEE8rjGvQ
+  (`options-12.html`). Its pick: A, "New neighbor, Villager, Builder, Keeper", with "A, but Veteran" offered. To tell him: titles count
+  every published change today but Build 81's levels won't, so some people could lose a title; someone could hold a Founding Builder
+  number and read as Villager; "Keeper" exists today at 40 changes, so the list on live needs a look before any switch.
+  Also written quietly: the second-account fix (the Build 73 chat, branch `second-account` on 78a) and three accessibility fixes
+  (the Build 74 chat, branch `a11y-1`). A4-1 is held: it needs a small migration, behind 78a's.
 - **Build 82a written** (`56acd56` on `build-82a-video-card`, the Build 76 chat): a lone video large, the Start box always there; no
   cheap thumbnail at the start time. The first audit fixes that need no SQL run (branch `audit-fixes-1`) are being written in the
   Build 75 chat; commits there say what changed, never how a gap could be used. **Ten written branches now wait for loud slots:**
