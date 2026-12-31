@@ -47,6 +47,8 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
   keeps its place until you come anew.
 - **What it reads**: your chats, the last 14 days' posts in one read, and your games. When each forum was last spoken in is one
   answer for everyone, kept 5 minutes (docs/database-use.md). Pins only when nothing is busy. It listens to at most 8 forums for who's there.
+- **Yours comes in three steps** (Build 77; five before): your chats and the messages that tag you; then what each is about, its latest words and its post's title, together; then
+  whoever and whatever those words name.
 - **When Yours is read again** (Build 77): when the bubble's number moves, a live line says something was said in a chat you follow or about you, you read something here, or
   you come back to the tab; and every 5 minutes besides. Not when the number is merely counted: that read the list twice on opening and again each minute. So a chat you
   posted in but don't follow, which no line carries, can show new words up to 5 minutes late while you watch the list (1 before).
