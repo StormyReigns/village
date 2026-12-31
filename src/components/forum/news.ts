@@ -35,14 +35,19 @@ export function useTellNews(game: string, at: string | null) {
 }
 
 export function useForumNews(game: string): string | null {
-  const looked = useAccountLooked(), told = usePathname() === `/g/${game}/forum`;
+  const looked = useAccountLooked(), onForum = usePathname() === `/g/${game}/forum`;
   const [news, setNews] = useState<{ game: string; at: string | null } | null>(null);
   useEffect(() => {
-    if (told) {
+    if (onForum) {
+      // What was said before you came shows as it loads; what's said while you're here at the same pace as anywhere else.
+      const came = Date.now();
       const hear = () => { const had = known.get(game); if (had) setNews({ game, at: had.at }); };
-      hear();
-      window.addEventListener(TOLD, hear);
-      return () => window.removeEventListener(TOLD, hear);
+      const told = () => { const had = known.get(game); if (had?.at && Date.parse(had.at) <= came) hear(); };
+      const look = () => { if (document.visibilityState === 'visible') hear(); };
+      told();
+      window.addEventListener(TOLD, told);
+      const t = setInterval(look, EVERY_MS);
+      return () => { window.removeEventListener(TOLD, told); clearInterval(t); };
     }
     if (!looked) return;
     let gone = false;
@@ -51,6 +56,6 @@ export function useForumNews(game: string): string | null {
     const t = setInterval(look, EVERY_MS);
     document.addEventListener('visibilitychange', look);
     return () => { gone = true; clearInterval(t); document.removeEventListener('visibilitychange', look); };
-  }, [game, looked, told]);
+  }, [game, looked, onForum]);
   return news?.game === game ? news.at : null;
 }
