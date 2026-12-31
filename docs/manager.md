@@ -148,10 +148,9 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   Cards is the Planner's second view by default (slice 2).
 - **Build 75 merged 2026-12-30, 11:15pm** (developers' credit; Matt ran `20270117000000_made_by.sql`). No SQL waiting. Newest migration is that one.
   Not tried in a browser: saving the line while signed in. Auto-fill parked: Wikidata as a suggestion, Matt to decide.
-- **Build 73 slice 1: ready, waits on Matt** (commit `97f96a1` on `claude/build-73-my-play-4b47e9`, rebased, no SQL; full suite 3 failures of 1,177,
-  all pass now). He picks the shine on square pictures (quiet, middle, strong; middle is set) and says yes to the merge. Known: the menu opens in
-  540 to 640 ms on a slowed phone (target 450); not tried on a real iPhone; the worker changed CLAUDE.md's brand lines (cut gem = hold it; the
-  Planner's empty places are pale gems, not the split outline): show Matt. Pictures in `.claude/shots/build-73/`.
+- **Build 73 slice 1 merged 2026-12-31, about 12:30am** (`379727a`, `feff4c4`; quiet shine, Matt's pick). The full suite ran before the last
+  rebase and before the shared `Popover.tsx` focus-ring change; only the touched specs after. Not tried on a real iPhone. Menu opens in 540 to
+  640 ms on a slowed phone (450 of it is the hold). Next for lane A: Build 74. Slice 2 (SQL) after.
 - **Backups (2026-12-31):** Supabase's restore was tried and passed (under 7 minutes, every count equal to live; `docs/backups.md`).
   The throwaway project was deleted the same night (Matt said yes); only `village` is left in the organisation.
   Build 76 (our own copy with pictures; prompt in `docs/builds.md`) starts once Matt has added `SUPABASE_DB_URL` to `.env.live`.
