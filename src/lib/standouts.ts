@@ -1,6 +1,6 @@
 // Standouts: the default Draft sort.
 //
-// Score = net up-votes per unique viewer, taken at the low end of what's believable for
+// Score = net up-votes that count (src/lib/votes.ts) per unique viewer, taken at the low end of what's believable for
 // how few people have seen it (the Wilson lower bound). Two votes from two viewers
 // can't jump to the top, but a Draft that most of its viewers back beats an old one
 // that many people saw and few backed. Same maths as public.wilson_lower in the database.
@@ -16,15 +16,16 @@ export function wilsonLower(successes: number, trials: number, z = 1.96): number
 
 export interface DraftStats {
   id: string;
-  ups: number;
-  downs: number;
+  /** Only the votes that count. */
+  countedUps: number;
+  countedDowns: number;
   viewers: number;
   createdAt: string;
 }
 
 export function standoutScore(d: DraftStats): number {
-  const net = Math.max(d.ups - d.downs, 0);
-  const trials = Math.max(d.viewers, d.ups + d.downs);
+  const net = Math.max(d.countedUps - d.countedDowns, 0);
+  const trials = Math.max(d.viewers, d.countedUps + d.countedDowns);
   return wilsonLower(net, trials);
 }
 

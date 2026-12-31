@@ -50,11 +50,11 @@ function WaitingLine({ draft, more }: { draft: LiveDraft; more: number }) {
   );
 }
 
-function VoteRow({ draft, live, me, href }: { draft: LiveDraft; live: Pick<WorkshopData, 'vote'>; me: Villager | null | undefined; href: string }) {
+function VoteRow({ draft, live, me, href }: { draft: LiveDraft; live: Pick<WorkshopData, 'vote' | 'mod'>; me: Villager | null | undefined; href: string }) {
   const [error, setError] = useState('');
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-2">
-      <DraftVotes draft={draft} me={me} onVote={async (v) => setError((await live.vote(draft.id, v)) ?? '')} />
+      <DraftVotes draft={draft} me={me} mod={live.mod} onVote={async (v) => setError((await live.vote(draft.id, v)) ?? '')} />
       <Link href={href} className="tap ml-auto rounded-full px-2 py-1.5 text-sm font-bold text-muted hover:text-ink">See it</Link>
       {error && <p role="status" className="basis-full text-sm text-berry">{error}</p>}
     </div>
@@ -62,7 +62,7 @@ function VoteRow({ draft, live, me, href }: { draft: LiveDraft; live: Pick<Works
 }
 
 /** What a chat is about, above it at its home: the entry, the Block, or the update waiting for votes (a ghost). */
-export function Subject({ gameId, info, live, me }: { gameId: string; info: ThreadInfo; live: Pick<WorkshopData, 'vote'>; me: Villager | null | undefined }) {
+export function Subject({ gameId, info, live, me }: { gameId: string; info: ThreadInfo; live: Pick<WorkshopData, 'vote' | 'mod'>; me: Villager | null | undefined }) {
   const waiting = info.drafts.filter(isWaiting), draft = waiting.at(-1);
   const href = subjectHref(gameId, info, draft);
   if (info.kind === 'unknown' || !href) return null;
@@ -95,7 +95,7 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
   /** What it's about, or null for the Workshop's main chat. */
   info: ThreadInfo | null;
   /** The chat's messages, oldest first; the app's own notices are left out here. */
-  messages: ChatMessage[]; live: ThreadData & Pick<WorkshopData, 'vote'>; me: Villager | null | undefined;
+  messages: ChatMessage[]; live: ThreadData & Pick<WorkshopData, 'vote' | 'mod'>; me: Villager | null | undefined;
   /** When something last happened in it. */
   at?: string; onSent?: () => void;
 }) {

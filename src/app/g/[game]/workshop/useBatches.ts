@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import type { EntryContent } from '@/data/pages';
+import { withVote, type Votes } from '@/lib/votes';
 import { appChanged } from '@/app/actions';
 import { useAccountLooked } from '@/components/useVillager';
 import { workChanged } from '@/components/work';
@@ -19,7 +20,7 @@ import { plainError, type Author } from './useWorkshop';
 
 type Row = Record<string, unknown>;
 
-export interface Batch {
+export interface Batch extends Votes {
   id: string;
   blockKey: string;
   title: string;
@@ -30,8 +31,6 @@ export interface Batch {
   /** When a moderator undid it after it was published (20270123000000_put_back.sql). */
   undoneAt: string | null;
   author: Author;
-  ups: number;
-  downs: number;
   standout: number;
   myVote: 0 | 1 | -1;
 }
@@ -78,7 +77,7 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
     if (!mod) q = q.neq('status', 'removed');
     const [b, s, v] = await Promise.all([
       q,
-      db.from('batch_scores').select('batch_id, ups, downs, standout').eq('game_id', gameId),
+      db.from('batch_scores').select('batch_id, ups, downs, standout, counted_ups, counted_downs').eq('game_id', gameId),
       meId ? db.from('batch_votes').select('batch_id, value').eq('voter_id', meId) : Promise.resolve({ data: [] as Row[], error: null }),
     ]);
     if (missingTable(b.error)) { setMissing(true); setReady(true); return; }
@@ -91,7 +90,7 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
         id: r.id as string, blockKey: r.block_key as string, title: r.title as string, source: r.source as string,
         status: r.status as Batch['status'], declineReason: (r.decline_reason as string) ?? null, createdAt: r.created_at as string, undoneAt: (r.undone_at as string) ?? null,
         author: author(r.author as Row, r.author_id as string),
-        ups: Number(sc?.ups ?? 0), downs: Number(sc?.downs ?? 0), standout: Number(sc?.standout ?? 0),
+        ups: Number(sc?.ups ?? 0), downs: Number(sc?.downs ?? 0), countedUps: Number(sc?.counted_ups ?? 0), countedDowns: Number(sc?.counted_downs ?? 0), standout: Number(sc?.standout ?? 0),
         myVote: (mine.get(r.id as string) ?? 0) as 0 | 1 | -1,
       };
     }));
@@ -141,18 +140,14 @@ export function useBatches(gameId: string, meId: string | null, mod: boolean, on
   const vote = useCallback(async (batchId: string, value: 0 | 1 | -1) => {
     const db = browserClient();
     if (!db || !meId) return 'Sign in to vote.';
-    setBatches((list) => list.map((b) => (b.id !== batchId ? b : {
-      ...b, myVote: value,
-      ups: b.ups - (b.myVote === 1 ? 1 : 0) + (value === 1 ? 1 : 0),
-      downs: b.downs - (b.myVote === -1 ? 1 : 0) + (value === -1 ? 1 : 0),
-    })));
+    setBatches((list) => list.map((b) => (b.id !== batchId ? b : { ...b, ...withVote(b, b.myVote, value, mod), myVote: value })));
     const { error } = value === 0
       ? await db.from('batch_votes').delete().eq('batch_id', batchId).eq('voter_id', meId)
       : await db.from('batch_votes').upsert({ batch_id: batchId, voter_id: meId, value }, { onConflict: 'batch_id,voter_id' });
     await load();
     workChanged();
     return error ? plainError(error.message) : null;
-  }, [meId, load]);
+  }, [meId, mod, load]);
 
   /** Moderators: publish every row. Rows that clash with a fix published since, or can't go out, are set aside. */
   const ship = useCallback(async (batchId: string): Promise<{ shipped?: number; aside?: number; error?: string }> => {

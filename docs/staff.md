@@ -148,7 +148,7 @@ issue easily, and staff must be able to act fast without destroying anyone's wor
 **The blur**
 - **For whoever raised it, at once**, with "You reported this · Undo". It stays blurred for them until they undo it, whatever staff decide.
 - **For everyone**, "Under review", when a full form comes in, when staff tap **Blur for everyone** in the same menu, or when enough different accounts raise
-  it: 3, in Settings ("concern_blur"). New accounts and the uploader's own don't count.
+  it: 3, in Settings ("concern_blur"). Only people whose votes count are counted ("Levels"), never the uploader.
 - **Restored stays** (2026-12-31): a picture staff put back isn't blurred again by a form or a count, only by staff. They still get each new concern
   (`concern_pictures.cleared_at`; `20270125000000_rights_form.sql`, checked by `rights-form-check.mjs`).
 - A picture keeps its size. It's one stylesheet over every picture on the site (`pictureCss`), so no place can be forgotten; share pictures show the symbol
@@ -218,14 +218,30 @@ Every moderator's action: who, what, to whom, when, and why if they said (`ModLo
 - The answer shows on the report in the Staff room, and a Yes on its line in the log. The person reported never sees any of it.
 - **Not built:** sending the update. Staff write to them in the forum for now.
 
+## Levels
+
+`20270127000000_votes_that_count.sql` (Build 81a). **A vote counts once the voter has a change in an app that someone else let in.** Anyone may vote
+before that; the vote is kept, and counts from the day they have one. The votes of chosen moderators, ArchMods and the Admin always count.
+
+- **A change counts** when a chosen moderator of that game, an ArchMod or the Admin published it, and they didn't write it. Someone who only started the
+  game can publish as before, but it doesn't make a change count. A sheet that's undone stops counting. The list is `counted_changes`, kept by a trigger;
+  `rebuild_counted_changes()` makes it again from history.
+- **What reads it**: launching a game (5 votes that count), blurring a picture by itself (3 people whose votes count), the Standouts order, and which
+  updates a moderator sees first (5 that count, more for than against). Nothing is published by votes.
+- **Who sees what**: a moderator reads both numbers beside the vote buttons, "3 right · 1 wrong · 2 more don't count yet". Players see what they saw before.
+- **Trusted** (`level_marks`): given and taken by hand, by a game's chosen moderators in their game and by ArchMods and the Admin anywhere. 30 a day, logged,
+  never to yourself, never by someone who only started the game. It ends "new" for that person. It doesn't make their votes count by itself. No button
+  yet: what it's called and where it shows is Build 81d.
+- `level_of(person, game)`: admin, archmod, mod, trusted, builder, villager or new. Internal. These are the database's words, not titles.
+- Checked by `votes-that-count-check.mjs`.
+
 ## New accounts
 
-`20261231300000_safety_gaps.sql` (2026-12-24). An account is new for its first 2 days, unless its Discord account is over 30 days
-old: a friend a Builder invites isn't slowed down, a throwaway is. Village-wide moderators never are. While new:
+An account is new for its first 2 days, until it has a change that counts or someone trusts it. How old its Discord account is doesn't matter (from
+Build 81a). Village-wide moderators never are. While new:
 - 5 chat messages a minute and 60 an hour (10 a minute for everyone else).
 - 60 Drafts a day (300 for everyone else); no limit of this kind in a game they moderate, or for batches.
 - These two are the normal amounts; staff can change them (see Settings).
-- No "I'd use this" vote, so five throwaway accounts can't launch a game. The message says when they can.
 
 Videos (3 a day in the first week) and starting games (one a day, everyone) have their own.
 

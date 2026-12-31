@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: Votes that count (Build 81a)
+
+- **A vote counts once the voter has a change in an app that someone else let in.** Anyone may still vote; the vote waits until then. Chosen moderators' votes always count.
+- **A game launches** at 5 votes that count. Its card says how many more are waiting. **A picture blurs by itself** at 3 people whose votes count.
+- **Moderators** read both numbers beside the vote buttons. Players see no new control and the same totals.
+- **Trusted**, by hand, is in the database: given, taken, logged. It has no button and no name yet (Build 81d).
+- **Gone**: "any 5 votes" for ready to publish and for launching, the Discord-age exception for new accounts, and the refusal to let a new account vote for a game. For moderators, the hidden totals and "leaning yes".
+- **Areas**: Workshop updates and sheets, the forum's update card, the launch card, mod log; shared: `standouts.ts`, `src/lib/votes.ts` (new), `DraftVotes.tsx`, `ChatWindow.tsx`, `scripts/test-db.mjs`, `package.json`. **Migrations**: `20270127000000_votes_that_count.sql`, before the deploy, not run yet. **Specs**: docs/staff.md, "Levels" and "New accounts"; docs/games.md.
+- **Open**: the type check, the build, the older database checks and the browser tests haven't been run on this yet.
+
 ## 2026-12-31: Easier to tap, plainer words, and forums that lead with talk (the experience audit's fixes)
 
 - **Small controls on a phone take a 44 px touch**, looking as they did. What stays small, and why: docs/app-design.md, "Tap room". A test measures 11 screens.
