@@ -175,6 +175,9 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Matt ran `20270119000000_draft_news_trigger.sql` on live, about 12:10pm** ("SQL ran"). The slot went to Build 82b (video add-back,
+  `20270120000000`, the Build 76 chat) so it can be reviewed and run before he leaves at 7pm. Next in line after it: the audit's small
+  SQL fixes, 80b-1, 81a.
 - **Noon 2026-12-31:** `20270119000000_draft_news_trigger.sql` (branch `audit-fixes-1`, `39133b8`) reviewed by the manager: one trigger,
   safe either way; its check passes 14 of 14. Link given to Matt; it is the one open migration until he runs it. Also written:
   `a11y-1` (three commits: skip link, sheets hold the keyboard via `Overlay`, `glide()` for scrolls; once 78a is in, `focus.test.ts`
