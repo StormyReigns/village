@@ -197,10 +197,10 @@ Matt added a second Planner by accident and couldn't take it back.
 pins. Its turn counts everywhere.
 
 Matt: some Class pictures were cut off by the piece's shape. Now a picture can be framed:
-- **The framing view** (`workshop/Framer.tsx`) opens right after an upload, and from "Adjust framing" beside
-  any picture in the entry form (anyone who can edit the entry, no new upload). It shows the picture in the
-  entry's own shape, in the page's skin, with the part the shape cuts off faint around it, and small
-  previews in both shapes a skin can cut it to (Clean and Fantasy: the smooth piece; Pixel: the stepped one).
+- **The framing view** (`workshop/Framer.tsx`) opens from "Adjust framing" beside any picture in the entry form (anyone who
+  can edit the entry, no new upload). From 2026-12-31 it no longer opens after an upload, which only shows the picture as lists and cards do, whole;
+  and it leads with that same tile and Turn, the one setting that counts there. The hexagon is under a fold, "On share pictures and map pins": the
+  picture in the shape, in the page's skin, with the part the shape cuts off faint around it. The small previews in each skin's shape went.
   Drag to move (one finger), pinch or scroll to zoom, a zoom slider, a turn slider with 90° buttons, Reset,
   and "Fit whole image" (the whole picture inside the shape, with room around). Built on plain pointer
   events, no library, so it works the same with a mouse and on phones.

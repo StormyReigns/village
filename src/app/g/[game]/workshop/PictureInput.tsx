@@ -12,8 +12,8 @@ import { Framer } from './Framer';
 /**
  * An entry's picture: shown whole in lists and on cards, and cut to the piece on share pictures and map pins, in place of its
  * symbol or initials. Uploads go to the same public bucket as guide pictures (game/you/file),
- * redrawn small, and the entry keeps the picture's web address as its `icon`. Framing it (where it sits
- * in the shape) opens right after an upload, and again from "Adjust framing"; it's kept as settings,
+ * redrawn small, and the entry keeps the picture's web address as its `icon`. Turning it, and where it sits
+ * in the shape on share pictures, is "Adjust framing"; it's kept as settings,
  * `iconFrame`, so the picture itself is never cut (src/lib/framing.ts).
  */
 export function PictureInput({ value, frame, name, symbol, color, upload, onChange, onFrame, className = '' }: {
@@ -37,7 +37,7 @@ export function PictureInput({ value, frame, name, symbol, color, upload, onChan
     const res = await upload(f);
     setBusy(false);
     if (typeof res === 'string') setNote(res);
-    else { onChange(pictureUrl(res.path)); setFraming(true); }
+    else onChange(pictureUrl(res.path));
   };
 
   return (
