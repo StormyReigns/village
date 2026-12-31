@@ -175,6 +175,12 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Video (Matt, about 10:40am):** he is dropping a lot of video-player notes into the drop box as he works videos into the apps;
+  combine them with any video work. None is planned, so: when he says he's done (or by this evening), empty the drop box and write
+  ONE video build from all of them, pictures first where the look changes. Don't pick them off one at a time.
+  Batch 4's review: five findings sent to its worker (a duplicate key that would stop the build; the avatar menu focusing Sign out;
+  the bell's list unreachable by keyboard; a blank sample for a switched-off field; Visitor view using up turned-down notes).
+  Builds 79, 80a and find-row are under review.
 - **10:35am:** 78a/78b's six findings all real, fixed: `build-78a-no-remind` tip `273c546`, `build-78b-views-no-remind` tip `0df7602`; migration
   unchanged. Batch 3's two small ones fixed (`47203ac`). New backlog notes 36 (a second account on one device) and 37 (a removed
   gear slot). Diffs for reviewers without a shell are exported to the session scratchpad; batch 4's review is running.
