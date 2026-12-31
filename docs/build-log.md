@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: The front page's gems: names in the box, and a small row that stays on a phone (Build 79)
+
+- **The name is in the box under the gem** (Matt picked "1D"), two lines at most, and the picture has the whole stone. The old home's gems too.
+- **On a phone small gems and the search stay under the header** once the big gems have scrolled away ("2A"), 124 px. It's the same one search: the
+  stage sticks by its foot, and the small gems fade in over it. Every game is in the row, the last one opened in yellow.
+- **Taken away**: the name and its shading on the stone; the kind of game in the box; the entries on the game that says Continue; "Start a game" and
+  "Any game"; the header's search icon on phones.
+- **Areas**: `src/components/home/` (`GameGem`, `HomeTiles`, `HomeFind`, `HomeBar`, new `FindPin`), `forum/useKeyboard.ts` (a `'fit'` mode), `globals.css`, `e2e/home-new.spec.ts`. **Migrations**: none.
+  **Specs**: docs/home.md.
+- **Open**: written in quiet hours. The browser tests, layout shift and dropped frames on a slowed phone are still to be run; not tried on a real iPhone.
+
 ## 2026-12-31: Our own copy of the live site, with a restore that's been tried (Build 76)
 
 - **`npm run backup:live`** copies the whole live database and every picture into a dated folder on this PC, outside the repo, and keeps the last 8. It only reads.

@@ -18,7 +18,7 @@ export function typingIn(): HTMLElement | null {
   return el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !NOT_TYPED.test(el.type)) ? el : null;
 }
 
-let users = 0, riders = 0, look: (() => void) | null = null, stop: (() => void) | null = null;
+let users = 0, riders = 0, fitters = 0, look: (() => void) | null = null, stop: (() => void) | null = null;
 
 function start() {
   const vv = window.visualViewport, root = document.documentElement;
@@ -43,6 +43,8 @@ function start() {
       if (riders) {
         // Safari slides the whole page up to show the box; the chat fits what's in view, so it goes straight back.
         if (window.scrollY && root.dataset.scrollLocked === undefined) window.scrollTo(0, 0);
+      }
+      if (riders || fitters) {
         root.style.setProperty('--vv-h', `${vv.height}px`);
         root.style.setProperty('--vv-top', `${Math.max(0, vv.offsetTop)}px`);
       }
@@ -69,15 +71,16 @@ function start() {
   };
 }
 
-/** Watches the keyboard while this is on screen. `ride`: an open chat, kept to what's in view above it. */
-export function useKeyboard(ride = false, on = true) {
+/** Watches the keyboard while this is on screen. `ride`: an open chat, kept to what's in view above it. `'fit'`: only says what's in
+ *  view, for something that has to end above the keyboard on a page that stays where it is (the front page's search, FindPin.tsx). */
+export function useKeyboard(ride: boolean | 'fit' = false, on = true) {
   useLayoutEffect(() => {
     if (!on) return;
     if (users++ === 0) start();
-    if (ride) riders++;
+    if (ride === 'fit') fitters++; else if (ride) riders++;
     look?.();
     return () => {
-      if (ride) riders--;
+      if (ride === 'fit') fitters--; else if (ride) riders--;
       if (--users === 0) stop?.();
     };
   }, [ride, on]);

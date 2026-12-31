@@ -4,7 +4,7 @@ import { Fragment, useLayoutEffect, useMemo, useState } from 'react';
 import type { Game } from '@/data/games';
 import type { GameLive, Peek } from '@/lib/home';
 import { ScrollRow } from '@/components/ScrollRow';
-import { GameGem, StartGem } from './GameGem';
+import { GameGem, PinnedGem, PinnedStart, StartGem } from './GameGem';
 import { earlyDone } from './HomeEarly';
 import { RECENT_GAMES } from './RememberGame';
 
@@ -15,7 +15,8 @@ const FIRST = 5;
 /** "Your game next?" is always this gem in the row, on a phone's first screen however many games there are (Matt, 2026-12-30). */
 const START_AT = 2;
 
-/** The new home's games (Build 37): the ones this device opened lately first, the last of them saying "Continue". */
+/** The new home's games (Build 37): the ones this device opened lately first, the last of them saying "Continue". On a phone the same
+ *  games again, small, in the row that stays once these have scrolled away (Build 79, FindPin.tsx): every one of them, in the same order. */
 export function HomeTiles({ tiles }: { tiles: Tile[] }) {
   const [recent, setRecent] = useState<string[]>([]);
   const [all, setAll] = useState(false);
@@ -52,6 +53,18 @@ export function HomeTiles({ tiles }: { tiles: Tile[] }) {
       {!all && tiles.length > FIRST && (
         <button type="button" onClick={() => setAll(true)} className="btn-quiet relative mx-auto mt-3 block rounded-full px-4 py-2 text-sm font-bold">All {tiles.length} games</button>
       )}
+      {/* Always drawn, and out of the page's flow, so nothing moves as it shows (globals.css, "gem-pins"). */}
+      <div data-gem-pins className="gem-pins">
+        <ScrollRow as="ul" label="Every game" progress={false} className="flex gap-0.5">
+          {ordered.map((t, i) => (
+            <Fragment key={t.game.id}>
+              {i === START_AT && <li><PinnedStart /></li>}
+              <li data-gem-pin={t.game.id}><PinnedGem game={t.game} peek={t.peeks[0]} back={t.game.id === recent[0]} /></li>
+            </Fragment>
+          ))}
+          {ordered.length <= START_AT && <li><PinnedStart /></li>}
+        </ScrollRow>
+      </div>
     </section>
   );
 }
