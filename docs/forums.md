@@ -42,7 +42,7 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
 - **Nothing busy**: its name is "Start a chat" (Matt, 2026-12-30), with pinned threads instead (Pins, below), each game's starters among them, one of each forum before a second of any, nearest first.
 - **Titles** take a second line before they're cut.
 - **Forums**: the game you came from, your games, Village talk, the site forum, then "More games", last spoken in first. Each says when that was,
-  and how many are there now.
+  and how many are there now (signed in only: signed out the page holds no live line).
 - **Back** from a chat is the same spot, chip and order. The chip and "Show all" are in the address (`?show=unread&all=1`), and a chat you just read
   keeps its place until you come anew.
 - **What it reads**: your chats, the last 14 days' posts in one read, and your games. When each forum was last spoken in is one
@@ -167,7 +167,7 @@ One conversation that shows up in many places, never copies of it.
 - **In a game's forum the page answers first** (Build 77, `page-offer.ts`): it came with the game's Pages, Blocks and entries, and loads the newest updates and who made them, so
   for its first 30 seconds a card about one of those asks nothing. So a card there can be as old as the page is: an entry changed or taken out in that time shows
   as the page has it, up to a minute in all. A line about a change that just went live never does: only an update that was live already is taken from the page, and when the page's entry isn't newer than what the change began from,
-  the database is asked. What the page hasn't got is asked for as ever.
+  the database is asked. What the page hasn't got is asked for as ever. If the entries are slower than the updates, the page answers for its Blocks, updates and people meanwhile, and an entry is asked for.
 - **Copy link** is in a message's "More" menu.
 - **One size** (Build 42): every link card is 68 px tall, loading, loaded or gone: 12 px corners, 10 px padding, a 44 px picture
   (`LinkCards.tsx`).
@@ -277,8 +277,8 @@ on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in
   36). It follows the finger and goes back if let go early. Not while the card is being edited. The chat is exactly where it was.
 - **"#Name" in the words** does the same as the card, so it works where there are no cards: a live window's short messages, the Workshop's chat.
   With Ctrl, Shift or a middle click it's still a link to the app, for a new tab.
-- **Where**: every chat, the forum's lists (a win's card, a window's messages), a chat over the app. The front page's feed shows a message's
-  words as plain text, with no card or name to tap, so there's nothing to open there.
+- **Where**: every chat, the forum's lists (a win's card, a window's messages), a chat over the app. The front page's feed draws the card of what a
+  post points at (Build 90, docs/home.md, "What a post holds"); a name in its words is plain text there.
 - **Not entries**: a Block, an update waiting for votes, a player's map or sheet and a chat's own address have no card to open. They go
   where they went. **Nor a guide**, or a step of one: a guide is a page to read, with its own bar for its steps, so its card and name open the guide.
 - **Its look** is the game's own on this device (Pixel in a game set to Pixel): it's the app's card. The chat under it keeps the one chat look.
@@ -500,7 +500,7 @@ The Village's own lines in a game's All: a comment getting attention, or somethi
   comments, and a timer (`village-forum-lines`, every 10 minutes) posts them as room opens. After 2 days they're dropped.
 - **Where**: only in All. Never in a topic, the Workshop, your chats or the number on the bubble: each line has a thread key
   of its own (`line:<id>`) that only the database can write. They can be reacted to, not replied to.
-- A line whose comment or entry has been removed doesn't show. A spoiler entry isn't named.
+- A line whose comment or entry has been removed doesn't show, not even for a moment: the list waits to hear about its lines (1.2 s at most). A spoiler entry isn't named.
 
 ## Avatar card (Build 33; on a tap only from Build 44)
 

@@ -349,8 +349,14 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   .play-peek { transform-origin: 1.5rem 0; animation: play-peek var(--hm-hint) var(--hm-ease) both; }
   @keyframes play-peek { 0%, 12%, 100% { opacity: 0; transform: translateY(-6px) scale(0.92); } 30%, 78% { opacity: 1; transform: none; } }
 }
-/* Resting a finger on one picks no words and brings up no phone menu of its own. */
-@media (hover: none) { [data-holds] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+/* What can be held brings up My play and nothing of the phone's own: no picture menu, no magnifier, no picked words, no link preview. The one
+   rule for all of it: a row, tile or linked piece (data-holds), a card's picture (data-hold-too), and every piece on a card with a menu
+   (data-own-menu). Always on, not from the moment a finger lands: an iPhone has decided by then. Under the finger is the piece, never an
+   <img>, which has a menu of its own. The words on a card are left as they are. */
+@media (hover: none) {
+  [data-holds], [data-hold-too], [data-own-menu] :is(.entry-tile, .piece) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  :is([data-holds], [data-hold-too], [data-own-menu]) :is(.entry-tile, .piece) img { pointer-events: none; -webkit-user-drag: none; }
+}
 /* The letters down a long list (LongList.tsx) and the marker beside the finger. */
 .letter-rail { -webkit-touch-callout: none; }
 .letter-now { transform: translateY(-50%); z-index: 1; transition: opacity 200ms var(--move-ease); filter: drop-shadow(0 6px 10px rgb(21 23 28 / 0.35)); }
@@ -686,6 +692,22 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .post-flow > * + * { margin-top: 0.375rem; }
 .chat-picture.post-picture { --pic-max-w: 56rem; --pic-max-h: min(70vh, 44rem); }
 .post-video { width: min(100%, 30rem); }
+/* What a post holds, on the front page (home/PostHolds.tsx): the chat's own drawings, no taller than about a picture, each its full height
+   before anything loads. Only the things' own buttons take a tap; the rest is the card's way into the chat. */
+.feed-holds { pointer-events: none; }
+.feed-holds :is(a, button:enabled) { pointer-events: auto; }
+.feed-holds .chat-picture.post-picture { --pic-max-w: 100%; --pic-max-h: 10.5rem; margin-top: 0; }
+.feed-holds .chat-picture:not([data-shaped]) { height: 10.5rem; }
+.feed-holds .chat-picture-open img { object-fit: contain; }
+.feed-holds .post-video { width: min(100%, 16rem); }
+.feed-holds .link-card { margin-block: 0; }
+.feed-holds :has(> .poll) { margin-top: 0; }
+.feed-holds .poll-band { height: 2.75rem; min-height: 0; padding-block: 0; }
+.feed-holds .poll-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-holds .poll-bands[data-pictures] .poll-picture { height: 6rem; aspect-ratio: auto; }
+.feed-holds .poll-bands[data-pictures] .poll-picture img { object-fit: contain; }
+.feed-holds .poll-bands[data-pictures] .poll-band { height: 4.75rem; padding-block: 0.625rem; }
+.feed-holds .poll > :last-child { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
 /* The reply box with things placed in it (chat/BoxMedia.tsx): its runs of words and its rows scroll together, inside what's
    in view above the keyboard. A finger resting on a row moves it, so the phone's own menu for a picture stays away. */
 .box-flow { max-height: min(20rem, calc(var(--vv-h, 100dvh) * 0.38)); }
@@ -971,7 +993,6 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 }
 /* The card keeps one height (room for its game and type on two lines), so the banner never jumps between cards. */
 .banner-stage { position: relative; height: var(--banner-card-h); container-type: inline-size; isolation: isolate; }
-@media (max-width: 63.99rem) { .banner-stage .banner-moving { transform: none; } }
 .banner-slot { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 216px; height: var(--banner-card-h); }
 .banner-card {
   position: absolute; left: 0; top: 0; width: min(216px, 100cqw); height: var(--banner-card-h); padding: 9px 12px;
@@ -979,10 +1000,10 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   border-radius: 1rem; background-color: var(--card); color: var(--ink);
 }
 /* The ghost look is the same as on cards in the app (.ghost-part); here it also stays where the stage puts it. */
-/* Opaque, so the ghosts stacked behind never show through; its hatch is mixed over the card's own color instead. */
+/* Its hatch is mixed over the card's own color. */
 .banner-card.ghost-part { position: absolute; outline-offset: -1.5px; background-color: color-mix(in srgb, #8b3dff 4%, var(--card)); }
 /* The moving card's hatch and dashed edge fade as it turns solid, instead of switching off. */
-.banner-moving { isolation: isolate; transform-origin: right center; transform: translateX(calc(100cqw - 100%)); }
+.banner-moving { isolation: isolate; }
 .banner-moving:not(.ghost-part) { outline: 1.5px dashed transparent; outline-offset: -1.5px; }
 .banner-moving.ghost-part { background-image: none; }
 .banner-moving::before {
@@ -990,17 +1011,9 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, #8b3dff 11%, transparent) 0 2px, transparent 2px 9px);
 }
 .banner-moving.ghost-part::before { opacity: 1; }
-.banner-moving.is-crossed { transform: translateX(0); }
 .banner-moving.is-solid { box-shadow: var(--shadow-lift), inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 22%, transparent); }
 .banner-moving.is-solid:hover { box-shadow: var(--shadow-lift), inset 0 0 0 2px var(--ink); }
 .banner-moving.is-leaving { opacity: 0; }
-/* The ghosts waiting behind (computers only): each peeks out to the right of the one in front, below the pill's band,
-   and sits under it (z-index by depth). Opaque and fainter by colour, never by opacity, so nothing shows through. */
-.banner-queued {
-  transform-origin: right center; transform: translateX(calc(100cqw - 100% + var(--depth) * 9px)) scale(calc(1 - var(--depth) * 0.07));
-  z-index: calc(-1 * var(--depth));
-}
-.banner-queued[data-banner-queued="2"] { --ghost: color-mix(in srgb, #8b3dff 55%, var(--card)); }
 .banner-violet { color: color-mix(in oklab, #6a2bd1, white var(--words-lift, 0%)); }
 .banner-symbol { display: inline-block; }
 .banner-symbol[data-state="out"] { opacity: 0.2; transform: scale(0.75); }
@@ -1008,11 +1021,9 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 @media (prefers-reduced-motion: no-preference) {
   .banner-moving {
     animation: banner-in var(--pace-leave) ease;
-    transition: transform var(--pace-cross) cubic-bezier(0.45, 0, 0.25, 1), opacity var(--pace-leave) ease,
+    transition: opacity var(--pace-leave) ease,
       box-shadow var(--pace-solid) ease, outline-color var(--pace-solid) ease, background-color var(--pace-solid) ease;
   }
-  /* On a computer the next ghost steps up from its place in the stack (it wore the same face there) instead of fading in. */
-  @media (min-width: 64rem) { .banner-moving { animation-name: banner-step-up; } }
   .banner-moving::before { transition: opacity var(--pace-solid) ease; }
   .banner-bar { transition: width var(--pace-fill) cubic-bezier(0.3, 0.8, 0.3, 1); }
   .banner-credit { animation: banner-in var(--pace-solid) ease; }
@@ -1022,7 +1033,6 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
   .banner-pin[data-on="true"] { animation: banner-drop var(--pace-solid) cubic-bezier(0.3, 1.15, 0.5, 1); }
   .banner-words { animation: banner-pop var(--pace-solid) ease; }
   @keyframes banner-in { from { opacity: 0; } }
-  @keyframes banner-step-up { from { transform: translateX(calc(100cqw - 100% + 9px)) scale(0.93); } }
   @keyframes banner-pop { from { opacity: 0; transform: scale(0.85); } }
   @keyframes banner-drop { from { opacity: 0; translate: 0 -8px; } }
 }
@@ -1037,9 +1047,7 @@ html[data-holding], [data-message-menu="hold"] { -webkit-touch-callout: none; -w
 }
 .home-strip:has(.banner-stage[data-step="done"])::before { opacity: 0; }
 .home-stage { --banner-card-h: 124px; }
-.home-stage .banner-stage { position: relative; inset: auto; width: auto; }
 .home-stage :is(.banner-card, .banner-slot) { width: 100%; }
-.home-stage .banner-moving { transform: none; animation-name: banner-in; }
 @media (prefers-reduced-motion: no-preference) {
   .home-strip::before { transition: opacity var(--pace-settle) ease; }
 }
@@ -1504,8 +1512,14 @@ html:has([data-skin="pixel"] .top-bar:not([data-away])) { --above-header: #93592
 /* The forum's bubble is on a small parchment tile up on the joystick's corner, wood showing all round the joystick; the
    slot is all wood, so all of it is Home's to tap. */
 [data-skin="pixel"] .home-lobe { display: none; }
+/* Home's end of the shelf stands that much higher, a block of the same wood with the post up its side. */
+[data-skin="pixel"] .hb-slot::after {
+  content: ""; position: absolute; z-index: -1; inset: calc(-2 * var(--px) - var(--rise)) 0 0; background: var(--wood); border-top: calc(2 * var(--px)) solid var(--wood-dk);
+  box-shadow: inset 0 var(--px) 0 var(--wood-hi); pointer-events: none;
+}
+[data-skin="pixel"] .hb-slot::before { top: calc(-2 * var(--px) - var(--rise)); }
 [data-skin="pixel"] :is(nav[aria-label="Pages"], nav[data-home-side]) .hb-btn { width: 100%; border-radius: 0; }
-[data-skin="pixel"] .home-forum { --badge-edge: var(--wood-dk); top: -27px; right: calc(74px + env(safe-area-inset-right)); }
+[data-skin="pixel"] .home-forum { --badge-edge: var(--wood-dk); top: calc(-27px - var(--rise)); right: calc(74px + env(safe-area-inset-right)); }
 [data-skin="pixel"] nav[data-home-side="left"] .home-forum { right: auto; left: calc(74px + env(safe-area-inset-left)); }
 [data-skin="pixel"] .home-forum-tile {
   width: 38px; height: 38px; border-radius: 5px; background: var(--parchment);
@@ -1730,6 +1744,9 @@ nav.fixed[aria-label="Pages"] {
      show (--tabs-room, AppNav). The stick's middle is 43.5 px in from the edge, where the outline wraps it. */
   --slot: clamp(4rem, 100vw - var(--tabs-room, 0px), 7rem);
   --stick: min(65px, var(--slot) - 16px);
+  /* How far all of Home's end stands above the tabs: what puts the stick's middle level with the middle of their symbols, 24 px down
+     a tile, not of symbol and word (Matt, 2027-01-01). The outline and the bubble go up with it. */
+  --rise: calc(var(--stick) / 2 - 24px);
   /* How far the row of tabs runs on under the outline. None once every tab fits (tabWidths). */
   --run-on: calc(var(--slot) - 40px);
   --lobe-from: var(--card);
@@ -1767,7 +1784,7 @@ nav[data-home-side="left"] .app-tabs { margin-left: calc(-1 * var(--under)); scr
 /* The way to the forum on a phone (Build 89, ForumLobe.tsx): the header's green chat bubble (its color per skin is with
    .chat-bubble above) in a lobe of Home's outline, the same place on every Page. On the forum it's white in a green gem. The
    outline takes a finger that lands on it, so a tab hidden under it is never opened by mistake. */
-.home-lobe { position: absolute; z-index: 1; top: -34.5px; right: env(safe-area-inset-right); overflow: visible; pointer-events: none; filter: var(--lobe-shadow); will-change: transform; }
+.home-lobe { position: absolute; z-index: 1; top: calc(-35px - var(--rise)); right: env(safe-area-inset-right); overflow: visible; pointer-events: none; filter: var(--lobe-shadow); will-change: transform; }
 .home-lobe stop { stop-color: var(--lobe-from); }
 .home-lobe stop + stop { stop-color: var(--lobe-to); }
 .home-lobe-fill { pointer-events: fill; }
@@ -1777,7 +1794,7 @@ nav[data-home-side="left"] .home-lobe { right: auto; left: env(safe-area-inset-l
 /* Its touch is a 44 px circle, clear of the stick's. */
 .home-forum {
   --badge-edge: var(--lobe-to);
-  position: absolute; z-index: 3; top: -21.5px; right: calc(71px + env(safe-area-inset-right)); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  position: absolute; z-index: 3; top: calc(-21.5px - var(--rise)); right: calc(71px + env(safe-area-inset-right)); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 nav[data-home-side="left"] .home-forum { right: auto; left: calc(71px + env(safe-area-inset-left)); }
@@ -1785,6 +1802,8 @@ nav[data-home-side="left"] .home-forum { right: auto; left: calc(71px + env(safe
 .home-forum-tile { position: relative; display: grid; place-items: center; }
 .home-forum .forum-bubble:not([data-on]) { margin-top: 2px; }
 .home-forum:active .forum-bubble { transform: scale(0.94); }
+/* Its tail toward Home (ForumLobe.tsx, TAIL): drawn pointing left, so it's turned round when Home is on the right. */
+nav:not([data-home-side="left"]) .home-forum[data-tail="home"] .forum-bubble svg { transform: scaleX(-1); }
 .home-forum .count-badge { right: -0.625rem; top: -0.5rem; }
 .home-forum .live-dot { position: absolute; left: -0.125rem; top: -0.125rem; width: 0.625rem; height: 0.625rem; box-shadow: 0 0 0 2px var(--badge-edge); }
 .forum-bubble svg { display: block; overflow: visible; }
@@ -1837,16 +1856,18 @@ nav[data-home-side="left"] .hb-slot::before { left: auto; right: 0; }
   position: relative;
   z-index: 1;
   display: grid;
-  align-items: center;
+  align-items: start;
   justify-items: end;
   width: min(100%, 84px);
-  margin-left: auto;
+  /* Up with the outline, and still down to where it was, so a low tap is Home's too. */
+  margin: calc(-1 * var(--rise)) 0 0 auto;
   padding-right: calc(43.5px - var(--stick) / 2);
+  padding-bottom: var(--rise);
   border-radius: 46px 0 0 46px;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
 }
-nav[data-home-side="left"] .hb-btn { justify-items: start; margin-left: 0; padding: 0 0 0 calc(43.5px - var(--stick) / 2); border-radius: 0 46px 46px 0; }
+nav[data-home-side="left"] .hb-btn { justify-items: start; margin-left: 0; padding: 0 0 var(--rise) calc(43.5px - var(--stick) / 2); border-radius: 0 46px 46px 0; }
 .hb-btn:focus-visible { outline: none; }
 .hb-btn:focus-visible .hb-stick { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 50%; }
 /* As tall as a tab's tile; a little smaller on a tiny phone, where the slot gives way. */
@@ -1877,7 +1898,7 @@ nav[data-home-side="left"] .hb-btn { justify-items: start; margin-left: 0; paddi
 .hb-chip {
   position: absolute;
   right: 10px;
-  bottom: calc(100% + 34px);
+  bottom: calc(100% + 34px + var(--rise));
   z-index: 2;
   padding: 8px 13px;
   border-radius: 999px;

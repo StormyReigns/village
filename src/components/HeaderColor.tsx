@@ -11,15 +11,16 @@ export function HeaderColor() {
   const path = usePathname();
   const [skin] = useSkin(/^\/g\/([^/]+)/.exec(path)?.[1] ?? '');
   useLayoutEffect(() => {
+    const mine = document.head.querySelector<HTMLMetaElement>('meta[data-header]');
     const color = getComputedStyle(document.documentElement).getPropertyValue('--above-header').trim();
     // No header bar here (the front page): the browser picks its own.
-    if (!color) return;
-    const tag = document.createElement('meta');
+    if (!color) { mine?.remove(); return; }
+    // The same tag from page to page, never a moment without one: the phone app would fall back to a color of its own.
+    const tag = mine ?? document.createElement('meta');
     tag.name = 'theme-color';
     tag.content = color;
     tag.dataset.header = '';
-    document.head.prepend(tag);
-    return () => tag.remove();
+    if (document.head.firstElementChild !== tag) document.head.prepend(tag);
   }, [path, skin]);
   return null;
 }

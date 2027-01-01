@@ -242,12 +242,12 @@ function groupsOf(rows: Row[]): ReportGroup[] {
   return [...groups.values()];
 }
 
-function toAuthor(p: Row | null | undefined, id: string): Author {
+export function toAuthor(p: Row | null | undefined, id: string): Author {
   const username = (p?.username as string) ?? 'villager';
   return { id, username, name: (p?.display_name as string) || username, avatarUrl: avatarOf(p) };
 }
 
-function toMessage(r: Row, author: Author): ChatMessage {
+export function toMessage(r: Row, author: Author): ChatMessage {
   return {
     id: r.id as number, body: r.body as string, blockKey: (r.block_key as string) ?? null,
     draftId: (r.linked_draft_id as string) ?? null, threadKey: (r.thread_key as string) ?? null,
@@ -352,9 +352,20 @@ function dropReaction(map: Map<number, Reaction[]>, messageId: number, by: strin
 }
 
 /** Sets one person's vote on a poll (or takes it away with null). */
-function setVote(map: Map<number, PollVote[]>, messageId: number, by: string, v: PollVote | null) {
+export function setVote(map: Map<number, PollVote[]>, messageId: number, by: string, v: PollVote | null) {
   const list = (map.get(messageId) ?? []).filter((x) => x.by !== by);
   return new Map(map).set(messageId, v ? [...list, v] : list);
+}
+
+/** Writes your vote: `next` the choice you picked, or null to take back the one you had (`before`). What went wrong, in words, or null. */
+export async function writeVote(db: NonNullable<ReturnType<typeof browserClient>>, meId: string, messageId: number, next: number | null, before: boolean): Promise<string | null> {
+  const { error } = next === null
+    ? await db.from('chat_poll_votes').delete().eq('message_id', messageId).eq('profile_id', meId)
+    : before
+      ? await db.from('chat_poll_votes').update({ choice: next }).eq('message_id', messageId).eq('profile_id', meId)
+      : await db.from('chat_poll_votes').insert({ message_id: messageId, profile_id: meId, choice: next });
+  if (!error) return null;
+  return /chat_poll_votes/.test(error.message) ? 'Polls are almost ready: the database needs one more update.' : plainError(error.message);
 }
 
 /** Turns database errors into words a villager can act on. */
@@ -978,14 +989,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const a = await authorFor(meId);
     const next = before?.choice === choice ? null : { choice, by: meId, name: a.name, avatarUrl: a.avatarUrl };
     setPollVotes((map) => setVote(map, messageId, meId, next));
-    const { error } = !next
-      ? await db.from('chat_poll_votes').delete().eq('message_id', messageId).eq('profile_id', meId)
-      : before
-        ? await db.from('chat_poll_votes').update({ choice }).eq('message_id', messageId).eq('profile_id', meId)
-        : await db.from('chat_poll_votes').insert({ message_id: messageId, profile_id: meId, choice });
-    if (!error) return null;
-    setPollVotes((map) => setVote(map, messageId, meId, before));
-    return /chat_poll_votes/.test(error.message) ? 'Polls are almost ready: the database needs one more update.' : plainError(error.message);
+    const wrong = await writeVote(db, meId, messageId, next ? choice : null, Boolean(before));
+    if (wrong) setPollVotes((map) => setVote(map, messageId, meId, before));
+    return wrong;
   }, [meId, pollVotes, authorFor]);
 
   /** Ends a poll now (the asker, or a moderator). */

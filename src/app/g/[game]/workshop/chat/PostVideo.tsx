@@ -1,6 +1,6 @@
 'use client';
 
-import { CreatorBar, Player } from '@/components/videos/Videos';
+import { CreatorBar, Player } from '@/components/videos/Player';
 import type { PostVideo as Video } from '@/lib/post-media';
 import { watchUrl } from '@/lib/videos';
 import { VideoPlace } from './PostFlow';

@@ -36,10 +36,10 @@ test('nobody’s own votes are asked for with the waiting updates', async () => 
 });
 test('only the one way of writing an address is answered', () => {
   const at = (path: string) => { const [p, q] = path.split('?'); return askedOf(p.split('/').pop()!, q ? `?${q}` : ''); };
-  for (const [what, about] of [['forums', {}], ['spoken', { game: 'g' }], ['talk', { game: 'g', blocks: ['b', 'a'] }], ['tiers', { game: 'g', blocks: ['a'] }], ['waiting', { game: 'g', blocks: ['a b'] }]] as const) {
+  for (const [what, about] of [['forums', {}], ['wanted', {}], ['spoken', { game: 'g' }], ['talk', { game: 'g', blocks: ['b', 'a'] }], ['tiers', { game: 'g', blocks: ['a'] }], ['waiting', { game: 'g', blocks: ['a b'] }]] as const) {
     assert.equal(at(askedPath(what, { ...about, blocks: [...('blocks' in about ? about.blocks : [])] }))?.what, what);
   }
-  for (const bad of ['forums?x=1', 'forums?game=g', 'spoken', 'spoken?game=g&x=1', 'spoken?x=1&game=g', 'spoken?game=g&game=g', 'spoken?game=g&', 'spoken?game=%67', 'spoken?game=g&block=a', 'talk?game=g',
+  for (const bad of ['forums?x=1', 'forums?game=g', 'wanted?game=g', 'spoken', 'spoken?game=g&x=1', 'spoken?x=1&game=g', 'spoken?game=g&game=g', 'spoken?game=g&', 'spoken?game=%67', 'spoken?game=g&block=a', 'talk?game=g',
     'talk?game=g&block=b&block=a', 'talk?game=g&block=a&block=a', 'talk?block=a&game=g', 'tiers?game=g&block=a&block=b', 'toString?game=g', 'constructor']) assert.equal(at(`/api/asked/${bad}`), null, bad);
 });
 test('an answer is never kept past a minute old, counting its wait at the edge', async () => {

@@ -3,13 +3,13 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { supabaseConfigured } from './supabase/config';
 import { reader } from './supabase/reader';
 import { appTag } from './cache-tags';
-import { readBuilds, readVideos, type CreditedVideo, type GameBuiltRow, type Read } from './home-read';
+import { readBuilds, type GameBuiltRow, type Read } from './home-read';
 
-export type { CreditedVideo, GameBuiltRow };
+export type { GameBuiltRow };
 
-// What the village square reads beyond the apps themselves: the latest published Drafts (for
-// "Just built" and its credits) and the latest videos (for the creators' row). Cached like the
-// apps, so the front page still prerenders; a moderator publishing refreshes the builds.
+// What the village square reads beyond the apps themselves: the latest published Drafts (what was
+// just built, and by whom). Cached like the apps, so the front page
+// still prerenders; a moderator publishing refreshes them.
 
 const db = reader;
 
@@ -52,10 +52,4 @@ export async function waitingCounts(gameIds: string[]): Promise<Record<string, n
     out[r.game_id] = (out[r.game_id] ?? 0) + 1;
   }
   return out;
-}
-
-/** The newest videos on these games' entries, each with its creator (home-read.ts). */
-export async function recentVideos(gameIds: string[], max = 12): Promise<CreditedVideo[]> {
-  'use cache: remote';
-  return keep(!supabaseConfigured || !gameIds.length ? { data: [], ok: true } : await readVideos(db(), gameIds, max));
 }

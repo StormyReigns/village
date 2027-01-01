@@ -1,6 +1,7 @@
 'use client';
 
-import { ASKED, keeper, type About, type Answer, type What } from '@/lib/asked';
+import { ASKED, pathKeeper, askedPath, type About, type Answer, type What } from '@/lib/asked';
+import type { Front } from '@/lib/front';
 import { hasSignIn } from '@/lib/shelf';
 import { browserClient } from '@/lib/supabase/browser';
 
@@ -10,13 +11,16 @@ import { browserClient } from '@/lib/supabase/browser';
 /** No sign-in in this browser. Known at once, before anyone has answered whose it is. */
 export const signedOut = () => { try { return !hasSignIn(document.cookie); } catch { return false; } };
 
-const shared = keeper((path) => fetch(path), () => performance.now());
+const shared = pathKeeper((path) => fetch(path), () => performance.now());
 
 /** The answer. Throws the database's own error when it can't be had. `fresh`: as it is this moment. */
 export async function asked<W extends What>(what: W, about: Partial<About> = {}, fresh = false): Promise<Answer<W>> {
-  const ours = !fresh && signedOut() ? await shared(what, about) : undefined;
+  const ours = !fresh && signedOut() ? await shared(askedPath(what, about)) as Answer<W> | undefined : undefined;
   if (ours !== undefined) return ours;
   const db = browserClient();
   if (!db) throw new Error('offline');
   return await ASKED[what](db, { game: about.game ?? '', blocks: about.blocks ?? [] }) as Answer<W>;
 }
+
+/** The front page's conversations, signed out (src/lib/front-answer.ts). Undefined signed in, or when there's none to be had: ask the database. */
+export const askedFront = async () => (signedOut() ? await shared('/api/asked/front') as Front | undefined : undefined);

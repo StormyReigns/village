@@ -39,7 +39,7 @@ function ask(id: string): Promise<VideoDetails | null> {
 }
 
 /** What a pasted link's lookup answered (the reply box), so its card in the sent message needs no question. */
-export function knowVideo(id: string, info: VideoDetails) { known.set(id, Promise.resolve(info)); }
+export function knowVideo(id: string, info: VideoDetails | null) { known.set(id, Promise.resolve(info)); }
 
 /** Undefined while it's being read. */
 export function useVideoDetails(id: string): VideoDetails | null | undefined {

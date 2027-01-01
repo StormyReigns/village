@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useId } from 'react';
 import { BubbleArt } from '@/components/chat/BubbleArt';
 import { LiveDot } from '@/components/forum/LiveDot';
 import { Piece } from '@/components/Piece';
+import { SoonLink } from '@/components/SoonLink';
 import { Tip } from '@/components/Tip';
 import { LIVE } from '@/lib/forum-live';
 import { CHAT_GREEN } from '@/lib/nav-tabs';
@@ -21,6 +21,9 @@ import { ForumCount, forumName, type ForumNews } from './forum-count';
 const TOP = 'C299 38.3 295.7 23.3 287 18.3 A20 20 0 1 1 309.9 -14.3 C318 -6 322 0 340 0 H390';
 const EDGE = `M331 160 V98 C331 88 327.5 80.7 320.6 76 A46 46 0 0 1 302.1 49.9 ${TOP}`;
 
+/** Which way the bubble's tail points: to `home`'s stick, or `left` as in the header. The header's own isn't touched. */
+const TAIL: 'home' | 'left' = 'home';
+
 export function ForumLobe({ href, news, on, onTap }: { href: string; news: ForumNews; /** You're on the forum. */ on: boolean; onTap: () => void }) {
   const fill = useId();
   return (
@@ -32,7 +35,7 @@ export function ForumLobe({ href, news, on, onTap }: { href: string; news: Forum
         <path className="home-lobe-edge" d={EDGE} />
       </svg>
       <Tip text="Forum" bare>
-        <Link href={href} prefetch data-forum-tab aria-label={forumName(news) ?? 'Forum'} aria-current={on ? 'page' : undefined} data-on={on || undefined} className="home-forum"
+        <SoonLink href={href} data-forum-tab aria-label={forumName(news) ?? 'Forum'} aria-current={on ? 'page' : undefined} data-on={on || undefined} data-tail={TAIL} className="home-forum"
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey) return;
             // On the forum already: its top, as with a tab.
@@ -45,7 +48,7 @@ export function ForumLobe({ href, news, on, onTap }: { href: string; news: Forum
             {news.news && <LiveDot at={news.news} ms={LIVE.tabMs} />}
             <ForumCount forum={news} />
           </span>
-        </Link>
+        </SoonLink>
       </Tip>
     </>
   );

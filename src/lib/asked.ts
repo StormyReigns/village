@@ -10,7 +10,7 @@ import { blockThread, draftThread, type ThreadKey } from './threads.ts';
 
 type Row = Record<string, unknown>;
 type Db = SupabaseClient;
-/** `game`: every question but the forum home's. `blocks`: the Blocks it's about. */
+/** `game`: every question but the forum home's and the front page's. `blocks`: the Blocks it's about. */
 export interface About { game: string; blocks: string[] }
 
 /** The answer, or the database's own error, thrown: nothing half-read is ever handed out. */
@@ -84,6 +84,8 @@ export const ASKED = {
     const [t, n] = await Promise.all([db.rpc('tier_tallies', { g: game, b }), db.rpc('tier_list_count', { g: game, b })]);
     return { tallies: got(t) as { card_id: string; tier_key: string; lists: number }[], lists: got(n) as unknown as number };
   },
+  /** The games asked for most, for the front page. */
+  wanted: async (db: Db) => got(await db.rpc('wanted_games', { max_rows: 6 })) as Row[],
   /** The forum home's posts, with the votes on the ones that ask for an opinion. */
   forums: async (db: Db) => {
     const list = got(await db.rpc('forum_list', { p_scope: 'everywhere', p_days: RISING_DAYS }, { get: true })) as { posts: { id: number; topic: { kind?: string } | null }[] };
@@ -102,13 +104,14 @@ export const askedPath = (what: What, { game, blocks }: Partial<About>) => {
   return `/api/asked/${what}${q.size ? `?${q}` : ''}`;
 };
 
+const NO_GAME: readonly What[] = ['forums', 'wanted'];
 const ABOUT_BLOCKS: readonly What[] = ['waiting', 'talk', 'tiers'];
 /** What an address asks, or null unless it's written exactly as askedPath writes it: an extra, doubled or reordered part would be one more address to
  *  keep an answer for, and one more read. `search`: with its "?". */
 export function askedOf(what: string, search: string): { what: What; about: About } | null {
   if (!Object.hasOwn(ASKED, what)) return null;
   const w = what as What, q = new URLSearchParams(search), game = q.get('game') ?? '', blocks = q.getAll('block');
-  if (w === 'forums' ? game : !game) return null;
+  if (NO_GAME.includes(w) ? game : !game) return null;
   if (ABOUT_BLOCKS.includes(w) ? !blocks.length : blocks.length) return null;
   if (w === 'tiers' && blocks.length !== 1) return null;
   return askedPath(w, { game, blocks }) === `/api/asked/${w}${search}` ? { what: w, about: { game, blocks } } : null;
@@ -116,11 +119,11 @@ export function askedOf(what: string, search: string): { what: What; about: Abou
 
 /** The answers a page has had, so its parts and the next page don't ask again for what would be the same. One that already waited at the edge
  *  (its Age) is kept that much shorter, so nothing shown is ever older than ASKED_S. Undefined: no answer to be had. */
-export function keeper(get: (path: string) => Promise<Response>, now: () => number) {
+export function pathKeeper(get: (path: string) => Promise<Response>, now: () => number) {
   const had = new Map<string, { at: number; answer: Promise<unknown> }>();
-  return async <W extends What>(what: W, about: Partial<About>): Promise<Answer<W> | undefined> => {
-    const path = askedPath(what, about), was = had.get(path);
-    if (was && now() - was.at < ASKED_S * 1000) return was.answer as Promise<Answer<W> | undefined>;
+  return async (path: string): Promise<unknown> => {
+    const was = had.get(path);
+    if (was && now() - was.at < ASKED_S * 1000) return was.answer;
     const mine = { at: now(), answer: undefined as unknown as Promise<unknown> };
     mine.answer = get(path).then((r) => {
       if (r.status !== 200) return undefined;
@@ -130,6 +133,10 @@ export function keeper(get: (path: string) => Promise<Response>, now: () => numb
     had.set(path, mine);
     const came = await mine.answer;
     if (came === undefined && had.get(path) === mine) had.delete(path);
-    return came as Answer<W> | undefined;
+    return came;
   };
+}
+export function keeper(get: (path: string) => Promise<Response>, now: () => number) {
+  const ask = pathKeeper(get, now);
+  return <W extends What>(what: W, about: Partial<About>) => ask(askedPath(what, about)) as Promise<Answer<W> | undefined>;
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, Rocket, Trash2 } from 'lucide-react';
+import { SoonLink } from '@/components/SoonLink';
 import { Piece, GLITCH } from '@/components/Piece';
 import { wordColor } from '@/lib/skins';
 import { useVillager } from '@/components/useVillager';
@@ -122,7 +123,7 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
         ) : me === null ? (
           <Link href={`/signin?next=${encodeURIComponent(`/g/${gameId}`)}`} className="btn-primary rounded-full px-4 py-2 text-sm font-bold">Sign in to vote</Link>
         ) : null)}
-        <Link href={`/g/${gameId}/workshop`} className="rounded-full bg-card px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Help build it</Link>
+        <SoonLink href={`/g/${gameId}/workshop`} className="rounded-full bg-card px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Help build it</SoonLink>
         {villageMod && count !== null && (
           <span className="ml-auto flex flex-wrap items-center gap-2">
             <button type="button" onClick={launch} disabled={busy} className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-leaf disabled:opacity-60">

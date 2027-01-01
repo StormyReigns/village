@@ -11,7 +11,7 @@ export type FindFirst = 'games' | 'search';
  *  search. `first` is the only thing that sets their order, and the search's words go with it. On a phone its foot stays under the
  *  header as the page scrolls: small gems and this same search (Build 79, FindPin). Only with the search last. */
 export function HomeFind({ games, gems, first = 'games' }: { games: Game[]; gems: ReactNode; first?: FindFirst }) {
-  const search = <div key="search" className="find-search"><GameBrowser home wayOut={first === 'games'} games={games} /></div>;
+  const search = <div key="search" className="find-search"><GameBrowser wayOut={first === 'games'} games={games} /></div>;
   const row = <div key="gems" className="min-w-0">{gems}</div>;
   return (
     <>

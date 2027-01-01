@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findGames, gameFit, isShort, matchGames, nameStartsWith, namesOf } from './game-search.ts';
+import { findGames, gameFit, matchGames, namesOf } from './game-search.ts';
 import { STARTER_GAMES } from '../data/games.ts';
 
 const [fw, oot] = STARTER_GAMES;
@@ -41,13 +41,4 @@ test('the home finds games only: names, aliases and slips of the finger', () => 
   for (const q of ['fe', 'fire emblem', 'fortunes weave', 'emblam']) assert.deepEqual(ids(q), ['fortunes-weave'], q);
   // Names from inside the games, genres, other games and nonsense.
   for (const q of ['Alexandra', 'Hover Boots', 'Fire Bow', 'Rina', 'Units', 'tactics', 'Fire Emblem Engage', 'of', 'Zzyzx Quest', '']) assert.deepEqual(ids(q), [], q);
-});
-
-test('short searches only keep names that start with them', () => {
-  assert.ok(isShort('oot') && isShort('f e') && !isShort('boot'));
-  assert.equal(nameStartsWith('Hover Boots', 'oot'), false);
-  assert.equal(nameStartsWith('Dancer', 'oot'), false);
-  assert.equal(nameStartsWith('Feather Sword', 'fe'), true);
-  assert.equal(nameStartsWith('Iron Feather', 'fe'), true);
-  assert.equal(nameStartsWith('Coffee', 'fe'), false);
 });

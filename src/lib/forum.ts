@@ -111,7 +111,9 @@ export function risingScore(a: Activity, now = Date.now()): number {
   const quietHours = Math.max(0, (now - new Date(a.lastAt).getTime()) / 3600000);
   return (1 + 2 * a.replies + a.reactions) / (1 + quietHours / 12);
 }
-export const rising = <T extends Activity>(posts: T[], max = 5, now = Date.now()): T[] =>
+/** How many threads Rising shows. */
+export const RISING_SHOWN = 5;
+export const rising = <T extends Activity>(posts: T[], max = RISING_SHOWN, now = Date.now()): T[] =>
   posts.map((p) => ({ p, s: risingScore(p, now) })).sort((a, b) => b.s - a.s).slice(0, max).map((x) => x.p);
 
 /** "Busy now" on the forum home: how many show, and how lately someone must have answered. With none that lately it looks as far back as

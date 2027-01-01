@@ -20,6 +20,8 @@ for (const path of PAGES) {
     u.searchParams.delete('apikey');
     asked.push(`${r.method() === 'GET' ? '' : r.method() + ' '}${u.pathname.replace(/^\/rest\/v1\//, '')} ${decodeURIComponent(u.search)}${r.postData() ?? ''}`);
   });
+  // As a person's browser, which also listens for who's here now (src/components/forum/here.ts).
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
   page.on('websocket', (ws) => ws.on('framesent', ({ payload }) => { try { const m = JSON.parse(String(payload)); if (m[3] === 'phx_join') lines.add(m[2].replace(/^realtime:/, '')); } catch { /* not ours */ } }));
   await page.goto(BASE + path, { waitUntil: 'load' });
   await page.waitForTimeout(2000);

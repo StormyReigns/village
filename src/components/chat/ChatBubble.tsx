@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, type CSSProperties } from 'react';
-import Link from 'next/link';
 import { BUBBLE, badgeText, breathes, breathScale, nextBreath } from '@/lib/chat-bubble';
 import { forumsHref } from '@/lib/forum';
 import { HOME_MOTION } from '@/lib/home-motion';
+import { SoonLink } from '@/components/SoonLink';
 import { useHint } from '@/components/useHint';
 import { useViewAsSetting } from '@/components/viewAs';
 import { useBadge, useBadgeLive, useMyId } from './badge';
@@ -46,13 +46,13 @@ export function ChatBubble({ className = '', tabs = false, game }: { className?:
   }, []);
 
   return (
-    <Link href={forumsHref(game)} onClick={done} data-command="chats" data-tabs={tabs ? '' : undefined} data-hint={showing ? '' : undefined}
+    <SoonLink href={forumsHref(game)} onClick={done} data-command="chats" data-tabs={tabs ? '' : undefined} data-hint={showing ? '' : undefined}
       aria-label={!text ? 'Chats' : `Chats, ${[count && `${badgeText(count)} new`, reports && `${reports} ${reports === 1 ? 'report' : 'reports'}`].filter(Boolean).join(', ')}`} className={'chat-bubble ' + className}
       style={{ '--hm-ease': HOME_MOTION.ease, '--hm-hint': `${HOME_MOTION.idleHintMs}ms` } as CSSProperties}>
       <span ref={art} aria-hidden="true" className="chat-bubble-art">
         <BubbleArt />
       </span>
       {text && <span aria-hidden="true" data-badge data-reports={reports ? '' : undefined} className={'chat-bubble-badge ' + (reports ? 'bg-report! text-white!' : '')}>{text}</span>}
-    </Link>
+    </SoonLink>
   );
 }

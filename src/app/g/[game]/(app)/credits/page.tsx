@@ -7,6 +7,7 @@ import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { sharePath } from '@/data/pages/links';
 import { builderRanks, entryCreditPacked, gameBuilderCredit, gameVideos, recentThanks } from '@/lib/credits-data';
+import { SoonLink } from '@/components/SoonLink';
 import { BuilderName } from '@/components/BuilderName';
 import { creatorsOf, type FeaturedVideo } from '@/lib/credits';
 import { addUp, buildersOf, builtEntries, builtWords, rowWords, type LiveBuilder } from '@/lib/live-credit';
@@ -222,9 +223,9 @@ async function Builders({ params }: { params: PageProps<'/g/[game]/credits'>['pa
           Notice something missing or wrong while you play {game.shortTitle}? Add it or fix it. Once other players check it, it&apos;s in the
           app, and you&apos;re on this page.
         </p>
-        <Link href={`/g/${id}/workshop`} className="btn-primary mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
+        <SoonLink href={`/g/${id}/workshop`} className="btn-primary mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
           <Hammer size={15} aria-hidden="true" /> Help build it
-        </Link>
+        </SoonLink>
       </section>
 
       <MadeBy game={game} />

@@ -51,7 +51,7 @@ for (const skin of SKINS) for (const side of SIDES) {
       const line = (el: Element, part: string) => getComputedStyle(el, part).content;
       return {
         bar: box('nav.fixed[aria-label="Pages"]'), slot: box('.hb-slot'), stick: box('.hb-stick'), area: box('.app-tabs-frame'), run: box('.app-tabs'), outline: getComputedStyle(document.querySelector('.home-lobe')!).display,
-        tile: { top: tile.top, bottom: tile.bottom },
+        tile: { top: tile.top, bottom: tile.bottom }, symbol: (({ top, bottom }) => (top + bottom) / 2)(document.querySelector('.app-tabs a[aria-current] > :first-child')!.getBoundingClientRect()),
         divider: { content: line(document.querySelector('.hb-slot')!, '::before'), width: parseFloat(getComputedStyle(document.querySelector('.hb-slot')!, '::before').width) },
         // The old line between two tabs hung on the tab itself.
         old: [...document.querySelectorAll('.app-tabs > li')].filter((l) => line(l, '::before') !== 'none' || line(l, '::after') !== 'none').length,
@@ -61,11 +61,11 @@ for (const skin of SKINS) for (const side of SIDES) {
     // The slot is at the picked end, and the tabs' area ends where it starts.
     if (side === 'right') { expect(at.slot.right).toBeCloseTo(at.bar.right, 0); expect(at.area.right).toBeCloseTo(at.slot.left, 0); }
     else { expect(at.slot.left).toBeCloseTo(at.bar.left, 0); expect(at.area.left).toBeCloseTo(at.slot.right, 0); }
-    // Round, as tall as the tabs, and all of it inside the bar.
+    // Round, as tall as the tabs, its middle level with their symbols' (Build 89b), so it stands a little over the bar's line.
     expect(at.stick.bottom - at.stick.top).toBeCloseTo(at.stick.right - at.stick.left, 0);
-    expect(Math.abs(at.stick.top - at.tile.top)).toBeLessThanOrEqual(1);
-    expect(Math.abs(at.stick.bottom - at.tile.bottom)).toBeLessThanOrEqual(1);
-    expect(at.stick.top).toBeGreaterThan(at.bar.top);
+    expect(Math.abs((at.stick.bottom - at.stick.top) - (at.tile.bottom - at.tile.top))).toBeLessThanOrEqual(2);
+    expect(Math.abs((at.stick.top + at.stick.bottom) / 2 - at.symbol)).toBeLessThanOrEqual(0.5);
+    expect(at.bar.top - at.stick.top).toBeLessThanOrEqual(2);
     // Home's outline parts them, the row running on under it but never as far as the stick's middle; in Pixel it's a post that cuts the
     // row hard. No line between tabs, no fade.
     expect(at.outline).toBe(skin === 'pixel' ? 'none' : 'block');

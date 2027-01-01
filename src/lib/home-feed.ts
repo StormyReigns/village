@@ -63,6 +63,14 @@ export function homeChat<T extends FeedThread>(threads: T[], pins: number[], you
   return { rows, quiet };
 }
 
+/** Every conversation some reader's feed could show, whichever games are theirs: the one answer everyone signed out gets holds these
+ *  (src/lib/front-answer.ts), and each browser then picks its own from them with homeChat. */
+export function feedCandidates<T extends FeedThread>(threads: T[], pins: number[], listed: string[], now = Date.now()): T[] {
+  const any = new Set([[], ...listed.map((g) => [g])].flatMap((yours) => homeChat(threads, pins, yours, listed, now).rows));
+  // Which starters show turns on how many there are.
+  return threads.filter((t) => any.has(t) || (pins.includes(t.id) && !t.replies && listed.includes(t.place.game ?? '')));
+}
+
 /** The strip's builds: your games' first, then the newest of each Page before a second from any, so a big batch on one Page
  *  isn't all there is. `rows`: how many conversations are above it. */
 export function homeBuilds<B extends FeedBuild>(builds: B[], yours: string[], listed: string[], rows: number): B[] {
@@ -85,5 +93,5 @@ export function talking<P extends { id: string }>(said: { author: P; createdAt: 
   }
   return people.size >= FEED.talkers ? [...people.values()] : [];
 }
-/** How many of its latest messages a card shows. */
-export const messagesShown = (leads: boolean, talkers: number): number => (leads ? FEED.lead : talkers ? FEED.live : FEED.calm);
+/** How many of its latest messages a card shows: one fewer where the post holds something to see, except in the one that leads. */
+export const messagesShown = (leads: boolean, talkers: number, holds = false): number => (leads ? FEED.lead : (talkers ? FEED.live : FEED.calm) - (holds ? 1 : 0));

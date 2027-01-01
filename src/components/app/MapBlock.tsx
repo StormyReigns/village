@@ -182,7 +182,7 @@ export function RegionSheet({ region, block, ctx, onClose, onOpenPlace }: {
             </>
           )}
 
-          <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} className="btn-add mt-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
+          <Link prefetch={false} href={`/g/${ctx.gameId}/workshop?add=${block.id}`} className="btn-add mt-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
             <Plus size={15} strokeWidth={2.5} aria-hidden="true" /> Missing a place here? Add it
           </Link>
         </div>

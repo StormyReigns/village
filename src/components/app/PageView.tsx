@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronRight, Clock, Eye, EyeOff, Signpost, Users } from 'lucide-react';
 import type { Block, Page, Route, Tint } from '@/data/pages';
+import { SoonLink } from '@/components/SoonLink';
 import { BlockIcon } from '@/components/Icon';
 import { GLITCH, Piece } from '@/components/Piece';
 import { wordColor } from '@/lib/skins';
@@ -483,7 +484,7 @@ export function AppHome({ game, whole: sent, parties, filled, hint, next, builde
       {game.building && <LaunchCard gameId={game.id} shortTitle={game.shortTitle} createdBy={game.createdBy} />}
       {/* Still being built: how much is filled in, and the way to the Workshop. A split outline is "not built yet". */}
       {building && (
-        <Link href={`/g/${game.id}/workshop?tab=app`} className="lift flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line">
+        <SoonLink href={`/g/${game.id}/workshop?tab=app`} className="lift flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line">
           <Piece size={56} outline />
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(GLITCH.violet) }}>Still being built</span>
@@ -491,7 +492,7 @@ export function AppHome({ game, whole: sent, parties, filled, hint, next, builde
             <span className="block text-sm text-muted">{`Players are building ${game.shortTitle}. Help in the Workshop: it shows what each Page needs.`}</span>
           </span>
           <ArrowRight size={18} className="mt-1 text-muted" aria-hidden="true" />
-        </Link>
+        </SoonLink>
       )}
 
       {(!ready || (!full && !newcomer)) && <ComingUpPlace next={next} early={!ready} picked={prefs.route !== 'all'} />}

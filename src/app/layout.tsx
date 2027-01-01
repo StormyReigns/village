@@ -32,8 +32,10 @@ export const metadata: Metadata = {
   description: "Community-built companion apps for the games you love.",
   openGraph: { siteName: "Village", title: "Village", description: "Community-built companion apps for the games you love." },
   twitter: { card: "summary_large_image" },
-  // The phone app on iPhones: full screen from the home screen, with an ink status bar like the top bar.
-  appleWebApp: { capable: true, title: "Village", statusBarStyle: "black" },
+  // The phone app on iPhones: full screen from the home screen. "default" lets the strip behind the clock take the page's own color
+  // (HeaderColor), so it follows the look; "black" held it at the app's ink in every skin (Matt, 2027-01-01). An iPhone may only
+  // read this when the app is put on the home screen.
+  appleWebApp: { capable: true, title: "Village", statusBarStyle: "default" },
 };
 
 // Always light, even when the device is in dark mode.

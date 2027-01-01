@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { asked, signedOut } from '@/components/asked';
+import { asked, askedFront, signedOut } from '@/components/asked';
+import { ranksReady } from '@/components/BuilderName';
 import { browserClient } from '@/lib/supabase/browser';
 import { onWhose } from '@/lib/whose';
 import { avatarOf } from '@/lib/avatar';
@@ -65,7 +66,8 @@ export async function loadPosts(from: From, first?: (list: Listed) => void, olde
   // What the page's own HTML may have asked already (early-chat.ts): nothing that's as usual is said.
   const args = typeof from === 'string' ? { p_scope: from, ...(older ? {} : { p_days: RISING_DAYS }) } : { p_scope: from.scope, ...(from.scope === 'game' ? { p_game: from.game } : {}) };
   // Signed out on the forum home: the one answer everyone gets, its votes with it (src/lib/asked.ts).
-  const ours = from === 'everywhere' && !older && !asPlayer && signedOut() ? await asked('forums') : null;
+  // And on the front page, where an opinion's votes aren't shown (src/lib/front-answer.ts).
+  const ours = asPlayer || !signedOut() ? null : from === 'everywhere' && !older ? await asked('forums') : from === 'games' && older ? await askedFront().then((f) => f && { list: f.list as unknown, votes: [] }) : null;
   const { data, error } = ours ? { data: ours.list, error: null } : await db.rpc(LIST, { ...args, ...(asPlayer ? { p_player: true } : {}) }, { get: true });
   if (error) throw error;
   const { posts: rows, topics, names } = data as Answer;
@@ -89,6 +91,9 @@ export async function loadPosts(from: From, first?: (list: Listed) => void, olde
 /** The posts at the top of a list have their chats read ahead, once the page is quiet. */
 const AHEAD = 10;
 
+/** The longest a list's first draw waits for the titles beside its names, from when it's asked for: after it they'd push what's under them down a line. */
+const TITLES_MS = 500;
+
 /** A forum's posts, newest talk first, kept live. `line`: a name for its own live line, where the same list may be on the
  *  page twice (the forum home beside another list Next has kept): two can't share one. */
 export function usePosts(from: From, line = '', older = false, asPlayer = false) {
@@ -97,13 +102,17 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
   /** A forum's topics: the ones it starts with at once, then the database's, which came with its posts. An id is needed to post in one. */
   const [topics, setTopics] = useState<TopicChoice[]>(() => (typeof from === 'string' ? [] : FIRST_TOPICS[from.scope].map((t) => ({ id: null, ...t }))));
   const [state, setState] = useState<'loading' | 'ready' | 'offline'>('loading');
+  /** The front page's list. */
+  const front = scope === 'games' && older;
   const kept = `posts:${game ?? scope}${older ? ':older' : ''}${asPlayer ? ':player' : ''}`;
   /** The list on the page now: an answer to a read for another (before the page knew it's seen as someone else) is dropped. */
   const now = useRef(kept);
   const load = useCallback(async () => {
     try {
       const quiet = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
-      const came = (l: Listed) => {
+      const titles = Promise.race([ranksReady(), new Promise((ok) => setTimeout(ok, TITLES_MS))]);
+      const came = async (l: Listed) => {
+        await titles;
         if (now.current !== kept) return;
         if (l.topics.length) setTopics(l.topics);
         setPosts((had) => (had.length ? had : l.posts));
@@ -111,17 +120,18 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
         if (scope !== 'elsewhere') quiet(() => { warmPosts(l.posts.slice(0, AHEAD)).catch(() => {}); });
       };
       const { posts: all } = await loadPosts(scope === 'games' || scope === 'everywhere' || scope === 'elsewhere' ? scope : placeOf(scope, game)!, came, older, asPlayer);
+      await titles;
       if (now.current !== kept) return;
       setPosts(all); setState('ready');
       // Without the votes: a split you see because you voted isn't the next person's to see.
       keep(kept, pinnedFirst(all).slice(0, 60).map((p) => ({ ...p, votes: undefined })));
       // Then the # tags in their previews get their names.
-      if (all.some((p) => !p.spoiler && p.rest.includes('<#'))) nameRefs(all.filter((p) => !p.spoiler).map((p) => p.rest)).then(() => setPosts((p) => [...p]));
+      if (!(front && signedOut()) && all.some((p) => !p.spoiler && p.rest.includes('<#'))) nameRefs(all.filter((p) => !p.spoiler).map((p) => p.rest)).then(() => setPosts((p) => [...p]));
     } catch { if (now.current === kept) setState((s) => (s === 'ready' ? s : 'offline')); }
-  }, [scope, game, kept, older, asPlayer]);
-  /** Signed out, the forum home is only read: no live line, and no chats fetched before one is pointed at. It's read again on coming back to the tab,
+  }, [scope, game, kept, older, asPlayer, front]);
+  /** Signed out, the forum home and the front page are only read: no live line, and no chats fetched before one is pointed at. It's read again on coming back to the tab,
    *  and if they sign in. */
-  const reading = scope === 'everywhere', [whoseTurn, setTurn] = useState(0);
+  const reading = scope === 'everywhere' || front, [whoseTurn, setTurn] = useState(0);
   useEffect(() => (reading ? onWhose(() => setTurn((n) => n + 1)) : undefined), [reading]);
   // As it was last seen, before the first frame is drawn.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reading what this device kept, after hydration

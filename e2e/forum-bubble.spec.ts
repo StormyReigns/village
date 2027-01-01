@@ -39,11 +39,16 @@ for (const skin of SKINS) for (const side of SIDES) {
     const pages = await page.locator('.app-tabs > li:not(.app-tab-copy) > a').evaluateAll((a) => a.map((x) => x.getAttribute('href')!));
     expect(pages.length).toBeGreaterThan(5);
     expect(pages.filter((h) => h.includes('forum')), 'no Forum in the turning row').toEqual([]);
-    // Middle of its 44 px: 93 px in from Home's edge, on the bar's top line (Pixel's tile: 96 px in, a little higher).
+    // Middle of its 44 px: 93 px in from Home's edge, on Home's top line, 8.5 px over the tabs' (Pixel's tile: 96 px in, a little higher).
     const first = await spot(page), bar = (await page.locator('nav.fixed[aria-label="Pages"]').boundingBox())!;
     const inFrom = side === 'right' ? 390 - (first[0] + 22) : first[0] + 22;
     expect(inFrom).toBeCloseTo(skin === 'pixel' ? 96 : 93, 0);
-    expect(Math.abs(first[1] + 22 - bar.y)).toBeLessThanOrEqual(3);
+    expect(Math.abs(first[1] + 22 - (bar.y - 8.5))).toBeLessThanOrEqual(3);
+    // The stick's middle is level with the middle of the tabs' symbols, not of symbol and word (Matt, 2027-01-01).
+    const level = await page.evaluate(() => { const mid = (q: string) => { const r = [...document.querySelectorAll<HTMLElement>(q)].find((e) => e.offsetWidth)!.getBoundingClientRect(); return r.top + r.height / 2; }; return mid('.hb-stick') - mid('.app-tabs > li:not(.app-tab-copy) .nav-tile > :first-child'); });
+    expect(Math.abs(level)).toBeLessThanOrEqual(0.5);
+    // Its tail points to Home.
+    expect(await bubble(page).locator('svg').first().evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a)).toBe(side === 'right' ? -1 : 1);
     expect(first.slice(2)).toEqual([44, 44]);
     for (const href of [...pages, `${GAME}/forums`]) {
       await page.goto(href);

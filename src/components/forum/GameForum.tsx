@@ -17,7 +17,7 @@ import { useChatStop } from './useChatStop';
 import { chatId, listId } from '@/lib/chat-trail';
 import { ChatWindow, Subject } from './ChatWindow';
 import { BusyElsewhere } from './BusyElsewhere';
-import { ForumLine } from './ForumLine';
+import { ForumLine, useLines } from './ForumLine';
 import { isForumLine } from '@/lib/threads';
 import { useOffer } from './linked';
 import { useTellNews } from './news';
@@ -78,12 +78,15 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
 
   const rule = workshopInAll(params.get('workshop_in_all'));
   const workshop = useMemo(() => workshopChats(live.messages, live.drafts), [live.messages, live.drafts]);
+  // Only All has them, and only as many are looked up as the list could show.
+  const inAll = on === 'all' && !chat;
+  const lines = useLines(game.id, useMemo(() => (inAll ? live.messages.filter((m) => isForumLine(m) && !m.removed).slice(-max) : []), [inAll, live.messages, max]), inAll && live.state !== 'loading');
   const inTopic = pinnedFirst(on === WORKSHOP_TOPIC ? [] : posts.filter((p) => on === 'all' || p.topic?.key === on)).map((post) => ({ at: post.lastAt, key: post.thread, post, chat: null, line: null }));
   const prompts = inTopic.filter((x) => isPrompt(x.post)), said = inTopic.filter((x) => !isPrompt(x.post));
   const items = [...said.filter((x) => x.post.pinned), ...[
     ...said.filter((x) => !x.post.pinned),
     // The Village's own lines (busy comments, wins) are only in All.
-    ...(on === 'all' ? live.messages.filter((m) => isForumLine(m) && !m.removed) : []).map((line) => ({ at: line.createdAt, key: line.threadKey!, post: null, chat: null, line })),
+    ...(on === 'all' ? lines.lines : []).map((line) => ({ at: line.createdAt, key: line.threadKey!, post: null, chat: null, line })),
     ...(on === 'all' ? workshop.filter((c) => showsInAll(c, rule)) : on === WORKSHOP_TOPIC ? workshop : []).map((c) => ({ at: stay[c.key ?? MAIN_CHAT] ?? c.at, key: c.key ?? MAIN_CHAT, post: null, chat: c, line: null })),
   ].sort((a, b) => b.at.localeCompare(a.at)), ...prompts.slice(0, on === 'all' ? STARTERS_SHOWN : undefined)];
 
@@ -118,7 +121,8 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
   const inWorkshop = on === WORKSHOP_TOPIC;
   // All is drawn once, when its posts and the Workshop's chats are both here: whichever came second would push the other down (a newer chat, a
   // pinned post). If one can't be had, the other is shown without it. Neither waits for the game's entries: a chat's name has its place till they're in.
-  const waiting = (!inWorkshop && state === 'loading' && !posts.length) || ((inWorkshop || on === 'all') && live.state === 'loading');
+  // The Village's lines are looked up first, so none is drawn and then taken away.
+  const waiting = (!inWorkshop && state === 'loading' && !posts.length) || ((inWorkshop || on === 'all') && live.state === 'loading') || (on === 'all' && !lines.ready);
   const offline = inWorkshop ? live.state === 'offline' : state === 'offline';
   const sayHi = <Link href={forumHref(place, { chat: MAIN_CHAT })} className={mainButton}><Send size={15} aria-hidden="true" /> Start one</Link>;
   return (

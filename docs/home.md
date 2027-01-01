@@ -3,9 +3,9 @@
 **Status:** Redesigned 2026-12-11; header banner Build 19 and games-first Build 20, 2026-12-20; calmer header, one card on phones, Build 21, 2026-12-21 · **Code:** `src/app/page.tsx`, `src/components/home/`
 (`BannerParts.tsx`, `BannerStage.tsx`: the build animation; `Asks.tsx`: "No app for … yet" and
 Most wanted; `Square.tsx`: an entry's piece;
-`Continue.tsx` and `RememberGame.tsx`: "Back to …"), `src/components/GameBrowser.tsx` (the search),
+`RememberGame.tsx`: the games this device opened), `src/components/GameBrowser.tsx` (the search),
 `src/lib/home.ts` (what each section picks from the apps; tested in `home.test.ts`), `src/lib/home-data.ts` (the latest
-published Drafts and videos, cached), `src/lib/banner.ts` and `banner-data.ts` (the banner's cards; tested in
+published Drafts, cached), `src/lib/banner.ts` and `banner-data.ts` (the banner's cards; tested in
 `banner.test.ts`), `src/lib/banner-pace.ts` (the card's timings, all in one place), `e2e/home.spec.ts` · No SQL: everything it reads was already public.
 
 ## The new home (Builds 37 and 37b, 2026-12-24), the standard one
@@ -17,8 +17,8 @@ and the build animation came from it.
 
 **Code:** `src/app/page.tsx`; `src/components/home/`: `HomeBar`, `HomeFind` (the stage), `HomeStrip`, `HomeTiles`, `HomeFeed`,
 `HomeEarly`, `HomeFooter`; `src/lib/home-feed.ts` (which rows, in what order, how much of each),
-`src/lib/home-built.ts` (fresh builds in words) · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`, `e2e/home.spec.ts` (asking for a game, Most wanted), `e2e/home-chats.spec.ts`,
-`src/lib/home-feed.test.ts`
+`src/lib/home-built.ts` (fresh builds in words) · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`, `e2e/home.spec.ts` (asking for a game, Most wanted), `e2e/home-chats.spec.ts`, `e2e/home-holds.spec.ts`,
+`src/lib/home-feed.test.ts`, `post-holds.test.ts`, `front.test.ts`
 
 - **The header** (changed 2026-12-24, after Matt tried it: "Chat bubble looks best next to the village, I don't see my avatar, or bell
   which hold critical options"): the bar every page has, 64 px: the logo, the chat bubble out of the "e", the bell and your account.
@@ -54,7 +54,7 @@ and the build animation came from it.
 - **Find your game** finds **games only** (Matt, 2026-12-25: people here are looking for a game; it used to list Blocks' entries
   too): by name, short name, alias or initials, refining as they type (`findGames` in `src/lib/game-search.ts`). Every word typed has to
   be in the game's names, one letter off allowed from 5 letters, so an item called "Fire …" isn't Fire Emblem. Genres don't count.
-  What's inside a game is searched in that game. It's `GameBrowser home`, without chips; a miss still says "No app for X yet" with Start it and
+  What's inside a game is searched in that game. It's `GameBrowser`; a miss still says "No app for X yet" with Start it and
   Ask for it; signing in to ask comes back to this home. Above it the gems, small: on a phone one row that swipes, the fourth peeking in (2026-12-27; it was rows of three, and a third game pushed the feed down by 226 px). The games this
   device opened lately come first, the latest saying **Continue** (in place before the page's code has loaded: `HomeEarly`).
   Five games, then "All N games". **"Your game next?" is always the third gem** (Matt, 2026-12-30: at the end, more games pushed it out of sight).
@@ -63,9 +63,19 @@ and the build animation came from it.
   rising one leads, whichever game it's in, then your games' first. Spoiler posts show only their title.
 - **Cards read as chats** (Build 45, 2026-12-25: "it isn't obvious these are chats. They read like article headlines"). Each card: where it
   lives, the title, then its latest messages as bubbles (`Bubble`: the chat's own row, picture, name and words, on a soft ground), the
-  newest at the bottom, new ones arriving by themselves. The one that **leads** is a little larger: five messages, and the post's picture (160 px tall
-  at most) or poll. One people are talking in shows three, any other two. The post's own words count as its first message; a post that is only a title
+  newest at the bottom, new ones arriving by themselves (signed in). The one that **leads** is a little larger, with five messages. One people are talking in shows three, any other two; one fewer
+  where the post holds something to see. The post's own words count as its first message; a post that is only a title
   has it in the bubble. Older messages in the smaller cards are one line. Every number: `FEED` in `src/lib/home-feed.ts`.
+- **What a post holds** (Build 90, 2027-01-01; Matt picked 17B: "Vertical expansion is perfectly ok for the home page which is intended to be a discovery and/or draw players in. Chips don't do that"): the real thing in every
+  card, drawn by the chat's own components (`PostHolds.tsx`), under the title. One thing a post, the first it holds (`holdsOf`, `src/lib/post-holds.ts`): its poll, a picture or a video placed in it, an attached picture, the card of what
+  a # tag or a link of ours points at, a plain YouTube link. More than one: "See all 3 pictures" or "See the rest", into the chat.
+  - **Its height is there from the first draw**: a picture whole, 168 px at most; a poll 44 px a choice (134 px for two, 226 for four), its names on one line; a poll of two pictures 216 px; a video 216 px (one that is only a link, 190); a card 68 px. A poll of three or four pictures shows its
+    choices' names and "See the pictures", into the chat.
+  - **It works here**: vote (signed in; otherwise "Sign in to vote"), open the picture, open the entry's card over the page, play the video. Anywhere else on it opens the chat.
+  - **Said once**: what's drawn isn't in the words again. A # name inside a sentence stays. A reply's video address reads "a video"; a reply's own picture or poll is still words ("A picture"), since only the post's is drawn.
+  - **Nothing from a spoiler post**, drawn or sent. Hidden messages and the made-up villagers are as in the forum.
+  - **Light**: pictures and video frames load as they come near; YouTube's player only once one is tapped; the poll's code only where there's a poll.
+  - **Signed out** everything comes in one answer, `/api/asked/front` (docs/database-use.md, "Signed out"), a minute old at most, and read again on coming back to the tab: no live line, so no "3 here now" either. Signed in it's live, as before.
 - **Reply from the card**: a box like the chat's small one, "Reply…", or "Say something first…" when nobody has. It's a link: it opens the chat at its **newest** message with
   the keyboard up; nothing is typed on the home. An iPhone only brings the keyboard up for a box focused in the tap itself, so the tap
   focuses an unseen stand-in and the chat's box takes over (`src/components/chat/reply-now.ts`). Signed out: the same place, with "Sign in to
@@ -88,11 +98,12 @@ and the build animation came from it.
   or more, a second from the same Page only after every other Page had one (`homeBuilds`). Read game by game (`readBuilds`, 2026-12-27): each game's
   newest 12 single changes, and 3 entries from each of its newest 4 batches, so one big paste never hides the other games. The old home's list uses the same. One with a chat shows how many messages
   and opens that chat; otherwise its entry. `/lab/home-feed` is the feed with no builds and one pin; `/lab/home-games` the tiles with 24 games.
-- **The build animation** (`HomeStrip`): the banner's card changing in place (`BannerStage inPlace`), in a 144 px strip under
+- **The build animation** (`HomeStrip`): the banner's card changing in place (`BannerStage`), in a 144 px strip under
   the stage (2026-12-30; under the bar before, which now runs into the stage, and the games moved when it folded) on a device's first visit to this home. One card (about 12 seconds), which then
   rests there, finished, for the rest of that visit. It's gone the next time, also if they left halfway (`village:home-played`). It used to fold away as it ended, which moved
   every conversation under it up 144 px, out from under a finger (2026-12-31). Reduced motion: the finished card, for
   that visit. Any time: "What is Village?" at the bottom.
+- **The footer** links the forums, Village talk, the village's Builders page (`/builders`, 2027-01-01: nothing led to it once the old home was gone), "What is Village?" and Report a concern.
 - **Most wanted** is under the feed, smaller.
 - **Left out**: the diagonal banner with its line, "Start building" and the video card; the Try chips; the Market Day countdown;
   Just built as its own section; Built by the village and the Founding Builder spots;

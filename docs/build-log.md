@@ -3,6 +3,74 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A hold on an iPhone opens only our menu (hold-on-iphone)
+
+- **Seen** (Matt, on an iPhone): holding a portrait in Profiles opened the phone's own picture menu and never ours, and on an item's card the phone's magnifier stood over the gem.
+- **Why**: rows in lists told the phone to keep out of it, cards never did, and Profiles draws cards. **Now** one rule covers everything that can be held. Words on a card can still be picked.
+- **Areas**: `globals.css`; new `e2e/hold-quiet.spec.ts`, one rule in `rules.test.ts`. **Migrations**: none. **Spec**: docs/blocks/my-play.md, "On an iPhone".
+- **Open**: Matt's iPhone after the deploy is the real proof; no test browser has those menus.
+
+## 2027-01-01: A game Page stops fetching screens nobody has opened (audit A9-2, cuts 1 to 3)
+
+- **A link to another part of the site is fetched as a finger or the mouse reaches it**, not as soon as it's on the screen (`SoonLink.tsx`): the Workshop, the front page, and the account menu's and bell's links.
+  Next fetches every link in view, scripts and all. A Block's "+" and the pencils open a sheet over the app, so they fetch no page at all. A game's own Pages are still fetched ahead.
+- **The forum comes by itself once the page has loaded and is idle** (`useFetchWhenIdle`), so its first tap is as quick as it was; on a phone asked to save data it waits for the touch.
+- **Measured**, built copies of main and this, phone width, signed out. Scripts on a first visit to Fortune's Weave's Items: 1,042 KB and now 863 (63 files and 53), requests 97 and 82, everything together 1,346 KB and
+  1,151. The game's home: scripts 1,058 and 847. About 58 KB of what's left is the fix form, fetched when the page is idle (`FixSheet.tsx`).
+- **First taps**, CPU slowed 4x on a 9 Mbit line, from the finger lifting to the screen drawn, the middle of 5 taken in turns with main: the forum 0.51 s and now 0.50. The Workshop 0.64 and 1.12: that wait is the price.
+- **Tried first**: the forum only from the touch. Scripts were 728 KB, but the forum's first tap went from 0.89 s to 1.45 (that run was slower for both), and it's the tap we most want people to make.
+- **Kept so**: `rules.test.ts` fails on a new link of this kind that fetches ahead; `e2e/fetch-ahead.spec.ts` checks a built copy and prints its KB of scripts.
+- **Areas**: new `SoonLink.tsx`; shared: `PageLinks.tsx`, `PageLine.tsx`, `Logo.tsx`, `AccountButton.tsx`, `ModPowers.tsx`, `Inbox.tsx`, `ChatBubble.tsx`, `Blocks.tsx`, `AppNav.tsx`, `ForumLobe.tsx`, `FixButton.tsx`, and the other Workshop links on
+  a game's screens. **Migrations**: none.
+- **Open**: the full suite (the train's). The front page and the forum home still fetch the screens their own links lead to.
+
+## 2027-01-01: The Forum bubble, after Matt tried it on his phone (Build 89b)
+
+- **Home's end of the bar is 8.5 px higher**: the stick, its outline, the bubble and Pixel's tile. The stick's middle is now level with the middle of the tabs' symbols. The bar itself and the page's room for it are as they were.
+- **The bubble by Home is turned round**, its tail toward Home. One constant turns it back (`TAIL`, `ForumLobe.tsx`). The header's is untouched.
+- **The phone app's strip behind the clock**: on an iPhone it was ink in every look. The app asked for a black strip and gave one color for the whole app, which can't follow a look. Both are gone: the page's own color is the only one it's given
+  (`HeaderColor`), on one tag that stays from page to page.
+- **Areas**: `ForumLobe.tsx`, `HomeStick.tsx`, `HeaderColor.tsx`, `manifest.ts`; shared: `globals.css`, `layout.tsx`. **Migrations**: none. **Spec**: docs/home-button.md, "The Forum bubble".
+- **Open**: the strip can only be proved on a real iPhone, and the app may have to be taken off the home screen and added again first. The full suite and a built copy haven't been run on this.
+
+## 2027-01-01: Signed out, the forum home listens to nobody (train L)
+
+- **The forum home** opened up to eight live lines for "3 here now" for someone signed out. Now none, as on the front page. Signed in it is as before.
+- **Why no test saw it**: who is here is never listened for in a test browser. The signed-out tests and `perf-signed-out.mjs` now look like a person's browser.
+- **Areas**: `ForumsHome.tsx`, `e2e/database-use.spec.ts`, `scripts/perf-signed-out.mjs`. **Migrations**: none. **Specs**: docs/database-use.md, "Signed out"; docs/forums.md, "The forum home".
+
+## 2027-01-01: Every post on the front page shows what it holds (Build 90)
+
+- **The real thing in every card** (Matt's note 14, pick 17B): a post's picture, poll, entry card or video, drawn by the chat's own components. Vote, open the picture or the card, and play the video without leaving. What's more than one is a
+  link into the chat.
+- **Gone**: the leading post's cropped picture and grey poll pills; "A poll", "A picture", "#Name" and raw addresses standing in for a post's things; one message on each other card that holds something; signed out, the feed's live lines (new messages by
+  themselves, "3 here now") and the chats read ahead.
+- **Nothing moves**: each kind has its height before anything loads.
+- **Signed out it asks the database nothing**: one answer a minute for everyone (`/api/asked/front`), Most wanted too (`/api/asked/wanted`).
+- **Areas**: `src/components/home` (new `PostHolds.tsx`), new `post-holds.ts`, `front.ts`, `front-answer.ts`, `things.ts`; shared: `asked.ts`, `usePosts.ts`, `linked.ts`, `LinkCards.tsx`, `useWorkshop.ts` (one way to write a vote), the chat's `Poll.tsx`,
+  `VideoCard.tsx` and `Player.tsx` (moved out, unchanged), `globals.css`. **Migrations**: none. **Specs**: docs/home.md, "What a post holds"; docs/database-use.md, "Signed out". **Tests**: new `e2e/home-holds.spec.ts`.
+- **Open**: a chat has no chart of its own: a shared sheet shows as its card. A reply's picture or poll is still words. The full suite and a built copy haven't been run on this. Not tried on a real iPhone.
+
+## 2027-01-01: Builders is in the front page's footer (builders-link)
+
+- **The village's Builders page** (`/builders`) has one plain link, "Builders", in the front page's footer. Nothing led to it since the old front page went. So that all five links fit on a line, the footer's parts sit side by side from 1024 px (640 before).
+- **Gone**: what only the old front page used in the search box (entries inside the games, its chips, "Back to …"), in the build animation (the card crossing the line, the ghosts stacked behind it) and in what the front page reads
+  (the videos row). The search and the animation look and work as before.
+- **Areas**: `HomeFooter.tsx`, `GameBrowser.tsx`, `BannerStage.tsx`, `HomeStrip.tsx`, `HomeFind.tsx`, `banner.ts`, `banner-pace.ts`, `game-search.ts`, `home-data.ts`, `home-read.ts`; shared: `globals.css`. `home/Continue.tsx` is deleted.
+  **Migrations**: none. **Spec**: docs/home.md.
+- **Open**: the full suite and a built copy haven't been run on this.
+
+## 2027-01-01: Two more forum jumps (no-jump-4)
+
+- **A Village line whose entry or comment is gone is never drawn.** It was drawn, looked up, then taken away, moving the whole list. All now waits for its lines' look-ups, 1.2 s at most, so their words are whole from the
+  first draw too. It never waits for the game's entries (Build 84): while those are on their way, a line's own entry is asked for. Ocarina's forum: a shift of 0.15 to 0.23 before, 0.001 now.
+- **Rising on the Village forum** holds the height of five cards on a first visit, not of one. `/forum`: 0.20 to 0.30 before, 0.009 now.
+- **Builders' titles** are kept on the device, as the lists they're in are: on a return visit they came a moment after the kept list and pushed it down a line.
+  On a first visit a forum asks for them as its list starts loading, and its first draw waits for them, half a second at most from then.
+- **Areas**: `ForumLine.tsx`, `GameForum.tsx`, `VillageForum.tsx`; shared: `linked.ts` (a live card already looked up is drawn at once), `forum.ts` (one number, named), `BuilderName.tsx`, `usePosts.ts`. **Migrations**: none. **Spec**: docs/app-design.md,
+  "Nothing moves once it's drawn".
+- **Open**: measured on a dev server; a built copy's numbers, and how much later All is drawn, are still to come.
+
 ## 2027-01-01: A shared link opens the card, and the card shows its hold (Build 85)
 
 - **A link to an entry opens its card over its Page** (Matt's pick 5A), the one a tap in a list opens. Closing it leaves you at that entry's row, ringed for a moment. Before, a link to a character turned the cast to
@@ -25,8 +93,7 @@ earlier builds are in git and in each spec.
   six-gem files are deleted, `LogoMark` and `build-logo.ts` know one file, and `rules.test.ts` fails if a six-gem name comes back.
 - **The old front page is gone** (`/?home=old`), with `/lab/banner`, its own parts and the switch between the two (`home-switch.ts`): only tests opened them. The front page's file is `src/app/page.tsx` again. Tests of
   asking for a game and Most wanted now run on it.
-- **Open**: `/builders`, the whole village's Builders page, was linked only from the old front page, so nothing on the site leads to it. The search box and the build animation still hold a few
-  old-front-page branches nothing uses (`GameBrowser`, `BannerStage`), and so does `home-data.ts` (`recentVideos`).
+- **Open**: nothing (the Builders page's link and the last old-front-page code: builders-link, above).
 
 ## 2027-01-01: The forum's bubble lives by Home (Build 89)
 
@@ -78,6 +145,7 @@ earlier builds are in git and in each spec.
 - **Checked**: types, lint, unit tests, and the specs it touches most on a built copy. The full suite waits for its turn.
 - **Open**: the front page (6) and a game's forum (8), counted the same way. Fetching pages ahead (the audit's first half).
 
+
 ## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
 
 - **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed
@@ -85,7 +153,7 @@ earlier builds are in git and in each spec.
   (1.3 s); a return visit's first rows come about 0.2 s later than before, in place.
 - **It doesn't wait for the game's entries** (Build 84): a Workshop chat about one shows at once, its name's place held till they're in.
 - **Areas**: `GameForum.tsx`, `ChatWindow.tsx`; `perf-shift.mjs` and `no-jump.spec.ts` cover game forums now. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
-- **Open**: two other jumps the check found, both on main already. A "went live" line whose entry has since been removed is drawn, then taken away (Ocarina's forum with made-up content, 0.15 to 0.23). The Village forum's Rising
+- **Open**: two other jumps the check found, both on main already; fixed in no-jump-4. A "went live" line whose entry has since been removed is drawn, then taken away (Ocarina's forum with made-up content, 0.15 to 0.23). The Village forum's Rising
   grows as it arrives (`/forum`, 0.20 to 0.30).
 - **Open, from the full suite on a busy computer** (both pass on a calm one): a link to a walkthrough's step can stop about 21 px low, likely because `land.ts` keeps it in place for 2 seconds and a very slow device may need longer (not
   proven). And `goes-with.spec.ts`'s Set up test, when its click takes over a second, tries again for a button that's now behind the open window; it should first look whether Set up is open.
