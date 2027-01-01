@@ -3,6 +3,13 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Checks on every push (audit A8-2)
+
+- **Every push, to main or a branch, gets a green or red mark on GitHub**: type check, lint and `npm test`. No browser tests, no secrets, no live database.
+- **It doesn't stop a deploy**: Vercel still puts main live by itself. Read the mark on the branch before merging.
+- **Areas**: new `.github/workflows/checks.yml`. No site code.
+- **Open**: it hasn't run on GitHub yet; the first push shows whether it passes there and how long it takes (`npm test` is about 15 minutes on this PC). Whether main should wait for it.
+
 ## 2027-01-01: A made-up address is a true 404 (audit A9-5)
 
 - **A made-up game, Page or entry answers 404** to search engines and apps that draw a link's card (docs/games.md, "Found by search"). A person sees the same page as before, and never waits for the check.
