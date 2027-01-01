@@ -111,6 +111,8 @@ A saved page is written the first time it's opened after a deploy, and Vercel co
   nothing while nothing changed. A game's home and Builders page look each hour (credit), the forum homes every 5 minutes.
 - **Measured** on Pokopia's live content, in pieces of 8 KB, before and after Build 84: one field edit 2,386 → 737, a rename 3,480 → 1,039, a visit to the home after a deploy 2,944 → 1,623 on a
   computer and 2,259 → 1,179 on a phone.
+- **A game or Page newer than the last deploy** is drawn for each visit by a twin address (`src/lib/fresh.ts`), with its share picture from `/og/page-card/g/<game>/app` or `/page/<page>`. Next, going
+  by the games it has seen, asks ahead for such a game's forum the usual way and gets a 404 in the console; the tap opens it all the same. The next deploy ends both.
 - **A Page is saved without the game's names** (Build 84): it links its own entries' names at once, and the rest come from `/api/names/<game>` (`entry-names.ts`). A
   renamed entry used to change every Page. A guide asks for its related videos once those names are in.
 - **Unknown addresses save nothing** (Build 84, `src/lib/fresh.ts`), and neither do shared maps, plans, sheets and tier lists. A new screen under /g/<game>/ with
