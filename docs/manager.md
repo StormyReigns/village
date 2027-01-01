@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **About 1:15am 2027-01-01: Matt ran `20270127000000_votes_that_count.sql` and, after seeing Cloudflare's check on `/concern` in a
+  private window, `20270126000000_rights_form_after.sql`.** Ten migrations run in a day (18 to 27); none is open. He didn't read out
+  the result rows. Build 81a is being rebased for an immediate merge. The rights form's legal statement is still placeholder text
+  visible to visitors: draft wording for Matt.
 - **The Lab is the production floor from 2027-01-01** (Matt, in its chat: "Make sure manager picks this up as the new shop floor").
   Page: https://claude.ai/artifact/YEmncfygmYbfQ4d15eZp8f (artifact slug `fcf7916f-a97d-4157-99b2-52b879fa3528`; source in
   `.claude/floor/`, git-ignored; file guide `.claude/floor/README.md`). **The manager's job:** whenever the drop box is emptied or a
