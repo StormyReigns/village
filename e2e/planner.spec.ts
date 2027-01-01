@@ -16,7 +16,7 @@ const picker = (page: Page) => page.locator('[data-use-with]');
 /** The first item a slot takes, as the Items Page lists it. */
 async function anItem(page: Page) {
   await page.goto(`/g/${GAME}/items`);
-  const at = page.locator('.items-block [data-entry]:visible').first();
+  const at = page.locator('.items-block [data-entry^="weapons-and-magic."]:visible').first();
   const key = (await at.getAttribute('data-entry'))!;
   return { key, name: key };
 }
@@ -51,14 +51,14 @@ test('a card has a pale gem for each empty place, and a tap on it picks with the
 });
 
 test('a member’s line is ticked there, and the next thing takes its place', async ({ page }) => {
-  await set(page, party(['anna', 'leda']));
+  await set(page, party(['benditz', 'fianna']));
   await page.goto(PARTY);
-  const line = card(page, 'anna').locator('[data-next-line]'), tick = line.getByRole('checkbox');
+  const line = card(page, 'benditz').locator('[data-next-line]'), tick = line.getByRole('checkbox');
   await expect(line).toBeVisible();
   const said = await line.textContent();
   await tick.click();
   await expect(line).not.toHaveText(said!);
-  expect(await page.evaluate((g) => localStorage.getItem(`village:${g}:ticks`), GAME)).toContain('recruited:units.anna');
+  expect(await page.evaluate((g) => localStorage.getItem(`village:${g}:ticks`), GAME)).toContain('recruited:units.benditz');
   // What's next is said once: a box for a last chance, or a yellow line, never both.
   expect(await page.getByRole('region', { name: 'Next up' }).filter({ visible: true }).count() + await page.locator('[data-hot]:visible').count()).toBeLessThanOrEqual(1);
 });
@@ -85,12 +85,12 @@ test('put together anywhere, seen here: gear on a member’s card, others folded
   const errors = watch(page), link = (a: string, b: string, an: string, bn: string) => (a < b ? { a, b, an, bn, run: '' } : { a: b, b: a, an: bn, bn: an, run: '' });
   await set(page, party(['anna']));
   const item = await anItem(page);
-  await page.evaluate(([g, l]) => localStorage.setItem(`village:${g}:links`, JSON.stringify(l)), [GAME, [link(item.key, 'units.anna', item.name, 'Anna'), link(item.key, 'units.leda', item.name, 'Leda')]] as const);
+  await page.evaluate(([g, l]) => localStorage.setItem(`village:${g}:links`, JSON.stringify(l)), [GAME, [link(item.key, 'units.anna', item.name, 'Anna'), link(item.key, 'units.fianna', item.name, 'Fianna')]] as const);
   await page.goto(PARTY);
   await expect(card(page, 'anna').locator(`[data-entry="${item.key}"]`)).toBeVisible();
   const out = page.getByRole('region', { name: 'Not in your party' }).filter({ visible: true });
   await expect(out).toContainText('Not in your party · 1');
-  await expect(out).toContainText('Leda');
+  await expect(out).toContainText('Fianna');
   await expect(out.locator('[data-entry]')).toHaveCount(0);
   await out.getByRole('button', { expanded: false }).click();
   await expect(out.locator(`[data-entry="${item.key}"]`)).toBeVisible();
@@ -108,22 +108,22 @@ test('put together anywhere, seen here: gear on a member’s card, others folded
 
 test('Table: the same party in gems, and Reset goes back to cards', async ({ page }) => {
   const errors = watch(page);
-  await set(page, party(['anna', 'leda']));
+  await set(page, party(['anna', 'fianna']));
   await page.goto(PARTY);
-  await expect(card(page, 'leda')).toBeVisible();
+  await expect(card(page, 'fianna')).toBeVisible();
   await page.getByRole('button', { name: 'Table', exact: true }).filter({ visible: true }).click();
   const table = page.locator('[data-party-table]:visible');
   await expect(table.locator('tbody tr')).toHaveCount(2);
-  await expect(table.getByRole('button', { name: 'Pick a class for Leda' })).toBeVisible();
+  await expect(table.getByRole('button', { name: 'Pick a class for Fianna' })).toBeVisible();
   // No names in it: a mouse gets each on hover.
   if (!phone()) {
-    await table.getByRole('button', { name: 'Pick a class for Leda' }).hover();
+    await table.getByRole('button', { name: 'Pick a class for Fianna' }).hover();
     await expect(page.locator('.tip')).toContainText('Class');
     await page.mouse.move(0, 0);
   }
   await fits(page);
   await shoot(page, 'planner-table');
-  await page.getByRole('button', { name: 'Reset: Shown as a table' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: /^Reset ?: Shown as a table/ }).filter({ visible: true }).click();
   await expect(table).toHaveCount(0);
   await expect(page.locator('[data-member-card]:visible')).toHaveCount(2);
   expect(errors).toEqual([]);

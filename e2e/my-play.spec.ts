@@ -10,6 +10,8 @@ const seen = { 'my-play': { shown: 2, done: true }, 'entry-chat': { shown: 2, do
 const set = (page: Page, more: Record<string, unknown> = {}) => page.addInitScript((o) => { for (const [k, v] of Object.entries(o)) if (localStorage.getItem(k) === null) localStorage.setItem(k, JSON.stringify(v)); },
   { 'village:hints': seen, [`village:${GAME}:prefs`]: { route: 'theodora', spoilers: false }, ...more });
 const row = (page: Page, key: string) => page.locator(`[data-entry="${key}"]:visible`).first();
+/** The first item the Planner takes: only those can be used with someone. */
+const gear = (page: Page) => page.locator('.items-block [data-entry^="weapons-and-magic."]:visible').first();
 const menu = (page: Page) => page.locator('[data-play-menu]');
 const flip = (page: Page, name: string) => page.locator('[data-my-play]').getByRole('switch', { name });
 const stored = (page: Page, key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
@@ -33,7 +35,7 @@ test('hold an item in the list: "I have it", its mark, and off again', async ({ 
   const errors = watch(page);
   await set(page);
   await page.goto(ITEMS);
-  const at = page.locator('.items-block [data-entry]:visible').first(), key = (await at.getAttribute('data-entry'))!;
+  const at = gear(page), key = (await at.getAttribute('data-entry'))!;
   await open(page, at);
   // The keyboard's ring isn't on it: nobody pressed a key.
   expect(await flip(page, 'I have it').evaluate((el) => [document.activeElement === el, getComputedStyle(el).outlineStyle])).toEqual([true, 'none']);
@@ -191,7 +193,8 @@ test('signed in: what another device changed since the menu opened is kept', asy
   await listView(page);
   await open(page, row(page, 'units.anna'));
   await expect.poll(() => asks).toBeGreaterThan(0);
-  // The other device adds someone while this menu is open.
+  // The other device adds someone while this menu is open. Two reads within a tenth of a second are one (shared-fetch.ts); nobody taps that fast.
+  await page.waitForTimeout(200);
   account = [one, two];
   await flip(page, 'In my party').click();
   await expect.poll(() => sent.length).toBe(1);
@@ -277,7 +280,7 @@ test('use an item with a unit who isn’t in the party: one link, seen from both
   const errors = watch(page);
   await set(page);
   await page.goto(ITEMS);
-  const at = page.locator('.items-block [data-entry]:visible').first(), key = (await at.getAttribute('data-entry'))!;
+  const at = gear(page), key = (await at.getAttribute('data-entry'))!;
   await useWith(page, at);
   await picker(page).getByRole('searchbox').fill('anna');
   await choice(page, /^Anna/).click();
@@ -311,7 +314,7 @@ test('use an item with someone in the party: it is their gear, as the Planner ke
   await flip(page, 'In my party').click();
   await page.keyboard.press('Escape');
   await page.goto(ITEMS);
-  const at = page.locator('.items-block [data-entry]:visible').first(), item = (await at.getAttribute('data-entry'))!.split('.')[1];
+  const at = gear(page), item = (await at.getAttribute('data-entry'))!.split('.')[1];
   await useWith(page, at);
   // In the party: near the top, no search needed.
   await choice(page, /^Anna/).click();
@@ -380,7 +383,7 @@ test('signed in: what was made signed out is sent once, and what was taken away 
 
 test('two accounts on one device: each has their own and the signed-out ones, and signing out leaves nothing on screen', async ({ page }) => {
   const errors = watch(page), A = '99999999-9999-4999-8999-999999999999', B = '88888888-8888-4888-8888-888888888888';
-  const have: Record<string, string[]> = { [A]: ['recruited:units.leda'], [B]: [] }, posts: { profile_id: string; mark: string }[] = [], parties: { who: string; party: unknown[] }[] = [];
+  const have: Record<string, string[]> = { [A]: ['recruited:units.fianna'], [B]: [] }, posts: { profile_id: string; mark: string }[] = [], parties: { who: string; party: unknown[] }[] = [];
   let who = A, signal = true;
   await set(page);
   const signIn = async (id: string) => {
@@ -403,7 +406,7 @@ test('two accounts on one device: each has their own and the signed-out ones, an
     await expect(page.getByRole('button', { name: 'Sign in', exact: true }).first()).toBeVisible();
   };
   await signIn(A);
-  await expect(has('units.leda')).toBeVisible();
+  await expect(has('units.fianna')).toBeVisible();
   // A marks one more and puts them in the party; the mark can't be sent.
   signal = false;
   await open(page, row(page, 'units.anna'));
@@ -417,7 +420,7 @@ test('two accounts on one device: each has their own and the signed-out ones, an
   for (const again of [false, true]) {
     if (again) await listView(page);
     await expect(row(page, 'units.anna')).toBeVisible();
-    for (const mark of [has('units.leda'), has('units.anna'), inParty('units.anna')]) await expect(mark).toHaveCount(0);
+    for (const mark of [has('units.fianna'), has('units.anna'), inParty('units.anna')]) await expect(mark).toHaveCount(0);
   }
   // Nobody signed in: one mark.
   await open(page, row(page, 'units.benditz'));
@@ -443,12 +446,19 @@ test('two accounts on one device: each has their own and the signed-out ones, an
 
 test('no signal to renew the sign-in with: what is theirs is still on screen', async ({ page }) => {
   const me = '99999999-9999-4999-8999-999999999999';
-  await set(page, { 'village:whose': me, [`village:${GAME}:ticks@${me}`]: ['recruited:units.leda'], [`village:${GAME}:ticks-unsent@${me}`]: { add: [], drop: [] } });
+  await page.addInitScript((id) => localStorage.setItem('village:whose', id), me);
+  await set(page, { [`village:${GAME}:ticks@${me}`]: ['recruited:units.fianna'], [`village:${GAME}:ticks-unsent@${me}`]: { add: [], drop: [] } });
   await fakeSignIn(page, 30, me);
   // The same sign-in, run out an hour ago, and nobody to ask for another.
   const [cookie] = (await page.context().cookies()).filter((c) => c.name.endsWith('-auth-token')), session = JSON.parse(Buffer.from(cookie.value.replace('base64-', ''), 'base64url').toString());
   await page.context().addCookies([{ ...cookie, value: `base64-${Buffer.from(JSON.stringify({ ...session, expires_at: Math.floor(Date.now() / 1000) - 3600 })).toString('base64url')}` }]);
-  await page.route(`${supabaseUrl()}/auth/v1/**`, (route) => route.abort());
+  let asked = 0;
+  await page.route(`${supabaseUrl()}/auth/v1/**`, (route) => { asked++; return route.abort(); });
   await listView(page);
-  await expect(row(page, 'units.leda').getByRole('img', { name: 'You have it' })).toBeVisible();
+  const mark = row(page, 'units.fianna').getByRole('img', { name: 'You have it' });
+  await expect(mark).toBeVisible();
+  // And still there once asking has failed.
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await page.waitForTimeout(2000);
+  await expect(mark).toBeVisible();
 });
