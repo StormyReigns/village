@@ -117,7 +117,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
   const more = (className: string) => <BlockMore host={head} title={block.title} chat={chat} className={className} />;
   const addTo = (className: string, inHead: boolean) => (
     <span data-capture-hide className="contents"><Tip text={`Know something missing from ${block.title}? Add it`} className={'shrink-0 ' + className}>
-      <Link data-tool={inHead ? 'add' : undefined} href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
+      <Link prefetch={false} data-tool={inHead ? 'add' : undefined} href={`/g/${ctx.gameId}/workshop?add=${block.id}`} aria-label={`Add to ${block.title}`}
         className="tap btn-add inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-bold">
         <Plus size={15} strokeWidth={2.5} aria-hidden="true" /><span className="hidden sm:inline">Add</span>
       </Link>
@@ -169,7 +169,7 @@ export function BlockView({ block, ctx: page }: { block: Block; ctx: BlockContex
           <span className={`grid size-12 place-items-center rounded-full ${t.soft} ${t.text}`}><Sparkles size={20} aria-hidden="true" /></span>
           <p className="font-display text-lg">Nothing here yet</p>
           <p className="max-w-xs text-sm text-muted">Know something that belongs here? Add the first one.</p>
-          <Link href={`/g/${ctx.gameId}/workshop?add=${block.id}`} className="btn-add mt-1 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">
+          <Link prefetch={false} href={`/g/${ctx.gameId}/workshop?add=${block.id}`} className="btn-add mt-1 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold">
             <Plus size={15} strokeWidth={2.5} aria-hidden="true" /> Add the first one
           </Link>
         </div>

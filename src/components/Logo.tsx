@@ -1,10 +1,10 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { WORD_CLASS, WORD_PARTS } from '@/lib/wordmark';
 import { AwayMark } from './AwayMark';
 import { ChatBubble } from './chat/ChatBubble';
 import { PageLine, PageLineRoom, type PagePlace } from './PageLine';
+import { SoonLink } from './SoonLink';
 
 // The Village logo: one mark, three genre gems over a house, and the "village"
 // wordmark with the slice (brand rules in CLAUDE.md). Works in server and client components.
@@ -50,11 +50,11 @@ export function TopBar({ actions, wide = false, front = false, home = '/', tabs 
     <header data-wide={wide || undefined} className="top-bar sticky top-0 z-(--z-sticky) bg-ink text-white">
       <AwayMark />
       <div className="bar-row"><div className={`mx-auto flex h-full w-full ${width} items-center gap-1 px-2 sm:gap-2 sm:px-6`}>
-        <Link href={home} aria-label="Village square" className="header-logo shrink-0 rounded-lg">
+        <SoonLink href={home} aria-label="Village square" className="header-logo shrink-0 rounded-lg">
           {/* The approved file, as it is. Where it all sits: `.header-logo` in globals.css. */}
           <Image src="/brand/header-mark.svg" alt="" width={92} height={74} className="header-mark" />
           <span className="top-bar-word flex"><Wordmark lifted /></span>
-        </Link>
+        </SoonLink>
         {/* The way to the forum home, out of the "e" (Build 29, 62): a link of its own. */}
         <ChatBubble game={at.game?.id} tabs={tabs} />
         {front && line}

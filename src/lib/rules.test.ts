@@ -56,3 +56,15 @@ test('one logo: header-mark.svg, everywhere. The six-gem hive and its badge are 
   assert.deepEqual(readdirSync(new URL('public/brand/', root)).sort(), ['header-mark.svg', 'house-icon.svg']);
   assert.deepEqual(readdirSync(new URL('src/lib/og-art/', root)), ['header-mark.png']);
 });
+
+test("a game's screens don't fetch other parts of the site ahead: those links are SoonLink, or a plain one a sheet catches (audit A9-2)", () => {
+  const src = new URL('../', import.meta.url);
+  // Where a link leads, as it's written in the code.
+  const AWAY = /\/workshop\b|fixHref|forums?Href\(|data-forum-tab|href="\/(me|inbox|staff)?"/;
+  const game = /^(components\/(app|chat|fix|planner|questions|sheets|tiers|videos|world)\/|app\/g\/\[game\]\/\(app\)\/|components\/(PageLinks|PageLine|Logo|AccountButton|ModPowers|Inbox)\.tsx$)/;
+  const ahead = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('.tsx') && game.test(f))
+    .flatMap((f) => readFileSync(new URL(encodeURI(f), src), 'utf8').split(/<Link\b/).slice(1)
+      // Up to what's inside the link. An arrow function's ">" isn't the tag's end.
+      .map((s) => s.split(/(?<!=)>/)[0]).filter((tag) => AWAY.test(tag) && !tag.includes('prefetch={false}')).map((tag) => `${f}: <Link${tag.slice(0, 80)}`));
+  assert.deepEqual(ahead, []);
+});

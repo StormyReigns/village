@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Bell, Inbox as InboxIcon } from 'lucide-react';
@@ -9,6 +8,7 @@ import { InboxRow } from './inbox/InboxRow';
 import { LiveNotice } from './inbox/LiveNotice';
 import { Popover } from '@/app/g/[game]/workshop/chat/Popover';
 import { isReport } from '@/lib/inbox';
+import { SoonLink } from '@/components/SoonLink';
 
 // Your inbox: news written for you by the database (docs/inbox.md, src/lib/inbox.ts), shown
 // behind a bell in the top bar with a dot while anything is unread. The bell is the quick look;
@@ -51,7 +51,7 @@ export function InboxBell({ dark = false }: { dark?: boolean }) {
       <Popover anchor={bell} open={open} onClose={close} label="Inbox" boxClassName="surface pop w-[min(24rem,calc(100vw-2rem))] p-2 text-sm">
           <p className="flex items-center gap-1.5 px-2 pb-1.5 pt-1 text-xs font-bold uppercase tracking-wide text-muted">
             <InboxIcon size={13} aria-hidden="true" /> Inbox
-            <Link href="/inbox" onClick={() => setOpen(false)} className="ml-auto rounded-full px-2 py-1 normal-case tracking-normal text-ink underline hover:bg-card-2">See all</Link>
+            <SoonLink href="/inbox" onClick={() => setOpen(false)} className="ml-auto rounded-full px-2 py-1 normal-case tracking-normal text-ink underline hover:bg-card-2">See all</SoonLink>
           </p>
           {items.length === 0 ? (
             <p className="px-2 pb-2 text-muted">Nothing yet. Replies to your suggestions and questions, @mentions, and your new titles and badges come here.</p>
@@ -63,9 +63,9 @@ export function InboxBell({ dark = false }: { dark?: boolean }) {
             </ul>
           )}
           {items.length > 12 && (
-            <Link href="/inbox" onClick={() => setOpen(false)} className="mt-1 block rounded-xl px-2 py-2 text-center font-bold hover:bg-card-2">
+            <SoonLink href="/inbox" onClick={() => setOpen(false)} className="mt-1 block rounded-xl px-2 py-2 text-center font-bold hover:bg-card-2">
               See everything in your inbox
-            </Link>
+            </SoonLink>
           )}
       </Popover>
     </div>

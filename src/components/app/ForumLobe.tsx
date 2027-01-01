@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useId } from 'react';
 import { BubbleArt } from '@/components/chat/BubbleArt';
 import { LiveDot } from '@/components/forum/LiveDot';
 import { Piece } from '@/components/Piece';
+import { SoonLink } from '@/components/SoonLink';
 import { Tip } from '@/components/Tip';
 import { LIVE } from '@/lib/forum-live';
 import { CHAT_GREEN } from '@/lib/nav-tabs';
@@ -35,7 +35,7 @@ export function ForumLobe({ href, news, on, onTap }: { href: string; news: Forum
         <path className="home-lobe-edge" d={EDGE} />
       </svg>
       <Tip text="Forum" bare>
-        <Link href={href} prefetch data-forum-tab aria-label={forumName(news) ?? 'Forum'} aria-current={on ? 'page' : undefined} data-on={on || undefined} data-tail={TAIL} className="home-forum"
+        <SoonLink href={href} data-forum-tab aria-label={forumName(news) ?? 'Forum'} aria-current={on ? 'page' : undefined} data-on={on || undefined} data-tail={TAIL} className="home-forum"
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey) return;
             // On the forum already: its top, as with a tab.
@@ -48,7 +48,7 @@ export function ForumLobe({ href, news, on, onTap }: { href: string; news: Forum
             {news.news && <LiveDot at={news.news} ms={LIVE.tabMs} />}
             <ForumCount forum={news} />
           </span>
-        </Link>
+        </SoonLink>
       </Tip>
     </>
   );

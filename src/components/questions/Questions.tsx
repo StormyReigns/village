@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, CircleHelp, EyeOff, Flag, Hammer, Inbox, X } from 'lucide-react';
 import type { Page, Tint } from '@/data/pages';
+import { SoonLink } from '@/components/SoonLink';
 import { useVillager } from '@/components/useVillager';
 import { TINT } from '@/components/app/tint';
 import { rank } from '@/lib/search';
@@ -116,10 +117,10 @@ export function QuestionRow({ q, gameId, data, names, pageTitle }: {
               className="tap ml-auto rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">I want to know too</Link>
           )}
           {/* Know it? Straight to this question in the Workshop, ready to answer. */}
-          <Link href={`/g/${gameId}/workshop?tab=questions&q=${q.id}`}
+          <SoonLink href={`/g/${gameId}/workshop?tab=questions&q=${q.id}`}
             className="tap inline-flex items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
             <Hammer size={12} aria-hidden="true" /> Answer it
-          </Link>
+          </SoonLink>
           {me && !mine && (
             <button type="button" onClick={() => setReporting(!reporting)} aria-label="Report this question" aria-expanded={reporting}
               className="tap grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
@@ -442,7 +443,7 @@ export function AllQuestions({ gameId, pages, allPages }: { gameId: string; page
           <ul className="mt-2 grid gap-2">{list.map((q) => <QuestionRow key={q.id} q={q} gameId={gameId} data={data} names={names} />)}</ul>
         </div>
       )) : <p className="mt-3 text-sm text-muted">Every question has an answer right now.</p>}
-      <Link href={`/g/${gameId}/workshop?tab=questions`} className="tap mt-4 inline-flex rounded-full bg-card px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Answer in the Workshop</Link>
+      <SoonLink href={`/g/${gameId}/workshop?tab=questions`} className="tap mt-4 inline-flex rounded-full bg-card px-4 py-2 text-sm font-bold ring-1 ring-line hover:ring-ink">Answer in the Workshop</SoonLink>
     </section>
   );
 }

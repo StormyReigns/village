@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { ArrowUp, ChevronDown, Ellipsis } from 'lucide-react';
 import { useSaidPath } from '@/components/forum/header-path';
 import { useHeldPath } from '@/components/forum/ChatPath';
+import { SoonLink } from './SoonLink';
 import { StripSlot } from './forum/StripTools';
 import { WayLine } from '@/components/forum/WayLine';
 import { arriveAtPage, getTrail, isPage, leave, subscribeTrail } from '@/lib/chat-trail';
@@ -147,8 +148,10 @@ function Path({ parts: latest, game, forum, tops, settled }: { parts: Crumb[]; g
 const inUnnamedChat = (href: string) => /[?&](chat|msg)=/.test(window.location.search) && !href.includes('chat=');
 
 function Part({ p, here = false, top = false }: { p: Crumb; here?: boolean; /** Pressed while you're here, it goes back to the page's top. */ top?: boolean }) {
-  return <Link href={p.href} scroll={!here} aria-current={here ? 'page' : undefined} aria-description={here && top ? 'Back to the top' : undefined}
-    onClick={(e) => { if (here && !e.metaKey && !e.ctrlKey && !e.shiftKey && !inUnnamedChat(p.href)) { e.preventDefault(); if (top) toPageTop(); } }}>{p.label}</Link>;
+  // The front page isn't fetched till it's reached for (SoonLink.tsx).
+  const Way = p.href === '/' ? SoonLink : Link;
+  return <Way href={p.href} scroll={!here} aria-current={here ? 'page' : undefined} aria-description={here && top ? 'Back to the top' : undefined}
+    onClick={(e) => { if (here && !e.metaKey && !e.ctrlKey && !e.shiftKey && !inUnnamedChat(p.href)) { e.preventDefault(); if (top) toPageTop(); } }}>{p.label}</Way>;
 }
 
 /** Beside the page's name once you're far down it. Only a sign: the name it's laid over is what's pressed. */

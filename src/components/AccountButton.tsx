@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { usePathname } from 'next/navigation';
 import { LogOut, UserPen, X } from 'lucide-react';
@@ -11,6 +10,7 @@ import { SIGN_IN_CARD, SignInForm } from './SignInForm';
 import { Avatar } from './Avatar';
 import { Overlay } from './Overlay';
 import { Popover } from '@/app/g/[game]/workshop/chat/Popover';
+import { SoonLink } from '@/components/SoonLink';
 
 /** The inbox bell. Only someone signed in has one, and it shows once its news is in, so its code comes after the page's own.
  *  Fetched here, not with lazy() and Suspense: React holds updates back while those wait, and the front page's banner
@@ -109,10 +109,10 @@ function Account({ villager, quiet, dark, next, powers, staff = false }: { villa
             <span className="block font-bold">{villager.displayName}</span>
             <span className="block text-muted">@{villager.username}{villager.isFounder ? ' · Founder' : ''}</span>
           </p>
-          <Link href="/me" onClick={() => setMenu(false)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-bold hover:bg-card-2">
+          <SoonLink href="/me" onClick={() => setMenu(false)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-bold hover:bg-card-2">
             <UserPen size={16} aria-hidden="true" /> {fresh ? 'Choose your name' : 'Your profile'}
             {fresh && <span className="ml-auto size-2 rounded-full bg-berry" aria-hidden="true" />}
-          </Link>
+          </SoonLink>
           <button onClick={async () => { await signOut(); setMenu(false); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-bold hover:bg-card-2">
             <LogOut size={16} aria-hidden="true" /> Sign out
           </button>

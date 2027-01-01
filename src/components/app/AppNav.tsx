@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SoonLink, useFetchWhenIdle } from '@/components/SoonLink';
 import { WorkshopLink } from '@/components/PageLinks';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { ArrowLeft, Hammer } from 'lucide-react';
@@ -53,6 +54,8 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
   const home = `/g/${game.id}`;
   const current = pages.find((p) => path.startsWith(`${home}/${p.id}`));
   const news = useForumNews(game.id);
+  // In the forum (`bar`) it's here already.
+  useFetchWhenIdle(bar ? null : forumsHref(game.id));
   const badge = useBadge(), reports = useViewAsSetting() === 'self' ? badge.reports : 0;
   const forum: ForumNews = { text: badgeText(badge.count + reports), reports: reports > 0, news };
 
@@ -73,12 +76,12 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
           </HomeStick>
           <nav aria-label="Pages" className="grid gap-1">
             {/* First, a tile of its own: it's where everyone talks. */}
-            <Link href={forumsHref(game.id)} data-forum-tile aria-label={forumName(forum)} className="forum-tile mb-2 flex items-center gap-3 rounded-2xl px-2 py-1.5 font-extrabold transition">
+            <SoonLink href={forumsHref(game.id)} data-forum-tile aria-label={forumName(forum)} className="forum-tile mb-2 flex items-center gap-3 rounded-2xl px-2 py-1.5 font-extrabold transition">
               <span className="forum-bubble grid h-9 w-10 shrink-0 place-items-center"><BubbleArt width={32} /></span>
               <span className="min-w-0 flex-1 truncate text-ink">Forum</span>
               {news && <LiveDot at={news} ms={LIVE.tabMs} />}
               <ForumCount forum={forum} />
-            </Link>
+            </SoonLink>
             {pages.map((p) => {
               const on = p.id === current?.id;
               const t = TINT[p.tint];
@@ -97,9 +100,9 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
             <WorkshopLink gameId={game.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
               <Hammer size={16} className="text-leaf" aria-hidden="true" /> Workshop
             </WorkshopLink>
-            <Link href="/" className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
+            <SoonLink href="/" className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-muted hover:bg-card hover:text-ink">
               <ArrowLeft size={16} aria-hidden="true" /> Village square
-            </Link>
+            </SoonLink>
           </div>
         </div>
       </aside>}

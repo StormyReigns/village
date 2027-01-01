@@ -3,6 +3,20 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A game Page stops fetching screens nobody has opened (audit A9-2, cuts 1 to 3)
+
+- **A link to another part of the site is fetched as a finger or the mouse reaches it**, not as soon as it's on the screen (`SoonLink.tsx`): the Workshop, the front page, and the account menu's and bell's links.
+  Next fetches every link in view, scripts and all. A Block's "+" and the pencils open a sheet over the app, so they fetch no page at all. A game's own Pages are still fetched ahead.
+- **The forum comes by itself once the page has loaded and is idle** (`useFetchWhenIdle`), so its first tap is as quick as it was; on a phone asked to save data it waits for the touch.
+- **Measured**, built copies of main and this, phone width, signed out. Scripts on a first visit to Fortune's Weave's Items: 1,042 KB and now 863 (63 files and 53), requests 97 and 82, everything together 1,346 KB and
+  1,151. The game's home: scripts 1,058 and 847. About 58 KB of what's left is the fix form, fetched when the page is idle (`FixSheet.tsx`).
+- **First taps**, CPU slowed 4x on a 9 Mbit line, from the finger lifting to the screen drawn, the middle of 5 taken in turns with main: the forum 0.51 s and now 0.50. The Workshop 0.64 and 1.12: that wait is the price.
+- **Tried first**: the forum only from the touch. Scripts were 728 KB, but the forum's first tap went from 0.89 s to 1.45 (that run was slower for both), and it's the tap we most want people to make.
+- **Kept so**: `rules.test.ts` fails on a new link of this kind that fetches ahead; `e2e/fetch-ahead.spec.ts` checks a built copy and prints its KB of scripts.
+- **Areas**: new `SoonLink.tsx`; shared: `PageLinks.tsx`, `PageLine.tsx`, `Logo.tsx`, `AccountButton.tsx`, `ModPowers.tsx`, `Inbox.tsx`, `ChatBubble.tsx`, `Blocks.tsx`, `AppNav.tsx`, `ForumLobe.tsx`, `FixButton.tsx`, and the other Workshop links on
+  a game's screens. **Migrations**: none.
+- **Open**: the full suite (the train's). The front page and the forum home still fetch the screens their own links lead to.
+
 ## 2027-01-01: The Forum bubble, after Matt tried it on his phone (Build 89b)
 
 - **Home's end of the bar is 8.5 px higher**: the stick, its outline, the bubble and Pixel's tile. The stick's middle is now level with the middle of the tabs' symbols. The bar itself and the page's room for it are as they were.
