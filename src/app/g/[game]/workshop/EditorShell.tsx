@@ -53,7 +53,8 @@ export function EditSwap({ on, count, editLabel, onEdit, onChat }: {
 export function EditorShell({ floating = false, label, title, block, titleExtra, actions, note, onClose, dirty, onSaveDraft, onDiscard, draftHint, tint, sheetExtra, editor, preview, previewLead, previewShows, aside }: {
   /** What a screen reader calls the dialog. */
   label: string;
-  title: string;
+  /** What's being edited. In words of its own on a phone, where the bar is narrow, when it isn't a plain string (Set up leaves those two words out). */
+  title: ReactNode;
   /** A builder's editor for one Block: its kind stands under the title. Left out where players write (the entry form). */
   block?: Parameters<typeof BlockKind>[0]['block'];
   /** Beside the title, like an "i" with how it works. */
@@ -130,12 +131,13 @@ export function EditorShell({ floating = false, label, title, block, titleExtra,
         // Only its own: React also passes up the keys of a sheet opened from it, which close that sheet.
         onKeyDown={(e) => { if (e.key === 'Escape' && e.currentTarget.contains(e.target as Node)) { e.stopPropagation(); if (asking) setAsking(false); else close(); } }}
         className={'@container workbench rise relative flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden shadow-soft outline-none md:h-[92vh] md:rounded-[2rem] ' + (floating ? '' : 'lg:h-full lg:max-w-none lg:rounded-2xl lg:shadow-none lg:ring-1 lg:ring-line')}>
-        <div className="flex shrink-0 items-center gap-3 px-4 py-2.5 @3xl:px-6 @3xl:pb-3 @3xl:pt-4">
+        <div className="flex shrink-0 items-center gap-3 px-4 py-2.5 max-sm:gap-2 max-sm:px-3 @3xl:px-6 @3xl:pb-3 @3xl:pt-4">
           {/* First in the bar, where the chat has it too. */}
-          {chat && <EditSwap on="edit" count={chat.count} editLabel={`Editing ${title}`} onChat={chat.open} />}
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+          {chat && <EditSwap on="edit" count={chat.count} editLabel={`Editing ${typeof title === 'string' ? title : label}`} onChat={chat.open} />}
+          <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:gap-1">
             <div className="min-w-0">
-              <h2 className={'truncate font-display text-xl @3xl:text-2xl' + (block ? ' leading-tight' : '')}>{title}</h2>
+              {/* A Block's name shows whole on a phone: on two lines when it needs them, beside all the bar holds. */}
+              <h2 className={'font-display @3xl:text-2xl ' + (block ? 'line-clamp-2 text-base leading-tight sm:text-xl' : 'truncate text-xl')}>{title}</h2>
               {block && <BlockKind block={block} color={`var(--${tint})`} plain />}
             </div>
             {titleExtra}

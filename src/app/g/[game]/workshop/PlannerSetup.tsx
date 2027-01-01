@@ -180,7 +180,7 @@ export function PlannerSetup({ gameId, block, blocks, canSave, signedIn = false,
   return (
     <EditorShell
       label={`Set up ${block.title}`}
-      title={`Set up ${block.title}`}
+      title={<><span className="max-sm:sr-only">Set up </span>{block.title}</>}
       block={block}
       titleExtra={
         <Tip explain text="Players build their own party from these Blocks. Their plans are private; this only sets what they pick from and how many fit.">
@@ -190,7 +190,7 @@ export function PlannerSetup({ gameId, block, blocks, canSave, signedIn = false,
         </Tip>
       }
       actions={proposal ? undefined : canSave ? (
-        <button type="button" onClick={save} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy ? 'Saving…' : 'Save setup'}</button>
+        <button type="button" onClick={save} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy ? 'Saving…' : <>Save<span className="max-sm:sr-only"> setup</span></>}</button>
       ) : signedIn && postDraft ? (
         <button type="button" onClick={submit} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
           {busy ? 'Sending…' : 'Send'}
