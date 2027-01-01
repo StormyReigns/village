@@ -75,7 +75,16 @@ Taps: putting two together, or taking them apart, is a hold and 2 ("Use with…"
 Scrolling the 394 (slowed 4 times), dropped frames, new against old on the same evening: grid 24 of 171 and 26 of 156, against 25 of 235 and 23 of 170;
 List 22% of frames against 19 to 21%.
 
-Build 78a's own numbers (finger down to the picker; the 394 with 40 links) are still to be measured.
+Build 78, `scripts/perf-my-play.mjs` (Pixel 7 screen, 2026-12-31, the middle of 7 runs; main's in brackets, the same evening):
+
+| | CPU slowed 4 times | Full speed |
+|---|---|---|
+| Finger down to the menu, an item | 541 ms (518) | 478 ms (479) |
+| "Use with…" to the first names | 512 ms | 347 ms |
+| A name to its tick | 175 ms | 31 ms |
+| The Party Page with four members, from its address | 2106 ms (2106) | 348 ms (339) |
+
+The 394 with 40 links is still to be measured.
 
 ## Later
 

@@ -14,7 +14,7 @@ earlier builds are in git and in each spec.
 - **Areas**: `plan-cards.ts`, `plan-setup.ts`, `PickSheet.tsx`, `PartyCards.tsx`, `PlacePicker.tsx`, `ClassSteps.tsx`, `things.tsx` (new), `BuildPlan.tsx` (gone); `Planner.tsx`, `MyRun.tsx`, `useParty.ts`, `usePlan.ts`,
   `PartyHome.tsx`, `Runs.tsx`, `PlannerSetup.tsx`, `UseWith.tsx`, `party-store.ts`, `planner.ts`, `my-play.ts`; shared: `MyPlay.tsx`, `PageView.tsx`, `Peek.tsx`, `EntryPanel.tsx`. **Migrations**: none.
   **Specs**: docs/blocks/planner.md, docs/blocks/my-play.md.
-- **Open**: types, build, browser tests and speed not run yet.
+- **Speed** (`scripts/perf-my-play.mjs`, new; slowed 4 times, against main the same evening): the Party Page with four members is there in 2.1 s (2.1 before), the hold menu in 541 ms (518), a scroll through all Items the same.
 
 ## 2026-12-31: Two accounts on one device
 
@@ -22,7 +22,6 @@ earlier builds are in git and in each spec.
 - **Signing out** leaves none of your marks, links or parties on screen.
 - **Once per device**: one from before this can't say whose things it holds, so all of it goes to the first to sign in.
 - **Areas**: `shelf.ts`, `whose.ts` (new); `synced.ts`, `play-store.ts`, `party-store.ts`, `usePlan.ts`, `useParty.ts`, `useVillager.ts`. **Migrations**: none. **Specs**: docs/blocks/my-play.md.
-- **Open**: types, build and browser tests not run yet.
 
 ## 2026-12-31: My play: "Use with…" (Build 78a)
 
@@ -32,7 +31,8 @@ earlier builds are in git and in each spec.
 - **Areas**: `together.ts`, `synced.ts`, `play-store.ts`, `put-together.ts`, `UseWith.tsx` (new); `MyPlay.tsx`, `my-play.ts`, `party-store.ts`, `planner.ts`, `useParty.ts`, `BuildPlan.tsx`, `Classes.tsx`, `Talk.tsx`,
   `entries.ts`, `app-search.ts`, `e2e/helpers.ts`. **Specs**: docs/blocks/my-play.md.
 - **Migrations**: `20270118000000_my_play_links.sql` (links, caps on marks and links, three tidy-ups the database's advisor asked for). Matt ran it on 2026-12-31, before the code.
-- **Open**: browser tests and speed not run yet; Matt's yes on the words; Build 78b.
+- **Speed**: a tap on "Use with…" to the first names 512 ms slowed 4 times, 347 at full speed; a pick to its tick 175 and 31.
+- **Open**: Matt's yes on the words.
 
 ## 2026-12-31: The rights form: a check without an account, and restored stays
 
