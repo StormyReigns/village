@@ -11,7 +11,34 @@ import { NextResponse, type NextRequest } from 'next/server';
 // checker not on it, which got "Items · Fortune's Weave" (2026-12-10). In-app moves (the app's own
 // requests, which ask for text/x-component) are left alone, so moving around the app is unchanged.
 
-export function proxy(request: NextRequest) {
+//
+// And a made-up game, Page or entry answers 404 (audit A9-5). It has to be said here: a page's frame is sent before it's known what's in
+// it, and a 200 with it. Only search engines and apps drawing a card go by that number, so only they are looked up. A person's browser says
+// what it's loading a page for ("Sec-Fetch-Dest", as in src/lib/chat-links.ts) and goes straight to the page, which says the same in words.
+
+export async function proxy(request: NextRequest) {
+  return toEntry(request) ?? await nowhere(request);
+}
+
+/** The site's own "This path leads nowhere", with its 404, when that's what is here. Any trouble finding out: the page, as ever. */
+async function nowhere(request: NextRequest) {
+  if (!READER.test(request.headers.get('user-agent') ?? '') && request.headers.has('sec-fetch-dest')) return;
+  if (request.headers.has('rsc') || request.headers.has('next-router-prefetch')) return;
+  try {
+    const [, , game, page, item] = request.nextUrl.pathname.split('/').map(decodeURIComponent);
+    const ask = new URL(`/api/there/${encodeURIComponent(game)}`, request.nextUrl.origin);
+    if (page) ask.searchParams.set('page', page);
+    if (item) ask.searchParams.set('item', item);
+    const res = await fetch(ask, { signal: AbortSignal.timeout(3000) });
+    if (!res.ok || (await res.json()).there !== false) return;
+    // An address no page has: Next's ready-made not-found page, so nothing is drawn or saved for it.
+    return NextResponse.rewrite(new URL('/nowhere', request.url));
+  } catch { return; }
+}
+/** A reader that says so, whatever else it sends. */
+const READER = /bot|crawl|spider/i;
+
+function toEntry(request: NextRequest) {
   const e = request.nextUrl.searchParams.get('e');
   if (!e || !/^[\w-]+(\.[\w-]+)?$/.test(e)) return;
   if ((request.headers.get('accept') ?? '').includes('text/x-component')) return;
@@ -25,10 +52,18 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Only a game's Page with an entry in the address, and never the app's own in-page requests.
+  // A game's Page with an entry in the address, and never the app's own in-page requests. Then anything under /g/ asked for by what isn't a
+  // browser, or says it's a robot. Nobody else's page waits for this.
   matcher: [{
     source: '/g/:game/:page',
     has: [{ type: 'query', key: 'e' }],
+    missing: [{ type: 'header', key: 'rsc' }, { type: 'header', key: 'next-router-prefetch' }],
+  }, {
+    source: '/g/:game/:page?/:item?',
+    missing: [{ type: 'header', key: 'sec-fetch-dest' }, { type: 'header', key: 'rsc' }, { type: 'header', key: 'next-router-prefetch' }],
+  }, {
+    source: '/g/:game/:page?/:item?',
+    has: [{ type: 'header', key: 'user-agent', value: '.*([Bb]ot|[Cc]rawl|[Ss]pider).*' }],
     missing: [{ type: 'header', key: 'rsc' }, { type: 'header', key: 'next-router-prefetch' }],
   }],
 };

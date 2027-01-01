@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A made-up address is a true 404 (audit A9-5)
+
+- **A made-up game, Page or entry answers 404** to search engines and apps that draw a link's card (docs/games.md, "Found by search"). A person sees the same page as before, and never waits for the check.
+- **Areas**: `proxy.ts` (shared), new `there.ts` and `/api/there/[game]`. No page file changed.
+- **Checked**: type check, lint, its unit tests, and one new test in `e2e/link-previews.spec.ts` on a dev server. Not yet: a production build and the full suite.
+
 ## 2027-01-01: Small fixes 6 (backlog 47 to 50)
 
 - **Set up on a phone shows the Block's name whole**, on two lines when it's long. **Gone** there: the words "Set up", and "setup" on a moderator's Save button.
