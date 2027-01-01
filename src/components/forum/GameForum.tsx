@@ -23,7 +23,7 @@ import { useTellNews } from './news';
 import { ChatRoom, ForumList } from './ForumShell';
 import { GoneNote, MessageGone, PostChat, useMessageHome, useShowMessage } from './PostChat';
 import { AddButton, EmptyTopic, ListLoading, ListOffline, mainButton, NewPost, PostCard, StartOne } from './parts';
-import { usePosts, useTopics } from './usePosts';
+import { usePosts } from './usePosts';
 
 const STEP = 30;
 
@@ -39,13 +39,12 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const blocks: Placed[] = useMemo(() => pages.flatMap((p) => p.blocks.map((b) => ({ ...b, page: p }))), [pages]);
   const chat = params.get('chat');
   // A new entry's chat is named for its update, which may be older than the ones loaded.
-  const live = useWorkshop(game.id, me, chat?.startsWith('draft:') ? chat.slice(6) : null);
+  const live = useWorkshop(game.id, me, chat?.startsWith('draft:') ? chat.slice(6) : null, null, Boolean(chat));
   const threads = useThreads(blocks, live.drafts, live.messages);
   // The cards and lines in the list ask this page first (Build 77).
   const talk = useMemo(() => (live.state === 'loading' ? null : { drafts: live.drafts, people: [...live.messages, ...live.drafts].map((x) => x.author) }), [live.state, live.drafts, live.messages]);
   useOffer(game.id, pages, talk);
-  const { posts, state, reload } = usePosts(place);
-  const topics = useTopics(place);
+  const { posts, topics, state, reload } = usePosts(place);
   // The live dot on the forum's tab (news.ts).
   useTellNews(game.id, useMemo(() => [...posts.map((p) => p.lastAt), ...live.messages.filter((m) => m.kind === 'chat' && !m.removed).map((m) => m.createdAt)].reduce<string | null>((a, b) => (a && a > b ? a : b), null), [posts, live.messages]));
   const [started, setStarted] = useState(false);

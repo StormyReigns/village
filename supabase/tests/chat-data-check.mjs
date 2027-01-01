@@ -217,7 +217,8 @@ const bSees = (await as(B, `select distinct profile_id from public.chat_thread_m
 bSees.length === 1 && bSees[0].profile_id === B ? ok("a villager reads only their own follows and read marks") : bad('B read ' + JSON.stringify(bSees));
 const bMentions = (await as(B, `select distinct profile_id from public.chat_mentions`)).rows;
 bMentions.every((r) => r.profile_id === B) ? ok('...and only their own mentions') : bad('B read mentions ' + JSON.stringify(bMentions));
-(await as(B, `select * from public.my_chats(50)`)).rows.length === (await db.query(`select count(*) as n from public.chat_thread_marks where profile_id = '${B}' and (follow in ('self','auto') or (posted and follow is distinct from 'off'))`)).rows[0].n * 1
+// The ones with a tag in them and no mark of yours came later (20270130000000_forum_list.sql, checked in forum-list-check.mjs).
+(await as(B, `select * from public.my_chats(50)`)).rows.filter((r) => r.follow || r.posted).length === (await db.query(`select count(*) as n from public.chat_thread_marks where profile_id = '${B}' and (follow in ('self','auto') or (posted and follow is distinct from 'off'))`)).rows[0].n * 1
   ? ok('my_chats lists only your own') : bad('my_chats size differs');
 await refused(null, `select * from public.chat_thread_marks`, 'signed out, marks are closed', 'permission denied');
 await refused(null, `select * from public.chat_mentions`, 'signed out, mentions are closed', 'permission denied');

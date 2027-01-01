@@ -175,7 +175,8 @@ function useShow() {
 function Yours({ me, game, rows, failed, held }: { me: string | null | undefined; game: GameName; rows: ChatRow[] | null; failed: boolean; held: Set<string> }) {
   const { on, whole, pick, showAll } = useShow();
   const { version, reports } = useBadge(), self = useViewAsSetting() === 'self';
-  const saves = useSaves(me);
+  // Only asked where it shows: under Saved, and with no chats, where it decides whether there's anything to pick from.
+  const saves = useSaves(on === 'saved' || rows?.length === 0 ? me : null);
   const unread = filterChats(rows ?? [], 'unread'), shown = on === 'unread' ? (rows ?? []).filter((c) => c.unread > 0 || held.has(refId(c.ref))) : rows ?? [];
   const none = rows?.length === 0 && !saves?.size && on === 'all';
   return (

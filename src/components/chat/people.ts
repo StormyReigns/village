@@ -7,7 +7,7 @@ import { browserClient } from '@/lib/supabase/browser';
 // id when a message tags someone who hasn't spoken there.
 
 export interface Taggable { id: string; name: string; username: string }
-const toPerson = (r: Record<string, unknown>): Taggable => ({ id: r.id as string, username: r.username as string, name: (r.display_name as string) || (r.username as string) });
+export const toPerson = (r: Record<string, unknown> | { id: string; username: string; display_name: string | null }): Taggable => ({ id: r.id as string, username: r.username as string, name: (r.display_name as string) || (r.username as string) });
 
 const names = new Map<string, string>(), asked = new Set<string>();
 let version = 0, batch: string[] = [];

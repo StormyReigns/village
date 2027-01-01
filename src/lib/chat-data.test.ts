@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addTopic, canNameTopic, chatError, followChat, gamePlace, isPostThread, listTopics, markChatRead, markMentionsRead,
+  addTopic, canNameTopic, chatError, followChat, gamePlace, isPostThread, markChatRead, markMentionsRead,
   myChatCounts, myChats, placeArgs, placeOf, postChatMessage, postThread, SITE, TALK, topicKey, type ChatDb,
 } from './chat-data.ts';
 
@@ -74,7 +74,6 @@ test('every database error is checked, never thrown', async () => {
   assert.equal((await markMentionsRead(db)).ok, false);
   assert.equal((await myChatCounts(db)).ok, false);
   assert.equal((await myChats(db)).ok, false);
-  assert.equal((await listTopics(db, SITE)).ok, false);
   assert.equal((await addTopic(db, SITE, 'Memes')).ok, false);
   assert.equal((await postChatMessage(db, { place: SITE, authorId: 'a', body: 'Hi' })).ok, false);
 });
@@ -95,7 +94,8 @@ test('the badge reads the counts, numbers or not', async () => {
 test('your chats come back placed, and anything unplaceable is left out', async () => {
   const { db, calls } = fakeDb({
     data: [
-      { scope: 'site', game_id: null, thread_key: 'post:9', follow: 'auto', posted: true, last_read_id: '9', unread: 2, last_id: '11', last_at: '2026-12-22T10:00:00Z' },
+      { scope: 'site', game_id: null, thread_key: 'post:9', follow: 'auto', posted: true, last_read_id: '9', unread: 2, last_id: '11', last_at: '2026-12-22T10:00:00Z',
+        fresh: 1, tagged: true, fresh_from: '10', looked: false, home: 'post:9', root: { body: 'Hi', topic: null } },
       { scope: 'game', game_id: 'fw', thread_key: null, follow: null, posted: true, last_read_id: 4, unread: 0, last_id: null, last_at: null },
       { scope: 'game', game_id: null, thread_key: null, follow: null, posted: true, last_read_id: 0, unread: 0, last_id: null, last_at: null },
     ],
@@ -107,25 +107,11 @@ test('your chats come back placed, and anything unplaceable is left out', async 
   if (!r.ok) return;
   assert.equal(r.data.length, 2);
   assert.deepEqual(r.data[0], {
-    ref: { place: SITE, thread: 'post:9' }, follow: 'auto', following: true, posted: true, lastReadId: 9, unread: 2, lastId: 11, lastAt: '2026-12-22T10:00:00Z',
+    ref: { place: SITE, thread: 'post:9' }, follow: 'auto', following: true, posted: true, lastReadId: 9, unread: 2, lastId: 11, lastAt: '2026-12-22T10:00:00Z', fresh: 1, tagged: true, freshFrom: 10,
+    says: { looked: false, home: 'post:9', title: null, page: null, root: { body: 'Hi', topic: null }, last: null, names: null },
   });
   assert.equal(r.data[1].following, false);
   assert.deepEqual(r.data[1].ref, { place: gamePlace('fw'), thread: null });
-});
-
-test('topics for a game include every game\'s, marked as such', async () => {
-  const { db, calls } = fakeDb({
-    data: [
-      { id: 't1', scope: 'game', game_id: null, key: 'help', name: 'Help', position: 1 },
-      { id: 't2', scope: 'game', game_id: 'fw', key: 'lore', name: 'Lore', position: 4 },
-    ],
-    error: null,
-  });
-  const r = await listTopics(db, gamePlace('fw'));
-  assert.ok(r.ok);
-  if (!r.ok) return;
-  assert.deepEqual(r.data.map((t) => [t.key, t.everyGame, t.place]), [['help', true, gamePlace('fw')], ['lore', false, gamePlace('fw')]]);
-  assert.ok(calls.some((c) => c.fn === 'or' && c.args[0] === 'game_id.is.null,game_id.eq.fw'));
 });
 
 test('adding a topic sends its key and name; every game drops the game', async () => {

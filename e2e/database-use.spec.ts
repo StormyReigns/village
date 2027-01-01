@@ -95,10 +95,10 @@ async function busyForum(page: Page) {
   const here = { scope: 'game', game_id: GAME };
   w.marks.push(mark('post:800005', { follow: 'self' }), mark('post:800001', { ...here, last_read_id: 800001 }), mark(`card:${w.card}`, { ...here, last_read_id: 800004 }));
 }
-// The forum home is meant to be under 20 (Build 77): what's left needs one wider answer from the database (docs/forums.md, "Fewer trips"). Till then, no worse than it is.
+// What each came down to with a list and Yours in one answer each (Build 77, slice 2; docs/forums.md, "Fewer trips").
 const FORUMS = [
-  { name: "a game's forum", path: `/g/${GAME}/forum`, first: '[aria-label="Chats"] > li', limit: 30 },
-  { name: 'the forum home', path: '/forums', first: '[data-forums-home] [data-your-chat]', limit: 23 },
+  { name: "a game's forum", path: `/g/${GAME}/forum`, first: '[aria-label="Chats"] > li', limit: 20 },
+  { name: 'the forum home', path: '/forums', first: '[data-forums-home] [data-your-chat]', limit: 15 },
 ];
 for (const { name, path, first, limit } of FORUMS) for (const known of [true, false]) {
   test(`${name} opens in under ${limit} questions, "who am I" once and none twice (${known ? 'a device that knows them' : 'a new device'})`, async ({ page }) => {
@@ -116,9 +116,11 @@ for (const { name, path, first, limit } of FORUMS) for (const known of [true, fa
     const list = seen.map((r) => r.what).sort().join('\n');
     expect(count(seen, 'GET user'), list).toBe(1);
     expect(twice(seen)).toEqual([]);
-    // A forum short enough to show "Busy elsewhere" at once, as this one is on a computer, asks for that too: the games' and the site's, their first messages and their votes.
-    const elsewhere = await page.getByRole('region', { name: 'Busy elsewhere' }).isVisible() ? 4 : 0;
-    expect(seen.length, list).toBeLessThan(limit + elsewhere);
+    // A forum short enough to show "Busy elsewhere" at once, as this one is on a computer, asks for that too: one list, and its votes.
+    // A line about a comment reads that comment, and a home with nothing busy its starters. My new win is kept with my sign-in: a save, not a question.
+    const elsewhere = await page.getByRole('region', { name: 'Busy elsewhere' }).isVisible() ? 2 : 0, extra = elsewhere + (path === '/forums' ? count(seen, 'GET pinned_posts') : Number(await page.locator('[data-forum-line="busy"]').first().isVisible()));
+    expect(extra - elsewhere, 'one more at most').toBeLessThanOrEqual(1);
+    expect(seen.length - count(seen, 'PUT user'), list).toBeLessThan(limit + extra);
     // The Workshop's chat is one read, whoever is looking (none on the forum home).
     expect(seen.filter((r) => r.whole.includes('/chat_messages') && r.whole.includes('limit=300')).length).toBeLessThanOrEqual(1);
     // What the game's page came with isn't asked for again: its Pages, its Blocks, an entry's card.

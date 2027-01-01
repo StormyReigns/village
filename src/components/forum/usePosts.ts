@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
-import { isPostThread, listTopics, placeOf, type Place } from '@/lib/chat-data';
+import { isPostThread, placeOf, type CameName, type Place } from '@/lib/chat-data';
 import { FIRST_TOPICS, pinnedFirst, RISING_DAYS, splitPost } from '@/lib/forum';
 import { keep, recall } from '@/lib/chat-kept';
-import { POST_ROOT, POST_WORDS, POSTS_MAX, WORDS_MAX } from '@/lib/early-chat';
+import { LIST } from '@/lib/early-chat';
 import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
 import { asksForWords, topicKind, type TopicKind, type VoteCount } from '@/lib/forum-votes';
 import { isSeed } from '@/lib/seed-lines';
-import { nameRefs } from './linked';
+import { learnNames, nameRefs } from './linked';
 import { readVotes } from './usePostVotes';
-import { PINS_CHANGED, readPins } from './usePins';
+import { PINS_CHANGED } from './usePins';
 
 // The posts a forum lists (docs/forums.md): each with its topic, how many replies and reactions it has, and when someone
 // last spoke. An open post's own chat is the Workshop's chat code (useWorkshop's scope), not this.
@@ -33,79 +33,51 @@ export interface Post {
 }
 export interface TopicChoice { id: string | null; key: string; name: string }
 
-type Row = Record<string, unknown>;
-const person = (r: Row | null | undefined, id: string): Person => {
-  const username = (r?.username as string) ?? 'villager';
-  return { id, username, name: (r?.display_name as string) || username, avatarUrl: avatarOf(r) };
+type Who = { username?: string | null; display_name?: string | null; avatar_url?: string | null };
+/** forum_list's answer (20270130000000_forum_list.sql). */
+interface Answer {
+  posts: {
+    id: number; body: string; spoiler: boolean; created_at: string; scope: string; game_id: string | null; topic: Post['topic']; author: Who & { id: string };
+    replies: number; last_at: string; last_by: string | null; reactions: number; pinned_at: string | null; starter: boolean; answered: boolean;
+  }[];
+  topics: TopicChoice[];
+  names: CameName[];
+}
+const person = (r: Who & { id: string }): Person => {
+  const username = r.username ?? 'villager';
+  return { id: r.id, username, name: r.display_name || username, avatarUrl: avatarOf(r) };
 };
 
 /** Whose posts: a place's, or the ones people have spoken in lately, in every game ('games') or every forum ('everywhere'). 'elsewhere': the
  *  ones people are answering in every game and the site forum, for under a quiet forum. */
 export type From = Place | 'games' | 'everywhere' | 'elsewhere';
-/** Reads them. Throws if it can't.
+export interface Listed { posts: Post[]; /** A forum's topics; none for a list of many forums. */ topics: TopicChoice[] }
+/** Reads them, in one question, and then their votes, which are private and so counted on their own. Throws if it can't.
  *  `older`: with 'games', the newest posts whenever they were, not only the last days' (the home, when it's quiet).
- *  `first` has them a trip sooner, before their votes are counted, when there's nothing else to wait for.
+ *  `first` has the list a trip sooner, before its votes.
  *  `asPlayer`: a moderator seeing the site as someone else, so without the made-up villagers' words, which only staff are given. */
-export async function loadPosts(from: From, first?: (posts: Post[]) => void, older = false, asPlayer = false): Promise<Post[]> {
+export async function loadPosts(from: From, first?: (list: Listed) => void, older = false, asPlayer = false): Promise<Listed> {
   const db = browserClient();
   if (!db) throw new Error('offline');
-  const wide = typeof from === 'string';
-  const talk = (columns: string) => {
-    const q = db.from('chat_messages').select(columns).is('removed_at', null);
-    if (from === 'everywhere' || from === 'elsewhere') return q;
-    return wide ? q.eq('scope', 'game') : from.scope === 'game' ? q.eq('scope', 'game').eq('game_id', from.game) : q.eq('scope', from.scope);
-  };
-  // The newest words said in any post, then the newest posts; a busy older post is fetched by its id.
-  const recent = new Date(Date.now() - RISING_DAYS * 86400000).toISOString();
-  let said = talk(POST_WORDS).like('thread_key', 'post:%');
-  if (from === 'elsewhere') said = said.eq('scope', 'game');
-  if (wide && !older) said = said.gte('created_at', recent);
-  // The site's words whenever they were, so its replies are all counted, as in its own forum.
-  const siteSaid = from === 'elsewhere' ? talk(POST_WORDS).like('thread_key', 'post:%').eq('scope', 'site').order('id', { ascending: false }).limit(WORDS_MAX) : null;
-  const [words, newest, pins, site] = await Promise.all([
-    said.order('id', { ascending: false }).limit(WORDS_MAX),
-    wide && !older ? null : talk(POST_ROOT).not('topic_id', 'is', null).order('id', { ascending: false }).limit(POSTS_MAX),
-    wide ? [] : readPins(from as Place).catch(() => []),
-    siteSaid,
-  ]);
-  const wrong = words.error ?? newest?.error ?? site?.error;
-  if (wrong) throw wrong;
-  const given = (rows: unknown) => ((rows ?? []) as Row[]).filter((r) => !asPlayer || !isSeed(r.author_id as string));
-  const lines = [...given(words.data), ...given(site?.data)];
-  const roots = given(newest?.data);
-  const have = new Set(roots.map((r) => `post:${r.id}`));
-  const pinned = new Map(pins.map((p) => [p.id, p]));
-  // However old, a pinned post is in the list.
-  const wanted = from === 'elsewhere' ? lines.filter((w) => `post:${w.id}` !== w.thread_key && (w.created_at as string) >= recent).sort((a, b) => Number(b.id) - Number(a.id)) : lines;
-  const missing = [...new Set([...pinned].map(([id]) => `post:${id}`).concat(wanted.map((w) => w.thread_key as string)))].filter((k) => isPostThread(k) && !have.has(k)).slice(0, 200);
-  let split: Map<number, VoteCount> | null = null;
-  const late = missing.map((k) => Number(k.slice(5)));
-  const replies = new Map<string, Row[]>();
-  for (const w of lines) if (`post:${w.id}` !== w.thread_key) replies.set(w.thread_key as string, [...(replies.get(w.thread_key as string) ?? []), w]);
-  const done = () => roots.flatMap((r): Post[] => {
-    const place = placeOf(r.scope as string, (r.game_id as string) ?? null);
+  // What the page's own HTML may have asked already (early-chat.ts): nothing that's as usual is said.
+  const args = typeof from === 'string' ? { p_scope: from, ...(older ? {} : { p_days: RISING_DAYS }) } : { p_scope: from.scope, ...(from.scope === 'game' ? { p_game: from.game } : {}) };
+  const { data, error } = await db.rpc(LIST, { ...args, ...(asPlayer ? { p_player: true } : {}) }, { get: true });
+  if (error) throw error;
+  const { posts: rows, topics, names } = data as Answer;
+  learnNames(names);
+  const list = (votes: Map<number, VoteCount> | null): Listed => ({ topics, posts: rows.flatMap((r): Post[] => {
+    const place = placeOf(r.scope, r.game_id);
     if (!place) return [];
-    const said = splitPost(r.body as string);
-    const thread = `post:${r.id}`, answers = replies.get(thread) ?? [], last = answers[0];
+    const said = splitPost(r.body), count = votes?.get(r.id);
     return [{
-      id: r.id as number, thread, place, topic: (r.topic as Post['topic']) ?? null, ...said, spoiler: Boolean(r.spoiler),
-      author: person(r.author as Row, r.author_id as string), replies: answers.length, reactions: Array.isArray(r.reactions) ? r.reactions.length : 0,
-      at: r.created_at as string, lastAt: (last?.created_at ?? r.created_at) as string, lastBy: last ? person(last.author as Row, last.author_id as string).name : null,
-      ...(pinned.has(r.id as number) ? { pinned: pinned.get(r.id as number)!.at, starter: pinned.get(r.id as number)!.starter } : {}),
-      ...(r.answer ? { answered: true } : {}), ...(split?.has(r.id as number) && !asksForWords(said.title) ? { votes: split.get(r.id as number) } : {}),
+      id: r.id, thread: `post:${r.id}`, place, topic: r.topic, ...said, spoiler: r.spoiler, author: person(r.author), replies: r.replies, reactions: r.reactions,
+      at: r.created_at, lastAt: r.last_at, lastBy: r.replies ? r.last_by ?? 'villager' : null,
+      ...(r.pinned_at ? { pinned: r.pinned_at, starter: r.starter } : {}), ...(r.answered ? { answered: true } : {}),
+      ...(count && !asksForWords(said.title) ? { votes: count } : {}),
     }];
-  }).sort((a, b) => b.lastAt.localeCompare(a.lastAt));
-  if (!late.length) first?.(done());
-  // Which are opinions is known for the ones listed; an older one spoken in again is asked about too.
-  const opinions = [...roots.filter((r) => topicKind((r.topic as Row | null)?.kind) === 'opinion').map((r) => r.id as number), ...late];
-  const [more, votes] = await Promise.all([
-    late.length ? talk(POST_ROOT).in('id', late) : null,
-    readVotes(opinions).catch(() => null),
-  ]);
-  if (more?.error) throw more.error;
-  roots.push(...given(more?.data));
-  split = votes;
-  return done();
+  }) });
+  first?.(list(null));
+  return list(await readVotes(rows.filter((r) => topicKind(r.topic?.kind) === 'opinion').map((r) => r.id)).catch(() => null));
 }
 
 /** The posts at the top of a list have their chats read ahead, once the page is quiet. */
@@ -116,22 +88,29 @@ const AHEAD = 10;
 export function usePosts(from: From, line = '', older = false, asPlayer = false) {
   const scope = typeof from === 'string' ? from : from.scope, game = typeof from !== 'string' && from.scope === 'game' ? from.game : null;
   const [posts, setPosts] = useState<Post[]>([]);
+  /** A forum's topics: the ones it starts with at once, then the database's, which came with its posts. An id is needed to post in one. */
+  const [topics, setTopics] = useState<TopicChoice[]>(() => (typeof from === 'string' ? [] : FIRST_TOPICS[from.scope].map((t) => ({ id: null, ...t }))));
   const [state, setState] = useState<'loading' | 'ready' | 'offline'>('loading');
   const kept = `posts:${game ?? scope}${older ? ':older' : ''}${asPlayer ? ':player' : ''}`;
   /** The list on the page now: an answer to a read for another (before the page knew it's seen as someone else) is dropped. */
   const now = useRef(kept);
   const load = useCallback(async () => {
     try {
-      const all = await loadPosts(scope === 'games' || scope === 'everywhere' || scope === 'elsewhere' ? scope : placeOf(scope, game)!, (p) => { if (now.current === kept) setPosts((had) => (had.length ? had : p)); }, older, asPlayer);
+      const quiet = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
+      const came = (l: Listed) => {
+        if (now.current !== kept) return;
+        if (l.topics.length) setTopics(l.topics);
+        setPosts((had) => (had.length ? had : l.posts));
+        // Beside their votes, not after them.
+        if (scope !== 'elsewhere') quiet(() => { warmPosts(l.posts.slice(0, AHEAD)).catch(() => {}); });
+      };
+      const { posts: all } = await loadPosts(scope === 'games' || scope === 'everywhere' || scope === 'elsewhere' ? scope : placeOf(scope, game)!, came, older, asPlayer);
       if (now.current !== kept) return;
       setPosts(all); setState('ready');
       // Without the votes: a split you see because you voted isn't the next person's to see.
       keep(kept, pinnedFirst(all).slice(0, 60).map((p) => ({ ...p, votes: undefined })));
       // Then the # tags in their previews get their names.
       if (all.some((p) => !p.spoiler && p.rest.includes('<#'))) nameRefs(all.filter((p) => !p.spoiler).map((p) => p.rest)).then(() => setPosts((p) => [...p]));
-      if (scope === 'elsewhere') return;
-      const quiet = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
-      quiet(() => { warmPosts(all.slice(0, AHEAD)).catch(() => {}); });
     } catch { if (now.current === kept) setState((s) => (s === 'ready' ? s : 'offline')); }
   }, [scope, game, kept, older, asPlayer]);
   // As it was last seen, before the first frame is drawn.
@@ -140,7 +119,7 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
   useEffect(() => {
     const db = browserClient();
     now.current = kept;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the first read, then whatever the live line says
+     
     load();
     if (!db) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -154,19 +133,5 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
   }, [load, kept, scope, game, line]);
   // What was read or kept before the page knew it's being seen as someone else.
   const shown = useMemo(() => (asPlayer ? posts.filter((p) => !isSeed(p.author.id)) : posts), [posts, asPlayer]);
-  return { posts: shown, state, reload: load };
-}
-
-/** A forum's topics: the ones it starts with at once, then the database's list. An id is needed to post in one. */
-export function useTopics(place: Place): TopicChoice[] {
-  const scope = place.scope, game = place.scope === 'game' ? place.game : null;
-  const [topics, setTopics] = useState<TopicChoice[]>(() => FIRST_TOPICS[scope].map((t) => ({ id: null, ...t })));
-  useEffect(() => {
-    const db = browserClient();
-    if (!db) return;
-    let gone = false;
-    listTopics(db, placeOf(scope, game)!).then((r) => { if (!gone && r.ok && r.data.length) setTopics(r.data.map(({ id, key, name }) => ({ id, key, name }))); }, () => {});
-    return () => { gone = true; };
-  }, [scope, game]);
-  return topics;
+  return { posts: shown, topics, state, reload: load };
 }

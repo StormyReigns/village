@@ -3,13 +3,13 @@
 // answer waits on the window, and the database client takes it when it asks the very same question
 // (src/lib/supabase/shared-fetch.ts), so nothing else in the app knows. A question asked differently is just asked.
 
-/** What a chat's messages are read as (useWorkshop.ts), and a post in a list (usePosts.ts). Without spaces, as sent. */
+/** What a chat's messages are read as (useWorkshop.ts). Without spaces, as sent. */
 // A post's own message says what its topic is for and which reply is its best answer, so the votes and the pinned answer
-// have their places from the first draw (Build 42). A listed post brings its reactions, to be counted (Build 77).
+// have their places from the first draw (Build 42).
 export const MESSAGE = '*,author:profiles!chat_messages_author_id_fkey(*),topic:chat_topics(kind),answer:chat_answers!chat_answers_post_id_fkey(message_id)';
-export const POST_ROOT = 'id,body,spoiler,created_at,author_id,scope,game_id,topic:chat_topics(key,name,kind),author:profiles!chat_messages_author_id_fkey(*),answer:chat_answers!chat_answers_post_id_fkey(message_id),reactions:chat_reactions(message_id)';
-export const POST_WORDS = 'id,thread_key,created_at,author_id,author:profiles!chat_messages_author_id_fkey(username,display_name)';
-export const THREAD_MAX = 500, WORDS_MAX = 1000, POSTS_MAX = 200;
+export const THREAD_MAX = 500;
+/** A forum's list: one answer from the database (forum_list, 20270130000000_forum_list.sql), the same for everyone who may read it. */
+export const LIST = 'forum_list';
 
 /** A read as one name, whatever order its parts are in. The public key isn't part of the question. */
 export function readName(url: string): string {
@@ -32,7 +32,7 @@ export function takeEarly(url: string): Promise<string | null> | null {
   return performance.now() - e.at < EARLY_MS ? e.answer : null;
 }
 
-/** The addresses a forum page reads first: the open post's messages, or the list's posts. */
+/** The address a forum page reads first: the open post's messages, or the forum's list. */
 export function earlyReads(base: string, path: string, search: string): string[] {
   const game = /^\/g\/([a-z0-9-]+)\/forum\/?$/.exec(path)?.[1], scope = game ? 'game' : /^\/talk\/?$/.test(path) ? 'talk' : /^\/forum\/?$/.test(path) ? 'site' : null;
   if (!scope) return [];
@@ -40,11 +40,7 @@ export function earlyReads(base: string, path: string, search: string): string[]
   const read = (p: Record<string, string>) => `${base}/rest/v1/chat_messages?${new URLSearchParams({ removed_at: 'is.null', ...p })}`;
   if (chat) return /^post:\d+$/.test(chat) ? [read({ select: MESSAGE, ...(game ? { game_id: `eq.${game}` } : { scope: `eq.${scope}` }), or: `(thread_key.eq.${chat})`, order: 'id.desc', limit: String(THREAD_MAX) })] : [];
   if (q.get('msg')) return [];
-  const place = { scope: `eq.${scope}`, ...(game ? { game_id: `eq.${game}` } : {}), order: 'id.desc' };
-  return [
-    read({ select: POST_WORDS, ...place, thread_key: 'like.post:%', limit: String(WORDS_MAX) }),
-    read({ select: POST_ROOT, ...place, topic_id: 'not.is.null', limit: String(POSTS_MAX) }),
-  ];
+  return [`${base}/rest/v1/rpc/${LIST}?${new URLSearchParams({ p_scope: scope, ...(game ? { p_game: game } : {}) })}`];
 }
 
 /**
@@ -56,10 +52,9 @@ export function earlyScript(base: string, key: string): string {
   if (!base || !key) return '';
   const j = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   return `(function(){try{var p=location.pathname,g=(/^\\/g\\/([a-z0-9-]+)\\/forum\\/?$/.exec(p)||[])[1],s=g?'game':/^\\/talk\\/?$/.test(p)?'talk':/^\\/forum\\/?$/.test(p)?'site':'';if(!s)return;`
-    + `var q=new URLSearchParams(location.search),c=q.get('chat'),L=[],r=function(o){o.removed_at='is.null';L.push(${j(base)}+'/rest/v1/chat_messages?'+new URLSearchParams(o))},`
-    + `w=function(o){o.scope='eq.'+s;if(g)o.game_id='eq.'+g;o.order='id.desc';r(o)};`
-    + `if(c){if(/^post:\\d+$/.test(c)){var o={select:${j(MESSAGE)},or:'(thread_key.eq.'+c+')',order:'id.desc',limit:'${THREAD_MAX}'};if(g)o.game_id='eq.'+g;else o.scope='eq.'+s;r(o)}}`
-    + `else if(!q.get('msg')){w({select:${j(POST_WORDS)},thread_key:'like.post:%',limit:'${WORDS_MAX}'});w({select:${j(POST_ROOT)},topic_id:'not.is.null',limit:'${POSTS_MAX}'})}`
+    + `var q=new URLSearchParams(location.search),c=q.get('chat'),L=[],r=function(t,o){L.push(${j(base)}+'/rest/v1/'+t+'?'+new URLSearchParams(o))};`
+    + `if(c){if(/^post:\\d+$/.test(c)){var o={removed_at:'is.null',select:${j(MESSAGE)},or:'(thread_key.eq.'+c+')',order:'id.desc',limit:'${THREAD_MAX}'};if(g)o.game_id='eq.'+g;else o.scope='eq.'+s;r('chat_messages',o)}}`
+    + `else if(!q.get('msg')){var a={p_scope:s};if(g)a.p_game=g;r('rpc/${LIST}',a)}`
     + `window.villageEarly=L.map(function(u){return{url:u,at:performance.now(),answer:fetch(u+'&apikey='+encodeURIComponent(${j(key)})).then(function(x){return x.ok?x.text():null}).catch(function(){return null})}})`
     + `}catch(e){}})()`;
 }

@@ -604,7 +604,8 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
   };
   const system = m.kind === 'system';
   const postVotes = useContext(PostVotesContext), postPin = useContext(PostPinContext);
-  const saved = useSaves(me?.id)?.has(m.id) ?? false;
+  // Only a message with a menu says so.
+  const saved = useSaves(compact ? null : me?.id)?.has(m.id) ?? false;
 
   // A small preview inside a thread's card: a line or two, no bubble.
   if (compact) {

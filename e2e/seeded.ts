@@ -17,7 +17,7 @@ const asks = process.env.NEXT_PUBLIC_SUPABASE_URL ?? url;
 
 export const test = base.extend({
   context: async ({ context }, run) => {
-    await context.route(new RegExp(`^${asks.replace(/[.]/g, '\\.')}/rest/v1/(chat_messages|profiles)\\?`), async (route) => {
+    await context.route(new RegExp(`^${asks.replace(/[.]/g, '\\.')}/rest/v1/(chat_messages|profiles|rpc/forum_list)\\?`), async (route) => {
       const asked = route.request();
       if (asked.method() !== 'GET') return route.fallback();
       const h = asked.headers(), headers: Record<string, string> = { apikey: secret };

@@ -11,6 +11,8 @@ export const at = (h: number) => new Date(Date.now() - h * 3600000).toISOString(
 export type Row = Record<string, unknown> & { id: number; body: string; thread_key: string | null; scope: string; game_id: string | null; topic_id: string | null; created_at: string; author_id: string };
 export interface World { card: string; rows: Row[]; drafts: Record<string, unknown>[]; votes: Record<string, unknown>[]; /** Signed in as a moderator: only they are given removed messages, as the database does. */ staff?: boolean;
   /** Taps on messages (This helped, Agree, Disagree), and each Help post's best answer. */ taps: { message: number; who: string; value: 1 | -1 }[]; best: Record<number, number>;
+  /** Pinned in a forum, by the post. */
+  pins?: { message_id: number; created_at: string; key?: string }[];
   /** Given to messages before the page opened: they come with a list's posts and the chats read ahead (Build 77). */
   reactions?: { message_id: number; emoji: string; profile_id: string; created_at: string }[]; pollVotes?: { message_id: number; choice: number; profile_id: string; voted_at: string }[] }
 export const TOPICS = [['game', 'help', 'Help'], ['game', 'story', 'Story'], ['game', 'builds', 'Builds'], ['site', 'general', 'General'], ['site', 'ideas', 'Ideas'], ['talk', 'blocks', 'Blocks'], ['talk', 'ideas', 'Ideas'], ['talk', 'bugs', 'Bugs']]
@@ -75,8 +77,31 @@ export function ask<T extends Record<string, unknown>>(url: string, rows: T[]): 
   return rows.filter((r) => [...p].every(([k, f]) => {
     if (['select', 'order', 'limit', 'offset', 'columns', 'apikey'].includes(k)) return true;
     if (k === 'or') return any(r, f);
+    // A filter on what comes along with a row, not on the row.
+    if (k.includes('.')) return true;
     return fits(r[k], f);
   }));
+}
+
+/** The names a message tags, as the database gives them along with it: the real entry here, and these two people. */
+export const tagsOf = (w: World, body: string) => ({
+  cards: body.includes(`:card:${w.card}>`) ? [{ game: GAME, card: w.card, name: 'Eshmel', spoiler: false }] : [],
+  people: [ME, KESTREL].filter((id) => body.includes(`<@${id}>`)).map(author),
+});
+/** forum_list, as the database answers it (supabase/migrations/20270130000000_forum_list.sql). */
+export function forumList(w: World, p: URLSearchParams, who?: Who) {
+  const scope = p.get('p_scope'), game = p.get('p_game'), days = Number(p.get('p_days')) || null, seed = (r: Row) => p.get('p_player') === 'true' && r.author_id.startsWith('5eed0000');
+  const inIt = (r: Row) => scope === 'everywhere' || (r.scope === 'game' ? ['games', 'elsewhere'].includes(scope!) || (scope === 'game' && r.game_id === game) : scope === r.scope || (scope === 'elsewhere' && r.scope === 'site'));
+  const posts = w.rows.filter((r) => r.topic_id && !r.removed_at && inIt(r) && !seed(r)).flatMap((r) => {
+    const replies = w.rows.filter((x) => x.thread_key === `post:${r.id}` && x.id !== r.id && !x.removed_at && !seed(x)).sort((a, b) => a.id - b.id), last = replies.at(-1) ?? r;
+    if ((days && !(last.created_at >= at(days * 24))) || (scope === 'elsewhere' && !replies.length)) return [];
+    const { key, name, kind } = TOPICS.find((t) => t.id === r.topic_id)!, pin = ['game', 'site', 'talk'].includes(scope!) ? w.pins?.find((x) => x.message_id === r.id) : undefined;
+    const person = (id: string) => ({ avatar_url: null, ...(who?.(id) ?? author(id)) }) as unknown as { username: string; display_name?: string | null };
+    return [{ id: r.id, body: r.body, spoiler: r.spoiler, created_at: r.created_at, scope: r.scope, game_id: r.game_id, topic: { key, name, kind }, author: person(r.author_id),
+      replies: replies.length, last_at: last.created_at, last_by: replies.length ? person(last.author_id).display_name || person(last.author_id).username : null,
+      reactions: (w.reactions ?? []).filter((x) => x.message_id === r.id).length, pinned_at: pin?.created_at ?? null, starter: Boolean(pin?.key), answered: Boolean(w.best[r.id]) }];
+  }).sort((a, b) => b.last_at.localeCompare(a.last_at));
+  return { posts, topics: TOPICS.filter((t) => t.scope === scope).map(({ id, key, name }) => ({ id, key, name })), names: tagsOf(w, posts.filter((x) => !x.spoiler).map((x) => x.body).join()).cards };
 }
 
 /** `who`: names for people other than these two. */
@@ -85,6 +110,7 @@ export async function stand(page: Page, w: World, who?: Who) {
   const none = (t: string) => page.route(`${base}/rest/v1/${t}*`, (r) => json(r, []));
   await Promise.all(['draft_scores', 'draft_shows', 'chat_reactions', 'chat_poll_votes', 'draft_credits', 'pinned_posts'].map(none));
   await page.route(`${base}/rest/v1/chat_topics*`, (r) => json(r, TOPICS.filter((t) => fits(t.scope, new URL(r.request().url()).searchParams.get('scope') ?? ''))));
+  await page.route(`${base}/rest/v1/rpc/forum_list*`, (r) => json(r, forumList(w, new URL(r.request().url()).searchParams, who)));
   // Votes and best answers (Build 39), counted as chat_vote_counts counts them: a split only for whoever voted, or from 5.
   const counts = (ids: number[]) => ids.flatMap((id) => {
     const on = w.taps.filter((t) => t.message === id), mine = on.find((t) => t.who === ME)?.value ?? null, topic = TOPICS.find((t) => t.id === w.rows.find((x) => x.id === id)?.topic_id);
@@ -104,7 +130,7 @@ export async function stand(page: Page, w: World, who?: Who) {
     return json(r, null);
   });
   await page.route(`${base}/rest/v1/chat_answers*`, (r) => json(r, ask(r.request().url(), Object.entries(w.best).map(([post_id, message_id]) => ({ post_id: Number(post_id), message_id, game_id: GAME })))));
-  await page.route(`${base}/rest/v1/drafts*`, (r) => json(r, ask(r.request().url(), w.drafts)));
+  await page.route(`${base}/rest/v1/drafts*`, (r) => json(r, ask(r.request().url(), w.drafts).map((d) => ({ ...d, mine: w.votes.filter((v) => v.draft_id === d.id) }))));
   await page.route(`${base}/rest/v1/draft_votes*`, (r) => {
     if (r.request().method() === 'GET') return json(r, w.votes);
     if (r.request().method() === 'POST') w.votes.push(r.request().postDataJSON());
