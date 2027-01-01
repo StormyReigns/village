@@ -104,6 +104,10 @@ for (const [who, name] of [[null, 'a visitor'], [X, 'a stranger'], [B, 'the repo
   await refused(who, `update public.chat_messages set held_at = null where id = ${held}`, '...nor ends the wait'); await attempt(who, `delete from public.chat_messages where id = ${held}`);
 }
 for (const who of [V, F]) is(await reads(who, held), `${NAME[who]} does`);
+// Search runs as its owner, past the reading rules: nobody finds it there, not even who may read it.
+for (const who of [null, X, B, A, S, G, V, F]) {
+  const r = await attempt(who, `select id from public.search_chats('words', '${HADES}', '${HADES}')`); is(Array.isArray(r) && r.length > 0 && !r.some((x) => Number(x.id) === Number(held)), `${NAME[who] ?? 'a visitor'} doesn't find it by searching, though others with the word are found`, r);
+}
 is((await msg(held)).held_at && (await msg(held)).body === words, 'after all that it still waits, whole');
 await refused(A, `select public.edit_message(${held}, 'Other')`, 'its author changes nothing in it', /isn't here/); await refused(A, `select public.remove_message(${held})`, '...nor takes it away', /isn't here/);
 await refused(V, `update public.chat_messages set removed_at = null where id = ${held}`, 'an ArchMod brings it back by its report, not by hand', /Close its report/);

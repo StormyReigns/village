@@ -79,6 +79,32 @@ export function toFound(r: FoundRow): FoundMessage | null {
   };
 }
 
+/** The most messages search_chats answers with: with this many there may be others. */
+export const FOUND_MOST = 30;
+
+/** A chat with matching messages, as Page search lists it: one row however many of its messages match. */
+export interface Conversation {
+  /** Its thread, or 'main' for the Workshop's own chat. */
+  key: string; title: string; topic: string | null;
+  /** Its title has every word, so that's what to show; else `hit` is the message to show, and where a tap lands. */
+  inTitle: boolean; hit: FoundMessage;
+}
+/** The found messages by the chat they're in: the ones named by the words first, else in the order they came. */
+export function conversationsIn(rows: FoundRow[], query: string): Conversation[] {
+  const q = searchWords(query), all = new Map<string, Conversation>();
+  const named = (title: string) => { const said = title.match(WORD) ?? []; return q.length > 0 && q.every((x) => said.some((w) => answers(w, [x]))); };
+  for (const r of rows) {
+    const hit = toFound(r), key = r.thread_key ?? MAIN_CHAT;
+    if (!hit) continue;
+    const had = all.get(key);
+    if (!had) { const title = hit.title ?? (r.thread_key ? r.about ?? 'A chat' : 'Workshop chat'); all.set(key, { key, title, topic: r.topic_name, inTitle: named(title), hit }); }
+    // Found by its title: the post itself, which says who asked.
+    else if (had.inTitle && hit.title) had.hit = hit;
+  }
+  const list = [...all.values()];
+  return [...list.filter((c) => c.inTitle), ...list.filter((c) => !c.inTitle)];
+}
+
 /** Everyone in these messages once, for "From someone". */
 export const peopleIn = (found: FoundMessage[]) => [...new Map(found.map((m) => [m.author.id, m.author])).values()].sort((a, b) => a.name.localeCompare(b.name));
 

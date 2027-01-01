@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import type { Page, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
@@ -15,7 +15,10 @@ import type { RouteOption } from './EntryPanel';
 import { setOpenEntry } from './entries';
 import { showEntry } from './find-entry';
 import { loadFinds, useFinds } from './find-data';
+import { useChatFinds } from './page-chats';
 import { EntryLink } from './Peek';
+
+const PageChats = lazy(() => import('./PageChats'));
 
 const noChange = () => () => {};
 const NO_LINKS: BlockLinks = { targets: {}, incoming: {} };
@@ -30,6 +33,9 @@ const ROW = 'flex w-full items-center gap-3 rounded-2xl px-2 py-1.5 text-left ho
  * The one search of the game app (Build 63, docs/app-design.md, "Page search"): a plain box with where it looks beside it. On a Page
  * it starts on This page and can narrow to one Block or widen to the whole game; on the game's home it's the whole game. What's found
  * is grouped by Block, each with its count; an entry shows its picture, its name and the field that matched.
+ *
+ * The whole game is its entries and what was said in its chats, never in one list: a switch on top of the results, each side with its
+ * number (Build 87). The chats' side is the database's answer, by the reader's own rights.
  *
  * A tap on a find from this Page scrolls to it and rings it; one from elsewhere in the game opens where it lives. This Page is
  * searched in the browser, from what's already here. The whole game is too, from the light copy the Home button's search uses
@@ -57,6 +63,7 @@ export function PageSearch({ gameId, gameName, page, whole, hint: homeHint, askP
   const [asked, setAsked] = useState('');
   const [shut, setShut] = useState(false);
   const [all, setAll] = useState<string[]>([]);
+  const [side, setSide] = useState<'app' | 'chats'>('app');
   const root = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
   const since = useRef(0);
   // Known in the browser only, so the server and the browser start with the same words.
@@ -79,6 +86,9 @@ export function PageSearch({ gameId, gameName, page, whole, hint: homeHint, askP
   const open = spoilers && scope !== 'game';
   const found = useMemo(() => (hits ? findGroups(hits, asked, route, open) : null), [hits, asked, route, open]);
 
+  const said = useChatFinds(gameId, asked, scope === 'game'), chats = said.state === 'ready' ? said.finds : null;
+  const inChats = scope === 'game' && side === 'chats';
+
   // How long the list took from the pause, for the speed check (scripts/perf-page-search.mjs).
   useEffect(() => { if (found && root.current) root.current.dataset.searchMs = (performance.now() - since.current).toFixed(1); }, [found]);
 
@@ -95,7 +105,7 @@ export function PageSearch({ gameId, gameName, page, whole, hint: homeHint, askP
   const where = scope === 'game' ? 'Whole game' : inBlock ? inBlock.title : 'This page';
   const hint = scope === 'game' ? (homeHint ?? `Search all of ${gameName}…`)
     : `Search ${(inBlock?.title ?? page!.title).toLowerCase()}…`;
-  const pick = (s: Scope) => { setScope(s); setShut(false); setAll([]); input.current?.focus({ preventScroll: true }); };
+  const pick = (s: Scope) => { setScope(s); setSide('app'); setShut(false); setAll([]); input.current?.focus({ preventScroll: true }); };
   const clear = () => { setQuery(''); setAsked(''); input.current?.focus({ preventScroll: true }); };
 
   /** A find on this Page: scroll to it. One from elsewhere: a link to where it lives. */
@@ -156,6 +166,32 @@ export function PageSearch({ gameId, gameName, page, whole, hint: homeHint, askP
     );
   };
 
+  const turn = (to: 'app' | 'chats', label: string, n: ReactNode) => (
+    <button type="button" aria-pressed={side === to} onClick={() => setSide(to)}
+      className={'tap -mb-px flex h-9 items-center gap-1.5 border-b-2 font-bold ' + (side === to ? 'border-signal text-ink' : 'border-transparent text-muted hover:text-ink')}>
+      {label} <span data-side-count className="min-w-4 text-left font-normal tabular-nums">{n}</span>
+    </button>
+  );
+  /** Ask the people who know, with what was typed already filled in. */
+  const askVillage = askPages && (
+    <AskFromSearch gameId={gameId} pages={askPages} query={asked}
+      links={(hits ?? []).filter((h) => !h.e.spoiler).map((h) => ({ name: h.e.name, href: hitHref(gameId, h) }))} />
+  );
+  const conversations = () => {
+    // The last answer stays while the next one is on its way.
+    const list = said.q ? said.finds : null;
+    if (!said.q) return <p className="px-3 py-2 text-sm text-muted">Type a little more to look in the conversations.</p>;
+    if (said.state === 'failed') return <p className="px-3 py-2 text-sm text-muted">The chats couldn’t be reached. <button type="button" onClick={said.again} className="font-bold text-ink underline underline-offset-2">Try again</button></p>;
+    if (!list || (!list.list.length && !chats)) return <p role="status" className="px-3 py-2 text-sm text-muted">Searching the conversations…</p>;
+    return (
+      <>
+        {list.list.length ? <Suspense fallback={null}><PageChats finds={list} row={ROW} /></Suspense>
+          : <p className="px-3 py-2 text-sm text-muted">Nobody has talked about “{asked.trim()}” yet.</p>}
+        {chats && found?.total === 0 && askVillage && <div className="flex px-3 py-2">{askVillage}</div>}
+      </>
+    );
+  };
+
   const showing = !shut && asked.trim().length > 0 && (found !== null || (scope === 'game' && !Array.isArray(fetched)));
   return (
     <div ref={root} data-page-search data-scope={scope} className={'relative min-w-0 ' + className}>
@@ -184,24 +220,30 @@ export function PageSearch({ gameId, gameName, page, whole, hint: homeHint, askP
         </span>
       </div>
       {showing && (
-        <div data-results role="region" aria-label="Search results" className="surface pop absolute inset-x-0 z-[calc(var(--z-sticky)-1)] mt-2 max-h-[min(60vh,30rem)] overflow-y-auto overscroll-contain rounded-2xl p-2">
-          {!found ? (
+        <div data-results role="region" aria-label="Search results" className="surface pop absolute inset-x-0 z-[calc(var(--z-sticky)-1)] mt-2 flex max-h-[min(60vh,30rem)] flex-col overflow-hidden rounded-2xl">
+          {scope === 'game' && (
+            <div role="group" aria-label="Show" data-search-switch className="flex shrink-0 gap-5 border-b border-line px-4 pt-1 text-sm">
+              {turn('app', 'In the app', found?.total)}
+              {turn('chats', 'Conversations', chats && `${chats.list.length}${chats.more ? '+' : ''}`)}
+            </div>
+          )}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+          {inChats ? conversations() : !found ? (
             fetched === 'failed'
               ? <p className="px-3 py-2 text-sm text-muted">The rest of the game couldn’t be reached. <button type="button" onClick={again} className="font-bold text-ink underline underline-offset-2">Try again</button></p>
               : <p role="status" className="px-3 py-2 text-sm text-muted">Searching the whole game…</p>
           ) : found.total === 0 ? (
             <div data-found-none className="grid gap-2 px-3 py-2 text-sm text-muted">
-              <p>Nothing {scope === 'game' ? 'found' : inBlock ? `in ${inBlock.title}` : 'on this page'} for “{asked.trim()}”.</p>
+              <p>Nothing {scope === 'game' ? 'in the app' : inBlock ? `in ${inBlock.title}` : 'on this page'} for “{asked.trim()}”.</p>
               {scope !== 'game' ? (
                 <p className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={() => pick('game')} className="btn-primary tap rounded-full px-3 py-1.5 font-bold">Search the whole game</button>
                   {inBlock && <button type="button" onClick={() => pick('page')} className="tap rounded-full px-3 py-1.5 font-bold text-ink ring-1 ring-line hover:ring-ink">Search this page</button>}
                 </p>
-              ) : askPages && (
-                // Not in the app: ask the people who know, with what they typed already filled in.
-                <AskFromSearch gameId={gameId} pages={askPages} query={asked}
-                  links={(hits ?? []).filter((h) => !h.e.spoiler).map((h) => ({ name: h.e.name, href: hitHref(gameId, h) }))} />
-              )}
+              ) : chats?.list.length ? (
+                // Someone may have asked already: read that first. Asking is at the foot of it.
+                <button type="button" onClick={() => setSide('chats')} className="btn-primary tap justify-self-start rounded-full px-3 py-1.5 font-bold">See the conversations</button>
+              ) : (chats || said.state === 'failed' || !said.q) && askVillage}
               {found.near.length > 0 && (
                 <>
                   <p className="text-xs font-bold uppercase tracking-wide">Did you mean</p>
@@ -210,11 +252,12 @@ export function PageSearch({ gameId, gameName, page, whole, hint: homeHint, askP
               )}
             </div>
           ) : found.groups.map((g) => group(g, found.groups.length > 1))}
-          {found && found.spoilers > 0 && (
+          {!inChats && found && found.spoilers > 0 && (
             <p className="px-3 py-2 text-xs text-muted">
               {found.spoilers === 1 ? 'A spoiler also matches.' : `${found.spoilers} spoilers also match.`} Turn on spoilers on its Page to see {found.spoilers === 1 ? 'it' : 'them'}.
             </p>
           )}
+          </div>
         </div>
       )}
     </div>

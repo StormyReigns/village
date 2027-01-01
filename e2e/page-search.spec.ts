@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { WALKS } from '../scripts/test-gallery.mjs';
-import { asksItself, blockMore, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, blockMore, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Build 63 (docs/app-design.md, "Page search", "Block chips", "A lighter top"): one search per Page with where it looks beside it,
 // the Page's Blocks as chips that stay under the header, and a Block header that leaves room for its name. On the made-up
@@ -86,6 +86,85 @@ test('on the game\'s home the search starts on the whole game', async ({ page })
   await expect(page.locator('[data-scope-name]:visible')).toHaveText('Whole game');
   await search(page, 'the app', 'soulrend');
   await expect(groups(page).first()).toHaveAttribute('aria-label', /Foes: \d+ found/);
+});
+
+// Build 87: the whole game is its entries and what was said about it, a switch apart. What may be found at all is the database's
+// (supabase/tests/search-check.mjs); this stand-in answers as it does.
+const look = (page: Page) => results(page).getByRole('group', { name: 'Show' });
+const said = (id: number, more: object) => ({ id, scope: 'game', game_id: 'fortunes-weave', thread_key: 'post:900001', about: 'Is the second cave worth it?', topic_key: 'help', topic_name: 'Help', body: 'x',
+  spoiler: false, best: false, answered: false, created_at: new Date(Date.now() - 3 * 3600e3).toISOString(), author_id: '00000000-0000-4000-8000-000000000001', username: 'fennel', display_name: 'Fennel', avatar_url: null, picture: null, ...more });
+async function chats(page: Page, rows: object[], broken = false) {
+  const asked: { p_words: string; p_here: string; p_only: string }[] = [], answer = { rows, broken };
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/search_chats*`, (r) => { asked.push(r.request().postDataJSON()); return answer.broken ? r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: '{}' }) : json(r, answer.rows); });
+  return { asked, answer };
+}
+
+test('the whole game: what was said is on the other side of one switch, with its number, and never in the entries', async ({ page }) => {
+  const errors = watch(page), { asked } = await chats(page, [
+    said(900005, { thread_key: 'post:900004', about: 'Where next?', body: 'After the giant, go left.' }), said(900003, { about: 'Is the giant worth it?', body: 'Any giant will do', best: true }),
+    said(900001, { about: 'Is the giant worth it?', body: 'Is the giant worth it?\n\nI have one healer.' }), said(900002, { about: 'Is the giant worth it?', body: 'The giant is hard' })]);
+  await page.goto(FW);
+  await search(page, 'the app', 'giant');
+  const app = look(page).getByRole('button', { name: /^In the app \d+$/ }), talk = look(page).getByRole('button', { name: /^Conversations/ });
+  await expect(app).toHaveAttribute('aria-pressed', 'true');
+  // Four messages in two chats: conversations are counted, not messages.
+  await expect(talk).toHaveAccessibleName('Conversations 2');
+  await expect(results(page).locator('[data-found-chat]')).toHaveCount(0);
+  const top = (await groups(page).first().boundingBox())!.y;
+  await shoot(page, 'whole-game-app');
+  await talk.click();
+  await expect(groups(page)).toHaveCount(0);
+  const rows = results(page).locator('[data-found-chat]');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Is the giant worth it?');
+  await expect(rows.nth(1)).toContainText('Fennel: After the giant, go left.');
+  await expect(rows.nth(1).locator('mark')).toHaveText('giant');
+  await expect(rows.nth(1)).toHaveAttribute('href', `${FW}/forum?chat=post:900004&msg=900005`);
+  await shoot(page, 'whole-game-conversations');
+  for (const b of [app, talk]) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(34);
+  await app.click();
+  expect((await groups(page).first().boundingBox())!.y).toBe(top);
+  // Only this game's, once for the words that were stopped at.
+  expect(asked.map((a) => [a.p_words, a.p_here, a.p_only])).toEqual([['giant', 'fortunes-weave', 'fortunes-weave']]);
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('This page has no switch and asks the chats nothing; the whole game from there does', async ({ page }) => {
+  const { asked } = await chats(page, [said(900001, {})]);
+  await page.goto(WORLD);
+  await search(page, 'World', 'giant');
+  await page.waitForTimeout(700);
+  await expect(look(page)).toHaveCount(0);
+  expect(asked).toEqual([]);
+  await scope(page).selectOption('game');
+  await expect(look(page).getByRole('button', { name: 'Conversations 1' })).toBeVisible();
+});
+
+test('nothing in the app: a conversation is offered before asking again, and asking is under it', async ({ page }) => {
+  await chats(page, [said(900002, { body: 'I only have zzhealer left' })]);
+  await page.goto(FW);
+  await search(page, 'the app', 'zzhealer');
+  await expect(results(page)).toContainText('Nothing in the app for “zzhealer”.');
+  await expect(results(page).getByRole('button', { name: 'Ask the village' })).toHaveCount(0);
+  await results(page).getByRole('button', { name: 'See the conversations' }).click();
+  await expect(results(page).locator('[data-found-chat]')).toHaveCount(1);
+  await expect(results(page).getByRole('button', { name: 'Ask the village' })).toBeVisible();
+  await shoot(page, 'whole-game-only-said');
+});
+
+test('nobody said it: asking is offered; chats that can\'t be reached say so and can be tried again', async ({ page }) => {
+  const { answer } = await chats(page, []);
+  await page.goto(FW);
+  await search(page, 'the app', 'zzhealer');
+  await expect(look(page).getByRole('button', { name: 'Conversations 0' })).toBeVisible();
+  await expect(results(page).getByRole('button', { name: 'Ask the village' })).toBeVisible();
+  answer.broken = true;
+  await search(page, 'the app', 'giant');
+  await look(page).getByRole('button', { name: /^Conversations/ }).click();
+  await expect(results(page)).toContainText('The chats couldn’t be reached.');
+  Object.assign(answer, { broken: false, rows: [said(900002, { body: 'a giant' })] });
+  await results(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(results(page).locator('[data-found-chat]')).toHaveCount(1);
 });
 
 test('a find scrolls to its entry and rings it for a moment', async ({ page }) => {
