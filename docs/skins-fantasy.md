@@ -35,8 +35,8 @@ Pixel, Fantasy), in the Home button's menu. Its world is **a mage's codex under 
 | Motion: stars twinkle, a piece turning solid flares with light, and now and then a heading catches a glint | |
 
 **Words in Page colors.** On the dark, Page colors are too deep for words, so the skin sets `--words-lift: 50%` and
-lifts them halfway to white (`text-berry` and friends, and any inline color through `wordColor()`). In the clean
-look `wordColor()` returns the color unchanged. Inline washes that used `white` now mix into `var(--card)` (white in
+lifts them halfway to white (`text-berry` and friends, and any inline color through `wordColor()`). The other
+looks darken them as far as they need (docs/skins.md, "Words in a Page's color"). Inline washes that used `white` now mix into `var(--card)` (white in
 the clean look; parchment in Pixel).
 
 **Pop-ups over the whole page** (the "everyone" stats table, the World map's place sheet and full-screen map) are

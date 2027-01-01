@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Page colors you can read, in every shade and skin
+
+- **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.
+- **The "you can edit this" outline** is a darker amber (#b07b0f), one in every skin: 3.0 to 1 on parchment, 3.7 on white.
+- **Gone**: Fantasy's own list of word classes, and three hand-mixed darker shades (a recipe's "You have", the letter rail, a guide's small headings).
+- **Areas**: new `contrast.ts`, `words.test.ts`; shared: `shades.ts`, `skins.ts`, `globals.css`, `fantasy.css`, `PageView.tsx`, `Guides.tsx`, `LongList.tsx`, `LinkCards.tsx`, `InboxRow.tsx`, `TextRef.tsx`, `Chat.tsx`, `Workshop.tsx`. **Migrations**: none. **Spec**: docs/skins.md, "Words in a Page's color".
+- **Checked**: `npm test`, the build, five browser specs on a built copy, and the words on drawn Pages in Pixel and Fantasy. The full suite waits for its turn.
+- **Open**: the forums' green "here now" words are still 3.3 to 4.1, and Fantasy's violet words and report red about 3: none is a Page's color. A pop-up over the page (an entry's sheet) wears the standard colors instead of its game's shade; that was so before.
+
 ## 2026-12-31: Easier to tap, plainer words, and forums that lead with talk (the experience audit's fixes)
 
 - **Small controls on a phone take a 44 px touch**, looking as they did. What stays small, and why: docs/app-design.md, "Tap room". A test measures 11 screens.

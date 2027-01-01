@@ -14,6 +14,7 @@ import type { Marks } from '@/lib/my-play';
 import { cutOf, holdMark, IconMarks, usePlay } from './MyPlay';
 import { symbolFor } from './symbols';
 import { useOffsets } from './useOffsets';
+import { wordColor } from '@/lib/skins';
 
 // A Block with many entries (Build 72, docs/blocks/characters.md, "A long cast"): a wall of pictures, four across on a phone, and
 // the letters down its side while it's in name order. Neither knows which Block it's in.
@@ -194,7 +195,7 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
       {children}
       {on && <div data-capture-hide className="pointer-events-none absolute inset-y-0 -right-3 w-8 sm:-right-2 sm:w-9">
         <div role="slider" tabIndex={0} aria-label="Jump to a letter" aria-orientation="vertical" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={here + 1} aria-valuetext={`${now.letter}, ${now.n}`}
-          data-letters className="letter-rail pointer-events-auto sticky flex cursor-pointer touch-none select-none flex-col rounded-full" style={{ top: from, height, visibility: height ? undefined : 'hidden', '--tile-color': color } as React.CSSProperties}
+          data-letters className="letter-rail pointer-events-auto sticky flex cursor-pointer touch-none select-none flex-col rounded-full" style={{ top: from, height, visibility: height ? undefined : 'hidden', color: wordColor(color) }}
           onPointerDown={(p) => {
             if (p.button) return;
             try { p.currentTarget.setPointerCapture(p.pointerId); } catch { /* the pointer already ended */ }

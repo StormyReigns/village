@@ -21,6 +21,7 @@ import { setupContent } from '@/lib/setup-draft';
 import type { NewDraft } from './useWorkshop';
 import { gemCss } from '@/lib/gem-cut';
 import { tagCounts } from '@/lib/tags';
+import { wordColor } from '@/lib/skins';
 
 // Set up for a Planner Block (docs/blocks/planner.md, "Set up"; Build 78b), on the Workbench: one list, "What players plan with", a tick
 // for each Characters, Classes and Items Block of the game. What a Block needs opens under it once it's ticked: party size and how to get
@@ -214,7 +215,7 @@ export function PlannerSetup({ gameId, block, blocks, canSave, signedIn = false,
                 <li key={b.id} data-plans-with={b.id} className="rounded-2xl bg-card ring-1 ring-line">
                   <button type="button" role="checkbox" aria-checked={on} aria-label={`${b.title}, on ${b.page.title}`} onClick={() => flip(b)} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left">
                     <span aria-hidden="true" className={'grid size-6 shrink-0 place-items-center rounded-md ' + (on ? 'bg-ink text-white' : 'ring-2 ring-line')}>{on && <Check size={15} strokeWidth={3} />}</span>
-                    <span aria-hidden="true" className="shrink-0" style={{ color: `var(--${b.page.tint})` }}><BlockIcon name={b.icon} size={20} /></span>
+                    <span aria-hidden="true" className="shrink-0" style={{ color: wordColor(`var(--${b.page.tint})`) }}><BlockIcon name={b.icon} size={20} /></span>
                     <span className="min-w-0 flex-1 leading-tight"><b className="block truncate">{b.title}</b><span className="block truncate text-xs text-muted">{says(b, on)}</span></span>
                   </button>
                   {on && b.type === 'characters' && <div className="grid gap-4 border-t border-line p-3">{partySize}{howToGet}</div>}

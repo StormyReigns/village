@@ -14,11 +14,12 @@ const IDS = SKINS.map((s) => s.id) as string[];
 
 /**
  * A color for words and small marks (a heading, an icon, a chip's text) given as a Page color or any CSS color.
- * The clean look shows it as it is; a dark skin sets --words-lift to lift it toward white, the way it lifts its own
- * text-berry and friends, so it still reads on the dark (Fantasy, docs/skins-fantasy.md). Use it wherever a
- * component colors words inline with a Page color.
+ * A Page color becomes that Page's word color, the one `text-berry` and friends use: the same hue, as dark (or, in Fantasy, as light) as
+ * the shade and the skin need for 4.5 to 1 (shadeWord in shades.ts; docs/skins.md, "Words in a Page's color"). Any other color stays as
+ * it is, lifted toward white where a dark skin sets --words-lift. Use it wherever a component colors words inline with a Page color.
  */
-export const wordColor = (color: string) => `color-mix(in oklab, ${color}, white var(--words-lift, 0%))`;
+export const wordColor = (color: string) => (PAGE_COLOR.test(color) ? color.replace(')', '-word)') : `color-mix(in oklab, ${color}, white var(--words-lift, 0%))`);
+const PAGE_COLOR = /^var\(--(berry|sun|plum|sky|teal|leaf|indigo|slate)\)$/;
 
 export const isSkin = (v: unknown): v is Skin => typeof v === 'string' && IDS.includes(v);
 

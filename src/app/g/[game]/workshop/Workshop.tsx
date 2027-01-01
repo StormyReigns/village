@@ -91,6 +91,7 @@ import { Overlay } from '@/components/Overlay';
 import { Popover } from './chat/Popover';
 import { tagsOf } from '@/lib/tags';
 import { glide } from '@/lib/motion';
+import { wordColor } from '@/lib/skins';
 
 type Sort = 'standouts' | 'new' | 'needs' | 'shipped';
 /** The view switch's three buttons touch, so on touch they get 44px of height only: `tap`'s width would take taps from the one beside it. */
@@ -1764,7 +1765,7 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                       // A group's name, kept in view while its entries scroll past.
                       ...(groups ? [(
                         <li key={`group:${g.label}`} className="sticky top-0 z-[1] -mx-0.5 flex items-center gap-1.5 bg-card px-2 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-muted">
-                          {g.symbol && <BlockIcon name={g.symbol} size={13} style={{ color: `var(--${p.tint})` }} />}
+                          {g.symbol && <BlockIcon name={g.symbol} size={13} style={{ color: wordColor(`var(--${p.tint})`) }} />}
                           <span className="truncate">{g.label}</span>
                           <span className="font-normal normal-case tracking-normal">{g.entries.length}</span>
                         </li>

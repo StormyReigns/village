@@ -1,4 +1,5 @@
 import type { Tint } from '@/data/pages';
+import { darkenTo, rgb, wash } from './contrast.ts';
 
 // Genre shades (brand rules in CLAUDE.md): every game uses the same eight Page colors, and a
 // game's genre nudges their shade and its corners. Each Page keeps its hue, so Units is
@@ -62,18 +63,37 @@ export const SHADES: Record<Exclude<Shade, 'standard'>, ShadeSet> = {
 };
 
 /**
+ * A Page color for words (docs/skins.md, "Words in a Page's color"): the same hue, darkened only as far as 4.5 to 1 takes on the hardest
+ * ground words sit on: a box inside a card, the Page's tint, or the wash behind a tag. Pieces and tiles keep the solid. Fantasy is dark and
+ * lifts its words instead (skins/fantasy.css). The grounds are globals.css's own colors; words.test.ts checks they still are.
+ */
+export function shadeWord(tint: Tint, shade: Shade | undefined, skin: 'clean' | 'pixel'): string {
+  const solid = shadeHex(tint, shade), card = rgb(skin === 'pixel' ? '#fce6b4' : '#ffffff'), box = rgb(skin === 'pixel' ? '#f4cf8d' : '#f1f2f5');
+  const field = skin === 'pixel' ? wash(rgb(solid), card, 0.16) : rgb(shadeTint(tint, shade));
+  return darkenTo(solid, [card, box, field, wash(rgb(solid), card, 0.14)], 4.5);
+}
+
+const made = new Map<Shade, Record<string, string>>();
+
+/**
  * A game's shade as CSS variables (its Page colors and corners), to set on the element that
  * holds the game's screens, so everything inside shifts at once and nothing outside does.
  * Empty for the standard shade.
  */
 export function shadeVars(shade?: Shade): Record<string, string> {
   if (!shade || shade === 'standard') return {};
+  const had = made.get(shade);
+  if (had) return had;
   const s = SHADES[shade];
   const vars: Record<string, string> = {};
-  for (const [t, [solid, tint]] of Object.entries(s.colors)) { vars[`--${t}`] = solid; vars[`--${t}-soft`] = tint; }
+  for (const [t, [solid, tint]] of Object.entries(s.colors)) {
+    vars[`--${t}`] = solid; vars[`--${t}-soft`] = tint;
+    vars[`--${t}-word`] = shadeWord(t as Tint, shade, 'clean'); vars[`--${t}-word-pixel`] = shadeWord(t as Tint, shade, 'pixel');
+  }
   vars['--radius-xl'] = s.radius.xl;
   vars['--radius-2xl'] = s.radius['2xl'];
   vars['--radius-3xl'] = s.radius['3xl'];
+  made.set(shade, vars);
   return vars;
 }
 

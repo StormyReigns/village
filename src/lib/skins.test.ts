@@ -57,6 +57,7 @@ test('pixel pieces are closed outlines on whole pixels, with the v as a second l
   }
 });
 
-test('words in a Page color are lifted only where a skin sets --words-lift', () => {
-  assert.equal(wordColor('var(--berry)'), 'color-mix(in oklab, var(--berry), white var(--words-lift, 0%))');
+test('words in a Page color take its word color; any other is lifted only where a skin sets --words-lift', () => {
+  assert.equal(wordColor('var(--berry)'), 'var(--berry-word)');
+  for (const c of ['#8b3dff', 'var(--muted)', 'color-mix(in srgb, var(--berry) 70%, var(--ink))']) assert.equal(wordColor(c), `color-mix(in oklab, ${c}, white var(--words-lift, 0%))`);
 });

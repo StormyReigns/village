@@ -52,14 +52,14 @@
      more on the glass). Components that color words inline use wordColor() (src/lib/skins.ts), which reads the
      same lift. */
   --words-lift: 50%;
-  --berry-lit: color-mix(in oklab, var(--berry), white var(--words-lift));
-  --sun-lit: color-mix(in oklab, var(--sun), white var(--words-lift));
-  --plum-lit: color-mix(in oklab, var(--plum), white var(--words-lift));
-  --sky-lit: color-mix(in oklab, var(--sky), white var(--words-lift));
-  --teal-lit: color-mix(in oklab, var(--teal), white var(--words-lift));
-  --leaf-lit: color-mix(in oklab, var(--leaf), white var(--words-lift));
-  --indigo-lit: color-mix(in oklab, var(--indigo), white var(--words-lift));
-  --slate-lit: color-mix(in oklab, var(--slate), white var(--words-lift));
+  --berry-word: color-mix(in oklab, var(--berry), white var(--words-lift)) !important;
+  --sun-word: color-mix(in oklab, var(--sun), white var(--words-lift)) !important;
+  --plum-word: color-mix(in oklab, var(--plum), white var(--words-lift)) !important;
+  --sky-word: color-mix(in oklab, var(--sky), white var(--words-lift)) !important;
+  --teal-word: color-mix(in oklab, var(--teal), white var(--words-lift)) !important;
+  --leaf-word: color-mix(in oklab, var(--leaf), white var(--words-lift)) !important;
+  --indigo-word: color-mix(in oklab, var(--indigo), white var(--words-lift)) !important;
+  --slate-word: color-mix(in oklab, var(--slate), white var(--words-lift)) !important;
   /* Items with no rank: a slot of dark glass. */
   --metal-n-from: #2e2860; --metal-n-to: #1b1740; --metal-n-ink: var(--fx-ink);
   --font-fantasy-stack: var(--font-fantasy), Georgia, "Times New Roman", serif;
@@ -169,25 +169,17 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, .skin-sample, [data-
 /* Glass inside a dark bar, or on the dim behind a sheet (an entry's panel), has light words again. */
 [data-skin="fantasy"] :is(.bg-ink, .bg-ink\/20, .bg-ink\/25, .bg-ink\/30, .bg-ink\/45, .bg-ink\/50, .bg-ink\/60, .bg-ink\/70, .bg-ink\/80, .bg-ink\/85, .bg-ink\/90, .bg-ink\/95) :is(.bg-card, .bg-card-2, .surface, .pop, .btn-quiet) { --ink: var(--fx-ink); }
 
-/* Words and lines in a Page's color take its light shade, so they read on the dark. */
-[data-skin="fantasy"] .text-berry { color: var(--berry-lit); }
-[data-skin="fantasy"] .text-sun { color: var(--sun-lit); }
-[data-skin="fantasy"] .text-plum { color: var(--plum-lit); }
-[data-skin="fantasy"] .text-sky { color: var(--sky-lit); }
-[data-skin="fantasy"] .text-teal { color: var(--teal-lit); }
-[data-skin="fantasy"] .text-leaf { color: var(--leaf-lit); }
-[data-skin="fantasy"] .text-indigo { color: var(--indigo-lit); }
-[data-skin="fantasy"] .text-slate { color: var(--slate-lit); }
+/* Lines in a Page's color take its light shade, as its words do, so they read on the dark. */
 /* Lines that were ink become gold leaf; a box being typed in is ringed in arcane light, like keyboard focus. */
 [data-skin="fantasy"] :is(.ring-ink, .hover\:ring-ink:hover) { --tw-ring-color: color-mix(in srgb, var(--gold) 85%, transparent); }
 [data-skin="fantasy"] :is(.focus-within\:ring-sky:focus-within, .focus\:ring-sky:focus) { --tw-ring-color: var(--arcane); }
-[data-skin="fantasy"] .ring-berry { --tw-ring-color: var(--berry-lit); }
-[data-skin="fantasy"] .ring-sun { --tw-ring-color: var(--sun-lit); }
-[data-skin="fantasy"] .ring-sky { --tw-ring-color: var(--sky-lit); }
-[data-skin="fantasy"] .ring-leaf { --tw-ring-color: var(--leaf-lit); }
-[data-skin="fantasy"] .ring-slate { --tw-ring-color: var(--slate-lit); }
-[data-skin="fantasy"] .decoration-sky { text-decoration-color: var(--sky-lit); }
-[data-skin="fantasy"] .decoration-berry { text-decoration-color: var(--berry-lit); }
+[data-skin="fantasy"] .ring-berry { --tw-ring-color: var(--berry-word); }
+[data-skin="fantasy"] .ring-sun { --tw-ring-color: var(--sun-word); }
+[data-skin="fantasy"] .ring-sky { --tw-ring-color: var(--sky-word); }
+[data-skin="fantasy"] .ring-leaf { --tw-ring-color: var(--leaf-word); }
+[data-skin="fantasy"] .ring-slate { --tw-ring-color: var(--slate-word); }
+[data-skin="fantasy"] .decoration-sky { text-decoration-color: var(--sky-word); }
+[data-skin="fantasy"] .decoration-berry { text-decoration-color: var(--berry-word); }
 /* Words that were the page color on an ink bar (the video credit). */
 [data-skin="fantasy"] .text-paper { color: var(--fx-ink); }
 
