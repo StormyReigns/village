@@ -5,6 +5,7 @@ import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { GAME_CARDS, pageCard } from '@/lib/page-cards';
 import { pageMeta } from '@/lib/page-meta';
+import { outlineOf } from '@/lib/whole-game-server';
 import { GameForum } from '@/components/forum/GameForum';
 import { ForumLoading } from '@/components/forum/ForumShell';
 
@@ -29,7 +30,7 @@ async function Forum({ params }: { params: PageProps<'/g/[game]/forum'>['params'
   const game = await findGame((await params).game);
   if (!game) notFound();
   // As the Workshop reads them: a Tier list has no entries of its own to talk about.
-  const pages = (await getApp(game.id)).map((p) => ({ ...p, blocks: p.blocks.filter((b) => b.type !== 'tierlist') }));
+  const { pages: all, version } = outlineOf(await getApp(game.id)), pages = all.map((p) => ({ ...p, blocks: p.blocks.filter((b) => b.type !== 'tierlist') }));
   const routes = game.paths?.options.map((o) => ({ key: o.key, label: o.label })) ?? [];
-  return <GameForum game={{ id: game.id, shortTitle: game.shortTitle }} pages={pages} routes={routes} />;
+  return <GameForum game={{ id: game.id, shortTitle: game.shortTitle }} whole={{ pages, version }} routes={routes} />;
 }

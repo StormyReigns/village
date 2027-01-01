@@ -4,6 +4,8 @@ import { existsSync } from "node:fs";
 import { isLocal, live } from "./scripts/local/is-local.mjs";
 import { homeRewrites } from "./src/lib/home-switch";
 import { chatLinkRewrites } from "./src/lib/chat-links";
+import { freshRoutes, gamesAndPages } from "./src/lib/fresh";
+import { normalizeMetadataRoute } from "next/dist/lib/metadata/get-metadata-route";
 
 // Pictures people upload live in our Supabase storage. Next's optimizer serves them shrunk to the
 // size a piece shows them at (src/components/Piece.tsx), sharp instead of scaled down in the browser.
@@ -77,7 +79,9 @@ const nextConfig: NextConfig = {
     return {
       // Which front page "/" shows (Build 37): the switch is src/lib/home-switch.ts.
       // And a link to a chat has the chat's own title (Build 74): src/lib/chat-links.ts.
-      beforeFiles: [...homeRewrites(), ...chatLinkRewrites()],
+      // Last, an address under /g/ that isn't there, or wasn't yet as this was built (Build 84): src/lib/fresh.ts. A game's share picture
+      // (src/app/g/[game]/(app)/opengraph-image.tsx) looks like a Page's address, by the name Next gives it.
+      beforeFiles: [...homeRewrites(), ...chatLinkRewrites(), ...freshRoutes(await gamesAndPages(), [normalizeMetadataRoute('/g/[game]/(app)/opengraph-image').split('/').at(-2)!])],
       afterFiles: [{ source: '/favicon.ico', destination: '/icon.png' }],
       fallback: [],
     };

@@ -78,8 +78,8 @@ async function readRelated(db: NonNullable<ReturnType<typeof browserClient>>, as
     .filter((r: Row) => !seen.has(r.youtube_id) && seen.add(r.youtube_id)).slice(0, MAX_RELATED);
 }
 
-/** `related`: on a guide, what it links to (null: nothing). `waiting`: a guide being written has no entry yet, only its own list. */
-export function useVideos(cardId: string | undefined, meId: string | null | undefined, related: RelatedAsk | null = null, waiting?: VideoLink[], guide = false) {
+/** `related`: on a guide, what it links to (null: nothing; 'later': not known yet, so nothing is asked till it is). `waiting`: a guide being written has no entry yet, only its own list. */
+export function useVideos(cardId: string | undefined, meId: string | null | undefined, related: RelatedAsk | 'later' | null = null, waiting?: VideoLink[], guide = false) {
   const [videos, setVideos] = useState<LiveVideo[]>([]);
   /** The newest list, for a tap that comes before the last one is drawn. */
   const now = useRef<LiveVideo[]>([]);
@@ -121,6 +121,7 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
   const load = useCallback(async () => {
     const db = browserClient();
     if (!db) { setState('offline'); return; }
+    if (askFor === '"later"') return;
     if (!cardId) {
       const list = JSON.parse(draft || '""') as VideoLink[] | '';
       if (!list) { put(() => []); setState('offline'); return; }

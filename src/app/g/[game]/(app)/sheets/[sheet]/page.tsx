@@ -1,11 +1,12 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import Link from 'next/link';
 import { isSheets } from '@/lib/planner';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getApp } from '@/lib/app-data';
-import { findGame, getGames } from '@/lib/games-data';
-import { getSharedSheet, NO_SHEET } from '@/lib/sheet-share';
+import { findGame } from '@/lib/games-data';
+import { getSharedSheet } from '@/lib/sheet-share';
 import { rowCount, sheetsHome } from '@/lib/player-sheets';
 import { pageCard } from '@/lib/page-cards';
 import { pageMeta, privateMeta } from '@/lib/page-meta';
@@ -15,10 +16,7 @@ import { SharedSheet } from '@/components/planner/SharedSheet';
 
 type Params = Promise<{ game: string; sheet: string }>;
 
-// Sheets are made by players, so none is known at build time: one placeholder per game gives Next a shell to build.
-export async function generateStaticParams() {
-  return (await getGames()).map((g) => ({ game: g.id, sheet: NO_SHEET }));
-}
+// Drawn for each visit and never saved, as entries are (Build 84; docs/database-use.md, "Pages Vercel saves"): no generateStaticParams.
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { game: gameId, sheet } = await params;
@@ -35,6 +33,8 @@ export default function SharedSheetPage({ params }: { params: Params }) {
 }
 
 async function Loaded({ params }: { params: Params }) {
+  // For this visit only, as an entry's page is.
+  await connection();
   const { game: gameId, sheet: id } = await params;
   const game = await findGame(gameId);
   if (!game) notFound();

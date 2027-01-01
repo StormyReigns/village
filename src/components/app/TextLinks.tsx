@@ -12,6 +12,8 @@ export interface TextLinkData {
   /** The game these words are in, for "#" links in them. */
   game?: string;
   names: TextName[];
+  /** False while the rest of the game's names are on their way (entry-names.ts). */
+  settled?: boolean;
   terms: Record<string, string>;
   /** Dates in this game are in-game calendar days. */
   gameDates?: boolean;
@@ -26,6 +28,8 @@ const markGameDates = (t: string) => t
 
 const TextLinks = createContext<TextLinkData | null>(null);
 export const TextLinksProvider = TextLinks.Provider;
+
+export const useNamesSettled = () => useContext(TextLinks)?.settled !== false;
 
 const NO_NAMES: TextLinkData['names'] = [];
 /** Every entry in the game the player can see (no spoilers), with where it opens. */

@@ -27,24 +27,26 @@ import { inText, routeFilter } from '@/lib/kept';
  * good with the X; the home also stops showing it once someone has opened a few cards, picked a route or ticked
  * something (AppHome).
  */
-export function NewHere({ gameId, shortTitle, pages, spoilers, onHide }: {
-  gameId: string; shortTitle: string; pages: Page[]; spoilers: boolean; onHide: () => void;
+export function NewHere({ gameId, shortTitle, pages, loading, spoilers, onHide }: {
+  gameId: string; shortTitle: string; pages: Page[]; /** Its entries are on their way: the guides' places are held. */ loading: boolean; spoilers: boolean; onHide: () => void;
 }) {
   const guides = pages.flatMap((p) => p.blocks.filter((b) => b.type === 'guide')
     .flatMap((b) => b.entries.filter((e) => !e.header && (spoilers || !e.spoiler)).map((e) => ({ p, b, e })))).slice(0, 3);
+  const coming = loading && pages.some((p) => p.blocks.some((b) => b.type === 'guide'));
   return (
     <section aria-labelledby="new-here" className="surface rounded-2xl p-3 sm:p-4">
       <div className="flex items-start gap-2 pl-2">
         <div className="min-w-0 flex-1 pt-1">
           <h2 id="new-here" className="font-display text-lg leading-tight">New to {shortTitle}?</h2>
           <p className="mt-1 text-sm text-muted">
-            {`A guide to the game, made by players. Type any name you see in the game into the search above, or ${guides.length ? 'start with these:' : 'open any Page.'}`}
+            {`A guide to the game, made by players. Type any name you see in the game into the search above, or ${guides.length || coming ? 'start with these:' : 'open any Page.'}`}
           </p>
         </div>
         <button onClick={onHide} aria-label="Hide this" className="tap grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink">
           <X size={18} aria-hidden="true" />
         </button>
       </div>
+      {coming && <div aria-hidden="true" className="mt-2 grid gap-0.5">{[0, 1, 2].map((n) => <div key={n} className="shimmer h-[3.25rem] rounded-xl" />)}</div>}
       {guides.length > 0 && (
         <ul className="mt-2 grid grid-cols-1 gap-0.5">
           {guides.map(({ p, b, e }) => {

@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Send } from 'lucide-react';
-import type { Page } from '@/data/pages';
 import type { RouteOption } from '@/components/app/EntryPanel';
 import { useVillager } from '@/components/useVillager';
+import { useWholeGame } from '@/components/useWholeGame';
+import type { GameOutline } from '@/lib/whole-game';
 import { gamePlace, isPostThread } from '@/lib/chat-data';
 import { crumbs, emptyLine, forumHref, forumPath, isPrompt, isQuiet, MAIN_CHAT, pinnedFirst, showsInAll, workshopChats, workshopInAll, STARTERS_SHOWN, WORKSHOP_TOPIC } from '@/lib/forum';
 import { useWorkshop } from '@/app/g/[game]/workshop/useWorkshop';
@@ -31,7 +32,9 @@ const STEP = 30;
  * A game's forum (docs/forums.md): the players' posts by topic, with live windows into the Workshop's chats among them
  * (ChatWindow). It's also those chats' home: an entry's, a Block's or an update's opens here with the thing on top.
  */
-export function GameForum({ game, pages, routes }: { game: { id: string; shortTitle: string }; pages: Page[]; routes: RouteOption[] }) {
+export function GameForum({ game, whole: sent, routes }: { game: { id: string; shortTitle: string }; whole: GameOutline; routes: RouteOption[] }) {
+  // The posts don't wait for the game's entries; a chat about one does, for its name.
+  const whole = useWholeGame(game.id, sent), { pages } = whole, naming = whole.state === 'loading';
   const params = useSearchParams();
   const router = useRouter();
   const me = useVillager();
@@ -43,7 +46,7 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   const threads = useThreads(blocks, live.drafts, live.messages);
   // The cards and lines in the list ask this page first (Build 77).
   const talk = useMemo(() => (live.state === 'loading' ? null : { drafts: live.drafts, people: [...live.messages, ...live.drafts].map((x) => x.author) }), [live.state, live.drafts, live.messages]);
-  useOffer(game.id, pages, talk);
+  useOffer(game.id, sent.pages, whole, talk);
   const { posts, state, reload } = usePosts(place);
   const topics = useTopics(place);
   // The live dot on the forum's tab (news.ts).
@@ -69,13 +72,13 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
 
   // This chat, or the list, is a stop on the way back. A post is its own (PostChat); an update's chat may have moved to
   // its entry, which isn't known until its update has loaded.
-  const list = listId(forumPath(place)), settling = chat ? chat.startsWith('draft:') && live.state === 'loading' : Boolean(msg) && !lost;
+  const list = listId(forumPath(place)), settling = chat ? (naming && chat !== MAIN_CHAT) || (chat.startsWith('draft:') && live.state === 'loading') : Boolean(msg) && !lost;
   const about = chat && !isPostThread(chat) && chat !== MAIN_CHAT ? threads.info(threads.resolve(chat)) : null;
   useChatStop(settling || isPostThread(chat) ? null : chat ? chatId(game.id, about?.key ?? MAIN_CHAT) : list,
     !chat ? `${game.shortTitle} forum` : !about ? 'Workshop chat' : about.kind === 'unknown' ? null : about.kind === 'setup' && about.block ? about.block.title : about.title);
 
   const rule = workshopInAll(params.get('workshop_in_all'));
-  const workshop = useMemo(() => workshopChats(live.messages, live.drafts), [live.messages, live.drafts]);
+  const workshop = useMemo(() => (whole.state !== 'ready' ? [] : workshopChats(live.messages, live.drafts)), [whole.state, live.messages, live.drafts]);
   const inTopic = pinnedFirst(on === WORKSHOP_TOPIC ? [] : posts.filter((p) => on === 'all' || p.topic?.key === on)).map((post) => ({ at: post.lastAt, key: post.thread, post, chat: null, line: null }));
   const prompts = inTopic.filter((x) => isPrompt(x.post)), said = inTopic.filter((x) => !isPrompt(x.post));
   const items = [...said.filter((x) => x.post.pinned), ...[
@@ -91,6 +94,8 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
 
   // On the way to a message's chat.
   if (msg && !chat && !lost) return <div className="p-3"><ListLoading /></div>;
+
+  if (chat && chat !== MAIN_CHAT && whole.state !== 'ready') return <div className="p-3">{naming ? <ListLoading /> : <ListOffline />}</div>;
 
   const open = (key: string) => router.push(forumHref(place, { chat: key }));
   if (chat) {
@@ -112,8 +117,8 @@ export function GameForum({ game, pages, routes }: { game: { id: string; shortTi
   }
 
   const inWorkshop = on === WORKSHOP_TOPIC;
-  const waiting = (!inWorkshop && state === 'loading') || ((inWorkshop || on === 'all') && live.state === 'loading');
-  const offline = inWorkshop ? live.state === 'offline' : state === 'offline';
+  const waiting = (!inWorkshop && state === 'loading') || ((inWorkshop || on === 'all') && (naming || live.state === 'loading'));
+  const offline = inWorkshop ? live.state === 'offline' || whole.state === 'failed' : state === 'offline';
   const sayHi = <Link href={forumHref(place, { chat: MAIN_CHAT })} className={mainButton}><Send size={15} aria-hidden="true" /> Start one</Link>;
   return (
     <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, cards: true }}>
