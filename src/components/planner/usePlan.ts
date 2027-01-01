@@ -7,7 +7,7 @@ import { matchParties, type KeptParty } from '@/lib/shelf';
 import { onWhose, whose } from '@/lib/whose';
 import { PLAN_EVENT, planStore } from '@/components/app/party-store';
 import { useVillager } from '@/components/useVillager';
-import { EMPTY_PLAN, fromSaved, keepSpare, planKey, samePlan, tidyPlan, toSaved, type BackRefs, type Known, type Plan, type Refs } from '@/lib/planner';
+import { EMPTY_PLAN, fromSaved, keepSpare, planKey, samePlan, tidyPlan, toSaved, withSpare, type BackRefs, type Known, type Plan, type Refs } from '@/lib/planner';
 
 // One Planner Block's plans (docs/blocks/planner.md): your party for each route, kept on this device
 // for everyone and in your account when signed in (public.party_plans, written only by
@@ -57,7 +57,7 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
   const of = useSyncExternalStore(onWhose, whose, () => null);
   const key = planKey(route);
   // Entry ids and cards both ways, per Block, and what a stored plan may hold.
-  const { known, whole, refs, back } = useMemo(() => {
+  const { known, whole, refs, back, held } = useMemo(() => {
     const there = (es: Entry[]) => new Map(es.map((e) => [e.id, e.ref?.card]));
     const backOf = (es: Entry[]) => new Map(es.flatMap((e) => (e.ref ? [[e.ref.card, e.id] as const] : [])));
     const cls = sources.classes?.entries ?? [];
@@ -75,7 +75,7 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
     const back: BackRefs = { roster: (card) => rb.get(card), classes: (card) => cb.get(card),
       // From a slot that's gone: whichever Block has it, so tidyPlan can find it a place.
       item: (slot, card) => (items[slot] ? [items[slot]] : Object.values(items)).map((i) => i.from.get(card)).find(Boolean) };
-    return { known, whole, refs, back };
+    return { known, whole, refs, back, held: (card: string) => Object.values(items).some((i) => i.from.has(card)) };
   }, [roster, sources.everyone, sources.classes, sources.slots, size]);
   const [store, setStore] = useState<Store>({});
   // Whose plans have been read from this device (none can be before the page is up). Someone else's are never shown, not even for a moment.
@@ -96,6 +96,10 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
     setRows({});
   }, [gameId, blockKey, of]);
 
+  /** The account's own copy of each route's party, as last read or sent, for what this Planner can't show of it (withSpare). */
+  const theirs = useRef<Map<string, unknown> | null>(null);
+  useEffect(() => { theirs.current = null; }, [gameId, blockKey, of]);
+
   /** Sends one route's plan to your account. */
   const push = useCallback(async (k: string, plan: Plan & Partial<KeptParty>) => {
     const db = browserClient();
@@ -104,11 +108,23 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
     // Made signed out: what the account has is asked first, below.
     if (plan.out) { setSave('device'); return; }
     setSave('saving');
-    const { error: err } = await db.rpc('save_party_plan', { g: gameId, b: blockKey, r: k, p: toSaved(tidyPlan(plan, whole), refs) });
+    if (!theirs.current) {
+      const { data, error: err } = await db.from('party_plans').select('route, plan').eq('game_id', gameId).eq('block_key', blockKey);
+      if (whose() !== me.id) return;
+      if (err) { setSave('error'); setError(planError(err.message)); return; }
+      theirs.current = new Map((data ?? []).map((r) => [r.route as string, (r.plan as { party?: unknown } | null)?.party]));
+    }
+    const mine = toSaved(tidyPlan(plan, whole), refs).party;
+    let sent = withSpare(mine, theirs.current.get(k), whole, held);
+    const go = () => db.rpc('save_party_plan', { g: gameId, b: blockKey, r: k, p: { party: sent.party } });
+    let { error: err } = await go();
+    // What's kept unseen never stops a party from saving: an entry since taken out of the game, say.
+    if (err && sent.more && /doesn.t fit/i.test(err.message)) { sent = { party: mine, more: false }; ({ error: err } = await go()); }
     if (err) { setSave('error'); setError(planError(err.message)); return; }
+    theirs.current?.set(k, sent.party);
     setSave('saved');
     setError(null);
-  }, [me, gameId, blockKey, refs, whole]);
+  }, [me, gameId, blockKey, refs, whole, held]);
 
   const pending = useRef<{ k: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   const flush = useCallback(async () => {
@@ -132,6 +148,8 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
   useEffect(() => {
     const again = () => {
       const was = latest.current, now = readDevice(gameId, blockKey, of);
+      // It may have changed the account's copy too.
+      theirs.current = null;
       latest.current = now;
       setStore(now);
       const k = Object.keys(now).find((x) => now[x].at > (was[x]?.at ?? 0));
@@ -159,6 +177,7 @@ export function usePlan(gameId: string, blockKey: string, sources: PlanSources, 
       if (err) { setError(planError(err.message)); setSave('error'); return; }
       setRows(Object.fromEntries(((data ?? []) as { id: string; route: string; shared?: boolean }[]).map((r) => [r.route, { id: r.id, shared: Boolean(r.shared) }])));
       const party = (p: unknown) => (p as { party?: unknown[] } | null)?.party;
+      theirs.current = new Map((data ?? []).map((r) => [r.route, party(r.plan)]));
       const device = readDevice(gameId, blockKey, me.id);
       // Gear with no slot today comes along from this device's copy, unless that one was made signed out: it isn't the same party.
       const same = (k: string) => (device[k]?.out ? undefined : device[k]);

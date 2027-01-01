@@ -174,8 +174,7 @@ const spareGear = (b: Build, known: Known) => Object.entries(b.gear ?? {}).filte
 
 /**
  * A plan about to replace `was` on this device, with what the Planner has no use for today kept in it, unseen: gear no slot could hold, and
- * class steps while it has no classes. It's back when a builder ticks that Block again. The account can't keep it (save_party_plan
- * takes only the Planner's own slots), so another device, or a plan made there, has it no more.
+ * class steps while it has no classes. It's back when a builder ticks that Block again. The account keeps its own copy (withSpare).
  */
 export function keepSpare<P extends Plan>(next: P, was: Plan | undefined, known: Known): P {
   const builds = { ...next.builds };
@@ -217,7 +216,7 @@ export interface BackRefs {
 }
 
 /** What the account stores (save_party_plan in the Planner SQL): cards, with each member's build. */
-export function toSaved(plan: Plan, refs: Refs) {
+export function toSaved(plan: Plan, refs: Refs): { party: { card: string; classes?: { band: string; card: string; done?: boolean }[]; gear?: { slot: string; cards: string[] }[] }[] } {
   return {
     party: plan.party.flatMap((id) => {
       const card = refs.roster(id);
@@ -234,6 +233,31 @@ export function toSaved(plan: Plan, refs: Refs) {
       return [{ card, ...(classes.length ? { classes } : {}), ...(gear.length ? { gear } : {}) }];
     }),
   };
+}
+
+type SavedRow = { card?: unknown; classes?: unknown; gear?: unknown };
+/**
+ * A party on its way to the account, with what the account's copy (`was`) holds that this Planner has no use for today: gear of a slot
+ * that's gone, unless it could go in another, and class steps while it has no classes. `held`: cards one of its slots' Blocks has.
+ */
+export function withSpare(party: ReturnType<typeof toSaved>['party'], was: unknown, known: Known, held: (card: string) => boolean): { party: ReturnType<typeof toSaved>['party']; more: boolean } {
+  const before = new Map((Array.isArray(was) ? was as (SavedRow | null)[] : []).flatMap((m) => (typeof m?.card === 'string' ? [[m.card, m] as const] : [])));
+  let more = false;
+  const list = (v: unknown) => (Array.isArray(v) ? v : []);
+  const out = party.map((m) => {
+    const b = before.get(m.card);
+    if (!b) return m;
+    const gear = list(b.gear).flatMap((s: { slot?: unknown; cards?: unknown } | null) => {
+      if (typeof s?.slot !== 'string' || known.slots?.[s.slot] || m.gear?.some((x) => x.slot === s.slot)) return [];
+      const cards = list(s.cards).filter((c): c is string => typeof c === 'string' && !held(c));
+      return cards.length ? [{ slot: s.slot, cards }] : [];
+    });
+    const classes = known.classBand?.size || m.classes?.length ? [] : list(b.classes) as NonNullable<typeof m.classes>;
+    if (!gear.length && !classes.length) return m;
+    more = true;
+    return { ...m, ...(classes.length ? { classes } : {}), ...(gear.length ? { gear: [...(m.gear ?? []), ...gear] } : {}) };
+  });
+  return { party: more ? out : party, more };
 }
 
 export function fromSaved(saved: unknown, back: BackRefs): Plan {
