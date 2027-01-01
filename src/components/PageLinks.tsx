@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { Hammer, ShieldCheck } from 'lucide-react';
+import { SoonLink } from '@/components/SoonLink';
 import { Tip } from '@/components/Tip';
 import { FRESH } from '@/lib/fresh';
 import { badgeText } from '@/lib/chat-bubble';
@@ -16,7 +17,7 @@ import { useVillager } from '@/components/useVillager';
  */
 export function WorkshopLink({ gameId, className, label, children }: { gameId: string; className?: string; label?: string; children: React.ReactNode }) {
   const at = useParams<{ page?: string }>().page, page = at === FRESH ? undefined : at;
-  return <Link href={`/g/${gameId}/workshop${page ? `?page=${encodeURIComponent(page)}` : ''}`} aria-label={label} className={className}>{children}</Link>;
+  return <SoonLink href={`/g/${gameId}/workshop${page ? `?page=${encodeURIComponent(page)}` : ''}`} aria-label={label} className={className}>{children}</SoonLink>;
 }
 
 /**

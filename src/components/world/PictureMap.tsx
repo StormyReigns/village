@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
-import Link from 'next/link';
 import { Check, ExternalLink, Filter, MapPin, X } from 'lucide-react';
 import type { Block, BlockMap, Entry } from '@/data/pages';
+import { SoonLink } from '@/components/SoonLink';
 import { BlockIcon, hasIcon } from '@/components/Icon';
 import { initials, useOpenEntry, useTicks } from '@/components/app/entries';
 import { symbolFor } from '@/components/app/symbols';
@@ -259,9 +259,9 @@ function OneMap({ block, ctx, map, places, groups: order, onOpenPlace, src: samp
             onReset={layersMeta.reset} />
         )}
         {missing > 0 && (
-          <Link href={`/g/${ctx.gameId}/workshop?pins=${block.id}`} prefetch={false} className="font-bold text-ink underline underline-offset-2">
+          <SoonLink href={`/g/${ctx.gameId}/workshop?pins=${block.id}`} className="font-bold text-ink underline underline-offset-2">
             {missing} not on the map yet: place {missing === 1 ? 'it' : 'them'}
-          </Link>
+          </SoonLink>
         )}
       </p>
     </div>

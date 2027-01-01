@@ -48,7 +48,7 @@ function missingParts(entry: Entry, block: Block) {
 /** A small pencil beside one part of an entry: fix just that part. It turns the Fix button's yellow when pointed at. */
 function FixPencil({ href, what }: { href: string; what: string }) {
   return (
-    <Link href={href} aria-label={`Fix ${what}`} className="tap grid size-7 shrink-0 place-items-center rounded-full text-muted/70 hover:bg-signal hover:text-ink">
+    <Link prefetch={false} href={href} aria-label={`Fix ${what}`} className="tap grid size-7 shrink-0 place-items-center rounded-full text-muted/70 hover:bg-signal hover:text-ink">
       <Pencil size={13} aria-hidden="true" />
     </Link>
   );
@@ -459,7 +459,7 @@ function Invite({ label, href }: { label: string; href: string }) {
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted">{label}</h3>
       <p className="text-sm text-muted">Nobody&apos;s added this yet. Know it?{' '}
         {/* A missing part is a fix to this entry, so it takes the Fix button's yellow. */}
-        <Link href={href} className="tap btn-primary inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 align-middle text-xs font-bold">
+        <Link prefetch={false} href={href} className="tap btn-primary inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 align-middle text-xs font-bold">
           <Pencil size={11} strokeWidth={2.5} aria-hidden="true" /> Add it
         </Link>
       </p>

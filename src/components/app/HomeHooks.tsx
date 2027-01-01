@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ChevronRight, CircleHelp, Hammer, Pencil, Users, X } from 'lucide-react';
 import type { Page } from '@/data/pages';
+import { SoonLink } from '@/components/SoonLink';
 import { MarketDay } from '@/components/Countdown';
 import { useStored } from '@/components/useStored';
 import { useVillager } from '@/components/useVillager';
@@ -57,19 +58,19 @@ export function HelpBuild({ gameId, shortTitle, pages }: { gameId: string; short
       <ul className="mt-2 grid grid-cols-1 gap-0.5">
         {open.length > 0 && (
           <li>
-            <Link href={listPage ? `/g/${gameId}/${listPage}#questions` : `/g/${gameId}/workshop?tab=questions`} className={row}>
+            <SoonLink href={listPage ? `/g/${gameId}/${listPage}#questions` : `/g/${gameId}/workshop?tab=questions`} className={row}>
               <Ask icon={<CircleHelp size={17} aria-hidden="true" />} title={`${open.length} open ${open.length === 1 ? 'question' : 'questions'}`}
                 sub={example ? `Like “${example.body}”` : 'Know an answer? The asker hears back.'} />
-            </Link>
+            </SoonLink>
           </li>
         )}
         <ListCommunityRow gameId={gameId} gameName={shortTitle} className={row}>
           <Ask icon={<Users size={17} aria-hidden="true" />} title="Got a Discord or a subreddit?" sub="List it for other players" />
         </ListCommunityRow>
         <li>
-          <Link href={`/g/${gameId}/workshop`} className={row}>
+          <SoonLink href={`/g/${gameId}/workshop`} className={row}>
             <Ask icon={<Pencil size={16} aria-hidden="true" />} title="Spot something wrong?" sub="Fix it in the Workshop" />
-          </Link>
+          </SoonLink>
         </li>
       </ul>
     </section>
