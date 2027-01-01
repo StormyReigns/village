@@ -70,7 +70,9 @@ test('the arrow on a # card goes to the entry in the app, and Back is the chat a
   expect(a.width).toBeGreaterThanOrEqual(44);
   await arrow.click();
   await expect(page).toHaveURL(new RegExp(`/g/${GAME}/units`));
-  await expect(sheet(page)).toHaveCount(0);
+  // Her card, over her Page in the app (Build 85), and one Back is the chat.
+  await expect(page.locator('#msg-850050')).toHaveCount(0);
+  await expect(sheet(page)).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(new RegExp('chat=post:800001'));
   await expect(page.locator('#msg-850050')).toBeInViewport();

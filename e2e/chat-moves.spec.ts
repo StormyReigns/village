@@ -117,6 +117,9 @@ test('a page opened from a chat closes first, then the chat before it; the heade
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: 'Back to Units' }).click();
   await expect(sheet).toHaveCount(0);
+  // The entry's card is what the link opened (Build 85); closed, its Page's header still goes back to the chat.
+  await page.getByRole('dialog', { name: 'Eshmel', exact: true }).getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   const line = page.locator('[data-page-line]:visible');
   await line.getByRole('button', { name: 'Back to Eshmel' }).click();
   await expect(thread(page, 'Eshmel')).toBeVisible();
