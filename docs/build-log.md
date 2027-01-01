@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Builders is in the front page's footer (builders-link)
+
+- **The village's Builders page** (`/builders`) has one plain link, "Builders", in the front page's footer. Nothing led to it since the old front page went. So that all five links fit on a line, the footer's parts sit side by side from 1024 px (640 before).
+- **Gone**: what only the old front page used in the search box (entries inside the games, its chips, "Back to …"), in the build animation (the card crossing the line, the ghosts stacked behind it) and in what the front page reads
+  (the videos row). The search and the animation look and work as before.
+- **Areas**: `HomeFooter.tsx`, `GameBrowser.tsx`, `BannerStage.tsx`, `HomeStrip.tsx`, `HomeFind.tsx`, `banner.ts`, `banner-pace.ts`, `game-search.ts`, `home-data.ts`, `home-read.ts`; shared: `globals.css`. `home/Continue.tsx` is deleted.
+  **Migrations**: none. **Spec**: docs/home.md.
+- **Open**: the full suite and a built copy haven't been run on this.
+
 ## 2027-01-01: Two more forum jumps (no-jump-4)
 
 - **A Village line whose entry or comment is gone is never drawn.** It was drawn, looked up, then taken away, moving the whole list. All now waits for its lines' look-ups, 1.2 s at most, so their words are whole from the
@@ -36,8 +45,7 @@ earlier builds are in git and in each spec.
   six-gem files are deleted, `LogoMark` and `build-logo.ts` know one file, and `rules.test.ts` fails if a six-gem name comes back.
 - **The old front page is gone** (`/?home=old`), with `/lab/banner`, its own parts and the switch between the two (`home-switch.ts`): only tests opened them. The front page's file is `src/app/page.tsx` again. Tests of
   asking for a game and Most wanted now run on it.
-- **Open**: `/builders`, the whole village's Builders page, was linked only from the old front page, so nothing on the site leads to it. The search box and the build animation still hold a few
-  old-front-page branches nothing uses (`GameBrowser`, `BannerStage`), and so does `home-data.ts` (`recentVideos`).
+- **Open**: nothing (the Builders page's link and the last old-front-page code: builders-link, above).
 
 ## 2027-01-01: The forum's bubble lives by Home (Build 89)
 

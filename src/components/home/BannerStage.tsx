@@ -11,39 +11,24 @@ import { MAP_PICTURES } from '@/lib/world-map';
 import { BANNER_MAX, pickCards, type BannerCard, type BannerPart } from '@/lib/banner';
 import { PACE, STEP_ORDER, type PaceStep } from '@/lib/banner-pace';
 
-// The front page banner's centrepiece (Build 19, docs/home.md; calmer, and one card on phones, Build 21): a real
-// published Draft as a small card. It waits on the builders' side as a ghost (the violet dashed edge and hatch of
-// Build 14, its "saw this" count) and, on a computer, slides across the line. The part it changed fills in (bars fill,
-// a picture snaps in, symbols or a pin appear), its edge turns solid and "Added by <builder>" shows. On a phone it
-// changes in place and the hatching behind it fades away, so it ends as a player's entry. Then the next. Every timing
-// is in src/lib/banner-pace.ts. With reduced motion: the finished card, still, and no autoplay.
+// The build animation (Build 19, docs/home.md): a real published Draft as a small card. It waits as a ghost (the violet dashed edge and
+// hatch of Build 14, its "saw this" count), the part it changed fills in (bars fill, a picture snaps in, symbols or a pin appear), its
+// edge turns solid and "Added by <builder>" shows, all in place. Then the next. Every timing is in src/lib/banner-pace.ts. With reduced
+// motion: the finished card, still, and no autoplay.
 
 const reduceQuery = '(prefers-reduced-motion: reduce)';
-/** Where the banner has its diagonal (the same width as `lg` in the banner's layout). */
-const wideQuery = '(min-width: 64rem)';
-const subscribeTo = (query: string) => (fn: () => void) => { const m = matchMedia(query); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); };
-const subscribeMotion = subscribeTo(reduceQuery), subscribeWide = subscribeTo(wideQuery);
+const subscribeMotion = (fn: () => void) => { const m = matchMedia(reduceQuery); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); };
 /** True when the player asked for less motion; false on the server. */
 function useReducedMotion() {
   return useSyncExternalStore(subscribeMotion, () => matchMedia(reduceQuery).matches, () => false);
 }
-/** True on a computer, where the card crosses the diagonal; false on narrower screens and on the server. */
-function useWide() {
-  return useSyncExternalStore(subscribeWide, () => matchMedia(wideQuery).matches, () => false);
-}
+/** The step after this one. */
+const nextStep = (step: PaceStep): PaceStep => STEP_ORDER[(STEP_ORDER.indexOf(step) + 1) % STEP_ORDER.length];
 
-/** The step after this one. On a phone the card has no line to cross: it changes in place. */
-function nextStep(step: PaceStep, wide: boolean): PaceStep {
-  const next = STEP_ORDER[(STEP_ORDER.indexOf(step) + 1) % STEP_ORDER.length];
-  return next === 'cross' && !wide ? 'fill' : next;
-}
-
-export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false, inPlace = false, once = false }: {
+export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false, once = false }: {
   live: BannerCard[]; fallback: BannerCard[]; max?: number;
   /** Still loading: the split outline, the loading look, where the first ghost will wait. */
   pending?: boolean;
-  /** The card changes where it is at every width, as on a phone (the front page, Build 37). */
-  inPlace?: boolean;
   /** Plays one card and rests on it, finished. */
   once?: boolean;
 }) {
@@ -53,7 +38,6 @@ export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false,
     if (!pending) setCards(pickCards(live, fallback, { max })); // eslint-disable-line react-hooks/set-state-in-effect -- a random pick, made once per visit in the browser
   }, [live, fallback, max, pending]);
   const reduced = useReducedMotion();
-  const wide = useWide() && !inPlace;
   const [at, setAt] = useState(0);
   const [step, setStep] = useState<PaceStep>('ghost');
   const stage = useRef<HTMLDivElement>(null);
@@ -79,10 +63,10 @@ export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false,
     if (!running || !cards || (once && step === 'done')) return;
     const t = setTimeout(() => {
       if (step === 'leave') setAt((n) => (n + 1) % cards.length);
-      setStep(nextStep(step, wide));
+      setStep(nextStep(step));
     }, PACE[step]);
     return () => clearTimeout(t);
-  }, [running, step, cards, wide, once]);
+  }, [running, step, cards, once]);
 
   if (!cards) return <div ref={stage} className="banner-stage" aria-hidden="true"><div className="banner-slot"><Piece size={40} outline /></div></div>;
   if (!cards.length) return <div ref={stage} className="banner-stage" />;
@@ -90,34 +74,21 @@ export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false,
   const card = cards[at % cards.length];
   // Reduced motion: the finished card, where it lands.
   const now: PaceStep = reduced ? 'done' : step;
-  const crossed = now !== 'ghost';
   // The part fills in first, then the edge turns solid.
-  const filled = now !== 'ghost' && now !== 'cross';
+  const filled = now !== 'ghost';
   const solid = filled && now !== 'fill';
-  // Computers only: the next ghost waiting behind this one, and the one after it as a blank edge. Each is opaque and
-  // sits under the one in front of it (z-index by depth), and only the nearest has a face, so two names never show one
-  // over the other (Build 21: they were see-through and the deeper one was drawn on top). The nearest wears the same
-  // ghost face the card will have, so when it steps up nothing cross-fades. On a phone: one card, no stack.
-  const queue = reduced || !wide ? [] : [1, 2].map((n) => cards[(at + n) % cards.length]).filter((c) => c && c.id !== card.id).slice(0, cards.length > 2 ? 2 : 1);
-
   return (
     <div ref={stage} className="banner-stage" data-step={now}>
-      {queue.map((c, n) => (
-        <div key={`${c.id}.${n}`} aria-hidden="true" data-banner-queued={n + 1} className="banner-card banner-queued ghost-part" style={{ '--depth': n + 1 } as React.CSSProperties}>
-          {n === 0 && <CardFace card={c} solid={false} filled={false} narrow={wide} />}
-        </div>
-      ))}
       <Link key={`${card.id}.${at}`} href={card.href} data-banner-card={card.id} data-state={solid ? 'entry' : 'ghost'}
         aria-label={solid ? `${card.name}, ${card.game}: ${card.part.label.toLowerCase()} by ${card.by.name}. Open it` : `${card.name}, ${card.game}: ${card.part.label.toLowerCase()}, waiting to be checked. Open it`}
-        className={'banner-card banner-moving ' + (solid ? 'is-solid' : 'ghost-part') + (crossed ? ' is-crossed' : '') + (now === 'leave' ? ' is-leaving' : '')}>
-        <CardFace card={card} solid={solid} filled={filled} narrow={wide} />
+        className={'banner-card banner-moving ' + (solid ? 'is-solid' : 'ghost-part') + (now === 'leave' ? ' is-leaving' : '')}>
+        <CardFace card={card} solid={solid} filled={filled} />
       </Link>
     </div>
   );
 }
 
-/** `narrow`: cards small enough to cross a line. */
-function CardFace({ card, solid, filled, narrow }: { card: BannerCard; solid: boolean; filled: boolean; narrow: boolean }) {
+function CardFace({ card, solid, filled }: { card: BannerCard; solid: boolean; filled: boolean }) {
   const { part, look } = card;
   return (
     <>
@@ -125,7 +96,7 @@ function CardFace({ card, solid, filled, narrow }: { card: BannerCard; solid: bo
         {part.kind === 'pin' ? <PinWindow part={part} filled={filled} /> : <CardPiece card={card} solid={solid} filled={filled} />}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-bold leading-tight text-ink">{card.name}</span>
-          <span data-banner-where className="line-clamp-2 text-xs leading-4 text-muted">{card.game} · {narrow ? card.short ?? card.where : card.where}</span>
+          <span data-banner-where className="line-clamp-2 text-xs leading-4 text-muted">{card.game} · {card.where}</span>
           <span className="mt-1.5 block"><PartView part={part} filled={filled} color={look.color} /></span>
         </span>
       </span>

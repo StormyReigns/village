@@ -6,14 +6,14 @@ import { peekOf, shown, type Peek } from './home';
 import type { GameBuiltRow } from './home-data';
 import { shelfOf } from './just-built';
 
-// What the front page knows about its games' entries and fresh builds: the old home's Just built and videos, and the
-// new home's feed (docs/home.md).
+// What the front page knows about its games' entries and fresh builds, for its feed
+// (docs/home.md).
 
 export interface Found { peek: Peek; game: string; gameId: string; page: string }
 
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
-/** Every entry a visitor may see, as its piece: by its address (for Just built) and by its card (for videos). */
+/** Every entry a visitor may see, as its piece: by its address and by its card. */
 export function entriesFound(apps: { game: Game; pages: Page[] }[]) {
   const byKey = new Map<string, Found>();
   const byCard = new Map<string, Found>();
