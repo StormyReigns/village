@@ -8,6 +8,7 @@ import { EntryAnchor } from '@/components/app/EntryAnchor';
 import { EntryIcon } from '@/components/app/EntryIcon';
 import { FOUND, entryMark } from '@/components/app/find-entry';
 import { cutOf, holdMark, PlayMarks, usePlay } from '@/components/app/MyPlay';
+import { glide } from '@/lib/motion';
 import { cardAt } from '@/lib/place-row';
 
 // A map's places as cards in one row under it (Build 80, docs/blocks/world.md, "The places under the map"), so the map stays in view while
@@ -53,7 +54,7 @@ export function PlaceCards({ block, groups, color, lit = null, hovered = null, o
     letGo();
     const r = row.getBoundingClientRect(), c = card.getBoundingClientRect();
     const by = !tapped ? c.left - r.left - (r.width - c.width) / 2 : c.left < r.left ? c.left - r.left : Math.max(0, c.right - r.right);
-    if (Math.abs(by) > 1) row.scrollTo({ left: row.scrollLeft + by, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    if (Math.abs(by) > 1) row.scrollTo({ left: row.scrollLeft + by, behavior: glide() });
   }, [letGo]);
   useEffect(() => {
     const mine = here.current?.id === lit ? here.current : null;

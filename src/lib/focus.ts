@@ -23,6 +23,9 @@ if (typeof document !== 'undefined') {
   for (const press of ['pointerdown', 'touchstart']) document.addEventListener(press, () => { byKey = false; }, { capture: true, passive: true });
 }
 
+/** For a small menu that opens (Popover.tsx), which keeps its own Tab and Escape. */
+export const pressedByKey = () => byKey;
+
 /** What Tab stops at in a box, in order. */
 const STOPS = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, iframe, [contenteditable="true"], [tabindex]';
 /** Tab stops once in a group of radio buttons, at the picked one. */

@@ -2,17 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { SkinPortal } from '@/components/SkinPortal';
-
-/** Whether the last thing pressed was a key: only then does a menu that opens show where focus is. */
-let byKey = false;
-if (typeof document !== 'undefined') {
-  document.addEventListener('keydown', () => { byKey = true; }, true);
-  for (const press of ['pointerdown', 'touchstart']) document.addEventListener(press, () => { byKey = false; }, { capture: true, passive: true });
-}
-
-/** What the keyboard can reach in the box. */
-const REACH = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]';
-const reachable = (el: HTMLElement | null) => [...(el?.querySelectorAll<HTMLElement>(REACH) ?? [])].filter((x) => x.tabIndex >= 0 && x.getClientRects().length > 0);
+import { pressedByKey, reachable } from '@/lib/focus';
 
 /**
  * A small box that floats beside a button (the reaction picker, a message's "…" menu), over
@@ -68,7 +58,7 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
   useEffect(() => {
     if (!open) return;
     const button = anchor.current, el = box.current;
-    if (el && !byKey) el.dataset.noRing = '';
+    if (el && !pressedByKey()) el.dataset.noRing = '';
     requestAnimationFrame(() => (reachable(el)[0] ?? el)?.focus({ preventScroll: true }));
     return () => {
       if (document.activeElement === document.body || el?.contains(document.activeElement)) button?.focus({ preventScroll: true });
