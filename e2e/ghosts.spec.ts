@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
 
 // Waiting updates as ghosts on entry cards (Build 14, docs/blocks/ghosts.md), signed out. The database's open Drafts are
 // stood in for, written against each entry's live version, so the cards always have 0, 1 or 3 updates to show:
@@ -43,6 +43,7 @@ async function standIn(page: Page) {
   ];
   const asked: string[] = [];
   const base = supabaseUrl();
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, (route) => {
     const url = decodeURIComponent(route.request().url());
     asked.push(url);

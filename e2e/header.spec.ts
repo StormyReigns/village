@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { test, expect, type Page } from '@playwright/test';
 import { at, DRAFT, GAME, KESTREL, message, NAME } from './forum-world';
-import { json, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, json, shoot, supabaseUrl, watch } from './helpers';
 import { reach, says } from './reach-world';
 import { follow, toForum, wherePath } from './where';
 
@@ -24,6 +24,7 @@ const wear = (page: Page, skin: string) => page.addInitScript((s) => { for (cons
 /** Votes and news waiting in the Workshop, as the database would answer the hammer. */
 async function waiting(page: Page, has: { drafts: { id: string; mine: object[] }[]; news?: number; builds?: boolean }) {
   const base = supabaseUrl();
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, (r) => {
     const q = new URL(r.request().url()).searchParams;
     if (q.get('select')?.includes('mine:draft_votes(voter_id)')) return json(r, has.drafts);
@@ -158,6 +159,7 @@ test('the way up to the forum works while a chat is still loading', async ({ pag
   await page.goto(POST);
   await expect(path(page).getByRole('link', { name: TITLE })).toHaveText(TITLE);
   // The path as it is before the chat has said its name: its last part is the forum, whose list opens and stays open.
+  await asksItself(page);
   await page.route(`${supabaseUrl()}/rest/v1/chat_messages*`, () => {});
   await page.goto(POST, { waitUntil: 'commit' });
   // One tap that lands is enough: had it done nothing, the address would stay the chat's.

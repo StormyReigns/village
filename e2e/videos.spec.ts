@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { CAST } from '../scripts/test-games.mjs';
-import { watch, shoot, supabaseUrl, fakeSignIn, json } from './helpers';
+import { asksItself, watch, shoot, supabaseUrl, fakeSignIn, json } from './helpers';
 
 // Videos (docs/blocks/videos.md, "Several videos on one spot"): the database is stood in for (page.route), so a spot
 // can have exactly the videos a test needs, and a test account can be new. Opened on Iron Sword's panel.
@@ -422,6 +422,7 @@ test.describe('on a guide', () => {
     const errors = watch(page), sent: { content: { videos?: unknown } }[] = [], base = supabaseUrl();
     await fakeSignIn(page, 30);
     await fakeVideos(page, [{ id: 'testvideo01', title: 'A player\'s find', score: 300, day: 2 }]);
+    await asksItself(page);
     await page.route(`${base}/rest/v1/drafts*`, (route) => {
       if (route.request().method() !== 'POST') return json(route, []);
       sent.push(route.request().postDataJSON());

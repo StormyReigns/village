@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Signed out, a page asks the database next to nothing (audit A9-4, second half)
+
+- **Questions from a signed-out reader's browser**: a game's home 7 to 0, Items 5 to 0, Units 8 to 0, an item's own address 7 to 2 (its videos, its chat's number), the forum home 3 to 0 and its live line gone. After counted on a built copy, before on a dev server without React's repeats.
+- **How**: what every reader would ask alike, the site asks once a minute for all of them. Signed in, nothing changed. When that answer can't be had, the browser asks as before.
+- **After review**: only an address written our own way is answered; an answer's wait at the edge counts towards its minute; votes that can't be read fail the answer instead of showing as none.
+- **Gone**: Communities asked twice on a game's home; ten chats read ahead on the forum home before anyone points at one (signed out).
+- **A minute behind at most**, signed out: counts, questions, and an update a moderator takes down.
+- **Areas**: new `asked.ts` (two), `api/asked/[what]`, `scripts/perf-signed-out.mjs`; `JustBuilt.tsx`, `talk-counts.ts`, `waiting.ts`, `useCommunities.ts`, `news.ts`, `useQuestions.ts`, `useTierList.ts`; shared: `usePosts.ts`, `checks.ts`, the tests' `helpers.ts`, `forum-world.ts`, `seeded.ts`. **Migrations**: none. **Spec**: docs/database-use.md, "Signed out".
+- **Checked**: types, lint, unit tests, and the specs it touches most on a built copy. The full suite waits for its turn.
+- **Open**: the front page (6) and a game's forum (8), counted the same way. Fetching pages ahead (the audit's first half).
+
 ## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
 
 - **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed

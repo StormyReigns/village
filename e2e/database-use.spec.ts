@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { message, post, DRAFT, KESTREL } from './forum-world';
-import { fakeSignIn, json, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, supabaseUrl, watch } from './helpers';
 import { inSite, mark, reach } from './reach-world';
 
 // The site asks the database for no more than it needs (docs/database-use.md): who's signed in once a page, a chat once,
@@ -48,9 +48,26 @@ test('the Workshop reads its chat and its Drafts once for someone signed in', as
   expect(seen.filter((r) => r.path === 'draft_scores').length).toBe(1);
 });
 
-test('a visitor reads a game with plain requests and holds no live line open', async ({ page }) => {
+// What was 7 on a game's home, 5 on Items, 7 on an item's own address and 4 on the forum home (docs/database-use.md, "Signed out").
+for (const [name, path, most] of [["a game's home", `/g/${GAME}`, 0], ['Items', `/g/${GAME}/items`, 0], ['Units', `/g/${GAME}/units`, 0], ["an item's own address", `/g/${GAME}/items/silver-shield`, 2], ['the forum home', '/forums', 0]] as const) {
+  test(`${name} asks the database ${most || 'nothing'} for someone signed out, and holds no live line open`, async ({ page }) => {
+    let lines = 0, ours = 0;
+    page.on('websocket', (ws) => { if (ws.url().includes('/realtime/')) lines += 1; });
+    page.on('response', (r) => { if (r.url().includes('/api/asked/') && r.status() === 200) ours += 1; });
+    const errors = watch(page), seen = trips(page);
+    await page.goto(path);
+    await expect.poll(() => ours).toBeGreaterThan(0);
+    await settled(page);
+    expect(seen.length, seen.map((r) => r.whole).join('\n')).toBeLessThanOrEqual(most);
+    expect(lines).toBe(0);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('with no answer of ours to be had, a visitor reads a game with plain requests and holds no live line open', async ({ page }) => {
+  await asksItself(page);
   let lines = 0;
-  page.on('websocket', () => { lines += 1; });
+  page.on('websocket', (ws) => { if (ws.url().includes('/realtime/')) lines += 1; });
   const errors = watch(page), seen = asks(page);
   await page.goto(`/g/${GAME}/items`);
   await expect.poll(() => seen.length).toBeGreaterThan(0);

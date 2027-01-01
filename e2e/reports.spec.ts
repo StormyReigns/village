@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { ask, at, author, GAME, KESTREL, ME, message, stand, world, type World } from './forum-world';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Reports reach staff (docs/staff.md, "Reports"): the red number and notice, the Staff room's block, Open at the message,
 // and the red outline only moderators see. Who the database tells, and what it lets each person read, is checked in
@@ -223,6 +223,7 @@ test('a question can be reported for a serious reason', async ({ page }) => {
   const errors = watch(page), sent = await reporter(page);
   const ask1 = (id: string, body: string) => ({ id, game_id: GAME, page_key: 'units', card_id: null, body, spoiler: false, note: null, asked_by: KESTREL, status: 'open', reply: null,
     answer_card_id: null, answer_draft_id: null, answered_by: null, answered_at: null, created_at: at(30), question_askers: [] });
+  await asksItself(page);
   await page.route(`${supabaseUrl()}/rest/v1/questions*`, (r) => json(r, [ask1('00000000-0000-4000-8000-0000000000d1', 'Who lives at this address?'), ask1('00000000-0000-4000-8000-0000000000d2', 'Is anyone there tonight?')]));
   await page.goto('/g/fortunes-weave/guides');
   const line = (words: string) => page.locator('#questions li').filter({ hasText: words });

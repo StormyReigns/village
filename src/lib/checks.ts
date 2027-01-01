@@ -30,13 +30,17 @@ export interface Checks { seen: number; mine: boolean }
 export async function loadChecks(db: Db, ids: string[], meId: string | null | undefined): Promise<Map<string, Checks>> {
   const out = new Map<string, Checks>(ids.map((id) => [id, { seen: 0, mine: false }]));
   if (!ids.length) return out;
-  const [scores, mine] = await Promise.all([
-    db.from('draft_scores').select('draft_id, ups').in('draft_id', ids),
-    meId ? db.from('draft_votes').select('draft_id, value').eq('voter_id', meId).in('draft_id', ids) : Promise.resolve({ data: [] }),
-  ]);
+  const [scores, mine] = await Promise.all([db.from('draft_scores').select('draft_id, ups').in('draft_id', ids), myChecks(db, ids, meId)]);
   for (const r of (scores.data ?? []) as { draft_id: string; ups: number }[]) out.get(r.draft_id)!.seen = Number(r.ups) || 0;
-  for (const r of (mine.data ?? []) as { draft_id: string; value: number }[]) if (r.value === CHECK_VOTE) out.get(r.draft_id)!.mine = true;
+  for (const id of mine) out.get(id)!.mine = true;
   return out;
+}
+
+/** Which of these you saw. Nobody's, and nothing asked, signed out. */
+export async function myChecks(db: Db, ids: string[], meId: string | null | undefined): Promise<Set<string>> {
+  if (!meId || !ids.length) return new Set();
+  const { data } = await db.from('draft_votes').select('draft_id, value').eq('voter_id', meId).in('draft_id', ids);
+  return new Set(((data ?? []) as { draft_id: string; value: number }[]).flatMap((r) => (r.value === CHECK_VOTE ? [r.draft_id] : [])));
 }
 
 /** Says you saw it. Returns the database's message, or null. */

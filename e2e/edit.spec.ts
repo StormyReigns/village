@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
 
 // Build 17 (docs/blocks/ghosts.md): Fix turns the card itself into the editor, posting shows the player's update as its
 // ghost, an author edits their own waiting update in place, and one amber outline marks what can be edited. The drafts
@@ -32,6 +32,7 @@ async function freshDb(withMine = false): Promise<Db> {
 /** The drafts tables, stood in. Call after fakeSignIn (later routes win). */
 async function stand(page: Page, db: Db) {
   const base = supabaseUrl();
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, async (route: Route) => {
     const r = route.request();
     if (r.method() === 'POST') {

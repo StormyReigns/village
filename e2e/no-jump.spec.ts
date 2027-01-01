@@ -14,7 +14,7 @@ async function shift(page: Page, path: string) {
     w.moved = 0;
     new PerformanceObserver((l) => { for (const e of l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) w.moved += e.value; }).observe({ type: 'layout-shift', buffered: true });
   });
-  await page.route('**/rest/v1/**', async (r) => { await new Promise((ok) => setTimeout(ok, 250)); await r.fallback().catch(() => {}); });
+  await page.route(/\/(rest\/v1|api\/asked)\//, async (r) => { await new Promise((ok) => setTimeout(ok, 250)); await r.fallback().catch(() => {}); });
   await page.goto(path);
   await expect(LISTS.includes(path) ? page.locator('.items-section [data-entry]').first() : path === GAME ? page.locator('section[aria-labelledby="just-built"]') : path === FORUM ? page.locator('.forum-list [data-chat-row]').first() : page.locator('[data-forum-row] time').first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('main .shimmer:visible')).toHaveCount(0, { timeout: 20_000 });

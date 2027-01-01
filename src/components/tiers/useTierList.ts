@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Entry } from '@/data/pages';
+import { asked } from '@/components/asked';
 import { browserClient } from '@/lib/supabase/browser';
 import { tierVersion } from '@/lib/share-version';
 import { useVillager } from '@/components/useVillager';
@@ -75,11 +76,10 @@ export function useTierList(gameId: string, blockKey: string, entries: Entry[], 
   const loadCounts = useCallback(async () => {
     const db = browserClient();
     if (!db) { setState('offline'); return; }
-    const [t, n] = await Promise.all([db.rpc('tier_tallies', { g: gameId, b: blockKey }), db.rpc('tier_list_count', { g: gameId, b: blockKey })]);
-    const err = t.error ?? n.error;
-    if (err) { setState(missing(err) ? 'missing' : 'offline'); return; }
-    setCounts(countsByCard((t.data ?? []) as { card_id: string; tier_key: string; lists: number }[]));
-    setTotal((n.data as number) ?? 0);
+    let got;
+    try { got = await asked('tiers', { game: gameId, blocks: [blockKey] }); } catch (e) { setState(missing(e as Error) ? 'missing' : 'offline'); return; }
+    setCounts(countsByCard(got.tallies));
+    setTotal(got.lists);
     setState('ready');
   }, [gameId, blockKey]);
 
