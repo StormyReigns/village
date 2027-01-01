@@ -56,6 +56,7 @@ async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN], 
   // The rest of the Staff room is mods.spec.ts's.
   await rpc('staff_bans', () => []);
   await rpc('staff_team', () => []);
+  await rpc('discord_hook_status', () => []);
   await rpc('handle_report', (a) => {
     w.handled.push(a);
     const f = w.flags.find((x) => x.id === a.p_flag)!;

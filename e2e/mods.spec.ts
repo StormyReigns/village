@@ -44,7 +44,7 @@ async function staff(page: Page, role: Role): Promise<Team> {
   w.games.push({ id: GAME, status: 'live' }, { id: OOT, status: 'prelaunch' });
   const standing = (id: string) => w.games.find((g) => g.id === id)!;
   await rpc('take_down_game', (a) => { standing(a.gid as string).status = 'archived'; did('down', a, { action: 'game_taken_down', game_id: a.gid, target: null, target_name: null, subject: 'Ocarina of Time', reason: a.why }); return null; });
-  await rpc('restore_game', (a) => { standing(a.gid as string).status = 'prelaunch'; did('back', a, { action: 'game_restored', game_id: a.gid, target: null, target_name: null, subject: 'Ocarina of Time', reason: a.why }); return 'prelaunch'; });
+  await rpc('restore_game', (a) => { standing(a.gid as string).status = 'prelaunch'; did('back', a, { action: 'game_restored', game_id: a.gid, target: null, target_name: null, subject: 'Ocarina of Time', reason: a.why }); return null; }); // The real one answers with its new state; here a word would be a refusal.
   await rpc('staff_stats', () => (onTeam ? { villagers: 2, new_this_week: 0, active_this_week: 1, games_live: 2, games_building: 0, published_this_week: 0,
     games: [{ id: GAME, title: NAME, status: standing(GAME).status, mine: true, waiting: 0, flags: 1, notices: 0 }, { id: OOT, title: 'Ocarina of Time', status: standing(OOT).status, mine: village, waiting: 0, flags: 0, notices: 0 }] } : denied));
   await rpc('staff_feed', () => []);
