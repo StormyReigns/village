@@ -244,7 +244,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
     <FieldSpots.Provider value={find}>
     <EditorShell
       label={`Set up ${block.title}`}
-      title={`Set up ${block.title}`}
+      title={<><span className="max-sm:sr-only">Set up </span>{block.title}</>}
       block={block}
       titleExtra={
         <Tip explain text="Every field is optional. Switch them on or off, rename them, put them in order, or add your own. Empty ones don't show on a card.">
@@ -254,7 +254,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
         </Tip>
       }
       actions={proposal ? undefined : canSave ? (
-        <button type="button" onClick={save} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy ? 'Saving…' : 'Save setup'}</button>
+        <button type="button" onClick={save} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy ? 'Saving…' : <>Save<span className="max-sm:sr-only"> setup</span></>}</button>
       ) : signedIn && postDraft ? (
         <button type="button" onClick={submit} disabled={busy} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
           {busy ? 'Sending…' : 'Send'}
