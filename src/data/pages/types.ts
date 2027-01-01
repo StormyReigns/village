@@ -179,9 +179,9 @@ export interface Entry {
    *  (Compare, tier lists, spreadsheets, wiki links, suggestions): use `entriesOf` in src/lib/fields.ts. */
   header?: boolean;
   /** A place on a Block with a map picture: where its pin sits, in percent across (x) and down
-   *  (y) the picture. Part of the content, so a pin is a Draft like any edit. The database
+   *  (y) the picture, and which map when the Block has several. Part of the content, so a pin is a Draft like any edit. The database
    *  doesn't check it: read it with `spotOf` in src/lib/world-map.ts. */
-  spot?: { x: number; y: number };
+  spot?: PinSpot;
   spoiler?: boolean;
   flag?: 'unconfirmed' | 'disputed';
   source?: string;
@@ -202,6 +202,8 @@ export interface Entry {
  *  address), its size in pixels, and who to credit ("Map: Game8"). Moderators write it directly,
  *  so read it with `mapOf` in src/lib/world-map.ts, which checks it. */
 export interface BlockMap { picture: string; w: number; h: number; credit?: string;
+  /** Its name in the row of maps, when its Block has several. The first may have none: it goes by its Block's. */
+  name?: string;
   /** A map photographed at a slant, made flat (docs/blocks/world.md, "Straightening, labels and zones").
    *  Straightening comes first, then the framing. */
   straight?: MapStraight;
@@ -224,6 +226,8 @@ export interface MapCrop { x: number; y: number; w: number; h: number; turn?: 90
 /** A spot on a map, in percent across and down the original upload. Pins, labels and zones all use it, so
  *  straightening, trimming and turning the map never moves them off their places. */
 export interface MapSpot { x: number; y: number }
+/** Where an entry's pin is: a spot, and which of its Block's maps it's on (none: the first). */
+export interface PinSpot extends MapSpot { map?: string }
 
 /** Straightening: where the map's own four corners are on the original upload (top left, top right,
  *  bottom right, bottom left), and the flat copy made from them, kept beside the untouched original. */
@@ -282,6 +286,8 @@ export interface Block {
   planSetup?: PlanSetup;
   /** Places (a "map" Collection): the picture its pins sit on, set by moderators. */
   map?: BlockMap;
+  /** Its maps after the first (docs/blocks/world.md, "Several maps"), each with an id that never changes. Read them with `mapsOf`. */
+  maps?: (BlockMap & { id: string })[];
   /** The view it opens in (src/lib/block-views.ts), chosen in Set up. Unset: the Block picks. */
   defaultView?: string;
   entries: Entry[];

@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basePicture, cleanCrop, cleanPinStyle, cleanLabels, cleanSpot, cleanStraight, cleanZones, clampView, fitView, flatSize, frameToSpot, fromShown, goodQuad, groupPins, groupSymbol, groupsOf, guessRatio, inGroups, inZone, mapOf, offMap, onMap, shownSize, spotChange, spotOf, spotToFrame, straightener, toShown, turnRect, WHOLE_CORNERS, ZONE_POINTS_MAX, zoneArea, zoomAt } from './world-map.ts';
+import { mapIdOf, mapsOf, basePicture, cleanCrop, cleanPinStyle, cleanLabels, cleanSpot, cleanStraight, cleanZones, clampView, fitView, flatSize, frameToSpot, fromShown, goodQuad, groupPins, groupSymbol, groupsOf, guessRatio, inGroups, inZone, mapOf, offMap, onMap, shownSize, spotChange, spotOf, spotToFrame, straightener, toShown, turnRect, WHOLE_CORNERS, ZONE_POINTS_MAX, zoneArea, zoomAt } from './world-map.ts';
 
 const U = '0b8d7c5e-1f2a-4b3c-9d4e-5f6a7b8c9d0e';
 const PATH = `fortunes-weave/${U}/${U}.webp`;
@@ -31,6 +31,7 @@ test('"What changes" says what happened to the pin', () => {
   assert.equal(spotChange({ x: 1, y: 2 }, { x: 1, y: 2 }), null);
   assert.deepEqual(spotChange(undefined, { x: 1, y: 2 }), { after: 'Put on the map' });
   assert.deepEqual(spotChange({ x: 1, y: 2 }, { x: 3, y: 2 }), { before: 'On the map', after: 'Moved on the map' });
+  assert.deepEqual(spotChange({ x: 1, y: 2 }, { x: 1, y: 2, map: 'm-cave' }), { before: 'On the map', after: 'Moved to another map' });
   assert.deepEqual(spotChange({ x: 1, y: 2 }, undefined), { before: 'On the map', after: 'Taken off the map' });
 });
 
@@ -193,4 +194,17 @@ test('labels and zones are kept sensible, and a spot can be found inside a zone'
   const ring = (n: number) => Array.from({ length: n }, (_, i) => ({ x: Math.round((50 + 40 * Math.cos((i / n) * 2 * Math.PI)) * 10) / 10, y: Math.round((50 + 40 * Math.sin((i / n) * 2 * Math.PI)) * 10) / 10 }));
   assert.equal(cleanZones([{ ...zone, points: ring(250) }])[0].points.length, 250);
   assert.equal(cleanZones([{ ...zone, points: ring(320) }])[0].points.length, ZONE_POINTS_MAX);
+});
+
+test('a Block with several maps: the first goes by its Block, and only whole ones count', () => {
+  const pic = (n: number) => `world/11111111-1111-1111-1111-111111111111/${String(n).repeat(8)}-2222-2222-2222-222222222222.webp`;
+  const first = { picture: pic(1), w: 100, h: 80 }, cave = { id: 'm-cave', name: ' The  cave ', picture: pic(2), w: 50, h: 50 };
+  assert.deepEqual(mapsOf({ title: 'Places', map: undefined, maps: [cave] }), []);
+  assert.deepEqual(mapsOf({ title: 'Places', map: first }).map((m) => [m.id, m.name]), [['', 'Places']]);
+  const maps = mapsOf({ title: 'Places', map: { ...first, name: 'Overworld' }, maps: [cave, { ...cave, name: 'Twice' }, { ...cave, id: 'm-b', name: '' }, { ...cave, id: 'No!' }, null as never] });
+  assert.deepEqual(maps.map((m) => [m.id, m.name]), [['', 'Overworld'], ['m-cave', 'The cave']]);
+  assert.equal(mapIdOf(maps, { spot: { x: 1, y: 2 } }), '');
+  assert.equal(mapIdOf(maps, { spot: { x: 1, y: 2, map: 'm-cave' } }), 'm-cave');
+  assert.equal(mapIdOf(maps, { spot: { x: 1, y: 2, map: 'm-gone' } }), null);
+  assert.equal(mapIdOf(maps, {}), null);
 });

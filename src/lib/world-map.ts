@@ -5,7 +5,7 @@
 // `map` directly, and an entry's content is free-form), so everything that shows them reads
 // them through `mapOf` and `spotOf` here.
 
-import type { Block, BlockMap, EntryContent, MapColor, MapCrop, MapLabel, MapLink, MapPinStyle, MapSpot, MapStraight, MapZone } from '../data/pages/types.ts';
+import type { Block, BlockMap, EntryContent, MapColor, MapCrop, MapLabel, MapLink, MapPinStyle, MapSpot, MapStraight, MapZone, PinSpot } from '../data/pages/types.ts';
 import { isPicturePath } from './guides.ts';
 
 /** Where map pictures live (supabase/migrations/20261110000000_world_map.sql). */
@@ -17,26 +17,57 @@ export const MAP_MAX_SIDE = 4096;
 
 /** The longest credit line ("Map: Game8", "Drawn by stormyreigns"). */
 export const CREDIT_MAX = 80;
+/** The longest name of a map, and how many maps a Block has at most (20270129000000_more_maps.sql). */
+export const MAP_NAME_MAX = 40, MAPS_MAX = 8;
 
 const whole = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 1 && n <= 20000;
 
 /** The Block's map picture, if it has a real one: a path to one of our uploads (never a web
  *  address), a sensible size, and a short credit. Anything else counts as no map. */
-export function mapOf(block: Pick<Block, 'map'>): BlockMap | null {
-  const m = block.map as Partial<BlockMap> | null | undefined;
+export const mapOf = (block: Pick<Block, 'map'>): BlockMap | null => cleanMap(block.map);
+
+function cleanMap(v: unknown): BlockMap | null {
+  const m = v as Partial<BlockMap> | null | undefined;
   if (!m || typeof m !== 'object' || typeof m.picture !== 'string' || !isPicturePath(m.picture)) return null;
   if (!whole(m.w) || !whole(m.h)) return null;
   const credit = typeof m.credit === 'string' ? m.credit.replace(/\s+/g, ' ').trim().slice(0, CREDIT_MAX) : '';
+  const name = cleanMapName(m.name);
   const crop = cleanCrop(m.crop);
   const straight = cleanStraight(m.straight);
   const labels = cleanLabels(m.labels);
   const zones = cleanZones(m.zones);
   const pinStyle = cleanPinStyle(m.pinStyle);
   return {
-    picture: m.picture, w: Math.round(m.w as number), h: Math.round(m.h as number), ...(credit ? { credit } : {}),
+    picture: m.picture, w: Math.round(m.w as number), h: Math.round(m.h as number), ...(name ? { name } : {}), ...(credit ? { credit } : {}),
     ...(straight ? { straight } : {}), ...(crop ? { crop } : {}), ...(labels.length ? { labels } : {}), ...(zones.length ? { zones } : {}),
     ...(pinStyle ? { pinStyle } : {}),
   };
+}
+
+/** A map's name, tidied. */
+export const cleanMapName = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, MAP_NAME_MAX).trim() : '');
+
+// ---------------------------------------------------------------- Several maps
+// A Block can have more maps after its first (docs/blocks/world.md, "Several maps"): a cave under the town. The first has no id, which is
+// what a pin that names no map means, so no pin ever had to move.
+
+/** The first map's id. */
+export const FIRST_MAP = '';
+/** One of a Block's maps, with the name it goes by. */
+export type NamedMap = BlockMap & { id: string; name: string };
+const MAP_ID = /^[a-z0-9-]{1,40}$/;
+
+/** A Block's maps in the order they show, or none while its first has no picture. */
+export function mapsOf(block: Pick<Block, 'map' | 'maps' | 'title'>): NamedMap[] {
+  const first = mapOf(block);
+  if (!first) return [];
+  const seen = new Set<string>([FIRST_MAP]), rest = Array.isArray(block.maps) ? block.maps : [];
+  return [{ ...first, id: FIRST_MAP, name: first.name ?? block.title }, ...rest.flatMap((v): NamedMap[] => {
+    const m = cleanMap(v), id = (v as { id?: unknown } | null)?.id;
+    if (!m?.name || typeof id !== 'string' || !MAP_ID.test(id) || seen.has(id)) return [];
+    seen.add(id);
+    return [{ ...m, id, name: m.name }];
+  })].slice(0, MAPS_MAX);
 }
 
 // ---------------------------------------------------------------- Framing the map
@@ -116,17 +147,28 @@ export function cleanSpot(spot: unknown): { x: number; y: number } | undefined {
   return { x: keep(x), y: keep(y) };
 }
 
+/** A pin as an entry keeps it: its spot, and its map when that isn't the first. */
+export function cleanPin(v: unknown): PinSpot | undefined {
+  const s = cleanSpot(v), map = (v as { map?: unknown } | null)?.map;
+  return s && (typeof map === 'string' && MAP_ID.test(map) ? { ...s, map } : s);
+}
+
 /** Where a place's pin sits, or null when it isn't on the map. */
-export const spotOf = (e: Pick<EntryContent, 'spot'>) => cleanSpot(e.spot) ?? null;
+export const spotOf = (e: Pick<EntryContent, 'spot'>) => cleanPin(e.spot) ?? null;
+/** Which of these maps a place is on: null when it has no pin, or its map is gone. */
+export function mapIdOf(maps: Pick<NamedMap, 'id'>[], e: Pick<EntryContent, 'spot'>): string | null {
+  const s = spotOf(e), id = s?.map ?? FIRST_MAP;
+  return s && maps.some((m) => m.id === id) ? id : null;
+}
 
 /** "What changes" for a pin, in words: null when it didn't move. */
 export function spotChange(before: unknown, after: unknown): { before?: string; after?: string } | null {
-  const a = cleanSpot(before), b = cleanSpot(after);
+  const a = cleanPin(before), b = cleanPin(after);
   if (!a && !b) return null;
-  if (a && b && a.x === b.x && a.y === b.y) return null;
+  if (a && b && a.x === b.x && a.y === b.y && a.map === b.map) return null;
   if (!a) return { after: 'Put on the map' };
   if (!b) return { before: 'On the map', after: 'Taken off the map' };
-  return { before: 'On the map', after: 'Moved on the map' };
+  return { before: 'On the map', after: a.map === b.map ? 'Moved on the map' : 'Moved to another map' };
 }
 
 // ---------------------------------------------------------------- Moving and zooming
@@ -475,7 +517,7 @@ const words = (t: unknown) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').tr
 const colorOf = (c: unknown): MapColor | undefined => (typeof c !== 'string' ? undefined : Object.hasOwn(MAP_PALETTE, c) ? (c as MapColor) : Object.hasOwn(OLD_COLORS, c) ? OLD_COLORS[c] : undefined);
 
 /** A short id for a new label or zone. */
-export const newMapId = (kind: 'l' | 'z') => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
+export const newMapId = (kind: 'l' | 'z' | 'm') => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
 
 /** Labels, kept sensible (the database does the same when a Builder's Draft is published). */
 export function cleanLabels(v: unknown): MapLabel[] {
