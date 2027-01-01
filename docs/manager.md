@@ -121,6 +121,16 @@ gamers.
 
 ## State on 2026-12-30 (takeover)
 
+- **2027-01-01, 3:40am: train G is live** (main `2fdf2186`, one deploy): `ux-fixes-1`, Build 81a (votes that count; its SQL 27 was
+  already run) and `ux-fixes-3` (contrast). Suite on the train: 1,365 passed, 0 failed. Deploy checked (GitHub status, pages 200).
+  - **Three migrations reviewed, none with Matt yet:** 28 serious reports (`audit-fixes-7`, review running), 29 more maps
+    (`build-80b1-more-maps`, passed; one point on `save_party_plan` sent back), 30 forum list (`build-77b-forum-list`, passed its second
+    look; two small points sent back). Matt runs them in number order once each worker names its final commit and a copy is in `.claude/sql/`.
+  - **Build 84 started** (`build-84-lighter-pages`, Lane B): the writes to Vercel's saved pages come mostly from four pages that carry a
+    whole game (home, forum, chat, Workshop); it takes that out. Measurements wait for the audit's speed runs to finish.
+  - **Small-fix batch 6** (`small-fixes-6`, backlog 47 to 50) started. **A8 to A10** are in Phase 2 (speed runs, port 3220): no builds,
+    speed runs or full suites from other lanes until it says it's done; then full suites one at a time (audit-fixes-7 first).
+
 - **Main** is `23c989d`, live. No SQL waiting. Newest migration: `20270117000000_made_by.sql` (run by Matt).
 - **The main folder** (`C:\Users\MHegl\Village`) is clean on main again and is the manager's checkout. What was in it before
   (a stale copy with unfinished edits from earlier chats) is kept in the local branch `backup/main-folder-2026-12-30`
