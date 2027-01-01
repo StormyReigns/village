@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Conversations in a game's search (Build 87)
+
+- **"Whole game" finds what was said, too**: one quiet line on top of the results, "In the app 9" and "Conversations 2". Matt picked the switch, so the two never mix. A conversation is found by its title or any message in it, once however many of its messages match.
+- **What may be found** is the forums' search, asked for this game only. No new rights.
+- **Replaced**: when nothing is in the app but someone talked about it, "See the conversations" stands where "Ask the village" was; asking is under them. The line is only there in Whole game with words typed, so nothing is added to a screen at rest.
+- **Areas**: `PageSearch.tsx`, new `page-chats.ts` and `PageChats.tsx`; shared: `src/lib/chat-search.ts`. **Migrations**: none. **Specs**: docs/app-design.md, "Page search"; docs/forums.md, "Search".
+- **Checked**: unit tests, the type check, lint, `e2e/page-search.spec.ts` and its neighbours on a dev server, both skins by eye, and the database checks for search and for a message that waits (a new one: nobody finds it by searching). The build and the full suite wait for their turn.
+- **Open**: the Home button's own search (swipe up) still finds entries only.
+
 ## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
 
 - **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed

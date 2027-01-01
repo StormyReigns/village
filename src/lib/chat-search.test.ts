@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { around, askHref, markHits, NO_FILTERS, onlyMessages, peopleIn, placeCode, placeFromCode, searchArgs, toFound, wanted, type FoundRow } from './chat-search.ts';
+import { around, askHref, conversationsIn, markHits, NO_FILTERS, onlyMessages, peopleIn, placeCode, placeFromCode, searchArgs, toFound, wanted, type FoundRow } from './chat-search.ts';
 
 const row = (more: Partial<FoundRow> = {}): FoundRow => ({
   id: '12', scope: 'game', game_id: 'oot', thread_key: 'post:10', about: 'Which boots first?', topic_key: 'help', topic_name: 'Help', body: 'The iron ones.',
@@ -65,4 +65,18 @@ test('places, people, filters and what the database is asked', () => {
 test('asking starts a Help post with the words in its title', () => {
   assert.equal(askHref({ scope: 'game', game: 'oot' }, ' where is  epona? '), '/g/oot/forum?topic=help&new=1&title=where%20is%20epona%3F');
   assert.equal(askHref({ scope: 'site' }, 'x'), '/forum?topic=general&new=1&title=x');
+});
+
+test('one row a conversation: the ones named by the words first, each landing where the words are', () => {
+  const list = conversationsIn([
+    row({ id: 31, body: 'The second cave, I think.' }), row({ id: 30, body: 'That cave? The second.' }),
+    row({ id: 21, thread_key: 'post:20', about: 'Is the second cave worth it?', body: 'The second cave is.' }),
+    row({ id: 20, thread_key: 'post:20', about: 'Is the second cave worth it?', body: 'Is the second cave worth it?\n\nI have one healer.', display_name: 'Fen' }),
+    row({ id: 9, thread_key: null, about: null, topic_key: null, topic_name: null, body: 'second cave is done' }),
+  ], 'second cave');
+  assert.deepEqual(list.map((c) => [c.key, c.title, c.inTitle, c.hit.id]), [
+    ['post:20', 'Is the second cave worth it?', true, 20], ['post:10', 'Which boots first?', false, 31], ['main', 'Workshop chat', false, 9]]);
+  assert.equal(list[0].hit.author.name, 'Fen');
+  // Half the words in the title isn't all of them.
+  assert.equal(conversationsIn([row({ about: 'The second boots' })], 'second cave')[0].inTitle, false);
 });

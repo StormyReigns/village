@@ -652,6 +652,7 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   Staff room, a message's earlier words, and a game still being built unless you're in it.
 - **Spoilers**: a spoiler post by its title only, never its words. Replies under it, and talk about a spoiler entry, only with that
   game's spoilers showing on this device.
+- **A game's Page search asks it too** (Build 87): "Whole game", Conversations, for that game's chats (docs/app-design.md, "Page search").
 - **One question a pause** (200 ms, the "#" list's own). The search function runs as its owner, because under the players' reading
   rules Postgres can't use a word index; so those rules are written out inside it, once, in `chat_search_find`. **Change who can read a chat message, and
   change `chat_search_find` too.** Rerunning `20261220100000_limits.sql` stops signed-out visitors searching: run both search SQL files again after it.

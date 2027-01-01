@@ -180,6 +180,14 @@ Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts
   (picture, symbol or initials), its name, and the field that matched with the words around the match ("Recruit: …in the **harbor**
   at night"); nothing under the name when the name itself is what matched. Four finds a Block when several share the list, twelve
   when it's alone, then "Show all 9 in Items".
+- **The whole game has two sides: "In the app" and "Conversations"** (Build 87, 2027-01-01; Matt picked the switch: "I like the split option but I don't
+  like how crowded and messy it feels"). One line of two words on top of the results, each with its number; the two never share a list. It always starts
+  on In the app. It isn't there on This page or a Block, or before something is typed, so no screen at rest carries more than it did.
+  - **What's found**: chats whose title, or any message in them, has every word. One row a chat: its title and the words that matched, or its topic, who and when if the title
+    matched. Titles first, then best answers, then the newest. A tap lands on that message. The number counts chats, not messages; "12+" when the database sent its most (30 messages).
+  - **Who may find what** is the forums' own search (`search_chats`, docs/forums.md, "Search"), asked for this game only: nothing held, hidden or removed, made-up content for staff only, and spoilers only
+    by title unless they're showing. Code: `page-chats.ts`, `PageChats.tsx`, `conversationsIn`.
+  - **Nothing in the app, but someone talked about it**: "See the conversations" stands where "Ask the village" was, and asking is under them. So an answer comes before the same question again.
 - **A tap** on a find from this Page scrolls to it and rings it in yellow for two seconds (`find-entry.ts`; every Block marks its rows,
   tiles and cards with `data-entry`). One that isn't drawn as the Page stands (filtered out, in a folded group) opens
   the way a tap on it would, and is ringed once it's there. A place on a map is in the row of cards under it: the map comes to the top and the row slides to it (Build 80). In Whole game a find opens where it lives: its own Page, or on the home a
@@ -191,12 +199,13 @@ Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts
   like what was typed. Nothing in the whole game: "Ask the village", with the words filled in.
 - **One question a pause** (150 ms after the last letter). This Page is searched in the browser, from what the Page already holds.
   The whole game is searched in the browser too, from the light copy the Home button's search uses (`/api/find`, asked for once,
-  when Whole game is first picked), or from the Pages themselves on the home. The database is never asked.
+  when Whole game is first picked), or from the Pages themselves on the home. Conversations ask the database once, for words someone stopped at (0.4 s after the last
+  letter), and only in Whole game.
 - **Speed** (`node scripts/perf-page-search.mjs`, a built copy, Pixel 7 screen, CPU 4x slower; from the pause to the list drawn):
   this Page 0.06 s, the whole game 0.11 s the first time from a Page (the copy's fetch included) and 0.07 s after, 0.11 s on the home.
   From the last letter that's 0.23 to 0.34 s, the pause included. The Block's own search it replaces answered in 0.02 s with no pause,
   one filter a letter; the pause is the price of "one question a pause".
-- **Taps**: 2 to an entry from anywhere on its Page (the box, the find) plus typing; it was 3 from another Block (scroll, that
+- **Taps**: 3 to a conversation from the home (the box, Conversations, the chat) plus typing. 2 to an entry from anywhere on its Page (the box, the find) plus typing; it was 3 from another Block (scroll, that
   Block's glass, the find).
 
 ### Block chips that stay in reach
