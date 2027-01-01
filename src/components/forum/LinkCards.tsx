@@ -14,6 +14,7 @@ import { gamePlace } from '@/lib/chat-data';
 import { forumHref } from '@/lib/forum';
 import { messagePlace, useMessage, useThing, type Thing, type ThingRef } from './linked';
 import { cardAt, useCardSheet } from './card-sheet';
+import { wordColor } from '@/lib/skins';
 
 // Links to Village itself, pasted in a chat (docs/forums.md, "Links are live cards"): a message, an entry or a Block
 // shows as what it is now, in the place of its address. Made of spans, so a card can sit in the middle of a sentence.
@@ -134,7 +135,7 @@ export function ThingWord({ at, tag = false, chat = false, onLeave }: { at: Thin
   return (
     <>
       <Link href={chat ? chatHref(t.game, t.key) : t.href} onClick={(e) => { card.tap(e); if (!e.defaultPrevented) onLeave?.(); }} onPointerEnter={card.warm} onTouchStart={card.warm}
-        className="rounded-md px-1 font-bold hover:underline" style={tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined}>
+        className="rounded-md px-1 font-bold hover:underline" style={tint ? { background: `var(--${tint}-soft)`, color: wordColor(`var(--${tint})`) } : undefined}>
         {hash ? '#' : ''}{t.entry?.spoiler ? 'a spoiler' : t.title}
       </Link>
       {card.sheet}

@@ -7,6 +7,7 @@ import { useThing, type Thing } from '@/components/forum/linked';
 import { ThingCard } from '@/components/forum/LinkCards';
 import { EntryLink } from './Peek';
 import { useWalk } from './Walkthrough';
+import { wordColor } from '@/lib/skins';
 
 // "#" links inside a guide's words (src/lib/text-refs.ts): the name as it's called now, opening the thing over this screen, and
 // for a step of a walkthrough the same live card a chat shows (docs/forums.md, "Links are live cards").
@@ -33,7 +34,7 @@ export function TextRefLink({ game, to }: { game: string; to: TextRef }) {
   const tint = t.page?.tint;
   return (
     <Open href={hrefOf(t)} className="rounded-md px-1 font-bold hover:underline">
-      <span style={tint ? { color: `var(--${tint})` } : undefined}>#{t.entry?.spoiler ? 'a spoiler' : t.title}</span>
+      <span style={tint ? { color: wordColor(`var(--${tint})`) } : undefined}>#{t.entry?.spoiler ? 'a spoiler' : t.title}</span>
     </Open>
   );
 }

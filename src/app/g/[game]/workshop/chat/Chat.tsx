@@ -80,6 +80,7 @@ import { TypingLine } from '@/components/chat/TypingLine';
 import { SkinPortal } from '@/components/SkinPortal';
 import { hintDone } from '@/lib/hints';
 import { DEFAULT_HOURS, pollProblem, pollToSend, type PollOption } from '@/lib/polls';
+import { wordColor } from '@/lib/skins';
 
 // The Workshop's chat (docs/chat.md): one stream for the whole game, and a thread for each
 // thing being built. A thread shows in the stream as a card at its newest message, with a
@@ -308,7 +309,7 @@ export function MessageText({ body, inline = false }: { body: string; inline?: b
         if (!here || here.kind === 'unknown') return <ThingWord key={i} at={p.ref} tag onLeave={links.leave} />;
         const tint = here.block?.page.tint;
         const href = subjectHref(links.gameId, here);
-        const look = { className: 'rounded-md px-1 font-bold hover:underline', style: tint ? { background: `var(--${tint}-soft)`, color: `var(--${tint})` } : undefined };
+        const look = { className: 'rounded-md px-1 font-bold hover:underline', style: tint ? { background: `var(--${tint}-soft)`, color: wordColor(`var(--${tint})`) } : undefined };
         return href ? <ThingTag key={i} info={here} href={href} gameId={links.gameId} onLeave={links.leave} look={look}>#{nameOf(here, links)}</ThingTag>
           : <button key={i} type="button" onClick={() => links.open(here.key)} {...look}>#{nameOf(here, links)}</button>;
       })}
