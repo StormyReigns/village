@@ -175,6 +175,13 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **The drop box moved into the Lab (2027-01-01, Matt asked):** empty it from artifact slug `fcf7916f-a97d-4157-99b2-52b879fa3528`,
+  collection `ideas`, same rows (`{id, text, at, status}`), same routine (merge `status: "picked"` and a short `note`, which Matt now
+  sees under his own words). Glance at the old box (slug `43843bf0-983e-426a-b439-2172881c35b6`; 29 rows, all picked) now and then in
+  case he uses an old tab. The Lab also has a "Usage and spending" board read from `.claude/floor/usage.json`: when refreshing the
+  floor, refresh the numbers that can really be reread (Claude's from `get_usage`; Vercel's and Supabase's only from their
+  dashboards, i.e. from Matt or a screenshot) and republish that file; move a number's "checked" time only when it was reread.
+  How: `.claude/floor/README.md`. The section "Keeping production running" above still names the old box: this entry replaces it.
 - **CODE PUSHES FROZEN from about 1:30am 2027-01-01.** Vercel's saved-page writes (ISR writes) read 190,910 of 200,000 for the
   rolling 30 days (27 Dec 21k, 28 Dec 30k, 29 Dec 20k, 30 Dec 39k, 31 Dec 23k with about twelve deploys; early December was tiny, so
   nothing drops off for weeks). Going over may pause the site. The manager pushed about twelve deploys on the 31st without
