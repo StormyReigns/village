@@ -6,7 +6,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { ghostOf, needsBase, type Ghost, type WaitingDraft } from '@/lib/ghost';
 import type { RouteName } from '@/lib/changes';
 import { useGameSymbols } from '@/components/GameSymbol';
-import { loadChecks, type Checks } from '@/lib/checks';
+import { afterVote, loadChecks, NO_CHECKS, type Checks, type Side } from '@/lib/checks';
 
 // Waiting updates for the game app's cards (Build 14, docs/blocks/ghosts.md). Loaded in the browser after the page
 // shows, never in getApp, whose cache holds only what's live: one drafts query for the Page's Blocks (and, batched,
@@ -25,7 +25,7 @@ interface Store {
   drafts: Map<string, WaitingDraft[]>;
   /** The versions fixes were written on (null: couldn't be read). */
   bases: Map<number, EntryContent | null>;
-  /** How many players saw each update, and whether you did (src/lib/checks.ts). */
+  /** Each update's votes, and yours (src/lib/checks.ts). */
   checks: Map<string, Checks>;
   wantBlocks: Set<string>;
   wantBases: Set<number>;
@@ -63,7 +63,7 @@ async function load(gameId: string) {
   if (!db) return;
   if (blocks.length) {
     const { data, error } = await db.from('drafts')
-      .select('id, card_id, block_key, base_revision_id, action, kind, theory, created_at, content, author_id, author:profiles!drafts_author_id_fkey(display_name, username)')
+      .select('id, card_id, block_key, base_revision_id, action, kind, theory, created_at, content, source, author_id, author:profiles!drafts_author_id_fkey(display_name, username)')
       .eq('game_id', gameId).in('block_key', blocks).in('status', ['open', 'checking']).in('action', ['edit', 'remove'])
       .not('card_id', 'is', null).order('created_at', { ascending: true }).limit(300);
     if (error) throw new Error(error.message);
@@ -71,7 +71,7 @@ async function load(gameId: string) {
       id: r.id as string, cardId: r.card_id as string, blockKey: r.block_key as string,
       baseRevision: (r.base_revision_id as number | null) ?? null, action: r.action === 'remove' ? 'remove' : 'edit',
       kind: r.kind as string, theory: Boolean(r.theory), createdAt: r.created_at as string,
-      content: filled(r.content), author: authorOf(r.author), authorId: r.author_id as string,
+      content: filled(r.content), source: (r.source as string | null) ?? null, author: authorOf(r.author), authorId: r.author_id as string,
     }));
     for (const b of blocks) s.drafts.set(b, found.filter((d) => d.blockKey === b));
     const ids = found.map((d) => d.id);
@@ -167,17 +167,17 @@ export function useGhosts(gameId: string, block: Block | undefined, entry: Entry
   }, [mine, entry, block, routes, symbols, s, version]);
 }
 
-/** How many players saw an update, and whether you did. */
+/** An update's votes, and yours. */
 export function useCheck(gameId: string, draftId: string | undefined): Checks {
   const s = useStore(gameId);
-  return (draftId && s.checks.get(draftId)) || { seen: 0, mine: false };
+  return (draftId && s.checks.get(draftId)) || NO_CHECKS;
 }
 
-/** After a check or taking it back: the new count at once, then the database's own. */
-export async function recheck(gameId: string, draftId: string, mine: boolean) {
+/** After your vote: the new totals at once, then the database's own. */
+export async function recheck(gameId: string, draftId: string, mine: Side, counts: boolean) {
   const s = storeOf(gameId);
-  const was = s.checks.get(draftId) ?? { seen: 0, mine: false };
-  if (was.mine !== mine) { s.checks.set(draftId, { seen: Math.max(0, was.seen + (mine ? 1 : -1)), mine }); changed(s); }
+  s.checks.set(draftId, afterVote(s.checks.get(draftId) ?? NO_CHECKS, mine, counts));
+  changed(s);
   const db = browserClient();
   if (!db) return;
   const me = (await db.auth.getSession()).data.session?.user.id;

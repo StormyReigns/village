@@ -13,8 +13,7 @@ import { asVisitorNow, useAsVisitor } from '@/components/useVillager';
 // removed or withdrawn leaves with one note ("An update you were showing for Anna was turned down"), said once.
 //
 // In Visitor view none of it is a visitor's: no update is laid in and no note is said. The list isn't even read, since reading
-// it clears the decided ones: their notes wait until they're back as themselves. A tick made there lasts until the page is
-// loaded again and never reaches the account.
+// it clears the decided ones: their notes wait until they're back as themselves.
 
 type Row = Record<string, unknown>;
 const NO_NOTES: string[] = [];
@@ -30,11 +29,11 @@ function writeDevice(gameId: string, ids: string[]) {
   catch { /* storage blocked: the tick lasts for this visit only */ }
 }
 
-interface Store { ids: Set<string>; /** Ticked in Visitor view. */ visitor: Set<string>; notes: string[]; me: string | null | undefined; loaded: boolean; version: number; listeners: Set<() => void> }
+interface Store { ids: Set<string>; notes: string[]; me: string | null | undefined; loaded: boolean; version: number; listeners: Set<() => void> }
 const stores = new Map<string, Store>();
 function storeOf(gameId: string): Store {
   let s = stores.get(gameId);
-  if (!s) { s = { ids: new Set(), visitor: new Set(), notes: [], me: undefined, loaded: false, version: 0, listeners: new Set() }; stores.set(gameId, s); }
+  if (!s) { s = { ids: new Set(), notes: [], me: undefined, loaded: false, version: 0, listeners: new Set() }; stores.set(gameId, s); }
   return s;
 }
 const changed = (s: Store) => { s.version++; s.listeners.forEach((l) => l()); };
@@ -105,7 +104,7 @@ export function useShows(gameId: string, meId?: string | null) {
   const s = storeOf(gameId), visiting = useAsVisitor();
   const version = useSyncExternalStore((l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; }, () => s.version, () => 0);
   useEffect(() => { if (!asVisitorNow()) ensure(gameId, meId, false); }, [gameId, meId, visiting]);
-  return !version ? NONE : visiting ? s.visitor : s.ids;
+  return !version ? NONE : visiting ? NONE : s.ids;
 }
 
 /** Read again each time a game's page shows (PageView), so decided updates leave. */
@@ -114,15 +113,9 @@ export function useShowsPage(gameId: string) {
   useEffect(() => { if (!asVisitorNow()) ensure(gameId, undefined, true); }, [gameId, visiting]);
 }
 
-/** Ticks or unticks "Show in my app". Returns an error in plain words, or null. `visiting`: in Visitor view. */
-export async function setShown(gameId: string, draftId: string, on: boolean, visiting = false): Promise<string | null> {
+/** Ticks or unticks "Show in my app". Returns an error in plain words, or null. */
+export async function setShown(gameId: string, draftId: string, on: boolean): Promise<string | null> {
   const s = storeOf(gameId);
-  if (visiting) {
-    s.visitor = new Set(s.visitor);
-    if (on) s.visitor.add(draftId); else s.visitor.delete(draftId);
-    changed(s);
-    return null;
-  }
   const db = browserClient();
   const was = s.ids.has(draftId);
   if (was === on) return null;

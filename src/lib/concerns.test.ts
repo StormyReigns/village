@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addedBy, entryThings, fileOf, formHref, formThing, gatherConcerns, misplaced, pictureCss, pictureKey, type ConcernRow } from './concerns.ts';
+import { addedBy, entryThings, fileOf, formHref, formMessage, formThing, gatherConcerns, misplaced, pictureCss, pictureKey, type ConcernRow } from './concerns.ts';
 
 const WHO = '11111111-1111-4111-8111-111111111111', PIC = '22222222-2222-4222-8222-222222222222.webp';
 const KEY = `chat-images/fortunes-weave/${WHO}/${PIC}`, URL_ = `https://x.supabase.co/storage/v1/object/public/${KEY}`;
@@ -56,4 +56,11 @@ test('concerns about one picture are one thing to decide', () => {
   assert.equal(misplaced({ ref: KEY, state: 'shown', put_away: true }), true);
   assert.equal(misplaced({ ref: KEY, state: 'swapped', put_away: true }), false);
   assert.equal(misplaced({ ref: '/games/a/b.webp', state: 'removed', put_away: false }), false);
+});
+
+test('a message alone opens the report of that message; with a picture it stays a concern', () => {
+  const at = (q: string) => new URL(q, 'https://x.invalid').searchParams;
+  assert.equal(formMessage(at(formHref({ message: 12 }))), 12);
+  assert.equal(formMessage(at('/concern?message=12&ref=chat-images/x')), null);
+  for (const bad of ['/concern', '/concern?message=-1', '/concern?message=abc', '/concern?message=1.5']) assert.equal(formMessage(at(bad)), null);
 });

@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: One pair of votes under the change, and Report for everyone (Build 86)
+
+- **One way to check an update**: "Looks right" / "Looks wrong" in the same box as the words that changed, on the card, in the chat and in the forum. Nothing opens or closes. "Looks wrong" offers one line, "What's in your game?".
+  **Gone**: the wide yellow "I saw this in my game", "2 players saw this" (the front page's too), the line over the card, the chat's "Vote" button, "Matches mine", "Different in mine", and "Show in my app" before you've said it looks right.
+- **Holding a message**: one gives a little and says "Hold a message for more", twice at most, signed out too (it slid aside three times before). "Feedback or report" is "Report".
+- **Signed out, Report** opens the form with the message in it, no account needed. It can't send until its SQL is run; it says so and keeps the words.
+- **Areas**: new `ChangeCheck`, `WaitingWords`, `Diff`, `MessageReport`, `/api/report`; `Ghost.tsx`, `DraftVotes.tsx`, `checks.ts`, `human-check.ts`; shared: `Chat.tsx`, `Blocks.tsx`, `useHint.ts`, `globals.css`, `package.json`.
+- **Migrations**: `20270131000000_visitor_reports.sql`, **not run**. **Specs**: docs/blocks/ghosts.md, docs/chat.md, docs/staff.md ("Without an account").
+- **Open**: a production build and the full suite.
+
 ## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
 
 - **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed

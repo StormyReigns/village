@@ -29,6 +29,14 @@ export const PERSON_REASONS: Choice[] = [
   { key: 'spam', label: 'Spam or an advert' },
   { key: 'other', label: 'Something else' },
 ];
+/** What someone without an account can pick (src/components/concern/MessageReport.tsx). */
+export const VISITOR_REASONS: Choice[] = [
+  { key: 'rude', label: 'Mean or hateful' },
+  { key: 'spam', label: 'Spam' },
+  { key: 'spoiler', label: 'A spoiler' },
+  { key: 'private', label: 'Private details' },
+  { key: 'other', label: 'Something else' },
+];
 export const isSerious = (key: unknown) => SERIOUS.some((r) => r.key === key);
 /** A message reported for one of these waits out of sight until staff decide. */
 export const holdsMessage = (key: unknown) => key === 'child' || key === 'private';
@@ -53,6 +61,8 @@ export interface ReportRow {
   wants_update?: boolean | null;
   /** A reported villager: body is what they were called when reported. */
   profile_id?: string | null; author_username?: string | null;
+  /** Sent without an account (20270131000000_visitor_reports.sql), and where to answer, for the people who run the village. */
+  visitor?: boolean; contact_email?: string | null;
   /** One of the four serious reasons; a message that waits out of sight for staff. */
   urgent?: boolean; held?: boolean;
 }

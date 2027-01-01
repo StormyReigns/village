@@ -5,23 +5,13 @@ import { useSearchParams } from 'next/navigation';
 import { useId, useState } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { browserClient } from '@/lib/supabase/browser';
-import { formThing, RIGHTS_STATEMENT, RIGHTS_TICK, type ConcernThing } from '@/lib/concerns';
+import { formMessage, formThing, RIGHTS_STATEMENT, RIGHTS_TICK, type ConcernThing } from '@/lib/concerns';
 import { SUPABASE_URL } from '@/lib/supabase/config';
 import { useAccount } from '../useVillager';
+import { device } from './device';
 import { CHECK_KEY, HumanCheck, type Check } from './HumanCheck';
+import { MessageReport } from './MessageReport';
 import { pictureNow } from './store';
-
-const DEVICE = 'village:device';
-/** A made-up number for this device, for the limit on forms from people who aren't signed in. */
-function device(): string {
-  try {
-    const had = localStorage.getItem(DEVICE);
-    if (had) return had;
-    const made = crypto.randomUUID();
-    localStorage.setItem(DEVICE, made);
-    return made;
-  } catch { return crypto.randomUUID(); }
-}
 
 const AGAIN = 'It couldn’t be sent. What you wrote is still here: try again in a moment.';
 const BROKEN = 'The check above Send didn’t work here, so this wasn’t sent. Something in your browser may be blocking it. You can also sign in and send it without the check.';
@@ -29,10 +19,18 @@ const BOX = 'w-full rounded-xl bg-card px-3 py-2.5 text-base outline-none ring-1
 
 /** The full form (docs/staff.md, "Concerns"): who, how to answer them, which work, where it shows, and that it's theirs. */
 export function ConcernForm() {
-  const thing = formThing(useSearchParams());
+  const at = useSearchParams(), message = formMessage(at), thing = formThing(at);
   const key = [thing?.ref, thing?.card, thing?.message].join();
+  // Opened on a message alone: that's the message reported, by anyone.
+  if (message) return <MessageReport key={message} id={message} />;
   // Opened from something else: a fresh form.
-  return <Form key={key} thing={thing} />;
+  return (
+    <>
+      <h1 className="font-display text-3xl leading-tight">Report a concern</h1>
+      <p className="mt-2 text-muted">Is something on Village your work, or about you? Tell us here. You don’t need an account.</p>
+      <Form key={key} thing={thing} />
+    </>
+  );
 }
 
 function Form({ thing }: { thing: ConcernThing | null }) {

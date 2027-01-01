@@ -367,7 +367,6 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, has }: 
         {fix.editing ? <div className="mt-2">{fix.editor}</div> : (
           <>
             {ghost.cue && <div className="mt-2">{ghost.cue}</div>}
-            {ghost.head && <div className="mt-2">{ghost.head}</div>}
             {ghost.wrap(<CharacterCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} has={has} />)}
           </>
         )}

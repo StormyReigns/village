@@ -115,7 +115,7 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
 - **Workshop chats in All**: `WORKSHOP_IN_ALL` in `src/lib/forum.ts`, `'immediate'` (now) or `'after_first_reply'`. For
   a waiting update its first message counts as the reply; elsewhere the second message does. The Workshop topic always
   shows them all. `?workshop_in_all=after_first_reply` on a forum's address previews the other setting for you only.
-- **A waiting update** shows as a ghost (`ghost-part`) with the Workshop card's own vote buttons (`DraftVotes`).
+- **A waiting update** shows as a ghost (`ghost-part`) with what it changes and the vote buttons in the same box (`WaitingBox`, docs/blocks/ghosts.md).
 - **Posts stay out of the Workshop's chat**; a Workshop link to a post's message (`/workshop?msg=`) goes on to the forum.
 - **Rising** (`risingScore`): (1 + 2 per reply + 1 per reaction) ÷ (1 + quiet hours ÷ 12), over the last 14 days, listed
   games only, five shown.
@@ -132,13 +132,13 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
 One conversation that shows up in many places, never copies of it.
 
 - **Its home** is `/g/<game>/forum?chat=<key>`, with the thing on top (`Subject`): the entry or the Block, or the update
-  waiting for votes in the ghost look with its vote buttons. The thing links to itself in the app.
+  waiting for votes in the ghost look. Its vote buttons are in the chat, under the line that posted it, with the words it changes: once on the screen (Build 86). The thing links to itself in the app.
 - **On the entry's card and the Block's header**, a small green bubble with its number opens the same chat as a sheet, with
   or without an update waiting ("Ways in", below).
 - **In a game's All and Workshop lists it's a window** (`ChatWindow`): path, what it's about, the latest three messages, a reply box and
   a small "See in app". **The whole box opens the chat's home** (Build 44, Matt, 2026-12-24; from 2026-12-23 its picture and name
   opened the thing in the app, which is now the small link's job). What has a tap of its own keeps it: the path, a card in a message,
-  the reply box, the vote buttons. A waiting update has no small link: "See it" by its votes goes there. A reply writes to the one
+  the reply box, the vote buttons. A waiting update's small link says "See it". A reply writes to the one
   chat. After your own reply a window keeps its place in the list until you come back.
 - **Under a message that links it, it's a small card** (Run B, 2026-12-25; until then a whole window, with its own box and Send, so a
   message held a chat in a chat). Every "#" and every chat's address gets the same card, six at most. A "#" card of an entry opens its

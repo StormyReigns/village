@@ -1,8 +1,8 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
 
-// Build 15 (docs/blocks/ghosts.md): "I saw this in my game", "Show in my app" and Pending in your own view, and
-// withdrawing your own update. The database is stood in by a small in-memory one per test, so votes, ticks and
+// Builds 15 and 86 (docs/blocks/ghosts.md): "Looks right" / "Looks wrong" under the words that changed, "Show in my app" and Pending
+// in your own view, and withdrawing your own update. The database is stood in by a small in-memory one per test, so votes, ticks and
 // withdrawals are exact: Eshmel (Units) has two waiting updates, one by kestrel_fw and one by the signed-in player.
 const GAME = 'fortunes-weave';
 const ME = '99999999-9999-4999-8999-999999999999'; // fakeSignIn's account
@@ -56,7 +56,7 @@ async function stand(page: Page, db: Db) {
   });
   await page.route(`${base}/rest/v1/draft_scores*`, (route) => {
     const ids = inList(q(route.request().url()), 'draft_id') ?? [];
-    return json(route, ids.map((id) => ({ draft_id: id, ups: db.votes.filter((v) => v.draft_id === id && v.value === 1).length })));
+    return json(route, ids.map((id) => ({ draft_id: id, ups: db.votes.filter((v) => v.draft_id === id && v.value === 1).length, downs: db.votes.filter((v) => v.draft_id === id && v.value === -1).length })));
   });
   await page.route(`${base}/rest/v1/draft_votes*`, (route) => {
     const r = route.request(), p = q(r.url());
@@ -103,7 +103,7 @@ const openGhost = async (page: Page, n: number) => {
   return bar;
 };
 
-test("checking an update ticks Show in my app; unticking keeps the check", async ({ page }) => {
+test('the pair sits in the box with the change; looks right shows it in your app, and unticking keeps the vote', async ({ page }) => {
   const errors = watch(page);
   const db = await freshDb();
   await fakeSignIn(page, 30);
@@ -111,29 +111,57 @@ test("checking an update ticks Show in my app; unticking keeps the check", async
   await page.goto(`/g/${GAME}/units?e=units.eshmel`);
   await openGhost(page, 1);
   const c = card(page);
-  await expect(c.locator('[data-ghost-head]')).toContainText('by kestrel_fw');
-  await expect(c.locator('[data-checks]')).toHaveText('Nobody has checked this yet');
-  const tick = c.getByRole('checkbox', { name: 'Show in my app' });
-  await expect(tick).not.toBeChecked();
+  // The very box that holds the changed words, in view as the update opens.
+  const box = c.locator('.ghost-part').filter({ has: page.locator('ins') });
+  await expect(box.locator('[data-check-box]')).toContainText('kestrel_fw’s fix · 2 days ago. Does it match your game?');
+  await expect(c.locator('[data-check-box]')).toHaveCount(1);
+  const right = box.getByRole('button', { name: 'Looks right' }), tick = box.getByRole('checkbox', { name: 'Show in my app' });
+  // Clear of the phone's bar at the foot.
+  await expect.poll(async () => { const b = await right.boundingBox(); return b && b.y > 150 && b.y + b.height < page.viewportSize()!.height - 100; }).toBe(true);
+  await page.waitForTimeout(500);
+  await expect(tick, 'nothing to tick before you have said so').toHaveCount(0);
+  await shoot(page, 'ghost-pair');
 
-  await c.getByRole('button', { name: 'I saw this in my game' }).click();
-  await expect(c.getByRole('button', { name: 'You saw this in your game' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(c.locator('[data-checks]')).toHaveText('1 player saw this');
+  await right.click();
+  await expect(right).toHaveAttribute('aria-pressed', 'true');
   await expect(tick).toBeChecked();
+  await expect(page.getByRole('toolbar', { name: 'Waiting updates' }), 'nothing closes').toBeVisible();
   expect(db.votes).toEqual([{ draft_id: KD, voter_id: ME, value: 1 }]);
   expect(db.shows).toEqual([{ draft_id: KD, player_id: ME }]);
-  await c.locator('[data-ghost-actions]').scrollIntoViewIfNeeded();
   await shoot(page, 'ghost-checked');
 
   await tick.uncheck();
   await expect(tick).not.toBeChecked();
   expect(db.shows).toEqual([]);
   expect(db.votes).toHaveLength(1);
-  await expect(c.getByRole('button', { name: 'You saw this in your game' })).toBeVisible();
+  await expect(right).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
 });
 
-test("the author sees no check button, their update starts ticked, and Withdraw takes it away for everyone", async ({ page, browser }) => {
+test('looks wrong offers one line, which goes in the chat of the entry', async ({ page }) => {
+  const errors = watch(page), db = await freshDb(), said: Record<string, unknown>[] = [];
+  await fakeSignIn(page, 30);
+  await stand(page, db);
+  await page.route(`${supabaseUrl()}/rest/v1/chat_messages*`, (r) => { if (r.request().method() !== 'POST') return r.fallback(); said.push(r.request().postDataJSON()); return json(r, [], 201); });
+  await page.goto(`/g/${GAME}/units?e=units.eshmel`);
+  await openGhost(page, 1);
+  const box = card(page).locator('[data-check-box]');
+  await box.getByRole('button', { name: 'Looks wrong' }).click();
+  await expect.poll(() => db.votes).toEqual([{ draft_id: KD, voter_id: ME, value: -1 }]);
+  expect(db.shows).toEqual([]);
+  const line = box.getByRole('textbox', { name: /What’s in your game/ });
+  await line.fill('She leads nobody');
+  await shoot(page, 'ghost-looks-wrong');
+  await line.press('Enter');
+  await expect(box.getByRole('status')).toHaveText('Sent. It’s in the chat.');
+  expect(said).toMatchObject([{ body: 'In my game: She leads nobody', author_id: ME, game_id: GAME }]);
+  // A changed mind moves the vote.
+  await box.getByRole('button', { name: 'Looks right' }).click();
+  await expect.poll(() => db.votes).toEqual([{ draft_id: KD, voter_id: ME, value: 1 }]);
+  expect(errors).toEqual([]);
+});
+
+test("the author has no pair to tap, their update starts ticked, and Withdraw takes it away for everyone", async ({ page, browser }) => {
   const errors = watch(page);
   const db = await freshDb();
   // As sendDraft does on sending: your own update starts in your view.
@@ -144,8 +172,8 @@ test("the author sees no check button, their update starts ticked, and Withdraw 
   await expect(card(page).locator('[data-pending]')).toHaveText('Pending · only in your app');
   await openGhost(page, 2);
   const c = card(page);
-  await expect(c.locator('[data-ghost-head]')).toContainText('by newcomer');
-  await expect(c.getByRole('button', { name: /saw this in/ })).toHaveCount(0);
+  await expect(c.locator('[data-check-box]')).toContainText(/Your fix · yesterday\.\s*no votes yet/i);
+  await expect(c.getByRole('button', { name: /^Looks/ })).toHaveCount(0);
   await expect(c.getByRole('checkbox', { name: 'Show in my app' })).toBeChecked();
 
   await c.getByRole('button', { name: 'Withdraw' }).click();
@@ -201,20 +229,21 @@ test('a kept update that was turned down leaves your view, with a note said once
   expect(errors).toEqual([]);
 });
 
-test('signed out: a check asks to sign in and comes back to the same update; the tick stays on this device', async ({ page }) => {
+test('signed out: the same pair asks to sign in and comes back to the same update; what was ticked on this device stays', async ({ page }) => {
   const errors = watch(page);
   const db = await freshDb();
   await stand(page, db);
   await page.goto(`/g/${GAME}/units?e=units.eshmel`);
   await openGhost(page, 2);
   const c = card(page);
-  await c.getByRole('button', { name: 'I saw this in my game' }).click();
-  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
+  await expect(c.getByRole('checkbox', { name: 'Show in my app' })).toHaveCount(0);
+  await c.getByRole('button', { name: 'Looks right' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toContainText('Sign in to vote');
   await page.getByRole('dialog', { name: 'Sign in' }).getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('toolbar', { name: 'Waiting updates' })).toBeVisible();
 
-  await c.getByRole('checkbox', { name: 'Show in my app' }).check();
-  expect(await page.evaluate((g) => localStorage.getItem(`village:shows:${g}`), GAME)).toBe(JSON.stringify([MD]));
+  // Ticked before Build 86, when a visitor could.
+  await page.evaluate(([g, id]) => localStorage.setItem(`village:shows:${g}`, JSON.stringify([id])), [GAME, MD]);
   expect(db.calls.filter((x) => x.includes('shows'))).toEqual([]);
   await page.reload();
   await expect(card(page).locator('[data-pending]')).toBeVisible();

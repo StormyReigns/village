@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { HELP_LINE, PERSON_REASONS, REASONS, SERIOUS, seriousNote, type ReportReason } from '@/lib/reports';
+import { HELP_LINE, isSerious, PERSON_REASONS, REASONS, SERIOUS, seriousNote, type ReportReason } from '@/lib/reports';
 
 const NAMED = 'named';
 
@@ -24,7 +24,7 @@ export function ReportPicker({ about, named = false, send, onDone }: {
   if (sent) {
     return (
       <div role="status" className="mt-2 rounded-2xl bg-leaf-soft px-3 py-2 text-sm text-leaf">
-        <p>Thanks. It went to the Village Staff, and there’s a message in your inbox.</p>
+        <p>{isSerious(picked) ? 'Sent. The people who run the village will look at it.' : 'Sent. The moderators will look at it.'}</p>
         {picked === 'self_harm' && <p className="mt-1 font-bold">{HELP_LINE}</p>}
       </div>
     );

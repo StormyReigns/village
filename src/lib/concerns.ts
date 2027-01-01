@@ -110,6 +110,11 @@ export function formHref(t?: ConcernThing | null): string {
   const q = p.toString();
   return q ? `/concern?${q}` : '/concern';
 }
+/** The form opened on a message alone: that reports the message itself, no rights in it (docs/staff.md, "Reports"). */
+export function formMessage(p: { get(k: string): string | null }): number | null {
+  const id = Number(p.get('message'));
+  return !p.get('ref') && !p.get('card') && Number.isSafeInteger(id) && id > 0 ? id : null;
+}
 /** What the form's address says, checked: anybody can write one. */
 export function formThing(p: { get(k: string): string | null }): ConcernThing | null {
   const ref = p.get('ref'), card = p.get('card'), message = Number(p.get('message'));
