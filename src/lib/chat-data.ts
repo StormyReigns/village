@@ -23,8 +23,6 @@ export type Place = { scope: 'game'; game: string } | { scope: 'site' } | { scop
  *  post:<id> for a forum post. */
 export interface ChatRef { place: Place; thread: string | null }
 
-export interface Topic { id: string; place: Place; everyGame: boolean; key: string; name: string; position: number }
-
 export type Follow = 'self' | 'auto' | 'off' | null;
 
 export interface MyChat {
@@ -38,6 +36,28 @@ export interface MyChat {
   unread: number;
   lastId: number | null;
   lastAt: string | null;
+  /** Tags and replies you haven't read there: how many, whether one is a tag, and the oldest. */
+  fresh: number;
+  tagged: boolean;
+  freshFrom: number | null;
+  /** What its line says, which came with it (20270130000000_forum_list.sql). */
+  says: ChatSays;
+}
+/** A name that came with a list: an entry's, by its card. */
+export interface CameName { game: string; card: string; name: string | null; spoiler: unknown }
+export interface ChatSays {
+  /** What it's about was looked up by the database; if not, and it isn't a post, the app asks (a shared map, a sheet). */
+  looked: boolean;
+  /** The chat it is now: an update's may have moved to its entry or Block. Null when it isn't anywhere. */
+  home: string | null;
+  /** The entry, Block or update, and its Page. Null: it's no longer there. */
+  title: string | null;
+  page: string | null;
+  /** A post's first words and topic. */
+  root: { body: string; topic: { key: string; name: string } | null } | null;
+  /** Its latest message, unless it was removed, and the names that one tags. */
+  last: { body: string; spoiler: boolean; kind: string; by: string | null; pictures: number } | null;
+  names: { cards: CameName[]; people: { id: string; username: string; display_name: string | null }[] } | null;
 }
 
 export interface ChatCounts { threads: number; mentions: number; total: number }
@@ -81,21 +101,6 @@ const fail = (error: { message: string }): { ok: false; error: string } => ({ ok
 const num = (v: unknown): number => (typeof v === 'number' ? v : Number(v ?? 0));
 
 // Topics -----------------------------------------------------------------------------------------------------------
-
-/** A place's topics, in their order: for a game, every game's topics and its own. */
-export async function listTopics(db: ChatDb, place: Place): Promise<Result<Topic[]>> {
-  let q = db.from('chat_topics').select('id, scope, game_id, key, name, position').eq('scope', place.scope);
-  q = place.scope === 'game' ? q.or(`game_id.is.null,game_id.eq.${place.game}`) : q.is('game_id', null);
-  const { data, error } = await q.order('position').order('name');
-  if (error) return fail(error);
-  const topics: Topic[] = [];
-  for (const r of (data ?? []) as { id: string; scope: string; game_id: string | null; key: string; name: string; position: number }[]) {
-    // A topic for every game belongs to this game too.
-    const at = placeOf(r.scope, r.game_id) ?? (r.scope === 'game' && place.scope === 'game' ? place : null);
-    if (at) topics.push({ id: r.id, place: at, everyGame: r.scope === 'game' && r.game_id === null, key: r.key, name: r.name, position: r.position });
-  }
-  return { ok: true, data: topics };
-}
 
 /** A moderator adds a topic to a place (with everyGame, to every game: Village moderators only). The new topic's id. */
 export async function addTopic(db: ChatDb, place: Place, name: string, opts: { everyGame?: boolean } = {}): Promise<Result<string>> {
@@ -141,6 +146,8 @@ export async function myChatCounts(db: ChatDb): Promise<Result<ChatCounts>> {
 interface ChatRow {
   scope: string; game_id: string | null; thread_key: string | null; follow: string | null; posted: boolean;
   last_read_id: number | string; unread: number | string | null; last_id: number | string | null; last_at: string | null;
+  fresh?: number | string | null; tagged?: boolean | null; fresh_from?: number | string | null; looked?: boolean | null;
+  home?: string | null; title?: string | null; page?: string | null; root?: ChatSays['root']; last?: ChatSays['last']; names?: ChatSays['names'];
 }
 
 /** A my_chats row as the app reads it; null for a row it can't place. */
@@ -151,12 +158,15 @@ export function toMyChat(r: ChatRow): MyChat | null {
   return {
     ref: { place, thread: r.thread_key }, follow, following: follow === 'self' || follow === 'auto', posted: !!r.posted,
     lastReadId: num(r.last_read_id), unread: num(r.unread), lastId: r.last_id == null ? null : num(r.last_id), lastAt: r.last_at,
+    fresh: num(r.fresh), tagged: !!r.tagged, freshFrom: r.fresh_from == null ? null : num(r.fresh_from),
+    says: { looked: !!r.looked, home: r.home ?? null, title: r.title ?? null, page: r.page ?? null, root: r.root ?? null, last: r.last ?? null, names: r.names ?? null },
   };
 }
 
-/** Your chats: the ones you follow or posted in (not ones you unfollowed), newest first, with unread counts. */
+/** Your chats: the ones you follow or posted in (not ones you unfollowed) and the ones you're only tagged in, newest first, with unread
+ *  counts and what each line says, all in one question. */
 export async function myChats(db: ChatDb, max = 50): Promise<Result<MyChat[]>> {
-  const { data, error } = await db.rpc('my_chats', { max_rows: max });
+  const { data, error } = await db.rpc('my_chats', { max_rows: max }, { get: true });
   if (error) return fail(error);
   return { ok: true, data: ((data ?? []) as ChatRow[]).map(toMyChat).filter((c): c is MyChat => c !== null) };
 }

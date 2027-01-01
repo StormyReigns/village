@@ -26,7 +26,7 @@ async function waiting(page: Page, has: { drafts: { id: string; mine: object[] }
   const base = supabaseUrl();
   await page.route(`${base}/rest/v1/drafts*`, (r) => {
     const q = new URL(r.request().url()).searchParams;
-    if (q.get('select')?.includes('mine:draft_votes')) return json(r, has.drafts);
+    if (q.get('select')?.includes('mine:draft_votes(voter_id)')) return json(r, has.drafts);
     if (q.get('author_id')?.startsWith('eq.') && q.get('select') === 'id') return json(r, has.builds === false ? [] : [{ id: 'mine' }]);
     return r.fallback();
   });

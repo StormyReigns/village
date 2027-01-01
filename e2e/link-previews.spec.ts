@@ -48,6 +48,20 @@ test('every kind of page has its own title, line, picture and address', async ({
   expect(problems, problems.join('\n')).toEqual([]);
 });
 
+test('a made-up game, Page or entry is a true 404 to whoever goes by that, and what moved or is real is not', async ({ request }) => {
+  const nowhere = ['/g/no-such-game', '/g/no-such-game/items', '/g/no-such-game/items/x', '/g/no-such-game/forum', `${FW}/no-such-page`, `${FW}/items/no-such-entry`, `${FW}/items/items.no-such-entry`];
+  for (const path of nowhere) {
+    const r = await read(request, path);
+    expect(r.status, path).toBe(404);
+    expect(r.body, path).toContain('This path leads nowhere');
+    expect(r.robots, path).toContain('noindex');
+  }
+  // A plain reader with no name of its own, and a robot that says what a browser would.
+  expect((await read(request, nowhere[4], { 'user-agent': 'curl/8' })).status).toBe(404);
+  expect((await read(request, nowhere[4], { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'sec-fetch-dest': 'document' })).status).toBe(404);
+  for (const path of [FW, `${FW}/items`, `${FW}/items/killing-edge`, `${FW}/workshop`, `${FW}/forum`, '/g/ocarina-of-time/items']) expect((await read(request, path)).status, path).toBe(200);
+});
+
 test('without scripts, a Page has every entry as a link and an entry has its words', async ({ request }) => {
   const items = await read(request, `${FW}/items`);
   expect(links(items.body, `${FW}/items`).size).toBeGreaterThan(370);

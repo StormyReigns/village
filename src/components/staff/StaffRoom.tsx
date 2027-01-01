@@ -11,6 +11,7 @@ import { Piece } from '@/components/Piece';
 import { useGames } from '@/components/GamesProvider';
 import { isArchMod, isStaff, useAccount, type Villager } from '@/components/useVillager';
 import { avatarOf } from '@/lib/avatar';
+import { catchUp } from '@/lib/catch-up';
 import { browserClient } from '@/lib/supabase/browser';
 import { ScrollRow } from '@/components/ScrollRow';
 import { useViewSetting } from '@/components/useViewSetting';
@@ -282,10 +283,11 @@ function StaffChat({ meId, siteMod }: { meId: string; siteMod: boolean }) {
     load();
     const db = browserClient();
     if (!db) return;
+    const back = catchUp(() => { load(); });
     const ch = db.channel('staff-room')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_messages' }, () => { load(); })
-      .subscribe();
-    return () => { db.removeChannel(ch); };
+      .subscribe(back.heard);
+    return () => { back.stop(); db.removeChannel(ch); };
   }, [load]);
 
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs.length]);

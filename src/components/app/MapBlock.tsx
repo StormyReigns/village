@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronRight, MapPin, Plus, X } from 'lucide-react';
 import type { Block, Entry } from '@/data/pages';
 import type { Mention } from '@/data/pages/links';
@@ -11,7 +11,7 @@ import { useTicks } from './entries';
 import type { BlockContext } from './Blocks';
 import { FIND_HOME, PictureMap, clearKey } from '@/components/world/PictureMap';
 import { PlaceCards, type PlaceGroups } from '@/components/world/PlaceCards';
-import { mapOf } from '@/lib/world-map';
+import { mapsOf } from '@/lib/world-map';
 import { Overlay } from '@/components/Overlay';
 
 // The "map" look for a Collection: places grouped by region (the Block's first filter) and
@@ -56,8 +56,8 @@ export function RegionMap({ block, ctx, regions, groups, onOpen, onOpenPlace, or
 }) {
   const [ticks] = useTicks(ctx.gameId);
   const t = TINT[ctx.tint];
-  const map = mapOf(block);
-  if (map) return <PictureMap block={block} ctx={ctx} map={map} places={regions.flatMap((r) => r.places)} groups={groups} onOpenPlace={onOpenPlace} order={order} />;
+  const maps = useMemo(() => mapsOf(block), [block]);
+  if (maps.length) return <PictureMap block={block} ctx={ctx} maps={maps} places={regions.flatMap((r) => r.places)} groups={groups} onOpenPlace={onOpenPlace} order={order} />;
   return (
     <div>
       {/* Map paper: a faint dot grid under the tiles. */}

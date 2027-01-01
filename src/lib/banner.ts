@@ -3,7 +3,7 @@ import { changesBetween, type Change } from './changes.ts';
 import { initials } from './initials.ts';
 import { shadeHex, type Shade } from './shades.ts';
 import { fieldsOf } from './fields.ts';
-import { cleanSpot, mapOf } from './world-map.ts';
+import { cleanPin, cleanSpot, FIRST_MAP, mapsOf } from './world-map.ts';
 import type { GameSymbol } from './symbol-library.ts';
 
 // The front page's banner (Build 19, docs/home.md): a ghost becomes an entry. Real published Drafts, each drawn as a
@@ -114,12 +114,12 @@ export function partOf(base: EntryContent | undefined, result: EntryContent, blo
     }
   }
 
-  const map = mapOf(block);
-  const after = cleanSpot(result.spot);
+  const pin = cleanPin(result.spot), map = mapsOf(block).find((m) => m.id === (pin?.map ?? FIRST_MAP));
+  const after = cleanSpot(pin);
   // A straightened map's pins sit on the flat copy, which the card doesn't draw: such pins show as words instead.
   if (has('spot') && map && !map.straight && after) {
-    const before = cleanSpot(base?.spot);
-    return { kind: 'pin', label: before ? 'Pin moved' : 'Pin placed', picture: map.picture, w: map.w, h: map.h, ...(before ? { before } : {}), after };
+    const from = cleanPin(base?.spot), before = from?.map === pin?.map ? cleanSpot(from) : undefined;
+    return { kind: 'pin', label: from ? 'Pin moved' : 'Pin placed', picture: map.picture, w: map.w, h: map.h, ...(before ? { before } : {}), after };
   }
 
   // A few plain words, never a spoiler field's or a long write-up's.

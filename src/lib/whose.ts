@@ -4,6 +4,8 @@ import { claim, hasSignIn, shelfKey } from './shelf.ts';
 // own things at once, and with no signal too, when the sign-in is there but can't be renewed. useVillager.ts says when it changes.
 
 const KEY = 'village:whose';
+/** On this device when whoever's signed in follows no chat: the header's bubble says so (badge.ts), and the forum home holds less room (first-draw.ts). */
+export const YOURS_NONE = 'village:yours-none';
 /** Someone signed in or out: what's on screen comes from another shelf now. */
 const listeners = new Set<() => void>();
 let who: string | null | undefined;

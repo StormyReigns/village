@@ -56,7 +56,8 @@ test('a moderator renames a Page: the new name is everywhere, old links still op
   await fakeSignIn(page, 30, MADE_UP_PLAYER);
   for (const t of ['my_chats', 'my_chat_counts']) await page.unroute(`${supabaseUrl()}/rest/v1/rpc/${t}*`);
   await page.route(`${supabaseUrl()}/rest/v1/rpc/my_chat_counts*`, (r) => answer(r, [{ threads: 0, mentions: 0, total: 0 }]));
-  await page.route(`${supabaseUrl()}/rest/v1/rpc/my_chats*`, (r) => answer(r, [{ ...mark(`card:${card}`, { scope: 'game', game_id: g, follow: 'self', last_read_id: 800021 }), unread: 0, last_id: 800021, last_at: w.rows.at(-2)!.created_at }]));
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/my_chats*`, (r) => answer(r, [{ ...mark(`card:${card}`, { scope: 'game', game_id: g, follow: 'self', last_read_id: 800021 }), unread: 0, last_id: 800021, last_at: w.rows.at(-2)!.created_at,
+    looked: true, home: `card:${card}`, title: 'Rowan', page: 'Climbers of the tower', last: { body: 'She keeps the top floor.', spoiler: false, kind: 'chat', by: 'Kestrel', pictures: 0 } }]));
   await page.route(`${supabaseUrl()}/rest/v1/moderators*`, (r) => answer(r, [{ game_id: g }]));
   w.rows.push(message(800021, 'She keeps the top floor.', 2, { game_id: g, thread_key: `card:${card}` }),
     message(800022, `Look at <#${g}:card:${card}> before you climb.`, 1, { scope: 'site', game_id: null, thread_key: 'post:800005' }));

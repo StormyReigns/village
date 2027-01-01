@@ -221,7 +221,7 @@ Matt couldn't tell what kind of Block Pokopia's Habitats was (backlog 43).
   name when there's no room, so it's never cut. It took the place of the Block's own symbol there, which said nothing the name didn't.
 - **In a builder's editor** (Set up, Map, Paste rows, Wiki links): under the title, in the same bar. Not in the entry form: players use it, and a
   kind is a builder's word. Change type already says it in its first line.
-- **Taps to learn it**: 0. The old type Add Block no longer offers is "Collection", or "Map collection" with the map look.
+- **Taps to learn it**: 0. The old type Add Block no longer offers is "Collection"; with the map look it's Map, which Add Block offers.
 - **Code**: `BlockKind.tsx`, `kindOf` (`src/lib/block-types.ts`). **Tests**: `block-types.test.ts`, `e2e/block-kind.spec.ts`.
 
 ## Deleting a Block (2026-12-29)

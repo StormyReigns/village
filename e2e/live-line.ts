@@ -27,6 +27,13 @@ export class LiveLine {
     });
   }
 
+  /** The line drops under everyone, as when a phone sleeps or changes network. Their browsers join again by themselves. */
+  async drop() {
+    const all = [...new Set(this.joined.map((j) => j.ws))];
+    for (const j of [...this.joined]) this.leave(j);
+    await Promise.all(all.map((ws) => ws.close()));
+  }
+
   private text(ws: WebSocketRoute, raw: string) {
     const [join, ref, topic, event, payload] = JSON.parse(raw);
     const reply = (response: object = {}) => ws.send(JSON.stringify([join, ref, topic, 'phx_reply', { status: 'ok', response }]));

@@ -1,11 +1,11 @@
 import 'server-only';
 import { cache } from 'react';
 import { connection } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { symbolFor } from '@/components/app/symbols';
 import { getApp } from './app-data';
 import { findSource, onlyRows, readSheet, type SharedAnswer, type Sheet, type SheetSource } from './player-sheets';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 
 // A shared sheet (docs/blocks/planner.md, "Sheets"), read for its page. Asked of the database at every visit, never kept: once its maker
 // makes it private, the link stops working at once. What each entry says is the app's own, as it is now.
@@ -18,7 +18,7 @@ export const getSharedSheet = cache(async (gameId: string, id: string): Promise<
   if (!supabaseConfigured || !UUID.test(id)) return null;
   const pages = await getApp(gameId);
   await connection();
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const db = reader();
   const { data, error } = await db.rpc('shared_sheet', { p_id: id });
   if (error) { console.error(`shared_sheet: ${error.message}`); return null; }
   const got = data as SharedAnswer | null;

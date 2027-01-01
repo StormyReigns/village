@@ -1,15 +1,15 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
 import { PICTURES_TAG } from './cache-tags';
 import { STATES, type PicturesOut, type PictureState } from './concerns';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 
 /** Every picture that's blurred, taken down or swapped, asked of the database now. Null when it can't be told. */
 export async function askPicturesOut(): Promise<PicturesOut | null> {
   if (!supabaseConfigured) return [];
   try {
-    const { data, error } = await createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } }).rpc('pictures_out');
+    const { data, error } = await reader().rpc('pictures_out');
     if (error) return null;
     return ((data ?? []) as { ref: string; state: string }[]).filter((r) => STATES.includes(r.state as PictureState)).map((r) => [r.ref, r.state as PictureState]);
   } catch { return null; }

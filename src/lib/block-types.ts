@@ -1,15 +1,21 @@
 // The Block types a Builder can add in the Workshop (Add Block), each with the player's question it
-// answers, since Builders think in their game's words, not ours. Collection is left out: Places and
-// Foes will replace it (docs/blocks/world.md). Checklist and Timeline are first versions that
+// answers, since Builders think in their game's words, not ours. A plain Collection is left out: Map and
+// Foes replace it (docs/blocks/world.md). Checklist and Timeline are first versions that
 // haven't had their design pass yet (docs/blocks/README.md).
 
 import type { Block, BlockType } from '../data/pages/types.ts';
 import { isSheets } from './planner.ts';
 import { isRecipes } from './recipes.ts';
 
-/** What Add Block offers: the types, Sheets, which is a Planner with no party (docs/blocks/planner.md, "Sheets"), and Recipes, a Checklist
+/** What Add Block offers: the types, Map, which is a Collection with the map look (docs/blocks/world.md), Sheets, which is a Planner with no party (docs/blocks/planner.md, "Sheets"), and Recipes, a Checklist
  *  with the recipe look on (docs/blocks/checklist.md, "Recipes"). */
-export type AddType = BlockType | 'sheets' | 'recipes';
+export type AddType = BlockType | 'sheets' | 'recipes' | 'map';
+
+/** The type a pick is saved as: Sheets are a Planner with no party, recipes a Checklist already set up, a map a Collection with the map look. */
+export const savedAs = (t: AddType): BlockType => (t === 'sheets' ? 'planner' : t === 'recipes' ? 'checklist' : t === 'map' ? 'collection' : t);
+/** What a new Block's entries are sorted by, before anyone sets it up. */
+export const startFilters = (t: AddType): string[] =>
+  (t === 'characters' ? ['Role or class'] : t === 'items' ? ['Type'] : t === 'classes' ? ['Tier'] : t === 'map' ? ['Region', 'Group'] : []);
 
 export interface BlockTypeInfo {
   type: AddType;
@@ -29,6 +35,7 @@ export const BLOCK_TYPES: BlockTypeInfo[] = [
   { type: 'characters', name: 'Characters', question: "Who's who, and how do I get them on my side?", icon: 'Users', example: 'Units, Party members, Villagers' },
   { type: 'items', name: 'Items', question: "What's this for, and where do I get it?", icon: 'Backpack', example: 'Items, Weapons, Materials' },
   { type: 'classes', name: 'Classes', question: 'What can my characters become?', icon: 'Shield', example: 'Classes, Jobs, Specs' },
+  { type: 'map', name: 'Map', question: 'Where is it, and what’s around it?', icon: 'MapPin', example: 'World map, Dungeons, Places' },
   { type: 'guide', name: 'Guides', question: 'How do I do this, or beat this?', icon: 'BookOpen', example: 'How to, Boss guides' },
   { type: 'tierlist', name: 'Tier list', question: "Who's good? Everyone ranks, and the lists add up", icon: 'Trophy', example: 'Unit tiers, Best weapons' },
   { type: 'planner', name: 'Planner', question: 'Who am I taking, and what will they become?', icon: 'ClipboardList', example: 'Your party, Your build' },
@@ -50,7 +57,7 @@ export function sheetsProblem(blocks: (Pick<Block, 'type' | 'title' | 'planSetup
 
 /** A Block's kind as builders read it in the Workshop: Add Block's own name and symbol for it, and the old Collection by its look. */
 export function kindOf(block: Pick<Block, 'type' | 'look' | 'planSetup' | 'fields'>): { name: string; icon: string } {
-  if (block.type === 'collection') return block.look === 'map' ? { name: 'Map collection', icon: 'MapPin' } : { name: 'Collection', icon: 'Package' };
+  if (block.type === 'collection') return block.look === 'map' ? { name: 'Map', icon: 'MapPin' } : { name: 'Collection', icon: 'Package' };
   const info = blockTypeInfo(isSheets(block) ? 'sheets' : isRecipes(block) ? 'recipes' : block.type);
   return { name: info?.name ?? block.type, icon: info?.icon ?? 'Package' };
 }

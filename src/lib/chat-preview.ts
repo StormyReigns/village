@@ -1,6 +1,5 @@
 import 'server-only';
 import { cacheLife } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
 import type { Tint } from '@/data/pages';
 import { getApp } from './app-data';
 import { findGame } from './games-data';
@@ -8,7 +7,8 @@ import { isPostThread, type Place } from './chat-data';
 import { forumHref, forumName, MAIN_CHAT, splitPost } from './forum';
 import { chatWords } from './chat-words';
 import { refKeyName } from './chat-names';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 
 // What a pasted link to a chat, or to one message in it, says (docs/forums.md, "What a pasted link says"; Build 74): the chat's title, its
 // forum, and a first line. Read as a visitor who isn't signed in, so a removed message, staff's made-up content and anything else the
@@ -22,7 +22,7 @@ const COLUMNS = 'id, scope, game_id, thread_key, body, spoiler, topic:chat_topic
 async function read(by: { id: number } | { game: string; thread: string }): Promise<Said | null> {
   'use cache: remote';
   if (!supabaseConfigured) { cacheLife('hours'); return null; }
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const db = reader();
   const q = db.from('chat_messages').select(COLUMNS).eq('kind', 'chat').is('removed_at', null);
   const { data, error } = await ('id' in by ? q.eq('id', by.id) : q.eq('scope', 'game').eq('game_id', by.game).eq('thread_key', by.thread)).order('id').limit(1);
   if (error) { console.warn(`[chat preview] ${error.message}`); cacheLife('minutes'); return null; }

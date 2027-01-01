@@ -127,7 +127,7 @@ export function setMember(o: { gameId: string; place: PartyPlace; run: string; b
     };
     // The account's copy first: if it can't be saved, nothing here changes.
     if (row && card) {
-      const next = setInSaved(row.party, card, on, place.size, leftBehind.get(stash)?.saved);
+      const next = setInSaved(row.party, card, on, place.size, leftBehind.get(stash)?.saved, place.slots);
       if (next.full) throw new Error(full);
       if (next.party !== row.party) {
         await save(next.party);

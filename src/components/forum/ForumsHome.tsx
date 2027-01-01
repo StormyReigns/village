@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { ArrowRight, Flag, Search } from 'lucide-react';
@@ -22,8 +22,10 @@ import { placeCode } from '@/lib/chat-search';
 import { chatId, chatIsHere, freshState, listId, wasReturnedTo } from '@/lib/chat-trail';
 import { BUSY, busyNow, forumHref, forumOrder, forumPath, MAIN_CHAT, whereSaid } from '@/lib/forum';
 import type { ForumTimes } from '@/lib/forum-times';
+import { forumsScript, YOURS_KEPT } from '@/lib/first-draw';
 import { filterChats, refId, yoursFirst } from '@/lib/my-chats';
 import { noticeBoardHref } from '@/lib/reports';
+import { hasSignIn } from '@/lib/shelf';
 import { hasUnsent } from '@/lib/unsent-chat';
 import { ForumMark } from './ForumMark';
 import { useHereLine, useWatchHere } from './here';
@@ -51,8 +53,15 @@ const CHIPS: { key: Show; name: string; empty: string }[] = [
 const UNREACHED = "Couldn't reach the village just now.";
 const box = 'surface overflow-hidden rounded-2xl';
 
+/** Whether this browser has a sign-in, known before anyone has answered whose. Null in the page's own HTML, which has both places: a script marks
+ *  which (src/lib/first-draw.ts). */
+const never = () => () => {};
+const useSignIn = () => useSyncExternalStore<boolean | null>(never, () => hasSignIn(document.cookie), () => null);
+
 type GameName = (id: string) => string;
 const nameIn = (game: GameName, p: Place) => (p.scope === 'game' ? game(p.game) : null);
+
+const LISTS = 'lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]', RIGHT = 'grid grid-cols-[minmax(0,1fr)] gap-3 lg:gap-4';
 
 export function ForumsHome({ from = null, times }: { /** The game it was opened from. */ from?: string | null; times: ForumTimes }) {
   const games = useGames(), me = useMyId();
@@ -64,11 +73,12 @@ export function ForumsHome({ from = null, times }: { /** The game it was opened 
   const order = useMemo(() => forumOrder(from, yourGames.map((g) => g.id), listed(games).map((g) => g.id), times), [from, yourGames, games, times]);
   // Not the ones in Yours, right beside it. Which those are is known first, so the list doesn't change under a finger.
   const known = me === null || yours.failed || yours.rows !== null;
-  // Talk that's only in Yours is talk all the same: then it isn't quiet.
-  const talking = useMemo(() => busyNow(posts, listed(games).map((g) => g.id), 1).length > 0, [posts, games]);
+  // Talk that's only in Yours is talk all the same: then it isn't quiet. With no posts the clock isn't read: the page's own HTML is built
+  // ahead, and whatever reads the clock is left out of it.
+  const talking = useMemo(() => posts.length > 0 && busyNow(posts, listed(games).map((g) => g.id), 1).length > 0, [posts, games]);
   const busy = useMemo(() => {
     const had = new Set(yours.rows?.map((c) => refId(c.ref)));
-    return known ? busyNow(posts.filter((p) => !had.has(refId(p))), listed(games).map((g) => g.id)) : [];
+    return known && posts.length ? busyNow(posts.filter((p) => !had.has(refId(p))), listed(games).map((g) => g.id)) : [];
   }, [posts, yours.rows, games, known]);
   useWatchHere([...new Map([...busy.map((p) => p.place), ...order.near].map((p) => [placeCode(p), p])).values()].slice(0, HOME.watch));
   // The shared times are up to 5 minutes old; a post read just now may be newer.
@@ -77,9 +87,11 @@ export function ForumsHome({ from = null, times }: { /** The game it was opened 
     for (const p of posts) { const code = placeCode(p.place); if ((at[code] ?? '') < p.lastAt) at[code] = p.lastAt; }
     return at;
   }, [posts, times]);
-  const out = me === null;
+  const kept = useSignIn(), visitor = useViewAsSetting() === 'visitor', signedIn = me === undefined ? (kept === null ? null : kept && !visitor) : me !== null;
+  const out = signedIn === false;
   return (
-    <div data-forums-home className="forum-list">
+    <div data-forums-home className="group/forums forum-list" suppressHydrationWarning>
+      {signedIn === null && <script dangerouslySetInnerHTML={{ __html: forumsScript }} />}
       {/* Only these read the address, so all the rest is in the page's own HTML, on screen before any code has run. */}
       <Suspense fallback={null}><Stop /></Suspense>
       <div data-topics className="forum-topics forums-top">
@@ -89,14 +101,15 @@ export function ForumsHome({ from = null, times }: { /** The game it was opened 
           <Search size={17} aria-hidden="true" className="shrink-0" /><span className="truncate">Search chats, entries and lists</span>
         </button>
       </div>
-      <div className={'grid grid-cols-[minmax(0,1fr)] items-start gap-3 px-3 sm:px-4 lg:gap-4 ' + (out ? 'lg:grid-cols-2' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]')}>
-        {out ? (
-          <section aria-label="Yours" className={box + ' flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 lg:col-span-2'}>
+      <div className={'grid grid-cols-[minmax(0,1fr)] items-start gap-3 px-3 sm:px-4 lg:gap-4 ' + (signedIn ? LISTS : out ? 'lg:grid-cols-2' : 'lg:grid-cols-2 group-data-in/forums:lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]')}>
+        {!signedIn && (
+          <section aria-label="Yours" className={box + ' flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 lg:col-span-2' + (out ? '' : ' group-data-in/forums:hidden')}>
             <p className="min-w-0 flex-1 text-sm">Sign in to follow chats and see what&apos;s new for you.</p>
             <SignInPrompt>Sign in</SignInPrompt>
           </section>
-        ) : <Suspense fallback={<section aria-label="Yours" className={box}><Title>Yours</Title><div className="h-[2.875rem]" /><div className="border-t border-line"><Waiting label="Loading your chats" /></div></section>}><Yours me={me} game={game} {...yours} /></Suspense>}
-        <div className={out ? 'contents' : 'grid grid-cols-[minmax(0,1fr)] gap-3 lg:gap-4'}>
+        )}
+        {signedIn === null ? <YoursPlace early /> : signedIn && <Suspense fallback={<YoursPlace />}><Yours me={me} game={game} {...yours} /></Suspense>}
+        <div className={signedIn ? RIGHT : out ? 'contents' : 'grid grid-cols-[minmax(0,1fr)] gap-3 lg:contents lg:gap-4 group-data-in/forums:lg:grid'}>
           <BusyNow busy={busy} talking={talking} loading={!known || (state === 'loading' && !busy.length)} offline={state === 'offline'} order={[...order.near, ...order.others]} ordered={ready} game={game} />
           <Forums from={from} order={order} ready={ready} lastAt={lastAt} game={game} />
         </div>
@@ -114,17 +127,26 @@ function Stop() {
 /** Its shape while the page arrives. */
 export const ForumsLoading = () => (
   <div className="forum-list"><div className="h-14" />
-    <div className="grid grid-cols-1 gap-3 px-3 sm:px-4 lg:grid-cols-2 lg:gap-4"><div className={box}><Waiting label="Loading" rows={3} /></div><div className={box}><Waiting label="Loading" rows={3} /></div></div>
+    <div className="grid grid-cols-1 gap-3 px-3 sm:px-4 lg:grid-cols-2 lg:gap-4"><div className={box}><Waiting label="Loading" rows={BUSY.show} /></div><div className={box}><Waiting label="Loading" rows={BUSY.show} /></div></div>
   </div>
 );
-const Waiting = ({ label, rows = 3 }: { label: string; rows?: number }) => (
-  <div role="status" aria-label={label} className="grid gap-2 p-4">{Array.from({ length: rows }, (_, i) => <div key={i} className="shimmer h-14 rounded-xl" />)}</div>
+/** Rows on their way, as tall as the lines that come (Line): `said` with their latest words, as in Yours. */
+const Waiting = ({ label, rows = 3, said = false }: { label: string; rows?: number; said?: boolean }) => (
+  <div role="status" aria-label={label}>{Array.from({ length: rows }, (_, i) => <div key={i} className="border-b border-line px-4 py-2.5 last:border-b-0"><div className={'shimmer rounded-xl ' + (said ? 'h-14' : 'h-9')} /></div>)}</div>
 );
 const Title = ({ children, side }: { children: ReactNode; side?: ReactNode }) => (
   <div className="flex min-h-11 items-center gap-2 px-4 pt-1"><h2 className="font-display text-lg">{children}</h2>{side}</div>
 );
 
 // Yours --------------------------------------------------------------------------------------------------------------------------
+
+/** Yours before your chats are in: as tall as it was the last time on this device, else as with a few. `early`: in the page's own HTML, for someone signed in. */
+const TALL = { height: 'var(--yours-tall, auto)' };
+const YoursPlace = ({ early = false }: { early?: boolean }) => (
+  <section aria-label="Yours" style={TALL} className={box + (early ? ' hidden group-data-in/forums:block' : '')} suppressHydrationWarning>
+    <Title>Yours</Title><div className="h-[2.875rem]" /><div className="border-t border-line"><Waiting label="Loading your chats" rows={HOME.yours} said /></div>
+  </section>
+);
 
 /** Your chats as they were last read on this page: on screen at once when you're back. Only ever shown to the same person. */
 let last: { me: string; rows: ChatRow[] } | null = null;
@@ -175,11 +197,16 @@ function useShow() {
 function Yours({ me, game, rows, failed, held }: { me: string | null | undefined; game: GameName; rows: ChatRow[] | null; failed: boolean; held: Set<string> }) {
   const { on, whole, pick, showAll } = useShow();
   const { version, reports } = useBadge(), self = useViewAsSetting() === 'self';
-  const saves = useSaves(me);
+  // Only asked where it shows: under Saved, and with no chats, where it decides whether there's anything to pick from.
+  const saves = useSaves(on === 'saved' || rows?.length === 0 ? me : null);
   const unread = filterChats(rows ?? [], 'unread'), shown = on === 'unread' ? (rows ?? []).filter((c) => c.unread > 0 || held.has(refId(c.ref))) : rows ?? [];
+  const section = useRef<HTMLElement>(null), plain = Boolean(rows) && on === 'all' && !whole;
+  useEffect(() => {
+    if (plain && section.current) try { localStorage.setItem(YOURS_KEPT, JSON.stringify({ w: innerWidth, h: Math.round(section.current.getBoundingClientRect().height) })); } catch { /* storage unavailable: it's guessed */ }
+  }, [plain, rows]);
   const none = rows?.length === 0 && !saves?.size && on === 'all';
   return (
-    <section aria-label="Yours" className={box}>
+    <section ref={section} aria-label="Yours" className={box} style={!rows && !failed && on === 'all' ? TALL : undefined}>
       <Title>Yours</Title>
       {reports > 0 && self && <ReportsLink reports={reports} />}
       {!none && (
@@ -194,7 +221,7 @@ function Yours({ me, game, rows, failed, held }: { me: string | null | undefined
       )}
       <div className="border-t border-line">
         {me && (on === 'saved' || on === 'tagged') ? <Messages key={on} which={on} me={me} game={game} again={on === 'saved' ? saves?.size : version} whole={whole} onAll={showAll} />
-          : failed ? <Failed /> : !rows ? <Waiting label="Loading your chats" rows={me ? HOME.yours : 3} />
+          : failed ? <Failed /> : !rows ? <Waiting label="Loading your chats" rows={HOME.yours} said />
           : shown.length === 0 ? <Empty>{CHIPS.find((c) => c.key === on)!.empty}</Empty> : (
             <>
               <ul aria-label="Chats">{shown.slice(0, whole ? undefined : HOME.yours).map((c) => <Row key={refId(c.ref)} chat={c} game={game} />)}</ul>
@@ -233,7 +260,7 @@ function Messages({ which, me, game, again, whole, onAll }: { which: 'saved' | '
     (saved ? loadSaved : loadTagged)(me).then((r) => { if (!gone) { setRows(r); setFailed(false); } }, () => { if (!gone) setFailed(true); });
     return () => { gone = true; };
   }, [me, saved, again]);
-  if (!rows) return failed ? <Failed /> : <Waiting label={saved ? 'Loading what you saved' : 'Loading your tags'} rows={HOME.yours} />;
+  if (!rows) return failed ? <Failed /> : <Waiting label={saved ? 'Loading what you saved' : 'Loading your tags'} rows={HOME.yours} said />;
   if (!rows.length) return <Empty>{CHIPS.find((c) => c.key === which)!.empty}</Empty>;
   return (
     <>
@@ -287,7 +314,7 @@ function BusyNow({ busy, talking, loading, offline, order, ordered, game }: {
   return (
     <section aria-label={name} data-busy-now className={box}>
       <Title>{waiting ? <span aria-hidden="true" className="shimmer inline-block w-24 rounded-md">&nbsp;</span> : name}</Title>
-      {waiting ? <Waiting label="Loading what's busy" /> : busy.length ? (
+      {waiting ? <Waiting label="Loading what's busy" rows={BUSY.show} /> : busy.length ? (
         <ul aria-label="Busy now">
           {busy.map((p) => (
             <Line key={p.thread} row={`busy|${p.thread}`} href={forumHref(p.place, { chat: p.thread })} attrs={{ 'data-busy-chat': p.thread }} onNear={() => { warmPosts([p]).catch(() => {}); }}
@@ -311,12 +338,13 @@ function BusyNow({ busy, talking, loading, offline, order, ordered, game }: {
 // Forums -------------------------------------------------------------------------------------------------------------------------
 
 function Forums({ from, order, ready, lastAt, game }: { from: string | null; order: ReturnType<typeof forumOrder>; ready: boolean; lastAt: ForumTimes; game: GameName }) {
+  const place = (p: Place) => <div key={placeCode(p)} className="flex h-[3.75rem] items-center border-b border-line px-4 last:border-b-0"><div className="shimmer h-9 w-full rounded-xl" /></div>;
   const row = (p: Place) => <ForumRow key={placeCode(p)} place={p} name={game} at={ready ? lastAt[placeCode(p)] ?? null : undefined} came={p.scope === 'game' && p.game === from} />;
   return (
     <section aria-label="Forums" className={box}>
       <Title>Forums</Title>
       {/* Which games are yours is known before any order shows; the one you came from is first whatever it is. */}
-      {!ready ? <div role="status" aria-label="Loading the forums" className="border-t border-line">{from && <ul>{row(order.near[0])}</ul>}{[...order.near, ...order.others].slice(from ? 1 : 0).map((p) => <div key={placeCode(p)} className="flex h-[3.75rem] items-center border-b border-line px-4 last:border-b-0"><div className="shimmer h-9 w-full rounded-xl" /></div>)}</div> : (
+      {!ready ? <div role="status" aria-label="Loading the forums" className="border-t border-line">{from && <ul>{row(order.near[0])}</ul>}{order.near.slice(from ? 1 : 0).map(place)}{order.others.length > 0 && <div aria-hidden="true" className="border-t border-line bg-card-2 px-4 py-1.5 text-xs font-bold">&nbsp;</div>}{order.others.map(place)}</div> : (
         <>
           <ul aria-label="Your forums" className="border-t border-line">{order.near.map(row)}</ul>
           {order.others.length > 0 && <><h3 className="border-t border-line bg-card-2 px-4 py-1.5 text-xs font-bold text-muted">More games</h3><ul aria-label="More games" className="border-t border-line">{order.others.map(row)}</ul></>}

@@ -27,6 +27,9 @@ Leaner, to spend fewer credits. Matt agreed on 2026-11-12.
 
 ## Reviewing a migration: what has caught real bugs
 
+- **A fix to a function starts from `supabase/current/functions/<name>.sql`** (2027-01-01), its text as it is now, never from an older migration: a third of them were changed by several, some by
+  swapping lines, so the newest file that holds one whole can be many changes behind. Write the whole function again, no more swaps. Then run `npm run db:current` and commit what it
+  writes: the diff there is exactly what the migration changes. `npm test` fails while the two disagree. After merging two branches with migrations, run it again rather than merging those files by hand.
 - **No `row` as a variable name** in PL/pgSQL (`row.x` can fail to parse); use `vid`, `lst`...
 - **Triggers on `drafts` must never block publishing.** Wrap their bodies in
   `exception when others then return new`.

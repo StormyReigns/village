@@ -24,7 +24,7 @@ import { useTellNews } from './news';
 import { ChatRoom, ForumList } from './ForumShell';
 import { GoneNote, MessageGone, PostChat, useMessageHome, useShowMessage } from './PostChat';
 import { AddButton, EmptyTopic, ListLoading, ListOffline, mainButton, NewPost, PostCard, StartOne } from './parts';
-import { usePosts, useTopics } from './usePosts';
+import { usePosts } from './usePosts';
 
 const STEP = 30;
 
@@ -42,13 +42,12 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
   const blocks: Placed[] = useMemo(() => pages.flatMap((p) => p.blocks.map((b) => ({ ...b, page: p }))), [pages]);
   const chat = params.get('chat');
   // A new entry's chat is named for its update, which may be older than the ones loaded.
-  const live = useWorkshop(game.id, me, chat?.startsWith('draft:') ? chat.slice(6) : null);
+  const live = useWorkshop(game.id, me, chat?.startsWith('draft:') ? chat.slice(6) : null, null, Boolean(chat));
   const threads = useThreads(blocks, live.drafts, live.messages);
   // The cards and lines in the list ask this page first (Build 77).
   const talk = useMemo(() => (live.state === 'loading' ? null : { drafts: live.drafts, people: [...live.messages, ...live.drafts].map((x) => x.author) }), [live.state, live.drafts, live.messages]);
   useOffer(game.id, sent.pages, whole, talk);
-  const { posts, state, reload } = usePosts(place);
-  const topics = useTopics(place);
+  const { posts, topics, state, reload } = usePosts(place);
   // The live dot on the forum's tab (news.ts).
   useTellNews(game.id, useMemo(() => [...posts.map((p) => p.lastAt), ...live.messages.filter((m) => m.kind === 'chat' && !m.removed).map((m) => m.createdAt)].reduce<string | null>((a, b) => (a && a > b ? a : b), null), [posts, live.messages]));
   const [started, setStarted] = useState(false);
@@ -78,7 +77,7 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
     !chat ? `${game.shortTitle} forum` : !about ? 'Workshop chat' : about.kind === 'unknown' ? null : about.kind === 'setup' && about.block ? about.block.title : about.title);
 
   const rule = workshopInAll(params.get('workshop_in_all'));
-  const workshop = useMemo(() => (whole.state !== 'ready' ? [] : workshopChats(live.messages, live.drafts)), [whole.state, live.messages, live.drafts]);
+  const workshop = useMemo(() => workshopChats(live.messages, live.drafts), [live.messages, live.drafts]);
   const inTopic = pinnedFirst(on === WORKSHOP_TOPIC ? [] : posts.filter((p) => on === 'all' || p.topic?.key === on)).map((post) => ({ at: post.lastAt, key: post.thread, post, chat: null, line: null }));
   const prompts = inTopic.filter((x) => isPrompt(x.post)), said = inTopic.filter((x) => !isPrompt(x.post));
   const items = [...said.filter((x) => x.post.pinned), ...[
@@ -117,8 +116,10 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
   }
 
   const inWorkshop = on === WORKSHOP_TOPIC;
-  const waiting = (!inWorkshop && state === 'loading') || ((inWorkshop || on === 'all') && (naming || live.state === 'loading'));
-  const offline = inWorkshop ? live.state === 'offline' || whole.state === 'failed' : state === 'offline';
+  // All is drawn once, when its posts and the Workshop's chats are both here: whichever came second would push the other down (a newer chat, a
+  // pinned post). If one can't be had, the other is shown without it. Neither waits for the game's entries: a chat's name has its place till they're in.
+  const waiting = (!inWorkshop && state === 'loading' && !posts.length) || ((inWorkshop || on === 'all') && live.state === 'loading');
+  const offline = inWorkshop ? live.state === 'offline' : state === 'offline';
   const sayHi = <Link href={forumHref(place, { chat: MAIN_CHAT })} className={mainButton}><Send size={15} aria-hidden="true" /> Start one</Link>;
   return (
     <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, cards: true }}>
@@ -129,19 +130,19 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
           <NewPost key={on} place={place} topics={topics} start={on === 'all' ? 'help' : on} title={asked ? params.get('title') ?? '' : ''} onClose={() => setWriting(false)}
             onPosted={(thread) => { setStarted(false); reload(); router[asked ? 'replace' : 'push'](forumHref(place, { chat: thread })); }} />
         )}
-        {items.length > 0 ? (
+        {items.length > 0 && !waiting ? (
           // One column no wider than the screen: a card's long words would stretch it (2026-12-25, "getting attention" lines).
           <ul className="grid grid-cols-1 gap-2.5" aria-label="Chats">
             {items.slice(0, max).map((x) => (x.post ? <PostCard key={x.key} post={x.post} />
               : x.line ? <ForumLine key={x.key} gameId={game.id} gameName={game.shortTitle} m={x.line} me={me} live={live} />
-              : <li key={x.key} data-chat-row={x.key} className={x.chat!.waiting.length ? 'm-[5px]' : ''}><ChatWindow gameId={game.id} info={x.chat!.key ? threads.info(x.chat!.key) : null} messages={x.chat!.messages} live={live} me={me} at={x.chat!.at}
+              : <li key={x.key} data-chat-row={x.key} className={x.chat!.waiting.length ? 'm-[5px]' : ''}><ChatWindow gameId={game.id} info={x.chat!.key ? threads.info(x.chat!.key) : null} names={whole.state} messages={x.chat!.messages} live={live} me={me} at={x.chat!.at}
                 onSent={() => setStay((s) => ({ ...s, [x.key]: x.at }))} /></li>))}
           </ul>
         ) : waiting ? <ListLoading /> : offline ? <ListOffline /> : (
           !writing && <EmptyTopic line={emptyLine('game', on)}>{inWorkshop ? sayHi : <StartOne onClick={() => setWriting(true)} />}</EmptyTopic>
         )}
-        {items.length > max && <button type="button" onClick={() => setMax(max + STEP)} className="btn-quiet justify-self-center rounded-full px-4 py-2 text-sm font-bold">Show more</button>}
-        {on === 'all' && state === 'ready' && isQuiet(posts) && <BusyElsewhere here={game.id} />}
+        {items.length > max && !waiting && <button type="button" onClick={() => setMax(max + STEP)} className="btn-quiet justify-self-center rounded-full px-4 py-2 text-sm font-bold">Show more</button>}
+        {on === 'all' && state === 'ready' && !waiting && isQuiet(posts) && <BusyElsewhere here={game.id} />}
       </ForumList>
     </ChatLinks.Provider>
   );

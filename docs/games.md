@@ -1,7 +1,9 @@
 # Starting a game
 
 **Status:** Slice 1 live (2026-11-21); slice 2 live (Matt ran 20261201000000); slice 3 live (Matt ran 20261203000000); slice 4 live (Matt ran 20261204000000). All four slices live · **Chat:** started from the Builder-readiness chat ·
-**Code:** `src/lib/games-data.ts` (`getGames`, `findGame`, cached), `src/lib/game-row.ts` (a row as a game, tested), `src/components/GamesProvider.tsx` (`useGames`, `useGame` in the browser), `src/data/games.ts` (the `Game` type and the starter games, the fallback)
+**Code:** `src/lib/games-data.ts` (`getGames`, `findGame`, cached), `src/lib/game-row.ts` (a row as a game, tested), `src/components/GamesProvider.tsx` (`useGames`, `useGame` in the browser), `src/data/games.ts` (the `Game` type and the starter games, which fill what a row leaves out)
+
+**When the list can't be read** (2027-01-01): each server keeps the last good one and shows it, asking again after a minute. A server that has never had one says "That didn't load" (`src/app/global-error.tsx`). Never a shorter list. A build that can't read it stops, so the site that's up stays.
 
 From Matt's Ocarina early-Builder review, item 1: Builders can't start a game. A game's title, release date,
 cover, routes and genre shade live in code. The goal is that Builders can build a game without Matt.
@@ -100,6 +102,9 @@ What a search engine, or an app drawing a pasted link's card, reads. Nothing her
 - **One helper** makes a page's title, line, picture and address: `pageMeta()` (`src/lib/page-meta.ts`), or `privateMeta()` for a page nobody should find. A test fails if a page writes its own.
 - **One address per thing**: an entry, a guide and a Page each name their own ("canonical"), whatever is after the "?".
 - **A game not launched** says "noindex" on every page. **A spoiler entry** is "Spoiler: Units" in titles, lines and its picture, never its name.
+- **A made-up game, Page or entry is a 404** to a search engine and to an app drawing a card (`src/proxy.ts`, `src/lib/there.ts`). A page can't say so itself: its frame goes out before it's known what's in it, and a 200 with
+  it. So the proxy asks `/api/there` first, from the site's own kept copies. A person's browser is never looked up, so nobody waits for it: they get the same words with a 200. Any trouble asking, or a database that
+  can't be read, and the page is sent as ever. A new screen under `/g/<game>/` is added to `there.ts` (its test says so).
 - **`/robots.txt`** keeps crawlers out of what isn't for reading. The apps that draw cards get their own rule, since the pictures are under `/og`.
 - **`/sitemap.xml`** lists homes, Pages, guides, forums and Builders, not every entry: see docs/database-use.md, "Pages Vercel saves".
 - **Tests:** `e2e/link-previews.spec.ts`, `src/lib/page-meta.test.ts`, and "a row that is a link" in `e2e/my-play.spec.ts`.

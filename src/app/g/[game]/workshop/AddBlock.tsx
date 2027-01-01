@@ -15,7 +15,7 @@ import { EditorShell } from './EditorShell';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
 import { appChanged } from '@/app/actions';
-import { BLOCK_TYPES, RANKABLE, RESERVED_PAGE_KEYS, SYMBOLS, blockTypeInfo, keyFrom, sheetsProblem, type AddType } from '@/lib/block-types';
+import { BLOCK_TYPES, RANKABLE, RESERVED_PAGE_KEYS, SYMBOLS, blockTypeInfo, keyFrom, savedAs, sheetsProblem, startFilters, type AddType } from '@/lib/block-types';
 import { samplePage } from '@/lib/sample-game';
 import { plannerRosters } from '@/lib/planner';
 import { DEFAULT_TIERS } from '@/lib/tiers';
@@ -107,8 +107,8 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
     : null;
 
   const type = form.type;
-  // Sheets are saved as a Planner with no party. They're each player's own, so a route changes nothing. Recipes are a Checklist, set up.
-  const savedType: BlockType | null = type === 'sheets' ? 'planner' : type === 'recipes' ? 'checklist' : type;
+  // Sheets are saved as a Planner with no party. They're each player's own, so a route changes nothing.
+  const savedType: BlockType | null = type && savedAs(type);
   const canByRoute = type !== 'guide' && type !== 'tierlist' && type !== 'sheets';
   const info = type ? blockTypeInfo(type) : null;
   const shownType = peek ?? type;
@@ -172,7 +172,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
     const { error } = await db.from('game_blocks').insert({
       game_id: gameId, block_key: blockKey, title, position: last(bl.data ?? []), page_key: pageKey, type: savedType, icon: blockIcon,
       intro: form.intro.trim() || null,
-      filters: type === 'characters' ? ['Role or class'] : type === 'items' ? ['Type'] : type === 'classes' ? ['Tier'] : [],
+      filters: startFilters(type!),
       by_route: Boolean(routes.length && form.byRoute && canByRoute),
       tier_setup: type === 'tierlist' ? { ranks, tiers: DEFAULT_TIERS } : null,
       plan_setup: type === 'planner' ? {
@@ -180,6 +180,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
         ...(size > 0 ? { size: Math.min(100, Math.round(size)) } : {}),
       } : type === 'sheets' ? { sheets: true } : null,
       ...(type === 'recipes' ? { fields: RECIPE_FIELDS } : {}),
+      ...(type === 'map' ? { look: 'map' } : {}),
     });
     if (error) {
       // Don't leave an empty Page behind.
@@ -207,9 +208,10 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
       block: {
         title, type: savedType!, icon: blockIcon, intro: form.intro.trim() || undefined,
         byRoute: Boolean(routes.length && form.byRoute && canByRoute),
-        filters: type === 'characters' ? ['Role or class'] : type === 'items' ? ['Type'] : type === 'classes' ? ['Tier'] : [],
+        filters: startFilters(type!),
         ...(type === 'tierlist' ? { ranks } : {}),
         ...(type === 'sheets' ? { sheets: true } : {}),
+        ...(type === 'map' ? { look: 'map' } : {}),
         ...(type === 'planner' ? { roster, ...(form.classes ? { classes: form.classes } : {}), ...(size > 0 ? { size: Math.min(100, Math.round(size)) } : {}) } : {}),
       },
     };
@@ -363,6 +365,7 @@ export function AddBlock({ gameId, pages, routes, mod, signedIn, startPage, newP
                   : type === 'sheets' ? 'Nothing to fill in: it works from what\'s already in the app. Each player\'s sheets are their own, until they share one.'
                   : type === 'tierlist' ? 'It starts with S, A, B, C and D. Players rank, and every list counts toward the community tier.'
                   : type === 'recipes' ? 'It starts with a number, a picture, what it needs, how to make it and what it gives. Set up can point what it needs at your Items.'
+                  : type === 'map' ? 'Places are sorted by region until it has a picture. Map, beside its name in the Workshop, adds the picture and the pins.'
                   : 'A first version: it works, and gets a proper design pass later.'}
               </p>
             </fieldset>
@@ -415,11 +418,13 @@ export interface StructureContent {
     roster?: string; classes?: string; size?: number;
     /** A Planner with no party: players' own sheets. */
     sheets?: true;
+    /** A map: a Collection with this look. */
+    look?: 'map';
   };
 }
 
 /** What Add Block calls the Block a Draft adds. */
-export const addTypeOf = (b: StructureContent['block']): AddType => (b.type === 'planner' && b.sheets === true && !b.roster ? 'sheets' : b.type);
+export const addTypeOf = (b: StructureContent['block']): AddType => (b.type === 'planner' && b.sheets === true && !b.roster ? 'sheets' : b.type === 'collection' && b.look === 'map' ? 'map' : b.type);
 
 /** A Draft's content as a Page or Block, when it is one. */
 export function structureOf(content: unknown): StructureContent | null {

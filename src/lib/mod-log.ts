@@ -70,6 +70,7 @@ export const LOG_WORDS: Record<string, string> = {
   mod_removed: 'removed {who} as a game mod',
   level_given: 'marked {who} as trusted',
   level_taken: 'took the trusted mark off {who}',
+  name_reset: 'reset the name of {who}: {what}',
   muted: 'muted {who}: {what}',
   mute_lifted: 'lifted the mute on {who}',
   banned: 'banned {who} for 1 hour',
@@ -100,7 +101,9 @@ export interface LogPart { text: string; name?: boolean }
 export function logParts(r: Pick<LogRow, 'action' | 'target_name' | 'subject'>): LogPart[] {
   const what = r.action.startsWith('report_') ? reasonLabel(r.subject) : r.action === 'concern_reason' ? concernReason(r.subject) ?? 'Other' : r.subject ?? 'something';
   // One this copy of the site doesn't know yet still says something.
-  return (LOG_WORDS[r.action] ?? r.action.replaceAll('_', ' ')).split(/(\{who\}|\{what\})/).filter(Boolean)
+  const words = LOG_WORDS[r.action] ?? r.action.replaceAll('_', ' ');
+  // The name somebody had is only for whoever runs the village.
+  return (r.action === 'name_reset' && !r.subject ? words.replace(': {what}', '') : words).split(/(\{who\}|\{what\})/).filter(Boolean)
     .map((p) => (p === '{who}' ? { text: r.target_name ?? 'someone', name: true } : p === '{what}' ? { text: what, name: true } : { text: p }));
 }
 
@@ -109,4 +112,4 @@ export const logHref = (r: Pick<LogRow, 'message_id' | 'draft_id' | 'game_id'>):
   (r.message_id ? messageHref(r.game_id, r.message_id) : r.draft_id && r.game_id ? `/g/${r.game_id}/workshop?draft=${r.draft_id}` : undefined);
 
 /** Bans, mutes and the team stand out from the everyday lines. */
-export const aboutPeople = (action: string) => /^(ban|mute|mod_|archmod_)/.test(action);
+export const aboutPeople = (action: string) => /^(ban|mute|mod_|archmod_|name_)/.test(action);

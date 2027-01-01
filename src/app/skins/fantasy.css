@@ -123,7 +123,7 @@ html:has(body [data-skin="fantasy"]:not(.tip, .skin-portal, .skin-sample, [data-
 
 /* A Page is a realm: its color rises from the top of its field like light over the horizon, and its title is
    lit in that color. The field itself is the sky. */
-[data-skin="fantasy"] .page-field {
+[data-skin="fantasy"] :is(.page-field, .page-place) {
   background: radial-gradient(120% 17rem at 50% 0, color-mix(in srgb, var(--tint, var(--plum)) 34%, transparent), transparent 75%) no-repeat;
 }
 [data-skin="fantasy"] .page-field h1 {

@@ -499,14 +499,28 @@ My map on for it: only once the code is live). **Tests:** `supabase/tests/my-map
   35 ms each way, 64 ms at worst (asked for: under 100).
 - **Not yet**: copying someone's map, your own picture behind it, more than one map a game.
 
-## Why a second map can't be added (looked into 2026-12-31; not built)
+## Several maps (Build 80b-1, 2027-01-01)
 
-- **Another map Block**: Add Block has no map in its list. A map is an old Collection with the "map" look, and Collection was left out of the list (`BLOCK_TYPES`,
-  `src/lib/block-types.ts`) while Places was being designed. The database refuses one in a suggestion too (`ship_structure`: "That Block type can't be added here"), so
-  every map Block so far came from the starter content or a migration (Pokopia's: `20270107100000_pokopia_world.sql`). It needs **a small SQL change** (that one check, and the
-  look and filters a map Block starts with), and "Map" in Add Block with its example. The app reads maps Block by Block, so a second one should draw, take a picture and take pins as the first does (read in the code, not tried).
-- **Several maps in one Block**: a Block keeps one picture (`game_blocks.map`), and a place's pin is a spot on "the" map. It needs a list of maps and a map's name on every pin, zone
-  and player's pin: a build of its own, with SQL.
+Matt (backlog 34): maps couldn't be given a second one, and the Workshop had no way to add another map Block. He picked 3A.
+
+- **A row of map names over the map**, only when a Block has more than one (up to 8). A tap turns to that map: its pins, groups, zones and the row
+  of cards are its own. One tap. Every visit starts on the first map; the underlined name says which is on, so there's no Reset chip.
+- **A place is on one map.** One with no pin yet, or whose map is gone, waits on the first.
+- **The Page's search** and a link to a place turn to its map by themselves (`FIND` in `find-entry.ts`).
+- **Your own pins** stay on the map they were put on. A shared map shows each under its map's name. My map lays out over first maps only.
+- **In the Workshop**, Map (beside the Block's name) has the same row. A place's line says which other map it's on; picking it and tapping moves it
+  here. Under "More map tools": a name, "Add another map", and "Take this map out" (refused while places are on it). Each goes in as a Draft of its
+  own. Places go on a new map once it's in the app. **Taps to add one**: Map, More map tools, Add another map, name, picture, Send.
+- **Add Block offers Map** (`AddType` 'map': saved as a Collection with the "map" look), so a game can have several map Blocks too. It starts
+  without a picture, sorted by region.
+- **Kept where**: the first map stays in `game_blocks.map`, so nobody's pins moved; the rest are `game_blocks.maps`, each with a fixed `id` and a
+  `name`. A pin says `map` only when it isn't on the first. A setup Draft says `mapId`.
+- **Cut for now**: going from a place to its cave, My map as a name in the row, changing the maps' order. The second set of zones is 80b-2.
+- **A map inside another Block** (Matt: maybe later) would store only a pointer, `{ block, map }`, and draw that map from the Block that owns it.
+  The ids never change or get used again, which keeps that possible. It would need: a field kind for the pointer, a rule for when that map is taken
+  out, and a look for a map inside a card.
+- **Code**: `mapsOf`, `mapIdOf`, `cleanPin` (`src/lib/world-map.ts`), `MapNames.tsx`, `PictureMap.tsx`, `MapSetup.tsx`. **SQL**:
+  `20270129000000_more_maps.sql`. **Tests**: `more-maps-check.mjs`, `e2e/more-maps.spec.ts`.
 
 ## Your pins (Build 57, 2026-12-29)
 

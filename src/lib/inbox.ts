@@ -99,7 +99,7 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
     case 'report_new': {
       const m = msg(p.message);
       return {
-        icon: 'report', title: `Reported: ${reasonLabel(p.reason)}`, body: !m ? undefined : m.spoiler ? 'Spoiler · open it to read' : plain(m.body), quote: Boolean(m && !m.spoiler),
+        icon: 'report', title: `${p.urgent ? 'Urgent report' : p.profile ? 'A villager was reported' : 'Reported'}: ${reasonLabel(p.reason, Boolean(p.profile))}`, body: !m ? undefined : m.spoiler ? 'Spoiler · open it to read' : plain(m.body), quote: Boolean(m && !m.spoiler),
         href: reportHref({ game_id: g, message_id: p.message == null ? null : n(p.message), draft_id: s(p.draft) ?? null }), link: 'open it',
       };
     }
@@ -188,6 +188,9 @@ export function describe(item: InboxItem, ctx: InboxContext, plain: Plain): Desc
   if (item.type === 'concern_blurred' || item.type === 'concern_decided') {
     return { icon: 'news', title: s(p.title) ?? 'About a picture you added', body: s(p.body), href: p.message == null ? undefined : messageHref(g, n(p.message)), link: 'open it' };
   }
+  // Your own message, while staff look at it and once they've decided (docs/staff.md, "Serious reports"). Never who reported it.
+  if (item.type === 'message_held') return { icon: 'news', title: s(p.title) ?? 'About one of your messages', body: s(p.body), href: p.back ? messageHref(g, n(p.message)) : undefined, link: 'open it' };
+  if (item.type === 'name_reset') return { icon: 'news', title: s(p.title) ?? 'The Village Staff reset your name', body: s(p.body), href: '/me', link: 'your profile' };
   if (item.type === 'mod_added') return { icon: 'title', title: s(p.title) ?? 'You’re a mod now', body: s(p.body), href: '/staff', link: 'the Staff Room' };
   const icon: Icon = item.type.startsWith('batch_') ? 'batch' : item.type.startsWith('community_') ? 'community' : 'news';
   return { icon, title: s(p.title) ?? 'News from the village', body: s(p.body), href: s(p.href) };

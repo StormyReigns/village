@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupChanges, setupContent, setupOf, setupTitle } from './setup-draft.ts';
+import { kindOf, setupChanges, setupContent, setupOf, setupTitle } from './setup-draft.ts';
 import type { FieldDef } from '../data/pages/types.ts';
 
 const KIND: FieldDef = { key: 'Kind', label: 'Kind', kind: 'tag' };
@@ -174,4 +174,23 @@ test('how big pictures show, in words', () => {
   assert.deepEqual(says([KIND], [KIND, { ...map, full: true }]), ['Adds Map (picture, as wide as the card)']);
   assert.deepEqual(says([map], [{ ...map, full: true }]), ['Shows Map as wide as the card']);
   assert.deepEqual(says([{ ...steps, full: true }], [steps]), ['Shows the pictures in Steps small']);
+});
+
+test('one of several maps: added, renamed, taken out, each from what the database holds', () => {
+  const first = { picture: 'a', w: 1, h: 1 }, cave = { id: 'm-cave', name: 'The cave', picture: 'b', w: 1, h: 1 };
+  const block = { title: 'Places', map: first, maps: [cave] };
+  const next = { name: 'Upper floor', picture: 'c', w: 1, h: 1 };
+  const adds = setupContent(block, { map: next, mapId: 'm-new' });
+  assert.equal(adds.name, 'New map for Places: Upper floor');
+  assert.deepEqual(adds.before, { map: null });
+  assert.deepEqual(setupChanges({ type: 'collection' }, adds.setup), ['Adds the map “Upper floor” beside the ones it has']);
+  const renames = setupContent(block, { map: { ...cave, name: 'Old cave' }, mapId: 'm-cave' });
+  assert.deepEqual(renames.before, { map: cave });
+  assert.deepEqual(setupChanges({ type: 'collection', map: cave }, renames.setup), ['Renames the map “The cave” to “Old cave”']);
+  const out = setupContent(block, { map: null, mapId: 'm-cave' });
+  assert.equal(out.name, 'Places without The cave');
+  assert.ok(setupOf(out), 'taking a map out is a setup Draft too');
+  assert.equal(kindOf(out.setup), 'map');
+  assert.deepEqual(setupChanges({ type: 'collection', map: cave }, out.setup), ['Takes out the map “The cave”']);
+  assert.deepEqual(setupChanges({ type: 'collection', map: first }, { map: { ...first, name: 'The town' } }), ['Names this map “The town”']);
 });

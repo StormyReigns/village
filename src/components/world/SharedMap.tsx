@@ -28,7 +28,7 @@ export function SharedMapView({ gameId, maker, tint, maps, things }: { gameId: s
     <PeekProvider gameId={gameId} page={stand} route={prefs.route} routes={routes} spoilers={prefs.spoilers}>
       <div className="mt-3 grid gap-4" data-shared-map>
         {maps.map((m) => (
-          <div key={m.over ? m.under!.block : ''}>
+          <div key={m.over ? `${m.under!.block} ${m.under!.id ?? ''}` : ''}>
             {maps.length > 1 && <h2 className="mb-1.5 font-display text-lg leading-tight">{m.over ? m.under!.title : 'Their own world'}</h2>}
             <OneMap map={m} things={all} maker={maker} tint={tint} spoilers={prefs.spoilers} />
           </div>

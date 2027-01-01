@@ -387,7 +387,9 @@ const Section = memo(function Section({ first, corner, name, items, pick, holds,
         </div>
       )}
 
-      <div className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]">
+      {/* Not drawn till it's near the screen. Its height is guessed from its rows, or what's under it would show, then leave. A row is 54 to 57 px
+          in a long section, up to 81 in a short one; guessed too tall, the page would shrink under a jump. */}
+      <div className="[content-visibility:auto]" style={{ containIntrinsicSize: `auto ${Math.max(1, list.length) * 3.5}rem` }}>
         {list.length === 0 ? (
           <p className="py-4 text-center text-sm text-muted">Nothing here with those filters. <button type="button" onClick={reset} className="font-bold underline">Clear them</button></p>
         ) : table ? (

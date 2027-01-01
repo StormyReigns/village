@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Bookmark, ChartBarBig, ChevronDown, CircleCheck, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MicOff, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Pin as PinIcon, PinOff, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
+import { WaitingPictures } from '@/components/chat/PutAway';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon } from '@/components/app/EntryIcon';
 import type { RouteOption } from '@/components/app/EntryPanel';
@@ -471,6 +472,17 @@ function messagePictures(m: ChatMessage): ConcernThing[] {
   return paths.map((p, i) => ({ ref: `chat-images/${p}`, message: m.id, label: `Picture ${i + 1}`, covered: m.spoiler, where: `A message by ${m.author.name}` }));
 }
 
+/** One that waits for staff: its words as they are, and its pictures behind a tap (docs/staff.md, "Serious reports"). */
+function HeldWords({ m, body }: { m: ChatMessage; body: string }) {
+  const said = [dropMedia(body).trim(), ...(m.poll?.options.map((o) => `• ${o.label}`) ?? [])].filter(Boolean).join('\n');
+  return (
+    <>
+      {said && <div className="max-w-[56rem] whitespace-pre-wrap break-words text-[15px] leading-snug"><MessageText body={said} /></div>}
+      <WaitingPictures message={m.id} count={m.attachments.length + (m.poll?.options.filter((o) => o.image).length ?? 0)} />
+    </>
+  );
+}
+
 /** Pictures on a message (`.chat-picture`, `.chat-pictures` in globals.css): one at its own shape, exactly as wide as it
  *  is, never in a box; several as one tidy tile. Tap one to see it full size. */
 function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
@@ -604,7 +616,8 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
   };
   const system = m.kind === 'system';
   const postVotes = useContext(PostVotesContext), postPin = useContext(PostPinContext);
-  const saved = useSaves(me?.id)?.has(m.id) ?? false;
+  // Only a message with a menu says so.
+  const saved = useSaves(compact ? null : me?.id)?.has(m.id) ?? false;
 
   // A small preview inside a thread's card: a line or two, no bubble.
   if (compact) {
@@ -676,7 +689,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
               : <NameButton card={card} role={role} className="chat-name text-sm font-extrabold">{m.author.name}</NameButton>}
             {!timed && <Tip bare text={fullTime(m.createdAt)}><time dateTime={m.createdAt} className="text-xs text-muted">{timeOf(m.createdAt)}</time></Tip>}
             {isBest && <span className="self-center"><Cheer win={own || votes?.marked === m.id ? `best:${m.id}` : null} me={me}><BestTag /></Cheer></span>}
-            {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">Removed · only moderators see it</span>}
+            {m.removed && <span className="rounded-full bg-berry-soft px-2 py-0.5 text-xs font-bold text-berry">{m.held ? 'Hidden until its report is decided' : 'Removed · only moderators see it'}</span>}
           </p>
         )}
         {flagged && <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-report"><Flag size={12} aria-hidden="true" /> Reported · only moderators see this</p>}
@@ -689,12 +702,12 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
           </button>
         ) : (
           <>
-            {m.poll ? <PollCard m={words} me={me} live={live} titled={post?.title} />
+            {m.held ? <HeldWords m={m} body={words.body} /> : m.poll ? <PollCard m={words} me={me} live={live} titled={post?.title} />
               // Pictures and videos placed among the words show where they were put (Build 65); a message without any is as it always was.
               : flow ? <PostFlow m={m} blocks={flow} words={(said) => <MessageText body={said} />} />
               : words.body && <div className="max-w-[56rem] whitespace-pre-wrap break-words text-[15px] leading-snug"><MessageText body={words.body} /></div>}
             {m.editedAt && <Tip bare text={`Edited ${fullTime(m.editedAt)}`}><span className="text-xs text-muted">edited</span></Tip>}
-            <Pictures list={flow ? m.attachments.filter((_, i) => !flow.some((b) => 'picture' in b && b.picture === i)) : m.attachments} m={m} />
+            {!m.held && <Pictures list={flow ? m.attachments.filter((_, i) => !flow.some((b) => 'picture' in b && b.picture === i)) : m.attachments} m={m} />}
             <LinkedCard body={flow ? dropMedia(m.body) : m.body} />
           </>
         )}
@@ -705,7 +718,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
         {opinion && <Agree votes={opinion} id={m.id} me={me} />}
         {error && <p role="status" className="mt-1 text-sm text-berry">{error}</p>}
         {banning && <div className="mt-2"><MuteControl id={m.author.id} name={m.author.name} gameId={place.scope === 'game' ? place.game : null} onClose={() => setBanning(false)} /></div>}
-        {reporting && <ReportForm target={{ messageId: m.id }} live={live} onDone={() => setReporting(false)} />}
+        {reporting && <ReportForm target={{ messageId: m.id }} by={m.author.id} live={live} onDone={() => setReporting(false)} />}
       </div>
       {peek && <Peek />}
       <div data-message-tools className={'absolute right-2 top-1 flex items-center gap-0.5 rounded-lg bg-card p-0.5 shadow-soft ring-1 ring-line '
@@ -773,11 +786,12 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
               <MenuItem disabled={busy} onClick={() => { step.close(); run(() => live.moderate.markSpoiler(m.id, !m.spoiler)); }} icon={<EyeOff size={15} aria-hidden="true" />}>
                 {m.spoiler ? 'Unmark spoiler' : 'Mark as spoiler'}
               </MenuItem>
-              <MenuItem tone={m.removed ? 'plain' : 'bad'} disabled={busy} onClick={() => { step.close(); run(() => live.moderate.removeMessage(m.id, !m.removed)); }}
+              {/* One that waits for its report comes back, or doesn't, from the report. */}
+              {!m.held && <MenuItem tone={m.removed ? 'plain' : 'bad'} disabled={busy} onClick={() => { step.close(); run(() => live.moderate.removeMessage(m.id, !m.removed)); }}
                 icon={m.removed ? <RotateCcw size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
                 note={m.removed ? "The words come back; deleted pictures don't" : m.attachments.length ? 'Its pictures are deleted for good' : undefined}>
                 {m.removed ? 'Restore' : 'Remove'}
-              </MenuItem>
+              </MenuItem>}
               {!own && <MenuItem tone="bad" onClick={() => { step.close(); setBanning(true); }} icon={<MicOff size={15} aria-hidden="true" />}>Ban for 1 hour</MenuItem>}
             </>
           )}

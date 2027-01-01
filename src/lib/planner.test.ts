@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addMember, firstSentence, fromSaved, keepSpare, moveMember, nextStep, partySize, planKey, plannerRosters, removeMember, samePlan,
-  setClassStep, slotCount, tidyPlan, toSaved, toggleGear, toggleStepDone, unlockFields, type Plan, type StepContext,
+  setClassStep, slotCount, tidyPlan, toSaved, withSpare, toggleGear, toggleStepDone, unlockFields, type Plan, type StepContext,
 } from './planner.ts';
 import { DESCRIPTION } from './fields.ts';
 import type { Block, Entry, Page } from '../data/pages/types.ts';
@@ -82,6 +82,17 @@ test('a gear slot taken out and put back under another key: the gear is there ag
   const less = keepSpare(toggleGear(now, 'a', 'weapons-and-magic', 'bow', 2), kept, back);
   assert.deepEqual(tidyPlan(less, back).builds?.a.gear, { 'weapons-and-magic': ['iron'] });
   assert.equal(keepSpare(now, now, back), now, 'nothing spare: the very same plan');
+});
+
+test('the account keeps what the Planner has no use for today', () => {
+  const known = { ids: new Set(['a']), size: 5, slots: { arms: { ids: new Set(['iron']), count: 2 } } }, held = (c: string) => c === 'c-iron';
+  const was = [{ card: 'c-a', classes: [{ band: 'Beginner', card: 'c-myr', done: true }], gear: [{ slot: 'arms', cards: ['c-iron'] }, { slot: 'ring', cards: ['c-band', 'c-iron'] }] }, { card: 'c-out', gear: [{ slot: 'ring', cards: ['c-band'] }] }, null];
+  assert.deepEqual(withSpare([{ card: 'c-a' }, { card: 'c-b' }], was, known, held), { more: true, party: [{ card: 'c-a', classes: was[0]!.classes, gear: [{ slot: 'ring', cards: ['c-band'] }] }, { card: 'c-b' }] });
+  // Nothing of someone taken out, or of a slot that's here (the player emptied it), or of classes there are.
+  const all = { ...known, classBand: new Map([['myr', 'Beginner']]), slots: { ...known.slots, ring: known.slots.arms } }, mine = [{ card: 'c-a' }];
+  const same = withSpare(mine, was, all, held);
+  assert.equal(same.more, false); assert.equal(same.party, mine);
+  assert.equal(withSpare(mine, 'junk', known, held).party, mine);
 });
 
 test('gear from a slot that is gone goes only where it fits and there is room', () => {

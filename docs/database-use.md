@@ -39,6 +39,8 @@ tight ones now.
 8. **After a vote, only the totals are read**, not the Drafts.
 9. **Look, test and measure on the database on this PC** (docs/local-database.md), not on the live site. Since 2026-12-27 nothing here can
    reach the live one by accident. `npm run test:live` asks each question live once a run (`e2e/live-once.ts`), only when Matt asks for it.
+10. **A server read gives up after 8 seconds** (`src/lib/supabase/timed.ts`): every one goes through `reader()` or `serverClient()`, never a `createClient` of its own. Writes have no
+   limit. A failed read of the games list never replaces the last good one (docs/games.md).
 
 A rehearsal on this computer isn't Vercel: after a change to what's kept, ask the live site `/api/find/<game>` and `/api/things?q=...`. The
 quick tests do ("the server finds an entry too"); pages alone don't show it, they were drawn during the build.
@@ -67,8 +69,9 @@ One run of the quick tests on the live site: about 48 requests from its browsers
 the forum's newest message (one row, on entry and every 2 minutes while the tab shows). No live lines.
 
 **Build 77**: the hammer's news and the bubble's reports are one question as a page opens (`src/components/inbox/unread.ts`; each still asks anew after something you do). Whether
-you build the game, and what's there to vote on, are asked together on a device that knew you did, one after the other for everyone else. On a game's own forum nobody asks when it was last
-spoken in: the forum tells the tab from the chats it just read. The bell's list stays its own question: it wants the newest of every kind, read or not.
+you build the game, and what's there to vote on, are asked together on a device that knew you did (from slice 2 a yes holds for a day), one after the other for everyone else. On a game's own forum nobody asks when it was last
+spoken in: the forum tells the tab from the chats it just read. The bell's list stays its own question: it wants the newest of every kind, read or not. Slice 2: a forum's list and "Yours" are one question each (`forum_list`, `my_chats`). If `profiles` ever gets
+its `picture` column (`supabase/not-run`), `forum_list` must name it too.
 
 ## Checking it on the live site
 

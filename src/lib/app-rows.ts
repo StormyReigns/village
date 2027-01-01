@@ -41,6 +41,8 @@ export function pagesFromRows(p: Row[], b: Row[], e: Row[]): Page[] {
       tierSetup: (r.tier_setup as Block['tierSetup']) ?? undefined,
       planSetup: (r.plan_setup as Block['planSetup']) ?? undefined,
       map: (r.map as Block['map']) ?? undefined,
+      // Only there once 20270129000000_more_maps.sql has run.
+      maps: (r.maps as Block['maps']) ?? undefined,
       entries: (entries.get(r.block_key as string) ?? []).sort((x, y) => x.position - y.position).map((x) => { const entry: Entry & { position?: number } = { ...x }; delete entry.position; return entry; }),
     });
     blocks.set(r.page_key as string, list);

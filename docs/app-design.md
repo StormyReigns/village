@@ -119,6 +119,21 @@ tab, which the "Still being built" card links to ("Help in the Workshop: it show
 "Got a Discord" opening the listing sheet, no console errors; computer, no tiles beside the sidebar. Not checked:
 the yellow button when signed in (no sign-in on the local build).
 
+## Nothing moves once it's drawn (2027-01-01)
+
+A game's home, the forum home, a game's Pages and an entry's own address hold every place from their first draw. **Code:** `src/lib/first-draw.ts` · **Tests:** `first-draw.test.ts`, `e2e/no-jump.spec.ts` (shift under 0.1).
+
+- The page's own HTML is the same for everyone and is a newcomer's: the real "New to …?" and route question, not gray boxes. A small script marks what only this
+  device knows (been here, opened something, picked a route; on the forum home, signed in), and the right places show instead.
+- **Just built** holds its place in a game with builders, and comes with its builders' titles. If the list can't be read, the place goes.
+- **Yours** (the forum home) is as tall while it loads as it was the last time on this device.
+  With no chats to show it's one line: the header's bubble, which reads what you follow on every page, leaves word of that on the device.
+- **A Page on its way** is `PagePlace`: its color, search, row of Blocks and first Block where they will be. **Items'** sections that aren't drawn yet are as tall as
+  their rows make them (docs/blocks/items.md, "Long jumps").
+- **A game's forum** in All is drawn once, when its posts and the Workshop's chats are both here, in its final order (`GameForum.tsx`). If one can't be had, the other shows without it.
+  It doesn't wait for the game's entries: a chat about one has its name's place till they're in (`ChatWindow`'s `names`).
+- A part that changes places when it arrives is held here, never left to push. What moved, for a newcomer, someone back and made-up villagers: `node scripts/perf-shift.mjs`.
+
 ## Slice 1d: "Just built" (Matt, 2026-11-29: "a creative display for the most recent updates … since people may be
 using it as it gets built"; he picked the shelf over notice-board notes and a one-line summary)
 

@@ -155,7 +155,7 @@ test('a made-up game is on the list, its Pages can be renamed, and the live data
   const rename = (g: string, title: string, was: string) => fetch(`${s.base}/rest/v1/rpc/rename_pages`, { method: 'POST',
     body: JSON.stringify({ p_game: g, p_pages: [{ key: 'units', title, short: title }], p_before: [{ key: 'units', title: was, short: was }] }) });
   const names = async (g: string) => (await get(`app_pages?select=title&game_id=eq.${g}`)).map((p: { title: string }) => p.title);
-  assert.deepEqual((await get('games?select=*')).map((g: { id: unknown }) => g.id), [1, 'made-up-desktop', game, 'made-up-iphone', 'made-up-cast', 'made-up-creatures', 'made-up-walks', 'made-up-gallery', 'made-up-skinned', 'made-up-map', 'made-up-bare', 'made-up-over', 'made-up-sheets']);
+  assert.deepEqual((await get('games?select=*')).map((g: { id: unknown }) => g.id), [1, 'made-up-desktop', game, 'made-up-iphone', 'made-up-cast', 'made-up-creatures', 'made-up-walks', 'made-up-gallery', 'made-up-skinned', 'made-up-map', 'made-up-bare', 'made-up-over', 'made-up-maps', 'made-up-sheets']);
   assert.equal(s.asked.length, 1);
   assert.equal((await rename(game, 'Heroes', 'Units')).status, 204);
   assert.deepEqual([await names(game), await names('made-up-desktop')], [['Heroes', 'World'], ['Units', 'World']]);

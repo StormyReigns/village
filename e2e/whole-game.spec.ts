@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { stand, world } from './forum-world';
 import { shoot, watch } from './helpers';
 
 // Build 84 (docs/database-use.md, "Pages Vercel saves"): the home, the forum and the Workshop come without the game's entries, which
@@ -46,6 +47,21 @@ test('the forum’s posts don’t wait for the entries, and one fetch does for t
   await expect(page).toHaveURL(/\/workshop/);
   await expect(page.getByText('In the app').first()).toBeVisible();
   expect(entries.n).toBeLessThanOrEqual(1);
+});
+
+test('a Workshop chat in the forum doesn’t wait either: its name has a place, and comes without moving a row', async ({ page }) => {
+  const errors = watch(page), w = await world(), entries = await hold(page);
+  await stand(page, w);
+  await page.goto(`${FW}/forum`);
+  const chat = page.locator(`[data-chat-window="card:${w.card}"]`), rows = page.getByRole('list', { name: 'Chats' }).locator(':scope > li');
+  await expect(chat.locator('h3 .shimmer')).toBeVisible();
+  const places = () => rows.evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().y + scrollY)));
+  const before = await places();
+  await shoot(page, 'whole-game-forum-waiting');
+  entries.go();
+  await expect(chat.locator('h3')).toHaveText('Eshmel');
+  expect(await places()).toEqual(before);
+  expect(errors).toEqual([]);
 });
 
 test('entries that can’t be had are said so, and Try again brings them', async ({ page }) => {

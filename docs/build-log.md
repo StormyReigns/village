@@ -3,6 +3,110 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
+
+- **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed
+  them all off the screen: a shift of 0.61 to 0.71 on a slowed phone, now 0.001 or less, signed out and signed in (Fortune's Weave, a production build). A first visit's list shows when it did before that build
+  (1.3 s); a return visit's first rows come about 0.2 s later than before, in place.
+- **It doesn't wait for the game's entries** (Build 84): a Workshop chat about one shows at once, its name's place held till they're in.
+- **Areas**: `GameForum.tsx`, `ChatWindow.tsx`; `perf-shift.mjs` and `no-jump.spec.ts` cover game forums now. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
+- **Open**: two other jumps the check found, both on main already. A "went live" line whose entry has since been removed is drawn, then taken away (Ocarina's forum with made-up content, 0.15 to 0.23). The Village forum's Rising
+  grows as it arrives (`/forum`, 0.20 to 0.30).
+- **Open, from the full suite on a busy computer** (both pass on a calm one): a link to a walkthrough's step can stop about 21 px low, likely because `land.ts` keeps it in place for 2 seconds and a very slow device may need longer (not
+  proven). And `goes-with.spec.ts`'s Set up test, when its click takes over a second, tries again for a button that's now behind the open window; it should first look whether Set up is open.
+
+## 2027-01-01: Every database function's current text, in a file (audit A8-3)
+
+- **`supabase/current/functions`** has each of the 309 functions as it is now, and which migrations changed it. 97 were changed by more than one (`ship_draft` by 8). A fix starts from there. `npm run db:current` writes them in
+  about 15 seconds; `npm test` fails when they don't match the migrations.
+- **Areas**: new `scripts/current-functions.mjs`, `supabase/current/`; shared: `package.json` (one command, one step in `npm test`). **Migrations**: none. **Spec**: docs/hub.md, "Reviewing a migration".
+- **Checked**: all 308 functions in the database on this PC match, letter for letter (the other one is an old `share_tier_list`). The check fails for a changed file and for one too many.
+
+## 2027-01-01: Checks on every push (audit A8-2)
+
+- **Every push, to main or a branch, gets a green or red mark on GitHub**: type check, lint and `npm test`. No browser tests, no secrets, no live database.
+- **It doesn't stop a deploy**: Vercel still puts main live by itself. Read the mark on the branch before merging.
+- **Areas**: new `.github/workflows/checks.yml`. No site code.
+- **Open**: it hasn't run on GitHub yet; the first push shows whether it passes there and how long it takes (`npm test` is about 15 minutes on this PC). Whether main should wait for it.
+
+## 2027-01-01: A made-up address is a true 404 (audit A9-5)
+
+- **A made-up game, Page or entry answers 404** to search engines and apps that draw a link's card (docs/games.md, "Found by search"). A person sees the same page as before, and never waits for the check.
+- **Areas**: `proxy.ts` (shared), new `there.ts` and `/api/there/[game]`. No page file changed.
+- **Checked**: type check, lint, its unit tests, and one new test in `e2e/link-previews.spec.ts` on a dev server. Not yet: a production build and the full suite.
+
+## 2027-01-01: Errors can reach Matt (errors-reach-matt)
+
+- **When the live site breaks for somebody**, a short message goes to a private Discord channel: the page's path, the error's name and first line, the top of its stack and the deploy. Never who it was or what they wrote.
+- **Off until Matt makes the channel** and sets `ERRORS_DISCORD_WEBHOOK` on Vercel (three steps in docs/errors.md). Off, nothing is sent.
+- **Seldom**: the same error once in 10 minutes, 30 an hour from each server.
+- **No screen changed.**
+- **Areas**: new `oops*.ts`, `src/app/api/oops`, `instrumentation.ts`, `instrumentation-client.ts`, docs/errors.md; shared: `Trouble.tsx`, `global-error.tsx`, `.env.example`. **Migrations**: none. No new package. **Spec**: docs/errors.md.
+- **Checked**: types, unit tests, `oops` and `trouble` specs on a dev server, and real errors sent to a stand-in for Discord. The build and the full suite wait for their turn.
+- **Open**: what the code catches and carries on from isn't told of.
+
+## 2027-01-01: Items and an entry's own address stay put too (no-jump-2)
+
+- **Shift** at phone width, slowed 4x, on a dev server: Items 0.18 to 0.00, an item from its own address 0.11 to 0.00, Units 0.04 to 0.03 at most. The forum home for someone signed in with no chats, 0.32 to 0.04. To be measured again on a built copy.
+- **Items**: a section not drawn yet was guessed at one height for all, so the next one's name showed for a moment, then left. It's guessed from its rows now.
+- **A Page on its way** has its own color and shape (`PagePlace`). **Gone**: the gray box there, which sat lower than the Page.
+- **Areas**: new `PagePlace.tsx`; `EntryWords.tsx`, `Items.tsx`, the Page and entry routes; shared: `badge.ts`, `whose.ts`, `first-draw.ts`, `globals.css`, `fantasy.css`, `perf-phone.mjs`, `perf-shift.mjs`. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
+- **Checked**: types, unit tests, and the specs of Items, Pages, the Page search, the forum home and `no-jump` on a dev server. The full suite waits for its turn.
+- **Open**: signing in for the first time straight onto the forum home, with no chats, still jumps once. Scrolling down Items isn't timed again yet (`perf-items-scroll`, on a built copy).
+
+## 2027-01-01: Several maps in one Block, and Map in Add Block (Build 80b-1)
+
+- **A Block can have up to 8 maps**, with a row of their names over the map: the town, the cave under it. Pins, groups, zones and cards follow the map showing. Search, and a link to a place, turn to its map by themselves. With one map nothing changed.
+- **The Workshop's Map** adds, names and takes out maps, and moves a place from one to another. A map with places on it can't be taken out.
+- **Add Block offers Map**, so a game can have several map Blocks.
+- **A player's own pins** stay on the map they were put on.
+- **Parties lose nothing** when a builder removes a gear slot or unticks a Block: the account keeps what it already had that the Planner can’t show, and holding a unit no longer fails with "Couldn't save that" (backlog 37).
+- **Gone**: nothing. The row of names shows only with two maps or more, so no screen gained a row by default.
+- **Areas**: World's map, its editor, the entry form, Add Block, your own pins, shared maps, the Planner; shared: `find-entry.ts`, `Talk.tsx`, `EntryForm.tsx`, `Workshop.tsx`, `block-types.ts`, `sample-game.ts`, `setup-draft.ts`, `banner.ts`, `data/pages/types.ts`, `app-rows.ts`, `package.json`, `scripts/test-mymap.mjs`. **Migrations**: `20270129000000_more_maps.sql`, waits for Matt; run it before the deploy. **Spec**: docs/blocks/world.md, "Several maps".
+- **Checked**: type check, unit tests, every database check, and the specs for maps, pins, My map, page search, the Planner, the Workshop and the new `e2e/more-maps.spec.ts` on a dev server. The build and the full suite wait for their turn.
+- **Open**: 80b-2 (a second set of zones). Gear a device kept and the account never had stays on that device. Class steps with no Classes Block ticked need not have been saved before (gear must); the older check for the same member twice minds capital letters. Not tried on a real iPhone.
+
+## 2027-01-01: A forum opens in fewer trips (Build 77, slice 2)
+
+- **A forum's list** and **"Yours"** on the forum home are one question each, where each took several. A game's forum asks the database 20 things, was 28; the forum home 14, was 21. On a slowed phone a game's list shows about 0.4 s sooner.
+- **Reply counts are whole**: a long or old thread on the forum home used to count only its recent replies.
+- **Less asked for nothing**: a forum's list no longer reads reports, saves, or reactions and poll votes on their own.
+- **Areas**: `usePosts.ts`, `early-chat.ts`, `your-chats.ts`, `my-chats.ts`, `linked.ts`, `work.ts`, the two forums and the forum home; shared: `chat-data.ts`, `useWorkshop.ts`, `Chat.tsx`, `people.ts`; the tests' stand-in databases. **Spec**: docs/forums.md, "Fewer trips".
+- **Migration**: `20270130000000_forum_list.sql`. Matt hasn't run it. **It has to run before this code goes live**: without it every forum list says it can't reach the village.
+- **"Yours" in a busy game**: today's `my_chats` looks at every update's message in the game for each entry you follow. With 30,000 messages in one game and 21 chats followed, 33 s in the in-memory database; 16 ms now.
+- **Checked**: `npm test` on main `2fdf2186`; before that rebase, the build and the browser tests for forums, chats, the Workshop and the header. The full suite hasn't run.
+- **Open**: the targets were under 20 and 3 rounds for a game's forum. It's 19 before any line about something the page doesn't have, and the 4th round is the reading ahead.
+
+## 2027-01-01: Serious reports, and reporting a person
+
+- **Four serious reasons** in every report list: Threat or harassment, Someone may hurt themselves, A child's safety, Private information. They go straight to the ArchMods and the Admin and stand first, marked "Urgent".
+- **Two of them hide the message** until staff decide. Its author hears that it's being looked at, and how it ended.
+- **Someone may hurt themselves** shows a line with where to get help.
+- **Report a person** for their name, username or picture: from their profile, or from a message's report form.
+- **Reset name**, for ArchMods and the Admin: with a reason the person reads, and 7 days before they can pick another.
+- **Takes the place of**: the report form on messages and suggestions is one shared form now (`ReportPicker`).
+- **Areas**: reports, the Staff room, profiles, the inbox, the mod log; shared: `reports.ts`, `inbox.ts`, `mod-log.ts`, `useWorkshop.ts`, `Chat.tsx`, `bits.tsx`, `Workshop.tsx`, `Questions.tsx`, `Videos.tsx`, `TierList.tsx`, `SharedSheet.tsx`. **Migrations**: `20270128000000_serious_reports.sql`, before the code; not run yet. **Specs**: docs/staff.md, "Serious reports", "Reporting a person" and "Names".
+- **Open, for Matt**: the line with help and the service it names; the words of the four reasons. An alert outside the site for a serious report isn't built.
+
+## 2027-01-01: Steadier when something fails (reliability-1)
+
+- **A page that breaks** says "That didn't load" with Try again and a way back, inside the game's header, navigation and skin. Pressed twice, Try again loads the whole page anew. Gone: Next's bare error page.
+- **The games list keeps its last good answer** when it can't be read, and asks again after a minute. Gone: the two starter games standing in for it. A build that can't read the list now stops, and the site that's up stays.
+- **A server read gives up after 8 seconds.** All of them go through one reader (`src/lib/supabase/reader.ts`), in place of 15 of their own.
+- **Chats catch up** after a phone sleeps, changes network or a tab is put away: one read when it's back, none while the line is up.
+- **Areas**: new `error.tsx` (three), `global-error.tsx`, `Trouble.tsx`, `last-good.ts`, `catch-up.ts`, `supabase/reader.ts` and `timed.ts`; shared: `games-read.ts`, `games-data.ts`, `app-read.ts`, `supabase/server.ts`, `useWorkshop.ts`, `usePosts.ts`, `usePostVotes.ts`, `useQuestions.ts`, `useInbox.ts`, `StaffRoom.tsx`, `e2e/live-line.ts`. **Migrations**: none. **Specs**: docs/forums.md, "Alive"; docs/games.md; docs/database-use.md, rule 10.
+- **Checked** on a dev server: new `e2e/trouble.spec.ts` and `catch-up.spec.ts`, the specs around them, and the unit tests. The build and the full suite wait for the merge.
+- **Open**: errors don't reach Matt yet (his choice of how). Not tried on a real iPhone.
+
+## 2027-01-01: Pages stay put as they fill in (no-jump-1)
+
+- **A game's home and the forum home** hold every place from the first draw. Shift at phone width, slowed 4x, on a dev server: a game's home 0.31 to 0.00, the forum home 0.26 to 0.01 signed out, 0.12 to 0.03 signed in (the worst of any visitor is 0.06; under 0.1 is good). To be measured again on a built copy.
+- **A first visit** reads "New to …?" and the route question at once: they're in the page's own HTML now.
+- **Gone**: the gray bar in place of the route question, and the signed-out flash of an empty "Yours".
+- **Areas**: new `first-draw.ts`, `scripts/perf-shift.mjs`, `e2e/no-jump.spec.ts`; `HomeNext.tsx`, `JustBuilt.tsx`, `ForumsHome.tsx`, `PartyHome.tsx`; shared: `PageView.tsx`, `BuilderName.tsx`, `useStored.ts`, `entries.ts`, `play-store.ts`, `shelf.ts`. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
+- **On a built copy** the forum home was still empty until its code ran: it read the clock even with no posts, and a page built ahead leaves out whatever does. It no longer does (found on train I).
+- **Checked**: types, unit tests, and the specs of the home, credit, the planner and the forum home on a dev server. The full suite waits for its turn.
+
 ## 2027-01-01: Small fixes 6 (backlog 47 to 50)
 
 - **Set up on a phone shows the Block's name whole**, on two lines when it's long. **Gone** there: the words "Set up", and "setup" on a moderator's Save button.
@@ -22,6 +126,14 @@ earlier builds are in git and in each spec.
 - **What now comes a moment later**: on the home, the first guides (their places are held), "Coming up" and search results; in the forum, Workshop chats and any chat about an entry; the whole Workshop. Posts don't wait. If the entries can't be had, the Workshop, search and those chats say so; the Workshop and search offer "Try again".
 - **Areas**: new `whole-game.ts`, `whole-game-server.ts`, `useWholeGame.ts`, `fresh.ts`, `Fresh.tsx`, `entry-names.ts`, `WorkshopDoor.tsx`, `/api/entries`, `/api/names`; shared: `next.config.ts`, `PageView.tsx`, `PageSearch.tsx`, `HomeNext.tsx`, `GameForum.tsx`, `linked.ts`, `PageLinks.tsx`, `TextLinks.tsx`, `Guides.tsx`, `useVideos.ts`. **Migrations**: none. **Spec**: docs/database-use.md, "Pages Vercel saves".
 - **Checked**: type check, lint, unit tests, and the browser specs for these screens on the dev server, with a new one, `e2e/whole-game.spec.ts`. The count and the times are from a production build. On the train with small fixes 6: type check, lint, `npm test` and the full browser suite (1,380 passed, 174 skipped).
+
+## 2027-01-01: A check that the migrations folder matches live (db-compare)
+
+- **`npm run db:compare`** puts the newest copy of live beside a database built from `supabase/migrations` and lists what differs, in about a minute. With `--with <folder>` it also says whether a branch's new SQL would run on live. Both databases are throwaways on this PC; live is never asked anything.
+- **First run**: one difference, an old function (`share_tier_list` with three parts) that the folder makes and live doesn't have. The site doesn't use it.
+- **Areas**: `scripts/db-compare.mjs`, `scripts/compare/schema.mjs` (new); shared: `package.json` (one command). **Migrations**: none. **Spec**: docs/db-compare.md.
+- **Checked**: its unit tests, the type check, lint, and real runs on the copy of 2026-12-31. No screen changed, so no browser tests.
+- **Open**: a migration that drops the old function, so the answer becomes SAME.
 
 ## 2027-01-01: Page colors you can read, in every shade and skin
 

@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK_TYPES, kindOf, retypeProblem, sheetsProblem, typeName, usedBy } from './block-types.ts';
+import { BLOCK_TYPES, kindOf, retypeProblem, savedAs, sheetsProblem, startFilters, typeName, usedBy } from './block-types.ts';
 
 const empty = { id: 'foes', type: 'collection' as const, title: 'Foes', entries: [] };
 
@@ -23,9 +23,11 @@ test('a map Block keeps its type', () => {
 });
 
 test('every Block says its kind, in the word Add Block uses', () => {
-  for (const t of BLOCK_TYPES) if (t.type !== 'sheets' && t.type !== 'recipes') assert.deepEqual(kindOf({ type: t.type }), { name: t.name, icon: t.icon });
+  for (const t of BLOCK_TYPES) if (t.type !== 'sheets' && t.type !== 'recipes' && t.type !== 'map') assert.deepEqual(kindOf({ type: t.type }), { name: t.name, icon: t.icon });
   assert.equal(kindOf({ type: 'planner', planSetup: { sheets: true } }).name, 'Sheets');
-  assert.equal(kindOf({ type: 'collection', look: 'map' }).name, 'Map collection');
+  assert.equal(kindOf({ type: 'collection', look: 'map' }).name, 'Map');
+  assert.deepEqual([savedAs('map'), savedAs('sheets'), savedAs('recipes'), savedAs('items')], ['collection', 'planner', 'checklist', 'items']);
+  assert.deepEqual(startFilters('map'), ['Region', 'Group']);
   assert.equal(kindOf({ type: 'collection', look: 'rows' }).name, 'Collection');
 });
 

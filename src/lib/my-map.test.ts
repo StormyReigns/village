@@ -34,6 +34,10 @@ test('pins over a map: notes, and which map each is on', () => {
   assert.deepEqual(toSaved(m).pins, [{ x: 1, y: 2, note: 'Locked door', on: 'places' }, { x: 3, y: 4, card: card(1), label: 'Farm', on: 'places' }, { x: 5, y: 6, block: 'spots' }]);
   assert.deepEqual(pinsOver(m.pins, 'places').map((p) => p.x), [1, 3]);
   assert.deepEqual(pinsOver(m.pins).map((p) => p.x), [5]);
+  // On another of the Block's maps; a map with no Block to be in is left out.
+  const cave = readMap({ pins: [{ x: 7, y: 7, note: 'Chest', on: 'places', map: 'm-cave' }, { x: 8, y: 8, note: 'Home', map: 'm-cave' }, { x: 9, y: 9, note: 'Odd', on: 'places', map: 'No!' }] });
+  assert.deepEqual(toSaved(cave).pins, [{ x: 7, y: 7, note: 'Chest', on: 'places', map: 'm-cave' }, { x: 8, y: 8, note: 'Home' }, { x: 9, y: 9, note: 'Odd', on: 'places' }]);
+  assert.deepEqual([pinsOver(cave.pins, 'places', 'm-cave'), pinsOver(cave.pins, 'places')].map((l) => l.map((p) => p.x)), [[7], [9]]);
   assert.equal(readMap({ pins: [{ x: 1, y: 1, note: 'x'.repeat(200) }] }).pins[0].note?.length, NOTE_MAX);
 });
 

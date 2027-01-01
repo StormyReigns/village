@@ -2,15 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Check, Crop, ImagePlus, Info, MapPin, MapPinOff, Maximize2, Plus, Search, Undo2, X } from 'lucide-react';
-import type { Block, BlockMap, Entry, MapStraight, Page } from '@/data/pages';
+import type { Block, BlockMap, Entry, MapStraight, Page, PinSpot } from '@/data/pages';
 import type { Villager } from '@/components/useVillager';
 import { Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
 import { MapCanvas, type CanvasPin } from '@/components/world/MapCanvas';
+import { MapNames } from '@/components/world/MapNames';
 import { mapPictureUrl, mapSrc, pinMark } from '@/components/world/PictureMap';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
-import { CREDIT_MAX, GROUP, MAP_MAX_SIDE, cleanSpot, clampRatio, mapOf, spotOf } from '@/lib/world-map';
+import { CREDIT_MAX, FIRST_MAP, GROUP, MAPS_MAX, MAP_MAX_SIDE, MAP_NAME_MAX, cleanMapName, cleanPin, cleanSpot, clampRatio, mapIdOf, mapOf, mapsOf, newMapId, spotOf } from '@/lib/world-map';
 import { glide } from '@/lib/motion';
 import { flatten } from '@/lib/straighten';
 import { EditorShell } from './EditorShell';
@@ -27,8 +28,8 @@ const input = 'w-full rounded-xl bg-card px-2.5 py-1.5 text-sm ring-1 ring-line 
 
 type Spot = { x: number; y: number };
 /** A change not sent yet: a new spot, or null to take the place off the map. */
-type Move = Spot | null;
-const same = (a: Spot | null | undefined, b: Spot | null | undefined) => (a ?? null) === (b ?? null) || Boolean(a && b && a.x === b.x && a.y === b.y);
+type Move = PinSpot | null;
+const same = (a: PinSpot | null | undefined, b: PinSpot | null | undefined) => (a ?? null) === (b ?? null) || Boolean(a && b && a.x === b.x && a.y === b.y && a.map === b.map);
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 /**
@@ -38,7 +39,13 @@ const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base'
  * "Submit": two or more go as one batch (a folder of Drafts voted on once). Pins not sent yet
  * stay on this device.
  */
-export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch, onBatch, onSubmitted, onClose, links }: {
+export function MapSetup(props: Props) {
+  // Which of the Block's maps (docs/blocks/world.md, "Several maps"), or a new one under the id it will keep.
+  const [mapId, setMapId] = useState(FIRST_MAP);
+  return <OneMap key={mapId} {...props} mapId={mapId} onMap={setMapId} />;
+}
+
+interface Props {
   gameId: string; block: Block & { page: Page }; me: Villager | null | undefined; mod: boolean;
   /** Entries a zone can be about. */
   links?: LinkChoice[];
@@ -50,8 +57,17 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   /** A map picture went as a Draft: show it in Drafts. */
   onSubmitted?: (draftId: string) => void;
   onClose: () => void;
-}) {
-  const saved = mapOf(block);
+}
+
+function OneMap({ gameId, block, me, mod, drafts, postDraft, sendBatch, onBatch, onSubmitted, onClose, links, mapId, onMap }: Props & { mapId: string; onMap: (id: string) => void }) {
+  const maps = mapsOf(block);
+  // The first as it's saved: its name there is only its own, never its Block's.
+  const saved: BlockMap | null = mapId === FIRST_MAP ? mapOf(block) : maps.find((m) => m.id === mapId) ?? null;
+  /** One that isn't in the app yet, beside those that are: it's sent first, and places go on it once it's in. */
+  const added = mapId !== FIRST_MAP && !saved;
+  const many = maps.length > 1 || mapId !== FIRST_MAP;
+  const [name, setName] = useState(saved?.name ?? '');
+  const [removing, setRemoving] = useState(false);
   const [picture, setPicture] = useState<BlockMap | null>(saved);
   const [credit, setCredit] = useState(saved?.credit ?? '');
   const [busy, setBusy] = useState<'upload' | 'save' | 'send' | 'straighten' | null>(null);
@@ -59,7 +75,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   const [tab, setTab] = useState<'pins' | 'labels' | 'zones'>('pins');
   // Placing pins is the everyday job: the picture, labels, zones and pin look wait under "More map tools"
   // (CLAUDE.md, "Workshop simplicity"). With no picture yet, the picture comes first.
-  const [tools, setTools] = useState(false);
+  const [tools, setTools] = useState(added);
   const [note, setNote] = useState('');
   const file = useRef<HTMLInputElement>(null);
   // Framing the picture (straighten, trim and turn): opens after an upload, and from "Straighten and frame".
@@ -75,19 +91,22 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   const [fresh, setFresh] = useState<Entry[]>(() => readFresh(freshKept.read()));
   useEffect(() => { freshKept.save(fresh.length ? fresh : null); }, [freshKept, fresh]);
   const isFresh = (e: Entry) => fresh.some((f) => f.id === e.id);
-  const live = (e: Entry) => spotOf(e);
-  /** Where a place's pin is here: its change not sent yet, else the app's. */
-  const spotHere = (e: Entry): Spot | null => (e.id in moves ? moves[e.id] : live(e) ?? null);
+  const live = (e: Entry) => (mapIdOf(maps, e) === null && maps.length ? null : spotOf(e));
+  /** Where a place's pin is: its change not sent yet, else the app's. On any of the maps, and on this one. */
+  const spotAny = (e: Entry): PinSpot | null => (e.id in moves ? moves[e.id] : live(e));
+  const spotHere = (e: Entry): PinSpot | null => { const s = spotAny(e); return s && (s.map ?? FIRST_MAP) === mapId ? s : null; };
+  /** The name of the other map a place is on. */
+  const elsewhere = (e: Entry) => { const s = spotAny(e); return s && !spotHere(e) ? maps.find((m) => m.id === (s.map ?? FIRST_MAP))?.name ?? 'another map' : null; };
   // A to Z, and it stays put while you place pins, so a place is always where you last saw it.
   const places = useMemo(() => [...block.entries, ...fresh].sort((a, b) => byName.compare(a.name, b.name)), [block.entries, fresh]);
   // Starts on the first place not on the map yet, so placing begins with one tap on the map.
-  const [picked, setPicked] = useState<string | null>(() => places.find((e) => !(e.id in moves) && !spotOf(e))?.id ?? null);
+  const [picked, setPicked] = useState<string | null>(() => places.find((e) => !spotAny(e))?.id ?? null);
   const [find, setFind] = useState('');
   // What was there before each change made here, newest last, for Undo (and Ctrl+Z).
   const [history, setHistory] = useState<{ id: string; before: Move | undefined }[]>([]);
 
   // The picture, its straightening and framing, the credit, and the labels and zones, all saved together.
-  const pictureDirty = Boolean(picture) && JSON.stringify(mapValue(picture!, credit)) !== JSON.stringify(saved ? mapValue(saved, saved.credit ?? '') : null);
+  const pictureDirty = Boolean(picture) && JSON.stringify(mapValue(picture!, credit, name)) !== JSON.stringify(saved ? mapValue(saved, saved.credit ?? '', saved.name ?? '') : null);
   const layerEdit = useMapLayerEditor({ map: picture ?? { picture: '', w: 1, h: 1 }, onChange: setPicture, kind: tab === 'pins' ? null : tab, links });
   const pending = [...block.entries.filter((e) => e.id in moves && !same(moves[e.id], live(e))), ...fresh];
   const openPins = useMemo(() => new Set(drafts.filter((d) => d.cardId && (d.status === 'open' || d.status === 'checking') && d.blockKey === block.id).map((d) => d.cardId!)), [drafts, block.id]);
@@ -95,17 +114,18 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   const q = find.trim().toLowerCase();
   const region = block.filters?.[0];
   const shown = q ? places.filter((e) => e.name.toLowerCase().includes(q) || (region && e.categories[region]?.toLowerCase().includes(q))) : places;
-  const unplaced = places.filter((e) => !spotHere(e)).length;
-  const pick = picked ? block.entries.find((e) => e.id === picked) : undefined;
+  const unplaced = places.filter((e) => !spotAny(e)).length;
+  const onIt = block.entries.filter((e) => mapIdOf([{ id: mapId }], e) === mapId).length;
+  const pick = picked ? places.find((e) => e.id === picked) : undefined;
 
-  const pins: CanvasPin[] = block.entries.flatMap((e) => {
+  const pins: CanvasPin[] = places.flatMap((e) => {
     const s = spotHere(e);
     // Every pin in its usual yellow here; one placed or moved and not sent yet glows.
-    return s ? [{ id: e.id, ...s, name: e.name, mark: pinMark(e, block), ring: e.id in moves }] : [];
+    return s ? [{ id: e.id, x: s.x, y: s.y, name: e.name, mark: pinMark(e, block), ring: e.id in moves }] : [];
   });
   const pickSpot = pick ? spotHere(pick) : null;
   const last = history.at(-1);
-  const lastName = last ? block.entries.find((e) => e.id === last.id)?.name : undefined;
+  const lastName = last ? places.find((e) => e.id === last.id)?.name : undefined;
 
   /** Makes one change, remembering what it replaced so it can be undone. */
   const change = (id: string, to: Move | undefined) => {
@@ -157,9 +177,12 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   // from, for everyone, moderators too: it shows in Drafts, and publishing it puts it in the app (Matt, 2026-12-13).
   const submitMap = async () => {
     if (!picture) return;
+    if (mapId !== FIRST_MAP && !cleanMapName(name)) { setNote('Give this map a name first, so players can tell it from the others.'); return; }
+    await sendSetup({ map: mapValue(picture, credit, name), ...(mapId !== FIRST_MAP ? { mapId } : {}) });
+  };
+  const sendSetup = async (setup: Parameters<typeof setupContent>[1]) => {
     setBusy('save');
-    const value = mapValue(picture, credit);
-    const content = setupContent(block, { map: value });
+    const content = setupContent(block, setup);
     const res = await postDraft({ blockKey: block.id, kind: 'opinion', title: content.name, content: content as never, source: '', theory: false, action: 'setup' });
     setBusy(null);
     if (res.error || !res.id) { setNote(/action_check/.test(res.error ?? '') ? 'Suggesting a map is almost ready: the database needs one more update.' : res.error ?? "Couldn't send it. Try again in a moment."); return; }
@@ -170,16 +193,17 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   // tap, tap, tap. Picking a place that's already on the map (to move it) doesn't move on.
   const place = (spot: Spot) => {
     if (!pick) { setNote('Pick a place in the list first, then tap where it is.'); return; }
-    const s = cleanSpot(spot);
-    if (!s) return;
-    const wasOff = !spotHere(pick);
+    const at = cleanSpot(spot);
+    if (!at) return;
+    const s: PinSpot = { ...at, ...(mapId !== FIRST_MAP ? { map: mapId } : {}) };
+    const wasOff = !spotAny(pick);
     const next = change(pick.id, same(s, live(pick)) ? undefined : s);
     setNote('');
     if (wasOff) {
       // The next place down the list that isn't on the map, coming round to the top.
-      const at = places.findIndex((e) => e.id === pick.id);
+      const from = places.findIndex((e) => e.id === pick.id);
       const off = (e: Entry) => !(e.id in next ? next[e.id] : live(e));
-      const after = [...places.slice(at + 1), ...places.slice(0, at)].find(off);
+      const after = [...places.slice(from + 1), ...places.slice(0, from)].find(off);
       if (after) setPicked(after.id);
     }
   };
@@ -275,6 +299,13 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
     setNote([sent ? (batchId ? `${sent} pins sent together as one batch for votes.` : `${sent} pin${sent === 1 ? '' : 's'} sent as Drafts for votes.`) : '', problem, waiting ? `${waiting} wait on this device: send them later.` : ''].filter(Boolean).join(' '));
   };
 
+  /** Another of the maps. This one's own changes are sent or dropped first: they'd be lost. Pins come along. */
+  const go = (id: string) => {
+    if (id === mapId) return;
+    if (pictureDirty) { setNote('Send this map first, or close it and discard what you changed.'); return; }
+    onMap(id);
+  };
+
   /** What to do next, over the map and in the full screen tray: the picked place, then Undo. */
   const prompt = (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -282,6 +313,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
       <p className="min-w-0 font-bold">
         {!pick ? 'Pick a place, then tap the map'
           : pickSpot ? <><span className="rounded bg-signal px-1">{pick.name}</span> is on the map. Tap to move it</>
+          : elsewhere(pick) ? <><span className="rounded bg-signal px-1">{pick.name}</span> is on {elsewhere(pick)}. Tap to move it here</>
           : <>Tap the map to put <span className="rounded bg-signal px-1">{pick.name}</span> there</>}
       </p>
       {pick && pickSpot && (
@@ -359,7 +391,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
           </button>
         </Tip>
       }
-      actions={tab === 'pins' ? (
+      actions={tab === 'pins' && !added ? (
         <button type="button" onClick={send} disabled={!pending.length || busy !== null} className="btn-primary rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">
           {busy === 'send' ? 'Sending…' : pending.length ? `Send ${pending.length} ${fresh.length ? (pending.length === 1 ? 'place' : 'places') : pending.length === 1 ? 'pin' : 'pins'}` : 'Send pins'}
         </button>
@@ -370,12 +402,13 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
       onClose={onClose}
       dirty={pictureDirty}
       onSaveDraft={onClose}
-      onDiscard={() => { setPicture(saved); setCredit(saved?.credit ?? ''); onClose(); }}
+      onDiscard={() => { setPicture(saved); setCredit(saved?.credit ?? ''); setName(saved?.name ?? ''); onClose(); }}
       draftHint="Your pins stay on this device either way. Keep for later closes; Discard throws away the new picture, framing, labels and zones."
       tint={block.page.tint}
       editor={
         <div className="grid gap-4">
-          {picture && (
+          {many && <MapNames maps={added ? [...maps, { id: mapId, name: cleanMapName(name) || 'New map' }] : maps} at={mapId} onPick={go} />}
+          {picture && !added && (
             <button type="button" onClick={() => { setTools(!tools); setTab('pins'); }} aria-expanded={tools}
               className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
               {tools ? 'Fewer map tools' : 'More map tools: picture, labels, zones, pin look'}
@@ -384,9 +417,15 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
           )}
           {/* The picture: moderators set it, like a Block's setup; anyone else signed in suggests one. */}
           {(!picture || tools) && <section className="grid gap-2 rounded-2xl bg-card p-3 ring-1 ring-line">
-            <h3 className="font-bold">Map picture</h3>
+            <h3 className="font-bold">{added ? 'A new map' : 'Map picture'}</h3>
             {mod || me ? (
               <>
+                {many && (
+                  <label className="grid gap-1">
+                    <span className="text-sm font-bold">Name {mapId === FIRST_MAP && <span className="font-normal text-muted">(optional)</span>}</span>
+                    <input value={name} maxLength={MAP_NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={mapId === FIRST_MAP ? block.title : 'The cave, Upper floor…'} className={input} />
+                  </label>
+                )}
                 <p className="text-sm text-muted">Any picture of the world: the game&apos;s map, or one drawn by the community. Big is good: players zoom in. The map, its framing, labels, zones and pin look go in as one Draft: {mod ? 'publish it from Drafts' : 'a moderator publishes it'}.</p>
                 <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} />
@@ -409,6 +448,24 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
                   <span className="text-xs text-muted">Shown small under the map. Say where the picture comes from.</span>
                 </label>
                 {pictureDirty && <button type="button" onClick={submitMap} disabled={busy !== null || !me} className="btn-primary w-fit rounded-full px-4 py-2 text-sm font-bold disabled:opacity-60">{busy === 'save' ? 'Sending…' : 'Send map'}</button>}
+                {added && <p className="text-xs text-muted">Places go on it once it&apos;s in the app.</p>}
+                {/* More maps, and taking one out: only from one that's in the app. */}
+                {saved && maps.length > 0 && !pictureDirty && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-2">
+                    {maps.length < MAPS_MAX && (
+                      <button type="button" onClick={() => onMap(newMapId('m'))} className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-bold ring-1 ring-line hover:ring-ink">
+                        <Plus size={15} aria-hidden="true" /> Add another map
+                      </button>
+                    )}
+                    {mapId !== FIRST_MAP && (onIt ? <span className="text-xs text-muted">{onIt} {onIt === 1 ? 'place is' : 'places are'} on this map. Move {onIt === 1 ? 'it' : 'them'} before taking it out.</span>
+                      : removing ? (
+                        <span className="flex flex-wrap items-center gap-2 text-sm">Ask for it to go?
+                          <button type="button" onClick={() => void sendSetup({ map: null, mapId })} disabled={busy !== null || !me} className="btn-primary rounded-full px-3 py-1.5 text-sm font-bold disabled:opacity-60">{busy === 'save' ? 'Sending…' : 'Send'}</button>
+                          <button type="button" onClick={() => setRemoving(false)} className="px-1 font-bold text-muted hover:text-ink">Cancel</button>
+                        </span>
+                      ) : <button type="button" onClick={() => setRemoving(true)} className="text-sm font-bold text-muted underline underline-offset-2 hover:text-ink">Take this map out</button>)}
+                  </div>
+                )}
               </>
             ) : (
               <p className="text-sm text-muted">{saved ? `Set by the moderators${saved.credit ? ` · ${saved.credit}` : ''}.` : 'No map picture yet. Sign in to suggest one.'}</p>
@@ -416,7 +473,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
           </section>}
 
           {/* What a tap on the map does: place pins, write labels, or draw zones. */}
-          {picture && tools && (
+          {picture && tools && !added && (
             <div role="tablist" aria-label="On the map" className="flex gap-1.5">
               {([['pins', 'Pins'], ['labels', `Labels${picture.labels?.length ? ` · ${picture.labels.length}` : ''}`], ['zones', `Zones${picture.zones?.length ? ` · ${picture.zones.length}` : ''}`]] as const).map(([k, name]) => (
                 <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -431,11 +488,11 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
             </>
           )}
           {/* The pins: one per place. */}
-          {picture && tools && tab === 'pins' && <PinLook value={picture.pinStyle} onChange={(ps) => { const next = { ...picture }; if (ps) next.pinStyle = ps; else delete next.pinStyle; setPicture(next); }} />}
+          {picture && tools && !added && tab === 'pins' && <PinLook value={picture.pinStyle} onChange={(ps) => { const next = { ...picture }; if (ps) next.pinStyle = ps; else delete next.pinStyle; setPicture(next); }} />}
           {picture && tools && tab === 'pins' && JSON.stringify(picture.pinStyle ?? null) !== JSON.stringify(saved?.pinStyle ?? null) && (
             <p className="-mt-2 text-xs text-muted">The pin look goes in with the map: <b>Send map</b>, in Map picture above.</p>
           )}
-          {picture && tab === 'pins' && (
+          {picture && !added && tab === 'pins' && (
             <section className="grid gap-2">
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="font-bold">Places</h3>
@@ -483,7 +540,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
                   const moved = pending.some((p) => p.id === e.id);
                   const on = Boolean(spotHere(e));
                   const where = region ? e.categories[region] : '';
-                  const status = isFresh(e) ? (on ? 'New place · placed · not sent' : 'New place · tap the map to place it') : moved ? (!on ? 'Coming off · not sent' : live(e) ? 'Moved · not sent' : 'Placed · not sent') : openPins.has(e.ref?.card ?? '') ? 'A Draft is open' : on ? 'On the map' : 'Not on the map';
+                  const status = isFresh(e) ? (on ? 'New place · placed · not sent' : elsewhere(e) ? `New place · on ${elsewhere(e)} · not sent` : 'New place · tap the map to place it') : moved ? (!on ? (elsewhere(e) ? `On ${elsewhere(e)} · not sent` : 'Coming off · not sent') : live(e) ? 'Moved · not sent' : 'Placed · not sent') : openPins.has(e.ref?.card ?? '') ? 'A Draft is open' : on ? 'On the map' : elsewhere(e) ? `On ${elsewhere(e)}` : 'Not on the map';
                   return (
                     <li key={e.id} data-place-row={e.id} className="flex scroll-mt-12 items-center gap-2 border-t border-line px-2 py-1.5 first:border-t-0">
                       <button type="button" onClick={() => setPicked(e.id === picked ? null : e.id)} aria-pressed={e.id === picked}
@@ -518,7 +575,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
       preview={picture ? (
         <div className="grid gap-2">
           <div className="flex items-start gap-2">
-            {tab === 'pins' ? prompt : layerEdit.prompt}
+            {added ? <p className="min-w-0 flex-1 text-sm font-bold">The new map, as players will see it</p> : tab === 'pins' ? prompt : layerEdit.prompt}
             <button type="button" onClick={() => setFullAsk(fullAsk + 1)}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-bold ring-1 ring-line hover:ring-ink">
               <Maximize2 size={13} aria-hidden="true" /> Full screen
@@ -526,7 +583,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
           </div>
           <MapCanvas src={src} pic={picture} alt={`Map of ${block.title}`} pins={pins} selected={tab === 'pins' ? picked : null} tint={block.page.tint}
             credit={credit.trim() || undefined} fullRequest={fullAsk} frameClass="h-[min(70dvh,40rem)]"
-            {...(tab === 'pins' ? { onPin: tapPin, onSpot: place, focus: pick && pickSpot ? { ...pickSpot, key: pick.id } : null } : {})}
+            {...(tab === 'pins' && !added ? { onPin: tapPin, onSpot: place, focus: pick && pickSpot ? { x: pickSpot.x, y: pickSpot.y, key: pick.id } : null } : {})}
             {...layerEdit.canvas}
             tray={tab !== 'pins' ? (
               <div className="bg-card px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5">
@@ -568,7 +625,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
             )} />
         </div>
       ) : (
-        <p className="rounded-2xl bg-card p-4 text-sm text-muted ring-1 ring-line">The map shows here once it has a picture. Until then players see the region tiles.</p>
+        <p className="rounded-2xl bg-card p-4 text-sm text-muted ring-1 ring-line">The map shows here once it has a picture.{added ? '' : ' Until then players see the region tiles.'}</p>
       )}
     />
     </>
@@ -585,11 +642,12 @@ function readFresh(v: unknown): Entry[] {
 
 /** The map as it's saved: the picture, its size, straightening and framing, the credit, the labels and zones
  *  (each tidied the way the app reads them), and the pin look. */
-function mapValue(picture: BlockMap, credit: string): BlockMap {
+function mapValue(picture: BlockMap, credit: string, name: string): BlockMap {
   const labels = (picture.labels ?? []).map((l) => ({ ...l, text: l.text.replace(/\s+/g, ' ').trim() || 'Label' }));
   const zones = (picture.zones ?? []).map((z) => ({ ...z, name: z.name.replace(/\s+/g, ' ').trim() || 'Zone' }));
   return {
     picture: picture.picture, w: picture.w, h: picture.h,
+    ...(cleanMapName(name) ? { name: cleanMapName(name) } : {}),
     ...(credit.trim() ? { credit: credit.trim().slice(0, CREDIT_MAX) } : {}),
     ...(picture.straight ? { straight: picture.straight } : {}),
     ...(picture.crop ? { crop: picture.crop } : {}),
@@ -601,6 +659,6 @@ function mapValue(picture: BlockMap, credit: string): BlockMap {
 
 function readMoves(v: Record<string, unknown> | null): Record<string, Move> {
   try {
-    return Object.fromEntries(Object.entries(v ?? {}).flatMap(([k, s]): [string, Move][] => { if (s === null) return [[k, null]]; const c = cleanSpot(s); return c ? [[k, c]] : []; }));
+    return Object.fromEntries(Object.entries(v ?? {}).flatMap(([k, s]): [string, Move][] => { if (s === null) return [[k, null]]; const c = cleanPin(s); return c ? [[k, c]] : []; }));
   } catch { return {}; }
 }

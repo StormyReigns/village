@@ -1,0 +1,35 @@
+# Types, lint and npm test on every push, main and branches alike (audit A8-2). It gives the commit a green or red mark and nothing else:
+# Vercel deploys main without waiting for it. No secrets and no live database: the database checks build their own in memory from the migrations.
+# No browser tests: those stay on Matt's PC (npm run test:full).
+name: Checks
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+# A newer push to a branch stops the older run. On main each commit keeps its own.
+concurrency:
+  group: checks-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Types, lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Next writes the types of the site's own addresses; a clean copy has none yet.
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test

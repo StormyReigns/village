@@ -8,7 +8,7 @@ import { pagesFromRows, type Row } from '@/lib/app-rows';
 import { blockHref, draftHref, entryHref, stepHref } from '@/lib/chat-target';
 import { findSpot, spotName, spotWords, walkthroughOf } from '@/lib/guides';
 import { splitStep } from '@/lib/text-refs';
-import { isPostThread, placeOf, type Place } from '@/lib/chat-data';
+import { isPostThread, placeOf, type CameName, type Place } from '@/lib/chat-data';
 import { crumbs, forumHref, MAIN_CHAT, splitPost } from '@/lib/forum';
 import { blockThread, draftThread, entryThread, type ThreadKey } from '@/lib/threads';
 import { ownHosts, withoutOwnLinks, type VillagePath } from '@/lib/links';
@@ -254,6 +254,10 @@ export const knownThing = (r: ThingRef) => seen.get(refKey(r));
 /** The names # tags show in a line of plain words (a post's preview, a chat's latest words). Kept as long as the page. */
 const names = new Map<string, string>();
 export const refLabel = (r: Ref) => names.get(refKey({ game: r.game, key: r.key as ThreadKey })) ?? 'a thing';
+/** Names that came with what was read (a forum's list, Yours), so nobody asks for them. */
+export function learnNames(list: CameName[]) {
+  for (const c of list) if (c.name) names.set(`${c.game}|card:${c.card}`, c.spoiler ? 'a spoiler' : c.name);
+}
 const cardName = gather(async (ids) => new Map(rows(await database().from('card_pointers').select('card:cards!inner(id, game_id), revision:card_revisions(name:content->>name, spoiler:content->spoiler)').eq('channel', 'stable').in('card_id', ids))
   .map((r) => [(r.card as Row).id as string, r])));
 /** Reads the names these words need: a game's entries together, by name only; the rest one by one. One that can't be read

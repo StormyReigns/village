@@ -35,7 +35,7 @@ import { GuideRefs } from './RefArea';
 import { thingsOn } from '@/lib/thing-search';
 import { MapSpotInput } from '@/components/world/MapSpotInput';
 import { pinMark } from '@/components/world/PictureMap';
-import { cleanSpot, mapOf } from '@/lib/world-map';
+import { cleanPin, mapsOf } from '@/lib/world-map';
 import { WikiOpen, WikiPageInput, WikiSourceChip } from '@/components/wiki/WikiTools';
 import { glide } from '@/lib/motion';
 import { useKeyboard } from '@/components/forum/useKeyboard';
@@ -130,8 +130,8 @@ function clean(c: EntryContent): EntryContent {
     routes: c.routes?.length ? c.routes : undefined,
     spoiler: c.spoiler || undefined,
     flag: c.flag || undefined,
-    // A place's pin: two numbers kept to the picture, or none (docs/blocks/world.md).
-    spot: cleanSpot(c.spot),
+    // A place's pin: two numbers kept to the picture, and its map when that isn't the first, or none (docs/blocks/world.md).
+    spot: cleanPin(c.spot),
     // Its wiki page when the wiki names it differently, or false for no link (docs/blocks/wiki-links.md).
     wiki: typeof c.wiki === 'string' ? c.wiki.trim() || undefined : c.wiki === false ? false : undefined,
     // A guide's own videos, in order (docs/blocks/videos.md), with the ones in a walkthrough's steps.
@@ -326,7 +326,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   const cleaned = clean(content);
   const inSteps = isGuide ? [...new Set(content.sections.flatMap((s) => walkVideos(s.text).map((v) => v.id)))] : [];
   // A place on a Block with a map picture gets "Where on the map".
-  const blockMap = block.type === 'collection' && block.look === 'map' ? mapOf(block) : null;
+  const blockMaps = block.type === 'collection' && block.look === 'map' ? mapsOf(block) : [];
   // Compared with what's live, or with your waiting update when editing it.
   const baseline = replacing ? replacing.content : fixing ? contentOf(fixing) : undefined;
   const changes = baseline ? changesBetween(baseline, cleaned, block, routes, gameSymbols) : [];
@@ -602,8 +602,8 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
           <input value={content.stat ?? ''} onChange={(e) => set({ stat: e.target.value })} maxLength={40} placeholder={block.statName === 'Level' ? 'Lv 12' : ''} className={input} />
         </label>
       )}
-      {blockMap && show('spot') && (
-        <MapSpotInput map={blockMap} value={content.spot} name={content.name} tint={page.tint} onChange={(spot) => set({ spot })}
+      {blockMaps.length > 0 && show('spot') && (
+        <MapSpotInput maps={blockMaps} value={content.spot} name={content.name} tint={page.tint} onChange={(spot) => set({ spot })}
           mark={content.name ? pinMark({ ...content, id: 'new' }, block) : undefined} />
       )}
       {!people && block.stats?.length && show('stats') ? (

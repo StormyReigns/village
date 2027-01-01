@@ -100,7 +100,7 @@ export function ChangeType({ gameId, block, blocks, mod, signedIn, postDraft, on
           </p>
           {!problem && (
             <TypePicker type={type} open={open} setOpen={setOpen} peek={peek} setPeek={setPeek} blocked={blocked}
-              onPick={(t) => { if (t !== 'sheets' && t !== 'recipes') setType(t); setOpen(false); setPeek(null); setNote(''); }} />
+              onPick={(t) => { if (t !== 'sheets' && t !== 'recipes' && t !== 'map') setType(t); setOpen(false); setPeek(null); setNote(''); }} />
           )}
           {type && (
             <p className="text-sm text-muted">

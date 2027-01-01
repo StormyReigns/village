@@ -21,6 +21,7 @@ import { chatId } from '@/lib/chat-trail';
 import { forumHref } from '@/lib/forum';
 import { openTalk } from '@/lib/open-talk';
 import { addWords } from '@/lib/unsent-chat';
+import { SERIOUS, reportThanks } from '@/lib/reports';
 
 // Videos on an entry (docs/blocks/videos.md). They play in YouTube's own privacy-enhanced
 // player, only after a tap, and every one says who made it, as YouTube says (saved, so nothing here asks YouTube).
@@ -35,6 +36,7 @@ const REASONS = [
   { key: 'spam', label: 'Spam or off topic' },
   { key: 'rude', label: 'Rude or hurtful' },
   { key: 'other', label: 'Something else' },
+  ...SERIOUS,
 ];
 
 /** The entry's id in the database. Cards are handed entries as EntryContent, but in the app it's
@@ -420,7 +422,7 @@ function Manage({ v, me, data, canRemove, canPin, lead }: Shared & { v: LiveVide
           <span className="w-full font-bold text-muted">What’s wrong with it?</span>
           {REASONS.map((r) => (
             <button key={r.key} type="button" className="rounded-full bg-card-2 px-2.5 py-1 font-bold ring-1 ring-line hover:ring-ink"
-              onClick={async () => { const err = await data.report(v.id, r.key); setReporting(false); setNote(err ?? 'Thanks. A moderator will take a look.'); }}>
+              onClick={async () => { const err = await data.report(v.id, r.key); setReporting(false); setNote(err ?? reportThanks(r.key)); }}>
               {r.label}
             </button>
           ))}

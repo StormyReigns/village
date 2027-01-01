@@ -8,7 +8,8 @@ import { readUnsent, type Unsent } from './synced.ts';
 export const shelfKey = (key: string, who: string | null) => (who ? `${key}@${who}` : key);
 
 /** Whether this browser still has a sign-in, even one that can't be renewed for want of a signal (@supabase/ssr's cookie, whole or in parts). */
-export const hasSignIn = (cookies: string) => /(?:^|;\s*)sb-[^=;]+-auth-token(?:\.\d+)?=[^;]/.test(cookies);
+export const SIGN_IN = /(?:^|;\s*)sb-[^=;]+-auth-token(?:\.\d+)?=[^;]/;
+export const hasSignIn = (cookies: string) => SIGN_IN.test(cookies);
 
 interface Party { party: string[] }
 /** A run's party as a device keeps it. */

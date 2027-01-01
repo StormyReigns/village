@@ -1,8 +1,8 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
 import { appTag } from '@/lib/cache-tags';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from '@/lib/supabase/config';
+import { supabaseConfigured } from '@/lib/supabase/config';
+import { reader } from '@/lib/supabase/reader';
 import { knownWikiHost, wikiOf, type GameWiki } from '@/lib/wiki';
 
 // The game's wiki, as its moderators saved it (games.wiki, docs/blocks/wiki-links.md), and only
@@ -11,7 +11,7 @@ export async function gameWiki(gameId: string): Promise<GameWiki | null> {
   'use cache: remote';
   cacheTag(appTag(gameId));
   if (!supabaseConfigured) { cacheLife('hours'); return null; }
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const db = reader();
   const { data, error } = await db.from('games').select('wiki').eq('id', gameId).maybeSingle();
   // Couldn't be read: no wiki for a minute or so, then it's asked again. Everyone shares this answer.
   if (error) { cacheLife('minutes'); return null; }

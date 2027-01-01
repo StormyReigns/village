@@ -32,7 +32,7 @@ import { sortStandouts } from '@/lib/standouts';
 import { readyToPublish } from '@/lib/votes';
 import { thumbUrl, watchUrl } from '@/lib/videos';
 import {
-  REASONS, targetKey, useWorkshop,
+  targetKey, useWorkshop,
   type LiveDraft, type ReportGroup, type WorkshopData,
 } from './useWorkshop';
 import { ChatLinks, MessageText, Stream, ThreadPanel, useThreads, type Placed } from './chat/Chat';
@@ -43,6 +43,7 @@ import { ChatPath } from '@/components/forum/ChatPath';
 import { useKeyboard } from '@/components/forum/useKeyboard';
 import { crumbs, forumHref, MAIN_CHAT } from '@/lib/forum';
 import { gamePlace, isPostThread } from '@/lib/chat-data';
+import { reasonLabel } from '@/lib/reports';
 import { ago, ReportForm, showInList, SmallButton, useAction } from './chat/bits';
 import { blockThread, draftThread, entryThread, threadOf, type ThreadKey } from '@/lib/threads';
 import { mentionsIn } from '@/lib/refs';
@@ -52,7 +53,7 @@ import { MapSetup } from './MapSetup';
 import { PlannerSetup } from './PlannerSetup';
 import { DeleteBlock, DeleteDraftCard, deletionOf } from './DeleteBlock';
 import { AddBlock, StructurePreview, addTypeOf, structureOf, type StructureContent } from './AddBlock';
-import { kindOf, setupChanges, setupOf, type SetupContent } from '@/lib/setup-draft';
+import { kindOf, setupChanges, setupOf, storedMap, type SetupContent } from '@/lib/setup-draft';
 import { ChangeType } from './ChangeType';
 import { GameSettingsEditor } from './GameSettings';
 import { gameSettingsOf, settingsChanges, type GameSettingsContent } from '@/lib/game-settings';
@@ -1427,13 +1428,13 @@ function SetupDraftCard({ setup, place, ...props }: ProposalProps & { setup: Set
   const part = (b: { fields?: unknown; stats?: unknown; view?: unknown; plan?: unknown; map?: unknown; type?: unknown }) =>
     JSON.stringify(kind === 'fields' ? [b.fields ?? null, b.stats ?? null, setup.setup.view === undefined ? null : b.view ?? null] : kind === 'plan' ? b.plan ?? null : kind === 'type' ? b.type ?? null : b.map ?? null);
   const stale = Boolean(place) && (draft.status === 'open' || draft.status === 'checking')
-    && part({ fields: place?.fields, stats: place?.stats, view: place?.defaultView, plan: place?.planSetup, map: place?.map, type: place?.type }) !== part(setup.before);
+    && part({ fields: place?.fields, stats: place?.stats, view: place?.defaultView, plan: place?.planSetup, map: place && storedMap(place, setup.setup.mapId), type: place?.type }) !== part(setup.before);
   const tint = place?.page.tint ?? 'slate';
   return (
     <ProposalCard {...props} sub={place ? (place.page.title === place.title ? place.title : `${place.page.title} · ${place.title}`) : 'A Block that\'s no longer in the app'}
       piece={<Piece size={40} color={`var(--${tint})`}><BlockIcon name={place?.icon ?? 'SlidersHorizontal'} size={15} strokeWidth={2.4} /></Piece>}
       badge={kind === 'map' ? 'map' : kind === 'type' ? 'type' : 'setup'}
-      badgeTip={kind === 'map' ? 'Suggests a map picture for this Block' : kind === 'type' ? 'Suggests another type for this Block, while nothing is in it' : 'Suggests how this Block is set up: its fields, or what it picks from'}>
+      badgeTip={kind === 'map' ? setup.setup.map ? 'Suggests a map picture for this Block' : 'Suggests taking a map out of this Block' : kind === 'type' ? 'Suggests another type for this Block, while nothing is in it' : 'Suggests how this Block is set up: its fields, or what it picks from'}>
       {changes.length ? (
         <ul className="grid gap-1 text-sm">
           {changes.map((c, i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full" style={{ background: `var(--${tint})` }} />{c}</li>)}
@@ -1473,7 +1474,7 @@ function ReportQueue({ live, blocks }: { live: WorkshopData; blocks: Placed[] })
 function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; blocks: Placed[] }) {
   const { run, busy, error } = useAction();
   const thing = 'messageId' in r.target ? 'message' : 'draftId' in r.target ? 'Draft' : 'questionId' in r.target ? 'question' : 'videoId' in r.target ? 'video' : 'tier list reason';
-  const reasons = r.reasons.map((k) => REASONS.find((x) => x.key === k)?.label ?? k);
+  const reasons = r.reasons.map((k) => reasonLabel(k));
   const block = r.draft ? blocks.find((b) => b.id === r.draft!.blockKey) : undefined;
   const questionPage = r.question ? blocks.find((b) => b.page.id === r.question!.pageKey)?.page : undefined;
   const videoBlock = r.video ? blocks.find((b) => b.id === r.video!.blockKey) : undefined;
@@ -1529,9 +1530,9 @@ function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; b
       <div className="mt-2.5 flex flex-wrap gap-1.5">
         {'messageId' in r.target ? (
           <>
-            {!r.message?.removed && (
+            {(!r.message?.removed || r.message.held) && (
               <SmallButton tone="bad" disabled={busy} onClick={() => run(() => live.moderate.removeMessage((r.target as { messageId: number }).messageId, true))}
-                icon={<Trash2 size={13} aria-hidden="true" />}>Remove message</SmallButton>
+                icon={<Trash2 size={13} aria-hidden="true" />}>{r.message?.held ? 'Keep it hidden' : 'Remove message'}</SmallButton>
             )}
             {!r.message?.spoiler && (
               <SmallButton disabled={busy} onClick={() => run(() => live.moderate.markSpoiler((r.target as { messageId: number }).messageId, true))}
@@ -1554,7 +1555,7 @@ function ReportCard({ r, live, blocks }: { r: ReportGroup; live: WorkshopData; b
         )}
         {live.closes && (
           <SmallButton disabled={busy} onClick={() => run(() => live.moderate.dismissReports(r.target))} icon={<Check size={13} aria-hidden="true" />}>
-            It&apos;s fine, dismiss
+            {r.message?.held ? 'It’s fine, bring it back' : 'It’s fine, dismiss'}
           </SmallButton>
         )}
       </div>

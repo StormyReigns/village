@@ -3,7 +3,7 @@
 // it works for a brand-new game with nothing in it yet. The Builder's choices (the Block's name,
 // symbol, intro, the Page's color) are laid over it, so the example becomes theirs as they type.
 
-import type { AddType } from './block-types.ts';
+import { savedAs, startFilters, type AddType } from './block-types.ts';
 import type { Block, BlockType, Entry, Page, StatDef, Tint } from '@/data/pages/types';
 import { commonFor, DESCRIPTION, LEADS_TO, MADE_FROM, RECIPE_FIELDS } from './fields';
 import type { Sheet } from './player-sheets.ts';
@@ -99,6 +99,14 @@ const STORY: Entry[] = [
   entry('sample-ch5', 'Smuggler\'s Cove', { order: 5, description: 'A retired pirate with a tavern bill.' }),
 ];
 
+const PLACES: Entry[] = [
+  entry('sample-place-gull', 'Gull Point', { categories: { Region: 'West shore', Group: 'Town' }, description: 'The lighthouse, and where the story starts.' }),
+  entry('sample-place-harbor', 'Harbor Town', { categories: { Region: 'West shore', Group: 'Town' }, description: 'The market, the clinic and the smithy.' }),
+  entry('sample-place-library', 'The Old Library', { categories: { Region: 'Inland', Group: 'Ruin' }, description: 'Isolde reads here from Chapter 3.' }),
+  entry('sample-place-cove', 'Smuggler\'s Cove', { categories: { Region: 'Outer isles', Group: 'Cave' }, description: 'A tavern, a dive and a waterfall with a chest behind it.' }),
+  entry('sample-place-reef', 'The Reef', { categories: { Region: 'Outer isles', Group: 'Boss' }, description: 'The Kraken\'s. Bring someone with a bow.' }),
+];
+
 const SAMPLE_ENTRIES: Partial<Record<BlockType, Entry[]>> = {
   characters: CAST, items: ITEMS, classes: CLASSES, guide: GUIDES, checklist: CHECKLIST, timeline: STORY,
 };
@@ -124,7 +132,7 @@ export interface SampleChoices {
  * Builder's choices, plus the sample Blocks a Tier list or Planner draws from (not shown).
  */
 export function samplePage(c: SampleChoices): { page: Page; block: Block } {
-  const type: BlockType = c.type === 'sheets' ? 'planner' : c.type === 'recipes' ? 'checklist' : c.type;
+  const type: BlockType = savedAs(c.type);
   const block: Block = {
     id: 'sample-new',
     type,
@@ -133,10 +141,11 @@ export function samplePage(c: SampleChoices): { page: Page; block: Block } {
     intro: c.intro?.trim() || undefined,
     fields: c.type === 'recipes' ? RECIPE_SETUP : SAMPLE_ENTRIES[type] && (c.type === 'characters' || c.type === 'items' || c.type === 'classes' || c.type === 'guide') ? commonFor(c.type) : undefined,
     stats: c.type === 'characters' ? STATS : undefined,
-    filters: c.type === 'items' ? ['Type'] : undefined,
+    filters: c.type === 'items' || c.type === 'map' ? startFilters(c.type) : undefined,
+    look: c.type === 'map' ? 'map' : undefined,
     tierSetup: c.type === 'tierlist' ? { ranks: CAST_BLOCK.id, tiers: DEFAULT_TIERS } : undefined,
     planSetup: c.type === 'planner' ? { roster: CAST_BLOCK.id, size: 4, unlock: ['How to recruit', DESCRIPTION], classes: CLASS_BLOCK.id } : c.type === 'sheets' ? { sheets: true } : undefined,
-    entries: c.type === 'recipes' ? RECIPES : SAMPLE_ENTRIES[type] ?? [],
+    entries: c.type === 'recipes' ? RECIPES : c.type === 'map' ? PLACES : SAMPLE_ENTRIES[type] ?? [],
   };
   const page: Page = {
     id: 'sample-page', title: c.pageTitle.trim() || 'New Page', short: c.pageTitle.trim().split(/\s+/)[0] || 'New', icon: c.pageIcon, tint: c.tint, blurb: '',

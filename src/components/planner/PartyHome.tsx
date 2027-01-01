@@ -26,6 +26,9 @@ function findPlanner(pages: Page[]): { page: Page; block: Block; roster: Roster 
   return null;
 }
 
+/** The row's place till the party's been read: as tall as the way to a first one. */
+export const PartyPlace = ({ className = '' }: { className?: string }) => <li aria-hidden="true" className={'h-[4.875rem] list-none px-2 py-2 sm:h-[3.625rem]' + className}><div className="shimmer h-full rounded-xl" /></li>;
+
 /** Your party's next steps as list rows (inside a <ul>), up to `max` of them, then a way to the Party Page. */
 export function PartySteps({ gameId, pages, route, max = 3 }: { gameId: string; pages: Page[]; route: Route | 'all'; max?: number }) {
   const found = useMemo(() => findPlanner(pages), [pages]);
@@ -38,7 +41,7 @@ function Steps({ gameId, page, block, roster, route, max }: { gameId: string; pa
   const { members, stepOf, ready } = useParty(gameId, block, roster, route, href);
   const todo = members.map((e) => ({ e, step: stepOf(e) })).filter((x) => ACTION.has(x.step.kind));
   const t = TINT[page.tint];
-  if (!ready) return null;
+  if (!ready) return <PartyPlace />;
   if (!members.length) {
     return (
       <li>

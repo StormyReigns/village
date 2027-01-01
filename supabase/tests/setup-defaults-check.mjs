@@ -27,11 +27,12 @@ await db.exec(`
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `);
 const defs = async () => (await db.query(`select pg_get_functiondef('public.ship_game(public.drafts)'::regprocedure) as game, pg_get_functiondef('public.ship_setup(public.drafts)'::regprocedure) as setup`)).rows[0];
-let old;
-for (const f of files) {
-  if (f.includes('setup_defaults')) old = await defs();
-  try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); }
-}
+const run = async (f) => { try { await db.exec(readFileSync(join(process.argv[2], f), 'utf8')); } catch (e) { console.log(`MIGRATION ERROR in ${f}: ${e.message}`); process.exit(1); } };
+// Up to its own first, as the database was when it ran: 20270129000000_more_maps.sql later moves the map checks out of ship_setup. Then the rest.
+const own = files.find((f) => f.includes('setup_defaults'));
+for (const f of files.filter((f) => f < own)) await run(f);
+const old = await defs();
+await run(own);
 
 // Only the meant lines changed --------------------------------------------------------------------------------------
 const now = await defs();
@@ -59,6 +60,7 @@ let said = '';
 try { await db.exec(mine); } catch (e) { said = e.message; await db.exec('rollback'); }
 check(/Nothing was changed/.test(said) && JSON.stringify(await defs()) === JSON.stringify(odd), 'a function it does not recognize: it stops, and nothing changed', said);
 await db.exec(read('page_names')); await db.exec(mine);
+for (const f of files.filter((f) => f > own)) await run(f);
 
 // People and games --------------------------------------------------------------------------------------------------
 const S = '22222222-2222-2222-2222-222222222222', P = '44444444-4444-4444-4444-444444444444', X = '55555555-5555-5555-5555-555555555555';
