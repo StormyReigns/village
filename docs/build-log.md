@@ -3,6 +3,14 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Every database function's current text, in a file (audit A8-3)
+
+- **`supabase/current/functions`** has each of the 295 functions as it is now, and which migrations changed it. 93 were changed by more than one (`ship_draft` by 8). A fix starts from there. `npm run db:current` writes them in
+  about 15 seconds; `npm test` fails when they don't match the migrations.
+- **Areas**: new `scripts/current-functions.mjs`, `supabase/current/`; shared: `package.json` (one command, one step in `npm test`). **Migrations**: none. **Spec**: docs/hub.md, "Reviewing a migration".
+- **Checked**: with the three migrations still on their branches added, all 308 functions in the database on this PC match, letter for letter. The check fails for a changed file and for one too many.
+- **Open**: run `npm run db:current` once after those three are merged.
+
 ## 2027-01-01: Checks on every push (audit A8-2)
 
 - **Every push, to main or a branch, gets a green or red mark on GitHub**: type check, lint and `npm test`. No browser tests, no secrets, no live database.
