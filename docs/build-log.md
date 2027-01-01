@@ -19,7 +19,7 @@ earlier builds are in git and in each spec.
 - **Beside every Block's name** in "In the app", and under the title in Set up, Map, Paste rows and Wiki links: its kind, with its symbol ("Checklist").
 - **Gone**: the Block's own symbol in front of its name there.
 - **Areas**: `Workshop.tsx`, `EditorShell.tsx` (shared by every editor), `BlockKind.tsx`, `block-types.ts`. **Migrations**: none. **Specs**: docs/workshop.md, "A Block's kind".
-- **Open**: its browser test is written, not run.
+- **Tests**: `e2e/block-kind.spec.ts`, `block-types.test.ts`.
 
 ## 2026-12-31: A field a builder just added is there when you tap Fix (backlog 38)
 

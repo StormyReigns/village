@@ -19,6 +19,8 @@ const scrollTo = (page: Page, end: 'top' | 'bottom') => page.locator('.editable'
 async function setUp(page: Page, game: string, tab: string, name: string) {
   await page.goto(`/g/${game}/workshop?page=${tab}`);
   await expect(async () => {
+    // A Page with updates waiting opens on those.
+    await page.getByRole('button', { name: /^In the app/ }).or(page.getByRole('tab', { name: /^In the app/ })).first().click({ timeout: 1000 });
     await page.getByRole('button', { name: `Builder tools for ${name}` }).first().click({ timeout: 1000 });
     await page.getByRole('menuitem', { name: /^Set up/ }).click({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
@@ -48,7 +50,7 @@ test('a tap on the sample card finds its field, and changes nothing', async ({ p
 
   // No row opened, nothing to save.
   expect(await page.locator('.editable').first().innerText()).toBe(before);
-  await page.getByRole('dialog', { name: 'Set up Cast' }).getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('dialog', { name: 'Set up Cast' }).getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Set up Cast' })).toHaveCount(0);
   expect(errors, 'console errors').toEqual([]);
 });
@@ -58,7 +60,7 @@ test('numbers on the sample card point at their field instead of opening the tab
   await setUp(page, 'fortunes-weave', 'units', 'Units');
   await scrollTo(page, 'bottom');
   const open = await page.getByRole('dialog').count();
-  await part(page, 'stats').getByRole('button').first().click();
+  await page.locator('[data-sheet] [data-field-part="stats"]').getByRole('button').first().click();
   await expect(row(page, 'stats')).toHaveAttribute('data-found', '');
   await expect.poll(() => inView(row(page, 'stats'))).toBe(true);
   await expect(page.getByRole('dialog')).toHaveCount(open);
