@@ -9,8 +9,8 @@ earlier builds are in git and in each spec.
 - **Undo this sheet**: a published sheet comes out in one step. Later work is kept, and entries it had to leave are named.
 - **Nothing is deleted**: putting back adds a version. The entry's chat and whoever's change came out are told, and it's in the mod log.
 - **Gone**: "Published to the app." on a published update's card.
-- **Areas**: the entry's editor, Draft and sheet cards, chat notes, mod log; shared: `EntryForm.tsx`, `Workshop.tsx`, `Chat.tsx`, `package.json`. **Migrations**: `20270123000000_put_back.sql`, Matt ran it 2026-12-31. **Specs**: docs/workshop.md, "Earlier versions, and undoing a sheet"; docs/blocks/spreadsheets.md.
-- **Open**: its browser tests haven't been run yet.
+- **Areas**: the entry's editor, Draft and sheet cards, chat notes, mod log; shared: `EntryForm.tsx`, `Workshop.tsx`, `Chat.tsx`. **Migrations**: `20270123000000_put_back.sql`, Matt ran it 2026-12-31. **Specs**: docs/workshop.md, "Earlier versions, and undoing a sheet"; docs/blocks/spreadsheets.md.
+- **Checked**: `npm test` and the full browser suite on main `437b39a`; one map test (`maps.spec.ts:229`, a phone swipe) failed once there and passed 12 of 12 alone. **Open**: nothing.
 
 ## 2026-12-31: The Planner, drawn from what you put together (Build 78b)
 
