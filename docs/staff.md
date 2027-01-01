@@ -136,6 +136,7 @@ hurt themselves**, **A child's safety** and **Private information**.
 - **A child's safety and Private information hide the message at once**, until staff decide: "Bring it back" or "Keep it hidden", two taps each. Its author reads in
   their inbox that it's being looked at, and then what was decided; never who reported it or why. One villager's reports hide 5 messages a day at most (later ones
   still reach staff), and a message staff have decided about isn't hidden again by a new report.
+- **A waiting message's pictures** open behind a tap, for whoever decides. They come back with the message, or stay put away with it (`src/lib/put-away.ts`).
 - **Someone may hurt themselves** shows one line with where to get help, before and after sending. It's `HELP_LINE` in `src/lib/reports.ts`: **the words and the service
   it names are Matt's to choose**, and what's there now is a stand-in.
 - The tone is serious, quiet and quick, and calm for whoever's message it is.

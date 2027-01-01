@@ -157,6 +157,9 @@ test('an urgent report comes first, and its message waits for a decision; a vill
     id, at: at(3), reason: 'rude', note: null, game_id: null, reporter_id: 'r', reporter_name: 'Robin', can_act: true, message_id: null, draft_id: null, question_id: null, video_id: null,
     tier_placement_id: null, community_id: null, body: null, spoiler: false, hidden: false, attachments: [], author_id: KESTREL, author_name: 'Rude Name', author_username: 'kestrel', urgent: false, held: false, profile_id: null, ...over,
   });
+  // The test's own database has no such message: where its pictures go is checked in src/lib/put-away.test.ts.
+  const settled: unknown[] = [];
+  await page.route('**/api/put-away', (r) => { settled.push(r.request().postDataJSON()); return json(r, { ok: true }); });
   let list = [more(50, { at: at(0.1), message_id: RUDE, game_id: GAME, body: 'An everyday one' }),
     more(61, { reason: 'private', message_id: HIDDEN, game_id: GAME, body: 'Something already hidden', hidden: true, held: true, urgent: true }), more(62, { profile_id: KESTREL, body: 'Rude Name · kestrel' })];
   await page.route(`${base}/rest/v1/rpc/staff_reports*`, (r) => json(r, list));
@@ -171,6 +174,9 @@ test('an urgent report comes first, and its message waits for a decision; a vill
   await first.getByRole('button', { name: 'Keep it hidden' }).click();
   await first.getByRole('button', { name: 'Keep it hidden and close' }).click();
   await expect(report(page, 61)).toHaveCount(0);
+  // Looked at as the Staff room opens, and again once it's decided.
+  await expect.poll(() => settled.length).toBeGreaterThanOrEqual(2);
+  expect(settled.every((b) => (b as { message: number }).message === HIDDEN)).toBe(true);
 
   const person = report(page, 62);
   await expect(person).toContainText('Reported as “Rude Name · kestrel”');
@@ -201,6 +207,70 @@ test('a villager is reported from their page; someone signed out is asked in fir
   await page.getByRole('button', { name: 'Send report' }).click();
   await expect(page.getByText('Thanks. It went to the Village Staff')).toBeVisible();
   expect(sent).toEqual([{ profile_id: KESTREL, reason: 'wrong', note: null, reporter_id: ME }]);
+  expect(errors).toEqual([]);
+});
+
+const SERIOUS = ['Threat or harassment', 'Someone may hurt themselves', 'A child’s safety', 'Private information'];
+/** Signed in, with the reports that are sent kept here. */
+async function reporter(page: Page) {
+  const sent: Record<string, unknown>[] = [];
+  await fakeSignIn(page, 30);
+  await page.route(`${supabaseUrl()}/rest/v1/flags*`, (r) => { if (r.request().method() !== 'POST') return json(r, []); sent.push(r.request().postDataJSON()); return r.fulfill({ status: 201 }); });
+  return sent;
+}
+
+test('a question can be reported for a serious reason', async ({ page }) => {
+  const errors = watch(page), sent = await reporter(page);
+  const ask1 = (id: string, body: string) => ({ id, game_id: GAME, page_key: 'units', card_id: null, body, spoiler: false, note: null, asked_by: KESTREL, status: 'open', reply: null,
+    answer_card_id: null, answer_draft_id: null, answered_by: null, answered_at: null, created_at: at(30), question_askers: [] });
+  await page.route(`${supabaseUrl()}/rest/v1/questions*`, (r) => json(r, [ask1('00000000-0000-4000-8000-0000000000d1', 'Who lives at this address?'), ask1('00000000-0000-4000-8000-0000000000d2', 'Is anyone there tonight?')]));
+  await page.goto('/g/fortunes-weave/guides');
+  const line = (words: string) => page.locator('#questions li').filter({ hasText: words });
+  await line('Who lives at this address?').getByRole('button', { name: 'Report this question' }).click();
+  for (const name of SERIOUS) await expect(line('Who lives').getByRole('button', { name, exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shoot(page, 'report-question');
+  await line('Who lives').getByRole('button', { name: 'Private information' }).click();
+  await expect(line('Who lives').getByRole('status')).toHaveText('Thanks. It went straight to the people who run the village.');
+  await line('Is anyone there').getByRole('button', { name: 'Report this question' }).click();
+  await line('Is anyone there').getByRole('button', { name: 'Someone may hurt themselves' }).click();
+  await expect(line('Is anyone there').getByRole('status')).toContainText('call your local emergency number');
+  expect(sent).toMatchObject([{ question_id: '00000000-0000-4000-8000-0000000000d1', reason: 'private', reporter_id: ME }, { question_id: '00000000-0000-4000-8000-0000000000d2', reason: 'self_harm', reporter_id: ME }]);
+  expect(errors).toEqual([]);
+});
+
+test('a reason on a tier list can be reported for a serious reason', async ({ page }) => {
+  const errors = watch(page), sent = await reporter(page), ID = '00000000-0000-4000-8000-0000000000e1';
+  await page.route(`${supabaseUrl()}/rest/v1/tier_lists*`, (r) => json(r, []));
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/tier_reasons*`, (r) => json(r, [{ id: ID, tier_key: 's', reason: 'Vote for this or else', mine: false }, { id: '00000000-0000-4000-8000-0000000000e2', tier_key: 's', reason: 'My own words', mine: true }]));
+  await page.goto('/g/fortunes-weave/units/unit-tiers?t=unit-tiers.eshmel');
+  const line = page.getByRole('listitem').filter({ hasText: 'Vote for this or else' }).last();
+  await line.getByRole('button', { name: 'Report this reason' }).click();
+  await expect(page.getByRole('button', { name: 'Report this reason' })).toHaveCount(1);
+  for (const name of SERIOUS) await expect(line.getByRole('button', { name, exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shoot(page, 'report-tier-reason');
+  await line.getByRole('button', { name: 'Threat or harassment' }).click();
+  await expect(line.getByRole('status')).toHaveText('Thanks. It went straight to the people who run the village.');
+  expect(sent).toEqual([{ tier_placement_id: ID, reason: 'threat', reporter_id: ME }]);
+  expect(errors).toEqual([]);
+});
+
+test('whoever decides about a waiting message sees its pictures behind a tap', async ({ page }) => {
+  const errors = watch(page), asked: unknown[] = [], HELD = 840009;
+  const w = await desk(page);
+  w.rows.push(message(HELD, 'Look where they live', 0.4, { thread_key: 'post:800003', author_id: KESTREL, removed_at: at(0.3), held_at: at(0.3),
+    attachments: [{ path: `${GAME}/${KESTREL}/10000000-0000-4000-8000-000000000000.webp`, w: 40, h: 30 }] }));
+  await page.route('**/api/put-away', (r) => { const b = r.request().postDataJSON(); asked.push(b); return json(r, b.see ? { ok: true, pictures: ['/icon.png'] } : { ok: true }); });
+  await page.goto(`/g/${GAME}/forum?msg=${HELD}`);
+  const held = row(page, HELD);
+  await expect(held).toContainText('Look where they live');
+  await expect(held).toContainText('Hidden until its report is decided');
+  await expect(held.locator('img[alt^="Picture"]')).toHaveCount(0);
+  await shoot(page, 'report-held-message');
+  await held.getByRole('button', { name: 'See its picture' }).click();
+  await expect(held.getByRole('img', { name: 'Picture 1 of the message' })).toBeVisible();
+  expect(asked).toContainEqual({ message: HELD, see: true });
   expect(errors).toEqual([]);
 });
 

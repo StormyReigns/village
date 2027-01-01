@@ -16,6 +16,7 @@ import { allPages, newestRows, reviewDrafts, type Query, type Result } from '@/l
 import { optimizedPicture } from '@/components/Piece';
 import { setShown } from '@/components/app/shows';
 import { isPostThread, type Place } from '@/lib/chat-data';
+import { settlePictures } from '@/components/chat/PutAway';
 import { REASONS, holdsMessage, type ReportReason } from '@/lib/reports';
 import { keep, recall } from '@/lib/chat-kept';
 import { MESSAGE, THREAD_MAX } from '@/lib/early-chat';
@@ -991,7 +992,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (error) return plainError(error.message);
     setMyReports((s) => new Set(s).add(targetKey(t)));
     // Hidden now: others reading the chat are told to read again. Whoever reported it keeps it in view till their thank-you goes.
-    if ('messageId' in t && holdsMessage(reason)) { nudge(); setTimeout(() => { reloadAll().catch(() => {}); }, 6000); }
+    if ('messageId' in t && holdsMessage(reason)) { settlePictures(t.messageId); nudge(); setTimeout(() => { reloadAll().catch(() => {}); }, 6000); }
     return null;
   }, [meId, nudge, reloadAll]);
 
@@ -1005,6 +1006,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     if (!db || !meId || !closes) return;
     const q = db.from('flags').update({ status, handled_by: meId, handled_at: new Date().toISOString() }).eq('status', 'open');
     await ('messageId' in t ? q.eq('message_id', t.messageId) : 'draftId' in t ? q.eq('draft_id', t.draftId) : 'questionId' in t ? q.eq('question_id', t.questionId) : 'videoId' in t ? q.eq('video_id', t.videoId) : 'tierReasonId' in t ? q.eq('tier_placement_id', t.tierReasonId) : q.eq('profile_id', t.profileId));
+    // A message that waited is decided now: its pictures come back with it, or stay put away.
+    if ('messageId' in t) settlePictures(t.messageId);
   }, [meId, closes]);
 
   const finish = useCallback(async (error: { message: string } | null) => {
@@ -1023,9 +1026,11 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       await closeReports({ messageId: id }, 'resolved');
       // The pictures bucket is public, so a removed message's pictures are deleted too, or
       // they'd stay reachable by their address. (Restoring the message can't bring them back.)
-      const paths = picturesOf(messages.find((m) => m.id === id), folder);
+      // One that waited for staff has its pictures put away already, and they stay there.
+      const m = messages.find((x) => x.id === id), paths = m?.held ? [] : picturesOf(m, folder);
       if (paths.length) await db.storage.from('chat-images').remove(paths);
     }
+    if (!error && !remove) settlePictures(id);
     return finish(error);
   }, [meId, folder, closeReports, finish, messages]);
 

@@ -10,6 +10,7 @@ import { signalLine } from '@/lib/live-signals';
 import { gatherReports, reasonLabel, reportedThing, reportHref, type OpenReport, type ReportRow } from '@/lib/reports';
 import { firstLine, messagePlace, useMessage, type FoundMessage } from '@/components/forum/linked';
 import { reportSeen, reportsChanged } from '@/components/chat/badge';
+import { settlePictures } from '@/components/chat/PutAway';
 import { MuteControl } from './MuteControl';
 import { NameReset } from './NameReset';
 
@@ -66,6 +67,9 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
   const notes = report.rows.flatMap((x) => (x.note ? [{ id: x.id, by: x.reporter_name, note: x.note }] : []));
   // Who asked to hear back, by name where they may be named.
   const asks = report.rows.filter((x) => typeof x.wants_update === 'boolean');
+  // Looked at again here, in case whoever reported it was gone too soon.
+  const waiting = r.held ? r.message_id : null;
+  useEffect(() => { if (waiting) settlePictures(waiting); }, [waiting]);
   const seen = () => { for (const x of report.rows) reportSeen({ flag: x.id }); };
 
   const finish = async () => {
@@ -75,12 +79,13 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
     setError(null);
     const { error: e } = await db.rpc('handle_report', { p_flag: r.id, p_hide: doing === 'hide', p_why: why.trim() || null });
     if (e) { setBusy(false); setError(/fetch|network/i.test(e.message) ? "Couldn't reach the village. Try again." : e.message); onDone().catch(() => {}); return; }
-    if (doing === 'hide' && r.message_id) {
+    // One that waited has its pictures put away: they stay there, or come back with it.
+    if (r.held && r.message_id) { settlePictures(r.message_id); tellReaders(r.game_id, at); } else if (doing === 'hide' && r.message_id) {
       // As a moderator's Remove in the chat does: its pictures would stay reachable by their address otherwise.
       const paths = ownPictures((r.attachments ?? []).map((a) => a.path), r.author_id, r.game_id ? [r.game_id] : ['_site', '_talk']);
       if (paths.length) await db.storage.from('chat-images').remove(paths);
       tellReaders(r.game_id, at);
-    } else if (r.held) tellReaders(r.game_id, at);
+    }
     reportsChanged();
     window.dispatchEvent(new Event('village:mods-changed'));
     await onDone().catch(() => {});
@@ -134,7 +139,7 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
             Why? (optional, only staff see it)
             <input value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} autoFocus className="h-10 rounded-xl bg-card-2 px-3 font-normal outline-none ring-1 ring-line focus:ring-2 focus:ring-signal" />
           </label>
-          {doing === 'hide' && <p className="text-xs text-muted">{r.sheet_id ? 'Nobody else can open it any more. Its maker keeps the sheet.' : 'Only moderators will still see it.'}{r.attachments?.length ? ' Its pictures are deleted for good.' : ''}</p>}
+          {doing === 'hide' && <p className="text-xs text-muted">{r.sheet_id ? 'Nobody else can open it any more. Its maker keeps the sheet.' : 'Only moderators will still see it.'}{r.attachments?.length ? r.held ? ' Its pictures stay put away, where nobody can open them.' : ' Its pictures are deleted for good.' : ''}</p>}
           <span className="flex gap-2">
             <button type="submit" disabled={busy} className={act + 'btn-primary'}>{doing === 'hide' ? r.sheet_id ? 'Take it down and close' : r.held ? 'Keep it hidden and close' : 'Hide it and close' : r.held ? 'Bring it back and close' : 'Mark handled'}</button>
             <button type="button" onClick={() => setDoing(null)} className={act + 'text-muted hover:text-ink'}>Cancel</button>

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Bookmark, ChartBarBig, ChevronDown, CircleCheck, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MicOff, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Pin as PinIcon, PinOff, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
+import { WaitingPictures } from '@/components/chat/PutAway';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon } from '@/components/app/EntryIcon';
 import type { RouteOption } from '@/components/app/EntryPanel';
@@ -471,6 +472,17 @@ function messagePictures(m: ChatMessage): ConcernThing[] {
   return paths.map((p, i) => ({ ref: `chat-images/${p}`, message: m.id, label: `Picture ${i + 1}`, covered: m.spoiler, where: `A message by ${m.author.name}` }));
 }
 
+/** One that waits for staff: its words as they are, and its pictures behind a tap (docs/staff.md, "Serious reports"). */
+function HeldWords({ m, body }: { m: ChatMessage; body: string }) {
+  const said = [dropMedia(body).trim(), ...(m.poll?.options.map((o) => `• ${o.label}`) ?? [])].filter(Boolean).join('\n');
+  return (
+    <>
+      {said && <div className="max-w-[56rem] whitespace-pre-wrap break-words text-[15px] leading-snug"><MessageText body={said} /></div>}
+      <WaitingPictures message={m.id} count={m.attachments.length + (m.poll?.options.filter((o) => o.image).length ?? 0)} />
+    </>
+  );
+}
+
 /** Pictures on a message (`.chat-picture`, `.chat-pictures` in globals.css): one at its own shape, exactly as wide as it
  *  is, never in a box; several as one tidy tile. Tap one to see it full size. */
 function Pictures({ list, m }: { list: Attachment[]; m: ChatMessage }) {
@@ -689,12 +701,12 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
           </button>
         ) : (
           <>
-            {m.poll ? <PollCard m={words} me={me} live={live} titled={post?.title} />
+            {m.held ? <HeldWords m={m} body={words.body} /> : m.poll ? <PollCard m={words} me={me} live={live} titled={post?.title} />
               // Pictures and videos placed among the words show where they were put (Build 65); a message without any is as it always was.
               : flow ? <PostFlow m={m} blocks={flow} words={(said) => <MessageText body={said} />} />
               : words.body && <div className="max-w-[56rem] whitespace-pre-wrap break-words text-[15px] leading-snug"><MessageText body={words.body} /></div>}
             {m.editedAt && <Tip bare text={`Edited ${fullTime(m.editedAt)}`}><span className="text-xs text-muted">edited</span></Tip>}
-            <Pictures list={flow ? m.attachments.filter((_, i) => !flow.some((b) => 'picture' in b && b.picture === i)) : m.attachments} m={m} />
+            {!m.held && <Pictures list={flow ? m.attachments.filter((_, i) => !flow.some((b) => 'picture' in b && b.picture === i)) : m.attachments} m={m} />}
             <LinkedCard body={flow ? dropMedia(m.body) : m.body} />
           </>
         )}
