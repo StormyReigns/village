@@ -90,17 +90,20 @@ export function Subject({ gameId, info, live, me }: { gameId: string; info: Thre
  * the other way round, people landed on her card when they wanted the talk). With an update waiting for votes it wears the ghost look, with
  * its vote buttons.
  */
-export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
+export function ChatWindow({ gameId, info, names = 'ready', messages, live, me, at, onSent }: {
   gameId: string;
   /** What it's about, or null for the Workshop's main chat. */
   info: ThreadInfo | null;
+  /** Whether the game's entries are in. Till then an entry's name, and the way to it, have their places. */
+  names?: 'loading' | 'ready' | 'failed';
   /** The chat's messages, oldest first; the app's own notices are left out here. */
   messages: ChatMessage[]; live: ThreadData & Pick<WorkshopData, 'vote' | 'mod'>; me: Villager | null | undefined;
   /** When something last happened in it. */
   at?: string; onSent?: () => void;
 }) {
   const gameName = useGame(gameId)?.shortTitle ?? gameId, place = gamePlace(gameId);
-  const title = (info?.kind === 'setup' && info.block ? info.block.title : info?.title) ?? 'Workshop chat', home = forumHref(place, { chat: info?.key ?? MAIN_CHAT });
+  const known = (info?.kind === 'setup' && info.block ? info.block.title : info?.title) ?? 'Workshop chat', unnamed = names !== 'ready' && info?.kind === 'unknown' && !info.key.startsWith('draft:'), home = forumHref(place, { chat: info?.key ?? MAIN_CHAT });
+  const title = unnamed ? 'An entry' : known;
   const waiting = (info?.drafts ?? []).filter(isWaiting), draft = waiting.at(-1);
   // The Workshop's main chat is about nothing but itself.
   const thing = info && subjectHref(gameId, info, draft);
@@ -122,10 +125,10 @@ export function ChatWindow({ gameId, info, messages, live, me, at, onSent }: {
       {draft && <span className="ghost-tag">Waiting for votes</span>}
       {/* The path's last part is the title under it. */}
       <div className="relative -mb-1 -mt-2.5 w-fit max-w-full"><ChatPath parts={crumbs(place, gameName)} label={`Where ${title} is`} here={false} /></div>
-      <div className="@container mt-1"><div className="flex items-center gap-3">
+      <div className="@container mt-1"><div className="flex min-h-11 items-center gap-3">
         <ThingIcon block={info?.block} page={info?.block?.page} content={contentOf(info)} />
         <div className="min-w-0 flex-1">
-          <h3 className="break-words font-display text-lg leading-tight">{title}</h3>
+          <h3 className="break-words font-display text-lg leading-tight">{unnamed && names === 'loading' ? <span className="shimmer block w-40 max-w-full rounded-md" aria-label="Loading">&nbsp;</span> : title}</h3>
           {draft && <WaitingLine draft={draft} more={waiting.length - 1} />}
         </div>
         {/* A waiting update has "See it" beside its votes. */}

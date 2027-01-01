@@ -77,7 +77,7 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
     !chat ? `${game.shortTitle} forum` : !about ? 'Workshop chat' : about.kind === 'unknown' ? null : about.kind === 'setup' && about.block ? about.block.title : about.title);
 
   const rule = workshopInAll(params.get('workshop_in_all'));
-  const workshop = useMemo(() => (whole.state !== 'ready' ? [] : workshopChats(live.messages, live.drafts)), [whole.state, live.messages, live.drafts]);
+  const workshop = useMemo(() => workshopChats(live.messages, live.drafts), [live.messages, live.drafts]);
   const inTopic = pinnedFirst(on === WORKSHOP_TOPIC ? [] : posts.filter((p) => on === 'all' || p.topic?.key === on)).map((post) => ({ at: post.lastAt, key: post.thread, post, chat: null, line: null }));
   const prompts = inTopic.filter((x) => isPrompt(x.post)), said = inTopic.filter((x) => !isPrompt(x.post));
   const items = [...said.filter((x) => x.post.pinned), ...[
@@ -117,9 +117,9 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
 
   const inWorkshop = on === WORKSHOP_TOPIC;
   // All is drawn once, when its posts and the Workshop's chats are both here: whichever came second would push the other down (a newer chat, a
-  // pinned post). If one can't be had, the other is shown without it.
-  const waiting = (!inWorkshop && state === 'loading' && !posts.length) || ((inWorkshop || on === 'all') && (naming || live.state === 'loading'));
-  const offline = inWorkshop ? live.state === 'offline' || whole.state === 'failed' : state === 'offline';
+  // pinned post). If one can't be had, the other is shown without it. Neither waits for the game's entries: a chat's name has its place till they're in.
+  const waiting = (!inWorkshop && state === 'loading' && !posts.length) || ((inWorkshop || on === 'all') && live.state === 'loading');
+  const offline = inWorkshop ? live.state === 'offline' : state === 'offline';
   const sayHi = <Link href={forumHref(place, { chat: MAIN_CHAT })} className={mainButton}><Send size={15} aria-hidden="true" /> Start one</Link>;
   return (
     <ChatLinks.Provider value={{ gameId: game.id, threads, routes, me: me?.id ?? null, open, cards: true }}>
@@ -135,7 +135,7 @@ export function GameForum({ game, whole: sent, routes }: { game: { id: string; s
           <ul className="grid grid-cols-1 gap-2.5" aria-label="Chats">
             {items.slice(0, max).map((x) => (x.post ? <PostCard key={x.key} post={x.post} />
               : x.line ? <ForumLine key={x.key} gameId={game.id} gameName={game.shortTitle} m={x.line} me={me} live={live} />
-              : <li key={x.key} data-chat-row={x.key} className={x.chat!.waiting.length ? 'm-[5px]' : ''}><ChatWindow gameId={game.id} info={x.chat!.key ? threads.info(x.chat!.key) : null} messages={x.chat!.messages} live={live} me={me} at={x.chat!.at}
+              : <li key={x.key} data-chat-row={x.key} className={x.chat!.waiting.length ? 'm-[5px]' : ''}><ChatWindow gameId={game.id} info={x.chat!.key ? threads.info(x.chat!.key) : null} names={whole.state} messages={x.chat!.messages} live={live} me={me} at={x.chat!.at}
                 onSent={() => setStay((s) => ({ ...s, [x.key]: x.at }))} /></li>))}
           </ul>
         ) : waiting ? <ListLoading /> : offline ? <ListOffline /> : (
