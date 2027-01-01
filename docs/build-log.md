@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
+
+- **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed
+  them all off the screen: a shift of 0.61 to 0.71 on a slowed phone, now 0.001 or less, signed out and signed in (Fortune's Weave, a production build). A first visit's list shows when it did before that build
+  (1.3 s); a return visit's first rows come about 0.2 s later than before, in place.
+- **Areas**: `GameForum.tsx`; `perf-shift.mjs` and `no-jump.spec.ts` cover game forums now. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
+- **Open**: two other jumps the check found, both on main already. A "went live" line whose entry has since been removed is drawn, then taken away (Ocarina's forum with made-up content, 0.15 to 0.23). The Village forum's Rising
+  grows as it arrives (`/forum`, 0.20 to 0.30).
+
 ## 2027-01-01: Every database function's current text, in a file (audit A8-3)
 
 - **`supabase/current/functions`** has each of the 309 functions as it is now, and which migrations changed it. 97 were changed by more than one (`ship_draft` by 8). A fix starts from there. `npm run db:current` writes them in

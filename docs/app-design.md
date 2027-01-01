@@ -130,6 +130,7 @@ A game's home, the forum home, a game's Pages and an entry's own address hold ev
   With no chats to show it's one line: the header's bubble, which reads what you follow on every page, leaves word of that on the device.
 - **A Page on its way** is `PagePlace`: its color, search, row of Blocks and first Block where they will be. **Items'** sections that aren't drawn yet are as tall as
   their rows make them (docs/blocks/items.md, "Long jumps").
+- **A game's forum** in All is drawn once, when its posts and the Workshop's chats are both here, in its final order (`GameForum.tsx`). If one can't be had, the other shows without it.
 - A part that changes places when it arrives is held here, never left to push. What moved, for a newcomer, someone back and made-up villagers: `node scripts/perf-shift.mjs`.
 
 ## Slice 1d: "Just built" (Matt, 2026-11-29: "a creative display for the most recent updates … since people may be
