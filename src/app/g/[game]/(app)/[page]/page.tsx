@@ -9,7 +9,7 @@ import { classKin } from '@/lib/class-fit';
 import { PageView } from '@/components/app/PageView';
 import { PageIndex } from '@/components/app/EntryAnchor';
 import { ListsLater } from '@/components/app/EntryWords';
-import { entryLinks, mapMentions, movedPagePath, sharePath } from '@/data/pages/links';
+import { mapMentions, movedPagePath, sharePath } from '@/data/pages/links';
 import { blockLinks, withLinkMentions } from '@/lib/entry-links';
 import { shadeHex } from '@/lib/shades';
 import { questionsPage } from '@/lib/questions';
@@ -64,7 +64,7 @@ async function Loaded({ params, searchParams }: { params: PageProps<'/g/[game]/[
   const seen = Object.keys(rosters).length ? { ...page, blocks: [...page.blocks, ...Object.values(rosters).map((r) => r.block)] } : page;
   const linked = blockLinks(pages, seen, (p, b, e) => sharePath(game.id, p, b, e));
   const view = (
-    <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} links={entryLinks(game.id, pages)} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, seen)} blockLinks={linked} rosters={rosters} parties={partyPlaces(game.id, pages)}
+    <PageView game={{ id: game.id, shortTitle: game.shortTitle, title: game.title, routes, routeQuestion: game.paths?.question }} page={page} mentions={withLinkMentions(mapMentions(game.id, pages, page), linked, page)} kin={classKin(game.id, pages, seen)} blockLinks={linked} rosters={rosters} parties={partyPlaces(game.id, pages)}
       sheetBlocks={page.blocks.some(isSheets) ? sheetBlocks(pages) : undefined}
       sheetsHome={sheetsHome(pages)}
       pages={pages.map((p) => ({ id: p.id, title: p.title, short: p.short, tint: p.tint }))} questionsPage={questionsPage(pages)?.id} />

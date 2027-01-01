@@ -32,3 +32,7 @@ test('the home, the forum and the Workshop never send the game’s entries with 
     assert.doesNotMatch(src, /pages=\{/, at);
   }
 });
+
+test('no Page carries the whole game’s names: one renamed entry would save every Page again (docs/database-use.md)', () => {
+  for (const at of ['[page]/page.tsx', '[page]/[item]/page.tsx']) assert.doesNotMatch(readFileSync(`src/app/g/[game]/(app)/${at}`, 'utf8'), /entryLinks/, at);
+});

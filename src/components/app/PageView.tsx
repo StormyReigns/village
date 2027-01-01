@@ -18,7 +18,8 @@ import { useHold } from '@/components/chat/useHold';
 import { KeptChip, KeptPin, KeptPinsProvider, KeptStrip, RouteKeptProvider, useKeptGone } from '@/components/Kept';
 import { routeFilter, routeNoun } from '@/lib/kept';
 import { BlockView, type BlockContext } from './Blocks';
-import { TextLinksProvider, type TextLinkData } from './TextLinks';
+import { TextLinksProvider } from './TextLinks';
+import { useGameNames } from './entry-names';
 import { KinProvider } from '@/components/classes/kin';
 import type { Kin } from '@/lib/class-fit';
 import type { BlockLinks } from '@/lib/entry-links';
@@ -229,8 +230,8 @@ function BlockChips({ page, tint, count, counts, children }: { page: Page; tint:
   );
 }
 
-export function PageView({ game, page, openOnLoad, scrollTo, links = [], mentions, pages = [], questionsPage, kin, blockLinks, rosters, parties, sheetBlocks, sheetsHome }: {
-  game: AppGame; page: Page; openOnLoad?: string; scrollTo?: string; links?: TextLinkData['names'];
+export function PageView({ game, page, openOnLoad, scrollTo, mentions, pages = [], questionsPage, kin, blockLinks, rosters, parties, sheetBlocks, sheetsHome }: {
+  game: AppGame; page: Page; openOnLoad?: string; scrollTo?: string;
   mentions?: Record<string, Mention[]>;
   /** Units and classes: what this Page's cards know about the kin Block (src/lib/class-fit.ts). */
   kin?: Kin[];
@@ -248,7 +249,8 @@ export function PageView({ game, page, openOnLoad, scrollTo, links = [], mention
   sheetBlocks?: SheetBlock[];
   sheetsHome?: SheetsHome | null;
 }) {
-  const textLinks = useMemo(() => ({ game: game.id, names: links, terms: GLOSSARY[game.id] ?? {}, gameDates: IN_GAME_DATES.has(game.id) }), [links, game.id]);
+  const { names: links, settled: linksIn } = useGameNames(game.id, page);
+  const textLinks = useMemo(() => ({ game: game.id, names: links, settled: linksIn, terms: GLOSSARY[game.id] ?? {}, gameDates: IN_GAME_DATES.has(game.id) }), [links, linksIn, game.id]);
   // Arriving from a share link: open that entry (or bring that Block into view), then show
   // the usual Page address so the panel's arrows, close and Back work as normal. "resume" is kept: back from signing
   // in, or Resume on unsent work, it reopens the fix sheet on that card (useFixSheet), and the proxy sends ?e= links
