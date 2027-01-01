@@ -35,7 +35,8 @@ begin
      or (addr is not null and not public.count_write('visitor_report_address', addr, 20, interval '1 day')) then
     raise exception 'That''s all the reports you can send today without an account. Sign in to send more.' using errcode = 'P0001';
   end if;
-  if not public.count_write(case when known then 'visitor_reports' else 'visitor_reports_unchecked' end, everyone, case when known then 200 else 50 end, interval '1 day') then
+  if not public.count_write(case when known then 'visitor_reports' else 'visitor_reports_unchecked' end, everyone, case when known then 200 else 50 end, interval '1 day')
+     or (p_reason = 'private' and not public.count_write(case when known then 'visitor_report_private' else 'visitor_report_private_unchecked' end, everyone, case when known then 30 else 10 end, interval '1 day')) then
     raise exception 'A lot of reports came in today. Sign in to send yours now, or try again tomorrow.' using errcode = 'P0001';
   end if;
 

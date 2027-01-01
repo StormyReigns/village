@@ -102,6 +102,14 @@ is(/A lot of reports/.test(await send(o, { device: device(200), checked: false }
 await q(`insert into public.write_log (who, kind) select '00000000-0000-0000-0000-000000000000', 'visitor_reports' from generate_series(1, 199)`);
 is(/A lot of reports/.test(await send(o, { device: device(201) })), '200 checked ones a day');
 is(!JSON.stringify(await q('select * from public.visitor_reports')).includes(device(200)) && !JSON.stringify(await q('select * from public.write_log')).includes('203.0.113'), 'no device number or address is kept as it is');
+await fresh(); { const many = async (from, n, over) => { const got = []; for (let i = 0; i < n; i++) got.push(await send(await say(), { device: device(from + i), reason: 'private', ...over })); return got; };
+  const kept = async () => (await q("select count(*)::int as n from public.flags where reason = 'private' and reporter_id is null"))[0].n, before = await kept();
+  const loose = await many(400, 11, { checked: false }), sure = await many(420, 31, {});
+  is(loose.slice(0, 10).every((x) => x === 'sent') && /A lot of reports/.test(loose[10]), 'an 11th unchecked "Private details" in a day is refused', loose[10]);
+  is(sure.slice(0, 30).every((x) => x === 'sent') && /A lot of reports/.test(sure[30]), '...and a 31st checked one: 40 in all', sure[30]);
+  is(await kept() - before === 40, '...and nothing of the refused ones is kept', await kept() - before);
+  const x = await say(); is(await send(x, { device: device(460) }) === 'sent', 'the other reasons still go through');
+  await as(B, `insert into public.flags (message_id, reason, reporter_id) values (${x}, 'private', '${B}')`); is((await flags(x)).length === 2, "...and so does a villager's private details"); }
 
 console.log('A flood');
 await fresh(); { const x = await say(), real = await say();

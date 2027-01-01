@@ -10,6 +10,7 @@
 -- 3. send_visitor_report: how the site's server sends one, after its check. Only the server can call it. Messages only, five reasons.
 --    Only about what a visitor can read: not hidden, not made-up content, not in a game that was taken down.
 --    A day: 5 for a device, 20 for an address, 200 from checked visitors and 50 from ones nobody could check, counted apart.
+--    Of those, "Private details" at most 40 a day (30 checked, 10 unchecked): they stand above villagers' ordinary reports on staff's list.
 --    A message with 3 open ones from visitors takes no more (private details are counted apart, so 3 of the others can't keep one out).
 -- 4. report_news and hold_reported: no thank-you where there's no inbox, and a stranger's word never hides a message (staff are told at once,
 --    as for any report). A few words changed inside each, as it is in the database now.
@@ -85,7 +86,8 @@ begin
      or (addr is not null and not public.count_write('visitor_report_address', addr, 20, interval '1 day')) then
     raise exception 'That''s all the reports you can send today without an account. Sign in to send more.' using errcode = 'P0001';
   end if;
-  if not public.count_write(case when known then 'visitor_reports' else 'visitor_reports_unchecked' end, everyone, case when known then 200 else 50 end, interval '1 day') then
+  if not public.count_write(case when known then 'visitor_reports' else 'visitor_reports_unchecked' end, everyone, case when known then 200 else 50 end, interval '1 day')
+     or (p_reason = 'private' and not public.count_write(case when known then 'visitor_report_private' else 'visitor_report_private_unchecked' end, everyone, case when known then 30 else 10 end, interval '1 day')) then
     raise exception 'A lot of reports came in today. Sign in to send yours now, or try again tomorrow.' using errcode = 'P0001';
   end if;
 
