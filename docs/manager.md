@@ -121,6 +121,17 @@ gamers.
 
 ## State on 2026-12-30 (takeover)
 
+- **2027-01-01, about 1pm: Matt restarts the PC** (lag after two days up). Every worker was told to stop servers and commit; all
+  branches are local only, main is the only thing pushed. **Pick up here:** Matt ran SQL 28, 29, 30 on live (checked). `train-j` =
+  train I + five pieces + `no-jump-3` (a game's forum draws its list once posts and Workshop chats are both in); its repeat suite had
+  five failures, two real (`whole-game`: the list must not wait for entries; fix asked of Lane E on `no-jump-3`), three to rerun.
+  Next: fix, merge into train J, `npm run db:start`, one build and full suite (Build 77's chat), then merge train J to main, one deploy,
+  curl a made-up address for 404, give Matt the Discord steps (`docs/errors.md`). Waiting for a train K, none built or suite-tested:
+  `signed-out-asks-nothing` (three review fixes owed), `no-jump-4`, `build-85-first-card` (picks 1B, 5A), `build-86-votes-and-report`
+  (2B, 3B), `build-87-search-conversations` (6B, 856ed4cf), `build-88-trouble-reaches-staff` (errors in the Staff room, serious reports
+  to Discord; will need SQL), `fewer-fetched-ahead` (A9-2 cuts 1 to 3). Matt's picks: pictures 14 = 1B, 2B, 3B, 5A, 6B; the Forum
+  bubble moves to the Home section's corner (pictures 16, round two in `audit/2026-12-31-walk/options-16b.html`, his letters awaited).
+  Second audit pass, safety: written in `audit/`; 3 old findings still block the pilot, 1 new one blocks launch and needs a small SQL.
 - **2027-01-01, 10am: trains I and J are tested and wait only on Matt's SQL 28, 29, 30.** `train-i` (49ea899a): 1,422 passed, 0 failed.
   `train-j` (05a60558) = train I + `no-jump-2` + `errors-reach-matt` (off until `ERRORS_DISCORD_WEBHOOK` is set on Vercel; steps in
   `docs/errors.md`) + `real-404` (404 to bots only) + `checks-before-deploy` (first push is its first run; read the mark before merging)
