@@ -3,6 +3,18 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A game Page stops fetching screens nobody has opened (audit A9-2, cuts 1 to 3)
+
+- **A link to another part of the site is fetched as a finger or the mouse reaches it**, not as soon as it's on the screen (`SoonLink.tsx`): the Workshop, the forums, the front page, and the account menu's and bell's links.
+  Next fetches every link in view, scripts and all. A Block's "+" and the pencils open a sheet over the app, so they fetch no page at all. A game's own Pages are still fetched ahead.
+- **A first visit to Fortune's Weave's Items**, phone width, signed out, built copies of main and this: scripts 1,042 KB and now 728 (63 files and 44), requests 97 and 70, everything together 1,346 KB and 1,010. The game's home: scripts 1,058 and 699.
+  About 58 KB of what's left is the fix form, fetched when the page is idle (`FixSheet.tsx`).
+- **What it costs**: the first tap on one of those links waits longer. CPU slowed 4x on a 9 Mbit line, from the finger lifting to the screen drawn, 5 taps each: the forum 0.89 s and now 1.45, the Workshop 1.02 and 1.49.
+- **Kept so**: `rules.test.ts` fails on a new link of this kind that fetches ahead; `e2e/fetch-ahead.spec.ts` checks a built copy and prints its KB of scripts.
+- **Areas**: new `SoonLink.tsx`; shared: `PageLinks.tsx`, `PageLine.tsx`, `Logo.tsx`, `AccountButton.tsx`, `ModPowers.tsx`, `Inbox.tsx`, `ChatBubble.tsx`, `Blocks.tsx`, `AppNav.tsx`, `ForumLobe.tsx`, `FixButton.tsx`, and the other Workshop links on
+  a game's screens. **Migrations**: none.
+- **Open**: the full suite (the train's). The front page and the forum home still fetch the screens their own links lead to.
+
 ## 2027-01-01: A shared link opens the card, and the card shows its hold (Build 85)
 
 - **A link to an entry opens its card over its Page** (Matt's pick 5A), the one a tap in a list opens. Closing it leaves you at that entry's row, ringed for a moment. Before, a link to a character turned the cast to

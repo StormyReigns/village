@@ -58,7 +58,7 @@ test('reaching for the forum, the Workshop or the front page starts fetching it,
 test('a Block’s "+" opens its sheet over the app and fetches no Workshop', async ({ page }) => {
   const paths = asked(page);
   await page.goto(`${GAME}/items`);
-  const plus = page.locator('[data-tool="add"]:visible').first();
+  const plus = page.getByRole('link', { name: /^Add to / }).locator('visible=true').first();
   if (phone()) await plus.dispatchEvent('touchstart'); else await plus.hover();
   await plus.click();
   await expect(page.getByRole('dialog').first()).toBeVisible();
