@@ -1,12 +1,10 @@
-// Reading the front page's "Just built" and creators' videos (docs/home.md), apart from the caching (home-data.ts) so it's
+// Reading the front page's "Just built" (docs/home.md), apart from the caching (home-data.ts) so it's
 // tested. `ok` is false when any part couldn't be read, after asking twice: what's there still shows, but home-data.ts
-// keeps it for about a minute instead of an hour, so one failed answer never leaves the front page without a section.
+// keeps it for about a minute instead of an hour, so one failed answer never leaves the front page without it.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EntryContent } from '@/data/pages/types';
 import type { BuiltRow } from './just-built';
 import { twice } from './twice.ts';
-import { readDetails } from './video-details.ts';
-import { isVideoId } from './videos.ts';
 
 /** On every question: while a page is built, Next answers an identical repeat with the first reply, so asking twice would
  *  get the same failure back. A request with a signal of its own is really sent (2026-12-26, found by rehearsing an outage). */
@@ -67,24 +65,4 @@ export async function readBuilds(db: SupabaseClient, gameIds: string[], wait?: n
       return { ...r, ...(a ? { after: a } : {}), ...(b ? { before: b } : {}) };
     }),
   };
-}
-
-/** A video on an entry, with its creator as YouTube names them. */
-export interface CreditedVideo { id: string; youtubeId: string; start: number; card: string; title: string; channel: string; channelUrl: string | null }
-
-/** The newest videos on these games' entries, each with its creator, as the village saved them. Ones players can't watch any more are left out. */
-export async function readVideos(db: SupabaseClient, gameIds: string[], max: number, wait?: number): Promise<Read<CreditedVideo[]>> {
-  const { data, error } = await twice(() => db.from('videos')
-    .select('id, youtube_id, start_seconds, card_id')
-    .in('game_id', gameIds).eq('status', 'live').order('created_at', { ascending: false }).limit(max * 2).abortSignal(really()), wait);
-  if (error) return { data: [], ok: false };
-  const rows = ((data ?? []) as { id: string; youtube_id: string; start_seconds: number | null; card_id: string }[])
-    .filter((r) => isVideoId(r.youtube_id));
-  if (!rows.length) return { data: [], ok: true };
-  const { by, error: failed } = await twice(() => readDetails(db, rows.map((r) => r.youtube_id)), wait);
-  const found = rows.flatMap((r): CreditedVideo[] => {
-    const info = by.get(r.youtube_id);
-    return info?.ok ? [{ id: r.id, youtubeId: r.youtube_id, start: r.start_seconds ?? 0, card: r.card_id, title: info.title, channel: info.channel, channelUrl: info.channelUrl }] : [];
-  });
-  return { data: found.slice(0, max), ok: !failed };
 }

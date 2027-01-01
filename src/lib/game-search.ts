@@ -1,8 +1,6 @@
 // The front page's search, for games (docs/home.md; Matt, 2026-12-12: "finding the game you're after should be the
 // easiest thing in the world"). Players call games by short names ("oot", "fe", "zelda"), so a game is found by its
-// title, short title, aliases, each part of its title ("Fire Emblem", "Fortune's Weave") and their initials, and a
-// game that matches comes before everything inside the games. Short searches only show entries whose name starts
-// with what was typed, so "oot" isn't Hover Boots and Iron Boots.
+// title, short title, aliases, each part of its title ("Fire Emblem", "Fortune's Weave") and their initials.
 
 import type { Game } from '../data/games.ts';
 import { oneOff, words } from './search.ts';
@@ -68,16 +66,4 @@ export function findGames<G extends Pick<Game, 'title' | 'shortTitle' | 'aliases
     const known = [...names.flatMap((n) => n.split(' ')), ...initials];
     return typed.every((w) => known.some((k) => k.startsWith(w) || (w.length >= 5 && oneOff(k, w))));
   }).sort((a, b) => a.popularity - b.popularity);
-}
-
-/** A short search: 3 letters or fewer, not counting spaces. */
-export const isShort = (query: string) => query.replace(/\s+/g, '').length <= 3;
-
-/** Does a name start with the search, or have a word that does? For short searches, where anything looser crowds
- *  the results with near-misses. */
-export function nameStartsWith(name: string, query: string): boolean {
-  const q = norm(query);
-  if (!q) return false;
-  const n = norm(name);
-  return n.startsWith(q) || n.split(' ').some((w) => w.startsWith(q));
 }
