@@ -12,7 +12,8 @@ earlier builds are in git and in each spec.
 - **Parties lose nothing** when a builder removes a gear slot or unticks a Block: the account keeps what it already had that the Planner can’t show, and holding a unit no longer fails with "Couldn't save that" (backlog 37).
 - **Gone**: nothing. The row of names shows only with two maps or more, so no screen gained a row by default.
 - **Areas**: World's map, its editor, the entry form, Add Block, your own pins, shared maps, the Planner; shared: `find-entry.ts`, `Talk.tsx`, `EntryForm.tsx`, `Workshop.tsx`, `block-types.ts`, `sample-game.ts`, `setup-draft.ts`, `banner.ts`, `data/pages/types.ts`, `app-rows.ts`, `package.json`, `scripts/test-mymap.mjs`. **Migrations**: `20270129000000_more_maps.sql`, waits for Matt; run it before the deploy. **Spec**: docs/blocks/world.md, "Several maps".
-- **Open**: 80b-2 (a second set of zones). Gear a device kept and the account never had stays on that device. Not tried on a real iPhone.
+- **Checked**: type check, unit tests, every database check, and the specs for maps, pins, My map, page search, the Planner, the Workshop and the new `e2e/more-maps.spec.ts` on a dev server. The build and the full suite wait for their turn.
+- **Open**: 80b-2 (a second set of zones). Gear a device kept and the account never had stays on that device. Class steps with no Classes Block ticked need not have been saved before (gear must); the older check for the same member twice minds capital letters. Not tried on a real iPhone.
 
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
