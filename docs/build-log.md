@@ -13,7 +13,7 @@ earlier builds are in git and in each spec.
 - **Stricter at once**: an account under 2 days old with an old Discord account now has a new account's amounts, until it has a change that counts.
 - **Gone**: "any 5 votes" for ready to publish and for launching, the Discord-age exception for new accounts, and the refusal to let a new account vote for a game. For moderators, the hidden totals and "leaning yes".
 - **Areas**: Workshop updates and sheets, the forum's update card, the launch card, mod log; shared: `standouts.ts`, `src/lib/votes.ts` (new), `DraftVotes.tsx`, `ChatWindow.tsx`, `scripts/test-db.mjs`, `package.json`. **Migrations**: `20270127000000_votes_that_count.sql`, before the deploy, not run yet. **Specs**: docs/staff.md, "Levels" and "New accounts"; docs/games.md.
-- **Checked** on main `2425e47`: type check, every database check, the build and the touched browser tests, with a new one, `e2e/votes-count.spec.ts`. On a phone the launch card's words now have the full width.
+- **Checked** on main `2425e47`: type check, every database check, the build and the full browser suite, with a new spec, `e2e/votes-count.spec.ts`. On a phone the launch card's words now have the full width.
 - **Open**: nobody can be marked trusted from a screen yet (Build 81d).
 
 ## 2026-12-31: Easier to tap, plainer words, and forums that lead with talk (the experience audit's fixes)
