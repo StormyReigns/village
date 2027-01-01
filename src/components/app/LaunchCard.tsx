@@ -98,7 +98,7 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
   return (
     <section aria-label={`Launching ${shortTitle}`} className="rounded-2xl bg-card p-4 ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <p className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(GLITCH.violet) }}>Not launched yet</p>
           <p className="font-display text-xl leading-tight">
             {count === null ? `${shortTitle} launches when ${LAUNCH_VOTES} players say they'd use it` : `${n} of ${LAUNCH_VOTES} players would use ${shortTitle}`}

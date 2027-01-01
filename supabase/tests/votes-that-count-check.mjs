@@ -145,7 +145,7 @@ const e1 = await change(Y, 'Elm'), e2 = await change(Z, 'Elm Tree', e1.card);
 is(await both() === '1,1', 'an entry, and a change on top of it: both count', await both());
 await back(e1.card, e1.rev); is(await both() === '1,0', 'the change is put back: it stops counting, and the entry still does', await both());
 await q(`select public.rebuild_counted_changes()`); is(await both() === '1,0', '...and made again from history, the same', await both());
-const e3 = await change(Y, 'Elm Two', e1.card); is(await both() === '2,0', 'a change after that counts as usual', await both());
+await change(Y, 'Elm Two', e1.card); is(await both() === '2,0', 'a change after that counts as usual', await both());
 await back(e1.card, e2.rev); is(await both() === '1,1', 'their version is brought back: it counts again, and the one after the first put-back is out', await both());
 await q(`select public.rebuild_counted_changes()`); is(await both() === '1,1', '...from history too', await both());
 const gone = await change(Z, 'Elm Tree', e1.card, 'remove'); is(await both() === '1,2', 'an approved removal is a change like any other, and what it removed still counts', await both());
