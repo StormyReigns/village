@@ -175,6 +175,13 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **CODE PUSHES FROZEN from about 1:30am 2027-01-01.** Vercel's saved-page writes (ISR writes) read 190,910 of 200,000 for the
+  rolling 30 days (27 Dec 21k, 28 Dec 30k, 29 Dec 20k, 30 Dec 39k, 31 Dec 23k with about twelve deploys; early December was tiny, so
+  nothing drops off for weeks). Going over may pause the site. The manager pushed about twelve deploys on the 31st without
+  re-checking this number, though this file said to batch merges into one push: its miss. Until Matt decides (upgrade the plan, or
+  hold), push nothing but notes (`docs/` and `*.md` commits don't build). Never merge code into local main while frozen: a notes
+  push would carry it out. Waiting, proven or nearly: Build 81a (SQL already run on live; the old launch card can show a wrong count
+  until it lands), `ux-fixes-1`, `ux-fixes-3`. The Build 77 chat is measuring what spends the writes, on this PC only.
 - **A second full audit pass (Matt, 2027-01-01):** "A lot of problems found, which is good, but means we might want to audit again
   after all audits are done and all fixes are implemented." So the order is: finish this round's fixes; run A8 to A10; fix those;
   then run all ten again in full, on fresh chats that have not seen the first reports' conclusions, and compare. The plan's
