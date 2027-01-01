@@ -148,3 +148,7 @@ export function filledCount(block: Pick<Block, 'type' | 'fields' | 'stats' | 'fi
   ];
   return { filled: parts.filter(Boolean).length, of: parts.length };
 }
+
+/** How filled in a whole game is: the Workshop's "78 of 148 filled in". */
+export const filledIn = (pages: { blocks: Block[] }[]) => pages.flatMap((p) => p.blocks).map(completeness)
+  .reduce((a, c) => ({ done: a.done + c.done, total: a.total + c.total }), { done: 0, total: 0 });

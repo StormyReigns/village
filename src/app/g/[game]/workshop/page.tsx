@@ -9,7 +9,8 @@ import type { Metadata } from 'next';
 import { findGame, getGames } from '@/lib/games-data';
 import { getApp } from '@/lib/app-data';
 import { pageMeta } from '@/lib/page-meta';
-import { Workshop } from './Workshop';
+import { outlineOf } from '@/lib/whole-game-server';
+import { WorkshopDoor, WorkshopLoading } from './WorkshopDoor';
 
 export async function generateStaticParams() {
   return (await getGames()).map((g) => ({ game: g.id }));
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<'/g/[game]/workshop
 // The URL is read inside <Suspense> so navigation can show the shell instantly.
 export default function WorkshopPage({ params }: PageProps<'/g/[game]/workshop'>) {
   return (
-    <Suspense fallback={<><TopBar at={{ chats: true }} /><main className="mx-auto w-full max-w-screen-2xl flex-1 px-4 pt-5 sm:px-6"><div className="h-12 w-64 animate-pulse rounded-full bg-card" /></main></>}>
+    <Suspense fallback={<><TopBar at={{ chats: true }} /><WorkshopLoading /></>}>
       <LoadedWorkshop params={params} />
     </Suspense>
   );
@@ -35,7 +36,8 @@ async function LoadedWorkshop({ params }: { params: PageProps<'/g/[game]/worksho
   if (!game) notFound();
   // A Tier list Block has no entries of its own to add or fix, so the Workshop leaves it out. A Planner
   // stays, for its Set up (docs/blocks/planner.md), though it has no entries either.
-  const pages = (await getApp(game.id)).map((p) => ({ ...p, blocks: p.blocks.filter((b) => b.type !== 'tierlist') })).filter((p) => p.blocks.length);
+  const { pages: all, version } = outlineOf(await getApp(game.id));
+  const pages = all.map((p) => ({ ...p, blocks: p.blocks.filter((b) => b.type !== 'tierlist') })).filter((p) => p.blocks.length);
   const routes = game.paths?.options.map((o) => ({ key: o.key, label: o.label })) ?? [];
   return (
     // Everything in the Workshop takes the game's genre shade. On wide screens it fills the
@@ -51,7 +53,7 @@ async function LoadedWorkshop({ params }: { params: PageProps<'/g/[game]/worksho
           <AccountButton quiet dark />
         </>
       } />
-      <Workshop game={{ id: game.id, shortTitle: game.shortTitle, title: game.title }} pages={pages} routes={routes} />
+      <WorkshopDoor game={{ id: game.id, shortTitle: game.shortTitle, title: game.title }} whole={{ pages, version }} routes={routes} />
     </GameShade>
   );
 }

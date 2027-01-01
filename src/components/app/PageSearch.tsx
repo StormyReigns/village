@@ -6,9 +6,10 @@ import { ChevronDown, Search, X } from 'lucide-react';
 import type { Page, Route } from '@/data/pages';
 import { BlockIcon } from '@/components/Icon';
 import { AskFromSearch, type QPage } from '@/components/questions/Questions';
-import { hitHref, opensInPage, searchHint, type Hit } from '@/lib/app-search';
+import { hitHref, opensInPage, type Hit } from '@/lib/app-search';
 import { blockScope, findGroups, hitsIn, matchOf, recipeLine, type FoundGroup, type Scope } from '@/lib/page-search';
 import type { BlockLinks } from '@/lib/entry-links';
+import type { WholeGame } from '@/components/useWholeGame';
 import { EntryIcon } from './EntryIcon';
 import type { RouteOption } from './EntryPanel';
 import { setOpenEntry } from './entries';
@@ -32,14 +33,14 @@ const ROW = 'flex w-full items-center gap-3 rounded-2xl px-2 py-1.5 text-left ho
  *
  * A tap on a find from this Page scrolls to it and rings it; one from elsewhere in the game opens where it lives. This Page is
  * searched in the browser, from what's already here. The whole game is too, from the light copy the Home button's search uses
- * (/api/find, asked for once), or from `pages` where the screen has every Page already (the home).
+ * (/api/find, asked for once), or from `whole` where the screen gets every Page itself (the home).
  */
-export function PageSearch({ gameId, gameName, page, pages, askPages, route, routes, noun, spoilers = false, big = false, short = false, links = NO_LINKS, className = '' }: {
+export function PageSearch({ gameId, gameName, page, whole, hint: homeHint, askPages, route, routes, noun, spoilers = false, big = false, short = false, links = NO_LINKS, className = '' }: {
   gameId: string; gameName: string;
   /** The Page it's on; none on the game's home, where it searches the whole game. */
   page?: Page;
-  /** Every Page, where they're all here already (the home). Else the whole game is fetched when it's first asked for. */
-  pages?: Page[];
+  /** Every Page, where the screen has them or is getting them (the home), and the box's words there. Else the whole game is fetched when it's first asked for. */
+  whole?: WholeGame; hint?: string;
   /** For "Ask the village" when nothing is found. */
   askPages?: QPage[];
   route: Route | 'all'; routes: RouteOption[]; noun: string; spoilers?: boolean;
@@ -67,11 +68,12 @@ export function PageSearch({ gameId, gameName, page, pages, askPages, route, rou
   }, [query]);
 
   // The whole game, where it isn't all here: the light copy, asked for when that scope is first picked.
-  const wide = scope === 'game' && !pages;
-  const fetched = useFinds(gameId);
+  const wide = scope === 'game' && !whole;
+  const light = useFinds(gameId), fetched = !whole ? light : whole.state === 'ready' ? whole.pages : whole.state;
+  const again = () => (whole ? whole.again() : loadFinds(gameId));
   useEffect(() => { if (wide) loadFinds(gameId); }, [wide, gameId]);
   const own = useMemo(() => (page ? [page] : []), [page]);
-  const source = scope !== 'game' ? own : pages ?? (Array.isArray(fetched) ? fetched : null);
+  const source = scope !== 'game' ? own : Array.isArray(fetched) ? fetched : null;
   const hits = useMemo(() => (source ? hitsIn(source, scope, page?.id) : null), [source, scope, page?.id]);
   // Spoilers are found only where the player has them showing, and only on this Page (the light copy keeps them covered).
   const open = spoilers && scope !== 'game';
@@ -91,7 +93,7 @@ export function PageSearch({ gameId, gameName, page, pages, askPages, route, rou
   const blocks = page ? page.blocks.filter((b) => b.entries.length) : [];
   const inBlock = scope.startsWith('block:') ? page?.blocks.find((b) => blockScope(b.id) === scope) : undefined;
   const where = scope === 'game' ? 'Whole game' : inBlock ? inBlock.title : 'This page';
-  const hint = scope === 'game' ? (pages ? searchHint(pages.filter((p) => p.blocks.some((b) => b.entries.length))) : `Search all of ${gameName}…`)
+  const hint = scope === 'game' ? (homeHint ?? `Search all of ${gameName}…`)
     : `Search ${(inBlock?.title ?? page!.title).toLowerCase()}…`;
   const pick = (s: Scope) => { setScope(s); setShut(false); setAll([]); input.current?.focus({ preventScroll: true }); };
   const clear = () => { setQuery(''); setAsked(''); input.current?.focus({ preventScroll: true }); };
@@ -154,7 +156,7 @@ export function PageSearch({ gameId, gameName, page, pages, askPages, route, rou
     );
   };
 
-  const showing = !shut && asked.trim().length > 0 && (found !== null || (wide && !Array.isArray(fetched)));
+  const showing = !shut && asked.trim().length > 0 && (found !== null || (scope === 'game' && !Array.isArray(fetched)));
   return (
     <div ref={root} data-page-search data-scope={scope} className={'relative min-w-0 ' + className}>
       <div className={'flex items-center rounded-full bg-card focus-within:ring-sky ' + (big ? 'gap-3 py-1.5 pl-4 ring-2 ring-ink' : 'h-10 gap-2 pl-3 ring-1 ring-line focus-within:ring-2')}>
@@ -185,7 +187,7 @@ export function PageSearch({ gameId, gameName, page, pages, askPages, route, rou
         <div data-results role="region" aria-label="Search results" className="surface pop absolute inset-x-0 z-[calc(var(--z-sticky)-1)] mt-2 max-h-[min(60vh,30rem)] overflow-y-auto overscroll-contain rounded-2xl p-2">
           {!found ? (
             fetched === 'failed'
-              ? <p className="px-3 py-2 text-sm text-muted">The rest of the game couldn’t be reached. <button type="button" onClick={() => loadFinds(gameId)} className="font-bold text-ink underline underline-offset-2">Try again</button></p>
+              ? <p className="px-3 py-2 text-sm text-muted">The rest of the game couldn’t be reached. <button type="button" onClick={again} className="font-bold text-ink underline underline-offset-2">Try again</button></p>
               : <p role="status" className="px-3 py-2 text-sm text-muted">Searching the whole game…</p>
           ) : found.total === 0 ? (
             <div data-found-none className="grid gap-2 px-3 py-2 text-sm text-muted">
