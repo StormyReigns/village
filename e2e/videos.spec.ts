@@ -44,7 +44,7 @@ const PLAYER = `<html><body style="background:#000;color:#fff;font:40px sans-ser
  * Stands in for the database's videos and YouTube for one page. `onInsert` answers adding a video (the inserted row
  * in, the answer out); everything else of the database's goes through as a signed-out visitor.
  */
-export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInsert?: (row: Record<string, unknown>) => { status: number; body: unknown }; lookup?: (id: string) => { status?: number; body: unknown }; /** Saving a like: how long it takes, or why it's refused. */ saveLike?: () => Promise<string | void> } = {}) {
+export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { /** A pasted video was here before: who took it down, and the likes it comes back with. */ removed?: { by: 'yours' | 'player' | 'staff'; helped?: number }; onInsert?: (row: Record<string, unknown>) => { status: number; body: unknown }; lookup?: (id: string) => { status?: number; body: unknown }; /** Saving a like: how long it takes, or why it's refused. */ saveLike?: () => Promise<string | void> } = {}) {
   const base = supabaseUrl();
   const plays: string[] = [];
   const backed: string[] = [];
@@ -58,17 +58,19 @@ export async function fakeVideos(page: Page, videos: FakeVideo[], opts: { onInse
     added_by: null, created_at: `2026-12-0${v.day}T12:00:00Z`,
   }));
   await page.route(`${base}/rest/v1/videos*`, async (route) => {
-    if (route.request().method() === 'POST') {
-      const row = JSON.parse(route.request().postData() ?? '{}');
-      const a = opts.onInsert?.(row) ?? { status: 201, body: { id: '00000000-0000-0000-0000-0000000000ff' } };
-      if (a.status < 300) videos.push({ id: row.youtube_id, title: 'Mine', score: 0, day: 9 });
-      return json(route, a.body, a.status);
-    }
     const q = new URL(route.request().url()).searchParams, slugs = q.get('card.slug');
     asked.push(slugs ?? q.get('block_key') ?? 'own');
     // The entry's own, or those on the entries a guide links to.
     return json(route, q.get('block_key') ? [] : rows().filter((_, i) => (slugs ? Boolean(videos[i].on && slugs.includes(videos[i].on!.slug)) : !videos[i].on)));
   });
+  // Adding one, new or taken down earlier: one function does both.
+  await page.route(`${base}/rest/v1/rpc/add_video`, (route) => {
+    const p = route.request().postDataJSON(), a = opts.onInsert?.({ card_id: p.p_card, youtube_id: p.p_youtube_id, start_seconds: p.p_start });
+    if (a && a.status >= 300) return json(route, a.body, a.status);
+    videos.push({ id: p.p_youtube_id, title: 'Mine', score: 0, day: 9, helped: opts.removed?.helped });
+    return json(route, '00000000-0000-0000-0000-0000000000ff');
+  });
+  await page.route(`${base}/rest/v1/rpc/video_removed_here`, (route) => json(route, opts.removed?.by ?? null));
   await page.route(`${base}/rest/v1/rpc/pin_video`, (route) => { pins.push(route.request().postDataJSON()); return json(route, null); });
   await page.route(`${base}/rest/v1/rpc/video_tallies`, (route) => json(route, videos.map((v, i) => ({
     video_id: rows()[i].id, helped: v.helped ?? 0, not_helped: 0, plays: 0,
@@ -132,17 +134,33 @@ const playing = async (page: Page, id: string) => {
   await expect(page.frameLocator('iframe[src*="youtube"]').locator('body')).toHaveAttribute('data-video', id);
 };
 
-test('one video: the player alone, no row, and its saved thumbnail before play', async ({ page }) => {
+test('one video: the large card, no row, its saved thumbnail before play, and closing it changes nothing', async ({ page }) => {
   const errors = watch(page);
+  if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
   await fakeVideos(page, [{ ...FIVE[2], details: { thumb_url: 'https://i.ytimg.com/vi/testvideo03/sddefault.jpg' } }]);
   const part = await videosPart(page);
   await expect(part.locator('button[aria-label^="Play "]')).toHaveCount(1);
   await expect(part.locator('img[src$="/testvideo03/sddefault.jpg"]')).toHaveCount(1);
   await expect(thumbs(part)).toHaveCount(0);
   await expect(frames(page)).toHaveCount(0);
-  await part.getByRole('button', { name: 'Play First film' }).click();
+  // As wide as the part, with what a card has: when it starts, and the way to YouTube.
+  const player = part.getByRole('button', { name: 'Play First film' });
+  const wide = async () => [Math.round((await player.boundingBox())!.width), Math.round((await part.boundingBox())!.width)];
+  const [w, all] = await wide();
+  expect(w).toBe(all);
+  await expect(part.getByText('Starts at 4:32')).toBeVisible();
+  await expect(part.getByRole('link', { name: 'Watch on YouTube' })).toBeVisible();
+  const tall = (await part.boundingBox())!.height;
+  test.info().annotations.push({ type: 'height of a lone video', description: `${Math.round(tall)} px` });
+  await part.scrollIntoViewIfNeeded();
+  await shoot(page, 'videos-one');
+  await player.click();
   await playing(page, 'testvideo03');
   await expect(thumbs(part)).toHaveCount(0);
+  await part.getByRole('button', { name: 'Close the video' }).click();
+  await expect(frames(page)).toHaveCount(0);
+  expect(await wide()).toEqual([w, all]);
+  expect((await part.boundingBox())!.height).toBeCloseTo(tall, 0);
   expect(errors).toEqual([]);
 });
 
@@ -470,6 +488,85 @@ test('under 3 videos, adding works as before', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test.describe('one that was here before', () => {
+  test.beforeEach(async ({ page }) => {
+    if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
+    await fakeSignIn(page, 30);
+  });
+  /** Pastes it and waits for what's said above it, which stands where "Is this the one?" would. */
+  const paste = async (page: Page, part: Locator, says: RegExp) => {
+    await part.getByRole('button', { name: 'Add a video' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Add a video' });
+    await sheet.getByLabel('YouTube link').fill('https://youtu.be/newvideo999');
+    await expect(sheet.locator('[data-video-removed]')).toHaveText(says);
+    await expect(sheet.getByText('Is this the one?')).toHaveCount(0);
+    return sheet;
+  };
+
+  test('your own: "Put it back", in one tap at any number of videos, and it says it\'s back', async ({ page }) => {
+    const errors = watch(page), sent: Record<string, unknown>[] = [];
+    await fakeVideos(page, FIVE.slice(0, 3).map((v) => ({ ...v })), { removed: { by: 'yours', helped: 3 }, onInsert: (row) => { sent.push(row); return { status: 200, body: null }; } });
+    const part = await videosPart(page), sheet = await paste(page, part, /^You took this one down earlier\./);
+    await sheet.getByLabel(/^Start at/).fill('4:32');
+    await shoot(page, 'videos-back-yours');
+    await sheet.getByRole('button', { name: 'Put it back' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(part.getByRole('status')).toHaveText('It’s back, with its 3 likes.');
+    expect(sent).toMatchObject([{ youtube_id: 'newvideo999', start_seconds: 272 }]);
+    await expect(thumbs(part).locator('[aria-current]')).toHaveAttribute('aria-label', 'Play Mine');
+    await shoot(page, 'videos-back');
+    // Picking another one ends the note.
+    await thumbs(part).getByRole('button', { name: 'Play First film' }).click();
+    await expect(part.getByText(/^It’s back/)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('another player\'s: it can still be added', async ({ page }) => {
+    const errors = watch(page);
+    await fakeVideos(page, FIVE.slice(0, 1).map((v) => ({ ...v })), { removed: { by: 'player' } });
+    const part = await videosPart(page), sheet = await paste(page, part, /^Another player added this, then took it back\./);
+    await shoot(page, 'videos-back-player');
+    await sheet.getByRole('button', { name: 'Add video' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(thumbs(part).getByRole('listitem')).toHaveCount(2);
+    expect(errors).toEqual([]);
+  });
+
+  // The chat itself isn't stood in for here, so its own refused requests aren't counted.
+  test('a moderator\'s takedown: a plain no, and one tap opens the entry\'s chat with a note to the staff', async ({ page }) => {
+    await fakeVideos(page, FIVE.slice(0, 1).map((v) => ({ ...v })), { removed: { by: 'staff' } });
+    const part = await videosPart(page), sheet = await paste(page, part, /^A moderator took this video off Iron Sword\. So it can’t be added here again\.$/), where = page.url();
+    await expect(sheet.getByRole('button', { name: /Add video|Put it back/ })).toHaveCount(0);
+    await shoot(page, 'videos-back-staff');
+    await sheet.getByRole('button', { name: 'Ask the staff' }).click();
+    await expect(sheet).toHaveCount(0);
+    const chat = page.getByRole('dialog', { name: 'Discussion: Iron Sword' });
+    await expect(chat.getByRole('combobox', { name: 'Message about Iron Sword' })).toHaveValue(/^@mods Could this video come back on Iron Sword\? “My better video” https:\/\/www\.youtube\.com\/watch\?v=newvideo999$/);
+    await shoot(page, 'videos-ask-staff');
+    // Back leads to the card it came from.
+    await page.goBack();
+    await expect(chat).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Iron Sword' })).toBeVisible();
+    expect(page.url()).toBe(where);
+  });
+
+  test('a moderator can put a takedown back', async ({ page }) => {
+    const errors = watch(page), base = supabaseUrl();
+    await page.route(`${base}/rest/v1/moderators*`, (route) => json(route, [{ game_id: null, appointed_at: '2026-11-01T00:00:00Z' }]));
+    await page.route(`${base}/rest/v1/profiles*`, (route) => {
+      const me = { id: '99999999-9999-4999-8999-999999999999', username: 'newcomer', display_name: 'Newcomer', is_founder: true, created_at: '2026-11-01T00:00:00Z' };
+      return json(route, route.request().headers().accept?.includes('vnd.pgrst.object') ? me : [me]);
+    });
+    await fakeVideos(page, FIVE.slice(0, 1).map((v) => ({ ...v })), { removed: { by: 'staff' } });
+    const part = await videosPart(page), sheet = await paste(page, part, /You’re a moderator here, so you can put it back\.$/);
+    await expect(sheet.getByRole('button', { name: 'Ask the staff' })).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Put it back' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(part.getByRole('status')).toHaveText('It’s back.');
+    expect(errors).toEqual([]);
+  });
+});
+
 test('a new account\'s 4th video in a day is refused, saying when they can add again', async ({ page }) => {
   const errors = watch(page);
   await fakeSignIn(page, 1);
@@ -579,6 +676,40 @@ test('every form of link fills the card in', async ({ page }) => {
     await expect(sheet.getByRole('button', { name: 'Add video' })).toBeEnabled();
   }
   await shoot(page, 'videos-filled');
+  expect(errors).toEqual([]);
+});
+
+test('the Start box is there before a link, says back what it understood, and keeps what you typed', async ({ page }) => {
+  const errors = watch(page), sent: Record<string, unknown>[] = [];
+  if (test.info().project.name === 'phone') await page.setViewportSize({ width: 390, height: 844 });
+  await fakeSignIn(page, 30);
+  await fakeVideos(page, [{ ...FIVE[2] }], { onInsert: (row) => { sent.push(row); return { status: 201, body: { id: '00000000-0000-0000-0000-0000000000ff' } }; } });
+  const part = await videosPart(page);
+  await part.getByRole('button', { name: 'Add a video' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Add a video' }), box = sheet.getByLabel('YouTube link'), start = sheet.getByLabel(/^Start at/), add = sheet.getByRole('button', { name: 'Add video' });
+  await expect(start).toBeVisible();
+  // Not the number keys, which have no colon on an iPhone.
+  await expect(start).not.toHaveAttribute('inputmode', /.*/);
+  for (const [typed, said] of [['4:32', 'Starts at 4 minutes 32'], ['1:02:03', 'Starts at 1 hour 2 minutes 3'], ['90', 'Starts at 1 minute 30']]) {
+    await start.fill(typed);
+    await expect(sheet.getByText(said, { exact: true })).toBeVisible();
+  }
+  // Typed first, it stays when the link comes, even one with its own time.
+  await box.fill('https://youtu.be/newvideo999?t=272');
+  await expect(sheet.getByText('Is this the one?')).toBeVisible();
+  await expect(start).toHaveValue('90');
+  await shoot(page, 'videos-start-at');
+  await start.fill('soon');
+  await expect(sheet.getByText('Write it like 4:32, 1:02:03 or 90.')).toBeVisible();
+  await expect(add).toBeDisabled();
+  // Another video: its own time, not the last one's.
+  await start.fill('5:00');
+  await box.fill('https://youtu.be/othervideo1?t=272');
+  await expect(start).toHaveValue('4:32');
+  await expect(add).toBeEnabled();
+  await add.click();
+  await expect(sheet).toHaveCount(0);
+  expect(sent.map((r) => [r.youtube_id, r.start_seconds])).toEqual([['othervideo1', 272]]);
   expect(errors).toEqual([]);
 });
 

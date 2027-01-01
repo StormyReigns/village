@@ -25,6 +25,14 @@ How the Workshop itself works, apart from any one Block. Each Block's own editor
 - **Editors never grow past their column**: a wide row inside (the Page chips) scrolls instead
   (2026-11-15 fix). The preview is drawn at 440px and shrunk to fit, with an "Actual size" switch, and
   the line before it drags to widen it (remembered per device).
+- **Tap the preview to find a field** (Matt, 2026-12-31): in a Block's Set up, tapping any part of the sample card, row or guide
+  brings that field's row into view in the list and rings it for a moment (the ring a search's find gets, `showRow` in `find-entry.ts`). **1 tap**, no new
+  control. A row already in view stays where it is. It only points: the row doesn't open, and the part's own tap (numbers open the comparing table) is stopped; a spoiler's cover
+  still lifts, and the name finds the Name row. The rows are one plain list, so none is ever in a folded group; a field switched off isn't on the card to tap.
+  In code: a card marks each part with `GhostMark` (or `FieldSpot` where a waiting update can't change it), and only Set up turns the marks on
+  (`FieldSpots`, `FieldSpot.tsx`; `find-field.ts`), so in the app a card has nothing extra in it. A new part of a card needs one of the two.
+  **On a map** the same: a pin tapped in the map's editor brings its place's row into view (yellow already, as the picked one), and clears a search that leaves it out.
+  Not for a Planner's Set up: its sample party isn't made of fields.
 - **The "+" Page tab** is pinned at the right of the tab row; the tabs scroll behind it.
 - **"In the app" shows what needs help** (Matt, 2026-11-21: the lists felt bland and overwhelming, all
   brown and beige). Each Block has a progress line ("78 of 148 filled in") and a "need help" filter.
@@ -174,6 +182,17 @@ nothing in it yet can become another type: Characters, Items, Classes, Guides, C
   keeps that short for most Builders.
 - The Workshop hides Tier list Blocks (nothing to edit there), so a new one shows in the app only.
 
+## A Block's kind (2026-12-31)
+
+Matt couldn't tell what kind of Block Pokopia's Habitats was (backlog 43).
+
+- **Where**: beside the Block's name in "In the app", in Add Block's own word and symbol ("Habitats · Checklist"). On a phone it goes under the
+  name when there's no room, so it's never cut. It took the place of the Block's own symbol there, which said nothing the name didn't.
+- **In a builder's editor** (Set up, Map, Paste rows, Wiki links): under the title, in the same bar. Not in the entry form: players use it, and a
+  kind is a builder's word. Change type already says it in its first line.
+- **Taps to learn it**: 0. The old type Add Block no longer offers is "Collection", or "Map collection" with the map look.
+- **Code**: `BlockKind.tsx`, `kindOf` (`src/lib/block-types.ts`). **Tests**: `block-types.test.ts`, `e2e/block-kind.spec.ts`.
+
 ## Deleting a Block (2026-12-29)
 
 Matt added a second Planner by accident and couldn't take it back.
@@ -197,10 +216,10 @@ Matt added a second Planner by accident and couldn't take it back.
 pins. Its turn counts everywhere.
 
 Matt: some Class pictures were cut off by the piece's shape. Now a picture can be framed:
-- **The framing view** (`workshop/Framer.tsx`) opens right after an upload, and from "Adjust framing" beside
-  any picture in the entry form (anyone who can edit the entry, no new upload). It shows the picture in the
-  entry's own shape, in the page's skin, with the part the shape cuts off faint around it, and small
-  previews in both shapes a skin can cut it to (Clean and Fantasy: the smooth piece; Pixel: the stepped one).
+- **The framing view** (`workshop/Framer.tsx`) opens from "Adjust framing" beside any picture in the entry form (anyone who
+  can edit the entry, no new upload). From 2026-12-31 it no longer opens after an upload, which only shows the picture as lists and cards do, whole;
+  and it leads with that same tile and Turn, the one setting that counts there. The hexagon is under a fold, "On share pictures and map pins": the
+  picture in the shape, in the page's skin, with the part the shape cuts off faint around it. The small previews in each skin's shape went.
   Drag to move (one finger), pinch or scroll to zoom, a zoom slider, a turn slider with 90° buttons, Reset,
   and "Fit whole image" (the whole picture inside the shape, with room around). Built on plain pointer
   events, no library, so it works the same with a mouse and on phones.
@@ -259,8 +278,10 @@ something new 2 (+, Send, after typing its name), a new Block 4 from the Worksho
 
 **Add your own field** (Matt, 2026-12-15: "hard to understand what the field is or what it looks like"): Set up asks "How
 should it look?" first, with each kind as a tile (a symbol, its name and a few words on what players see), then the
-name, whose example follows the kind. On a phone, picking a kind or typing a name turns the preview sheet (always in
-view) into that field on a sample card; "Show the whole card" or adding the field goes back.
+name, whose example follows the kind. Picking a kind, typing a name, or opening a field the Block has already puts that
+field on a sample card of its own at the top of the preview, and the preview goes to it (Matt, 2026-12-31: "Anytime I click on a field, I see
+the sample"; on a computer the example was under the whole card, out of sight). On a phone it takes the sheet, which comes up if it was tucked
+away; "Show the whole card", closing the row or adding the field goes back.
 
 ## The hammer (Build 61, 2026-12-29)
 

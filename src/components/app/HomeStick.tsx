@@ -14,6 +14,7 @@ import { usePagePath } from '@/components/usePagePath';
 import { SkinPortal } from '@/components/SkinPortal';
 import { useSkin } from '@/components/useSkin';
 import { Popover } from '@/app/g/[game]/workshop/chat/Popover';
+import { toPageTop } from '@/lib/page-top';
 import { useHomeSide } from './useHomeSide';
 import { loadFinds } from './find-data';
 import { Stick, band, type OverParts } from './stick';
@@ -222,7 +223,7 @@ export function HomeStick({ game, pages, current, variant, children }: {
   const goHome = useCallback(() => {
     close(true);
     // Already home: back to its top.
-    if (path === home) { window.scrollTo({ top: 0, behavior: reduced() ? 'instant' : 'smooth' }); return; }
+    if (path === home) { toPageTop(); return; }
     router.push(home);
   }, [path, home, router, close]);
   const builders = useCallback((swiped = false) => {

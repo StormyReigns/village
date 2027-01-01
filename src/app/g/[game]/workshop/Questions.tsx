@@ -13,6 +13,7 @@ import { oldestFirst, openFor, wantCount } from '@/lib/questions';
 import { type LiveQuestion, type QuestionsData } from '@/components/questions/useQuestions';
 import { SmallButton, useAction } from './chat/bits';
 import type { Placed } from './chat/Chat';
+import { glide } from '@/lib/motion';
 
 // The Workshop's Questions tab (docs/blocks/questions.md): what players have asked, oldest
 // first, each with the Drafts already answering it. Two ways to answer, each with a short reply
@@ -76,7 +77,7 @@ function QuestionCard({ q, pageTitle, blocks, drafts, data, me, mod, reported, f
   const linkedEntry = linked ? linked.b.entries.find((e) => e.id === linked.entryId) : undefined;
   const card = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (focused) card.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (focused) card.current?.scrollIntoView({ block: 'center', behavior: glide() });
   }, [focused]);
 
   return (

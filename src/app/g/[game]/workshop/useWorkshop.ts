@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
-import { canModerate, mayDecide, useAccountLooked, type Villager } from '@/components/useVillager';
+import { canModerate, mayDecide, useAccountLooked, useAskAs, type Villager } from '@/components/useVillager';
 import { workChanged } from '@/components/work';
 import type { EntryContent } from '@/data/pages';
 import { appChanged, gamesChanged } from '@/app/actions';
@@ -296,16 +296,13 @@ export async function warmPosts(posts: { thread: string; place: Place; lastAt: s
   if (!todo.length) return;
   todo.forEach((p) => warming.add(p.thread));
   try {
-    const { data, error } = await db.from('chat_messages').select(MESSAGE).in('thread_key', todo.map((p) => p.thread)).is('removed_at', null).order('id', { ascending: false }).limit(THREAD_MAX);
+    // Their reactions and poll votes with them (Build 77), put in the order they came.
+    const { data, error } = await db.from('chat_messages').select(`${MESSAGE},reactions:chat_reactions(${REACTIONS}),votes:chat_poll_votes(${VOTES})`).in('thread_key', todo.map((p) => p.thread)).is('removed_at', null).order('id', { ascending: false }).limit(THREAD_MAX);
     if (error) return;
-    const rows = ((data ?? []) as unknown as Row[]).reverse(), ids = rows.map((r) => r.id as number);
-    if (!ids.length) return;
-    const [r, v] = await Promise.all([
-      db.from('chat_reactions').select(REACTIONS).in('message_id', ids).order('created_at').limit(1000),
-      db.from('chat_poll_votes').select(VOTES).in('message_id', ids).order('voted_at').limit(1000),
-    ]);
-    if (r.error || v.error) return;
-    const reactions = groupReactions((r.data ?? []) as unknown as Row[]), votes = groupVotes((v.data ?? []) as unknown as Row[]);
+    const rows = ((data ?? []) as unknown as Row[]).reverse();
+    if (!rows.length) return;
+    const all = (of: 'reactions' | 'votes', at: string) => rows.flatMap((m) => (m[of] as Row[] | undefined) ?? []).sort((a, b) => String(a[at]).localeCompare(String(b[at])));
+    const reactions = groupReactions(all('reactions', 'created_at')), votes = groupVotes(all('votes', 'voted_at'));
     for (const p of todo) {
       const messages = rows.filter((m) => m.thread_key === p.thread).map((m) => toMessage(m, toAuthor(m.author as Row, m.author_id as string)));
       // Past the cap the oldest are missing: a post without its first message isn't worth showing.
@@ -487,7 +484,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const t = setTimeout(() => keep(kept, seenOf(messages, drafts, reactions, pollVotes)), 300);
     return () => clearTimeout(t);
   }, [kept, state, whole, messages, drafts, reactions, pollVotes]);
-  const meId = me?.id ?? null;
+  const meId = useAskAs(me) ?? null;
   const mod = canModerate(me, gameId);
   /** Whether they also read and close reports here; a game's starter only sees what was reported (docs/staff.md, "Reports"). */
   const closes = mayDecide(me, gameId);
@@ -772,9 +769,9 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       return;
     }
     if (!looked) return;
-    // The words are what's waited for; reports, reactions and votes fill in. On a device's first page after signing in, who
-    // you are is known only once this has begun, and it all runs again then: the first answer still counts, so nobody waits
-    // for the second.
+    // The words are what's waited for; reports, reactions and votes fill in. On a device's first page after signing in, whether
+    // you're a moderator is known only once this has begun, and for one it all runs again then, with what only they may see: the first
+    // answer still counts, so nobody waits for the second.
     const mine = {};
     if (opened.current?.kept !== kept) opened.current = { kept, runs: new Set() };
     const chat = opened.current;

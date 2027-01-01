@@ -108,7 +108,7 @@ export function Tip({ text, className = '', bare = false, explain = false, mouse
   const entered = (e: React.PointerEvent) => { if (e.pointerType === 'mouse' && closedBy.current < 0) show(); };
   const left = (e: React.PointerEvent) => { if (e.pointerType === 'mouse') { closedBy.current = -1; hide(); } };
   // Keyboard focus only: a tap focuses a button on some phones, and that mustn't show the tip.
-  const focused = (e: React.FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) show(); };
+  const focused = (e: React.FocusEvent) => { if ((e.target as Element).matches(':focus-visible:not([data-no-ring], [data-no-ring] *)')) show(); };
 
   // Place it beside what it describes (placeTip): with a mouse under it, on touch above it, kept on screen. On touch
   // it points at the very thing touched (the ringed one), not the whole of a `bare` tip's contents.

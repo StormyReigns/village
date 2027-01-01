@@ -28,6 +28,7 @@ import { useViewSetting } from '@/components/useViewSetting';
 import { Tip } from '@/components/Tip';
 import { useTrayDrag } from '@/components/useTrayDrag';
 import { Overlay } from '@/components/Overlay';
+import { glide } from '@/lib/motion';
 
 type Tab = 'community' | 'mine';
 
@@ -83,7 +84,7 @@ function Board({ block, ranked, ctx }: { block: Block; ranked: Block; ctx: Block
   const { open, set, close } = useOpenEntry();
   const [ob, oid] = open?.split('.') ?? [];
   const opened = ob === block.id ? shown.find((e) => e.id === oid) : undefined;
-  const toMine = () => { setTab('mine'); document.getElementById(block.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const toMine = () => { setTab('mine'); document.getElementById(block.id)?.scrollIntoView({ block: 'start', behavior: glide() }); };
 
   return (
     <>
@@ -231,11 +232,6 @@ function PieceSheet({ e, ranked, tiers, counts, c, color, gameId, blockKey, meId
   const reasons = useReasons(gameId, blockKey, e.ref?.card);
   const text = communityText(c, tiers);
   const label = (k: string) => tiers.find((t) => t.key === k)?.label ?? k;
-  useEffect(() => {
-    const esc = (k: KeyboardEvent) => { if (k.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
   return (
     <Overlay onClose={onClose}>
       <div role="dialog" data-capture aria-modal="true" aria-label={`${e.name} in the community tiers`} onClick={(ev) => ev.stopPropagation()}
@@ -314,11 +310,6 @@ function TierSheet({ t, i, tiers, shown, counts, ranked, color, title, onPick, o
   t: Tier; i: number; tiers: Tier[]; shown: Entry[]; counts: Map<string, Counts>; ranked: Block; color: string; title: string;
   onPick: (id: string) => void; onClose: () => void;
 }) {
-  useEffect(() => {
-    const esc = (k: KeyboardEvent) => { if (k.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
   const f = tierFill(i);
   const totalOf = (id: string) => tiers.reduce((s, x) => s + (counts.get(id)?.[x.key] ?? 0), 0);
   const here = shown.map((e) => ({ e, n: counts.get(e.id)?.[t.key] ?? 0, total: totalOf(e.id) }))

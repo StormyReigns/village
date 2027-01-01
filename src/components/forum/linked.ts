@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Block, Entry, Page } from '@/data/pages';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
@@ -13,13 +13,16 @@ import { crumbs, forumHref, MAIN_CHAT, splitPost } from '@/lib/forum';
 import { blockThread, draftThread, entryThread, type ThreadKey } from '@/lib/threads';
 import { ownHosts, withoutOwnLinks, type VillagePath } from '@/lib/links';
 import { plainRefs, refsIn, type Ref } from '@/lib/refs';
+import { gather, isNumber } from '@/lib/gather';
+import { PageOffer, type OfferedDraft, type OfferedTalk, type Spot } from '@/lib/page-offer';
 import { mapTitle, pinCount, sharedMapPath, type SharedAnswer } from '@/lib/my-map';
 import { readSheet, rowCount, sharedSheetPath, type SharedAnswer as SheetAnswer } from '@/lib/player-sheets';
 import type { Person } from './usePosts';
 
 // What a link in a chat points at (docs/forums.md, "Links are live cards"): an entry, a Block, an update or a message,
 // in any game, read from the database when it shows, so a card always says what's there now. Anything removed or hidden
-// since reads as null. Each answer is kept for half a minute, so a chat full of the same link asks once.
+// since reads as null. Each answer is kept for half a minute, so a chat full of the same link asks once. A game's forum
+// has most of it already and offers it (`useOffer`); what's left is asked for together, not card by card (Build 77).
 
 /** Something with a chat of its own. */
 export interface Thing {
@@ -61,6 +64,26 @@ function rows<T = Row>({ data, error }: { data: unknown; error: { message: strin
   return (data ?? []) as T[];
 }
 
+/** What the forum on screen has. */
+let offer: PageOffer | null = null;
+const offered = (game: string) => (offer?.good(game) ? offer : null);
+/** When a page's Pages first came: one Next kept and shows again is as old as it was. */
+const came = new WeakMap<Page[], number>();
+/** For half a minute from opening it, a game's forum answers for its own Pages, entries, newest updates and the people in them.
+ *  `talk`: those last two, once they've loaded; null till then. */
+export function useOffer(game: string, pages: Page[], talk: OfferedTalk | null) {
+  const give = useRef<((t: OfferedTalk) => void) | null>(null);
+  // Before the effects of the lines inside it, which ask at once.
+  useLayoutEffect(() => {
+    if (!came.has(pages)) came.set(pages, Date.now());
+    const mine = new PageOffer(game, pages, new Promise((done) => { give.current = done; }), came.get(pages));
+    offer = mine;
+    return () => { give.current?.({ drafts: [], people: [] }); if (offer === mine) offer = null; };
+  }, [game, pages]);
+  // New Pages (a server refresh) make a new offer, which waits for the same talk again.
+  useEffect(() => { if (talk) give.current?.(talk); }, [talk, game, pages]);
+}
+
 /** A game's Pages and Blocks as they are now, without their entries. */
 const shapeOf = (game: string) => once(`shape:${game}`, async () => {
   const db = database();
@@ -71,15 +94,35 @@ const shapeOf = (game: string) => once(`shape:${game}`, async () => {
   return pagesFromRows(rows(p), rows(b), []);
 });
 
+/** A Block, bare, and its Page: from the page on screen, else the database. */
+async function blockSpot(game: string, id: string): Promise<{ page: Page; block: Block } | null> {
+  const here = offered(game)?.block(id);
+  if (here) return here;
+  const page = (await shapeOf(game)).find((p) => p.blocks.some((b) => b.id === id)), block = page?.blocks.find((b) => b.id === id);
+  return page && block ? { page, block } : null;
+}
+
+const cardRows = (game: string, by: 'id' | 'slug', values: string[]) => database().from('card_pointers')
+  .select('updated_at, card:cards!inner(id, game_id, block_key, slug, position), revision:card_revisions(id, content)')
+  .eq('channel', 'stable').eq('card.game_id', game).in(`card.${by}`, values);
+/** A game's cards, those asked for in the same moment together. */
+const cardsOf = new Map<string, (id: string) => Promise<Row | null>>();
+function cardRow(game: string, id: string) {
+  let read = cardsOf.get(game);
+  if (!read) cardsOf.set(game, read = gather(async (ids) => new Map(rows(await cardRows(game, 'id', ids)).map((r) => [(r.card as Row).id as string, r]))));
+  return read(id);
+}
+
 /** Live entries by card, or by address name (which two Blocks may share), each on its Block. */
-async function entriesBy(game: string, by: 'id' | 'slug', values: string[]): Promise<{ page: Page; block: Block; entry: Entry }[]> {
-  const [shape, found] = await Promise.all([shapeOf(game), database().from('card_pointers')
-    .select('updated_at, card:cards!inner(id, game_id, block_key, slug, position), revision:card_revisions(id, content)')
-    .eq('channel', 'stable').eq('card.game_id', game).in(`card.${by}`, values)]);
-  return rows(found).flatMap((r) => {
-    const page = shape.find((p) => p.blocks.some((b) => b.id === (r.card as Row).block_key));
-    const bare = page?.blocks.find((b) => b.id === (r.card as Row).block_key);
-    if (!page || !bare) return [];
+async function entriesBy(game: string, by: 'id' | 'slug', values: string[]): Promise<Spot[]> {
+  const asked = by === 'id' ? Promise.all(values.map((id) => cardRow(game, id))).then((l) => l.filter((r): r is Row => Boolean(r))) : cardRows(game, by, values).then((r) => rows(r));
+  // Its Blocks at the same time, unless the page on screen has them.
+  const [found] = await Promise.all([asked, offered(game) ? null : shapeOf(game)]);
+  const spots = await Promise.all(found.map((r) => blockSpot(game, (r.card as Row).block_key as string)));
+  return found.flatMap((r, i) => {
+    const spot = spots[i];
+    if (!spot) return [];
+    const { page, block: bare } = spot;
     const [filled] = pagesFromRows([{ page_key: 'x' }], [{ block_key: bare.id, page_key: 'x' }], [r]);
     const block = { ...bare, entries: filled.blocks[0].entries };
     return block.entries.map((entry) => ({ page, block, entry }));
@@ -101,15 +144,26 @@ function atStep(t: Thing | null, step: string | undefined): Thing | null {
 }
 
 async function blockThing(game: string, id: string): Promise<Thing | null> {
-  const page = (await shapeOf(game)).find((p) => p.blocks.some((b) => b.id === id));
-  const block = page?.blocks.find((b) => b.id === id);
-  return page && block ? { kind: 'block', game, key: blockThread(id), title: block.title, page, block, entry: null, draftId: null, href: blockHref(game, { page: page.id, block: id }) } : null;
+  const spot = await blockSpot(game, id);
+  if (!spot) return null;
+  const { page, block } = spot;
+  return { kind: 'block', game, key: blockThread(id), title: block.title, page, block, entry: null, draftId: null, href: blockHref(game, { page: page.id, block: id }) };
 }
 
 /** Many entries of one game at once, by card ("Yours" on the forum home). */
 export const findCards = async (game: string, ids: string[]): Promise<Thing[]> => (await entriesBy(game, 'id', ids)).map((e) => entryThing(game, e));
 
-async function readByKey(game: string, whole: ThreadKey): Promise<Thing | null> {
+/** An update: one gone live that the page on screen has loaded, else from the database, those asked for in the same moment together. */
+const updateRow = gather(async (ids) => new Map(rows(await database().from('drafts').select('id, game_id, card_id, block_key, title, action, status, base_revision_id').in('id', ids)).map((r) => [r.id as string, r])));
+async function findUpdate(game: string, id: string): Promise<OfferedDraft | null> {
+  const here = await offered(game)?.shipped(id);
+  if (here) return here;
+  const d = await updateRow(id);
+  return d && d.game_id === game ? { id, cardId: (d.card_id as string) ?? null, blockKey: d.block_key as string, title: d.title as string, action: (d.action as string) ?? undefined, status: d.status as string, baseRevision: (d.base_revision_id as number) ?? null } : null;
+}
+
+/** `after`: what's asked about came after this version of the entry (null: any), so an older copy of it won't do. */
+async function readByKey(game: string, whole: ThreadKey, after?: number | null): Promise<Thing | null> {
   const { key: base, step } = splitStep(whole), key = base as ThreadKey;
   if (step !== undefined) return atStep(await readByKey(game, key), step);
   const cut = key.indexOf(':'), kind = key.slice(0, cut), id = key.slice(cut + 1);
@@ -130,6 +184,8 @@ async function readByKey(game: string, whole: ThreadKey): Promise<Thing | null> 
     return s && s.game === game ? { kind: 'sheet', game, key, title: s.title, page: null, block: null, entry: null, draftId: null, href: sharedSheetPath(game, s.id),
       note: `${s.maker}’s sheet · ${rowCount(readSheet(s.title, s.sheet).rows.length)}` } : null;
   }
+  const here = kind === 'card' || kind === 'entry' ? offered(game)?.entry(key, after) : null;
+  if (here) return entryThing(game, here);
   if (kind === 'card') { const [e] = await entriesBy(game, 'id', [id]); return e ? entryThing(game, e) : null; }
   if (kind === 'entry') {
     const [b, slug] = id.split('.');
@@ -137,13 +193,13 @@ async function readByKey(game: string, whole: ThreadKey): Promise<Thing | null> 
     return e ? entryThing(game, e) : null;
   }
   if (kind !== 'draft') return null;
-  const [d] = rows(await database().from('drafts').select('id, card_id, block_key, title, action, status').eq('game_id', game).eq('id', id));
+  const d = await findUpdate(game, id);
   if (!d || d.status === 'removed') return null;
   // A published entry's chat moved to its card, and a setup's is its Block's.
-  const home = draftThread({ id, cardId: (d.card_id as string) ?? null, action: d.action as string, status: d.status as string, blockKey: d.block_key as string });
-  if (home !== key) return readByKey(game, home);
-  const block = d.action === 'edit' || !d.action ? await blockThing(game, d.block_key as string) : null;
-  return { kind: 'draft', game, key, title: d.title as string, page: block?.page ?? null, block: block?.block ?? null, entry: null, draftId: id, href: draftHref(game, id) };
+  const home = draftThread(d);
+  if (home !== key) return readByKey(game, home, d.status === 'stable' ? d.baseRevision : undefined);
+  const block = d.action === 'edit' || !d.action ? await blockThing(game, d.blockKey) : null;
+  return { kind: 'draft', game, key, title: d.title, page: block?.page ?? null, block: block?.block ?? null, entry: null, draftId: id, href: draftHref(game, id) };
 }
 
 /** As resolveItem and findItem read an address (src/data/pages/links.ts): a Block, else an entry, on that Page, else
@@ -184,19 +240,23 @@ export const knownThing = (r: ThingRef) => seen.get(refKey(r));
 /** The names # tags show in a line of plain words (a post's preview, a chat's latest words). Kept as long as the page. */
 const names = new Map<string, string>();
 export const refLabel = (r: Ref) => names.get(refKey({ game: r.game, key: r.key as ThreadKey })) ?? 'a thing';
+const cardName = gather(async (ids) => new Map(rows(await database().from('card_pointers').select('card:cards!inner(id, game_id), revision:card_revisions(name:content->>name, spoiler:content->spoiler)').eq('channel', 'stable').in('card_id', ids))
+  .map((r) => [(r.card as Row).id as string, r])));
 /** Reads the names these words need: a game's entries together, by name only; the rest one by one. One that can't be read
  *  stays "a thing". */
 export async function nameRefs(bodies: string[]): Promise<void> {
   const want = new Map(bodies.flatMap(refsIn).map((r) => [refKey({ game: r.game, key: r.key as ThreadKey }), r]));
   for (const k of names.keys()) want.delete(k);
   const say = (k: string, title: string, spoiler: boolean) => names.set(k, spoiler ? 'a spoiler' : title);
+  for (const [k, r] of want) {
+    const here = offered(r.game)?.entry(r.key);
+    if (here) { say(k, here.entry.name, Boolean(here.entry.spoiler)); want.delete(k); }
+  }
   const plain = (r: Ref) => r.key.startsWith('card:') && !r.key.includes('~');
-  const cards = [...want.values()].filter(plain).map((r) => r.key.slice(5));
-  const groups = Array.from({ length: Math.ceil(cards.length / 60) }, (_, i) => cards.slice(i * 60, i * 60 + 60));
   await Promise.all([
-    ...groups.map(async (ids) => {
-      const found = rows(await database().from('card_pointers').select('card:cards!inner(id, game_id), revision:card_revisions(name:content->>name, spoiler:content->spoiler)').eq('channel', 'stable').in('card_id', ids));
-      for (const r of found) { const c = r.card as Row, v = r.revision as Row | null; if (v?.name) say(`${c.game_id}|card:${c.id}`, v.name as string, Boolean(v.spoiler)); }
+    ...[...want.values()].filter(plain).map(async (ref) => {
+      const r = await cardName(ref.key.slice(5));
+      if (r) { const c = r.card as Row, v = r.revision as Row | null; if (v?.name) say(`${c.game_id}|card:${c.id}`, v.name as string, Boolean(v.spoiler)); }
     }),
     ...[...want].filter(([, r]) => !plain(r)).map(async ([k, r]) => {
       const t = await findThing({ game: r.game, key: r.key as ThreadKey });
@@ -232,14 +292,18 @@ export function firstLine(m: { body: string; spoiler: boolean; pictures?: number
   return words.split('\n')[0].trim() || (m.pictures ? 'A picture' : m.body.trim() ? 'A link' : '');
 }
 
+const MESSAGE_ROW = 'id, body, spoiler, scope, game_id, thread_key, linked_draft_id, attachments, removed_at, author_id, topic:chat_topics(key, name), author:profiles!chat_messages_author_id_fkey(*)';
+/** Messages by number, those asked for in the same moment together. */
+const messageRow = (hidden: boolean) => gather(async (ids) => {
+  const q = database().from('chat_messages').select(MESSAGE_ROW).in('id', ids);
+  return new Map(rows(await (hidden ? q : q.is('removed_at', null))).map((r) => [String(r.id), r]));
+}, isNumber);
+const shownMessage = messageRow(false), anyMessage = messageRow(true);
+
 /** One message and where its chat is now, or null once it's removed (or isn't anywhere a chat opens). `hidden`: a removed
  *  one too, for the moderators the database still shows it to. */
 export const findMessage = (id: number, hidden = false): Promise<FoundMessage | null> => once(`message:${id}${hidden ? ':hidden' : ''}`, async () => {
-  const columns = 'id, body, spoiler, scope, game_id, thread_key, linked_draft_id, attachments, removed_at, author_id, topic:chat_topics(key, name), author:profiles!chat_messages_author_id_fkey(*)';
-  const read = async (n: number) => {
-    const q = database().from('chat_messages').select(columns).eq('id', n);
-    return rows(await (hidden ? q : q.is('removed_at', null)))[0];
-  };
+  const read = (n: number) => (hidden ? anyMessage : shownMessage)(String(n));
   const m = await read(id);
   const place = m && placeOf(m.scope as string, (m.game_id as string) ?? null);
   if (!m || !place) return null;
@@ -271,14 +335,16 @@ export const messagePlace = (m: FoundMessage, gameName: string | null) =>
 
 // People ---------------------------------------------------------------------------------------------------------------
 
-/** These people as they're named now, in this order; anyone who's gone is left out. */
-export const findPeople = (ids: string[]): Promise<Person[]> => once(`people:${ids.join()}`, async () => {
-  const found = new Map(rows(await database().from('profiles').select('*').in('id', ids)).map((r) => [r.id as string, r]));
-  return ids.flatMap((id): Person[] => {
-    const r = found.get(id);
-    return r ? [{ id, username: r.username as string, name: (r.display_name as string) || (r.username as string), avatarUrl: avatarOf(r) }] : [];
-  });
+const personRow = gather(async (ids) => new Map(rows(await database().from('profiles').select('*').in('id', ids)).map((r) => [r.id as string, r])));
+/** One person as they're named now: as the page on screen has them, else from the database. */
+const findPerson = (id: string): Promise<Person | null> => once(`person:${id}`, async () => {
+  const here = (await (offer?.good(offer.game) ? offer.talk : null))?.people.find((p) => p.id === id);
+  if (here) return here;
+  const r = await personRow(id);
+  return r ? { id, username: r.username as string, name: (r.display_name as string) || (r.username as string), avatarUrl: avatarOf(r) } : null;
 });
+/** These people, in this order; anyone who's gone is left out. */
+export const findPeople = async (ids: string[]): Promise<Person[]> => (await Promise.all(ids.map(findPerson))).filter((p): p is Person => Boolean(p));
 
 // In a component -------------------------------------------------------------------------------------------------------
 

@@ -52,7 +52,7 @@ stood half above the bar in a raised notch and covered the last tab, and only th
   starts at the first Page; on a Page, that Page takes the middle place.
 - **A color for each tab.** One Village set for every game and skin (`NAV_COLOR`): the Page colors' hues, a bit muted, all at
   one lightness that reads on white, parchment and dark glass (3:1 or more, checked in the test). The tab you're on wears
-  the Page's gem in its full color. The words stay in the skin's own ink: near-white in Fantasy, dark on Clean and Pixel's
+  the Page's gem in its full color, and pressing it again goes to the Page's top (2026-12-31). The words stay in the skin's own ink: near-white in Fantasy, dark on Clean and Pixel's
   light tiles, where white couldn't be read.
 
 | Tab | Color | Pages today |

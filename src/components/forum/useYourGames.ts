@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { listed, type Game } from '@/data/games';
 import { useGames } from '@/components/GamesProvider';
 import { RECENT_GAMES } from '@/components/home/RememberGame';
-import { useVillager } from '@/components/useVillager';
+import { useAskAs, useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 
 /** The games you've opened on this device or built for (docs/forums.md, "Rules"), none for someone new. `ready` once
@@ -21,7 +21,7 @@ export function useYourGames(): { yours: Game[]; ready: boolean } {
       if (Array.isArray(v)) setVisited(v.filter((g): g is string => typeof g === 'string'));
     } catch { /* storage unavailable: every game shows */ }
   }, []);
-  const id = me?.id;
+  const id = useAskAs(me);
   useEffect(() => {
     if (!id) return;
     let gone = false;

@@ -5,7 +5,7 @@ import { Check, ChevronDown, Link2, MapPin, Undo2, X } from 'lucide-react';
 import { browserClient } from '@/lib/supabase/browser';
 import { readDetails } from '@/lib/video-details';
 import type { VideoInfo } from '@/lib/videos';
-import { landOn } from '@/lib/land';
+import { landOn, scrollerOf } from '@/lib/land';
 import { findSpot, sectionName, spotName, stepWords, type WalkSection, type WalkStep } from '@/lib/guides';
 import { arrive, jumped, keepPlace, keptPlace, stoppedAt, type WalkPlace } from '@/lib/walk-place';
 import { wordColor } from '@/lib/skins';
@@ -43,12 +43,6 @@ export const useWalk = () => useContext(Go);
 const BAR = 48, GAP = 8;
 /** A step counts as read once it's held still for this long, so a flick past ten of them keeps none. */
 const SETTLE_MS = 600;
-
-/** What scrolls around it: a sheet's own part, or null for the page. */
-function scrollerOf(el: HTMLElement | null): HTMLElement | null {
-  for (let p = el?.parentElement; p && p !== document.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
-  return null;
-}
 
 export function WalkFrame({ sections, here, blockId, name, shared, children }: {
   sections: WalkSection[]; here?: WalkHere; blockId?: string; name: string; shared: StepShared | null; children: React.ReactNode;

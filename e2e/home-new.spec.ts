@@ -262,6 +262,34 @@ test('a quiet site still has conversation: older talk, a starter, then the made-
   expect(errors).toEqual([]);
 });
 
+test('a moderator seeing the site as a visitor isn’t shown the made-up villagers', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('village:view-as', 'visitor'));
+  const w = await world(), seed = '5eed0000-0000-4000-8000-000000000001';
+  w.rows = [post(800021, 'A real question', 'Some words.', 24, 'help'), message(800023, 'A made-up answer', 2, { thread_key: 'post:800021', author_id: seed }),
+    { ...post(800024, 'Made up', 'Some words.', 1, 'help'), author_id: seed }];
+  await stand(page, w);
+  await page.goto('/lab/home-feed');
+  await expect(row(page, 'thread').getByRole('heading')).toHaveText(['A real question']);
+  await expect(feed(page)).not.toContainText('A made-up answer');
+});
+
+test('switching to Visitor view drops the made-up replies at once, not when the next read lands', async ({ page }) => {
+  const w = await world(), seed = '5eed0000-0000-4000-8000-000000000001';
+  w.rows = [post(800021, 'A real question', 'Some words.', 24, 'help'), message(800023, 'A made-up answer', 2, { thread_key: 'post:800021', author_id: seed })];
+  await stand(page, w);
+  await page.goto('/lab/home-feed');
+  await expect(feed(page)).toContainText('A made-up answer');
+  // From here every read waits till it's let go.
+  let go = () => {};
+  const held = new Promise<void>((r) => { go = r; });
+  await page.route('**/rest/v1/chat_messages**', async (r) => { await held; await r.fallback(); });
+  await page.evaluate(() => { localStorage.setItem('village:view-as', 'visitor'); window.dispatchEvent(new Event('village:view-as')); });
+  await expect(feed(page)).not.toContainText('A made-up answer', { timeout: 1500 });
+  go();
+  await expect(row(page, 'thread').getByRole('heading')).toHaveText(['A real question']);
+  await expect(feed(page)).not.toContainText('A made-up answer');
+});
+
 test('with nothing said at all there’s still a way in', async ({ page }) => {
   await beenHere(page);
   await quiet(page);
@@ -331,7 +359,7 @@ test('the old home is at /?home=old, for people only, and the new one still has 
   }
 });
 
-test('staff can go back to the old home for their browser, and return', async ({ page }) => {
+test('the logo comes back to the home from anywhere, and the staff menu offers no other one', async ({ page }) => {
   await beenHere(page);
   await fakeSignIn(page, 30);
   await page.route(`${supabaseUrl()}/rest/v1/moderators*`, (r) => json(r, [{ game_id: null }]));
@@ -347,17 +375,8 @@ test('staff can go back to the old home for their browser, and return', async ({
   if (!phone()) { await bar(page).getByRole('button', { name: 'Find your game' }).click(); await expect(box(page)).toBeFocused(); }
   await bar(page).getByRole('button', { name: /Signed in as/ }).click();
   await shoot(page, 'home-new-signed-in');
-  const on = page.getByRole('switch', { name: /New home page/ });
-  await expect(on).toHaveAttribute('aria-checked', 'true');
-  await on.click();
-  await expect(page.locator('header.home-banner')).toBeVisible();
-  await expect(page).toHaveURL(/[^/]\/$/);
-  // And on again, from any page's menu.
-  await page.goto('/builders');
-  await page.getByRole('button', { name: /Signed in as/ }).click();
-  await expect(on).toHaveAttribute('aria-checked', 'false');
-  await on.click();
-  await expect(box(page)).toBeVisible();
+  await expect(page.getByText('See the site as', { exact: true })).toBeVisible();
+  await expect(page.getByRole('switch', { name: /home page/ })).toHaveCount(0);
 });
 
 test('at 390 px the first row of the feed is on the first screen', async ({ page }) => {

@@ -13,6 +13,9 @@ import { Piece } from '@/components/Piece';
 import { Tip } from '@/components/Tip';
 import { useWide } from './split';
 import { EditorShell } from './EditorShell';
+import { FieldSpot, FieldSpots } from '@/components/app/FieldSpot';
+import { fieldPart } from '@/lib/changes';
+import { findField } from './find-field';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
 import { appChanged } from '@/app/actions';
@@ -85,8 +88,9 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   const [names, setNames] = useState<Record<string, string>>(() => (!proposed && saved?.names) || Object.fromEntries(fieldsOf(proposed ?? block).filter((f) => f.kind === 'chart')
     .map((f) => [f.key, chartDefs(proposed ?? block, f).map((d) => d.label).join(', ')])));
   const [adding, setAdding] = useState<{ label: string; kind: FieldKind; symbols?: boolean }>({ label: '', kind: 'text' });
-  // Once a kind is picked or a name typed: on a phone the preview sheet (always in view) leads with the new field.
-  const [trying, setTrying] = useState(false);
+  // The field being looked at: a kind picked or a name typed for a new one, or a row opened. It leads the preview, on a sample card of
+  // its own, and the preview goes to it (Matt, 2026-12-31: "Anytime I click on a field, I see the sample").
+  const [trying, setTrying] = useState<{ /** A field the Block has; none is the one being added. */ field?: string } | null>(null);
   // Items: which way is better for each stat, and which are the headline numbers on every row (three at most),
   // by chart key and stat name. Starts from the Block's own.
   const [statMeta, setStatMeta] = useState<Record<string, Pick<StatDef, 'better' | 'headline'>>>(() => (!proposed && saved?.statMeta) || Object.fromEntries(fieldsOf(proposed ?? block)
@@ -140,6 +144,8 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
       return x;
     }) };
   })();
+  const looked = trying?.field ? drafted.find((f) => f.key === trying.field) : undefined;
+  const tried = trying && (looked || !trying.field) ? { field: looked } : null;
   // A Checklist groups by one field at most: picking one clears the others.
   const groupBy = (i: number, on: boolean) => { setFields(fields.map((f, j) => ({ ...f, group: j === i && on ? true : undefined, board: j === i && on ? f.board : undefined, ticked: j === i && on ? f.ticked : undefined }))); setNote(''); };
   // A Checklist that starts over keeps it on its deadline, switched off: such a list has none (src/lib/starts-over.ts).
@@ -185,7 +191,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
     if (adding.kind === 'chart') setNames({ ...names, [label]: '' });
     setAdding({ label: '', kind: 'text' });
     // Back to the whole card, which now has the new field.
-    setTrying(false);
+    setTrying(null);
     setNote('');
   };
 
@@ -222,9 +228,12 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
   };
 
   return (
+    // A tap on a part of the preview finds its field's row here.
+    <FieldSpots.Provider value={findField}>
     <EditorShell
       label={`Set up ${block.title}`}
       title={`Set up ${block.title}`}
+      block={block}
       titleExtra={
         <Tip explain text="Every field is optional. Switch them on or off, rename them, put them in order, or add your own. Empty ones don't show on a card.">
           <button type="button" aria-label="How setting up works" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
@@ -260,12 +269,12 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
         {views.length > 1 && <ViewSetup views={views} value={opens} auto={autoView(draft)} onPick={(v) => { setOpensIn(v ?? ''); setNote(''); }} />}
         {check && <OverSetup over={over} dated={hasDeadlines({ ...block, fields: undefined }, DEADLINE)} onChange={setOver} />}
         <ul className="grid rounded-2xl bg-card ring-1 ring-line">
-          <li className="flex items-center gap-2 rounded-t-2xl bg-card-2 px-3 py-2 text-sm">
+          <li data-field-row="name" className="flex scroll-mt-12 items-center gap-2 rounded-t-2xl bg-card-2 px-3 py-2 text-sm">
             <span className="w-[62px] shrink-0" /><span className="font-bold">Name</span><span className="ml-auto text-xs text-muted">{check ? 'Everything on the list has one: the bold line by its tick box' : block.type === 'timeline' ? 'Every part has one: the title of its card ("Part I: The mine" puts Part I above it)' : item ? 'Every item has one: on its row or in its grid, and the title of its full view' : block.type === 'classes' ? 'Every class has one: under its piece on the ladder, and the title of its card' : guide ? 'Every guide has one: its title in the list and at the top' : 'Every character has one: the big title on their card'}</span>
           </li>
           {rows.map(({ f, i }) => f.key.startsWith(FROM) ? (
             // An other side from a links field elsewhere: on or off, and where it sits; named over there.
-            <li key={f.key} ref={sort.itemRef(f.key)} className={'grid gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
+            <li key={f.key} ref={sort.itemRef(f.key)} data-field-row={fieldPart(f)} className={'grid scroll-mt-12 gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
               <div className="flex items-center gap-2">
               {grip(f)}
               <button type="button" role="switch" aria-checked={!f.off} aria-label={`Show ${f.label}`} onClick={() => patch(i, { off: !f.off || undefined })}
@@ -293,7 +302,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               )}
             </li>
           ) : (
-            <li key={f.key} ref={sort.itemRef(f.key)} className={'grid gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
+            <li key={f.key} ref={sort.itemRef(f.key)} data-field-row={fieldPart(f)} className={'grid scroll-mt-12 gap-2 border-t border-line px-3 py-2 last:rounded-b-2xl ' + (f.off ? 'bg-card-2/60' : '') + lifted(f)}>
               {/* Just the name, a show switch and drag (CLAUDE.md, "Workshop simplicity"); the rest opens on a tap. */}
               <div className="flex items-center gap-2">
                 {grip(f)}
@@ -301,7 +310,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
                   className={'relative h-5 w-9 shrink-0 rounded-full transition disabled:opacity-50 ' + (f.off ? 'bg-line' : 'bg-ink')}>
                   <span className={'absolute top-0.5 size-4 rounded-full bg-card transition-all ' + (f.off ? 'left-0.5' : 'left-[1.15rem]')} />
                 </button>
-                <button type="button" onClick={() => setOpenRow(openRow === f.key ? null : f.key)} aria-expanded={openRow === f.key}
+                <button type="button" onClick={() => { const open = openRow !== f.key; setOpenRow(open ? f.key : null); setTrying(open ? { field: f.key } : null); }} aria-expanded={openRow === f.key}
                   className={'flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-card-2' + (f.off ? ' text-muted' : '')}>
                   <span className="min-w-0 flex-1 truncate text-sm font-bold">{f.label}</span>
                   {f.spoiler && <EyeOff size={14} className="shrink-0 text-berry" aria-label="Spoiler" />}
@@ -522,7 +531,7 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               const Icon = k.symbols ? Sparkles : KIND_ICONS[k.kind] ?? Type;
               return (
                 <button key={k.symbols ? 'symbols' : k.kind} type="button" role="radio" aria-checked={on}
-                  onClick={() => { setAdding({ ...adding, kind: k.kind, symbols: k.symbols || undefined }); setTrying(true); }}
+                  onClick={() => { setAdding({ ...adding, kind: k.kind, symbols: k.symbols || undefined }); setTrying({}); }}
                   className={'flex items-start gap-2 rounded-xl px-2.5 py-2 text-left ring-1 ' + (on ? 'bg-ink text-paper ring-ink' : 'bg-card ring-line hover:ring-ink')}>
                   <Icon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <span className="min-w-0">
@@ -533,10 +542,10 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
               );
             })}
           </div>
-          {!list && !wide && !trying && <p className="text-xs text-muted">Tap one to see it on a sample card in the preview below.</p>}
+          {!trying && <p className="text-xs text-muted">Tap one to see it on a sample card.</p>}
           <p className="text-xs text-muted">{adding.symbols ? "Symbols from this game's set, like Fire or Effective vs cavalry: picked, never typed" : kinds.find((k) => k.kind === adding.kind)?.hint}.</p>
           <div className="flex flex-wrap gap-2">
-            <input value={adding.label} onChange={(e) => { setAdding({ ...adding, label: e.target.value }); setTrying(true); }} onKeyDown={(e) => { if (e.key === 'Enter') add(); }}
+            <input value={adding.label} onChange={(e) => { setAdding({ ...adding, label: e.target.value }); setTrying({}); }} onKeyDown={(e) => { if (e.key === 'Enter') add(); }}
               placeholder={`Its name, e.g. ${(item ? ITEM_EXAMPLE_NAMES[adding.kind] : guide ? GUIDE_EXAMPLE_NAMES[adding.kind] : undefined) ?? EXAMPLE_NAMES[adding.kind]}`}
               aria-label="New field name" className={input + ' min-w-40 flex-1'} />
             <button type="button" onClick={add} className="rounded-full bg-ink px-4 py-1.5 text-sm font-bold text-paper">Add</button>
@@ -566,13 +575,14 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
           })()}
         </>
       }
-      preview={!list && !wide && trying ? (
-        // On a phone, the field being added leads the preview sheet, which stays in view while picking.
-        <div className="grid gap-3">
-          <KindExample {...adding} block={block} routes={routes} color={color} />
-          <button type="button" onClick={() => setTrying(false)} className="justify-self-start rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line">Show the whole card</button>
+      previewShows={tried ? tried.field ? `field ${tried.field.key}` : `new ${adding.symbols ? 'symbols' : adding.kind}` : undefined}
+      previewLead={tried && (
+        <div className="mb-3 grid gap-3">
+          <KindExample {...(tried.field ? { label: tried.field.label, kind: tried.field.kind, field: tried.field, sample } : adding)} block={{ ...block, stats }} routes={routes} color={color} />
+          {!wide && <button type="button" onClick={() => setTrying(null)} className="justify-self-start rounded-full bg-card px-3 py-1 text-xs font-bold ring-1 ring-line">Show the whole card</button>}
         </div>
-      ) : list ? (
+      )}
+      preview={tried && !wide ? null : list ? (
         // A Checklist row or a Timeline card as the app draws it, then what tapping it shows.
         <div className="grid gap-3">
           <div className="rounded-2xl bg-card p-3 ring-1 ring-line">
@@ -612,12 +622,10 @@ export function FieldSetup({ gameId, block, blocks = [], routes, canSave, signed
         </div>
       )}
       aside={
-        <>
-          <p className="text-xs text-muted">Made-up values, so you can see each field&apos;s place. Spoiler fields show covered, the way players first see them.{item && ' The grid button on a field puts it on the tile too.'}</p>
-          {!list && <KindExample {...adding} block={block} routes={routes} color={color} />}
-        </>
+        <p className="text-xs text-muted">Made-up values, so you can see each field&apos;s place. Spoiler fields show covered, the way players first see them.{item && ' The grid button on a field puts it on the tile too.'}</p>
       }
     />
+    </FieldSpots.Provider>
   );
 }
 
@@ -699,18 +707,18 @@ function SampleChecklistRow({ sample, draft, color }: { sample: ReturnType<typeo
   return (
     <div className="grid gap-2">
       <SampleMeter block={draft} color={color} soft="bg-card" />
-      {by && <p className="px-1 text-sm"><span className="font-bold">{fieldText(sample, by) || by.label}</span> <span className="text-muted">1 of 3 left{startsOver(draft) ? '' : ' (when nothing has a deadline)'}</span></p>}
+      {by && <FieldSpot k={fieldPart(by)}><p className="px-1 text-sm"><span className="font-bold">{fieldText(sample, by) || by.label}</span> <span className="text-muted">1 of 3 left{startsOver(draft) ? '' : ' (when nothing has a deadline)'}</span></p></FieldSpot>}
       <div className="flex items-start gap-3 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
         <Piece size={44} color={color} outline />
         <div className="min-w-0 flex-1">
-          <span className="block font-bold leading-tight">{sample.name}</span>
-          {when && (
-            <span className="mt-1 inline-flex items-start gap-1 rounded-lg bg-card px-2 py-0.5 text-sm ring-1 ring-line">
+          <FieldSpot k="name" inline><span className="block font-bold leading-tight">{sample.name}</span></FieldSpot>
+          {when && deadline && (
+            <FieldSpot k={fieldPart(deadline)} inline><span className="mt-1 inline-flex items-start gap-1 rounded-lg bg-card px-2 py-0.5 text-sm ring-1 ring-line">
               <Hourglass size={13} className="mt-1 shrink-0" style={{ color }} aria-hidden="true" /> <span>{when}</span>
-            </span>
+            </span></FieldSpot>
           )}
           <div className="flex flex-wrap gap-x-1.5"><FieldChips entry={sample} fields={rowFields(draft)} tint={color} /></div>
-          {counted?.left?.trim() && <LeftChip text={`1 of 2 ${counted.left.trim()}`} />}
+          {counted?.left?.trim() && <FieldSpot k={fieldPart(counted)} inline><LeftChip text={`1 of 2 ${counted.left.trim()}`} /></FieldSpot>}
         </div>
       </div>
     </div>
@@ -726,9 +734,9 @@ function SampleTimelineCard({ sample, draft, color }: { sample: ReturnType<typeo
       <span className="absolute left-0 top-3"><Piece size={44} color={color}>{sample.order}</Piece></span>
       <article className="rounded-2xl bg-card-2 p-4 ring-1 ring-line">
         {part && <p className="text-xs font-bold uppercase tracking-wide" style={{ color }}>{part}</p>}
-        <h3 className="font-display text-xl leading-tight">{title}</h3>
+        <FieldSpot k="name"><h3 className="font-display text-xl leading-tight">{title}</h3></FieldSpot>
         <FieldLines entry={sample} fields={extraFields(draft)} />
-        {about && sample.description && <p className="mt-1.5 leading-relaxed">{sample.description}</p>}
+        {about && sample.description && <FieldSpot k={fieldPart(about)}><p className="mt-1.5 leading-relaxed">{sample.description}</p></FieldSpot>}
         <FieldPictures entry={sample} fields={extraFields(draft)} title={draft.title} />
       </article>
     </div>
@@ -1089,27 +1097,34 @@ const EXAMPLE_NOTES: Record<FieldKind, string> = {
 };
 
 /**
- * The field being added, on its own on a small John Doe card: how that kind of field looks
- * and where it sits, using the name typed so far.
+ * One field on its own on a small John Doe card (a Checklist's row or a Timeline's card there): how it looks and where it sits. The one
+ * being added, with the name typed so far, or with `field` one the Block has, as it's set up now, with its values from `sample`.
  */
-function KindExample({ label, kind, block, routes, color, className = '' }: { label: string; kind: FieldKind; block: Block; routes: RouteOption[]; color: string; className?: string }) {
+function KindExample({ label, kind, block, field, sample, routes, color }: { label: string; kind: FieldKind; block: Block; field?: FieldDef; sample?: ReturnType<typeof johnDoe>; routes: RouteOption[]; color: string }) {
   const item = block.type === 'items';
   const guide = block.type === 'guide';
   const name = label.trim() || (item ? ITEM_EXAMPLE_NAMES[kind] : guide ? GUIDE_EXAMPLE_NAMES[kind] : undefined) || EXAMPLE_NAMES[kind];
   const sampleStats = kind === 'chart' ? (item ? ['Might', 'Hit', 'Weight', 'Crit'] : ['HP', 'Str', 'Mag', 'Spd', 'Def']).map((l) => ({ key: `${name}.${l.toLowerCase()}`, label: l, better: 'high' as const })) : undefined;
-  const draft = { title: block.title, icon: block.icon, type: block.type, fields: [{ key: name, label: name, kind, stats: sampleStats, ...(item && kind === 'chart' ? { noWeb: true } : {}) }, { key: TIER, label: 'Community tier', kind: 'tier' as const, off: true }], stats: [] };
+  const draft = { title: block.title, icon: block.icon, type: block.type, stats: block.stats, fields: [field ? { ...field, off: undefined, group: undefined } : { key: name, label: name, kind, stats: sampleStats, ...(item && kind === 'chart' ? { noWeb: true } : {}) }, ...(field?.key === TIER ? [] : [{ key: TIER, label: 'Community tier', kind: 'tier' as const, off: true }])] };
   const entry = johnDoe(draft);
   const more = (item ? ITEM_EXAMPLE_VALUES[kind] : guide ? GUIDE_EXAMPLE_VALUES[kind] : undefined) ?? EXAMPLE_VALUES[kind];
-  if (more) entry.sections = entry.sections.map((s) => ({ ...s, text: more }));
+  // A field that's switched off isn't in the Block's sample: it keeps the made-up value it has here.
+  const there = field && sample?.sections.filter((s) => s.label === field.key);
+  if (there?.length) entry.sections = there;
+  else if (!field && more) entry.sections = entry.sections.map((s) => ({ ...s, text: more }));
+  const list = listLook(block), onRow = field && (field.key === DEADLINE || field.tile);
   return (
-    <div className={className}>
+    <div data-field-example>
       <div className="grid gap-2 rounded-2xl border border-dashed border-line p-3">
-        <p className="text-xs font-bold uppercase tracking-wide text-muted">Example: {kindLabel(kind, block.type)}</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-muted">Example: {field ? field.label : kindLabel(kind, block.type)}</p>
         <div className="rounded-xl bg-card p-3 ring-1 ring-line">
-          {guide ? <GuideCard entry={entry} block={draft} route="all" routes={routes} color={color} sample />
+          {list && block.type !== 'checklist' ? <SampleTimelineCard sample={entry} draft={{ ...block, ...draft }} color={color} />
+            : list && onRow ? <SampleChecklistRow sample={entry} draft={{ ...block, ...draft }} color={color} />
+            : list ? <EntryDetails entry={entry} block={draft} route="all" routes={routes} color={color} />
+            : guide ? <GuideCard entry={entry} block={draft} route="all" routes={routes} color={color} sample />
             : <CharacterCard entry={entry} block={draft} route="all" routes={routes} color={color} sample size={56} />}
         </div>
-        <p className="text-xs text-muted">{(item ? ITEM_EXAMPLE_NOTES[kind] : guide ? GUIDE_EXAMPLE_NOTES[kind] : undefined) ?? EXAMPLE_NOTES[kind]}</p>
+        <p className="text-xs text-muted">{field?.off ? 'Switched off: this is how it looks once it\'s on.' : (item ? ITEM_EXAMPLE_NOTES[kind] : guide ? GUIDE_EXAMPLE_NOTES[kind] : undefined) ?? EXAMPLE_NOTES[kind]}</p>
       </div>
     </div>
   );
@@ -1119,17 +1134,17 @@ function KindExample({ label, kind, block, routes, color, className = '' }: { la
 function SampleRow({ draft }: { draft: Pick<Block, 'fields' | 'stats'> }) {
   const e = johnDoe(draft);
   const fields = shownFields(draft).filter((f) => !f.spoiler);
-  const first = (spot: string, kind?: FieldKind) => fields.filter((f) => spotOf(f) === spot && (!kind || f.kind === kind)).map((f) => valueOf(e, f).text).find(Boolean);
-  const sub = [first('tags', 'tag'), first('meta', 'place')].filter(Boolean).join(' · ');
+  const first = (spot: string, kind?: FieldKind) => fields.filter((f) => spotOf(f) === spot && (!kind || f.kind === kind)).map((f) => ({ f, text: valueOf(e, f).text })).find((x) => x.text);
+  const sub = [first('tags', 'tag'), first('meta', 'place')].filter((x) => x !== undefined), when = first('meta', 'when');
   const besideField = fields.find((f) => spotOf(f) === 'beside');
   return (
     <div className="flex items-center gap-3">
       <Piece size={46} color="#b8bcc8">JD</Piece>
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2"><span className="font-bold">{e.name}</span>{besideField && first('beside') && <span className="text-xs text-muted">{besideText(besideField, first('beside')!)}</span>}</span>
-        {sub && <span className="block truncate text-sm text-muted">{sub}</span>}
+        <span className="flex items-baseline gap-2"><FieldSpot k="name" inline><span className="font-bold">{e.name}</span></FieldSpot>{besideField && first('beside') && <FieldSpot k={fieldPart(first('beside')!.f)} inline><span className="text-xs text-muted">{besideText(besideField, first('beside')!.text!)}</span></FieldSpot>}</span>
+        {sub.length > 0 && <span className="block truncate text-sm text-muted">{sub.map(({ f, text }, i) => <FieldSpot key={f.key} k={fieldPart(f)} inline>{i > 0 && ' · '}{text}</FieldSpot>)}</span>}
       </span>
-      {first('meta', 'when') && <span className="shrink-0 text-xs font-bold">{first('meta', 'when')}</span>}
+      {when && <FieldSpot k={fieldPart(when.f)} inline><span className="shrink-0 text-xs font-bold">{when.text}</span></FieldSpot>}
     </div>
   );
 }

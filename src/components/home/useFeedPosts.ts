@@ -5,6 +5,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { MESSAGE, THREAD_MAX } from '@/lib/early-chat';
 import { avatarOf } from '@/lib/avatar';
 import { FEED, talking } from '@/lib/home-feed';
+import { isSeed } from '@/lib/seed-lines';
 import { firstLine, nameRefs } from '@/components/forum/linked';
 import type { Person, Post } from '@/components/forum/usePosts';
 
@@ -23,12 +24,12 @@ export interface Inside {
 
 type Row = Record<string, unknown>;
 
-async function read(threads: string[]): Promise<Map<string, Inside>> {
+async function read(threads: string[], asPlayer: boolean): Promise<Map<string, Inside>> {
   const db = browserClient();
   if (!db) throw new Error('offline');
   const { data, error } = await db.from('chat_messages').select(MESSAGE).in('thread_key', threads).is('removed_at', null).order('id', { ascending: false }).limit(THREAD_MAX);
   if (error) throw error;
-  const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.kind !== 'system');
+  const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.kind !== 'system' && !(asPlayer && isSeed(r.author_id as string)));
   await nameRefs(rows.filter((r) => !r.spoiler).map((r) => r.body as string)).catch(() => {});
   return new Map(threads.map((thread) => {
     const all = rows.filter((r) => r.thread_key === thread).map((r) => {
@@ -51,36 +52,43 @@ async function read(threads: string[]): Promise<Map<string, Inside>> {
   }));
 }
 
-/** How many messages the chats about these builds have, by build. An entry's chat may still be kept under its update's name. */
-export function useBuildChats(builds: { id: string; card: string | null }[]): Map<string, number> {
-  const [counts, setCounts] = useState(new Map<string, number>());
+const NOTHING = new Map<string, never>();
+
+/** How many messages the chats about these builds have, by build. An entry's chat may still be kept under its update's name.
+ *  `asPlayer`, here and below: as in loadPosts (usePosts.ts). */
+export function useBuildChats(builds: { id: string; card: string | null }[], asPlayer = false): Map<string, number> {
+  const [had, setHad] = useState<{ asPlayer: boolean; counts: Map<string, number> } | null>(null);
   const keys = builds.flatMap((b) => [`draft:${b.id}`, ...(b.card ? [`card:${b.card}`] : [])]).sort().join();
   useEffect(() => {
     const db = browserClient();
     if (!keys || !db) return;
     let gone = false;
-    db.from('chat_messages').select('thread_key').in('thread_key', keys.split(',')).eq('kind', 'chat').is('removed_at', null).limit(1000).then(({ data }) => {
+    db.from('chat_messages').select(asPlayer ? 'thread_key, author_id' : 'thread_key').in('thread_key', keys.split(',')).eq('kind', 'chat').is('removed_at', null).limit(1000).then(({ data }) => {
       if (gone) return;
       const n = new Map<string, number>();
-      for (const r of (data ?? []) as { thread_key: string }[]) n.set(r.thread_key, (n.get(r.thread_key) ?? 0) + 1);
-      setCounts(n);
+      for (const r of (data ?? []) as unknown as { thread_key: string; author_id?: string }[]) if (!isSeed(r.author_id ?? '')) n.set(r.thread_key, (n.get(r.thread_key) ?? 0) + 1);
+      setHad({ asPlayer, counts: n });
     }, () => {});
     return () => { gone = true; };
-  }, [keys]);
+  }, [keys, asPlayer]);
+  const counts: Map<string, number> = had?.asPlayer === asPlayer ? had.counts : NOTHING;
   return new Map(builds.map((b) => [b.id, (counts.get(`draft:${b.id}`) ?? 0) + (counts.get(`card:${b.card}`) ?? 0)]));
 }
 
 /** What's inside these posts, read again when one of them has something new. `ready`: read, or can't be: the posts then
- *  show without it. */
-export function useFeedPosts(posts: Post[]): { inside: Map<string, Inside>; ready: boolean } {
-  const [inside, setInside] = useState(new Map<string, Inside>());
-  const [ready, setReady] = useState(false);
+ *  show without it. What was read as someone else is dropped at once, not when the next read lands. */
+export function useFeedPosts(posts: Post[], asPlayer = false): { inside: Map<string, Inside>; ready: boolean } {
+  const [had, setHad] = useState<{ asPlayer: boolean; inside: Map<string, Inside> } | null>(null);
   const threads = posts.map((p) => p.thread).sort().join(), news = posts.map((p) => `${p.thread}@${p.lastAt}/${p.replies}`).sort().join();
   useEffect(() => {
     if (!threads) return;
     let gone = false;
-    read(threads.split(',')).then((m) => { if (!gone) setInside(m); }, () => {}).finally(() => { if (!gone) setReady(true); });
+    read(threads.split(','), asPlayer).then(
+      (inside) => { if (!gone) setHad({ asPlayer, inside }); },
+      () => { if (!gone) setHad((h) => (h?.asPlayer === asPlayer ? h : { asPlayer, inside: NOTHING })); },
+    );
     return () => { gone = true; };
-  }, [threads, news]);
-  return { inside, ready: ready || !threads };
+  }, [threads, news, asPlayer]);
+  const now = had?.asPlayer === asPlayer ? had : null;
+  return { inside: now?.inside ?? NOTHING, ready: Boolean(now) || !threads };
 }

@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { completeness, filledCount, needsFor, usualParts } from './completeness.ts';
+import { cardParts, completeness, filledCount, foldedFields, needsFor, usualParts } from './completeness.ts';
 import { DESCRIPTION, ITEM_FIELDS, GUIDE_FIELDS, COMMON_FIELDS } from './fields.ts';
 import type { Block, Entry } from '../data/pages/types.ts';
 
@@ -77,4 +77,20 @@ test('a new entry shows up front the fields a third or more of its Block fill; w
   const n = filledCount(six, true, { name: 'x', sections: sec({ 'What it does': 'Heals' }), categories: {} });
   assert.equal(n.filled, 1);
   assert.ok(n.of >= 3);
+});
+
+test('the card opens what an entry has and every Picture field; the rest is folded, by name', () => {
+  const fields: Block['fields'] = [{ key: DESCRIPTION, label: 'About', kind: 'longtext' }, { key: 'Where', label: 'Where', kind: 'place' }, { key: 'Notes', label: 'Notes', kind: 'longtext' },
+    { key: 'Image', label: 'Image', kind: 'picture' }, { key: 'Old map', label: 'Old map', kind: 'picture', off: true }, { key: '@tier', label: 'Community tier', kind: 'tier' }, { key: '@stats', label: 'Stats', kind: 'chart' }];
+  const habitats: Block = { id: 'h', type: 'checklist', title: 'Habitats', icon: 'Trees', fields, entries: [] };
+  const open = cardParts(habitats, [e('grass', { description: 'Four tall grass' })]);
+  assert.deepEqual([...open], ['description', 'section:Image'], 'the one just added is there, one switched off is not');
+  assert.deepEqual(foldedFields(habitats, (p) => open.has(p)), ['Where', 'Notes'], 'no tier, and no chart without numbers: the form has no box for them');
+  assert.ok(cardParts(habitats, [e('grass'), e('grass', { sections: sec({ Notes: 'Unsent' }) })]).has('section:Notes'), 'unsent work is never folded');
+});
+
+test('a guide with Steps has no Write-up waiting; one with neither names both', () => {
+  const guide: Block = { id: 'g', type: 'guide', title: 'Guides', icon: 'BookOpen', fields: [{ key: 'Steps', label: 'Steps', kind: 'steps' }, { key: 'Write-up', label: 'Write-up', kind: 'writeup' }, { key: 'Tips', label: 'Tips', kind: 'list' }], entries: [] };
+  assert.deepEqual(foldedFields(guide, (p) => p === 'section:Steps'), ['Tips']);
+  assert.deepEqual(foldedFields(guide, () => false), ['Steps', 'Write-up', 'Tips']);
 });

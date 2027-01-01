@@ -116,11 +116,6 @@ export function Fullscreen({ src, low, size, alt, onClose }: { src: string; /** 
   const screen = useRef<HTMLDivElement>(null), pic = useRef<HTMLImageElement>(null), closer = useRef<HTMLButtonElement>(null);
   const [own, setOwn] = useState(size);
   const [there, setThere] = useState(false);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
   useEffect(() => closer.current?.focus({ preventScroll: true }), []);
   useZoom(screen, pic, own, onClose);
   // What's behind in React (a card that swipes between updates) mustn't follow the fingers here.

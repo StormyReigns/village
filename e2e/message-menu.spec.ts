@@ -21,6 +21,7 @@ async function talk(page: Page, { reactions = [] as string[], signedIn = true } 
   await stand(page, w);
   const base = supabaseUrl();
   const given: Reacted[] = reactions.map((emoji, i) => ({ message_id: LINE(0), emoji, profile_id: `p-${i}`, created_at: at(6), scope: 'site' }));
+  w.reactions = given;
   await page.route(`${base}/rest/v1/chat_reactions*`, (r) => {
     if (r.request().method() === 'POST') { w.react.push(r.request().postDataJSON()); return r.fulfill({ status: 201 }); }
     const url = new URL(r.request().url());

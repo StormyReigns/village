@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
+import { asVisitorNow, useAsVisitor } from '@/components/useVillager';
 
 // "Show in my app" (Build 15, docs/blocks/ghosts.md): waiting updates a player keeps in their own view of the app until
 // they go live or are turned down. Signed in, a row each in draft_shows (20261220200000_own_drafts.sql), only ever the
@@ -10,8 +11,13 @@ import { browserClient } from '@/lib/supabase/browser';
 //
 // Each time a game's page shows, the list is read again: an update that went live leaves quietly; one turned down,
 // removed or withdrawn leaves with one note ("An update you were showing for Anna was turned down"), said once.
+//
+// In Visitor view none of it is a visitor's: no update is laid in and no note is said. The list isn't even read, since reading
+// it clears the decided ones: their notes wait until they're back as themselves. A tick made there lasts until the page is
+// loaded again and never reaches the account.
 
 type Row = Record<string, unknown>;
+const NO_NOTES: string[] = [];
 const WAITING = new Set(['checking', 'open']);
 const deviceKey = (gameId: string) => `village:shows:${gameId}`;
 
@@ -24,11 +30,11 @@ function writeDevice(gameId: string, ids: string[]) {
   catch { /* storage blocked: the tick lasts for this visit only */ }
 }
 
-interface Store { ids: Set<string>; notes: string[]; me: string | null | undefined; loaded: boolean; version: number; listeners: Set<() => void> }
+interface Store { ids: Set<string>; /** Ticked in Visitor view. */ visitor: Set<string>; notes: string[]; me: string | null | undefined; loaded: boolean; version: number; listeners: Set<() => void> }
 const stores = new Map<string, Store>();
 function storeOf(gameId: string): Store {
   let s = stores.get(gameId);
-  if (!s) { s = { ids: new Set(), notes: [], me: undefined, loaded: false, version: 0, listeners: new Set() }; stores.set(gameId, s); }
+  if (!s) { s = { ids: new Set(), visitor: new Set(), notes: [], me: undefined, loaded: false, version: 0, listeners: new Set() }; stores.set(gameId, s); }
   return s;
 }
 const changed = (s: Store) => { s.version++; s.listeners.forEach((l) => l()); };
@@ -94,20 +100,27 @@ function ensure(gameId: string, meId: string | null | undefined, fresh: boolean)
 
 /** The updates you keep in your view of this game's app. `meId`: who's signed in (undefined while unknown). */
 export function useShows(gameId: string, meId?: string | null) {
-  const s = storeOf(gameId);
+  const s = storeOf(gameId), visiting = useAsVisitor();
   useSyncExternalStore((l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; }, () => s.version, () => 0);
-  useEffect(() => ensure(gameId, meId, false), [gameId, meId]);
-  return s.ids;
+  useEffect(() => { if (!asVisitorNow()) ensure(gameId, meId, false); }, [gameId, meId, visiting]);
+  return visiting ? s.visitor : s.ids;
 }
 
 /** Read again each time a game's page shows (PageView), so decided updates leave. */
 export function useShowsPage(gameId: string) {
-  useEffect(() => ensure(gameId, undefined, true), [gameId]);
+  const visiting = useAsVisitor();
+  useEffect(() => { if (!asVisitorNow()) ensure(gameId, undefined, true); }, [gameId, visiting]);
 }
 
-/** Ticks or unticks "Show in my app". Returns an error in plain words, or null. */
-export async function setShown(gameId: string, draftId: string, on: boolean): Promise<string | null> {
+/** Ticks or unticks "Show in my app". Returns an error in plain words, or null. `visiting`: in Visitor view. */
+export async function setShown(gameId: string, draftId: string, on: boolean, visiting = false): Promise<string | null> {
   const s = storeOf(gameId);
+  if (visiting) {
+    s.visitor = new Set(s.visitor);
+    if (on) s.visitor.add(draftId); else s.visitor.delete(draftId);
+    changed(s);
+    return null;
+  }
   const db = browserClient();
   const was = s.ids.has(draftId);
   if (was === on) return null;
@@ -137,7 +150,7 @@ function clearNotes(gameId: string) {
 
 /** Notes about updates that left your view, each said once (ShowNotes reads and clears them). */
 export function useShowNotes(gameId: string): [string[], () => void] {
-  const s = storeOf(gameId);
+  const s = storeOf(gameId), visiting = useAsVisitor();
   useSyncExternalStore((l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; }, () => s.version, () => 0);
-  return [s.notes, () => clearNotes(gameId)];
+  return [visiting ? NO_NOTES : s.notes, () => clearNotes(gameId)];
 }

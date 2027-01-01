@@ -167,8 +167,8 @@ Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts
   at night"); nothing under the name when the name itself is what matched. Four finds a Block when several share the list, twelve
   when it's alone, then "Show all 9 in Items".
 - **A tap** on a find from this Page scrolls to it and rings it in yellow for two seconds (`find-entry.ts`; every Block marks its rows,
-  tiles and cards with `data-entry`). One that isn't drawn as the Page stands (filtered out, on a map, in a folded group) opens
-  the way a tap on it would, and is ringed once it's there. In Whole game a find opens where it lives: its own Page, or on the home a
+  tiles and cards with `data-entry`). One that isn't drawn as the Page stands (filtered out, in a folded group) opens
+  the way a tap on it would, and is ringed once it's there. A place on a map is in the row of cards under it: the map comes to the top and the row slides to it (Build 80). In Whole game a find opens where it lives: its own Page, or on the home a
   card over the home, so Back is the search.
 - **It looks past every filter**: the route, a Block's chips, Child or Adult, "With what I have". So a filter never hides a find
   (CLAUDE.md, "Remembered filters"): an entry from another route says "Flame Lord: Leda only", and comes after your route's. Spoilers
@@ -219,8 +219,8 @@ Block header, and "Units" showed four times. **Tests:** `e2e/page-search.spec.ts
 - **A Page with one Block** doesn't say its name twice: the Block's own name is for screen readers only. On a phone the Page's
   title sits in that Block's header; on a Page with several Blocks a phone has no title row (the path just above names the Page,
   and so does the tab below). On a computer the title row is as it was.
-- **Inside a Block on a phone** its view switch and order start its row of chips (Characters, a map), one row where there were
-  two, and a Checklist's ring sits closer.
+- **Inside a Block on a phone** its view switch and order start its row of chips (Characters), one row where there were
+  two (a map's order is under it, with its places, from Build 80), and a Checklist's ring sits closer.
 - **The questions bar** ("Got a question about Units? Ask") is under the Blocks on a phone until Build 67 makes it a chip; on a
   computer it's beside the title as before.
 
@@ -275,6 +275,22 @@ subtle chevron"): a short line, the choice in plain words, a small quiet arrow, 
 - **A Characters Block past 60 entries opens as a grid of pictures with letters down its side**: `docs/blocks/characters.md`, "A long cast". Nothing was added above
   the first entry (231 px before; 235 now, room for the first letter's mark). Only Characters for now: it's the one Block shown as a plain list of pieces with names that gets this long. Items has its sections, Classes
   its ladder, and a Checklist's rows are for ticking.
+
+## With a keyboard (2026-12-31)
+
+- **"Skip to content"** (`SkipLink.tsx`, once, in the root layout) is the first thing Tab reaches on every page and is seen only then. It
+  goes past the header and the Pages to the page's `<main>`, so every page has one. Next keeps hidden screens in the page, each with
+  its own `<main>`: the link takes the one on show.
+- **A sheet holds the keyboard while it's open.** `Overlay` does it for every sheet (`FocusHold.tsx`, `src/lib/focus.ts`): focus moves in (to the
+  sheet itself, unless it has a better place), Tab goes round inside it and a video playing in it, Escape closes the one on top and nothing under
+  it, and focus goes back to what opened it. So a sheet needs no Escape of its own; one whose Escape does more (an entry's card, in ghost view)
+  says `escape={false}` and listens itself.
+  - What covers the page without an `Overlay` puts a `FocusHold` in itself: the Workshop's editor and its chat on a phone, a map full screen, the share
+    menu on a phone.
+  - Opened by touch or a mouse, no ring shows until a key is pressed. Closed by touch, focus doesn't go back into a text box, which would bring the
+    keyboard up.
+  - A small menu (`Popover.tsx`) isn't a sheet: it opens over one, and Tab past its end closes it.
+- **Less motion**: whoever asked their device for it gets no glides. A scroll in code says `behavior: glide()` (`src/lib/motion.ts`), never 'smooth'.
 
 ## Later
 

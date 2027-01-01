@@ -30,7 +30,8 @@ tight ones now.
 4. **What's kept outlives a deploy** only while the file that reads it, and what that file imports, stay the same. So `app-read.ts`
    and `games-read.ts` import little, and nothing that reads `NEXT_PHASE`.
 5. **Who's signed in is asked once per page** (`useAccount`, `src/components/useVillager.ts`), and this device remembers it. A read
-   that depends on it waits for `useAccountLooked()`, or it's made twice. A moderator's powers are never taken from what's remembered:
+   that depends on it waits for `useAccountLooked()`, or it's made twice, and asks by `useAskAs()` (Build 77): your id is known before the rest of you, so a new device's
+   first page doesn't ask as a visitor and then again. (A moderator's does, once: only the database says they are one, and then they're shown more.) A moderator's powers are never taken from what's remembered:
    those wait for the database.
 6. **A signed-out read is a plain request** (`src/lib/supabase/plain-read.ts`): nothing in its headers, so the browser doesn't ask
    permission first. That was 28 of a visitor's 64 requests.
@@ -64,6 +65,10 @@ One run of the quick tests on the live site: about 48 requests from its browsers
 
 **Build 61** adds, signed in: the hammer's reads on a game's screens (up to 4, and 3 more for staff, at most every 3 minutes). For everyone in a game:
 the forum's newest message (one row, on entry and every 2 minutes while the tab shows). No live lines.
+
+**Build 77**: the hammer's news and the bubble's reports are one question as a page opens (`src/components/inbox/unread.ts`; each still asks anew after something you do). Whether
+you build the game, and what's there to vote on, are asked together on a device that knew you did, one after the other for everyone else. On a game's own forum nobody asks when it was last
+spoken in: the forum tells the tab from the chats it just read. The bell's list stays its own question: it wants the newest of every kind, read or not.
 
 ## Checking it on the live site
 

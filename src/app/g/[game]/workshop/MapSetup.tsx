@@ -11,6 +11,7 @@ import { mapPictureUrl, mapSrc, pinMark } from '@/components/world/PictureMap';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
 import { CREDIT_MAX, GROUP, MAP_MAX_SIDE, cleanSpot, clampRatio, mapOf, spotOf } from '@/lib/world-map';
+import { glide } from '@/lib/motion';
 import { flatten } from '@/lib/straighten';
 import { EditorShell } from './EditorShell';
 import { MapFramer, type StraightSetting } from './MapFramer';
@@ -20,6 +21,7 @@ import { uploadPicture, type LiveDraft, type NewDraft } from './useWorkshop';
 import type { NewBatch } from './useBatches';
 import { setupContent } from '@/lib/setup-draft';
 import { ScrollRow } from '@/components/ScrollRow';
+import { showRow } from '@/components/app/find-entry';
 
 const input = 'w-full rounded-xl bg-card px-2.5 py-1.5 text-sm ring-1 ring-line outline-none focus:ring-2 focus:ring-sky';
 
@@ -186,9 +188,22 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
   /** Puts a place back as it is in the app. */
   const undo = (id: string) => change(id, undefined);
   const [fullAsk, setFullAsk] = useState(0);
+  // A pin tapped on the map: its row in the list comes into view (docs/workshop.md). It's yellow already, being the picked one.
+  const [tapped, setTapped] = useState<{ id: string } | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const row = tapped && list.current?.querySelector<HTMLElement>(`[data-place-row="${CSS.escape(tapped.id)}"]`);
+    if (row) showRow(row, false);
+  }, [tapped]);
+  const tapPin = (id: string) => {
+    setPicked(id);
+    // A search that leaves it out would leave nothing to show.
+    if (!shown.some((e) => e.id === id)) setFind('');
+    setTapped({ id });
+  };
   // Keep the picked place in view in the full screen list.
   useEffect(() => {
-    if (picked) document.querySelector(`[data-place="${CSS.escape(picked)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    if (picked) document.querySelector(`[data-place="${CSS.escape(picked)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: glide() });
   }, [picked]);
   /** The place as it would be with its pin change: the spot set, or gone. */
   const withPin = (e: Entry) => {
@@ -336,6 +351,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
     <EditorShell
       label={`Map of ${block.title}`}
       title={`Map: ${block.title}`}
+      block={block}
       titleExtra={
         <Tip explain text="Pick a place (or add a new one), then tap where it is on the map. Undo (or Ctrl+Z) takes back a slip. Send sends your pins and new places together as one batch, voted on like any fix. Anything you haven't sent stays on this device.">
           <button type="button" aria-label="How placing pins works" className="grid size-7 place-items-center rounded-full text-muted hover:bg-card hover:text-ink">
@@ -462,14 +478,14 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
               )}
               {places.length > 8 && findBox('')}
               {!shown.length && <p className="px-1 text-sm text-muted">No place matches &ldquo;{find.trim()}&rdquo;.</p>}
-              <ul className="grid rounded-2xl bg-card ring-1 ring-line empty:hidden">
+              <ul ref={list} className="grid rounded-2xl bg-card ring-1 ring-line empty:hidden">
                 {shown.map((e) => {
                   const moved = pending.some((p) => p.id === e.id);
                   const on = Boolean(spotHere(e));
                   const where = region ? e.categories[region] : '';
                   const status = isFresh(e) ? (on ? 'New place · placed · not sent' : 'New place · tap the map to place it') : moved ? (!on ? 'Coming off · not sent' : live(e) ? 'Moved · not sent' : 'Placed · not sent') : openPins.has(e.ref?.card ?? '') ? 'A Draft is open' : on ? 'On the map' : 'Not on the map';
                   return (
-                    <li key={e.id} className="flex items-center gap-2 border-t border-line px-2 py-1.5 first:border-t-0">
+                    <li key={e.id} data-place-row={e.id} className="flex scroll-mt-12 items-center gap-2 border-t border-line px-2 py-1.5 first:border-t-0">
                       <button type="button" onClick={() => setPicked(e.id === picked ? null : e.id)} aria-pressed={e.id === picked}
                         className={'flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1 text-left ' + (e.id === picked ? 'bg-signal' : 'hover:bg-card-2')}>
                         <Piece size={30} color={`var(--${block.page.tint})`} outline={!on && !moved}>
@@ -510,7 +526,7 @@ export function MapSetup({ gameId, block, me, mod, drafts, postDraft, sendBatch,
           </div>
           <MapCanvas src={src} pic={picture} alt={`Map of ${block.title}`} pins={pins} selected={tab === 'pins' ? picked : null} tint={block.page.tint}
             credit={credit.trim() || undefined} fullRequest={fullAsk} frameClass="h-[min(70dvh,40rem)]"
-            {...(tab === 'pins' ? { onPin: (id: string) => setPicked(id), onSpot: place, focus: pick && pickSpot ? { ...pickSpot, key: pick.id } : null } : {})}
+            {...(tab === 'pins' ? { onPin: tapPin, onSpot: place, focus: pick && pickSpot ? { ...pickSpot, key: pick.id } : null } : {})}
             {...layerEdit.canvas}
             tray={tab !== 'pins' ? (
               <div className="bg-card px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5">

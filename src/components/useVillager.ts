@@ -4,7 +4,8 @@ import { useMemo, useSyncExternalStore } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
-import { useViewAsSetting, type ViewAs } from './viewAs';
+import { askedUser } from '@/lib/asked-user';
+import { useViewAsSetting, viewAsNow, type ViewAs } from './viewAs';
 
 export interface Villager {
   id: string;
@@ -29,14 +30,14 @@ export interface Villager {
 // Who's signed in is looked up once for the whole page and handed to everything that asks. Each part of a page used to ask
 // for itself, again on every page and every coming back to the tab: 41 of the 122 questions of a two-minute visit
 // (2026-12-27, docs/database-use.md).
-interface Account { villager: Villager | null | undefined; /** This device has been asked who's signed in; the database may still be answering. */ looked: boolean }
-const LOOKING: Account = { villager: undefined, looked: false };
+interface Account { villager: Villager | null | undefined; /** Whose sign-in this browser keeps, known before anything else about them. Undefined while looking. */ id: string | null | undefined; /** This device has been asked who's signed in; the database may still be answering. */ looked: boolean }
+const LOOKING: Account = { villager: undefined, id: undefined, looked: false };
 let account = LOOKING;
 const listeners = new Set<() => void>();
-const tell = (villager: Villager | null | undefined) => {
-  if (account.looked && JSON.stringify(account.villager) === JSON.stringify(villager)) return;
-  account = { villager, looked: true };
-  listeners.forEach((fn) => fn());
+const say = (next: Account) => { account = next; listeners.forEach((fn) => fn()); };
+const tell = (villager: Villager | null | undefined, id: string | null) => {
+  if (account.looked && account.id === id && JSON.stringify(account.villager) === JSON.stringify(villager)) return;
+  say({ villager, id, looked: true });
 };
 
 /** Asking again this soon would only get the same answer: a browser says "signed in" again whenever its tab is come back to. */
@@ -60,16 +61,17 @@ function start() {
   started = true;
   const db = browserClient();
   // No database configured: signed out.
-  if (!db) { tell(null); return; }
+  if (!db) { tell(null, null); return; }
   let turn = 0, who: string | null = null, readAt = -Infinity;
   const load = async (user: User | null) => {
     const mine = ++turn;
     who = user?.id ?? null;
-    if (!user) { remember(null); tell(null); return; }
+    if (!user) { remember(null); tell(null, null); return; }
+    if (account.id !== user.id) say({ ...account, id: user.id });
     readAt = performance.now();
     // Powers are only ever the database's word. Someone who had them waits for it, and so does what depends on who they are.
     const had = account.villager?.id === user.id ? undefined : remembered(user.id);
-    if (had ? !had.isModerator && !had.isFounder : !account.looked) tell(had);
+    if (had ? !had.isModerator && !had.isFounder : !account.looked) tell(had, user.id);
     const [{ data, error }, mods] = await Promise.all([
       db.from('profiles').select('*').eq('id', user.id).maybeSingle(),
       db.from('moderators').select('game_id, appointed_at').eq('profile_id', user.id),
@@ -92,7 +94,7 @@ function start() {
       chosenIn: (mods.data ?? []).filter((m) => m.appointed_at).map((m) => m.game_id as string | null),
     };
     if (!error && !mods.error) remember(villager);
-    tell(villager);
+    tell(villager, user.id);
   };
   // The first of these comes at once, from what this browser kept of the sign-in.
   db.auth.onAuthStateChange((_event, session) => {
@@ -101,9 +103,9 @@ function start() {
     load(user);
   });
   // Asks the database whether that sign-in still stands. One it refuses is signed out; no answer changes nothing.
-  db.auth.getUser().then(({ error }) => { if (who && (error?.status === 401 || error?.status === 403)) load(null); }, () => {});
+  askedUser(db).then(({ error }) => { if (who && (error?.status === 401 || error?.status === 403)) load(null); }, () => {});
   // Reload after the villager changes their name.
-  const reload = () => { db.auth.getUser().then(({ data }) => load(data.user)).catch(() => {}); };
+  const reload = () => { askedUser(db, true).then(({ data }) => load(data.user)).catch(() => {}); };
   window.addEventListener('village:profile-changed', reload);
   // Signed out, coming back to this tab: an emailed link may have signed in from another tab (the sign-in sheet
   // keeps the player on their page, CLAUDE.md "Workshop simplicity"), so look again.
@@ -127,6 +129,16 @@ export function useAccount(): Villager | null | undefined {
  */
 export function useAccountLooked(): boolean {
   return useSyncExternalStore(subscribe, () => account.looked, () => false);
+}
+
+/**
+ * Whose rows to ask for: your id, a trip before the rest about you is known, so a device's first page after signing in needn't ask as a visitor and
+ * then again as you (Build 77). `me`: who the page treats you as, once that's known. Only for asking; what you may do waits for `me`.
+ */
+export function useAskAs(me: Villager | null | undefined): string | null | undefined {
+  const id = useSyncExternalStore(subscribe, () => account.id, () => undefined), view = useViewAsSetting();
+  // A moderator seeing the site as a visitor.
+  return me === undefined ? (id && view === 'visitor' ? null : id) : me?.id ?? null;
 }
 
 /** Whether this account can use moderator powers (the Founder always can). */
@@ -170,6 +182,16 @@ export function useVillager(): Villager | null | undefined {
   const view = useViewAsSetting();
   return useMemo(() => seenAs(real, view), [real, view]);
 }
+
+/** A moderator in Visitor view: signed in, seen as nobody. For what is read with the real account and would give it away. */
+export function useAsVisitor(): boolean {
+  const real = useAccount(), view = useViewAsSetting();
+  // Until the account is known the setting says it (only moderators can set it), so nothing of theirs flashes by.
+  return view === 'visitor' && (real === undefined || hasPowers(real));
+}
+
+/** The same this moment, for an effect: on a page's first draw the hook still gives the server's answer, which is never a visitor's. */
+export const asVisitorNow = () => viewAsNow() === 'visitor' && (account.villager === undefined || hasPowers(account.villager));
 
 export async function signOut() {
   await browserClient()?.auth.signOut();

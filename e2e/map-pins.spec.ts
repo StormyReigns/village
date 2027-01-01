@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
-// Build 48 (docs/blocks/world.md): a map pin opens the place's full card, the same one the List opens, with its pencil.
+// Build 48 (docs/blocks/world.md): a map pin opens the place's full card, the same one its card under the map opens, with its pencil.
 // The map stays put behind it, in the page or full screen. A phone 390 px wide, and a computer.
 const GAME = 'fortunes-weave', BLOCK = 'dungeons-and-places';
 
@@ -49,7 +49,7 @@ const pins = (page: Page) => map(page).evaluate((el) => {
 });
 const pin = (page: Page, name: string): Locator => map(page).getByRole('button', { name, exact: true });
 
-test('a pin opens the full card, the same one the List opens, and closing it leaves the map as it was', async ({ page }) => {
+test('a pin opens the full card, the same one its card under the map opens, and closing it leaves the map as it was', async ({ page }) => {
   const errors = watch(page);
   await open(page);
   await map(page).scrollIntoViewIfNeeded();
@@ -84,9 +84,10 @@ test('a pin opens the full card, the same one the List opens, and closing it lea
   expect(await spot(page)).toEqual(before);
   await shoot(page, 'map-pin-closed');
 
-  // The List's card, word for word.
-  await page.getByRole('group', { name: 'Show as' }).getByRole('button', { name: 'List' }).click();
-  await page.locator(`#${BLOCK} li :is(a, button)`).filter({ has: page.getByText(name, { exact: true }) }).first().click();
+  // It's still lit in the row under the map, so one tap there opens it: word for word the same.
+  const lit = page.locator(`#${BLOCK} [data-place-card][data-lit]:visible`);
+  await expect(lit.locator('[data-row-name]')).toHaveText(name);
+  await lit.getByRole('button').click();
   await expect(pencil(page)).toBeVisible();
   await expect.poll(() => card(page).innerText()).toBe(words);
   expect(errors).toEqual([]);

@@ -56,7 +56,7 @@ export function useInbox(size: number) {
     const messageIds = [...ids('mention', 'message'), ...ids('report_new', 'message'), ...ids('chat_reply', 'message'), ...ids('draft_activity', 'message')].map(Number).filter(Boolean);
     const [q, m] = await Promise.all([
       questionIds.length ? db.from('questions').select('id, body, spoiler, reply').in('id', questionIds) : null,
-      messageIds.length ? db.from('chat_messages').select('id, body, spoiler, author_id').in('id', messageIds) : null,
+      messageIds.length ? db.from('chat_messages').select('id, body, spoiler, author_id, author:profiles!chat_messages_author_id_fkey(username, display_name)').in('id', messageIds) : null,
     ]);
     const next = emptyCtx();
     for (const r of (q?.data ?? []) as Row[]) next.questions.set(r.id as string, { body: r.body as string, spoiler: Boolean(r.spoiler), reply: (r.reply as string) ?? null });
@@ -68,6 +68,11 @@ export function useInbox(size: number) {
     const people = new Set<string>();
     for (const x of list) if (typeof x.payload.by === 'string') people.add(x.payload.by);
     for (const v of next.messages.values()) for (const id of mentionsIn(v.body)) people.add(id);
+    // Whoever wrote those messages came with them (Build 77): often that's everyone.
+    for (const r of (m?.data ?? []) as Row[]) {
+      const a = r.author as Row | null | undefined;
+      if (a && people.delete(r.author_id as string)) next.people.set(r.author_id as string, (a.display_name as string) || (a.username as string));
+    }
     if (people.size) {
       const p = await db.from('profiles').select('id, username, display_name').in('id', [...people]);
       for (const r of (p.data ?? []) as Row[]) next.people.set(r.id as string, (r.display_name as string) || (r.username as string));

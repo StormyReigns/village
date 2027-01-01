@@ -175,6 +175,20 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **4:50pm 2026-12-31, the night's trains.** Twenty-one written branches are proven as six trains, one full suite each, merged by the
+  manager one at a time on a clean suite, each rebased on main after the one before lands:
+  - **A:** batch 3 (`claude/small-fixes-3-b9cc8b`, lane A chat; its suite starts by timer at 5pm).
+  - **C:** Build 77 (`claude/build-77-forum-trips-ac1475`; measured: a game's forum 56 to 28 questions, the forum home 28 to 22).
+  - **B:** `train-b` = small-fixes-4, 80a, 82a, 82b (the Build 76 chat).
+  - **D:** `train-d` = find-row, small-fixes-5, a11y-1 (the Build 74 chat).
+  - **E:** `train-e` = Build 79, audit-fixes-1, audit-fixes-6 with 2 to 5 under it (the Build 75 chat). After it is live, Matt runs
+    `20270126000000_rights_form_after.sql` (not before).
+  - **F:** 78a, second-account, 78b, a stack (the Build 73 chat). 78a passed type check and `npm test` at 4:11pm.
+  - Then `build-83-recipes` (on small-fixes-5), and 81a once Matt has run its SQL (held; earliest 2027-01-01).
+  - Last: the experience audit's browser walk on the merged main; this week's backup copy and its tried restore.
+  Safety audits A4 to A7 finished at about 4:15pm (reports and a summary in `audit/`). Fixes already written today cover several
+  of their launch-blocking findings; the rest are fix prompts in the reports. The Lab has a private page
+  (https://claude.ai/artifact/YEmncfygmYbfQ4d15eZp8f); Matt is steering it in its own chat.
 - **Matt picked from pictures 13 (about 2:50pm): 1B, 2A, 3A.** Build 83 written (`docs/builds.md`); its quiet part is in the Build 75
   chat (branch `build-83-recipes` on `small-fixes-5`).
 - **The Lab (2:45pm 2026-12-31):** Matt wants the production floor rebuilt from scratch as a game: an R&D/office building, a

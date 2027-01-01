@@ -47,6 +47,28 @@ test('a long Block opens as a grid, at least 16 on a phone\'s first screen, and 
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('only the first screen\'s pictures start with the page, and the rest are there as they come near', async ({ page }) => {
+  const asked = new Set<string>();
+  page.on('request', (r) => { if (/\/reactions\/.*\?n=|table-map|village\/banner/.test(r.url())) asked.add(r.url()); });
+  await page.goto(LAB);
+  await expect(rail(page)).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const { pictures, onScreen, before } = await tiles(page).evaluateAll((all) => {
+    const has = all.filter((li) => li.querySelector('img'));
+    return { pictures: has.length, onScreen: has.filter((li) => li.getBoundingClientRect().top < innerHeight).length, before: all.slice(0, 200).map((li) => li.getBoundingClientRect().height) };
+  });
+  console.log(`${test.info().project.name}: ${asked.size} pictures asked for, ${onScreen} on the screen, of ${pictures}`);
+  expect(asked.size).toBeGreaterThanOrEqual(onScreen);
+  expect(asked.size).toBeLessThanOrEqual(Math.max(onScreen, phone() ? 24 : 48));
+  // Scrolled a little: what's coming loads before it's on the screen, in the room it had.
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => asked.size).toBeGreaterThan(onScreen + 8);
+  // Far down in one go: what's there now is drawn.
+  await tiles(page).nth(300).scrollIntoViewIfNeeded();
+  await expect.poll(() => tiles(page).evaluateAll((all) => all.filter((li) => { const r = li.getBoundingClientRect(), i = li.querySelector('img'); return i && r.bottom > 0 && r.top < innerHeight && !(i.complete && i.naturalWidth && i.getClientRects().length); }).length)).toBe(0);
+  expect(await tiles(page).evaluateAll((all) => all.slice(0, 200).map((li) => li.getBoundingClientRect().height))).toEqual(before);
+});
+
 test('a Block of 60 or fewer is as it was: Profiles or a List, no letters', async ({ page }) => {
   await page.goto(`${LAB}?n=60`);
   await expect(show(page, 'List')).toHaveAttribute('aria-pressed', 'true');
@@ -90,8 +112,9 @@ test('a letter is one tap or one slide away, and says how many it has', async ({
   await expect(marker).toHaveText(/^P\d+$/);
   await landed('P');
   await shoot(page, 'long-list-slide');
+  // A finger that stays on a letter doesn't keep the marker over the page.
+  await expect(marker).toHaveCount(0, { timeout: 2500 });
   await page.mouse.up();
-  await expect(marker).toHaveCount(0);
   await expect(bar).toHaveAttribute('aria-valuetext', /^P, /);
   // With the keyboard, and it follows the page.
   await bar.press('ArrowUp');

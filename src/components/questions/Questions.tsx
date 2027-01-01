@@ -35,15 +35,9 @@ function SignInToAsk({ gameId, draft, label, pageKey }: { gameId: string; draft:
 
 /** A sheet over the page: from the bottom on phones, centered on computers. */
 function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
   return (
     <Overlay onClose={onClose}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
+      <div role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
         className="rise flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft sm:rounded-[2rem]">
         <div className="flex items-center gap-3 px-5 pb-2 pt-5">
           <h2 className="min-w-0 flex-1 font-display text-2xl leading-tight">{label}</h2>

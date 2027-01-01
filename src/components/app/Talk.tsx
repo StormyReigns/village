@@ -14,6 +14,7 @@ import { badgeText, TALK_HINT } from '@/lib/chat-bubble';
 import { gamePlace } from '@/lib/chat-data';
 import { forumHref } from '@/lib/forum';
 import { HOME_MOTION } from '@/lib/home-motion';
+import { OPEN_TALK, type TalkAsk } from '@/lib/open-talk';
 import { blockThread, entryThread } from '@/lib/threads';
 import { CONTROL } from '@/lib/tip';
 import { MenuItem, Popover } from '@/app/g/[game]/workshop/chat/Popover';
@@ -113,6 +114,19 @@ export function Talk({ gameId, block, entry, routes, host, ghost, ghosts = NO_GH
     started.current = true;
     show();
   }, [startOpen, show]);
+
+  // Opened from something else on the card: "Ask the staff" about a video taken down (src/lib/open-talk.ts).
+  useEffect(() => {
+    if (!real) return;
+    const asked = (e: Event) => {
+      const at = (e as CustomEvent<TalkAsk>).detail;
+      if (e.defaultPrevented || at.gameId !== gameId || at.key !== key) return;
+      e.preventDefault();
+      show();
+    };
+    window.addEventListener(OPEN_TALK, asked);
+    return () => window.removeEventListener(OPEN_TALK, asked);
+  }, [real, gameId, key, show]);
 
   // The menu, where the finger or the mouse is.
   const [menu, setMenu] = useState<{ x: number; y: number; tools: string[] } | null>(null);

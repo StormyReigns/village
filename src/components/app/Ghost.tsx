@@ -9,11 +9,13 @@ import { agoWords, byPart, markOf, pendingOf, waitingWords, wordDiff, type Ghost
 import { workChanged } from '@/components/work';
 import { CHECK_SHOWS_IT, canCheck, checkWords, confirmDraft, unconfirmDraft } from '@/lib/checks';
 import { browserClient } from '@/lib/supabase/browser';
-import { useVillager } from '@/components/useVillager';
+import { useAsVisitor, useVillager } from '@/components/useVillager';
 import { SignInSheet } from '@/components/SignInPrompt';
+import { FieldSpot, FieldSpots } from './FieldSpot';
 import { recheck, reloadWaiting, useCheck, useGhosts } from './waiting';
 import { setShown, useShows } from './shows';
 import { Talk } from './Talk';
+import { glide } from '@/lib/motion';
 
 // A waiting update drawn over the live entry, on its own card (Build 14, docs/blocks/ghosts.md). The card's parts
 // wrap themselves in GhostMark (the frame: violet dashed edge and hatch, a "New" or "Removed" tag) and GhostBody
@@ -58,7 +60,8 @@ export function GhostMark({ k, filter, inline = false, className = '', children 
   children: React.ReactNode;
 }) {
   const { scope, changes } = useMarked(k, filter);
-  if (!changes.length) return <>{children}</>;
+  const spots = useContext(FieldSpots);
+  if (!changes.length) return spots && typeof k === 'string' ? <FieldSpot k={k} inline={inline}>{children}</FieldSpot> : <>{children}</>;
   if (scope?.mode === 'pending') {
     return (
       <span data-pending-twice className={`ghost-part ghost-pending ${inline ? 'ghost-inline' : 'block'} ${className}`}>
@@ -262,7 +265,7 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
     if (!open) return;
     const t = setTimeout(() => {
       const el = host.current?.querySelector<HTMLElement>('[data-ghost]');
-      el?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      el?.scrollIntoView({ block: 'nearest', behavior: glide() });
     }, 60);
     return () => clearTimeout(t);
   }, [open, i, host]);
@@ -314,7 +317,7 @@ export function useGhostView({ gameId, block, entry, routes, host, onEdit }: {
 
   const bar = ghost ? (
     <div data-capture-hide role="toolbar" aria-label="Waiting updates"
-      className="absolute left-1/2 top-0 z-(--z-sticky) flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5">
+      className="absolute left-1/2 top-0 z-[calc(var(--z-sticky)-1)] flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5">
       <span className="ghost-bar inline-flex h-8 items-center rounded-full px-1 text-sm font-bold">
         <button type="button" onClick={() => step(-1)} disabled={i === 0} aria-label="Previous update" className="grid size-7 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30"><ChevronLeft size={16} aria-hidden="true" /></button>
         <span aria-live="polite" className="min-w-8 text-center tabular-nums">{i + 1}/{ghosts.length}</span>
@@ -375,7 +378,8 @@ function GhostActions({ gameId, ghost, onGone, onEdit }: { gameId: string; ghost
   const me = useVillager();
   const id = ghost.draft.id;
   const shows = useShows(gameId, me === undefined ? undefined : me?.id ?? null);
-  const check = useCheck(gameId, id);
+  const real = useCheck(gameId, id), visiting = useAsVisitor();
+  const check = visiting ? { ...real, mine: false } : real;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [signIn, setSignIn] = useState(false);
@@ -424,7 +428,7 @@ function GhostActions({ gameId, ghost, onGone, onEdit }: { gameId: string; ghost
       )}
       <p data-checks className="text-center text-xs text-muted">{checkWords(check.seen)}</p>
       <label className="inline-flex items-center gap-2 justify-self-start text-sm font-bold">
-        <input type="checkbox" checked={shown} onChange={async (e) => said(await setShown(gameId, id, e.target.checked))} className="size-4 accent-[#8b3dff]" />
+        <input type="checkbox" checked={shown} onChange={async (e) => said(await setShown(gameId, id, e.target.checked, visiting))} className="size-4 accent-[#8b3dff]" />
         Show in my app
       </label>
       {mine && !withdrawing && (

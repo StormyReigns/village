@@ -33,6 +33,7 @@ import { GRID_PAST, eitherFilter, isEither, isLong, opensAsList } from '@/lib/ca
 import { defaultViewOf } from '@/lib/block-views';
 import { letterSteps, type LetterStep } from '@/lib/letters';
 import { hasTag, holdsSeveral, passesPicks, pickCounts, tagCounts, tagText, togglePick, type Picked } from '@/lib/tags';
+import { glide } from '@/lib/motion';
 
 type View = 'profiles' | 'grid' | 'list';
 const VIEWS = { profiles: ['Profiles', SquareUser], grid: ['Grid', LayoutGrid], list: ['List', LayoutList] } as const;
@@ -90,14 +91,14 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
     setPicks([{ key, value }]);
     setHalf(null);
     switchTo(view !== 'profiles' ? view : long ? 'grid' : 'list');
-    top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    top.current?.scrollIntoView({ behavior: glide(), block: 'start' });
   };
   const top = useRef<HTMLDivElement>(null);
   // The chip that's on stays in sight, even far along the row (after a tag was tapped, say).
   const chips = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!picks.length) return;
-    chips.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    chips.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: glide() });
   }, [picks, filter]);
   // Games where people join you get a "Recruited" tick on each one.
   const recruits = fields.some((f) => /recruit/i.test(`${f.key} ${f.label}`));
@@ -249,7 +250,7 @@ function Strip({ block, list, cur, color, waiting, onPick }: { block: Block; lis
   useEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>('[aria-current="true"]');
     const row = el?.closest('.chip-strip') as HTMLElement | null;
-    if (el && row) row.scrollTo({ left: el.offsetLeft - row.clientWidth / 2 + el.clientWidth / 2, behavior: 'smooth' });
+    if (el && row) row.scrollTo({ left: el.offsetLeft - row.clientWidth / 2 + el.clientWidth / 2, behavior: glide() });
   }, [cur.id]);
   return (
     <div ref={ref as never}>

@@ -47,6 +47,11 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
   keeps its place until you come anew.
 - **What it reads**: your chats, the last 14 days' posts in one read, and your games. When each forum was last spoken in is one
   answer for everyone, kept 5 minutes (docs/database-use.md). Pins only when nothing is busy. It listens to at most 8 forums for who's there.
+- **Yours comes in three steps** (Build 77; five before): your chats and the messages that tag you; then what each is about, its latest words and its post's title, together; then
+  whoever and whatever those words name.
+- **When Yours is read again** (Build 77): when the bubble's number moves, a live line says something was said in a chat you follow or about you, you read something here, or
+  you come back to the tab; and every 5 minutes besides. Not when the number is merely counted: that read the list twice on opening and again each minute. So a chat you
+  posted in but don't follow, which no line carries, can show new words up to 5 minutes late while you watch the list (1 before).
 - **Fast**: everything that isn't about you or the time is in the page's own HTML. Nothing in `ForumsHome` outside its two `<Suspense>` may read the address or
   the clock while it's first drawn, or the whole page waits for the code. Measured with `node scripts/perf-forums.mjs` (Pixel 7, 4x slower, seed in view):
   from a tap on the Forum tab the page is up in 0.35 s and Busy now in 0.55 s; from a cold link 0.27 s and 1.02 s, which is the code starting.
@@ -152,7 +157,12 @@ One conversation that shows up in many places, never copies of it.
 - **Pasted in any chat**, a link to Village shows as what it is now: a message (author, first line, path), an entry or a
   Block (picture, name, game). Removed or hidden: "No longer available". A spoiler's words, name and picture stay hidden.
   In a window's short messages links are words, and a "#" gets its card too ("One home per chat", above). If the database can't be reached, a plain link.
-- What a link points at is read when it shows and kept for 30 seconds (`linked.ts`).
+- What a link points at is read when it shows and kept for 30 seconds (`linked.ts`). Those that show in the same moment are asked for together (`gather.ts`), one question
+  for all the entries of a game, one for updates, one for messages, one for people. A mangled link, whose id is no id, is "No longer available" without asking: the database would refuse the others with it.
+- **In a game's forum the page answers first** (Build 77, `page-offer.ts`): it came with the game's Pages, Blocks and entries, and loads the newest updates and who made them, so
+  for its first 30 seconds a card about one of those asks nothing. So a card there can be as old as the page is: an entry changed or taken out in that time shows
+  as the page has it, up to a minute in all. A line about a change that just went live never does: only an update that was live already is taken from the page, and when the page's entry isn't newer than what the change began from,
+  the database is asked. What the page hasn't got is asked for as ever.
 - **Copy link** is in a message's "More" menu.
 - **One size** (Build 42): every link card is 68 px tall, loading, loaded or gone: 12 px corners, 10 px padding, a 44 px picture
   (`LinkCards.tsx`).
@@ -218,7 +228,8 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
   strip"): ‹ ›, the path on one line, and in an open chat its Search and Follow. Both always on screen, 80 to 82 px in all (Pixel 4 more). The one row before was 64
   and an open chat's own line 36 to 44 more; the two rows before that, 100 to 112. Its buttons still take a 44 px tap: the room reaches over and under the strip.
 - **The path**: Village › the game › the page. Without room it folds a step at a time into "…", which opens the whole of it: first the middle, then "Village"
-  or "Forums", then the game's name. The page's own name goes last. The front page has nowhere above it, so no strip: its arrows are in the bar.
+  or "Forums", then the game's name. The page's own name goes last, and pressing
+  it goes back to the page's top: past a screen and a half down, an arrow beside it says so (2026-12-31; not in a forum or a chat, whose list scrolls by itself). The front page has nowhere above it, so no strip: its arrows are in the bar.
 - **The game's name** is a plain link to the game's home. Your other games, the Look and the Home button's side are in the Home button's menu (docs/home-button.md).
 - **In a forum or a chat** (Build 62) the path is the forums' own: Forums › Ocarina of Time › Help › the post. "Forums" is the forum home.
 - **A forum's name** opens the forum switcher (`src/components/ForumMenu.tsx`): this forum's own list, up to five of your games' forums, Village talk and the site
@@ -321,7 +332,7 @@ on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in
 - **Kept as last seen** (`src/lib/chat-kept.ts`): a chat or list seen before is on screen in the first frame, and the
   database's answer brings it up to date. For the page, and on the device for a week (24 at most). Never removed messages, never
   your own votes. A message removed since can show for the moment until the answer is in.
-- **Read ahead** (`warmPosts`): the ten posts at the top of a list, in one read once the page is quiet, and any post the
+- **Read ahead** (`warmPosts`): the ten posts at the top of a list, in one read (their reactions and poll votes come with them, Build 77) once the page is quiet, and any post the
   pointer is on. Not with the phone's data saver on.
 - **Asked early** (`src/lib/early-chat.ts`): on a page load the HTML itself asks for the open post's messages, or the list's
   posts, while the code is still on its way. It's an async module script, first in the shell: a plain one waits for the
@@ -338,6 +349,33 @@ on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in
   468 → 253; the list 552 → 275; its picture 694 → 260 (74 KB → 17). On a slowed computer (4x, like a phone): reopening
   170 → 62, from the list 324 → 150, a fresh link 863 → 690. What's left on a fresh link is the page's own code arriving.
 - **Tests:** `e2e/chat-fast.spec.ts`.
+
+## Fewer trips (Build 77, 2026-12-31)
+
+Signed in, a forum asked the database many small things one after the other, and the last had to come before the page was still. Each is asked once now, together with whatever
+else is wanted at that moment. **Code:** `src/lib/asked-user.ts`, `gather.ts`, `page-offer.ts`, `src/components/inbox/unread.ts` and what's named below · **SQL:** none · **Tests:**
+`e2e/database-use.spec.ts` (under 30 questions for a game's forum, 22 at most for the forum home, "who am I" once, none twice), a unit test beside each · **Count them:**
+`node scripts/perf-forum-trips.mjs` against a built copy.
+
+- **Who you are** is asked once; wins, the header and the page share the answer ("Wins").
+- **A line's card, its people and its names** come from the page itself when it has them, else in one question of each kind ("Links are live cards").
+- **Yours** is read once on opening, in three steps ("The forum home").
+- **A new device's first page** reads the Workshop's chats once (docs/database-use.md, rule 5). A moderator's reads them twice: only the database says they are one.
+- **A post in a list** brings its reactions and its best answer with it. Votes are still a second question: they're private, so only `chat_vote_counts` may count them.
+- **Busy elsewhere** is read when it's near ("Quiet forums").
+- **Live lines** are as they were, but for one fewer under a quiet forum.
+
+**Before and after** (2026-12-31, the local database, signed in as fennel, a phone 4x slower with 150 ms a trip; the middle of 3 runs):
+
+| | Questions | Rounds | First list | Last answer | Live lines |
+|---|---|---|---|---|---|
+| A game's forum | 56 → 28 | 8 → 5 | 1.13 → 1.08 s | 1.99 → 1.40 s | 7 → 5 |
+| The same, a new device | 56 → 28 | 10 → 7 | 1.50 → 1.49 s | 2.32 → 1.79 s | 7 → 5 |
+| The forum home | 28 → 22 | 5 → 4 | 1.07 → 0.90 s | 1.23 → 1.06 s | 3 |
+| The same, a new device | 28 → 22 | 6 → 4 | 1.45 → 1.26 s | 1.59 → 1.42 s | 3 |
+
+The forum home isn't under the 20 hoped for: 22 is accepted for slice 1, and the test holds it there till slice 2 (a wider `my_chats`) brings it under. Of its 22, nine belong to every page's header, four to the list (posts, their answers, votes, and the older first messages) and nine to Yours, saved
+chats and pins. A forum so short that "Busy elsewhere" is on screen at once asks 4 more.
 
 ## Always in reach (Build 29)
 
@@ -411,6 +449,8 @@ one bubble shape), `.talk-icon` in `globals.css` · **SQL:** none · **Tests:** 
 - **The hint**: 2.5 seconds without a touch after an entry's icon comes into view, it bounces once (`TALK_HINT`). Twice at
   most, never after a tap, one icon at a time, none under reduced motion. The outline never bounces.
 - **Taps**: 1 to any entry's or Block's chat, or to start it.
+- **From elsewhere on the card** (Build 82b, 2026-12-31): "Ask the staff" about a video a moderator took down opens the entry's chat with a note already in its box
+  (`src/lib/open-talk.ts`; docs/blocks/videos.md, "Adding one back").
 
 ## Press and hold (Build 30)
 
@@ -475,7 +515,7 @@ stand-in live line several browsers share), `src/lib/forum-live.test.ts`, `avata
   `ChatHeader`, which every chat and list has. All that's sent is a random name for the browser: two tabs are one person, a
   phone and a computer are two. You see who has left only since you arrived, so two people's numbers can differ for 2 minutes.
 - **Live dots**: beside the last-active time of a post, or of a chat's window in a list, whose newest message is under 5 minutes
-  old. The game's Forum button has one for 10 minutes after the forum's last message (Build 61; `LIVE.tabMs`, read on entry and every 2 minutes). It pulses for the first minute.
+  old. The game's Forum button has one for 10 minutes after the forum's last message (Build 61; `LIVE.tabMs`, read on entry and every 2 minutes; on the forum itself, from its own chats). It pulses for the first minute.
 - **Typing**: "DekuNutDealer is typing…" or "2 people are typing…", just above an open chat's box. A broadcast on the chat's
   signal line (below), at most every 2 seconds; cleared 4 seconds after the last key, when the box is emptied, or on send (6
   seconds after the last word from someone whose connection dropped). It carries an id and the chat, never a name or words:
@@ -511,7 +551,7 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   already there, so it's only labeled. The post says "Answered" in lists. The same menu takes it off.
 - **Agree and Disagree**, under the post itself, never on replies. One vote each: the other side moves it, the same side takes it
   back. The thin bar has no numbers; a tap (or the mouse over it) says "12 agree · 5 disagree". It's hidden until you've voted or 5
-  have, and the database doesn't send the split before that. In lists it's a small bar. A poll has no Agree or Disagree: it
+  have, and the database doesn't send the split before that. In Visitor view your own vote doesn't count for that (`asVisitorSees`). In lists it's a small bar. A poll has no Agree or Disagree: it
   asks its own question. **A post whose title ends in a question mark has none either** (`asksForWords`; Matt, 2026-12-30): "Who's the one unit you'd never
   bench?" wants words, not a verdict. That's every starter thread. Votes it already had are kept in the database, only not shown.
 - **Votes are private**: you can read only your own; everyone else gets counts (`chat_vote_counts`).
@@ -560,6 +600,8 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   most rising threads from the site forum and other listed games, each with its path. Workshop chats don't count as posts here.
 - Only threads somebody has answered, in the last 14 days. With none, there's no section. Once the forum has 5, it's gone.
 - The numbers are `QUIET` in `src/lib/forum.ts`; the section is `BusyElsewhere.tsx`.
+- **Read when it's near** (Build 77): once the end of the list is within 800 px of the screen, or at once when you come back to the forum. One list with one live line, only the
+  threads that could show, and their chats aren't read ahead as a list's own are (a finger or pointer on one still does). It was two whole lists with their chats, for 3 rows.
 
 ## Search (Build 41, 2026-12-25)
 
@@ -635,6 +677,9 @@ A small burst of confetti, 0.85 seconds, out of the thing itself. **Code:** `src
   is on screen and still, one at a time.
 - **Once per win per person**: this device remembers the last 300; the account, the latest 24 (it travels with every signed-in
   request, so it's short). On a new device, a win older than those 24 could cheer once more.
+- **What it asks** (Build 77): the page asks the account once and every win reads that answer (`src/lib/asked-user.ts`, shared with `useVillager`), at most a
+  minute old; the wins seen together are saved in one go, a second after the last. So a win cheered on another device within that
+  minute can cheer here too, and a page closed within that second has told only this device.
 - **Reduced motion**: no confetti, a still sparkle beside the words, also once.
 
 ## Times after gaps (Build 42, 2026-12-25)

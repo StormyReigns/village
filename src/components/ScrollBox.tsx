@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { glide } from '@/lib/motion';
 
 /** Fades an edge of a scrolling area when there's more beyond it. */
 export function fadeMask(dir: 'vertical' | 'horizontal', start: boolean, end: boolean): React.CSSProperties {
@@ -46,7 +47,7 @@ export function ScrollBox({ as: Tag = 'div', className = '', children }: {
     <div className="relative">
       <Tag ref={ref as never} className={'overflow-y-auto ' + className} style={fadeMask('vertical', more.up, more.down)}>{children}</Tag>
       {more.down && (
-        <button type="button" aria-label="Show more below" onClick={() => ref.current?.scrollBy({ top: ref.current.clientHeight * 0.7, behavior: 'smooth' })}
+        <button type="button" aria-label="Show more below" onClick={() => ref.current?.scrollBy({ top: ref.current.clientHeight * 0.7, behavior: glide() })}
           className="nudge-down absolute bottom-0 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full bg-card shadow-soft ring-1"
           style={{ color: 'var(--tint, var(--ink))', ['--tw-ring-color' as string]: 'var(--edge, var(--line))' }}>
           <ChevronDown size={16} aria-hidden="true" />

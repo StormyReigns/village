@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { fadeMask } from './ScrollBox';
 import { useTakenOver } from './useAddress';
+import { glide } from '@/lib/motion';
 
 /**
  * The one way anything scrolls sideways on the site (chips, tabs, shelves, cards), modeled on
@@ -74,7 +75,7 @@ export function ScrollRow({ as: Tag = 'div', className = '', label, role, progre
 
   const go = (dir: 1 | -1) => {
     const el = ref.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' });
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: glide() });
   };
   const arrow = 'absolute top-1/2 z-10 size-9 -translate-y-1/2 place-items-center rounded-full bg-card text-ink shadow-soft ring-1 ring-line hover:ring-ink grid';
 

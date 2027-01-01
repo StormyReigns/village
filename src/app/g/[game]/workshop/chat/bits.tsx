@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { REASONS, type ReportReason, type Target, type ThreadData } from '../useWorkshop';
+import { glide } from '@/lib/motion';
 
 // Small pieces the chat and the Workshop's Draft cards share.
 
@@ -74,7 +75,7 @@ export function showInList(el: HTMLElement | null, arriving = false) {
     // It's been put somewhere on purpose: opening the chat no longer moves it (useReading.ts).
     list.dataset.shown = '';
     const e = el.getBoundingClientRect(), l = list.getBoundingClientRect();
-    list.scrollBy({ top: e.top - l.top - (l.height - e.height) / 2, behavior: arriving || still ? 'auto' : 'smooth' });
+    list.scrollBy({ top: e.top - l.top - (l.height - e.height) / 2, behavior: arriving ? 'instant' : glide() });
   }
   if (still) {
     el.dataset.found = 'still';

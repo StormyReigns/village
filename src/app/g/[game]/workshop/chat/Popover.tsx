@@ -2,19 +2,15 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { SkinPortal } from '@/components/SkinPortal';
-
-/** Whether the last thing pressed was a key: only then does a menu that opens show where focus is. */
-let byKey = false;
-if (typeof document !== 'undefined') {
-  document.addEventListener('keydown', () => { byKey = true; }, true);
-  for (const press of ['pointerdown', 'touchstart']) document.addEventListener(press, () => { byKey = false; }, { capture: true, passive: true });
-}
+import { pressedByKey, reachable } from '@/lib/focus';
 
 /**
  * A small box that floats beside a button (the reaction picker, a message's "…" menu), over
  * the chat rather than inside it. It opens below the button, or above when there's no room,
  * stays on screen, and closes on a click anywhere else, on Escape, or when the chat scrolls. In the game app it keeps
  * the screen's skin (SkinPortal), e.g. the Home button's menus (Build 22).
+ * With the keyboard, focus starts on the first link or button in it. It sits at the end of the page, so Tab past its last one (or back
+ * past its first) closes it and returns to its button, and the next Tab goes on from there.
  */
 export function Popover({ anchor, at: point, open, onClose, align = 'end', label, boxClassName = '', style, children }: {
   anchor: RefObject<HTMLElement | null>;
@@ -62,8 +58,8 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
   useEffect(() => {
     if (!open) return;
     const button = anchor.current, el = box.current;
-    if (el && !byKey) el.dataset.noRing = '';
-    requestAnimationFrame(() => el?.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true }));
+    if (el && !pressedByKey()) el.dataset.noRing = '';
+    requestAnimationFrame(() => (reachable(el)[0] ?? el)?.focus({ preventScroll: true }));
     return () => {
       if (document.activeElement === document.body || el?.contains(document.activeElement)) button?.focus({ preventScroll: true });
     };
@@ -75,7 +71,13 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
       const t = e.target as Node;
       if (!box.current?.contains(t) && !anchor.current?.contains(t)) onClose();
     };
-    const key = (e: KeyboardEvent) => { delete box.current?.dataset.noRing; if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    const key = (e: KeyboardEvent) => {
+      delete box.current?.dataset.noRing;
+      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+      if (e.key !== 'Tab' || !box.current?.contains(document.activeElement)) return;
+      const all = reachable(box.current), end = e.shiftKey ? all[0] : all.at(-1);
+      if (!end || document.activeElement === end || (e.shiftKey && document.activeElement === box.current)) { e.preventDefault(); onClose(); }
+    };
     // Only what its button is in: the phone's Page bar nudging itself aside isn't the chat scrolling.
     const scroll = (e: Event) => { if (!anchor.current || (e.target as Node).contains(anchor.current)) onClose(); };
     const width = window.innerWidth;
@@ -94,8 +96,8 @@ export function Popover({ anchor, at: point, open, onClose, align = 'end', label
 
   if (!open || typeof document === 'undefined') return null;
   return (
-    <SkinPortal><div ref={box} role="dialog" aria-label={label}
-      className={`fixed z-(--z-pop) rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line ${boxClassName}`}
+    <SkinPortal><div ref={box} role="dialog" aria-label={label} tabIndex={-1}
+      className={`fixed outline-none z-(--z-pop) rounded-2xl bg-card p-1 text-ink shadow-soft ring-1 ring-line ${boxClassName}`}
       style={at ? { ...style, top: at.top, left: at.left } : { ...style, top: 0, left: 0, visibility: 'hidden' }}>
       {children}
     </div></SkinPortal>

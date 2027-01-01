@@ -3,7 +3,7 @@
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { ChevronDown, Ellipsis } from 'lucide-react';
+import { ArrowUp, ChevronDown, Ellipsis } from 'lucide-react';
 import { useSaidPath } from '@/components/forum/header-path';
 import { useHeldPath } from '@/components/forum/ChatPath';
 import { StripSlot } from './forum/StripTools';
@@ -11,6 +11,7 @@ import { WayLine } from '@/components/forum/WayLine';
 import { arriveAtPage, getTrail, isPage, leave, subscribeTrail } from '@/lib/chat-trail';
 import type { Place } from '@/lib/chat-data';
 import { crumbs, forumsHref, type Crumb } from '@/lib/forum';
+import { toPageTop } from '@/lib/page-top';
 
 const ForumMenu = lazy(() => import('./ForumMenu'));
 
@@ -20,6 +21,7 @@ const ForumMenu = lazy(() => import('./ForumMenu'));
 // the list of forums; from a chat or a topic it goes up to the forum, and the arrow beside it opens the list. Without room it folds into
 // "…", which opens the whole of it: its middle first, then its start. In a forum the game's name always shows, whole, and a chat's title is
 // cut short for it (Matt, 2026-12-30); elsewhere it goes last, where the page's name would have no room at all (`.bar-path` in globals.css).
+// The page's own name, which led nowhere, is the way back to its top: an arrow beside it says so once you're far down (2026-12-31).
 
 /** The least of the last part worth showing beside the game's name, px. */
 const LAST_PX = 96;
@@ -48,7 +50,7 @@ export function PageLine({ forum: inForum, here, via = [], game, pages, front = 
   return (
     <WayLine id={null} header hints={chats} data-page-line="" className="bar-line">
       {/* Home has nowhere above it: a path of only "Village" read as a stray title (Matt, 2026-12-29). */}
-      {!front && known && <Path parts={shown} game={home ? undefined : game} forum={forum} settled={home || !chats || !!said} />}
+      {!front && known && <Path parts={shown} game={home ? undefined : game} forum={forum} tops={!home && !inForum && !chats} settled={home || !chats || !!said} />}
       {!front && chats && <StripSlot />}
       {known && !chats && <Suspense fallback={null}><Stop label={parts.at(-1)!.label} /></Suspense>}
     </WayLine>
@@ -58,7 +60,7 @@ export function PageLine({ forum: inForum, here, via = [], game, pages, front = 
 /** Its room, until the address is known. */
 export const PageLineRoom = () => <div className="ch bar-line" />;
 
-function Path({ parts: latest, game, forum, settled }: { parts: Crumb[]; game?: { id: string; name: string }; forum?: Place; /** Off while a forum hasn't said yet what's open. */ settled: boolean }) {
+function Path({ parts: latest, game, forum, tops, settled }: { parts: Crumb[]; game?: { id: string; name: string }; forum?: Place; /** The page itself scrolls, so its name goes back to the top. */ tops: boolean; /** Off while a forum hasn't said yet what's open. */ settled: boolean }) {
   const { shown: parts, hold } = useHeldPath(latest);
   const row = useRef<HTMLOListElement>(null), box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<{ what: 'path' | 'names'; left: number } | null>(null);
@@ -92,6 +94,7 @@ function Path({ parts: latest, game, forum, settled }: { parts: Crumb[]; game?: 
   }, [parts]);
 
   const press = (what: 'path' | 'names', el: HTMLElement) => setOpen(open?.what === what ? null : { what, left: el.getBoundingClientRect().left });
+  const far = useFarDown(tops);
   // The part whose name opens a list: a game's, or a forum's.
   const name = forum ? parts[1].label : game?.name, from = name ? 2 : 1, mids = parts.slice(from, -1), end = parts.length > from ? parts.at(-1)! : null;
   const step = <span aria-hidden="true" className="bar-step">›</span>;
@@ -102,12 +105,12 @@ function Path({ parts: latest, game, forum, settled }: { parts: Crumb[]; game?: 
     <div ref={box} className="min-w-0 flex-1">
       <nav aria-label="Where this is" onPointerDown={hold}>
         <ol ref={row} className="bar-path" data-game={name ? '' : undefined} data-forum={forum ? '' : undefined} data-mids={mids.length ? '' : undefined}>
-          <li className="bar-root"><Part p={parts[0]} here={parts.length === 1} /></li>
+          <li className="bar-root"><Part p={parts[0]} here={parts.length === 1} top={tops} /></li>
           {name && (
             <li className="bar-game">{step}
               {/* A game's name is its home (2026-12-30: the Look and your other games are in the Home button's menu). */}
               {up ? <Link href={up} aria-current={parts.length === 2 ? 'page' : undefined}
-                onClick={(e) => { if (parts.length === 2 && !e.metaKey && !e.ctrlKey && !e.shiftKey) e.preventDefault(); }}><span className="game-name">{name}</span></Link>
+                onClick={(e) => { if (parts.length === 2 && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); if (tops) toPageTop(); } }}><span className="game-name">{name}</span>{far && parts.length === 2 && <ToTop />}</Link>
               : <button type="button" aria-haspopup="dialog" aria-expanded={open?.what === 'names'} onClick={(e) => press('names', e.currentTarget)}>
                 <span className="game-name">{name}</span>
                 <span className="sr-only">, switch forums</span>{arrow}
@@ -120,7 +123,7 @@ function Path({ parts: latest, game, forum, settled }: { parts: Crumb[]; game?: 
           </li>}
           {mids.map((p) => <li key={p.href} className="bar-mid">{step}<Part p={p} /></li>)}
           {/* Its own element for each place, so a tap on one never counts for the next to take its spot. */}
-          {end && <li key={end.href} className="bar-end">{step}<Part p={end} here /></li>}
+          {end && <li key={end.href} className="bar-end" data-far={far || undefined}>{step}<Part p={end} here top={tops} />{far && <ToTop />}</li>}
         </ol>
       </nav>
       {open?.what === 'path' && (
@@ -143,9 +146,26 @@ function Path({ parts: latest, game, forum, settled }: { parts: Crumb[]; game?: 
 /** An open chat the path doesn't name yet, as its page loads: the last part is still the forum, and a tap on it goes there. */
 const inUnnamedChat = (href: string) => /[?&](chat|msg)=/.test(window.location.search) && !href.includes('chat=');
 
-function Part({ p, here = false }: { p: Crumb; here?: boolean }) {
-  return <Link href={p.href} scroll={!here} aria-current={here ? 'page' : undefined}
-    onClick={(e) => { if (here && !e.metaKey && !e.ctrlKey && !e.shiftKey && !inUnnamedChat(p.href)) e.preventDefault(); }}>{p.label}</Link>;
+function Part({ p, here = false, top = false }: { p: Crumb; here?: boolean; /** Pressed while you're here, it goes back to the page's top. */ top?: boolean }) {
+  return <Link href={p.href} scroll={!here} aria-current={here ? 'page' : undefined} aria-description={here && top ? 'Back to the top' : undefined}
+    onClick={(e) => { if (here && !e.metaKey && !e.ctrlKey && !e.shiftKey && !inUnnamedChat(p.href)) { e.preventDefault(); if (top) toPageTop(); } }}>{p.label}</Link>;
+}
+
+/** Beside the page's name once you're far down it. Only a sign: the name it's laid over is what's pressed. */
+const ToTop = () => <ArrowUp data-to-top size={14} strokeWidth={2.8} aria-hidden="true" />;
+
+/** Whether the page is more than a screen and a half down, so the way back is worth a sign. */
+function useFarDown(on: boolean) {
+  const [far, setFar] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    // Under an open sheet the page is held still, and doesn't say where it is.
+    const look = () => { if (!document.documentElement.hasAttribute('data-scroll-locked')) setFar(window.scrollY > window.innerHeight * 1.5); };
+    look();
+    window.addEventListener('scroll', look, { passive: true });
+    return () => window.removeEventListener('scroll', look);
+  }, [on]);
+  return on && far;
 }
 
 /** A tap anywhere else, or Escape, puts an open menu away. */

@@ -32,6 +32,17 @@ export function forget(keys: string[]) {
     try { sessionStorage.removeItem(KEY + k); } catch { /* storage unavailable */ }
   }
 }
+/** Puts words in a chat's box from elsewhere, before it opens: after whatever waits there already, and never twice. */
+export function addWords(key: string, words: string) {
+  const was: Unsent | null = recall([key]) ?? recallWords([key]);
+  if (was?.text.includes(words)) return;
+  const after = (text = '') => (text.trim() ? `${text.trimEnd()}\n${words}` : words);
+  const rest = was?.rest as { texts?: string[] } | undefined;
+  remember([key], {
+    text: after(was?.text), picked: was?.picked ?? [], spoiler: was?.spoiler ?? false,
+    ...(rest && { rest: Array.isArray(rest.texts) ? { ...rest, texts: rest.texts.map((t, i, all) => (i === all.length - 1 ? after(t) : t)) } : rest }),
+  }, false);
+}
 export function remember(keys: string[], v: Unsent, empty: boolean) {
   if (empty) { forget(keys); return; }
   live.set(keys[0], v);

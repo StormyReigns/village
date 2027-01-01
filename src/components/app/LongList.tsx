@@ -20,6 +20,35 @@ import { useOffsets } from './useOffsets';
 
 // ------------------------------------------------------------------ The pictures
 
+/** How far below the screen a picture starts to load once the page has moved: about what a browser's own waiting allows. */
+const AHEAD = 1200;
+
+/**
+ * A browser's own lazy pictures start from more than a screen away: 84 at once in a grid of 394. Here only the first rows' start with the
+ * page, by a rule in globals.css (`data-pictures-wait`), so they never wait for a script. This starts the rest: at once what else is on
+ * the screen, and, from the first scroll on, what's coming. Every picture's place is its tile's, so nothing moves as it arrives.
+ */
+function useNearPictures(list: Entry[]) {
+  const box = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let io: IntersectionObserver | undefined;
+    const watch = (ahead: number) => {
+      io?.disconnect();
+      const now = io = new IntersectionObserver((seen) => {
+        for (const s of seen) if (s.isIntersecting) { s.target.setAttribute('data-near', ''); now.unobserve(s.target); }
+      }, { rootMargin: `${ahead}px 0px` });
+      el.querySelectorAll(':scope > li:not([data-near])').forEach((li) => now.observe(li));
+    };
+    const moved = () => watch(AHEAD);
+    if (window.scrollY > 0) moved();
+    else { watch(0); window.addEventListener('scroll', moved, { once: true, passive: true }); }
+    return () => { io?.disconnect(); window.removeEventListener('scroll', moved); };
+  }, [list]);
+  return box;
+}
+
 /** One entry: its picture whole (or its piece), and its name. Drawn again only when something of its own changes. */
 const Tile = memo(function Tile({ e, pictured, block, color, letter, note, waiting, marks, onOpen }: {
   e: Entry; pictured: boolean; block: Block; color: string; letter?: string; note?: string; waiting?: boolean; marks?: Marks | null; onOpen: (e: Entry) => void;
@@ -50,9 +79,10 @@ export function PictureGrid({ list, pictured, block, color, marks, note, waiting
   list: Entry[]; pictured: boolean; block: Block; color: string; marks: LetterStep[]; note?: (e: Entry) => string | undefined; waiting: Map<string, number>; onOpen: (e: Entry) => void;
 }) {
   const play = usePlay();
+  const box = useNearPictures(list);
   const starts = useMemo(() => new Map(marks.map((s) => [s.first, s.letter])), [marks]);
   return (
-    <ul data-picture-grid className="grid grid-cols-4 gap-x-1.5 gap-y-2 pt-1 sm:mt-3 sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] sm:gap-x-2.5 sm:gap-y-3">
+    <ul ref={box} data-picture-grid data-pictures-wait className="grid grid-cols-4 gap-x-1.5 gap-y-2 pt-1 sm:mt-3 sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] sm:gap-x-2.5 sm:gap-y-3">
       {list.map((e) => <Tile key={e.id} e={e} pictured={pictured} block={block} color={color} letter={pictured ? starts.get(e.id) : undefined} note={note?.(e)} waiting={waiting.has(e.id)} marks={play?.of(block, e)} onOpen={onOpen} />)}
     </ul>
   );
@@ -62,6 +92,10 @@ export function PictureGrid({ list, pictured, block, color, marks, note, waiting
 
 /** The marker stays a moment after a tap, or a tap would only flash it. */
 const LINGER = 700;
+/** And never longer than this on one letter: a finger resting there, or a lift the phone never told of, doesn't leave it over the page. */
+const AT_MOST = 1600;
+/** Its fading out (`.letter-now` in globals.css). */
+const FADE = 200;
 
 /**
  * The letters of a list in name order, down its right edge: tap one or slide along them, and the page is there at once. A marker beside
@@ -73,7 +107,7 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
   const { top, bottom } = useOffsets();
   const [{ height, from }, setPlace] = useState({ height: 0, from: 0 });
   const [at, setAt] = useState(0);
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState<'on' | 'going' | null>(null);
   const linger = useRef<ReturnType<typeof setTimeout>>(undefined);
   // The letter picked, and where the page came to rest for it: it's the one in view until the page moves on, even at the list's end or
   // where two letters share a row.
@@ -132,7 +166,8 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
     window.addEventListener('scroll', later, { passive: true });
     return () => { cancelAnimationFrame(frame); ro.disconnect(); window.removeEventListener('scroll', later); };
   }, [steps, blockId, on, top]);
-  useEffect(() => () => clearTimeout(linger.current), []);
+  // Left mid-tap, Next keeps the page as it was: it doesn't come back with the marker still up.
+  useEffect(() => () => { clearTimeout(linger.current); setHeld(null); }, []);
 
   const go = (i: number) => {
     const to = Math.min(steps.length - 1, Math.max(0, i));
@@ -146,8 +181,11 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
   // Where a touch began, and on which letter: a slide counts from there, so nothing jumps if the rail itself moved (at the list's end).
   const began = useRef({ y: 0, i: 0 });
   const slide = (y: number) => Math.min(steps.length - 1, Math.max(0, began.current.i + Math.round((y - began.current.y) / (height / steps.length))));
-  const show = () => { clearTimeout(linger.current); setHeld(true); };
-  const hide = (after = LINGER) => { clearTimeout(linger.current); linger.current = setTimeout(() => setHeld(false), after); };
+  const hide = (after = LINGER) => {
+    clearTimeout(linger.current);
+    linger.current = setTimeout(() => { setHeld((h) => h && 'going'); linger.current = setTimeout(() => setHeld(null), FADE); }, after);
+  };
+  const show = () => { setHeld('on'); hide(AT_MOST); };
 
   // The list stays the same one as the letters come and go, so nothing in it is drawn again.
   const now = steps[here] ?? { letter: '', n: 0 }, y = height * ((here + 0.5) / steps.length);
@@ -165,7 +203,12 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
             began.current = { y: r.top + (i + 0.5) * row, i };
             show(); went.current = null; go(i);
           }}
-          onPointerMove={(p) => { if (p.currentTarget.hasPointerCapture(p.pointerId)) go(slide(p.clientY)); }}
+          onPointerMove={(p) => {
+            if (!p.currentTarget.hasPointerCapture(p.pointerId)) return;
+            const i = slide(p.clientY);
+            if (went.current?.i !== i) show();
+            go(i);
+          }}
           onPointerUp={() => hide()} onPointerCancel={() => hide(0)}
           onContextMenu={(p) => p.preventDefault()}
           onKeyDown={(k) => {
@@ -179,7 +222,7 @@ export function LetterRail({ steps, blockId, color, children }: { steps: LetterS
             </span>
           ))}
           {held && (
-            <span data-letter-now aria-hidden="true" className="letter-now pointer-events-none absolute right-full mr-3" style={{ top: Math.min(height - 56, Math.max(56, y)) }}>
+            <span data-letter-now data-going={held === 'going' || undefined} aria-hidden="true" className="letter-now pointer-events-none absolute right-full mr-3" style={{ top: Math.min(height - 56, Math.max(56, y)) }}>
               <Piece size={116} color={color}>
                 <span className="grid justify-items-center gap-1"><span className="text-[44px]">{now.letter}</span><span className="text-sm font-bold">{now.n}</span></span>
               </Piece>

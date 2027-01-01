@@ -16,6 +16,7 @@ import { TINT } from './tint';
 import { initials } from './entries';
 import type { CollectFilters } from './collectFilters';
 import type { BlockContext } from './blockParts';
+import { glide } from '@/lib/motion';
 
 /**
  * A long Checklist as a board (docs/blocks/checklist.md, "The board"), redone 2026-12-02 from Matt's
@@ -73,7 +74,7 @@ export function CollectBoard({ block, ctx, shown, ticks, snapped, lastTick, can,
     : closestArea(areas);
   const [open, setOpen] = useState<string | null>(null);
   const domId = (name: string) => `collect-${block.id}-${areas.findIndex((a) => a.name === name)}`;
-  const openArea = (name: string) => { setOpen(name); requestAnimationFrame(() => document.getElementById(domId(name))?.scrollIntoView({ block: 'start', behavior: 'smooth' })); };
+  const openArea = (name: string) => { setOpen(name); requestAnimationFrame(() => document.getElementById(domId(name))?.scrollIntoView({ block: 'start', behavior: glide() })); };
 
   // What the last tick did: its counter and next reward or set, or the area finished. Shown for a few
   // seconds, then the timer hides it (a state change from a callback, not from rendering).

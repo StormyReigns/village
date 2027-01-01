@@ -2,10 +2,12 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MessageCircle, PenLine, X, ZoomIn, ZoomOut } from 'lucide-react';
-import { SheetHandle, useBeside, useSheetSize, useWideBox } from './split';
+import { BlockKind } from './BlockKind';
+import { SHEET, SheetHandle, useBeside, useSheetSize, useWideBox } from './split';
 import { Resizer } from './chat/Resizer';
 import { useStored } from '@/components/useStored';
 import { Tip } from '@/components/Tip';
+import { FocusHold } from '@/components/FocusHold';
 import { Overlay, useScrollLock } from '@/components/Overlay';
 
 /** The width a preview is drawn at before it's shrunk to fit its column. On a wide screen the app's Blocks
@@ -48,10 +50,12 @@ export function EditSwap({ on, count, editLabel, onEdit, onChat }: {
  * chat; on smaller ones it fills the screen. Closing with unsaved changes asks first: save a
  * draft, or discard.
  */
-export function EditorShell({ floating = false, label, title, titleExtra, actions, note, onClose, dirty, onSaveDraft, onDiscard, draftHint, tint, sheetExtra, editor, preview, aside }: {
+export function EditorShell({ floating = false, label, title, block, titleExtra, actions, note, onClose, dirty, onSaveDraft, onDiscard, draftHint, tint, sheetExtra, editor, preview, previewLead, previewShows, aside }: {
   /** What a screen reader calls the dialog. */
   label: string;
   title: string;
+  /** A builder's editor for one Block: its kind stands under the title. Left out where players write (the entry form). */
+  block?: Parameters<typeof BlockKind>[0]['block'];
   /** Beside the title, like an "i" with how it works. */
   titleExtra?: ReactNode;
   /** The main action (Submit, Save setup), pinned beside the X. */
@@ -71,13 +75,22 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
   sheetExtra?: ReactNode;
   editor: ReactNode;
   preview: ReactNode;
+  /** Above the preview: the one thing being worked on right now. */
+  previewLead?: ReactNode;
+  /** Names it. When it becomes something else, the preview goes back to its top, and a sheet tucked away comes up, so it's in view. */
+  previewShows?: string;
   /** Wide frames only: more help under the preview. */
   aside?: ReactNode;
   /** Opened over the app rather than in the Workshop (the fix sheet): always a sheet on its own layer, never a column. */
   floating?: boolean;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
-  const [sheet, setSheet] = useSheetSize();
+  const [kept, setSheet] = useSheetSize();
+  // A tucked-away sheet comes up for what `previewShows` names, till it's moved by hand or there's nothing to show; the size kept on this device stays.
+  const [shows, setShows] = useState(previewShows);
+  const [up, setUp] = useState(false);
+  if (shows !== previewShows) { setShows(previewShows); setUp(previewShows !== undefined && kept < 30); }
+  const sheet = up ? SHEET.start : kept;
   const [asking, setAsking] = useState(false);
   const wide = useWideBox(dialog);
   const beside = useBeside();
@@ -100,6 +113,8 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
   const [fit, setFit] = useStored('village:editor:preview-fit', true);
   const previewBox = useRef<HTMLDivElement>(null);
   const [boxWidth, setBoxWidth] = useState(0);
+  // The column scrolls when it's beside the form, the box inside it when it's a sheet.
+  useEffect(() => { if (previewShows) for (const el of [sheetBox.current, previewBox.current]) el?.scrollTo({ top: 0 }); }, [previewShows]);
   useEffect(() => {
     const el = previewBox.current;
     if (!el) return;
@@ -112,13 +127,17 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
 
   const box = (
       <div ref={dialog} tabIndex={-1} role="dialog" aria-modal={modal} aria-label={label} onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); if (asking) setAsking(false); else close(); } }}
+        // Only its own: React also passes up the keys of a sheet opened from it, which close that sheet.
+        onKeyDown={(e) => { if (e.key === 'Escape' && e.currentTarget.contains(e.target as Node)) { e.stopPropagation(); if (asking) setAsking(false); else close(); } }}
         className={'@container workbench rise relative flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden shadow-soft outline-none md:h-[92vh] md:rounded-[2rem] ' + (floating ? '' : 'lg:h-full lg:max-w-none lg:rounded-2xl lg:shadow-none lg:ring-1 lg:ring-line')}>
         <div className="flex shrink-0 items-center gap-3 px-4 py-2.5 @3xl:px-6 @3xl:pb-3 @3xl:pt-4">
           {/* First in the bar, where the chat has it too. */}
           {chat && <EditSwap on="edit" count={chat.count} editLabel={`Editing ${title}`} onChat={chat.open} />}
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <h2 className="truncate font-display text-xl @3xl:text-2xl">{title}</h2>
+            <div className="min-w-0">
+              <h2 className={'truncate font-display text-xl @3xl:text-2xl' + (block ? ' leading-tight' : '')}>{title}</h2>
+              {block && <BlockKind block={block} color={`var(--${tint})`} plain />}
+            </div>
             {titleExtra}
           </div>
           {actions && <div id="entry-actions" className="shrink-0">{actions}</div>}
@@ -145,7 +164,7 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
           )}
           <div ref={sheetBox} data-sheet className="relative z-10 flex shrink-0 flex-col rounded-t-[1.5rem] shadow-[0_-1px_0_var(--line),0_-14px_28px_-8px_rgba(21,23,28,0.38)] @3xl:block @3xl:h-auto @3xl:min-h-0 @3xl:overflow-y-auto @3xl:overscroll-contain @3xl:rounded-none @3xl:border-l @3xl:border-line @3xl:px-6 @3xl:pb-6 @3xl:pt-4 @3xl:shadow-none"
             style={wide ? undefined : { height: `${sheet}%`, background: `var(--${tint}-soft)` }}>
-            <SheetHandle pct={sheet} onChange={setSheet}>
+            <SheetHandle pct={sheet} onChange={(n) => { setUp(false); setSheet(n); }}>
               <div className="flex items-center gap-2">
                 <p className="flex-1 text-xs font-bold uppercase tracking-wide text-muted">Players see</p>
                 {narrow && (
@@ -162,6 +181,7 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
               style={wide ? { background: `var(--${tint}-soft)` } : undefined}>
               {/* Drawn at a phone's width and shrunk to fit, so nothing is cut off. */}
               <div style={scaled ? { width: PHONE, zoom: boxWidth / PHONE } : narrow ? { width: PHONE } : undefined}>
+                {previewLead}
                 {preview}
               </div>
             </div>
@@ -173,6 +193,7 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-ink/30 p-4" onClick={() => setAsking(false)}>
             <div role="alertdialog" aria-modal="true" aria-labelledby="close-ask" aria-describedby="close-ask-hint" onClick={(e) => e.stopPropagation()}
               className="rise grid w-full max-w-sm gap-3 rounded-[1.5rem] bg-card p-5 shadow-soft">
+              <FocusHold />
               <h3 id="close-ask" className="font-display text-xl">You haven&apos;t sent this yet</h3>
               <p id="close-ask-hint" className="text-sm text-muted">{draftHint}</p>
               <div className="flex flex-wrap items-center gap-2">
@@ -190,6 +211,7 @@ export function EditorShell({ floating = false, label, title, titleExtra, action
     <div className="fixed inset-0 z-(--z-sheet) flex items-end justify-center bg-ink/30 backdrop-blur-sm md:items-center md:p-6 lg:static lg:z-auto lg:min-h-0 lg:flex-1 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
       onClick={beside ? undefined : close}>
       {box}
+      {modal && <FocusHold />}
     </div>
   );
 }

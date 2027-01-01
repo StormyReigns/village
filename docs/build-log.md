@@ -75,6 +75,112 @@ earlier builds are in git and in each spec.
   **Specs**: docs/home.md.
 - **Open**: written in quiet hours. The browser tests, layout shift and dropped frames on a slowed phone are still to be run; not tried on a real iPhone.
 
+## 2026-12-31: With a keyboard, and with less motion
+
+- **"Skip to content"** is the first thing Tab reaches on every page, seen only then.
+- **Every sheet holds the keyboard**: focus moves in, Tab goes round inside, Escape closes the one on top, focus goes back to what opened it. Done once, in `Overlay`; also on the
+  Workshop's editor and its chat on a phone, a map full screen and the phone's share menu.
+- **Less motion**: the scrolls in code that glided for everyone go straight there for whoever asked their device for less.
+- **Gone**: 16 sheets' own Escape listeners.
+- **Areas**: `SkipLink.tsx`, `FocusHold.tsx`, `src/lib/focus.ts` (new), `Overlay.tsx`, `motion.ts`, `layout.tsx`, `globals.css`, `Tip.tsx`, every sheet that had its own Escape, every scroll in code. **Migrations**: none.
+  **Specs**: docs/app-design.md, "With a keyboard".
+- **Open**: contrast and tap sizes (they wait for the audit's browser walk); a try with a real screen reader.
+
+## 2026-12-31: The Workshop says what kind each Block is (backlog 43)
+
+- **Beside every Block's name** in "In the app", and under the title in Set up, Map, Paste rows and Wiki links: its kind, with its symbol ("Checklist").
+- **Gone**: the Block's own symbol in front of its name there.
+- **Areas**: `Workshop.tsx`, `EditorShell.tsx` (shared by every editor), `BlockKind.tsx`, `block-types.ts`. **Migrations**: none. **Specs**: docs/workshop.md, "A Block's kind".
+- **Tests**: `e2e/block-kind.spec.ts`, `block-types.test.ts`.
+
+## 2026-12-31: A field a builder just added is there when you tap Fix (backlog 38)
+
+- **Fix on a card** opens a box for every Picture field, also when the entry has no picture yet. Adding one takes 4 taps.
+- **"More fields" names what it holds** ("More fields · Where, Notes"), in place of the bare words.
+- **Areas**: `EntryForm.tsx`, `completeness.ts`; tests: `completeness.test.ts`, `setup-defaults.spec.ts`, `test-gallery.mjs` (one more made-up entry). **Migrations**: none. **Specs**: docs/blocks/ghosts.md.
+- **Open**: a Checklist entry's own small picture can't be added in the form.
+
+## 2026-12-31: Set up: tap the preview to find a field (backlog 23)
+
+- **In a Block's Set up**, a tap on any part of the sample card brings that field's row into view and rings it for a moment. One tap, no new control; nothing opens or changes.
+- **In a map's editor**, a tapped pin brings its place's row into view, and clears a search that leaves it out.
+- **Gone**: in Set up's preview, the sample's numbers and pictures no longer open anything.
+- **Areas**: `FieldSpot.tsx`, `find-field.ts` (new), `FieldSetup.tsx`, `MapSetup.tsx`; shared: `Ghost.tsx`, `CharacterCard.tsx`, `ListFields.tsx`, `Items.tsx`, `Walkthrough.tsx`, `find-entry.ts`,
+  `land.ts`, `globals.css`. **Migrations**: none. **Specs**: docs/workshop.md.
+
+## 2026-12-31: Adding a removed video back (Build 82b)
+
+- **Put it back**: a video you deleted can be added again, with its likes, and so can one another player took back. "That video is already on this entry" no longer says so when it isn't.
+- **Said before the tap**, above the pasted video, in place of "Is this the one?": yours, another player's, or a moderator's takedown, never by name.
+- **A takedown holds** for everyone but that game's moderators. **"Ask the staff"** opens the entry's own chat with a note to them already written; you send it.
+- **Areas**: `Videos.tsx`, `useVideos.ts`, `Talk.tsx`, `unsent-chat.ts`, `open-talk.ts` (new), `mod-log.ts`, `package.json`, `e2e/videos.spec.ts`, `supabase/tests/video-back-check.mjs` (new).
+  **Migrations**: `20270120000000_video_back.sql`, run by Matt 2026-12-31. **Specs**: docs/blocks/videos.md.
+- **Open**: a video put back starts where the box says (0:00 when empty), not where it started before.
+
+## 2026-12-31: One video shown large, and a start time you can type (Build 82a)
+
+- **One video** on a card or an entry gets the large card, as several do. On a phone about 379 px tall (168 before, both measured on the drawing). No row of thumbnails under one.
+- **Start at** is there as "Add a video" opens, on the normal keyboard, and says back what it understood ("Starts at 4 minutes 32"). What you typed stays when the link comes.
+- **Gone**: the small row on cards, with its own Like, "⋯" and play button (it's only in Copy as image now), and the number keys without a colon.
+- **The thumbnail stays as it is**: YouTube has no public picture for a given second.
+- **Areas**: `Videos.tsx`, `videos.ts`, `videos.test.ts`, `e2e/videos.spec.ts`, `scripts/perf-videos.mjs` (`PERF_VIDEOS=1`: a lone video, and the part's height). **Migrations**: none. **Specs**: docs/blocks/videos.md.
+
+## 2026-12-31: The places as cards under the map (Build 80a)
+
+- **A map's places are cards in one row under it**, by region, so the map stays in view while you look through them.
+- **A card lights its pin**: a swipe or a first tap on a phone, hover on a computer. The lit card opens the place. A pin still opens it in one tap, and its card is in view after.
+- **The Page's search** brings the map to the top, slides the row to the place and lights it.
+- **Gone**: the Map · List switch, the List view of a map and its region chips. "Add my own pin" and "My pins" are under the row.
+- **Areas**: `PlaceCards.tsx`, `place-row.ts`, `scripts/perf-map-cards.mjs` (new), `PictureMap.tsx`, `MapBlock.tsx`; shared: `Blocks.tsx`, `find-entry.ts`, `MapCanvas.tsx` (on a low computer screen the map is lower, so a whole card shows under it). **Migrations**: none.
+  **Specs**: docs/blocks/world.md, docs/app-design.md.
+- **Speed** (`scripts/perf-map-cards.mjs`, 2026-12-31): moving the map is as smooth as before (16.7 ms a frame, worst 17); a swipe along the cards 16.7 ms, worst 83 in four runs; a tapped card's pin is lit in 41 to 51 ms.
+- **Open**: a try on a real iPhone. 80b (more than one map, a map in Add Block) is its own build.
+
+## 2026-12-31: Small fixes, batch 4: menus on top, back to the top, samples in view
+
+- **The bell's and your picture's menus** open over everything on the page. They were drawn inside the header, on a layer the Workshop's toolbar and an update's bar shared.
+- **Back to the top**: on a long page, the page's own name in the path (which led nowhere) goes to the top, with an arrow once you're far down. On a phone, the tab you're on does the same.
+- **The letter marker** on a long list goes within 2 seconds and never catches a tap.
+- **Set up**: the field you tap, or the kind you pick for a new one, shows on a sample card at the top of the preview, on every screen and for Checklists and Timelines too.
+- **A picture you upload** shows whole, as the app does. The hexagon, for share pictures and map pins, is under a fold in "Adjust framing".
+- **Visitor view** leaves out the updates you keep in your own app, your checks and your votes.
+- **A second map**: why it can't be added is written down (docs/blocks/world.md). It needs SQL, so it isn't built.
+- **Gone**: the switch back to the old home in the avatar menu and its cookie, the framing view after every upload, its two small previews.
+- **Areas**: `Inbox.tsx`, `AccountButton.tsx`, `ModPowers.tsx`, `PageLine.tsx`, `AppNav.tsx`, `HomeStick.tsx`, `HomeBar.tsx`, `LongList.tsx`, `Ghost.tsx`, `shows.ts`, `PostVotes.tsx`, `usePostVotes.ts`, `useVillager.ts`,
+  `EditorShell.tsx`, `FieldSetup.tsx`, `Framer.tsx`, `PictureInput.tsx`, `Workshop.tsx`, `globals.css`, `home-switch.ts`, `forum-votes.ts`, `page-top.ts` (new), `home-choice.ts` (gone). **Migrations**: none.
+  **Specs**: docs/workshop.md, docs/forums.md, docs/home.md, docs/home-button.md, docs/blocks/ghosts.md, docs/blocks/characters.md, docs/blocks/world.md.
+- **Open**: the old home's own files, still opened by tests at `/?home=old`.
+
+## 2026-12-31: A forum opens in fewer trips, slice 1 (Build 77)
+
+- **Measured** (docs/forums.md, "Fewer trips"): a game's forum 56 → 28 questions in 5 rounds, not 8; the forum home 28 → 22 in 4, not 5, so not under 20 as hoped. The last answer is in 0.6 s sooner in a forum.
+- **Asked once**: who you are (each win asked, and saved, by itself), the Workshop's chats on a new device's first page, Yours on the forum home, unread reports and news.
+- **Asked together**: cards, people and messages named in a game's forum; what's to vote on. Yours comes in three steps, not five.
+- **Not asked at all**: what the page has already (Pages, Blocks, entries, its newest updates and their builders); when the forum was last spoken in, on the forum itself.
+- **Later**: "Busy elsewhere" is read as you near it, as one list with one live line (two before).
+- **Older than before, by a little** (each in the spec): a card in a game's forum can be up to a minute old; a chat you don't follow can show new words in Yours up to 5 minutes late while you watch
+  (1 before); a win cheered on another device in the last minute can cheer here too.
+- **Areas**: `linked.ts`, `usePosts.ts`, `GameForum.tsx`, `BusyElsewhere.tsx`, `news.ts`, `useYourGames.ts`, `badge.ts`, `your-chats.ts`, `work.ts`, `useInbox.ts`, `wins.ts`, `useVillager.ts`, `useWorkshop.ts`,
+  `Workshop.tsx`, `early-chat.ts`; new: `asked-user.ts`, `gather.ts`, `page-offer.ts`, `inbox/unread.ts`, `scripts/perf-forum-trips.mjs`. **Migrations**: none. **Specs**: docs/forums.md, docs/database-use.md.
+- **Checks**: `npm test`, and the full suite (1,206 passed, 156 skipped, none failed).
+- **Open**: three rounds, not reached in either; a card's wait after a server refresh has no test of its own. Slice 2 (SQL): one function for a list's posts with their votes, and `my_chats` with words and titles.
+
+## 2026-12-31: Small fixes, batch 3: Visitor view, the choices list, a long grid's pictures
+
+- **Visitor view** on the front page: the line saying what Village is shows, from the first moment, and the feed leaves out the made-up villagers' posts,
+  replies and counts, as a private window does. On a game's home that hasn't launched, a moderator seeing the site as a villager no longer gets the launch buttons.
+- **The choices list** in Set up keeps lint's rules, with no change to how it works. `npm run lint` has no errors.
+- **A long grid** starts only the first screen's pictures. On 394 made-up entries, before and now: a phone 71 and 22, a computer 111 and 39, a big one 133
+  and 47. The browser's own waiting starts everything within about 1,250 px of the screen; now that begins at the first scroll. Nothing moves. On paper none are held back.
+  Time till the first screen's pictures are all in (built copy, Pixel 7, CPU slowed 4x, a 1.6 Mbit line, HTTP/2 like the live site; before is the rule switched off):
+  7.6 s to 6.6 with the lab's tiny pictures (4 KB), 9.4 to 7.5 at 10 KB, 15.7 to 10.2 at 25 KB. With no slowed line it gains nothing (1.13 s and 1.19). Measure this
+  over HTTP/2: six pictures at a time, as HTTP/1.1 sends them, hides nearly all of it.
+- **Areas**: `WhatLine.tsx`, `HomeEarly.tsx`, `HomeFeed.tsx`, `useFeedPosts.ts`, `usePosts.ts`, `viewAs.ts`, `LaunchCard.tsx`, `ChoiceList.tsx`, `LongList.tsx`,
+  `capture.ts`, `globals.css`. **Migrations**: none. **Specs**: docs/home.md, docs/blocks/characters.md.
+- **Checks**: `npm test`, and the full suite (1,196 passed, 156 skipped, none failed).
+- **Open**: in Visitor view a card still shows the updates you chose to "Show in my app", and a poll-like bar you see
+  because you voted. Lists that aren't the long grid still use the browser's own waiting.
+
 ## 2026-12-31: Our own copy of the live site, with a restore that's been tried (Build 76)
 
 - **`npm run backup:live`** copies the whole live database and every picture into a dated folder on this PC, outside the repo, and keeps the last 8. It only reads.

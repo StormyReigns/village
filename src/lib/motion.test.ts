@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { AVATAR_CARD } from './avatar-card.ts';
 import { HOLD_MOTION, HOME_MOTION } from './home-motion.ts';
 import { MOVE } from './motion.ts';
@@ -21,4 +21,11 @@ test('sheets, the lift, the avatar card and hints share it', () => {
   assert.equal(HOME_MOTION.menuMs, MOVE.smallMs);
   assert.equal(HOLD_MOTION.closeMs, MOVE.backMs);
   assert.equal(HOME_MOTION.idleHintMs, MOVE.hintMs);
+});
+
+test('a scroll in code never glides for someone who asked for less motion: glide(), not smooth by hand', () => {
+  const src = new URL('../', import.meta.url);
+  const bad = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/')).filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts'))
+    .flatMap((f) => readFileSync(new URL(encodeURI(f), src), 'utf8').split('\n').filter((l) => /behavior.*'smooth'/.test(l) && !/reduce/.test(l)).map((l) => `${f}: ${l.trim()}`));
+  assert.deepEqual(bad, []);
 });

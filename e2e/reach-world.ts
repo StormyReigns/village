@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { ask, ME, message, stand, world, type Row, type World } from './forum-world';
+import { ask, dress, ME, message, stand, world, type Row, type World } from './forum-world';
 import { fakeSignIn, json, supabaseUrl } from './helpers';
 
 // Read marks, follows and mentions over the forums' stand-in database (chat-reach.spec.ts, reading.spec.ts). The real
@@ -48,7 +48,7 @@ export async function reach(page: Page): Promise<Reach> {
     const last = rowsOf(w, m).sort((a, b) => a.id - b.id).at(-1);
     return { ...m, unread: fresh(w, m).length, last_id: last?.id ?? null, last_at: last?.created_at ?? null };
   }).sort((a, b) => String(b.last_at).localeCompare(String(a.last_at))));
-  await rpc('chat_thread_rows', (a) => rowsOf(w, { scope: a.p_scope, game_id: a.p_game, thread_key: a.p_key }).sort((x, y) => y.id - x.id).slice(0, 1));
+  await rpc('chat_thread_rows', (a) => rowsOf(w, { scope: a.p_scope, game_id: a.p_game, thread_key: a.p_key }).sort((x, y) => y.id - x.id).slice(0, 1).map((r) => dress(r)));
   const markOf = (a: Record<string, never>) => {
     const at = { scope: a.p_scope as string, game_id: a.p_game as string | null, thread_key: a.p_thread as string | null };
     let m = w.marks.find((x) => same(x, at));

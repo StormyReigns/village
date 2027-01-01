@@ -32,10 +32,8 @@ export default function CardSheet({ at, onClose, onLeave }: { at: CardAt; onClos
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one read for each card shown
   }, [at.game, at.page, item]);
   return (
-    // The card is the app's, so it wears the game's skin, whatever the chat under it looks like. Escape closes the
-    // card and no more: React hands a sheet's keys up to the chat it was opened from, which would take it for "leave this
-    // chat" unless it's marked as dealt with (the card itself listens on the window, so it mustn't be stopped).
-    <span data-skin={skin} data-card-sheet className="skin-portal contents" onKeyDown={(e) => { if (e.key === 'Escape') e.preventDefault(); }}>
+    // The card is the app's, so it wears the game's skin, whatever the chat under it looks like.
+    <span data-skin={skin} data-card-sheet className="skin-portal contents">
       {got ? (
         <PeekPanel peeked={got.card} step={got.item === at.item ? at.step : undefined} gameId={at.game} route={prefs.route} routes={routes} spoilers={prefs.spoilers} local={false} pull
           onGo={(e) => setItem(`${got.card.block.id}.${e.id}`)} onClose={onClose} />

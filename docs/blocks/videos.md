@@ -8,8 +8,8 @@ ranking; plain and tested), `src/components/videos/` (`Videos.tsx`: the part, th
 `src/lib/youtube.ts` (asks YouTube, saves the answer), `src/lib/video-details.ts` (reads what was saved),
 `src/app/api/videos/lookup` (a pasted link), `src/app/api/cron/videos` (the daily refresh) ·
 **Database:** `supabase/migrations/20261108180000_videos.sql` (reviewed by the hub, run by Matt 2026-11-08);
-`20270109000000_youtube_details.sql` (what YouTube says; run by Matt 2026-12-29); `20270110000000_video_ranking.sql` (scores, pins, a guide's own videos; run by Matt 2026-12-29); `20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19). Tests:
-`supabase/tests/videos-check.mjs`, `youtube-check.mjs`, `video-ranking-check.mjs`, `e2e/videos.spec.ts`, and `node scripts/check-youtube.mjs`
+`20270109000000_youtube_details.sql` (what YouTube says; run by Matt 2026-12-29); `20270110000000_video_ranking.sql` (scores, pins, a guide's own videos; run by Matt 2026-12-29); `20261219200000_video_tidy.sql` (plays, "mine's better", the new-account cap; run by Matt 2026-12-19); `20270120000000_video_back.sql` (adding a removed one back; run by Matt 2026-12-31). Tests:
+`supabase/tests/videos-check.mjs`, `youtube-check.mjs`, `video-ranking-check.mjs`, `video-back-check.mjs`, `e2e/videos.spec.ts`, and `node scripts/check-youtube.mjs`
 (a built copy, the database here and a made-up YouTube, end to end); speed: `scripts/perf-videos.mjs`.
 
 Not a Block of its own: videos are a part that sits on whatever they're about, on any entry
@@ -48,9 +48,8 @@ What this means for the design:
 - **Videos sit where the question is.** Creators make videos about everything: a character's
   best build, where to find an item, how to beat a fight. So a video goes on the entry it's
   about, not in a separate list of videos, and a player finds it where they're already looking.
-- **Sized to the moment.** Where watching is the point (a guide for a fight), the top video is a
-  big card. Where it's extra (a character's or item's card), it's a small row. In lists and
-  tiles it's only a play mark with a count.
+- **Shown large.** The thumbnail helps too, not just the video (Matt, 2026-12-31), so a video on a guide or a card is always
+  the large card, one or many. In lists and tiles it's only a play mark with a count.
 - **Start at the moment.** A video can start at a time ("Starts at 4:32"); the link's own `t=`
   fills it in.
 - **The best rises.** A score from YouTube's numbers and from plays and votes here puts the best first (see "Ranking").
@@ -63,14 +62,12 @@ What this means for the design:
 
 ## What a player sees
 
-Every entry can have videos. How big they show depends on where (Matt: "smaller thumbnail as
-appropriate depending on when and where"):
+Every entry can have videos:
 
 | Where | How it shows |
 |---|---|
 | Any spot with several videos | One big player, a row of thumbnails under it to swipe, then what's up front: title, views, the Like |
-| An open guide with one | The player alone, as a big card |
-| A character's or item's card (and the entry panel) with one | A small row: a thumbnail about 120 px wide, the title, its creator. Tapping play opens the player full width in place |
+| One video: an open guide, a character's or item's card, the entry panel | The same big player alone, no row under it (Build 82a; a small row on cards before) |
 | Lists, tiles, profile strips | Only a small play mark with the count, on entries that have videos |
 
 - **On a guide**: under "In short", "Videos related to this guide" (next part but one). Tapping play swaps the thumbnail for YouTube's
@@ -106,7 +103,8 @@ rest one swipe away." Replaces "+N more" and its sheet (2026-12-19).
 - **One player, one row.** The best video in a big player, and right under it a row of thumbnails (a `ScrollRow`): title, channel, length.
   The row holds every video, the one up front ringed in yellow. A tap plays that one in the big player; the page doesn't change, and
   the row doesn't move, because the title and the Like sit under it. Everywhere, small cards too. A picture of the card (Copy as image) shows them all.
-- **One video**: the player alone, no row, as before.
+- **One video**: the player alone, no row, on cards too since Build 82a (2026-12-31, Matt: "When only a single video is present, let's use the
+  large view"). About 379 px tall on a phone, 168 as the small row before (measured on the drawing, 1B). It's the last thing on the card, so nothing above it moves.
 - **Before a tap** it's all pictures: the saved thumbnail up front, YouTube's smaller 16:9 one (`smallThumb`) in the row, loaded as it comes near.
 - **Switching.** There's one YouTube player on the page at a time, and it stays: `YouTubeFrame` tells it to play the next video, in the messages
   YouTube's own script uses (that script isn't loaded). It also keeps an iPhone's leave to play with sound. A player that isn't up yet, or
@@ -120,7 +118,7 @@ rest one swipe away." Replaces "+N more" and its sheet (2026-12-19).
 
 Matt: "Liking should feel as quick as a reaction in chat, and every like should help good videos rise." Replaces "This helped" and "Didn't help".
 
-- **One button, Like, with its count** from the first like (not hidden until 5, like other votes): under the big player, on a small row, and on a video in a
+- **One button, Like, with its count** from the first like (not hidden until 5, like other votes): under the big player, and on a video in a
   walkthrough's step. Yellow when you like it. A tap likes, another takes it back. On a video you added it says "You added this", with its likes.
 - **It shows at once** and saves behind. Quick taps are saved one at a time, only where they end up (`like` in `useVideos`). If saving fails it comes undone, with a line
   saying why.
@@ -187,9 +185,37 @@ part holds the place of "Add a video", so an entry without videos doesn't move a
 
 "Add a video" opens a short sheet: paste a YouTube link (watch, youtu.be, shorts or embed
 links all work). The card fills itself in from YouTube (below) and
-shows the card as it will look: "Is this the one?". "Start at" is filled from the link and can
-be changed. Add needs signing in. A link that isn't a public video YouTube allows to be played
+shows the video and who made it: "Is this the one?".
+
+**Start at** (Build 82a, 2026-12-31) is there as the sheet opens, before any link. It takes "4:32", "1:02:03" or seconds, on the normal
+keyboard (an iPhone's number keys have no colon), and says back what it understood: "Starts at 4 minutes 32" (`sayTime`). A time in the link
+fills it in; one you typed yourself stays, until you paste another video. The thumbnail stays YouTube's own: it has no public picture for a given
+second, only through its player's private, signed addresses.
+
+Add needs signing in. A link that isn't a public video YouTube allows to be played
 elsewhere is turned away with a plain reason.
+
+### Adding one back (Build 82b, 2026-12-31)
+
+A removed video is remembered, so a takedown sticks, but that no longer stops a player undoing their own. As a link is pasted, the database is
+asked once whether that video was here before (`video_removed_here`: yours, another player's or staff, never by name). The answer stands where
+"Is this the one?" would, before the tap:
+
+| Who took it down | It says | The button |
+|---|---|---|
+| You | You took this one down earlier. Adding it puts it back, with its likes. | Put it back |
+| Another player, their own | Another player added this, then took it back. You can still add it. It'll be yours. | Add video |
+| A moderator | A moderator took this video off (the entry). So it can't be added here again. | Ask the staff |
+| A moderator, and you are one here | …You're a moderator here, so you can put it back. | Put it back |
+
+- **Putting it back** is `add_video`, the one function for new ones too. The old likes and reports stay, your own like is cleared, its hour of "Delete"
+  starts again, and it counts toward the day's limit. It comes up front with "It's back, with its 3 likes." It starts where the box says, not where it did before.
+- "Put it back" never asks "Is yours better than this one?".
+- **Asking the staff** closes the sheet and opens the entry's own chat over the card, with a note in its box: "@mods Could this video come back on
+  Iron Sword?", its title and its link. The player can change it, and sends it themselves (4 taps from the card). The tag tells that game's moderators
+  (docs/staff.md, "Calling the mods"), and they answer right there. **Why the chat, not the concern form:** a quick concern has no words of its own and
+  never gets an answer back; the full form is a legal one, with a name, an email and a statement. **What that means:** the question, and the link, are public.
+  Words already waiting in the box stay above the note. In code: `openTalk` (`src/lib/open-talk.ts`), which the card's bubble listens for, and `addWords`.
 
 ## Data
 
@@ -246,7 +272,7 @@ Matt: "I want the creator seeing their video on our site as a big win for themse
 
 ### The Subscribe button
 
-In the creator's bar on every video (the card and the small row), beside the name and subscriber count: a yellow
+In the creator's bar on every video (the card, and the small rows in a picture of it), beside the name and subscriber count: a yellow
 "Subscribe" that opens the channel on YouTube in a new tab with its own "Subscribe?" question (`subscribeUrl`). A plain link, so nothing
 of Google's loads for it (Matt, 2026-12-29; replaces YouTube's badge, which said "YouTube", and the "Featured on Village" line). Left out of
 Copy as image and of the preview in Add a video.
@@ -337,6 +363,8 @@ Go-ahead for all of these from the hub, 2026-11-08.
 
 - 2026-12-29: a Like in place of "This helped" and "Didn't help", its count always shown, and on Guides videos added in passing go last (Matt, Build 60). Why: liking
   should be as quick as a reaction, and a guide's builders picked its videos.
+- 2026-12-31: one video gets the large card everywhere, and the Start box is there before the link (Matt, Build 82a). The small row is only for
+  Copy as image, with nothing to tap in it.
 
 ## Open questions (for Matt)
 

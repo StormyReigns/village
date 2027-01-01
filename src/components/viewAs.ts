@@ -11,7 +11,7 @@ import { useSyncExternalStore } from 'react';
  */
 export type ViewAs = 'self' | 'villager' | 'visitor';
 
-const KEY = 'village:view-as';
+export const KEY = 'village:view-as';
 const EVENT = 'village:view-as';
 
 function read(): ViewAs {
@@ -36,6 +36,9 @@ export function setViewAs(v: ViewAs) {
   } catch { /* storage blocked: the switch just won't stick */ }
   window.dispatchEvent(new Event(EVENT));
 }
+
+/** The setting as it is this moment, outside a component. */
+export const viewAsNow = read;
 
 /** The raw setting. Use useVillager() for who the page should treat you as. */
 export function useViewAsSetting(): ViewAs {

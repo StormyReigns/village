@@ -113,7 +113,7 @@ export function WikiCheck({ gameId, block, mod, onFix, onClose }: {
   );
 
   return (
-    <EditorShell label={`Wiki links for ${block.title}`} title={`Wiki links: ${block.title}`} onClose={onClose}
+    <EditorShell label={`Wiki links for ${block.title}`} title={`Wiki links: ${block.title}`} block={block} onClose={onClose}
       dirty={false} onSaveDraft={onClose} onDiscard={onClose} draftHint="" tint={tint}
       editor={editor}
       preview={shown ? <div className="rounded-2xl bg-card p-3 ring-1 ring-line"><EntryDetails entry={shown} block={block} route="all" routes={[]} color={`var(--${tint})`} /></div>

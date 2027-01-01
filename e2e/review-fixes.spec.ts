@@ -40,6 +40,23 @@ test('signed in, the front page doesn’t say it, not even for a moment on a dev
   expect(await page.evaluate(() => (window as unknown as { flashed?: boolean }).flashed ?? false)).toBe(false);
 });
 
+test('a moderator seeing the site as a visitor is told what Village is, at once', async ({ page }) => {
+  await fakeSignIn(page, 30);
+  const me = { id: '99999999-9999-4999-8999-999999999999', username: 'admin', display_name: 'Admin', is_founder: true };
+  await page.route(`${supabaseUrl()}/rest/v1/profiles*`, (r) => json(r, r.request().headers().accept?.includes('vnd.pgrst.object') ? me : [me]));
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('village:me') ?? 'null')?.isFounder)).toBe(true);
+  await expect(page.getByText(WHAT)).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem('village:view-as', 'visitor'));
+  // Before the site's code runs: as the page's own HTML and its first script leave it.
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    (window as unknown as { first?: number }).first = document.querySelector('[data-what-line]')?.getClientRects().length ?? 0;
+  }));
+  await page.reload();
+  await expect(page.locator('[data-what-line="out"]')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { first?: number }).first)).toBeGreaterThan(0);
+});
+
 test('Founding Builder is spelled out where there’s room', async ({ page }) => {
   await page.goto(`${FW}/credits`);
   await expect(page.getByText(/^Founding Builder #1$/).locator('visible=true').first()).toBeVisible();
@@ -159,7 +176,7 @@ test('on a phone the Workshop’s one counter has the hammer’s number, with a 
     return r.fallback();
   });
   await page.route(`${base}/rest/v1/draft_batches*`, (r) => (/mine(%3A|:)batch_votes/.test(r.request().url()) ? json(r, []) : r.fallback()));
-  await page.route(`${base}/rest/v1/inbox*`, (r) => (r.request().url().includes('eq.draft_activity') ? json(r, [{ id: 1 }]) : r.fallback()));
+  await page.route(`${base}/rest/v1/inbox*`, (r) => (r.request().url().includes('draft_activity') ? json(r, [{ id: 1, type: 'draft_activity', game_id: 'fortunes-weave', payload: {} }]) : r.fallback()));
   await page.goto(`${FW}/units`);
   const hammer = page.locator('.top-bar').locator('visible=true').getByRole('link', { name: /^Workshop/ });
   await expect(hammer).toHaveAccessibleName('Workshop, 3 waiting');

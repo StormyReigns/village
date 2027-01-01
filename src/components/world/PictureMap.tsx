@@ -13,12 +13,14 @@ import { GROUP, MAP_PICTURES, basePicture, groupSymbol, groupsOf, inGroups, inZo
 import { useViewSetting } from '@/components/useViewSetting';
 import { ResetChip } from '@/components/ViewSelect';
 import { EntryLink } from '@/components/app/Peek';
+import { PlaceCards, type PlaceGroups } from './PlaceCards';
 import { MapCanvas, PLAYER_LAYERS, type CanvasPin } from './MapCanvas';
 import { useOwnPins } from './useOwnPins';
 import { ScrollRow } from '@/components/ScrollRow';
 
 // A Places Block's real map (docs/blocks/world.md): the Builders' picture with a pin for every
-// place on it. Tap a pin for the place's card, the same one the List opens; the map stays put behind it.
+// place on it, and the places as a row of cards under it (PlaceCards). A card lights its pin, then opens the place; a pin opens it at
+// once, and has its card in view behind it. The map stays put behind an open card.
 // The player's own pins (useOwnPins) are a layer over it, theirs alone.
 
 /** The picture's address. Only ever built from a checked path (mapOf), never a stored address. */
@@ -37,11 +39,16 @@ export function pinMark(e: Entry, block: Block) {
 /** A symbol only when we can draw it. */
 const drawable = (name?: string) => (hasIcon(name) ? name : undefined);
 
+/** Where a search lands for a place: the map's top, just clear of what's pinned (find-entry.ts). */
+export const FIND_HOME = 'scroll-mt-[calc(var(--header-h)+var(--chips-h,0px)+0.5rem)]';
+
 export const clearKey = (block: Block, e: Entry) => `cleared:${block.id}.${e.id}`;
 
-export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample, lead }: {
-  /** On a phone: what starts the row of chips (the Block's Map or List and its order), so the map starts higher. */
-  lead?: React.ReactNode;
+export function PictureMap({ block, ctx, map, places, groups: order, onOpenPlace, src: sample, order: picker }: {
+  /** What changes the order of the row of cards. */
+  order?: React.ReactNode;
+  /** The places as they stand in the row, by region. None given: as they come. */
+  groups?: PlaceGroups;
   block: Block; ctx: BlockContext; map: BlockMap;
   /** The places the player can see (on their route, spoilers only when shown). */
   places: Entry[];
@@ -52,6 +59,9 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample, 
   const [ticks] = useTicks(ctx.gameId);
   const { open } = useOpenEntry();
   const [picked, setPicked] = useState<string | null>(null);
+  // The card under the mouse, and the place the map was asked to bring into view (from its card, not from its own pin).
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [bring, setBring] = useState<string | null>(null);
   // Groups shown on the map; none picked shows every place. Never remembered: a fresh visit
   // always shows everything, so no place is ever missing without the player knowing why (Matt).
   const [only, setOnly] = useState<string[]>([]);
@@ -79,7 +89,7 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample, 
 
   // The open card's place (?e=block.place) is the picked pin. Opened from a link, the map centers and zooms in on it.
   // Opened from its pin, the map never moves, whatever the card's arrows step to, so closing the card returns to the
-  // same spot and zoom, with nothing picked.
+  // same spot and zoom, with that place still lit, on the map and in the row.
   const [openBlock, openEntry] = open?.split('.') ?? [];
   const openId = openBlock === block.id ? openEntry : undefined;
   const [followed, setFollowed] = useState<string | undefined>(undefined);
@@ -88,10 +98,12 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample, 
   if (openId !== followed) {
     setFollowed(openId);
     if (openId) { setPicked(openId); setFromLink(!tapped); }
-    else if (tapped) { setTapped(false); setPicked(null); }
+    else setTapped(false);
   }
   const pick = picked && fromLink ? onMap.find((e) => e.id === picked) : undefined;
-  const focus = pick ? { ...spotOf(pick)!, key: pick.id, zoom: true } : null;
+  // A card's pin only glides into view when it's near an edge or off it, at the zoom the map has.
+  const brought = !pick && bring && bring === picked ? onMap.find((e) => e.id === bring) : undefined;
+  const focus = pick ? { ...spotOf(pick)!, key: pick.id, zoom: true } : brought ? { ...spotOf(brought)!, key: `card:${brought.id}` } : null;
 
   const tapPin = (id: string) => {
     const e = onMap.find((x) => x.id === id);
@@ -99,9 +111,24 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample, 
     setTapped(true);
     setFromLink(false);
     setZonePick(null);
+    setBring(null);
     setPicked(id);
     onOpenPlace(e);
   };
+  const light = (id: string) => { own.done(); setFromLink(false); setZonePick(null); setBring(id); setPicked(id); };
+  const openCard = (e: Entry) => {
+    own.done();
+    setTapped(true);
+    setFromLink(false);
+    setZonePick(null);
+    setHovered(null);
+    // With a mouse the first press opens it: its pin comes into view behind the card.
+    setBring(e.id);
+    setPicked(e.id);
+    onOpenPlace(e);
+  };
+  const inRow = new Set(showing.map((e) => e.id));
+  const row = (order ?? [['', places]] as PlaceGroups).map(([name, es]): PlaceGroups[number] => [name, es.filter((e) => inRow.has(e.id))]).filter(([, es]) => es.length);
 
   const own = useOwnPins({ block, ctx, on: !sample, onPlace: (card) => {
     const e = places.find((x) => x.ref?.card === card);
@@ -145,11 +172,9 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample, 
 
   return (
     <div className="mt-1.5 sm:mt-4">
-      {lead && !groups.length && <div className="mb-1.5 flex flex-wrap items-center gap-2 sm:hidden">{lead}</div>}
       {groups.length > 0 && (
         // The Profiles strip's scroller: arrows at whichever end has more, the wheel scrolls it, no bar.
         <ScrollRow role="group" label="Show on the map" className="-mx-1 mb-1 flex items-center gap-1.5 px-1 py-1 [contain:inline-size]">
-          {lead && <span className="contents sm:hidden [&>*]:shrink-0 [&_select]:h-9 [&_select]:py-0">{lead}</span>}
           <button type="button" onClick={() => setOnly([])} aria-pressed={!only.length}
             className={'shrink-0 rounded-full px-3 py-1.5 text-sm font-bold ring-1 ' + (!only.length ? 'bg-ink text-white ring-ink' : 'bg-card text-muted ring-line hover:text-ink')}>
             All · {places.length}
@@ -167,16 +192,22 @@ export function PictureMap({ block, ctx, map, places, onOpenPlace, src: sample, 
           })}
         </ScrollRow>
       )}
-      <MapCanvas src={src} pic={map} alt={`Map of ${block.title}`} pins={own.pins.length ? [...pins, ...own.pins] : pins} selected={own.placing ? null : own.picked ?? picked} tint={ctx.tint}
+      <div data-find-home className={FIND_HOME}>
+      <MapCanvas cards src={src} pic={map} alt={`Map of ${block.title}`} pins={own.pins.length ? [...pins, ...own.pins] : pins} selected={own.placing ? null : hovered ?? own.picked ?? picked} tint={ctx.tint}
         onPin={own.placing ? undefined : (id) => { if (own.tap(id)) setZonePick(null); else { own.done(); tapPin(id); } }} focus={focus} overlay={own.banner ?? overlay} credit={map.credit}
         labels={map.labels} zones={zones} layers={layers} onLayers={setLayers} pickedZone={zonePick} bar={own.bar ?? zoneCard} {...own.canvas}
         onZone={zones.length || own.picked ? tapZone : undefined} />
-      {own.under}
-      <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted">
+      {/* Between the map and its cards: one line, so the two stay close. */}
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-xs [&_select]:h-9 [&_select]:py-0">
         <span className="inline-flex items-center gap-1 font-bold text-ink"><MapPin size={12} aria-hidden="true" /> {cleared} of {places.length} cleared</span>
-        {filtered ? (
-          <span className="font-bold text-ink">Showing {showing.length} of {places.length}: <button type="button" onClick={showAll} className="underline underline-offset-2">show all</button></span>
-        ) : <span>Tap a pin to see the place{zones.length ? '. Point at an area (or tap it) for its name' : ''}.</span>}
+        {picker && <span data-capture-hide className="contents">{picker}</span>}
+      </div>
+      <PlaceCards block={block} groups={row} color={`var(--${ctx.tint})`} lit={picked} hovered={hovered} onLight={light} onHover={setHovered}
+        pinned={(e) => Boolean(spotOf(e))} cleared={(e) => ticks.has(clearKey(block, e))} onOpen={openCard} />
+      </div>
+      {own.under}
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted empty:hidden">
+        {zones.length > 0 && <span>Point at an area on the map (or tap it) for its name.</span>}
         {!layersMeta.isDefault && (
           <ResetChip label={[layers.zones ? 'All zones shown' : '', ...(['pins', 'labels'] as const).filter((k) => !layers[k]).map((k) => `${k[0].toUpperCase()}${k.slice(1)} hidden`)].filter(Boolean).join(' · ')}
             onReset={layersMeta.reset} />

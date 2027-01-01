@@ -21,8 +21,10 @@ import { useForumNews } from '@/components/forum/news';
 import { useViewAsSetting } from '@/components/viewAs';
 import { badgeText } from '@/lib/chat-bubble';
 import { forumsHref } from '@/lib/forum';
+import { toPageTop } from '@/lib/page-top';
 import { LIVE } from '@/lib/forum-live';
 import { CHAT_GREEN, NAV_COLOR, labelSize, tabFit, tabMin, tabsRoom, tabWidths } from '@/lib/nav-tabs';
+import { glide } from '@/lib/motion';
 
 export interface NavPage {
   id: string; title: string; short: string; icon: string; tint: Tint; count: number;
@@ -136,7 +138,7 @@ const PLACE_JS = "(function(){var r=document.currentScript.parentNode.querySelec
 function place(r: HTMLElement, e: HTMLElement, first: boolean, smooth: boolean) {
   const a = r.getBoundingClientRect(), b = e.getBoundingClientRect();
   const before = first ? 0 : Math.floor(Math.floor(r.clientWidth / b.width) / 2);
-  r.scrollTo({ left: r.scrollLeft + b.left - a.left - before * b.width, behavior: smooth ? 'smooth' : 'instant' });
+  r.scrollTo({ left: r.scrollLeft + b.left - a.left - before * b.width, behavior: smooth ? glide() : 'instant' });
 }
 /** Of a tab's copies on screen, the one nearest the middle of the row (the shortest slide). */
 function nearest(r: HTMLElement, id: string) {
@@ -280,9 +282,9 @@ function TabBar({ game, home, pages, path, current: page, forum }: { game: NavGa
         try { localStorage.setItem(NUDGED, '1'); } catch { /* still nudge this once */ }
         start = r.scrollLeft;
         r.style.scrollSnapType = 'none';
-        r.scrollTo({ left: start + r.clientWidth / 10, behavior: 'smooth' });
+        r.scrollTo({ left: start + r.clientWidth / 10, behavior: glide() });
       }, 900),
-      window.setTimeout(() => r.scrollTo({ left: start, behavior: 'smooth' }), 1350),
+      window.setTimeout(() => r.scrollTo({ left: start, behavior: glide() }), 1350),
       window.setTimeout(() => { r.style.scrollSnapType = ''; }, 1900),
     ];
     return () => { timers.forEach(clearTimeout); r.style.scrollSnapType = ''; };
@@ -330,7 +332,12 @@ function TabLink({ tab, on, copy, placed, edge, forum, onTap }: {
       className={`shrink-0 snap-start ${copy ? 'app-tab-copy' : ''} ${edge === 'first' ? 'ml-auto' : edge === 'last' ? 'mr-auto' : ''}`}>
       <Link href={tab.href} prefetch={!copy} tabIndex={copy ? -1 : undefined} aria-current={on && !copy ? 'page' : undefined} data-on={on || undefined} data-forum-tab={forum ? '' : undefined}
         aria-label={forum && forumName(forum)}
-        onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) onTap(tab.id, e.currentTarget.parentElement!); }}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+          onTap(tab.id, e.currentTarget.parentElement!);
+          // The tab of the page you're on goes back to its top, as in any phone app.
+          if (window.location.pathname + window.location.search === tab.href) { e.preventDefault(); toPageTop(); }
+        }}
         className="nav-tile">
         {forum ? (
           <span className="forum-gem">

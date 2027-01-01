@@ -35,6 +35,14 @@ export function formatTime(sec: number): string {
   return h ? `${h}:${two(m)}:${two(r)}` : `${m}:${two(r)}`;
 }
 
+/** Seconds in words, as you'd say them: "4 minutes 32", "1 hour 2 minutes 3", "45 seconds". What the Start box understood. */
+export function sayTime(sec: number): string {
+  const s = Math.max(0, Math.floor(sec)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const some = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? '' : 's'}` : '');
+  // Right after the minutes the seconds need no name.
+  return [some(h, 'hour'), some(m, 'minute'), m && r ? String(r) : some(r, 'second')].filter(Boolean).join(' ') || 'the beginning';
+}
+
 export interface VideoLink { id: string; start: number }
 
 const HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com']);

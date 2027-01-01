@@ -135,10 +135,10 @@ only that it ran and how many blocks-launch findings it found.
 | A1 UX | | | Not run |
 | A2 First-time use | | | Not run |
 | A3 Accessibility | | | Not run |
-| A4 Site security | | | Not run |
-| A5 User safety | | | Not run |
-| A6 Moderation | | | Not run |
-| A7 Content and data | | | Not run |
+| A4 Site security | 2026-12-31 | 1 | Run; fixes under way (reports in `audit/`) |
+| A5 User safety | 2026-12-31 | 4 | Run; fixes under way (reports in `audit/`) |
+| A6 Moderation | 2026-12-31 | 6 | Run; fixes under way (reports in `audit/`) |
+| A7 Content and data | 2026-12-31 | 4 | Run; fixes under way (reports in `audit/`) |
 | A8 Code quality | | | Not run |
 | A9 Speed | | | Not run |
 | A10 Reliability and cost | | | Not run |

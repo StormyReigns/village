@@ -210,7 +210,7 @@ test('someone who started a game sees what was reported on its Notice Board, and
   // Their menu's moderator part has no Staff room (the path under the header names this page, so look only there).
   await page.getByRole('button', { name: /^Signed in as/ }).click();
   const powers = page.getByText('See the site as', { exact: true }).locator('..');
-  await expect(powers).toContainText('New home page');
+  await expect(powers).toContainText('A visitor');
   await expect(powers.getByRole('link', { name: 'Staff room' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(badge(page)).toHaveCount(0);

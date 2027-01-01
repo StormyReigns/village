@@ -2,13 +2,13 @@
 
 import { useCapturing } from '@/components/capture/capturing';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink, Flag, MoreHorizontal, PictureInPicture2, Pin, PinOff, Play, Plus, ThumbsUp, Trash2, X } from 'lucide-react';
 import { canModerate, useVillager } from '@/components/useVillager';
-import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, countText, parseVideoLink, smallThumb, subscribeUrl, thumbUrl, watchUrl, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
-import { lookUp, useVideos, type LiveVideo } from './useVideos';
+import { BETTER_CHECK_AT, REMOVAL_NOTE, deleteMinutesLeft, embedUrl, formatTime, parseTime, countText, parseVideoLink, sayTime, smallThumb, subscribeUrl, thumbUrl, watchUrl, type LookedUp, type VideoDetails, type VideoLink } from '@/lib/videos';
+import { lookUp, useVideos, type LiveVideo, type RemovedBy } from './useVideos';
 import { addSlot, play, removeSlot, setMode, stop, useDock } from './dock';
 import { wordColor } from '@/lib/skins';
 import { Tip } from '@/components/Tip';
@@ -16,12 +16,16 @@ import { Overlay } from '@/components/Overlay';
 import { SignInSheet } from '@/components/SignInPrompt';
 import { ScrollRow } from '@/components/ScrollRow';
 import type { RelatedAsk } from '@/lib/related-videos';
+import { gamePlace } from '@/lib/chat-data';
+import { chatId } from '@/lib/chat-trail';
+import { forumHref } from '@/lib/forum';
+import { openTalk } from '@/lib/open-talk';
+import { addWords } from '@/lib/unsent-chat';
 
 // Videos on an entry (docs/blocks/videos.md). They play in YouTube's own privacy-enhanced
 // player, only after a tap, and every one says who made it, as YouTube says (saved, so nothing here asks YouTube).
 //   several videos   one big player, a row of thumbnails right under it, then what's playing: who, what, the likes
-//   one, big         an open guide: the player alone
-//   one, small       a character's or item's card, or the entry panel: a small row; tapping it plays it full width in place
+//   one              the same big player, alone (Build 82a, 2026-12-31; a small row on cards before)
 // One video plays at a time, in the site's one player (VideoDock), which sits over the video's
 // spot and pops out to a corner when you scroll away or tap "Pop out".
 
@@ -40,6 +44,7 @@ export const cardIdOf = (entry: object) => ('ref' in entry ? (entry as { ref?: {
 export function Videos({ cardId, size, name, label, color, className = '', addTo, related, waiting, inSteps, onSteps }: {
   /** The entry's id in the database. Samples and starter entries without one show nothing. */
   cardId?: string;
+  /** 'big': an open guide. 'small': a character's or item's card, or the entry panel. Both show the one large card. */
   size: 'big' | 'small';
   /** The entry's name, for "Add a video about Cai". */
   name: string;
@@ -68,6 +73,8 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
   const [adding, setAdding] = useState(false);
   // The one picked here last: it stays up front after it's closed.
   const [picked, setPicked] = useState<string | null>(null);
+  /** The video just put back, said under it. */
+  const [back, setBack] = useState<string | null>(null);
   useEffect(() => { onSteps?.({ me, data }); }, [onSteps, me, data]);
   if ((!cardId && !waiting?.length) || data.state === 'missing' || data.state === 'offline') return null;
   const videos = inSteps?.length ? data.videos.filter((v) => !inSteps.includes(v.youtubeId)) : data.videos, heading = label ?? (size === 'big' ? 'Videos related to this guide' : 'Videos');
@@ -82,14 +89,16 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
 
   // The videos on this entry itself; the others come from what a guide links to.
   const here = data.videos.filter((v) => v.from === undefined);
-  const adder = adding && (
-    <AddVideo name={name} signedIn={Boolean(me)} already={here.map((v) => v.youtubeId)} onAdd={data.add} onClose={() => setAdding(false)}
+  const isBack = back ? here.find((v) => v.youtubeId === back) : undefined;
+  const add = () => { setBack(null); setAdding(true); };
+  const adder = adding && cardId && (
+    <AddVideo cardId={cardId} name={name} me={me} already={here.map((v) => v.youtubeId)} whoRemoved={data.removedHere} onAdd={data.add} onBack={setBack} onClose={() => setAdding(false)}
       top={here.length >= BETTER_CHECK_AT ? here[0] : undefined} />
   );
   if (addTo !== undefined && !videos.length) {
     return addTo && createPortal(
       <>
-        <button type="button" onClick={() => setAdding(true)}
+        <button type="button" onClick={add}
           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
           <Plus size={14} aria-hidden="true" /> Add a video
         </button>
@@ -110,10 +119,11 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
 
   // Up front: the one playing here, else the one picked last, else the best.
   const playingHere = videos.find((v) => dock.now?.id === v.id);
-  const front = playingHere ?? videos.find((v) => v.id === picked) ?? videos[0];
+  const front = playingHere ?? isBack ?? videos.find((v) => v.id === picked) ?? videos[0];
   const choose = (v: LiveVideo) => {
     if (v === playingHere) { setMode('inline'); return; }
     setPicked(v.id);
+    setBack(null);
     data.countPlay(v.id);
     play({ id: v.id, youtubeId: v.youtubeId, start: v.start, title: v.info.title });
   };
@@ -122,15 +132,14 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
     // With no videos yet it only offers "Add a video": a picture of the card (Copy as image) leaves it out.
     <section aria-label={heading} data-capture-hide={videos.length ? undefined : true} className={'grid gap-2 ' + className}>
       <h3 className="text-xs font-bold uppercase tracking-wide text-muted" style={color ? { color: wordColor(color) } : undefined}>{heading}</h3>
-      {front && (several || size === 'big' || playingHere
-        ? <VideoCard v={front} {...shared} onClose={size === 'small' && playingHere ? stop : undefined}
-            row={several && !capturing ? <Thumbs videos={videos} front={front} playing={Boolean(playingHere)} onPick={choose} /> : undefined} />
-        : <VideoRow v={front} {...shared} />)}
+      {front && <VideoCard v={front} {...shared} onClose={size === 'small' && playingHere ? stop : undefined}
+        row={several && !capturing ? <Thumbs videos={videos} front={front} playing={Boolean(playingHere)} onPick={choose} /> : undefined} />}
+      {isBack && <p role="status" data-capture-hide className="text-sm font-bold">It’s back{isBack.likes > 0 && `, with its ${isBack.likes} ${isBack.likes === 1 ? 'like' : 'likes'}`}.</p>}
       {capturing && several && (
-        <ul className="grid gap-2">{videos.filter((v) => v !== front).map((v) => <li key={v.id}><VideoRow v={v} {...shared} /></li>)}</ul>
+        <ul className="grid gap-2">{videos.filter((v) => v !== front).map((v) => <li key={v.id}><VideoRow v={v} /></li>)}</ul>
       )}
       {cardId && <div data-capture-hide className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setAdding(true)}
+        <button type="button" onClick={add}
           className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ' + (videos.length ? 'text-muted hover:text-ink' : 'btn-quiet')}>
           <Plus size={14} aria-hidden="true" /> Add a video
         </button>
@@ -352,7 +361,7 @@ function VideoCard({ v, me, data, canRemove, canPin, onClose, row }: Shared & { 
   );
 }
 
-/** Reporting and taking a video down, on its card and behind "⋯" on its row: a report for
+/** Reporting and taking a video down, on its card and behind "⋯" in a walkthrough's step: a report for
  *  anyone else's, the bin for moderators, Delete for whoever added it in its first hour, then
  *  Request removal. `lead` goes first in the same row (the Like on a card). */
 function Manage({ v, me, data, canRemove, canPin, lead }: Shared & { v: LiveVideo; lead?: React.ReactNode }) {
@@ -360,7 +369,7 @@ function Manage({ v, me, data, canRemove, canPin, lead }: Shared & { v: LiveVide
   const [note, setNote] = useState('');
   const own = Boolean(me && v.addedBy === me.id);
   const minutesLeft = useMinutesLeft(own ? v.createdAt : null);
-  // On its own (behind a row's "⋯") the buttons say what they do; on a card they're icons.
+  // On its own (behind a step's "⋯") the buttons say what they do; on a card they're icons.
   const labelled = !lead;
   const iconBtn = labelled
     ? 'inline-flex items-center gap-1 rounded-full bg-card-2 px-2.5 py-1 text-xs font-bold hover:bg-line'
@@ -478,73 +487,50 @@ function SignInLink({ className, what, children }: { className: string; what: st
   return <Link href="/signin" onClick={go} className={className}>{children}</Link>;
 }
 
-/** A video as a small row: a thumbnail, the title and who made it. Tapping plays it. */
-function VideoRow({ v, ...shared }: Shared & { v: LiveVideo }) {
-  const [managing, setManaging] = useState(false);
-  const { title } = v.info;
-  const onPlay = () => {
-    shared.data.countPlay(v.id);
-    play({ id: v.id, youtubeId: v.youtubeId, start: v.start, title });
-  };
-  // Signed in, there's always something to do: report someone else's, or take down your own.
-  const canManage = Boolean(shared.me);
+/** A video as a small row, only in a picture of the card (Copy as image), under the one up front: nothing in it can be tapped. */
+function VideoRow({ v }: { v: LiveVideo }) {
   return (
-    <div className="grid gap-1.5">
-      <div>
+    <div>
       <CreatorBar info={v.info} small />
-      <div className="grid gap-2 rounded-b-xl p-2 ring-1 ring-inset ring-line">
-      <div className="flex items-center gap-3">
-      <button type="button" onClick={onPlay} aria-label={`Play ${title}`}
-        className="group relative aspect-video w-[120px] shrink-0 overflow-hidden rounded-xl bg-ink">
-        {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail, shown as YouTube serves it */}
-        <img src={v.info.thumb ?? thumbUrl(v.youtubeId)} alt="" className="size-full object-cover" loading="lazy" />
-        <span className="absolute inset-0 grid place-items-center">
-          <span className="grid size-8 place-items-center rounded-full bg-signal text-ink transition group-hover:scale-105">
-            <Play size={14} fill="currentColor" aria-hidden="true" className="translate-x-px" />
-          </span>
+      <div className="flex items-center gap-3 rounded-b-xl p-2 ring-1 ring-inset ring-line">
+        <span className="relative aspect-video w-[120px] shrink-0 overflow-hidden rounded-xl bg-ink">
+          {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail, shown as YouTube serves it */}
+          <img src={v.info.thumb ?? thumbUrl(v.youtubeId)} alt="" className="size-full object-cover" />
+          <Length seconds={v.info.seconds} small />
         </span>
-        <Length seconds={v.info.seconds} small />
-      </button>
-      <div className="min-w-0 flex-1">
-        <button type="button" onClick={onPlay} className="line-clamp-2 text-left text-sm font-bold leading-snug hover:underline">{title}</button>
-        <Meta v={v} className="mt-0.5 text-xs" />
-        <div className="mt-1.5 flex"><Like v={v} {...shared} /></div>
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-2 text-sm font-bold leading-snug">{v.info.title}</p>
+          <Meta v={v} className="mt-0.5 text-xs" />
+        </div>
       </div>
-      {canManage && (
-        <Tip bare text="Report or remove"><button type="button" onClick={() => setManaging(!managing)} aria-label="Report or remove this video" aria-expanded={managing} className={'grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink ' + (managing ? 'bg-card-2 text-ink' : '')}>
-          <MoreHorizontal size={16} aria-hidden="true" />
-        </button></Tip>
-      )}
-      </div>
-      </div>
-    </div>
-    <LikeNote v={v} data={shared.data} />
-    {managing && <Manage v={v} {...shared} />}
     </div>
   );
 }
 
-/** Add a video: paste a link and the card fills itself (/api/videos/lookup), pick the moment. */
-function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
-  name: string; signedIn: boolean; already: string[];
-  onAdd: (youtubeId: string, start: number, better?: boolean) => Promise<string | null>; onClose: () => void;
+/** Add a video: paste a link and the card fills itself (/api/videos/lookup); where it starts is a box that's there from the start. */
+function AddVideo({ cardId, name, me, already, whoRemoved, onAdd, onBack, onClose, top }: {
+  cardId: string; name: string; me: ReturnType<typeof useVillager>; already: string[];
+  /** Whether it was here before and taken down, asked as the link is pasted. */
+  whoRemoved: (youtubeId: string) => Promise<RemovedBy | null>;
+  onAdd: (youtubeId: string, start: number, better?: boolean) => Promise<string | null>;
+  /** A video taken down earlier is back. */
+  onBack: (youtubeId: string) => void; onClose: () => void;
   /** The spot's top video, when it already has 3 or more: adding first asks whether yours is better. */
   top?: LiveVideo;
 }) {
+  const { game } = useParams<{ game: string }>(), router = useRouter(), signedIn = Boolean(me);
   const [asking, setAsking] = useState(false);
+  const [removed, setRemoved] = useState<RemovedBy | null>(null);
   const [text, setText] = useState('');
   const [link, setLink] = useState<VideoLink | null>(null);
   const [said, setSaid] = useState<LookedUp | undefined>(undefined);
   const info = said && 'ok' in said ? said : null;
   const [startText, setStartText] = useState('');
+  /** The start was typed by hand, for this video (null: before there was one): a link doesn't write over it, another video does. */
+  const byHand = useRef<{ id: string | null } | null>(null);
+  const startHint = useId();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const asked = useRef(0);
   const read = (value: string) => {
@@ -554,22 +540,41 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
     const l = parseVideoLink(value);
     setLink(l);
     setSaid(undefined);
-    setStartText(l && l.start > 0 ? formatTime(l.start) : '');
+    setRemoved(null);
+    const mine = byHand.current;
+    if (mine && l) mine.id ??= l.id;
+    if (!mine || (l && mine.id !== l.id)) {
+      byHand.current = null;
+      setStartText(l && l.start > 0 ? formatTime(l.start) : '');
+    }
     const turn = ++asked.current;
     // Only the last paste's answer counts.
-    if (l) lookUp(l.id).then((s) => { if (turn === asked.current) setSaid(s); });
+    if (l) Promise.all([lookUp(l.id), whoRemoved(l.id)]).then(([s, by]) => { if (turn === asked.current) { setSaid(s); setRemoved(by); } });
   };
 
   const start = startText.trim() ? parseTime(startText) : 0;
   const isAlready = Boolean(link && already.includes(link.id));
-  const ready = Boolean(link && info && info.ok && start !== null && !isAlready);
+  // A moderator's takedown holds for everyone but this game's moderators.
+  const takenDown = removed === 'staff' && !canModerate(me, game), putsBack = removed === 'yours' || (removed === 'staff' && !takenDown);
+  const ready = Boolean(link && info && info.ok && start !== null && !isAlready && !takenDown);
 
   const submit = async (better = false) => {
     if (!link || !ready || start === null) return;
     setBusy(true);
     const err = await onAdd(link.id, start, better);
     setBusy(false);
-    if (err) setError(err); else onClose();
+    if (err) { setError(err); return; }
+    if (putsBack) onBack(link.id);
+    onClose();
+  };
+
+  /** The entry's own chat, with a note to this game's moderators written in its box: theirs to change and send. */
+  const askStaff = () => {
+    if (!link || !info?.ok) return;
+    const key = `card:${cardId}` as const;
+    addWords(chatId(game, key), `@mods Could this video come back on ${name}? “${info.title.replace(/[<>@#]/g, '')}” ${watchUrl(link.id)}`);
+    onClose();
+    if (!openTalk({ gameId: game, key })) router.push(forumHref(gamePlace(game), { chat: key }));
   };
 
   return (
@@ -588,6 +593,20 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
               className="rounded-xl bg-card-2 px-3 py-2.5 ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-signal" />
           </label>
           {text.trim() && !link && <p className="text-sm text-muted">That doesn’t look like a link to a YouTube video. Copy it from the Share button under the video.</p>}
+          {!asking && (
+            <div className="grid gap-1">
+              <label className="grid gap-1">
+                <span className="text-sm font-bold">Start at</span>
+                {/* The normal keyboard: an iPhone's number keys have no colon. */}
+                <input value={startText} onChange={(e) => { setStartText(e.target.value); byHand.current = e.target.value.trim() ? { id: link?.id ?? null } : null; }}
+                  placeholder="0:00" autoComplete="off" autoCapitalize="none" aria-describedby={startHint} aria-invalid={start === null || undefined}
+                  className="w-28 rounded-xl bg-card-2 px-3 py-2 ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-signal" />
+              </label>
+              <p id={startHint} aria-live="polite" className="text-xs text-muted">
+                {start === null ? 'Write it like 4:32, 1:02:03 or 90.' : startText.trim() ? <b className="text-ink">Starts at {sayTime(start)}</b> : 'Optional. A time in the link fills this in.'}
+              </p>
+            </div>
+          )}
           {link && said === undefined && <p role="status" className="text-sm text-muted">Asking YouTube about it…</p>}
           {link && said && 'error' in said && <p role="alert" className="text-sm font-bold text-berry">{said.error}</p>}
           {link && said && 'signIn' in said && <p className="text-sm text-muted">Sign in, and the card fills itself from the link.</p>}
@@ -604,7 +623,8 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
             </div>
           ) : link && info && info.ok && (
             <div className="grid gap-2 rounded-2xl bg-card-2 p-3">
-              <span className="text-xs font-bold uppercase tracking-wide text-muted">Is this the one?</span>
+              {removed ? <p role="status" data-video-removed={removed} className="text-sm font-bold">{removedText(removed, name, takenDown)}</p>
+                : <span className="text-xs font-bold uppercase tracking-wide text-muted">Is this the one?</span>}
               <div>
                 <CreatorBar info={info} small preview />
                 <div className="flex items-center gap-3 rounded-b-xl bg-card p-2 ring-1 ring-inset ring-line">
@@ -620,14 +640,6 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
               {isAlready && <p className="text-sm font-bold">It’s already on {name}.</p>}
             </div>
           )}
-          {link && info && info.ok && !isAlready && !asking && (
-            <label className="grid gap-1">
-              <span className="text-sm font-bold">Start at <span className="font-normal text-muted">(optional)</span></span>
-              <input value={startText} onChange={(e) => setStartText(e.target.value)} placeholder="0:00" inputMode="numeric"
-                className="w-28 rounded-xl bg-card-2 px-3 py-2 ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-signal" />
-              <span className="text-xs text-muted">{start === null ? 'Write it like 4:32.' : 'Skip to the part that helps, like 4:32.'}</span>
-            </label>
-          )}
           {error && <p role="alert" className="text-sm font-bold text-berry">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {signedIn && asking ? (
@@ -638,9 +650,14 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
                   {busy ? 'Adding…' : 'Yes, mine’s better'}
                 </button>
               </>
+            ) : signedIn && takenDown && info?.ok ? (
+              <>
+                <button type="button" onClick={onClose} className="rounded-full px-3 py-2 font-bold text-muted hover:text-ink">Close</button>
+                <button type="button" onClick={askStaff} className="btn-primary rounded-full px-5 py-2 font-bold">Ask the staff</button>
+              </>
             ) : signedIn ? (
-              <button type="button" disabled={!ready || busy} onClick={() => (top ? setAsking(true) : submit())} className="btn-primary rounded-full px-5 py-2 font-bold disabled:opacity-50">
-                {busy ? 'Adding…' : 'Add video'}
+              <button type="button" disabled={!ready || busy} onClick={() => (top && !putsBack ? setAsking(true) : submit())} className="btn-primary rounded-full px-5 py-2 font-bold disabled:opacity-50">
+                {putsBack ? (busy ? 'Putting it back…' : 'Put it back') : busy ? 'Adding…' : 'Add video'}
               </button>
             ) : (
               <SignInLink className="btn-primary inline-flex rounded-full px-5 py-2 font-bold" what="add a video">Sign in to add it</SignInLink>
@@ -650,6 +667,13 @@ function AddVideo({ name, signedIn, already, onAdd, onClose, top }: {
       </div>
     </Overlay>
   );
+}
+
+/** Said above a pasted video that was here before, in place of "Is this the one?". Never who took it down. */
+function removedText(by: RemovedBy, name: string, takenDown: boolean): string {
+  if (by === 'yours') return 'You took this one down earlier. Adding it puts it back, with its likes.';
+  if (by === 'player') return 'Another player added this, then took it back. You can still add it. It’ll be yours.';
+  return takenDown ? `A moderator took this video off ${name}. So it can’t be added here again.` : `A moderator took this video off ${name}. You’re a moderator here, so you can put it back.`;
 }
 
 /** One side of "Is yours better than this one?": the thumbnail, who made it and the title. */

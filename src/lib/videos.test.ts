@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { againText, cleanOwn, countText, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, smallThumb, subscribeUrl, watchUrl, withRelated } from './videos.ts';
+import { againText, cleanOwn, countText, embedUrl, formatTime, parseTime, parseVideoLink, rankVideos, sayTime, smallThumb, subscribeUrl, watchUrl, withRelated } from './videos.ts';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -41,6 +41,12 @@ test('writes times the way YouTube does', () => {
   assert.equal(formatTime(272), '4:32');
   assert.equal(formatTime(5), '0:05');
   assert.equal(formatTime(3723), '1:02:03');
+});
+
+test('says a start time back in words', () => {
+  for (const [typed, said] of [['4:32', '4 minutes 32'], ['1:02:03', '1 hour 2 minutes 3'], ['272', '4 minutes 32'], ['45', '45 seconds'], ['1:01', '1 minute 1'], ['4:00', '4 minutes'], ['1:00:01', '1 hour 1 second'], ['0:00', 'the beginning']]) {
+    assert.equal(sayTime(parseTime(typed)!), said, typed);
+  }
 });
 
 test('plays in the privacy-enhanced player, at the moment', () => {

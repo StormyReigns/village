@@ -58,9 +58,8 @@ What this means for the design:
 - **Next up**: a short strip above the map, "Next up for you", with the two or three lowest-level
   places that aren't cleared yet (on the player's route), each a piece with its name and level.
   Hidden once everything is cleared.
-- **List**: places as rows: piece, name, region, level, and a Cleared tick. Sorts: By level (the
-  default), A to Z, By region. Search looks in names and in everything that's there ("Lunar
-  Stone" finds the places that have it).
+- **The places as cards** in one row under the map (Build 80; replaces the List view): "The places under the map", below.
+  The Page's search looks in names and in everything that's there ("Lunar Stone" finds the places that have it).
 - **One place** (the full view, the Characters card's parts): the piece (game art when there is
   some, else the region's or type's symbol, else initials), the name, "Lv 23" beside it, Region
   and Type as pills, "Opens: Part II" with a clock, the Cleared tick, then the fields in the
@@ -271,10 +270,11 @@ Drafts, and the place form's "Where on the map".
   screen showing only its top (name, group, region, level, Cleared); drag it up, tap it, or tap
   the pin again for the whole place (its details, videos, what's here), drag down to tuck it away
   or further to close. (Replaced 2026-12-25, below.)
-- 2026-12-25 (Build 48, Matt: "It should just open the whole card"): a pin opens the place's full card, the one the
-  List opens, pencil included; the tray and its "Open the full card to fix it" are gone. The map stays put behind it,
+- 2026-12-31 (Build 80, Matt: "I can see the map while I scroll"): the places are a row of cards under the map; the List view and its switch are gone.
+- 2026-12-25 (Build 48, Matt: "It should just open the whole card"): a pin opens the place's full card, the one its card under the map
+  opens, pencil included; the tray and its "Open the full card to fix it" are gone. The map stays put behind it,
   in the page or full screen: no glide for a pin near an edge, none when the card's arrows step to another place, and
-  closing the card (X, Back, Escape) returns to the same spot and zoom, still in full screen if it was. A place opened
+  closing the card (X, Back, Escape) returns to the same spot and zoom, the place still lit (Build 80), still in full screen if it was. A place opened
   from a link still centers and zooms in on its pin. A fix from the map is 3 taps: pin, pencil, Post. Test:
   `e2e/map-pins.spec.ts`.
 - 2026-11-14: the map picture is drawn at its size on screen (left, top, width, height), not moved
@@ -367,8 +367,8 @@ separate page. So it has to work in that space on a computer and on a phone:
   name (`groupSymbol` in `src/lib/world-map.ts`; a Block's `symbols` stay for Region).
 - **Tap a pin** for the place's full card (since 2026-12-25), over the map. The address holds the place, so a link opens the map
   on that pin.
-- **The list stays one tap away** (Map · List), and search on the Block drops the map to
-  the matching pins and centers on them.
+- **The places are cards in a row under the map** (Build 80; there's no List view any more), and the Page's search brings a place's
+  card into view and lights its pin.
 - **Placing pins** (Builders, in the Workshop): the same map in the place's form, "Tap where
   it is" (tap again to move it), and the preview shows it as players will.
 - **Back** closes full screen too, as Escape does.
@@ -376,7 +376,6 @@ separate page. So it has to work in that space on a computer and on a phone:
   game art is fine, credited to its source).
 - **Spoilers**: a place marked spoiler has no pin, and isn't counted, until spoilers are shown,
   as everywhere else. Off-route places are left off the same way.
-- Search on the Block still switches to the list for now (pins narrowing to matches is later).
 
 ### Kept where
 
@@ -432,6 +431,43 @@ only as two numbers 0 to 100), `changes.ts` ("Put on the map", "Moved on the map
 6. Check on the production build at desktop and phone sizes with a sample picture (`/lab/map`),
    since Fortune's Weave has no map picture until a moderator adds one.
 
+## The places under the map (Build 80a, 2026-12-31)
+
+Matt picked it from pictures: "1C because I can see the map while I scroll". The places are cards in **one row that slides sideways, right under the map**, so
+the map stays put while you look through them. It takes the List view's place: **the Map · List switch is gone**, on maps with a picture and without.
+
+- **A card**: icon, name (two lines at most), a line of its description, its level, "Cleared". One size, lit or not, so the row never jumps.
+- **Lighting a place**: its card turns pale yellow with "Open" on it, and its pin grows and shows its name. With a finger the first tap lights it, or swiping: the
+  card the row stops on lights. A tapped card that shows whole stays under the finger; one cut off at the edge slides just into view. With a mouse it's hover, with a keyboard Tab. The map glides only when the pin is off it or near an edge, and never zooms.
+- **Opening it**: a tap on the lit card, a click, or Enter. A place with no pin yet has nothing to light, so it opens at once, and its card says "Not on the map yet".
+- **A pin opens its place in one tap, as before**, and its card comes to the middle of the row and stays lit. (Before, nothing stayed picked once the card closed.)
+- **A long list**: the region's name and count stand over its cards and stay at the row's left edge while they pass. By region is the order it starts with (the
+  List started by level); inside a region, lowest level first, then A to Z. A map with one region has no names over it. With more than 8 places the order is on the line between
+  map and row, beside "2 of 40 cleared"; an order that isn't by region has no region names.
+- **Finding one**: the Page's search. It brings the map to the top (its group chips go under the header), slides the row to the card and lights the pin; before, a find on a map opened the place. The map's group chips filter pins
+  and cards together. The List's own region chips are gone: the row is by region already.
+- **"Add my own pin" and "My pins"** (games without My map) are right under the row. In full screen it's a tool on the map, as before.
+- **Full screen** has no row: the map has the whole screen, and pins open places there.
+- **A map without a picture** (region tiles) has the same row under the tiles; its cards open at once, and a search brings the row to the top, not the tiles.
+
+**Taps, on a phone, from the World Page** (counted from the code):
+
+| | Before | Now |
+|---|---|---|
+| Open a place from its pin | 1 | 1 |
+| See where a place in the list is | not possible: the list hid the map | a swipe, or 1 |
+| Open a place from the list | 2 (List, the row) | 2 (light, open), 1 after a swipe stops on it |
+| Open a second one from the list | 1 | 2, or 1 after a swipe |
+| Back to the map from the list | 1 | 0 |
+
+**Costs**: about one and a half cards show at a time on a phone, so 40 places are slower to skim than 40 rows were. The names of regions and the search are what make up for it.
+
+**How the map is drawn is unchanged**: lighting and gliding use what it already had. Only its height gives way (`cards` on `MapCanvas`): on a computer screen under about
+900 px tall the map is lower, down to 320 px, so a whole card shows under it. A wide map then has an empty band at each side. On a phone nothing changes. **Not tried on a real iPhone.**
+
+**Code:** `PlaceCards.tsx` (the row), `place-row.ts` (which card a swipe stopped on; tested), `PictureMap.tsx`, `MapBlock.tsx`, `Blocks.tsx`, `find-entry.ts`
+(`data-find-home`: what a search brings to the top instead of the card). **Tests:** `e2e/maps.spec.ts`, `map-pins.spec.ts`, `own-pins.spec.ts`. **Speed:** `scripts/perf-map-cards.mjs`.
+
 ## My map (Build 55, 2026-12-29)
 
 Matt: "in Pokopia players build their own world, so users may need their own maps. A player should be able to lay out their own world
@@ -463,6 +499,15 @@ My map on for it: only once the code is live). **Tests:** `supabase/tests/my-map
   35 ms each way, 64 ms at worst (asked for: under 100).
 - **Not yet**: copying someone's map, your own picture behind it, more than one map a game.
 
+## Why a second map can't be added (looked into 2026-12-31; not built)
+
+- **Another map Block**: Add Block has no map in its list. A map is an old Collection with the "map" look, and Collection was left out of the list (`BLOCK_TYPES`,
+  `src/lib/block-types.ts`) while Places was being designed. The database refuses one in a suggestion too (`ship_structure`: "That Block type can't be added here"), so
+  every map Block so far came from the starter content or a migration (Pokopia's: `20270107100000_pokopia_world.sql`). It needs **a small SQL change** (that one check, and the
+  look and filters a map Block starts with), and "Map" in Add Block with its example. The app reads maps Block by Block, so a second one should draw, take a picture and take pins as the first does (read in the code, not tried).
+- **Several maps in one Block**: a Block keeps one picture (`game_blocks.map`), and a place's pin is a spot on "the" map. It needs a list of maps and a map's name on every pin, zone
+  and player's pin: a build of its own, with SQL.
+
 ## Your pins (Build 57, 2026-12-29)
 
 Matt asked why My map was only for Pokopia. In most games the world is the same for everyone, so a blank grid is no use there: your pins go **over the
@@ -472,7 +517,7 @@ community's own map** instead. No setting: it's there wherever a map Block has a
 map: a pin's `on` says which map Block it's over), `keepsPins` in `my-map.ts`. **SQL:** `20270108000000_map_overlay.sql` (`my_map_on` is the same rule in the
 database). **Tests:** `e2e/own-pins.spec.ts`, `supabase/tests/my-map-check.mjs`, `scripts/check-my-map.mjs`.
 
-- **Until you have a pin**, all it adds is "Add my own pin" under the map (a tool on the map in full screen).
+- **Until you have a pin**, all it adds is "Add my own pin" under the row of places (a tool on the map in full screen).
 - **Adding**: the button, the spot, then a note ("Locked door") or anything in the app, as on My map. A note is 4 taps with its words, an entry 4 (3 when its list is the last used).
 - **A note** is up to 80 characters, purple with a note symbol. A tap opens its words to read or change; the bin removes it.
 - **Only yours** drag, and are held to remove. They show their names where there's room; the community's pins look and work as before. A pin of yours beside

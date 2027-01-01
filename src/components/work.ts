@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
+import { unreadNews } from '@/components/inbox/unread';
 import { gatherConcerns, type ConcernRow } from '@/lib/concerns';
 import { gatherReports, type ReportRow } from '@/lib/reports';
 import { NOTHING, queued, unvoted, type WorkWaiting } from '@/lib/work-waiting';
@@ -23,33 +24,42 @@ const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((fn) => fn());
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 
-/** Whether they build this game: they look after it, or an update of theirs is in it or waiting. */
-async function buildsGame(db: NonNullable<ReturnType<typeof browserClient>>, me: Villager, game: string): Promise<boolean> {
-  if (canModerate(me, game)) return true;
+/** Who built what, as this device last knew: only a guess, so the votes are asked for along with the answer, not after it. */
+const GUESS = 'village:builds';
+const guesses = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(GUESS) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; } };
+function guess(key: string, yes: boolean) {
+  const had = guesses();
+  if (had.includes(key) === yes) return;
+  try { localStorage.setItem(GUESS, JSON.stringify(yes ? [...had, key].slice(-50) : had.filter((k) => k !== key))); } catch { /* asked one after the other */ }
+}
+
+/** Whether they build this game: they look after it, or an update of theirs is in it or waiting. True at once when that's certain. */
+function buildsGame(db: NonNullable<ReturnType<typeof browserClient>>, me: Villager, game: string): true | Promise<boolean> {
+  return canModerate(me, game) || builds.get(`${me.id}|${game}`) ? true : askBuilds(db, me, game);
+}
+async function askBuilds(db: NonNullable<ReturnType<typeof browserClient>>, me: Villager, game: string): Promise<boolean> {
   const key = `${me.id}|${game}`;
-  if (builds.get(key)) return true;
-  const { data } = await db.from('drafts').select('id').eq('game_id', game).eq('author_id', me.id).in('status', ['open', 'checking', 'stable']).limit(1);
+  const { data, error } = await db.from('drafts').select('id').eq('game_id', game).eq('author_id', me.id).in('status', ['open', 'checking', 'stable']).limit(1);
   const yes = Boolean(data?.length);
   builds.set(key, yes);
+  if (!error) guess(key, yes);
   return yes;
 }
 
-async function count(me: Villager, game: string): Promise<WorkWaiting | null> {
+async function count(me: Villager, game: string, fresh: boolean): Promise<WorkWaiting | null> {
   const db = browserClient();
   if (!db) return null;
   const votes = async () => {
-    if (!(await buildsGame(db, me, game))) return 0;
-    const [drafts, batches] = await Promise.all([
+    const build = buildsGame(db, me, game);
+    if (!guesses().includes(`${me.id}|${game}`) && !(await build)) return 0;
+    const [yes, drafts, batches] = await Promise.all([
+      build,
       db.from('drafts').select('id, mine:draft_votes(voter_id)').eq('mine.voter_id', me.id).eq('game_id', game).in('status', ['open', 'checking']).is('batch_id', null).neq('author_id', me.id).limit(MOST),
       db.from('draft_batches').select('id, mine:batch_votes(voter_id)').eq('mine.voter_id', me.id).eq('game_id', game).eq('status', 'open').neq('author_id', me.id).limit(MOST),
     ]);
+    if (!yes) return 0;
     if (drafts.error || batches.error) throw drafts.error ?? batches.error;
     return unvoted(drafts.data) + unvoted(batches.data);
-  };
-  const replies = async () => {
-    const { data, error } = await db.from('inbox').select('id').eq('profile_id', me.id).eq('type', 'draft_activity').eq('game_id', game).is('read_at', null).limit(MOST);
-    if (error) throw error;
-    return data.length;
   };
   const staff = async () => {
     if (!isStaff(me) || !canModerate(me, game)) return 0;
@@ -60,14 +70,15 @@ async function count(me: Villager, game: string): Promise<WorkWaiting | null> {
     const here = <R extends { game_id: string | null; can_act: boolean }>(r: R) => r.game_id === game && r.can_act;
     return gatherReports(reports.filter(here)).length + gatherConcerns(concerns.filter(here)).length + queued(bans, game, (b) => b.can_review, (b) => String(b.id));
   };
-  const [v, r, s] = await Promise.all([votes(), replies(), staff()]);
+  const [v, r, s] = await Promise.all([votes(), unreadNews(db, me.id, game, fresh), staff()]);
   return { votes: v, replies: r, staff: s };
 }
 
-function read(me: Villager, game: string) {
+/** `fresh`: something here just changed it. */
+function read(me: Villager, game: string, fresh = false) {
   const key = `${me.id}|${game}`;
   if (asking.has(key)) return;
-  asking.set(key, count(me, game).then((work) => { if (work) { reads.set(game, { who: me.id, at: Date.now(), work }); tell(); } })
+  asking.set(key, count(me, game, fresh).then((work) => { if (work) { reads.set(game, { who: me.id, at: Date.now(), work }); tell(); } })
     // One that couldn't be read keeps the number it had.
     .catch(() => {}).finally(() => { asking.delete(key); }));
 }
@@ -87,7 +98,7 @@ export function useWorkWaiting(game: string, screen: string): WorkWaiting {
       if (document.visibilityState === 'visible' && (had?.who !== me.id || Date.now() - had.at > STALE_MS)) read(me, game);
     };
     let soon: ReturnType<typeof setTimeout>;
-    const again = () => { clearTimeout(soon); soon = setTimeout(() => read(me, game), SOON_MS); };
+    const again = () => { clearTimeout(soon); soon = setTimeout(() => read(me, game, true), SOON_MS); };
     look();
     document.addEventListener('visibilitychange', look);
     window.addEventListener(CHANGED, again);

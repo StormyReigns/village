@@ -11,6 +11,9 @@ import { againText, cleanOwn, withRelated, type LookedUp, type VideoDetails, typ
 // adding, liking, reporting and taking down. Row-level security in the database decides
 // what's allowed (20261108180000_videos.sql); this file only asks.
 
+/** Who took a video down here, never by name: you, whoever had added it, or a moderator (video_removed_here in the database). */
+export type RemovedBy = 'yours' | 'player' | 'staff';
+
 export interface LiveVideo {
   id: string;
   gameId: string;
@@ -181,14 +184,21 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
     load().catch(() => setState('offline'));
   }, [cardId, draft, load]);
 
-  /** Adds a video to this entry; `better` is "Yes, mine's better", which counts as the adder's upvote (only where
+  /** Whether a pasted video was here before and taken down. Unanswered, it counts as new: the database still refuses a takedown. */
+  const removedHere = useCallback(async (youtubeId: string): Promise<RemovedBy | null> => {
+    const db = browserClient();
+    if (!db || !meId || !cardId) return null;
+    try { return ((await db.rpc('video_removed_here', { p_card: cardId, p_youtube_id: youtubeId })).data as RemovedBy | null) ?? null; } catch { return null; }
+  }, [cardId, meId]);
+
+  /** Adds a video to this entry, or puts one back that was taken down (add_video in the database); `better` is "Yes, mine's better", which counts as the adder's upvote (only where
    *  there were 3 or more, back_my_video in the database). Returns an error in plain words, or null. */
   const add = useCallback(async (youtubeId: string, start: number, better = false): Promise<string | null> => {
     const db = browserClient();
     if (!db || !meId || !cardId) return 'Sign in to add a video.';
-    const { data: row, error } = await db.from('videos').insert({ card_id: cardId, youtube_id: youtubeId, start_seconds: start, added_by: meId }).select('id').single();
+    const { data: id, error } = await db.rpc('add_video', { p_card: cardId, p_youtube_id: youtubeId, p_start: start });
     if (error) return videoError(error.message, error.hint);
-    if (better && row?.id) await db.rpc('back_my_video', { v: row.id as string });
+    if (better && id) await db.rpc('back_my_video', { v: id as string });
     await load();
     return null;
   }, [cardId, meId, load]);
@@ -240,7 +250,7 @@ export function useVideos(cardId: string | undefined, meId: string | null | unde
 
   // Its own first, then the related ones, then those added in passing. The scores are the database's; nothing is worked out here.
   const ordered = useMemo(() => withRelated(videos.filter((v) => v.from === undefined), videos.filter((v) => v.from !== undefined)), [videos]);
-  return useMemo(() => ({ videos: ordered, state, reported, likeNote, add, like, likeLater, report, remove, pin, countPlay }), [ordered, state, reported, likeNote, add, like, likeLater, report, remove, pin, countPlay]);
+  return useMemo(() => ({ videos: ordered, state, reported, likeNote, removedHere, add, like, likeLater, report, remove, pin, countPlay }), [ordered, state, reported, likeNote, removedHere, add, like, likeLater, report, remove, pin, countPlay]);
 }
 
 /** Whether this play was counted already: this visit for a signed-in player (the database keeps it to one a day),

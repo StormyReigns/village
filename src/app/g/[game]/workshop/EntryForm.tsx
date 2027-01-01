@@ -14,9 +14,9 @@ import { CharacterCard } from '@/components/app/CharacterCard';
 import { GuideCard } from '@/components/app/Guides';
 import { textIn } from '@/components/app/entries';
 import { rank } from '@/lib/search';
-import { entriesOf, fieldForm, fieldsOf, hasValue, listLook, shownFields } from '@/lib/fields';
+import { entriesOf, fieldForm, fieldsOf, listLook } from '@/lib/fields';
 import { browserClient } from '@/lib/supabase/browser';
-import { filledCount, formPart, usualParts } from '@/lib/completeness';
+import { cardParts, filledCount, foldedFields, formPart, usualParts } from '@/lib/completeness';
 import { StatRow } from './StatRow';
 import { ChipPick, byUse } from './ChipPick';
 import { referrers, renameIn } from '@/lib/entry-links';
@@ -36,6 +36,7 @@ import { MapSpotInput } from '@/components/world/MapSpotInput';
 import { pinMark } from '@/components/world/PictureMap';
 import { cleanSpot, mapOf } from '@/lib/world-map';
 import { WikiOpen, WikiPageInput, WikiSourceChip } from '@/components/wiki/WikiTools';
+import { glide } from '@/lib/motion';
 
 /** "How to recruit", "How to recruit and Description", "A, B and C". */
 const listOf = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -220,7 +221,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   // of them or more; every field while it has under 5 entries); "More" opens the rest (Build 4, 2026-12-19).
   const brief = !fixing && !restore && !start.question;
   const usual = brief && block ? usualParts(block, fieldForm(block)) : undefined;
-  // On the card, a Block laid out by its fields opens the parts its card shows (the rest under "More fields"); any
+  // On the card, a Block laid out by its fields opens the parts its card shows and its Picture fields (the rest under "More fields", by name); any
   // other card shows everything, so its form does too.
   const cardFields = Boolean(card && block && fieldForm(block));
   const [showAll, setShowAll] = useState(card ? !cardFields : asking || brief ? false : !start.field || !fixing);
@@ -228,9 +229,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
     if (!cardFields || !block) return null;
     // The parts the card shows, and any part of unsent work picked up again, so nothing written hides under the fold.
     const live = [replacing ? replacing.content : fixing, restore?.content].filter((c): c is EntryContent => Boolean(c));
-    const parts = new Set(['name', 'icon', 'routes', 'videos']);
-    for (const f of shownFields(block)) if (live.some((c) => hasValue(c, f))) parts.add(formPart(f));
-    return parts;
+    return new Set(['name', 'icon', 'routes', 'videos', ...cardParts(block, live)]);
   })();
   const [focus, setFocus] = useState(start.field ?? (brief ? 'name' : ''));
   const focusParts = focus.split('|').filter(Boolean);
@@ -258,7 +257,7 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
       // From a "Needs ..." prompt, its "Add ... for ..." line leads, just under the pinned header (it
       // stays in view on a phone too); otherwise the part being fixed is centered.
       const lead = !restore ? document.getElementById('fix-label') : null;
-      const how = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      const how = glide();
       if (lead) lead.scrollIntoView({ block: 'start', behavior: how });
       else el?.scrollIntoView({ block: 'center', behavior: how });
       if (!restore || picked) el?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
@@ -364,6 +363,10 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
   ].filter((p, i, all) => p.label && all.findIndex((x) => x.part === p.part) === i);
   // A new entry: how many of the form's parts wait under "More", and how many fields are filled so far.
   const folded = brief ? parts.filter((p) => p.part !== 'name' && p.part !== 'icon' && !show(p.part)).length : 0;
+  // On the card, what waits under "More fields", by name, so a field a builder just added is never a mystery.
+  const waiting = !cardFields || showAll ? [] : [...foldedFields(block, show),
+    ...content.sections.filter((s, i) => !fieldKeys.has(s.label) && !focusSections.includes(i)).map((s) => s.label),
+    ...(block.type === 'timeline' && !show('order') ? ['Order'] : []), ...(WIKI.has(block.type) && !show('wiki') ? ['Wiki page'] : [])].filter(Boolean);
   const count = brief ? filledCount(block, Boolean(people), content) : null;
   const pick = (part: string | null) => {
     setAsking(false);
@@ -679,8 +682,8 @@ function EntryFormIn({ gameId, pages, routes, start, restore: given, me, postDra
           </button>
         ) : fixing || folded > 0 ? (
           <button type="button" onClick={() => setShowAll(true)}
-            className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
-            {card ? 'More fields' : fixing ? 'Edit other fields' : <>More <span className="font-normal">· {folded}</span></>}
+            className="inline-flex items-center gap-1.5 justify-self-start rounded-2xl px-3 py-1.5 text-left text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">
+            {card ? <span>More fields{waiting.length > 0 && <span className="font-normal"> · {waiting.join(', ')}</span>}</span> : fixing ? 'Edit other fields' : <>More <span className="font-normal">· {folded}</span></>}
           </button>
         ) : null}
       </div>

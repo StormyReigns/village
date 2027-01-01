@@ -106,10 +106,8 @@ function Cropper({ file, me, onClose, onSaved }: { file: File; me: Villager; onC
     const fit = () => setSize(Math.min(280, window.innerWidth - 96));
     fit();
     window.addEventListener('resize', fit);
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('resize', fit); window.removeEventListener('keydown', onKey); };
-  }, [onClose]);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
 
   // The picture always covers the circle: at zoom 1 its short side fills the frame.
   const base = img ? size / Math.min(img.naturalWidth, img.naturalHeight) : 1;

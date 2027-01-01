@@ -116,6 +116,8 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // It closed a sheet over the card, which may be gone from the page by now.
+      if (e.defaultPrevented && e.key === 'Escape') return;
       // With a pop-up opened on top (src/components/app/Peek.tsx), only the top one listens.
       const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
       if (dialogs.length && dialogs[dialogs.length - 1] !== box.current) return;
@@ -130,7 +132,7 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
   }, [prev, next, onGo, onClose, ghostKey]);
 
   return (
-    <Overlay onClose={onClose} className="flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-start sm:px-6 sm:pt-[6dvh]">
+    <Overlay onClose={onClose} escape={false} className="flex items-end justify-center overscroll-none bg-ink/30 backdrop-blur-sm sm:items-start sm:px-6 sm:pt-[6dvh]">
       <div ref={box} data-capture tabIndex={-1} role="dialog" aria-modal="true" aria-label={entry.name} onClick={(e) => e.stopPropagation()} onClickCapture={fix.onClickCapture}
         className="rise relative flex h-[88dvh] w-full sm:h-auto sm:max-h-[88dvh] max-w-lg flex-col rounded-t-[2rem] bg-card shadow-soft outline-none sm:rounded-[2rem]">
         {!fix.editing && ghost.bar}
@@ -387,7 +389,7 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
 
       {fixHref && invite?.sections.map((l) => <Invite key={l} label={l} href={fixHref(`section:${l}`)} />)}
 
-      {/* Videos (docs/blocks/videos.md): small rows, as on character and item cards. */}
+      {/* Videos (docs/blocks/videos.md): the large card, as on character and item cards. */}
       <Videos cardId={cardIdOf(entry)} size="small" name={entry.name} className="mt-4" />
     </>
   );

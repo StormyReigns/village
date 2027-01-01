@@ -45,7 +45,7 @@ export function LaunchCard({ gameId, shortTitle, createdBy }: { gameId: string; 
     const [all, own, mod] = await Promise.all([
       total(),
       me ? db.from('game_votes').select('voter_id').eq('game_id', gameId).eq('voter_id', me.id).maybeSingle() : Promise.resolve({ data: null }),
-      me ? db.rpc('is_village_moderator') : Promise.resolve({ data: false }),
+      me && !me.practice ? db.rpc('is_village_moderator') : Promise.resolve({ data: false }),
     ]);
     // Before the launch SQL is run there's no votes table: the card says what it can and offers no vote.
     setCount(all);

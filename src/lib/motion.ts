@@ -14,3 +14,9 @@ export const MOVE = {
   /** A hint, there and back (ms). */
   hintMs: 1600,
 } as const;
+
+/**
+ * How the page, or a box in it, scrolls by itself: a glide, or straight there for whoever asked their device for less motion.
+ * Every scroll in code says `behavior: glide()`, never smooth by hand (motion.test.ts checks). The stylesheet's own motion asks for itself.
+ */
+export const glide = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');

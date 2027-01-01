@@ -38,6 +38,7 @@ Taps: 1 to see the first update (the cue), 1 more per update.
 - **"Show in my app"**: a tick box under it. Checking ticks it; unticking keeps the check. Your own new update is
   ticked from the start (`sendDraft`). Signed in it's a row in `draft_shows`; signed out it's kept on the device under
   `village:shows:<game>` (not with unsent work), and moves to the account on signing in (`src/components/app/shows.ts`).
+  A moderator in Visitor view sees none of theirs, nor their own check; a tick made there never reaches the account (2026-12-31).
 - **Pending**: kept updates are laid into your normal card the same way publishing would (`pendingOf`), with a small
   "Pending · only in your app" pill beside the cue. Two that change the same part: the newer one shows, and the part
   gets a dotted "Newer update" tag. Each time a page shows, the list is read again: one that went live leaves quietly;
@@ -77,9 +78,15 @@ Taps: 1 to see the first update (the cue), 1 more per update.
   guide" no longer leaves for the Workshop) and each Timeline row (a small Fix on every row). The entry form runs in
   card mode (`EntryForm`'s `card`, through `useFixSheet`'s `card` option and `FixSheetForm`): a slim bar with the path
   ("Units › Anna"), "Fixing Anna" and Cancel; the parts the card shows open, in the card's order (the form follows the
-  Block's Set up, as the card does); everything else under "More fields". Every input is the form's own (chips, picks
+  Block's Set up, as the card does) and every Picture field the Block shows, filled or not; everything else under "More fields", which
+  names what it holds ("More fields · Where, Notes"; 2026-12-31). Every input is the form's own (chips, picks
   from the game's Blocks, stats across a row, picture framing), so nothing was dropped or renamed. Field pencils open
   the same mode on their part.
+- **Which empty fields open** (2026-12-31; Matt added a picture field and couldn't find it on the card): only Picture fields. They can't be typed anywhere
+  else, and an empty one is a single button. An empty field of any other kind waits in the fold, by name, so one a builder has just added is always in sight
+  and the editor never becomes the whole form; what most entries have and this one lacks is asked for by "Needs ..." in the Workshop's list, which opens on it. In code: `cardParts` and
+  `foldedFields` (`src/lib/completeness.ts`). **Taps**, from an entry's open card with no picture yet: 4 (Fix, Upload a picture, the picture, Post my update);
+  another empty field: 3 and typing (Fix, More fields, Post my update). Not covered: a Checklist entry's own small picture (the one in its header) has no box in the form at all.
 - **One update per edit**: "Post my update · 2 changes" (counted by part), greyed until something changes, the same
   signed out, where a tap opens the sign-in sheet and comes back with the editor open (`resume=1`). Unsent work is kept
   as it's typed under the same device key as before (`village:draft:<game>:entry:<block>:<entry>`), so the card, the

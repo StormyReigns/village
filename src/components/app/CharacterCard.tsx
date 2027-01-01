@@ -18,7 +18,7 @@ import { backOf, bothOf, linesOf, mirrored, otherSides, pointsAway, rowNamed } f
 import { AwaySection, LinkChip, LinkRow, TagMates, TagShows, useMates, useAway, useBlockLinks, useTagged } from './EntryLinks';
 import { GoesWith } from './GoesWith';
 import { EntryLink } from './Peek';
-import { STATS, amountText, besideText, toggleOptions, chartDefs, linkItems, listItems, shownFields, showsTier, spotOf, valueOf, hasValue, type FieldValue } from '@/lib/fields';
+import { STATS, TIER, amountText, besideText, toggleOptions, chartDefs, linkItems, listItems, shownFields, showsTier, spotOf, valueOf, hasValue, type FieldValue } from '@/lib/fields';
 import { byStat, heatFill, placeText, rangeOf, statFacts, statAbbr } from '@/lib/stats';
 import { StatTable, statSort } from './StatTable';
 import { Videos, cardIdOf } from '@/components/videos/Videos';
@@ -32,6 +32,7 @@ import { Tip } from '@/components/Tip';
 import { Overlay } from '@/components/Overlay';
 import { fieldPart } from '@/lib/changes';
 import { FieldPicture, PictureOf } from './Pictures';
+import { FieldSpot } from './FieldSpot';
 import { GhostBody, GhostMark, StatDiff, useGhostStat, useGhostWords } from './Ghost';
 import { tagValues, tagsOf } from '@/lib/tags';
 
@@ -149,7 +150,7 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
         </EntryPiece>}</CardIcon></GhostMark>
         {/* The community tier: a big letter on the portrait's corner, when Set up has it on. The sample shows a
             made-up "A" so builders see what the switch does; other previews have no real card, so nothing. */}
-        {showsTier(block) && (sample ? <CommunityTier demo entryId="" size={size} /> : 'id' in entry && <CommunityTier cardId={cardIdOf(entry)} entryId={String(entry.id)} size={size} />)}
+        {showsTier(block) && (sample ? <FieldSpot k={fieldPart({ key: TIER, kind: 'tier' })} inline><CommunityTier demo entryId="" size={size} /></FieldSpot> : 'id' in entry && <CommunityTier cardId={cardIdOf(entry)} entryId={String(entry.id)} size={size} />)}
       </div>
 
       <PictureNote src={entry.icon} under />
@@ -169,9 +170,11 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
           </h2>
           {web && (
             <div className="absolute -bottom-1 right-0">
+              <FieldSpot k={fieldPart(web)}>
               <Spoiler f={web} on={spoilers}>
                 <Web defs={withNumbers(web)} entry={entry} among={among} color={chartColor} size={webSize} />
               </Spoiler>
+              </FieldSpot>
             </div>
           )}
         </div>
@@ -310,10 +313,12 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
               </GhostMark>
             )}
             {from.map((d) => (
-              <section key={d.key} className="mt-4">
+              <FieldSpot key={d.key} k={fieldPart(f)}>
+              <section className="mt-4">
                 <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }}>{d.label}</h3>
                 <FieldBody f={{ ...d, kind: 'links' }} v={{ text: d.text, byRoute: [] }} route={route} routeName={routeName} name={entry.name} block={block} onGo={onGo} color={color} />
               </section>
+              </FieldSpot>
             ))}
             {fromAway.filter((x) => x.after === f.key).map(awaySection)}
           </Fragment>
@@ -324,13 +329,15 @@ export function CharacterCard({ entry, block, route, routes, color = 'var(--ink)
       {fromAway.filter((x) => x.after === undefined).map(awaySection)}
       {/* Who shares the most of a tag with this one (Set up's "Cards list who shares the most"). */}
       {fields.filter((f) => f.kind === 'tag' && f.many && f.pairs && (!f.spoiler || spoilers)).map((f) => (
-        <GoesWith key={`${entry.name}:${f.key}`} f={f} entry={entry} block={block} route={route} color={portrait} has={has} sample={sample} onGo={onGo}
+        <FieldSpot key={`${entry.name}:${f.key}`} k={fieldPart(f)}>
+        <GoesWith f={f} entry={entry} block={block} route={route} color={portrait} has={has} sample={sample} onGo={onGo}
           className="text-xs font-bold uppercase tracking-wide" style={{ color: wordColor(color) }} />
+        </FieldSpot>
       ))}
       {/* Units and classes (src/components/classes): the classes for a unit, or who suits a class, after the
           card's own fields. Nothing without a kin Block, or in samples and previews. */}
       {!sample && <ClassFit entry={entry} blockId={block.id} cast={others.map((e) => e.stats)} color={color} said={route !== 'all'} />}
-      {/* Videos (docs/blocks/videos.md): small rows after everything else. */}
+      {/* Videos (docs/blocks/videos.md): the large card, after everything else. */}
       <Videos cardId={sample ? undefined : cardIdOf(entry)} size="small" name={entry.name} color={color} className="mt-4" />
     </article>
     </PictureOf.Provider>
@@ -495,7 +502,7 @@ export function QuickFields({ entry, block, route, routes, color, skip, onGo }: 
         const spot = spotOf(f), has = fields.includes(f) && hasValue(entry, f);
         const side = sides.find((s) => s.key === f.key);
         return (
-          <Fragment key={f.key}>
+          <FieldSpot key={f.key} k={fieldPart(f)}>
             {has && spot === 'tags' && (
               <section>
                 <h4 className={heading}>{f.label}</h4>
@@ -505,7 +512,7 @@ export function QuickFields({ entry, block, route, routes, color, skip, onGo }: 
             {has && ['beside', 'meta', 'section'].includes(spot) && <section><h4 className={heading}>{f.label}</h4>{body(f, valueOf(entry, f))}</section>}
             {side && <section><h4 className={heading}>{side.label}</h4>{body({ key: `@side:${f.key}`, label: side.label, kind: 'links' }, { text: linesOf(side.items), byRoute: [] })}</section>}
             {awayAt(f.key)}
-          </Fragment>
+          </FieldSpot>
         );
       })}
       {awayAt(undefined)}

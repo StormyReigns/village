@@ -32,6 +32,10 @@ test('a picture\'s framing is kept, and survives a reload', async ({ page }) => 
   if (await more.isVisible()) await more.click();
   await page.getByRole('button', { name: 'Adjust framing' }).click();
   const framer = page.getByRole('dialog', { name: /^Frame the picture/ });
+  // The picture as the app shows it comes first; the shape share pictures cut it to is under a fold.
+  await expect(framer.locator('[data-whole] img')).toBeVisible();
+  await expect(framer.getByRole('slider', { name: 'Zoom' })).toBeHidden();
+  await framer.getByText('On share pictures and map pins').click();
   await expect(framer.getByRole('slider', { name: 'Zoom' })).toBeVisible();
   await framer.getByText('Fit whole image').click();
   await framer.getByRole('button', { name: 'Turn 90 degrees right' }).click();

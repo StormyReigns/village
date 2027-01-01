@@ -1,24 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { RotateCcw, RotateCw } from 'lucide-react';
-import { Piece, PIXEL_MASKS } from '@/components/Piece';
-import { PIECE_MASK, PIECE_VIEWBOX as V } from '@/lib/piece';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, RotateCcw, RotateCw } from 'lucide-react';
+import { EntryPiece } from '@/components/EntryPiece';
+import { Piece } from '@/components/Piece';
+import { PIECE_VIEWBOX as V } from '@/lib/piece';
 import { CENTERED, CONTAIN_ZOOM, cleanFrame, dragFrame, frameStyle, type Frame } from '@/lib/framing';
 import { Overlay } from '@/components/Overlay';
 
-// Framing a picture (docs/workshop.md, "Framing a picture"): after an upload, or from "Adjust framing",
-// the picture is shown in the entry's own shape, in the page's skin, with the rest of it faint around
-// the shape. Drag to move it (one finger on a phone), pinch or scroll to zoom, turn it, or "Fit whole
-// image" to show all of it inside the shape. Nothing is cut: the framing is kept as settings beside
-// the original (src/lib/framing.ts), so it can be changed again any time.
+// Framing a picture (docs/workshop.md, "Framing a picture"), from "Adjust framing". First the picture as lists and cards show it, whole,
+// with its turn; under a fold, the hexagon that share pictures and map pins cut it to, in the page's skin, with the rest of it faint around
+// the shape: drag to move it (one finger on a phone), pinch or scroll to zoom, or "Fit whole image" to show all of it inside. Nothing is
+// cut: the framing is kept as settings beside the original (src/lib/framing.ts), so it can be changed again any time.
 
 const ASPECT = V.width / V.height;
-/** The two shapes a picture can be cut to: the clean piece (Clean and Fantasy) and the pixel one (Pixel). */
-const LOOKS: { label: string; style: CSSProperties }[] = [
-  { label: 'Clean and Fantasy', style: { '--piece-mask-skin-16': PIECE_MASK, '--piece-mask-skin-24': PIECE_MASK, '--piece-mask-skin-32': PIECE_MASK } as CSSProperties },
-  { label: 'Pixel', style: Object.fromEntries(Object.entries(PIXEL_MASKS).map(([k, v]) => [k.replace('pixel', 'skin'), v])) as CSSProperties },
-];
 
 export function Framer({ src, frame, color, name, onDone, onCancel }: {
   src: string; frame?: Frame; color: string; name: string;
@@ -47,13 +42,6 @@ export function Framer({ src, frame, color, name, onDone, onCancel }: {
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, []);
-
-  // Escape cancels.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
 
   // Scroll to zoom (the page doesn't scroll while the pointer is over the picture).
   useEffect(() => {
@@ -96,40 +84,18 @@ export function Framer({ src, frame, color, name, onDone, onCancel }: {
     <Overlay onClose={onCancel} className="flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center sm:p-6">
       <div role="dialog" aria-modal="true" aria-label={`Frame the picture for ${name || 'this entry'}`} onClick={(e) => e.stopPropagation()}
         className="rise grid max-h-[100dvh] w-full max-w-md gap-3 overflow-y-auto rounded-t-[2rem] bg-card p-4 shadow-soft sm:rounded-[2rem] sm:p-5">
-        <div>
-          <h2 className="font-display text-xl">Frame the picture</h2>
-          <p className="text-sm text-muted">For share pictures and map pins, which cut it to the shape. Lists and cards show it whole. Drag to move it, pinch or scroll to zoom.</p>
-        </div>
+        <h2 className="font-display text-xl">Frame the picture</h2>
         {failed ? (
           <p role="alert" className="rounded-xl bg-berry-soft px-3 py-2 text-sm text-berry">Couldn’t load the picture to frame it.</p>
         ) : !f ? (
           <div className="grid h-60 place-items-center text-sm text-muted">Loading the picture…</div>
         ) : (
           <>
-            {/* The picture in the shape, in this page's skin, with the rest of it faint around it. */}
-            <div ref={box} data-framer-box onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-              className="relative mx-auto cursor-grab touch-none select-none overflow-hidden rounded-2xl bg-card-2 active:cursor-grabbing"
-              style={{ width: size + 48, height: size / ASPECT + 48 }}>
-              <span className="absolute" style={{ left: 24, top: 24, width: size, height: size / ASPECT }}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- the picture being framed */}
-                <img src={src} alt="" draggable={false} className="pointer-events-none opacity-25" style={frameStyle(f, ASPECT)} />
-              </span>
-              <span className="pointer-events-none absolute" style={{ left: 24, top: 24 }}>
-                <Piece size={size} color={color} image={src} frame={f} label={`${name || 'The entry'}, framed`} />
-              </span>
+            {/* As lists and cards show it: whole. Only its turn counts there. */}
+            <div className="grid justify-items-center gap-1.5 rounded-2xl bg-card-2 p-4 text-xs text-muted">
+              <EntryPiece size={136} color={color} image={src} frame={f} label={`${name || 'The entry'}, as lists and cards show it`} />
+              In lists and on cards: the whole picture
             </div>
-            <div className="flex items-end justify-center gap-4">
-              {LOOKS.map((l) => (
-                <div key={l.label} className="grid justify-items-center gap-1 text-xs text-muted" style={l.style}>
-                  <Piece size={72} color={color} image={src} frame={f} />
-                  {l.label}
-                </div>
-              ))}
-            </div>
-            <label className="grid gap-1 text-sm font-bold">
-              <span className="flex justify-between">Zoom <span className="font-normal text-muted">{Math.round(f.zoom * 100)}%</span></span>
-              <input type="range" min={0.2} max={4} step={0.01} value={f.zoom} onChange={(e) => setF({ ...f, zoom: Number(e.target.value) })} aria-label="Zoom" />
-            </label>
             <div className="grid gap-1 text-sm font-bold">
               <span className="flex justify-between">Turn <span className="font-normal text-muted">{f.rotate}°</span></span>
               <div className="flex items-center gap-2">
@@ -138,13 +104,38 @@ export function Framer({ src, frame, color, name, onDone, onCancel }: {
                 <button type="button" onClick={() => turn(90)} aria-label="Turn 90 degrees right" className="grid size-9 shrink-0 place-items-center rounded-full ring-1 ring-line hover:ring-ink"><RotateCw size={16} aria-hidden="true" /></button>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ring-1 ring-line has-[:checked]:bg-signal has-[:checked]:ring-ink">
-                <input type="checkbox" checked={f.fit === 'contain'} onChange={(e) => fitWhole(e.target.checked)} className="accent-ink" />
-                Fit whole image
-              </label>
-              <button type="button" onClick={reset} className="rounded-full px-3 py-1.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">Reset</button>
-            </div>
+            <details className="group rounded-2xl ring-1 ring-line">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 flex-1">On share pictures and map pins <span className="block text-xs font-normal text-muted">There it&apos;s cut to the gem. Choose which part shows.</span></span>
+                <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-muted transition group-open:rotate-180" />
+              </summary>
+              <div className="grid gap-3 px-3 pb-3">
+                <p className="text-xs text-muted">Drag to move it, pinch or scroll to zoom.</p>
+                {/* The picture in the shape, in this page's skin, with the rest of it faint around it. */}
+                <div ref={box} data-framer-box onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+                  className="relative mx-auto cursor-grab touch-none select-none overflow-hidden rounded-2xl bg-card-2 active:cursor-grabbing"
+                  style={{ width: size + 48, height: size / ASPECT + 48 }}>
+                  <span className="absolute" style={{ left: 24, top: 24, width: size, height: size / ASPECT }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- the picture being framed */}
+                    <img src={src} alt="" draggable={false} className="pointer-events-none opacity-25" style={frameStyle(f, ASPECT)} />
+                  </span>
+                  <span className="pointer-events-none absolute" style={{ left: 24, top: 24 }}>
+                    <Piece size={size} color={color} image={src} frame={f} label={`${name || 'The entry'}, framed`} />
+                  </span>
+                </div>
+                <label className="grid gap-1 text-sm font-bold">
+                  <span className="flex justify-between">Zoom <span className="font-normal text-muted">{Math.round(f.zoom * 100)}%</span></span>
+                  <input type="range" min={0.2} max={4} step={0.01} value={f.zoom} onChange={(e) => setF({ ...f, zoom: Number(e.target.value) })} aria-label="Zoom" />
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ring-1 ring-line has-[:checked]:bg-signal has-[:checked]:ring-ink">
+                    <input type="checkbox" checked={f.fit === 'contain'} onChange={(e) => fitWhole(e.target.checked)} className="accent-ink" />
+                    Fit whole image
+                  </label>
+                  <button type="button" onClick={reset} className="rounded-full px-3 py-1.5 text-sm font-bold text-muted ring-1 ring-line hover:text-ink hover:ring-ink">Reset</button>
+                </div>
+              </div>
+            </details>
           </>
         )}
         <div className="flex justify-end gap-2 pt-1">

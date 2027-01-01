@@ -85,13 +85,6 @@ export function MapFramer({ src, pic, crop, straight, pins, onDone, onCancel }: 
     return () => ro.disconnect();
   }, []);
 
-  // Escape cancels.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
-
   const straightened = !isWhole(corners) && goodQuad(corners);
   const key = keyOf(corners, ratio);
 

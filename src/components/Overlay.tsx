@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { lockScroll, unlockScroll } from '@/lib/scroll-lock';
+import { FocusHold } from './FocusHold';
 import { SkinPortal } from './SkinPortal';
 
 const noop = () => () => {};
@@ -30,8 +31,10 @@ export const SHEET = 'flex items-end justify-center bg-ink/30 backdrop-blur-sm s
  * behind is dimmed (`className`, SHEET by default), holds still (useScrollLock, iPhone too), and a tap on it calls
  * `onClose`. The sheet itself should stop its clicks from reaching here (onClick={(e) => e.stopPropagation()}).
  * `layer` lifts it to another layer, e.g. "toast".
+ * It holds the keyboard while it's open (FocusHold): focus moves in, Tab stays inside, Escape closes the one on top, and focus goes
+ * back to what opened it. So a sheet needs no Escape of its own.
  */
-export function Overlay({ onClose, children, className = SHEET, style, layer = 'sheet', lock = true, plain, ...rest }: {
+export function Overlay({ onClose, children, className = SHEET, style, layer = 'sheet', lock = true, hold = true, escape = true, plain, ...rest }: {
   onClose?: () => void;
   children: ReactNode;
   className?: string;
@@ -39,6 +42,10 @@ export function Overlay({ onClose, children, className = SHEET, style, layer = '
   layer?: 'sheet' | 'toast';
   /** Hold the page still (on by default). */
   lock?: boolean;
+  /** Hold the keyboard (on by default). Off for one that's in the page while closed. */
+  hold?: boolean;
+  /** Escape closes it (on by default). Off for a sheet that listens itself, because the key does more there. */
+  escape?: boolean;
   /** A chat, which no skin restyles (SkinPortal). */
   plain?: boolean;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'style' | 'onClick' | 'children'>) {
@@ -53,6 +60,7 @@ export function Overlay({ onClose, children, className = SHEET, style, layer = '
         style={{ zIndex: `var(--z-${layer})`, ...style }}
         onClick={(e) => { e.stopPropagation(); onClose?.(); }}>
         {children}
+        {hold && <FocusHold onEscape={escape ? onClose : undefined} />}
       </div>
     </SkinPortal>
   );

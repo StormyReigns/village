@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
+import { fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
 
 // Waiting updates as ghosts on entry cards (Build 14, docs/blocks/ghosts.md), signed out. The database's open Drafts are
 // stood in for, written against each entry's live version, so the cards always have 0, 1 or 3 updates to show:
@@ -48,7 +48,7 @@ async function standIn(page: Page) {
     return json(route, drafts.filter((d) => blocks.includes(d.block_key)));
   });
   await page.route(`${base}/rest/v1/draft_scores*`, (route) => json(route, []));
-  return { asked, eshmel };
+  return { asked, eshmel, drafts };
 }
 
 /** A sideways swipe on the card, as a finger makes it. */
@@ -117,6 +117,33 @@ test('a character with three waiting updates: cue, dot, bar, swipe, close and Ba
   // One request per Page for its Blocks; no card asks on its own.
   expect(asked.length).toBeGreaterThan(0);
   expect(asked.every((u) => u.includes('block_key=in.') && !u.includes('card_id=eq.'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('Visitor view leaves out the updates a moderator keeps in their own app', async ({ page }) => {
+  const errors = watch(page), wrote: string[] = [];
+  await fakeSignIn(page, 30);
+  await page.route(`${supabaseUrl()}/rest/v1/moderators*`, (r) => json(r, [{ game_id: null }]));
+  const { drafts } = await standIn(page);
+  await page.route(`${supabaseUrl()}/rest/v1/draft_shows*`, (r) => {
+    if (r.request().method() !== 'GET') { wrote.push(r.request().method()); return r.fulfill({ status: 201 }); }
+    return json(r, [{ draft_id: drafts[0].id, draft: { status: 'open', title: 'Eshmel', game_id: GAME } }]);
+  });
+  await page.goto(`/g/${GAME}/units?e=units.eshmel`);
+  const block = page.locator('#units'), kept = block.getByText('only in your app');
+  await expect(kept.first()).toBeVisible();
+  await page.evaluate(() => localStorage.setItem('village:view-as', 'visitor'));
+  await page.reload();
+  const cue = block.getByRole('button', { name: '3 updates waiting' });
+  await expect(cue).toBeVisible();
+  await expect(kept).toHaveCount(0);
+  // The box starts empty, and a tick made here stays off the account.
+  await cue.click();
+  const box = block.getByRole('checkbox', { name: 'Show in my app' });
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await expect(box).toBeChecked();
+  expect(wrote).toEqual([]);
   expect(errors).toEqual([]);
 });
 

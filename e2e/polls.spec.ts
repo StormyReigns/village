@@ -10,12 +10,13 @@ const art = (n: string) => ({ path: `${GAME}/${KESTREL}/${n}.png`, w: 800, h: 60
 type Vote = { message_id: number; choice: number; profile_id: string; voted_at: string };
 
 /** Votes in the stand-in database: `picks` is the choice of each made-up voter in turn; the sixth is you. */
-async function votes(page: Page, start: Record<number, number[]>) {
+async function votes(page: Page, w: World, start: Record<number, number[]>) {
   const list: Vote[] = Object.entries(start).flatMap(([id, picks]) => picks.map((choice, i) => ({ message_id: Number(id), choice, profile_id: VOTERS[i].id, voted_at: soon(-1) })));
-  const sent: string[] = [];
+  const sent: string[] = [], named = (v: Vote) => { const p = VOTERS.find((x) => x.id === v.profile_id); return { ...v, profile: { username: p?.name.toLowerCase() ?? 'newcomer', display_name: p?.name ?? 'Newcomer' } }; };
+  w.pollVotes = list.map(named);
   await page.route(`${supabaseUrl()}/rest/v1/chat_poll_votes*`, (r) => {
     const q = r.request(), how = q.method();
-    if (how === 'GET') return json(r, list.map((v) => { const p = VOTERS.find((x) => x.id === v.profile_id); return { ...v, profile: { username: p?.name.toLowerCase() ?? 'newcomer', display_name: p?.name ?? 'Newcomer' } }; }));
+    if (how === 'GET') return json(r, list.map(named));
     sent.push(how === 'DELETE' ? 'DELETE' : `${how} ${q.postDataJSON().choice}`);
     return json(r, [], how === 'DELETE' ? 200 : 201);
   });
@@ -24,7 +25,7 @@ async function votes(page: Page, start: Record<number, number[]>) {
 async function open(page: Page, w: World, start: Record<number, number[]>) {
   await fakeSignIn(page, 30);
   await stand(page, w);
-  const sent = await votes(page, start);
+  const sent = await votes(page, w, start);
   const pics: Record<string, string> = { a: '#7a3b52,#e9a26b', b: '#1d4e63,#7fd1c0', c: '#3d2f72,#c99bf0', d: '#4a5a22,#e8d36a' };
   const draw = (r: Route) => {
     const [from, to] = (pics[/(\w)\.png/.exec(r.request().url())?.[1] ?? 'a'] ?? pics.a).split(',');

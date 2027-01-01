@@ -31,7 +31,7 @@ async function waiting(page: Page, has: { drafts: { id: string; mine: object[] }
     return r.fallback();
   });
   await page.route(`${base}/rest/v1/draft_batches*`, (r) => (r.request().url().includes('mine%3Abatch_votes') || r.request().url().includes('mine:batch_votes') ? json(r, []) : r.fallback()));
-  await page.route(`${base}/rest/v1/inbox*`, (r) => (r.request().url().includes('eq.draft_activity') ? json(r, Array.from({ length: has.news ?? 0 }, (_, id) => ({ id }))) : r.fallback()));
+  await page.route(`${base}/rest/v1/inbox*`, (r) => (r.request().url().includes('draft_activity') ? json(r, Array.from({ length: has.news ?? 0 }, (_, id) => ({ id, type: 'draft_activity', game_id: GAME, payload: {} }))) : r.fallback()));
 }
 
 for (const skin of ['clean', 'pixel', 'fantasy']) {
@@ -197,7 +197,7 @@ test("the hammer counts what waits for your vote and your updates' news, and has
 test("in a game you don't build, votes waiting aren't yours", async ({ page }) => {
   await reach(page);
   await waiting(page, { drafts: [{ id: DRAFT, mine: [] }], builds: false });
-  const asked = page.waitForResponse((r) => r.url().includes('eq.draft_activity'));
+  const asked = page.waitForResponse((r) => r.url().includes('draft_activity'));
   await page.goto(`/g/${GAME}/units`);
   await asked;
   await page.waitForTimeout(500);
@@ -360,4 +360,26 @@ test('nothing overlaps at 320 px, or at any width up', async ({ page }) => {
 test('on an iPhone, as a home-screen app: the header stays, and the arrows are the way back', async ({ baseURL }) => {
   test.skip(!phone(), 'an iPhone');
   expect((await promisify(execFile)(process.execPath, ['scripts/check-header-iphone.mjs', baseURL!], { timeout: 80_000 })).stdout).toContain('ok');
+});
+
+test("far down a page its name in the path wears an arrow, and goes back to the top; so does the tab you're on", async ({ page }) => {
+  const errors = watch(page);
+  await reach(page);
+  await page.goto(`/g/${GAME}/units`);
+  const name = path(page).locator('.bar-end a'), arrow = path(page).locator('[data-to-top]');
+  await expect(name).toBeVisible();
+  await expect(arrow).toHaveCount(0);
+  // Again until it's there: a page still filling in is too short to go that far.
+  const down = () => expect.poll(() => page.evaluate(() => { window.scrollTo({ top: window.innerHeight * 2, behavior: 'instant' }); return window.scrollY / window.innerHeight; })).toBeGreaterThan(1.9);
+  await down();
+  await expect(arrow).toBeVisible();
+  await name.click();
+  await expect.poll(() => y(page)).toBe(0);
+  await expect(arrow).toHaveCount(0);
+  if (phone()) {
+    await down();
+    await page.locator('.app-tabs a[data-on]:not([tabindex="-1"])').click();
+    await expect.poll(() => y(page)).toBe(0);
+  }
+  expect(errors, 'console errors').toEqual([]);
 });

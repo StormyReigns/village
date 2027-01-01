@@ -25,7 +25,7 @@ import { EntryPiece } from '@/components/EntryPiece';
 import { HOW_IT_WORKS_PING, HowItWorksButton, MarketDayButton, SHOW_MARKET_DAY } from '@/components/HowItWorks';
 import { Avatar } from '@/components/Avatar';
 import { BuilderName } from '@/components/BuilderName';
-import { useVillager, type Villager } from '@/components/useVillager';
+import { useAskAs, useVillager, type Villager } from '@/components/useVillager';
 import { useViewAsSetting } from '@/components/viewAs';
 import { WaitingChip } from './WaitingChip';
 import { sortStandouts } from '@/lib/standouts';
@@ -67,6 +67,7 @@ import { blockTypeInfo } from '@/lib/block-types';
 import { PasteSheet } from './PasteSheet';
 import { WikiCheck } from '@/components/wiki/WikiCheck';
 import { BatchCard } from './BatchCard';
+import { BlockKind } from './BlockKind';
 import { useBatches } from './useBatches';
 import { EditorChat, EditSwap } from './EditorShell';
 import { Resizer } from './chat/Resizer';
@@ -84,9 +85,11 @@ import { useViewSetting } from '@/components/useViewSetting';
 import { ViewSelect } from '@/components/ViewSelect';
 import type { ViewSettingMeta } from '@/components/useViewSetting';
 import { draftState } from '@/lib/draft-states';
+import { FocusHold } from '@/components/FocusHold';
 import { Overlay } from '@/components/Overlay';
 import { Popover } from './chat/Popover';
 import { tagsOf } from '@/lib/tags';
+import { glide } from '@/lib/motion';
 
 type Sort = 'standouts' | 'new' | 'needs' | 'shipped';
 const SORTS: { key: Sort; label: string }[] = [
@@ -275,7 +278,7 @@ export function Workshop({ game, pages, routes }: {
     const s = strip.getBoundingClientRect(), t = tab.getBoundingClientRect();
     const past = t.left - s.left - 16, beyond = t.right - s.right + 16;
     const to = past < 0 ? strip.scrollLeft + past : beyond > 0 ? strip.scrollLeft + beyond : null;
-    if (to !== null) strip.scrollTo({ left: Math.max(0, to), behavior: tabsMoved.current ? 'smooth' : 'auto' });
+    if (to !== null) strip.scrollTo({ left: Math.max(0, to), behavior: tabsMoved.current ? glide() : 'auto' });
     tabsMoved.current = true;
   }, [chip]);
   const me = useVillager();
@@ -283,7 +286,7 @@ export function Workshop({ game, pages, routes }: {
   // phone chat leaves room for it, so it never covers the message box.
   const viewingAs = useViewAsSetting() !== 'self';
   const live = useWorkshop(game.id, me, detail);
-  const batchData = useBatches(game.id, me?.id ?? null, live.mod, live.loadDrafts);
+  const batchData = useBatches(game.id, useAskAs(me) ?? null, live.mod, live.loadDrafts);
   const questions = useQuestions(game.id, me?.id, true);
   const questionBody = useMemo(() => {
     const bodies = new Map(questions.questions.map((q) => [q.id, q.body]));
@@ -760,8 +763,8 @@ export function Workshop({ game, pages, routes }: {
               </div>
             ) : (
               <>
-                {/* Stays in reach while the column scrolls. */}
-                <div className="z-(--z-sticky) -mx-3 px-3 pb-2 sm:-mx-4 sm:px-4 pt-4 lg:sticky lg:top-0" style={{ background: tint }}>
+                {/* Stays in reach while the column scrolls. Under the header's layer: level with it, being later, it covered what opens from the header. */}
+                <div className="z-[calc(var(--z-sticky)-1)] -mx-3 px-3 pb-2 sm:-mx-4 sm:px-4 pt-4 lg:sticky lg:top-0" style={{ background: tint }}>
                   {/* The Page's name, and its tools on the right of the same row. */}
                   <div className="flex items-center gap-1.5 sm:gap-2">
                     {searching ? (
@@ -983,8 +986,8 @@ export function Workshop({ game, pages, routes }: {
       {/* On smaller screens the chat opens over the editor, with the same switch in the same
           place, so it feels like flipping between the two rather than leaving the edit. */}
       {editing && !beside && chatOver === editKey && (
-        <div role="dialog" aria-modal="true" aria-label="Chat" className="above-keyboard rise fixed inset-x-0 z-(--z-sheet) flex flex-col bg-paper"
-          onKeyDown={(e) => { if (e.key === 'Escape') setChatOver(null); }}>
+        <div role="dialog" aria-modal="true" aria-label="Chat" className="above-keyboard rise fixed inset-x-0 z-(--z-sheet) flex flex-col bg-paper">
+          <FocusHold onEscape={() => setChatOver(null)} />
           {threadInfo ? threadPanel({
             onBack: closeThread,
             bar: <EditSwap on="chat" count={chatCount} editLabel={`Back to ${editLabel}`} onEdit={() => setChatOver(null)} />,
@@ -1080,12 +1083,7 @@ function NewPageTab({ first, on, onClick }: { first: boolean; on: boolean; onCli
 /** A Draft opened on its own: a sheet on phones, a centered panel on computers. */
 function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    box.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEffect(() => { box.current?.focus(); }, []);
   return (
     <Overlay onClose={onClose}>
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
@@ -1682,8 +1680,11 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
               <section key={b.id} ref={arrange ? sort.itemRef(b.id) : undefined} className={'min-w-0 rounded-2xl bg-card p-3' + lifted(b)}
                 style={{ boxShadow: `inset 0 0 0 1px color-mix(in srgb, var(--${p.tint}) 22%, var(--line))` }}>
                 <div className="flex items-center gap-2">
-                  <BlockIcon name={b.icon} size={17} className="shrink-0" style={{ color: `var(--${p.tint})` }} />
-                  <h4 className="min-w-0 flex-1 truncate font-bold">{b.title}</h4>
+                  {/* Its kind beside its name, in place of its own symbol; under it where a phone has no room. */}
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <h4 className="max-w-full truncate font-bold">{b.title}</h4>
+                    <BlockKind block={b} color={`var(--${p.tint})`} />
+                  </div>
                   <BuilderTools title={b.title} tools={[
                     // Without a party there's nothing to set up: its sheets are the players' own.
                     ...(b.planSetup?.sheets && !b.planSetup.roster ? [] : [{ label: 'Set up', hint: `Choose what players build ${b.title} from, how many fit, and the gear slots`, icon: SlidersHorizontal, go: () => onSetup(b.id) }]),
@@ -1700,8 +1701,10 @@ function AppContents({ pages, drafts, query, focus, onFix, onAdd, onDrafts, onSe
                 style={{ boxShadow: `inset 0 0 0 1px color-mix(in srgb, var(--${p.tint}) 22%, var(--line))` }}>
                 <div className="flex items-center gap-2">
                   <button onClick={() => fold(b.id)} aria-expanded={!isFolded} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                    <BlockIcon name={b.icon} size={17} className="shrink-0" style={{ color: `var(--${p.tint})` }} />
-                    <h4 className="truncate font-bold">{b.title}</h4>
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <h4 className="max-w-full truncate font-bold">{b.title}</h4>
+                      <BlockKind block={b} color={`var(--${p.tint})`} />
+                    </span>
                     <ChevronDown size={15} className={'shrink-0 text-muted transition ' + (isFolded ? '-rotate-90' : '')} aria-hidden="true" />
                   </button>
                   {b.type === 'collection' && b.look === 'map' && (

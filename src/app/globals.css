@@ -209,12 +209,23 @@ html:has(.top-bar:not([data-away])) {
   /* Whatever can be pressed shows the finger, as links do (Tailwind leaves buttons the plain arrow). A cursor- class still wins. */
   button:not(:disabled), [role='button']:not([aria-disabled='true']), summary, select:not(:disabled),
   input:is([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='range']):not(:disabled) { cursor: pointer; }
-  /* A menu opened by touch or a mouse: focus is in it, but the browser draws its ring as if a key had asked, and a ringed row reads as
+  /* A menu or sheet opened by touch or a mouse, or what gets the focus back from one: focus is in it, but the browser draws its ring as if a key had asked, and a ringed row reads as
      picked. The first key brings it back (Popover.tsx). */
-  [data-no-ring] :focus-visible:not(input, textarea) { outline: none; }
+  :is([data-no-ring], [data-no-ring] *):focus-visible:not(input, textarea) { outline: none; }
   /* On the ink bar, blue would barely show. */
   .bg-ink :focus-visible { outline-color: var(--signal); }
+  /* Where the keyboard was put, not something to press: the page's main content, a sheet (landOn, src/lib/focus.ts). */
+  [data-landed]:focus { outline: none; }
 }
+/* "Skip to content" (SkipLink.tsx): over the header while it has the keyboard, and not there at all otherwise. The same in every skin. */
+.skip-link {
+  position: fixed; z-index: var(--z-toast);
+  top: calc(env(safe-area-inset-top) + 0.375rem); left: calc(env(safe-area-inset-left) + 0.5rem);
+  padding: 0.5rem 1rem; border-radius: 999px; background: var(--signal); color: #15171c; font-weight: 700;
+}
+.skip-link:not(:focus) { clip-path: inset(50%); }
+.skip-link:focus-visible { outline: 3px solid #15171c; outline-offset: -6px; }
+main { scroll-margin-top: calc(var(--header-h) + 1.5rem); }
 
 /* The main action on a screen: signal yellow with ink text. One per screen, ideally. */
 .btn-primary {
@@ -287,6 +298,14 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .items-block [data-entry] { scroll-margin-top: calc(var(--items-top) + var(--types-h) + var(--section-h) + 0.5rem); }
 /* An entry with a picture (EntryPiece.tsx, Build 72): whole, on a pale tile of its Page's color, in a piece's own box. */
 .entry-tile { border-radius: var(--tile-corner, 0.75rem); background: color-mix(in srgb, var(--tile-color, var(--ink)) 13%, var(--card)); }
+/* A long grid's pictures past the first screen (6 rows of 4 on a phone, 48 on a computer) wait until they're near (useNearPictures,
+   LongList.tsx): a lazy picture that isn't drawn isn't fetched. Without scripts, on paper, or in a browser that can't say, none wait. */
+@media screen and (scripting: enabled) and (max-width: 639px) {
+  [data-pictures-wait] > li:nth-child(n + 25):not([data-near]) .entry-tile > img { display: none; }
+}
+@media screen and (scripting: enabled) and (min-width: 640px) {
+  [data-pictures-wait] > li:nth-child(n + 49):not([data-near]) .entry-tile > img { display: none; }
+}
 /* The cut gem (Build 73, docs/blocks/my-play.md): what can be held, lit from the top left. A piece's cut is a picture made once
    (src/lib/gem-cut.ts); a picture's square tile has a bevel of its own color and a still glint across its corner. Held, the light
    turns round and the icon gives a little; marked, it catches more light. */
@@ -314,7 +333,8 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 @media (hover: none) { [data-holds] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 /* The letters down a long list (LongList.tsx) and the marker beside the finger. */
 .letter-rail { color: color-mix(in oklab, color-mix(in srgb, var(--tile-color) 82%, var(--ink)), white var(--words-lift, 0%)); -webkit-touch-callout: none; }
-.letter-now { transform: translateY(-50%); z-index: 1; filter: drop-shadow(0 6px 10px rgb(21 23 28 / 0.35)); }
+.letter-now { transform: translateY(-50%); z-index: 1; transition: opacity 200ms var(--move-ease); filter: drop-shadow(0 6px 10px rgb(21 23 28 / 0.35)); }
+.letter-now[data-going] { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .letter-now { transform-origin: 100% 50%; animation: letter-now var(--move-small) var(--move-ease); }
   @keyframes letter-now { from { opacity: 0; transform: translateY(-50%) scale(0.7); } }
@@ -324,6 +344,8 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
   [data-found] { animation: found 2s var(--move-ease) both; }
   @keyframes found { 0%, 70% { outline-color: var(--signal); } 100% { outline-color: transparent; } }
 }
+/* A part of Set up's preview that finds its field's row (FieldSpot.tsx). */
+[data-field-part] { cursor: pointer; }
 /* Where a jump to a Block puts it. On a phone the row of Blocks names it, so a Block after the first lands with its own name (its
    padding and heading: 2.75rem) just gone under the row (Build 71). */
 .app-block { scroll-margin-top: calc(var(--header-h) + var(--chips-h, 0px) + 0.5rem); }
@@ -419,6 +441,10 @@ html:has(.thin-scroll), .thin-scroll, .thin-scroll * {
 .bar-path[data-forum][data-short="start"] .bar-switch { display: none; }
 .bar-path .bar-end a { display: block; overflow: hidden; line-height: calc(var(--strip-h) - 4px); text-overflow: ellipsis; }
 .bar-path svg { flex-shrink: 0; }
+/* Far down a page its name wears an arrow: press it for the top (PageLine.tsx). The room is the name's own, so the arrow is pressed too. */
+.bar-end[data-far] { position: relative; }
+.bar-path .bar-end[data-far] a { padding-right: 1.25rem; }
+.bar-end [data-to-top] { position: absolute; right: 0.1875rem; pointer-events: none; }
 .bar-path .bar-game svg { opacity: 0.75; }
 .bar-step { flex-shrink: 0; opacity: 0.5; }
 .bar-end { flex: 0 1 auto !important; }

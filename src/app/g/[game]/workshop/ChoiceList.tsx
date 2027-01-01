@@ -34,14 +34,15 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
   symbols?: boolean;
   onDone: (choices: Choice[]) => void; onClose: () => void;
 }) {
-  const next = useRef(0);
-  const row = (name: string, about = '', c?: Choice): Row => ({
-    id: next.current++, name, about, was: name,
+  const rowOf = (id: number, name: string, about = '', c?: Choice): Row => ({
+    id, name, about, was: name,
     rewards: (c?.rewards ?? []).map((r) => ({ at: String(r.at), what: r.what })), every: c?.every ? String(c.every) : '', makes: c?.makes ?? '', also: c?.also ?? [], symbol: c?.symbol ?? '',
   });
-  const [rows, setRows] = useState<Row[]>(() => choicesOf({ choices }).map((c) => row(c.name, c.about ?? '', c)));
+  const [rows, setRows] = useState<Row[]>(() => choicesOf({ choices }).map((c, i) => rowOf(i, c.name, c.about ?? '', c)));
+  // A row added later gets the next number, never one a removed row had.
+  const next = useRef(rows.length);
+  const row = (name: string, about = '') => rowOf(next.current++, name, about);
   const [adding, setAdding] = useState('');
-  const [focusId, setFocusId] = useState<number | null>(null);
   const addRef = useRef<HTMLInputElement>(null);
   const has = (n: string) => rows.some((r) => r.name.trim().toLowerCase() === n.trim().toLowerCase());
   const count = (n: string) => used.find(([v]) => v.trim().toLowerCase() === n.trim().toLowerCase())?.[1] ?? 0;
@@ -53,11 +54,6 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  useEffect(() => {
-    if (focusId === null) return;
-    document.getElementById(`choice-about-${focusId}`)?.focus();
-    setFocusId(null);
-  }, [focusId]);
 
   // One line or several: "Name: info" puts the info in, and names already there are skipped.
   const addLines = (text: string) => {
@@ -122,7 +118,7 @@ export function ChoiceList({ label, choices, used, bands, counted = false, filte
                     <div className="flex items-center gap-1.5">
                       <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-paper">{i + 1}</span>
                       <input value={r.name} onChange={(e) => patch(r.id, { name: e.target.value })} aria-label={`Choice ${i + 1}`} maxLength={60}
-                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setFocusId(r.id); } }}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById(`choice-about-${r.id}`)?.focus(); } }}
                         className="min-w-0 flex-1 rounded-xl px-2.5 py-1.5 text-sm font-bold outline-none" />
                       <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${r.name || 'this'} up`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink disabled:opacity-30"><ArrowUp size={15} aria-hidden="true" /></button>
                       <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label={`Move ${r.name || 'this'} down`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-card-2 hover:text-ink disabled:opacity-30"><ArrowDown size={15} aria-hidden="true" /></button>

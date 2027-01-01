@@ -5,9 +5,9 @@
 
 /** What a chat's messages are read as (useWorkshop.ts), and a post in a list (usePosts.ts). Without spaces, as sent. */
 // A post's own message says what its topic is for and which reply is its best answer, so the votes and the pinned answer
-// have their places from the first draw (Build 42).
+// have their places from the first draw (Build 42). A listed post brings its reactions, to be counted (Build 77).
 export const MESSAGE = '*,author:profiles!chat_messages_author_id_fkey(*),topic:chat_topics(kind),answer:chat_answers!chat_answers_post_id_fkey(message_id)';
-export const POST_ROOT = 'id,body,spoiler,created_at,author_id,scope,game_id,topic:chat_topics(key,name,kind),author:profiles!chat_messages_author_id_fkey(*)';
+export const POST_ROOT = 'id,body,spoiler,created_at,author_id,scope,game_id,topic:chat_topics(key,name,kind),author:profiles!chat_messages_author_id_fkey(*),answer:chat_answers!chat_answers_post_id_fkey(message_id),reactions:chat_reactions(message_id)';
 export const POST_WORDS = 'id,thread_key,created_at,author_id,author:profiles!chat_messages_author_id_fkey(username,display_name)';
 export const THREAD_MAX = 500, WORDS_MAX = 1000, POSTS_MAX = 200;
 

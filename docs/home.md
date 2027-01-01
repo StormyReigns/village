@@ -21,12 +21,12 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
 
 - **The switch** (`src/lib/home-switch.ts`): `/?home=new` and `/?home=old` always show the one they name; `HOME_DEFAULT` says
   which `/` shows. **To swap, change that one line.** It becomes address rules in `next.config.ts`, so both pages stay ready-made
-  (restart `npm run dev` if it doesn't pick the change up). Staff have "New home page" in their menu, on; off (a cookie, `village-home`,
-  for that browser) and `/` and the logo go to the old one. Search engines are told to skip whichever isn't the standard one.
+  (restart `npm run dev` if it doesn't pick the change up). The staff menu's "New home page"
+  switch and its cookie went on 2026-12-31 (Matt: "no reason to retain that old home page"). Search engines are told to skip whichever isn't the standard one.
 - **The header** (changed 2026-12-24, after Matt tried it: "Chat bubble looks best next to the village, I don't see my avatar, or bell
   which hold critical options"): the bar every page has, 64 px: the logo, the chat bubble out of the "e", the bell and your account.
   One thing more: a search icon, to the big search from anywhere down the page. The wordmark has the slice, as everywhere (2026-12-29). Signing in
-  comes back to this home. Staff go back to the old home by the same switch in their menu.
+  comes back to this home.
 - **The top is one dark stage** (2026-12-30; Matt picked "B2": "I like it but we lose depth from the shadow under the gems, maybe a reflection
   instead?", "Does the search bar make more sense under the gems?"). `HomeFind`: the header's own ink, then what Village is (signed out), the
   gems, and the search. `first` ("games" or "search") is the one thing that sets the order, and the search's words go with it: under the gems it's
@@ -104,6 +104,8 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
 
 **What Village is** (Build 63b, 2026-12-30, `WhatLine.tsx`): someone signed out reads one line at the top of the stage, "Companion guides for your
 games, written and checked by players". It's in the page's HTML, and never flashes for someone this device knows is signed in.
+A moderator in Visitor view reads it too, and isn't shown the made-up villagers in the feed (2026-12-31): what's shown by "signed in" asks
+`useVillager`, never `useAccount`.
 
 ## Why
 

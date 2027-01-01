@@ -297,3 +297,27 @@ test('adding a picture: the box takes one, and keeps its size with it', async ({
   const { sections } = sent[0].content as unknown as { sections: { label: string; text: string }[] };
   expect(sections.find((s) => s.label === 'Shape')!.text).toMatch(new RegExp(`^\\[picture:${GALLERY}/99999999-[^#]+#60x40\\]$`));
 });
+
+test("a card with none of its pictures yet: Fix opens a box for each, and the fold names what it holds", async ({ page }) => {
+  const errors = watch(page);
+  await fakeSignIn(page, 30);
+  await drafts(page);
+  await page.goto(`/g/${GALLERY}/cast?e=cast.wren`);
+  const editor = page.locator('[data-card-editor]');
+  await until(async () => {
+    if (!await editor.count()) await page.getByRole('link', { name: 'Fix', exact: true }).first().click({ timeout: 1000 });
+    await expect(editor).toContainText('Fixing Wren', { timeout: 2000 });
+  });
+  // One tap from the card, both Picture fields are there, empty.
+  for (const label of ['Where it is', 'Up close']) await expect(editor.getByRole('group', { name: label, exact: true }).getByRole('button', { name: 'Upload a picture' })).toBeVisible();
+  // The empty words stay folded, and the fold says so.
+  const words = editor.getByRole('textbox', { name: 'What it does' }), more = editor.getByRole('button', { name: /^More fields · What it does/ });
+  await expect(words).toHaveCount(0);
+  await more.scrollIntoViewIfNeeded();
+  await fits(page);
+  await shoot(page, 'setup-defaults-card-fold');
+  await more.click();
+  await expect(words).toBeVisible();
+  await expect(more).toHaveCount(0);
+  expect(errors, 'console errors').toEqual([]);
+});

@@ -188,13 +188,7 @@ export function PollCard({ m, me, live, titled }: { m: ChatMessage; me: Villager
 /** Who picked what, by name: a sheet on phones, a panel in the middle on computers. */
 function WhoVoted({ poll, votes, me, onClose }: { poll: Poll; votes: PollVote[]; me?: string; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const from = document.activeElement as HTMLElement | null;
-    box.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); from?.focus({ preventScroll: true }); };
-  }, [onClose]);
+  useEffect(() => { box.current?.focus(); }, []);
   return (
     <Overlay plain onClose={onClose}>
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Who voted" onClick={(e) => e.stopPropagation()}

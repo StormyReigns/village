@@ -7,7 +7,7 @@
 // type's core fields, or when most of the Block's entries already have it.
 
 import type { Block, BlockType, EntryContent, FieldDef } from '../data/pages/types.ts';
-import { DESCRIPTION, FROM, STATS, byFields, entriesOf, hasValue, isCategory, shownFields } from './fields.ts';
+import { DESCRIPTION, FROM, STATS, byFields, chartDefs, entriesOf, hasValue, isCategory, shownFields } from './fields.ts';
 import { STEPS, WRITEUP } from './guides.ts';
 
 /** Each type's core fields. Every group is one need; any field in it meets it. Matched by key or name. */
@@ -64,6 +64,23 @@ export function formPart(f: FieldDef): string {
   if (f.kind === 'chart') return f.key === STATS ? 'stats' : `chart:${f.key}`;
   if (f.key === DESCRIPTION) return 'description';
   return isCategory(f) ? `cat:${f.key}` : `section:${f.key}`;
+}
+
+/**
+ * The parts an entry's own card opens for editing (docs/blocks/ghosts.md, "Editing on the card"): what it has, and every Picture
+ * field the Block shows, filled or not, since a picture can't be typed anywhere else and an empty one is a single button. `has`: the
+ * entry, and any unsent work on it. The rest waits under "More fields", by name (foldedFields).
+ */
+export function cardParts(block: Pick<Block, 'type' | 'fields'>, has: EntryContent[]): Set<string> {
+  return new Set(shownFields(block).filter((f) => f.kind === 'picture' || has.some((c) => hasValue(c, f))).map(formPart));
+}
+
+/** The names of the fields still folded, in the card's order: only ones the form really has a box for. */
+export function foldedFields(block: Pick<Block, 'type' | 'fields' | 'stats'>, open: (part: string) => boolean): string[] {
+  const fields = shownFields(block), body = (f: FieldDef) => block.type === 'guide' && (f.kind === 'steps' || f.kind === 'writeup');
+  // A guide is written one way: with its Steps open there's no Write-up to find.
+  const written = fields.some((f) => body(f) && open(formPart(f)));
+  return [...new Set(fields.filter((f) => !open(formPart(f)) && f.kind !== 'tier' && !(f.kind === 'chart' && !chartDefs(block, f).length) && !(written && body(f))).map((f) => f.label))];
 }
 
 /**
