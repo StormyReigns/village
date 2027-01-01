@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './config';
+import { timedReads } from './timed';
 
 /**
  * Supabase on the server, acting as the signed-in visitor (row-level security applies).
@@ -12,6 +13,7 @@ export async function serverClient() {
   if (!supabaseConfigured) return null;
   const store = await cookies();
   return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    global: { fetch: timedReads },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {

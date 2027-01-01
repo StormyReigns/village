@@ -5,6 +5,7 @@ import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import { isPostThread, placeOf, type CameName, type Place } from '@/lib/chat-data';
 import { FIRST_TOPICS, pinnedFirst, RISING_DAYS, splitPost } from '@/lib/forum';
+import { catchUp } from '@/lib/catch-up';
 import { keep, recall } from '@/lib/chat-kept';
 import { LIST } from '@/lib/early-chat';
 import { warmPosts } from '@/app/g/[game]/workshop/useWorkshop';
@@ -119,17 +120,17 @@ export function usePosts(from: From, line = '', older = false, asPlayer = false)
   useEffect(() => {
     const db = browserClient();
     now.current = kept;
-     
     load();
     if (!db) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => { clearTimeout(timer); timer = setTimeout(load, 400); };
     const filter = scope === 'everywhere' || scope === 'elsewhere' ? undefined : game ? `game_id=eq.${game}` : `scope=eq.${scope === 'games' ? 'game' : scope}`;
+    const back = catchUp(load);
     const ch = db.channel(`forum:${game ?? scope}${line && `:${line}`}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', ...(filter && { filter }) }, ({ new: r }) => { if (isPostThread((r.thread_key as string) ?? null)) soon(); })
-      .subscribe();
+      .subscribe(back.heard);
     window.addEventListener(PINS_CHANGED, load);
-    return () => { clearTimeout(timer); window.removeEventListener(PINS_CHANGED, load); db.removeChannel(ch); };
+    return () => { clearTimeout(timer); back.stop(); window.removeEventListener(PINS_CHANGED, load); db.removeChannel(ch); };
   }, [load, kept, scope, game, line]);
   // What was read or kept before the page knew it's being seen as someone else.
   const shown = useMemo(() => (asPlayer ? posts.filter((p) => !isSeed(p.author.id)) : posts), [posts, asPlayer]);

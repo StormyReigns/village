@@ -1,7 +1,7 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 import { appTag } from './cache-tags';
 import { readDetails } from './video-details';
 import { isVideoId } from './videos';
@@ -16,7 +16,7 @@ import type { Credit } from './just-built';
 // features, Market Day thanks and Founding Builder spots. All of it is public. Cached like the apps, and refreshed
 // when a moderator publishes. Before the SQL is run, the newer parts read as empty.
 
-const db = () => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+const db = reader;
 export const FOUNDING = 'founding-builder';
 
 /**

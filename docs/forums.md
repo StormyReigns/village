@@ -541,6 +541,9 @@ stand-in live line several browsers share), `src/lib/forum-live.test.ts`, `avata
   Everyone may listen; only someone signed in and not muted everywhere may send. Each browser reads everything again at most
   every 5 seconds and Drafts every 3, however many signals come. A signed-in player could still pretend that someone else is
   typing. "Here now" stays a public line, because visitors count too; it carries only random names, so its number can be faked.
+- **After a sleep** (2027-01-01, `src/lib/catch-up.ts`): a line brings nothing of what was said while it was down. So chats, forum lists, votes, the Workshop, its
+  questions, the Staff Room's chat and your notices read again, once, when the line comes back, when the network does, or when the page is seen again after 30 seconds or more. Never
+  while the line is up and the page in sight; a hidden tab waits until it's seen. Anything new that follows a line gives `catchUp(read).heard` to its `subscribe`.
 - **Name colors** in messages and on the avatar card: moderators one, builders (an entry live in this game; outside a game,
   in any) another. Three colors in the skin's set: `--forum-live`, `--forum-moderator`, `--forum-builder`. Who's who comes from
   `builder_credit`, by `/api/highlights`; the Founder counts as a moderator.

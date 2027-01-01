@@ -37,6 +37,16 @@ earlier builds are in git and in each spec.
 - **Areas**: reports, the Staff room, profiles, the inbox, the mod log; shared: `reports.ts`, `inbox.ts`, `mod-log.ts`, `useWorkshop.ts`, `Chat.tsx`, `bits.tsx`, `Workshop.tsx`, `Questions.tsx`, `Videos.tsx`, `TierList.tsx`, `SharedSheet.tsx`. **Migrations**: `20270128000000_serious_reports.sql`, before the code; not run yet. **Specs**: docs/staff.md, "Serious reports", "Reporting a person" and "Names".
 - **Open, for Matt**: the line with help and the service it names; the words of the four reasons. An alert outside the site for a serious report isn't built.
 
+## 2027-01-01: Steadier when something fails (reliability-1)
+
+- **A page that breaks** says "That didn't load" with Try again and a way back, inside the game's header, navigation and skin. Pressed twice, Try again loads the whole page anew. Gone: Next's bare error page.
+- **The games list keeps its last good answer** when it can't be read, and asks again after a minute. Gone: the two starter games standing in for it. A build that can't read the list now stops, and the site that's up stays.
+- **A server read gives up after 8 seconds.** All of them go through one reader (`src/lib/supabase/reader.ts`), in place of 15 of their own.
+- **Chats catch up** after a phone sleeps, changes network or a tab is put away: one read when it's back, none while the line is up.
+- **Areas**: new `error.tsx` (three), `global-error.tsx`, `Trouble.tsx`, `last-good.ts`, `catch-up.ts`, `supabase/reader.ts` and `timed.ts`; shared: `games-read.ts`, `games-data.ts`, `app-read.ts`, `supabase/server.ts`, `useWorkshop.ts`, `usePosts.ts`, `usePostVotes.ts`, `useQuestions.ts`, `useInbox.ts`, `StaffRoom.tsx`, `e2e/live-line.ts`. **Migrations**: none. **Specs**: docs/forums.md, "Alive"; docs/games.md; docs/database-use.md, rule 10.
+- **Checked** on a dev server: new `e2e/trouble.spec.ts` and `catch-up.spec.ts`, the specs around them, and the unit tests. The build and the full suite wait for the merge.
+- **Open**: errors don't reach Matt yet (his choice of how). Not tried on a real iPhone.
+
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
 - **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.

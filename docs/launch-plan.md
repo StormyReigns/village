@@ -143,9 +143,9 @@ no open launch-blocking finding.
 | A5 User safety | 2026-12-31 | 4 | Run; fixes under way (reports in `audit/`) |
 | A6 Moderation | 2026-12-31 | 6 | Run; fixes under way (reports in `audit/`) |
 | A7 Content and data | 2026-12-31 | 4 | Run; fixes under way (reports in `audit/`) |
-| A8 Code quality | | | Not run |
-| A9 Speed | | | Not run |
-| A10 Reliability and cost | | | Not run |
+| A8 Code quality | 2027-01-01 | 6 | Run; fixes under way (reports in `audit/`) |
+| A9 Speed | 2027-01-01 | 6 | Run; timings need one calm re-run (reports in `audit/`) |
+| A10 Reliability and cost | 2027-01-01 | 7 | Run; fixes under way (reports in `audit/`) |
 
 ## Audit prompts
 

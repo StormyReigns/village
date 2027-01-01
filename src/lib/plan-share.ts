@@ -1,10 +1,10 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { createClient } from '@supabase/supabase-js';
 import type { Block, Entry, Page } from '@/data/pages';
 import { findGame } from '@/lib/games-data';
 import { getApp } from './app-data';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from './supabase/config';
+import { supabaseConfigured } from './supabase/config';
+import { reader } from './supabase/reader';
 import { bandOf, bandOrder, classShape } from './classes';
 import { fromSaved, plannerRosters, slotsOf, type Roster } from './planner';
 
@@ -41,7 +41,7 @@ export async function getSharedPlan(gameId: string, planId: string): Promise<Sha
   cacheTag(`party-plan:${planId}`);
   cacheLife('minutes');
   if (!supabaseConfigured || !UUID.test(planId) || planId === NO_PLAN) return null;
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const db = reader();
   const head = await db.from('party_plans').select('block_key, profile_id, route, plan, updated_at').eq('id', planId).eq('game_id', gameId).maybeSingle();
   if (head.error || !head.data) return null;
   const row = head.data as { block_key: string; profile_id: string; route: string; plan: unknown; updated_at: string };

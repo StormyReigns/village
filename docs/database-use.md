@@ -39,6 +39,8 @@ tight ones now.
 8. **After a vote, only the totals are read**, not the Drafts.
 9. **Look, test and measure on the database on this PC** (docs/local-database.md), not on the live site. Since 2026-12-27 nothing here can
    reach the live one by accident. `npm run test:live` asks each question live once a run (`e2e/live-once.ts`), only when Matt asks for it.
+10. **A server read gives up after 8 seconds** (`src/lib/supabase/timed.ts`): every one goes through `reader()` or `serverClient()`, never a `createClient` of its own. Writes have no
+   limit. A failed read of the games list never replaces the last good one (docs/games.md).
 
 A rehearsal on this computer isn't Vercel: after a change to what's kept, ask the live site `/api/find/<game>` and `/api/things?q=...`. The
 quick tests do ("the server finds an entry too"); pages alone don't show it, they were drawn during the build.
