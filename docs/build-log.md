@@ -3,6 +3,16 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Errors can reach Matt (errors-reach-matt)
+
+- **When the live site breaks for somebody**, a short message goes to a private Discord channel: the page's path, the error's name and first line, the top of its stack and the deploy. Never who it was or what they wrote.
+- **Off until Matt makes the channel** and sets `ERRORS_DISCORD_WEBHOOK` on Vercel (three steps in docs/errors.md). Off, nothing is sent.
+- **Seldom**: the same error once in 10 minutes, 30 an hour from each server.
+- **No screen changed.**
+- **Areas**: new `oops*.ts`, `src/app/api/oops`, `instrumentation.ts`, `instrumentation-client.ts`, docs/errors.md; shared: `Trouble.tsx`, `global-error.tsx`, `.env.example`. **Migrations**: none. No new package. **Spec**: docs/errors.md.
+- **Checked**: types, unit tests, `oops` and `trouble` specs on a dev server, and real errors sent to a stand-in for Discord. The build and the full suite wait for their turn.
+- **Open**: what the code catches and carries on from isn't told of.
+
 ## 2027-01-01: Items and an entry's own address stay put too (no-jump-2)
 
 - **Shift** at phone width, slowed 4x, on a dev server: Items 0.18 to 0.00, an item from its own address 0.11 to 0.00, Units 0.04 to 0.03 at most. The forum home for someone signed in with no chats, 0.32 to 0.04. To be measured again on a built copy.
