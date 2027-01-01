@@ -10,7 +10,7 @@ import { useGames } from '@/components/GamesProvider';
 import { Piece } from '@/components/Piece';
 import { ScrollRow } from '@/components/ScrollRow';
 import { isPostThread, SITE, TALK } from '@/lib/chat-data';
-import { pictureFolder, crumbs, emptyLine, forumHref, forumPath, pinnedFirst, rising } from '@/lib/forum';
+import { pictureFolder, crumbs, emptyLine, forumHref, forumPath, pinnedFirst, rising, RISING_SHOWN } from '@/lib/forum';
 import { ChatLinks, useThreads } from '@/app/g/[game]/workshop/chat/Chat';
 import { ForumList } from './ForumShell';
 import { useChatStop } from './useChatStop';
@@ -87,6 +87,9 @@ export function VillageForum({ scope }: { scope: 'site' | 'talk' }) {
   );
 }
 
+/** Rising on a device's first visit: as tall as its five cards usually are, so the posts under it start where they'll stay. After that it's drawn as it was last seen (usePosts). */
+const RisingPlace = () => <div role="status" aria-label="Loading" className="grid gap-2.5">{Array.from({ length: RISING_SHOWN }, (_, i) => <div key={i} className="surface shimmer h-[8.5rem] rounded-2xl sm:h-28 lg:h-[5.0625rem]" />)}</div>;
+
 /** Where players' talk is busiest across every game, each card opening in its own game's forum. */
 function Rising() {
   const games = useGames();
@@ -99,7 +102,7 @@ function Rising() {
     <section aria-label="Rising" className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
       <h2 className="sr-only">Rising</h2>
       {top.length > 0 ? <ul className="grid grid-cols-1 gap-2.5">{top.map((p) => <PostCard key={p.id} post={p} path={p.path} />)}</ul>
-        : state === 'loading' ? <div role="status" aria-label="Loading" className="surface shimmer h-20 rounded-2xl" />
+        : state === 'loading' ? <RisingPlace />
         : <p className="text-sm text-muted">{state === 'offline' ? "Couldn't reach the village just now." : 'Nothing is rising yet. Start a chat in your game and it could be the first.'}</p>}
     </section>
   );

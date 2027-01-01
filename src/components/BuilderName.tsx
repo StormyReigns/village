@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useEffect, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { Star } from 'lucide-react';
 import { Tip } from '@/components/Tip';
+import { keep, recall } from '@/lib/chat-kept';
 import { FOUNDER_TIP, foundingTip, roleTitle, titleTip, type BuilderRank, type CreditPerson, type RankTable } from '@/lib/builder-credit';
 import type { GameCredits } from '@/lib/credits-data';
 
@@ -19,18 +20,33 @@ let known: Table | null = null;
 const tell = (t: Table) => { known = t; heard.forEach((l) => l()); return t; };
 const heard = new Set<() => void>();
 const listen = (l: () => void) => { heard.add(l); return () => { heard.delete(l); }; };
+function tableOf(t: RankTable): Table {
+  const byId = new Map<string, BuilderRank>(), byUsername = new Map<string, BuilderRank>();
+  for (const [id, { username, ...rank }] of Object.entries(t)) { byId.set(id, rank); if (username) byUsername.set(username, rank); }
+  return { byId, byUsername };
+}
+/** As they last were on this device, like the lists the names are in (chat-kept.ts): a title that came after its list pushed it down a line. */
+const KEPT_RANKS = 'builders';
 const loadRanks = () => ranks ??= fetch('/api/builders')
   .then((r): Promise<RankTable> | RankTable => (r.ok ? r.json() : {}))
   .then((t) => {
-    const byId = new Map<string, BuilderRank>(), byUsername = new Map<string, BuilderRank>();
-    for (const [id, { username, ...rank }] of Object.entries(t)) { byId.set(id, rank); if (username) byUsername.set(username, rank); }
-    return tell({ byId, byUsername });
+    if (Object.keys(t).length) keep(KEPT_RANKS, t);
+    return tell(tableOf(t));
   })
   // Out of reach: names go without, and the next one drawn asks again.
   .catch(() => { ranks = null; return tell(known ?? { byId: new Map(), byUsername: new Map() }); });
 
+const recallRanks = () => { const had = known ? null : recall<RankTable>(KEPT_RANKS); if (had) tell(tableOf(had)); };
+/** For a list, as it starts loading: done once the titles are here, so they're drawn with its names. At once when this device has them. */
+export function ranksReady(): Promise<unknown> {
+  recallRanks();
+  const asked = loadRanks();
+  return known ? Promise.resolve() : asked;
+}
+
 /** Every builder's rank, once it has arrived (null until then, so the server and browser draw the same first). */
 export function useBuilderRanks(): Table | null {
+  useLayoutEffect(recallRanks, []);
   useEffect(() => { void loadRanks(); }, []);
   // At once for a name drawn later: its titles never push what's beside it.
   return useSyncExternalStore(listen, () => known, () => null);

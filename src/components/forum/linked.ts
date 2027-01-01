@@ -48,16 +48,21 @@ export interface Thing {
 export type ThingRef = { game: string; key: ThreadKey } | VillagePath;
 
 const KEEP = 30_000;
-const kept = new Map<string, { at: number; answer: Promise<unknown> }>();
+const kept = new Map<string, { at: number; answer: Promise<unknown>; is?: unknown }>();
 function once<T>(key: string, read: () => Promise<T>): Promise<T> {
   const had = kept.get(key);
   if (had && Date.now() - had.at < KEEP) return had.answer as Promise<T>;
   const answer = read();
-  kept.set(key, { at: Date.now(), answer });
+  const row: { at: number; answer: Promise<unknown>; is?: unknown } = { at: Date.now(), answer };
+  kept.set(key, row);
+  answer.then((is) => { row.is = is; }, () => {});
   // A read that failed isn't an answer: the next one asks again.
   answer.catch(() => { if (kept.get(key)?.answer === answer) kept.delete(key); });
   return answer;
 }
+
+/** What was found, if it's in already: drawn at once, not a frame later. Undefined while it isn't, and for what's gone, which is asked about again. */
+const had = <T,>(key: string) => (kept.get(key)?.is ?? undefined) as T | undefined;
 
 const database = () => { const db = browserClient(); if (!db) throw new Error('offline'); return db; };
 function rows<T = Row>({ data, error }: { data: unknown; error: { message: string } | null }): T[] {
@@ -65,7 +70,7 @@ function rows<T = Row>({ data, error }: { data: unknown; error: { message: strin
   return (data ?? []) as T[];
 }
 
-/** What the forum on screen has, once its game's entries are in (useWholeGame.ts). */
+/** What the forum on screen has: all of it once its game's entries are in (useWholeGame.ts), and its Blocks, updates and people as soon as those are. */
 let offer: { game: string; whole: Promise<PageOffer | null> } | null = null;
 /** Waits for it, so a line on screen first doesn't ask the database for what's on its way. */
 async function offered(game: string): Promise<PageOffer | null> {
@@ -94,8 +99,13 @@ export function useOffer(game: string, sent: Page[], { pages, state }: Pick<Whol
     return () => { give.current?.({ drafts: [], people: [] }); if (offer === mine) offer = null; };
   }, [game, sent, pages, state]);
   useLayoutEffect(() => () => { wait.current?.done(null); wait.current = null; }, [game]);
-  // New Pages (a server refresh) make a new offer, which waits for the same talk again.
-  useEffect(() => { if (talk) give.current?.(talk); }, [talk, game, sent, pages, state]);
+  // New Pages (a server refresh) make a new offer, which waits for the same talk again. While the entries are still on their way it answers for the
+  // rest, and an entry is asked of the database: the forum's list waits for its lines, and mustn't wait for every entry of the game.
+  useEffect(() => {
+    if (!talk) return;
+    give.current?.(talk);
+    if (state === 'loading') wait.current?.done(new PageOffer(game, pages, Promise.resolve(talk), came.get(sent)));
+  }, [talk, game, sent, pages, state]);
 }
 
 /** A game's Pages and Blocks as they are now, without their entries. */
@@ -368,7 +378,7 @@ export const findPeople = async (ids: string[]): Promise<Person[]> => (await Pro
 
 export type Looked<T> = { state: 'loading'; data: null } | { state: 'gone'; data: null } | { state: 'offline'; data: null } | { state: 'ready'; data: T };
 
-function useLooked<T>(key: string | null, read: () => Promise<T | null>): Looked<T> {
+function useLooked<T>(key: string | null, read: () => Promise<T | null>, now: () => T | undefined): Looked<T> {
   const [got, setGot] = useState<{ key: string | null; is: Looked<T> }>({ key: null, is: { state: 'loading', data: null } });
   useEffect(() => {
     if (key === null) return;
@@ -378,8 +388,14 @@ function useLooked<T>(key: string | null, read: () => Promise<T | null>): Looked
     return () => { gone = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key says what's read
   }, [key]);
-  return got.key === key && key !== null ? got.is : { state: 'loading', data: null };
+  if (key === null) return { state: 'loading', data: null };
+  if (got.key === key) return got.is;
+  const data = now();
+  return data ? { state: 'ready', data } : { state: 'loading', data: null };
 }
-export const useThing = (r: ThingRef | null) => useLooked(r && refKey(r), () => findThing(r!));
-export const useMessage = (id: number | null, hidden = false) => useLooked(id === null ? null : `${id}${hidden}`, () => findMessage(id!, hidden));
-export const usePeopleNamed = (ids: string[]) => useLooked(ids.length ? ids.join() : null, () => findPeople(ids));
+export const useThing = (r: ThingRef | null) => useLooked(r && refKey(r), () => findThing(r!), () => had<Thing>(`thing:${refKey(r!)}`));
+export const useMessage = (id: number | null, hidden = false) => useLooked(id === null ? null : `${id}${hidden}`, () => findMessage(id!, hidden), () => had<FoundMessage>(`message:${id}${hidden ? ':hidden' : ''}`));
+export const usePeopleNamed = (ids: string[]) => useLooked(ids.length ? ids.join() : null, () => findPeople(ids), () => {
+  const all = ids.map((id) => had<Person>(`person:${id}`));
+  return all.every(Boolean) ? (all as Person[]) : undefined;
+});

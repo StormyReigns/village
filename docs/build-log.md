@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Two more forum jumps (no-jump-4)
+
+- **A Village line whose entry or comment is gone is never drawn.** It was drawn, looked up, then taken away, moving the whole list. All now waits for its lines' look-ups, 1.2 s at most, so their words are whole from the
+  first draw too. It never waits for the game's entries (Build 84): while those are on their way, a line's own entry is asked for. Ocarina's forum: a shift of 0.15 to 0.23 before, 0.001 now.
+- **Rising on the Village forum** holds the height of five cards on a first visit, not of one. `/forum`: 0.20 to 0.30 before, 0.009 now.
+- **Builders' titles** are kept on the device, as the lists they're in are: on a return visit they came a moment after the kept list and pushed it down a line.
+  On a first visit a forum asks for them as its list starts loading, and its first draw waits for them, half a second at most from then.
+- **Areas**: `ForumLine.tsx`, `GameForum.tsx`, `VillageForum.tsx`; shared: `linked.ts` (a live card already looked up is drawn at once), `forum.ts` (one number, named), `BuilderName.tsx`, `usePosts.ts`. **Migrations**: none. **Spec**: docs/app-design.md,
+  "Nothing moves once it's drawn".
+- **Open**: measured on a dev server; a built copy's numbers, and how much later All is drawn, are still to come.
+
 ## 2027-01-01: A shared link opens the card, and the card shows its hold (Build 85)
 
 - **A link to an entry opens its card over its Page** (Matt's pick 5A), the one a tap in a list opens. Closing it leaves you at that entry's row, ringed for a moment. Before, a link to a character turned the cast to
@@ -78,6 +89,7 @@ earlier builds are in git and in each spec.
 - **Checked**: types, lint, unit tests, and the specs it touches most on a built copy. The full suite waits for its turn.
 - **Open**: the front page (6) and a game's forum (8), counted the same way. Fetching pages ahead (the audit's first half).
 
+
 ## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
 
 - **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed
@@ -85,7 +97,7 @@ earlier builds are in git and in each spec.
   (1.3 s); a return visit's first rows come about 0.2 s later than before, in place.
 - **It doesn't wait for the game's entries** (Build 84): a Workshop chat about one shows at once, its name's place held till they're in.
 - **Areas**: `GameForum.tsx`, `ChatWindow.tsx`; `perf-shift.mjs` and `no-jump.spec.ts` cover game forums now. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
-- **Open**: two other jumps the check found, both on main already. A "went live" line whose entry has since been removed is drawn, then taken away (Ocarina's forum with made-up content, 0.15 to 0.23). The Village forum's Rising
+- **Open**: two other jumps the check found, both on main already; fixed in no-jump-4. A "went live" line whose entry has since been removed is drawn, then taken away (Ocarina's forum with made-up content, 0.15 to 0.23). The Village forum's Rising
   grows as it arrives (`/forum`, 0.20 to 0.30).
 - **Open, from the full suite on a busy computer** (both pass on a calm one): a link to a walkthrough's step can stop about 21 px low, likely because `land.ts` keeps it in place for 2 seconds and a very slow device may need longer (not
   proven). And `goes-with.spec.ts`'s Set up test, when its click takes over a second, tries again for a button that's now behind the open window; it should first look whether Set up is open.
