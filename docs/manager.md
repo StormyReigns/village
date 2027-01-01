@@ -121,6 +121,12 @@ gamers.
 
 ## State on 2026-12-30 (takeover)
 
+- **2027-01-01, 10am: trains I and J are tested and wait only on Matt's SQL 28, 29, 30.** `train-i` (49ea899a): 1,422 passed, 0 failed.
+  `train-j` (05a60558) = train I + `no-jump-2` + `errors-reach-matt` (off until `ERRORS_DISCORD_WEBHOOK` is set on Vercel; steps in
+  `docs/errors.md`) + `real-404` (404 to bots only) + `checks-before-deploy` (first push is its first run; read the mark before merging)
+  + `functions-as-they-are` (A8-3): `npm test` full, build clean, 1,435 passed, 0 failed. Layout shift on the built copy 0.057 at worst
+  (was up to 0.32). **Merge train J, not I, once the SQL is in: one deploy.** After it: curl a made-up address (expect 404), add the
+  built-copy shift numbers to the no-jump build log entries. The audit worker is re-running A9's timings on train J's build.
 - **2027-01-01, 6:50am: train H is live** (main `e24299c0`, one deploy, no SQL): small fixes 6 and Build 84 (lighter saved pages: about
   half the saved pieces per visit, the 15-minute redraw dropped). Suite on the train: 1,380 passed, 0 failed. The third audit (A8 to A10)
   has run: 5 findings block the pilot, 14 block launch; reports in `audit/`. **Train I** (`train-i`, Lane A, local only) = Build 80b-1
