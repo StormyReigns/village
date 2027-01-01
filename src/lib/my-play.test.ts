@@ -51,6 +51,10 @@ test("the account's copy keeps what it holds for everyone else", () => {
   assert.deepEqual(out.party, [{ card: '2' }]);
   assert.deepEqual(setInSaved(out.party, '1', true, 2, out.left).party, party);
   assert.equal(setInSaved(party, '3', true, 2).full, true);
+  // Put back after a builder removed a slot: without what was in it, which the account would refuse.
+  const two = { at: 0, member: { card: '9', gear: [{ slot: 'arms', cards: ['a'] }, { slot: 'ring', cards: ['b'] }] } };
+  assert.deepEqual(setInSaved([], '9', true, 2, two, [{ key: 'arms', from: 'items', count: 1 }]).party, [{ card: '9', gear: [{ slot: 'arms', cards: ['a'] }] }]);
+  assert.deepEqual(setInSaved([], '9', true, 2, two, []).party, [{ card: '9' }]);
 });
 
 test('the marks follow at once: their gear stops saying "With Anna", and comes back with her', () => {

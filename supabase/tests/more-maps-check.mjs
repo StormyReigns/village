@@ -70,7 +70,7 @@ const defs = async () => Object.fromEntries((await q(`select proname n, pg_get_f
 const before = await defs();
 
 // Running it ------------------------------------------------------------------------------------------------------------
-const truths = (r) => Object.keys(r).length === 11 && Object.values(r).every((v) => v === true), win = (t) => t.replace(/\r?\n/g, '\r\n'), go = async (t = read(mine)) => (await db.exec(t)).at(-1).rows[0];
+const truths = (r) => Object.keys(r).length === 12 && Object.values(r).every((v) => v === true), win = (t) => t.replace(/\r?\n/g, '\r\n'), go = async (t = read(mine)) => (await db.exec(t)).at(-1).rows[0];
 { const r = await go(); is(truths(r), 'it runs, and its readout is all true', r); }
 const now = await defs();
 is(same((await q('select * from public.game_blocks order by block_key')).map(({ maps, ...r }) => r), was.blocks) && same(await q('select content from public.card_revisions order by id'), was.cards) && same(await mineOf(), was.layout) && same(await partyOf(), was.party),
@@ -192,11 +192,22 @@ await slots([ARMS]);
 await as(A, party(all)); is(same((await partyOf())[0].gear, all), 'a slot is taken out: the party still saves, its gear kept as it was', await partyOf());
 await slots(null);
 await as(A, party(all)); is(same((await partyOf())[0].gear, all), '  and with no slots left at all', await partyOf());
-await refused(A, party([{ slot: 'gone', cards: [sword, sword] }]), 'the same thing twice in it is refused', /doesn't fit/);
-await refused(A, party([{ slot: 'gone', cards: [id(7)] }]), '  and something that isn’t in the game', /doesn't fit/);
+await refused(A, party([...all, { slot: 'gone', cards: [sword] }]), 'a made-up slot is refused', /doesn't fit/);
+await refused(A, party([all[0], { slot: 'ring', cards: [band, bow] }]), '  and something new in a slot that’s gone', /doesn't fit/);
+await refused(A, party([all[0], { slot: 'ring', cards: [bow] }]), '  or something else in it', /doesn't fit/);
+await refused(A, party([{ slot: 'ring', cards: band }]), '  or something that isn’t a list', /doesn't fit/);
+const bea = await entry('units', 'Bea');
+await refused(A, `select public.save_party_plan('world', 'team', '', ${j({ party: [{ card: ann, gear: all }, { card: bea, gear: [all[1]] }] })})`, '  another member can’t have it', /doesn't fit/);
+await refused(A, `select public.save_party_plan('world', 'team', 'north', ${j({ party: [{ card: ann, gear: all }] })})`, '  nor the same one on another route', /doesn't fit/);
+await refused(B, party(all), '  nor another player, who never saved it', /doesn't fit/);
+is(same((await partyOf())[0].gear, all), '  and after all that the saved party is as it was', await partyOf());
+await as(A, party([{ slot: 'arms', cards: [bow] }, all[1]])); is(same((await partyOf())[0].gear, [{ slot: 'arms', cards: [bow] }, all[1]]), 'it can shrink');
+await refused(A, party(all), '  and then not grow back', /doesn't fit/);
+await refused(A, party([{ slot: 'ring', cards: [band, band] }]), 'the same thing twice in it is refused', /doesn't fit/);
+await refused(A, party([{ slot: 'ring', cards: [id(7)] }]), '  and something that isn’t in the game', /doesn't fit/);
 await refused(A, party([{ slot: 'Gone slot!', cards: [sword] }]), '  and a slot that isn’t a key', /doesn't fit/);
 await refused(A, party([{ cards: [sword] }]), '  and no slot', /doesn't fit/);
-await refused(A, party([{ slot: 'gone', cards: Array(11).fill(sword) }]), '  and more than 10', /doesn't fit/);
+await refused(A, party([{ slot: 'ring', cards: Array(11).fill(band) }]), '  and more than 10', /doesn't fit/);
 await slots([ARMS]);
 await refused(A, party([{ slot: 'arms', cards: [sword, bow, band] }]), 'a slot that’s there still takes only its count', /doesn't fit/);
 await refused(A, party([{ slot: 'arms', cards: [ann] }]), '  and only its own Block’s items', /doesn't fit/);
@@ -210,4 +221,15 @@ is(same((await partyOf())[0].classes, steps), 'the Classes Block is unticked: th
 await refused(A, party(null, { classes: [{ band: 'Made up', card: knight }] }), '  but not with a tier the class doesn’t have', /doesn't fit/);
 await refused(A, party(null, { classes: [{ band: 'Beginner', card: id(7) }] }), '  nor a class that isn’t in the game', /doesn't fit/);
 await classesFrom('jobs'); await refused(A, party(null, { classes: [{ band: 'Beginner', card: sword }] }), 'with one ticked, only its own classes', /doesn't fit/);
+
+// How big a party can be: 100 members, in a Planner whose every slot takes ten.
+{
+  const many = await q(`insert into public.cards (game_id, block_key, slug) select 'world', b, b || '-x' || n from generate_series(1, 100) n, unnest(array['units', 'things']) b returning id, block_key`);
+  const [units, things] = ['units', 'things'].map((b) => many.filter((c) => c.block_key === b).map((c) => c.id)), keys = Array.from({ length: 12 }, (_, i) => `s${i}`);
+  await db.exec(`update public.game_blocks set plan_setup = ${j({ roster: 'units', size: 100, slots: keys.map((key) => ({ key, label: key, from: 'things', count: 10 })) })} where game_id = 'world' and block_key = 'team'`);
+  const full = (slots, each) => `select public.save_party_plan('world', 'team', '', ${j({ party: units.map((card) => ({ card, gear: keys.slice(0, slots).map((slot) => ({ slot, cards: things.slice(0, each) })) })) })})`;
+  const r = await as(B, full(5, 2)).catch((e) => e.message); is(typeof r !== 'string', 'a full party of 100, ten pieces of gear each, saves', r);
+  const size = (await one(`select octet_length((plan -> 'party')::text) n from public.party_plans where profile_id = '${B}'`)).n; is(size < 100000, '  a third of the limit', size);
+  await refused(B, full(12, 10), '  and one too big to be anyone’s is refused, in words', /too big to save/);
+}
 console.log(process.exitCode ? 'More maps: something failed.' : 'All more-maps checks passed.');

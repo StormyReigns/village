@@ -136,14 +136,21 @@ export function setInPlan<P extends Plan>(plan: P, id: string, on: boolean, size
 
 /** The same for a plan as the account stores it (toSaved in planner.ts): cards, each with its own classes and gear. */
 export interface SavedMember { card: string; [more: string]: unknown }
-export function setInSaved(party: SavedMember[], card: string, on: boolean, size: number, left?: { at: number; member: SavedMember }) {
+/** `slots`: the Planner's own today. Someone put back brings only gear those take: the account refuses a slot that's gone once it isn't saved there. */
+export function setInSaved(party: SavedMember[], card: string, on: boolean, size: number, left?: { at: number; member: SavedMember }, slots?: PlaceSlot[]) {
   const at = party.findIndex((m) => m.card === card);
   if (on === at >= 0) return { party };
   if (!on) return { party: party.filter((m) => m.card !== card), left: { at, member: party[at] } };
   if (party.length >= size) return { party, full: true };
   const next = [...party];
-  next.splice(left ? left.at : next.length, 0, left?.member ?? { card });
+  next.splice(left ? left.at : next.length, 0, left ? todays(left.member, slots) : { card });
   return { party: next };
+}
+
+function todays(member: SavedMember, slots?: PlaceSlot[]): SavedMember {
+  if (!slots || !Array.isArray(member.gear)) return member;
+  const { gear, ...rest } = member, left = (gear as { slot?: unknown }[]).filter((g) => slots.some((s) => s.key === g?.slot));
+  return { ...rest, card: member.card, ...(left.length ? { gear: left } : {}) };
 }
 
 /** The index other Pages read their marks from, with a unit in or out of one party. */
