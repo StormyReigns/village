@@ -12,7 +12,8 @@
 -- villagers, your own marks and tags. Neither ever gives a removed message, a moderator included. Nothing in forum_list is about
 -- the person asking (votes stay in chat_vote_counts), so the page may ask it before it knows who that is.
 --
--- If 20261222000000_chat_data.sql is ever run again it stops at my_chats: run "drop function public.my_chats(int);" first, and this after.
+-- If 20261220100000_limits.sql is ever run again, run this again after it: it closes forum_list to visitors, which it doesn't know of.
+-- If 20261222000000_chat_data.sql is, it stops at my_chats: run "drop function public.my_chats(int);" first, and this after.
 
 begin;
 
@@ -30,7 +31,7 @@ end $$;
 -- p_scope: 'game' (with p_game), 'site' or 'talk', one forum; 'games', every game's; 'everywhere', those and the other two; 'elsewhere',
 --   every game's and the site's, only threads somebody answered.
 -- p_days: only threads spoken in that lately. Null: the newest 200 posts whenever they were, the 200 older ones spoken in last, and the pins.
--- p_player: without the made-up villagers, for staff seeing the site as a player does.
+-- p_player: without anything the made-up villagers said, for staff seeing the site as a player does.
 create or replace function public.forum_list(p_scope text, p_game text default null, p_days int default null, p_player boolean default false)
 returns jsonb
 language sql stable set search_path = public as $$
@@ -39,29 +40,35 @@ language sql stable set search_path = public as $$
     (select m.id, m.thread_key from public.chat_messages m
      where p_scope = 'game' and m.scope = 'game' and m.game_id = p_game and m.thread_key like 'post:%' and m.removed_at is null
        and (p_days is null or m.created_at >= now() - make_interval(days => p_days))
+       and not (p_player and m.author_id between '5eed0000-0000-4000-8000-000000000000' and '5eed0000-0000-4000-8000-ffffffffffff')
      order by m.id desc limit 1000)
     union all
     (select m.id, m.thread_key from public.chat_messages m
      where p_scope in ('site', 'talk') and m.scope = p_scope and m.scope <> 'game' and m.thread_key like 'post:%' and m.removed_at is null
        and (p_days is null or m.created_at >= now() - make_interval(days => p_days))
+       and not (p_player and m.author_id between '5eed0000-0000-4000-8000-000000000000' and '5eed0000-0000-4000-8000-ffffffffffff')
      order by m.id desc limit 1000)
     union all
     (select m.id, m.thread_key from public.chat_messages m
      where p_scope in ('games', 'everywhere', 'elsewhere') and (m.scope = 'game' or p_scope = 'everywhere' or (p_scope = 'elsewhere' and m.scope = 'site'))
        and m.thread_key like 'post:%' and m.removed_at is null
        and (p_days is null or m.created_at >= now() - make_interval(days => p_days))
+       and not (p_player and m.author_id between '5eed0000-0000-4000-8000-000000000000' and '5eed0000-0000-4000-8000-ffffffffffff')
      order by m.id desc limit 1000)
   ), newest as (
     (select m.id from public.chat_messages m
      where p_days is null and p_scope = 'game' and m.scope = 'game' and m.game_id = p_game and m.topic_id is not null and m.removed_at is null
+       and not (p_player and m.author_id between '5eed0000-0000-4000-8000-000000000000' and '5eed0000-0000-4000-8000-ffffffffffff')
      order by m.id desc limit 200)
     union all
     (select m.id from public.chat_messages m
      where p_days is null and p_scope in ('site', 'talk') and m.scope = p_scope and m.scope <> 'game' and m.topic_id is not null and m.removed_at is null
+       and not (p_player and m.author_id between '5eed0000-0000-4000-8000-000000000000' and '5eed0000-0000-4000-8000-ffffffffffff')
      order by m.id desc limit 200)
     union all
     (select m.id from public.chat_messages m
      where p_days is null and p_scope in ('games', 'everywhere') and (m.scope = 'game' or p_scope = 'everywhere') and m.topic_id is not null and m.removed_at is null
+       and not (p_player and m.author_id between '5eed0000-0000-4000-8000-000000000000' and '5eed0000-0000-4000-8000-ffffffffffff')
      order by m.id desc limit 200)
   ), pins as (
     select p.message_id as id, p.created_at, p.key is not null as starter from public.pinned_posts p
@@ -148,10 +155,12 @@ language sql stable set search_path = public as $$
            c.fresh, c.tagged, c.fresh_from, null::bigint as told_id
     from marked k left join called c on c.scope = k.scope and c.game_id is not distinct from k.game_id and c.thread_key is not distinct from k.thread_key
     union all
-    -- One you're only tagged in, or that answers you and you haven't read.
-    select c.scope, c.game_id, c.thread_key, null, false, 0, false, c.last_at, c.fresh, c.tagged, c.fresh_from, c.last_id
+    -- One you're only tagged in, or that answers you and you haven't read. No more of them than were asked for, unread first and then the
+    -- newest: a moderator can be called into hundreds, and each is a chat to read.
+    (select c.scope, c.game_id, c.thread_key, null, false, 0, false, c.last_at, c.fresh, c.tagged, c.fresh_from, c.last_id
     from called c where (c.fresh > 0 or c.ever) and not exists (
       select 1 from marked k where k.scope = c.scope and k.game_id is not distinct from c.game_id and k.thread_key is not distinct from c.thread_key)
+     order by c.fresh > 0 desc, c.last_id desc limit least(greatest(coalesce(max_rows, 50), 1), 200))
   ), listed as (
     select c.*, case when c.mine then coalesce(s.unread, 0) else 0 end as unread, coalesce(s.last_id, c.told_id) as last_id,
            coalesce(s.last_at, case when not c.mine then c.since end) as last_at
@@ -159,10 +168,28 @@ language sql stable set search_path = public as $$
     left join lateral (
       select count(*) filter (where m.id > c.last_read_id and m.kind = 'chat' and m.author_id <> auth.uid())::int as unread,
              max(m.id) as last_id, max(m.created_at) as last_at
-      from public.chat_thread_rows(c.scope, c.game_id, c.thread_key) m
-      where m.removed_at is null
+      from (
+        -- The messages chat_thread_rows gives, one part for each way they're kept so each is found by its index. That function looks at every
+        -- message about an update in the game to find one entry's, and this asks for up to 200 chats.
+        select m.* from public.chat_messages m where m.thread_key = c.thread_key
+        union all
+        select m.* from public.chat_messages m where c.thread_key is null and m.thread_key is null and m.linked_draft_id is null and m.scope = 'game' and m.game_id = c.game_id
+        union all
+        select m.* from public.chat_messages m where c.thread_key is null and m.thread_key is null and m.linked_draft_id is null and m.scope <> 'game' and m.scope = c.scope
+        union all
+        -- An entry's updates, and an update's messages from before chats had names. (The "offset 0" keeps it one look by name an update.)
+        select m.* from public.drafts d cross join lateral (select o.* from public.chat_messages o where o.thread_key = 'draft:' || d.id offset 0) m
+        where d.card_id = substring(c.thread_key from '^card:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$')::uuid
+        union all
+        select m.* from public.drafts d join public.chat_messages m on m.linked_draft_id = d.id and m.thread_key is null
+        where d.card_id = substring(c.thread_key from '^card:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$')::uuid
+        union all
+        select m.* from public.chat_messages m
+        where m.linked_draft_id = substring(c.thread_key from '^draft:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$')::uuid and m.thread_key is null
+      ) m
+      where m.removed_at is null and m.scope = c.scope and m.game_id is not distinct from c.game_id
     ) s on true
-    order by coalesce(s.last_at, c.since) desc
+    order by coalesce(s.last_at, c.since) desc, coalesce(s.last_id, c.told_id) desc nulls last
     limit least(greatest(coalesce(max_rows, 50), 1), 200)
   )
   select l.scope, l.game_id, l.thread_key, l.follow, l.posted, l.last_read_id, l.unread, l.last_id, l.last_at,
@@ -225,7 +252,7 @@ language sql stable set search_path = public as $$
           select f.found[1]::uuid from regexp_matches(x.body, '<@([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})>', 'g') as f(found))), '[]')) as names
     where not x.spoiler and x.body ~ '<[#@]'
   ) n on true
-  order by coalesce(l.last_at, l.since) desc
+  order by coalesce(l.last_at, l.since) desc, l.last_id desc nulls last
 $$;
 revoke execute on function public.my_chats(int) from public, anon;
 grant execute on function public.my_chats(int) to authenticated;

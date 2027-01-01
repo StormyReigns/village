@@ -10,6 +10,7 @@ earlier builds are in git and in each spec.
 - **Less asked for nothing**: a forum's list no longer reads reports, saves, or reactions and poll votes on their own.
 - **Areas**: `usePosts.ts`, `early-chat.ts`, `your-chats.ts`, `my-chats.ts`, `linked.ts`, `work.ts`, the two forums and the forum home; shared: `chat-data.ts`, `useWorkshop.ts`, `Chat.tsx`, `people.ts`; the tests' stand-in databases. **Spec**: docs/forums.md, "Fewer trips".
 - **Migration**: `20270130000000_forum_list.sql`. Matt hasn't run it. **It has to run before this code goes live**: without it every forum list says it can't reach the village.
+- **"Yours" in a busy game**: today's `my_chats` looks at every update's message in the game for each entry you follow. With 30,000 messages in one game and 21 chats followed, 33 s in the in-memory database; 16 ms now.
 - **Checked**: `npm test`, the build, and the browser tests for forums, chats, the Workshop and the header. The full suite hasn't run.
 - **Open**: the targets were under 20 and 3 rounds for a game's forum. It's 19 before any line about something the page doesn't have, and the 4th round is the reading ahead.
 
