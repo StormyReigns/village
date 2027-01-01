@@ -3,6 +3,20 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2026-12-31: The experience audit's first fixes (ux-fixes-1)
+
+- **Fixing something on a phone**: Cancel and "Post my update" are one row pinned at the top of the card, in reach however far down you are and with the keyboard up. The card opens on the words people fix. **Gone**: the button at the foot.
+- **Fantasy's bottom bar is solid** on a phone: the page passing under it no longer shows through its words.
+- **Nothing moves under the finger**: the party picker stands alone while you pick, and the front page's first-visit strip rests, finished, and is gone next time. **Gone**: the party drawn above the picker, and the strip folding away.
+- **The Workshop's three views are words**: Drafts, In the app, Questions, with what waits on the word. **Gone**: three icons, and the line under the Page's name saying which was on.
+- **A map's cards**: after a swipe the lit card always ends up whole (it could rest cut off at the edge). `maps.spec.ts:229` was right.
+- **A walkthrough's bar** could go on naming the next step when that step only touched its line and went back. That was found on the way; the test that failed now and then had its own cause, fixed there: it measured where the bar sticks before the page had.
+- **React's 418 on a guide**: on a slow phone the waiting updates could be here before the Page took over what the server drew, so the browser threw the whole Page away and drew it again. The stores of waiting updates, shown updates, chat counts and tagged names now start from what the server knew.
+- **The blank error page after a reply** (`localeCompare`): no real path reaches it. The database always sends a message's time; the audit's stand-in didn't. Nothing changed.
+- **Areas**: the card editor, Workshop, Planner, front page, maps, walkthroughs; shared: `EntryForm.tsx`, `EntryPanel.tsx`, `Characters.tsx`, `Workshop.tsx`, `globals.css`, `fantasy.css`, `BannerStage.tsx`, `waiting.ts`, `shows.ts`, `talk-counts.ts`, `people.ts`. **Migrations**: none. **Specs**: docs/workshop.md, docs/home.md, docs/blocks/ghosts.md, planner.md, world.md, guides.md.
+- **Checked**: `npm test`, the build and the full browser suite (1355 passed, none failed), on main `46b72de8`.
+- **Open**: not tried on a real iPhone.
+
 ## 2026-12-31: Easier to tap, plainer words, and forums that lead with talk (the experience audit's fixes)
 
 - **Small controls on a phone take a 44 px touch**, looking as they did. What stays small, and why: docs/app-design.md, "Tap room". A test measures 11 screens.
