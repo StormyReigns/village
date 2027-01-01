@@ -144,7 +144,7 @@ hurt themselves**, **A child's safety** and **Private information**.
   room)". Only that it waits, the reason and the link: never the words, a name, a picture, the game or who sent it. Several at once are one line. Each is told once; one that Discord didn't take, or whose
   sender was gone too soon, is told by the timer, every 10 minutes. 20 messages an hour at most, and the rest come with the next. A report about the Admin isn't told there, since the channel is theirs: the ArchMods have
   it in the inbox. **Code:** `serious.ts`, `serious-server.ts`, `call-staff.ts`, `/api/serious`.
-  **To turn it on** (Matt): the three steps in docs/errors.md, with a second private channel ("village-reports", with nobody but Matt in it: an ArchMod who read there of one they can't find in the Staff room would know it's about them) and the name `REPORTS_DISCORD_WEBHOOK`. Set that channel's
+  **To turn it on** (Matt): the three steps in docs/errors.md, with the name `REPORTS_DISCORD_WEBHOOK`. The Staff room is where Matt reads alerts; Discord only pushes them to his phone (Matt, 2027-01-01). So the errors channel's own webhook link serves, as long as nobody but Matt is in that channel (an ArchMod who read there of a report they can't find in the Staff room would know it's about them); give reports a channel of their own only if errors start to bury them. Set that channel's
   notifications to **All messages**. When it starts, the serious reports already open are told in one line.
 
 ### Without an account
