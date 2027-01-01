@@ -127,7 +127,8 @@ characters; under items, its slots: a name, how many fit, and which kinds. It re
   A not-yet-recruited member's piece is the split outline (not built yet); recruited is solid.
 - **Add to party**: an outline row at the end ("Add a unit"), opening a picker of the roster (the
   Units Block), searchable, grouped by its first tag (Group), with units only on other routes left
-  out. A full party says "Your party is full: swap someone out".
+  out. While picking, the picker is all there is: the party isn't drawn above it, where each pick made it taller and moved every face out from under the finger
+  (2026-12-31). One line always says "3 of 15 picked · tap to add or take out"; a full party "· full, tap one to take out". Done goes back to the cards.
 - Reorder by dragging or by the row's menu (Move up, Move down, Remove), never drag only.
 - Empty: "Plan your party" with one line on what it does and a yellow "Pick your first unit".
 - Saved as you go: on this device for everyone, and in the account when signed in. Each account's parties are apart on a shared device, and so are signed-out ones (`my-play.md`, "Two accounts, one device").

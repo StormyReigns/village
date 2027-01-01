@@ -155,7 +155,7 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
         <div className="mt-2 flex items-center gap-3">
           <Piece size={48} color="var(--pale)" cut="pale"><Plus size={16} strokeWidth={2.6} aria-hidden="true" /></Piece>
           <p className="min-w-0 flex-1 text-sm text-muted">Pick who you’ll take on this run{size < 100 ? `, up to ${size}` : ''}. Each one shows what to do next.</p>
-          {!picking && <button onClick={() => setPicking(true)} className="btn-primary shrink-0 rounded-full px-4 py-2 text-sm font-bold">Pick units</button>}
+          <button onClick={() => setPicking(true)} className="btn-primary shrink-0 rounded-full px-4 py-2 text-sm font-bold">Pick units</button>
         </div>
       ) : editing ? (
         <ul ref={list} className="mt-2 divide-y divide-line overflow-hidden rounded-xl ring-1 ring-line">
@@ -182,23 +182,21 @@ function Party({ block, roster, ctx }: { block: Block; roster: Roster; ctx: Bloc
       ) : (
         <>
           {!viewMeta.isDefault && <ResetChip label="Shown as a table" onReset={viewMeta.reset} className="mt-2" />}
-          {view === 'table' ? <><MemberTable party={party} hot={hot} opens={opens} />{!full && !picking && <AddUnit left={block.planSetup?.size ? size - members.length : undefined} onAdd={() => setPicking(true)} className="mt-2" />}</>
-            : <MemberCards party={party} hot={hot} opens={opens}>{!full && !picking && <li><AddUnit left={block.planSetup?.size ? size - members.length : undefined} onAdd={() => setPicking(true)} className="h-full" /></li>}</MemberCards>}
+          {view === 'table' ? <><MemberTable party={party} hot={hot} opens={opens} />{!full && <AddUnit left={block.planSetup?.size ? size - members.length : undefined} onAdd={() => setPicking(true)} className="mt-2" />}</>
+            : <MemberCards party={party} hot={hot} opens={opens}>{!full && <li><AddUnit left={block.planSetup?.size ? size - members.length : undefined} onAdd={() => setPicking(true)} className="h-full" /></li>}</MemberCards>}
           {full && <p className="mt-2 text-xs text-muted">Your party is full: take someone out to add another.</p>}
         </>
       )}
-      {!editing && !picking && <Outside party={party} />}
+      {!editing && <Outside party={party} />}
     </section>
   );
 
   return (
     <div className="mt-2">
+      {/* On its own: the party's cards above it would push what's being tapped down with each pick (2026-12-31). */}
       {picking ? (
-        <>
-          {partyStrip()}
           <Picker roster={rb} entries={onThisRoute} away={rb.entries.filter((e) => !e.header && !onThisRoute.includes(e))} party={plan.party} size={size} color={color} ctx={ctx}
             onToggle={(id) => setPlan(plan.party.includes(id) ? removeMember(plan, id) : addMember(plan, id, size))} onDone={() => setPicking(false)} />
-        </>
       ) : (
         <MyRun roster={roster} ctx={ctx} party={party}>{partyStrip}</MyRun>
       )}
@@ -241,6 +239,9 @@ function Picker({ roster, entries, away, party, size, color, ctx, onToggle, onDo
   roster: Block; entries: Entry[]; /** Who only joins on other routes. */ away: Entry[]; party: string[]; size: number; color: string; ctx: BlockContext;
   onToggle: (id: string) => void; onDone: () => void;
 }) {
+  // Opened from the end of a long party, it starts in view; "Done" goes back to the party's top the same way.
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => { if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start' }); }, []);
   const [query, setQuery] = useState('');
   const [join, setJoin] = useState<JoinFilter>('all');
   const [group, setGroup] = useState('');
@@ -266,7 +267,7 @@ function Picker({ roster, entries, away, party, size, color, ctx, onToggle, onDo
   const select = 'h-9 min-w-0 max-w-[11rem] rounded-full bg-card px-3 text-sm font-bold ring-1 ring-line hover:ring-ink';
 
   return (
-    <section aria-label={`Pick from ${roster.title}`} className="mt-3 rounded-2xl bg-card-2 p-3 ring-1 ring-line">
+    <section ref={top} aria-label={`Pick from ${roster.title}`} className="scroll-mt-[calc(var(--header-h)+var(--chips-h,0px)+0.5rem)] rounded-2xl bg-card-2 p-3 ring-1 ring-line">
       <div className="flex items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-card px-3 py-2 ring-1 ring-line focus-within:ring-2 focus-within:ring-sky">
           <Search size={16} className="text-muted" aria-hidden="true" />
@@ -294,7 +295,8 @@ function Picker({ roster, entries, away, party, size, color, ctx, onToggle, onDo
         )}
       </div>
       <p className="mt-2 px-1 text-sm text-muted" aria-live="polite">
-        {full ? 'Your party is full: tap someone in it to take them out.' : `Tap to add, tap again to take out. ${party.length} of ${size < 100 ? size : 'any'} picked.`}
+        {/* One line either way, so the units never shift under it. */}
+        {size < 100 ? `${party.length} of ${size} picked` : `${party.length} picked`}{full ? ' · full, tap one to take out' : ' · tap to add or take out'}
       </p>
       {ctx.kept && <KeptMiss out={missed} filters={[ctx.kept]} secret={(e) => Boolean(e.spoiler) && !ctx.spoilers} nothing={sorted.length ? undefined : query.trim()} action="See every run" className="mt-2" />}
       {sorted.length === 0 && !missed.length && <p className="px-1 py-4 text-sm text-muted">Nobody like that on this route.</p>}

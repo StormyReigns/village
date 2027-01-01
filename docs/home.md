@@ -92,8 +92,9 @@ happening right now. It is the home at `/` since 2026-12-24 (Matt: "Make it defa
   newest 12 single changes, and 3 entries from each of its newest 4 batches, so one big paste never hides the other games. The old home's list uses the same. One with a chat shows how many messages
   and opens that chat; otherwise its entry. `/lab/home-feed` is the feed with no builds and one pin; `/lab/home-games` the tiles with 24 games.
 - **The build animation** (`HomeStrip`): the banner's card changing in place (`BannerStage inPlace`), in a 144 px strip under
-  the stage (2026-12-30; under the bar before, which now runs into the stage, and the games moved when it folded) on a device's first visit to this home. One card (about 12 seconds), then the strip folds away for good, also if they left
-  halfway (`village:home-played`). It stays, finished, if someone is typing in the search. Reduced motion: the finished card, for
+  the stage (2026-12-30; under the bar before, which now runs into the stage, and the games moved when it folded) on a device's first visit to this home. One card (about 12 seconds), which then
+  rests there, finished, for the rest of that visit. It's gone the next time, also if they left halfway (`village:home-played`). It used to fold away as it ended, which moved
+  every conversation under it up 144 px, out from under a finger (2026-12-31). Reduced motion: the finished card, for
   that visit. Any time: "What is Village?" at the bottom.
 - **Most wanted** is under the feed, smaller.
 - **Left out**: the diagonal banner with its line, "Start building" and the video card; the Try chips; the Market Day countdown;
