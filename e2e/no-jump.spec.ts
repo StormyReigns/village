@@ -4,7 +4,7 @@ import { fakeSignIn, watch } from './helpers';
 // Nothing moves once it's drawn (CLAUDE.md, "Motion and loading"; src/lib/first-draw.ts): the front door of a game and of the forums, a game's
 // forum, a long Page and an entry's own address, for someone new, someone who's been here, and someone signed in. Answers come late, as on a phone, so what has no place held shows. What moved,
 // and for made-up villagers with chats: scripts/perf-shift.mjs.
-const GAME = '/g/fortunes-weave', FORUM = `${GAME}/forum`, LISTS = [`${GAME}/items`, `${GAME}/items/silver-shield`, '/g/ocarina-of-time/items'], PAGES = [GAME, '/forums', `${GAME}/forums`, FORUM, ...LISTS];
+const GAME = '/g/fortunes-weave', FORUM = `${GAME}/forum`, LISTS = [`${GAME}/items`, `${GAME}/items/silver-shield`, '/g/ocarina-of-time/items'], UNIT = `${GAME}/units/alexandra`, PAGES = [GAME, '/forums', `${GAME}/forums`, FORUM, UNIT, ...LISTS];
 /** Under 0.1 is good, over 0.25 is poor (Google's yardstick). */
 const MOST = 0.1;
 
@@ -16,7 +16,7 @@ async function shift(page: Page, path: string) {
   });
   await page.route('**/rest/v1/**', async (r) => { await new Promise((ok) => setTimeout(ok, 250)); await r.fallback().catch(() => {}); });
   await page.goto(path);
-  await expect(LISTS.includes(path) ? page.locator('.items-section [data-entry]').first() : path === GAME ? page.locator('section[aria-labelledby="just-built"]') : path === FORUM ? page.locator('.forum-list [data-chat-row]').first() : page.locator('[data-forum-row] time').first()).toBeVisible({ timeout: 20_000 });
+  await expect(path === UNIT ? page.getByRole('dialog', { name: 'Alexandra', exact: true }) : LISTS.includes(path) ? page.locator('.items-section [data-entry]').first() : path === GAME ? page.locator('section[aria-labelledby="just-built"]') : path === FORUM ? page.locator('.forum-list [data-chat-row]').first() : page.locator('[data-forum-row] time').first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('main .shimmer:visible')).toHaveCount(0, { timeout: 20_000 });
   await page.waitForTimeout(500);
   return page.evaluate(() => (window as unknown as { moved: number }).moved);

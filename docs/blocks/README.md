@@ -26,6 +26,11 @@ designed and refined on its own, with its decisions written down here.
 An entry's row, tile or card in a list is a real link to it (`EntryAnchor`, `src/components/app/EntryAnchor.tsx`), for search engines, a middle-click and "copy link".
 A plain tap is still the Block's own (open the card, or fold the row open), and a hold is My play's menu. A new Block with a list of entries does the same.
 
+**An entry's own address opens its card over its Page** (Matt's pick 5A, Build 85, 2027-01-01): the same card a tap in a list opens, in every Block but Guides (a guide is read in the page) and Timelines
+(a moment is on the page). Closing it leaves the player on the Page at that entry's row, ringed for a moment (`OpenPanel` in `blockParts.tsx`, `showEntry`); the last one they stepped to, if they used the arrows.
+An entry a filter or hidden spoilers leave out lands at its Block. A card opened from its row closes to where the list was. The welcome note for someone new waits at the top of the Page till the card is closed.
+It's drawn once the page's code has run, as before; previews and search engines read the address's own words (`EntryWords`).
+
 ## Roadmap
 
 Status: **Refined** (designed with Matt and built), **Live, first version** (works, not yet

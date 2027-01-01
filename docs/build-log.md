@@ -3,6 +3,17 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A shared link opens the card, and the card shows its hold (Build 85)
+
+- **A link to an entry opens its card over its Page** (Matt's pick 5A), the one a tap in a list opens. Closing it leaves you at that entry's row, ringed for a moment. Before, a link to a character turned the cast to
+  Profiles, and the search, the chips and a row of faces came before the name. Guides and Timelines are as they were. A cast small enough to open in Profiles gets the card too, and closing it stays on them.
+- **The card shows the hold** (pick 1B): on a phone, on the first card that can be marked, the picture presses itself in and says "Hold to say you have it". Two cards at most, never after a hold. The list's hint says it in words too.
+- **Gone**: the switch to Profiles on a link, with the faces and chips above the name; the welcome note while a card is open (it waits for the Page); the list hint's picture of a menu.
+- **Fixed on the way**: a list's hint was counted as shown while a card was open over it, where nobody could see it. And an address with a card on top of another (a reload, or shared) could draw them the wrong way round.
+- **Areas**: `Characters.tsx`, `MyPlay.tsx`; shared: `blockParts.tsx` (every Block's card), `Peek.tsx`, `entries.ts`, `PageView.tsx`, `useHint.ts`, `my-play.ts`; new `e2e/first-card.spec.ts`, and nine specs that looked for a linked profile in the
+  page. **Migrations**: none. **Specs**: docs/blocks/README.md, "An entry is a link"; docs/blocks/my-play.md, "The hint"; docs/blocks/characters.md.
+- **Open**: after closing a card far down a list the welcome note is at the top of the Page, out of sight until they scroll up. The full suite and a built copy haven't been run on this. Not tried on a real iPhone.
+
 ## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
 
 - **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed

@@ -11,9 +11,10 @@ let showingUntil = 0;
  * Shows a hint where a gesture happens (src/lib/hints.ts): true for a beat, as long as the Home button's idle hint, once
  * the player has been still for `afterMs`. `turn` names the moment it belongs to (null: not now); each moment shows it
  * once at most, a touch or key puts it off or ends it, and it never shows more than `max` times, or again once `done`.
- * `polite`: it waits while another hint shows, so two things never move at once.
+ * `polite`: it waits while another hint shows, so two things never move at once. `known`: another hint for the same gesture, shown somewhere
+ * else with a count of its own; once that one's done, this is too.
  */
-export function useHint(name: string, turn: string | null, { afterMs, max, polite = false }: { afterMs: number; max: number; polite?: boolean }) {
+export function useHint(name: string, turn: string | null, { afterMs, max, polite = false, known }: { afterMs: number; max: number; polite?: boolean; known?: string }) {
   const [showing, setShowing] = useState(false);
   useEffect(() => {
     if (turn === null) return;
@@ -27,10 +28,10 @@ export function useHint(name: string, turn: string | null, { afterMs, max, polit
     };
     const play = async () => {
       if (document.visibilityState !== 'visible') { wait(); return; }
-      const since = quiet, count = await readHint(name);
+      const since = quiet, count = await readHint(name), same = known ? (await readHint(known)).done : false;
       // Touched something while it was being looked up: the wait started over.
       if (over || played || since !== quiet) return;
-      if (!mayShow(count, max)) { played = over = true; return; }
+      if (same || !mayShow(count, max)) { played = over = true; return; }
       const busy = showingUntil - performance.now();
       if (polite && busy > 0) { timer = setTimeout(play, busy + afterMs); return; }
       played = true;
@@ -47,7 +48,7 @@ export function useHint(name: string, turn: string | null, { afterMs, max, polit
       setShowing(false);
       events.forEach((ev) => window.removeEventListener(ev, wait, { capture: true }));
     };
-  }, [name, turn, afterMs, max, polite]);
+  }, [name, turn, afterMs, max, polite, known]);
   const done = useCallback(() => { setShowing(false); hintDone(name); }, [name]);
   return { showing, done };
 }

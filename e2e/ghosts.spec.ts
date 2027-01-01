@@ -69,13 +69,13 @@ test('a character with three waiting updates: cue, dot, bar, swipe, close and Ba
   const { asked } = await standIn(page);
   await page.goto(`/g/${GAME}/units?e=units.eshmel`);
   const block = page.locator('#units');
-  const cue = block.getByRole('button', { name: '3 updates waiting' });
+  const card = page.getByRole('dialog', { name: 'Eshmel', exact: true }), cue = card.getByRole('button', { name: '3 updates waiting' });
   await expect(cue).toBeVisible();
-  // The strip marks who has updates waiting; Hong Hua has none.
-  await expect(block.getByRole('button', { name: /^Eshmel/ }).locator('[data-waiting]')).toHaveCount(1);
-  await expect(block.getByRole('button', { name: /^Hong Hua/ }).locator('[data-waiting]')).toHaveCount(0);
+  // The list behind the card marks who has updates waiting; Hong Hua has none.
+  await expect(block.locator('[data-entry="units.eshmel"] [data-waiting]')).toHaveCount(1);
+  await expect(block.locator('[data-entry="units.hong-hua"]')).toHaveCount(1);
+  await expect(block.locator('[data-entry="units.hong-hua"] [data-waiting]')).toHaveCount(0);
 
-  const card = block.locator('[data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
   // Where the page is as the tap lands, not before: Playwright scrolls a button that's still settling into place to reach it.
   await cue.evaluate((el) => el.addEventListener('click', () => { document.documentElement.dataset.tappedAt = String(window.scrollY); }, { capture: true, once: true }));
   await cue.click();
@@ -94,12 +94,12 @@ test('a character with three waiting updates: cue, dot, bar, swipe, close and Ba
   await card.locator('[data-ghost] ins').evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shoot(page, 'ghost-character-words');
   // A sideways swipe moves along too, and back.
-  await swipe(card, -160);
+  await swipe(card.locator('.thin-scroll').first(), -160);
   await expect(bar).toContainText('3/3');
   await expect(card.locator('[data-ghost="changed"] del').first()).toBeVisible();
   await card.locator('[data-ghost="changed"] del').first().scrollIntoViewIfNeeded();
   await shoot(page, 'ghost-character-stat');
-  await swipe(card, 160);
+  await swipe(card.locator('.thin-scroll').first(), 160);
   await expect(bar).toContainText('2/3');
 
   await bar.getByRole('button', { name: 'Close updates' }).click();
@@ -132,7 +132,7 @@ test('Visitor view leaves out the updates a moderator keeps in their own app', a
     return json(r, [{ draft_id: drafts[0].id, draft: { status: 'open', title: 'Eshmel', game_id: GAME } }]);
   });
   await page.goto(`/g/${GAME}/units?e=units.eshmel`);
-  const block = page.locator('#units'), kept = block.getByText('only in your app');
+  const block = page.getByRole('dialog', { name: 'Eshmel', exact: true }), kept = block.getByText('only in your app');
   await expect(kept.first()).toBeVisible();
   await page.evaluate(() => localStorage.setItem('village:view-as', 'visitor'));
   await page.reload();
@@ -153,7 +153,7 @@ test('an entry with no updates shows no cue', async ({ page }) => {
   const errors = watch(page);
   await standIn(page);
   await page.goto(`/g/${GAME}/units?e=units.hong-hua`);
-  await expect(page.locator('#units').getByRole('heading', { level: 2, name: /Hong Hua/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('heading', { level: 2, name: /Hong Hua/ })).toBeVisible();
   // The Page's drafts have come in (Eshmel's dot) before checking Hong Hua has none.
   await expect(page.locator('#units [data-waiting]').first()).toBeAttached();
   await expect(page.getByRole('button', { name: /^\d+ updates? waiting$/ })).toHaveCount(0);

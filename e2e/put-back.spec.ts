@@ -39,7 +39,7 @@ async function stand(page: Page, mod: boolean, answer: (name: string, args: Reco
 const editor = (page: Page) => page.locator('[data-card-editor]');
 async function fix(page: Page) {
   await page.goto(`/g/${GAME}/units?e=units.eshmel`);
-  const card = page.locator('#units [data-capture]').filter({ has: page.getByRole('heading', { level: 2, name: /^Eshmel/ }) }).first();
+  const card = page.locator('[role="dialog"][data-capture]').filter({ has: page.getByRole('heading', { level: 2, name: /^Eshmel/ }) }).first();
   await card.getByRole('link', { name: 'Fix', exact: true }).click();
   await expect(editor(page)).toBeVisible();
 }
