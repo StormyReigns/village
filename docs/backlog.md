@@ -102,6 +102,7 @@ might be worth combining." One build from all of these, pictures first where the
 | 48 | A jump of about 8,000 px down the Items Page sometimes leaves the target row off screen while the sections above it are drawn (seen by a speed script, not with normal scrolling; the long-list code on main). | Small-fix batch 6 (find out first) | 3 | new |
 | 49 | A builder's profile still links to their updates in a game that has been taken down; the links lead to a missing page. | Small-fix batch 6 | 6 | new |
 | 50 | The name form still makes a new person pick a username as well as a name; someone who joined as "Alex 2" may only want to change the name. | Small-fix batch 6 | 8 | new |
+| 51 | **Tests that fail now and then, and may be small real faults** (found 2026-12-31 across six full runs; they spoil about 1 run in 5): `walkthroughs.spec.ts:60` (the bar names the next step after a scroll; 3 of 40), `maps.spec.ts:229` at phone width (after a swipe the lit card stays only 30% in view; from tonight's Map cards), and the React 418 of note 46. Find each cause; fix the site where it is one, the test where it isn't. | Small build, before the next big night | 7 | new |
 
 ## Batch 4 (drop box, emptied 2026-12-31 9:30am)
 
