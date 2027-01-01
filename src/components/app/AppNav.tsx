@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { SoonLink } from '@/components/SoonLink';
+import { SoonLink, useFetchWhenIdle } from '@/components/SoonLink';
 import { WorkshopLink } from '@/components/PageLinks';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { ArrowLeft, Hammer } from 'lucide-react';
@@ -54,6 +54,8 @@ export function AppNav({ game, pages, bar = false }: { game: NavGame; pages: Nav
   const home = `/g/${game.id}`;
   const current = pages.find((p) => path.startsWith(`${home}/${p.id}`));
   const news = useForumNews(game.id);
+  // In the forum (`bar`) it's here already.
+  useFetchWhenIdle(bar ? null : forumsHref(game.id));
   const badge = useBadge(), reports = useViewAsSetting() === 'self' ? badge.reports : 0;
   const forum: ForumNews = { text: badgeText(badge.count + reports), reports: reports > 0, news };
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { ComponentProps } from 'react';
+import { useEffect, type ComponentProps } from 'react';
 
 /**
  * A link to another part of the site (the Workshop, the forums, the front page, your account), fetched as a finger or the
@@ -18,4 +18,22 @@ export function SoonLink({ href, onTouchStart, onMouseEnter, ...rest }: Omit<Com
   return <Link {...rest} href={href} prefetch={false}
     onTouchStart={(e) => { onTouchStart?.(e); router.prefetch(href); }}
     onMouseEnter={(e) => { onMouseEnter?.(e); router.prefetch(href); }} />;
+}
+
+/**
+ * For the one such screen people should never wait for, a game's forum: fetched whole once the page has loaded and the browser
+ * has nothing better to do, so it's never in the page's own way. A touch alone was too late: on a slowed phone the forum took
+ * 1.45 s to draw, not 0.89 (2027-01-01). Not on a phone asked to save data: there it waits for the touch. `null`: nothing.
+ */
+export function useFetchWhenIdle(href: string | null) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!href || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    let timer: ReturnType<typeof setTimeout> | undefined, idle: number | undefined;
+    const go = () => router.prefetch(href, { kind: 'full' });
+    // An iPhone has no requestIdleCallback.
+    const soon = () => { if ('requestIdleCallback' in window) idle = requestIdleCallback(go, { timeout: 4000 }); else timer = setTimeout(go, 1500); };
+    if (document.readyState === 'complete') soon(); else window.addEventListener('load', soon, { once: true });
+    return () => { window.removeEventListener('load', soon); clearTimeout(timer); if (idle !== undefined) cancelIdleCallback(idle); };
+  }, [router, href]);
 }

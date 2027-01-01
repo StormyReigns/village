@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { watch } from './helpers';
 
-// What a game Page fetches besides itself (audit A9-2, src/components/SoonLink.tsx): its game's own Pages, and nothing of the
-// Workshop, the forums, the front page or your account until a finger or the mouse reaches the way there.
+// What a game Page fetches besides itself (audit A9-2, src/components/SoonLink.tsx): its game's own Pages, then the forum once the
+// page is idle, and nothing of the Workshop, the front page or your account until a finger or the mouse reaches the way there.
 const GAME = '/g/fortunes-weave';
-const AWAY = new RegExp(`^(/|/me|/inbox|/staff|/forums?|${GAME}/(workshop|forums?)(/.*)?)$`);
+const AWAY = new RegExp(`^(/|/me|/inbox|/staff|/forums?|${GAME}/(workshop|forum)(/.*)?)$`);
 
 /** The screens this page asks the site for, as Next does for a link: by path, in order. */
 function asked(page: Page) {
@@ -37,13 +37,13 @@ test('a game Page fetches no other part of the site ahead, and the KB of scripts
   expect(errors).toEqual([]);
 });
 
-test('reaching for the forum, the Workshop or the front page starts fetching it, before the tap', async ({ page }) => {
+test('the forum comes by itself once the page is idle; the Workshop and the front page as they’re reached for, before the tap', async ({ page }) => {
   const errors = watch(page), paths = asked(page);
   await page.goto(`${GAME}/items`);
   await expect(page.locator('main h1:visible').first()).toBeVisible();
-  await page.waitForLoadState('networkidle').catch(() => {});
+  await expect.poll(() => paths, { message: 'the forum, untouched' }).toContain(`${GAME}/forums`);
   const forum = phone() ? page.locator('[data-forum-tab]:visible').first() : page.locator('[data-forum-tile]:visible');
-  for (const [link, to] of [[forum, `${GAME}/forums`], [page.locator('.work-button:visible'), `${GAME}/workshop`], [page.locator('.header-logo:visible'), '/']] as const) {
+  for (const [link, to] of [[page.locator('.work-button:visible'), `${GAME}/workshop`], [page.locator('.header-logo:visible'), '/']] as const) {
     expect(paths, `${to} before it's touched`).not.toContain(to);
     if (phone()) await link.dispatchEvent('touchstart'); else await link.hover();
     await expect.poll(() => paths, { message: `${to} once it's touched` }).toContain(to);
