@@ -150,6 +150,27 @@ When this chat is long, hand over at a calm point (a train just landed, nothing 
 
 ## State on 2026-12-30 (takeover)
 
+- **2027-01-01, afternoon: train J is live** (main `aed604b7`, one deploy): trains I and J together (more maps, forum list, serious
+  reports, reliability, no-jump 1 to 3, a true 404 for search engines, errors to Discord, the checks workflow, function files). Suite
+  1,439 passed, 0 failed. Layout shift on the built copy 0.057 at worst, except Ocarina's forum (0.23) and `/forum` (0.37), fixed on
+  `no-jump-4`. Matt proved chat catch-up on his iPhone. Every migration through `20270201000000_trouble` is run on live. The errors
+  channel is set up on Vercel; after the next deploy give Matt the one-line test from `docs/errors.md`. The second channel, for
+  serious reports, is not set up yet (`docs/staff.md`, "Serious reports").
+  **Train K** (`train-k`, Build 77's chat, local only; its last full suite is running) = `signed-out-asks-nothing` + Build 87 (search
+  switch) + Build 86 (vote pair and Report, with `build-86-list-height`) + Build 88 (Trouble in the Staff room, serious reports to
+  Discord) + Build 89 (the Forum bubble in Home's outline: Clean B, Pixel P-b, Fantasy F-c) + `old-logo-out` (Matt: "Six-gem logo
+  should not exist"; one mark everywhere; the old front page deleted) + Build 85 (the card teaches the hold; a shared link opens the
+  card). If clean: merge, push once, check the deploy. **At that merge the manager edits CLAUDE.md itself** (workers won't): the logo
+  paragraph to "one mark everywhere", line 191 (the chats' number is on the green bubble in Home's outline), and the "free plan"
+  wording about Vercel there and in `docs/database-use.md`.
+  **Not on a train yet:** `no-jump-4` (Lane E; needs rebasing and built-copy numbers), `fewer-fetched-ahead` (small-fixes-3's chat;
+  three script cuts written, browser test unfinished, saving unmeasured).
+  **Waiting on Matt:** his pick on pictures 17 (the front page's forum showing what posts hold: A, B or C; the pick is C), and whether
+  `/builders` gets a link or goes. He tries the Forum bubble and the hold hint on a real iPhone once live.
+  **Owed:** real numbers into The Lab's reports (`.claude/floor/README.md`; every number there is a marked sample); the second audit
+  pass for experience and for code and speed (safety is done; its open items are in `audit/`, with the handover note there); repair
+  of four speed scripts that never finish; the privacy policy and terms; one page on a path to income. No more than three chats at
+  once since the restart.
 - **2027-01-01, about 1pm: Matt restarts the PC** (lag after two days up). Every worker was told to stop servers and commit; all
   branches are local only, main is the only thing pushed. **Pick up here:** Matt ran SQL 28, 29, 30 on live (checked). `train-j` =
   train I + five pieces + `no-jump-3` (a game's forum draws its list once posts and Workshop chats are both in); its repeat suite had
