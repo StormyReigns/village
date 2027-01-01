@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Small fixes 6 (backlog 47 to 50)
+
+- **Set up on a phone shows the Block's name whole**, on two lines when it's long. **Gone** there: the words "Set up", and "setup" on a moderator's Save button.
+- **A profile never links to a game that was taken down, or names it.** The update keeps its title. What's live counts only games that are here.
+- **Change only your name**: the form starts with the username you have. **Gone**: the empty username box a new person had to fill.
+- **A long jump on the Items Page**: looked into, nothing to fix. Only a script's bare jump misses; what players tap lands right (docs/blocks/items.md, "Long jumps").
+- **Areas**: `EditorShell.tsx` (shared by every Workshop editor), `FieldSetup.tsx`, `PlannerSetup.tsx`, `standing.tsx`, `BuilderHeadline.tsx`, `PublicProfile.tsx`, `me/Profile.tsx`, `ProfileDialog.tsx`. **Migrations**: none. **Specs**: docs/workshop.md, docs/staff.md.
+- **Checked**: the type check and the touched browser specs, on a dev server. Not yet: `npm test`, a build and the full suite (the PC was kept quiet).
+
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
 - **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.

@@ -36,3 +36,22 @@ test('someone with no name yet sees what others see, and a taken name says what 
   // The refused save is the browser's own line in the console.
   expect(errors.filter((e) => !/400/.test(e))).toEqual([]);
 });
+
+test('someone who joined as "Alex 2" changes only the name, and the username stays', async ({ page }) => {
+  const errors = watch(page), row = { id: ME, username: 'villager_99999999', display_name: 'Alex 2', is_founder: false, created_at: new Date().toISOString() };
+  const sent: unknown[] = [];
+  await fakeSignIn(page, 1, ME);
+  await page.route(`${supabaseUrl()}/rest/v1/profiles*`, (r) => {
+    if (r.request().method() !== 'PATCH') return json(r, r.request().headers().accept?.includes('vnd.pgrst.object') ? row : [row]);
+    sent.push(r.request().postDataJSON());
+    Object.assign(row, r.request().postDataJSON());
+    return r.fulfill({ status: 204 });
+  });
+  await page.goto('/me');
+  await expect(page.getByPlaceholder('lettuce_lena')).toHaveValue('villager_99999999');
+  await page.getByLabel('Name', { exact: true }).fill('Alex of Hyrule');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alex of Hyrule');
+  expect(sent).toEqual([{ display_name: 'Alex of Hyrule' }]);
+  expect(errors).toEqual([]);
+});

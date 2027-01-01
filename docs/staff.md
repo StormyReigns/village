@@ -258,6 +258,8 @@ One name each (Matt, 2026-12-31: no shared display names; `20270124000000_one_na
 - **Names from before stay** until changed, also when two people share one. The migration's readout counts them, and a line above it lists them by account.
 - **Someone new** whose Discord name is taken gets the next free number ("Alex 2"). A name that can't be used is left out, and they join as their username. A name never
   stops anyone from joining.
+- **The form** on your profile starts with the name and username you have, so either can change alone (2027-01-01): "Alex 2" changes the name and keeps
+  the username they were given. Only what changed is sent.
 - **The team's names:** an ArchMod's or the Admin's name is refused alone or beside a staff word ("Matt Admin"), and staff words alone, numbered or not. "Matthew" and "Matt 2" are fine.
 - **On your own screens** your name is the one others see, never what Discord calls you.
 - Tests: `supabase/tests/one-name-each-check.mjs`, `e2e/names.spec.ts`.
