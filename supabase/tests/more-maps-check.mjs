@@ -70,13 +70,13 @@ const defs = async () => Object.fromEntries((await q(`select proname n, pg_get_f
 const before = await defs();
 
 // Running it ------------------------------------------------------------------------------------------------------------
-const truths = (r) => Object.keys(r).length === 10 && Object.values(r).every((v) => v === true), win = (t) => t.replace(/\r?\n/g, '\r\n'), go = async (t = read(mine)) => (await db.exec(t)).at(-1).rows[0];
+const truths = (r) => Object.keys(r).length === 11 && Object.values(r).every((v) => v === true), win = (t) => t.replace(/\r?\n/g, '\r\n'), go = async (t = read(mine)) => (await db.exec(t)).at(-1).rows[0];
 { const r = await go(); is(truths(r), 'it runs, and its readout is all true', r); }
 const now = await defs();
 is(same((await q('select * from public.game_blocks order by block_key')).map(({ maps, ...r }) => r), was.blocks) && same(await q('select content from public.card_revisions order by id'), was.cards) && same(await mineOf(), was.layout) && same(await partyOf(), was.party),
   'no Block, entry, player’s pin or party changed');
 const gone = (n) => { const have = new Set(now[n].split('\n')); return before[n].split('\n').filter((l) => !have.has(l)).length; };
-is(gone('ship_structure') === 3 && gone('save_my_map') === 0 && gone('save_party_plan') === 5, 'only the lines it means to change changed', ['ship_structure', 'save_my_map', 'save_party_plan'].map(gone));
+is(gone('ship_structure') === 3 && gone('save_my_map') === 0 && gone('save_party_plan') === 8, 'only the lines it means to change changed', ['ship_structure', 'save_my_map', 'save_party_plan'].map(gone));
 const flat = (d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.replace(/\r/g, '')]));
 { const r = await go(win(read(mine))); is(truths(r) && same(flat(await defs()), flat(now)), 'again, with Windows line endings: all true, and nothing changes', r); }
 // Older files run again put the old functions back, themselves pasted from Windows.
@@ -200,4 +200,14 @@ await refused(A, party([{ slot: 'gone', cards: Array(11).fill(sword) }]), '  and
 await slots([ARMS]);
 await refused(A, party([{ slot: 'arms', cards: [sword, bow, band] }]), 'a slot that’s there still takes only its count', /doesn't fit/);
 await refused(A, party([{ slot: 'arms', cards: [ann] }]), '  and only its own Block’s items', /doesn't fit/);
+
+// And class steps while the Planner has no Classes Block.
+await db.exec(`insert into public.game_blocks (game_id, block_key, page_key, type, title) values ('world', 'jobs', 'land', 'classes', 'Jobs')`);
+const knight = await entry('jobs', 'Knight', { categories: { Tier: 'Beginner' } }), steps = [{ band: 'Beginner', card: knight, done: true }], classesFrom = (b) => db.exec(`update public.game_blocks set plan_setup = ${b ? `plan_setup || '{"classes":"${b}"}'` : "plan_setup - 'classes'"} where game_id = 'world' and block_key = 'team'`);
+await classesFrom('jobs'); await as(A, party(null, { classes: steps }));
+await classesFrom(null); await as(A, party(null, { classes: steps }));
+is(same((await partyOf())[0].classes, steps), 'the Classes Block is unticked: the party still saves, its class steps kept', await partyOf());
+await refused(A, party(null, { classes: [{ band: 'Made up', card: knight }] }), '  but not with a tier the class doesn’t have', /doesn't fit/);
+await refused(A, party(null, { classes: [{ band: 'Beginner', card: id(7) }] }), '  nor a class that isn’t in the game', /doesn't fit/);
+await classesFrom('jobs'); await refused(A, party(null, { classes: [{ band: 'Beginner', card: sword }] }), 'with one ticked, only its own classes', /doesn't fit/);
 console.log(process.exitCode ? 'More maps: something failed.' : 'All more-maps checks passed.');

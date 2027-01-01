@@ -14,7 +14,8 @@
 --    a map; "map": null with an id takes that map out. So a Draft holds one map, as now, and two builders can change two maps at once.
 -- 5. ship_structure (publishes a new Block): a Collection with the "map" look, which is what Add Block will send for Map. No other Collection.
 -- 6. save_my_map (a player's own pins): a pin over a map Block may say which of its maps, "map". None means the first.
--- 7. save_party_plan (backlog 37): gear in a slot the Planner no longer has is kept as it was, in place of refusing the whole party.
+-- 7. save_party_plan (backlog 37): gear in a slot the Planner no longer has, and class steps while it has no Classes Block, are kept as they
+--    were, in place of refusing the whole party.
 --
 -- A community pin is the `spot` of its entry, { "x", "y" }. It may now hold "map" too; entries are free-form, so that needs nothing here.
 -- 4 to 7 change a few lines inside the functions as they are in the database now (as 20270106000000_setup_defaults.sql did). Each line must be there
@@ -323,7 +324,12 @@ $b$      one := one || jsonb_build_object('on', pin ->> 'on');
 $b$        left join lateral (
           select sl from jsonb_array_elements(case when jsonb_typeof(setup->'slots') = 'array' then setup->'slots' else '[]'::jsonb end) sl where$b$),
     (8, 'public.save_party_plan(text, text, text, jsonb)', $a$and c.game_id = g and c.block_key = slot.sl->>'from'$a$,
-      $b$and c.game_id = g and (slot.sl is null or c.block_key = slot.sl->>'from')$b$)
+      $b$and c.game_id = g and (slot.sl is null or c.block_key = slot.sl->>'from')$b$),
+    -- And class steps while no Classes Block is ticked: each still an entry of this game, whose own tags hold its tier.
+    (9, 'public.save_party_plan(text, text, text, jsonb)', $a$jsonb_array_length(m->'classes') > 12
+         or coalesce(setup->>'classes', '') = '' then$a$, $b$jsonb_array_length(m->'classes') > 12 then$b$),
+    (10, 'public.save_party_plan(text, text, text, jsonb)', $a$and c.game_id = g and c.block_key = setup->>'classes'$a$,
+      $b$and c.game_id = g and (coalesce(setup->>'classes', '') = '' or c.block_key = setup->>'classes')$b$)
   ) as v (n, fn, was, now_) order by n loop
     -- Line endings don't count, so it doesn't matter how this or the older file was pasted.
     def  := replace(pg_get_functiondef(c.fn::regprocedure), E'\r', '');
@@ -361,6 +367,7 @@ select
   position('then ''map'' end' in pg_get_functiondef('public.ship_structure(public.drafts)'::regprocedure)) > 0                                            as add_block_takes_a_map,
   position('pin ->> ''map''' in pg_get_functiondef('public.save_my_map(text, jsonb)'::regprocedure)) > 0                                                  as own_pins_say_which_map,
   position('slot.sl is null or c.block_key' in pg_get_functiondef('public.save_party_plan(text, text, text, jsonb)'::regprocedure)) > 0                   as gear_of_a_gone_slot_is_kept,
+  position('coalesce(setup->>''classes'', '''') = '''' or c.block_key' in pg_get_functiondef('public.save_party_plan(text, text, text, jsonb)'::regprocedure)) > 0 as classes_are_kept_too,
   not exists (select 1 from unnest(array['anon', 'authenticated']) r, unnest(array['public.clean_map(text, uuid, jsonb)', 'public.ship_setup(public.drafts)',
       'public.ship_structure(public.drafts)', 'public.game_blocks_maps_ok()']) f where has_function_privilege(r, f, 'execute'))                            as publishing_stays_inside,
   has_function_privilege('authenticated', 'public.save_my_map(text, jsonb)', 'execute') and not has_function_privilege('anon', 'public.save_my_map(text, jsonb)', 'execute')
