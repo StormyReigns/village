@@ -17,8 +17,8 @@ and the build animation came from it.
 
 **Code:** `src/app/page.tsx`; `src/components/home/`: `HomeBar`, `HomeFind` (the stage), `HomeStrip`, `HomeTiles`, `HomeFeed`,
 `HomeEarly`, `HomeFooter`; `src/lib/home-feed.ts` (which rows, in what order, how much of each),
-`src/lib/home-built.ts` (fresh builds in words) · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`, `e2e/home.spec.ts` (asking for a game, Most wanted), `e2e/home-chats.spec.ts`,
-`src/lib/home-feed.test.ts`
+`src/lib/home-built.ts` (fresh builds in words) · **SQL:** `20261231000000_starter_threads.sql` (optional) · **Tests:** `e2e/home-new.spec.ts`, `e2e/home.spec.ts` (asking for a game, Most wanted), `e2e/home-chats.spec.ts`, `e2e/home-holds.spec.ts`,
+`src/lib/home-feed.test.ts`, `post-holds.test.ts`, `front.test.ts`
 
 - **The header** (changed 2026-12-24, after Matt tried it: "Chat bubble looks best next to the village, I don't see my avatar, or bell
   which hold critical options"): the bar every page has, 64 px: the logo, the chat bubble out of the "e", the bell and your account.
@@ -63,9 +63,19 @@ and the build animation came from it.
   rising one leads, whichever game it's in, then your games' first. Spoiler posts show only their title.
 - **Cards read as chats** (Build 45, 2026-12-25: "it isn't obvious these are chats. They read like article headlines"). Each card: where it
   lives, the title, then its latest messages as bubbles (`Bubble`: the chat's own row, picture, name and words, on a soft ground), the
-  newest at the bottom, new ones arriving by themselves. The one that **leads** is a little larger: five messages, and the post's picture (160 px tall
-  at most) or poll. One people are talking in shows three, any other two. The post's own words count as its first message; a post that is only a title
+  newest at the bottom, new ones arriving by themselves (signed in). The one that **leads** is a little larger, with five messages. One people are talking in shows three, any other two; one fewer
+  where the post holds something to see. The post's own words count as its first message; a post that is only a title
   has it in the bubble. Older messages in the smaller cards are one line. Every number: `FEED` in `src/lib/home-feed.ts`.
+- **What a post holds** (Build 90, 2027-01-01; Matt picked 17B: "Vertical expansion is perfectly ok for the home page which is intended to be a discovery and/or draw players in. Chips don't do that"): the real thing in every
+  card, drawn by the chat's own components (`PostHolds.tsx`), under the title. One thing a post, the first it holds (`holdsOf`, `src/lib/post-holds.ts`): its poll, a picture or a video placed in it, an attached picture, the card of what
+  a # tag or a link of ours points at, a plain YouTube link. More than one: "See all 3 pictures" or "See the rest", into the chat.
+  - **Its height is there from the first draw**: a picture whole, 168 px at most; a poll 44 px a choice (134 px for two, 226 for four), its names on one line; a poll of two pictures 216 px; a video 216 px (one that is only a link, 190); a card 68 px. A poll of three or four pictures shows its
+    choices' names and "See the pictures", into the chat.
+  - **It works here**: vote (signed in; otherwise "Sign in to vote"), open the picture, open the entry's card over the page, play the video. Anywhere else on it opens the chat.
+  - **Said once**: what's drawn isn't in the words again. A # name inside a sentence stays. A reply's video address reads "a video"; a reply's own picture or poll is still words ("A picture"), since only the post's is drawn.
+  - **Nothing from a spoiler post**, drawn or sent. Hidden messages and the made-up villagers are as in the forum.
+  - **Light**: pictures and video frames load as they come near; YouTube's player only once one is tapped; the poll's code only where there's a poll.
+  - **Signed out** everything comes in one answer, `/api/asked/front` (docs/database-use.md, "Signed out"), a minute old at most, and read again on coming back to the tab: no live line, so no "3 here now" either. Signed in it's live, as before.
 - **Reply from the card**: a box like the chat's small one, "Reply…", or "Say something first…" when nobody has. It's a link: it opens the chat at its **newest** message with
   the keyboard up; nothing is typed on the home. An iPhone only brings the keyboard up for a box focused in the tap itself, so the tap
   focuses an unseen stand-in and the chat's box takes over (`src/components/chat/reply-now.ts`). Signed out: the same place, with "Sign in to

@@ -39,6 +39,9 @@ function useNow(endsAt: string) {
   return now;
 }
 
+/** What a poll's card needs of the chat it's in. */
+export type PollLive = Pick<ThreadData, 'pollVotes' | 'votePoll' | 'closePoll' | 'mod'>;
+
 /** How far through its time a poll is: a small ring that empties. */
 function TimeRing({ from, to, now }: { from: string; to: string; now: number }) {
   const start = new Date(from).getTime(), end = new Date(to).getTime();
@@ -70,7 +73,7 @@ function Faces({ votes }: { votes: PollVote[] }) {
  * turns white with a trophy (yellow if it was yours), the rest step back, and nothing takes a tap.
  * `titled`: a forum post's poll, whose question is the title above it; its words are then only words.
  */
-export function PollCard({ m, me, live, titled }: { m: ChatMessage; me: Villager | null | undefined; live: ThreadData; titled?: string }) {
+export function PollCard({ m, me, live, titled }: { m: ChatMessage; me: Villager | null | undefined; live: PollLive; titled?: string }) {
   const poll = m.poll!;
   const links = useContext(ChatLinks);
   const now = useNow(poll.endsAt);

@@ -1,22 +1,21 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Block, Entry, Page } from '@/data/pages';
+import type { Block, Page } from '@/data/pages';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import { pagesFromRows, type Row } from '@/lib/app-rows';
-import { blockHref, draftHref, entryHref, stepHref } from '@/lib/chat-target';
-import { findSpot, spotName, spotWords, walkthroughOf } from '@/lib/guides';
 import { splitStep } from '@/lib/text-refs';
 import { isPostThread, placeOf, type CameName, type Place } from '@/lib/chat-data';
 import { crumbs, forumHref, MAIN_CHAT, splitPost } from '@/lib/forum';
-import { blockThread, draftThread, entryThread, type ThreadKey } from '@/lib/threads';
+import { draftThread, type ThreadKey } from '@/lib/threads';
 import { ownHosts, withoutOwnLinks, type VillagePath } from '@/lib/links';
 import { plainRefs, refsIn, type Ref } from '@/lib/refs';
 import { gather, isNumber } from '@/lib/gather';
 import { PageOffer, type OfferedDraft, type OfferedTalk, type Spot } from '@/lib/page-offer';
-import { mapTitle, pinCount, sharedMapPath, type SharedAnswer } from '@/lib/my-map';
-import { readSheet, rowCount, sharedSheetPath, type SharedAnswer as SheetAnswer } from '@/lib/player-sheets';
+import type { SharedAnswer } from '@/lib/my-map';
+import type { SharedAnswer as SheetAnswer } from '@/lib/player-sheets';
+import { atStep, blockOf, draftThing, entryThing, mapThing, refKey, sheetThing, type Thing, type ThingRef } from '@/lib/things';
 import type { WholeGame } from '@/components/useWholeGame';
 import type { Person } from './usePosts';
 
@@ -25,27 +24,7 @@ import type { Person } from './usePosts';
 // since reads as null. Each answer is kept for half a minute, so a chat full of the same link asks once. A game's forum
 // has most of it already and offers it (`useOffer`); what's left is asked for together, not card by card (Build 77).
 
-/** Something with a chat of its own. */
-export interface Thing {
-  kind: 'entry' | 'block' | 'draft' | 'map' | 'sheet';
-  game: string;
-  /** Its one chat. */
-  key: ThreadKey;
-  title: string;
-  /** Where it is in its game: its Page and Block. An update for something not there yet has neither. */
-  page: Page | null;
-  block: Block | null;
-  entry: Entry | null;
-  draftId: string | null;
-  /** The thing itself, in the app (an update: in the Workshop). */
-  href: string;
-  /** What a card says under its name, when it's neither an entry nor a Block (a player's map or sheet). */
-  note?: string;
-  /** A walkthrough's step: what it says, shown after its name on a card. */
-  line?: string;
-}
-/** What to look up: a chat's key, or an address in the app. */
-export type ThingRef = { game: string; key: ThreadKey } | VillagePath;
+export type { Thing, ThingRef };
 
 const KEEP = 30_000;
 const kept = new Map<string, { at: number; answer: Promise<unknown>; is?: unknown }>();
@@ -153,25 +132,9 @@ async function entriesBy(game: string, by: 'id' | 'slug', values: string[]): Pro
   });
 }
 
-const entryThing = (game: string, { page, block, entry }: { page: Page; block: Block; entry: Entry }): Thing => ({
-  kind: 'entry', game, key: entryThread(block.id, entry), title: entry.name, page, block, entry, draftId: null,
-  href: entryHref(game, { page: page.id, block: block.id, slug: entry.id, type: block.type }),
-});
-
-/** A place in a walkthrough, as it's called and numbered now. One that was taken out since is its guide. */
-function atStep(t: Thing | null, step: string | undefined): Thing | null {
-  const sections = t?.entry && t.block?.type === 'guide' && step ? walkthroughOf(t.entry) : null;
-  if (!t?.entry || !t.page || !t.block || !sections) return t;
-  const spot = findSpot(sections, step!), place = { page: t.page.id, block: t.block.id, slug: t.entry.id, type: t.block.type };
-  if (!spot) return { ...t, note: 'That step was taken out', href: `/g/${t.game}/${t.page.id}?e=${t.block.id}.${t.entry.id}` };
-  return { ...t, title: spotName({ name: spot.name || t.entry.name, n: spot.n }), note: t.entry.name, line: spotWords(spot), href: stepHref(t.game, place, step!) };
-}
-
 async function blockThing(game: string, id: string): Promise<Thing | null> {
   const spot = await blockSpot(game, id);
-  if (!spot) return null;
-  const { page, block } = spot;
-  return { kind: 'block', game, key: blockThread(id), title: block.title, page, block, entry: null, draftId: null, href: blockHref(game, { page: page.id, block: id }) };
+  return spot && blockOf(game, spot);
 }
 
 /** Many entries of one game at once, by card ("Yours" on the forum home). */
@@ -196,17 +159,13 @@ async function readByKey(game: string, whole: ThreadKey, after?: number | null):
     // Someone's own map, while it's shared (docs/blocks/world.md, "My map").
     const { data, error } = await database().rpc('shared_map', { p_map: id });
     if (error) throw new Error(error.message);
-    const m = data as SharedAnswer | null;
-    return m && m.game === game ? { kind: 'map', game, key, title: mapTitle(m.maker), page: null, block: null, entry: null, draftId: null, href: sharedMapPath(game, m.id),
-      note: `Map · ${pinCount(Array.isArray(m.pins) ? m.pins.length : 0)}` } : null;
+    return mapThing(game, key, data as SharedAnswer | null);
   }
   if (kind === 'sheet') {
     // Someone's own sheet, while it's shared (docs/blocks/planner.md, "Sheets").
     const { data, error } = await database().rpc('shared_sheet', { p_id: id });
     if (error) throw new Error(error.message);
-    const s = data as SheetAnswer | null;
-    return s && s.game === game ? { kind: 'sheet', game, key, title: s.title, page: null, block: null, entry: null, draftId: null, href: sharedSheetPath(game, s.id),
-      note: `${s.maker}’s sheet · ${rowCount(readSheet(s.title, s.sheet).rows.length)}` } : null;
+    return sheetThing(game, key, data as SheetAnswer | null);
   }
   const here = kind === 'card' || kind === 'entry' ? (await offered(game))?.entry(key, after) : null;
   if (here) return entryThing(game, here);
@@ -223,7 +182,7 @@ async function readByKey(game: string, whole: ThreadKey, after?: number | null):
   const home = draftThread(d);
   if (home !== key) return readByKey(game, home, d.status === 'stable' ? d.baseRevision : undefined);
   const block = d.action === 'edit' || !d.action ? await blockThing(game, d.blockKey) : null;
-  return { kind: 'draft', game, key, title: d.title, page: block?.page ?? null, block: block?.block ?? null, entry: null, draftId: id, href: draftHref(game, id) };
+  return draftThing(game, key, d, block);
 }
 
 /** As resolveItem and findItem read an address (src/data/pages/links.ts): a Block, else an entry, on that Page, else
@@ -251,7 +210,7 @@ async function readByPath({ step, ...at }: VillagePath): Promise<Thing | null> {
   return readByKey(game, `entry:${item}`);
 }
 
-export const refKey = (r: ThingRef) => ('key' in r ? `${r.game}|${r.key}` : `${r.game}/${r.page}/${r.hash ? '#' : ''}${r.item}${r.step ? `~${r.step}` : ''}`);
+export { refKey };
 export const findThing = (r: ThingRef): Promise<Thing | null> => once(`thing:${refKey(r)}`, async () => {
   const t = await ('key' in r ? readByKey(r.game, r.key) : readByPath(r));
   if (t) seen.set(refKey(r), t);
@@ -260,6 +219,11 @@ export const findThing = (r: ThingRef): Promise<Thing | null> => once(`thing:${r
 const seen = new Map<string, Thing>();
 /** One already looked up on this page, for its name in a line of words. */
 export const knownThing = (r: ThingRef) => seen.get(refKey(r));
+
+/** Things that came with what was read (the front page's answer), so their names needn't be asked for. */
+export function learnThings(all: Record<string, Thing | null>) {
+  for (const [key, t] of Object.entries(all)) if (t) names.set(key, t.entry?.spoiler ? 'a spoiler' : t.title);
+}
 
 /** The names # tags show in a line of plain words (a post's preview, a chat's latest words). Kept as long as the page. */
 const names = new Map<string, string>();

@@ -49,7 +49,7 @@ test('the Workshop reads its chat and its Drafts once for someone signed in', as
 });
 
 // What was 7 on a game's home, 5 on Items, 7 on an item's own address and 4 on the forum home (docs/database-use.md, "Signed out").
-for (const [name, path, most] of [["a game's home", `/g/${GAME}`, 0], ['Items', `/g/${GAME}/items`, 0], ['Units', `/g/${GAME}/units`, 0], ["an item's own address", `/g/${GAME}/items/silver-shield`, 2], ['the forum home', '/forums', 0]] as const) {
+for (const [name, path, most] of [["a game's home", `/g/${GAME}`, 0], ['Items', `/g/${GAME}/items`, 0], ['Units', `/g/${GAME}/units`, 0], ["an item's own address", `/g/${GAME}/items/silver-shield`, 2], ['the forum home', '/forums', 0], ['the front page', '/', 0]] as const) {
   test(`${name} asks the database ${most || 'nothing'} for someone signed out, and holds no live line open`, async ({ page }) => {
     let lines = 0, ours = 0;
     page.on('websocket', (ws) => { if (ws.url().includes('/realtime/')) lines += 1; });

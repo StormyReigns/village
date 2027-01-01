@@ -149,6 +149,8 @@ test('at 390 px the search finds games only; what’s inside a game is found in 
 test('conversation leads, live, and each opens its chat; builds are a strip below', async ({ page }) => {
   const errors = watch(page), w = await world(), line = new LiveLine();
   await beenHere(page);
+  // Signed out it's read, not listened to (docs/database-use.md).
+  await fakeSignIn(page, 30);
   await line.serve(page);
   w.rows.push(message(800060, 'Just found it!', 0, { thread_key: 'post:800001' }));
   await stand(page, w);

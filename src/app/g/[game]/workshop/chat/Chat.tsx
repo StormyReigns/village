@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Bookmark, ChartBarBig, ChevronDown, CircleCheck, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MicOff, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Pin as PinIcon, PinOff, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
+import { Bookmark, ChartBarBig, ChevronDown, CircleCheck, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MicOff, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Pin as PinIcon, PinOff, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
 import { ChangeCheck } from '@/components/ChangeCheck';
 import { WaitingPictures } from '@/components/chat/PutAway';
@@ -39,6 +39,7 @@ import { draftTarget, lineTarget, type Place } from '@/lib/chat-target';
 import { undoneWords } from '@/lib/undone';
 import { Picture } from './Picture';
 import { PostFlow } from './PostFlow';
+import { VideoCard } from './VideoCard';
 import { BoxMediaRow, useMediaDrag, type BoxItem } from './BoxMedia';
 import { lookUpVideo } from './video-details';
 import { buildBody, dropMedia, hasMedia, moveMedia, placeMedia, plainMedia, splitMedia, stepMedia, takeMedia, type Draft, type MediaBlock, type Placed as InBox, type PostVideo } from '@/lib/post-media';
@@ -1084,27 +1085,6 @@ function DraftNote({ m, info, me, live }: { m: ChatMessage; info: ThreadInfo; me
         </div>
       </div>
     </li>
-  );
-}
-
-/** A YouTube video under a message: its picture, a play mark, and where it starts. */
-function VideoCard({ url, id, start }: { url: string; id: string; start?: number }) {
-  const at = start ? `${Math.floor(start / 60)}:${String(start % 60).padStart(2, '0')}` : null;
-  return (
-    <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc"
-      className="mt-2 block w-full max-w-72 overflow-hidden rounded-xl bg-card text-left ring-1 ring-line hover:ring-ink">
-      <span className="relative block aspect-video bg-ink">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a thumbnail from YouTube's own servers */}
-        <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" className="size-full object-cover" />
-        <span className="absolute inset-0 grid place-items-center">
-          <span className="grid size-11 place-items-center rounded-full bg-ink/80 text-paper"><Play size={20} className="ml-0.5" aria-hidden="true" /></span>
-        </span>
-      </span>
-      <span className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold">
-        YouTube{at && <span className="font-normal text-muted">· starts at {at}</span>}
-        <ExternalLink size={12} className="ml-auto text-muted" aria-hidden="true" />
-      </span>
-    </a>
   );
 }
 

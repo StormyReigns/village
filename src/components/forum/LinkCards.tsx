@@ -12,7 +12,7 @@ import { blockTypeInfo } from '@/lib/block-types';
 import type { ThreadKey } from '@/lib/threads';
 import { gamePlace } from '@/lib/chat-data';
 import { forumHref } from '@/lib/forum';
-import { messagePlace, useMessage, useThing, type Thing, type ThingRef } from './linked';
+import { messagePlace, useMessage, useThing, type Looked, type Thing, type ThingRef } from './linked';
 import { cardAt, useCardSheet } from './card-sheet';
 import { wordColor } from '@/lib/skins';
 
@@ -58,8 +58,8 @@ export function thingWhere(t: Thing, gameName: string) {
 /** An entry or a Block: its picture, name and game. `link` off where it's only shown (the box you're writing in). `chat`: its
  *  chat's own address was shared, so the card says so and opens the chat. An entry's opens its full card right here, as a
  *  sheet over the chat, and the arrow at its right end goes to its page (Build 65). */
-export function ThingCard({ at, url, link = true, chat = false, onLeave }: { at: ThingRef; url: string; link?: boolean; chat?: boolean; onLeave?: () => void }) {
-  const { state, data: t } = useThing(at);
+export function ThingCard({ at, url, link = true, chat = false, known, onLeave }: { at: ThingRef; url: string; link?: boolean; chat?: boolean; /** What it points at, when that came along with the words (null: gone), so it isn't asked for. */ known?: Thing | null; onLeave?: () => void }) {
+  const looked = useThing(known === undefined ? at : null), { state, data: t }: Looked<Thing> = known === undefined ? looked : known ? { state: 'ready', data: known } : { state: 'gone', data: null };
   const game = useGame(at.game)?.shortTitle ?? at.game;
   const card = useCardSheet(link && !chat && t?.kind === 'entry' ? cardAt(t) : null);
   if (state === 'loading') return <Opening />;
