@@ -18,8 +18,6 @@ test('the banner draws, with its card and both actions', async ({ page }) => {
   await expect(banner.getByRole('textbox', { name: 'Search games and everything in them' })).toBeVisible();
   await expect(banner.getByRole('link', { name: 'Start building' })).toBeVisible();
   await expect(card(page)).toBeVisible();
-  // No AI-made art: the hill picture is gone.
-  await expect(page.locator('img[src*="banner.jpg"]')).toHaveCount(0);
   // The search comes before the builders' strip (on a phone, the first thing a thumb reaches).
   const search = await banner.getByRole('textbox', { name: 'Search games and everything in them' }).boundingBox();
   const start = await banner.getByRole('link', { name: 'Start building' }).boundingBox();

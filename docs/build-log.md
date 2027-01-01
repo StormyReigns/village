@@ -3,6 +3,15 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: The tab's and the app's icon are the current logo (old-logo-out)
+
+- **Every icon is made from the header's mark**, `header-mark.svg`, as it is: the browser tab, the phone's home screen and the phone app. The six-gem badge with the house in its middle was still there. On a phone the mark is on a white
+  square; in a tab it's on nothing.
+- **They reach phones that had the old one**: the icons' addresses carry a number (`ICONS`, `site.ts`), raised whenever they're remade, and the phone app drops its kept pictures once. The pages it kept stay.
+- **Deleted**: the AI-made logo (two files) and hill picture. Village's posts to Discord still ask for the old logo's address, so it gives the app's icon now (`next.config.ts`); Discord may show the old one for a while.
+- **Areas**: `scripts/build-logo.ts`, `manifest.ts`, `sw.js`, `site.ts`, `next.config.ts`, the icons. **Migrations**: none.
+- **Open**: the six-gem hive is still in the footer, builder cards, share pictures, pictures of a Block, the page for when nothing loads and the old front page. Matt decides whether it goes there too.
+
 ## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
 
 - **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed

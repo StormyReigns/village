@@ -82,7 +82,8 @@ const nextConfig: NextConfig = {
       // Last, an address under /g/ that isn't there, or wasn't yet as this was built (Build 84): src/lib/fresh.ts. A game's share picture
       // (src/app/g/[game]/(app)/opengraph-image.tsx) looks like a Page's address, by the name Next gives it.
       beforeFiles: [...homeRewrites(), ...chatLinkRewrites(), ...freshRoutes(await gamesAndPages(), [normalizeMetadataRoute('/g/[game]/(app)/opengraph-image').split('/').at(-2)!])],
-      afterFiles: [{ source: '/favicon.ico', destination: '/icon.png' }],
+      // The database's posts to Discord name the old logo's address for their picture (discord_flush, market_day_post): it has the app's icon now.
+      afterFiles: [{ source: '/favicon.ico', destination: '/icon.png' }, { source: '/village/logo.png', destination: '/icons/icon-512.png' }],
       fallback: [],
     };
   },

@@ -49,7 +49,7 @@ test('a long Block opens as a grid, at least 16 on a phone\'s first screen, and 
 
 test('only the first screen\'s pictures start with the page, and the rest are there as they come near', async ({ page }) => {
   const asked = new Set<string>();
-  page.on('request', (r) => { if (/\/reactions\/.*\?n=|table-map|village\/banner/.test(r.url())) asked.add(r.url()); });
+  page.on('request', (r) => { if (/\/reactions\/.*\?n=|table-map/.test(r.url())) asked.add(r.url()); });
   await page.goto(LAB);
   await expect(rail(page)).toBeVisible();
   await page.waitForLoadState('networkidle');
