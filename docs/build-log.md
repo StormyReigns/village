@@ -8,7 +8,8 @@ earlier builds are in git and in each spec.
 - **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed
   them all off the screen: a shift of 0.61 to 0.71 on a slowed phone, now 0.001 or less, signed out and signed in (Fortune's Weave, a production build). A first visit's list shows when it did before that build
   (1.3 s); a return visit's first rows come about 0.2 s later than before, in place.
-- **Areas**: `GameForum.tsx`; `perf-shift.mjs` and `no-jump.spec.ts` cover game forums now. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
+- **It doesn't wait for the game's entries** (Build 84): a Workshop chat about one shows at once, its name's place held till they're in.
+- **Areas**: `GameForum.tsx`, `ChatWindow.tsx`; `perf-shift.mjs` and `no-jump.spec.ts` cover game forums now. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
 - **Open**: two other jumps the check found, both on main already. A "went live" line whose entry has since been removed is drawn, then taken away (Ocarina's forum with made-up content, 0.15 to 0.23). The Village forum's Rising
   grows as it arrives (`/forum`, 0.20 to 0.30).
 
