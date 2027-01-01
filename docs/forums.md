@@ -58,6 +58,7 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
   the clock while it's first drawn, or the whole page waits for the code. Measured with `node scripts/perf-forums.mjs` (Pixel 7, 4x slower, seed in view):
   from a tap on the Forum tab the page is up in 0.35 s and Busy now in 0.55 s; from a cold link 0.27 s and 1.02 s, which is the code starting.
   Asking for the posts from the HTML, as a forum does, saved nothing here (tried 2026-12-29).
+- **Nothing moves as it fills in** (2027-01-01): docs/app-design.md, "Nothing moves once it's drawn".
 - **Taps**: 2 to any chat of yours or any busy one, from anywhere; 2 to any forum.
 
 ## One shell (Build 26b)

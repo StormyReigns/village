@@ -47,6 +47,15 @@ earlier builds are in git and in each spec.
 - **Checked** on a dev server: new `e2e/trouble.spec.ts` and `catch-up.spec.ts`, the specs around them, and the unit tests. The build and the full suite wait for the merge.
 - **Open**: errors don't reach Matt yet (his choice of how). Not tried on a real iPhone.
 
+## 2027-01-01: Pages stay put as they fill in (no-jump-1)
+
+- **A game's home and the forum home** hold every place from the first draw. Shift at phone width, slowed 4x, on a dev server: a game's home 0.31 to 0.00, the forum home 0.26 to 0.01 signed out, 0.12 to 0.03 signed in (the worst of any visitor is 0.06; under 0.1 is good). To be measured again on a built copy.
+- **A first visit** reads "New to …?" and the route question at once: they're in the page's own HTML now.
+- **Gone**: the gray bar in place of the route question, and the signed-out flash of an empty "Yours".
+- **Areas**: new `first-draw.ts`, `scripts/perf-shift.mjs`, `e2e/no-jump.spec.ts`; `HomeNext.tsx`, `JustBuilt.tsx`, `ForumsHome.tsx`, `PartyHome.tsx`; shared: `PageView.tsx`, `BuilderName.tsx`, `useStored.ts`, `entries.ts`, `play-store.ts`, `shelf.ts`. **Migrations**: none. **Spec**: docs/app-design.md, "Nothing moves once it's drawn".
+- **Checked**: types, unit tests, and the specs of the home, credit, the planner and the forum home on a dev server. The full suite waits for its turn.
+- **Open**: Items and an entry's own address (audit A9-1) aren't looked at yet.
+
 ## 2027-01-01: Small fixes 6 (backlog 47 to 50)
 
 - **Set up on a phone shows the Block's name whole**, on two lines when it's long. **Gone** there: the words "Set up", and "setup" on a moderator's Save button.

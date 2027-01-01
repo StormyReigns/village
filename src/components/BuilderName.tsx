@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, useSyncExternalStore } from 'react';
 import { Star } from 'lucide-react';
 import { Tip } from '@/components/Tip';
 import { FOUNDER_TIP, foundingTip, roleTitle, titleTip, type BuilderRank, type CreditPerson, type RankTable } from '@/lib/builder-credit';
@@ -16,25 +16,24 @@ interface Table { byId: Map<string, BuilderRank>; byUsername: Map<string, Builde
 
 let ranks: Promise<Table> | null = null;
 let known: Table | null = null;
+const tell = (t: Table) => { known = t; heard.forEach((l) => l()); return t; };
+const heard = new Set<() => void>();
+const listen = (l: () => void) => { heard.add(l); return () => { heard.delete(l); }; };
 const loadRanks = () => ranks ??= fetch('/api/builders')
   .then((r): Promise<RankTable> | RankTable => (r.ok ? r.json() : {}))
   .then((t) => {
     const byId = new Map<string, BuilderRank>(), byUsername = new Map<string, BuilderRank>();
     for (const [id, { username, ...rank }] of Object.entries(t)) { byId.set(id, rank); if (username) byUsername.set(username, rank); }
-    return (known = { byId, byUsername });
+    return tell({ byId, byUsername });
   })
-  .catch(() => { ranks = null; return { byId: new Map(), byUsername: new Map() }; });
+  // Out of reach: names go without, and the next one drawn asks again.
+  .catch(() => { ranks = null; return tell(known ?? { byId: new Map(), byUsername: new Map() }); });
 
 /** Every builder's rank, once it has arrived (null until then, so the server and browser draw the same first). */
 export function useBuilderRanks(): Table | null {
-  const [table, setTable] = useState<Table | null>(null);
-  useEffect(() => {
-    let live = true;
-    if (known) queueMicrotask(() => { if (live) setTable(known); });
-    else loadRanks().then((t) => { if (live) setTable(t); });
-    return () => { live = false; };
-  }, []);
-  return table;
+  useEffect(() => { void loadRanks(); }, []);
+  // At once for a name drawn later: its titles never push what's beside it.
+  return useSyncExternalStore(listen, () => known, () => null);
 }
 
 const NO_CREDITS: GameCredits = { top: [], total: 0, blocks: {}, entries: { people: {}, entries: {} } };

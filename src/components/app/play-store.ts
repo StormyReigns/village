@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { useVillager } from '@/components/useVillager';
 import { browserClient } from '@/lib/supabase/browser';
 import { shelfKey } from '@/lib/shelf';
@@ -207,7 +207,7 @@ export const linksNow = (gameId: string) => { load(gameId); return storeOf(gameI
 
 function useMine(gameId: string) {
   const me = useVillager(), id = me === null ? null : me?.id;
-  useEffect(() => { if (gameId) load(gameId); }, [gameId]);
+  useLayoutEffect(() => { if (gameId) load(gameId); }, [gameId]);
   useEffect(() => { if (!gameId) return; if (id) join(gameId, id); else if (id === null) leave(gameId); }, [gameId, id]);
 }
 const listen = (gameId: string) => (cb: () => void) => { const s = storeOf(gameId); s.listeners.add(cb); return () => { s.listeners.delete(cb); }; };
