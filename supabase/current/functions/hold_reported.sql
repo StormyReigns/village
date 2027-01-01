@@ -1,4 +1,5 @@
--- Last changed by 20270128000000_serious_reports.sql
+-- Last changed by 20270131000000_visitor_reports.sql
+-- Before that: 20270128000000_serious_reports.sql
 CREATE OR REPLACE FUNCTION public.hold_reported(f flags)
  RETURNS void
  LANGUAGE plpgsql
@@ -7,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.hold_reported(f flags)
 AS $function$
 declare m public.chat_messages%rowtype;
 begin
-  if f.message_id is null or not public.holding_reason(f.reason) then return; end if;
+  if f.message_id is null or f.reporter_id is null or not public.holding_reason(f.reason) then return; end if;
   select * into m from public.chat_messages where id = f.message_id for update;
   if m.id is null or m.held_at is not null or m.kind <> 'chat' or m.author_id = f.reporter_id or public.runs_village(m.author_id) then return; end if;
   -- Someone who moderates this game, or started it: the report is just as urgent, and the message stays until it's read.

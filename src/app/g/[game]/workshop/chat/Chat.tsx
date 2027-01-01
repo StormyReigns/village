@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Bookmark, ChartBarBig, ChevronDown, CircleCheck, Copy, CornerUpLeft, History, Link2, EyeOff, FileText, Flag, ImagePlus, MessageCircle, MicOff, MoreHorizontal, PanelLeftClose, PanelRight, PenLine, Pin as PinIcon, PinOff, Play, ExternalLink, RotateCcw, Send, SmilePlus, Sparkles, Trash2, X } from 'lucide-react';
 import type { Block, Entry, EntryContent, Page } from '@/data/pages';
+import { ChangeCheck } from '@/components/ChangeCheck';
 import { WaitingPictures } from '@/components/chat/PutAway';
 import { BlockIcon } from '@/components/Icon';
 import { EntryIcon } from '@/components/app/EntryIcon';
@@ -45,7 +46,7 @@ import { parseVideoLink, watchUrl } from '@/lib/videos';
 import { ConcernItems } from '@/components/concern/ConcernItems';
 import { PictureNote } from '@/components/concern/PictureNote';
 import { useConcerns } from '@/components/concern/store';
-import type { ConcernThing } from '@/lib/concerns';
+import { formHref, type ConcernThing } from '@/lib/concerns';
 import { imageUrl, targetKey, uploadChatImage, type Attachment, type ChatMessage, type LiveDraft, type Reaction, type ThreadData } from '../useWorkshop';
 import { ago, carriesOn, clock, dayLabel, fullTime, timeOf, ReportForm, sameDay, showInList, useAction } from './bits';
 import { MenuItem, Popover } from './Popover';
@@ -66,7 +67,7 @@ import { useReplyNow } from '@/components/chat/reply-now';
 import { useReading } from '@/components/chat/useReading';
 import { JumpButton } from '@/components/chat/JumpButton';
 import { HOLD_HINT, HOLD_VARS, MessageMenu, usePeek, type MenuWay } from '@/components/chat/MessageMenu';
-import { Emoji, ReactionRow, usePicks, useWarmPicks } from '@/components/chat/reactions';
+import { Emoji, ReactionRow, useWarmPicks } from '@/components/chat/reactions';
 import { useHold } from '@/components/chat/useHold';
 import { Agree, BestTag, Helped } from '@/components/forum/PostVotes';
 import { Cheer } from '@/components/cheer/Cheer';
@@ -90,7 +91,7 @@ import { wordColor } from '@/lib/skins';
 /** A Block together with the Page it sits on. */
 export type Placed = Block & { page: Page };
 
-const DraftChanges = lazy(() => import('./DraftChanges'));
+const DraftChanges = lazy(() => import('./DraftChanges')), WaitingWords = lazy(() => import('./WaitingWords'));
 
 /** What a thread is about, for its card and its panel. */
 export interface ThreadInfo {
@@ -558,7 +559,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
   grouped?: boolean;
   /** Its time is in the line above it (PauseLine). */
   timed?: boolean;
-  /** The hint: it slides aside for a beat and shows the reactions behind it (usePeek). */
+  /** The hint: it gives a little, as under a finger, and says that it can be held (usePeek). */
   peek?: boolean;
   /** Answer this message: the box quotes it until you send. */
   onReply?: (m: ChatMessage) => void;
@@ -576,6 +577,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
   const row = useRef<HTMLLIElement>(null);
   const card = useId();
   const [reporting, setReporting] = useState(false);
+  const router = useRouter();
   const [banning, setBanning] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   // Back closes the menu before it leaves the chat.
@@ -596,7 +598,13 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
   const { run, busy, error } = useAction();
   const own = me?.id === m.author.id && !me.practice;
   const reported = live.myReports.has(targetKey({ messageId: m.id }));
-  const canReport = Boolean(me) && !own;
+  // Signed out too: the form on /concern takes it, without an account.
+  const canReport = me !== undefined && !own && (Boolean(me) || (m.kind === 'chat' && !m.removed));
+  const report = () => {
+    if (me) { step.close(); setReporting(true); return; }
+    step.leave();
+    router.replace(formHref({ message: m.id }));
+  };
   /** Reported and not handled yet: only staff who can act on it see that. */
   const flagged = live.mod && live.flagged.has(m.id);
   const links = useContext(ChatLinks);
@@ -720,7 +728,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
         {banning && <div className="mt-2"><MuteControl id={m.author.id} name={m.author.name} gameId={place.scope === 'game' ? place.game : null} onClose={() => setBanning(false)} /></div>}
         {reporting && <ReportForm target={{ messageId: m.id }} by={m.author.id} live={live} onDone={() => setReporting(false)} />}
       </div>
-      {peek && <Peek />}
+      {peek && <span aria-hidden="true" className="msg-peek">Hold a message for more</span>}
       <div data-message-tools className={'absolute right-2 top-1 flex items-center gap-0.5 rounded-lg bg-card p-0.5 shadow-soft ring-1 ring-line '
         + (menu !== null && menu !== 'hold' ? '' : 'pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100')}>
         {me && !m.removed && <ReactButton m={m} me={me} live={live} />}
@@ -777,7 +785,7 @@ export function Message({ m, me, live, compact = false, grouped = false, timed =
           )}
           {canReport && (reported
             ? <p className="px-3 py-1.5 text-xs font-bold text-muted">You reported this</p>
-            : <MenuItem onClick={() => { step.close(); setReporting(true); }} icon={<Flag size={15} aria-hidden="true" />}>Feedback or report</MenuItem>)}
+            : <MenuItem onClick={report} icon={<Flag size={15} aria-hidden="true" />}>Report</MenuItem>)}
           {!m.removed && <ConcernItems things={messagePictures(m)} gameId={place.scope === 'game' ? place.game : null} own={own} onPick={step.close} onLeave={step.leave} />}
           {live.mod && (
             <>
@@ -820,12 +828,6 @@ function PinnedAnswer({ m, me }: { m: ChatMessage; me: Villager | null | undefin
         : <div className="mt-1 line-clamp-6 whitespace-pre-wrap break-words text-[15px] leading-snug">{m.body.trim() ? <MessageText body={m.body} /> : gist(m, links)}</div>}
     </li>
   );
-}
-
-/** The reactions a message has behind it, while the hint slides it aside. */
-function Peek() {
-  const quick = usePicks(useChatPlace());
-  return <span aria-hidden="true" className="msg-peek">{quick.slice(0, 3).map((e) => <Emoji key={e} emoji={e} className="size-5" />)}</span>;
 }
 
 /** Changing the words of your own message, where it is. A forum post's title is its own line. */
@@ -1785,7 +1787,7 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
   const last = messages.at(-1);
   const { list, onScroll } = useStickToBottom(last?.id, me, last?.author.id);
   const game = links?.gameId ?? '';
-  const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
+  const peek = usePeek(id, live.state === 'ready' && me !== undefined && messages.some((m) => m.kind !== 'system'));
   useWarmPicks(gamePlace(game), Boolean(game && me));
   const typing = useTyping(live.typing, MAIN_CHAT, me?.id);
   // Narrowed to a Page, the newest on screen isn't the chat's newest, so nothing is marked read by it.
@@ -1858,8 +1860,45 @@ export function Stream({ topic, onAll, onFold, bar, path, top, className = '', m
 }
 
 const DRAFT_STATUS: Record<string, string> = {
-  checking: 'being checked', open: 'open for votes', approved: 'approved', preview: 'in Preview', stable: 'published', declined: 'declined', removed: 'removed', withdrawn: 'withdrawn by its author',
+  approved: 'approved', preview: 'in Preview', stable: 'published', declined: 'declined', removed: 'removed', withdrawn: 'withdrawn by its author',
 };
+
+const DRAFT_SAYS: Record<LiveDraft['action'], string> = {
+  edit: 'a new entry', remove: 'a request to remove it', add_page: 'a new Page', add_block: 'a new Block', setup: 'a new setup', game: 'new game settings', remove_block: 'a request to delete a Block',
+};
+export const isWaiting = (d: LiveDraft) => d.status === 'open' || d.status === 'checking';
+
+/** A waiting update's own box, in a chat and in the forum's list (Build 86): the words it changes, and the pair under them. You check it
+ *  right here. `next`: where signing in comes back to. */
+export function WaitingBox({ draft, info, live, me, next, list, className = '' }: {
+  draft: LiveDraft; info: ThreadInfo; live: ThreadData; me: Villager | null | undefined; next?: () => string; className?: string;
+  /** In a forum's list, which never waits for the game's entries and never moves: two lines of the change, their place held till the entries
+   *  are in, and the pair. This says whether they are. */
+  list?: 'loading' | 'ready' | 'failed';
+}) {
+  const links = useContext(ChatLinks);
+  if (list) {
+    const held = <span className="shimmer block h-10 rounded-md" aria-label="Loading" />, none = <span className="text-muted">See it for what changes.</span>;
+    return (
+      <div className={className}>
+        {draft.action === 'edit' && (
+          <div data-waiting-short className="h-12 text-sm leading-6"><div className="line-clamp-2 break-words">
+            {list === 'loading' ? held : info.block && links ? <Suspense fallback={held}><WaitingWords short none={none} draft={draft} entry={info.entry} block={info.block} routes={links.routes} /></Suspense> : none}
+          </div></div>
+        )}
+        {(draft.action === 'remove' || draft.action === 'remove_block') && draft.source && <p className="line-clamp-2 break-words text-sm"><b>Why:</b> {draft.source}</p>}
+        <ChangeCheck key={draft.id} short draft={draft} me={me} mod={live.mod} next={next} className="relative mt-2" onVote={(v) => live.vote(draft.id, v)} onTell={(words) => sendToThread(live, info)(words, false)} />
+      </div>
+    );
+  }
+  return (
+    <div className={className}>
+      {draft.action === 'edit' && info.block && links && <Suspense fallback={null}><WaitingWords draft={draft} entry={info.entry} block={info.block} routes={links.routes} /></Suspense>}
+      {(draft.action === 'remove' || draft.action === 'remove_block') && draft.source && <p className="break-words text-sm"><b>Why:</b> {draft.source}</p>}
+      <ChangeCheck key={draft.id} draft={draft} me={me} mod={live.mod} next={next} className="relative mt-2 w-fit max-w-full" onVote={(v) => live.vote(draft.id, v)} onTell={(words) => sendToThread(live, info)(words, false)} />
+    </div>
+  );
+}
 
 /**
  * One thread on its own: everything said about the thing, with its Drafts in the timeline so
@@ -1917,7 +1956,7 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
     chat: id, ref: info.kind === 'unknown' ? null : { place: links?.place ?? gamePlace(gameId), thread: info.key }, me: me && me.id, last: last?.id,
     mine: messages.filter((m) => m.author.id === me?.id).length, ready: live.state === 'ready', olderKeys,
   });
-  const peek = usePeek(id, live.state === 'ready' && Boolean(me) && messages.some((m) => m.kind !== 'system'));
+  const peek = usePeek(id, live.state === 'ready' && me !== undefined && messages.some((m) => m.kind !== 'system'));
   useWarmPicks(links?.place ?? gamePlace(gameId), Boolean(me));
   const typing = useTyping(live.typing, info.key, me?.id);
   const post = info.kind === 'post';
@@ -1993,15 +2032,18 @@ export function ThreadPanel({ info, messages, me, live, gameId, onBack, onFold, 
           ) : (
           <Fragment key={`d${x.d.id}`}>
           {divider}
-          <li className="mx-3 my-0.5 flex items-center gap-2.5 rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-line">
+          <li data-draft-line={x.d.id} className="mx-3 my-0.5 rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-line">
+            <div className="flex items-center gap-2.5">
             <FileText size={16} className="shrink-0 text-muted" aria-hidden="true" />
             <span className="min-w-0 flex-1">
-              <BuilderName person={x.d.author} stars={false} /> posted {x.d.action === 'add_page' ? 'a new Page' : x.d.action === 'add_block' ? 'a new Block' : x.d.action === 'remove' ? 'a request to remove it' : x.d.action === 'remove_block' ? 'a request to delete a Block' : x.d.action === 'setup' ? 'a new setup' : x.d.action === 'game' ? 'new game settings' : x.d.cardId ? 'a fix' : 'a new entry'}
-              <span className="text-muted"> · {ago(x.d.createdAt)} · {DRAFT_STATUS[x.d.status] ?? x.d.status}</span>
+              <BuilderName person={x.d.author} stars={false} /> posted {x.d.action === 'edit' && x.d.cardId ? 'a fix' : DRAFT_SAYS[x.d.action]}
+              <span className="text-muted"> · {ago(x.d.createdAt)}{!isWaiting(x.d) && <> · {DRAFT_STATUS[x.d.status] ?? x.d.status}</>}</span>
             </span>
             <button onClick={() => onDraft(x.d.id)} className="shrink-0 rounded-full bg-card px-2.5 py-1 text-xs font-bold ring-1 ring-line hover:ring-ink">
-              {me && x.d.author.id !== me.id && !x.d.myVote && (x.d.status === 'open' || x.d.status === 'checking') ? 'Vote' : 'See it'}
+              See it
             </button>
+            </div>
+            {isWaiting(x.d) && <WaitingBox draft={x.d} info={info} live={live} me={me} next={signInNext ? () => signInNext : undefined} className="ghost-part mx-1 mb-1.5 mt-3 p-2.5" />}
           </li>
           </Fragment>
           );

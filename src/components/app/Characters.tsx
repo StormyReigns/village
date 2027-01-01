@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, LayoutGrid, LayoutList, SquareUser } from 'lucide-react';
 import { FixButton } from './FixButton';
 import type { Block, Entry } from '@/data/pages';
@@ -15,9 +15,9 @@ import { byStat } from '@/lib/stats';
 import { allStatDefs, besideText, isCategory, shownFields, spotOf, valueOf } from '@/lib/fields';
 import { CharacterCard, TagPick } from './CharacterCard';
 import { symbolFor } from './symbols';
-import { initials, useOpenEntry, useTicks } from './entries';
+import { initials, openInPage, tappedOpen, useOpenEntry, useTicks } from './entries';
 import { EntryAnchor } from './EntryAnchor';
-import { entryMark } from './find-entry';
+import { entryMark, showEntry } from './find-entry';
 import type { Marks } from '@/lib/my-play';
 import { cutOf, holdMark, PlayMarks, usePlay } from './MyPlay';
 import { FilterChip, HiddenNote, OpenPanel, useVisible, type BlockContext } from './blockParts';
@@ -39,8 +39,6 @@ type View = 'profiles' | 'grid' | 'list';
 const VIEWS = { profiles: ['Profiles', SquareUser], grid: ['Grid', LayoutGrid], list: ['List', LayoutList] } as const;
 const NO_STEPS: LetterStep[] = [];
 const NO_PICKS: Picked[] = [];
-/** Nothing to listen to: the history's mark is read again on every draw. */
-const noChange = () => () => {};
 type Dir = -1 | 0 | 1;
 
 /**
@@ -60,12 +58,20 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   const either = useMemo(() => eitherFilter(block, block.entries), [block]);
   const [half, setHalf] = useViewSetting<string | null>(`${ctx.gameId}:${block.id}:either`, null);
   const { open, set } = useOpenEntry();
-  // Come to by a link to someone (shared, or from a search): their profile, however big the cast. A row tapped in the
-  // List marks its own step in the history (useOpenEntry), and opens beside the list.
-  // Known from the first draw: the side panel, drawn even for a moment, would use up the address's `ghost=`.
-  const tapped = useSyncExternalStore(noChange, () => Boolean(window.history.state?.villageEntry), () => false);
-  const linked = Boolean(open?.startsWith(`${block.id}.`)) && !tapped;
-  const view: View = linked ? 'profiles' : picked;
+  const view = picked;
+  // Come to by a link to someone (shared, or from elsewhere): their card over the Page, in every view (Build 85). In Profiles one picked
+  // from the strip, or found by the Page's search, is shown in the page.
+  // Asked as the address changes, and kept: what opens over a card (its chat, a fix) takes a step of its own in the history.
+  const [came, setCame] = useState<{ open: string | null; inPage: boolean }>({ open: null, inPage: false });
+  if (came.open !== open) setCame({ open, inPage: Boolean(open) && (tappedOpen() || openInPage()) });
+  const over = view !== 'profiles' || (Boolean(open?.startsWith(`${block.id}.`)) && !came.inPage);
+  // Their card closed in Profiles: they stay on the page's own, which comes into view.
+  const left = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (over || !left.current) return;
+    showEntry(block.id, left.current, () => {});
+    left.current = null;
+  }, [over, block.id]);
   const [ticks] = useTicks(ctx.gameId), play = usePlay();
   // Entries with waiting updates get a small dashed dot in the strip and the list (Ghost.tsx).
   const waiting = useWaitingCounts(ctx.gameId, block);
@@ -132,7 +138,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
   const at = cur ? list.indexOf(cur) : -1;
   // Which side the next card slides in from: 1 the right (going forward), -1 the left, 0 just fades in.
   const [enter, setEnter] = useState<Dir>(0);
-  const go = (e: Entry | undefined, dir: Dir = 0) => { if (e) { setEnter(dir); set(`${block.id}.${e.id}`, 'replace'); } };
+  const go = (e: Entry | undefined, dir: Dir = 0) => { if (e) { setEnter(dir); set(`${block.id}.${e.id}`, 'replace', true); setCame({ open: `${block.id}.${e.id}`, inPage: true }); } };
   const switchTo = (v: View) => {
     setView(v);
     // The address holds the card in Profiles, but opens a panel in List.
@@ -149,8 +155,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
     return by ? (e: Entry) => tagText(e.categories[by]) : def ? (e: Entry) => { const v = e.stats?.[def.key]; return v === undefined ? undefined : `${def.label} ${v}`; } : undefined;
   }, [sort, block]);
   const openOne = useCallback((e: Entry) => set(`${block.id}.${e.id}`), [set, block.id]);
-  // A long cast is its pictures or a List; a short one Profiles or a List. The third is there where its Builders chose it, and while
-  // it's what a link opened.
+  // A long cast is its pictures or a List; a short one Profiles or a List. The third is there where its Builders chose it.
   const order: View[] = long ? ['grid', 'list', 'profiles'] : ['profiles', 'list', 'grid'];
   const views = order.filter((v, i) => i < 2 || v === chosen || v === view);
 
@@ -218,7 +223,9 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
       ) : view === 'profiles' && cur ? (
         <>
           <Strip block={block} list={list} cur={cur} color={color} waiting={waiting} onPick={(e) => go(e, Math.sign(list.indexOf(e) - at) as Dir)} />
-          <Profile key={cur.id} block={block} ctx={ctx} e={cur} prev={list[at - 1]} next={list[at + 1]} n={at + 1} of={list.length} color={color} onGo={go} enter={enter} has={has} />
+          {over ? <div inert aria-hidden="true" className="mt-3 rounded-2xl bg-card p-4 pt-14 ring-1 ring-line"><div className="mx-auto max-w-xl"><CharacterCard entry={cur} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} /></div></div>
+            // Under their own card they're only a picture of the profile: two of one card would both open its chat and its waiting updates.
+            : <Profile key={cur.id} block={block} ctx={ctx} e={cur} prev={list[at - 1]} next={list[at + 1]} n={at + 1} of={list.length} color={color} onGo={go} enter={enter} has={has} />}
         </>
       ) : view === 'grid' ? (
         <LetterRail steps={steps} blockId={block.id} color={color}>
@@ -232,7 +239,7 @@ export function Characters({ block, ctx }: { block: Block; ctx: BlockContext }) 
         </LetterRail>
       )}
       <HiddenNote out={out} spoilers={spoilers} ctx={ctx} />
-      {view !== 'profiles' && <OpenPanel block={block} list={list} ctx={ctx} />}
+      {over && <OpenPanel block={block} list={list} ctx={ctx} onLeave={view === 'profiles' ? (e) => { left.current = e.id; go(e); } : undefined} />}
     </TagPick.Provider>
   );
 }
@@ -367,7 +374,6 @@ function Profile({ block, ctx, e, prev, next, n, of, color, onGo, enter, has }: 
         {fix.editing ? <div className="mt-2">{fix.editor}</div> : (
           <>
             {ghost.cue && <div className="mt-2">{ghost.cue}</div>}
-            {ghost.head && <div className="mt-2">{ghost.head}</div>}
             {ghost.wrap(<CharacterCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={color} spoilers={ctx.spoilers} onGo={onGo} has={has} />)}
           </>
         )}

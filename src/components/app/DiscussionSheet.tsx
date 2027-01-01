@@ -16,10 +16,13 @@ import { chatId } from '@/lib/chat-trail';
 import { useGame } from '@/components/GamesProvider';
 import { gamePlace } from '@/lib/chat-data';
 import { crumbs } from '@/lib/forum';
+import { showsAfter, type Side } from '@/lib/checks';
 import type { RouteOption } from './EntryPanel';
+import { setShown } from './shows';
+import { recheck } from './waiting';
 
-/** One tap answers above the box (Build 16), sent as ordinary messages. */
-const QUICK = ['Matches mine', 'Different in mine', 'Where is this from?'];
+/** One tap above the box (Build 16), sent as an ordinary message. Whether it's right is the pair's to say, under the change (Build 86). */
+const QUICK = ['Where is this from?'];
 
 /**
  * A Draft's talk over the app (Build 16, docs/blocks/ghosts.md): the entry's Workshop thread as a sheet from the
@@ -42,7 +45,14 @@ export default function DiscussionSheet({ gameId, page, block, entry, draftIds, 
   const key = entry ? entryThread(block.id, entry) : blockThread(block.id), name = entry?.name ?? block.title;
   useChatStop(chatId(gameId, key), name);
   useKeyboard(true);
-  const live = useWorkshop(gameId, me, null, { keys: [key], draftIds, cardId: entry?.ref?.card ?? null, block: entry ? null : block.id });
+  const shop = useWorkshop(gameId, me, null, { keys: [key], draftIds, cardId: entry?.ref?.card ?? null, block: entry ? null : block.id });
+  // Checked here, it's checked on the card under this too.
+  const live = { ...shop, vote: async (id: string, v: Side) => {
+    const wrong = await shop.vote(id, v), keep = showsAfter(v);
+    if (wrong || !me) return wrong;
+    await recheck(gameId, id, v, shop.mod);
+    return keep === null || shop.drafts.find((d) => d.id === id)?.action !== 'edit' ? null : setShown(gameId, id, keep);
+  } };
   const drafts = useMemo(() => live.drafts.filter((d) => draftThread(d) === key).sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [live.drafts, key]);
   const byId = useMemo(() => new Map(drafts.map((d) => [d.id, d])), [drafts]);
   // Live updates come for the whole game: only this thread's words show.

@@ -1,11 +1,22 @@
 # Errors that reach Matt
 
-When the live site breaks for somebody, a short message lands in a private Discord channel (2027-01-01, audit A10-1). Free, no new service.
-It's off until the channel's address is set on Vercel; off, nothing is sent and nothing else changes.
+When the live site breaks for somebody, it's written in the Staff room's **Trouble** list (Build 88), and a short message lands in a private Discord
+channel (audit A10-1). Both from 2027-01-01, free, no new service. The list starts with its SQL. The channel is off until its address is set on Vercel; either works without the other.
 
-**Code:** `src/lib/oops.ts` (what may be said), `oops-send.ts` (how seldom, and the message), `oops-server.ts` (the address), `oops-browser.ts`,
+**Code:** `src/lib/oops.ts` (what may be said), `oops-send.ts` (how seldom, and the message), `oops-server.ts` (the address, and the database), `oops-browser.ts`,
 `src/instrumentation.ts` (the server's errors), `instrumentation-client.ts`, `src/app/api/oops` (the browser's way in), `Trouble.tsx` and
-`global-error.tsx` · **Tests:** `oops.test.ts`, `e2e/oops.spec.ts` · **SQL:** none
+`global-error.tsx` · the list: `src/components/staff/TroubleList.tsx` · **Tests:** `oops.test.ts`, `e2e/oops.spec.ts`, `e2e/mods.spec.ts`,
+`supabase/tests/trouble-check.mjs` · **SQL:** `20270201000000_trouble.sql`
+
+## The list in the Staff room
+
+- **One line, "Trouble · 3 errors in 14 days", under "Needs you"**, and only when there are any. It opens to what broke, in a browser or on the server, the page, how many times, when last,
+  and the deploy; "For a fix" opens the stack. One row per error, whatever page it's on and whatever numbers are in it, newest first.
+- **For the ArchMods and the Admin.** They run the site, can bring a deploy back or call someone who can, and see when "it's broken for me" in the chat is real. A game's mods can do nothing with it, so they aren't shown it.
+- **Kept 14 days** from the last time, then cleared by the daily job. 100 from browsers and 100 from the server at most: the one that's been quiet longest makes room.
+- **Nothing more is kept than Discord is told**: below, "What a message says". Only the live site's, not a preview's.
+- **The number is at least that.** A loop is counted on the server it's on and written down once a minute, so its last seconds can be missing.
+- Only the site's server writes it, and only through `keep_trouble`. Nobody reads or writes the table directly.
 
 ## Turning it on (Matt)
 
@@ -33,7 +44,8 @@ the code's own word ("reading 'name'"). A name an error says without quotes woul
 - **A script can pretend to be one of our pages.** The worst it can do is use up the browser's share (20 an hour) with short text, shown in a code box where
   nothing is a link or a mention. So a message marked "In a browser" may be made up. The server's share is kept apart.
 - Discord says "slow down", or the channel is gone: quiet for 10 minutes.
-- **The counts are each server's own.** Vercel runs more than one copy when it's busy, so a bad hour could bring 30 from each. One count for all would need a small table.
+- **One count for every server** Vercel runs, in the same table (Build 88). When the database can't be reached, which is when errors come, each server counts for itself, asks again after a minute, and Discord still hears.
+- New errors kept in an hour: 20 from browsers, 60 from the server.
 
 **Left out**: a page left mid-way, a phone with no signal, browser add-ons. **Not told of**: what the code catches and carries on from
 (`console.error` in Vercel's log), and errors inside the database.

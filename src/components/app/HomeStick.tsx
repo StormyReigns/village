@@ -295,9 +295,9 @@ export function HomeStick({ game, pages, current, variant, children }: {
         markUsed('hold');
         held = true;
         mark('held', true);
-        // Over the bar, on the button's side, whatever this phone's bar measures.
+        // Over the bar and the forum's bubble, on the button's side, whatever this phone's bar measures.
         const menu = parts.current?.menu;
-        menu?.style.setProperty('bottom', `${Math.round(window.innerHeight - at.getBoundingClientRect().top) + 8}px`);
+        menu?.style.setProperty('bottom', `${Math.round(window.innerHeight - at.getBoundingClientRect().top) + 36}px`);
         menu?.setAttribute('data-side', at.dataset.side ?? 'right');
         show('hold');
         stick.aim('menu', 1);

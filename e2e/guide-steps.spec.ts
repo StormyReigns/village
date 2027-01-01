@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { CAST } from '../scripts/test-games.mjs';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Steps you can tick (docs/blocks/guides.md, "Ticking off steps"), on the made-up game's guides (scripts/test-games.mjs).
 test.skip(() => !process.env.NEXT_PUBLIC_SUPABASE_URL, 'only the test copy of the site has the made-up games');
@@ -94,6 +94,7 @@ test('Fix: steps become a list, with every line kept', async ({ page }) => {
   const sent: { content: { sections: { label: string; text: string }[] } }[] = [];
   await fakeSignIn(page, 30);
   const base = supabaseUrl();
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, (route) => {
     if (route.request().method() !== 'POST') return json(route, []);
     sent.push(route.request().postDataJSON());

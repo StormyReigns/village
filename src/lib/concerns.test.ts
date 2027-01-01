@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addedBy, entryThings, fileOf, formHref, formThing, gatherConcerns, misplaced, pictureCss, pictureKey, type ConcernRow } from './concerns.ts';
+import { addedBy, entryThings, fileOf, formHref, formMessage, formThing, gatherConcerns, misplaced, pictureCss, pictureKey, type ConcernRow } from './concerns.ts';
 
 const WHO = '11111111-1111-4111-8111-111111111111', PIC = '22222222-2222-4222-8222-222222222222.webp';
 const KEY = `chat-images/fortunes-weave/${WHO}/${PIC}`, URL_ = `https://x.supabase.co/storage/v1/object/public/${KEY}`;
@@ -10,7 +10,7 @@ test('a picture is known by its key, from any address it’s drawn at', () => {
   assert.equal(pictureKey(`/_next/image?url=${encodeURIComponent(URL_)}&w=128&q=75`), KEY);
   assert.equal(pictureKey('/games/ocarina-of-time/cover.webp'), '/games/ocarina-of-time/cover.webp');
   assert.equal(pictureKey(`https://x.supabase.co/storage/v1/object/public/avatars/${WHO}/${PIC}`), `avatars/${WHO}/${PIC}`);
-  for (const no of [null, '', 'https://cdn.discordapp.com/avatars/1/a.png', '/village/logo.png', `https://x/storage/v1/object/public/chat-images/../secret/${WHO}/${PIC}`]) assert.equal(pictureKey(no), null, String(no));
+  for (const no of [null, '', 'https://cdn.discordapp.com/avatars/1/a.png', '/icons/icon-192.png', `https://x/storage/v1/object/public/chat-images/../secret/${WHO}/${PIC}`]) assert.equal(pictureKey(no), null, String(no));
   assert.equal(addedBy(KEY), WHO);
   assert.equal(addedBy('/games/a/b.webp'), null);
   assert.deepEqual(fileOf(KEY), { bucket: 'chat-images', path: `fortunes-weave/${WHO}/${PIC}` });
@@ -56,4 +56,11 @@ test('concerns about one picture are one thing to decide', () => {
   assert.equal(misplaced({ ref: KEY, state: 'shown', put_away: true }), true);
   assert.equal(misplaced({ ref: KEY, state: 'swapped', put_away: true }), false);
   assert.equal(misplaced({ ref: '/games/a/b.webp', state: 'removed', put_away: false }), false);
+});
+
+test('a message alone opens the report of that message; with a picture it stays a concern', () => {
+  const at = (q: string) => new URL(q, 'https://x.invalid').searchParams;
+  assert.equal(formMessage(at(formHref({ message: 12 }))), 12);
+  assert.equal(formMessage(at('/concern?message=12&ref=chat-images/x')), null);
+  for (const bad of ['/concern', '/concern?message=-1', '/concern?message=abc', '/concern?message=1.5']) assert.equal(formMessage(at(bad)), null);
 });

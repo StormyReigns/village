@@ -4,8 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { changesBetween, fieldPart, statPart } from './changes.ts';
-import { agoWords, byPart, ghostOf, markOf, needsBase, pendingOf, unionOf, updateTitle, waitingWords, wordDiff, type WaitingDraft } from './ghost.ts';
-import { canCheck, checkWords } from './checks.ts';
+import { agoWords, byPart, cutDiff, ghostOf, markOf, needsBase, pendingOf, unionOf, updateTitle, waitingWords, wordDiff, type WaitingDraft } from './ghost.ts';
+import { afterVote, NO_CHECKS, showsAfter } from './checks.ts';
 import { DESCRIPTION, STATS } from './fields.ts';
 import type { Block, EntryContent, FieldDef } from '../data/pages/types.ts';
 
@@ -164,11 +164,18 @@ test('updates kept in your own view are laid over the live entry, the newer winn
   assert.deepEqual(pendingOf(CAI, [gone]).content, CAI);
 });
 
-test('checks: who may check, and the words for how many did', () => {
-  assert.equal(canCheck('me', 'someone'), true);
-  assert.equal(canCheck('me', 'me'), false);
-  assert.equal(canCheck(null, 'someone'), false);
-  assert.equal(checkWords(0), 'Nobody has checked this yet');
-  assert.equal(checkWords(1), '1 player saw this');
-  assert.equal(checkWords(2), '2 players saw this');
+test('a check: looks right keeps it in your own view, looks wrong takes it out, and a changed mind moves one vote', () => {
+  assert.deepEqual([showsAfter(1), showsAfter(-1), showsAfter(0)], [true, false, null]);
+  const right = afterVote(NO_CHECKS, 1, true), wrong = afterVote(right, -1, true);
+  assert.deepEqual([right.ups, right.downs, right.mine], [1, 0, 1]);
+  assert.deepEqual([wrong.ups, wrong.downs, wrong.mine], [0, 1, -1]);
+  assert.deepEqual(afterVote(wrong, 0, true), NO_CHECKS);
+});
+
+test('a long description in a chat: what changed, with a few words around it', () => {
+  const words = (n: number, w: string) => Array.from({ length: n }, (_, i) => `${w}${i}`).join(' ');
+  const got = cutDiff([{ op: 'same', text: words(40, 'a') }, { op: 'del', text: 'old' }, { op: 'add', text: 'new' }, { op: 'same', text: words(40, 'b') }] as never, 3);
+  assert.deepEqual(got.map((p) => p.text), ['… a37 a38 a39', 'old', 'new', 'b0 b1 b2 …']);
+  const short = [{ op: 'same', text: 'a few words' }, { op: 'add', text: 'new' }] as never;
+  assert.deepEqual(cutDiff(short), short);
 });

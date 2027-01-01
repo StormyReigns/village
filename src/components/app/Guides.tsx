@@ -229,7 +229,6 @@ function GuideReader({ block, entry, ctx, videoAddTo, tools, hidden, children }:
           {ghost.cue && <div className="mt-2 -mb-2">{ghost.cue}</div>}
           <article ref={box} {...ghost.swipe} className={'relative rounded-2xl bg-card-2 p-4 ring-1 ring-line sm:p-5 ' + (ghost.open ? 'mt-6 touch-pan-y pt-7 sm:pt-8' : 'mt-2')}>
             {ghost.bar}
-            {ghost.head}
             {ghost.wrap(<GuideCard entry={ghost.content} block={block} route={ctx.route} routes={ctx.routes} color={`var(--${ctx.tint})`} spoilers={ctx.spoilers} videoAddTo={videoAddTo}
               walk={{ gameId: ctx.gameId, entryId: entry.id, path: entrySharePath(ctx.gameId, ctx.page, block, entry), step, live: ghost.content === entry }}
               steps={{ entryId: entry.id, ticks, onTick: ghost.open ? undefined : toggle }} />)}

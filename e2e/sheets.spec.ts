@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import { HERD, herdCard, SHEETS } from '../scripts/test-sheets.mjs';
 import { GAME, stand, world } from './forum-world';
-import { fakeSignIn, shoot, supabaseUrl, watch, openAddBlock } from './helpers';
+import { asksItself, fakeSignIn, shoot, supabaseUrl, watch, openAddBlock } from './helpers';
 
 // Sheets (Build 59, docs/blocks/planner.md, "Sheets"), on a made-up game that keeps each made-up player's sheets (scripts/test-sheets.mjs).
 // A phone 390 px wide, and a computer. The database's rules: supabase/tests/sheets-check.mjs, and scripts/check-sheets.mjs with real accounts.
@@ -272,6 +272,7 @@ async function addBlock(page: Page, at: string) {
 
 test('a builder suggests Sheets for a game without a Planner, seeing a filled-in example first', async ({ page }) => {
   const errors = watch(page), sent: Record<string, unknown>[] = [];
+  await asksItself(page);
   await page.route(`${supabaseUrl()}/rest/v1/drafts*`, async (r) => {
     if (r.request().method() !== 'POST') return r.fulfill({ json: [] });
     sent.push(r.request().postDataJSON());

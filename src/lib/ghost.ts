@@ -20,6 +20,8 @@ export interface WaitingDraft {
   theory: boolean;
   createdAt: string;
   content: EntryContent;
+  /** Why, for a removal. */
+  source?: string | null;
   /** Its writer's username, else their name. */
   author: string;
   authorId: string;
@@ -42,7 +44,7 @@ export interface Ghost {
 
 /** A fix written on an older version: it has to be merged onto what's live now before comparing, or newer
  *  published edits would look as if the fix undoes them (the Workshop does the same, useMergePlan). */
-export function needsBase(d: Pick<WaitingDraft, 'action' | 'baseRevision'>, live: Pick<Entry, 'ref'>): boolean {
+export function needsBase(d: { action: string; baseRevision: number | null }, live: Pick<Entry, 'ref'>): boolean {
   return d.action === 'edit' && d.baseRevision != null && live.ref?.revision != null && d.baseRevision !== live.ref.revision;
 }
 
@@ -165,6 +167,18 @@ export function wordDiff(before = '', after = ''): DiffPiece[] {
   while (i < a.length) push('del', a[i++]);
   while (j < b.length) push('add', b[j++]);
   return out;
+}
+
+/** A diff cut to what changed and a few words around it, for a chat: long unchanged stretches and very long new ones end in "…". */
+export function cutDiff(pieces: DiffPiece[], around = 8, most = 80): DiffPiece[] {
+  return pieces.map((p, i) => {
+    const w = p.text.split(' ');
+    if (p.op !== 'same') return w.length > most ? { ...p, text: `${w.slice(0, most).join(' ')} …` } : p;
+    const first = i === 0, last = i === pieces.length - 1;
+    if (w.length <= (first || last ? around : around * 2) + 2) return p;
+    const head = first ? [] : w.slice(0, around), tail = last ? [] : w.slice(-around);
+    return { ...p, text: [...head, '…', ...tail].join(' ') };
+  });
 }
 
 /**

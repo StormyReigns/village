@@ -4,7 +4,6 @@ import { Search } from 'lucide-react';
 import { AccountButton } from '@/components/AccountButton';
 import { findBox } from '@/components/GameBrowser';
 import { TopBar } from '@/components/Logo';
-import { homeHref } from '@/lib/home-switch';
 import { toPageTop } from '@/lib/page-top';
 
 /** The new home's header (Build 37, docs/home.md): the bar every page has, with the chat bubble out of the "e", your bell and
@@ -17,12 +16,12 @@ export function HomeBar() {
     toPageTop();
   };
   return (
-    <TopBar front home={homeHref('new')} actions={
+    <TopBar front actions={
       <>
         <button type="button" onClick={find} aria-label="Find your game" className="-mr-1 hidden size-10 sm:grid place-items-center rounded-full text-white/85 hover:bg-white/10 hover:text-white">
           <Search size={21} strokeWidth={2.4} aria-hidden="true" />
         </button>
-        <AccountButton quiet dark next={homeHref('new')} />
+        <AccountButton quiet dark next="/" />
       </>
     } />
   );

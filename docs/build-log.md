@@ -3,6 +3,81 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: A shared link opens the card, and the card shows its hold (Build 85)
+
+- **A link to an entry opens its card over its Page** (Matt's pick 5A), the one a tap in a list opens. Closing it leaves you at that entry's row, ringed for a moment. Before, a link to a character turned the cast to
+  Profiles, and the search, the chips and a row of faces came before the name. Guides and Timelines are as they were. A cast small enough to open in Profiles gets the card too, and closing it stays on them.
+- **The card shows the hold** (pick 1B): on a phone, on the first card that can be marked, the picture presses itself in and says "Hold to say you have it". Two cards at most, never after a hold. The list's hint says it in words too.
+- **Gone**: the switch to Profiles on a link, with the faces and chips above the name; the welcome note while a card is open (it waits for the Page); the list hint's picture of a menu.
+- **Fixed on the way**: a list's hint was counted as shown while a card was open over it, where nobody could see it. And an address with a card on top of another (a reload, or shared) could draw them the wrong way round.
+- **Areas**: `Characters.tsx`, `MyPlay.tsx`; shared: `blockParts.tsx` (every Block's card), `Peek.tsx`, `entries.ts`, `PageView.tsx`, `useHint.ts`, `my-play.ts`; new `e2e/first-card.spec.ts`, and nine specs that looked for a linked profile in the
+  page. **Migrations**: none. **Specs**: docs/blocks/README.md, "An entry is a link"; docs/blocks/my-play.md, "The hint"; docs/blocks/characters.md.
+- **Open**: after closing a card far down a list the welcome note is at the top of the Page, out of sight until they scroll up. The full suite and a built copy haven't been run on this. Not tried on a real iPhone.
+
+## 2027-01-01: The tab's and the app's icon are the current logo (old-logo-out)
+
+- **Every icon is made from the header's mark**, `header-mark.svg`, as it is: the browser tab, the phone's home screen and the phone app. The six-gem badge with the house in its middle was still there. On a phone the mark is on a white
+  square; in a tab it's on nothing.
+- **They reach phones that had the old one**: the icons' addresses carry a number (`ICONS`, `site.ts`), raised whenever they're remade, and the phone app drops its kept pictures once. The pages it kept stay.
+- **Deleted**: the AI-made logo (two files) and hill picture. Village's posts to Discord still ask for the old logo's address, so it gives the app's icon now (`next.config.ts`); Discord may show the old one for a while.
+- **Areas**: `scripts/build-logo.ts`, `manifest.ts`, `sw.js`, `site.ts`, `next.config.ts`, `Logo.tsx`, `og-card.tsx`, `globals.css`, `page.tsx`, the icons. **Migrations**: none.
+- **One mark everywhere** (Matt: "Six-gem logo should not exist"): the footer, builder cards, every share picture, pictures of a Block and the page for when nothing loads wear the header's mark too. The
+  six-gem files are deleted, `LogoMark` and `build-logo.ts` know one file, and `rules.test.ts` fails if a six-gem name comes back.
+- **The old front page is gone** (`/?home=old`), with `/lab/banner`, its own parts and the switch between the two (`home-switch.ts`): only tests opened them. The front page's file is `src/app/page.tsx` again. Tests of
+  asking for a game and Most wanted now run on it.
+- **Open**: `/builders`, the whole village's Builders page, was linked only from the old front page, so nothing on the site leads to it. The search box and the build animation still hold a few
+  old-front-page branches nothing uses (`GameBrowser`, `BannerStage`), and so does `home-data.ts` (`recentVideos`).
+
+## 2027-01-01: The forum's bubble lives by Home (Build 89)
+
+- **On a phone in a game the way to the forum stays put**: the green chat bubble, with its number, sits in a lobe of the Home button's own outline, in the same spot on the game's home, every Page and the
+  forums, on both sides and in all three looks (Clean's soft outline, the same in Fantasy's glass and gold, a small parchment tile in Pixel).
+- **Taken away**: the Forum tab from the turning row, and the straight divider beside Home in Clean and Fantasy. The next tab shows a little further there, and opens from there too.
+- **Home's stick is 12 px nearer the edge**, as in the picked pictures. Its chip and hold menu open a little higher, clear of the bubble. Its gestures are unchanged.
+- **Areas**: new `ForumLobe.tsx` and `forum-count.tsx`; `AppNav.tsx`, `HomeStick.tsx`, `nav-tabs.ts`; shared: `globals.css`, `fantasy.css`. New `e2e/forum-bubble.spec.ts`. **Migrations**: none. **Spec**: docs/home-button.md, "The Forum bubble".
+- **Open**: to try on a real iPhone, where the outline goes on down past the stick.
+
+## 2027-01-01: Trouble reaches the staff (Build 88)
+
+- **The Staff room has a "Trouble" line** for the ArchMods and the Admin: what broke on the live site in the last 14 days, on which page, how often, when last and in which deploy. It's the error that goes to Discord, cut down the same
+  way first. Nothing is taken away for it: it's one folded line, only there when something broke. One count for all of Vercel's servers now, instead of one each.
+- **A serious report is told in Discord**, in a channel of its own: that one is waiting, its reason and the link. Off until Matt sets `REPORTS_DISCORD_WEBHOOK` (docs/staff.md, "Serious reports").
+- **Areas**: new `serious*.ts`, `call-staff.ts`, `cron.ts`, `/api/serious`, `TroubleList.tsx`; shared: `oops-send.ts`, `oops-server.ts`, `StaffRoom.tsx`, the seven places a report is sent from, `vercel.json` (a timer every 10 minutes, which
+  needs the Pro plan), `package.json`, `.env.example`. **Migration**: `20270201000000_trouble.sql` (Matt ran it 2027-01-01).
+- **Specs**: docs/errors.md, docs/staff.md. **Open**: neither Discord message has been sent to a real channel yet.
+
+## 2027-01-01: One pair of votes under the change, and Report for everyone (Build 86)
+
+- **One way to check an update**: "Looks right" / "Looks wrong" in the same box as the words that changed, on the card, in the chat and in the forum. Nothing opens or closes. "Looks wrong" offers one line, "What's in your game?".
+  **Gone**: the wide yellow "I saw this in my game", "2 players saw this" (the front page's too), the line over the card, the chat's "Vote" button, "Matches mine", "Different in mine", and "Show in my app" before you've said it looks right.
+- **In the forum's list** the box never changes height: the pair, and two lines of the change whose place is held till the game's entries are in. The whole change is one tap away.
+- **Holding a message**: one gives a little and says "Hold a message for more", twice at most, signed out too (it slid aside three times before). "Feedback or report" is "Report".
+- **Signed out, Report** opens the form with the message in it, no account needed.
+- **A visitor's serious report calls the staff** at once too, like everyone's (with Build 88).
+- **Areas**: new `ChangeCheck`, `WaitingWords`, `Diff`, `MessageReport`, `/api/report`; `Ghost.tsx`, `DraftVotes.tsx`, `checks.ts`, `human-check.ts`; shared: `Chat.tsx`, `Blocks.tsx`, `useHint.ts`, `globals.css`, `package.json`.
+- **Migrations**: `20270131000000_visitor_reports.sql` (Matt ran it 2027-01-01). **Specs**: docs/blocks/ghosts.md, docs/chat.md, docs/staff.md ("Without an account").
+- **Open**: a production build and the full suite.
+
+## 2027-01-01: Conversations in a game's search (Build 87)
+
+- **"Whole game" finds what was said, too**: one quiet line on top of the results, "In the app 9" and "Conversations 2". Matt picked the switch, so the two never mix. A conversation is found by its title or any message in it, once however many of its messages match.
+- **What may be found** is the forums' search, asked for this game only. No new rights.
+- **Replaced**: when nothing is in the app but someone talked about it, "See the conversations" stands where "Ask the village" was; asking is under them. The line is only there in Whole game with words typed, so nothing is added to a screen at rest.
+- **Areas**: `PageSearch.tsx`, new `page-chats.ts` and `PageChats.tsx`; shared: `src/lib/chat-search.ts`. **Migrations**: none. **Specs**: docs/app-design.md, "Page search"; docs/forums.md, "Search".
+- **Checked**: unit tests, the type check, lint, `e2e/page-search.spec.ts` and its neighbours on a dev server, both skins by eye, and the database checks for search and for a message that waits (a new one: nobody finds it by searching). The build and the full suite wait for their turn.
+- **Open**: the Home button's own search (swipe up) still finds entries only.
+
+## 2027-01-01: Signed out, a page asks the database next to nothing (audit A9-4, second half)
+
+- **Questions from a signed-out reader's browser**: a game's home 7 to 0, Items 5 to 0, Units 8 to 0, an item's own address 7 to 2 (its videos, its chat's number), the forum home 3 to 0 and its live line gone. After counted on a built copy, before on a dev server without React's repeats.
+- **How**: what every reader would ask alike, the site asks once a minute for all of them. Signed in, nothing changed. When that answer can't be had, the browser asks as before.
+- **After review**: only an address written our own way is answered; an answer's wait at the edge counts towards its minute; votes that can't be read fail the answer instead of showing as none.
+- **Gone**: Communities asked twice on a game's home; ten chats read ahead on the forum home before anyone points at one (signed out).
+- **A minute behind at most**, signed out: counts, questions, and an update a moderator takes down.
+- **Areas**: new `asked.ts` (two), `api/asked/[what]`, `scripts/perf-signed-out.mjs`; `JustBuilt.tsx`, `talk-counts.ts`, `waiting.ts`, `useCommunities.ts`, `news.ts`, `useQuestions.ts`, `useTierList.ts`; shared: `usePosts.ts`, `checks.ts`, the tests' `helpers.ts`, `forum-world.ts`, `seeded.ts`. **Migrations**: none. **Spec**: docs/database-use.md, "Signed out".
+- **Checked**: types, lint, unit tests, and the specs it touches most on a built copy. The full suite waits for its turn.
+- **Open**: the front page (6) and a game's forum (8), counted the same way. Fetching pages ahead (the audit's first half).
+
 ## 2027-01-01: A game's forum doesn't jump as it opens (no-jump-3)
 
 - **A game's forum draws its list once**, when the posts and the Workshop's chats are both here. Since the posts got faster (Build 77, slice 2) they were drawn first, and the newer Workshop chats then pushed

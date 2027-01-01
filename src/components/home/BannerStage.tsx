@@ -8,7 +8,6 @@ import { BlockIcon } from '@/components/Icon';
 import { SymbolBadge } from '@/components/GameSymbol';
 import { SUPABASE_URL } from '@/lib/supabase/config';
 import { MAP_PICTURES } from '@/lib/world-map';
-import { checkWords } from '@/lib/checks';
 import { BANNER_MAX, pickCards, type BannerCard, type BannerPart } from '@/lib/banner';
 import { PACE, STEP_ORDER, type PaceStep } from '@/lib/banner-pace';
 
@@ -43,7 +42,7 @@ export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false,
   live: BannerCard[]; fallback: BannerCard[]; max?: number;
   /** Still loading: the split outline, the loading look, where the first ghost will wait. */
   pending?: boolean;
-  /** The card changes where it is at every width, as on a phone (the new home, Build 37). */
+  /** The card changes where it is at every width, as on a phone (the front page, Build 37). */
   inPlace?: boolean;
   /** Plays one card and rests on it, finished. */
   once?: boolean;
@@ -117,7 +116,7 @@ export function BannerStage({ live, fallback, max = BANNER_MAX, pending = false,
   );
 }
 
-/** `narrow`: the old home's cards on a computer, small enough to cross the diagonal. */
+/** `narrow`: cards small enough to cross a line. */
 function CardFace({ card, solid, filled, narrow }: { card: BannerCard; solid: boolean; filled: boolean; narrow: boolean }) {
   const { part, look } = card;
   return (
@@ -133,7 +132,7 @@ function CardFace({ card, solid, filled, narrow }: { card: BannerCard; solid: bo
       <span className="mt-1 block truncate py-px text-xs leading-5">
         {solid
           ? <span className="banner-credit text-muted">Added by <b className="text-ink">{card.by.name}</b></span>
-          : <span className="inline-flex items-center gap-1.5 font-bold banner-violet"><span className="ghost-dot" aria-hidden="true" />{card.seen > 0 ? checkWords(card.seen) : 'Waiting for players to check'}</span>}
+          : <span className="inline-flex items-center gap-1.5 font-bold banner-violet"><span className="ghost-dot" aria-hidden="true" />Waiting for players to check</span>}
       </span>
     </>
   );

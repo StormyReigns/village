@@ -78,7 +78,7 @@ test('a window in the game forum updates as messages come in', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-test('a window shows the latest three, and a waiting update opens with its ghost on top', async ({ page }) => {
+test('a window shows the latest three, and a waiting update opens with what it changes and the pair', async ({ page }) => {
   const errors = watch(page), w = await world();
   w.rows.push(...[1, 2, 3].map((n) => message(800020 + n, `Later line ${n}.`, 2 - n / 10, { thread_key: `card:${w.card}` })));
   await stand(page, w);
@@ -92,7 +92,11 @@ test('a window shows the latest three, and a waiting update opens with its ghost
   await expect(page).toHaveURL(new RegExp(`chat=draft:${DRAFT}`));
   const ghost = page.getByRole('region', { name: 'About: Maud the Miller' });
   await expect(ghost).toHaveClass(/ghost-part/);
-  await expect(ghost.getByRole('button', { name: 'Sign in to vote' })).toBeVisible();
+  // The pair once, with the update in the chat; signed out it's there too, and asks.
+  await expect(ghost.getByRole('button', { name: /^Looks/ })).toHaveCount(0);
+  const box = page.locator('[data-draft-line]').locator('[data-check-box]');
+  await box.getByRole('button', { name: 'Looks right' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toContainText('Sign in to vote');
   expect(errors).toEqual([]);
 });
 

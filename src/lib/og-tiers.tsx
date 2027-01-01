@@ -50,7 +50,7 @@ export async function tierCard({ tint, shade: genre, kicker, title, tiers, rows,
           <div style={{ display: 'flex', width: 56, height: 56, borderRadius: 14, background: 'white', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
             {/* next/og draws plain <img> only. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {logo && <img src={logo} width={47} height={43} alt="" />}
+            {logo && <img src={logo} width={45} height={36} alt="" />}
           </div>
           <div style={{ display: 'flex', fontSize: 28 }}>Village</div>
         </div>

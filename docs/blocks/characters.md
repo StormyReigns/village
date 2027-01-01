@@ -16,8 +16,8 @@ fantasy or adventure game has a cast, which is why it's Block 1.
 ## What a player sees
 
 - **How it opens**: more than 60 characters open as the Grid (2026-12-30, "A long cast" below), more than 12 as the List, a smaller cast as
-  Profiles (`isLong`, `opensAsList`, `src/lib/cast.ts`). A link to someone opens their profile
-  either way. Switching holds while the player stays on the page.
+  Profiles (`isLong`, `opensAsList`, `src/lib/cast.ts`). A link to someone opens their card over
+  the Page, whichever it is (Build 85). Switching holds while the player stays on the page.
 - **Profiles**: a strip of small pieces across the top to jump between
   characters, with one profile card below. Swipe the card sideways for the next one:
   it follows your finger, a short swipe springs back, and a long one slides it off while
@@ -33,7 +33,7 @@ fantasy or adventure game has a cast, which is why it's Block 1.
   NPC...): the chips start on the Block's own filter, a small chooser before them switches
   tag, and sorting by a tag brings its chips up.
 - **Hold someone to mark them** (2026-12-30): "I have it" and "In my party", on their row, picture or card (`docs/blocks/my-play.md`). Replaces "Mark as recruited".
-- The address holds the character, so links and share cards open straight to them.
+- The address holds the character, so links and share cards open straight to them. Closing a linked card leaves the player at their row; in Profiles, on their profile.
 
 ## A long cast (Build 72, 2026-12-30)
 

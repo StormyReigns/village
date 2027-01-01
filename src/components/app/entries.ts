@@ -48,7 +48,7 @@ export function useOpenHere() {
 }
 
 /** Opens an entry by its key ("block.entry"), or closes the open one: the address's `e`. For code with no need to know which is open. */
-export function setOpenEntry(key: string | null, how: 'push' | 'replace' = 'push') {
+export function setOpenEntry(key: string | null, how: 'push' | 'replace' = 'push', /** It's shown in the page itself (a cast's profile), not as a card over it. */ inPage = false) {
   // Opening: a page still gliding from a flick stops now, in the tap (src/lib/scroll-lock.ts). A card then holds it
   // still as it's drawn; an entry that opens in the page (an Items row, a guide) leaves it free.
   if (key && how === 'push') stopGlide();
@@ -60,15 +60,19 @@ export function setOpenEntry(key: string | null, how: 'push' | 'replace' = 'push
   if (how === 'push') window.history.pushState({ villageEntry: Boolean(key) }, '', url);
   // A fresh state object, never Next's own: Next ignores updates that carry its internal
   // state, so the page wouldn't notice the change.
-  else window.history.replaceState({ villageEntry: Boolean(window.history.state?.villageEntry) }, '', url);
+  else window.history.replaceState({ villageEntry: Boolean(window.history.state?.villageEntry), ...(inPage && { villageInPage: true }) }, '', url);
 }
+/** Whether what's open was tapped open on this page, so closing it is a step back; not come to by a link. */
+export const tappedOpen = () => Boolean(window.history.state?.villageEntry);
+/** Whether it's shown in the page itself. */
+export const openInPage = () => Boolean(window.history.state?.villageInPage);
 
 export function useOpenEntry() {
   const open = useAddress().get('e');
   const set = setOpenEntry;
   const close = useCallback(() => {
     // Opened from this page: step back, so Back and Close agree. Opened from a link: just drop it.
-    if (window.history.state?.villageEntry) window.history.back();
+    if (tappedOpen()) window.history.back();
     else set(null, 'replace');
   }, [set]);
   return { open, set, close };

@@ -29,6 +29,14 @@ export const PERSON_REASONS: Choice[] = [
   { key: 'spam', label: 'Spam or an advert' },
   { key: 'other', label: 'Something else' },
 ];
+/** What someone without an account can pick (src/components/concern/MessageReport.tsx). */
+export const VISITOR_REASONS: Choice[] = [
+  { key: 'rude', label: 'Mean or hateful' },
+  { key: 'spam', label: 'Spam' },
+  { key: 'spoiler', label: 'A spoiler' },
+  { key: 'private', label: 'Private details' },
+  { key: 'other', label: 'Something else' },
+];
 export const isSerious = (key: unknown) => SERIOUS.some((r) => r.key === key);
 /** A message reported for one of these waits out of sight until staff decide. */
 export const holdsMessage = (key: unknown) => key === 'child' || key === 'private';
@@ -53,10 +61,12 @@ export interface ReportRow {
   wants_update?: boolean | null;
   /** A reported villager: body is what they were called when reported. */
   profile_id?: string | null; author_username?: string | null;
+  /** Sent without an account (20270131000000_visitor_reports.sql), and where to answer, for the people who run the village. */
+  visitor?: boolean; contact_email?: string | null;
   /** One of the four serious reasons; a message that waits out of sight for staff. */
   urgent?: boolean; held?: boolean;
 }
-/** Everything reported about one thing, serious ones first, then newest; the first row speaks for it. */
+/** Everything reported about one thing, serious ones first, those sent without an account last, then newest; the first row speaks for it. */
 export interface OpenReport { key: string; rows: ReportRow[] }
 
 const aboutKey = (r: ReportRow) => [r.message_id, r.draft_id, r.question_id, r.video_id, r.tier_placement_id, r.community_id, r.sheet_id, r.profile_id].map((x) => x ?? '').join('|');
@@ -64,7 +74,7 @@ const aboutKey = (r: ReportRow) => [r.message_id, r.draft_id, r.question_id, r.v
 export function gatherReports(rows: ReportRow[]): OpenReport[] {
   const found = new Map<string, OpenReport>();
   // In one thing's reports too: closing goes by the first, and only a serious one closes them all.
-  for (const r of [...rows].sort((a, b) => Number(b.urgent ?? false) - Number(a.urgent ?? false) || b.at.localeCompare(a.at))) {
+  for (const r of [...rows].sort((a, b) => Number(b.urgent ?? false) - Number(a.urgent ?? false) || Number(a.visitor ?? false) - Number(b.visitor ?? false) || b.at.localeCompare(a.at))) {
     const key = aboutKey(r), had = found.get(key);
     if (had) had.rows.push(r); else found.set(key, { key, rows: [r] });
   }

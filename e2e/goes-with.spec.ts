@@ -8,7 +8,8 @@ test.skip(() => !process.env.NEXT_PUBLIC_SUPABASE_URL, 'only the test copy of th
 test.beforeEach(async ({ page }) => { if (test.info().project.name !== 'desktop') await page.setViewportSize({ width: 390, height: 844 }); });
 
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-const list = (page: Page) => page.locator('[data-goes-with]').filter({ visible: true });
+/** On the card a link opens; the page behind it has a picture of the same profile. */
+const list = (page: Page) => page.getByRole('dialog').locator('[data-goes-with]').filter({ visible: true });
 
 test('a card lists who shares the most, with what they share, and opens them', async ({ page }) => {
   const errors = watch(page);
@@ -32,6 +33,7 @@ test('a card lists who shares the most, with what they share, and opens them', a
     await expect(have).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
   await have.click();
+  await page.keyboard.press('Escape');
   await list(page).getByRole('button', { name: /Wick/ }).click();
   await expect(list(page).getByRole('img', { name: 'You have this one' })).toBeVisible();
   expect(errors, 'console errors').toEqual([]);

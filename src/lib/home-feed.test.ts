@@ -2,7 +2,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FEED, homeBuilds, homeChat, messagesShown, talking } from './home-feed.ts';
-import { homeHref, homeRewrites } from './home-switch.ts';
 
 const now = Date.parse('2026-12-24T12:00:00Z');
 const ago = (h: number) => new Date(now - h * 3600000).toISOString();
@@ -68,14 +67,4 @@ test('who is talking: two people or more in the last day, the latest first, each
 
 test('the one that leads shows five messages, one being talked in three, a calm one two', () => {
   assert.deepEqual([messagesShown(true, 0), messagesShown(false, 2), messagesShown(false, 0)], [5, 3, 2]);
-});
-
-test('the switch: the standard home has the plain address, and the rewrites follow it', () => {
-  assert.deepEqual([homeHref('old', 'old'), homeHref('new', 'old'), homeHref('old', 'new'), homeHref('new', 'new')], ['/', '/?home=new', '/?home=old', '/']);
-  const asked = homeRewrites('old');
-  assert.equal(asked.length, 1);
-  assert.deepEqual(asked[0].has, [{ type: 'query', key: 'home', value: 'new' }]);
-  // Once swapped, everyone gets the new one unless they ask for the old.
-  assert.equal(homeRewrites('new')[1].has, undefined);
-  assert.deepEqual(homeRewrites('new')[1].missing, [{ type: 'query', key: 'home', value: 'old' }]);
 });

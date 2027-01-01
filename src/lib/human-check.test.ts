@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addressOf, formArgs, lookAtCheck, takeForm } from './human-check.ts';
+import { addressOf, formArgs, lookAtCheck, reportArgs, takeForm, takeReport } from './human-check.ts';
 
 const keys = { site: '1x00000000000000000000AA', secret: '1x0000000000000000000000000000000AA' };
 const DEVICE = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -65,4 +65,12 @@ test('odd input is no crash', async () => {
   assert.deepEqual(formArgs({ name: 1, device: 'x', card: 'y', message: 1.5, ref: {} }, null, false), { p_name: null, p_email: null, p_work: null, p_place: null, p_statement: null, p_device: null, p_ref: null, p_card: null, p_message: null, p_address: null, p_checked: false });
   assert.equal(addressOf(new Headers({ 'x-forwarded-for': '203.0.113.9, 10.0.0.1' })), '203.0.113.9');
   assert.equal(addressOf(new Headers()), null);
+});
+
+test('a message reported without an account goes the same way, with only what a report has', async () => {
+  const db = database({ data: null, error: null });
+  const sent = { message: 12, reason: 'rude', note: 'Mean', email: '', device: form.device, token: form.token, statement: 'x', p_checked: false };
+  assert.deepEqual(await takeReport(sent, '203.0.113.9', keys, db.send as never, cloudflare({ success: true })), { status: 200, body: { sent: true } });
+  assert.deepEqual(reportArgs({ ...sent, message: '12' }, null, false).p_message, null);
+  assert.deepEqual(Object.keys(reportArgs(sent, null, true)).sort(), ['p_address', 'p_checked', 'p_device', 'p_email', 'p_message', 'p_note', 'p_reason']);
 });

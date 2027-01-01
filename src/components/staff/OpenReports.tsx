@@ -114,6 +114,7 @@ function Report({ report, gameName, ago, onDone }: { report: OpenReport; gameNam
           {x.reporter_name ?? 'The reporter'} {x.wants_update ? <b className="text-report">wants an update</b> : 'doesn’t need an update'}
         </p>
       ))}
+      {report.rows.filter((x) => x.visitor).map((x) => <p key={x.id} data-visitor-report className="mt-0.5 break-words text-xs text-muted">Reported without an account{x.contact_email && <>, answer to <b className="text-ink">{x.contact_email}</b></>}</p>)}
       {notes.map((n) => <p key={n.id} className="mt-1 break-words border-l-2 border-report/40 pl-2 text-sm">“{n.note}”{notes.length > 1 && n.by && <span className="text-xs text-muted"> {n.by}</span>}</p>)}
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-2">

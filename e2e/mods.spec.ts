@@ -11,12 +11,12 @@ type Role = 'admin' | 'archmod' | 'mod' | 'starter' | 'none';
 interface Call { name: string; args: Record<string, unknown> }
 interface Member { profile_id: string; name: string; username: string; game_id: string | null; role: string; since: string; by_name: string | null; can_remove: boolean }
 interface Ban { id: number; made: number; reason: string; game_id: string | null; open: boolean }
-interface Team extends World { calls: Call[]; team: Member[]; bans: Ban[]; log: Record<string, unknown>[]; games: { id: string; status: string }[]; /** The database's clock, ahead of ours by this. */ ahead: number }
+interface Team extends World { calls: Call[]; team: Member[]; bans: Ban[]; log: Record<string, unknown>[]; trouble: Record<string, unknown>[]; games: { id: string; status: string }[]; /** The database's clock, ahead of ours by this. */ ahead: number }
 
 async function staff(page: Page, role: Role): Promise<Team> {
   const base = supabaseUrl(), village = role === 'admin' || role === 'archmod', onTeam = village || role === 'mod';
   const since = new Date().toISOString();
-  const w: Team = { ...await world(), staff: role !== 'none', calls: [], bans: [], log: [], games: [], ahead: 0, team: [
+  const w: Team = { ...await world(), staff: role !== 'none', calls: [], bans: [], log: [], trouble: [], games: [], ahead: 0, team: [
     { profile_id: 'f', name: 'Matt', username: 'matt', game_id: null, role: 'admin', since, by_name: null, can_remove: false },
     { profile_id: KESTREL, name: 'Kestrel', username: 'kestrel_fw', game_id: GAME, role: 'starter', since, by_name: null, can_remove: village },
   ] };
@@ -87,6 +87,7 @@ async function staff(page: Page, role: Role): Promise<Team> {
     did('review', a, { action: { extend: 'ban_extended', keep: 'ban_kept', retract: 'ban_retracted' }[a.p_decision as string], game_id: b.game_id, subject: a.p_days ? `${a.p_days} days` : null, reason: a.p_note });
     return null;
   });
+  await rpc('staff_trouble', () => (village ? w.trouble : 'This list is for the ArchMods and the Admin.'));
   await rpc('staff_log', (a) => (onTeam ? w.log.filter((l) => (!a.p_game || l.game_id === a.p_game) && (!a.p_before || Number(l.id) < Number(a.p_before))) : denied));
   return w;
 }
@@ -314,6 +315,37 @@ test('a game’s mod isn’t offered to take one down', async ({ page }) => {
   if (!desktop()) await openTab(page, 'Tools');
   await expect(page.locator(`[data-game="${GAME}"]`).getByRole('link')).toHaveCount(2);
   await expect(page.locator('[data-game]').getByRole('button')).toHaveCount(0);
+});
+
+test('what broke on the site is one line in the Staff room, for ArchMods only, and opens to a list', async ({ page }) => {
+  const errors = watch(page), w = await staff(page, 'archmod'), mins = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+  const broke = (id: number, o: Record<string, unknown>) => ({ id, browser: true, name: 'TypeError', line: "Cannot read properties of undefined (reading 'name')", stack: 'go src/a.js:1:2', path: '/g/fortunes-weave/items', build: 'abc1234', first_at: mins(900), last_at: mins(12), times: 1240, ...o });
+  w.trouble = [broke(1, {}), broke(2, { browser: false, line: 'It broke', stack: '', path: `/g/${'a'.repeat(100)}`, build: '', last_at: mins(300), times: 1 })];
+  await page.goto('/staff');
+  if (!desktop()) await openTab(page, 'Tools');
+  const list = page.getByRole('region', { name: 'Trouble' }), rows = list.getByRole('listitem');
+  await expect(list).toContainText('2 errors in 14 days · latest: 12 min');
+  await expect(rows).toHaveCount(0);
+  await list.getByRole('button', { name: /Trouble/ }).click();
+  await expect(rows.nth(0)).toContainText("Cannot read properties of undefined (reading 'name')In a browser, on /g/fortunes-weave/items1,240 times · last: 12 min · deploy abc1234");
+  await expect(rows.nth(1)).toContainText('Once · last: 5 h · deploy unknown');
+  await expect(rows.nth(0).getByText('go src/a.js:1:2')).toBeHidden();
+  await rows.nth(0).getByText('For a fix').click();
+  await expect(rows.nth(0).getByText('go src/a.js:1:2')).toBeVisible();
+  await fits(page);
+  await shoot(page, 'staff-trouble');
+  expect(errors).toEqual([]);
+});
+
+test('a game’s mod isn’t shown what broke, and with nothing broken there is no line', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/rpc/staff_trouble')) asked.push(r.url()); });
+  await staff(page, 'mod');
+  await page.goto('/staff');
+  if (!desktop()) await openTab(page, 'Tools');
+  await expect(team(page)).toBeVisible();
+  expect(asked).toEqual([]);
+  await expect(page.getByRole('region', { name: 'Trouble' })).toHaveCount(0);
 });
 
 test('someone who only started a game isn’t in the Staff room', async ({ page }) => {

@@ -5,12 +5,13 @@
 //   - Build files (/_next/static, named by their contents): kept once, used from then on.
 //   - Pictures (/_next/image, icons): the kept copy at once, refreshed in the background.
 //   - Everything else (the database, sign-in, /api) is left alone.
-// Changing VERSION clears the old copies on the next visit.
+// Changing VERSION clears the old copies on the next visit. Pictures have their own (2: the icons were remade, 2027-01-01), so a new
+// icon never costs anyone the pages they've kept.
 
 const VERSION = 'v1';
 const PAGES = `village-pages-${VERSION}`;
 const BUILD = `village-build-${VERSION}`;
-const PICTURES = `village-pictures-${VERSION}`;
+const PICTURES = 'village-pictures-v2';
 const OFFLINE = '/offline';
 const MAX_PAGES = 60;
 const MAX_PICTURES = 300;
@@ -86,7 +87,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Pictures: the kept copy straight away, a fresh one fetched behind it.
-  if (url.pathname.startsWith('/_next/image') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/village/')) {
+  if (url.pathname.startsWith('/_next/image') || url.pathname.startsWith('/icons/')) {
     event.respondWith((async () => {
       const c = await caches.open(PICTURES);
       const hit = await c.match(req);

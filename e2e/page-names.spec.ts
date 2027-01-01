@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { cardOf, MADE_UP_PLAYER } from '../scripts/test-games.mjs';
-import { json as answer, fakeSignIn, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, json as answer, fakeSignIn, shoot, supabaseUrl, watch } from './helpers';
 import { message } from './forum-world';
 import { mark, open, panel, reach } from './reach-world';
 
@@ -115,6 +115,7 @@ test('a moderator renames a Page: the new name is everywhere, old links still op
 test('anyone else signed in sends a rename as a Draft, with what the Page was called', async ({ page }) => {
   const errors = watch(page), sent: Record<string, unknown>[] = [];
   await fakeSignIn(page, 30);
+  await asksItself(page);
   await page.route(`${supabaseUrl()}/rest/v1/drafts*`, (r) => {
     if (r.request().method() !== 'POST') return r.fallback();
     sent.push(r.request().postDataJSON());

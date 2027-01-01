@@ -56,7 +56,7 @@ chat, in place of the bubble's sheet (Build 36). **Code:** `src/components/forum
   posted in but don't follow, which no line carries, can show new words up to 5 minutes late while you watch the list (1 before).
 - **Fast**: everything that isn't about you or the time is in the page's own HTML. Nothing in `ForumsHome` outside its two `<Suspense>` may read the address or
   the clock while it's first drawn, or the whole page waits for the code. Measured with `node scripts/perf-forums.mjs` (Pixel 7, 4x slower, seed in view):
-  from a tap on the Forum tab the page is up in 0.35 s and Busy now in 0.55 s; from a cold link 0.27 s and 1.02 s, which is the code starting.
+  from a tap on the forum's tab (a bubble by Home from Build 89) the page is up in 0.35 s and Busy now in 0.55 s; from a cold link 0.27 s and 1.02 s, which is the code starting.
   Asking for the posts from the HTML, as a forum does, saved nothing here (tried 2026-12-29).
 - **Nothing moves as it fills in** (2027-01-01): docs/app-design.md, "Nothing moves once it's drawn".
 - **Taps**: 2 to any chat of yours or any busy one, from anywhere; 2 to any forum.
@@ -115,7 +115,9 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
 - **Workshop chats in All**: `WORKSHOP_IN_ALL` in `src/lib/forum.ts`, `'immediate'` (now) or `'after_first_reply'`. For
   a waiting update its first message counts as the reply; elsewhere the second message does. The Workshop topic always
   shows them all. `?workshop_in_all=after_first_reply` on a forum's address previews the other setting for you only.
-- **A waiting update** shows as a ghost (`ghost-part`) with the Workshop card's own vote buttons (`DraftVotes`).
+- **A waiting update** shows as a ghost (`ghost-part`) with the vote buttons and two lines of what it changes, the same height from the first draw: the lines' place is
+  held till the game's entries are in, so no row moves (`WaitingBox`'s `list`). The builder's name goes without badges, which arrive later and took a second line. "See it", or a tap on the box for its chat, has the whole change. On a phone a moderator's count of votes is in the
+  chat, not here.
 - **Posts stay out of the Workshop's chat**; a Workshop link to a post's message (`/workshop?msg=`) goes on to the forum.
 - **Rising** (`risingScore`): (1 + 2 per reply + 1 per reaction) ÷ (1 + quiet hours ÷ 12), over the last 14 days, listed
   games only, five shown.
@@ -132,13 +134,13 @@ Matt, 2026-12-22: Village, a game and the Workshop each felt like a different pl
 One conversation that shows up in many places, never copies of it.
 
 - **Its home** is `/g/<game>/forum?chat=<key>`, with the thing on top (`Subject`): the entry or the Block, or the update
-  waiting for votes in the ghost look with its vote buttons. The thing links to itself in the app.
+  waiting for votes in the ghost look. Its vote buttons are in the chat, under the line that posted it, with the words it changes: once on the screen (Build 86). The thing links to itself in the app.
 - **On the entry's card and the Block's header**, a small green bubble with its number opens the same chat as a sheet, with
   or without an update waiting ("Ways in", below).
 - **In a game's All and Workshop lists it's a window** (`ChatWindow`): path, what it's about, the latest three messages, a reply box and
   a small "See in app". **The whole box opens the chat's home** (Build 44, Matt, 2026-12-24; from 2026-12-23 its picture and name
   opened the thing in the app, which is now the small link's job). What has a tap of its own keeps it: the path, a card in a message,
-  the reply box, the vote buttons. A waiting update has no small link: "See it" by its votes goes there. A reply writes to the one
+  the reply box, the vote buttons. A waiting update's small link says "See it". A reply writes to the one
   chat. After your own reply a window keeps its place in the list until you come back.
 - **Under a message that links it, it's a small card** (Run B, 2026-12-25; until then a whole window, with its own box and Send, so a
   message held a chat in a chat). Every "#" and every chat's address gets the same card, six at most. A "#" card of an entry opens its
@@ -247,7 +249,7 @@ restores the spot), `WayLine.tsx` (the line: its arrows, swipe and hint), `ChatH
   its name. A chat's sheet over a page is a stop of its own; closed, the page is where it was and the chat is ahead.
 - **One pair of arrows on a screen**: the header's. Only a chat's sheet over the app, which covers the header, has its own.
 - **`TopBar` draws it** (`at`: the page's name and game), so a new page has it by itself.
-- **Not there**: the old front page (`/?home=old`), `/embed` and `/lab`.
+- **Not there**: `/embed` and `/lab`.
 - The "‹ Back to …" pill is gone (Build 61): the arrow lands on the exact spot too.
 - **Tests:** `e2e/chat-follow-ups.spec.ts`.
 
@@ -402,8 +404,8 @@ for its starters, and a forum so short that "Busy elsewhere" is on screen at onc
 
 - **The bubble**: the way to the forum home (above; Build 62). Small, green, just right of the "e" of the logo in every header and skin (Matt, 2026-12-30). Its own 44 px link beside the
   logo's link, so a tap on it never goes home.
-- **On a phone in a game** (Build 61) the bubble is in the bar along the bottom instead: the Forum tab is the same green bubble, with its number
-  (docs/home-button.md), and opens the same page. The bubble is in the header on every phone page without that tab: the site's own pages, the Workshop, and an open chat.
+- **On a phone in a game** (Build 61; its place from Build 89) the bubble is down by the Home button instead, in a lobe of Home's outline, the same spot on every
+  Page, with its number (docs/home-button.md, "The Forum bubble"), and opens the same page. The bubble is in the header on every phone page without that bar: the site's own pages, the Workshop, and an open chat.
 - **Idle**: a gentle grow or shrink of 3 to 7%, every 20 to 40 seconds. One setting, `BUBBLE_IDLE`: `'always'` (Matt's idea,
   the default for now) or `'when_new'` (only while the number shows). None under reduced motion. The first visit's hint is
   one clear pop, after 2 seconds without a touch, with the shared hint helper; it shows once.
@@ -614,7 +616,7 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   that message. The time is when you saved it. Someone with saves and no chats of their own has the chips too.
 - **Private**: a table of its own, `chat_saves`, that only you can read. `chat_thread_marks` has one row a chat, so it can't say which message.
 - 1000 at most, 120 changes an hour. A removed message leaves the list; a seed one goes with `seed:remove`.
-- **Taps**: a hold and 1 to save; 3 back to it (the bubble or the Forum tab, Saved, the message).
+- **Taps**: a hold and 1 to save; 3 back to it (the bubble, Saved, the message).
 
 ## Quiet forums (Build 40, 2026-12-25)
 
@@ -652,6 +654,7 @@ What a topic is for decides what its posts get: Help is for answers, Story, Buil
   Staff room, a message's earlier words, and a game still being built unless you're in it.
 - **Spoilers**: a spoiler post by its title only, never its words. Replies under it, and talk about a spoiler entry, only with that
   game's spoilers showing on this device.
+- **A game's Page search asks it too** (Build 87): "Whole game", Conversations, for that game's chats (docs/app-design.md, "Page search").
 - **One question a pause** (200 ms, the "#" list's own). The search function runs as its owner, because under the players' reading
   rules Postgres can't use a word index; so those rules are written out inside it, once, in `chat_search_find`. **Change who can read a chat message, and
   change `chat_search_find` too.** Rerunning `20261220100000_limits.sql` stops signed-out visitors searching: run both search SQL files again after it.

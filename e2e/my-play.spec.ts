@@ -91,7 +91,7 @@ test('on the card: the same menu, its own rows under it, one quiet line, and Und
   const errors = watch(page);
   await set(page, { [`village:${GAME}:ticks`]: ['recruited:units.anna'] });
   await page.goto(`${UNITS}?e=units.anna`);
-  const card = page.locator('#units [data-capture]').filter({ has: page.getByRole('heading', { level: 2, name: 'Anna' }) }).filter({ visible: true }).last();
+  const card = page.locator('[role="dialog"][data-capture]').filter({ has: page.getByRole('heading', { level: 2, name: 'Anna' }) }).filter({ visible: true }).last();
   // A tick from before this build still shows; the pills are gone.
   await expect(card.locator('[data-play-line]')).toHaveText('You have it');
   await expect(page.getByRole('button', { name: /Mark as|Recruited/ }).filter({ visible: true })).toHaveCount(0);
@@ -295,8 +295,9 @@ test('use an item with a unit who isn’t in the party: one link, seen from both
   expect(made[0].run).toBe('theodora');
   // Anna's side: on her card, and at the top of her picker, to take apart.
   await page.goto(`${UNITS}?e=units.anna`);
-  const line = page.locator('#units [data-play-line]').filter({ visible: true }).last();
+  const line = page.locator('[role="dialog"] [data-play-line]').filter({ visible: true }).last();
   await expect(line).toContainText(/^With /);
+  await page.keyboard.press('Escape');
   await listView(page);
   await useWith(page, row(page, 'units.anna'));
   const now = picker(page).getByRole('region', { name: 'Together now' }).getByRole('switch');

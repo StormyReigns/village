@@ -28,6 +28,7 @@ import { EntryLink, PeekProvider } from './Peek';
 import { ComingUpPlace, NewHere, NextForYou, RouteLine } from './HomeNext';
 import { landOn, landOnHash } from '@/lib/land';
 import { useStored } from '@/components/useStored';
+import { useAddress } from '@/components/useAddress';
 import { BEEN_HERE, homeScript, type ComesUp } from '@/lib/first-draw';
 import { HelpBuild, Welcome } from './HomeHooks';
 import { JustBuilt } from './JustBuilt';
@@ -231,6 +232,13 @@ function BlockChips({ page, tint, count, counts, children }: { page: Page; tint:
   );
 }
 
+/** The welcome note for someone come by a link. Under a card it waits till the card is closed (Build 85); a guide is read in the page. */
+function Greet({ game, card }: { game: AppGame; card: boolean }) {
+  const open = useAddress().has('e'), [opened, setOpened] = useState(false);
+  if (open && !opened) setOpened(true);
+  return card && (open || !opened) ? null : <Welcome game={game} />;
+}
+
 export function PageView({ game, page, openOnLoad, scrollTo, mentions, pages = [], questionsPage, kin, blockLinks, rosters, parties, sheetBlocks, sheetsHome }: {
   game: AppGame; page: Page; openOnLoad?: string; scrollTo?: string;
   mentions?: Record<string, Mention[]>;
@@ -346,7 +354,7 @@ export function PageView({ game, page, openOnLoad, scrollTo, mentions, pages = [
     {/* A Page is a field of its color; its Blocks sit on it as white panels (brand rules in CLAUDE.md). */}
     <div className={`page-field -mx-4 -mt-4 px-4 pb-6 pt-1.5 sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5 ${t.soft}`} style={{ '--tint': `var(--${page.tint})`, '--tint-word': `var(--${page.tint}-word)`, ...(chips ? { '--chips-h': 'var(--tabs-h)' } : {}) } as React.CSSProperties}>
       <EarlyHands />
-      {(openOnLoad || scrollTo) && <Welcome game={game} />}
+      {(openOnLoad || scrollTo) && <Greet game={game} card={Boolean(openOnLoad) && !page.blocks.some((b) => b.type === 'guide' && openOnLoad!.startsWith(`${b.id}.`))} />}
       {/* Kept small so a player reaches the entries fast (Build 63: on a phone the first entry starts in the top third). One search
           for the whole Page, then its Blocks as chips that stay under the header while the Page scrolls. On a phone the title row
           gives its place to them: the path just above names the Page, and a Page with one Block shows its title in that Block's

@@ -159,7 +159,6 @@ export function EntryPanel({ entry, block, list, route, routes, gameId, sharePat
           {fix.editing ? fix.editor : (
             <>
               {ghost.cue}
-              {ghost.head}
               {/* In ghost view the card is for reading the update: no pencils or "Add it" on parts that may not be there.
                   Otherwise it's the entry with any updates you keep in your own view laid in (Pending). */}
               {ghost.wrap(ghost.open

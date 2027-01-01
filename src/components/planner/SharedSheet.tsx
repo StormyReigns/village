@@ -1,5 +1,6 @@
 'use client';
 
+import { callStaff } from '@/lib/call-staff';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Copy, Flag } from 'lucide-react';
@@ -83,6 +84,7 @@ function Report({ id }: { id: string }) {
     const db = browserClient();
     if (!db || !me) return;
     const { error } = await db.from('flags').insert({ sheet_id: id, reason, reporter_id: me.id });
+    if (!error) callStaff(reason);
     setAsking(false);
     setSaid(!error ? reportThanks(reason) : /duplicate key|unique/i.test(error.message) ? 'You already reported it. A moderator will take a look.' : 'Couldn’t send it. Try again.');
   };

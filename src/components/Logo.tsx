@@ -6,13 +6,13 @@ import { AwayMark } from './AwayMark';
 import { ChatBubble } from './chat/ChatBubble';
 import { PageLine, PageLineRoom, type PagePlace } from './PageLine';
 
-// The Village logo: the Gem hive, six genre gems around a house (in the header, three gems over it), and the "village"
+// The Village logo: one mark, three genre gems over a house, and the "village"
 // wordmark with the slice (brand rules in CLAUDE.md). Works in server and client components.
 
-/** The logo, sized by its height: the approved files in public/brand, as they are (Matt, 2026-12-29). No genre icons under 40px,
- *  by design. Nothing here restyles them: no shadow, no filter. */
+/** The logo, sized by its height: the approved file, public/brand/header-mark.svg, as it is (Matt, 2026-12-29), the
+ *  one mark at every size (2027-01-01). Nothing here restyles it: no shadow, no filter. */
 export function LogoMark({ height, className = '' }: { height: number; className?: string }) {
-  return <Image src={height < 40 ? '/brand/gem-hive-small.svg' : '/brand/gem-hive.svg'} alt="" width={Math.round(height * 90 / 86.2)} height={height} className={`shrink-0 object-contain ${className}`} />;
+  return <Image src="/brand/header-mark.svg" alt="" width={Math.round(height * 77 / 62)} height={height} className={`shrink-0 object-contain ${className}`} />;
 }
 
 /**
@@ -41,7 +41,7 @@ export function Wordmark({ className = '', glitch = false, lifted = false }: { c
  */
 export function TopBar({ actions, wide = false, front = false, home = '/', tabs = false, at = {} }: { actions?: ReactNode; /** As wide as a full-screen workspace (the Workshop). */ wide?: boolean;
   /** The front page (Build 37): nothing above it, so no path. */ front?: boolean; /** Where the logo goes. */ home?: string;
-  /** A phone has the game's bar along the bottom here, whose Forum tab has the bubble's number: so no bubble there, but in an open chat, which puts that bar away. */ tabs?: boolean;
+  /** A phone has the game's bar along the bottom here, where the bubble is by Home: so no bubble there, but in an open chat, which puts that bar away. */ tabs?: boolean;
   /** Where the page is. `chats`: a forum or the Workshop. */ at?: PagePlace & { chats?: boolean } }) {
   const width = wide ? 'max-w-screen-2xl' : 'max-w-6xl';
   // It reads the address, so it waits in its own boundary (CLAUDE.md: URL data inside <Suspense>).

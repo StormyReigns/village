@@ -34,8 +34,8 @@ test("nothing in the page is level with the header: being later, it would cover 
   const src = new URL('../', import.meta.url);
   const level = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
     .filter((f) => f.endsWith('.tsx') && /z-\(--z-sticky\)/.test(readFileSync(new URL(encodeURI(f), src), 'utf8')));
-  // The header, the old home's own one, and the My play hint, which takes no taps and goes by itself.
-  assert.deepEqual(level.sort(), ['components/Logo.tsx', 'components/app/MyPlay.tsx', 'components/home/Banner.tsx']);
+  // The header, and the My play hint, which takes no taps and goes by itself.
+  assert.deepEqual(level.sort(), ['components/Logo.tsx', 'components/app/MyPlay.tsx']);
 });
 
 test('"village" as a logo is one drawing, the slice and all: Wordmark, never the word set by hand (CLAUDE.md, "The slice")', () => {
@@ -45,4 +45,14 @@ test('"village" as a logo is one drawing, the slice and all: Wordmark, never the
   // A copied picture's footer is built outside React, from the same cut.
   assert.deepEqual(byHand.sort(), ['components/Logo.tsx', 'components/capture/capture.ts']);
   assert.match(readFileSync(new URL('components/capture/capture.ts', src), 'utf8'), /WORD_PARTS\.map/);
+});
+
+test('one logo: header-mark.svg, everywhere. The six-gem hive and its badge are gone for good (Matt, 2027-01-01)', () => {
+  const root = new URL('../../', import.meta.url), old = /gem-?hive|fused-?badge/i;
+  const bad = ['public', 'src', 'scripts', 'e2e'].flatMap((dir) => (readdirSync(new URL(`${dir}/`, root), { recursive: true }) as string[])
+    .map((f) => `${dir}/${f.replaceAll('\\', '/')}`)
+    .filter((f) => f !== 'src/lib/rules.test.ts' && (old.test(f) || (/\.(tsx?|css|m?js|json|svg)$/.test(f) && old.test(readFileSync(new URL(encodeURI(f), root), 'utf8'))))));
+  assert.deepEqual(bad, []);
+  assert.deepEqual(readdirSync(new URL('public/brand/', root)).sort(), ['header-mark.svg', 'house-icon.svg']);
+  assert.deepEqual(readdirSync(new URL('src/lib/og-art/', root)), ['header-mark.png']);
 });

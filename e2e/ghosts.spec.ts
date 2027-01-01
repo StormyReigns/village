@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseKey, supabaseUrl, watch } from './helpers';
 
 // Waiting updates as ghosts on entry cards (Build 14, docs/blocks/ghosts.md), signed out. The database's open Drafts are
 // stood in for, written against each entry's live version, so the cards always have 0, 1 or 3 updates to show:
@@ -43,6 +43,7 @@ async function standIn(page: Page) {
   ];
   const asked: string[] = [];
   const base = supabaseUrl();
+  await asksItself(page);
   await page.route(`${base}/rest/v1/drafts*`, (route) => {
     const url = decodeURIComponent(route.request().url());
     asked.push(url);
@@ -69,13 +70,13 @@ test('a character with three waiting updates: cue, dot, bar, swipe, close and Ba
   const { asked } = await standIn(page);
   await page.goto(`/g/${GAME}/units?e=units.eshmel`);
   const block = page.locator('#units');
-  const cue = block.getByRole('button', { name: '3 updates waiting' });
+  const card = page.getByRole('dialog', { name: 'Eshmel', exact: true }), cue = card.getByRole('button', { name: '3 updates waiting' });
   await expect(cue).toBeVisible();
-  // The strip marks who has updates waiting; Hong Hua has none.
-  await expect(block.getByRole('button', { name: /^Eshmel/ }).locator('[data-waiting]')).toHaveCount(1);
-  await expect(block.getByRole('button', { name: /^Hong Hua/ }).locator('[data-waiting]')).toHaveCount(0);
+  // The list behind the card marks who has updates waiting; Hong Hua has none.
+  await expect(block.locator('[data-entry="units.eshmel"] [data-waiting]')).toHaveCount(1);
+  await expect(block.locator('[data-entry="units.hong-hua"]')).toHaveCount(1);
+  await expect(block.locator('[data-entry="units.hong-hua"] [data-waiting]')).toHaveCount(0);
 
-  const card = block.locator('[data-capture]').filter({ has: page.getByRole('heading', { level: 2 }) }).first();
   // Where the page is as the tap lands, not before: Playwright scrolls a button that's still settling into place to reach it.
   await cue.evaluate((el) => el.addEventListener('click', () => { document.documentElement.dataset.tappedAt = String(window.scrollY); }, { capture: true, once: true }));
   await cue.click();
@@ -83,9 +84,9 @@ test('a character with three waiting updates: cue, dot, bar, swipe, close and Ba
   const bar = page.getByRole('toolbar', { name: 'Waiting updates' });
   await expect(bar).toContainText('1/3');
   // The first, oldest: the name, its new words beside the old.
-  await expect(card.locator('[data-ghost-head]')).toContainText('by kestrel_fw · 3 days ago');
+  await expect(card.locator('[data-check-box]')).toContainText('kestrel_fw’s fix · 3 days ago.');
   await expect(card.locator('[data-ghost="changed"] ins').first()).toContainText('the Bold');
-  await card.locator('[data-ghost-head]').scrollIntoViewIfNeeded();
+  await card.locator('[data-check-box]').scrollIntoViewIfNeeded();
   await shoot(page, 'ghost-character');
 
   await bar.getByRole('button', { name: 'Next update' }).click();
@@ -94,12 +95,12 @@ test('a character with three waiting updates: cue, dot, bar, swipe, close and Ba
   await card.locator('[data-ghost] ins').evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shoot(page, 'ghost-character-words');
   // A sideways swipe moves along too, and back.
-  await swipe(card, -160);
+  await swipe(card.locator('.thin-scroll').first(), -160);
   await expect(bar).toContainText('3/3');
   await expect(card.locator('[data-ghost="changed"] del').first()).toBeVisible();
   await card.locator('[data-ghost="changed"] del').first().scrollIntoViewIfNeeded();
   await shoot(page, 'ghost-character-stat');
-  await swipe(card, 160);
+  await swipe(card.locator('.thin-scroll').first(), 160);
   await expect(bar).toContainText('2/3');
 
   await bar.getByRole('button', { name: 'Close updates' }).click();
@@ -132,19 +133,19 @@ test('Visitor view leaves out the updates a moderator keeps in their own app', a
     return json(r, [{ draft_id: drafts[0].id, draft: { status: 'open', title: 'Eshmel', game_id: GAME } }]);
   });
   await page.goto(`/g/${GAME}/units?e=units.eshmel`);
-  const block = page.locator('#units'), kept = block.getByText('only in your app');
+  const block = page.getByRole('dialog', { name: 'Eshmel', exact: true }), kept = block.getByText('only in your app');
   await expect(kept.first()).toBeVisible();
   await page.evaluate(() => localStorage.setItem('village:view-as', 'visitor'));
   await page.reload();
   const cue = block.getByRole('button', { name: '3 updates waiting' });
   await expect(cue).toBeVisible();
   await expect(kept).toHaveCount(0);
-  // The box starts empty, and a tick made here stays off the account.
+  // As a visitor has it: the pair, which asks to sign in, and nothing to tick.
   await cue.click();
-  const box = block.getByRole('checkbox', { name: 'Show in my app' });
-  await expect(box).not.toBeChecked();
-  await box.check();
-  await expect(box).toBeChecked();
+  await expect(block.getByRole('button', { name: 'Looks right' })).toBeVisible();
+  await expect(block.getByRole('checkbox', { name: 'Show in my app' })).toHaveCount(0);
+  await block.getByRole('button', { name: 'Looks right' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
   expect(wrote).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -153,7 +154,7 @@ test('an entry with no updates shows no cue', async ({ page }) => {
   const errors = watch(page);
   await standIn(page);
   await page.goto(`/g/${GAME}/units?e=units.hong-hua`);
-  await expect(page.locator('#units').getByRole('heading', { level: 2, name: /Hong Hua/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('heading', { level: 2, name: /Hong Hua/ })).toBeVisible();
   // The Page's drafts have come in (Eshmel's dot) before checking Hong Hua has none.
   await expect(page.locator('#units [data-waiting]').first()).toBeAttached();
   await expect(page.getByRole('button', { name: /^\d+ updates? waiting$/ })).toHaveCount(0);
@@ -168,7 +169,7 @@ test('a removal marks the whole card "Removed"', async ({ page }) => {
   await dialog.getByRole('button', { name: '1 update waiting' }).click();
   await expect(page.getByRole('toolbar', { name: 'Waiting updates' })).toContainText('1/1');
   await expect(dialog.locator('[data-ghost="removed"]')).toContainText('Removed');
-  await expect(dialog.locator('[data-ghost-head]')).toContainText('Take this out of the app · by kestrel_fw');
+  await expect(dialog.locator('[data-check-box]')).toContainText(/kestrel_fw’s request · .* ago\. Should it leave the app\?/);
   await shoot(page, 'ghost-removal');
   // Escape closes the ghost first, then the card.
   await page.keyboard.press('Escape');
@@ -185,7 +186,7 @@ test("a guide's waiting update marks its changed part", async ({ page }) => {
   const changed = page.locator('article [data-ghost="changed"]');
   await expect(changed).toHaveCount(1);
   await expect(changed.locator('ins')).toContainText('Ask twice.');
-  await expect(page.locator('article [data-ghost-head]')).toContainText('Tip · by kestrel_fw · 2 days ago');
+  await expect(changed.locator('[data-check-box]')).toContainText('kestrel_fw’s fix · 2 days ago.');
   await shoot(page, 'ghost-guide');
   expect(errors).toEqual([]);
 });

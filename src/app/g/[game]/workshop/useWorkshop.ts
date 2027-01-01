@@ -1,5 +1,6 @@
 'use client';
 
+import { callStaff } from '@/lib/call-staff';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -236,7 +237,7 @@ function groupsOf(rows: Row[]): ReportGroup[] {
     if (!r.reason) continue;
     g.count += 1;
     if (!g.reasons.includes(r.reason as ReportReason)) g.reasons.push(r.reason as ReportReason);
-    if (r.note) g.notes.push({ by: toAuthor(r.reporter as Row, '').name, note: r.note as string });
+    if (r.note) g.notes.push({ by: r.reporter ? toAuthor(r.reporter as Row, '').name : 'A visitor', note: r.note as string });
   }
   return [...groups.values()];
 }
@@ -1007,6 +1008,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
       reason, note: note.trim() || null, reporter_id: meId,
     });
     if (error) return plainError(error.message);
+    callStaff(reason);
     setMyReports((s) => new Set(s).add(targetKey(t)));
     // Hidden now: others reading the chat are told to read again. Whoever reported it keeps it in view till their thank-you goes.
     if ('messageId' in t && holdsMessage(reason)) { settlePictures(t.messageId); nudge(); setTimeout(() => { reloadAll().catch(() => {}); }, 6000); }
@@ -1174,5 +1176,5 @@ export type WorkshopData = ReturnType<typeof useWorkshop>;
 
 /** What a thread's panel uses of the Workshop's data, so a thread can open on its own over the app
  *  (docs/ghost-drafts-map.md, answer 5). The whole Workshop's data fits it as it is. */
-export type ThreadData = Pick<WorkshopData, 'state' | 'send' | 'loadThread' | 'react' | 'editMessage' | 'removeOwnMessage' | 'reactions' | 'pollVotes' | 'votePoll' | 'closePoll' | 'myReports' | 'flagged' | 'report' | 'mod' | 'typing'>
+export type ThreadData = Pick<WorkshopData, 'state' | 'send' | 'loadThread' | 'react' | 'editMessage' | 'removeOwnMessage' | 'reactions' | 'pollVotes' | 'votePoll' | 'closePoll' | 'myReports' | 'flagged' | 'report' | 'vote' | 'mod' | 'typing'>
   & { moderate: Pick<WorkshopData['moderate'], 'removeMessage' | 'markSpoiler' | 'earlierWords'> };

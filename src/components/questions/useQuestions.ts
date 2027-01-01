@@ -1,10 +1,12 @@
 'use client';
 
+import { callStaff } from '@/lib/call-staff';
 import { useCallback, useEffect, useState } from 'react';
 import { catchUp } from '@/lib/catch-up';
+import { asked } from '@/components/asked';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
-import { missingTable, plainError, QUESTION_COLUMNS, toQuestion, type AnswerPlace, type Question } from '@/lib/questions';
+import { missingTable, plainError, toQuestion, type AnswerPlace, type Question } from '@/lib/questions';
 
 // A game's questions (docs/blocks/questions.md), kept live in the Workshop, where they're answered: asking, "me too", answering by
 // linking an entry, and the moderators' tidying. Row-level security in the database decides
@@ -15,7 +17,6 @@ import { missingTable, plainError, QUESTION_COLUMNS, toQuestion, type AnswerPlac
 export interface LiveQuestion extends Question { answer: AnswerPlace | null }
 
 type Row = Record<string, unknown>;
-const COLUMNS = `${QUESTION_COLUMNS}, answer:cards!questions_answer_card_id_fkey(slug, block_key, game_blocks(page_key, type))`;
 
 function toLive(r: Row): LiveQuestion {
   const a = r.answer as Row | null;
@@ -52,12 +53,12 @@ export function useQuestions(gameId: string, meId: string | null | undefined, li
   const load = useCallback(async () => {
     const db = browserClient();
     if (!db) { setState('offline'); return; }
-    const { data, error } = await db.from('questions').select(COLUMNS)
-      .eq('game_id', gameId).in('status', ['open', 'answered']).order('created_at', { ascending: false }).limit(500);
-    if (error) { setState(missingTable(error) ? 'missing' : 'offline'); return; }
-    setQuestions(((data ?? []) as unknown as Row[]).map(toLive).reverse());
-    setState('ready');
-  }, [gameId]);
+    try {
+      const rows = await asked('questions', { game: gameId }, live);
+      setQuestions(rows.map(toLive).reverse());
+      setState('ready');
+    } catch (e) { setState(missingTable(e as Error) ? 'missing' : 'offline'); }
+  }, [gameId, live]);
 
   useEffect(() => {
     const db = browserClient();
@@ -162,6 +163,7 @@ export function useQuestions(gameId: string, meId: string | null | undefined, li
     const db = browserClient();
     if (!db || !meId) return 'Sign in to report.';
     const { error } = await db.from('flags').insert({ question_id: questionId, reason, note: note.trim() || null, reporter_id: meId });
+    if (!error) callStaff(reason);
     return error ? plainError(error.message) : null;
   }, [meId]);
 

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { ask, at, author, GAME, KESTREL, ME, message, stand, world, type World } from './forum-world';
-import { fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
+import { asksItself, fakeSignIn, json, shoot, supabaseUrl, watch } from './helpers';
 
 // Reports reach staff (docs/staff.md, "Reports"): the red number and notice, the Staff room's block, Open at the message,
 // and the red outline only moderators see. Who the database tells, and what it lets each person read, is checked in
@@ -54,6 +54,7 @@ async function desk(page: Page, { staff = true, reports = [RUDE, TALK, HIDDEN], 
   await rpc('reported_here', ({ g }) => (staff ? open().filter((f) => f.game_id === g && !w.rows.find((m) => m.id === f.message_id)?.removed_at) : [])
     .map((f) => ({ message_id: f.message_id, draft_id: null, question_id: null, video_id: null, tier_placement_id: null, community_id: null })));
   // The rest of the Staff room is mods.spec.ts's.
+  await rpc('staff_trouble', () => []);
   await rpc('staff_bans', () => []);
   await rpc('staff_team', () => []);
   await rpc('discord_hook_status', () => []);
@@ -205,7 +206,7 @@ test('a villager is reported from their page; someone signed out is asked in fir
   await page.getByRole('radio', { name: 'Pretends to be someone else' }).click();
   await shoot(page, 'report-person');
   await page.getByRole('button', { name: 'Send report' }).click();
-  await expect(page.getByText('Thanks. It went to the Village Staff')).toBeVisible();
+  await expect(page.getByText('Sent. The moderators will look at it.')).toBeVisible();
   expect(sent).toEqual([{ profile_id: KESTREL, reason: 'wrong', note: null, reporter_id: ME }]);
   expect(errors).toEqual([]);
 });
@@ -220,9 +221,12 @@ async function reporter(page: Page) {
 }
 
 test('a question can be reported for a serious reason', async ({ page }) => {
-  const errors = watch(page), sent = await reporter(page);
+  const errors = watch(page), sent = await reporter(page), calls: (string | null)[] = [];
+  // The server is asked to tell the staff's channel, and told nothing of the report itself.
+  await page.route('**/api/serious', (r) => { calls.push(r.request().postData()); return r.fulfill({ status: 204 }); });
   const ask1 = (id: string, body: string) => ({ id, game_id: GAME, page_key: 'units', card_id: null, body, spoiler: false, note: null, asked_by: KESTREL, status: 'open', reply: null,
     answer_card_id: null, answer_draft_id: null, answered_by: null, answered_at: null, created_at: at(30), question_askers: [] });
+  await asksItself(page);
   await page.route(`${supabaseUrl()}/rest/v1/questions*`, (r) => json(r, [ask1('00000000-0000-4000-8000-0000000000d1', 'Who lives at this address?'), ask1('00000000-0000-4000-8000-0000000000d2', 'Is anyone there tonight?')]));
   await page.goto('/g/fortunes-weave/guides');
   const line = (words: string) => page.locator('#questions li').filter({ hasText: words });
@@ -236,6 +240,11 @@ test('a question can be reported for a serious reason', async ({ page }) => {
   await line('Is anyone there').getByRole('button', { name: 'Someone may hurt themselves' }).click();
   await expect(line('Is anyone there').getByRole('status')).toContainText('call your local emergency number');
   expect(sent).toMatchObject([{ question_id: '00000000-0000-4000-8000-0000000000d1', reason: 'private', reporter_id: ME }, { question_id: '00000000-0000-4000-8000-0000000000d2', reason: 'self_harm', reporter_id: ME }]);
+  expect(calls).toEqual([null, null]);
+  await line('Who lives').getByRole('button', { name: 'Report this question' }).click();
+  await line('Who lives').getByRole('button', { name: 'Spam', exact: true }).click();
+  await expect(line('Who lives').getByRole('status')).toHaveText('Thanks. A moderator will take a look.');
+  expect(calls).toHaveLength(2);
   expect(errors).toEqual([]);
 });
 
@@ -377,4 +386,16 @@ test('a moderator seeing the site as a villager has no red number or outline', a
   await page.waitForTimeout(1000);
   await expect(page.locator('[data-flagged]')).toHaveCount(0);
   await expect(badge(page)).toHaveCount(0);
+});
+
+test('a report sent without an account says so in the Staff room, with where to answer', async ({ page }) => {
+  const errors = watch(page), w = await desk(page);
+  await page.route(`${supabaseUrl()}/rest/v1/rpc/staff_reports*`, (r) => json(r, [{
+    id: 50, at: at(0.4), reason: 'rude', note: 'He means me', game_id: GAME, reporter_id: null, reporter_name: null, can_act: true, message_id: RUDE, draft_id: null, question_id: null, video_id: null,
+    tier_placement_id: null, community_id: null, body: w.rows.find((m) => m.id === RUDE)!.body, spoiler: false, hidden: false, attachments: [], author_id: KESTREL, author_name: 'Kestrel', visitor: true, contact_email: 'jo@example.com' }]));
+  await page.goto('/staff');
+  await expect(report(page, 50)).toContainText('Reported without an account, answer to jo@example.com');
+  await expect(report(page, 50)).toContainText('He means me');
+  await expect(report(page, 50)).not.toContainText('Reported by');
+  expect(errors).toEqual([]);
 });

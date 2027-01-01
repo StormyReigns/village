@@ -1,4 +1,4 @@
-// The check on a rights form sent without an account (docs/staff.md, "Concerns"): Cloudflare Turnstile draws it on the page
+// The check on a form sent without an account, for rights or about a message (docs/staff.md, "Concerns" and "Reports"): Cloudflare Turnstile draws it on the page
 // (src/components/concern/HumanCheck.tsx), and the site's server asks Cloudflare here whether it went through. No secret lives in this file.
 
 const ASK = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
@@ -37,23 +37,38 @@ export function formArgs(b: Record<string, unknown>, address: string | null, che
   };
 }
 
+/** What the database's send_visitor_report() is given. */
+export function reportArgs(b: Record<string, unknown>, address: string | null, checked: boolean) {
+  return {
+    p_message: Number.isSafeInteger(b.message) ? b.message as number : null, p_reason: text(b.reason), p_note: text(b.note), p_email: text(b.email),
+    p_device: id(b.device), p_address: address, p_checked: checked,
+  };
+}
+
 /** Where a visitor writes from: the first address, which Vercel sets itself. */
 export const addressOf = (h: Headers) => h.get('x-forwarded-for')?.split(',')[0].trim() || null;
 
-type Send = (args: ReturnType<typeof formArgs>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
-export interface Answer { status: number; body: { blurred: boolean } | { error: string } }
+type Send<A> = (args: A) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
+export interface Answer { status: number; body: { blurred: boolean } | { sent: true } | { error: string } }
+type Keys = { site?: string; secret?: string };
 
 /** One form, from what the browser sent to what it's told. `send` is null where the server has no key to the database. */
-export async function takeForm(b: unknown, address: string | null, keys: { site?: string; secret?: string }, send: Send | null, ask: typeof fetch = fetch): Promise<Answer> {
+export const takeForm = (b: unknown, address: string | null, keys: Keys, send: Send<ReturnType<typeof formArgs>> | null, ask: typeof fetch = fetch) =>
+  take(b, keys, send && ((form, checked) => send(formArgs(form, address, checked))), (data) => ({ blurred: Boolean((data as { blurred?: unknown } | null)?.blurred) }), ask);
+/** One report about a message, the same way. */
+export const takeReport = (b: unknown, address: string | null, keys: Keys, send: Send<ReturnType<typeof reportArgs>> | null, ask: typeof fetch = fetch) =>
+  take(b, keys, send && ((form, checked) => send(reportArgs(form, address, checked))), () => ({ sent: true }), ask);
+
+async function take(b: unknown, keys: Keys, send: ((form: Record<string, unknown>, checked: boolean) => ReturnType<Send<never>>) | null, said: (data: unknown) => Answer['body'], ask: typeof fetch): Promise<Answer> {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return { status: 400, body: { error: 'Reload the page and try again.' } };
   const form = b as Record<string, unknown>, later = { status: 503, body: { error: 'It couldn’t be sent. What you wrote is still here: try again in a moment, or sign in to send it.' } };
   if (!send) { console.error('Concerns: SUPABASE_SECRET_KEY is missing on this server.'); return later; }
   const checked = await lookAtCheck(form.token, keys, ask);
   if (checked === 'no') return { status: 400, body: { error: 'The check above Send didn’t go through. Wait for its tick and send again, or sign in to send without it.' } };
-  if (checked === 'unknown') console.error('Concerns: a visitor’s check couldn’t be looked at. The form goes to staff, and blurs nothing.');
+  if (checked === 'unknown') console.error('Concerns: a visitor’s check couldn’t be looked at. It goes to staff as unchecked.');
   try {
-    const { data, error } = await send(formArgs(form, address, checked === 'yes'));
-    if (!error) return { status: 200, body: { blurred: Boolean((data as { blurred?: unknown } | null)?.blurred) } };
+    const { data, error } = await send(form, checked === 'yes');
+    if (!error) return { status: 200, body: said(data) };
     if (error.code === 'P0001') return { status: 400, body: { error: error.message } };
     console.error('Concerns: a form wasn’t saved.', error.code ?? '');
   } catch { console.error('Concerns: the database couldn’t be reached.'); }

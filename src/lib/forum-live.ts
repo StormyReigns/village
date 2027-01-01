@@ -9,7 +9,7 @@ export const LIVE = {
   hereMin: 3,
   /** A post has its dot for this long after its newest message... */
   dotMs: 5 * 60_000,
-  /** The Forum tab in a game's bar has one for this long after the forum's newest message (Build 61). */
+  /** The forum's bubble in a game's bar has one for this long after the forum's newest message (Build 61). */
   tabMs: 10 * 60_000,
   /** ...and the dot pulses for this long of it. */
   pulseMs: 60_000,

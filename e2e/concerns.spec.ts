@@ -67,7 +67,7 @@ async function open(page: Page, { staff = false, signedIn = true, refuse = '' } 
   });
   if (staff) {
     await rpc('staff_stats', () => ({ villagers: 2, new_this_week: 0, active_this_week: 1, games_live: 1, games_building: 0, published_this_week: 0, games: [{ id: GAME, title: NAME, status: 'live', mine: true, waiting: 0, flags: 0, notices: 0 }] }));
-    for (const n of ['staff_feed', 'staff_reports', 'staff_team', 'staff_bans', 'staff_log', 'villager_mutes']) await rpc(n, () => []);
+    for (const n of ['staff_feed', 'staff_reports', 'staff_team', 'staff_bans', 'staff_log', 'staff_trouble', 'villager_mutes']) await rpc(n, () => []);
     await page.route(`${base}/rest/v1/staff_messages*`, (r) => json(r, []));
   }
   return v;
@@ -90,7 +90,7 @@ test('a quick concern blurs the picture for whoever raised it, at once, and Undo
   await inForum(page);
   const size = (await picture(page).boundingBox())!;
   const m = await menu(page);
-  await expect(m.getByRole('button', { name: 'Feedback or report' })).toBeVisible();
+  await expect(m.getByRole('button', { name: 'Report', exact: true })).toBeVisible();
   await expect(m.getByRole('button', { name: 'Blur for everyone' })).toHaveCount(0);
   await m.getByRole('button', { name: 'Report a concern' }).click();
   await expect.poll(() => filter(page)).toContain('blur');

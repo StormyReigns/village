@@ -43,7 +43,7 @@ test('the bubble and the Forum button open the forum home, a page of its own tha
   await wherePath(page, ['Village', 'Forums']);
   await page.goBack();
   await expect(page).toHaveURL(/\/builders$/);
-  // In a game: the Forum tab along the bottom, or the Forum link beside its Pages. On a computer the bubble too.
+  // In a game: the bubble by Home, or the Forum link beside its Pages. On a computer the bubble too.
   await page.goto(`/g/${GAME}/units`);
   const button = phone() ? wayIn(page) : page.getByRole('link', { name: 'Forum', exact: true });
   await expect(button).toHaveAttribute('href', HOME);

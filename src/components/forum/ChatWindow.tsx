@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { BuilderName } from '@/components/BuilderName';
@@ -12,9 +11,8 @@ import { readChat } from '@/components/chat/useReading';
 import { crumbs, forumHref, MAIN_CHAT } from '@/lib/forum';
 import { chatId } from '@/lib/chat-trail';
 import { blockHref, draftHref, entryHref, ghostHref } from '@/lib/chat-target';
-import type { ChatMessage, LiveDraft, ThreadData, WorkshopData } from '@/app/g/[game]/workshop/useWorkshop';
-import { Composer, keepNames, Message, sendToThread, type ThreadInfo } from '@/app/g/[game]/workshop/chat/Chat';
-import { DraftVotes } from '@/app/g/[game]/workshop/DraftVotes';
+import type { ChatMessage, LiveDraft, ThreadData } from '@/app/g/[game]/workshop/useWorkshop';
+import { Composer, isWaiting, keepNames, Message, sendToThread, WaitingBox, type ThreadInfo } from '@/app/g/[game]/workshop/chat/Chat';
 import { ago } from '@/app/g/[game]/workshop/chat/bits';
 import { ChatPath } from './ChatPath';
 import { ThingIcon } from './LinkCards';
@@ -26,7 +24,6 @@ import { Busy } from './parts';
 // a box that writes to that one chat. Never a copy. Under a message that links it, it's a small card (LinkCards.tsx).
 
 const DOES: Record<LiveDraft['action'], string> = { edit: 'New entry', remove: 'Asks to remove it', add_page: 'New Page', add_block: 'New section', setup: 'New setup', game: 'Game settings', remove_block: 'Asks to delete it' };
-const isWaiting = (d: LiveDraft) => d.status === 'open' || d.status === 'checking';
 
 /** Where the thing itself is: a waiting update over its entry, else the entry or Block in the app, else its update. */
 export function subjectHref(gameId: string, info: ThreadInfo, draft: LiveDraft | undefined = info.drafts.filter(isWaiting).at(-1)): string | null {
@@ -41,28 +38,18 @@ export function subjectHref(gameId: string, info: ThreadInfo, draft: LiveDraft |
 
 const contentOf = (info: ThreadInfo | null) => (info && info.kind !== 'setup' ? info.entry ?? info.drafts.at(-1)?.content : null);
 
-/** Who sent the update that's waiting, and how many more there are. */
-function WaitingLine({ draft, more }: { draft: LiveDraft; more: number }) {
+/** Who sent the update that's waiting, and how many more there are. `marks`: with their titles, which come later and can take a second line, so not in a list. */
+function WaitingLine({ draft, more, marks = true }: { draft: LiveDraft; more: number; marks?: boolean }) {
   return (
     <span className="block text-sm text-muted">
-      {draft.action === 'edit' && draft.cardId ? 'A fix' : DOES[draft.action]} by <BuilderName person={draft.author} link={false} stars={false} />{more > 0 ? `, and ${more} more waiting` : ''}
+      {draft.action === 'edit' && draft.cardId ? 'A fix' : DOES[draft.action]} by <BuilderName person={draft.author} link={false} stars={false} marks={marks} />{more > 0 ? `, and ${more} more waiting` : ''}
     </span>
   );
 }
 
-function VoteRow({ draft, live, me, href }: { draft: LiveDraft; live: Pick<WorkshopData, 'vote' | 'mod'>; me: Villager | null | undefined; href: string }) {
-  const [error, setError] = useState('');
-  return (
-    <div className="mt-2.5 flex flex-wrap items-center gap-2">
-      <DraftVotes draft={draft} me={me} mod={live.mod} onVote={async (v) => setError((await live.vote(draft.id, v)) ?? '')} />
-      <Link href={href} className="tap ml-auto rounded-full px-2 py-1.5 text-sm font-bold text-muted hover:text-ink">See it</Link>
-      {error && <p role="status" className="basis-full text-sm text-berry">{error}</p>}
-    </div>
-  );
-}
-
-/** What a chat is about, above it at its home: the entry, the Block, or the update waiting for votes (a ghost). */
-export function Subject({ gameId, info, live, me }: { gameId: string; info: ThreadInfo; live: Pick<WorkshopData, 'vote' | 'mod'>; me: Villager | null | undefined }) {
+/** What a chat is about, above it at its home: the entry, the Block, or the update waiting for votes (a ghost). The update is checked where
+ *  it was posted, in the chat under it, with its words (WaitingBox): never twice on one screen. */
+export function Subject({ gameId, info }: { gameId: string; info: ThreadInfo }) {
   const waiting = info.drafts.filter(isWaiting), draft = waiting.at(-1);
   const href = subjectHref(gameId, info, draft);
   if (info.kind === 'unknown' || !href) return null;
@@ -79,7 +66,6 @@ export function Subject({ gameId, info, live, me }: { gameId: string; info: Thre
         </span>
         {!draft && <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-muted group-hover:text-ink">Open <ArrowRight size={15} aria-hidden="true" /></span>}
       </Link>
-      {draft && <VoteRow draft={draft} live={live} me={me} href={href} />}
     </section>
   );
 }
@@ -88,7 +74,7 @@ export function Subject({ gameId, info, live, me }: { gameId: string; info: Thre
  * A live window into a chat that lives elsewhere, in a game forum's lists: its path, what it's about, its latest three messages and a box that
  * replies in the chat itself. The whole box opens its chat; a small link goes to the thing in the app (Matt, 2026-12-24:
  * the other way round, people landed on her card when they wanted the talk). With an update waiting for votes it wears the ghost look, with
- * its vote buttons.
+ * two lines of what changes and the pair that checks it, as tall before the entries are in as after ("See it" has the whole change).
  */
 export function ChatWindow({ gameId, info, names = 'ready', messages, live, me, at, onSent }: {
   gameId: string;
@@ -97,7 +83,7 @@ export function ChatWindow({ gameId, info, names = 'ready', messages, live, me, 
   /** Whether the game's entries are in. Till then an entry's name, and the way to it, have their places. */
   names?: 'loading' | 'ready' | 'failed';
   /** The chat's messages, oldest first; the app's own notices are left out here. */
-  messages: ChatMessage[]; live: ThreadData & Pick<WorkshopData, 'vote' | 'mod'>; me: Villager | null | undefined;
+  messages: ChatMessage[]; live: ThreadData; me: Villager | null | undefined;
   /** When something last happened in it. */
   at?: string; onSent?: () => void;
 }) {
@@ -128,18 +114,17 @@ export function ChatWindow({ gameId, info, names = 'ready', messages, live, me, 
       <div className="@container mt-1"><div className="flex min-h-11 items-center gap-3">
         <ThingIcon block={info?.block} page={info?.block?.page} content={contentOf(info)} />
         <div className="min-w-0 flex-1">
-          <h3 className="break-words font-display text-lg leading-tight">{unnamed && names === 'loading' ? <span className="shimmer block w-40 max-w-full rounded-md" aria-label="Loading">&nbsp;</span> : title}</h3>
-          {draft && <WaitingLine draft={draft} more={waiting.length - 1} />}
+          <h3 className={(draft ? 'truncate' : 'break-words') + ' font-display text-lg leading-tight'}>{unnamed && names === 'loading' ? <span className="shimmer block w-40 max-w-full rounded-md" aria-label="Loading">&nbsp;</span> : title}</h3>
+          {draft && <WaitingLine draft={draft} more={waiting.length - 1} marks={false} />}
         </div>
-        {/* A waiting update has "See it" beside its votes. */}
-        {thing && !draft && <Link href={thing} aria-label={`See ${title} in the app`} className="tap relative inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink">See in app <ArrowUpRight size={13} aria-hidden="true" /></Link>}
+        {thing && <Link href={thing} aria-label={draft ? `See the update to ${title}` : `See ${title} in the app`} className="tap relative inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2 text-xs font-bold text-muted hover:bg-card-2 hover:text-ink">{draft ? 'See it' : 'See in app'} <ArrowUpRight size={13} aria-hidden="true" /></Link>}
       </div></div>
+      {draft && <WaitingBox draft={draft} info={info!} live={live} me={me} list={names} className="mt-2.5" />}
       {talk.length > 0 && <ul className="mt-2.5 grid gap-2 [&_a]:relative" aria-label="Latest messages">{talk.slice(-3).map((m) => <Message key={m.id} m={m} me={me} live={live} compact />)}</ul>}
       <div className={'relative mt-2.5' + (me === null ? ' w-fit' : '')}>
         {me === null ? <SignInPrompt next={home} forWhat="join the talk" className="tap text-sm font-bold underline underline-offset-2">Sign in to reply</SignInPrompt>
           : <Composer me={me} compact placeholder={talk.length ? 'Reply' : 'Say something'} label={`Reply in ${title}'s chat`} onSend={send} here={talk.map((m) => m.author)} about={info} keep={info ? keepNames(gameId, info) : [chatId(gameId, MAIN_CHAT)]} />}
       </div>
-      {draft && <div className="relative"><VoteRow draft={draft} live={live} me={me} href={subjectHref(gameId, info!, draft)!} /></div>}
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         <Busy replies={talk.length} noun="message" />{last && <span className="inline-flex items-center gap-1.5">{talk.length > 0 && <LiveDot at={talk.at(-1)!.createdAt} />}{ago(last)}</span>}
       </p>

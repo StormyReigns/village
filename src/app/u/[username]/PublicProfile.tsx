@@ -1,5 +1,6 @@
 'use client';
 
+import { callStaff } from '@/lib/call-staff';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -56,6 +57,7 @@ async function reportPerson(who: string, by: string, reason: ReportReason, note:
   const db = browserClient();
   if (!db) return 'Sign in first.';
   const { error } = await db.from('flags').insert({ profile_id: who, reason, note: note.trim() || null, reporter_id: by });
+  if (!error) callStaff(reason);
   return !error ? null : /duplicate key|unique/i.test(error.message) ? 'You already reported them. The Village Staff will take a look.' : error.code === 'P0001' ? error.message : 'Couldn’t send it. Try again.';
 }
 

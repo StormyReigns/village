@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { watch, shoot, supabaseUrl, fakeSignIn, json, VILLAGER } from './helpers';
+import { asksItself, watch, shoot, supabaseUrl, fakeSignIn, json, VILLAGER } from './helpers';
 
 // Builder credit (docs/rewards.md, "Credit from what's live"): an entry's "Added by · fixed by" line, the game's
 // "Built by N builders" and its Builders page, the profile headline and "Share my builder card", and the front
@@ -211,16 +211,9 @@ test('the builder card fits a 375px screen and shares as a small picture', async
   }
 });
 
-test('the old front page has a small "Built by the village" row and the Founding spots left', async ({ page }) => {
+test('the village\'s Builders page lists each game\'s own', async ({ page }) => {
   const errors = watch(page);
-  await page.goto('/?home=old');
-  const row = page.locator('section[aria-labelledby="built-by-village"]');
-  await expect(row).toBeVisible();
-  await expect(row).toContainText(/Founding Builder spots left: \d+ of \d+/);
-  await row.scrollIntoViewIfNeeded();
-  await shoot(page, 'home-built-by-village');
-  await row.getByRole('link', { name: /Built by the village/ }).click();
-  await expect(page).toHaveURL(/\/builders$/);
+  await page.goto('/builders');
   await expect(page.getByRole('heading', { name: 'Builders', exact: true })).toBeVisible();
   // Each game's Builders page is listed.
   await expect(page.locator('a[href="/g/fortunes-weave/credits"]').first()).toBeVisible();
@@ -229,6 +222,7 @@ test('the old front page has a small "Built by the village" row and the Founding
 });
 
 test("Just built on a game's home asks once more when its list fails", async ({ page }) => {
+  await asksItself(page);
   const asked = await failing(page, 'drafts?*limit=60*', 1);
   await page.goto('/g/fortunes-weave');
   await expect(page.locator('#just-built')).toBeVisible();
