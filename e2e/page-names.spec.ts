@@ -105,8 +105,11 @@ test('a moderator renames a Page: the new name is everywhere, old links still op
 
   await rename(page, was);
   await named(page, was, wasShort);
-  // Safari calls a request cut short by the next page an access control error.
-  expect(errors.filter((e) => !e.includes('due to access control checks')), 'console errors').toEqual([]);
+  // Safari calls a request cut short by the next page an access control error. And this game is newer than the site's build, so its addresses
+  // go to a twin (src/lib/fresh.ts): Next, which has seen other games' forums, asks ahead for this one's the usual way, and is told no.
+  // The tap itself still opens it, as it does above.
+  const askedAhead = new RegExp(`404 \\(Not Found\\) \\S+/g/${g}/forum\\?\\S*_rsc=`);
+  expect(errors.filter((e) => !e.includes('due to access control checks') && !askedAhead.test(e)), 'console errors').toEqual([]);
 });
 
 test('anyone else signed in sends a rename as a Draft, with what the Page was called', async ({ page }) => {

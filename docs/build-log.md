@@ -47,6 +47,26 @@ earlier builds are in git and in each spec.
 - **Checked** on a dev server: new `e2e/trouble.spec.ts` and `catch-up.spec.ts`, the specs around them, and the unit tests. The build and the full suite wait for the merge.
 - **Open**: errors don't reach Matt yet (his choice of how). Not tried on a real iPhone.
 
+## 2027-01-01: Small fixes 6 (backlog 47 to 50)
+
+- **Set up on a phone shows the Block's name whole**, on two lines when it's long. **Gone** there: the words "Set up", and "setup" on a moderator's Save button.
+- **A profile never links to a game that was taken down, or names it.** The update keeps its title. What's live counts only games that are here.
+- **Change only your name**: the form starts with the username you have. **Gone**: the empty username box a new person had to fill.
+- **A long jump on the Items Page**: looked into, nothing to fix. Only a script's bare jump misses; what players tap lands right (docs/blocks/items.md, "Long jumps").
+- **Areas**: `EditorShell.tsx` (shared by every Workshop editor), `FieldSetup.tsx`, `PlannerSetup.tsx`, `standing.tsx`, `BuilderHeadline.tsx`, `PublicProfile.tsx`, `me/Profile.tsx`, `ProfileDialog.tsx`. **Migrations**: none. **Specs**: docs/workshop.md, docs/staff.md.
+- **Checked**: the type check and the touched browser specs, on a dev server. Not yet: `npm test`, a build and the full suite (the PC was kept quiet).
+
+## 2027-01-01: Lighter saved pages (Build 84)
+
+- **A game's home, forum and Workshop no longer carry every entry of the game.** The browser gets the entries once and keeps them for all three, so one changed entry doesn't save all of them again.
+- **A Page no longer carries every entry's name.** Names of its own entries link at once, the rest a moment later.
+- **Unknown addresses save nothing.**
+- **A page isn't drawn again 15 minutes after a deploy** any more: for a day, only a publish does that (a game's home and Builders page look each hour).
+- **Measured** on Pokopia, in saved pieces: one field edit 2,386 → 737, a rename 3,480 → 1,039, a visit to the home after a deploy on a phone 2,259 → 1,179. On a slowed phone the home, forum, Items and guides are as quick or quicker; the Workshop's tabs show 0.11 s later and its first entry 0.13 s sooner.
+- **What now comes a moment later**: on the home, the first guides (their places are held), "Coming up" and search results; in the forum, Workshop chats and any chat about an entry; the whole Workshop. Posts don't wait. If the entries can't be had, the Workshop, search and those chats say so; the Workshop and search offer "Try again".
+- **Areas**: new `whole-game.ts`, `whole-game-server.ts`, `useWholeGame.ts`, `fresh.ts`, `Fresh.tsx`, `entry-names.ts`, `WorkshopDoor.tsx`, `/api/entries`, `/api/names`; shared: `next.config.ts`, `PageView.tsx`, `PageSearch.tsx`, `HomeNext.tsx`, `GameForum.tsx`, `linked.ts`, `PageLinks.tsx`, `TextLinks.tsx`, `Guides.tsx`, `useVideos.ts`. **Migrations**: none. **Spec**: docs/database-use.md, "Pages Vercel saves".
+- **Checked**: type check, lint, unit tests, and the browser specs for these screens on the dev server, with a new one, `e2e/whole-game.spec.ts`. The count and the times are from a production build. On the train with small fixes 6: type check, lint, `npm test` and the full browser suite (1,380 passed, 174 skipped).
+
 ## 2027-01-01: Page colors you can read, in every shade and skin
 
 - **Small words in a Page's color read at 4.5 to 1 or better** on a card, a box inside it, the Page's tint and a tag. Pokopia in Pixel was the worst (3.1 to 4.0). Each Page color has a word color beside it: the same hue, darkened only as far as it needs. Gems, tiles and backgrounds didn't change; nor did Fantasy.

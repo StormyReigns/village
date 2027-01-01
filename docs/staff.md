@@ -281,6 +281,8 @@ One name each (Matt, 2026-12-31: no shared display names; `20270124000000_one_na
 - **Names from before stay** until changed, also when two people share one. The migration's readout counts them, and a line above it lists them by account.
 - **Someone new** whose Discord name is taken gets the next free number ("Alex 2"). A name that can't be used is left out, and they join as their username. A name never
   stops anyone from joining.
+- **The form** on your profile starts with the name and username you have, so either can change alone (2027-01-01): "Alex 2" changes the name and keeps
+  the username they were given. Only what changed is sent.
 - **The team's names:** an ArchMod's or the Admin's name is refused alone or beside a staff word ("Matt Admin"), and staff words alone, numbered or not. "Matthew" and "Matt 2" are fine.
 - **Staff can reset a name** (`reset_name`, 2027-01-01): an ArchMod or the Admin, from the profile or a report about the person, picks Name, Username or both and says why. The
   person becomes "Villager" with the next free number, reads the reason in their inbox, and can pick another after 7 days. An ArchMod's only by the Admin; nobody's own, and never the
@@ -297,6 +299,8 @@ An ArchMod or the Admin can take any game down, launched or not, and put it back
   the only place. A game that hasn't launched also has "Take it down" on its launch card. Both use `GameDown.tsx`.
 - **Down**, it's off the front page and every list, its app, Workshop and forum don't open, its chats are closed and search leaves them out.
   Its moderators and the ArchMods can still read its data, but nobody posts in its chats.
+- **On a builder's profile** (2027-01-01) their updates there keep their title, with no link and no game named. What's live counts only games that are
+  here, and a suggestion waiting there shows on their own page only. Credit from others stays.
 - **Nothing is deleted.** It comes back with the status it had (`games.status_before`), and everything in it as it was.
 - **Why** is 3 to 300 characters, in the mod log, for staff only.
 - The site shows only the games the database gives a visitor. `src/data/games.ts` fills in only when the database can't be read, for a minute or so.

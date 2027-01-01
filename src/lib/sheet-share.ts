@@ -11,13 +11,11 @@ import { reader } from './supabase/reader';
 // makes it private, the link stops working at once. What each entry says is the app's own, as it is now.
 
 export interface SharedSheetData { id: string; maker: string; sheet: Sheet; src: SheetSource }
-/** The made-up sheet the build uses for the page's shell: never a real one. */
-export const NO_SHEET = '00000000-0000-0000-0000-000000000000';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Once per visit, for the page and its title. */
 export const getSharedSheet = cache(async (gameId: string, id: string): Promise<SharedSheetData | null> => {
-  if (!supabaseConfigured || !UUID.test(id) || id === NO_SHEET) return null;
+  if (!supabaseConfigured || !UUID.test(id)) return null;
   const pages = await getApp(gameId);
   await connection();
   const db = reader();

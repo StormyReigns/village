@@ -17,6 +17,7 @@ import { gather, isNumber } from '@/lib/gather';
 import { PageOffer, type OfferedDraft, type OfferedTalk, type Spot } from '@/lib/page-offer';
 import { mapTitle, pinCount, sharedMapPath, type SharedAnswer } from '@/lib/my-map';
 import { readSheet, rowCount, sharedSheetPath, type SharedAnswer as SheetAnswer } from '@/lib/player-sheets';
+import type { WholeGame } from '@/components/useWholeGame';
 import type { Person } from './usePosts';
 
 // What a link in a chat points at (docs/forums.md, "Links are live cards"): an entry, a Block, an update or a message,
@@ -64,24 +65,37 @@ function rows<T = Row>({ data, error }: { data: unknown; error: { message: strin
   return (data ?? []) as T[];
 }
 
-/** What the forum on screen has. */
-let offer: PageOffer | null = null;
-const offered = (game: string) => (offer?.good(game) ? offer : null);
+/** What the forum on screen has, once its game's entries are in (useWholeGame.ts). */
+let offer: { game: string; whole: Promise<PageOffer | null> } | null = null;
+/** Waits for it, so a line on screen first doesn't ask the database for what's on its way. */
+async function offered(game: string): Promise<PageOffer | null> {
+  const whole = offer?.game === game ? await offer.whole : null;
+  return whole?.good(game) ? whole : null;
+}
 /** When a page's Pages first came: one Next kept and shows again is as old as it was. */
 const came = new WeakMap<Page[], number>();
 /** For half a minute from opening it, a game's forum answers for its own Pages, entries, newest updates and the people in them.
- *  `talk`: those last two, once they've loaded; null till then. */
-export function useOffer(game: string, pages: Page[], talk: OfferedTalk | null) {
-  const give = useRef<((t: OfferedTalk) => void) | null>(null);
+ *  `sent`: the Pages as the page sent them, whose age it goes by. `talk`: those last two, once they've loaded; null till then. */
+export function useOffer(game: string, sent: Page[], { pages, state }: Pick<WholeGame, 'pages' | 'state'>, talk: OfferedTalk | null) {
+  const give = useRef<((t: OfferedTalk) => void) | null>(null), wait = useRef<{ whole: Promise<PageOffer | null>; done: (o: PageOffer | null) => void } | null>(null);
   // Before the effects of the lines inside it, which ask at once.
   useLayoutEffect(() => {
-    if (!came.has(pages)) came.set(pages, Date.now());
-    const mine = new PageOffer(game, pages, new Promise((done) => { give.current = done; }), came.get(pages));
+    if (!came.has(sent)) came.set(sent, Date.now());
+    const made = state === 'ready' ? new PageOffer(game, pages, new Promise((done) => { give.current = done; }), came.get(sent)) : null;
+    // One wait for all of it, however often the page is sent again meanwhile.
+    if (state === 'loading' && !wait.current) {
+      let done!: (o: PageOffer | null) => void;
+      wait.current = { whole: new Promise((d) => { done = d; }), done };
+    }
+    const mine = { game, whole: state === 'loading' ? wait.current!.whole : Promise.resolve(made) };
     offer = mine;
+    // Whoever asked while the entries were on their way.
+    if (state !== 'loading') { wait.current?.done(made); wait.current = null; }
     return () => { give.current?.({ drafts: [], people: [] }); if (offer === mine) offer = null; };
-  }, [game, pages]);
+  }, [game, sent, pages, state]);
+  useLayoutEffect(() => () => { wait.current?.done(null); wait.current = null; }, [game]);
   // New Pages (a server refresh) make a new offer, which waits for the same talk again.
-  useEffect(() => { if (talk) give.current?.(talk); }, [talk, game, pages]);
+  useEffect(() => { if (talk) give.current?.(talk); }, [talk, game, sent, pages, state]);
 }
 
 /** A game's Pages and Blocks as they are now, without their entries. */
@@ -96,7 +110,7 @@ const shapeOf = (game: string) => once(`shape:${game}`, async () => {
 
 /** A Block, bare, and its Page: from the page on screen, else the database. */
 async function blockSpot(game: string, id: string): Promise<{ page: Page; block: Block } | null> {
-  const here = offered(game)?.block(id);
+  const here = (await offered(game))?.block(id);
   if (here) return here;
   const page = (await shapeOf(game)).find((p) => p.blocks.some((b) => b.id === id)), block = page?.blocks.find((b) => b.id === id);
   return page && block ? { page, block } : null;
@@ -117,7 +131,7 @@ function cardRow(game: string, id: string) {
 async function entriesBy(game: string, by: 'id' | 'slug', values: string[]): Promise<Spot[]> {
   const asked = by === 'id' ? Promise.all(values.map((id) => cardRow(game, id))).then((l) => l.filter((r): r is Row => Boolean(r))) : cardRows(game, by, values).then((r) => rows(r));
   // Its Blocks at the same time, unless the page on screen has them.
-  const [found] = await Promise.all([asked, offered(game) ? null : shapeOf(game)]);
+  const [found] = await Promise.all([asked, offered(game).then((here) => (here ? null : shapeOf(game)))]);
   const spots = await Promise.all(found.map((r) => blockSpot(game, (r.card as Row).block_key as string)));
   return found.flatMap((r, i) => {
     const spot = spots[i];
@@ -156,7 +170,7 @@ export const findCards = async (game: string, ids: string[]): Promise<Thing[]> =
 /** An update: one gone live that the page on screen has loaded, else from the database, those asked for in the same moment together. */
 const updateRow = gather(async (ids) => new Map(rows(await database().from('drafts').select('id, game_id, card_id, block_key, title, action, status, base_revision_id').in('id', ids)).map((r) => [r.id as string, r])));
 async function findUpdate(game: string, id: string): Promise<OfferedDraft | null> {
-  const here = await offered(game)?.shipped(id);
+  const here = await (await offered(game))?.shipped(id);
   if (here) return here;
   const d = await updateRow(id);
   return d && d.game_id === game ? { id, cardId: (d.card_id as string) ?? null, blockKey: d.block_key as string, title: d.title as string, action: (d.action as string) ?? undefined, status: d.status as string, baseRevision: (d.base_revision_id as number) ?? null } : null;
@@ -184,7 +198,7 @@ async function readByKey(game: string, whole: ThreadKey, after?: number | null):
     return s && s.game === game ? { kind: 'sheet', game, key, title: s.title, page: null, block: null, entry: null, draftId: null, href: sharedSheetPath(game, s.id),
       note: `${s.maker}’s sheet · ${rowCount(readSheet(s.title, s.sheet).rows.length)}` } : null;
   }
-  const here = kind === 'card' || kind === 'entry' ? offered(game)?.entry(key, after) : null;
+  const here = kind === 'card' || kind === 'entry' ? (await offered(game))?.entry(key, after) : null;
   if (here) return entryThing(game, here);
   if (kind === 'card') { const [e] = await entriesBy(game, 'id', [id]); return e ? entryThing(game, e) : null; }
   if (kind === 'entry') {
@@ -253,7 +267,7 @@ export async function nameRefs(bodies: string[]): Promise<void> {
   for (const k of names.keys()) want.delete(k);
   const say = (k: string, title: string, spoiler: boolean) => names.set(k, spoiler ? 'a spoiler' : title);
   for (const [k, r] of want) {
-    const here = offered(r.game)?.entry(r.key);
+    const here = (await offered(r.game))?.entry(r.key);
     if (here) { say(k, here.entry.name, Boolean(here.entry.spoiler)); want.delete(k); }
   }
   const plain = (r: Ref) => r.key.startsWith('card:') && !r.key.includes('~');
@@ -342,7 +356,7 @@ export const messagePlace = (m: FoundMessage, gameName: string | null) =>
 const personRow = gather(async (ids) => new Map(rows(await database().from('profiles').select('*').in('id', ids)).map((r) => [r.id as string, r])));
 /** One person as they're named now: as the page on screen has them, else from the database. */
 const findPerson = (id: string): Promise<Person | null> => once(`person:${id}`, async () => {
-  const here = (await (offer?.good(offer.game) ? offer.talk : null))?.people.find((p) => p.id === id);
+  const here = (await (offer && await offered(offer.game))?.talk)?.people.find((p) => p.id === id);
   if (here) return here;
   const r = await personRow(id);
   return r ? { id, username: r.username as string, name: (r.display_name as string) || (r.username as string), avatarUrl: avatarOf(r) } : null;

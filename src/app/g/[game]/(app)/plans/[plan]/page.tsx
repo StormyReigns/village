@@ -1,15 +1,16 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { pageMeta } from '@/lib/page-meta';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { Block, Entry } from '@/data/pages';
-import { findGame, getGames } from '@/lib/games-data';
+import { findGame } from '@/lib/games-data';
 import { Piece } from '@/components/Piece';
 import { EntryPiece } from '@/components/EntryPiece';
 import { BlockIcon } from '@/components/Icon';
 import { symbolFor } from '@/components/app/symbols';
-import { NO_PLAN, getSharedPlan } from '@/lib/plan-share';
+import { getSharedPlan } from '@/lib/plan-share';
 import { shadeHex } from '@/lib/shades';
 
 // A shared party: /g/fortunes-weave/plans/<plan id> (docs/blocks/planner.md, slice 3). Someone's own
@@ -18,11 +19,7 @@ import { shadeHex } from '@/lib/shades';
 
 type Params = Promise<{ game: string; plan: string }>;
 
-// Parties are made by players, so none is known at build time. One placeholder per game gives Next a
-// shell to build (it shows "Not found"); real ones render on their first visit and are kept.
-export async function generateStaticParams() {
-  return (await getGames()).map((g) => ({ game: g.id, plan: NO_PLAN }));
-}
+// Drawn for each visit and never saved, as entries are (Build 84; docs/database-use.md, "Pages Vercel saves"): no generateStaticParams.
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { game: gameId, plan } = await params;
@@ -57,6 +54,8 @@ function Mark({ e, block, px }: { e: Entry; block: Block; px: number }) {
 }
 
 async function Loaded({ params }: { params: Params }) {
+  // For this visit only, as an entry's page is.
+  await connection();
   const { game: gameId, plan } = await params;
   const game = await findGame(gameId);
   const shared = game ? await getSharedPlan(gameId, plan) : null;

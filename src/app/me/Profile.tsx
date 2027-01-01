@@ -2,14 +2,13 @@
 
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight, Inbox, LogOut, Moon } from 'lucide-react';
-import { useGames } from '@/components/GamesProvider';
 import { Avatar } from '@/components/Avatar';
 import { ProfileForm } from '@/components/ProfileDialog';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { Tip } from '@/components/Tip';
 import { PicturePicker } from '@/components/profile/PicturePicker';
 import { PICTURES_READY } from '@/lib/avatar';
-import { GameBadges, TitleChip, draftHref, titleOf, useStanding } from '@/components/profile/standing';
+import { DraftRow, GameBadges, TitleChip, titleOf, useStanding } from '@/components/profile/standing';
 import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/profile/VillageBadges';
 import { LoadFailed } from '@/components/profile/LoadFailed';
 import { BuilderHeadline } from '@/components/profile/BuilderHeadline';
@@ -64,7 +63,6 @@ function Ladder({ ladder, value, unit, tint, extra }: { ladder: Step[]; value: n
 }
 
 export function Profile() {
-  const games = useGames();
   const me = useVillager();
   const [data, setData, standing] = useStanding(me?.id);
   const { badges, ...village } = useVillageBadges(me?.id);
@@ -160,15 +158,11 @@ export function Profile() {
             <p className="text-sm text-muted">{harvests} in the app · {data.total} Drafts in all · {data.votes} votes cast</p>
             <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1.5">
               {data.drafts.slice(0, 12).map((d) => (
-                <li key={d.id}>
-                  <Link href={draftHref(d, data)} className="flex items-center gap-3 rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line hover:ring-ink">
-                    <span className="min-w-0 flex-1 truncate font-bold">{d.title}</span>
-                    <span className="shrink-0 text-xs text-muted">{games.find((g) => g.id === d.game_id)?.shortTitle}</span>
-                    <span className={'shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ' + (d.status === 'stable' ? 'bg-leaf-soft text-leaf' : d.status === 'declined' ? 'bg-berry-soft text-berry' : 'bg-sky-soft text-sky')}>
-                      {draftState(d.status)}
-                    </span>
-                  </Link>
-                </li>
+                <DraftRow key={d.id} d={d} data={data}>
+                  <span className={'shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ' + (d.status === 'stable' ? 'bg-leaf-soft text-leaf' : d.status === 'declined' ? 'bg-berry-soft text-berry' : 'bg-sky-soft text-sky')}>
+                    {draftState(d.status)}
+                  </span>
+                </DraftRow>
               ))}
             </ul>
           </>

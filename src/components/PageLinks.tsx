@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { Hammer, ShieldCheck } from 'lucide-react';
 import { Tip } from '@/components/Tip';
+import { FRESH } from '@/lib/fresh';
 import { badgeText } from '@/lib/chat-bubble';
 import { waitingTotal, waitingWords } from '@/lib/work-waiting';
 import { useWorkWaiting } from '@/components/work';
@@ -14,7 +15,7 @@ import { useVillager } from '@/components/useVillager';
  * Workshop opens on that Page; from a Page in the Workshop, the app opens on it.
  */
 export function WorkshopLink({ gameId, className, label, children }: { gameId: string; className?: string; label?: string; children: React.ReactNode }) {
-  const page = useParams<{ page?: string }>().page;
+  const at = useParams<{ page?: string }>().page, page = at === FRESH ? undefined : at;
   return <Link href={`/g/${gameId}/workshop${page ? `?page=${encodeURIComponent(page)}` : ''}`} aria-label={label} className={className}>{children}</Link>;
 }
 

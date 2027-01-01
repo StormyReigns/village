@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Leaf, Sparkles, Star } from 'lucide-react';
 import { useGames } from '@/components/GamesProvider';
@@ -30,8 +31,22 @@ export interface Standing {
 }
 
 /** Where a Draft on a profile opens: its entry in the app once published, else the Draft itself. */
-export const draftHref = (d: TheirDraft, data: Standing | null) =>
+const draftHref = (d: TheirDraft, data: Standing | null) =>
   data?.entries.get(d.id) ?? `/g/${d.game_id}/workshop?draft=${d.id}`;
+
+/** One Draft on a profile. One in a game that's been taken down keeps its title, with no link and no game named: there's no page to open. */
+export function DraftRow({ d, data, children }: { d: TheirDraft; data: Standing | null; children?: React.ReactNode }) {
+  const game = useGames().find((g) => g.id === d.game_id);
+  const look = 'flex items-center gap-3 rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line', title = <span className="min-w-0 flex-1 truncate font-bold">{d.title}</span>;
+  if (!game) return <li><span className={look}>{title}{children}</span></li>;
+  return (
+    <li>
+      <Link href={draftHref(d, data)} className={look + ' hover:ring-ink'}>
+        {title}<span className="shrink-0 text-xs text-muted">{game.shortTitle}</span>{children}
+      </Link>
+    </li>
+  );
+}
 
 /** Everything a profile shows, read from the village's records (all of it is public). The third part says when it couldn't be read. */
 export function useStanding(profileId: string | null | undefined) {

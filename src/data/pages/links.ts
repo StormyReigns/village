@@ -76,8 +76,9 @@ export function entryLinks(gameId: string, pages: Page[]) {
   const count = new Map<string, number>();
   for (const { e } of all) count.set(e.name.toLowerCase(), (count.get(e.name.toLowerCase()) ?? 0) + 1);
   // A name two cards share also says where each is, so "Red tall grass habitat" finds the right one (src/lib/text-names.ts).
+  const at = new Map(pages.map((p) => [p, sharePaths(gameId, p)]));
   return all.map(({ p, b, e }): TextName => ({
-    name: e.name, href: sharePath(gameId, p, b, e),
+    name: e.name, href: at.get(p)!.get(`${b.id}.${e.id}`)!,
     ...((count.get(e.name.toLowerCase()) ?? 0) > 1 ? { in: [...new Set([b.title, p.title])] } : {}),
   }));
 }

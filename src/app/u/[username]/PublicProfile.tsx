@@ -8,7 +8,7 @@ import { useGames } from '@/components/GamesProvider';
 import { Avatar } from '@/components/Avatar';
 import { Tip } from '@/components/Tip';
 import { hasPowers, useVillager } from '@/components/useVillager';
-import { GameBadges, TitleChip, draftHref, titleOf, useStanding, type Standing, type TheirDraft } from '@/components/profile/standing';
+import { DraftRow, GameBadges, TitleChip, titleOf, useStanding, type Standing, type TheirDraft } from '@/components/profile/standing';
 import { BadgeChips, VillageBadgeTiles, useVillageBadges } from '@/components/profile/VillageBadges';
 import { BuilderHeadline } from '@/components/profile/BuilderHeadline';
 import { LoadFailed, useTries } from '@/components/profile/LoadFailed';
@@ -61,21 +61,7 @@ async function reportPerson(who: string, by: string, reason: ReportReason, note:
 
 /** A short list of Drafts: published ones open their entry in the app, others the Draft itself. */
 function DraftList({ drafts, data, tag }: { drafts: TheirDraft[]; data: Standing | null; tag: (d: TheirDraft) => React.ReactNode }) {
-  const games = useGames();
-  const gameName = (id: string) => games.find((g) => g.id === id)?.shortTitle ?? id;
-  return (
-    <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1.5">
-      {drafts.map((d) => (
-        <li key={d.id}>
-          <Link href={draftHref(d, data)} className="flex items-center gap-3 rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line hover:ring-ink">
-            <span className="min-w-0 flex-1 truncate font-bold">{d.title}</span>
-            <span className="shrink-0 text-xs text-muted">{gameName(d.game_id)}</span>
-            {tag(d)}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+  return <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1.5">{drafts.map((d) => <DraftRow key={d.id} d={d} data={data}>{tag(d)}</DraftRow>)}</ul>;
 }
 
 /**
@@ -133,6 +119,8 @@ export function PublicProfile({ username }: { username: string }) {
   const { person, failed: noPerson, again: findAgain } = usePerson(username);
   const me = useVillager(), router = useRouter();
   const [reporting, setReporting] = useState(false);
+  // A game that isn't in the list has been taken down: nothing in it is live or open for votes.
+  const games = useGames(), up = (d: TheirDraft) => games.some((g) => g.id === d.game_id);
   const [data, , standing] = useStanding(person?.id);
   const { badges, ...village } = useVillageBadges(person?.id);
   const [joined, setJoined] = useState('');
@@ -160,7 +148,7 @@ export function PublicProfile({ username }: { username: string }) {
   const { harvests, title, stars } = titleOf(data);
   // A removal that went through is a harvest, but not something to show as in the app.
   const shipped = data?.drafts.filter((d) => d.status === 'stable' && d.action !== 'remove' && d.action !== 'remove_block') ?? [];
-  const waiting = data?.drafts.filter((d) => ['checking', 'open', 'approved', 'preview'].includes(d.status)) ?? [];
+  const waiting = data?.drafts.filter((d) => up(d) && ['checking', 'open', 'approved', 'preview'].includes(d.status)) ?? [];
   // Hiding the Planted count hides what's waiting from everyone else, not from you.
   const showWaiting = you || !data?.hidePlanted;
 
@@ -234,7 +222,7 @@ export function PublicProfile({ username }: { username: string }) {
         <section className="surface rounded-2xl p-5 sm:p-6">
           <h2 className="font-display text-2xl">In the app</h2>
           <p className="text-sm text-muted">Their newest changes that reached a game&apos;s app.</p>
-          <DraftList drafts={shipped.slice(0, 10)} data={data} tag={(d) => data?.live.has(d.id) && (
+          <DraftList drafts={shipped.slice(0, 10)} data={data} tag={(d) => up(d) && data?.live.has(d.id) && (
             <Tip text="This version is the one in the app right now"><span className="shrink-0 rounded-full bg-leaf-soft px-2 py-0.5 text-xs font-bold text-leaf">Live</span></Tip>
           )} />
         </section>

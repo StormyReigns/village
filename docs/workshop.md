@@ -34,6 +34,8 @@ How the Workshop itself works, apart from any one Block. Each Block's own editor
   (`FieldSpots`, `FieldSpot.tsx`; `find-field.ts`), so in the app a card has nothing extra in it. A new part of a card needs one of the two.
   **On a map** the same: a pin tapped in the map's editor brings its place's row into view (yellow already, as the picked one), and clears a search that leaves it out.
   Not for a Planner's Set up: its sample party isn't made of fields.
+- **On a phone Set up's bar is the Block's name** (2027-01-01): no "Set up" before it, on two lines when it's long, and a moderator's button says
+  "Save". Screen readers still hear "Set up Units" and "Save setup".
 - **The "+" Page tab** is pinned at the right of the tab row; the tabs scroll behind it.
 - **"In the app" shows what needs help** (Matt, 2026-11-21: the lists felt bland and overwhelming, all
   brown and beige). Each Block has a progress line ("78 of 148 filled in") and a "need help" filter.

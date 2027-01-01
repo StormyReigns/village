@@ -30,8 +30,6 @@ export interface SharedPlan {
   updatedAt: string;
 }
 
-/** The made-up plan the build uses for the page's shell: never a real one. */
-export const NO_PLAN = '00000000-0000-0000-0000-000000000000';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const backOf = (es: Entry[]) => new Map(es.flatMap((e) => (e.ref ? [[e.ref.card, e] as const] : [])));
@@ -40,7 +38,7 @@ export async function getSharedPlan(gameId: string, planId: string): Promise<Sha
   'use cache';
   cacheTag(`party-plan:${planId}`);
   cacheLife('minutes');
-  if (!supabaseConfigured || !UUID.test(planId) || planId === NO_PLAN) return null;
+  if (!supabaseConfigured || !UUID.test(planId)) return null;
   const db = reader();
   const head = await db.from('party_plans').select('block_key, profile_id, route, plan, updated_at').eq('id', planId).eq('game_id', gameId).maybeSingle();
   if (head.error || !head.data) return null;

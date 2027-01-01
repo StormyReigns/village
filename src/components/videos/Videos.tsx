@@ -59,7 +59,7 @@ export function Videos({ cardId, size, name, label, color, className = '', addTo
    *  puts it under the guide, so a writers' prompt stays out of what players read. */
   addTo?: Element | null;
   /** On a guide: the entries and Blocks it links to, whose videos follow its own. Null when it links to none. */
-  related?: RelatedAsk | null;
+  related?: RelatedAsk | 'later' | null;
   /** A guide being written, before it's an entry: its own videos, as they'll look. */
   waiting?: { id: string; start: number }[];
   /** A walkthrough: the YouTube ids in its steps, which play there and not in this list. */

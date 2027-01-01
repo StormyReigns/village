@@ -9,11 +9,11 @@ export const PROFILE_CHANGED = 'village:profile-changed';
 
 const field = 'w-full rounded-2xl bg-card-2 px-3 py-2 ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-sky';
 
-/** Choose the name others see, and your @username. Used on the profile page. */
+/** Choose the name others see, and your @username. Both start as they are, so either can change alone. Used on the profile page. */
 export function ProfileForm({ villager, onSaved }: { villager: Villager; onSaved?: () => void }) {
   const fresh = villager.username.startsWith('villager_');
   const [name, setName] = useState(fresh && villager.displayName === villager.username ? '' : villager.displayName);
-  const [username, setUsername] = useState(fresh ? '' : villager.username);
+  const [username, setUsername] = useState(villager.username);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -22,11 +22,12 @@ export function ProfileForm({ villager, onSaved }: { villager: Villager; onSaved
     const display = name.trim();
     const handle = username.trim().toLowerCase();
     if (display.length < 1 || display.length > 40) return setNote({ ok: false, text: 'Your name needs 1 to 40 characters.' });
-    if (!/^[a-z0-9_]{3,24}$/.test(handle)) return setNote({ ok: false, text: 'Usernames are 3 to 24 letters, numbers or underscores, like lettuce_lena.' });
+    const newHandle = handle !== villager.username;
+    if (newHandle && !/^[a-z0-9_]{3,24}$/.test(handle)) return setNote({ ok: false, text: 'Usernames are 3 to 24 letters, numbers or underscores, like lettuce_lena.' });
     const db = browserClient();
     if (!db) return setNote({ ok: false, text: "Couldn't reach the village. Try again in a moment." });
     setBusy(true);
-    const { error } = await db.from('profiles').update({ display_name: display, username: handle }).eq('id', villager.id);
+    const { error } = await db.from('profiles').update({ display_name: display, ...(newHandle && { username: handle }) }).eq('id', villager.id);
     setBusy(false);
     if (error) return setNote({ ok: false, text: /duplicate|unique/i.test(error.message) ? 'That username is taken. Try another.' : error.message });
     setNote({ ok: true, text: 'Saved.' });

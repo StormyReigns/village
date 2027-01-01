@@ -11,13 +11,11 @@ import { reader } from './supabase/reader';
 // makes it private, the link stops working at once. public.shared_map answers nothing for a private one, and never the labels or notes.
 
 export interface SharedMap { id: string; maker: string; base: string | null; pins: MyPin[]; things: MapThing[] }
-/** The made-up map the build uses for the page's shell: never a real one. */
-export const NO_MAP = '00000000-0000-0000-0000-000000000000';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Once per visit, for the page and its title. */
 export const getSharedMap = cache(async (gameId: string, id: string): Promise<SharedMap | null> => {
-  if (!supabaseConfigured || !UUID.test(id) || id === NO_MAP) return null;
+  if (!supabaseConfigured || !UUID.test(id)) return null;
   const [game, pages] = await Promise.all([findGame(gameId), getApp(gameId)]);
   if (!keepsPins(game, pages)) return null;
   await connection();
