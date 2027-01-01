@@ -132,9 +132,9 @@ only that it ran and how many blocks-launch findings it found.
 | Audit | Last run | Blocks-launch findings open | Status |
 |---|---|---|---|
 | A0 Intent | 2026-12-30 | 0 | Done: `docs/village-intent.md` |
-| A1 UX | | | Not run |
-| A2 First-time use | | | Not run |
-| A3 Accessibility | | | Not run |
+| A1 UX | 2026-12-31 | 3 | Run; fixes under way (reports in `audit/`) |
+| A2 First-time use | 2026-12-31 | 3 | Run; fixes under way (reports in `audit/`) |
+| A3 Accessibility | 2026-12-31 | 2 | Run; fixes under way (reports in `audit/`) |
 | A4 Site security | 2026-12-31 | 1 | Run; fixes under way (reports in `audit/`) |
 | A5 User safety | 2026-12-31 | 4 | Run; fixes under way (reports in `audit/`) |
 | A6 Moderation | 2026-12-31 | 6 | Run; fixes under way (reports in `audit/`) |

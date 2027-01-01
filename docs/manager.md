@@ -175,6 +175,14 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Midnight, into 2027-01-01 (no silent hours today).** The experience audits A1 to A3 finished on `e5850c2`: three reports and
+  a summary in `audit/` (14 distinct findings; these are about feel, not security). Under way from it: `ux-fixes-1` (the Build 74
+  chat: the send button in reach when fixing on a phone, Fantasy's bottom bar, things moving under the finger, the Workshop's wordless
+  icons, the three unreliable tests, a possible error page after a reply) and `ux-fixes-2` (the Build 75 chat: 44 px touch areas, a
+  confirmation after a report, players' words, a forum's first screen). Pictures 14 for what needs Matt's pick (marking an entry,
+  one wording for votes, a message's menu and Report, the Forum tab, a shared link's top, conversations in search). Build 81a is
+  rebasing and gets the suite first, so its SQL is ready for Matt in the morning. For Matt: the live front page's first conversation
+  is a post titled "Testing".
 - **10:50pm 2026-12-31: everything planned for tonight is merged and live.** Main is `e5850c2`. In order: batch 3 (`ebdcfd5`,
   suite 1,196/0), Build 77 (`2a7145b`, 1,206/0), train B (`34970de`, 1,229/0), train D (`86accac`, 1,267/0), train E
   (`b9f3de4`, 1,285/0), the Planner stack (`437b39a`; two full runs, one unrelated failure each: merged on the manager's call and
