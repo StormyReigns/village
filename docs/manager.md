@@ -175,6 +175,11 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Freeze lifted, about 2am 2027-01-01: Matt upgraded Vercel to Pro** ("Make it worth it"). New rule, so the money buys time and
+  not waste: **one deploy per train**, never one per branch; check Vercel's Usage (ISR writes) before each big night, from Matt or a
+  screenshot; and still find and cut what spends the writes (the Build 77 chat is measuring). `docs/database-use.md` and CLAUDE.md
+  still say "free plan": correct them once the new limits are known. Next deploy: `train-g` = `ux-fixes-1` + Build 81a + `ux-fixes-3`,
+  assembled and suite-run in the Build 76 chat.
 - **The drop box moved into the Lab (2027-01-01, Matt asked):** empty it from artifact slug `fcf7916f-a97d-4157-99b2-52b879fa3528`,
   collection `ideas`, same rows (`{id, text, at, status}`), same routine (merge `status: "picked"` and a short `note`, which Matt now
   sees under his own words). Glance at the old box (slug `43843bf0-983e-426a-b439-2172881c35b6`; 29 rows, all picked) now and then in
