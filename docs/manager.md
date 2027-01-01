@@ -150,6 +150,17 @@ When this chat is long, hand over at a calm point (a train just landed, nothing 
 
 ## State on 2026-12-30 (takeover)
 
+- **2027-01-01, about 4pm: train K is live** (main `bbb473db`, one deploy; suite on `ade1a9c5` 1,474 passed, 5 failed: four tests
+  brought up to date for Build 85 and passing 12 of 12 on the built copy, one phone flake in `first-card:48` passing 4 of 4 alone;
+  `npm test` clean). On the live site: the shared answer for signed-out readers is kept at the edge (second request a HIT), a made-up
+  address is 404 to a search engine, only `header-mark` is served as the logo. CLAUDE.md now says one mark everywhere, the Forum
+  bubble, and Vercel on Pro. **Everything in the "Train K" list below is live.**
+  **Next train (L), none of it through a full suite:** `build-90-home-feed-rich` (0dd559c7, Lane A's chat: Matt picked B on
+  pictures 17, every post on the front page shows what it holds), `builders-link` (b9b2212f) and `no-jump-4` (95cd6587) (both Lane
+  E's chat, off train K's tip), `fewer-fetched-ahead` (0bd65bf9, small-fixes-3's chat; unfinished browser test, saving unmeasured).
+  Lane A found the forum home may still open a "here now" line for signed-out readers; one line, as on the front page.
+  **For Matt after this deploy:** the one-line test error from `docs/errors.md`; try the Forum bubble, the hold hint, a shared entry
+  link and the signed-out Report on his iPhone; set up the second channel for serious reports.
 - **2027-01-01, afternoon: train J is live** (main `aed604b7`, one deploy): trains I and J together (more maps, forum list, serious
   reports, reliability, no-jump 1 to 3, a true 404 for search engines, errors to Discord, the checks workflow, function files). Suite
   1,439 passed, 0 failed. Layout shift on the built copy 0.057 at worst, except Ocarina's forum (0.23) and `/forum` (0.37), fixed on
