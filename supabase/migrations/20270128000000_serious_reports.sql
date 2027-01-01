@@ -21,7 +21,7 @@
 --    a moderator or the starter of the game it's in.
 -- 4. reset_name(who, 'name' | 'username' | 'both', why): 60 a day. A name becomes the next free "Villager 2", by the rules every name keeps.
 --
--- If 20261227000000, 20261230000000, 20261231400000, 20270101000000, 20270112000000, 20270121000000 or 20270124000000 is ever run again,
+-- If 20261227000000, 20261230000000, 20261231400000, 20270101000000, 20270105000000, 20270112000000, 20270121000000 or 20270124000000 is ever run again,
 -- run this one again after it.
 
 begin;
@@ -272,15 +272,19 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- As before: only who may close it does. A game's mod closing theirs leaves a serious one on the same message open.
+-- When it was closed is the database's to say, once: the time a browser sends isn't kept.
 create or replace function public.flags_closing() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null or public.may_close_flag(old) then
-    if new.status <> 'open' then new.handled_at := coalesce(new.handled_at, now()); end if;
+    if old.status = 'open' and new.status <> 'open' then new.handled_at := now();
+    elsif auth.uid() is not null then new.handled_at := old.handled_at; end if;
     return new;
   end if;
   return null;  -- this report stays as it was; whatever closed it carries on
 end $$;
+create or replace trigger flags_closing before update of status, handled_at on public.flags
+  for each row when (old.status is distinct from new.status or old.handled_at is distinct from new.handled_at) execute function public.flags_closing();
 
 create or replace function public.handle_report(p_flag bigint, p_hide boolean default false, p_why text default null) returns void
 language plpgsql security definer set search_path = public as $$
