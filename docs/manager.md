@@ -175,6 +175,10 @@ Then write Build 73 from his picks (a database change is likely: a saved link be
   full suite, Build 78a's checks and SQL. One at a time; each merge needs Matt's yes; all done by 7:30am or not started.
 - **Matt picked 1B, 2A, 3B, 4B, 5A from pictures 7** (about 10am; he wrote "Build 77" but meant these). He doesn't know what the bell
   ("Remind me") does: asked him whether to keep it. Build 78b written (`docs/builds.md`), quiet part in the Build 73 chat, stacked on 78a.
+- **Pace from Monday 2027-01-04 (Matt, 2027-01-01):** the present pace is a short burst. Until Sunday night, spend effort on what is
+  dear now and cheap to keep: the third audit, the second full pass, launch-blocking fixes, and cutting what spends Vercel's writes.
+  From Monday: one lane, fewer big-model chats, loud work only after 4pm, decisions batched for the evening, and nothing started that
+  needs the burst rate to finish. The manager's private memory has the why.
 - **1:30am 2027-01-01, the floor after the upgrade** (several migrations are being written at once, on purpose, in separate areas;
   Matt runs them in number order in the morning, each after the manager's review): `20270128000000` report reasons and reporting a
   person (`audit-fixes-7`, the Build 75 chat); `20270129000000` more maps (`build-80b1-more-maps`, the Build 74 chat);
