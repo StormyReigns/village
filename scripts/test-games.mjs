@@ -84,9 +84,11 @@ const KIT_FIELDS = [{ key: 'Type', label: 'Kind', kind: 'tag', choices: [{ name:
 const kits = () => KIT_LIST.map(([name, Type], i) => ({ updated_at: at, card: { id: `00000000-0000-4000-8000-00000000f10${i + 1}`, game_id: CAST, block_key: 'kits', slug: name.toLowerCase().replaceAll(' ', '-'), position: i },
   revision: { id: 900601 + i, content: { name, sections: [{ label: 'Where to get it', text: 'The shop' }], categories: { Type } } } }));
 
-/** Its crafts: a Checklist that shows as recipes, long enough to scroll (e2e/recipes.spec.ts). */
+/** Its crafts: a Checklist that shows as recipes, long enough to scroll (e2e/recipes.spec.ts). TEST_CRAFTS=275: as many as Pokopia's Habitats,
+ *  each with more on it, for the speed check (scripts/perf-items-scroll.mjs). */
+const MANY = Number(process.env.TEST_CRAFTS ?? 0);
 const CRAFT_LIST = [['Brazier', '1', 'By hand', 'Logs ×3\nLantern', 'Ember\nCinder', 'Stack the logs, then light the Lantern under them.'], ['Signal fire', '2', 'By hand', 'Lantern\nKite', 'Gale'], ['Weather vane', '12', 'At a bench', 'Windmill\nOld rope', ''],
-  ...Array.from({ length: 60 }, (_, i) => [`Plan ${String.fromCharCode(65 + Math.floor(i / 10))}${i % 10}`, String(20 + i), 'At a bench', 'Logs ×2', ''])];
+  ...Array.from({ length: MANY ? MANY - 3 : 60 }, (_, i) => [`Plan ${String.fromCharCode(65 + Math.floor(i / 10) % 26)}${i % 10}${i < 260 ? '' : ' again'}`, String(20 + i), 'At a bench', MANY ? 'Logs ×2\nLantern\nKite' : 'Logs ×2', MANY ? 'Ember\nGale' : ''])];
 const CRAFT_FIELDS = [
   { key: 'Kind', label: 'Made', kind: 'tag', group: true, choices: [{ name: 'By hand' }, { name: 'At a bench' }] },
   { key: 'No', label: 'No.', kind: 'number', part: 'number' },

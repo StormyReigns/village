@@ -5,6 +5,7 @@
 // layout shift while scrolling. Then it jumps by the chip row and checks the section lands under it.
 //   node scripts/test-site.mjs 3202        (a real build on saved answers: it asks the live database nothing)
 //   PERF_URL=http://localhost:3202 node scripts/perf-items-scroll.mjs [label]
+// Another Page: PERF_PAGE=made-up-cast/crafts PERF_JUMPS=0 in front (275 recipes: start the test site with TEST_CRAFTS=275).
 import { chromium, devices } from '@playwright/test';
 import { onlyLocal } from './local/only-local.mjs';
 
@@ -39,7 +40,7 @@ const ctx = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'b
 await ctx.addInitScript(probe);
 const page = await ctx.newPage();
 const cdp = await ctx.newCDPSession(page);
-await page.goto(`${BASE}/g/fortunes-weave/items`, { waitUntil: 'networkidle' });
+await page.goto(`${BASE}/g/${process.env.PERF_PAGE ?? 'fortunes-weave/items'}`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 

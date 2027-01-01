@@ -353,9 +353,10 @@ export function EntryDetails({ entry, block, route, routes, fixHref, invite, col
           <div data-recipe-picture className="-mt-1.5 mb-3"><GhostBody whole><PictureOf.Provider value={{ card: cardIdOf(entry) ?? null, where: `${entry.name}, in ${block.title}` }}><FieldPicture f={{ ...recipe.picture, full: true }} text={made.picture} name={entry.name} /></PictureOf.Provider></GhostBody></div>
         </GhostMark>
       )}
-      <div className="flex items-center gap-4">
+      {/* A recipe has its tick box here too: it goes under the name where there is no room beside it. */}
+      <div className={'flex items-center gap-x-4 gap-y-2 ' + (tick ? 'flex-wrap' : '')}>
         {!(made?.picture && !entry.icon) && <GhostMark k="icon" inline><CardIcon block={block as Block} entry={entry} live={Boolean(onGo && block.id)}>{(cut) => <EntryIcon entry={entry} block={block} size={made?.picture ? 'md' : 'lg'} color={color} cut={cut} />}</CardIcon></GhostMark>}
-        <div className="min-w-0">
+        <div className={tick ? 'min-w-min max-w-full flex-1 break-words' : 'min-w-0'}>
           <h2 className="font-display text-2xl leading-tight">{recipe?.number && made?.number && <GhostMark k={`section:${recipe.number.key}`} inline><span data-recipe-number className="mr-2 text-muted"><GhostBody inline>{made.number}</GhostBody></span></GhostMark>}<GhostMark k="name" inline><GhostBody inline>{entry.name}</GhostBody></GhostMark></h2>
           {/* The wiki link right under the name, as on character and item cards (docs/blocks/wiki-links.md). */}
           {onGo && block.id && 'id' in entry && <PlayLine block={block as Block} entry={entry as Entry} />}

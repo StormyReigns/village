@@ -75,7 +75,9 @@ test('someone who never used the list has no line for it, and no collectible is 
   await expect(page.getByRole('link', { name: /Spots/ }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: /^New to/ })).toHaveCount(0);
   await expect(page.getByText('Last chance')).toHaveCount(0);
-  await expect(comingUp(page)).toHaveCount(0);
+  // Its party is there (the made-up game has a Planner); the list isn't.
+  await expect(comingUp(page)).toContainText(/party/i);
+  await expect(comingUp(page)).not.toContainText('Today');
 });
 
 test('signed in: only old days are thrown away in the account', async ({ page }) => {

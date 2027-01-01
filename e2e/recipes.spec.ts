@@ -38,6 +38,9 @@ test('the tile opens its card, and each piece opens its own', async ({ page }) =
   await expect(card.locator('[data-recipe-number]')).toHaveText('1');
   // What it needs, how, then what it gives; the number isn't said again.
   await expect(card.locator('[data-recipe-card] h3')).toContainText(['What to bring', 'How to make it', 'Who comes']);
+  // The name and its tick box never touch, however narrow the card.
+  const name = (await card.getByRole('heading', { level: 2 }).locator('span').last().boundingBox())!, tick = (await card.getByRole('checkbox', { name: 'Built: Brazier' }).boundingBox())!;
+  expect(name.x + name.width < tick.x - 4 || name.y + name.height <= tick.y).toBe(true);
   await shoot(page, 'recipes-card');
   await card.getByRole('checkbox', { name: 'Built: Brazier' }).click();
   await expect(card.getByRole('checkbox', { name: 'Built: Brazier' })).toHaveAttribute('aria-checked', 'true');
@@ -82,6 +85,8 @@ test('holding a piece offers what its entry’s own hold does, on the tile and o
   // What each offers on its own Page.
   const own = async (path: string, name: string) => {
     await page.goto(`/g/${CAST}/${path}`);
+    const list = page.getByRole('button', { name: 'List', exact: true });
+    if (path === 'cast') await list.first().click();
     await hold(page.locator('[data-entry][data-holds]:visible').filter({ hasText: name }).first());
     const said = await rows.allTextContents();
     await page.keyboard.press('Escape');
@@ -89,7 +94,7 @@ test('holding a piece offers what its entry’s own hold does, on the tile and o
   };
   const kite = await own('gear', 'Kite'), ember = await own('cast', 'Ember');
   expect(kite).toEqual(['I have it', 'Use with…']);
-  expect(ember).toEqual(['In my party', 'Use with…']);
+  expect(ember).toEqual(['I have it', 'In my party', 'Use with…']);
   await page.goto(`/g/${CAST}/crafts`);
   await hold(tile(page, 'Signal fire').getByRole('link', { name: /Kite/ }));
   await expect(rows).toHaveText(kite);
@@ -102,19 +107,23 @@ test('holding a piece offers what its entry’s own hold does, on the tile and o
   await hold(card.getByRole('link', { name: /Ember/ }));
   await expect(rows).toHaveText(ember);
   await menu.getByRole('switch', { name: 'In my party' }).click();
+  // With both, it stays for the other; Escape puts the menu away, not the card.
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
   await card.getByRole('button', { name: 'Close' }).click();
   // The Kite is put with Ember from the tile, and both Pages say so.
   await hold(tile(page, 'Signal fire').getByRole('link', { name: /Kite/ }));
   await menu.getByRole('button', { name: /^Use with/ }).click();
   const picker = page.locator('[data-use-with]');
-  await picker.getByRole('switch', { name: /^Ember/ }).click();
-  await expect(picker.getByRole('switch', { name: /^Ember/ })).toHaveAttribute('aria-checked', 'true');
+  await picker.getByRole('switch', { name: /Ember/ }).click();
+  await expect(picker.getByRole('switch', { name: /Ember/ })).toHaveAttribute('aria-checked', 'true');
   await shoot(page, 'recipes-use-with');
   await page.keyboard.press('Escape');
   await page.goto(`/g/${CAST}/gear`);
   await expect(page.getByRole('img', { name: 'With Ember' }).filter({ visible: true }).first()).toBeVisible();
   await page.goto(`/g/${CAST}/cast`);
+  await page.getByRole('button', { name: 'List', exact: true }).first().click();
   await expect(page.getByRole('img', { name: 'In your party' }).filter({ visible: true }).first()).toBeVisible();
   expect(errors, 'console errors').toEqual([]);
 });
