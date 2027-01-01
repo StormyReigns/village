@@ -2,8 +2,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 import { cache } from 'react';
-import { cacheLife } from 'next/cache';
-import { STARTER_GAMES, type Game } from '@/data/games';
+import type { Game } from '@/data/games';
 import { building } from './building';
 import { GAMES_TAG } from './cache-tags';
 import { readGames } from './games-read';
@@ -12,10 +11,9 @@ import { lastGood } from './last-good';
 /** A build draws over a thousand pages, and each reads the list: each of its workers keeps it. */
 async function readForBuild(): Promise<Game[]> {
   'use cache';
-  const games = await readGames();
-  // As long as a game's own Pages (app-data.ts). The list in the code, for when the database couldn't be read, only a minute or so.
-  if (JSON.stringify(games) === JSON.stringify(STARTER_GAMES)) cacheLife('minutes'); else cacheLife('days');
-  return games;
+  // As long as a game's own Pages (app-data.ts). A list that couldn't be read throws, so it's never kept.
+  cacheLife('days');
+  return readGames();
 }
 
 const list = lastGood<Game[]>();
