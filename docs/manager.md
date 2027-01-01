@@ -150,6 +150,25 @@ When this chat is long, hand over at a calm point (a train just landed, nothing 
 
 ## State on 2026-12-30 (takeover)
 
+- **2027-01-01, about 5:30pm: train L is merged and pushed** (main `545334a3`, one deploy; suite on `2234c128` 1,519 passed, 0 failed; no
+  SQL): `no-jump-4` (Ocarina's forum shifts 0.009, `/forum` 0.010), `builders-link`, Build 90, the forum home asks nothing and holds no
+  live line signed out, Build 89b (Matt picked B, tail toward Home), `fewer-fetched-ahead` (17 to 20% less script on a game page; the
+  Workshop's first tap about 0.5 s slower on a slowed phone, accepted), `hold-on-iphone` (Matt's iPhone: a Profiles portrait opened
+  iOS's picture menu, an Item's hold showed the magnifier; one rule for everything held).
+  **For Matt's iPhone after this deploy:** hold a Profiles portrait, an item's gem and a Classes tile; the strip above the header in
+  the home-screen app (remove and re-add it, switch looks).
+  **The errors test (4:28pm, by the manager from its browser, Matt's go):** the row is in `trouble` on live and shows in the Staff
+  room; nothing arrived in #village-errors. `ERRORS_DISCORD_WEBHOOK` IS set, as a shared team variable linked to village (the
+  connector's project list doesn't show shared ones: never call it missing from that list). Open: where the webhook posts (asked Matt
+  to look at the channel's Integrations), then repeat the test. `REPORTS_DISCORD_WEBHOOK` is not set; Matt will use the same channel
+  (`docs/staff.md`): the Staff room is where he reads alerts, Discord only pushes.
+  **One migration open, with Matt:** `20270202000000_whose_report_hides.sql` (branch `audit-fixes-8`, `9e08d49f`, Lane E's chat),
+  reviewed twice, safe before or after the site. Its app side rides the next train.
+  **Running:** `speed-scripts` (small-fixes-3's chat: the four scripts that never finish), `small-fixes-7` (Build 76's chat: the
+  Trouble list re-reads, the all-clear line, a test that skips on a dev server, and a look at what a game's forum asks signed out: 8
+  questions, 5 live lines), `audit-fixes-8` rebasing (Lane E's chat). Workers' end-of-turn notes go to the old manager's chat: ask
+  each to SendMessage this chat. The app's auto mode blocks this chat from writing under `.claude/` (floor, town, sql) unless Matt
+  allows each one; option pages' sources are in the scratchpad meanwhile.
 - **2027-01-01, 4:20pm: a new manager chat ("Fable Manager") has taken over.** The old one ("Manager, to 2027-01-01") does nothing
   further. Train L is being assembled in Build 77's chat (`train-l` off `1dee8ece`: `no-jump-4`, `builders-link`,
   `build-90-home-feed-rich`, and a check of the forum home's "here now" line for signed-out readers); its build and full suite wait
