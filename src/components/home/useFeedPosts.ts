@@ -1,50 +1,72 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { toAuthor, toMessage, type ChatMessage } from '@/app/g/[game]/workshop/useWorkshop';
+import { knowVideo } from '@/app/g/[game]/workshop/chat/video-details';
+import { askedFront, signedOut } from '@/components/asked';
 import { browserClient } from '@/lib/supabase/browser';
-import { MESSAGE, THREAD_MAX } from '@/lib/early-chat';
-import { avatarOf } from '@/lib/avatar';
+import { readFeed, type Front, type Row } from '@/lib/front';
 import { FEED, talking } from '@/lib/home-feed';
+import { ownHosts } from '@/lib/links';
+import type { PollVote } from '@/lib/polls';
+import { holdsOf, restOf, sayVideos, type Hold } from '@/lib/post-holds';
 import { isSeed } from '@/lib/seed-lines';
-import { firstLine, nameRefs } from '@/components/forum/linked';
+import { refKey, type Thing } from '@/lib/things';
+import { readDetails } from '@/lib/video-details';
+import { firstLine, learnThings, nameRefs } from '@/components/forum/linked';
 import type { Person, Post } from '@/components/forum/usePosts';
 
-// What the home's posts show besides their title (Builds 37 and 45, docs/home.md): the latest things said in them, who's
-// talking, and the first picture or poll.
+// What the home's posts show besides their title (Builds 37, 45 and 90, docs/home.md): what the post holds, the latest things said in it,
+// and who's talking. Signed out all of it is in the one answer everyone gets (src/lib/front-answer.ts).
 
-export interface Picture { path: string; w: number; h: number }
 export interface Said { id: number; author: Person; line: string; createdAt: string }
 export interface Inside {
-  picture: Picture | null; poll: string[];
+  /** The post itself, as the chat has it. */
+  post: ChatMessage | null;
+  /** What it holds that's drawn here, and what the rest of it is called, if there's more. */
+  hold: Hold | undefined; rest: string | null;
+  /** Its poll's votes, in the order they came. */
+  votes: PollVote[];
+  /** What its card points at, when that came along (null: gone). Undefined: the card asks for itself. */
+  thing: Thing | null | undefined;
   /** The latest replies, oldest first. */
   said: Said[];
   /** Who has spoken in the last day, the latest first, when it's more than one person. */
   people: Person[];
 }
 
-type Row = Record<string, unknown>;
+const pictures = (r: Row) => (r.attachments as unknown[] | null)?.length ?? 0;
+const isRoot = (r: Row) => `post:${r.id}` === r.thread_key;
+const holdsIn = (r: Row) => (r.spoiler ? [] : holdsOf({ body: r.body as string, pictures: pictures(r), poll: Boolean(r.poll) }, ownHosts()));
 
 async function read(threads: string[], asPlayer: boolean): Promise<Map<string, Inside>> {
+  const ours = asPlayer ? undefined : await askedFront();
+  if (ours) return insideOf(threads, ours.rows, asPlayer, ours);
   const db = browserClient();
   if (!db) throw new Error('offline');
-  const { data, error } = await db.from('chat_messages').select(MESSAGE).in('thread_key', threads).is('removed_at', null).order('id', { ascending: false }).limit(THREAD_MAX);
-  if (error) throw error;
-  const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.kind !== 'system' && !(asPlayer && isSeed(r.author_id as string)));
-  await nameRefs(rows.filter((r) => !r.spoiler).map((r) => r.body as string)).catch(() => {});
-  return new Map(threads.map((thread) => {
-    const all = rows.filter((r) => r.thread_key === thread).map((r) => {
-      const a = r.author as Row | null, username = (a?.username as string) ?? 'villager';
-      return {
-        id: r.id as number, createdAt: r.created_at as string, spoiler: Boolean(r.spoiler), root: `post:${r.id}` === thread,
-        author: { id: r.author_id as string, username, name: (a?.display_name as string) || username, avatarUrl: avatarOf(a) },
-        line: firstLine({ body: r.body as string, spoiler: false, pictures: (r.attachments as Picture[] | null)?.length ?? 0 }) || (r.poll ? 'A poll' : ''),
-      };
-    });
-    const root = rows.find((r) => `post:${r.id}` === thread);
-    const options = (root?.poll as { options?: { text?: string }[] } | null)?.options ?? [];
+  const rows = (await readFeed(db, threads)).filter((r) => r.kind !== 'system' && !(asPlayer && isSeed(r.author_id as string)));
+  // Known before anything is drawn: a video that can't be shown is a line, not a frame that goes away.
+  const videos = rows.flatMap((r) => { const [h] = isRoot(r) ? holdsIn(r) : []; return h?.kind === 'video' && !h.url ? [h.video.id] : []; });
+  await Promise.all([
+    nameRefs(rows.filter((r) => !r.spoiler).map((r) => r.body as string)).catch(() => {}),
+    videos.length ? readDetails(db, videos).then(({ by, error }) => { if (!error) for (const id of videos) { const v = by.get(id); knowVideo(id, v?.ok ? v : null); } }).catch(() => {}) : null,
+  ]);
+  return insideOf(threads, rows, asPlayer);
+}
+
+function insideOf(threads: string[], rows: Row[], asPlayer: boolean, came?: Front): Map<string, Inside> {
+  if (came) { learnThings(came.things); for (const [id, v] of Object.entries(came.videos)) knowVideo(id, v); }
+  return new Map(threads.map((thread): [string, Inside] => {
+    const all = rows.filter((r) => r.thread_key === thread).map((r) => ({
+      id: r.id as number, createdAt: r.created_at as string, spoiler: Boolean(r.spoiler), root: isRoot(r), author: toAuthor(r.author as Row, r.author_id as string),
+      line: sayVideos(firstLine({ body: r.body as string, spoiler: false, pictures: pictures(r) }) || (r.poll ? 'A poll' : '')),
+    }));
+    const root = rows.find((r) => isRoot(r) && r.thread_key === thread), holds = root ? holdsIn(root) : [], hold = holds[0];
     return [thread, {
-      picture: (root?.attachments as Picture[] | null)?.[0] ?? null,
-      poll: options.flatMap((o) => (o.text ? [o.text] : [])),
+      post: root ? toMessage(root, toAuthor(root.author as Row, root.author_id as string)) : null, hold, rest: restOf(holds),
+      thing: hold?.kind === 'card' ? came?.things[refKey(hold.ref)] : undefined,
+      votes: ((root?.votes ?? []) as Row[]).filter((v) => !(asPlayer && isSeed(v.profile_id as string))).sort((x, y) => (x.voted_at as string).localeCompare(y.voted_at as string))
+        .map((v) => { const p = toAuthor(v.profile as Row, v.profile_id as string); return { choice: v.choice as number, by: p.id, name: p.name, avatarUrl: p.avatarUrl }; }),
       // A spoiler's words don't show here, so it isn't a message worth showing either.
       said: all.filter((m) => !m.root && !m.spoiler && m.line).slice(0, FEED.lead).reverse(),
       people: talking(all),
@@ -63,13 +85,19 @@ export function useBuildChats(builds: { id: string; card: string | null }[], asP
     const db = browserClient();
     if (!keys || !db) return;
     let gone = false;
-    db.from('chat_messages').select(asPlayer ? 'thread_key, author_id' : 'thread_key').in('thread_key', keys.split(',')).eq('kind', 'chat').is('removed_at', null).limit(1000).then(({ data }) => {
+    if (signedOut() && !asPlayer) {
+      // They came with the conversations.
+      askedFront().then((came) => { if (came && !gone) setHad({ asPlayer, counts: new Map(Object.entries(came.talk)) }); else if (!gone) ask(); });
+      return () => { gone = true; };
+    }
+    ask();
+    return () => { gone = true; };
+    function ask() { db!.from('chat_messages').select(asPlayer ? 'thread_key, author_id' : 'thread_key').in('thread_key', keys.split(',')).eq('kind', 'chat').is('removed_at', null).limit(1000).then(({ data }) => {
       if (gone) return;
       const n = new Map<string, number>();
       for (const r of (data ?? []) as unknown as { thread_key: string; author_id?: string }[]) if (!isSeed(r.author_id ?? '')) n.set(r.thread_key, (n.get(r.thread_key) ?? 0) + 1);
       setHad({ asPlayer, counts: n });
-    }, () => {});
-    return () => { gone = true; };
+    }, () => {}); }
   }, [keys, asPlayer]);
   const counts: Map<string, number> = had?.asPlayer === asPlayer ? had.counts : NOTHING;
   return new Map(builds.map((b) => [b.id, (counts.get(`draft:${b.id}`) ?? 0) + (counts.get(`card:${b.card}`) ?? 0)]));

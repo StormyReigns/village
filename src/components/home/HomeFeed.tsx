@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowRight, EyeOff, MessageCircle, MessageCirclePlus, Send, SmilePlus } from 'lucide-react';
 import { ago, carriesOn } from '@/app/g/[game]/workshop/chat/bits';
-import { Picture } from '@/app/g/[game]/workshop/chat/Picture';
 import { listed } from '@/data/games';
 import { Avatar } from '@/components/Avatar';
 import { useViewAsSetting } from '@/components/viewAs';
@@ -26,6 +25,9 @@ import { plainRefs } from '@/lib/refs';
 import type { PieceLook } from '@/lib/home';
 import { FEED, homeBuilds, homeChat, messagesShown } from '@/lib/home-feed';
 import { PeekPiece } from './Square';
+import { PostHolds } from './PostHolds';
+import { sayVideos, wordsBeside } from '@/lib/post-holds';
+import { signedOut } from '@/components/asked';
 import { PostState } from '@/components/forum/PostVotes';
 import { useBuildChats, useFeedPosts, type Inside } from './useFeedPosts';
 
@@ -43,13 +45,15 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
   const { posts, state } = usePosts('games', 'feed', true, asPlayer);
   // Which games are yours, what's being said and the replies are settled first (in the browser), so rows don't change
   // places or grow under a finger.
-  const known = ready && (state !== 'loading' || posts.length > 0);
+  // Signed out it all comes in one answer, so what this device kept isn't shown first.
+  const known = ready && (state !== 'loading' || (posts.length > 0 && !signedOut()));
   const mine = useMemo(() => yours.map((g) => g.id), [yours]), games = useMemo(() => listed(all), [all]);
   const { rows, quiet } = useMemo(() => (known ? homeChat(posts, pins, mine, games.map((g) => g.id)) : { rows: [], quiet: false }), [known, posts, pins, mine, games]);
   const strip = useMemo(() => (known ? homeBuilds(builds, mine, games.map((g) => g.id), rows.length) : []), [known, builds, mine, games, rows.length]);
   const { inside, ready: read } = useFeedPosts(rows, asPlayer);
   const chats = useBuildChats(strip, asPlayer);
-  useWatchHere(rows.map((p) => p.place));
+  // Signed out the page is only read: no live line, so no "3 here now" either.
+  useWatchHere(signedOut() ? [] : rows.map((p) => p.place));
   const settled = known && read;
   const name = (id: string) => all.find((g) => g.id === id)?.shortTitle ?? id;
   const asks = quiet ? [...yours, ...games.filter((g) => !mine.includes(g.id))].slice(0, FEED.asks) : [];
@@ -99,20 +103,21 @@ export function HomeFeed({ builds, pins = [] }: { builds: Built[]; pins?: number
 /** The title's link covers its whole card; a reply and the reply field sit above it. */
 const cover = 'after:absolute after:inset-0 after:rounded-2xl';
 
-const wordsOf = (p: Post) => withoutOwnLinks(plainRefs(p.rest, refLabel, () => 'someone'), ownHosts()).trim();
+/** The post's own words, without what's drawn beside them. */
+const wordsOf = (p: Post, hold: Inside['hold']) => sayVideos(withoutOwnLinks(plainRefs(wordsBeside(p.rest, hold), refLabel, () => 'someone'), ownHosts()).trim());
 
 /**
  * A conversation, read as one (Build 45): where it lives and who's talking, its title, the latest things said in it as the
  * chat shows them, the newest at the bottom, and a box to answer in. The box is the way into the chat, at its newest
  * message with the keyboard up; the rest of the card opens it where docs/forums.md, "Reading", says. `leads`: the busiest,
- * a little larger, with more said and its picture or poll.
+ * a little larger, with more said. What the post holds is drawn under its title in every card (PostHolds.tsx).
  */
 function ChatCard({ post: p, game, gameId, me, inside, leads }: { post: Post; game: string; gameId: string; me: string | null | undefined; inside?: Inside; leads: boolean }) {
   const place = gamePlace(gameId), here = useHereLine(place);
   // Nothing inside a spoiler post shows here.
-  const { picture = null, poll = [], said = [], people = [] } = (p.spoiler ? undefined : inside) ?? {};
-  const words = p.spoiler ? 'Spoilers inside' : wordsOf(p) || (picture ? 'A picture' : poll.length ? 'A poll' : '');
-  const talk = [...(words ? [{ id: p.id, author: p.author, createdAt: p.at, line: words }] : []), ...said].slice(-messagesShown(leads, people.length));
+  const held = p.spoiler ? undefined : inside, { hold, said = [], people = [] } = held ?? {};
+  const words = p.spoiler ? 'Spoilers inside' : wordsOf(p, hold);
+  const talk = [...(words ? [{ id: p.id, author: p.author, createdAt: p.at, line: words }] : []), ...said].slice(-messagesShown(leads, people.length, Boolean(hold)));
   const title = <h3 className={'break-words font-display leading-tight ' + (leads ? 'text-lg' : 'text-base')}><Link href={forumHref(p.place, { chat: p.thread })} className={cover}>{p.title}</Link></h3>;
   return (
     <li data-feed-row="thread" data-leads={leads ? '' : undefined} className={'surface relative rounded-2xl hover:ring-1 hover:ring-ink ' + (leads ? 'p-4' : 'p-3.5')}>
@@ -124,14 +129,9 @@ function ChatCard({ post: p, game, gameId, me, inside, leads }: { post: Post; ga
           {people.length ? <Talking people={people} /> : <time dateTime={p.lastAt}>{ago(p.lastAt)}</time>}
         </span>
       </p>
-      {talk.length > 0 && title}
-      {leads && picture && (
-        <span className="relative mt-2 block max-h-40 overflow-hidden rounded-xl bg-card-2" style={{ aspectRatio: picture.w && picture.h ? Math.max(1.2, picture.w / picture.h) : 1.6 }}>
-          <Picture a={picture} px={720} alt={`Picture shared by ${p.author.name}`} className="size-full object-cover" />
-        </span>
-      )}
-      {leads && poll.length > 0 && <span className="mt-2 flex flex-wrap gap-1.5">{poll.slice(0, 4).map((o, i) => <span key={i} className="max-w-full truncate rounded-full bg-card-2 px-3 py-1 text-sm font-bold">{o}</span>)}</span>}
-      <ul aria-label="Latest messages" className="mt-2 grid grid-cols-1 gap-1">
+      {(talk.length > 0 || hold) && title}
+      {held && <PostHolds inside={held} title={p.title} href={forumHref(p.place, { chat: p.thread })} />}
+      {(talk.length > 0 || !hold) && <ul aria-label="Latest messages" className="mt-2 grid grid-cols-1 gap-1">
         {talk.map((m, i) => (
           <Bubble key={m.id} who={m.author} own={m.author.id === me} place={place} grouped={carriesOn(talk[i - 1], m)} href={m.id === p.id ? undefined : forumHref(p.place, { chat: p.thread, msg: m.id })}>
             {/* The newest has room; the ones before it are a line each in the smaller cards. */}
@@ -140,7 +140,7 @@ function ChatCard({ post: p, game, gameId, me, inside, leads }: { post: Post; ga
         ))}
         {/* It said nothing but its title: that's its opening message. */}
         {!talk.length && <Bubble who={p.author} own={p.author.id === me} place={place}>{title}</Bubble>}
-      </ul>
+      </ul>}
       <div className="mt-2.5 flex items-center gap-3 text-xs font-bold text-muted">
         {/* The chat's own small reply box to look at, and a link: typing happens in the chat. */}
         <Link href={forumHref(p.place, { chat: p.thread })} data-feed-write aria-label={`Reply in ${p.title}`}

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { shoot, fakeSignIn, json, supabaseUrl } from './helpers';
+import { asksItself, shoot, fakeSignIn, json, supabaseUrl } from './helpers';
 
 // Asking for a game that isn't here, and Most wanted, on the front page (Build 20, docs/home.md). The rest of the page is in
 // home-new.spec.ts; which cards the build animation picks, in src/lib/banner.test.ts.
@@ -78,6 +78,7 @@ test('most wanted is hidden with no asks', async ({ page }) => {
 });
 
 test('most wanted lists the most asked for first, two asks or more, each with Start it', async ({ page }) => {
+  await asksItself(page);
   await fakeAsks(page, [
     { name: 'Hades II', name_key: 'hadesii', asks: 2 },
     { name: 'Elden Ring', name_key: 'eldenring', asks: 7 },

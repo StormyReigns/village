@@ -277,8 +277,8 @@ on the first tap), `ThingCard` and `ThingWord` in `LinkCards.tsx`, `ThingTag` in
   36). It follows the finger and goes back if let go early. Not while the card is being edited. The chat is exactly where it was.
 - **"#Name" in the words** does the same as the card, so it works where there are no cards: a live window's short messages, the Workshop's chat.
   With Ctrl, Shift or a middle click it's still a link to the app, for a new tab.
-- **Where**: every chat, the forum's lists (a win's card, a window's messages), a chat over the app. The front page's feed shows a message's
-  words as plain text, with no card or name to tap, so there's nothing to open there.
+- **Where**: every chat, the forum's lists (a win's card, a window's messages), a chat over the app. The front page's feed draws the card of what a
+  post points at (Build 90, docs/home.md, "What a post holds"); a name in its words is plain text there.
 - **Not entries**: a Block, an update waiting for votes, a player's map or sheet and a chat's own address have no card to open. They go
   where they went. **Nor a guide**, or a step of one: a guide is a page to read, with its own bar for its steps, so its card and name open the guide.
 - **Its look** is the game's own on this device (Pixel in a game set to Pixel): it's the app's card. The chat under it keeps the one chat look.

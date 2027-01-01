@@ -3,6 +3,18 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-01: Every post on the front page shows what it holds (Build 90)
+
+- **The real thing in every card** (Matt's note 14, pick 17B): a post's picture, poll, entry card or video, drawn by the chat's own components. Vote, open the picture or the card, and play the video without leaving. What's more than one is a
+  link into the chat.
+- **Gone**: the leading post's cropped picture and grey poll pills; "A poll", "A picture", "#Name" and raw addresses standing in for a post's things; one message on each other card that holds something; signed out, the feed's live lines (new messages by
+  themselves, "3 here now") and the chats read ahead.
+- **Nothing moves**: each kind has its height before anything loads.
+- **Signed out it asks the database nothing**: one answer a minute for everyone (`/api/asked/front`), Most wanted too (`/api/asked/wanted`).
+- **Areas**: `src/components/home` (new `PostHolds.tsx`), new `post-holds.ts`, `front.ts`, `front-answer.ts`, `things.ts`; shared: `asked.ts`, `usePosts.ts`, `linked.ts`, `LinkCards.tsx`, `useWorkshop.ts` (one way to write a vote), the chat's `Poll.tsx`,
+  `VideoCard.tsx` and `Player.tsx` (moved out, unchanged), `globals.css`. **Migrations**: none. **Specs**: docs/home.md, "What a post holds"; docs/database-use.md, "Signed out". **Tests**: new `e2e/home-holds.spec.ts`.
+- **Open**: a chat has no chart of its own: a shared sheet shows as its card. A reply's picture or poll is still words. The full suite and a built copy haven't been run on this. Not tried on a real iPhone.
+
 ## 2027-01-01: A shared link opens the card, and the card shows its hold (Build 85)
 
 - **A link to an entry opens its card over its Page** (Matt's pick 5A), the one a tap in a list opens. Closing it leaves you at that entry's row, ringed for a moment. Before, a link to a character turned the cast to

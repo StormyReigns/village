@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Hammer, Plus } from 'lucide-react';
+import { asked } from '@/components/asked';
 import { browserClient } from '@/lib/supabase/browser';
 import { useVillager } from '@/components/useVillager';
 import { SignInSheet } from '@/components/SignInPrompt';
@@ -137,9 +138,10 @@ export function MostWanted({ small = false }: { small?: boolean }) {
     const db = browserClient();
     if (!db) return;
     let gone = false;
-    const load = async () => {
-      const { data, error } = await db.rpc('wanted_games', { max_rows: all ? 50 : 6 });
-      if (!gone) setList(error ? [] : ((data ?? []) as Wanted[]).map((w) => ({ ...w, asks: Number(w.asks) || 0 })));
+    const load = async (changed?: Event) => {
+      // Signed out, the first few are in the answer everyone gets (src/lib/asked.ts).
+      const data = await (all ? db.rpc('wanted_games', { max_rows: 50 }).then((r) => r.data) : asked('wanted', {}, Boolean(changed)).catch(() => null));
+      if (!gone) setList(((data ?? []) as Wanted[]).map((w) => ({ ...w, asks: Number(w.asks) || 0 })));
     };
     void load();
     window.addEventListener(WANTED_CHANGED, load);
