@@ -198,7 +198,7 @@ export function ShareButton({ path, title, what, className = '', quiet = false, 
             {feedback && (
               <Link href={feedback} onClick={() => setOpen(false)} className={choice + ' border-t border-line'}>
                 <MessageCircle size={20} className="mt-0.5 shrink-0 text-plum" aria-hidden="true" />
-                <span><span className="block font-bold">Feedback on this Block</span><span className="block text-xs text-muted">Tell Village how it works for you</span></span>
+                <span><span className="block font-bold">Feedback on this section</span><span className="block text-xs text-muted">Tell Village how it works for you</span></span>
               </Link>
             )}
           </div>

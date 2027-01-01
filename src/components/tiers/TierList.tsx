@@ -45,7 +45,7 @@ export const listPath = (gameId: string, listId: string) => `/g/${gameId}/tiers/
 export function TierList({ block, ctx }: { block: Block; ctx: BlockContext }) {
   const setup = block.tierSetup;
   const ranked = ctx.page.blocks.find((b) => b.id === setup?.ranks);
-  if (!ranked) return <p className="mt-3 text-sm text-muted">This tier list ranks a Block that isn’t on this Page yet.</p>;
+  if (!ranked) return <p className="mt-3 text-sm text-muted">This tier list ranks a list that isn’t on this page yet.</p>;
   return <Board block={block} ranked={ranked} ctx={ctx} />;
 }
 

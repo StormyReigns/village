@@ -177,7 +177,7 @@ What reads as unclear or inconsistent today, from walking the moments above.
   lands in the thread. Tapping the card opens the thread.
 - **The thread panel**: the piece, name and where, how many people are talking, the yellow pencil (its
   tip says "Fix" or "Set up") to open its editor and "See it in the app". Messages and the thread's Drafts in
-  one timeline; each Draft says who posted it and its status, with "Vote" or "See Draft" to
+  one timeline; each Draft says who posted it and its status, with "Vote" or "See it" to
   open it. Opening a thread loads its whole history, past the newest 300 messages.
 - **Where it sits**: on the widest screens (2xl) the thread opens beside the stream; on other
   wide screens, and whenever an editor is open, it takes the stream's place, with a back
@@ -370,7 +370,7 @@ quick picks and full list), `Message` in `Chat.tsx`, `src/lib/reactions.ts`, `sr
 ## Step 8: `#` in every game, and `/` shortcuts (built 2026-12-23, Build 31)
 
 For people who type. Nothing here is the only way to do something. Taught by a guide (`docs/guides/chat-shortcuts.md`, not
-published yet), never by a hint; the box's faint words say "Message · # to add a Block".
+published yet), never by a hint; the box's faint words say "Message · # to add a list".
 **Code:** `src/lib/thing-search.ts` (what can be picked, the rows' order), `rankNames` in `src/lib/search.ts`,
 `/api/things` (the other games), `src/lib/chat-commands.ts` (**the shortcuts, all in one file**), `src/components/chat/`
 (`things`, `Picker`), `Composer` in `Chat.tsx` · **Tests:** `e2e/chat-picker.spec.ts` and the unit tests beside each file ·
@@ -405,7 +405,7 @@ published yet), never by a hint; the box's faint words say "Message · # to add 
 | `/help` `/story` `/builds` | New post, on that topic | a game's chats |
 | `/post` `/idea` | New post in General, Ideas | the site forum's chats |
 | `/idea` `/bug` | New post in Ideas, Bugs | Village talk's chats |
-| `/feedback` | Feedback on this Block, in its Share menu | a chat about a Block or its entry |
+| `/feedback` | Feedback on this section, in its Share menu | a chat about a Block or its entry |
 
 - **To add one**: a line in `COMMANDS`. For a button that's on the page, put a `data-command` on it too. A forum's `?new=1` opens it
   with a post started. Topics a moderator adds have no shortcut until someone writes the line.

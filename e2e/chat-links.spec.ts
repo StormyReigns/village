@@ -114,7 +114,7 @@ test('message, entry, Block and chat links are live cards in another forum', asy
   await expect(said).toContainText(`${NAME} › Help › Where do I find the second key?`);
   // The entry's own link, then its chat's: the same card, saying which.
   await expect(cards(page, 'entry')).toHaveText([new RegExp(`Eshmel.*${NAME}`), new RegExp(`Eshmel.*Chat · .*${NAME}`)]);
-  await expect(cards(page, 'block')).toContainText(`Block · ${NAME}`);
+  await expect(cards(page, 'block')).toContainText(`Characters · ${NAME}`);
   await expect(cards(page, 'gone')).toHaveText(['No longer available', 'No longer available']);
   await expect(page.getByText('You should never read this.')).toHaveCount(0);
   await expect(page.getByText(`${site.replace(/^https?:\/\//, '')}/g/`)).toHaveCount(0);
@@ -207,16 +207,16 @@ test('a Block has one chat: its setup updates talk there', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('Feedback on this Block lands in Village talk under Blocks, with the card in it', async ({ page }) => {
+test('Feedback on this section lands in Village talk under Blocks, with the card in it', async ({ page }) => {
   const errors = watch(page), w = await world();
   await fakeSignIn(page, 30);
   await stand(page, w);
   await page.goto(`/g/${GAME}/units`);
   await blockTool(page, 'units', 'Share');
-  await page.getByRole('link', { name: /Feedback on this Block/ }).click();
+  await page.getByRole('link', { name: /Feedback on this section/ }).click();
   await expect(page).toHaveURL(new RegExp(`/talk\\?topic=blocks&about=${GAME}/units/units`));
-  const box = page.getByRole('region', { name: 'Feedback on this Block' });
-  await expect(cards(page, 'block')).toContainText(`Block · ${NAME}`);
+  const box = page.getByRole('region', { name: 'Feedback on this section' });
+  await expect(cards(page, 'block')).toContainText(`Characters · ${NAME}`);
   await expect(box.getByRole('button', { name: 'Post', exact: true })).toBeDisabled();
   await box.getByRole('combobox').fill('The filters reset when I go back.');
   await shoot(page, 'block-feedback');

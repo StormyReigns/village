@@ -68,7 +68,7 @@ export function PicturePicker({ me }: { me: Villager }) {
             </button>
           )}
         </div>
-        <p className="text-xs text-muted">A PNG, JPG or WebP. You can crop it next. It shows on your messages, Drafts and profile.</p>
+        <p className="text-xs text-muted">A PNG, JPG or WebP. You can crop it next. It shows on your messages, suggestions and profile.</p>
         {note && <p role="status" className={'text-sm ' + (note.ok ? 'text-leaf' : 'text-berry')}>{note.text}</p>}
       </div>
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden"

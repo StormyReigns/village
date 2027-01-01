@@ -62,7 +62,7 @@ function BuilderRow({ b, ranks, built }: { b: LiveBuilder; ranks: RankTable; bui
         <span className="flex flex-wrap items-center gap-1">
           <BuilderName person={{ id: b.id, name: b.name, username: b.username, rank: ranks[b.id] ?? { changes: 0, ...(b.founding ? { founding: b.founding } : {}), ...(b.founder ? { founder: true } : {}) } }} link={false} founding="full" />
           {b.moderator && (
-            <Tip bare text="A moderator: checks and publishes Drafts in this app">
+            <Tip bare text="A moderator: checks and publishes suggestions in this app">
               <span className="inline-flex cursor-help items-center gap-0.5 rounded-full bg-card-2 px-1.5 text-[0.625rem] font-bold leading-4 text-muted ring-1 ring-line">
                 <ShieldCheck size={10} aria-hidden="true" /> Moderator
               </span>

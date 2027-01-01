@@ -119,7 +119,7 @@ export function NewPost({ place, topics, start, about, title: asked = '', onPost
   const thing = useThing(about ?? null), game = useGame(about?.game)?.shortTitle ?? '';
   const on = about && thing.data ? tidyTitle(`Feedback on ${thing.data.title} (${game})`) : null;
   const url = about ? `${typeof window === 'undefined' ? '' : window.location.origin}/g/${about.game}/${about.page}/${about.item}` : '';
-  const heading = about ? 'Feedback on this Block' : 'New post';
+  const heading = about ? 'Feedback on this section' : 'New post';
   return (
     <section aria-label={heading} className="surface rise rounded-2xl p-3.5 sm:p-4">
       <div className="flex items-center gap-2">

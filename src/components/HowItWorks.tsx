@@ -21,7 +21,7 @@ const STEPS = [
   },
   {
     icon: CalendarDays, tint: 'sun', title: 'Market Day',
-    body: 'Once a week, on Sunday, a moderator reviews the Drafts that are ready and publishes them to the app, or declines with a short reason and what would get it in. Every Draft gets an answer within two Market Days.',
+    body: 'Once a week, on Sunday, a moderator reviews the suggestions that are ready and publishes them to the app, or declines with a short reason and what would get it in. Every suggestion gets an answer within two Market Days.',
   },
   {
     icon: Hammer, tint: 'berry', title: "It's in the app",
@@ -47,7 +47,7 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-sm text-muted">Want to talk it through? Tap &ldquo;Chat&rdquo; on any Draft, or say hello in the Workshop chat.</p>
+      <p className="mt-4 text-sm text-muted">Want to talk it through? Tap &ldquo;Chat&rdquo; on any suggestion, or say hello in the Workshop chat.</p>
     </div>
   );
 }

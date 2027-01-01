@@ -84,7 +84,7 @@ export function ForumsHome({ from = null, times }: { /** The game it was opened 
         <h1 className="sr-only">Forums</h1>
         <button type="button" aria-haspopup="dialog" onClick={() => openSearch({ here: from ?? '' })}
           className="tap flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-card px-3 text-left text-sm text-muted ring-1 ring-line hover:ring-ink pointer-coarse:h-10">
-          <Search size={17} aria-hidden="true" className="shrink-0" /><span className="truncate">Search chats, entries and Blocks</span>
+          <Search size={17} aria-hidden="true" className="shrink-0" /><span className="truncate">Search chats, entries and lists</span>
         </button>
       </div>
       <div className={'grid grid-cols-[minmax(0,1fr)] items-start gap-3 px-3 sm:px-4 lg:gap-4 ' + (out ? 'lg:grid-cols-2' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]')}>
@@ -357,7 +357,7 @@ function Line({ row, href, onGo, onNear, path, here, title, line, draft = false,
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 gap-2 text-xs text-muted"><span className="truncate">{path.join(' › ')}</span>{here && <Here place={here} />}</span>
           <span data-title className={'line-clamp-2 break-words leading-5 ' + (strong ? 'font-extrabold' : 'font-bold')}>{title}</span>
-          {draft ? <span className="block text-sm"><span data-draft className="inline-block rounded-md bg-card-2 px-1.5 text-xs font-bold leading-5 text-ink ring-1 ring-line">Draft</span></span>
+          {draft ? <span className="block text-sm"><span data-draft className="inline-block rounded-md bg-card-2 px-1.5 text-xs font-bold leading-5 text-ink ring-1 ring-line">Unsent</span></span>
             : line && <span className={'block truncate text-sm ' + (strong ? 'text-ink' : 'text-muted')}>{line}</span>}
         </span>
         {(side || under) && <span className="grid shrink-0 justify-items-end gap-1 pt-0.5 text-xs text-muted"><span className="inline-flex items-center gap-2">{side}</span>{under}</span>}

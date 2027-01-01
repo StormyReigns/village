@@ -58,7 +58,7 @@ export const COMMANDS: ChatCommand[] = [
   post('idea', 'talk', 'ideas', 'New post in Ideas'),
   post('bug', 'talk', 'bugs', 'New post in Bugs'),
   {
-    name: 'feedback', says: (c) => `Feedback on the ${c.block!.title} Block`, button: 'Feedback on this Block, in its Share menu',
+    name: 'feedback', says: (c) => `Feedback on ${c.block!.title}`, button: 'Feedback on this section, in its Share menu',
     when: (c) => c.place.scope === 'game' && Boolean(c.block?.page), go: (c) => feedbackHref((c.place as { game: string }).game, c.block!.page, c.block!.id),
   },
 ];

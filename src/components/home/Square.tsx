@@ -279,7 +279,7 @@ export function WherePlayersAre({ videos, entries }: { videos: CreditedVideo[]; 
           <ul className="mt-4 grid gap-4 text-sm">
             <li className="flex gap-3">
               <Share2 size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
-              <span><span className="block font-bold">Share any Block or entry</span><span className="text-muted">Paste the link in a chat and it shows up as a card with the answer on it.</span></span>
+              <span><span className="block font-bold">Share any list or entry</span><span className="text-muted">Paste the link in a chat and it shows up as a card with the answer on it.</span></span>
             </li>
             <li className="flex gap-3">
               <Megaphone size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />

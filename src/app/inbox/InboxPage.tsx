@@ -46,7 +46,7 @@ export function InboxPage() {
     return (
       <section className="surface mt-6 rounded-2xl p-8 text-center">
         <h1 className="font-display text-3xl">Your inbox</h1>
-        <p className="mx-auto mt-2 max-w-md text-muted">Sign in to get replies to your Drafts and questions, @mentions, and news of your titles and badges.</p>
+        <p className="mx-auto mt-2 max-w-md text-muted">Sign in to get replies to your suggestions and questions, @mentions, and news of your titles and badges.</p>
         <div className="mt-5"><SignInPrompt>Sign in</SignInPrompt></div>
       </section>
     );
@@ -104,7 +104,7 @@ export function InboxPage() {
     <div className="mt-4 grid gap-5">
       <header>
         <h1 className="font-display text-3xl">Inbox</h1>
-        <p className="text-muted">News for you from every game: replies, mentions, your Drafts, and your titles and badges.</p>
+        <p className="text-muted">News for you from every game: replies, mentions, your suggestions, and your titles and badges.</p>
       </header>
 
       {list.length > 0 && (

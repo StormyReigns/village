@@ -422,7 +422,7 @@ number and rule, `NEW_PART`), `src/components/chat/useReading.ts` (does it), `ne
   below the screen (99+ at most) in the accent; with none below, a plain ↓ once you're a whole screen up. Pressing it leaves the
   keyboard as it was. What it skips stays tinted, though the chat counts as read to the newest message seen, as it always has.
 - **Lists** keep bold and the count. No tinted rows.
-- **Draft**: a chat with something unsent in its box shows a "Draft" tag in Yours (the forum home) in place of its last line, until it's sent or
+- **Unsent**: a chat with something unsent in its box shows an "Unsent" tag in Yours (the forum home) in place of its last line, until it's sent or
   cleared. Kept for the tab, as the words are. (Matt's word here: elsewhere "Draft" means a sent suggestion.) A chat you've never
   posted in or followed isn't in Yours, so its unsent words don't show there.
 - **In its place at once**: this device keeps the last read message of 200 chats, so a chat is placed before the database answers.
@@ -661,11 +661,11 @@ top of `scripts/seed/build.ts`), the cast in `src/lib/seed-lines.ts` · **SQL:**
 - **Matt's own message**: one made-up chat (`matt-card`) answers a real one of his (234, on Tobias). Once he removes it, that chat is left out.
 - **To change the words**: edit the text, then `npm run db:reset` here, or `seed:live -- remove` and `-- add` on the live site. Times are counted back from the moment it's added.
 
-## Feedback on this Block (Build 27)
+## Feedback on this section (Build 27)
 
 In every Block's Share menu. It opens `/talk?topic=blocks&about=<game>/<page>/<block>`: the post is started with the
 Block's card in it and its title written ("Feedback on Units (Fortune's Weave)"), so only the message is typed.
-**Taps**: 3 (Share, Feedback on this Block, Post).
+**Taps**: 3 (Share, Feedback on this section, Post).
 
 ## Wins (Build 42, 2026-12-25)
 

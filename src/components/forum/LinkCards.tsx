@@ -48,9 +48,9 @@ export function ThingIcon({ block, page, content, icon = 'MessagesSquare' }: { b
   );
 }
 
-/** "Items Block" for a Block, or the Block an entry is in, then the game. */
+/** "Items" for a Block, or the Block an entry is in, then the game. */
 export function thingWhere(t: Thing, gameName: string) {
-  const type = t.note ? t.note : t.kind === 'block' && t.block ? `${blockTypeInfo(t.block.type)?.name ?? 'Collection'} Block` : t.kind === 'draft' ? 'An update' : t.block?.title;
+  const type = t.note ? t.note : t.kind === 'block' && t.block ? blockTypeInfo(t.block.type)?.name ?? 'Collection' : t.kind === 'draft' ? 'An update' : t.block?.title;
   return [type, gameName].filter(Boolean).join(' · ');
 }
 

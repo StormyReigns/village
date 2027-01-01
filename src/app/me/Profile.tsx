@@ -127,10 +127,10 @@ export function Profile() {
         </p>
         {standing.failed ? <LoadFailed what="your title" again={standing.again} className="mt-4 text-muted" /> : <>
         <h3 className="mt-5 font-bold">Tenure: active weeks</h3>
-        <p className="text-sm text-muted">A week counts when you chat, vote or post a Draft in it.</p>
+        <p className="text-sm text-muted">A week counts when you chat, vote or send a suggestion in it.</p>
         <div className="mt-2"><Ladder ladder={TENURE} value={weeks} unit="weeks" tint="sky" /></div>
         <h3 className="mt-6 font-bold">Role: harvests</h3>
-        <p className="text-sm text-muted">A harvest is one of your Drafts reaching the app.</p>
+        <p className="text-sm text-muted">A harvest is one of your suggestions reaching the app.</p>
         <div className="mt-2">
           <Ladder ladder={ROLE} value={harvests} unit="harvests" tint="leaf"
             extra={pips(role, harvests).length > 0 && (
@@ -179,7 +179,7 @@ export function Profile() {
         <div className="grid gap-4">
           <label className="flex items-start gap-3">
             <input type="checkbox" disabled={!data} checked={Boolean(data?.hidePlanted)} onChange={(e) => setHidePlanted(e.target.checked)} className="mt-1 size-4 accent-[var(--color-teal)]" />
-            <span><span className="font-bold">Hide my Planted count.</span> <span className="text-muted">Others won&apos;t see how many of your Drafts are still waiting.</span></span>
+            <span><span className="font-bold">Hide my Planted count.</span> <span className="text-muted">Others won&apos;t see how many of your suggestions are still waiting.</span></span>
           </label>
           <p className="flex items-start gap-3 text-sm">
             <Moon size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
