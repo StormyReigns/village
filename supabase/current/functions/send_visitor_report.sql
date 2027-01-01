@@ -29,7 +29,7 @@ begin
   if exists (select 1 from public.visitor_reports v join public.flags x on x.id = v.flag_id
              where v.device = dev and x.message_id = p_message and x.status = 'open') then return; end if;
   -- Staff know by now: more of them would only bury the rest.
-  if (select count(*) from public.flags x where x.message_id = p_message and x.status = 'open' and x.reporter_id is null
+  if (p_reason <> 'private' or mail = '') and (select count(*) from public.flags x where x.message_id = p_message and x.status = 'open' and x.reporter_id is null
       and public.serious_reason(x.reason) = public.serious_reason(p_reason)) >= 3 then return; end if;
   if not public.count_write('visitor_report_device', dev, 5, interval '1 day')
      or (addr is not null and not public.count_write('visitor_report_address', addr, 20, interval '1 day')) then

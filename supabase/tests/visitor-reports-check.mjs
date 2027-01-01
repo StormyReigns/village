@@ -122,6 +122,11 @@ await fresh(); { const x = await say(), real = await say();
   const r = await room(V), calm = r.filter((y) => !y.urgent), first = calm.findIndex((y) => y.visitor);
   is(r.length === 200 && r.some((y) => y.message_id === real) && first > 0 && calm.slice(first).every((y) => y.visitor), "250 more don't push an older villager's report off the list");
   await q("delete from public.flags where message_id = $1", [x]); }
+await fresh(); { const x = await say();
+  for (let i = 0; i < 4; i++) await send(x, { device: device(480 + i), reason: 'private' });
+  const three = (await flags(x)).length; await send(x, { device: device(490), reason: 'private', email: 'mine@example.com' }); await send(x, { device: device(491), email: 'other@example.com' });
+  for (let i = 0; i < 4; i++) await send(x, { device: device(492 + i), email: 'other@example.com' });
+  is(three === 3 && (await flags(x)).length === 7 && (await q("select 1 from public.visitor_reports where email = 'mine@example.com'")).length === 1, '3 "Private details" take no 4th without an email, but one with an email comes through; the other reasons stop at 3 either way', (await flags(x)).length); }
 
 console.log('Only what a visitor can read');
 await fresh(); { const lines = async (a) => (await send(a)).replace(/^sent$/, 'SENT');

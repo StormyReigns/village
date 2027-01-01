@@ -11,7 +11,8 @@
 --    Only about what a visitor can read: not hidden, not made-up content, not in a game that was taken down.
 --    A day: 5 for a device, 20 for an address, 200 from checked visitors and 50 from ones nobody could check, counted apart.
 --    Of those, "Private details" at most 40 a day (30 checked, 10 unchecked): they stand above villagers' ordinary reports on staff's list.
---    A message with 3 open ones from visitors takes no more (private details are counted apart, so 3 of the others can't keep one out).
+--    A message with 3 open ones from visitors takes no more (private details are counted apart, so 3 of the others can't keep one out,
+--    and one with an email always comes through: it may be from the person whose details they are).
 -- 4. report_news and hold_reported: no thank-you where there's no inbox, and a stranger's word never hides a message (staff are told at once,
 --    as for any report). A few words changed inside each, as it is in the database now.
 -- 5. staff_reports: as before, plus "visitor" and "contact_email" (new columns, so it's made again). Visitors' come after villagers', so a flood
@@ -80,7 +81,7 @@ begin
   if exists (select 1 from public.visitor_reports v join public.flags x on x.id = v.flag_id
              where v.device = dev and x.message_id = p_message and x.status = 'open') then return; end if;
   -- Staff know by now: more of them would only bury the rest.
-  if (select count(*) from public.flags x where x.message_id = p_message and x.status = 'open' and x.reporter_id is null
+  if (p_reason <> 'private' or mail = '') and (select count(*) from public.flags x where x.message_id = p_message and x.status = 'open' and x.reporter_id is null
       and public.serious_reason(x.reason) = public.serious_reason(p_reason)) >= 3 then return; end if;
   if not public.count_write('visitor_report_device', dev, 5, interval '1 day')
      or (addr is not null and not public.count_write('visitor_report_address', addr, 20, interval '1 day')) then

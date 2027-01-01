@@ -150,7 +150,7 @@ Build 86, 2027-01-01, Matt's pick 3B. `20270131000000_visitor_reports.sql`: unti
 - **The same way in as the rights form**: Cloudflare's check, then the site's server (`/api/report`), the only one that may write it (`send_visitor_report`).
   A day: 5 from a device, 20 from an address, 200 checked ones in all, 50 more from people nobody could check. "Private details" at most 40 of those (30 and 10), because they
   stand above villagers' ordinary reports. A message with 3 open ones takes no more
-  (private details counted apart), and villagers' reports always stand above visitors'.
+  (private details counted apart, and one with an email always comes through), and villagers' reports always stand above visitors'.
 - **It reaches the same staff as any report**, marked "Reported without an account". "Private details" goes to the ArchMods and the Admin, first. **It never hides a message by
   itself**: only a villager's report does. The email shows to the ArchMods and the Admin only; answering it is by hand.
   It's deleted 14 days after the report closes, with the scrambled number of the device (`forget_visitors`, each night).
