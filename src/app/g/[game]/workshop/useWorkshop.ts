@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { catchUp } from '@/lib/catch-up';
 import { browserClient } from '@/lib/supabase/browser';
 import { avatarOf } from '@/lib/avatar';
 import { canModerate, mayDecide, useAccountLooked, useAskAs, type Villager } from '@/components/useVillager';
@@ -802,6 +803,8 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     const here = placeColumn(gameId, scoped).join('=eq.');
     const inGame = scoped?.place ? {} : { filter: `game_id=eq.${gameId}` };
     const topic = post ? `chat:${here}:${post}` : `workshop:${gameId}`;
+    // What was said while the line was down: all of it again, since what was edited, removed or reacted to is missed too.
+    const back = catchUp(() => { reloadAll().then(() => { if (still()) setState('ready'); }, () => {}); });
     const ch = db.channel(topic)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: here }, async ({ new: r }) => {
         if (post ? r.thread_key !== post : isPostThread((r.thread_key as string) ?? null)) return;
@@ -831,7 +834,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
         const a = await authorFor(n.profile_id as string);
         setPollVotes((map) => setVote(map, n.message_id as number, a.id, { choice: n.choice as number, by: a.id, name: a.name, avatarUrl: a.avatarUrl }));
       })
-      .subscribe();
+      .subscribe(back.heard);
     // What players' browsers tell each other, on a private line of its own: if it can't be joined, all of the above goes on.
     const again = paced(() => { reloadAll().catch(() => {}); }, SIGNALS.refreshMs), totals = paced(() => { loadTotals().catch(() => {}); }, SIGNALS.votesMs);
     const heard = allowance(SIGNALS.typing, SIGNALS.typingMs);
@@ -855,7 +858,7 @@ export function useWorkshop(gameId: string, me: Villager | null | undefined, wan
     // live site) isn't a person typing.
     typing.connect(navigator.webdriver ? null : (note) => { if (signals.state === 'joined') signals.send({ type: 'broadcast', event: 'typing', payload: note }).catch(() => {}); });
 
-    return () => { chat.runs.delete(mine); clearTimeout(timer); again.stop(); totals.stop(); left = true; channel.current = null; typing.connect(null); db.removeChannel(ch); db.removeChannel(signals); };
+    return () => { chat.runs.delete(mine); clearTimeout(timer); back.stop(); again.stop(); totals.stop(); left = true; channel.current = null; typing.connect(null); db.removeChannel(ch); db.removeChannel(signals); };
   }, [looked, gameId, meId, typing, mod, scoped, kept, reloadAll, loadMessages, loadDrafts, loadTotals, loadReports, loadReactions, loadPollVotes, authorFor, addMessage]);
 
   const nudge = useCallback(() => {

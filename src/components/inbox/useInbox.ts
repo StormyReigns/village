@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { catchUp } from '@/lib/catch-up';
 import { browserClient } from '@/lib/supabase/browser';
 import { missingTable } from '@/lib/questions';
 import { mentionsIn, plainRefs } from '@/lib/refs';
@@ -94,12 +95,13 @@ export function useInbox(size: number) {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => { load().catch(() => {}); }, 400);
     };
+    const back = catchUp(soon);
     const ch = db.channel(`inbox:${meId}:${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inbox', filter: `profile_id=eq.${meId}` }, soon)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'inbox', filter: `profile_id=eq.${meId}` }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_mentions', filter: `profile_id=eq.${meId}` }, soon)
-      .subscribe();
-    return () => { db.removeChannel(ch); if (timer.current) clearTimeout(timer.current); };
+      .subscribe(back.heard);
+    return () => { back.stop(); db.removeChannel(ch); if (timer.current) clearTimeout(timer.current); };
   }, [meId, load]);
 
   /** Marks everything unread as read, but for reports, which wait until they're opened or handled. Returns the ids. */

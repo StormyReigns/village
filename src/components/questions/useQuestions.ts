@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { catchUp } from '@/lib/catch-up';
 import { browserClient } from '@/lib/supabase/browser';
 import { deviceDraft } from '@/lib/device-draft';
 import { missingTable, plainError, QUESTION_COLUMNS, toQuestion, type AnswerPlace, type Question } from '@/lib/questions';
@@ -78,11 +79,12 @@ export function useQuestions(gameId: string, meId: string | null | undefined, li
       document.addEventListener('visibilitychange', back);
       return () => document.removeEventListener('visibilitychange', back);
     }
+    const back = catchUp(soon);
     const ch = db.channel(`questions:${gameId}:${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'questions', filter: `game_id=eq.${gameId}` }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'question_askers', filter: `game_id=eq.${gameId}` }, soon)
-      .subscribe();
-    return () => { clearTimeout(timer); db.removeChannel(ch); };
+      .subscribe(back.heard);
+    return () => { clearTimeout(timer); back.stop(); db.removeChannel(ch); };
   }, [gameId, load, live]);
 
   /** Posts a question. Returns its id, or an error in plain words. */

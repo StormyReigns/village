@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { catchUp } from '@/lib/catch-up';
 import { browserClient } from '@/lib/supabase/browser';
 import { plainError } from '@/app/g/[game]/workshop/useWorkshop';
 import { useAsVisitor, type Villager } from '@/components/useVillager';
@@ -89,9 +90,10 @@ export function usePostVotes({ thread, known, messages, me }: {
     let timer: ReturnType<typeof setTimeout> | undefined;
     // However many say so, one look at a time, at most every three seconds.
     const soon = () => { timer ??= setTimeout(() => { timer = undefined; latest.current().catch(() => {}); }, 3000); };
-    const ch = db.channel(`votes:${thread}`).on('broadcast', { event: 'voted' }, soon).subscribe();
+    const back = catchUp(() => { latest.current().catch(() => {}); });
+    const ch = db.channel(`votes:${thread}`).on('broadcast', { event: 'voted' }, soon).subscribe(back.heard);
     line.current = ch;
-    return () => { clearTimeout(timer); line.current = null; db.removeChannel(ch); };
+    return () => { clearTimeout(timer); back.stop(); line.current = null; db.removeChannel(ch); };
   }, [kind, thread]);
   // Our own tests on the live site aren't people voting.
   const tell = () => { if (line.current?.state === 'joined' && !navigator.webdriver) line.current.send({ type: 'broadcast', event: 'voted', payload: {} }).catch(() => {}); };
