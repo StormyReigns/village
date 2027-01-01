@@ -28,7 +28,8 @@ earlier builds are in git and in each spec.
 - **Gone**: the Map · List switch, the List view of a map and its region chips. "Add my own pin" and "My pins" are under the row.
 - **Areas**: `PlaceCards.tsx`, `place-row.ts`, `scripts/perf-map-cards.mjs` (new), `PictureMap.tsx`, `MapBlock.tsx`; shared: `Blocks.tsx`, `find-entry.ts`, `MapCanvas.tsx` (on a low computer screen the map is lower, so a whole card shows under it). **Migrations**: none.
   **Specs**: docs/blocks/world.md, docs/app-design.md.
-- **Open**: speed on a phone before and after, and a try on a real iPhone. 80b (more than one map, a map in Add Block) is its own build.
+- **Speed** (`scripts/perf-map-cards.mjs`, 2026-12-31): moving the map is as smooth as before (16.7 ms a frame, worst 17); a swipe along the cards 16.7 ms, worst 83 in four runs; a tapped card's pin is lit in 41 to 51 ms.
+- **Open**: a try on a real iPhone. 80b (more than one map, a map in Add Block) is its own build.
 
 ## 2026-12-31: Small fixes, batch 4: menus on top, back to the top, samples in view
 
