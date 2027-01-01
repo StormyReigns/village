@@ -119,6 +119,17 @@ gamers.
 | `docs/build-log.md` | The one timeline of builds and audits |
 | `audit/` | Security and audit reports. On this PC only |
 
+## Handing over to a new manager chat (Matt, 2027-01-01)
+
+When this chat is long, hand over at a calm point (a train just landed, nothing mid-merge, no SQL half-reviewed):
+
+1. Bring this file's state section up to date and push it: what is live, every open branch with its tip and what it still needs, SQL
+   run and not run, what is waiting on Matt in full sentences, which worker chat holds which context (titles and what each is for).
+2. **Rename the old chat first** (for example "Manager, to 2027-01-01"), so the new one can be called "Fable Manager" with no
+   confusion. Then start the new chat named "Fable Manager" on a turn Matt begins, pointed at this file, the launch plan and the backlog.
+3. Worker chats stay; the new manager reads them from the linked list or by title. Tell Matt which old chats can be archived.
+4. The old manager does nothing further once the new one has answered.
+
 ## State on 2026-12-30 (takeover)
 
 - **2027-01-01, about 1pm: Matt restarts the PC** (lag after two days up). Every worker was told to stop servers and commit; all
