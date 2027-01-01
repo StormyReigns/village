@@ -35,14 +35,14 @@ interface Store {
 }
 
 const stores = new Map<string, Store>();
+const empty = (): Store => ({ drafts: new Map(), bases: new Map(), checks: new Map(), wantBlocks: new Set(), wantBases: new Set(), timer: null, version: 0, listeners: new Set() });
 function storeOf(gameId: string): Store {
   let s = stores.get(gameId);
-  if (!s) {
-    s = { drafts: new Map(), bases: new Map(), checks: new Map(), wantBlocks: new Set(), wantBases: new Set(), timer: null, version: 0, listeners: new Set() };
-    stores.set(gameId, s);
-  }
+  if (!s) stores.set(gameId, (s = empty()));
   return s;
 }
+/** What the server knew: nothing. Only read. */
+const NOTHING = empty();
 const changed = (s: Store) => { s.version++; s.listeners.forEach((l) => l()); };
 
 /** Asks for Blocks (and older versions) to load; everything asked for in the same moment goes in one query each. */
@@ -89,14 +89,17 @@ async function load(gameId: string) {
   }
 }
 
+/** The Home button asks for these too, and on a slow phone they can be here before the Page has taken over what the server drew. It has to
+ *  start from what the server knew all the same, or the first draw differs and the browser throws the whole Page away and draws it
+ *  again (React's error 418, 2026-12-31). So version 0 is the empty store, never the live one. */
 function useStore(gameId: string) {
   const s = storeOf(gameId);
-  useSyncExternalStore(
+  const version = useSyncExternalStore(
     (l) => { s.listeners.add(l); return () => { s.listeners.delete(l); }; },
     () => s.version,
     () => 0,
   );
-  return s;
+  return version ? s : NOTHING;
 }
 
 /** The Page's Blocks, loaded fresh in one query each time the Page shows (PageView). */
