@@ -3,6 +3,12 @@
 What changed, newest first: one short entry per change, with the date and the spec that holds the details. Started 2026-12-24;
 earlier builds are in git and in each spec.
 
+## 2027-01-02: Who can set a message aside with a report (audit-fixes-8)
+
+- **A report for a child's safety or private information hides the message at once** when it's from a villager whose votes count, or one trusted there. Anyone else's reaches staff the same way, first and urgent, and the message stays until they've read it.
+- **The form says "may be hidden"**, and the Staff room marks such a message "Still in its chat" when it hasn't been hidden.
+- **Areas**: `reports.ts`, `OpenReports.tsx`, `hold_reported` in the database; `package.json` (the new check). **Migration**: `20270202000000_whose_report_hides.sql` (not run yet; before or after the site, either way). **Spec**: docs/staff.md, "Serious reports".
+
 ## 2027-01-01: A hold on an iPhone opens only our menu (hold-on-iphone)
 
 - **Seen** (Matt, on an iPhone): holding a portrait in Profiles opened the phone's own picture menu and never ours, and on an item's card the phone's magnifier stood over the gem.
